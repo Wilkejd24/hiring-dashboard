@@ -30,7 +30,11 @@ sources:
 
 **The problem today.** The hiring manager emails documents and PDFs to the personnel committee for each candidate. A shared link would replace that. [ASSUMPTION: notes, scores and applicant status live in separate files and inboxes, so no single place shows where a hire stands.]
 
-**Committee access.** The personnel committee sees everything about a candidate.
+**Who sees applicant information.** Everyone in the hiring process can see applicant information: the hiring manager, Chad, the personnel committee and the consistory. The church trusts these teams. The risk is a forwarded link: outsiders would then see the church's decision making and the questions it has about people.
+
+**What candidates are owed.** Clarity about the application and interview process and about how the decision is made. Every candidate is treated well.
+
+**The decision.** The personnel committee votes, and then the consistory votes to hire.
 
 **Volume.** The church makes 2 to 3 hires a year at most.
 
@@ -80,9 +84,59 @@ sources:
 
 <!-- open -->
 
+[ASSUMPTION: John drafted these rules from the user's words. The user has not confirmed them yet.]
+
+- **INV-1 — Shared by choice:** The hiring dashboard shall show applicant information only to the hiring manager and to holders of a share link the hiring manager created.
+- **INV-2 — Dead links stay dead:** IF a share link is revoked or expired, THEN the hiring dashboard shall refuse access to every page behind that link.
+- **INV-3 — Hidden from outsiders:** The hiring dashboard shall block search engines from indexing every applicant page and every shared page.
+- **INV-4 — Process is clear:** The hiring dashboard shall show every applicant the steps of the hiring process before the applicant submits an application.
+- **INV-5 — Nobody left hanging:** IF an applicant gets no message for 14 days while the applicant's application is open, THEN the hiring dashboard shall flag the applicant to the hiring manager.
+- **INV-6 — Kept one year:** The hiring dashboard shall keep each applicant's records for at least 1 year after the hiring decision for the role.
+- **INV-7 — Church owns the data:** The hiring dashboard shall let the hiring manager export every applicant record, with documents, at any time.
+
 ## Shared nouns and seams
 
 <!-- open -->
+
+[ASSUMPTION: John drafted this table. The user has not confirmed it.]
+
+| Noun | What it is | Major states | Record held by |
+|---|---|---|---|
+| **Role** | A job the church is hiring for, with flags for ministerial and works-with-minors | Draft, Open, Closed, Filled | Hiring dashboard |
+| **Applicant** | One person, matched by email across roles | Active, Archived, Purged | Hiring dashboard |
+| **Application** | One applicant applying for one role | Stage (see below); outcome Hired, Declined, Withdrew | Hiring dashboard |
+| **Document** | A resume or other file attached to an application | Stored, Purged | Hiring dashboard |
+| **Note** | An interviewer's notes on an application (hiring manager or Chad) | Draft, Saved | Hiring dashboard |
+| **Candidate writeup** | The joint view of the hiring manager and Chad, plus the questions for the committee | Draft, Shared | Hiring dashboard |
+| **Committee feedback** | The committee's feedback on a candidate, saved with the profile | Saved | Hiring dashboard |
+| **Vote** | A committee or consistory decision on a candidate | Recommended, Declined; Approved, Declined | Hiring dashboard |
+| **Share link** | A private link that opens a role's candidates for reviewers | Active, Expired, Revoked | Hiring dashboard |
+| **Message** | An email from the church to an applicant | Queued, Sent, Failed | Hiring dashboard and the email service |
+
+```mermaid
+stateDiagram-v2
+  [*] --> Applied
+  Applied --> Interview: hiring manager and Chad
+  Interview --> CommitteeReview: writeup shared
+  CommitteeReview --> CommitteeInterview
+  CommitteeInterview --> CommitteeVote
+  CommitteeVote --> ConsistoryVote: recommended
+  ConsistoryVote --> Hired: approved
+  Applied --> Declined
+  Interview --> Declined
+  CommitteeVote --> Declined
+  ConsistoryVote --> Declined
+  Applied --> Withdrew
+  Interview --> Withdrew
+```
+
+**Seams**
+
+| System outside this work | What crosses | Owner of the other side |
+|---|---|---|
+| Church website | A link to open roles and the application form | [ASSUMPTION: church communications staff] |
+| Email service | Messages to applicants, and share links to reviewers | [ASSUMPTION: chosen in architecture] |
+| Applicant's inbox | Acknowledgment, updates, decision | The applicant |
 
 ## Journeys
 
@@ -93,7 +147,24 @@ sources:
 1. The hiring manager and Chad interview a candidate. Each of them keeps notes.
 2. They write up the candidate together: what they think of the candidate, and which areas the committee should ask about.
 3. The hiring manager shares the writeup with the personnel committee. Today this goes by email with PDFs; in the new tool it goes by private link.
-4. [ASSUMPTION: the committee asks its questions, then helps make the hiring decision.]
+4. The personnel committee interviews the candidate, often with the hiring manager and Chad.
+5. The committee gives feedback. The tool saves the feedback with the candidate's profile.
+6. The committee votes.
+7. The consistory votes to hire the person.
+
+```mermaid
+flowchart LR
+  A[Applicant applies] --> B[Hiring manager and Chad interview, keep notes]
+  B --> C[Candidate writeup: view and questions for committee]
+  C -->|private link| D[Personnel committee reviews]
+  D --> E[Committee interview, often joint]
+  E --> F[Committee feedback saved]
+  F --> G{Committee vote}
+  G -->|recommend| H{Consistory vote}
+  H -->|hire| I[Hired]
+  G -->|decline| J[Candidate told the outcome]
+  H -->|decline| J
+```
 
 ## Capabilities Matrix
 
