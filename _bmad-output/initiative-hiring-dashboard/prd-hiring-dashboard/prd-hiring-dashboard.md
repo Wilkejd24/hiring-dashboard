@@ -88,6 +88,13 @@ sources:
 
 <!-- open -->
 
+**UJ-1 — From interview to committee** (draft, from the user's telling)
+
+1. The hiring manager and Chad interview a candidate. Each of them keeps notes.
+2. They write up the candidate together: what they think of the candidate, and which areas the committee should ask about.
+3. The hiring manager shares the writeup with the personnel committee. Today this goes by email with PDFs; in the new tool it goes by private link.
+4. [ASSUMPTION: the committee asks its questions, then helps make the hiring decision.]
+
 ## Capabilities Matrix
 
 <!-- open -->
