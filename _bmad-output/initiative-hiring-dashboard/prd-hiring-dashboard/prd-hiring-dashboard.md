@@ -37,7 +37,7 @@ sources:
 
 **The problem today.** The hiring manager emails documents and PDFs to the personnel committee for each candidate. A shared link would replace that. [ASSUMPTION: notes, questionnaires, videos, assessments and status live in separate files and inboxes, so no single place shows where a hire stands.]
 
-**What this is.** Enterprise-level HR software, starting with hiring. It is a standalone web application. Candidates apply and complete steps in it. The hiring manager runs each hire in it. Reviewers open candidates through a private link.
+**What this is.** Enterprise-level HR software, starting with hiring. It is a standalone web application. The church wants it to grow into full HR management, run as a program of several initiatives. This hiring initiative is the first. Candidates apply and complete steps in it. The hiring manager runs each hire in it. Reviewers open candidates through a private link.
 
 **Who sees applicant information.** Everyone in the hiring process can see applicant information: the hiring manager, Chad, the personnel committee and the consistory. The church trusts these teams. The risk is a forwarded link: outsiders would then see the church's decision making and the questions it has about people.
 
@@ -57,14 +57,14 @@ sources:
 
 | ID | Measure | Today | Passable | Good | Excellent | How measured, when read | Epics |
 |---|---|---|---|---|---|---|---|
-| **OKR-1 — Acknowledged** | Share of applicants who get an acknowledgment within 1 business day of applying | Unknown | 90% | 100% | 100%, within 1 hour | Email log in the tool, read at each hire's close | E03, E04 |
-| **OKR-2 — Closed loop** | Share of applicants who get a decision message within 5 business days of the hire decision | Unknown | 90% | 100% | 100%, within 2 business days | Email log in the tool, read at each hire's close | E04 |
+| **OKR-1 — Acknowledged** | Share of applicants who get an acknowledgment within 1 business day of applying | Unknown | 90% | 100% | 100%, within 1 hour | Email log in the tool, read at each hire's close | E04, E05 |
+| **OKR-2 — Closed loop** | Share of applicants who get a decision message within 5 business days of the hire decision | Unknown | 90% | 100% | 100%, within 2 business days | Email log in the tool, read at each hire's close | E05 |
 
 **Objective 2: the committee decides from one place, not email attachments.**
 
 | ID | Measure | Today | Passable | Good | Excellent | How measured, when read | Epics |
 |---|---|---|---|---|---|---|---|
-| **OKR-3 — No attachments** | Applicant documents emailed as attachments during a hire | All of them | 3 or fewer | 0 | 0 | Hiring manager's count at each hire's close | E01, E02, E03 |
+| **OKR-3 — No attachments** | Applicant documents emailed as attachments during a hire | All of them | 3 or fewer | 0 | 0 | Hiring manager's count at each hire's close | E02, E03, E04 |
 
 **Counter-metrics.**
 
@@ -75,7 +75,8 @@ sources:
 
 **In now**
 
-- The hiring manager shares candidates with Chad and the personnel committee through a private link, with no sign-in.
+- Sign-in with permissions by role for the people who run hiring. [ASSUMPTION: the first roles are admin, hiring manager and interviewer; Chad is an interviewer.]
+- A private share link, always available, so the personnel committee and the consistory can review candidates without signing in.
 - Steps customizable to each position. For each role, the hiring manager chooses which steps it uses, their order and their content:
   - A longer questionnaire sent to candidates as an initial step.
   - A request for a recorded intro video.
@@ -93,7 +94,7 @@ sources:
 
 **Later**
 
-- Sign-in for Chad, and roles and permissions for specific people. This comes in when Chad needs his own sign-in, or when access must differ by person.
+- More roles and finer permissions. These come in as the software grows into full HR management.
 - Interview scheduling, offer letters with e-signature, and posting to job boards. These come in if hiring volume grows.
 - Onboarding (hired candidate to employee). This comes in after the first hire made with the tool.
 
@@ -107,7 +108,7 @@ sources:
 
 [ASSUMPTION: John drafted these rules from the user's words. The user has not confirmed them yet.]
 
-- **INV-1 — Shared by choice:** The hiring dashboard shall show applicant information only to the hiring manager and to holders of a share link the hiring manager created.
+- **INV-1 — Shared by choice:** The hiring dashboard shall show applicant information only to signed-in users with permission and to holders of a valid share link.
 - **INV-2 — Dead links stay dead:** IF a share link is revoked or expired, THEN the hiring dashboard shall refuse access behind that link.
   [ASSUMPTION: a share link expires 30 days after creation, or when its role closes.]
 - **INV-3 — Hidden from outsiders:** The hiring dashboard shall block search engines from indexing every applicant page and every shared page.
@@ -197,77 +198,88 @@ flowchart LR
 
 | ID | Capability | Owning Epics | OKRs Moved |
 |---|---|---|---|
-| **CAP-1 — Role setup** | Create roles with flags; choose each role's hiring stages and candidate steps, their order and their content | E01, E03 | OKR-3 |
-| **CAP-2 — Candidate record** | Profile, documents, notes, stages, decline with reason, history | E01 | OKR-3 |
-| **CAP-3 — Committee review** | Candidate writeup, private share link, committee feedback | E02 | OKR-3 |
-| **CAP-4 — Decision record** | Committee vote and consistory vote with dates and outcomes | E02 | OKR-3 |
-| **CAP-5 — Application intake** | Public form with completed-assessment fields, process steps shown, automatic acknowledgment, duplicate matching | E03 | OKR-1 |
-| **CAP-6 — Candidate steps** | Customizable questionnaire, intro video link, assessments and their results | E03 | OKR-3 |
-| **CAP-7 — Candidate messages** | Editable templates, update and decision messages, no-contact flag | E04 | OKR-1, OKR-2 |
-| **CAP-8 — Records and export** | Retention, purge, legal hold, full export | E05 | — |
-| **CAP-9 — Role safeguards** | Ministerial duties record, works-with-minors checklist, background-check status | E05 | — |
+| **CAP-1 — Role setup** | Create roles with flags; choose each role's hiring stages and candidate steps, their order and their content | E02, E04 | OKR-3 |
+| **CAP-2 — Candidate record** | Profile, documents, notes, stages, decline with reason, history | E02 | OKR-3 |
+| **CAP-3 — Committee review** | Candidate writeup, private share link, committee feedback | E03 | OKR-3 |
+| **CAP-4 — Decision record** | Committee vote and consistory vote with dates and outcomes | E03 | OKR-3 |
+| **CAP-5 — Application intake** | Public form with completed-assessment fields, process steps shown, automatic acknowledgment, duplicate matching | E04 | OKR-1 |
+| **CAP-6 — Candidate steps** | Customizable questionnaire, intro video link, assessments and their results | E04 | OKR-3 |
+| **CAP-7 — Candidate messages** | Editable templates, update and decision messages, no-contact flag | E05 | OKR-1, OKR-2 |
+| **CAP-8 — Records and export** | Retention, purge, legal hold, full export | E06 | — |
+| **CAP-9 — Role safeguards** | Ministerial duties record, works-with-minors checklist, background-check status | E06 | — |
+| **CAP-10 — Accounts and permissions** | Sign-in, user accounts and permissions by role | E01 | OKR-3 |
 
 ## Epic map
 
-### E01: Candidate profiles and notes
+### E01: Accounts and permissions
+
+- Owns CAP-10.
+- People who run hiring sign in, and each has a role that decides what they can see and do.
+- Done when the hiring manager and Chad sign in with different permissions, and every access is recorded.
+- Moves OKR-3. Needs nothing from another epic. Built as a shared base for later HR initiatives.
+- Saved for this epic: "you do need sign in permissions for a lot of things as the tool grows into actual full HR management."
+
+### E02: Candidate profiles and notes
 
 - Owns CAP-1 (roles and their stages) and CAP-2.
 - The hiring manager creates a role, adds candidates by hand, and keeps documents, notes from the hiring manager and Chad, and stages in one profile.
 - Done when a whole hire can be tracked in the tool without a spreadsheet.
-- Moves OKR-3. Needs nothing from another epic.
+- Moves OKR-3. Needs E01.
 - Saved for this epic: "Chad and I keep notes."
 
-### E02: Committee review and decisions
+### E03: Committee review and decisions
 
 - Owns CAP-3 and CAP-4.
 - The hiring manager writes the candidate writeup and shares the role's candidates by private link. The committee leaves feedback, and the tool records the committee vote and the consistory vote.
 - Done when the committee reviews a candidate with zero email attachments.
-- Moves OKR-3. Needs the candidate profile from E01.
+- Moves OKR-3. Needs the candidate profile from E02.
+- Saved for this epic: "I think it should always be an option to do the link so we can share with the committee without them logging in."
 - Saved for this epic: "we put together a writeup on the candidate and tell the committee what we think of them and what areas we need them to ask questions about"; "the committee's feedback should be saved with the candidate profile"; "They interview the candidate, often with us. Then they vote. This then goes to the consistory who votes to hire the person."
 
-### E03: Application and candidate steps
+### E04: Application and candidate steps
 
 - Owns CAP-5, CAP-6 and the per-role step setup in CAP-1.
 - Candidates apply through a public form and complete the steps each role uses: questionnaire, intro video link and assessments.
 - Done when a candidate applies and completes all steps with no email back and forth.
-- Moves OKR-1 and OKR-3. Needs E01.
+- Moves OKR-1 and OKR-3. Needs E02.
 - Saved for this epic: "In the application form we will likely ask candidates about assessments they've completed, so there should be spaces to record that. The major ones we use are Enneagram, DISC, Working Genius, and StrengthsFinder."
 - Saved for this epic: "We often have a longer questionnaire we send to candidates as an initial step. We often ask for an intro video to be recorded and sent. These should all be customizable."; "We need space for assessments and a way to record them."
 
-### E04: Candidate messages
+### E05: Candidate messages
 
 - Owns CAP-7.
 - The hiring manager sends updates and decisions from editable templates. The tool flags candidates with no contact for 14 days.
 - Done when every candidate in a closed hire got a decision message.
-- Moves OKR-1 and OKR-2. Needs E01. Uses E03 for the acknowledgment.
+- Moves OKR-1 and OKR-2. Needs E02. Uses E04 for the acknowledgment.
 - Saved for this epic: "Candidates are owed clarity around the application/interview process, decision making, and just generally should be treated well."
 
-### E05: Records and safeguards
+### E06: Records and safeguards
 
 - Owns CAP-8 and CAP-9.
 - Retention and purge, legal hold, full export, the ministerial duties record, and the works-with-minors checklist with background-check status.
 - Done when a role that works with minors cannot be marked hired until its checklist is complete.
-- Moves no OKR directly; it carries INV-6 and INV-7. Needs E01.
+- Moves no OKR directly; it carries INV-6 and INV-7. Needs E02.
 
-**First epic: E01, then E02.** Together they remove the email attachments, which is the biggest pain today. [ASSUMPTION: the user did not pick the order yet.] The epic John is least sure of is E03, because questionnaires, videos and assessments vary the most.
+**First epic: E01, then E02 and E03.** Sign-in is the base every later piece and initiative needs. E02 and E03 then remove the email attachments, which is the biggest pain today. [ASSUMPTION: the user did not pick the order yet.] The epic John is least sure of is E04, because questionnaires, videos and assessments vary the most.
 
 ## Deferred decisions and risks
 
 | ID | Decision or question | Settled by | Needed by |
 |---|---|---|---|
-| **OQ-1 — Link expiry** | How long a share link lives (30 days assumed) | Hiring manager | Before E02 |
-| **OQ-2 — Assessment result fields** | The exact result fields for Enneagram, DISC, Working Genius and StrengthsFinder | Hiring manager with Sally (UX) | Before E03 |
-| **OQ-3 — Questionnaire timing** | Whether the questionnaire is part of applying or sent afterward | Hiring manager | Before E03 |
-| **OQ-4 — Retention and state law** | Employee count (federal thresholds), state rules, retention period | Church's employment lawyer | Before E05 |
-| **OQ-5 — Sign-in provider** | Google, Microsoft or other, when sign-in arrives | Hiring manager | Before the sign-in work |
+| **OQ-1 — Link expiry** | How long a share link lives (30 days assumed) | Hiring manager | Before E03 |
+| **OQ-2 — Assessment result fields** | The exact result fields for Enneagram, DISC, Working Genius and StrengthsFinder | Hiring manager with Sally (UX) | Before E04 |
+| **OQ-3 — Questionnaire timing** | Whether the questionnaire is part of applying or sent afterward | Hiring manager | Before E04 |
+| **OQ-4 — Retention and state law** | Employee count (federal thresholds), state rules, retention period | Church's employment lawyer | Before E06 |
+| **OQ-5 — Sign-in provider** | Google, Microsoft, email and password, or other | Hiring manager with Winston (architect) | Before E01 |
 | **OQ-6 — Hosting and stack** | Where the app runs, and how email and files are handled | Winston (architect) | Before E01 |
-| **OQ-7 — Hanging limit** | Whether 14 days is the right no-contact limit | Hiring manager | Before E04 |
+| **OQ-7 — Hanging limit** | Whether 14 days is the right no-contact limit | Hiring manager | Before E05 |
+| **OQ-8 — HR program** | When to set up the HR program and its program PRD (onboarding, employee records and more) | Hiring manager with John (PM) | When the second initiative starts |
 
 **Risks to the whole**
 
 | Risk | What is being done |
 |---|---|
-| A forwarded share link exposes the church's deliberations | Links expire and can be revoked, pages are never indexed, and sign-in follows later |
+| A forwarded share link exposes the church's deliberations | The link stays by choice; links expire and can be revoked, pages are never indexed, and every access is recorded |
 | Sensitive data in a small self-built app | The architecture must cover storage encryption, backups and access logging |
 | Buying may cost less than building (about $1,000–$3,000 a year for a commercial tool) | The church builds for control, church-specific steps and a later HR expansion; it revisits if upkeep grows |
 | One person maintains the app | Keep the stack simple and the hosting managed |
