@@ -1,0 +1,54 @@
+# Build order is table order. Adopted verbatim from the PRD Epic map.
+[[epic]]
+id = 1
+slug = "epic-accounts-and-permissions"
+title = "Accounts and permissions"
+description = "People who run hiring sign in with a link emailed to their church address, and each has an app role that decides what they can see and do."
+covers = ["CAP-10"]
+okrs = []
+
+[[epic]]
+id = 2
+slug = "epic-candidate-profiles-and-notes"
+title = "Candidate profiles and notes"
+description = "The hiring manager creates a role, adds candidates by hand, and keeps documents, notes from the hiring manager and Chad, and stages in one profile."
+covers = ["CAP-1", "CAP-2"]
+okrs = ["OKR-3"]
+after = [{ epic = 1, needs = "sign-in, app roles and the data access layer" }]
+
+[[epic]]
+id = 3
+slug = "epic-committee-review-and-decisions"
+title = "Committee review and decisions"
+description = "The hiring manager writes the candidate writeup and shares hand-picked candidates by private link; the committee leaves feedback, and the app records both votes."
+covers = ["CAP-3", "CAP-4"]
+okrs = ["OKR-3"]
+after = [{ epic = 2, needs = "the candidate profile" }]
+
+[[epic]]
+id = 4
+slug = "epic-application-and-candidate-steps"
+title = "Application and candidate steps"
+description = "Candidates apply through a public form and complete the steps each role uses: questionnaire, intro video link and assessments."
+covers = ["CAP-1", "CAP-5", "CAP-6"]
+okrs = ["OKR-1", "OKR-3"]
+after = [{ epic = 2, needs = "roles and the candidate profile" }]
+
+[[epic]]
+id = 5
+slug = "epic-candidate-messages"
+title = "Candidate messages"
+description = "The hiring manager sends updates and decisions from editable templates, and the app flags candidates with no contact for 14 days."
+covers = ["CAP-7"]
+okrs = ["OKR-1", "OKR-2"]
+after = [{ epic = 2, needs = "the candidate profile" }]
+
+[[epic]]
+id = 6
+slug = "epic-records-and-safeguards"
+title = "Records and safeguards"
+description = "Retention and purge, legal hold, full export, the ministerial duties record, and the works-with-minors checklist with background-check status."
+covers = ["CAP-8", "CAP-9"]
+okrs = []
+after = [{ epic = 2, needs = "the candidate profile" }]
+

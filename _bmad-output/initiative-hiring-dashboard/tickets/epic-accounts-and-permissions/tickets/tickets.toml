@@ -1,0 +1,34 @@
+# Build order is table order.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Hiring manager signs in by emailed link"
+description = "The hiring manager requests a sign-in link, opens it from email, lands on the staff home page of the deployed app, and signs out. A person creates the Neon, Cloudflare and Resend accounts and keys first."
+verify = "On the deployed preview, the first admin requests a link, signs in, sees the test-data banner, signs out; a reused or 16-minute-old link is refused; an unknown email gets the same message and no email."
+covers = ["E01-REQ-01", "E01-REQ-02", "E01-REQ-03", "E01-REQ-04", "E01-REQ-05", "E01-REQ-06", "E01-REQ-07", "E01-REQ-15", "E01-REQ-16"]
+okrs = []
+invariants = ["INV-3", "INV-10", "INV-11"]
+context = ["_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md", "docs/brand/DESIGN.md"]
+references = ["architecture — _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md (AD-1, AD-2, AD-9, AD-11, AD-12, Stack, Structural seed and operations)", "design — docs/brand/DESIGN.md"]
+after = []
+hitl = true
+risk = "high"
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Admin adds Chad with his own permissions, and every access is recorded"
+description = "The admin adds Chad as an interviewer, Chad signs in and sees only what interviewers may, and the admin reads every access and refusal in the access log. A person adds the email (DNS) records for a church sending domain first."
+verify = "On the deployed preview, the admin adds Chad as interviewer; Chad signs in and is refused the users page; the access log shows Chad's sign-in and the refusal; demoting the last admin is refused."
+covers = ["E01-REQ-08", "E01-REQ-09", "E01-REQ-10", "E01-REQ-11", "E01-REQ-12", "E01-REQ-13", "E01-REQ-14", "E01-REQ-17"]
+okrs = []
+invariants = ["INV-1", "INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md", "docs/brand/DESIGN.md"]
+references = ["architecture — _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md (AD-2, AD-4, Consistency conventions, Contract index)", "design — docs/brand/DESIGN.md"]
+after = [1]
+hitl = true
+risk = "medium"
+refine = true

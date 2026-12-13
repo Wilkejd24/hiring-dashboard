@@ -1,5 +1,93 @@
 ---
 type: initiative
-title: Hiring dashboard
-parent: none
+title: "Hiring dashboard"
+okrs: [OKR-1, OKR-2, OKR-3]
+sources:
+  - _bmad-output/initiative-hiring-dashboard/prd-hiring-dashboard/prd-hiring-dashboard.md
+companions:
+  - _bmad-output/initiative-hiring-dashboard/prd-hiring-dashboard/prd-hiring-dashboard.md
+  - _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md
+  - docs/brand/DESIGN.md
+risk: high
 ---
+
+# Hiring dashboard
+
+## Description
+
+The church runs every hire in one standalone web app: candidates apply and complete each role's steps, staff sign in to track them, and the personnel committee and consistory review hand-picked candidates through a private link. This is the first initiative of a later HR program. Full intent is in the [PRD](_bmad-output/initiative-hiring-dashboard/prd-hiring-dashboard/prd-hiring-dashboard.md); the technical plan is in the [architecture spine](_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md).
+
+## Outcome
+
+The hiring manager, Chad, the personnel committee and the consistory run each hire from one place, every applicant hears back, and no applicant document travels as an email attachment (OKR-1, OKR-2, OKR-3).
+
+## OKRs
+
+| ID | Measure | Baseline | Passable | Good | Excellent | How Measured | Owning Children |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| OKR-1 | Share of applicants acknowledged within 1 business day of applying | Unknown | 90% | 100% | 100%, within 1 hour | Email log in the tool, read at each hire's close | E04, E05 |
+| OKR-2 | Share of applicants who get a decision message within 5 business days of the hire decision | Unknown | 90% | 100% | 100%, within 2 business days | Email log in the tool, read at each hire's close | E05 |
+| OKR-3 | Applicant documents emailed as attachments during a hire | All of them | 3 or fewer | 0 | 0 | Hiring manager's count at each hire's close | E02, E03, E04 |
+
+## Capabilities
+
+| ID | Capability / Workstream | Owning Children | OKRs Moved |
+| --- | --- | --- | --- |
+| CAP-1 | Role setup: roles with flags, per-role stages and candidate steps | E02, E04 | OKR-3 |
+| CAP-2 | Candidate record: profile, documents, notes, stages, decline with reason, history | E02 | OKR-3 |
+| CAP-3 | Committee review: candidate writeup, private share link, committee feedback | E03 | OKR-3 |
+| CAP-4 | Decision record: committee vote and consistory vote with dates and outcomes | E03 | OKR-3 |
+| CAP-5 | Application intake: public form, completed-assessment fields, process shown, acknowledgment, duplicate matching | E04 | OKR-1 |
+| CAP-6 | Candidate steps: questionnaire, intro video link, assessments and results | E04 | OKR-3 |
+| CAP-7 | Candidate messages: templates, updates, decisions, no-contact flag | E05 | OKR-1, OKR-2 |
+| CAP-8 | Records and export: retention, purge, legal hold, full export | E06 | — |
+| CAP-9 | Role safeguards: ministerial record, works-with-minors checklist, background-check status | E06 | — |
+| CAP-10 | Accounts and permissions: emailed-link sign-in, user accounts, permissions by app role | E01 | OKR-3 |
+
+## Invariants
+
+- **INV-1 — Shared by choice:** The hiring dashboard shall show applicant information only to signed-in users with permission and to holders of a valid share link.
+- **INV-2 — Dead links stay dead:** IF a share link is revoked or expired, THEN the hiring dashboard shall refuse access behind that link.
+- **INV-3 — Hidden from outsiders:** The hiring dashboard shall block search engines from indexing every applicant page and every shared page.
+- **INV-4 — Process is clear:** The hiring dashboard shall show every applicant the steps of the hiring process before the applicant submits an application.
+- **INV-5 — Nobody left hanging:** IF an open application gets no message for 14 days, THEN the hiring dashboard shall flag the applicant to the hiring manager.
+- **INV-6 — Kept one year:** The hiring dashboard shall keep each applicant's records for at least 1 year after the hiring decision for the role.
+- **INV-7 — Church owns the data:** The hiring dashboard shall let the hiring manager export every applicant record, with documents, at any time.
+- **INV-8 — Applicant sees own only:** The hiring dashboard shall show an applicant only that applicant's own application and candidate steps.
+- **INV-9 — Every access recorded:** The hiring dashboard shall record who viewed or changed each applicant record, and when.
+- **INV-10 — Data protected:** The hiring dashboard shall encrypt applicant data in transit and at rest.
+- **INV-11 — Recoverable:** The hiring dashboard shall keep daily backups that the church can restore.
+
+## Done when
+
+- A whole hire, from application to consistory vote, runs in the app with zero applicant documents emailed as attachments (OKR-3 Good).
+- At each hire's close, the email log shows OKR-1 and OKR-2 at or above Passable.
+- The launch check confirms encryption, daily backups and a tested restore before the first real applicant (INV-10, INV-11, AD-12).
+- Tests pass for permission checks, share-link expiry and audit records on every applicant read (INV-1, INV-2, INV-9).
+
+## Boundaries
+
+- Non-goal: numeric interview scoring, automated screening or AI ranking of candidates.
+- Non-goal: payroll, benefits, onboarding and employee records; these belong to later HR initiatives.
+- Non-goal: interview scheduling, offer letters with e-signature, and job-board posting until hiring volume grows.
+- Non-goal: Google sign-in until the church chooses to register the app with Google Workspace.
+
+## References
+
+- prd — _bmad-output/initiative-hiring-dashboard/prd-hiring-dashboard/prd-hiring-dashboard.md, sections Capabilities Matrix and Epic map
+- architecture — _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, sections Invariants and decisions, Capability map
+- design — docs/brand/DESIGN.md
+
+## Notes
+
+- Assumption: every OKR band and invariant is John's draft; the hiring manager has not reacted to the bands yet.
+- Open question: OQ-1 link expiry (30 days assumed); hiring manager; before E03.
+- Open question: OQ-2 assessment result fields; hiring manager with Sally; before E04.
+- Open question: OQ-3 whether the questionnaire is part of applying or sent afterward; hiring manager; before E04.
+- Open question: OQ-4 retention period and state law; church's employment lawyer; before E06.
+- Open question: OQ-7 whether 14 days is the right no-contact limit; hiring manager; before E05.
+- Open question: email domain DNS owner, so mail sends from the church domain; hiring manager; before the launch check.
+- Open question: OKR-1 and OKR-2 counter-metric "application length" has no instrumentation owner yet; E04 is the proposed owner.
+- Source conflict: the architecture's Contract index gives "Message send and record" (AD-7) to E05, but E04 sends the acknowledgment first; E04 should own it. Owner: Winston, before E04.
+- Open question: Neon's free plan keeps only a short restore window, which may not meet INV-11 daily backups; and no epic owns the launch check (AD-12). Hiring manager; before the first real applicant.
+- Decision: 2026-12-13 epics adopted verbatim from the PRD Epic map, in the hiring manager's confirmed order E01 to E06.
