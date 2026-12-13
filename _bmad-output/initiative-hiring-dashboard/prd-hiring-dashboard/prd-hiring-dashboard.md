@@ -87,13 +87,12 @@ sources:
 - A public application form with an automatic acknowledgment.
 - Messages to candidates at each step and at the decision.
 - Retention, export and the role safeguards.
-- [ASSUMPTION: the intro video arrives as a link (YouTube, Vimeo, Loom or Google Drive). The candidate does not upload a video file.]
+- The intro video arrives as a link the applicant sends (for example YouTube, Vimeo, Loom or Google Drive). The applicant does not upload a video file.
 - [ASSUMPTION: an assessment is recorded as an uploaded result file, notes, or both.]
 
 **Later**
 
 - Sign-in for Chad, and roles and permissions for specific people. This comes in when Chad needs his own sign-in, or when access must differ by person.
-- Video file upload. This comes in when candidates cannot share a link.
 - Interview scheduling, offer letters with e-signature, and posting to job boards. These come in if hiring volume grows.
 - Onboarding (hired candidate to employee). This comes in after the first hire made with the tool.
 
