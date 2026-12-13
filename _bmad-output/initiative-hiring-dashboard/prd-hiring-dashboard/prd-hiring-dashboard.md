@@ -75,7 +75,7 @@ sources:
 
 **In now**
 
-- Sign-in with the church's Google accounts, with permissions by role for the people who run hiring. All staff who might sign in have a church Google account. [ASSUMPTION: the first roles are admin, hiring manager and interviewer; Chad is an interviewer.]
+- Sign-in by emailed link to the person's church email address, with permissions by role for the people who run hiring. Google sign-in comes later; all staff who might sign in have a church Google account. [ASSUMPTION: the first roles are admin, hiring manager and interviewer; Chad is an interviewer.]
 - A private share link, always available, so the personnel committee and the consistory can review candidates without signing in.
 - Steps customizable to each position. For each role, the hiring manager chooses which steps it uses, their order and their content:
   - A longer questionnaire sent to candidates as an initial step.
@@ -207,14 +207,14 @@ flowchart LR
 | **CAP-7 — Candidate messages** | Editable templates, update and decision messages, no-contact flag | E05 | OKR-1, OKR-2 |
 | **CAP-8 — Records and export** | Retention, purge, legal hold, full export | E06 | — |
 | **CAP-9 — Role safeguards** | Ministerial duties record, works-with-minors checklist, background-check status | E06 | — |
-| **CAP-10 — Accounts and permissions** | Sign-in with church Google accounts, user accounts and permissions by role | E01 | OKR-3 |
+| **CAP-10 — Accounts and permissions** | Sign-in by emailed link (Google later), user accounts and permissions by role | E01 | OKR-3 |
 
 ## Epic map
 
 ### E01: Accounts and permissions
 
 - Owns CAP-10.
-- People who run hiring sign in with their church Google account, and each has a role that decides what they can see and do.
+- People who run hiring sign in with a link emailed to their church address, and each has a role that decides what they can see and do.
 - Done when the hiring manager and Chad sign in with different permissions, and every access is recorded.
 - Moves OKR-3. Needs nothing from another epic. Built as a shared base for later HR initiatives.
 - Saved for this epic: "you do need sign in permissions for a lot of things as the tool grows into actual full HR management."

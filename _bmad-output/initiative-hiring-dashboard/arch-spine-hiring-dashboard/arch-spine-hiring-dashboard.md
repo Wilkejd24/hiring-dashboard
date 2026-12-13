@@ -63,7 +63,7 @@ Patterns that cross epics, taken from the PRD's `Saved for this epic` notes and 
 | Module | Owns | Used by |
 |---|---|---|
 | **Core** (shared with future HR initiatives) | Person, User, Permission, Document, Audit event | All modules |
-| **Identity** | Google sign-in, user roles, share links | All modules |
+| **Identity** | Email sign-in links, user roles, share links | All modules |
 | **Hiring** | Role, Application, Stage, Candidate step, Note, Candidate writeup, Committee feedback, Vote | Comms, Records |
 | **Comms** | Message, Message template | Hiring |
 | **Records** | Retention, purge, legal hold, export | All records |
@@ -97,12 +97,13 @@ Dependencies point down only. Pages never call the database directly. Every call
 - **Rule:** Every epic adds code inside the modules above. A new module needs a spine update.
 - **Why:** one maintainer, low load, and a future HR program that shares Core.
 
-### AD-2 — Staff sign in with church Google accounts [ADOPTED]
+### AD-2 — Staff sign in by emailed link, Google later [ADOPTED]
 
 - **Binds:** E01, all staff pages
-- **Prevents:** passwords stored by the app, and personal Google accounts getting in.
-- **Rule:** The app accepts Google sign-in only from the church's Google Workspace domain, and only for users an admin has added. The app grants permissions by app role: admin, hiring manager, interviewer.
-- **Why:** the user's choice. All staff who might sign in have a church Google account.
+- **Prevents:** passwords stored by the app, a Google Workspace registration before the church wants one, and accounts tied to one sign-in method.
+- **Rule:** A staff member enters their church email address and gets a one-time sign-in link valid for 15 minutes. The app sends links only to users an admin has added. The app grants permissions by app role: admin, hiring manager, interviewer.
+- **Rule:** A user account is keyed to the person's email address, so Google sign-in can be added later without new accounts.
+- **Why:** the user does not want to register the app with Google for now. Google sign-in stays the long-term plan.
 
 ### AD-3 — Share links are scoped, hashed and expiring [ADOPTED in part]
 
@@ -195,8 +196,8 @@ Versions checked on npm on 2026-12-13.
 | Cloudflare Workers (OpenNext adapter) | managed | Runs the Next.js app; free plan, then $5 a month |
 | Neon Postgres via Cloudflare Hyperdrive | managed | Database; free plan with 1 GB per project |
 | Cloudflare R2 | managed | Private file bucket |
-| Auth.js (next-auth) | 5.0.0-beta.32 or 4.24.15 | Google sign-in; v5 is still beta, so E01 confirms the choice |
-| Resend | 6.44.0 | Sending email from the church's domain |
+| Auth library (Auth.js or Better Auth) | chosen at E01 | Emailed sign-in links now, Google later; must run on Cloudflare Workers |
+| Resend | 6.44.0 | Sends sign-in links and applicant email |
 | Zod | 4.6.7 | Input validation |
 | Vitest / Playwright | 5.1.2 / 1.66.0 | Unit tests / end-to-end tests |
 
@@ -280,12 +281,12 @@ erDiagram
 | Assessment result fields (PRD OQ-2) | E04, with the hiring manager and Sally | Before E04 |
 | Share link lifetime (PRD OQ-1) | E03 | Before E03 |
 | Retention period and state rules (PRD OQ-4) | E06, with the church's lawyer | Before E06 |
-| Auth.js v4 or v5 | E01 | At E01 setup |
+| Auth library (Auth.js or Better Auth) | E01 | At E01 setup |
 | Program-level architecture for the HR program | Winston, with John | The second initiative starts |
 
 ## Open questions
 
 - **Neon or D1:** confirm Postgres on Neon (lean) over Cloudflare's own D1 database. The hiring manager decides; needed before E01.
 - **Move to Google Cloud:** when, and what nonprofit credits apply. The hiring manager and Winston; revisit after launch.
-- **Google Workspace admin:** who can register the app in the church's Google Workspace? The hiring manager answers; needed before E01.
+- **Google sign-in:** when to register the app with Google Workspace. The hiring manager decides; revisit with the move to Google Cloud.
 - **Email domain:** who can add email records (DNS) for the church's domain so mail sends from it? The hiring manager answers; needed before E05.
