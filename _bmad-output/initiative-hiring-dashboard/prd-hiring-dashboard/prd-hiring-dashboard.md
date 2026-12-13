@@ -65,6 +65,14 @@ sources:
 
 <!-- open -->
 
+**In now**
+
+- The hiring manager shares candidates with Chad and the personnel committee through a private link, with no sign-in.
+
+**Later**
+
+- Sign-in for Chad, and roles and permissions for specific people. This comes in when Chad needs his own sign-in, or when access must differ by person.
+
 ## Invariants
 
 <!-- open -->
