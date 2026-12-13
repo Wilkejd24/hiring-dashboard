@@ -1,0 +1,276 @@
+---
+title: "Hiring dashboard: architecture spine"
+template: arch-spine
+status: draft
+created: "2026-12-13"
+updated: "2026-12-13"
+sources:
+  - ../prd-hiring-dashboard/prd-hiring-dashboard.md
+  - ../../../docs/brand/DESIGN.md
+  - ../../research-applicant-tracking-system-features/research-applicant-tracking-system-features.md
+---
+
+# Hiring dashboard: architecture spine
+
+## Table of Contents
+
+- [Context and inherited invariants](#context-and-inherited-invariants)
+- [Coupling radar](#coupling-radar)
+- [Design paradigm and boundaries](#design-paradigm-and-boundaries)
+- [Invariants and decisions](#invariants-and-decisions)
+- [Consistency conventions](#consistency-conventions)
+- [Stack](#stack)
+- [Structural seed and operations](#structural-seed-and-operations)
+- [Contract index](#contract-index)
+- [Capability map](#capability-map)
+- [Explicitly deferred decisions](#explicitly-deferred-decisions)
+- [Open questions](#open-questions)
+
+## Context and inherited invariants
+
+This spine builds on the [hiring dashboard PRD](../prd-hiring-dashboard/prd-hiring-dashboard.md). It has no parent enterprise architecture yet. The church plans an HR program later (PRD **HR program, OQ-8**), so this spine keeps a shared core that later initiatives reuse.
+
+**Targets every decision must clear**
+
+| OKR | Passable | Good |
+|---|---|---|
+| **Acknowledged (OKR-1)** | 90% acknowledged within 1 business day | 100% |
+| **Closed loop (OKR-2)** | 90% get a decision message within 5 business days | 100% |
+| **No attachments (OKR-3)** | 3 or fewer documents emailed per hire | 0 |
+
+**Rules inherited from the PRD:** shared by choice (INV-1), dead links stay dead (INV-2), hidden from outsiders (INV-3), process is clear (INV-4), nobody left hanging (INV-5), kept one year (INV-6), church owns the data (INV-7), applicant sees own only (INV-8), every access recorded (INV-9), data protected (INV-10), recoverable (INV-11).
+
+**Shared nouns from the PRD:** Role, Applicant, Application, Document, Note, Candidate writeup, Committee feedback, Vote, Share link, Candidate step, Message.
+
+## Coupling radar
+
+Patterns that cross epics, taken from the PRD's `Saved for this epic` notes and rules:
+
+| Signal | Epics | Handled by |
+|---|---|---|
+| Two kinds of access: staff sign-in and share links | E01, E03 | AD-2, AD-3 |
+| Every read or change of applicant data is recorded | all | AD-4 |
+| Per-position stages, steps and forms that change over time | E02, E04 | AD-5 |
+| Resumes, assessment reports and other files | E02, E03, E04 | AD-6 |
+| Messages to applicants and reviewers | E03, E04, E05 | AD-7 |
+| Retention, purge and legal hold | E06, touching every record | AD-8 |
+| Applicants reach their own application without an account | E04, E05 | AD-10 |
+
+## Design paradigm and boundaries
+
+**One web application with one database, split into modules** (a modular monolith). One person maintains it, and the load is a few hires a year. Separate services would add cost and failure points with no benefit.
+
+| Module | Owns | Used by |
+|---|---|---|
+| **Core** (shared with future HR initiatives) | Person, User, Permission, Document, Audit event | All modules |
+| **Identity** | Google sign-in, user roles, share links | All modules |
+| **Hiring** | Role, Application, Stage, Candidate step, Note, Candidate writeup, Committee feedback, Vote | Comms, Records |
+| **Comms** | Message, Message template | Hiring |
+| **Records** | Retention, purge, legal hold, export | All records |
+
+**The applicant is a Person in Core.** A future onboarding initiative turns the same Person into an employee without copying data.
+
+```mermaid
+flowchart TD
+  UI[Staff pages · Review pages · Applicant pages] --> Access[Data access layer: permission check + audit]
+  Access --> Hiring
+  Access --> Comms
+  Access --> Records
+  Hiring --> Core
+  Comms --> Core
+  Records --> Core
+  Identity --> Core
+  Access --> Identity
+  Core --> DB[(Postgres)]
+  Core --> Files[(Private file storage)]
+  Comms --> Email[Email service]
+```
+
+Dependencies point down only. Pages never call the database directly. Every call goes through the data access layer (AD-4).
+
+## Invariants and decisions
+
+### AD-1 — One app, one database, modules
+
+- **Binds:** all
+- **Prevents:** a second service or a second database for one epic.
+- **Rule:** Every epic adds code inside the modules above. A new module needs a spine update.
+- **Why:** one maintainer, low load, and a future HR program that shares Core.
+
+### AD-2 — Staff sign in with church Google accounts [ADOPTED]
+
+- **Binds:** E01, all staff pages
+- **Prevents:** passwords stored by the app, and personal Google accounts getting in.
+- **Rule:** The app accepts Google sign-in only from the church's Google Workspace domain, and only for users an admin has added. The app grants permissions by app role: admin, hiring manager, interviewer.
+- **Why:** the user's choice. All staff who might sign in have a church Google account.
+
+### AD-3 — Share links are scoped, hashed and expiring [ADOPTED in part]
+
+- **Binds:** E03
+- **Prevents:** a link that opens more than intended, or that cannot be turned off.
+- **Rule:** A share link opens one position's shared candidates, read-only, plus committee feedback. The app stores only a hash of the link's random token. Each link has an expiry and can be revoked at once. A viewer gives their name on first open, so the audit log can name them.
+- **Why:** the user wants the link always available for the committee and consistory (adopted). [ASSUMPTION: scoped to one position; name asked on first open.]
+
+### AD-4 — One gate for applicant data
+
+- **Binds:** all
+- **Prevents:** a page that reads applicant data without a permission check or an audit record (INV-1, INV-9).
+- **Rule:** All reads and writes of applicant data go through the data access layer. The layer checks permission, then writes an audit event naming the actor (user, share link plus viewer name, or applicant).
+
+### AD-5 — Position setup is versioned
+
+- **Binds:** E02, E04
+- **Prevents:** editing a position's form or steps and changing what past applicants answered.
+- **Rule:** Each position's stages, candidate steps and form questions are saved as a versioned definition. Each application keeps the version it used.
+
+### AD-6 — Files are private
+
+- **Binds:** E02, E03, E04
+- **Prevents:** a public URL to a resume or assessment report (INV-1, INV-3).
+- **Rule:** Files live in a private storage bucket. The app hands out a download link that lasts 5 minutes, and only after the permission check in AD-4.
+
+### AD-7 — Every message is a record
+
+- **Binds:** E03, E04, E05
+- **Prevents:** messages sent outside the app that the closed-loop target cannot count (OKR-1, OKR-2).
+- **Rule:** The app sends every applicant and reviewer email through the email service and records it as a Message with its status. Replies go to the hiring manager's real address.
+
+### AD-8 — Retention runs on a schedule
+
+- **Binds:** E06; every module that stores applicant data
+- **Prevents:** records kept forever, or deleted during a dispute (INV-6).
+- **Rule:** A daily job purges applicant data past its retention date unless a legal hold is set. The audit log records each purge without the purged personal data.
+
+### AD-9 — Managed hosting
+
+- **Binds:** all
+- **Prevents:** servers the church must patch.
+- **Rule:** The app runs on managed hosting with managed Postgres, file storage, encryption at rest and daily backups (INV-10, INV-11). [ASSUMPTION: Vercel for the app and Supabase for Postgres, storage and backups; the user has not picked.]
+
+### AD-10 — Applicants use emailed links, not accounts
+
+- **Binds:** E04, E05
+- **Prevents:** applicants creating passwords, or seeing other applicants (INV-8).
+- **Rule:** After applying, an applicant opens their own application and steps through a personal link sent by email. The link works only for that application.
+
+## Consistency conventions
+
+| Concern | Convention |
+|---|---|
+| IDs | UUID v7 for every record |
+| Dates | Stored in UTC; shown in the church's time zone [ASSUMPTION: America/Chicago until confirmed] |
+| Names | Code uses the PRD's shared nouns verbatim (`Role` is a job position; app permissions are "app roles") |
+| Validation | One schema per input, shared by form and server (Zod) |
+| Errors | Server actions return `{ ok, data }` or `{ ok: false, error: { code, message } }` |
+| Audit | Event names use `noun.verb`, for example `application.viewed` and `share_link.revoked` |
+| Config | Secrets only in environment variables; never in code or the repository |
+| Styling | Colors, type and spacing come from [DESIGN.md](../../../docs/brand/DESIGN.md) tokens |
+| Accessibility | WCAG 2.1 AA for staff, review and applicant pages |
+
+## Stack
+
+Versions checked on npm on 2026-12-13.
+
+| Name | Version | Note |
+|---|---|---|
+| Node.js | 22 LTS | Runtime |
+| Next.js | 16.5.1 | Web app, server actions, all three page groups |
+| React | 19.3.1 | UI |
+| TypeScript | 5.x or 7.0.2 | [ASSUMPTION: use 7.0.2 if Next.js tooling supports it at setup; otherwise the latest 5.x] |
+| Tailwind CSS | 4.3.5 | Styling with DESIGN.md tokens |
+| Drizzle ORM / Drizzle Kit | 0.45.4 / 0.31.11 | Database access and migrations |
+| Postgres (Supabase) | managed | Database, encrypted at rest, daily backups |
+| Supabase Storage | managed | Private file bucket |
+| Auth.js (next-auth) | 5.0.0-beta.32 or 4.24.15 | Google sign-in; v5 is still beta, so E01 confirms the choice |
+| Resend | 6.44.0 | Sending email from the church's domain |
+| Zod | 4.6.7 | Input validation |
+| Vitest / Playwright | 5.1.2 / 1.66.0 | Unit tests / end-to-end tests |
+
+## Structural seed and operations
+
+**Environments:** production, plus a preview for every change. Preview uses separate test data, never real applicants.
+
+**Operations envelope**
+
+| Concern | Bound |
+|---|---|
+| Backups | Daily managed backups, plus a weekly full export the church keeps (INV-7, INV-11) |
+| Availability | Business-hours use; a few hours of outage is tolerable [ASSUMPTION] |
+| Cost | About $45 a month (Vercel Pro and Supabase Pro), plus a few dollars for email [ASSUMPTION: from memory, not checked] |
+| Before release | Tests pass for permission checks, share-link expiry and audit records on every applicant read |
+
+**Scaffold**
+
+```text
+app/
+  (staff)/      signed-in staff pages
+  (review)/     share-link pages for committee and consistory
+  (apply)/      public application and applicant pages
+src/
+  core/         person, user, permission, document, audit
+  identity/     sign-in, app roles, share links
+  hiring/       role, application, stage, step, note, writeup, feedback, vote
+  comms/        message, template, email sending
+  records/      retention, purge, legal hold, export
+  access/       data access layer (permission + audit)
+db/migrations/
+```
+
+**Core entities** (names and relationships only)
+
+```mermaid
+erDiagram
+  PERSON ||--o{ APPLICATION : submits
+  ROLE ||--o{ APPLICATION : receives
+  ROLE ||--o{ ROLE_DEFINITION : "versioned setup"
+  APPLICATION }o--|| ROLE_DEFINITION : "uses version"
+  APPLICATION ||--o{ CANDIDATE_STEP : has
+  APPLICATION ||--o{ NOTE : has
+  APPLICATION ||--o| CANDIDATE_WRITEUP : has
+  APPLICATION ||--o{ COMMITTEE_FEEDBACK : has
+  APPLICATION ||--o{ VOTE : has
+  APPLICATION ||--o{ DOCUMENT : has
+  APPLICATION ||--o{ MESSAGE : has
+  ROLE ||--o{ SHARE_LINK : "shared by"
+  USER ||--o{ AUDIT_EVENT : acts
+  SHARE_LINK ||--o{ AUDIT_EVENT : acts
+```
+
+## Contract index
+
+| Contract | Status | Owning epic | Canonical path |
+|---|---|---|---|
+| Data access layer (permission and audit) | Planned | E01 | `src/access/` |
+| App roles and permissions | Planned | E01 | `src/identity/` |
+| Role definition format (stages, steps, form questions) | Planned | E02 | `src/hiring/` |
+| Share link | Planned | E03 | `src/identity/` |
+| Message send and record | Planned | E05 | `src/comms/` |
+
+## Capability map
+
+| Epic | Module | Governing decisions |
+|---|---|---|
+| **E01 — Accounts and permissions** | Identity, Core, Access | AD-1, AD-2, AD-4, AD-9 |
+| **E02 — Candidate profiles and notes** | Hiring, Core | AD-4, AD-5, AD-6 |
+| **E03 — Committee review and decisions** | Hiring, Identity | AD-3, AD-4, AD-6, AD-7 |
+| **E04 — Application and candidate steps** | Hiring, Comms | AD-5, AD-6, AD-10 |
+| **E05 — Candidate messages** | Comms | AD-7, AD-10 |
+| **E06 — Records and safeguards** | Records | AD-8 |
+
+## Explicitly deferred decisions
+
+| Deferred | Owner | Revisit when |
+|---|---|---|
+| Table columns and screens for each epic | Each epic's design | The epic starts |
+| Assessment result fields (PRD OQ-2) | E04, with the hiring manager and Sally | Before E04 |
+| Share link lifetime (PRD OQ-1) | E03 | Before E03 |
+| Retention period and state rules (PRD OQ-4) | E06, with the church's lawyer | Before E06 |
+| Auth.js v4 or v5 | E01 | At E01 setup |
+| Program-level architecture for the HR program | Winston, with John | The second initiative starts |
+
+## Open questions
+
+- **Hosting:** Vercel and Supabase, Google Cloud, or Cloudflare? The hiring manager decides; needed before E01.
+- **Google Workspace admin:** who can register the app in the church's Google Workspace? The hiring manager answers; needed before E01.
+- **Email domain:** who can add email records (DNS) for the church's domain so mail sends from it? The hiring manager answers; needed before E05.
+- **Monthly budget:** is about $45 a month acceptable? The hiring manager decides; needed before E01.
