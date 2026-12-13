@@ -54,12 +54,11 @@ sources:
 | ID | Measure | Today | Passable | Good | Excellent | How measured, when read | Epics |
 |---|---|---|---|---|---|---|---|
 | **OKR-3 — No attachments** | Applicant documents emailed as attachments during a hire | All of them | 3 or fewer | 0 | 0 | Hiring manager's count at each hire's close | TBD |
-| **OKR-4 — Independent scores** | Share of interview scorecards submitted before the interviewer saw anyone else's | None (no scorecards) | 80% | 100% | 100%, with a recorded consensus for every finalist | Scorecard timestamps, read at each hire's close | TBD |
 
 **Counter-metrics.**
 
 - **Application length** keeps OKR-1 and OKR-2 honest: a typical applicant finishes the form in 15 minutes or less.
-- **Admin time** keeps OKR-3 and OKR-4 honest: the hiring manager's own estimate of hours spent on hiring admin, compared with the previous hire.
+- **Admin time** keeps OKR-3 honest: the hiring manager's own estimate of hours spent on hiring admin, compared with the previous hire.
 
 ## Scope and non-goals
 
@@ -68,6 +67,10 @@ sources:
 **In now**
 
 - The hiring manager shares candidates with Chad and the personnel committee through a private link, with no sign-in.
+
+**Never (for now)**
+
+- Numeric interview scoring. The church does not score candidates.
 
 **Later**
 
