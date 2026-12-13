@@ -37,7 +37,7 @@ sources:
 
 **The problem today.** The hiring manager emails documents and PDFs to the personnel committee for each candidate. A shared link would replace that. [ASSUMPTION: notes, questionnaires, videos, assessments and status live in separate files and inboxes, so no single place shows where a hire stands.]
 
-**What this is.** A standalone web application for the church's hiring. Candidates apply and complete steps in it. The hiring manager runs each hire in it. Reviewers open candidates through a private link.
+**What this is.** Enterprise-level HR software, starting with hiring. It is a standalone web application. Candidates apply and complete steps in it. The hiring manager runs each hire in it. Reviewers open candidates through a private link.
 
 **Who sees applicant information.** Everyone in the hiring process can see applicant information: the hiring manager, Chad, the personnel committee and the consistory. The church trusts these teams. The risk is a forwarded link: outsiders would then see the church's decision making and the questions it has about people.
 
@@ -80,6 +80,7 @@ sources:
   - A longer questionnaire sent to candidates as an initial step.
   - A request for a recorded intro video.
   - Assessments, with a place to record each assessment and its results.
+- Assessment fields in the application form, for assessments the candidate has already completed. The major ones are Enneagram, DISC, Working Genius and StrengthsFinder (CliftonStrengths). Each role chooses which ones to ask about. [ASSUMPTION: each assessment gets structured result fields plus an optional result-file upload, and the hiring manager can add other assessments.]
 
 - Roles with ministerial and works-with-minors flags.
 - Candidate profiles with documents, notes from the hiring manager and Chad, and stages.
@@ -88,7 +89,7 @@ sources:
 - Messages to candidates at each step and at the decision.
 - Retention, export and the role safeguards.
 - The intro video arrives as a link the applicant sends (for example YouTube, Vimeo, Loom or Google Drive). The applicant does not upload a video file.
-- [ASSUMPTION: an assessment is recorded as an uploaded result file, notes, or both.]
+- An assessment is recorded as structured results, an uploaded result file, notes, or any mix of these.
 
 **Later**
 
@@ -115,6 +116,9 @@ sources:
 - **INV-6 — Kept one year:** The hiring dashboard shall keep each applicant's records for at least 1 year after the hiring decision for the role.
 - **INV-7 — Church owns the data:** The hiring dashboard shall let the hiring manager export every applicant record, with documents, at any time.
 - **INV-8 — Applicant sees own only:** The hiring dashboard shall show an applicant only that applicant's own application and candidate steps.
+- **INV-9 — Every access recorded:** The hiring dashboard shall record who viewed or changed each applicant record, and when. [ASSUMPTION: enterprise-level standard]
+- **INV-10 — Data protected:** The hiring dashboard shall encrypt applicant data in transit and at rest. [ASSUMPTION: enterprise-level standard]
+- **INV-11 — Recoverable:** The hiring dashboard shall keep daily backups that the church can restore. [ASSUMPTION: enterprise-level standard]
 
 ## Shared nouns and seams
 
@@ -197,7 +201,7 @@ flowchart LR
 | **CAP-2 — Candidate record** | Profile, documents, notes, stages, decline with reason, history | E01 | OKR-3 |
 | **CAP-3 — Committee review** | Candidate writeup, private share link, committee feedback | E02 | OKR-3 |
 | **CAP-4 — Decision record** | Committee vote and consistory vote with dates and outcomes | E02 | OKR-3 |
-| **CAP-5 — Application intake** | Public form, process steps shown, automatic acknowledgment, duplicate matching | E03 | OKR-1 |
+| **CAP-5 — Application intake** | Public form with completed-assessment fields, process steps shown, automatic acknowledgment, duplicate matching | E03 | OKR-1 |
 | **CAP-6 — Candidate steps** | Customizable questionnaire, intro video link, assessments and their results | E03 | OKR-3 |
 | **CAP-7 — Candidate messages** | Editable templates, update and decision messages, no-contact flag | E04 | OKR-1, OKR-2 |
 | **CAP-8 — Records and export** | Retention, purge, legal hold, full export | E05 | — |
@@ -227,6 +231,7 @@ flowchart LR
 - Candidates apply through a public form and complete the steps each role uses: questionnaire, intro video link and assessments.
 - Done when a candidate applies and completes all steps with no email back and forth.
 - Moves OKR-1 and OKR-3. Needs E01.
+- Saved for this epic: "In the application form we will likely ask candidates about assessments they've completed, so there should be spaces to record that. The major ones we use are Enneagram, DISC, Working Genius, and StrengthsFinder."
 - Saved for this epic: "We often have a longer questionnaire we send to candidates as an initial step. We often ask for an intro video to be recorded and sent. These should all be customizable."; "We need space for assessments and a way to record them."
 
 ### E04: Candidate messages
@@ -251,7 +256,7 @@ flowchart LR
 | ID | Decision or question | Settled by | Needed by |
 |---|---|---|---|
 | **OQ-1 — Link expiry** | How long a share link lives (30 days assumed) | Hiring manager | Before E02 |
-| **OQ-2 — Assessment types** | Which assessments the church uses, and how results arrive | Hiring manager | Before E03 |
+| **OQ-2 — Assessment result fields** | The exact result fields for Enneagram, DISC, Working Genius and StrengthsFinder | Hiring manager with Sally (UX) | Before E03 |
 | **OQ-3 — Questionnaire timing** | Whether the questionnaire is part of applying or sent afterward | Hiring manager | Before E03 |
 | **OQ-4 — Retention and state law** | Employee count (federal thresholds), state rules, retention period | Church's employment lawyer | Before E05 |
 | **OQ-5 — Sign-in provider** | Google, Microsoft or other, when sign-in arrives | Hiring manager | Before the sign-in work |
