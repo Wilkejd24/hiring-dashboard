@@ -24,7 +24,7 @@ People who run hiring sign in with a one-time link emailed to their church addre
 
 ## Outcome
 
-The hiring manager and Chad sign in with different permissions on the deployed app, and the admin sees a record of every access.
+The hiring manager signs in on the deployed app, app roles grant different permissions, and the admin sees a record of every access.
 
 ## OKRs
 
@@ -65,13 +65,14 @@ The hiring manager and Chad sign in with different permissions on the deployed a
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
 | **S1** | The hiring manager signs in by emailed link on the deployed app | E01-REQ-01, E01-REQ-02, E01-REQ-03, E01-REQ-04, E01-REQ-05, E01-REQ-06, E01-REQ-07, E01-REQ-15, E01-REQ-16 | INV-3, INV-10, INV-11 | — |
-| **S2** | The admin adds Chad with a different app role, and every access is recorded | E01-REQ-08, E01-REQ-09, E01-REQ-10, E01-REQ-11, E01-REQ-12, E01-REQ-13, E01-REQ-14, E01-REQ-17 | INV-1, INV-9 | — |
+| **S2** | The admin adds a user with a different app role, and every access is recorded | E01-REQ-08, E01-REQ-09, E01-REQ-10, E01-REQ-11, E01-REQ-12, E01-REQ-13, E01-REQ-14, E01-REQ-17 | INV-1, INV-9 | — |
 
 ## Done when
 
-- On the deployed app, the hiring manager (admin) and Chad (interviewer) each sign in by emailed link and see different pages and actions.
+- On the deployed app, the hiring manager (admin) signs in by emailed link, adds a test interviewer, and changes and deactivates that user.
+- Automated tests sign in as an interviewer through a captured test email and show different pages and actions than the admin.
 - An expired or reused sign-in link is refused (E01-REQ-04).
-- Chad's attempt at an admin-only action is refused and appears in the access log (INV-1, INV-9).
+- An interviewer's attempt at an admin-only action is refused and appears in the access log, in tests and on the deployed app's log (INV-1, INV-9).
 - Every staff page shows the test-data banner, and no page is indexable (AD-12, INV-3).
 - Automated tests cover sign-in, permission checks and audit records.
 
@@ -97,9 +98,10 @@ The hiring manager and Chad sign in with different permissions on the deployed a
 
 - Assumption: app-role permissions. Admin manages users and reads the access log, plus everything a hiring manager does. Hiring manager runs all hiring work. Interviewer views candidates and writes notes only. Confirm with the hiring manager.
 - Assumption: an idle staff session ends after 8 hours (E01-REQ-06).
-- Assumption: the hiring manager is the first admin; Chad is an interviewer.
+- Assumption: the hiring manager is the first admin and the only real user for now.
 - Assumption: the launch check is recorded by a person setting a dated launch-check setting in the hosting config, after verifying backups and a restore.
-- Open question: Resend's test sender delivers only to the account owner, so Chad's link in S2 needs a verified sending domain (church domain or a subdomain); who can add its email (DNS) records? Hiring manager; before S2.
+- Open question: Resend's test sender delivers only to the account owner, so anyone besides the hiring manager needs a verified sending domain before they can sign in; who can add its email (DNS) records? Hiring manager; before a second real user.
+- Decision: 2026-12-13 the hiring manager keeps Chad out of this epic for now; S2 proves other app roles with a test user and automated tests, not a second real person.
 - Decision: 2026-12-13 the auth library (Auth.js or Better Auth) is chosen by the developer in S1, per the architecture's deferred decisions.
 - Decision: 2026-12-13 no epic PRD; the PRD, architecture AD-2 and AD-4, and the user's sign-in choices settle this epic.
 - Parked: OKR-3 — this epic enables it (sign-in and the access gate) but cannot measure it; E02 and E03 own its measurement.
