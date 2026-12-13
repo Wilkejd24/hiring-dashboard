@@ -1,7 +1,7 @@
 ---
 title: "Hiring dashboard"
 template: prd
-status: draft
+status: final
 created: "2026-12-13"
 updated: "2026-12-13"
 sources:
@@ -32,7 +32,7 @@ sources:
 - **Hiring manager (the user):** runs most of the hiring at Christ Community Church.
 - **Chad:** the most frequent co-interviewer. He needs access to applicants.
 - **Personnel committee:** receives resumes, interview notes and other applicant information, interviews candidates and votes.
-- **Consistory:** votes to hire. [ASSUMPTION: the consistory gets the same private link as the committee.]
+- **Consistory:** votes to hire. The consistory uses the same private link as the personnel committee.
 - **Applicants:** the people applying for church roles.
 
 **The problem today.** The hiring manager emails documents and PDFs to the personnel committee for each candidate. A shared link would replace that. [ASSUMPTION: notes, questionnaires, videos, assessments and status live in separate files and inboxes, so no single place shows where a hire stands.]
@@ -75,7 +75,7 @@ sources:
 
 **In now**
 
-- Sign-in with permissions by role for the people who run hiring. [ASSUMPTION: the first roles are admin, hiring manager and interviewer; Chad is an interviewer.]
+- Sign-in with the church's Google accounts, with permissions by role for the people who run hiring. All staff who might sign in have a church Google account. [ASSUMPTION: the first roles are admin, hiring manager and interviewer; Chad is an interviewer.]
 - A private share link, always available, so the personnel committee and the consistory can review candidates without signing in.
 - Steps customizable to each position. For each role, the hiring manager chooses which steps it uses, their order and their content:
   - A longer questionnaire sent to candidates as an initial step.
@@ -207,14 +207,14 @@ flowchart LR
 | **CAP-7 — Candidate messages** | Editable templates, update and decision messages, no-contact flag | E05 | OKR-1, OKR-2 |
 | **CAP-8 — Records and export** | Retention, purge, legal hold, full export | E06 | — |
 | **CAP-9 — Role safeguards** | Ministerial duties record, works-with-minors checklist, background-check status | E06 | — |
-| **CAP-10 — Accounts and permissions** | Sign-in, user accounts and permissions by role | E01 | OKR-3 |
+| **CAP-10 — Accounts and permissions** | Sign-in with church Google accounts, user accounts and permissions by role | E01 | OKR-3 |
 
 ## Epic map
 
 ### E01: Accounts and permissions
 
 - Owns CAP-10.
-- People who run hiring sign in, and each has a role that decides what they can see and do.
+- People who run hiring sign in with their church Google account, and each has a role that decides what they can see and do.
 - Done when the hiring manager and Chad sign in with different permissions, and every access is recorded.
 - Moves OKR-3. Needs nothing from another epic. Built as a shared base for later HR initiatives.
 - Saved for this epic: "you do need sign in permissions for a lot of things as the tool grows into actual full HR management."
@@ -260,7 +260,7 @@ flowchart LR
 - Done when a role that works with minors cannot be marked hired until its checklist is complete.
 - Moves no OKR directly; it carries INV-6 and INV-7. Needs E02.
 
-**First epic: E01, then E02 and E03.** Sign-in is the base every later piece and initiative needs. E02 and E03 then remove the email attachments, which is the biggest pain today. [ASSUMPTION: the user did not pick the order yet.] The epic John is least sure of is E04, because questionnaires, videos and assessments vary the most.
+**First epic: E01, then E02 and E03.** The hiring manager confirmed this order. Sign-in is the base every later piece and initiative needs. E02 and E03 then remove the email attachments, which is the biggest pain today. The epic John is least sure of is E04, because questionnaires, videos and assessments vary the most.
 
 ## Deferred decisions and risks
 
@@ -270,7 +270,6 @@ flowchart LR
 | **OQ-2 — Assessment result fields** | The exact result fields for Enneagram, DISC, Working Genius and StrengthsFinder | Hiring manager with Sally (UX) | Before E04 |
 | **OQ-3 — Questionnaire timing** | Whether the questionnaire is part of applying or sent afterward | Hiring manager | Before E04 |
 | **OQ-4 — Retention and state law** | Employee count (federal thresholds), state rules, retention period | Church's employment lawyer | Before E06 |
-| **OQ-5 — Sign-in provider** | Google, Microsoft, email and password, or other | Hiring manager with Winston (architect) | Before E01 |
 | **OQ-6 — Hosting and stack** | Where the app runs, and how email and files are handled | Winston (architect) | Before E01 |
 | **OQ-7 — Hanging limit** | Whether 14 days is the right no-contact limit | Hiring manager | Before E05 |
 | **OQ-8 — HR program** | When to set up the HR program and its program PRD (onboarding, employee records and more) | Hiring manager with John (PM) | When the second initiative starts |
