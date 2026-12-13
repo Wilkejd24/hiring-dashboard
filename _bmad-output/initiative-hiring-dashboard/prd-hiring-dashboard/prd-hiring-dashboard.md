@@ -71,6 +71,10 @@ sources:
 **In now**
 
 - The hiring manager shares candidates with Chad and the personnel committee through a private link, with no sign-in.
+- Customizable candidate steps, set per role:
+  - A longer questionnaire sent to candidates as an initial step.
+  - A request for a recorded intro video.
+  - Assessments, with a place to record each assessment and its results.
 
 **Never (for now)**
 
@@ -111,6 +115,7 @@ sources:
 | **Committee feedback** | The committee's feedback on a candidate, saved with the profile | Saved | Hiring dashboard |
 | **Vote** | A committee or consistory decision on a candidate | Recommended, Declined; Approved, Declined | Hiring dashboard |
 | **Share link** | A private link that opens a role's candidates for reviewers | Active, Expired, Revoked | Hiring dashboard |
+| **Candidate step** | A customizable item the church asks of a candidate: questionnaire, intro video or assessment [ASSUMPTION: one shared noun covers all three] | Not sent, Sent, Completed, Recorded | Hiring dashboard |
 | **Message** | An email from the church to an applicant | Queued, Sent, Failed | Hiring dashboard and the email service |
 
 ```mermaid
