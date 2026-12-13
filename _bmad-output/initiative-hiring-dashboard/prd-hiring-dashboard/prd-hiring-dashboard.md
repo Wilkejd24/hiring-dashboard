@@ -76,7 +76,7 @@ sources:
 **In now**
 
 - The hiring manager shares candidates with Chad and the personnel committee through a private link, with no sign-in.
-- Customizable candidate steps, set per role:
+- Steps customizable to each position. For each role, the hiring manager chooses which steps it uses, their order and their content:
   - A longer questionnaire sent to candidates as an initial step.
   - A request for a recorded intro video.
   - Assessments, with a place to record each assessment and its results.
@@ -133,6 +133,8 @@ sources:
 | **Share link** | A private link that opens a role's candidates for reviewers | Active, Expired, Revoked | Hiring dashboard |
 | **Candidate step** | A customizable item the church asks of a candidate: questionnaire, intro video or assessment [ASSUMPTION: one shared noun covers all three] | Not sent, Sent, Completed, Recorded | Hiring dashboard |
 | **Message** | An email from the church to an applicant | Queued, Sent, Failed | Hiring dashboard and the email service |
+
+The default stages are below. Each role can add, remove, rename or reorder stages.
 
 ```mermaid
 stateDiagram-v2
@@ -191,7 +193,7 @@ flowchart LR
 
 | ID | Capability | Owning Epics | OKRs Moved |
 |---|---|---|---|
-| **CAP-1 — Role setup** | Create roles with flags and the candidate steps each role uses | E01, E03 | OKR-3 |
+| **CAP-1 — Role setup** | Create roles with flags; choose each role's hiring stages and candidate steps, their order and their content | E01, E03 | OKR-3 |
 | **CAP-2 — Candidate record** | Profile, documents, notes, stages, decline with reason, history | E01 | OKR-3 |
 | **CAP-3 — Committee review** | Candidate writeup, private share link, committee feedback | E02 | OKR-3 |
 | **CAP-4 — Decision record** | Committee vote and consistory vote with dates and outcomes | E02 | OKR-3 |
@@ -205,7 +207,7 @@ flowchart LR
 
 ### E01: Candidate profiles and notes
 
-- Owns CAP-1 (roles) and CAP-2.
+- Owns CAP-1 (roles and their stages) and CAP-2.
 - The hiring manager creates a role, adds candidates by hand, and keeps documents, notes from the hiring manager and Chad, and stages in one profile.
 - Done when a whole hire can be tracked in the tool without a spreadsheet.
 - Moves OKR-3. Needs nothing from another epic.
@@ -221,7 +223,7 @@ flowchart LR
 
 ### E03: Application and candidate steps
 
-- Owns CAP-5, CAP-6 and the step setup in CAP-1.
+- Owns CAP-5, CAP-6 and the per-role step setup in CAP-1.
 - Candidates apply through a public form and complete the steps each role uses: questionnaire, intro video link and assessments.
 - Done when a candidate applies and completes all steps with no email back and forth.
 - Moves OKR-1 and OKR-3. Needs E01.
