@@ -1,0 +1,6 @@
+# Verification digest r1-1 (normal: load-bearing spot-check)
+
+- C1 CandE 2025 stats (55% auto thank-you; 31% no response after 1–2+ months; no-response the top negative theme): **unverified**. No independent publisher found. All the figures trace to Survale pages, including its Dec 2025 PDF https://survale.com/wp-content/uploads/2025/12/2025-Survale-CandE-Research_The-Business-Impact-of-Candidate-Experience.pdf. Treat this as a single-publisher primary survey.
+- C2 Title VII threshold of 15+ employees, ADEA 20+: **verified**. https://www.law.cornell.edu/uscode/text/42/2000e ; https://www.law.cornell.edu/uscode/text/29/630 (Cornell LII, current US Code). The ADA section (42 USC 12111(5)) was not fetched.
+- C3 BambooHR flat $250/$425/$650 per month for 25 or fewer employees, ATS in Core capped at 5 openings: **vendor-only, confirmed by a live re-fetch**. https://www.bamboohr.com/pricing/ accessed 2026-12-13. A 2026 roundup snippet agrees but was not opened.
+- C4 29 CFR 1627.3 one-year retention: confirmed (GPO 2024 CFR https://www.govinfo.gov/content/pkg/CFR-2024-title29-vol4/xml/CFR-2024-title29-vol4-sec1627-3.xml ; Cornell LII). The 90-day temporary-position rule is **disputed / not found** in the summaries. It is dropped from the report.

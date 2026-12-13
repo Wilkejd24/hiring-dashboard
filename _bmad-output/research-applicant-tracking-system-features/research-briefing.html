@@ -1,0 +1,297 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Competitive research: applicant tracking system features for a church HR dashboard</title><style>
+:root{--bg:#F7F2EB;--card:#fff;--ink:#302F2E;--muted:#5F483D;--acc:#BF6F42;--line:#EBE0C9;--ok:#607962;--warn:#9a6a1a;--bad:#a14a3a}
+@media (prefers-color-scheme:dark){:root{--bg:#1f1e1d;--card:#2a2928;--ink:#F7F2EB;--muted:#cbbfae;--acc:#d98a5c;--line:#3d3b39;--ok:#8fb391;--warn:#e0b45e;--bad:#e08a7a}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:40px 24px 24px;max-width:1100px;margin:auto}header .eyebrow{font:600 12px ui-monospace,Menlo,monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--acc)}
+header h1{font-weight:900;text-transform:uppercase;font-size:clamp(26px,4vw,40px);line-height:1.1;margin:.3em 0}
+.meta{font:13px ui-monospace,Menlo,monospace;color:var(--muted)}.layout{display:grid;grid-template-columns:220px 1fr;gap:32px;max-width:1100px;margin:auto;padding:0 24px 64px}
+nav{position:sticky;top:16px;align-self:start;font-size:14px}nav a{display:block;color:var(--muted);text-decoration:none;padding:4px 0;border-left:2px solid var(--line);padding-left:10px}nav a:hover{color:var(--acc);border-color:var(--acc)}
+@media (max-width:800px){.layout{grid-template-columns:1fr}nav{position:static}}
+main{min-width:0}h2{font-family:Georgia,serif;font-weight:400;font-size:28px;border-bottom:1px solid var(--line);padding-bottom:6px;margin-top:40px}
+.card{background:var(--card);border-left:4px solid var(--acc);padding:4px 24px 16px;border-radius:6px}.card h2{border:0;margin-top:16px}
+table{border-collapse:collapse;width:100%;font-size:14px;display:block;overflow-x:auto;background:var(--card)}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{font:600 12px ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.05em}
+a{color:var(--acc)}a.cite{text-decoration:none;font-size:.8em;vertical-align:super}blockquote{margin:0;padding:8px 16px;background:var(--card);border-left:4px solid var(--warn)}
+.b{display:inline-block;font:600 11px ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.04em;padding:1px 6px;border-radius:3px;border:1px solid}
+.b-ver{color:var(--ok);border-color:var(--ok)}.b-med{color:var(--muted);border-color:var(--line)}.b-low{color:var(--warn);border-color:var(--warn)}
+.b-unv{color:#fff;background:var(--warn);border-color:var(--warn)}.b-dis{color:#fff;background:var(--bad);border-color:var(--bad)}
+details summary{cursor:pointer;font-weight:600;margin:8px 0}tr:target{outline:2px solid var(--acc)}
+</style></head><body>
+<header><div class="eyebrow">Deep Recon · competitive · 2026-12-13</div><h1>Applicant tracking system features for a church HR dashboard</h1>
+<p><strong>Decision:</strong> Scope v1 of an in-house applicant tracking dashboard (intake, stages, notes, best practices) and what to defer (onboarding, broader HR)</p>
+<div class="meta">preset standard · validation normal · claims: 5 verified, 4 unverified, 1 disputed · not legal advice</div></header>
+<div class="layout"><nav><a href="#executive-summary">Executive summary</a><a href="#1-features-what-the-products-actually-ship">1. Features: what the products actually ship</a><a href="#2-what-users-say">2. What users say</a><a href="#3-best-practices-and-compliance">3. Best practices and compliance</a><a href="#4-pricing">4. Pricing</a><a href="#cross-dimension-insights">Cross-dimension insights</a><a href="#contrary-evidence">Contrary evidence</a><a href="#recommendations-feeding-the-prd">Recommendations (feeding the PRD)</a><a href="#open-questions">Open questions</a><a href="#sources">Sources</a><a href="#staleness">Staleness map</a></nav><main>
+<p><strong>Decision this research serves:</strong> what version 1 of an in-house applicant tracker for Christ Community Church should include (intake, stages, notes, best practices), and what to defer (onboarding, broader HR).</p>
+<blockquote>
+<p>This is not legal advice. Items marked <strong>lawyer to confirm</strong> need review by employment counsel for the church's state.</p>
+</blockquote>
+<section class="card"><h2 id="executive-summary">Executive summary</h2>
+<p><strong>Build a small, opinionated v1 around the core most commercial applicant trackers share, then add three things the paid tools do badly for small teams: closing the loop with candidates, owning your data, and structured, fair evaluation.</strong></p>
+<ol>
+<li><strong>The core is broadly shared.</strong> Most of the products reviewed document job posting with a career page, application forms with screening questions, customizable pipeline stages, notes, scorecards, email templates triggered by stage, and source and funnel reports <a class="cite" href="#src-1">[1]</a><a class="cite" href="#src-2">[2]</a><a class="cite" href="#src-4">[4]</a><a class="cite" href="#src-6">[6]</a><a class="cite" href="#src-9">[9]</a><a class="cite" href="#src-11">[11]</a>. Vendor pages leave gaps, notably for BambooHR, so treat this as medium-<span class="b b-low">low confidence</span>. That is the v1 baseline. Texting and AI are usually paid add-ons <a class="cite" href="#src-9">[9]</a>. Self-scheduling and e-signed offers are in the base tier at some vendors (Greenhouse, Breezy) and higher tiers at others (JazzHR, Recruitee) <a class="cite" href="#src-4">[4]</a><a class="cite" href="#src-9">[9]</a><a class="cite" href="#src-10">[10]</a><a class="cite" href="#src-11">[11]</a>, which suggests they can wait.</li>
+<li><strong>Small teams struggle with trust and follow-through, not missing features.</strong> The harshest small-team reviews describe accounts locked mid-hire with no data export, candidate lists that won't load, and reports merged by hand in spreadsheets <a class="cite" href="#src-14">[14]</a><a class="cite" href="#src-15">[15]</a>. Candidates' top complaint is never hearing back: only 55% get an automatic thank-you, and 31% hear nothing one to two months or more after applying <a class="cite" href="#src-13">[13]</a> (a single survey publisher; <span class="b b-med">medium confidence</span>).</li>
+<li><strong>Structured, independent evaluation is the best-evidenced practice</strong>, and it is cheap to build. Structured interviews have the highest mean validity of common selection methods (r ≈ .42) <a class="cite" href="#src-22">[22]</a>. OPM's method fixes questions and rating scales before interviews and collects each rating independently before a consensus discussion <a class="cite" href="#src-21">[21]</a>. Greenhouse ships the same idea as a setting <a class="cite" href="#src-5">[5]</a>.</li>
+<li><strong>Church-specific rules shape the data model.</strong> A religious employer may ask about faith and require agreement with its tenets for any role, but it is still bound on race, color, sex, national origin, age and disability <a class="cite" href="#src-19">[19]</a><a class="cite" href="#src-28">[28]</a>. Ministerial status depends on a role's actual duties, not its title <a class="cite" href="#src-20">[20]</a>. Applicant records must be kept at least one year <a class="cite" href="#src-16">[16]</a><a class="cite" href="#src-17">[17]</a> (federally, once the church has 15 or more employees <a class="cite" href="#src-18">[18]</a>).</li>
+</ol>
+<p><strong>Biggest caveat:</strong> no church-specific applicant tracker exists to compare against <a class="cite" href="#src-12">[12]</a>, and community forums (Reddit, Capterra full reviews) blocked automated access, so the small-church user voice is thin. Your own hiring workflow is the most important input to the PRD.</p>
+<p><strong>Build vs. buy context:</strong> the cheapest credible commercial option for an organization your size is about $1,000–$3,000 a year: BambooHR at $250/month for 25 or fewer employees (5 open jobs), Breezy at $157/month, JazzHR at $1,000/year <a class="cite" href="#src-8">[8]</a><a class="cite" href="#src-9">[9]</a><a class="cite" href="#src-10">[10]</a>.</p>
+</section><h2 id="1-features-what-the-products-actually-ship">1. Features: what the products actually ship</h2>
+<p>Eight products were reviewed: BambooHR, Paycom, Greenhouse, Lever, Workable, JazzHR, Breezy HR and Tellent Recruitee. Most claims come from undated vendor pages accessed on 2026-12-13, so confidence is medium unless a help-center document corroborates them.</p>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Where it appears</th>
+<th>v1 relevance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Job posting to boards and a branded career page</td>
+<td>Most products; Paycom posts to Indeed, LinkedIn and Glassdoor automatically <a class="cite" href="#src-2">[2]</a>; Workable to 200+ boards <a class="cite" href="#src-6">[6]</a></td>
+<td>Career page and form <strong>yes</strong>; multi-board syndication <strong>later</strong></td>
+</tr>
+<tr>
+<td>Application form with custom and knockout questions</td>
+<td>Paycom, Greenhouse, JazzHR, Breezy, Recruitee <a class="cite" href="#src-2">[2]</a><a class="cite" href="#src-4">[4]</a><a class="cite" href="#src-9">[9]</a><a class="cite" href="#src-10">[10]</a><a class="cite" href="#src-11">[11]</a></td>
+<td><strong>Yes</strong>, with role-specific church fields</td>
+</tr>
+<tr>
+<td>Resume parsing to pre-fill the profile</td>
+<td>Paycom <a class="cite" href="#src-2">[2]</a> (rarely documented elsewhere)</td>
+<td>Later</td>
+</tr>
+<tr>
+<td>Customizable pipeline stages</td>
+<td>Lever, Workable, JazzHR, Breezy, Recruitee <a class="cite" href="#src-7">[7]</a><a class="cite" href="#src-9">[9]</a><a class="cite" href="#src-10">[10]</a><a class="cite" href="#src-11">[11]</a></td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td>Reject as an <em>action</em>, not a stage</td>
+<td>Workable advises against a "Disqualified" stage: disqualify keeps the stage the candidate reached and moves them to a separate tab <a class="cite" href="#src-7">[7]</a>; Paycom uses decline reasons <a class="cite" href="#src-2">[2]</a></td>
+<td><strong>Yes</strong>, a cheap pattern that keeps funnel reports honest</td>
+</tr>
+<tr>
+<td>Notes and @mentions</td>
+<td>Greenhouse emails mentioned users, respecting permissions <a class="cite" href="#src-5">[5]</a>; Lever likewise</td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td>Scorecards and interview kits</td>
+<td>Paycom, Greenhouse, Lever, Workable, JazzHR (Plus), Breezy (Growth), Recruitee (Advance)</td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td>Blind scorecards until you submit your own</td>
+<td>Greenhouse <a class="cite" href="#src-5">[5]</a></td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td>Stage-triggered email templates, rejection emails</td>
+<td>BambooHR, Paycom, Greenhouse, JazzHR, Breezy, Recruitee <a class="cite" href="#src-1">[1]</a><a class="cite" href="#src-2">[2]</a><a class="cite" href="#src-4">[4]</a><a class="cite" href="#src-9">[9]</a><a class="cite" href="#src-11">[11]</a></td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td>Candidate self-scheduling</td>
+<td>BambooHR (via Cronofy) <a class="cite" href="#src-1">[1]</a>, Greenhouse, Workable, Breezy, Recruitee (Advance)</td>
+<td>Later</td>
+</tr>
+<tr>
+<td>Offer letters with e-signature</td>
+<td>BambooHR <a class="cite" href="#src-1">[1]</a>, Paycom <a class="cite" href="#src-2">[2]</a>, Workable <a class="cite" href="#src-6">[6]</a>; a mid-tier upgrade at Breezy, JazzHR and Recruitee</td>
+<td>Later</td>
+</tr>
+<tr>
+<td>Texting</td>
+<td>Paycom (two-way) <a class="cite" href="#src-2">[2]</a>; paid add-on at Breezy <a class="cite" href="#src-9">[9]</a>; reportedly an add-on at Workable and Recruitee (<span class="b b-unv">unverified</span>)</td>
+<td>Defer</td>
+</tr>
+<tr>
+<td>Source and funnel reports</td>
+<td>Most products <a class="cite" href="#src-1">[1]</a><a class="cite" href="#src-2">[2]</a><a class="cite" href="#src-6">[6]</a><a class="cite" href="#src-9">[9]</a></td>
+<td><strong>Yes</strong> (simple counts)</td>
+</tr>
+<tr>
+<td>EEO/OFCCP reports</td>
+<td>Paycom, Greenhouse, Workable, Breezy <a class="cite" href="#src-2">[2]</a><a class="cite" href="#src-4">[4]</a><a class="cite" href="#src-6">[6]</a><a class="cite" href="#src-9">[9]</a></td>
+<td>Not needed below 100 employees <a class="cite" href="#src-30">[30]</a></td>
+</tr>
+<tr>
+<td>Background-check integration</td>
+<td>BambooHR (Checkr) <a class="cite" href="#src-1">[1]</a>, Paycom <a class="cite" href="#src-2">[2]</a></td>
+<td>Track status in v1; integrate later</td>
+</tr>
+<tr>
+<td>Onboarding</td>
+<td>Built into BambooHR <a class="cite" href="#src-25">[25]</a>, Paycom <a class="cite" href="#src-3">[3]</a> and Workable <a class="cite" href="#src-6">[6]</a>; a paid add-on at Lever, Breezy ($42/month) and Recruitee <a class="cite" href="#src-9">[9]</a><a class="cite" href="#src-11">[11]</a><a class="cite" href="#src-26">[26]</a>; integration only at JazzHR <a class="cite" href="#src-10">[10]</a></td>
+<td><strong>Phase 2</strong>, a natural expansion</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Onboarding (for later):</strong> BambooHR and Paycom both turn the hired applicant into an employee record automatically, and pre-fill new-hire data from the application. They send a pre-start packet of tasks and e-signed forms (I-9, W-4, direct deposit), plus checklists with reminders, by role or position <a class="cite" href="#src-2">[2]</a><a class="cite" href="#src-3">[3]</a><a class="cite" href="#src-25">[25]</a>. That hand-off is the design target if onboarding is added.</p>
+<p><strong>Church-specific tools:</strong> none were found. Breezy has a "Church Hiring Software" page and church customers such as Elevation Church and Transformation Church, but no church-specific features or nonprofit discount <a class="cite" href="#src-12">[12]</a>. Church-management suites mention staff HR but showed no real applicant module (<span class="b b-low">low confidence</span>; pages not fetched).</p>
+<h2 id="2-what-users-say">2. What users say</h2>
+<ul>
+<li><strong>Data ownership and reliability come first.</strong> In Breezy's 2025–26 one-star Trustpilot reviews, accounts were locked or terminated mid-hire with no export ("We didn't have a chance to export any of our data and were in the middle of a hiring process"). Other reviews say candidate lists fail to load about 20% of the time, and an older (2023) review says resumes failed to render <a class="cite" href="#src-14">[14]</a> (<span class="b b-med">medium confidence</span>; a small, self-selected sample).</li>
+<li><strong>Reports become spreadsheet work.</strong> JazzHR users generate several reports and merge them by hand <a class="cite" href="#src-15">[15]</a> (<span class="b b-med">medium confidence</span>). BambooHR reviewers call its reporting basic and its search weak (<span class="b b-low">low confidence</span>; Capterra and TrustRadius search snippets).</li>
+<li><strong>Duplicates:</strong> one person applying to several jobs creates several records (Breezy; <span class="b b-low">low confidence</span>).</li>
+<li><strong>Cost against occasional hiring:</strong> JazzHR "may not be as helpful for the small firm who only does occasional hiring", and Workable is "expensive… for limited hiring needs". A small nonprofit called JazzHR expensive but worth it (<span class="b b-low">low confidence</span>; snippets).</li>
+<li><strong>Expected minimum:</strong> a reviewer rejected Gusto's applicant tracker for lacking custom application questions, pipeline stages and automated emails (<span class="b b-low">low confidence</span>).</li>
+<li><strong>Candidate side (2025 CandE Benchmark) <a class="cite" href="#src-13">[13]</a>:</strong> no response is the top negative theme; 55% received an automatic thank-you; 31% heard nothing one to two months or more after applying; 56% got no feedback after rejection; 33% of rejections came from "do-not-reply" addresses; 62% said the application took 15 minutes or less. All of these are <strong><span class="b b-unv">unverified</span></strong>: no second publisher reports them, though the figures come from the survey's own publisher.</li>
+<li><strong>Church voice:</strong> churches visibly take applications through Google Forms, Jotform and Tally, with testimony and ministry-fit questions. Church hiring guidance recommends committee review rather than a single decision maker (<span class="b b-low">low confidence</span>; vendor and agency blogs).</li>
+</ul>
+<h2 id="3-best-practices-and-compliance">3. Best practices and compliance</h2>
+<p><strong>Structured hiring.</strong> Structured interviews have the highest mean validity of the methods compared (r = .42 vs .31 for cognitive ability), but their spread is wide <a class="cite" href="#src-22">[22]</a>, so how they are run matters. OPM's method <a class="cite" href="#src-21">[21]</a>:</p>
+<ul>
+<li>Ask every candidate the same questions in the same order, rated on the same scale with benchmark answers. Derive both from the job's competencies and fix them <em>before</em> interviews begin.</li>
+<li>Each panelist rates independently, then the panel discusses and records a consensus rating. Any individual change is initialed.</li>
+<li>Keep notes of observable behavior, and sign and date each rating.</li>
+<li>Keep the interview date, interviewers, questions, scores and notes.</li>
+</ul>
+<p><strong>Record keeping.</strong></p>
+<ul>
+<li>Keep applications, resumes and other hiring records for <strong>one year</strong> from the later of the record's creation or the personnel action <a class="cite" href="#src-16">[16]</a><a class="cite" href="#src-17">[17]</a>.</li>
+<li>After a charge or lawsuit, keep relevant records <strong>until final disposition</strong> <a class="cite" href="#src-16">[16]</a>.</li>
+<li>Title VII applies to employers with <strong>15 or more</strong> employees and the ADEA to <strong>20 or more</strong> <a class="cite" href="#src-18">[18]</a><a class="cite" href="#src-29">[29]</a>. Below those numbers, state law may still apply (<strong>lawyer to confirm</strong>).</li>
+<li>A claimed 90-day rule for temporary positions could not be confirmed and was dropped <a class="cite" href="#src-17">[17]</a>.</li>
+</ul>
+<p><strong>Religious employer.</strong></p>
+<ul>
+<li>Under Title VII §702, a religious organization may prefer people who share its religion and act on conduct or beliefs that conflict with its tenets <a class="cite" href="#src-19">[19]</a>. ADA §12113(d) also allows requiring conformity to religious tenets <a class="cite" href="#src-28">[28]</a>.</li>
+<li>It remains bound by the bans on race, color, sex and national origin discrimination, and by the ADEA, ADA and GINA <a class="cite" href="#src-19">[19]</a>.</li>
+<li>The ministerial exception covers employees with "vital religious duties". <em>Our Lady of Guadalupe</em> (2020) holds that "what matters, at bottom, is what an employee does", not the title <a class="cite" href="#src-20">[20]</a>.</li>
+<li>How <em>Bostock</em> applies to churches was not researched (<strong>lawyer to confirm</strong>).</li>
+</ul>
+<p><strong>EEO self-identification.</strong> EEO-1 reporting applies only at <strong>100 or more</strong> employees <a class="cite" href="#src-30">[30]</a>. Collecting applicant demographics is optional. If collected, the usual practice is voluntary and stored apart from reviewers (<span class="b b-unv">unverified</span> practice, not law).</p>
+<p><strong>Background checks (FCRA) <a class="cite" href="#src-23">[23]</a>.</strong></p>
+<ul>
+<li>Give a written disclosure in a stand-alone document, separate from the application, and get written authorization.</li>
+<li>Before rejecting someone because of the report, send a pre-adverse action notice with a copy of the report and the <em>Summary of Rights</em>, then an adverse action notice.</li>
+<li>Dispose of reports securely.</li>
+</ul>
+<p><strong>Child safety.</strong> Church and insurer guidance commonly calls for an application, a criminal background check, at least two references, an interview and abuse-prevention training for anyone working with minors. An application form alone "does not significantly reduce" negligent-selection risk <a class="cite" href="#src-27">[27]</a> (<span class="b b-med">medium confidence</span>; search summaries).</p>
+<p><strong>State laws vary quickly.</strong> About 17–18 states plus DC now have pay-transparency rules <a class="cite" href="#src-31">[31]</a>. Virginia (effective July 1, 2026) requires pay ranges in all postings and bans salary-history questions, with no headcount threshold <a class="cite" href="#src-24">[24]</a>. Whether religious employers are exempt is <strong>lawyer to confirm</strong>.</p>
+<h2 id="4-pricing">4. Pricing</h2>
+<table>
+<thead>
+<tr>
+<th>Product</th>
+<th>Small-org price (2026-12-13)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BambooHR</td>
+<td>$250 / $425 / $650 per month flat for 25 or fewer employees; ATS caps open jobs at 5 / 25 / 50 <a class="cite" href="#src-8">[8]</a></td>
+</tr>
+<tr>
+<td>Breezy HR</td>
+<td>$157 per month (annual) to $439, unlimited users; onboarding +$42/month <a class="cite" href="#src-9">[9]</a></td>
+</tr>
+<tr>
+<td>Workable</td>
+<td>$299 / $599 / $719 per month, recruiting and HR bundled <a class="cite" href="#src-6">[6]</a></td>
+</tr>
+<tr>
+<td>JazzHR</td>
+<td>$1,000 / $3,480 / $5,508 per year <a class="cite" href="#src-10">[10]</a></td>
+</tr>
+<tr>
+<td>Paycom, Greenhouse, Lever, Recruitee</td>
+<td>Quote only <a class="cite" href="#src-2">[2]</a><a class="cite" href="#src-4">[4]</a><a class="cite" href="#src-26">[26]</a><a class="cite" href="#src-11">[11]</a></td>
+</tr>
+</tbody>
+</table>
+<p>All pricing comes from vendor pages and is <span class="b b-unv">unverified</span> by independent sources. Vendor pages carry no dates.</p>
+<h2 id="cross-dimension-insights">Cross-dimension insights</h2>
+<ul>
+<li><strong>What paid tools leave out is what a small church needs most.</strong> Paid tools put scheduling, e-sign, texting and AI on higher tiers (§1). The pain small users report is about trust, reliability, follow-up and reporting (§2). An in-house tool wins by doing the basics dependably, not by matching features.</li>
+<li><strong>Compliance and best practice point to the same data model.</strong> OPM's documentation list (§3) and the one-year retention rule (§3) both call for structured, timestamped and attributable records of questions, ratings and decisions. Build that once and it serves fair hiring, legal defensibility and good reporting.</li>
+<li><strong>Being a church changes the fields, not the workflow.</strong> Faith and ministry-fit questions, a per-role "ministerial" flag with documented duties, and child-safety gates are extra fields and checks. The pipeline itself is the standard one.</li>
+</ul>
+<h2 id="contrary-evidence">Contrary evidence</h2>
+<p>No red-team pass was run (<code>red_team = off</code>). The strongest counterpoint in the evidence: for occasional hiring, a commercial tool at about $1,000–$3,000 a year <a class="cite" href="#src-8">[8]</a><a class="cite" href="#src-9">[9]</a><a class="cite" href="#src-10">[10]</a> may cost less than building and maintaining your own. Reviewers also suggest free tools are enough under about 50 hires a year (<span class="b b-low">low confidence</span>). The case for building rests on control of the data, church-specific fields and the planned expansion into broader HR. Weigh it honestly in the product brief.</p>
+<h2 id="recommendations-feeding-the-prd">Recommendations (feeding the PRD)</h2>
+<p><strong>v1 must-haves</strong></p>
+<ol>
+<li><strong>Jobs and a public application form.</strong> Create a job with a description and, where required, a pay range. Build a per-role application form with custom and knockout questions, including church fields (testimony, statement-of-faith agreement, membership). Accept resume uploads (PDF and DOCX). Keep the form short, around 15 minutes. <em>Basis: medium (§1, §2).</em></li>
+<li><strong>Applicant pipeline.</strong> Customizable stages per job, with board and list views. Reject or withdraw is an action with a reason chosen from a fixed list of job-related reasons, so the candidate keeps the stage they reached. Deduplicate applicants by email across jobs. <em>Basis: medium (§1, §2).</em></li>
+<li><strong>Notes, @mentions and activity history</strong> for each applicant, with quiet notifications by default. <em>Basis: medium.</em></li>
+<li><strong>Structured evaluation.</strong> Each job gets a scorecard of competencies, fixed questions and a rating scale with benchmarks, locked once interviews start. Each interviewer submits independent ratings, with others' ratings hidden until they do. The panel then records a consensus rating, and every rating is attributed and timestamped. <em>Basis: <span class="b b-ver">high</span> (§3 <a class="cite" href="#src-21">[21]</a><a class="cite" href="#src-22">[22]</a>, §1 <a class="cite" href="#src-5">[5]</a>).</em></li>
+<li><strong>Closing the loop with candidates.</strong> Send an automatic acknowledgment on submit. Offer editable templates for stage changes and rejections, sent from a real reply-to address. Flag applicants with no contact for N days. <em>Basis: medium; the survey stats are single-publisher <a class="cite" href="#src-13">[13]</a>.</em></li>
+<li><strong>Data ownership.</strong> One-click CSV export of applicants with resumes and notes. <em>Basis: medium (§2 <a class="cite" href="#src-14">[14]</a>).</em></li>
+<li><strong>Retention.</strong> Keep each applicant's records at least one year after the later of creation or decision, with a configurable longer period, automatic purge or anonymize afterward, and a legal-hold flag. <em>Basis: <span class="b b-ver">high</span> (§3 <a class="cite" href="#src-16">[16]</a><a class="cite" href="#src-17">[17]</a>); lawyer to confirm thresholds and state law.</em></li>
+<li><strong>Simple dashboard.</strong> Counts by job and stage, where applicants came from, time in stage, and an overdue-contact list. <em>Basis: medium.</em></li>
+</ol>
+<p><strong>v1 should-haves</strong></p>
+<ul>
+<li>A per-role "ministerial" flag with a description of religious duties, and a "works with minors" flag that requires a background check, two references and training before an offer is marked complete. <em>Basis: medium; lawyer to confirm.</em></li>
+<li>Background-check <strong>status tracking</strong> (disclosure signed → report received → pre-adverse notice → final decision). Store statuses, not reports. <em>Basis: <span class="b b-ver">high</span> on FCRA steps <a class="cite" href="#src-23">[23]</a>.</em></li>
+<li>Roles and permissions: admin, hiring manager and interviewer.</li>
+</ul>
+<p><strong>Later (phase 2+):</strong> interview self-scheduling with calendar sync, offer letters with e-sign, job-board syndication, resume parsing, voluntary EEO self-ID stored separately, and <strong>onboarding</strong> (convert hire to employee, pre-start packet, I-9 and W-4 collection, checklists) modeled on BambooHR and Paycom <a class="cite" href="#src-3">[3]</a><a class="cite" href="#src-25">[25]</a>. Texting and AI come last.</p>
+<h2 id="open-questions">Open questions</h2>
+<ul>
+<li><strong>Your workflow:</strong> who reviews (just you, or a committee)? How many hires a year? Which roles are ministerial or work with minors? These answers matter more than anything in this research. <em>Ask John (the PM) in the PRD session.</em></li>
+<li>How many employees the church has (the 15 and 20 thresholds), and its state (pay transparency and ban-the-box rules). <em>A lawyer, or you.</em></li>
+<li>How <em>Bostock</em> and later cases apply to the church's non-ministerial roles. <em>Employment counsel.</em></li>
+<li>Small-church and Reddit user voice was blocked. <em>Ask peer churches, or check the CRCNA "Are any churches using HR system?" thread by hand.</em></li>
+<li>Whether the church will use the 1627.3 temporary-position provision (unconfirmed; the one-year rule is assumed throughout).</li>
+</ul>
+<h2 id="sources">Sources</h2><details open><summary>31 sources</summary><table class="sources"><thead><tr><th>#</th><th>Supports</th><th>Publisher</th><th>Published</th><th>Accessed</th><th>Confidence</th></tr></thead><tbody><tr id="src-1"><td>[1]</td><td>BambooHR ATS features, onboarding hand-off</td><td><a href="https://www.bamboohr.com/platform/applicant-tracking-system/" target="_blank" rel="noopener">BambooHR</a></td><td>undated</td><td>2026-12-13</td><td><span class="b b-med">medium</span></td></tr><tr id="src-2"><td>[2]</td><td>Paycom ATS features; quote-only pricing</td><td><a href="https://www.paycom.com/software/applicant-tracking/" target="_blank" rel="noopener">Paycom</a></td><td>undated</td><td>2026-12-13</td><td><span class="b b-med">medium</span></td></tr><tr id="src-3"><td>[3]</td><td>Paycom onboarding module</td><td><a href="https://www.paycom.com/software/onboarding/" target="_blank" rel="noopener">Paycom</a></td><td>undated</td><td>2026-12-13</td><td><span class="b b-med">medium</span></td></tr><tr id="src-4"><td>[4]</td><td>Greenhouse tiers and features; quote-only</td><td><a href="https://www.greenhouse.com/pricing" target="_blank" rel="noopener">Greenhouse</a></td><td>undated</td><td>2026-12-13</td><td><span class="b b-med">medium</span></td></tr><tr id="src-5"><td>[5]</td><td>@mentions; blind scorecards until you submit your own</td><td><a href="https://support.greenhouse.io/hc/en-us/articles/360013153651--mentions" target="_blank" rel="noopener">Greenhouse Support</a></td><td>2026-11-30</td><td>2026-12-13</td><td><span class="b b-ver">high</span></td></tr><tr id="src-6"><td>[6]</td><td>Workable plans, features, onboarding, price</td><td><a href="https://www.workable.com/pricing" target="_blank" rel="noopener">Workable</a></td><td>undated</td><td>2026-12-13</td><td><span class="b b-med">medium</span></td></tr><tr id="src-7"><td>[7]</td><td>Disqualify action instead of a disqualified stage</td><td><a href="https://help.workable.com/hc/en-us/articles/115011967408" target="_blank" rel="noopener">Workable Help</a></td><td>undated</td><td>2026-12-13</td><td><span class="b b-med">medium</span></td></tr><tr id="src-8"><td>[8]</td><td>BambooHR small-org pricing and job caps</td><td><a href="https://www.bamboohr.com/pricing/" target="_blank" rel="noopener">BambooHR</a></td><td>undated</td><td>2026-12-13</td><td><span class="b b-med">medium</span></td></tr><tr id="src-9"><td>[9]</td><td>Breezy pricing, tiers, onboarding add-on</td><td><a href="https://breezy.hr/pricing" target="_blank" rel="noopener">Breezy HR</a></td><td>undated</td><td>2026-12-13</td><td><span class="b b-med">medium</span></td></tr><tr id="src-10"><td>[10]</td><td>JazzHR pricing and tiers; no built-in onboarding</td><td><a href="https://www.jazzhr.com/pricing/" target="_blank" rel="noopener">JazzHR</a></td><td>undated</td><td>2026-12-13</td><td><span class="b b-med">medium</span></td></tr><tr id="src-11"><td>[11]</td><td>Recruitee tiers; onboarding add-on</td><td><a href="https://recruitee.com/pricing" target="_blank" rel="noopener">Tellent Recruitee</a></td><td>undated</td><td>2026-12-13</td><td><span class="b b-med">medium</span></td></tr><tr id="src-12"><td>[12]</td><td>Church page with no church-specific features</td><td><a href="https://marketing.breezy.hr/m/churches" target="_blank" rel="noopener">Breezy HR</a></td><td>undated</td><td>2026-12-13</td><td><span class="b b-ver">high</span></td></tr><tr id="src-13"><td>[13]</td><td>Candidate no-response and rejection statistics</td><td><a href="https://survale.com/2025-candidate-experience-cande-benchmark-research-key-statistics/" target="_blank" rel="noopener">Survale (CandE 2025)</a></td><td>2026-07-21</td><td>2026-12-13</td><td><span class="b b-unv">medium (unverified)</span></td></tr><tr id="src-14"><td>[14]</td><td>Breezy lockouts, reliability complaints</td><td><a href="https://www.trustpilot.com/review/breezy.hr" target="_blank" rel="noopener">Trustpilot</a></td><td>2025-03 to 2026-09</td><td>2026-12-13</td><td><span class="b b-med">medium</span></td></tr><tr id="src-15"><td>[15]</td><td>JazzHR reporting complaints</td><td><a href="https://www.g2.com/products/jazz-co/reviews?page=4" target="_blank" rel="noopener">G2</a></td><td>undated</td><td>2026-12-13</td><td><span class="b b-med">medium</span></td></tr><tr id="src-16"><td>[16]</td><td>One-year retention; preserve through final disposition</td><td><a href="https://www.law.cornell.edu/cfr/text/29/1602.14" target="_blank" rel="noopener">Cornell LII, 29 CFR 1602.14</a></td><td>current</td><td>2026-12-13</td><td><span class="b b-ver">high</span></td></tr><tr id="src-17"><td>[17]</td><td>ADEA one-year retention for applications</td><td><a href="https://www.govinfo.gov/content/pkg/CFR-2024-title29-vol4/xml/CFR-2024-title29-vol4-sec1627-3.xml" target="_blank" rel="noopener">GPO, 29 CFR 1627.3</a></td><td>2024</td><td>2026-12-13</td><td><span class="b b-ver">high</span></td></tr><tr id="src-18"><td>[18]</td><td>Title VII applies at 15+ employees</td><td><a href="https://www.law.cornell.edu/uscode/text/42/2000e" target="_blank" rel="noopener">Cornell LII, 42 USC 2000e</a></td><td>current</td><td>2026-12-13</td><td><span class="b b-ver">high</span></td></tr><tr id="src-19"><td>[19]</td><td>§702 religious exemption and its limits; ministerial exception</td><td><a href="https://www.eeoc.gov/laws/guidance/section-12-religious-discrimination" target="_blank" rel="noopener">EEOC Compliance Manual §12</a></td><td>2021-01-15</td><td>2026-12-13</td><td><span class="b b-ver">high</span></td></tr><tr id="src-20"><td>[20]</td><td>Ministerial status depends on duties, not title</td><td><a href="https://www.law.cornell.edu/supremecourt/text/19-267" target="_blank" rel="noopener">Cornell LII, Our Lady of Guadalupe v. Morrissey-Berru</a></td><td>2020-07-08</td><td>2026-12-13</td><td><span class="b b-ver">high</span></td></tr><tr id="src-21"><td>[21]</td><td>Structured interview method; independent then consensus ratings</td><td><a href="https://www.opm.gov/policy-data-oversight/assessment-and-selection/structured-interviews/guide.pdf" target="_blank" rel="noopener">US OPM</a></td><td>2008-09</td><td>2026-12-13</td><td><span class="b b-ver">high</span></td></tr><tr id="src-22"><td>[22]</td><td>Structured interview validity r = .42</td><td><a href="https://www.siop.org/tip-article/is-cognitive-ability-the-best-predictor-of-job-performance" target="_blank" rel="noopener">SIOP TIP (Sackett et al. 2022)</a></td><td>undated</td><td>2026-12-13</td><td><span class="b b-ver">high</span></td></tr><tr id="src-23"><td>[23]</td><td>FCRA disclosure, adverse action, disposal</td><td><a href="https://www.ftc.gov/business-guidance/resources/using-consumer-reports-what-employers-need-know" target="_blank" rel="noopener">FTC</a></td><td>2016-10</td><td>2026-12-13</td><td><span class="b b-ver">high</span></td></tr><tr id="src-24"><td>[24]</td><td>State pay transparency growth; Virginia 2026</td><td><a href="https://www.foley.com/insights/publications/2026/05/trends-of-pay-transparency-laws-and-salary-history-bans-continue-to-grow-new-laws-enacted-in-virginia-maine-and-delaware/" target="_blank" rel="noopener">Foley &amp; Lardner</a></td><td>2026-05</td><td>2026-12-13</td><td><span class="b b-med">medium</span></td></tr><tr id="src-25"><td>[25]</td><td>BambooHR onboarding module</td><td><a href="https://www.bamboohr.com/platform/onboarding/" target="_blank" rel="noopener">BambooHR</a></td><td>undated</td><td>2026-12-13</td><td><span class="b b-med">medium</span></td></tr><tr id="src-26"><td>[26]</td><td>Lever quote-only; onboarding add-on</td><td><a href="https://www.lever.co/pricing/" target="_blank" rel="noopener">Lever</a></td><td>undated</td><td>2026-12-13</td><td><span class="b b-ver">high</span></td></tr><tr id="src-27"><td>[27]</td><td>Church screening practices for work with minors</td><td><a href="https://www.churchlawandtax.com/library/pastor-church-law/chapter-10-church-legal-liability/negligent-selection-of-church-workerssexual-misconduct/risk-management/" target="_blank" rel="noopener">Church Law &amp; Tax</a></td><td>undated</td><td>2026-12-13</td><td><span class="b b-med">medium</span></td></tr><tr id="src-28"><td>[28]</td><td>ADA religious-entity provision</td><td><a href="https://www.law.cornell.edu/uscode/text/42/12113" target="_blank" rel="noopener">Cornell LII, 42 USC 12113</a></td><td>current</td><td>2026-12-13</td><td><span class="b b-ver">high</span></td></tr><tr id="src-29"><td>[29]</td><td>ADEA applies at 20+ employees</td><td><a href="https://www.law.cornell.edu/uscode/text/29/630" target="_blank" rel="noopener">Cornell LII, 29 USC 630</a></td><td>current</td><td>2026-12-13</td><td><span class="b b-ver">high</span></td></tr><tr id="src-30"><td>[30]</td><td>EEO-1 applies at 100+ employees</td><td><a href="https://www.eeoc.gov/data/eeo-data-collections" target="_blank" rel="noopener">EEOC</a></td><td>undated</td><td>2026-12-13</td><td><span class="b b-ver">high</span></td></tr><tr id="src-31"><td>[31]</td><td>17+ states plus DC with pay-transparency laws</td><td><a href="https://www.paychex.com/articles/compliance/pay-transparency-laws-by-state" target="_blank" rel="noopener">Paychex</a></td><td>~2026-08</td><td>2026-12-13</td><td><span class="b b-med">medium</span></td></tr></tbody></table></details>
+<h2 id="staleness">Staleness map</h2><table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Class</th>
+<th>Window</th>
+<th>Re-check by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>State pay-transparency laws <a class="cite" href="#src-24">[24]</a></td>
+<td>state regulatory</td>
+<td>6 months</td>
+<td><strong>2026-11-01 (already due; re-check the church's state before posting jobs)</strong></td>
+</tr>
+<tr>
+<td>Greenhouse blind scorecards <a class="cite" href="#src-5">[5]</a></td>
+<td>feature</td>
+<td>3 months</td>
+<td>2027-02-01</td>
+</tr>
+<tr>
+<td>Feature baseline and tiers <a class="cite" href="#src-1">[1]</a><a class="cite" href="#src-4">[4]</a><a class="cite" href="#src-9">[9]</a><a class="cite" href="#src-11">[11]</a></td>
+<td>feature</td>
+<td>3 months</td>
+<td>2027-03-01</td>
+</tr>
+<tr>
+<td>Vendor pricing <a class="cite" href="#src-6">[6]</a><a class="cite" href="#src-8">[8]</a><a class="cite" href="#src-9">[9]</a><a class="cite" href="#src-10">[10]</a></td>
+<td>pricing</td>
+<td>3 months</td>
+<td>2027-03-01</td>
+</tr>
+<tr>
+<td>CandE 2025 candidate statistics <a class="cite" href="#src-13">[13]</a></td>
+<td>survey</td>
+<td>12 months</td>
+<td>2027-07-01 (or when CandE 2026 is published)</td>
+</tr>
+<tr>
+<td>Small-team sentiment <a class="cite" href="#src-14">[14]</a><a class="cite" href="#src-15">[15]</a></td>
+<td>sentiment</td>
+<td>12 months</td>
+<td>2027-09-01</td>
+</tr>
+<tr>
+<td>Federal retention and thresholds <a class="cite" href="#src-16">[16]</a><a class="cite" href="#src-17">[17]</a><a class="cite" href="#src-18">[18]</a><a class="cite" href="#src-29">[29]</a></td>
+<td>federal regulatory</td>
+<td>12 months</td>
+<td>2027-12-01</td>
+</tr>
+</tbody>
+</table>
+<p>Earliest re-check: <strong>state pay-transparency laws, already due</strong>. Run a <em>Refresh</em> on this folder to update.</p>
+</main></div></body></html>
