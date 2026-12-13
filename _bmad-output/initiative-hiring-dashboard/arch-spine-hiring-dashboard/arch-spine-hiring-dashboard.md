@@ -1,7 +1,7 @@
 ---
 title: "Hiring dashboard: architecture spine"
 template: arch-spine
-status: draft
+status: final
 created: "2026-12-13"
 updated: "2026-12-13"
 sources:
@@ -146,7 +146,7 @@ Dependencies point down only. Pages never call the database directly. Every call
 
 - **Binds:** all
 - **Prevents:** paying for hosting before the app works, and a rewrite when the church moves to Google Cloud.
-- **Rule:** The app runs on Cloudflare Workers, with files in Cloudflare R2 and the database in Postgres on Neon's free plan (through Cloudflare Hyperdrive). [ASSUMPTION: Neon over Cloudflare D1; the user has not confirmed.] The planned move is to Google Cloud (Cloud Run, Cloud SQL, Cloud Storage) under the church's nonprofit account.
+- **Rule:** The app runs on Cloudflare Workers, with files in Cloudflare R2 and the database in Postgres on Neon's free plan (through Cloudflare Hyperdrive). The user confirmed Neon over Cloudflare D1. The planned move is to Google Cloud (Cloud Run, Cloud SQL, Cloud Storage) under the church's nonprofit account.
 - **Why:** the user prefers not to pay much until the app is built and working. Postgres from the start makes the later move a database copy, not a rewrite.
 
 ### AD-11 — Portable by design
@@ -286,7 +286,6 @@ erDiagram
 
 ## Open questions
 
-- **Neon or D1:** confirm Postgres on Neon (lean) over Cloudflare's own D1 database. The hiring manager decides; needed before E01.
 - **Move to Google Cloud:** when, and what nonprofit credits apply. The hiring manager and Winston; revisit after launch.
 - **Google sign-in:** when to register the app with Google Workspace. The hiring manager decides; revisit with the move to Google Cloud.
-- **Email domain:** who can add email records (DNS) for the church's domain so mail sends from it? The hiring manager answers; needed before E05.
+- **Email domain:** who can add email records (DNS) for the church's domain so mail sends from it? The hiring manager answers; needed before the launch check (sign-in links use a test sender while building).
