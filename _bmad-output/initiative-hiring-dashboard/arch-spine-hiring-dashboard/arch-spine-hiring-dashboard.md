@@ -141,11 +141,24 @@ Dependencies point down only. Pages never call the database directly. Every call
 - **Prevents:** records kept forever, or deleted during a dispute (INV-6).
 - **Rule:** A daily job purges applicant data past its retention date unless a legal hold is set. The audit log records each purge without the purged personal data.
 
-### AD-9 — Managed hosting
+### AD-9 — Cloudflare now, Google Cloud later
 
 - **Binds:** all
-- **Prevents:** servers the church must patch.
-- **Rule:** The app runs on managed hosting with managed Postgres, file storage, encryption at rest and daily backups (INV-10, INV-11). [ASSUMPTION: Vercel for the app and Supabase for Postgres, storage and backups; the user has not picked.]
+- **Prevents:** paying for hosting before the app works, and a rewrite when the church moves to Google Cloud.
+- **Rule:** The app runs on Cloudflare Workers, with files in Cloudflare R2 and the database in Postgres on Neon's free plan (through Cloudflare Hyperdrive). [ASSUMPTION: Neon over Cloudflare D1; the user has not confirmed.] The planned move is to Google Cloud (Cloud Run, Cloud SQL, Cloud Storage) under the church's nonprofit account.
+- **Why:** the user prefers not to pay much until the app is built and working. Postgres from the start makes the later move a database copy, not a rewrite.
+
+### AD-11 — Portable by design
+
+- **Binds:** all
+- **Prevents:** code that works only on Cloudflare.
+- **Rule:** Code reaches the database, file storage, email and scheduled jobs only through the adapters in `src/platform/`. Swapping hosts changes only those adapters and their config.
+
+### AD-12 — No real applicants before the launch check
+
+- **Binds:** all
+- **Prevents:** real applicant data on free-plan services without verified backups and encryption (INV-10, INV-11).
+- **Rule:** The app holds only test data until a launch check confirms encryption, daily backups and a tested restore on the hosting in use.
 
 ### AD-10 — Applicants use emailed links, not accounts
 
@@ -179,8 +192,9 @@ Versions checked on npm on 2026-12-13.
 | TypeScript | 5.x or 7.0.2 | [ASSUMPTION: use 7.0.2 if Next.js tooling supports it at setup; otherwise the latest 5.x] |
 | Tailwind CSS | 4.3.5 | Styling with DESIGN.md tokens |
 | Drizzle ORM / Drizzle Kit | 0.45.4 / 0.31.11 | Database access and migrations |
-| Postgres (Supabase) | managed | Database, encrypted at rest, daily backups |
-| Supabase Storage | managed | Private file bucket |
+| Cloudflare Workers (OpenNext adapter) | managed | Runs the Next.js app; free plan, then $5 a month |
+| Neon Postgres via Cloudflare Hyperdrive | managed | Database; free plan with 1 GB per project |
+| Cloudflare R2 | managed | Private file bucket |
 | Auth.js (next-auth) | 5.0.0-beta.32 or 4.24.15 | Google sign-in; v5 is still beta, so E01 confirms the choice |
 | Resend | 6.44.0 | Sending email from the church's domain |
 | Zod | 4.6.7 | Input validation |
@@ -194,9 +208,9 @@ Versions checked on npm on 2026-12-13.
 
 | Concern | Bound |
 |---|---|
-| Backups | Daily managed backups, plus a weekly full export the church keeps (INV-7, INV-11) |
+| Backups | Daily backups verified at the launch check (AD-12), plus a weekly full export the church keeps (INV-7, INV-11) |
 | Availability | Business-hours use; a few hours of outage is tolerable [ASSUMPTION] |
-| Cost | About $45 a month (Vercel Pro and Supabase Pro), plus a few dollars for email [ASSUMPTION: from memory, not checked] |
+| Cost | $0 while building (free plans). About $5 a month on Cloudflare Workers Paid at launch, plus Neon's usage-based plan if the free plan's 1 GB is outgrown. Later, Google Cloud under the nonprofit account. |
 | Before release | Tests pass for permission checks, share-link expiry and audit records on every applicant read |
 
 **Scaffold**
@@ -213,6 +227,7 @@ src/
   comms/        message, template, email sending
   records/      retention, purge, legal hold, export
   access/       data access layer (permission + audit)
+  platform/     adapters for database, files, email and jobs (AD-11)
 db/migrations/
 ```
 
@@ -250,7 +265,7 @@ erDiagram
 
 | Epic | Module | Governing decisions |
 |---|---|---|
-| **E01 — Accounts and permissions** | Identity, Core, Access | AD-1, AD-2, AD-4, AD-9 |
+| **E01 — Accounts and permissions** | Identity, Core, Access, Platform | AD-1, AD-2, AD-4, AD-9, AD-11, AD-12 |
 | **E02 — Candidate profiles and notes** | Hiring, Core | AD-4, AD-5, AD-6 |
 | **E03 — Committee review and decisions** | Hiring, Identity | AD-3, AD-4, AD-6, AD-7 |
 | **E04 — Application and candidate steps** | Hiring, Comms | AD-5, AD-6, AD-10 |
@@ -270,7 +285,7 @@ erDiagram
 
 ## Open questions
 
-- **Hosting:** Vercel and Supabase, Google Cloud, or Cloudflare? The hiring manager decides; needed before E01.
+- **Neon or D1:** confirm Postgres on Neon (lean) over Cloudflare's own D1 database. The hiring manager decides; needed before E01.
+- **Move to Google Cloud:** when, and what nonprofit credits apply. The hiring manager and Winston; revisit after launch.
 - **Google Workspace admin:** who can register the app in the church's Google Workspace? The hiring manager answers; needed before E01.
 - **Email domain:** who can add email records (DNS) for the church's domain so mail sends from it? The hiring manager answers; needed before E05.
-- **Monthly budget:** is about $45 a month acceptable? The hiring manager decides; needed before E01.
