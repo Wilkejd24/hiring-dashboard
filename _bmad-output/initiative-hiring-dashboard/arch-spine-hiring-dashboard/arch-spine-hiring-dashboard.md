@@ -105,12 +105,12 @@ Dependencies point down only. Pages never call the database directly. Every call
 - **Rule:** A user account is keyed to the person's email address, so Google sign-in can be added later without new accounts.
 - **Why:** the user does not want to register the app with Google for now. Google sign-in stays the long-term plan.
 
-### AD-3 — Share links are scoped, hashed and expiring [ADOPTED in part]
+### AD-3 — Share links open hand-picked candidates [ADOPTED in part]
 
 - **Binds:** E03
 - **Prevents:** a link that opens more than intended, or that cannot be turned off.
-- **Rule:** A share link opens one position's shared candidates, read-only, plus committee feedback. The app stores only a hash of the link's random token. Each link has an expiry and can be revoked at once. A viewer gives their name on first open, so the audit log can name them.
-- **Why:** the user wants the link always available for the committee and consistory (adopted). [ASSUMPTION: scoped to one position; name asked on first open.]
+- **Rule:** A share link opens only the candidates the hiring manager picked for that link, read-only, plus committee feedback. The hiring manager can add or remove candidates on a live link. The app stores only a hash of the link's random token. Each link has an expiry and can be revoked at once. A viewer gives their name on first open, so the audit log can name them.
+- **Why:** the user wants the link always available for the committee and consistory, and wants to pick which candidates each link shares (both adopted). [ASSUMPTION: a viewer's name is asked on first open.]
 
 ### AD-4 — One gate for applicant data
 
@@ -247,7 +247,7 @@ erDiagram
   APPLICATION ||--o{ VOTE : has
   APPLICATION ||--o{ DOCUMENT : has
   APPLICATION ||--o{ MESSAGE : has
-  ROLE ||--o{ SHARE_LINK : "shared by"
+  SHARE_LINK }o--o{ APPLICATION : "shares picked"
   USER ||--o{ AUDIT_EVENT : acts
   SHARE_LINK ||--o{ AUDIT_EVENT : acts
 ```

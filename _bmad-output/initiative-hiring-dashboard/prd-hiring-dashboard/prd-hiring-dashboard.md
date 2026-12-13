@@ -135,7 +135,7 @@ sources:
 | **Candidate writeup** | The joint view of the hiring manager and Chad, plus the questions for the committee | Draft, Shared | Hiring dashboard |
 | **Committee feedback** | The committee's feedback on a candidate, saved with the profile | Saved | Hiring dashboard |
 | **Vote** | A committee or consistory decision on a candidate | Recommended, Declined; Approved, Declined | Hiring dashboard |
-| **Share link** | A private link that opens a role's candidates for reviewers | Active, Expired, Revoked | Hiring dashboard |
+| **Share link** | A private link that opens the candidates the hiring manager picked, for reviewers | Active, Expired, Revoked | Hiring dashboard |
 | **Candidate step** | A customizable item the church asks of a candidate: questionnaire, intro video or assessment [ASSUMPTION: one shared noun covers all three] | Not sent, Sent, Completed, Recorded | Hiring dashboard |
 | **Message** | An email from the church to an applicant | Queued, Sent, Failed | Hiring dashboard and the email service |
 
@@ -233,6 +233,7 @@ flowchart LR
 - The hiring manager writes the candidate writeup and shares the role's candidates by private link. The committee leaves feedback, and the tool records the committee vote and the consistory vote.
 - Done when the committee reviews a candidate with zero email attachments.
 - Moves OKR-3. Needs the candidate profile from E02.
+- Saved for this epic: "I think we need to pick which candidates to share through the link."
 - Saved for this epic: "I think it should always be an option to do the link so we can share with the committee without them logging in."
 - Saved for this epic: "we put together a writeup on the candidate and tell the committee what we think of them and what areas we need them to ask questions about"; "the committee's feedback should be saved with the candidate profile"; "They interview the candidate, often with us. Then they vote. This then goes to the consistory who votes to hire the person."
 
