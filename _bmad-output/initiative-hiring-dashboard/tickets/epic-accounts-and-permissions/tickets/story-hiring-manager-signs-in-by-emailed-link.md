@@ -7,7 +7,7 @@ covers: [E01-REQ-01, E01-REQ-02, E01-REQ-03, E01-REQ-04, E01-REQ-05, E01-REQ-06,
 invariants: [INV-3, INV-10, INV-11]
 context: [_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, docs/brand/DESIGN.md]
 after: []
-refined: false
+refined: true
 hitl: true
 risk: high
 ---
@@ -28,7 +28,7 @@ The hiring manager requests a sign-in link, opens it from email, lands on the st
 - **Signed-in landing:** WHEN a valid sign-in link is opened, the hiring dashboard shall show the staff home page with the user's name and app role.
 - **Staff pages need sign-in:** IF a person without a session opens a staff page, THEN the hiring dashboard shall show the sign-in page.
 - **E01-REQ-05 — Sign out:** WHEN a signed-in user signs out, the hiring dashboard shall end that user's session.
-- **E01-REQ-06 — Session limit:** IF a staff session has been idle for 8 hours, THEN the hiring dashboard shall require a new sign-in.
+- **E01-REQ-06 — Session limit:** IF a staff session has been idle for 7 days, THEN the hiring dashboard shall require a new sign-in.
 - **E01-REQ-15 — Test data banner:** IF the launch-check setting is unset, THEN the hiring dashboard shall show a test-data banner on every staff page.
 - **E01-REQ-16 — Not indexed:** The hiring dashboard shall tell search engines not to index any page.
 - **Stored tokens unreadable:** The hiring dashboard shall store only a hash of each sign-in token.
@@ -53,7 +53,7 @@ The hiring manager requests a sign-in link, opens it from email, lands on the st
 | Signed-in landing | Valid link opened | Staff home shows name and "admin" | End-to-end test; manual on preview |
 | Staff pages need sign-in | Staff page opened with no session | Sign-in page | End-to-end test |
 | E01-REQ-05 | Sign out, then reopen staff home | Sign-in page | End-to-end test |
-| E01-REQ-06 | Session idle 8 hours | Sign-in page on next request | Automated test with controlled clock |
+| E01-REQ-06 | Session idle 7 days | Sign-in page on next request | Automated test with controlled clock |
 | E01-REQ-15 | Launch-check setting unset | Banner on every staff page | End-to-end test |
 | E01-REQ-16 | Any page | `noindex` header and robots file blocking all | Automated test |
 | Stored tokens unreadable | Database after a link request | No plain token stored | Automated test |

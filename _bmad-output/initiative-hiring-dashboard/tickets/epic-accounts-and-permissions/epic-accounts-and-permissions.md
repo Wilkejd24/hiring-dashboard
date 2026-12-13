@@ -47,7 +47,7 @@ The hiring manager signs in on the deployed app, app roles grant different permi
 - **E01-REQ-03 — No link for strangers:** IF a submitted email address matches no active user, THEN the hiring dashboard shall send no email.
 - **E01-REQ-04 — Link lifetime:** IF a sign-in link is reused or older than 15 minutes, THEN the hiring dashboard shall refuse it and offer a new link.
 - **E01-REQ-05 — Sign out:** WHEN a signed-in user signs out, the hiring dashboard shall end that user's session.
-- **E01-REQ-06 — Session limit:** IF a staff session has been idle for 8 hours, THEN the hiring dashboard shall require a new sign-in.
+- **E01-REQ-06 — Session limit:** IF a staff session has been idle for 7 days, THEN the hiring dashboard shall require a new sign-in.
 - **E01-REQ-07 — First admin:** WHEN the app starts with no users, the hiring dashboard shall create one admin from the configured first-admin email address.
 - **E01-REQ-08 — Add a user:** WHEN an admin adds a person with an email address and an app role, the hiring dashboard shall create an active user keyed to that email.
 - **E01-REQ-09 — Change or deactivate:** WHEN an admin changes or deactivates a user, the hiring dashboard shall apply the change at that user's next request.
@@ -96,8 +96,8 @@ The hiring manager signs in on the deployed app, app roles grant different permi
 
 ## Notes
 
-- Assumption: app-role permissions. Admin manages users and reads the access log, plus everything a hiring manager does. Hiring manager runs all hiring work. Interviewer views candidates and writes notes only. Confirm with the hiring manager.
-- Assumption: an idle staff session ends after 8 hours (E01-REQ-06).
+- Decision: 2026-12-13 the hiring manager approved the app-role permissions: Admin manages users and reads the access log, plus everything a hiring manager does. Hiring manager runs all hiring work. Interviewer views candidates and writes notes only. Confirm with the hiring manager.
+- Decision: 2026-12-13 an idle staff session ends after 7 days (E01-REQ-06); the hiring manager prefers signing in less often.
 - Assumption: the hiring manager is the first admin and the only real user for now.
 - Assumption: the launch check is recorded by a person setting a dated launch-check setting in the hosting config, after verifying backups and a restore.
 - Open question: Resend's test sender delivers only to the account owner, so anyone besides the hiring manager needs a verified sending domain before they can sign in; who can add its email (DNS) records? Hiring manager; before a second real user.

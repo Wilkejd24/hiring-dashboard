@@ -7,7 +7,7 @@ covers: [E01-REQ-08, E01-REQ-09, E01-REQ-10, E01-REQ-11, E01-REQ-12, E01-REQ-13,
 invariants: [INV-1, INV-9]
 context: [_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, docs/brand/DESIGN.md]
 after: [1]
-refined: false
+refined: true
 hitl: false
 risk: medium
 ---
@@ -66,6 +66,6 @@ Verify: On the deployed preview, the admin adds a test interviewer, changes thei
 
 ## Notes
 
-- Assumption: permission table. Admin: manage users, read access log, plus all hiring manager permissions. Hiring manager: all hiring work (roles, candidates, notes, writeups, share links, messages, records). Interviewer: view candidates, write own notes. Later epics add rows to this table, not new roles.
+- Decision: 2026-12-13 the hiring manager approved this permission table. Admin: manage users, read access log, plus all hiring manager permissions. Hiring manager: all hiring work (roles, candidates, notes, writeups, share links, messages, records). Interviewer: view candidates, write own notes. Later epics add rows to this table, not new roles.
 - Decision: 2026-12-13 the hiring manager keeps Chad out for now; a test user stands in for a second person.
 - Open question: who can add email (DNS) records for a church sending domain, so a second real user can receive sign-in links; hiring manager; before a second real user.
