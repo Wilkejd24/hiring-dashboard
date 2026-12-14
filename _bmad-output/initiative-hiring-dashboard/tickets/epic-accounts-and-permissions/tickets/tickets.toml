@@ -32,3 +32,16 @@ after = [1]
 hitl = false
 risk = "medium"
 refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Accounts hardening after the Epic 1 retrospective"
+description = "Close the retrospective's gate, sign-in and audit gaps (A4, A5, A6, A8, A9, A10) so Epic 2 copies a gate with no side door; A4 blocks self-service user changes through the auth route."
+verify = "On the deployed preview, an interviewer's POST to the auth update-user path returns 403 with the name unchanged; the main-branch Actions run shows tests passing before deploy."
+covers = ["E01-REQ-06", "E01-REQ-09", "E01-REQ-11", "E01-REQ-13", "E01-REQ-17"]
+after = [2]
+hitl = false
+risk = "high"
+references = ["retrospective — _bmad-output/initiative-hiring-dashboard/tickets/epic-accounts-and-permissions/epic-accounts-and-permissions-retrospective.md (A4, A5, A6, A8, A9, A10)", "architecture — _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md (AD-2, AD-4)"]
+refine = true
