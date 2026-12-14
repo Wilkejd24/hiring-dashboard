@@ -1,0 +1,217 @@
+import { and, asc, eq, sql } from "drizzle-orm";
+import { v7 as uuidv7 } from "uuid";
+import * as z from "zod";
+import * as schema from "@/src/core/schema";
+import type { Db, Tx } from "@/src/platform/db";
+import { nameFromEmail } from "./first-admin";
+import { appRoles, type AppRole } from "./permissions";
+
+/**
+ * User operations (E01-REQ-08..10, 13). Each takes an open transaction and
+ * checks no permission: callers reach them through `src/access/users.ts`,
+ * which wraps them in the data access layer. Identity never imports Access
+ * (dependencies point down). Users are never hard-deleted.
+ */
+
+export type UserSummary = {
+  id: string;
+  name: string;
+  email: string;
+  appRole: AppRole;
+  active: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const columns = {
+  id: schema.user.id,
+  name: schema.user.name,
+  email: schema.user.email,
+  appRole: schema.user.appRole,
+  active: schema.user.active,
+  createdAt: schema.user.createdAt,
+  updatedAt: schema.user.updatedAt,
+};
+
+const nameField = z.string().trim().max(120, { error: "Keep the name under 120 characters." });
+
+export const createUserSchema = z.object({
+  email: z.string().trim().toLowerCase().pipe(z.email({ error: "Enter a valid email address." })),
+  name: nameField.optional(),
+  appRole: z.enum(appRoles, { error: "Choose an app role." }),
+});
+
+export const updateUserSchema = z.object({
+  name: nameField.min(1, { error: "Enter a name." }),
+  appRole: z.enum(appRoles, { error: "Choose an app role." }),
+});
+
+export type CreateUserInput = z.infer<typeof createUserSchema>;
+export type UpdateUserInput = z.infer<typeof updateUserSchema>;
+
+export const userIdSchema = z.uuid();
+
+/** A validation refusal (not a permission refusal): rolls back, writes no event. */
+export class UserInputError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+    readonly fields?: Record<string, string>,
+  ) {
+    super(message);
+    this.name = "UserInputError";
+  }
+}
+
+/** A change and what it changed, for the audit event's details. */
+export type UserChange<From> = { user: UserSummary; from: From; to?: Record<string, unknown> };
+
+const LAST_ADMIN_MESSAGE =
+  "There must always be at least one active admin. Make someone else an admin first.";
+
+/** Per-field messages from a Zod error, for forms. */
+export function fieldErrors(error: z.ZodError): Record<string, string> {
+  const fields: Record<string, string> = {};
+  for (const issue of error.issues) {
+    const key = String(issue.path[0] ?? "form");
+    fields[key] ??= issue.message;
+  }
+  return fields;
+}
+
+/** True when Postgres refused an insert as a duplicate (unique violation). */
+export function isUniqueViolation(error: unknown): boolean {
+  for (let e: unknown = error; e && typeof e === "object"; e = (e as { cause?: unknown }).cause) {
+    if ((e as { code?: unknown }).code === "23505") return true;
+  }
+  return false;
+}
+
+/** The user with this email (any case, surrounding spaces), or null. */
+export async function findUserByEmail(db: Tx | Db, email: string): Promise<{ id: string; name: string } | null> {
+  const [found] = await db
+    .select({ id: schema.user.id, name: schema.user.name })
+    .from(schema.user)
+    .where(eq(sql`lower(trim(${schema.user.email}))`, email.trim().toLowerCase()))
+    .limit(1);
+  return found ?? null;
+}
+
+/** E01-REQ-08: the duplicate-email refusal, naming who already has it. */
+export function duplicateEmail(name: string): UserInputError {
+  const message = `That email address already belongs to ${name}.`;
+  return new UserInputError("duplicate_email", message, { email: message });
+}
+
+/**
+ * Locks the active admins in id order, so concurrent role and active changes
+ * queue up behind each other (E01-REQ-10). Take this lock before the target's.
+ */
+async function lockActiveAdmins(tx: Tx): Promise<{ id: string }[]> {
+  return tx
+    .select({ id: schema.user.id })
+    .from(schema.user)
+    .where(and(eq(schema.user.appRole, "admin"), eq(schema.user.active, true)))
+    .orderBy(asc(schema.user.id))
+    .for("update");
+}
+
+/** Refuses a change that would leave no active admin. */
+function assertKeepsAnActiveAdmin(admins: { id: string }[], targetId: string, after: { appRole: AppRole; active: boolean }) {
+  const others = admins.filter((a) => a.id !== targetId).length;
+  const stillAdmin = after.appRole === "admin" && after.active;
+  if (others === 0 && !stillAdmin) throw new UserInputError("last_admin", LAST_ADMIN_MESSAGE);
+}
+
+async function lockUser(tx: Tx, id: string) {
+  const [found] = await tx.select(columns).from(schema.user).where(eq(schema.user.id, id)).for("update");
+  return found ?? null;
+}
+
+/** All users, active first, then by name. */
+export async function listUsersTx(tx: Tx): Promise<UserSummary[]> {
+  return tx
+    .select(columns)
+    .from(schema.user)
+    .orderBy(sql`${schema.user.active} desc`, asc(schema.user.name), asc(schema.user.email));
+}
+
+/** One user, or null when the id is unknown or not a UUID. */
+export async function getUserTx(tx: Tx, id: string): Promise<UserSummary | null> {
+  if (!userIdSchema.safeParse(id).success) return null;
+  const [found] = await tx.select(columns).from(schema.user).where(eq(schema.user.id, id));
+  return found ?? null;
+}
+
+/**
+ * E01-REQ-08: adds an active user. Throws UserInputError when the email
+ * already belongs to someone. `input` must already be validated.
+ */
+export async function createUserTx(tx: Tx, input: CreateUserInput): Promise<UserSummary> {
+  const { email, appRole } = input;
+  const name = input.name || nameFromEmail(email);
+  const existing = await findUserByEmail(tx, email);
+  if (existing) throw duplicateEmail(existing.name);
+  const now = new Date();
+  const [row] = await tx
+    .insert(schema.user)
+    .values({ id: uuidv7(), email, name, appRole, active: true, emailVerified: false, createdAt: now, updatedAt: now })
+    .returning(columns);
+  return row;
+}
+
+/**
+ * E01-REQ-09/10: changes name and app role. Null when the user is unknown.
+ * Throws UserInputError `last_admin` when no active admin would remain.
+ */
+export async function updateUserTx(
+  tx: Tx,
+  id: string,
+  input: UpdateUserInput,
+): Promise<UserChange<Record<string, unknown>> | null> {
+  if (!userIdSchema.safeParse(id).success) return null;
+  const admins = await lockActiveAdmins(tx);
+  const before = await lockUser(tx, id);
+  if (!before) return null;
+  assertKeepsAnActiveAdmin(admins, id, { appRole: input.appRole, active: before.active });
+  const from: Record<string, unknown> = {};
+  const to: Record<string, unknown> = {};
+  for (const key of ["name", "appRole"] as const) {
+    if (before[key] !== input[key]) {
+      from[key] = before[key];
+      to[key] = input[key];
+    }
+  }
+  const [row] = await tx
+    .update(schema.user)
+    .set({ name: input.name, appRole: input.appRole, updatedAt: new Date() })
+    .where(eq(schema.user.id, id))
+    .returning(columns);
+  return { user: row, from, to };
+}
+
+export type SetActiveResult =
+  | { changed: true; user: UserSummary; from: boolean }
+  | { changed: false; user: UserSummary };
+
+/**
+ * E01-REQ-09/10: deactivates (and deletes every session, so their next
+ * request goes to sign-in) or reactivates a user. Null when unknown.
+ * Setting the state the user already has changes nothing (`changed: false`).
+ * Throws UserInputError `last_admin` when no active admin would remain.
+ */
+export async function setUserActiveTx(tx: Tx, id: string, active: boolean): Promise<SetActiveResult | null> {
+  if (!userIdSchema.safeParse(id).success) return null;
+  const admins = await lockActiveAdmins(tx);
+  const before = await lockUser(tx, id);
+  if (!before) return null;
+  if (before.active === active) return { changed: false, user: before };
+  assertKeepsAnActiveAdmin(admins, id, { appRole: before.appRole, active });
+  const [row] = await tx
+    .update(schema.user)
+    .set({ active, updatedAt: new Date() })
+    .where(eq(schema.user.id, id))
+    .returning(columns);
+  if (!active) await tx.delete(schema.session).where(eq(schema.session.userId, id));
+  return { changed: true, user: row, from: before.active };
+}

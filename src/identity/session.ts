@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import type { AppRole } from "@/src/core/schema";
 import { getAuth } from "./auth";
+import { appRoleLabel } from "./permissions";
 
 export type StaffSession = {
   userId: string;
@@ -11,15 +12,7 @@ export type StaffSession = {
   appRole: AppRole;
 };
 
-const APP_ROLE_LABELS: Record<AppRole, string> = {
-  admin: "Admin",
-  hiring_manager: "Hiring manager",
-  interviewer: "Interviewer",
-};
-
-export function appRoleLabel(role: AppRole): string {
-  return APP_ROLE_LABELS[role] ?? role;
-}
+export { appRoleLabel };
 
 /** The signed-in staff member for this request, or null. */
 export const getStaffSession = cache(async (): Promise<StaffSession | null> => {

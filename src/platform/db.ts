@@ -7,6 +7,9 @@ import { connectionStringFor } from "./connection";
 /** The database adapter (AD-11). Only `src/platform/` talks to Postgres. */
 export type Db = NodePgDatabase<typeof schema>;
 
+/** An open transaction on the database. Domain operations take one of these. */
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
 export function createDb(config: PoolConfig): { db: Db; pool: Pool } {
   const pool = new Pool(config);
   return { db: drizzle({ client: pool, schema }), pool };
