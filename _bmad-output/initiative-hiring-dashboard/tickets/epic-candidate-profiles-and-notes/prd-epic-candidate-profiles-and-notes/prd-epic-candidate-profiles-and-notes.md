@@ -128,7 +128,7 @@ flowchart LR
 - **E02-REQ-06 — Save a setup version:** WHEN the hiring manager changes a role from Draft to Open, the hiring dashboard shall save the role's stages as setup version 1.
 - **E02-REQ-07 — Application keeps its version:** WHEN a candidate is added or imported, the hiring dashboard shall link the application to the role's current setup version.
 - **E02-REQ-08 — New version on change:** WHEN the hiring manager changes the stages of a role past Draft, the hiring dashboard shall save a new setup version.
-- **E02-REQ-09 — Stage still in use:** IF the hiring manager removes a stage that holds applications on the current setup version, THEN the hiring dashboard shall refuse the removal.
+- **E02-REQ-09 — Stage still in use:** IF the hiring manager removes a stage that holds open applications on the current setup version, THEN the hiring dashboard shall refuse the removal.
 - **E02-REQ-46 — Allowed status changes:** IF the hiring manager requests a role status change the role status diagram does not show, THEN the hiring dashboard shall refuse the change.
 - **E02-REQ-47 — Where candidates go:** IF the hiring manager adds a candidate by hand to a Draft, Filled or Closed role, THEN the hiring dashboard shall refuse it.
 - **E02-REQ-48 — Record a hire:** WHEN the hiring manager records a hire with a reason, the hiring dashboard shall set the application's outcome to Hired.
@@ -221,7 +221,7 @@ Each rule below is owned by the requirement it cites; this table adds only the c
 | Role statuses | BambooHR's Canceled folds into Closed. A Closed role can reopen; a Filled role cannot (diagram below). |
 | Adding a candidate by hand | As in BambooHR, only name and role are required (E02-REQ-10, E02-REQ-11). |
 | No email address | Same-person linking and duplicate refusal cannot run until an email address is added (E02-REQ-15). |
-| Changing stages past Draft | Applications keep their setup version; removing a stage blocks only while applications on the current version sit in it (E02-REQ-08, E02-REQ-09). |
+| Changing stages past Draft | Applications keep their setup version; removing a stage blocks only while open applications on the current version sit in it; ended applications keep the stage name from their own version (E02-REQ-08, E02-REQ-09). |
 | Removed documents | Hidden from the profile, kept until E06 retention ends, and listed in the history (E02-REQ-53). |
 | Word documents | Downloaded, not previewed; their text is still searchable (E02-REQ-18, E02-REQ-44). |
 | Candidate rating | Records the team's judgment, not a score. Only the hiring manager and admins set it. |
