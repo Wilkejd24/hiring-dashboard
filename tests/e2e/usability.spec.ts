@@ -78,7 +78,9 @@ async function mouseDrag(page: Page, from: number, over: number, at: number) {
 }
 
 /** A touch drag through the DevTools protocol (touchStart, touchMove, then touchEnd or touchCancel). */
-async function touchDrag(page: Page, from: number, over: number, at: number, finish: "touchEnd" | "touchCancel" = "touchEnd") {
+async function touchDrag(page: Page, from: number, over: number, at: number, finish: "touchEnd" | "touchCancel" = "touchEnd",
+  beforeFinish?: () => Promise<void>,
+) {
   const cdp = await page.context().newCDPSession(page);
   const start = center((await page.getByTestId("stage-drag-handle").nth(from - 1).boundingBox())!);
   const end = center((await page.getByTestId("stage-row").nth(over - 1).boundingBox())!, at);
@@ -88,6 +90,7 @@ async function touchDrag(page: Page, from: number, over: number, at: number, fin
     const y = start.y + ((end.y - start.y) * i) / steps;
     await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: start.x, y }] });
   }
+  await beforeFinish?.();
   await cdp.send("Input.dispatchTouchEvent", { type: finish, touchPoints: [] });
   await cdp.detach();
 }
@@ -160,7 +163,7 @@ async function sweep(page: Page, name: string): Promise<string[]> {
   return problems;
 }
 
-test("stages reorder by drag and keyboard; every control looks clickable (staff app usability pass)", async ({ browser }) => {
+test("stages reorder by drag and keyboard; every control looks clickable (staff app usability pass)", async ({ browser, browserName }) => {
   test.setTimeout(300_000);
 
   const adminContext = await browser.newContext();
@@ -213,35 +216,49 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
   await expect(admin.getByText("Stages saved.")).toHaveCount(0);
   expect(await order(admin)).toEqual(afterMouse);
 
-  // (b) REQ-01, touch: drag stage 4's handle above stage 2; the page does not scroll.
-  const touchContext = await browser.newContext({ hasTouch: true, storageState: await adminContext.storageState() });
-  const touch = await touchContext.newPage();
-  await touch.goto(setupUrl);
-  await expect(touch.getByTestId("stage-row")).toHaveCount(6);
-  const scrollBefore = await touch.evaluate(() => window.scrollY);
-  await touchDrag(touch, 4, 2, 0.2);
   const afterTouch = ["Interview", "Committee interview", "Committee review", "Applied", "Committee vote", "Consistory vote"];
-  await expect.poll(() => order(touch)).toEqual(afterTouch);
-  await expect(touch.getByText("Stages saved.")).toBeVisible();
-  expect(await touch.evaluate(() => window.scrollY)).toBe(scrollBefore);
+  // (b) touch steps drive Chromium's DevTools touch events, so they run in Chromium only;
+  // the opt-in WebKit run (E2E_WEBKIT=1) makes the same move with the mouse. Touch in Safari is a manual check.
+  if (browserName === "chromium") {
+    // (b) REQ-01, touch: drag stage 4's handle above stage 2; the page does not scroll.
+    const touchContext = await browser.newContext({ hasTouch: true, storageState: await adminContext.storageState() });
+    const touch = await touchContext.newPage();
+    await touch.goto(setupUrl);
+    await expect(touch.getByTestId("stage-row")).toHaveCount(6);
+    const scrollBefore = await touch.evaluate(() => window.scrollY);
+    await touchDrag(touch, 4, 2, 0.2);
+    await expect.poll(() => order(touch)).toEqual(afterTouch);
+    await expect(touch.getByText("Stages saved.")).toBeVisible();
+    expect(await touch.evaluate(() => window.scrollY)).toBe(scrollBefore);
 
-  // Cancel by pointercancel (touchCancel): the order returns to the drag start; nothing is saved.
-  await touch.reload();
-  expect(await order(touch)).toEqual(afterTouch);
-  const cancelPosts: string[] = [];
-  touch.on("request", (r) => {
-    if (r.method() === "POST") cancelPosts.push(r.url());
-  });
-  const scrollBeforeCancel = await touch.evaluate(() => window.scrollY);
-  await touchDrag(touch, 1, 3, 0.8, "touchCancel");
-  await expect.poll(() => order(touch)).toEqual(afterTouch);
-  await touch.waitForTimeout(500);
-  expect(cancelPosts).toEqual([]);
-  expect(await touch.evaluate(() => window.scrollY)).toBe(scrollBeforeCancel);
-  await expect(touch.getByText("Stages saved.")).toHaveCount(0);
-  await touchContext.close();
-  await admin.reload();
-  expect(await order(admin)).toEqual(afterTouch);
+    // Cancel by pointercancel (touchCancel): the order returns to the drag start; nothing is saved.
+    await touch.reload();
+    expect(await order(touch)).toEqual(afterTouch);
+    const cancelPosts: string[] = [];
+    touch.on("request", (r) => {
+      if (r.method() === "POST") cancelPosts.push(r.url());
+    });
+    const scrollBeforeCancel = await touch.evaluate(() => window.scrollY);
+    await touchDrag(touch, 1, 3, 0.8, "touchCancel", async () => {
+      // Mid-drag the row has moved locally.
+      await expect.poll(() => order(touch)).toEqual([afterTouch[1], afterTouch[2], afterTouch[0], ...afterTouch.slice(3)]);
+    });
+    await expect.poll(() => order(touch)).toEqual(afterTouch);
+    await touch.waitForTimeout(500);
+    expect(cancelPosts).toEqual([]);
+    expect(await touch.evaluate(() => window.scrollY)).toBe(scrollBeforeCancel);
+    await expect(touch.getByText("Stages saved.")).toHaveCount(0);
+    await touchContext.close();
+    await admin.reload();
+    expect(await order(admin)).toEqual(afterTouch);
+
+  } else {
+    await mouseDrag(admin, 4, 2, 0.2);
+    await expect.poll(() => order(admin)).toEqual(afterTouch);
+    await expect(admin.getByText("Stages saved.")).toBeVisible();
+    await admin.reload();
+    expect(await order(admin)).toEqual(afterTouch);
+  }
 
   // (c) REQ-02, keyboard: Enter, then Space, on "Move Interview down".
   const down = admin.getByRole("button", { name: "Move Interview down" });

@@ -3,7 +3,7 @@ title: 'Staff app usability pass: drag to reorder stages, clickable-looking cont
 type: feature
 ticket: 'story-staff-app-usability-pass'
 created: '2026-12-14'
-status: in-review
+status: built
 baseline_revision: '358a47cdc3b806b578355dd37ef70a3fddfa25f4'
 route: full
 route_source: auto
@@ -89,6 +89,8 @@ context:
 - On editable rows where dragging is not available (saving, or one stage) an empty spacer keeps the row layout steady.
 - Box-styled links in server components (Import CSV, stage chips) get the hover classes inline: `ui.tsx` is a client module, so its constants cannot be used there. No `primaryLink`/`secondaryLink` was needed.
 - The e2e sweep counts a thicker underline only when an underline is drawn, so a button's 2px thickness on its own is not a visible hover change.
+
+- Verification extension (requested by the user mid-build): WebKit installed outside the repo; `playwright.config.ts` gains an opt-in `webkit` project (`E2E_WEBKIT=1`, usability spec only). In WebKit the touch steps (Chromium DevTools touch events) are replaced by the same move with the mouse. Final run: 393 vitest tests, 16/16 e2e (15 Chromium + usability in WebKit).
 
 ## Plan Change Log
 
