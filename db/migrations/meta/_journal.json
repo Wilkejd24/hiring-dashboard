@@ -29,6 +29,13 @@
       "when": 1797252532415,
       "tag": "0003_hiring_roles_candidates",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797267639908,
+      "tag": "0004_documents",
+      "breakpoints": true
     }
   ]
 }

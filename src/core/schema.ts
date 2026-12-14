@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
-import { boolean, index, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { appRoles, type AppRole } from "./app-roles";
+import { documentMediaTypes, MAX_DOCUMENT_BYTES, type DocumentMediaType } from "./document-types";
 
 // One schema for the epic. Better Auth reads and writes these tables through the
 // Drizzle adapter; property names are the field names Better Auth expects.
@@ -126,4 +127,39 @@ export const person = pgTable(
     updatedAt: utc("updated_at").notNull().defaultNow(),
   },
   (t) => [uniqueIndex("person_email_lower_idx").on(sql`lower(${t.email})`).where(sql`${t.email} is not null`)],
+);
+
+const mediaTypeList = sql.raw(documentMediaTypes.map((t) => `'${t}'`).join(", "));
+
+/**
+ * A stored file that belongs to a person (AD-14, AD-16). The bytes live in
+ * private file storage under `storage_key` (`documents/<id>`); the name is
+ * kept here only, never in the key or the audit log. Removal sets
+ * `removed_at`: the row and the stored object stay until E06 purges them.
+ * Applicant data: E06 purges it.
+ */
+export const document = pgTable(
+  "document",
+  {
+    id: uuid("id").primaryKey(),
+    personId: uuid("person_id")
+      .notNull()
+      .references(() => person.id),
+    storageKey: text("storage_key").notNull(),
+    fileName: text("file_name").notNull(),
+    mediaType: text("media_type").$type<DocumentMediaType>().notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    sha256: text("sha256").notNull(),
+    uploadedBy: uuid("uploaded_by").references(() => user.id),
+    uploadedAt: utc("uploaded_at").notNull().defaultNow(),
+    removedAt: utc("removed_at"),
+    removedBy: uuid("removed_by").references(() => user.id),
+  },
+  (t) => [
+    uniqueIndex("document_storage_key_idx").on(t.storageKey),
+    index("document_person_id_idx").on(t.personId),
+    check("document_media_type_allowed", sql`${t.mediaType} in (${mediaTypeList})`),
+    check("document_size_bytes_range", sql`${t.sizeBytes} > 0 and ${t.sizeBytes} <= ${sql.raw(String(MAX_DOCUMENT_BYTES))}`),
+    check("document_removed_by_with_removed_at", sql`${t.removedAt} is not null or ${t.removedBy} is null`),
+  ],
 );

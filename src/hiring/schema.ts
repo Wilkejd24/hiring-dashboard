@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, index, integer, jsonb, pgEnum, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import { person, user } from "@/src/core/schema";
+import { document, person, user } from "@/src/core/schema";
 import {
   applicationOrigins,
   applicationOutcomes,
@@ -128,4 +128,21 @@ export const applicationHistory = pgTable(
     subjectId: uuid("subject_id"),
   },
   (t) => [index("application_history_application_occurred_idx").on(t.applicationId, t.occurredAt)],
+);
+
+/**
+ * Links a Core document to one application (story 2.2). A document belongs to
+ * exactly one application; removal is on `document.removed_at`.
+ */
+export const applicationDocument = pgTable(
+  "application_document",
+  {
+    documentId: uuid("document_id")
+      .primaryKey()
+      .references(() => document.id),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => application.id),
+  },
+  (t) => [index("application_document_application_id_idx").on(t.applicationId)],
 );
