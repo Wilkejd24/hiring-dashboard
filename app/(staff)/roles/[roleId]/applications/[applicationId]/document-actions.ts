@@ -5,6 +5,7 @@ import { actorFromSession } from "@/src/access";
 import { issueDocumentLink, removeDocument } from "@/src/access/documents";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { requireStaffSession } from "@/src/identity/session";
+import { errorFields } from "@/src/core/log";
 
 const FAILED = "Couldn't save. Check your connection and try again.";
 
@@ -18,7 +19,7 @@ export async function documentLinkAction(documentId: string, disposition: "inlin
     const result = await issueDocumentLink(actor, documentId, disposition);
     return result.ok ? ok({ url: result.data.url }) : result;
   } catch (error) {
-    console.error("document link failed", error);
+    console.error("document link failed", errorFields(error));
     return fail("link_failed", "Couldn't open this document. Try again.");
   }
 }
@@ -32,7 +33,7 @@ export async function removeDocumentAction(documentId: string): Promise<ActionRe
     revalidatePath("/", "layout");
     return ok(null);
   } catch (error) {
-    console.error("document remove failed", error);
+    console.error("document remove failed", errorFields(error));
     return fail("save_failed", FAILED);
   }
 }

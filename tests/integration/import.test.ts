@@ -18,7 +18,7 @@ import { memoryFileStore, setFileStoreForTests, type FileStore } from "@/src/pla
 import { setOcrServiceForTests } from "@/src/platform/ocr";
 import { buildDocx } from "@/tests/fixtures/docx";
 import { buildPdf } from "@/tests/fixtures/pdf";
-import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, resetDatabase, signIn } from "./helpers";
+import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, resetDatabase, signIn, ownerDb } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
 import { driveCandidates, driveCsv, driveFiles, driveZip, fixtureBytes, indeedPage, secondDriveZip, UNMATCHED_FILES, zipOf } from "../fixtures/drive-folder";
 
@@ -277,14 +277,14 @@ describe("import (story 2.4)", () => {
 
   it("E02-REQ-36: a database failure keeps nothing and answers “Nothing was imported. Try again.”", async () => {
     const { hm, role } = await setup();
-    await getDb().execute(sql`create or replace function test_fail_import() returns trigger language plpgsql as $$ begin if new.source = 'boom' then raise exception 'test failure'; end if; return new; end $$`);
-    await getDb().execute(sql`create trigger test_fail_import before insert on application for each row execute function test_fail_import()`);
+    await ownerDb().execute(sql`create or replace function test_fail_import() returns trigger language plpgsql as $$ begin if new.source = 'boom' then raise exception 'test failure'; end if; return new; end $$`);
+    await ownerDb().execute(sql`create trigger test_fail_import before insert on application for each row execute function test_fail_import()`);
     try {
       const result = await confirm(hm, role.id, csvOf("Ana Cruz,,,,,,,", "Ben Hale,,,boom,,,,"));
       expect(result).toEqual({ ok: false, error: { code: "save_failed", message: IMPORT_FAILED_MESSAGE } });
     } finally {
-      await getDb().execute(sql`drop trigger if exists test_fail_import on application`);
-      await getDb().execute(sql`drop function if exists test_fail_import()`);
+      await ownerDb().execute(sql`drop trigger if exists test_fail_import on application`);
+      await ownerDb().execute(sql`drop function if exists test_fail_import()`);
     }
     expect(await apps()).toHaveLength(0);
     expect(await getDb().select().from(person)).toHaveLength(0);

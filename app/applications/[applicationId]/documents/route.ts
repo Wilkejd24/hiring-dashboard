@@ -6,6 +6,7 @@ import { fail, type ActionResult } from "@/src/core/result";
 import { runAfterResponse } from "@/src/http/after-response";
 import { isSameOrigin } from "@/src/http/same-origin";
 import { staffSessionFrom } from "@/src/identity/session";
+import { errorFields } from "@/src/core/log";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ app
     const refused = await checkUploadAccess(actor, applicationId);
     if (refused) return json(refused);
   } catch (error) {
-    console.error("document upload failed", { error: error instanceof Error ? error.name : typeof error });
+    console.error("document upload failed", errorFields(error));
     return json(fail("save_failed", "Couldn't save. Check your connection and try again."));
   }
 
@@ -80,7 +81,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ app
     }
     return json(result);
   } catch (error) {
-    console.error("document upload failed", error);
+    console.error("document upload failed", errorFields(error));
     return json(fail("save_failed", "Couldn't save. Check your connection and try again."));
   }
 }

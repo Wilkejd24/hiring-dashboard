@@ -4,6 +4,7 @@
 // @ts-expect-error generated at build time, no type declarations
 import openNext from "./.open-next/worker.js";
 import { signJobToken } from "./src/core/job-token";
+import { errorFields } from "./src/core/log";
 import { httpsRedirect } from "./src/http/https-redirect";
 
 /** The app path the cron handler calls; only a valid job token gets past its 404. */
@@ -17,7 +18,7 @@ const worker = {
     return httpsRedirect(request) ?? openNext.fetch(request, env, ctx);
   },
 
-  // Cron trigger (every 15 minutes on the preview env): POST /internal/text-sweep with a 60-second job token.
+  // Cron trigger (every 15 minutes, production and preview): POST /internal/text-sweep with a 60-second job token.
   async scheduled(controller: unknown, env: CloudflareEnv, ctx: WaitUntil): Promise<void> {
     const run = async () => {
       try {
@@ -26,7 +27,7 @@ const worker = {
         const response: Response = await openNext.fetch(request, env, ctx);
         if (!response.ok) console.error("text_sweep.failed", { status: response.status });
       } catch (error) {
-        console.error("text_sweep.failed", { error: error instanceof Error ? error.name : typeof error });
+        console.error("text_sweep.failed", errorFields(error));
       }
     };
     ctx.waitUntil(run());

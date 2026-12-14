@@ -23,10 +23,18 @@ describe("E01-REQ-16 / INV-3 not indexed", () => {
 });
 
 describe("E01-REQ-15 launch check setting", () => {
-  it("counts as unset when empty", () => {
-    expect(isLaunchChecked(undefined)).toBe(false);
-    expect(isLaunchChecked("  ")).toBe(false);
-    expect(isLaunchChecked("2027-01-15")).toBe(true);
+  it.each([
+    ["unset", undefined, false],
+    ["blank", "  ", false],
+    ["not a date", "yes", false],
+    ["an impossible date", "2026-13-40", false],
+    ["February 30", "2026-02-30", false],
+    ["another format", "12/20/2026", false],
+    ["a date and time", "2026-12-20T00:00:00Z", false],
+    ["a valid date", "2026-12-20", true],
+    ["a valid date with spaces", " 2027-01-15 ", true],
+  ])("%s: the banner stays unless it is a real YYYY-MM-DD date", (_case, value, checked) => {
+    expect(isLaunchChecked(value)).toBe(checked);
   });
 });
 

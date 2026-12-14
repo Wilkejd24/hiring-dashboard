@@ -19,6 +19,7 @@ import { getFileStore, type FileStore } from "@/src/platform/files";
 import { assertAccess, withAccess, type Actor } from "./index";
 import { APPLICATION_NOT_FOUND } from "./candidates";
 import { hiringResult, permissionFirst } from "./roles";
+import { errorFields } from "@/src/core/log";
 
 /**
  * Documents through the data access layer (E02-REQ-16..20, 53, 59..61, AD-4,
@@ -87,7 +88,7 @@ export async function uploadDocument(
     store = getFileStore();
     await store.put(storageKey, file.bytes, { contentType: contentTypeFor(check.mediaType), size: file.bytes.byteLength });
   } catch (error) {
-    console.error("document.store_failed", { error: error instanceof Error ? error.message : String(error) });
+    console.error("document.store_failed", errorFields(error));
     return fail("storage_failed", STORAGE_FAILED_MESSAGE);
   }
 
@@ -95,7 +96,7 @@ export async function uploadDocument(
     try {
       await store.delete(storageKey);
     } catch (error) {
-      console.error("document.orphan_delete_failed", { error: error instanceof Error ? error.message : String(error) });
+      console.error("document.orphan_delete_failed", errorFields(error));
     }
   };
 

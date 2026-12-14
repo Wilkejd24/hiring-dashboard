@@ -1,6 +1,7 @@
 import * as z from "zod";
 import type { ActionResult } from "@/src/core/result";
 import { getAuth, type Auth } from "./auth";
+import { errorFields } from "@/src/core/log";
 
 /** E01-REQ-02: every address gets exactly this answer. */
 export const SIGN_IN_CONFIRMATION =
@@ -40,9 +41,7 @@ export async function requestSignInLink(
     });
   } catch (error) {
     // Never reveal a failure to the requester; it would differ by address.
-    console.error("sign_in_link.request_failed", {
-      error: error instanceof Error ? error.message : String(error),
-    });
+    console.error("sign_in_link.request_failed", errorFields(error));
   }
   return { ok: true, data: { message: SIGN_IN_CONFIRMATION } };
 }

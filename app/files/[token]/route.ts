@@ -1,5 +1,6 @@
 import { openDocumentLink } from "@/src/access/documents";
 import { contentDisposition } from "@/src/http/content-disposition";
+import { errorFields } from "@/src/core/log";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
     opened = await openDocumentLink(token, new Date());
   } catch (error) {
     // Fails closed (for example, FILE_LINK_SECRET missing): no file, private headers still set.
-    console.error("file link failed", error instanceof Error ? error.message : String(error));
+    console.error("file link failed", errorFields(error));
     return new Response("This document can't be opened right now.", {
       status: 500,
       headers: { ...PRIVATE_HEADERS, "Content-Type": "text/plain; charset=utf-8" },

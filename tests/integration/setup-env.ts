@@ -1,6 +1,7 @@
-import { TEST_BASE_URL, TEST_DATABASE_URL } from "./test-env";
+import { TEST_APP_DATABASE_URL, TEST_BASE_URL } from "./test-env";
 
-process.env.DATABASE_URL = TEST_DATABASE_URL;
+// The app connects as its own low-privilege role (INV-9); owner-only SQL uses ownerDb() in helpers.ts.
+process.env.DATABASE_URL = TEST_APP_DATABASE_URL;
 process.env.BETTER_AUTH_URL = TEST_BASE_URL;
 process.env.BETTER_AUTH_SECRET = "test-only-secret-0123456789abcdefghijklmnopqrstuvwxyz";
 process.env.EMAIL_TRANSPORT = "capture";

@@ -20,6 +20,9 @@
   // Private document bucket (AD-6, AD-16): no public access, no r2.dev URL, no custom domain.
   // The app reaches it only through src/platform/files.ts and serves files by 5-minute /files/<token> links.
   "r2_buckets": [{ "binding": "DOCUMENTS", "bucket_name": "hiring-dashboard-documents" }],
+  // Story 2.5's text sweep (worker.ts `scheduled`). Environments do not inherit triggers, so production
+  // declares its own (Epic 2 retro F-R3); env.preview keeps its copy below.
+  "triggers": { "crons": ["*/15 * * * *"] },
   "env": {
     "preview": {
       "name": "hiring-dashboard-preview",

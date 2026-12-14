@@ -13,6 +13,7 @@ import { getDb } from "@/src/platform/db";
 import { getFileStore } from "@/src/platform/files";
 import { getOcrService } from "@/src/platform/ocr";
 import { recordSystemEvent, TEXT_EXTRACTION_ACTOR } from "./index";
+import { errorFields } from "@/src/core/log";
 
 /**
  * Text extraction as the `system` actor (E02-REQ-44, 45, AD-17, INV-9). Runs
@@ -80,7 +81,7 @@ async function runClaim(claim: ExtractionClaim, now: () => Date): Promise<SavedE
 
 function logFailure(where: string, error: unknown) {
   // Never the text, the file name or a key: only where and the error's kind.
-  console.error("text_extraction.failed", { where, error: error instanceof Error ? error.name : typeof error });
+  console.error("text_extraction.failed", { where, ...errorFields(error) });
 }
 
 /**

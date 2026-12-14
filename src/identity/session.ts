@@ -46,7 +46,14 @@ export async function requireStaffSession(): Promise<StaffSession> {
   return staff;
 }
 
-/** E01-REQ-15: until the launch check passes, staff pages say the data is test data. */
+/**
+ * E01-REQ-15: until the launch check passes, staff pages say the data is test
+ * data. Only a real calendar date `YYYY-MM-DD` (the day it passed) turns the
+ * banner off; unset, blank, `yes` or an impossible date like `2026-13-40` keeps it.
+ */
 export function isLaunchChecked(value: string | undefined = process.env.LAUNCH_CHECK_DATE): boolean {
-  return Boolean(value?.trim());
+  const date = value?.trim() ?? "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const parsed = new Date(`${date}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
 }
