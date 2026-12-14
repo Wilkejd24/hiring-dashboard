@@ -3,14 +3,14 @@ title: 'Find a candidate'
 type: feature
 ticket: 5
 created: '2026-12-14'
-status: in-progress
+status: in-review
 baseline_revision: '03c5b3a35907e2238be8a10b15f6ebe73632064a'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md
