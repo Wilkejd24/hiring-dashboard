@@ -666,7 +666,9 @@ function StepReview({
               type="button"
               aria-pressed={c.key === chip}
               onClick={() => onChip(c.key)}
-              className={`rounded-full border px-3 py-1 text-[13px] font-semibold ${c.key === chip ? "border-charcoal bg-charcoal text-white" : "border-alabaster bg-white"}`}
+              className={`rounded-full border px-3 py-1 text-[13px] font-semibold ${
+                c.key === chip ? "border-charcoal bg-charcoal text-white hover:border-espresso hover:bg-espresso" : "border-alabaster bg-white hover:border-charcoal"
+              }`}
               data-testid={`chip-${c.key}`}
             >
               {c.label}

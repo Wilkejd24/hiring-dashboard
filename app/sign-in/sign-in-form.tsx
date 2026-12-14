@@ -29,7 +29,7 @@ export function SignInForm() {
       <button
         type="submit"
         disabled={pending}
-        className="self-start rounded-md bg-terracotta px-5 py-2.5 text-base font-bold text-white disabled:opacity-70"
+        className="self-start rounded-md bg-terracotta px-5 py-2.5 text-base font-bold text-white no-underline enabled:hover:bg-terracotta-hover disabled:cursor-not-allowed disabled:opacity-70"
       >
         {pending ? "Sending…" : "Email me a sign-in link"}
       </button>

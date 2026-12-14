@@ -16,6 +16,8 @@
   --ccc-sage: #607962;
   --ccc-pistachio: #CBCC96;
   --ccc-wheat: #CCB587;
+  /* Hover shade of Terracotta (Terracotta 82% + Charcoal 18%), DESIGN.md "Interactive states". */
+  --ccc-terracotta-hover: #A5643E;
 }
 
 /* Tailwind utilities (bg-porcelain, text-charcoal, ...) map to the tokens. */
@@ -24,6 +26,7 @@
   --color-charcoal: var(--ccc-charcoal);
   --color-espresso: var(--ccc-espresso);
   --color-terracotta: var(--ccc-terracotta);
+  --color-terracotta-hover: var(--ccc-terracotta-hover);
   --color-seafoam: var(--ccc-seafoam);
   --color-alabaster: var(--ccc-alabaster);
   --color-porcelain: var(--ccc-porcelain);
@@ -41,4 +44,20 @@
   h4 { font-family: var(--font-sans); font-weight: 700; font-size: 1rem; line-height: 1.35; }
   .eyebrow { font-family: var(--font-sans); font-weight: 600; font-size: 0.8125rem; line-height: 1.35; color: var(--ccc-espresso); }
   :focus-visible { outline: 3px solid var(--ccc-espresso); outline-offset: 2px; }
+
+  /* DESIGN.md "Interactive states": one rule set for every control. Real selectors
+     (not :where) so they beat Tailwind's preflight; utilities still win (later layer). */
+  a[href],
+  button:not(:disabled),
+  summary,
+  [role="button"],
+  [role="menuitem"]:not([aria-disabled="true"]),
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="file"]:not(:disabled) { cursor: pointer; }
+  a[href]:hover { text-decoration-line: underline; text-decoration-thickness: 2px; }
+  button:not(:disabled):hover { text-decoration-thickness: 2px; }
+  /* While a stage is dragged, every element shows the grabbing hand. */
+  html.stage-dragging, html.stage-dragging * { cursor: grabbing !important; }
 }

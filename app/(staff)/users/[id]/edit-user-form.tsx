@@ -42,7 +42,7 @@ export function EditUserForm({ id, name, appRole }: { id: string; name: string; 
       <button
         type="submit"
         disabled={pending}
-        className="self-start rounded-md bg-terracotta px-5 py-2.5 text-base font-bold text-white disabled:opacity-70"
+        className="self-start rounded-md bg-terracotta px-5 py-2.5 text-base font-bold text-white no-underline enabled:hover:bg-terracotta-hover disabled:cursor-not-allowed disabled:opacity-70"
       >
         {pending ? "Saving…" : "Save changes"}
       </button>
@@ -70,8 +70,8 @@ export function ActiveForm({ id, active, isSelf }: { id: string; active: boolean
       <button
         type="submit"
         disabled={pending}
-        className={`self-start rounded-md px-5 py-2.5 text-base font-bold disabled:opacity-70 ${
-          active ? "border-2 border-clay bg-white text-charcoal" : "bg-terracotta text-white"
+        className={`self-start rounded-md px-5 py-2.5 text-base font-bold disabled:cursor-not-allowed disabled:opacity-70 ${
+          active ? "border-2 border-clay bg-white text-charcoal enabled:hover:bg-alabaster" : "bg-terracotta text-white enabled:hover:bg-terracotta-hover"
         }`}
       >
         {pending ? "Saving…" : label}

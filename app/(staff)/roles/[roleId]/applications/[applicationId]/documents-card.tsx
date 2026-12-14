@@ -331,7 +331,7 @@ function NotSearchableBadge() {
     <span className="relative" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
       <button
         type="button"
-        className="inline-block rounded-full border border-charcoal px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-charcoal"
+        className="inline-block rounded-full border border-charcoal px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-charcoal enabled:hover:bg-alabaster"
         aria-describedby={open ? tipId : undefined}
         aria-expanded={open}
         onFocus={() => setOpen(true)}

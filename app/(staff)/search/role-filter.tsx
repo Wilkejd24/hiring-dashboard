@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import type { SearchRole } from "@/src/access/search";
+import { secondaryButton } from "../roles/ui";
 
 /**
  * E02-UX-92: the "In" menu. All roles (the default) or one role; changing it
@@ -30,7 +31,7 @@ export function RoleFilter({ q, roleId, roles }: { q: string; roleId: string | n
         ))}
       </select>
       <noscript>
-        <button type="submit" className="rounded-md border border-charcoal bg-white px-3 py-1.5 text-sm font-semibold text-charcoal">
+        <button type="submit" className={secondaryButton}>
           Search
         </button>
       </noscript>

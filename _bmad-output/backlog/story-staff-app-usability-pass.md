@@ -4,9 +4,13 @@ type: story
 title: "Staff app usability pass"
 okrs: []
 invariants: []
-context: [docs/brand/DESIGN.md, app/(staff)/roles/ui.tsx, app/(staff)/roles/[roleId]/setup/stage-editor.tsx]
+context:
+  - "docs/brand/DESIGN.md"
+  - "app/globals.css"
+  - "app/(staff)/roles/ui.tsx"
+  - "app/(staff)/roles/[roleId]/setup/stage-editor.tsx"
 after: []
-refined: false
+refined: true
 hitl: false
 risk: low
 ---
@@ -32,6 +36,15 @@ The hiring manager finds parts of the staff app cumbersome: stages can only be r
 
 ## Notes
 
-- Evidence: the shared button styles in `app/(staff)/roles/ui.tsx` have no hover state and no pointer cursor, and Tailwind v4 sets buttons to the default cursor. The stage editor (`stage-editor.tsx`) reorders with ↑ and ↓ buttons only.
-- Open question: whether to run a UX audit of the staff app first (Sally, the UX designer, in a fresh chat) so that "things like this" become a full list before the build, or build REQ-01..05 now and collect more items as the hiring manager meets them.
-- Open question: how the hover change looks (e.g. a darker shade of the button colour); Sally or DESIGN.md settles it.
+- Evidence: the shared button styles in `app/(staff)/roles/ui.tsx` have no hover state and no pointer cursor, and Tailwind v4 sets buttons to the default cursor. The stage editor (`stage-editor.tsx`) reorders with ↑ and ↓ buttons only. A global `:focus-visible` ring (3px Espresso, 2px offset) already exists in `app/globals.css`; REQ-05 keeps it and checks no control removes it.
+- Placement: kept in the backlog. The work spans the whole staff app rather than one epic, and the ticket tool supports a backlog leaf with its plan beside it.
+
+## Decisions
+
+Recorded 2026-12-14 from the hiring manager (via BMad HQ):
+
+- **No UX audit first.** Build REQ-01..05 now; further items get collected as the hiring manager meets them.
+- **Hover look:** the builder chooses it within `docs/brand/DESIGN.md`, consistent across the shared button and link styles, and records it in DESIGN.md (a short "Interactive states" note) so later stories follow it. Ask BMad HQ only if DESIGN.md conflicts with itself.
+- **Drag and drop:** the builder picks the approach (library or native). It must work in Safari, with mouse and touch, and keep the keyboard up/down. Saving a dragged order uses the existing reorder path (`saveStagesAction`) with its audit and setup-version behaviour unchanged.
+- **Scope approved:** no approval round-trip before building.
+- **No migration expected.**
