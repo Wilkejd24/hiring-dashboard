@@ -8,7 +8,7 @@ okrs: [OKR-3]
 invariants: [INV-1, INV-9]
 context: [_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, docs/brand/DESIGN.md]
 after: ['1.2']
-refined: false
+refined: true
 hitl: false
 risk: high
 ---
@@ -94,3 +94,4 @@ Verify: On the deployed preview, the hiring manager creates and opens "Youth Pas
 - Assumption: "Added" (and later "Imported" and E04's "Applied") is the application's source, shown on the profile; it is not a stage.
 - Assumption: the setup version holds the stage list in a shape E04 can extend with candidate steps and form questions without moving existing applications (AD-5).
 - High risk check: before S2 and S3 start, a reviewer confirms the role, setup-version and application records against AD-5 and E04's Epic map entry.
+- Decision: 2026-12-14 the hiring manager approved this story's requirements and verification.

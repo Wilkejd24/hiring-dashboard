@@ -8,7 +8,7 @@ okrs: []
 invariants: [INV-1, INV-9]
 context: [_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, docs/brand/DESIGN.md]
 after: [1, '1.2']
-refined: false
+refined: true
 hitl: false
 risk: medium
 ---
@@ -85,3 +85,4 @@ Verify: On the deployed preview, a test interviewer writes and edits a note but 
 - Waits on story 1.2 because: notes, ratings and stage changes go through its permission table and audit events.
 - Assumption: rating sort order is Top candidate, Strong, Maybe, Not a fit, then unrated.
 - Assumption: the history reads from this epic's records plus audit events; if S2 is not yet built, document entries join the history when it is.
+- Decision: 2026-12-14 the hiring manager approved this story's requirements and verification.

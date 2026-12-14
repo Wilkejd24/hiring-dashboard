@@ -8,7 +8,7 @@ okrs: [OKR-3]
 invariants: [INV-1, INV-6, INV-9, INV-10]
 context: [_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, docs/brand/DESIGN.md]
 after: [1, '1.2']
-refined: false
+refined: true
 hitl: true
 risk: high
 ---
@@ -79,3 +79,4 @@ Verify: On the deployed preview, the hiring manager drops three files and a 60 M
 - Decision: 2026-12-14 whichever of S2 and S3 is built second checks that uploads and removals appear in the profile history (E02-REQ-32).
 - Assumption: the file storage adapter sits under platform/ beside the database and email adapters (AD-11), so a later move to Google Cloud Storage changes only the adapter.
 - High risk check: a reviewer confirms on the preview that no page or API response carries a bucket address, and that a copied link fails for a signed-out browser after 5 minutes.
+- Decision: 2026-12-14 the hiring manager approved this story's requirements and verification.
