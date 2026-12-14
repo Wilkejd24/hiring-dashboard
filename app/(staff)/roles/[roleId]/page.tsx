@@ -127,7 +127,7 @@ export default async function RoleCandidatesPage({
         </p>
       ) : page.applications.length === 0 ? (
         <div className="rounded-lg border border-alabaster bg-white px-5 py-10 text-center" data-testid="no-candidates">
-          <h2 className="text-2xl">No candidates yet</h2>
+          <h2 className="text-xl">No candidates yet</h2>
           <p className="mt-1 text-sm text-[#6d6a66]">Add a candidate by hand.</p>
           {addsCandidates ? (
             <div className="mt-4 flex justify-center">

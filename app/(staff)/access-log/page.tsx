@@ -95,7 +95,7 @@ export default async function AccessLogPage({
             <tbody>
               {entries.map((e) => (
                 <tr key={e.id} className="border-t border-alabaster align-top" data-testid="access-log-row">
-                  <td className="whitespace-nowrap px-4 py-2">
+                  <td className="whitespace-nowrap px-4 py-2 tabular-nums">
                     <time dateTime={e.occurredAt.toISOString()}>{formatDateTime(e.occurredAt)}</time>
                   </td>
                   <td className="px-4 py-2">

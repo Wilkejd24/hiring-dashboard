@@ -46,7 +46,7 @@ export default async function RolesHomePage() {
           style={{ backgroundImage: CROSS_PATTERN }}
           data-testid="roles-empty"
         >
-          <h2 className="text-2xl">No roles yet</h2>
+          <h2 className="text-xl">No roles yet</h2>
           <p className="mt-1 text-sm text-[#6d6a66]">
             {manages ? "Create a role to start adding candidates." : "The hiring manager creates roles. You'll see them here."}
           </p>

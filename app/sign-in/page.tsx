@@ -18,7 +18,7 @@ export default async function SignInPage({
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-6 py-12">
       <p className="eyebrow">Christ Community Church</p>
       <h1 className="text-3xl">Hiring dashboard</h1>
-      <h2 className="text-2xl">Sign in</h2>
+      <h2 className="text-xl">Sign in</h2>
       {error ? (
         <p role="alert" className="rounded-md border border-clay bg-white px-4 py-3 text-base">
           {SIGN_IN_LINK_REFUSED}

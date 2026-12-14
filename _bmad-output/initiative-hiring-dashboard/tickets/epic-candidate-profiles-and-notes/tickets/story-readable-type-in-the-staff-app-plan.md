@@ -3,7 +3,7 @@ title: 'Readable type in the staff app'
 type: refactor
 ticket: '6'
 created: '2026-12-14'
-status: in-review
+status: built
 baseline_revision: 'c0fad1afc3fb400fb7fa32b3dc63027105aa4581'
 route: full
 route_source: auto
@@ -92,6 +92,9 @@ context:
 ## Implementation Notes
 
 - Environment (2026-12-14): `npm ci` done; local Postgres 16 on localhost with role `hd`/`hd` and databases `hiring_dashboard_dev`, `_test`, `_e2e`. A dev server (`npm run dev`, port 3000, `.env.local`) is running for screenshots; leave it running and do not use port 3000 for anything else. Chromium is preinstalled at `/opt/pw-browsers` (build 1243); never run `playwright install`, run e2e with `--trace off`. If Playwright wants another build, point it at the installed one without committing the workaround (e.g. a scratch `PLAYWRIGHT_BROWSERS_PATH` folder of symlinks, or `launchOptions.executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome'` in an uncommitted config copy). Do not commit, push or take screenshots; the builder session does those. No Cloudflare or Neon calls.
+- Built (2026-12-14): implemented per plan; review pass 1 patches applied (access-log time `tabular-nums`, h2 `text-xl`, e2e walk covers inputs and textareas, `/fonts/` 404 check, comment). The font file deletions landed in plan commit b15bca6 because they were staged when it was made.
+- Verification by the builder session: typecheck and lint clean; `npm test` 247 passed; `npm run e2e -- --trace off` 12 passed (Playwright pointed at the preinstalled Chromium 1243 through an uncommitted `PLAYWRIGHT_BROWSERS_PATH` symlink folder); acceptance grep matches only the h1 rule. Screenshots before and after (scale 2) in `story-readable-type-in-the-staff-app-screens/`.
+- `AGENTS.md` written by `next dev` was left out of the change (review finding 1).
 
 ## Plan Change Log
 

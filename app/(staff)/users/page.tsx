@@ -59,7 +59,7 @@ export default async function UsersPage() {
       </div>
 
       <div className="flex flex-col gap-4">
-        <h2 className="text-2xl">Add a user</h2>
+        <h2 className="text-xl">Add a user</h2>
         <AddUserForm />
       </div>
     </section>

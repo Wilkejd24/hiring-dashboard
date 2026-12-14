@@ -80,18 +80,26 @@ async function move(page: Page, item: { menu?: string; reopen?: boolean }, reaso
 
 type Violation = { rule: string; tag: string; text: string; value: string };
 
-/** One pass over every visible element with its own text: REQ-01, 03, 04, 06, 07, 08 (and no italic). */
+/**
+ * One pass over every visible element with its own text, plus visible text inputs and
+ * textareas: REQ-01, 03, 04, 06, 07, 08 (and no italic).
+ */
 async function typeViolations(page: Page): Promise<Violation[]> {
   return page.evaluate(() => {
     const out: { rule: string; tag: string; text: string; value: string }[] = [];
     const skip = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "OPTION"]);
+    const nonTextInputs = new Set(["hidden", "file", "checkbox", "radio"]);
     for (const el of Array.from(document.body.querySelectorAll<HTMLElement>("*"))) {
       if (skip.has(el.tagName)) continue;
       if (el.offsetParent === null) continue;
+      const control =
+        el.tagName === "TEXTAREA" || (el instanceof HTMLInputElement && !nonTextInputs.has(el.type));
       const own = Array.from(el.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim() !== "");
-      if (!own) continue;
+      if (!own && !control) continue;
       const s = getComputedStyle(el);
-      const text = (el.textContent ?? "").trim().slice(0, 40);
+      const text = control
+        ? `${el.tagName.toLowerCase()}#${el.id || (el as HTMLInputElement).name}`
+        : (el.textContent ?? "").trim().slice(0, 40);
       const add = (rule: string, value: string) => out.push({ rule, tag: el.tagName, text, value });
       const size = parseFloat(s.fontSize);
       const weight = Number(s.fontWeight);
@@ -125,7 +133,7 @@ test("every staff page and the sign-in page use readable sans type (story 2.6)",
   const fonts: string[] = [];
 
   const pool = new Pool({ connectionString: E2E_DATABASE_URL });
-  // The first link request creates the admin only while there are no users.
+  // This link request creates the admin when this spec runs first; after earlier specs it is harmless.
   const setup = await browser.newPage();
   await setup.goto("/sign-in");
   await setup.getByLabel("Church email address").fill(E2E_ADMIN_EMAIL);
@@ -224,6 +232,8 @@ test("every staff page and the sign-in page use readable sans type (story 2.6)",
   expect(outcomes.every((o) => o === "Allowed" || o === "Refused")).toBe(true);
 
   expect(fonts).toEqual([]);
+  // REQ-02: the app serves no font file.
+  expect((await admin.request.get("/fonts/RobotoMono-VariableFont_wght.ttf")).status()).toBe(404);
   await adminContext.close();
   await pool.end();
 });

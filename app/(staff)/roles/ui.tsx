@@ -83,7 +83,7 @@ export function Dialog({
     >
       {open ? (
         <>
-          <h2 id={titleId} className="mb-2 text-2xl">
+          <h2 id={titleId} className="mb-2 text-xl">
             {title}
           </h2>
           {children}
