@@ -227,6 +227,17 @@ describe("text extraction (story 2.5, AD-17)", () => {
     for (const d of docs) expect((await issueDocumentLink(hm, d.id, "attachment")).ok).toBe(true);
   });
 
+  it("an unreadable type is final at once without reading the file: a PNG whose stored object is missing", async () => {
+    const { hm, applicationId } = await samProfile();
+    const id = await upload(hm, applicationId, "Certificate photo.png", PNG);
+    await store.delete(`documents/${id}`);
+    let reads = 0;
+    setFileStoreForTests({ ...store, get: async (key) => (reads++, store.get(key)) });
+    await extractDocumentText(id);
+    expect(reads).toBe(0);
+    expect(await textRow(id)).toMatchObject({ status: "not_searchable", attempts: 1, errorCode: "unsupported_type" });
+  });
+
   it("OCR fails on a mixed PDF: the text-layer pages are searchable, method text, no retry", async () => {
     const ocr = fakeOcr({ fail: true });
     const result = await extractText(buildPdf([text("The typed page of this letter is readable."), scan]), "application/pdf", ocr.service);

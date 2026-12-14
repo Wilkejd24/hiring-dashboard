@@ -58,7 +58,6 @@ export async function searchCandidates(actor: Actor | null, input: unknown): Pro
         record: { type: "application" },
         details: (r) => ({
           roleId: unknownRole ? null : roleId,
-          ...(unknownRole ? { unknownRole: true } : {}),
           applicationIds: r.results.map((x) => x.applicationId),
           count: r.results.length,
         }),

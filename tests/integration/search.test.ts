@@ -99,7 +99,7 @@ describe("candidate search (story 2.5, E02-REQ-37..39, AD-18)", () => {
     const malformed = done(await searchCandidates(w.hm, { q: "Spanish", role: "not-a-role" }));
     expect(malformed.results).toEqual([]);
     const events = (await auditEvents()).filter((e) => e.action === "candidate.searched");
-    expect(events.at(-1)!.details).toEqual({ roleId: null, unknownRole: true, applicationIds: [], count: 0 });
+    expect(events.at(-1)!.details).toEqual({ roleId: null, applicationIds: [], count: 0 });
   });
 
   it("E02-REQ-39: a word only in the scanned reference letter names that document, word highlighted", async () => {

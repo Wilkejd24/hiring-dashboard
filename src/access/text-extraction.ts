@@ -1,4 +1,4 @@
-import { extractText, storeFailure, type Extraction } from "@/src/core/text-extraction";
+import { extractText, isReadableType, storeFailure, unsupportedType, type Extraction } from "@/src/core/text-extraction";
 import {
   claimForExtractionTx,
   claimSweepBatchTx,
@@ -42,6 +42,9 @@ async function runClaim(claim: ExtractionClaim, now: () => Date): Promise<SavedE
   if (claim.attempts > MAX_EXTRACTION_ATTEMPTS) {
     // Earlier attempts ended without saving (a crash or a timeout): stop here.
     extraction = { status: "not_searchable", method: null, body: null, ocrPages: 0, errorCode: null, retry: false };
+  } else if (!isReadableType(claim.mediaType)) {
+    // Final at once: the file is never read (no download, no read failure to retry).
+    extraction = unsupportedType();
   } else {
     const bytes = await readStored(claim.storageKey);
     if (bytes instanceof Uint8Array) {

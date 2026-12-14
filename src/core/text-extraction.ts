@@ -79,6 +79,16 @@ function notSearchable(errorCode: ExtractionErrorCode, retry: boolean, ocrPages 
   return { status: "not_searchable", method: null, body: null, ocrPages, errorCode, retry };
 }
 
+/** True when this type's text is read; any other type is not searchable at once, without reading the file. */
+export function isReadableType(mediaType: string): boolean {
+  return READABLE_TYPES.has(mediaType);
+}
+
+/** The final result for a type whose text is never read. */
+export function unsupportedType(): Extraction {
+  return notSearchable("unsupported_type", false);
+}
+
 /** A failure to read the stored file: worth another attempt. */
 export function storeFailure(errorCode: "store_read_failed" | "file_missing"): Extraction {
   return notSearchable(errorCode, true);
@@ -154,7 +164,7 @@ async function extractPdf(bytes: Uint8Array, ocr: OcrService | null): Promise<Ex
 }
 
 export async function extractText(bytes: Uint8Array, mediaType: DocumentMediaType | string, ocr: OcrService | null): Promise<Extraction> {
-  if (!READABLE_TYPES.has(mediaType)) return notSearchable("unsupported_type", false);
+  if (!isReadableType(mediaType)) return unsupportedType();
   if (mediaType === "text/plain") return done(new TextDecoder("utf-8").decode(bytes), "text", 0);
   if (mediaType === "application/pdf") return extractPdf(bytes, ocr);
   try {

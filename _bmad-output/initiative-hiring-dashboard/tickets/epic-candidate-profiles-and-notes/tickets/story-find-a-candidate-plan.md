@@ -110,6 +110,18 @@ context:
 
 ## Review Triage Log
 
+**Pass 1 (quick lens, 2026-12-14; diff against `origin/main` after the 2.4 merge, since the baseline diff would include 2.4's code).** Verdicts: high 0, medium 2, low 5, false 0, maybe-false 0.
+
+| # | Finding | Verdict | Route | Evidence / action |
+|---|---------|---------|-------|-------------------|
+| 1 | `/search` with no session or a deactivated user redirects in `requireStaffSession()` before `searchCandidates`, so no refused `candidate.searched` is written through the page | low | reject | Every staff page redirects this way; the session layer records refused sessions of inactive users (story 1.2), and the access-layer refusal is proven in `search.test.ts`. Adding a page-level audit write for anonymous GETs adds complexity for no user harm. |
+| 2 | Unknown or malformed `role` adds `unknownRole: true` to `candidate.searched` details | low | patch | Frozen Always lists only role filter, result ids and count; fix is a deletion. Sent to the implementer. |
+| 3 | `files:annotate` receives the whole PDF (all pages, once per batch of 5), not only the scanned pages | medium | intent_gap | Verified in `src/platform/ocr.ts` (`inputConfig.content: toBase64(pdf)` with a `pages` selector). The frozen Always ("Only scanned PDF pages leave the app") and AD-19 ("PDF bytes inline") have two readings. Escalated to the hiring manager via BMad HQ: A) keep and correct the wording, B) send a PDF of only the scanned pages (pdf-lib). Code not reverted: the fix either way is confined to the OCR path. |
+| 4 | `runClaim` reads the stored file before the type check, so unreadable types download for nothing and a failed read makes them retry | medium | patch | Verified: `readStored` runs before `extractText`'s `READABLE_TYPES` check; Design Notes say other types are final at once. Sent to the implementer. |
+| 5 | After-upload extraction runs in `waitUntil`, cut off about 30 s after the response on Workers; a long OCR loses an attempt | low | reject (README note added) | Real but rare: 1–5 page scans need one Vision call; the sweep finishes the rest within 15 minutes; only the document in progress at the cut-off uses an attempt (unclaimed import rows keep attempts 0). Changing the scheduling adds complexity; a README sentence states the behavior. |
+| 6 | Name/email snippet uses JS `toLowerCase().includes` while ranking uses Postgres `ILIKE`; non-ASCII case folding can differ | low | reject | Only Turkish dotted I / ß-style names; the result still appears, just without an "In name" line. |
+| 7 | Header search box does not show the current query on `/search` | low | reject | Layouts receive no `searchParams`; prefilling needs a client component with `useSearchParams`. The h1 shows the query; E02-UX-90 does not require prefill. |
+
 ## Design Notes
 
 **Extraction.** `.txt` decode UTF-8; `.docx` `mammoth.extractRawText`; PDF unpdf text per page. A page is scanned when its whitespace-collapsed text is under 20 characters. The first 20 scanned pages go to OCR in calls of 5. Method: `text` (no OCR text), `ocr` (only OCR text), `mixed` (both). Body capped at 1,000,000 UTF-8 bytes. No text at all means `not_searchable`. Errors (store read, parse, OCR failure on a PDF with no text layer) retry: `attempts < 3` stays `pending`, else `not_searchable` with an `error_code`. No key and other types are final at once. The private-use characters U+E000 and U+E001 are stripped from bodies; they mark highlights.
