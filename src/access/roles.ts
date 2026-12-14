@@ -32,7 +32,7 @@ export type { RoleDetail, RoleListItem, RoleSummary, ApplicationListItem };
 
 /** E02-UX-104: the refusal message never mentions the record. */
 export const FORBIDDEN_MESSAGE = "Only the hiring manager can do that.";
-export const ROLE_NOT_FOUND = "This role isn't available.";
+export const ROLE_NOT_FOUND = "This candidate isn't available."; // E02-UX-101 uses one text for a missing role or application
 
 /** Maps known refusals to results; anything else is a real failure and is thrown. */
 export function hiringResult<T>(error: unknown): ActionResult<T> {

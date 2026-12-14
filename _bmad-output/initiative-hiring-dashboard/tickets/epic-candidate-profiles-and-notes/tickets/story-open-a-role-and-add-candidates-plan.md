@@ -3,14 +3,14 @@ title: 'Open a role and add candidates'
 type: feature
 ticket: '1'
 created: '2026-12-14'
-status: in-review
+status: built
 baseline_revision: '7a6268eb50d20f94df3ecdef2779212c1dd83f9c'
 route: full
 route_source: auto
 risk: high
 review: quick
 review_source: pinned
-lenses_ran: []
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/tickets/story-open-a-role-and-add-candidates.md
@@ -120,6 +120,22 @@ context:
 - 2026-12-14: Source is stored on the application (per role), while name, email and phone are on the person; the edit dialog says so. Reopening a Closed role clears its attachment count. `role.viewed` is one event for the role page including its candidate list. The same-person check records `applicant.viewed` on the matched person.
 
 ## Review Triage Log
+
+**Pass 1 (quick lens), 2026-12-14** -- 9 findings: high 0, medium 2, low 3, false 4, maybe-false 0. Routes: 5 patch, 4 rejected, 0 defer.
+
+| # | Finding | Verdict | Route | Evidence / action |
+|---|---------|---------|-------|-------------------|
+| 1 | E02-REQ-43 refusals not exercised end to end | false | reject | The human approved this split at Checkpoint 1 (Design Notes, decision 5); each refusal and its `refused` audit row is proven in `roles.test.ts` and `candidates.test.ts`, and e2e signs Chad in by captured email and checks no controls. |
+| 2 | `applicant.viewed` is outside the nine audit names | false | reject | Approved at Checkpoint 1 (Design Notes, Same person). INV-9 requires recording the read of another applicant's name and roles; the list is a minimum, details are ids and counts only. |
+| 3 | Whitespace-only attachment count saved as 0 | medium | patch | Confirmed: `Number("".trim())` is 0. Fixed: trim, blank = missing, only `/^\d+$/`; test covers "   ", "0x10", "1e2". |
+| 4 | Typed name/phone dropped on a confirmed same-person add | low | reject | By design the person's shared record is kept (AD-14, E02-UX-35); E02-UX-76 fixes the notice text; rare path, fix would add a merge branch. |
+| 5 | Failed saves lose typed text and stage edits look saved (E02-UX-99) | medium | patch | Confirmed: `hiringResult` rethrows unexpected errors and `stage-editor` `save()` had no catch. Fixed: `guarded()` in `actions.ts` returns `save_failed` with the UX-99 message (redirects outside the try); stage editor catches, shows it, and reverts Draft or keeps unsaved past Draft. |
+| 6 | Profile under the wrong role logged as viewed | low | patch | Confirmed: event written before the page's role check. Fixed: `getApplication(actor, id, roleId)` filters in `getApplicationTx`; mismatch returns null, no event; test added. |
+| 7 | Refused and allowed events point at different records | false | reject | The refusal names the application id from the URL, which the access-log record filter matches; the person id is unknown before the permission check and reading it first would be an unrecorded read. |
+| 8 | Role not-found text differs from E02-UX-101 | low | patch | Confirmed. `ROLE_NOT_FOUND` now "This candidate isn't available." with the Roles link. |
+| 9 | Older-stage chip reads "name · v1" | low | patch | Confirmed. Chip uses `stageLabelText`, "Committee interview v1". |
+
+After the patches: `npm run typecheck`, `npm run lint`, `npm test` (160 passed), `npm run e2e` (8 passed) all green.
 
 ## Design Notes
 

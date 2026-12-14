@@ -33,7 +33,7 @@ function chipsFor(page: RolePage): Chip[] {
   return [
     { key: "active", label: "Active", count: apps.filter(open).length, matches: open },
     ...current.map((s) => stageChip(s.id, s.name)),
-    ...[...older.values()].map((a) => stageChip(a.stage.stageId, `${a.stage.name} · v${a.stage.versionTag}`)),
+    ...[...older.values()].map((a) => stageChip(a.stage.stageId, stageLabelText(a.stage))),
     { key: "ended", label: "Ended", count: apps.filter((a) => !open(a)).length, matches: (a) => !open(a) },
     { key: "all", label: "All", count: apps.length, matches: () => true },
   ];

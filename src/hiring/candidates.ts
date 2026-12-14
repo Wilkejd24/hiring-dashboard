@@ -407,8 +407,9 @@ export async function listApplicationsTx(tx: Tx, roleId: string): Promise<Applic
 }
 
 /** E02-UX-31..37: one application with its applicant, role, stage and the person's other applications. */
-export async function getApplicationTx(tx: Tx, applicationId: string): Promise<ApplicationDetail | null> {
+export async function getApplicationTx(tx: Tx, applicationId: string, roleId?: string): Promise<ApplicationDetail | null> {
   if (!applicationIdSchema.safeParse(applicationId).success) return null;
+  if (roleId !== undefined && !roleIdSchema.safeParse(roleId).success) return null;
   const [app] = await tx
     .select({
       id: schema.application.id,
@@ -430,7 +431,11 @@ export async function getApplicationTx(tx: Tx, applicationId: string): Promise<A
     .from(schema.application)
     .innerJoin(schema.role, eq(schema.role.id, schema.application.roleId))
     .innerJoin(person, eq(person.id, schema.application.personId))
-    .where(eq(schema.application.id, applicationId));
+    .where(
+      roleId === undefined
+        ? eq(schema.application.id, applicationId)
+        : and(eq(schema.application.id, applicationId), eq(schema.application.roleId, roleId)),
+    );
   if (!app) return null;
 
   const others = await tx

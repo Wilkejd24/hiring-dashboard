@@ -31,12 +31,12 @@ export default async function CandidateProfilePage({
   const staff = await requireStaffSession();
   let app: ApplicationDetail | null;
   try {
-    app = await getApplication(actorFromSession(staff), applicationId);
+    app = await getApplication(actorFromSession(staff), applicationId, roleId);
   } catch (error) {
     if (isAccessRefused(error)) return <Refused />;
     throw error;
   }
-  if (!app || app.role.id !== roleId) return <NotAvailable message={APPLICATION_NOT_FOUND} />;
+  if (!app) return <NotAvailable message={APPLICATION_NOT_FOUND} />;
   const manages = can(staff.appRole, "candidate.manage");
   const first = firstName(app.person.name);
   const details = {

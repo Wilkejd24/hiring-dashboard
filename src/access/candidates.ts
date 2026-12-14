@@ -107,8 +107,15 @@ export async function addCandidate(
   }
 }
 
-/** One application for its profile, or null when unknown (no event then). Event `application.viewed`. */
-export async function getApplication(actor: Actor | null, applicationId: string): Promise<ApplicationDetail | null> {
+/**
+ * One application for its profile, or null when unknown or, given `roleId`,
+ * not in that role (no event then, INV-9). Event `application.viewed`.
+ */
+export async function getApplication(
+  actor: Actor | null,
+  applicationId: string,
+  roleId?: string,
+): Promise<ApplicationDetail | null> {
   return withAccess<ApplicationDetail | null>(
     actor,
     {
@@ -117,7 +124,7 @@ export async function getApplication(actor: Actor | null, applicationId: string)
       record: { type: "application", id: applicationId },
       details: (a) => ({ roleId: a.role.id, personId: a.person.id, otherApplicationCount: a.otherApplications.length }),
     },
-    (tx) => getApplicationTx(tx, applicationId),
+    (tx) => getApplicationTx(tx, applicationId, roleId),
   );
 }
 

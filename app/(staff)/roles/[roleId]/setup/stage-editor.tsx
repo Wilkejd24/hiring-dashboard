@@ -82,7 +82,16 @@ export function StageEditor({
   function save(next: Stage[], after?: () => void) {
     setError(null);
     startTransition(async () => {
-      const result = await saveStagesAction(roleId, { ...saved, stages: next });
+      let result: Awaited<ReturnType<typeof saveStagesAction>>;
+      try {
+        result = await saveStagesAction(roleId, { ...saved, stages: next });
+      } catch {
+        // E02-UX-99: never show a failed save as saved. Draft reverts to the
+        // saved list; past Draft the edits stay unsaved with the banner.
+        setError("Couldn't save. Check your connection and try again.");
+        if (draft) setStages(saved.stages);
+        return;
+      }
       if (result.ok) {
         setSaved({ ...saved, stages: next });
         setStages(next);

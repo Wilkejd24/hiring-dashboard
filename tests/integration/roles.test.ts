@@ -261,7 +261,11 @@ describe("roles", () => {
     const r = await openRole(hm);
     const missing = await changeRoleStatus(hm, r.id, { to: "filled" });
     expect(missing).toMatchObject({ ok: false, error: { code: "attachment_count_required", fields: { attachmentCount: expect.any(String) } } });
-    for (const bad of ["2.5", "-1", "two"]) {
+    expect(await changeRoleStatus(hm, r.id, { to: "filled", attachmentCount: "   " })).toMatchObject({
+      ok: false,
+      error: { code: "attachment_count_required" },
+    });
+    for (const bad of ["2.5", "-1", "two", "0x10", "1e2"]) {
       expect(await changeRoleStatus(hm, r.id, { to: "filled", attachmentCount: bad })).toMatchObject({
         ok: false,
         error: { code: "invalid_input", fields: { attachmentCount: "Enter a whole number, 0 or more." } },

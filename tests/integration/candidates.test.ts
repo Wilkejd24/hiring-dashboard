@@ -230,6 +230,19 @@ describe("candidates", () => {
     expect(await auditEvents()).toHaveLength(0);
   });
 
+  it("INV-9: a profile opened under another role's URL is null with no event", async () => {
+    const { hm } = await people();
+    const leader = await openRole(hm, "Worship Leader");
+    const pastor = await openRole(hm, "Youth Pastor");
+    const id = await addCandidateOk(hm, leader.id, SAM);
+    const before = (await auditEvents()).length;
+    expect(await getApplication(hm, id, pastor.id)).toBeNull();
+    expect(await getApplication(hm, id, "nope")).toBeNull();
+    expect((await auditEvents()).length).toBe(before);
+    expect((await getApplication(hm, id, leader.id))!.role.id).toBe(leader.id);
+    expect((await auditEvents()).filter((e) => e.action === "application.viewed")).toHaveLength(1);
+  });
+
   it("E02-REQ-42, AD-15: candidate events hold only ids, enum values and counts — no names, emails, phones or sources", async () => {
     const { hm, interviewer } = await people();
     const leader = await openRole(hm, "Worship Leader");

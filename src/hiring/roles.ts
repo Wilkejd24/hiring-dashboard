@@ -65,7 +65,14 @@ const COUNT_MESSAGE = "Enter a whole number, 0 or more.";
 export const roleStatusChangeSchema = z.object({
   to: z.enum(roleStatuses, { error: "Choose a status." }),
   attachmentCount: z.preprocess(
-    (v) => (v === "" || v === null || v === undefined ? undefined : typeof v === "string" ? Number(v.trim()) : v),
+    (v) => {
+      if (v === null || v === undefined) return undefined;
+      if (typeof v !== "string") return v;
+      const text = v.trim();
+      if (text === "") return undefined;
+      // Only plain digits: Number() would also take "0x10" or "1e2".
+      return /^\d+$/.test(text) ? Number(text) : Number.NaN;
+    },
     z.number({ error: COUNT_MESSAGE }).int({ error: COUNT_MESSAGE }).min(0, { error: COUNT_MESSAGE }).max(100_000, { error: COUNT_MESSAGE }).optional(),
   ),
 });
