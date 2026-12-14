@@ -32,6 +32,8 @@ sources:
 
 **Out for this epic:** _pending_
 
+**Reference product:** the hiring manager wants candidate handling to mirror BambooHR's applicant tracking, within the parent's rules (no numeric scoring).
+
 ## Invariants
 <!-- open -->
 
@@ -47,6 +49,7 @@ sources:
 | Case | What the product does |
 |---|---|
 | Who reads notes | The hiring manager and interviewers each read every note on an application, their own and each other's. |
+| Editing notes | A note's author can edit it freely after saving. |
 | Stage change | The person moving a candidate records a reason with the move. |
 | Decline | The hiring manager records a reason with every decline. |
 | History | The profile shows every stage change, document added and note, with who and when. |
