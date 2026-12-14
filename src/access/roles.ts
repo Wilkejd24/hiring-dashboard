@@ -2,6 +2,7 @@ import { fieldErrors } from "@/src/core/errors";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import type { Permission } from "@/src/identity/permissions";
 import { listApplicationsTx, type ApplicationListItem } from "@/src/hiring/candidates";
+import { documentCountsTx } from "@/src/hiring/documents";
 import { HiringInputError } from "@/src/hiring/errors";
 import {
   changeRoleStatusTx,
@@ -74,7 +75,12 @@ export async function listRoles(actor: Actor | null): Promise<RoleListItem[]> {
   );
 }
 
-export type RolePage = { role: RoleDetail; applications: ApplicationListItem[] };
+export type RolePage = {
+  role: RoleDetail;
+  applications: ApplicationListItem[];
+  /** E02-REQ-61: documents not removed, by application id; absent means 0. */
+  documentCounts: Record<string, number>;
+};
 
 /**
  * One role with its current setup version and its applications, or null when
@@ -97,7 +103,7 @@ export async function getRole(actor: Actor | null, roleId: string): Promise<Role
     async (tx) => {
       const role = await getRoleTx(tx, roleId);
       if (!role) return null;
-      return { role, applications: await listApplicationsTx(tx, roleId) };
+      return { role, applications: await listApplicationsTx(tx, roleId), documentCounts: await documentCountsTx(tx, roleId) };
     },
   );
 }

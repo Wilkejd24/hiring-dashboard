@@ -1,0 +1,134 @@
+/**
+ * Which files the hiring dashboard keeps (E02-REQ-20, AD-16). One rule set for
+ * the browser's pre-check and the server's check, so they never disagree.
+ * Pure: no database, no Node APIs, safe in client components.
+ */
+
+/** 25 MiB: the most a document may weigh. */
+export const MAX_DOCUMENT_BYTES = 26_214_400;
+
+/** The longest file name kept (characters). */
+export const MAX_FILE_NAME = 255;
+
+/** Every media type a stored document may have; the database checks the same list. */
+export const documentMediaTypes = [
+  "application/pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/msword",
+  "text/plain",
+  "image/jpeg",
+  "image/png",
+] as const;
+export type DocumentMediaType = (typeof documentMediaTypes)[number];
+
+const BY_EXTENSION: Record<string, DocumentMediaType> = {
+  pdf: "application/pdf",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  doc: "application/msword",
+  txt: "text/plain",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+};
+
+/** For `<input type="file" accept>`. */
+export const DOCUMENT_ACCEPT = ".pdf,.docx,.doc,.txt,.jpg,.jpeg,.png";
+
+/** The hint under every file field (E02-UX-40). */
+export const DOCUMENT_HINT = "PDF, Word, text, JPEG or PNG · up to 25 MB each";
+
+export type DocumentRefusal = "empty" | "too_large" | "type" | "content" | "name";
+
+export type DocumentCheck =
+  | { ok: true; mediaType: DocumentMediaType; fileName: string }
+  | { ok: false; reason: DocumentRefusal; message: string };
+
+const TYPE_MESSAGE = "Not a PDF, Word, text, JPEG or PNG file.";
+
+const KIND_LABEL: Record<DocumentMediaType, string> = {
+  "application/pdf": "a PDF",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "a Word file",
+  "application/msword": "a Word file",
+  "text/plain": "a plain-text file",
+  "image/jpeg": "a JPEG image",
+  "image/png": "a PNG image",
+};
+
+/** "Resume.pdf" with any folder path and control characters taken off. */
+export function cleanFileName(name: string): string {
+  const base = name.split(/[\\/]/).pop() ?? "";
+  return base.replace(/[\u0000-\u001f\u007f]/g, "").trim();
+}
+
+function extensionOf(name: string): string {
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
+}
+
+/** The media type a document is served with. Text gets its charset. */
+export function contentTypeFor(mediaType: DocumentMediaType): string {
+  return mediaType === "text/plain" ? "text/plain; charset=utf-8" : mediaType;
+}
+
+/** True for the types the viewer shows in the page (E02-REQ-18). */
+export function isPreviewable(mediaType: string): boolean {
+  return mediaType === "application/pdf" || mediaType === "image/jpeg" || mediaType === "image/png";
+}
+
+/** The browser's pre-check: name and size only, so a 60 MB file is refused without uploading. */
+export function acceptsByName(name: string, size: number): DocumentCheck {
+  const fileName = cleanFileName(name);
+  if (!fileName) return { ok: false, reason: "name", message: "The file has no name." };
+  if (fileName.length > MAX_FILE_NAME) return { ok: false, reason: "name", message: "The file name is too long." };
+  // Size first: a 60 MB video is refused "with the limit named" (E02-UJ-3).
+  if (size > MAX_DOCUMENT_BYTES) return { ok: false, reason: "too_large", message: "Larger than the 25 MB limit." };
+  const mediaType = BY_EXTENSION[extensionOf(fileName)];
+  if (!mediaType) return { ok: false, reason: "type", message: TYPE_MESSAGE };
+  if (size <= 0) return { ok: false, reason: "empty", message: "The file is empty." };
+  return { ok: true, mediaType, fileName };
+}
+
+const startsWith = (bytes: Uint8Array, prefix: readonly number[]) =>
+  bytes.length >= prefix.length && prefix.every((b, i) => bytes[i] === b);
+
+const MAGIC: Record<Exclude<DocumentMediaType, "text/plain">, readonly number[]> = {
+  "application/pdf": [0x25, 0x50, 0x44, 0x46, 0x2d], // %PDF-
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [0x50, 0x4b, 0x03, 0x04], // PK zip
+  "application/msword": [0xd0, 0xcf, 0x11, 0xe0], // OLE2 compound file
+  "image/jpeg": [0xff, 0xd8, 0xff],
+  "image/png": [0x89, 0x50, 0x4e, 0x47],
+};
+
+function isUtf8Text(bytes: Uint8Array): boolean {
+  if (bytes.includes(0)) return false;
+  try {
+    new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The server's check (E02-REQ-20, AD-16): name, size, and the type by
+ * extension and first bytes. `bytes` is the file's content: its first bytes
+ * decide binary types; a `.txt` file must be valid UTF-8 throughout with no
+ * NUL byte, so pass the whole file.
+ */
+export function checkDocumentFile(name: string, size: number, bytes: Uint8Array): DocumentCheck {
+  const byName = acceptsByName(name, size);
+  if (!byName.ok) return byName;
+  const { mediaType } = byName;
+  const matches = mediaType === "text/plain" ? isUtf8Text(bytes) : startsWith(bytes, MAGIC[mediaType]);
+  if (!matches) {
+    return { ok: false, reason: "content", message: `The file isn't really ${KIND_LABEL[mediaType]}.` };
+  }
+  return byName;
+}
+
+/** "210 KB", "1.4 MB" (E02-UX-38). */
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}

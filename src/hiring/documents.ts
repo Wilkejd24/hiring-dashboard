@@ -1,0 +1,178 @@
+import { and, asc, count, eq, isNull } from "drizzle-orm";
+import { document } from "@/src/core/schema";
+import type { DocumentMediaType } from "@/src/core/document-types";
+import type { Tx } from "@/src/platform/db";
+import { appendHistoryTx, applicationIdSchema } from "./candidates";
+import { roleIdSchema } from "./roles";
+import * as schema from "./schema";
+
+/**
+ * Document operations (E02-REQ-16..20, 53, 61). Each takes an open
+ * transaction and checks no permission: callers reach them through
+ * `src/access/documents.ts`. A document is a Core record owned by the
+ * applicant (person) and linked to one application by `application_document`.
+ * History rows carry the file name (history is purgeable); audit details never do (AD-15).
+ */
+
+export const documentIdSchema = applicationIdSchema;
+
+export type DocumentListItem = {
+  id: string;
+  fileName: string;
+  mediaType: DocumentMediaType;
+  sizeBytes: number;
+  uploadedAt: Date;
+};
+
+export type NewDocument = {
+  documentId: string;
+  applicationId: string;
+  storageKey: string;
+  fileName: string;
+  mediaType: DocumentMediaType;
+  sizeBytes: number;
+  sha256: string;
+  actorUserId: string | null;
+};
+
+export type AttachedDocument = {
+  documentId: string;
+  applicationId: string;
+  personId: string;
+  mediaType: DocumentMediaType;
+  sizeBytes: number;
+};
+
+/** The object key for a document: no names or emails in keys (AD-16). */
+export function storageKeyFor(documentId: string): string {
+  return `documents/${documentId}`;
+}
+
+/**
+ * E02-REQ-16, 17: saves the document row, links it to the application and
+ * writes the `document_added` history entry. Null when the application is unknown.
+ */
+export async function attachDocumentTx(tx: Tx, input: NewDocument): Promise<AttachedDocument | null> {
+  if (!applicationIdSchema.safeParse(input.applicationId).success) return null;
+  const [app] = await tx
+    .select({ id: schema.application.id, personId: schema.application.personId })
+    .from(schema.application)
+    .where(eq(schema.application.id, input.applicationId))
+    .for("share");
+  if (!app) return null;
+  const now = new Date();
+  await tx.insert(document).values({
+    id: input.documentId,
+    personId: app.personId,
+    storageKey: input.storageKey,
+    fileName: input.fileName,
+    mediaType: input.mediaType,
+    sizeBytes: input.sizeBytes,
+    sha256: input.sha256,
+    uploadedBy: input.actorUserId,
+    uploadedAt: now,
+  });
+  await tx.insert(schema.applicationDocument).values({ documentId: input.documentId, applicationId: app.id });
+  await appendHistoryTx(tx, {
+    applicationId: app.id,
+    actorUserId: input.actorUserId,
+    kind: "document_added",
+    toValue: input.fileName,
+    subjectId: input.documentId,
+  });
+  return { documentId: input.documentId, applicationId: app.id, personId: app.personId, mediaType: input.mediaType, sizeBytes: input.sizeBytes };
+}
+
+/**
+ * E02-REQ-53: hides a document from the profile. Sets `removed_at`; the row
+ * and the stored object stay for E06. Null when unknown or already removed.
+ */
+export async function removeDocumentTx(tx: Tx, documentId: string, actorUserId: string | null): Promise<AttachedDocument | null> {
+  if (!documentIdSchema.safeParse(documentId).success) return null;
+  const [found] = await tx
+    .select({
+      id: document.id,
+      personId: document.personId,
+      fileName: document.fileName,
+      mediaType: document.mediaType,
+      sizeBytes: document.sizeBytes,
+      applicationId: schema.applicationDocument.applicationId,
+    })
+    .from(document)
+    .innerJoin(schema.applicationDocument, eq(schema.applicationDocument.documentId, document.id))
+    .where(and(eq(document.id, documentId), isNull(document.removedAt)))
+    .for("update", { of: document });
+  if (!found) return null;
+  await tx.update(document).set({ removedAt: new Date(), removedBy: actorUserId }).where(eq(document.id, documentId));
+  await appendHistoryTx(tx, {
+    applicationId: found.applicationId,
+    actorUserId,
+    kind: "document_removed",
+    fromValue: found.fileName,
+    subjectId: found.id,
+  });
+  return { documentId: found.id, applicationId: found.applicationId, personId: found.personId, mediaType: found.mediaType, sizeBytes: found.sizeBytes };
+}
+
+/** E02-UX-38, 50: the application's documents that are not removed, oldest first (a resume added with the candidate leads). */
+export async function listDocumentsTx(tx: Tx, applicationId: string): Promise<DocumentListItem[]> {
+  if (!applicationIdSchema.safeParse(applicationId).success) return [];
+  return tx
+    .select({
+      id: document.id,
+      fileName: document.fileName,
+      mediaType: document.mediaType,
+      sizeBytes: document.sizeBytes,
+      uploadedAt: document.uploadedAt,
+    })
+    .from(schema.applicationDocument)
+    .innerJoin(document, eq(document.id, schema.applicationDocument.documentId))
+    .where(and(eq(schema.applicationDocument.applicationId, applicationId), isNull(document.removedAt)))
+    .orderBy(asc(document.uploadedAt), asc(document.id));
+}
+
+/** E02-REQ-61: documents not removed, per application in the role. Applications with none are absent. */
+export async function documentCountsTx(tx: Tx, roleId: string): Promise<Record<string, number>> {
+  if (!roleIdSchema.safeParse(roleId).success) return {};
+  const rows = await tx
+    .select({ applicationId: schema.applicationDocument.applicationId, n: count() })
+    .from(schema.applicationDocument)
+    .innerJoin(document, eq(document.id, schema.applicationDocument.documentId))
+    .innerJoin(schema.application, eq(schema.application.id, schema.applicationDocument.applicationId))
+    .where(and(eq(schema.application.roleId, roleId), isNull(document.removedAt)))
+    .groupBy(schema.applicationDocument.applicationId);
+  return Object.fromEntries(rows.map((r) => [r.applicationId, Number(r.n)]));
+}
+
+export type DocumentForLink = {
+  id: string;
+  applicationId: string;
+  personId: string;
+  fileName: string;
+  mediaType: DocumentMediaType;
+  sizeBytes: number;
+  storageKey: string;
+  removed: boolean;
+};
+
+/** What a file link needs: the stored object, its type and name, and whether it was removed. Null when unknown. */
+export async function documentForLinkTx(tx: Tx, documentId: string): Promise<DocumentForLink | null> {
+  if (!documentIdSchema.safeParse(documentId).success) return null;
+  const [row] = await tx
+    .select({
+      id: document.id,
+      applicationId: schema.applicationDocument.applicationId,
+      personId: document.personId,
+      fileName: document.fileName,
+      mediaType: document.mediaType,
+      sizeBytes: document.sizeBytes,
+      storageKey: document.storageKey,
+      removedAt: document.removedAt,
+    })
+    .from(document)
+    .innerJoin(schema.applicationDocument, eq(schema.applicationDocument.documentId, document.id))
+    .where(eq(document.id, documentId));
+  if (!row) return null;
+  const { removedAt, ...rest } = row;
+  return { ...rest, removed: removedAt !== null };
+}

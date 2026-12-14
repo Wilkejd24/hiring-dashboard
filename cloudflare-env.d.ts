@@ -3,10 +3,14 @@
 interface CloudflareEnv {
   ASSETS: { fetch: typeof fetch };
   HYPERDRIVE: { connectionString: string };
+  /** Private R2 bucket for documents; reached only through src/platform/files.ts (AD-16). */
+  DOCUMENTS: import("./src/platform/files").R2BucketLike;
   BETTER_AUTH_SECRET?: string;
   BETTER_AUTH_URL?: string;
   RESEND_API_KEY?: string;
   EMAIL_FROM?: string;
   FIRST_ADMIN_EMAIL?: string;
   LAUNCH_CHECK_DATE?: string;
+  /** Signs the 5-minute /files/<token> links (HMAC-SHA256); at least 32 characters. */
+  FILE_LINK_SECRET?: string;
 }

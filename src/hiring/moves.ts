@@ -219,7 +219,8 @@ export async function reopenTx(tx: Tx, applicationId: string, actorUserId: strin
 /**
  * One history entry as the profile shows it (E02-UX-61..63). `from` and `to`
  * are display text: stage names (newest name, "vN" when removed), rating or
- * outcome labels. Note and document entries carry no text (E02-UX-63).
+ * outcome labels, or the file name for document entries. Note entries carry
+ * no text (E02-UX-63).
  */
 export type HistoryItem = {
   id: string;
@@ -277,6 +278,10 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
     } else if (r.kind === "declined" || r.kind === "withdrew" || r.kind === "hired") {
       from = stage(r.fromValue);
       to = outcome(r.toValue);
+    } else if (r.kind === "document_added") {
+      to = r.toValue;
+    } else if (r.kind === "document_removed") {
+      from = r.fromValue;
     } else if (STAGE_KINDS.has(r.kind)) {
       from = stage(r.fromValue);
       to = stage(r.toValue);

@@ -5,6 +5,7 @@ process.env.BETTER_AUTH_URL = TEST_BASE_URL;
 process.env.BETTER_AUTH_SECRET = "test-only-secret-0123456789abcdefghijklmnopqrstuvwxyz";
 process.env.EMAIL_TRANSPORT = "capture";
 process.env.EMAIL_CAPTURE_FILE = `.data/test-emails-${process.pid}.jsonl`;
+process.env.FILE_LINK_SECRET = "test-only-file-link-secret-0123456789abcdefghijklmnop";
 process.env.EMAIL_FROM = "Hiring dashboard <test@example.org>";
 delete process.env.FIRST_ADMIN_EMAIL;
 delete process.env.LAUNCH_CHECK_DATE;

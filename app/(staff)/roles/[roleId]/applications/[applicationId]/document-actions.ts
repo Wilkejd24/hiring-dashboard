@@ -1,0 +1,38 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { actorFromSession } from "@/src/access";
+import { issueDocumentLink, removeDocument } from "@/src/access/documents";
+import { fail, ok, type ActionResult } from "@/src/core/result";
+import { requireStaffSession } from "@/src/identity/session";
+
+const FAILED = "Couldn't save. Check your connection and try again.";
+
+/**
+ * E02-UX-44, 47: asks for a 5-minute link to preview (inline) or download
+ * (attachment) one document. The page uses the link at once and never shows it.
+ */
+export async function documentLinkAction(documentId: string, disposition: "inline" | "attachment"): Promise<ActionResult<{ url: string }>> {
+  const actor = actorFromSession(await requireStaffSession());
+  try {
+    const result = await issueDocumentLink(actor, documentId, disposition);
+    return result.ok ? ok({ url: result.data.url }) : result;
+  } catch (error) {
+    console.error("document link failed", error);
+    return fail("link_failed", "Couldn't open this document. Try again.");
+  }
+}
+
+/** E02-REQ-53, E02-UX-49: hides a document from the profile and the count. */
+export async function removeDocumentAction(documentId: string): Promise<ActionResult<null>> {
+  const actor = actorFromSession(await requireStaffSession());
+  try {
+    const result = await removeDocument(actor, documentId);
+    if (!result.ok) return result;
+    revalidatePath("/", "layout");
+    return ok(null);
+  } catch (error) {
+    console.error("document remove failed", error);
+    return fail("save_failed", FAILED);
+  }
+}

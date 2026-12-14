@@ -14,7 +14,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { person, user } from "@/src/core/schema";
+import { document, person, user } from "@/src/core/schema";
 import {
   applicationOrigins,
   applicationOutcomes,
@@ -177,4 +177,21 @@ export const note = pgTable(
     search: tsvector("search").generatedAlwaysAs(sql`to_tsvector('english', "body")`),
   },
   (t) => [index("note_application_id_idx").on(t.applicationId), index("note_search_idx").using("gin", t.search)],
+);
+
+/**
+ * Links a Core document to one application (story 2.2). A document belongs to
+ * exactly one application; removal is on `document.removed_at`.
+ */
+export const applicationDocument = pgTable(
+  "application_document",
+  {
+    documentId: uuid("document_id")
+      .primaryKey()
+      .references(() => document.id),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => application.id),
+  },
+  (t) => [index("application_document_application_id_idx").on(t.applicationId)],
 );

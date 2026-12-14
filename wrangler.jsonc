@@ -17,6 +17,9 @@
       "localConnectionString": "postgres://hd:hd@localhost:5432/hiring_dashboard_dev"
     }
   ],
+  // Private document bucket (AD-6, AD-16): no public access, no r2.dev URL, no custom domain.
+  // The app reaches it only through src/platform/files.ts and serves files by 5-minute /files/<token> links.
+  "r2_buckets": [{ "binding": "DOCUMENTS", "bucket_name": "hiring-dashboard-documents" }],
   "env": {
     "preview": {
       "name": "hiring-dashboard-preview",
@@ -26,7 +29,8 @@
           "id": "505ac4d04d4144069aed7e2357ccabb6",
           "localConnectionString": "postgres://hd:hd@localhost:5432/hiring_dashboard_dev"
         }
-      ]
+      ],
+      "r2_buckets": [{ "binding": "DOCUMENTS", "bucket_name": "hiring-dashboard-documents-preview" }]
     }
   }
 }

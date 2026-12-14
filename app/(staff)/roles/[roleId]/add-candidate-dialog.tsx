@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { acceptsByName, DOCUMENT_ACCEPT } from "@/src/core/document-types";
 import { addCandidateAction, type AddCandidateState } from "../actions";
 import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton } from "../ui";
 
@@ -28,8 +29,14 @@ function AddCandidateForm({ roleId, onCancel }: { roleId: string; onCancel: () =
   const [emailEdited, setEmailEdited] = useState(false);
   // Controlled, so the typed text survives the Same person round trip and errors (E02-UX-99).
   const [values, setValues] = useState<Record<string, string>>({ name: "", email: "", phone: "", source: "" });
+  // The browser's pre-check of the resume (E02-REQ-20): refused without uploading; the server checks again.
+  const [resumeError, setResumeError] = useState<string | null>(null);
+  // A server refusal of the resume no longer applies once another file is chosen (until the next submit).
+  const [resumeChanged, setResumeChanged] = useState(false);
   const samePerson = state?.ok && !emailEdited ? state.data.samePerson : null;
-  const fields = state && !state.ok ? (state.error.fields ?? {}) : {};
+  const { resume: serverResume, ...serverFields } = state && !state.ok ? (state.error.fields ?? {}) : {};
+  if (serverResume && !resumeChanged) serverFields.resume = serverResume;
+  const fields: Record<string, string | undefined> = { ...serverFields, ...(resumeError ? { resume: resumeError } : {}) };
   const formError = state && !state.ok && !state.error.fields ? state.error.message : null;
   const field = (name: string, label: string, opts: { type?: string; hint?: string; required?: boolean; list?: string } = {}) => (
     <>
@@ -62,7 +69,10 @@ function AddCandidateForm({ roleId, onCancel }: { roleId: string; onCancel: () =
   );
 
   return (
-    <form onSubmit={submitKeepingText(formAction, () => setEmailEdited(false))} noValidate>
+    <form onSubmit={submitKeepingText(formAction, () => {
+        setEmailEdited(false);
+        setResumeChanged(false);
+      })} noValidate>
       <input type="hidden" name="roleId" value={roleId} />
       <input type="hidden" name="confirmSamePerson" value={samePerson ? "true" : "false"} />
       {field("name", "Name", { required: true })}
@@ -74,6 +84,28 @@ function AddCandidateForm({ roleId, onCancel }: { roleId: string; onCancel: () =
         <option value="Church website" />
         <option value="Job board" />
       </datalist>
+      <label htmlFor="add-resume" className="mt-3 mb-1 block text-sm font-semibold">
+        Resume
+      </label>
+      <input
+        id="add-resume"
+        name="resume"
+        type="file"
+        accept={DOCUMENT_ACCEPT}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          const check = file ? acceptsByName(file.name, file.size) : null;
+          setResumeError(check && !check.ok ? check.message : null);
+          setResumeChanged(true);
+        }}
+        aria-invalid={fields.resume ? true : undefined}
+        aria-describedby={["add-resume-hint", fields.resume ? "add-resume-error" : ""].filter(Boolean).join(" ")}
+        className="block w-full rounded-md border-2 border-dashed border-alabaster bg-porcelain px-3 py-2.5 text-sm text-charcoal file:mr-3 file:rounded-md file:border file:border-charcoal file:bg-white file:px-3 file:py-1 file:text-sm file:font-semibold"
+      />
+      <p id="add-resume-hint" className="mt-1 text-sm text-[#6d6a66]">
+        PDF, Word, text, JPEG or PNG · up to 25 MB
+      </p>
+      <FieldError id="add-resume-error" message={fields.resume} />
       {samePerson ? (
         <div
           role="status"
@@ -94,7 +126,7 @@ function AddCandidateForm({ roleId, onCancel }: { roleId: string; onCancel: () =
         <button type="button" className={textButton} onClick={onCancel}>
           Cancel
         </button>
-        <button type="submit" className={primaryButton} disabled={pending}>
+        <button type="submit" className={primaryButton} disabled={pending || resumeError !== null}>
           {pending ? "Add candidate…" : "Add candidate"}
         </button>
       </div>

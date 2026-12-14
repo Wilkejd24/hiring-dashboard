@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { APPLICATION_NOT_FOUND, getApplication, type ApplicationProfile } from "@/src/access/candidates";
+import { listDocuments } from "@/src/access/documents";
 import { stageLabelText } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
@@ -9,6 +10,7 @@ import { Refused } from "../../../../refused";
 import { OriginBadge, OutcomeBadge, StageName } from "../../../badges";
 import { SavedMessage } from "../../../ui";
 import { NotAvailable } from "../../role-header";
+import { DocumentsCard } from "./documents-card";
 import { EditDetailsButton } from "./edit-details-dialog";
 import { HistoryCard } from "./history-card";
 import { MoveMenu, ReopenButton } from "./move-menu";
@@ -23,14 +25,14 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 /**
  * The candidate profile (E02-UX-31..37, 52..72): one application. The header
  * holds the rating control and Move ▾ (or Reopen…); the right column holds
- * Notes then History. Documents arrive in story 2.2 (left column, order-2).
+ * Notes then History. Documents (story 2.2) sit in the left column, order-2.
  */
 export default async function CandidateProfilePage({
   params,
   searchParams,
 }: {
   params: Promise<{ roleId: string; applicationId: string }>;
-  searchParams: Promise<{ notice?: string | string[]; edit?: string | string[] }>;
+  searchParams: Promise<{ notice?: string | string[]; edit?: string | string[]; resume?: string | string[] }>;
 }) {
   const { roleId, applicationId } = await params;
   const search = await searchParams;
@@ -43,6 +45,7 @@ export default async function CandidateProfilePage({
     throw error;
   }
   if (!app) return <NotAvailable message={APPLICATION_NOT_FOUND} />;
+  const documents = await listDocuments(actorFromSession(staff), app.id);
   const manages = can(staff.appRole, "candidate.manage");
   const moves = can(staff.appRole, "application.move");
   const rates = can(staff.appRole, "rating.set");
@@ -77,6 +80,7 @@ export default async function CandidateProfilePage({
       {one(search.notice) === "duplicate" ? (
         <div role="status" className="rounded-md border border-l-4 border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_12%,white)] px-3 py-2.5 text-sm" data-testid="duplicate-notice">
           {app.person.name} already has an application for {app.role.title}.
+          {one(search.resume) === "not_attached" ? " The resume wasn't attached. Upload it below if you still need it." : null}
         </div>
       ) : null}
 
@@ -169,6 +173,14 @@ export default async function CandidateProfilePage({
               <dd>{app.source ?? <span className="text-[#6d6a66]">None</span>}</dd>
             </dl>
           </div>
+
+          <DocumentsCard
+            applicationId={app.id}
+            applicantName={app.person.name}
+            documents={documents}
+            canManage={can(staff.appRole, "document.manage")}
+            resumeUploadFailed={one(search.notice) === "upload_failed"}
+          />
 
           {app.otherApplications.length > 0 ? (
             <div className="order-4 rounded-lg border border-alabaster bg-white p-5" data-testid="other-applications">

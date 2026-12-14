@@ -7,7 +7,7 @@ import { secondaryButton } from "../../../ui";
 
 const FIRST_PAGE = 20;
 
-/** E02-UX-62, 63: what each history entry says. Notes and documents never repeat their text. */
+/** E02-UX-62, 63: what each history entry says. Notes never repeat their text; documents show the file name. */
 function describe(h: HistoryItem, first: string): React.ReactNode {
   const at = h.from ? ` at ${h.from}` : "";
   switch (h.kind) {
@@ -41,9 +41,9 @@ function describe(h: HistoryItem, first: string): React.ReactNode {
     case "note_edited":
       return "edited a note";
     case "document_added":
-      return "uploaded a document";
+      return h.to ? `uploaded ${h.to}` : "uploaded a document";
     case "document_removed":
-      return "removed a document";
+      return h.from ? `removed ${h.from}` : "removed a document";
     default:
       return h.kind;
   }
