@@ -34,7 +34,7 @@ The hiring manager, Chad, the personnel committee and the consistory run each hi
 | ID | Capability / Workstream | Owning Children | OKRs Moved |
 | --- | --- | --- | --- |
 | CAP-1 | Role setup: roles with flags, per-role stages and candidate steps | E02, E04 | OKR-3 |
-| CAP-2 | Candidate record: profile, documents, notes, stages, decline with reason, history | E02 | OKR-3 |
+| CAP-2 | Candidate record: profile, documents, notes, rating, stages, decline with reason, history, import of hires from earlier tools, search | E02 | OKR-3 |
 | CAP-3 | Committee review: candidate writeup, private share link, committee feedback | E03 | OKR-3 |
 | CAP-4 | Decision record: committee vote and consistory vote with dates and outcomes | E03 | OKR-3 |
 | CAP-5 | Application intake: public form, completed-assessment fields, process shown, acknowledgment, duplicate matching | E04 | OKR-1 |
@@ -67,7 +67,8 @@ The hiring manager, Chad, the personnel committee and the consistory run each hi
 
 ## Boundaries
 
-- Non-goal: numeric interview scoring, automated screening or AI ranking of candidates.
+- Non-goal: scoring candidates against criteria or interview scorecards, automated screening or AI ranking of candidates. A general rating that records the team's judgment is allowed (E02).
+- Non-goal (Later): per-role access, choosing which interviewers see which role; until then interviewers see every role's candidates.
 - Non-goal: payroll, benefits, onboarding and employee records; these belong to later HR initiatives.
 - Non-goal: interview scheduling, offer letters with e-signature, and job-board posting until hiring volume grows.
 - Non-goal: Google sign-in until the church chooses to register the app with Google Workspace.
@@ -91,3 +92,4 @@ The hiring manager, Chad, the personnel committee and the consistory run each hi
 - Source conflict: the architecture's Contract index gives "Message send and record" (AD-7) to E05, but E04 sends the acknowledgment first; E04 should own it. Owner: Winston, before E04.
 - Open question: Neon's free plan keeps only a short restore window, which may not meet INV-11 daily backups; and no epic owns the launch check (AD-12). Hiring manager; before the first real applicant.
 - Decision: 2026-12-13 epics adopted verbatim from the PRD Epic map, in the hiring manager's confirmed order E01 to E06.
+- Decision: 2026-12-14 synced with the parent PRD after the E02 epic PRD: CAP-2 adds rating, import of hires from earlier tools and search; the scoring non-goal allows a general rating; per-role access is Later; roles gain the On Hold status (E02-REQ-03).
