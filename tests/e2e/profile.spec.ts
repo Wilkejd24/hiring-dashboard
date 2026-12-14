@@ -1,0 +1,259 @@
+import { readFile } from "node:fs/promises";
+import { expect, test, type Page } from "@playwright/test";
+import { Pool } from "pg";
+import { v7 as uuidv7 } from "uuid";
+import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+
+const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
+// Its own hiring manager, so roles.spec.ts can count its hiring manager's events.
+const HM_EMAIL = "paula.manager@example.org";
+const HM_NAME = "Paula Manager";
+const CHAD_EMAIL = "chad.interviewer@example.org";
+const CHAD_NAME = "Chad Interviewer";
+const ROLE = "Worship Leader";
+
+type Captured = { to: string; text: string };
+
+async function emailsTo(address: string): Promise<Captured[]> {
+  try {
+    const raw = await readFile(E2E_EMAIL_FILE, "utf8");
+    return raw
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => JSON.parse(l) as Captured)
+      .filter((m) => m.to === address);
+  } catch {
+    return [];
+  }
+}
+
+/** Signs in through the emailed (captured) link; retries a rate-limited open. */
+async function signIn(page: Page, email: string) {
+  const before = (await emailsTo(email)).length;
+  await page.goto("/sign-in");
+  await page.getByLabel("Church email address").fill(email);
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await expect(page.getByRole("status")).toContainText(CONFIRMATION);
+  await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
+  const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
+  for (let attempt = 0; attempt < 15; attempt++) {
+    const response = await page.goto(link);
+    if (response?.status() !== 429) break;
+    await page.waitForTimeout(5_000);
+  }
+  await expect(page).toHaveURL(/\/$/);
+}
+
+async function addUser(pool: Pool, email: string, name: string, appRole: string) {
+  await pool.query(
+    `INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, $2, $3, true, $4, true)
+     ON CONFLICT (email) DO NOTHING`,
+    [uuidv7(), name, email, appRole],
+  );
+}
+
+async function addCandidate(page: Page, name: string) {
+  await page.getByRole("button", { name: "+ Add candidate" }).click();
+  const dialog = page.getByTestId("add-candidate-dialog");
+  await dialog.getByLabel("Name").fill(name);
+  await dialog.getByRole("button", { name: "Add candidate" }).click();
+  await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+  return page.url();
+}
+
+/** Opens the reason dialog from the Move menu (or Reopen…), checks the reason is required, and saves. */
+async function move(page: Page, item: { menu?: string; reopen?: boolean }, reason: string, verb: string) {
+  if (item.reopen) {
+    await page.getByRole("button", { name: "Reopen…" }).click();
+  } else {
+    await page.getByRole("button", { name: "Move ▾" }).click();
+    await page.getByRole("menuitem", { name: item.menu!, exact: true }).click();
+  }
+  const dialog = page.getByTestId("move-dialog");
+  const button = dialog.getByRole("button", { name: verb, exact: true });
+  await expect(button).toBeDisabled();
+  await dialog.getByLabel("Reason").fill("   ");
+  await expect(button).toBeDisabled();
+  await dialog.getByLabel("Reason").fill(reason);
+  await button.click();
+  await expect(dialog).toBeHidden();
+}
+
+const history = (page: Page) => page.getByTestId("history-entry");
+
+test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens and hires; history shows who and when", async ({ browser }) => {
+  test.setTimeout(240_000);
+
+  const pool = new Pool({ connectionString: E2E_DATABASE_URL });
+  // The first link request creates the admin only while there are no users (see roles.spec.ts).
+  const setup = await browser.newPage();
+  await setup.goto("/sign-in");
+  await setup.getByLabel("Church email address").fill(E2E_ADMIN_EMAIL);
+  await setup.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await expect(setup.getByRole("status")).toContainText(CONFIRMATION);
+  await setup.close();
+  await expect
+    .poll(async () => (await pool.query(`SELECT 1 FROM "user" WHERE email = $1`, [E2E_ADMIN_EMAIL])).rowCount)
+    .toBe(1);
+  await addUser(pool, HM_EMAIL, HM_NAME, "hiring_manager");
+  await addUser(pool, CHAD_EMAIL, CHAD_NAME, "interviewer");
+
+  // The hiring manager opens a role and adds Dana and Eli.
+  const hmContext = await browser.newContext();
+  const hm = await hmContext.newPage();
+  await signIn(hm, HM_EMAIL);
+  await hm.getByRole("button", { name: "+ New role" }).click();
+  await hm.getByTestId("new-role-dialog").getByLabel("Title").fill(ROLE);
+  await hm.getByTestId("new-role-dialog").getByRole("button", { name: "Create draft" }).click();
+  await expect(hm).toHaveURL(/\/setup$/);
+  const roleUrl = hm.url().replace(/\/setup$/, "");
+  await hm.getByRole("button", { name: "Role status ▾" }).click();
+  await hm.getByRole("menuitem", { name: "Open role…" }).click();
+  await hm.getByTestId("status-dialog").getByRole("button", { name: "Open role" }).click();
+  await expect(hm.getByTestId("role-status").first()).toHaveText("Open");
+  await hm.goto(roleUrl);
+  const danaUrl = await addCandidate(hm, "Dana Reyes");
+  await hm.goto(roleUrl);
+  const eliUrl = await addCandidate(hm, "Eli Brooks");
+
+  // E02-REQ-21, 43, E02-UX-59, 102: Chad writes and edits his note; he sees a read-only rating and no Move.
+  const chadContext = await browser.newContext();
+  const chad = await chadContext.newPage();
+  await signIn(chad, CHAD_EMAIL);
+  await chad.goto(danaUrl);
+  await expect(chad.getByRole("heading", { name: "Dana Reyes", level: 1 })).toBeVisible();
+  await expect(chad.getByTestId("rating-readonly")).toContainText("No rating");
+  await expect(chad.getByRole("radiogroup")).toHaveCount(0);
+  await expect(chad.getByRole("button", { name: "Move ▾" })).toHaveCount(0);
+  const save = chad.getByRole("button", { name: "Save note" });
+  await expect(save).toBeDisabled();
+  await chad.getByPlaceholder("Write a note for the team…").fill("Warm, clear");
+  await save.click();
+  await expect(chad.getByTestId("saved-message")).toHaveText("Note saved");
+  await expect(chad.getByPlaceholder("Write a note for the team…")).toHaveValue("");
+  const chadNote = chad.getByTestId("note").filter({ hasText: "Warm, clear" });
+  await expect(chadNote.getByTestId("note-author")).toHaveText("You");
+  await expect(history(chad).first()).toContainText(`${CHAD_NAME} wrote a note`);
+  await chadNote.getByRole("button", { name: "Edit" }).click();
+  await chad.getByLabel("Edit your note").fill("Warm, clear, asked good questions\nabout family ministry");
+  await chad.getByTestId("note").getByRole("button", { name: "Save", exact: true }).click();
+  await expect(chad.getByTestId("note-body")).toHaveText("Warm, clear, asked good questions\nabout family ministry");
+  await expect(chad.getByTestId("note-edited")).toBeVisible();
+  await expect(history(chad).first()).toContainText(`${CHAD_NAME} edited a note`);
+
+  // E02-UX-56: leaving with an unsaved note asks first.
+  await chad.getByPlaceholder("Write a note for the team…").fill("Half a thought");
+  let asked = "";
+  chad.once("dialog", (d) => {
+    asked = d.message();
+    void d.dismiss();
+  });
+  await chad.getByRole("link", { name: ROLE }).click();
+  expect(asked).toBe("Discard your unsaved note?");
+  await expect(chad).toHaveURL(danaUrl);
+  await chad.getByPlaceholder("Write a note for the team…").fill("");
+
+  // E02-REQ-22, 24: the hiring manager reads Chad's note (no Edit on it) and adds one of their own.
+  await hm.goto(danaUrl);
+  const hmView = hm.getByTestId("note").filter({ hasText: "Warm, clear" });
+  await expect(hmView.getByTestId("note-author")).toHaveText(CHAD_NAME);
+  await expect(hmView.getByRole("button", { name: "Edit" })).toHaveCount(0);
+  await hm.getByPlaceholder("Write a note for the team…").fill("Strong first interview.");
+  await hm.getByRole("button", { name: "Save note" }).click();
+  await expect(hm.getByTestId("note")).toHaveCount(2);
+  await expect(hm.getByTestId("note").first()).toContainText("Strong first interview.");
+  await expect(hm.getByTestId("note").getByRole("button", { name: "Edit" })).toHaveCount(1);
+
+  // E02-REQ-25, 26: Top candidate for Dana, Strong for Eli; the list sorted by rating puts Dana first.
+  await hm.getByRole("radio", { name: "Top candidate" }).click();
+  await expect(hm.getByTestId("saved-message")).toHaveText("Rating set");
+  await expect(hm.getByRole("radio", { name: "Top candidate" })).toHaveAttribute("aria-checked", "true");
+  await expect(history(hm).first()).toContainText(`${HM_NAME} rated Top candidate`);
+  await hm.goto(eliUrl);
+  await hm.getByRole("radio", { name: "Maybe" }).click();
+  await expect(hm.getByRole("radio", { name: "Maybe" })).toHaveAttribute("aria-checked", "true");
+  await hm.getByRole("button", { name: "Clear" }).click();
+  await expect(history(hm).first()).toContainText(`${HM_NAME} cleared rating (was Maybe)`);
+  await hm.getByRole("radio", { name: "Strong" }).click();
+  await expect(hm.getByRole("radio", { name: "Strong" })).toHaveAttribute("aria-checked", "true");
+  await hm.goto(`${roleUrl}?sort=rating`);
+  await expect(hm.getByTestId("candidate-row").first()).toContainText("Dana Reyes");
+  await expect(hm.getByTestId("candidate-row").first()).toContainText("Top candidate");
+  await hm.goto(`${roleUrl}?sort=rating&dir=desc`);
+  await expect(hm.getByTestId("candidate-row").first()).toContainText("Eli Brooks");
+
+  // E02-REQ-27, 28: move Dana with a reason; the stage shows on the profile and the list.
+  await hm.goto(danaUrl);
+  await move(hm, { menu: "Interview" }, "Strong theology, ready for the committee", "Move");
+  await expect(hm.getByTestId("saved-message")).toHaveText("Moved to Interview");
+  await expect(hm.getByTestId("profile-stage")).toHaveText("Interview");
+  await expect(history(hm).first()).toContainText(`${HM_NAME} moved to Interview`);
+  await expect(history(hm).first().getByTestId("history-reason")).toHaveText("Strong theology, ready for the committee");
+  await hm.getByRole("button", { name: "Move ▾" }).click();
+  await expect(hm.getByRole("menuitem", { name: "Interview · current" })).toHaveAttribute("aria-disabled", "true");
+  await hm.keyboard.press("Escape");
+
+  // E02-REQ-29, 30, 54, 55: decline Eli; Reopen… replaces Move; reopen with a reason.
+  await hm.goto(eliUrl);
+  await move(hm, { menu: "Decline…" }, "Needs more worship leading experience", "Decline");
+  await expect(hm.getByTestId("profile-outcome")).toHaveText("Declined");
+  await expect(hm.getByTestId("profile-decided")).toContainText(`at Applied ·`);
+  await expect(hm.getByTestId("profile-decided")).toContainText(`by ${HM_NAME}`);
+  await expect(hm.getByTestId("profile-outcome-reason")).toContainText("Needs more worship leading experience");
+  await expect(hm.getByRole("button", { name: "Move ▾" })).toHaveCount(0);
+  await move(hm, { reopen: true }, "Declined by mistake", "Reopen");
+  await expect(hm.getByTestId("profile-stage")).toHaveText("Applied");
+  await expect(hm.getByRole("button", { name: "Reopen…" })).toHaveCount(0);
+  await expect(history(hm).first()).toContainText(`${HM_NAME} reopened the application (was Declined)`);
+
+  // E02-REQ-31, 56: a withdrawal keeps the candidate's reason.
+  await move(hm, { menu: "Withdrew…" }, "Took a job in Denver", "Record withdrawal");
+  await expect(hm.getByTestId("profile-outcome")).toHaveText("Withdrew");
+  await expect(hm.getByTestId("profile-outcome-reason")).toContainText("Took a job in Denver");
+  await expect(hm.getByRole("button", { name: "Reopen…" })).toBeVisible();
+
+  // E02-REQ-48: record Dana's hire; a Hired application has neither Move nor Reopen.
+  await hm.goto(danaUrl);
+  await move(hm, { menu: "Record hire…" }, "Consistory vote", "Record hire");
+  await expect(hm.getByTestId("profile-outcome")).toHaveText("Hired");
+  await expect(hm.getByRole("button", { name: "Move ▾" })).toHaveCount(0);
+  await expect(hm.getByRole("button", { name: "Reopen…" })).toHaveCount(0);
+
+  // E02-REQ-32: Chad reads the full history with who and when, newest first.
+  await chad.goto(danaUrl);
+  const entries = history(chad);
+  await expect(entries.nth(0)).toContainText(`${HM_NAME} recorded the hire at Interview`);
+  await expect(entries.nth(0).getByTestId("history-reason")).toHaveText("Consistory vote");
+  await expect(entries.nth(1)).toContainText(`${HM_NAME} moved to Interview`);
+  await expect(entries.nth(2)).toContainText(`${HM_NAME} rated Top candidate`);
+  await expect(entries.nth(3)).toContainText(`${HM_NAME} wrote a note`);
+  await expect(entries.nth(4)).toContainText(`${CHAD_NAME} edited a note`);
+  await expect(entries.nth(5)).toContainText(`${CHAD_NAME} wrote a note`);
+  await expect(entries.nth(6)).toContainText(`${HM_NAME} added Dana to Applied`);
+  await expect(entries.nth(0).locator("time")).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}T/);
+  await expect(chad.getByRole("button", { name: "Reopen…" })).toHaveCount(0);
+  await expect(chad.getByTestId("rating-readonly")).toContainText("Top candidate · set by the hiring manager");
+
+  // E02-REQ-42: the changes are in the audit log.
+  const { rows } = await pool.query<{ action: string; outcome: string; email: string }>(
+    `SELECT a.action, a.outcome, u.email FROM audit_event a JOIN "user" u ON u.id = a.actor_user_id
+     WHERE u.email IN ($1, $2) AND a.outcome = 'allowed'`,
+    [HM_EMAIL, CHAD_EMAIL],
+  );
+  const by = (email: string) => rows.filter((r) => r.email === email).map((r) => r.action);
+  expect(by(CHAD_EMAIL)).toEqual(expect.arrayContaining(["note.created", "note.updated", "application.viewed"]));
+  expect(by(HM_EMAIL)).toEqual(
+    expect.arrayContaining([
+      "note.created",
+      "application.rated",
+      "application.stage_changed",
+      "application.declined",
+      "application.reopened",
+      "application.withdrew",
+      "application.hired",
+    ]),
+  );
+  await pool.end();
+  await chadContext.close();
+  await hmContext.close();
+});

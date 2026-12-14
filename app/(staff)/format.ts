@@ -25,3 +25,15 @@ export function formatDay(value: Date, now: Date = new Date()): string {
 export function formatMonthYear(value: Date): string {
   return monthYear.format(value);
 }
+
+const time = new Intl.DateTimeFormat("en-US", { timeZone: CHURCH_TIME_ZONE, hour: "numeric", minute: "2-digit" });
+
+/** "4:12 PM". */
+export function formatTime(value: Date): string {
+  return time.format(value);
+}
+
+/** "Dec 9, 4:12 PM", with the year when it isn't the current year (EXPERIENCE.md: Voice and microcopy). */
+export function formatDayTime(value: Date, now: Date = new Date()): string {
+  return `${formatDay(value, now)}, ${formatTime(value)}`;
+}

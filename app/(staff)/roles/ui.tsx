@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useEffect, useId, useRef, type FormEvent } from "react";
+import { startTransition, useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 /** Shared form and dialog pieces for the hiring pages (EXPERIENCE.md: Component patterns). */
 
@@ -91,4 +91,67 @@ export function Dialog({
       ) : null}
     </dialog>
   );
+}
+
+const SAVED_EVENT = "hiring:saved";
+
+/** E02-UX-100a: shows the short saved message (any component; the page's SavedMessage displays it). */
+export function announceSaved(message: string) {
+  window.dispatchEvent(new CustomEvent<string>(SAVED_EVENT, { detail: message }));
+}
+
+/**
+ * E02-UX-100a, Component patterns "Saved message": bottom-center, Charcoal,
+ * white text, 4 seconds, announced politely. Mount once per page.
+ */
+export function SavedMessage() {
+  const [message, setMessage] = useState<{ text: string; key: number } | null>(null);
+  useEffect(() => {
+    const onSaved = (e: Event) => setMessage({ text: (e as CustomEvent<string>).detail, key: Date.now() });
+    window.addEventListener(SAVED_EVENT, onSaved);
+    return () => window.removeEventListener(SAVED_EVENT, onSaved);
+  }, []);
+  useEffect(() => {
+    if (!message) return;
+    const timer = window.setTimeout(() => setMessage(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [message]);
+  return (
+    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
+      {message ? (
+        <p key={message.key} className="rounded-md bg-charcoal px-4 py-2.5 text-sm font-semibold text-white shadow-lg" data-testid="saved-message">
+          {message.text}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * E02-UX-56: while `dirty`, leaving the page asks "Discard your unsaved note?"
+ * (the stage editor's pattern: beforeunload plus a capture-phase click guard
+ * on in-page links).
+ */
+export function useUnsavedGuard(dirty: boolean, question: string) {
+  useEffect(() => {
+    if (!dirty) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = question;
+    };
+    const onClick = (e: MouseEvent) => {
+      const link = (e.target as Element | null)?.closest?.("a[href]");
+      if (!link || e.defaultPrevented || (link as HTMLAnchorElement).target === "_blank") return;
+      if (!window.confirm(question)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [dirty, question]);
 }

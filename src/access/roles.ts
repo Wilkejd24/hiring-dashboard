@@ -34,9 +34,12 @@ export type { RoleDetail, RoleListItem, RoleSummary, ApplicationListItem };
 export const FORBIDDEN_MESSAGE = "Only the hiring manager can do that.";
 export const ROLE_NOT_FOUND = "This candidate isn't available."; // E02-UX-101 uses one text for a missing role or application
 
-/** Maps known refusals to results; anything else is a real failure and is thrown. */
+/**
+ * Maps known refusals to results; anything else is a real failure and is thrown.
+ * A domain refusal (AD-20) keeps its own message ("You can only edit your own notes.").
+ */
 export function hiringResult<T>(error: unknown): ActionResult<T> {
-  if (error instanceof AccessRefusedError) return fail("forbidden", FORBIDDEN_MESSAGE);
+  if (error instanceof AccessRefusedError) return fail("forbidden", error.domainMessage ?? FORBIDDEN_MESSAGE);
   if (error instanceof HiringInputError) return fail(error.code, error.message, error.fields, error.details);
   throw error;
 }
@@ -207,8 +210,10 @@ export async function saveStages(actor: Actor | null, roleId: string, definition
 }
 
 /**
- * E02-REQ-03, 06, 41, 46: moves the role along the status diagram; Filled and
- * Closed need the emailed-attachment count. Event `role.status_changed`.
+ * E02-REQ-03, 06, 41, 46, 49: moves the role along the status diagram; Filled
+ * and Closed need the emailed-attachment count and, with open applications, the
+ * one reason they are declined with. Event `role.status_changed` with, at
+ * close-out, `declinedCount` and `declinedApplicationIds` (never the reason).
  */
 export async function changeRoleStatus(actor: Actor | null, roleId: string, input: unknown): Promise<ActionResult<RoleStatusChange>> {
   const refused = await permissionFirst<RoleStatusChange>(actor, "role.manage", "role.status_changed", { type: "role", id: roleId });
@@ -227,9 +232,17 @@ export async function changeRoleStatus(actor: Actor | null, roleId: string, inpu
           from: r.from,
           to: r.to,
           ...(r.role.attachmentCount === null ? {} : { attachmentCount: r.role.attachmentCount }),
+          ...(r.role.closeOutDeclinedCount === null
+            ? {}
+            : { declinedCount: r.role.closeOutDeclinedCount, declinedApplicationIds: r.declinedApplicationIds }),
         }),
       },
-      (tx) => changeRoleStatusTx(tx, roleId, parsed.data.to, { attachmentCount: parsed.data.attachmentCount }),
+      (tx) =>
+        changeRoleStatusTx(tx, roleId, parsed.data.to, {
+          attachmentCount: parsed.data.attachmentCount,
+          declineReason: parsed.data.declineReason,
+          actorUserId: actor!.userId,
+        }),
     );
     return result ? ok(result) : fail("not_found", ROLE_NOT_FOUND);
   } catch (error) {

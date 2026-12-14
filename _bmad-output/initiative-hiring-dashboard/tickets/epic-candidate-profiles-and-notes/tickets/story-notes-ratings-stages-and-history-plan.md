@@ -79,19 +79,19 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/hiring/schema.ts`, `db/migrations/0005_*` + journal/snapshot -- note table, role close-out columns; generate, then rename to 0005.
-- [ ] `src/core/errors.ts`, `src/access/index.ts` -- `NotPermittedError` and its recording in `withAccess` (AD-20).
-- [ ] `src/identity/permissions.ts` -- two new permissions.
-- [ ] `src/hiring/notes.ts` -- `writeNoteTx`, `editNoteTx`, `listNotesTx`.
-- [ ] `src/hiring/moves.ts` -- `setRatingTx`, `moveStageTx`, `setOutcomeTx`, `reopenTx`, `listHistoryTx`, reason schema.
-- [ ] `src/hiring/roles.ts`, `src/hiring/candidates.ts` -- close-out declines and who/when; profile fields.
-- [ ] `src/access/notes.ts`, `src/access/moves.ts`, `src/access/roles.ts`, `src/access/candidates.ts` -- gated functions.
-- [ ] `app/(staff)/roles/actions.ts` -- server actions.
-- [ ] `app/(staff)/roles/[roleId]/applications/[applicationId]/{notes-card,history-card,rating-control,move-menu}.tsx`, `page.tsx` -- profile UI.
-- [ ] `app/(staff)/roles/[roleId]/status-menu.tsx`, `role-header.tsx`, `page.tsx` -- close-out reason and summary.
-- [ ] `tests/integration/notes.test.ts`, `tests/integration/moves.test.ts`, `helpers.ts`, `roles.test.ts`, `permissions.test.ts` -- every matrix row.
-- [ ] `tests/e2e/profile.spec.ts` -- interviewer note, HM rate/sort/move/decline/reopen/hire, history with who and when.
-- [ ] `README.md` -- notes, ratings, moves section; migration 0005.
+- [x] `src/hiring/schema.ts`, `db/migrations/0005_*` + journal/snapshot -- note table, role close-out columns; generate, then rename to 0005.
+- [x] `src/core/errors.ts`, `src/access/index.ts` -- `NotPermittedError` and its recording in `withAccess` (AD-20).
+- [x] `src/identity/permissions.ts` -- two new permissions.
+- [x] `src/hiring/notes.ts` -- `writeNoteTx`, `editNoteTx`, `listNotesTx`.
+- [x] `src/hiring/moves.ts` -- `setRatingTx`, `moveStageTx`, `setOutcomeTx`, `reopenTx`, `listHistoryTx`, reason schema.
+- [x] `src/hiring/roles.ts`, `src/hiring/candidates.ts` -- close-out declines and who/when; profile fields.
+- [x] `src/access/notes.ts`, `src/access/moves.ts`, `src/access/roles.ts`, `src/access/candidates.ts` -- gated functions.
+- [x] `app/(staff)/roles/actions.ts` -- server actions.
+- [x] `app/(staff)/roles/[roleId]/applications/[applicationId]/{notes-card,history-card,rating-control,move-menu}.tsx`, `page.tsx` -- profile UI.
+- [x] `app/(staff)/roles/[roleId]/status-menu.tsx`, `role-header.tsx`, `page.tsx` -- close-out reason and summary.
+- [x] `tests/integration/notes.test.ts`, `tests/integration/moves.test.ts`, `helpers.ts`, `roles.test.ts`, `permissions.test.ts` -- every matrix row.
+- [x] `tests/e2e/profile.spec.ts` -- interviewer note, HM rate/sort/move/decline/reopen/hire, history with who and when.
+- [x] `README.md` -- notes, ratings, moves section; migration 0005.
 
 **Acceptance Criteria:**
 - WHERE an interviewer views a profile, the hiring dashboard shall show the note composer and Edit only on their own notes, a read-only rating, and no Move or Reopen.
@@ -102,6 +102,8 @@ context:
 
 - 2026-12-14: Checkpoint 1 approved by the hiring manager (relayed by BMad HQ), plan as written including the defaults: reasons 1–1,000 characters and notes up to 10,000; re-saving the same rating or note text records nothing; document history entries show generic text until story 2.2 enriches them.
 - Environment: `npm ci` done; local Postgres 16 running with role `hd` and databases `hiring_dashboard_dev`, `_test`, `_e2e`. Playwright Chromium is pre-installed; do not run `playwright install` (see story 2.1's plan for the browser-revision symlink workaround if e2e cannot find the browser).
+- 2026-12-14 build: `appendHistoryTx` moved to `src/hiring/history.ts` (re-exported from `candidates.ts`) so `roles.ts` can write close-out history without a roles ↔ candidates import cycle. `RoleSummary` gains `closedAt`, `closedByName`, `closeOutReason`, `closeOutDeclinedCount`; `RoleDetail` gains `openCount`. `role.status_changed` carries `declinedCount` and `declinedApplicationIds` only at Filled/Closed. The saved message is one page-level `SavedMessage` fed by `announceSaved()` (a window event), so it survives Move ▾ unmounting when the header switches to Reopen…. Migration generated as 0004 and renamed to `0005_notes_and_close_out` (journal tag and snapshot renamed to match).
+- 2026-12-14 tests: `tests/e2e/profile.spec.ts` uses its own hiring manager (Paula Manager) so `roles.spec.ts` can still count its hiring manager's `application.created` events. `roles.spec.ts` now enters the decline reason at Mark filled, checks the who/when summary, and reads the two declined applications under the All chip (Active hides them after close-out). E2E ran with `PLAYWRIGHT_BROWSERS_PATH` pointing at a scratch folder of 1259 → 1243 symlinks.
 
 ## Plan Change Log
 

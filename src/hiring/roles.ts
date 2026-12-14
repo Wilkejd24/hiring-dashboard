@@ -2,8 +2,10 @@ import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
+import { user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
 import { HiringInputError } from "./errors";
+import { appendHistoryTx } from "./history";
 import {
   canChangeRoleStatus,
   needsAttachmentCount,
@@ -33,6 +35,11 @@ export type RoleSummary = {
   updatedAt: Date;
   /** When the role left Draft (version 1 locked); null while Draft. */
   openedAt: Date | null;
+  /** Close-out (E02-REQ-49, E02-UX-18): set at Filled or Closed, cleared when a Closed role reopens. */
+  closedAt: Date | null;
+  closedByName: string | null;
+  closeOutReason: string | null;
+  closeOutDeclinedCount: number | null;
 };
 
 export type RoleListItem = RoleSummary & { activeCount: number };
@@ -43,6 +50,8 @@ export type RoleDetail = RoleSummary & {
   currentVersion: SetupVersionSummary;
   /** Every application in the role, open or ended. */
   applicationCount: number;
+  /** Applications with no outcome: what a close-out would decline (E02-UX-16). */
+  openCount: number;
   /** Open applications on the current version, by stage id (E02-REQ-09). */
   openOnCurrentVersionByStage: Record<string, number>;
 };
@@ -62,8 +71,15 @@ export type RoleDetailsInput = z.infer<typeof roleDetailsSchema>;
 
 const COUNT_MESSAGE = "Enter a whole number, 0 or more.";
 
+export const CLOSE_OUT_REASON_MAX_LENGTH = 500;
+
 export const roleStatusChangeSchema = z.object({
   to: z.enum(roleStatuses, { error: "Choose a status." }),
+  /** E02-REQ-49: the one reason every open application is declined with at Filled or Closed. */
+  declineReason: z.preprocess(
+    (v) => (typeof v === "string" ? v.trim() || undefined : (v ?? undefined)),
+    z.string().max(CLOSE_OUT_REASON_MAX_LENGTH, { error: "Keep the reason under 500 characters." }).optional(),
+  ),
   attachmentCount: z.preprocess(
     (v) => {
       if (v === null || v === undefined) return undefined;
@@ -90,6 +106,10 @@ const summaryColumns = {
   createdAt: schema.role.createdAt,
   updatedAt: schema.role.updatedAt,
   openedAt: v1.lockedAt,
+  closedAt: schema.role.closedAt,
+  closedByName: sql<string | null>`(select ${user.name} from ${user} where ${user.id} = ${schema.role.closedBy})`,
+  closeOutReason: schema.role.closeOutReason,
+  closeOutDeclinedCount: schema.role.closeOutDeclinedCount,
 };
 
 function roleWithOpened(tx: Tx) {
@@ -249,18 +269,28 @@ export async function saveStagesTx(
   return { changed: true, version: { id, version: current.version + 1 }, ...result };
 }
 
-export type RoleStatusChange = { role: RoleSummary; from: RoleStatus; to: RoleStatus };
+export type RoleStatusChange = {
+  role: RoleSummary;
+  from: RoleStatus;
+  to: RoleStatus;
+  /** The open applications declined at close-out (E02-REQ-49); empty otherwise. */
+  declinedApplicationIds: string[];
+};
+
+const DECLINE_REASON_MESSAGE = "Enter the reason the open applications are declined with.";
 
 /**
- * E02-REQ-03, 06, 41, 46: moves a role along the status diagram. Draft → Open
- * locks version 1. Filled and Closed need the emailed-attachment count; leaving
- * Closed clears it. Applications are not touched (story 2.3 adds close-out declines).
+ * E02-REQ-03, 06, 41, 46, 49: moves a role along the status diagram. Draft →
+ * Open locks version 1. Filled and Closed need the emailed-attachment count and,
+ * when applications are still open, one decline reason: every open application
+ * becomes Declined with it (history per application; Hired ones untouched) and
+ * the role records who closed it and when. Leaving Closed clears all of that.
  */
 export async function changeRoleStatusTx(
   tx: Tx,
   roleId: string,
   to: RoleStatus,
-  opts: { attachmentCount?: number } = {},
+  opts: { attachmentCount?: number; declineReason?: string; actorUserId?: string | null } = {},
 ): Promise<RoleStatusChange | null> {
   const role = await lockRole(tx, roleId);
   if (!role) return null;
@@ -278,7 +308,34 @@ export async function changeRoleStatusTx(
     const message = "Enter how many documents were emailed as attachments during this hire (0 if none).";
     throw new HiringInputError("attachment_count_required", message, { attachmentCount: message });
   }
+  const closing = needsAttachmentCount(to);
+  const open = closing
+    ? await tx
+        .select({ id: schema.application.id, stageId: schema.application.stageId })
+        .from(schema.application)
+        .where(and(eq(schema.application.roleId, roleId), isNull(schema.application.outcome)))
+        .orderBy(asc(schema.application.createdAt), asc(schema.application.id))
+        .for("update")
+    : [];
+  const reason = opts.declineReason?.trim() || null;
+  if (open.length > 0 && !reason) {
+    throw new HiringInputError("decline_reason_required", DECLINE_REASON_MESSAGE, { declineReason: DECLINE_REASON_MESSAGE });
+  }
   const now = new Date();
+  for (const app of open) {
+    await tx
+      .update(schema.application)
+      .set({ outcome: "declined", outcomeReason: reason, decidedAt: now, updatedAt: now })
+      .where(eq(schema.application.id, app.id));
+    await appendHistoryTx(tx, {
+      applicationId: app.id,
+      actorUserId: opts.actorUserId ?? null,
+      kind: "declined",
+      fromValue: app.stageId,
+      toValue: "declined",
+      reason,
+    });
+  }
   if (from === "draft") {
     await tx
       .update(schema.roleSetupVersion)
@@ -287,9 +344,17 @@ export async function changeRoleStatusTx(
   }
   await tx
     .update(schema.role)
-    .set({ status: to, attachmentCount: needsAttachmentCount(to) ? count! : null, updatedAt: now })
+    .set({
+      status: to,
+      attachmentCount: closing ? count! : null,
+      closedAt: closing ? now : null,
+      closedBy: closing ? (opts.actorUserId ?? null) : null,
+      closeOutReason: closing ? reason : null,
+      closeOutDeclinedCount: closing ? open.length : null,
+      updatedAt: now,
+    })
     .where(eq(schema.role.id, roleId));
-  return { role: await summary(tx, roleId), from, to };
+  return { role: await summary(tx, roleId), from, to, declinedApplicationIds: open.map((a) => a.id) };
 }
 
 const STATUS_ORDER = sql`case ${schema.role.status} when 'open' then 0 when 'on_hold' then 1 when 'draft' then 2 when 'filled' then 3 else 4 end`;
@@ -312,8 +377,11 @@ export async function getRoleTx(tx: Tx, roleId: string): Promise<RoleDetail | nu
   const [role] = await roleWithOpened(tx).where(eq(schema.role.id, roleId));
   if (!role) return null;
   const currentVersion = await currentVersionTx(tx, roleId);
-  const [{ count }] = await tx
-    .select({ count: sql<number>`count(*)::int` })
+  const [{ count, openCount }] = await tx
+    .select({
+      count: sql<number>`count(*)::int`,
+      openCount: sql<number>`(count(*) filter (where ${schema.application.outcome} is null))::int`,
+    })
     .from(schema.application)
     .where(eq(schema.application.roleId, roleId));
   const rows = await tx
@@ -325,6 +393,7 @@ export async function getRoleTx(tx: Tx, roleId: string): Promise<RoleDetail | nu
     ...role,
     currentVersion,
     applicationCount: count,
+    openCount,
     openOnCurrentVersionByStage: Object.fromEntries(rows.map((r) => [r.stageId, r.count])),
   };
 }

@@ -17,3 +17,19 @@ export function isUniqueViolation(error: unknown): boolean {
   }
   return false;
 }
+
+/**
+ * AD-20: a domain operation refuses the actor for a record-level rule (for
+ * example, editing another user's note). Domain modules throw it; the data
+ * access layer records a `refused` event with `rule` and returns `forbidden`
+ * with `message`. `rule` is an enum-like value safe for audit details.
+ */
+export class NotPermittedError extends Error {
+  constructor(
+    readonly rule: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = "NotPermittedError";
+  }
+}
