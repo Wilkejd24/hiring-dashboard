@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Epic 2 screens</title>
+<style>
+@font-face { font-family: "Instrument Serif"; src: url("../../../../../../docs/brand/fonts/InstrumentSerif-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Roboto Mono"; src: url("../../../../../../docs/brand/fonts/RobotoMono-VariableFont_wght.ttf") format("truetype"); font-weight: 100 700; }
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, Arial, sans-serif;
+  --font-serif: "Instrument Serif", "DM Serif Text", Georgia, serif;
+  --font-mono: "Roboto Mono", ui-monospace, Menlo, monospace;
+  --charcoal:#302F2E; --espresso:#5F483D; --terracotta:#BF6F42; --seafoam:#93A8A6;
+  --alabaster:#EBE0C9; --porcelain:#F7F2EB; --clay:#B26757; --sage:#607962; --pistachio:#CBCC96; --wheat:#CCB587;
+}
+* { box-sizing: border-box; }
+body { margin:0; font-family:var(--font-sans); color:var(--charcoal); background:var(--porcelain); font-size:15px; line-height:1.45; }
+h1 { font-weight:900; text-transform:uppercase; letter-spacing:-0.01em; font-size:28px; margin:0; }
+h2 { font-family:var(--font-serif); font-weight:400; font-size:24px; margin:0 0 8px; }
+.eyebrow, h4, th, .mono { font-family:var(--font-mono); text-transform:uppercase; letter-spacing:.2em; font-size:11px; font-weight:500; }
+h4 { margin:0 0 10px; }
+a { color:var(--espresso); }
+:focus-visible { outline:3px solid var(--espresso); outline-offset:2px; }
+button { font:inherit; cursor:pointer; }
+.btn { border:1px solid var(--charcoal); background:white; border-radius:6px; padding:6px 12px; font-size:14px; font-weight:600; color:var(--charcoal); }
+.btn.primary { background:var(--terracotta); border-color:var(--terracotta); color:white; font-weight:700; }
+.btn.ghost { border-color:transparent; background:transparent; text-decoration:underline; }
+.btn[disabled] { opacity:.45; cursor:not-allowed; }
+/* mock switcher */
+.switcher { position:sticky; top:0; z-index:50; background:var(--charcoal); color:white; padding:8px 16px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.switcher span { font-family:var(--font-mono); font-size:11px; letter-spacing:.15em; text-transform:uppercase; margin-right:8px; color:var(--alabaster); }
+.switcher button { background:transparent; color:white; border:1px solid #6b6966; border-radius:4px; padding:3px 8px; font-size:12px; }
+.switcher button.on { background:var(--terracotta); border-color:var(--terracotta); }
+.switcher label { margin-left:auto; font-size:12px; }
+/* app shell */
+.banner { background:var(--wheat); text-align:center; font-size:13px; font-weight:600; padding:6px; }
+header.app { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:center; justify-content:space-between; background:white; border-bottom:1px solid var(--alabaster); padding:14px 24px; }
+header.app .left { display:flex; gap:24px; align-items:center; flex-wrap:wrap; }
+.search { display:flex; align-items:center; border:1px solid var(--alabaster); background:var(--porcelain); border-radius:6px; padding:6px 10px; min-width:280px; color:#6d6a66; font-size:14px; }
+main { max-width:1152px; margin:0 auto; padding:28px 24px 64px; }
+.screen { display:none; } .screen.on { display:block; }
+.card { background:white; border:1px solid var(--alabaster); border-radius:8px; padding:18px; }
+.badge { display:inline-block; font-family:var(--font-mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; padding:2px 8px; border-radius:999px; border:1px solid var(--charcoal); white-space:nowrap; }
+.b-open { background:var(--sage); border-color:var(--sage); color:white; }
+.b-hold { background:var(--wheat); border-color:var(--wheat); }
+.b-draft { border-style:dashed; }
+.b-filled { background:var(--charcoal); color:white; }
+.b-flag { border-color:var(--espresso); color:var(--espresso); }
+.r-top { background:var(--terracotta); border-color:var(--terracotta); color:white; }
+.r-strong { border-color:var(--sage); color:var(--sage); }
+.r-maybe { border-color:#9c8659; color:#6e5d3a; background:color-mix(in srgb, var(--wheat) 25%, white); }
+.r-nofit { border-color:#8b8885; color:#5e5b58; }
+.o-declined { background:color-mix(in srgb, var(--clay) 18%, white); border-color:var(--clay); color:#7d4033; }
+.o-withdrew { background:color-mix(in srgb, var(--seafoam) 25%, white); border-color:#5f7472; color:#3f4f4d; }
+.o-hired { background:var(--sage); border-color:var(--sage); color:white; }
+.src { border-color:var(--alabaster); background:var(--porcelain); color:var(--espresso); }
+.warn { background:color-mix(in srgb, var(--wheat) 30%, white); border:1px solid var(--wheat); border-left:4px solid #a88f5c; border-radius:6px; padding:10px 12px; font-size:14px; }
+.err { background:color-mix(in srgb, var(--clay) 12%, white); border:1px solid var(--clay); border-left:4px solid var(--clay); border-radius:6px; padding:10px 12px; font-size:14px; }
+.ok { background:color-mix(in srgb, var(--sage) 12%, white); border:1px solid var(--sage); border-left:4px solid var(--sage); border-radius:6px; padding:10px 12px; font-size:14px; }
+table { width:100%; border-collapse:collapse; background:white; }
+th { text-align:left; padding:10px 12px; border-bottom:2px solid var(--alabaster); color:var(--espresso); white-space:nowrap; }
+th.sort::after { content:" ↕"; color:#b3a98f; }
+th.sorted::after { content:" ↓"; color:var(--terracotta); }
+td { padding:11px 12px; border-bottom:1px solid var(--alabaster); vertical-align:middle; }
+td.num { font-family:var(--font-mono); }
+tr.ended td { color:#6d6a66; }
+.chips { display:flex; flex-wrap:wrap; gap:6px; margin:14px 0; }
+.chip { border:1px solid var(--alabaster); background:white; border-radius:999px; padding:4px 12px; font-size:13px; }
+.chip b { font-family:var(--font-mono); font-weight:500; margin-left:4px; }
+.chip.on { border-color:var(--charcoal); background:var(--charcoal); color:white; }
+.row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+.spread { justify-content:space-between; }
+.muted { color:#6d6a66; font-size:13px; }
+.grid2 { display:grid; grid-template-columns: 1fr 1fr; gap:20px; }
+.stack > * + * { margin-top:16px; }
+.tabs { display:flex; gap:4px; border-bottom:1px solid var(--alabaster); margin:20px 0 0; }
+.tabs button { background:none; border:none; border-bottom:3px solid transparent; padding:8px 14px; font-weight:600; }
+.tabs button.on { border-color:var(--terracotta); }
+.doc { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 0; border-bottom:1px solid var(--alabaster); }
+.doc:last-child { border-bottom:none; }
+.doc .name { font-weight:600; color:var(--espresso); text-decoration:underline; background:none; border:none; padding:0; text-align:left; }
+.drop { border:2px dashed var(--alabaster); border-radius:8px; padding:14px; text-align:center; color:#6d6a66; font-size:14px; margin-top:10px; background:var(--porcelain); }
+.note { border-top:1px solid var(--alabaster); padding:12px 0; }
+.note .meta { font-size:13px; color:#6d6a66; }
+textarea, input[type=text], input[type=email], input[type=number], select { font:inherit; width:100%; border:1px solid #cfc4ad; border-radius:6px; padding:8px 10px; background:white; color:var(--charcoal); }
+label.f { display:block; font-weight:600; font-size:14px; margin:12px 0 4px; }
+.hint { font-size:13px; color:#6d6a66; margin-top:3px; }
+.hist { list-style:none; margin:0; padding:0; }
+.hist li { display:grid; grid-template-columns: 84px 1fr; gap:10px; padding:9px 0; border-bottom:1px solid var(--alabaster); font-size:14px; }
+.hist .when { font-family:var(--font-mono); font-size:11px; color:#6d6a66; padding-top:2px; }
+.hist q { display:block; color:#5e5b58; font-style:italic; quotes:"“" "”"; margin-top:2px; }
+.seg { display:inline-flex; border:1px solid var(--charcoal); border-radius:6px; overflow:hidden; }
+.seg button { border:none; background:white; padding:5px 10px; font-size:13px; border-right:1px solid var(--alabaster); }
+.seg button:last-child { border-right:none; }
+.seg button.on { background:var(--terracotta); color:white; font-weight:700; }
+.menu { position:absolute; right:0; top:38px; background:white; border:1px solid #cfc4ad; border-radius:8px; box-shadow:0 8px 24px rgba(48,47,46,.15); min-width:230px; padding:6px 0; z-index:5; }
+.menu .mi { display:block; width:100%; text-align:left; background:none; border:none; padding:7px 14px; font-size:14px; }
+.menu .mi:hover { background:var(--porcelain); }
+.menu .mi.cur { color:#8b8885; }
+.menu hr { border:none; border-top:1px solid var(--alabaster); margin:6px 0; }
+.menu .lbl { padding:4px 14px; }
+.overlay { position:fixed; inset:0; background:rgba(48,47,46,.55); display:none; align-items:center; justify-content:center; z-index:40; padding:16px; }
+.overlay.on { display:flex; }
+.dialog { background:white; border-radius:10px; width:min(520px,100%); padding:22px; max-height:90vh; overflow:auto; }
+.dialog.wide { width:min(1000px,100%); height:88vh; display:flex; flex-direction:column; padding:0; }
+.viewer-bar { display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-bottom:1px solid var(--alabaster); gap:8px; flex-wrap:wrap; }
+.page { flex:1; background:#e9e4da; overflow:auto; padding:24px; }
+.paper { background:white; max-width:640px; margin:0 auto; padding:48px; min-height:800px; box-shadow:0 2px 8px rgba(0,0,0,.1); font-size:13px; }
+.stagerow { display:flex; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--alabaster); border-radius:6px; background:white; margin-bottom:6px; }
+.stagerow .n { font-family:var(--font-mono); font-size:11px; color:#8b8885; width:20px; }
+.stagerow input { flex:1; }
+.icon { border:1px solid var(--alabaster); background:white; border-radius:4px; width:30px; height:30px; font-size:14px; }
+.steps { display:flex; gap:0; margin:16px 0 22px; flex-wrap:wrap; }
+.steps div { padding:6px 14px; border-bottom:3px solid var(--alabaster); font-size:13px; }
+.steps div.on { border-color:var(--terracotta); font-weight:700; }
+.steps div.done { border-color:var(--sage); color:var(--sage); }
+mark { background:color-mix(in srgb, var(--terracotta) 25%, white); color:inherit; padding:0 2px; border-radius:2px; }
+.result { padding:14px 0; border-bottom:1px solid var(--alabaster); }
+.result .who { font-weight:700; color:var(--espresso); }
+.snip { margin-top:4px; font-size:14px; }
+.snip .in { font-family:var(--font-mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--espresso); margin-right:6px; }
+.empty { text-align:center; padding:40px 20px; background-image: radial-gradient(circle, transparent 0, transparent 100%); }
+.crosses { background-image: linear-gradient(var(--terracotta),var(--terracotta)), linear-gradient(var(--terracotta),var(--terracotta)); }
+.pattern { background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M14 10v8M10 14h8' stroke='%23BF6F42' stroke-opacity='.25' stroke-width='1.5'/%3E%3C/svg%3E"); }
+.ro { display:none; }
+body.interviewer .hm { display:none !important; }
+body.interviewer .ro { display:inline-block; }
+@media (max-width: 760px) {
+  .grid2 { grid-template-columns:1fr; }
+  main { padding:20px 16px 48px; }
+  header.app { padding:12px 16px; }
+  .search { min-width:0; width:100%; }
+  .hide-sm { display:none; }
+  .pgrid { display:flex; flex-direction:column; gap:16px; }
+  .pgrid .stack { display:contents; }
+  .o-notes{order:1} .o-docs{order:2} .o-det{order:3} .o-other{order:4} .o-hist{order:5}
+  table.cands td:nth-child(5), table.cands th:nth-child(5), table.cands td:nth-child(6), table.cands th:nth-child(6) { display:none; }
+}
+</style>
+</head>
+<body>
+<nav class="switcher" aria-label="Mockup screens">
+  <span>Epic 2 mock</span>
+  <button data-go="roles" class="on">Roles (home)</button>
+  <button data-go="role">Role · candidates</button>
+  <button data-go="setup">Role · setup &amp; stages</button>
+  <button data-go="profile">Candidate profile</button>
+  <button data-go="noemail">Profile · no email</button>
+  <button data-go="import">Import</button>
+  <button data-go="search">Search</button>
+  <label><input type="checkbox" id="asInterviewer"> View as interviewer (Chad)</label>
+</nav>
+
+<div class="banner">Test data only. Do not enter real applicant information until the launch check is done.</div>
+<header class="app">
+  <div class="left">
+    <p class="eyebrow" style="margin:0">Hiring dashboard</p>
+    <button class="btn ghost" data-go="roles" style="padding:0">Roles</button>
+    <form class="search" onsubmit="go('search');return false" role="search"><span aria-hidden="true">⌕&nbsp;</span><input aria-label="Search candidates" placeholder="Search candidates, notes, documents…" style="border:none;background:transparent;padding:0" value=""></form>
+  </div>
+  <span class="text-sm">Justin · <span class="mono" id="whoRole">Hiring manager</span></span>
+</header>
+
+<main>
+
+<!-- ============ ROLES HOME ============ -->
+<section class="screen on" id="s-roles">
+  <div class="row spread">
+    <div><p class="eyebrow">Staff home</p><h1>Roles</h1></div>
+    <button class="btn primary hm" onclick="openDlg('d-newrole')">+ New role</button>
+  </div>
+  <div class="stack" style="margin-top:20px">
+    <div><h4>Open · 2</h4>
+      <table><thead><tr><th>Role</th><th>Flags</th><th>Active candidates</th><th class="hide-sm">Opened</th></tr></thead><tbody>
+        <tr><td><a href="#" data-go="role"><b>Youth Pastor</b></a></td><td><span class="badge b-flag">Ministerial</span> <span class="badge b-flag">Minors</span></td><td class="num">9 · 4 in First interview</td><td class="num hide-sm">Nov 3</td></tr>
+        <tr><td><a href="#"><b>Worship Director</b></a></td><td><span class="badge b-flag">Ministerial</span></td><td class="num">7</td><td class="num hide-sm">Oct 20</td></tr>
+      </tbody></table></div>
+    <div><h4>On hold · 1</h4>
+      <table><tbody><tr><td><a href="#"><b>Custodian</b></a></td><td></td><td class="num">2</td><td class="num hide-sm">Sep 1</td></tr></tbody></table></div>
+    <div><h4>Draft · 1</h4>
+      <table><tbody><tr><td><a href="#" data-go="setup"><b>Engagement &amp; Resources Director</b></a></td><td><span class="badge b-flag">Ministerial</span></td><td class="muted">Open the role to add candidates</td><td></td></tr></tbody></table></div>
+    <details><summary class="eyebrow" style="cursor:pointer">Filled and closed · 3</summary>
+      <table style="margin-top:8px"><tbody>
+        <tr><td><a href="#">Worship Leader</a></td><td><span class="badge b-filled">Filled</span></td><td class="num">Emailed attachments: 2</td><td class="num hide-sm">May 12</td></tr>
+        <tr><td><a href="#">Office Manager</a></td><td><span class="badge">Closed</span></td><td class="num">Emailed attachments: 0</td><td class="num hide-sm">Mar 2</td></tr>
+      </tbody></table></details>
+  </div>
+  <div class="card pattern empty" style="margin-top:28px">
+    <p class="eyebrow">Empty state (first run)</p>
+    <h2>No roles yet</h2>
+    <p class="muted">Create a role to start adding candidates.</p>
+    <button class="btn primary hm">+ New role</button>
+    <p class="muted ro">The hiring manager creates roles. You'll see them here.</p>
+  </div>
+</section>
+
+<!-- ============ ROLE: CANDIDATES ============ -->
+<section class="screen" id="s-role">
+  <p class="eyebrow"><a href="#" data-go="roles">Roles</a> ›</p>
+  <div class="row spread">
+    <div class="row"><h1>Youth Pastor</h1><span class="badge b-open">Open</span><span class="badge b-flag">Ministerial</span><span class="badge b-flag">Works with minors</span></div>
+    <div class="row hm" style="position:relative">
+      <button class="btn" data-go="import">Import CSV</button>
+      <button class="btn primary" onclick="openDlg('d-add')">+ Add candidate</button>
+      <button class="btn" onclick="toggleMenu('m-status')">Role status ▾</button>
+      <div class="menu" id="m-status" hidden>
+        <button class="mi" onclick="toggleMenu('m-status')">Put on hold</button>
+        <hr><button class="mi" onclick="toggleMenu('m-status');openDlg('d-close')">Mark filled…</button>
+        <button class="mi" onclick="toggleMenu('m-status');openDlg('d-close')">Close role…</button>
+      </div>
+    </div>
+  </div>
+  <div class="tabs" role="tablist"><button class="on" role="tab" aria-selected="true">Candidates</button><button role="tab" data-go="setup">Setup</button></div>
+  <div class="chips" role="group" aria-label="Filter by stage">
+    <button class="chip on">Active<b>9</b></button>
+    <button class="chip">Applied<b>2</b></button>
+    <button class="chip">First interview<b>4</b></button>
+    <button class="chip">Reference check<b>1</b></button>
+    <button class="chip">Committee review<b>2</b></button>
+    <button class="chip">Committee interview<b>0</b></button>
+    <button class="chip">Committee vote<b>0</b></button>
+    <button class="chip">Consistory vote<b>0</b></button>
+    <button class="chip">Phone screen · v1<b>1</b></button>
+    <button class="chip">Ended<b>3</b></button>
+    <button class="chip">All<b>12</b></button>
+  </div>
+  <table class="cands">
+    <thead><tr><th class="sort">Name</th><th class="sorted">Stage</th><th class="sort">Rating</th><th class="sort">Docs</th><th class="sort">Source</th><th class="sort">Added</th></tr></thead>
+    <tbody>
+      <tr><td><a href="#" data-go="profile"><b>Sam Rivera</b></a></td><td>Committee review</td><td><span class="badge r-top">Top candidate</span></td><td class="num">3</td><td><span class="badge src">Added</span></td><td class="num">Dec 2</td></tr>
+      <tr><td><a href="#"><b>Ana Cruz</b></a></td><td>Committee review</td><td><span class="badge r-strong">Strong</span></td><td class="num">2</td><td><span class="badge src">Imported</span></td><td class="num">Nov 28</td></tr>
+      <tr><td><a href="#"><b>Lee Thompson</b></a></td><td>Reference check</td><td><span class="badge r-maybe">Maybe</span></td><td class="num">4</td><td><span class="badge src">Added</span></td><td class="num">Nov 20</td></tr>
+      <tr><td><a href="#"><b>Dana Okafor</b></a></td><td>First interview</td><td><span class="muted">—</span></td><td class="num">1</td><td><span class="badge src">Added</span></td><td class="num">Dec 5</td></tr>
+      <tr><td><a href="#"><b>Mark Ellis</b></a></td><td>Phone screen <span class="badge" title="From setup version 1. This stage was removed in a later version." style="font-size:10px;padding:0 5px">v1</span></td><td><span class="muted">—</span></td><td class="num">2</td><td><span class="badge src">Added</span></td><td class="num">Nov 4</td></tr>
+      <tr class="ended"><td><a href="#" data-go="noemail"><b>Jordan Park</b></a> <span title="No email address: can't get messages" aria-label="No email address">⚠</span></td><td><span class="badge o-declined">Declined</span> <span class="muted">at Applied</span></td><td><span class="muted">—</span></td><td class="num">0</td><td><span class="badge src">Added</span></td><td class="num">Dec 10</td></tr>
+      <tr class="ended"><td><a href="#">Chris Wu</a></td><td><span class="badge o-declined">Declined</span> <span class="muted">at First interview</span></td><td><span class="badge r-nofit">Not a fit</span></td><td class="num">2</td><td><span class="badge src">Added</span></td><td class="num">Nov 8</td></tr>
+    </tbody>
+  </table>
+  <p class="muted" style="margin-top:8px">“Ended” rows shown here for the mock; by default the Active chip hides them. Default sort: stage order, then rating.</p>
+
+  <div class="card pattern empty" style="margin-top:28px">
+    <p class="eyebrow">Empty state (open role, no candidates)</p>
+    <h2>No candidates yet</h2>
+    <p class="muted">Add a candidate by hand or import a CSV from an earlier tool.</p>
+    <div class="row hm" style="justify-content:center"><button class="btn primary">+ Add candidate</button><button class="btn">Import CSV</button></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <p class="eyebrow">Filled role: closing summary on the role page</p>
+    <p>Filled Dec 14 by Justin · <b>Emailed attachments during this hire: 2</b> · 8 open applications declined: “Position filled.”</p>
+  </div>
+</section>
+
+<!-- ============ ROLE: SETUP ============ -->
+<section class="screen" id="s-setup">
+  <p class="eyebrow"><a href="#" data-go="roles">Roles</a> ›</p>
+  <div class="row"><h1>Youth Pastor</h1><span class="badge b-open">Open</span></div>
+  <div class="tabs"><button data-go="role">Candidates</button><button class="on">Setup</button></div>
+  <div class="grid2" style="margin-top:20px">
+    <div class="card">
+      <h4>Role details</h4>
+      <label class="f">Title</label><input type="text" value="Youth Pastor">
+      <label class="f">This role is</label>
+      <label><input type="checkbox" checked> Ministerial</label><br>
+      <label><input type="checkbox" checked> Works with minors</label>
+      <p class="hint">Works-with-minors roles get the safeguarding checklist (Epic 6).</p>
+      <div class="row" style="margin-top:14px"><button class="btn primary hm">Save details</button></div>
+      <hr style="border:none;border-top:1px solid var(--alabaster);margin:18px 0">
+      <h4>Status</h4>
+      <p><span class="badge b-open">Open</span> since Nov 3 · <span class="muted">Draft → Open saved setup version 1</span></p>
+      <p class="muted">Draft role: <b>Role status ▾</b> lists only <b>Open role…</b>. The dialog says: “Opening saves these stages as setup version 1. You can still change stages later.”</p>
+    </div>
+    <div class="card">
+      <div class="row spread"><h4 style="margin:0">Stages</h4><span class="badge" style="font-size:10px">Setup version 2 · current</span></div>
+      <p class="hint">Hired, Declined and Withdrew are outcomes, not stages.</p>
+      <div style="margin-top:10px">
+        <div class="stagerow"><span class="n">1</span><input type="text" value="Applied"><button class="icon" aria-label="Move up" disabled>↑</button><button class="icon" aria-label="Move down">↓</button><button class="icon" aria-label="Remove Applied">✕</button></div>
+        <div class="stagerow"><span class="n">2</span><input type="text" value="First interview"><button class="icon" aria-label="Move up">↑</button><button class="icon" aria-label="Move down">↓</button><button class="icon" aria-label="Remove">✕</button></div>
+        <div class="stagerow" style="border-color:var(--terracotta)"><span class="n">3</span><input type="text" value="Reference check"><button class="icon">↑</button><button class="icon">↓</button><button class="icon">✕</button><span class="badge" style="font-size:10px">new</span></div>
+        <div class="stagerow"><span class="n">4</span><input type="text" value="Committee review"><button class="icon">↑</button><button class="icon">↓</button><button class="icon" onclick="document.getElementById('rmerr').hidden=false">✕</button></div>
+        <div class="err" id="rmerr" hidden style="margin:0 0 6px">Can't remove “Committee review”: 2 candidates are in it. Move them first.</div>
+        <div class="stagerow"><span class="n">5</span><input type="text" value="Committee interview"><button class="icon">↑</button><button class="icon">↓</button><button class="icon">✕</button></div>
+        <div class="stagerow"><span class="n">6</span><input type="text" value="Committee vote"><button class="icon">↑</button><button class="icon">↓</button><button class="icon">✕</button></div>
+        <div class="stagerow"><span class="n">7</span><input type="text" value="Consistory vote"><button class="icon">↑</button><button class="icon" disabled>↓</button><button class="icon">✕</button></div>
+        <button class="btn hm" style="margin-top:6px">+ Add stage</button>
+      </div>
+      <div class="warn" style="margin-top:14px">You have unsaved stage changes. Saving creates <b>setup version 3</b>. The 9 candidates already in this role keep version 2. New candidates use version 3.</div>
+      <div class="row hm" style="margin-top:10px"><button class="btn primary">Save stages</button><button class="btn ghost">Discard changes</button></div>
+      <p class="muted" style="margin-top:10px">In a Draft role there is no version yet: each change saves right away, with no banner.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROFILE ============ -->
+<section class="screen" id="s-profile">
+  <p class="eyebrow"><a href="#" data-go="roles">Roles</a> › <a href="#" data-go="role">Youth Pastor</a> ›</p>
+  <div class="card" style="margin-top:6px">
+    <div class="row spread" style="align-items:flex-start">
+      <div>
+        <h1>Sam Rivera</h1>
+        <div class="row" style="margin-top:8px">
+          <span class="mono">Stage</span> <b>Committee review</b>
+          <span class="badge src">Added</span>
+          <span class="muted">Setup version 2 · added Dec 2</span>
+        </div>
+      </div>
+      <div class="row hm" style="position:relative">
+        <button class="btn primary" onclick="toggleMenu('m-move')">Move ▾</button>
+        <div class="menu" id="m-move" hidden>
+          <div class="lbl eyebrow">Move to stage</div>
+          <button class="mi" onclick="mv('Applied')">Applied</button>
+          <button class="mi" onclick="mv('First interview')">First interview</button>
+          <button class="mi" onclick="mv('Reference check')">Reference check</button>
+          <button class="mi cur" disabled>Committee review · current</button>
+          <button class="mi" onclick="mv('Committee interview')">Committee interview</button>
+          <button class="mi" onclick="mv('Committee vote')">Committee vote</button>
+          <button class="mi" onclick="mv('Consistory vote')">Consistory vote</button>
+          <hr><div class="lbl eyebrow">End application</div>
+          <button class="mi" onclick="end('Decline Sam Rivera','Why are you declining Sam?','Decline')">Decline…</button>
+          <button class="mi" onclick="end('Record withdrawal','What reason did Sam give?','Record withdrawal')">Withdrew…</button>
+          <button class="mi" onclick="end('Record hire','Why is Sam the hire? (for example, the consistory vote)','Record hire')">Record hire…</button>
+          <p class="muted" style="padding:6px 14px 0;margin:0;font-size:12px">On an older setup version, this line reads: “On setup version 1. Stages added later aren't available.”</p>
+        </div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <span class="mono">Rating</span>
+      <div class="seg hm" role="radiogroup" aria-label="Rating">
+        <button class="on" role="radio" aria-checked="true">Top candidate</button><button role="radio">Strong</button><button role="radio">Maybe</button><button role="radio">Not a fit</button>
+      </div>
+      <button class="btn ghost hm" style="font-size:13px">Clear</button>
+      <span class="ro"><span class="badge r-top">Top candidate</span> <span class="muted">· set by the hiring manager</span></span>
+    </div>
+  </div>
+
+  <div class="grid2 pgrid" style="margin-top:20px">
+    <div class="stack">
+      <div class="card o-det">
+        <div class="row spread"><h4 style="margin:0">Details</h4><button class="btn ghost hm" onclick="openDlg('d-edit')">Edit</button></div>
+        <p style="margin:8px 0 0">sam.rivera@example.org<br>(616) 555-0142<br><span class="muted">Source:</span> Referral</p>
+      </div>
+      <div class="card o-docs">
+        <div class="row spread"><h4 style="margin:0">Documents · 3</h4><button class="btn hm">Upload</button></div>
+        <div class="doc"><button class="name" onclick="openDlg('d-viewer')">Resume.pdf</button><span class="row"><span class="muted">210 KB · Dec 2</span><button class="btn ghost" style="font-size:13px">Download</button><button class="btn ghost hm" style="font-size:13px" onclick="openDlg('d-remove')">Remove</button></span></div>
+        <div class="doc"><button class="name">Cover letter.docx</button><span class="row"><span class="muted">48 KB · Dec 2</span><button class="btn ghost" style="font-size:13px">Download</button></span></div>
+        <div class="doc"><button class="name">Certificate photo.jpg</button><span class="row"><span class="badge" title="We couldn't read text in this file, so search won't find words in it." style="font-size:10px">Not searchable</span><button class="btn ghost" style="font-size:13px">Download</button></span></div>
+        <div class="drop hm">Drop files here or <u>choose files</u><br><span class="hint">PDF, Word, text, JPEG or PNG · up to 25 MB each</span></div>
+        <div class="hm" style="margin-top:12px">
+          <p class="eyebrow">Upload in progress (state)</p>
+          <div class="doc"><span>Reference letter.pdf</span><span class="muted">Uploading… 60%</span></div>
+          <div class="err" style="margin-top:6px"><b>2 files weren't attached.</b> The other files were.<br>• interview.mov — over the 25 MB limit (60 MB)<br>• setup.exe — not an accepted file type<button class="btn ghost" style="float:right;font-size:13px">Dismiss</button></div>
+          <div class="err" style="margin-top:6px"><b>Upload failed.</b> File storage didn't accept the files, so nothing was saved. Try again in a few minutes.</div>
+        </div>
+      </div>
+      <div class="card o-other">
+        <h4>Other applications</h4>
+        <div class="doc"><a href="#">Worship Leader</a><span class="row"><span class="badge o-declined">Declined</span><span class="muted">May 2026</span></span></div>
+        <p class="muted" style="margin:6px 0 0">Details and contact info are shared. Notes, documents and history belong to each application.</p>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card o-notes">
+        <h4>Notes on this application</h4>
+        <textarea rows="3" placeholder="Write a note for the team…"></textarea>
+        <div class="row" style="margin-top:8px;justify-content:flex-end"><button class="btn primary">Save note</button></div>
+        <div class="note"><div class="meta"><b>Chad</b> · Dec 9, 4:12 PM · edited Dec 9</div><p style="margin:4px 0 0">Clear grasp of youth discipleship. Asked good questions about family ministry. Worth bringing to committee.</p><span class="muted ro" style="font-size:13px">&nbsp;</span></div>
+        <div class="note"><div class="meta"><b>You</b> · Dec 8, 10:30 AM <button class="btn ghost" style="font-size:13px;padding:0 4px">Edit</button></div><p style="margin:4px 0 0">Strong first interview. Follow up on his time at Grace Fellowship.</p></div>
+      </div>
+      <div class="card o-hist">
+        <h4>History</h4>
+        <ul class="hist">
+          <li><span class="when">Dec 11<br>2:05 PM</span><span><b>Justin</b> moved to Committee review<q>Strong theology, ready for the committee</q></span></li>
+          <li><span class="when">Dec 10<br>9:14 AM</span><span><b>Justin</b> rated Top candidate <span class="muted">(was Strong)</span></span></li>
+          <li><span class="when">Dec 9<br>4:40 PM</span><span><b>Chad</b> edited a note</span></li>
+          <li><span class="when">Dec 9<br>4:12 PM</span><span><b>Chad</b> wrote a note</span></li>
+          <li><span class="when">Dec 3<br>8:01 AM</span><span><b>Justin</b> removed Resume (copy).pdf</span></li>
+          <li><span class="when">Dec 2<br>3:22 PM</span><span><b>Justin</b> uploaded Resume.pdf, Cover letter.docx, Certificate photo.jpg</span></li>
+          <li><span class="when">Dec 2<br>3:20 PM</span><span><b>Justin</b> added Sam to Applied</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROFILE: NO EMAIL + ENDED ============ -->
+<section class="screen" id="s-noemail">
+  <p class="eyebrow"><a href="#" data-go="roles">Roles</a> › <a href="#" data-go="role">Youth Pastor</a> ›</p>
+  <div class="warn" style="margin:6px 0 12px">⚠ <b>No email address.</b> Jordan can't get messages from the dashboard, and we can't check whether Jordan already applied for another role. <button class="btn ghost hm" style="padding:0" onclick="openDlg('d-edit')">Add email address</button></div>
+  <div class="card">
+    <div class="row spread" style="align-items:flex-start">
+      <div><h1>Jordan Park</h1>
+        <div class="row" style="margin-top:8px"><span class="badge o-declined">Declined</span><span class="muted">at Applied · Dec 12 by Justin</span></div>
+        <p style="margin:8px 0 0"><span class="mono">Reason</span> “Needs more youth ministry experience”</p>
+      </div>
+      <button class="btn hm" onclick="end('Reopen application','Why are you reopening? (for example, declined by mistake)','Reopen')">Reopen…</button>
+    </div>
+    <p class="muted" style="margin-top:10px">Ended applications can't move stages. Reopen first. A Hired application has no Reopen.</p>
+  </div>
+</section>
+
+<!-- ============ IMPORT ============ -->
+<section class="screen" id="s-import">
+  <p class="eyebrow"><a href="#" data-go="roles">Roles</a> › <a href="#" data-go="role">Worship Director</a> ›</p>
+  <h1>Import candidates</h1>
+  <div class="steps"><div class="done">1 · Choose file</div><div class="done">2 · Match stages</div><div class="on">3 · Review</div><div>4 · Done</div></div>
+  <div class="grid2">
+    <div class="card">
+      <p class="eyebrow">Step 1</p>
+      <div class="drop" style="margin-top:0">Drop a CSV file here or <u>choose a file</u><br><span class="hint">An export from Assist AI or another tool. Nothing is saved until you confirm on the last step.</span></div>
+      <div class="err" style="margin-top:8px">“candidates.xlsx” isn't a CSV file. Export as CSV and try again.</div>
+    </div>
+    <div class="card">
+      <p class="eyebrow">Step 2 · Match stages</p>
+      <p class="hint">The file uses 4 stage names. Choose the stage in this role for each one.</p>
+      <table style="margin-top:6px"><thead><tr><th>In the file</th><th>Rows</th><th>Stage in this role</th></tr></thead><tbody>
+        <tr><td>Questionnaire sent</td><td class="num">6</td><td><select><option>Applied</option></select></td></tr>
+        <tr><td>Video intro received</td><td class="num">3</td><td><select><option>First interview</option></select></td></tr>
+        <tr><td>Interview</td><td class="num">2</td><td><select><option>First interview</option></select></td></tr>
+        <tr><td>On ice</td><td class="num">1</td><td><select><option>Don't import these rows</option></select></td></tr>
+      </tbody></table>
+    </div>
+  </div>
+  <div class="card" style="margin-top:20px">
+    <p class="eyebrow">Step 3 · Review · nothing saved yet</p>
+    <div class="chips"><button class="chip on">Will create<b>9</b></button><button class="chip">Linked to an existing person<b>2</b></button><button class="chip">Skipped<b>3</b></button></div>
+    <table><thead><tr><th>Row</th><th>Name</th><th>Email</th><th>Stage</th><th>Outcome</th><th>Note</th></tr></thead><tbody>
+      <tr><td class="num">2</td><td>Ana Cruz</td><td>ana@example.org</td><td>First interview</td><td>—</td><td></td></tr>
+      <tr><td class="num">3</td><td>Ben Hale</td><td>ben@example.org</td><td>Applied</td><td><span class="badge o-declined">Declined</span></td><td></td></tr>
+      <tr><td class="num">4</td><td>Sam Rivera</td><td>sam.rivera@example.org</td><td>Applied</td><td>—</td><td><span class="badge src">Same person</span> <span class="muted">also in Youth Pastor</span></td></tr>
+    </tbody></table>
+    <p class="eyebrow" style="margin-top:16px">Skipped (shown under the Skipped chip)</p>
+    <table><tbody>
+      <tr><td class="num">7</td><td><i class="muted">(no name)</i></td><td colspan="3"></td><td class="err" style="border:none;border-radius:0">Skipped: no name</td></tr>
+      <tr><td class="num">9</td><td>Rosa Diaz</td><td colspan="3">On ice</td><td class="err" style="border:none;border-radius:0">Skipped: stage “On ice” not matched</td></tr>
+      <tr><td class="num">11</td><td>Tom Reyes</td><td colspan="3">tom@example.org</td><td class="err" style="border:none;border-radius:0">Skipped: already in this role</td></tr>
+    </tbody></table>
+    <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn ghost">Cancel import</button><button class="btn">Back</button><button class="btn primary">Import 11 candidates</button></div>
+  </div>
+  <div class="ok" style="margin-top:20px"><b>Step 4 · 11 candidates imported into Worship Director</b>, marked Imported. 3 rows skipped. <a href="#" data-go="role">See imported candidates</a></div>
+</section>
+
+<!-- ============ SEARCH ============ -->
+<section class="screen" id="s-search">
+  <div class="row spread"><div><p class="eyebrow">Search</p><h1>“Spanish”</h1></div>
+    <label class="row"><span class="mono">In</span> <select style="width:auto"><option>All roles</option><option>Youth Pastor</option><option>Worship Director</option></select></label></div>
+  <p class="muted">3 candidates · names, email addresses, notes and document text</p>
+  <div class="card" style="margin-top:12px">
+    <div class="result"><a href="#" data-go="profile" class="who">Sam Rivera</a> <span class="muted">· Youth Pastor · Committee review</span>
+      <div class="snip"><span class="in">In Resume.pdf</span>“…fluent in <mark>Spanish</mark> and English; led bilingual youth retreats…”</div></div>
+    <div class="result"><a href="#" class="who">Ana Cruz</a> <span class="muted">· Worship Director · First interview</span>
+      <div class="snip"><span class="in">In a note by Chad</span>“…taught <mark>Spanish</mark> at a charter school for four years…”</div>
+      <div class="snip"><span class="in">In Reference letter.pdf</span>“…her <mark>Spanish</mark>-language worship nights…”</div></div>
+    <div class="result" style="border:none"><a href="#" class="who">Luis <mark>Spanish</mark>-Ortega</a> <span class="muted">· Custodian · Applied</span>
+      <div class="snip"><span class="in">In name</span></div></div>
+  </div>
+  <div class="card pattern empty" style="margin-top:20px"><p class="eyebrow">No results</p><h2>Nothing matched “Hebrew”</h2><p class="muted">Search looks at names, email addresses, notes and document text. Photos and some scans can't be searched.</p></div>
+</section>
+</main>
+
+<!-- ============ DIALOGS ============ -->
+<div class="overlay" id="d-move"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="mvT">
+  <h2 id="mvT">Move to …</h2>
+  <p class="muted" id="mvSub">Sam Rivera · from Committee review</p>
+  <label class="f" for="mvR" id="mvL">Reason</label>
+  <textarea id="mvR" rows="3"></textarea>
+  <p class="hint">Required. Saved in the history.</p>
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" onclick="closeDlg()">Cancel</button><button class="btn primary" id="mvB" onclick="closeDlg()">Move</button></div>
+</div></div>
+
+<div class="overlay" id="d-add"><div class="dialog" role="dialog" aria-modal="true">
+  <h2>Add a candidate to Youth Pastor</h2>
+  <label class="f">Name <span class="muted">(required)</span></label><input type="text" value="Sam Rivera">
+  <label class="f">Email address</label><input type="email" value="sam.rivera@example.org">
+  <p class="hint">Without one, the candidate can't get messages.</p>
+  <label class="f">Phone</label><input type="text">
+  <label class="f">Source</label><input type="text" list="srcs" placeholder="Referral, church website, …"><datalist id="srcs"><option>Referral</option><option>Church website</option><option>Job board</option></datalist>
+  <label class="f">Resume</label><div class="drop" style="margin-top:0">Choose a file <span class="hint">· PDF, Word, text, JPEG or PNG · up to 25 MB</span></div>
+  <div class="ok" style="margin-top:12px">Same person: <b>Sam Rivera</b> also applied for Worship Leader. This application will be linked to Sam's record.</div>
+  <div class="err" style="margin-top:8px">Duplicate in the role: the app opens Sam's existing application, which shows “Sam Rivera already has an application for Youth Pastor.”</div>
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" onclick="closeDlg()">Cancel</button><button class="btn primary" onclick="closeDlg();go('profile')">Add candidate</button></div>
+</div></div>
+
+<div class="overlay" id="d-edit"><div class="dialog" role="dialog" aria-modal="true">
+  <h2>Edit details</h2><p class="muted">Changes apply to every application for this person.</p>
+  <label class="f">Name</label><input type="text" value="Jordan Park">
+  <label class="f">Email address</label><input type="email" value="ana@example.org" aria-invalid="true">
+  <div class="err" style="margin-top:6px">This email address belongs to <a href="#">Ana Cruz</a>. Use a different address, or check whether this is the same person.</div>
+  <label class="f">Phone</label><input type="text">
+  <label class="f">Source</label><input type="text" value="Walk-in">
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" onclick="closeDlg()">Cancel</button><button class="btn primary" onclick="closeDlg()">Save</button></div>
+</div></div>
+
+<div class="overlay" id="d-close"><div class="dialog" role="dialog" aria-modal="true">
+  <h2>Mark Youth Pastor filled</h2>
+  <p>8 open applications will be declined with the reason below. Sam Rivera (Hired) is not affected.</p>
+  <label class="f">Reason for declining the open applications <span class="muted">(required)</span></label>
+  <textarea rows="2">Position filled. Thank you for your interest.</textarea>
+  <label class="f">How many documents were emailed as attachments during this hire? <span class="muted">(required)</span></label>
+  <input type="number" min="0" value="2" style="width:120px">
+  <p class="hint">Count resumes, letters and other files sent by email instead of through the dashboard. Enter 0 if none.</p>
+  <p class="muted" style="margin-top:10px">A filled role can't reopen. A closed role can.</p>
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" onclick="closeDlg()">Cancel</button><button class="btn primary" onclick="closeDlg()">Mark filled</button></div>
+</div></div>
+
+<div class="overlay" id="d-newrole"><div class="dialog" role="dialog" aria-modal="true">
+  <h2>New role</h2>
+  <label class="f">Title <span class="muted">(required)</span></label><input type="text" placeholder="Youth Pastor">
+  <label class="f">This role is</label><label><input type="checkbox"> Ministerial</label><br><label><input type="checkbox"> Works with minors</label>
+  <p class="hint">The role starts as a Draft with the standard stages. You can change them before you open it.</p>
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" onclick="closeDlg()">Cancel</button><button class="btn primary" onclick="closeDlg();go('setup')">Create draft</button></div>
+</div></div>
+
+<div class="overlay" id="d-remove"><div class="dialog" role="dialog" aria-modal="true">
+  <h2>Remove Resume (copy).pdf?</h2>
+  <p>It disappears from Sam's profile and the document count. The church keeps a copy for its records, and the history shows the removal.</p>
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" onclick="closeDlg()">Cancel</button><button class="btn primary" onclick="closeDlg()">Remove</button></div>
+</div></div>
+
+<div class="overlay" id="d-viewer"><div class="dialog wide" role="dialog" aria-modal="true" aria-label="Resume.pdf">
+  <div class="viewer-bar"><div><b>Resume.pdf</b> <span class="muted">· 1 of 3 · Sam Rivera</span></div>
+    <div class="row"><button class="btn" aria-label="Previous document">←</button><button class="btn" aria-label="Next document">→</button><button class="btn">Download</button><button class="btn" onclick="closeDlg()" aria-label="Close">✕</button></div></div>
+  <div class="page"><div class="paper"><h3 style="margin:0">SAM RIVERA</h3><p class="muted">Grand Rapids, MI</p><p><b>Experience</b><br>Associate Youth Director, Grace Fellowship, 2021–present<br>Led bilingual youth retreats; fluent in Spanish and English…</p></div></div>
+  <div class="viewer-bar" style="border-top:1px solid var(--alabaster);border-bottom:none"><span class="muted">Word file state: “Preview isn't available for Word files.” [Download]</span></div>
+</div></div>
+
+<script>
+const screens = ['roles','role','setup','profile','noemail','import','search'];
+function go(id){ screens.forEach(s=>document.getElementById('s-'+s).classList.toggle('on', s===id));
+  document.querySelectorAll('.switcher [data-go]').forEach(b=>b.classList.toggle('on', b.dataset.go===id)); closeDlg(); window.scrollTo(0,0); }
+document.addEventListener('click', e=>{ const g=e.target.closest('[data-go]'); if(g){ e.preventDefault(); go(g.dataset.go);} });
+function openDlg(id){ document.querySelectorAll('.menu').forEach(m=>m.hidden=true); document.getElementById(id).classList.add('on'); }
+function closeDlg(){ document.querySelectorAll('.overlay').forEach(o=>o.classList.remove('on')); }
+document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeDlg(); document.querySelectorAll('.menu').forEach(m=>m.hidden=true);} });
+function toggleMenu(id){ const m=document.getElementById(id); m.hidden=!m.hidden; }
+function mv(stage){ document.getElementById('mvT').textContent='Move to '+stage; document.getElementById('mvL').textContent='Reason';
+  document.getElementById('mvR').placeholder='Why move Sam to '+stage+'?'; document.getElementById('mvB').textContent='Move'; openDlg('d-move'); }
+function end(title, prompt, verb){ document.getElementById('mvT').textContent=title; document.getElementById('mvL').textContent='Reason';
+  document.getElementById('mvR').placeholder=prompt; document.getElementById('mvB').textContent=verb; openDlg('d-move'); }
+document.getElementById('asInterviewer').addEventListener('change', e=>{ document.body.classList.toggle('interviewer', e.target.checked);
+  document.getElementById('whoRole').textContent = e.target.checked ? 'Interviewer' : 'Hiring manager'; });
+</script>
+</body>
+</html>
