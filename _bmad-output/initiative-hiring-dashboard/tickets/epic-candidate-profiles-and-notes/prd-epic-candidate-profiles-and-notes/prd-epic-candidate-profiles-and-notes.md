@@ -32,7 +32,7 @@ sources:
 
 **Out for this epic:** _pending_
 
-**Reference product:** the hiring manager wants candidate handling to mirror BambooHR's applicant tracking, within the parent's rules (no numeric scoring).
+**Reference product:** the hiring manager wants candidate handling to mirror BambooHR's applicant tracking. Ratings stay in, as a general rating that records the team's judgment, not a score.
 
 ## Invariants
 <!-- open -->
@@ -53,6 +53,11 @@ sources:
 | Stage change | The person moving a candidate records a reason with the move. |
 | Decline | The hiring manager records a reason with every decline. |
 | History | The profile shows every stage change, document added and note, with who and when. |
+| Role statuses | A role is Draft, Open, On Hold, Filled or Closed (BambooHR's Canceled folds into Closed). [ASSUMPTION: John's recommendation, accepted in bulk] |
+| Adding a candidate by hand | Name, email and role are required; phone, resume and source are optional. The profile marks the candidate "Added" rather than "Applied". [ASSUMPTION: John's recommendation, accepted in bulk] |
+| Same person, second role | The same email links to the same person; the profile lists their other applications. |
+| Who sees candidates | Interviewers see every role's candidates (E01 permission table unchanged); per-role collaborators are later work. [ASSUMPTION: John's recommendation, accepted in bulk] |
+| Candidate rating | The hiring manager can set a general rating on a candidate to mark who the team believes are the top candidates. It records the team's judgment, not a score. |
 
 ## Instrumentation
 <!-- open -->
@@ -65,6 +70,9 @@ sources:
 
 ## Changes to the parent
 <!-- open -->
+
+- **Scope and non-goals, Never:** "Numeric interview scoring" needs a clarification so it does not forbid the general candidate rating. Proposed wording: "Scoring candidates against criteria or interview scorecards. A general rating that records the team's judgment is allowed." [pending hiring manager confirmation]
+- **Shared nouns, Role states:** add On Hold (Draft, Open, On Hold, Closed, Filled).
 
 ## Chunky story slice map
 <!-- open -->
