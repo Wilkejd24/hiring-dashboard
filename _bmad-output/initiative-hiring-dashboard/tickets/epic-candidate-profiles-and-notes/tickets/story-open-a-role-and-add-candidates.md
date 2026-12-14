@@ -6,7 +6,7 @@ parent: epic-candidate-profiles-and-notes
 covers: [E02-REQ-01, E02-REQ-02, E02-REQ-03, E02-REQ-04, E02-REQ-05, E02-REQ-06, E02-REQ-07, E02-REQ-08, E02-REQ-09, E02-REQ-10, E02-REQ-11, E02-REQ-12, E02-REQ-13, E02-REQ-14, E02-REQ-15, E02-REQ-40, E02-REQ-41, E02-REQ-46, E02-REQ-47, E02-REQ-51, E02-REQ-52, E02-REQ-42, E02-REQ-43, E02-REQ-50]
 okrs: [OKR-3]
 invariants: [INV-1, INV-9]
-context: [_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, docs/brand/DESIGN.md]
+context: [_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md, docs/brand/DESIGN.md]
 after: ['1.2']
 refined: true
 hitl: false
@@ -48,7 +48,9 @@ The hiring manager creates a role with flags and its own stages, opens it, adds 
 - **Count shown (OKR-3):** WHEN a role is Filled or Closed, the hiring dashboard shall show the entered emailed-attachment count on the role page.
 - **Permission rows:** The hiring dashboard shall check `role.manage` and `candidate.manage` for role and candidate changes, granted to hiring manager and admin only.
 - **Interviewers view:** The hiring dashboard shall let interviewers view roles, candidate lists and profiles through `candidate.view`.
-- **Audit names:** The data access layer shall record role.created, role.updated, role.status_changed, role.stages_changed, applicant.created, applicant.updated, application.created and application.viewed.
+- **Audit names:** The data access layer shall record role.created, role.updated, role.stages_changed, role.status_changed, role.listed, role.viewed, application.created, application.viewed and applicant.updated.
+- **Audit details:** The data access layer shall record only ids, enum values and counts in audit event details.
+- **Stage names by version:** The hiring dashboard shall show each application's stage name from that application's own setup version.
 
 ## Invariants & Boundaries
 
@@ -64,7 +66,9 @@ The hiring manager creates a role with flags and its own stages, opens it, adds 
 | E02-REQ-04, E02-REQ-05 | New role; rename, add, remove and reorder stages | Starts with the six default stages; edits saved in order | Integration test |
 | E02-REQ-06, E02-REQ-08 | Open the role; later add a stage | Setup version 1 saved at Open; version 2 after the change | Integration test |
 | E02-REQ-07 | Add a candidate before and after the change | First application on version 1, second on version 2 | Integration test |
-| E02-REQ-09 | Remove a stage holding a current-version application | Refused; stage kept | Negative test |
+| E02-REQ-09 | Remove a stage holding an open current-version application; then one holding only declined applications | First refused, stage kept; second allowed | Negative test |
+| Stage names by version | Rename a stage past Draft; open an application on version 1 | Profile and list show the version 1 name | Integration test |
+| Audit details | Each audit event above | Details hold ids, enum values and counts only; no names, emails or reasons | Integration test |
 | E02-REQ-03, E02-REQ-46 | Each status change in and out of the role status diagram | Allowed ones apply; Filled to Open and Draft to Filled refused | Table-driven test |
 | E02-REQ-47 | Add by hand to a Draft, Filled or Closed role | Refused; nothing created | Negative test |
 | E02-REQ-10, E02-REQ-11, E02-REQ-12 | Add Sam Rivera with email and source Referral | Applicant and application created, marked Added, in the first stage | End-to-end test |
@@ -85,13 +89,17 @@ Verify: On the deployed preview, the hiring manager creates and opens "Youth Pas
 - prd — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, sections Journeys and flows (E02-UJ-1, E02-UJ-2), Rules, edge cases and failure modes
 - prd — _bmad-output/initiative-hiring-dashboard/prd-hiring-dashboard/prd-hiring-dashboard.md, section Shared nouns and seams (default stages)
 - architecture — _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md (AD-4, AD-5)
+- architecture — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md (AD-13, AD-14, AD-15)
 - design — docs/brand/DESIGN.md
 
 ## Notes
 
 - Decision: 2026-12-14 adopted verbatim from the epic PRD's slice map (S1). Default stages are the parent PRD's: Applied, Interview, Committee review, Committee interview, Committee vote, Consistory vote; Hired, Declined and Withdrew are outcomes, not stages.
 - Waits on story 1.2 because: it builds the data access layer, permission table and audit events this story uses.
-- Assumption: "Added" (and later "Imported" and E04's "Applied") is the application's source, shown on the profile; it is not a stage.
-- Assumption: the setup version holds the stage list in a shape E04 can extend with candidate steps and form questions without moving existing applications (AD-5).
+- Decision: 2026-12-14 "Added", "Imported" and E04's "Applied" are the application's origin; source is the optional free-text field, such as Referral (AD-14).
+- Decision: 2026-12-14 the setup version is one definition value E04 extends; version 1 locks when the role leaves Draft, and a stage keeps its id across versions (AD-13).
+- Decision: 2026-12-14 stage removal is refused only while open applications on the current version sit in the stage; ended applications do not block it. This narrows E02-REQ-09 (hiring manager, recorded in the arch-epic).
+- Decision: 2026-12-14 this story creates the person, role, setup-version, application and history tables, with the whole history kind list so S2 and S3 can build in parallel (AD-14, AD-15), and adds `src/hiring` to the module-direction lint rule.
+- Re-check against main 2185eb1 (story 1.2 merged): permission names and the `withAccess` and `assertAccess` shapes match the arch-epic; the lint rule does not cover `src/hiring` yet (this story adds it); the last migration is 0002, so Epic 2 migrations start at 0003.
 - High risk check: before S2 and S3 start, a reviewer confirms the role, setup-version and application records against AD-5 and E04's Epic map entry.
 - Decision: 2026-12-14 the hiring manager approved this story's requirements and verification.

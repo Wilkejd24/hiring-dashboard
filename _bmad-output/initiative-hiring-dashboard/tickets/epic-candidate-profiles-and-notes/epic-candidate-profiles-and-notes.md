@@ -11,6 +11,7 @@ sources:
 companions:
   - _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md
   - _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md
+  - _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md
   - docs/brand/DESIGN.md
 after: [epic-accounts-and-permissions]
 refined: true
@@ -163,7 +164,7 @@ All 65 requirements, the OKR-3 measurement and the four binding invariants are o
 - Non-goal: per-role access (Later) and scoring candidates against criteria or scorecards (Never), per the parent PRD.
 - Touch point: the data access layer, permission table and audit events — every story reads and writes through them; owner: epic-accounts-and-permissions (story 1.2).
 - Touch point: the private file storage adapter (AD-6, AD-11) — first built here in S2; owner: epic-candidate-profiles-and-notes.
-- Touch point: the OCR service adapter (AD-11) — built in S5 once Winston chooses the service; owner: epic-candidate-profiles-and-notes.
+- Touch point: the OCR service adapter (AD-11, AD-19, Google Cloud Vision) — built in S5; owner: epic-candidate-profiles-and-notes.
 
 ## References
 
@@ -171,19 +172,22 @@ All 65 requirements, the OKR-3 measurement and the four binding invariants are o
 - prd — _bmad-output/initiative-hiring-dashboard/prd-hiring-dashboard/prd-hiring-dashboard.md, section Epic map (E02)
 - prd — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, sections Journeys and flows, Rules, edge cases and failure modes, Seams, Chunky story slice map
 - architecture — _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, sections AD-4, AD-5, AD-6, AD-11, Capability map
+- architecture — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md, sections Story seam contracts, Data schema and migrations, AD-13 to AD-20
 - design — docs/brand/DESIGN.md
 
 ## Notes
 
 - Decision: 2026-12-14 epic refined by adopting the final epic PRD verbatim: 61 requirements (65 after the 2026-12-14 import answers), five stories from its Chunky story slice map in its build order (S1; S2 and S3; S4 and S5).
-- Waits on story 1.2 because: every story reads and changes data through its data access layer, permission table and audit events (E02-REQ-42); no Epic 2 story starts until story 1.2 merges.
+- Waits on story 1.2 because: every story reads and changes data through its data access layer, permission table and audit events (E02-REQ-42). Story 1.2 merged to main 2026-12-14 (2185eb1).
 - Decision: 2026-12-14 permission rows this epic adds to story 1.2's table, per the epic PRD's Seams. Already in the table and reused: `role.manage`, `candidate.manage` (add and edit candidates), `candidate.view` (view candidates and documents), `note.write_own`. New: `document.manage` (S2), `application.move` for stages and outcomes (S3), `rating.set` (S3), `candidate.import` (S4), `candidate.search` (S5, interviewer too). New rows go to hiring manager and admin unless marked.
 - Assumption: the new permission names follow story 1.2's noun.verb style; the builder may rename them, but not change who holds them. Story 1.2's rebuilt table (commit 3913386) keeps the reused names.
 - Decision: 2026-12-14 S2 and S3 both touch the permission table, the candidate list and the profile with no order between them; accepted, and whichever is built second checks that document entries reach the profile history (E02-REQ-32).
 - Decision: 2026-12-14 the resume field on the add-candidate form (E02-REQ-11) is built in S2 with file storage; S1 builds the other optional fields. S4 also checks that imports take the current setup version (E02-REQ-07).
 - Decision: 2026-12-14 import questions settled in the epic PRD (commit 5fcbc33): imported candidates take a rating from their Assist AI screening sort: Advance to Strong, Maybe to Maybe, Pass to Not a fit, none set Top candidate, no sort stays unrated (E02-OQ-7, E02-REQ-62, hiring manager, commit e2888d8); retention counts from the original decision date (E02-OQ-4, E02-REQ-65, hiring manager); the Drive folder comes in as a ZIP matched by file name, and the dashboard publishes its own import columns (E02-OQ-3, E02-REQ-63, E02-REQ-64; settled by BMad HQ, confirmed by the hiring manager with story 2.4's approval).
 - Parked: E02-OQ-8 whether Indeed HTML files in an import ZIP become PDFs instead of being skipped; hiring manager with Winston; before story 4 is built, does not block refining it.
-- Parked: E02-OQ-6 which OCR service, its cost, and whether it keeps applicant data; Winston; before S5; open on story 5, does not block the epic.
+- Decision: 2026-12-14 E02-OQ-6 answered: Google Cloud Vision for scanned PDF pages only, $0 at this volume, no storage or training on input; Workers Paid before S5 (AD-19; hiring manager chose it).
 - Assumption: with no `ux-epic`, builders lay out screens from DESIGN.md and the epic PRD journeys. Sally (`ux-epic`, fresh chat) accepted by the hiring manager 2026-12-14, before S1; her run goes in `ux-epic-candidate-profiles-and-notes/` here.
-- Assumption: with no `arch-epic`, S1 sets the role, setup-version and application schema under AD-5 and E04 extends it. Winston (`arch-epic`, fresh chat, with E02-OQ-6) accepted by the hiring manager 2026-12-14, before S1; his run goes in `arch-epic-candidate-profiles-and-notes/` here.
+- Decision: 2026-12-14 Winston's arch-epic is final (AD-13 to AD-20) and its story-ticket changes are applied to stories 1, 2, 3 and 5, with audit names aligned on story 4. Stage removal is refused only while open applications sit in the stage, narrowing E02-REQ-09 (hiring manager); the epic PRD wording should follow.
+- Decision: 2026-12-14 story 1.2 merged to main (2185eb1): reused permission names and `withAccess` match; S1 adds `src/hiring` to the lint rule and starts migrations at 0003; S3 adds domain-refusal recording (AD-20); S5 adds the system actor (AD-17).
+- Assumption: the arch-epic has no decision-date column for E02-REQ-65; story 4 dates the imported outcome's history entry instead. Winston to confirm before story 4 is built.
 - Parked: E03 rating on the share link, E05 candidates without email (OKR-2), and per-role access (Later) stay with their owners per the epic PRD's Open questions.

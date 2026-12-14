@@ -6,7 +6,7 @@ parent: epic-candidate-profiles-and-notes
 covers: [E02-REQ-07, E02-REQ-33, E02-REQ-34, E02-REQ-35, E02-REQ-36, E02-REQ-57, E02-REQ-58, E02-REQ-62, E02-REQ-63, E02-REQ-64, E02-REQ-65, E02-REQ-42, E02-REQ-43, E02-REQ-50]
 okrs: []
 invariants: [INV-1, INV-6, INV-9]
-context: [_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, docs/brand/DESIGN.md]
+context: [_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md, docs/brand/DESIGN.md]
 after: [1, 2, 3, '1.2']
 refined: true
 hitl: true
@@ -37,7 +37,8 @@ An exported search from Assist AI, with its Google Drive folder as a ZIP, become
 - **Import columns:** The hiring dashboard shall publish its import columns: name, email address, phone, source, stage, outcome, decision date and screening sort.
 - **Nothing saved early:** IF the hiring manager cancels the preview, THEN the hiring dashboard shall save no application.
 - **Permission rows:** The hiring dashboard shall check `candidate.import` for imports, granted to hiring manager and admin only.
-- **Audit names:** The data access layer shall record import.confirmed and application.created for each imported application.
+- **Audit names:** The data access layer shall record one candidate.imported event listing the created application ids.
+- **Audit details:** The data access layer shall record only ids, enum values and counts in audit event details.
 
 ## Invariants & Boundaries
 
@@ -73,6 +74,7 @@ Verify: The hiring manager imports a real Assist AI export and its Drive folder 
 - parent — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/epic-candidate-profiles-and-notes.md, section Requirements
 - prd — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, sections Journeys and flows (E02-UJ-6), Open questions
 - architecture — _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md (AD-4, AD-5)
+- architecture — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md (AD-13, AD-14, AD-15, AD-16)
 - design — docs/brand/DESIGN.md
 
 ## Notes
@@ -84,4 +86,5 @@ Verify: The hiring manager imports a real Assist AI export and its Drive folder 
 - Decision: 2026-12-14 the Drive folder comes in as a ZIP matched by the candidate name at the start of each file name, and the dashboard publishes its own import columns; no Google Drive connection (E02-OQ-3). Settled by BMad HQ on the hiring manager's behalf; confirmed by the hiring manager with this story's approval.
 - Open question: E02-OQ-8 Indeed applications are saved as HTML, which is not an allowed type, so they are skipped and listed; should the import convert them to PDF instead? Hiring manager with Winston; before this story is built.
 - Assumption: a file name matching two candidates in the import is skipped and listed as ambiguous.
+- Assumption: the arch-epic predates E02-REQ-65 and has no decision-date column; the import writes each imported outcome's history entry with the original decision date, which E06 reads for retention. Winston to confirm before build.
 - Decision: 2026-12-14 the hiring manager approved this story's requirements and verification, including the rating mapping, the ZIP import, the import columns and skipping ambiguous file names.

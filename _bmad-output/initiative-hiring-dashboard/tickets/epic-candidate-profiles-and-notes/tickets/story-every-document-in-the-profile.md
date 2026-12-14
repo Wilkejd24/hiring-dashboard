@@ -6,7 +6,7 @@ parent: epic-candidate-profiles-and-notes
 covers: [E02-REQ-11, E02-REQ-16, E02-REQ-17, E02-REQ-18, E02-REQ-19, E02-REQ-20, E02-REQ-53, E02-REQ-59, E02-REQ-60, E02-REQ-61, E02-REQ-42, E02-REQ-43, E02-REQ-50]
 okrs: [OKR-3]
 invariants: [INV-1, INV-6, INV-9, INV-10]
-context: [_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, docs/brand/DESIGN.md]
+context: [_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md, docs/brand/DESIGN.md]
 after: [1, '1.2']
 refined: true
 hitl: true
@@ -37,7 +37,8 @@ Documents upload one or many at a time into private storage, preview in the app,
 - **Private files:** The hiring dashboard shall store documents only in a private bucket with no public address.
 - **Link after check:** The data access layer shall check `candidate.view` and record document.downloaded before giving a download link.
 - **Permission rows:** The hiring dashboard shall check `document.manage` for uploads and removals, granted to hiring manager and admin only.
-- **Audit names:** The data access layer shall record document.uploaded, document.viewed, document.downloaded and document.removed.
+- **Audit names:** The data access layer shall record document.uploaded, document.previewed, document.downloaded and document.removed.
+- **Audit details:** The data access layer shall record only ids, enum values and counts in audit event details.
 
 ## Invariants & Boundaries
 
@@ -51,7 +52,8 @@ Documents upload one or many at a time into private storage, preview in the app,
 | --- | --- | --- | --- |
 | E02-REQ-11 | Add a candidate with a resume file | Resume listed as a document on the new application | End-to-end test |
 | E02-REQ-16, E02-REQ-17 | Drop a resume, cover letter and reference letter at once | Three separate documents on the application | End-to-end test |
-| E02-REQ-20, E02-REQ-60 | Same upload plus a 60 MB video and a .exe | Three attach; both others refused by name with the limit | End-to-end test |
+| E02-REQ-20, E02-REQ-60 | Same upload plus a 60 MB video, a .exe, and a .exe renamed to .pdf | Three attach; the other three refused by name with the reason | End-to-end test |
+| E02-REQ-20 | Upload a .doc file | Attached and downloadable | Integration test |
 | E02-REQ-59 | File storage adapter refuses the write | Error shown; zero document records | Integration test with a failing adapter |
 | E02-REQ-18 | Open a PDF and a PNG; open a Word file | PDF and PNG shown in the page; Word offers a download | End-to-end test |
 | E02-REQ-19, Link after check | Download; reuse the link after 5 minutes | First works and is logged; later refused | Integration test with a fixed clock |
@@ -68,15 +70,17 @@ Verify: On the deployed preview, the hiring manager drops three files and a 60 M
 - parent — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/epic-candidate-profiles-and-notes.md, section Requirements
 - prd — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, sections Journeys and flows (E02-UJ-3), Rules, edge cases and failure modes, Seams
 - architecture — _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md (AD-4, AD-6, AD-9, AD-11)
+- architecture — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md (AD-15, AD-16)
 - design — docs/brand/DESIGN.md
 
 ## Notes
 
 - Decision: 2026-12-14 adopted verbatim from the epic PRD's slice map (S2).
 - Waits on story 1.2 because: the download link is handed out only after its permission check and audit (AD-4, AD-6).
-- Person step: enable R2 on the church's Cloudflare account, create the private bucket, and add its binding to the hosting config before the build starts.
+- Person step: enable R2 on the church's Cloudflare account, create the private bucket and its `DOCUMENTS` binding, and set the `FILE_LINK_SECRET` secret before the build starts.
 - Decision: 2026-12-14 the resume field on the add-candidate form (E02-REQ-11) is built here, because file storage arrives in this story; S1 builds the other optional fields.
 - Decision: 2026-12-14 whichever of S2 and S3 is built second checks that uploads and removals appear in the profile history (E02-REQ-32).
-- Assumption: the file storage adapter sits under platform/ beside the database and email adapters (AD-11), so a later move to Google Cloud Storage changes only the adapter.
+- Decision: 2026-12-14 files go through one adapter in `src/platform/files.ts`, and downloads use a signed 5-minute app link, never a bucket address (AD-16).
+- Decision: 2026-12-14 "Word" means .docx and .doc; .doc files upload and download but are not searchable (AD-17, hiring manager).
 - High risk check: a reviewer confirms on the preview that no page or API response carries a bucket address, and that a copied link fails for a signed-out browser after 5 minutes.
 - Decision: 2026-12-14 the hiring manager approved this story's requirements and verification.
