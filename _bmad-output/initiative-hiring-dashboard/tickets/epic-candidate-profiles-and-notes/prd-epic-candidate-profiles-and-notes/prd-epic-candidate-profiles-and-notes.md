@@ -44,6 +44,13 @@ sources:
 ## Rules, edge cases and failure modes
 <!-- open -->
 
+| Case | What the product does |
+|---|---|
+| Who reads notes | The hiring manager and interviewers each read every note on an application, their own and each other's. |
+| Stage change | The person moving a candidate records a reason with the move. |
+| Decline | The hiring manager records a reason with every decline. |
+| History | The profile shows every stage change, document added and note, with who and when. |
+
 ## Instrumentation
 <!-- open -->
 
