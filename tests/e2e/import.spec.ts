@@ -228,6 +228,29 @@ test("import hires under way: match stages and outcomes, review ratings, dates a
   await expect(hm.getByTestId("confirm-import")).toBeDisabled();
   await hm.getByTestId("cancel-import").click();
   await expect(hm).toHaveURL(roleUrl);
+
+  // F-R1: a confirm that gets no answer may have saved: the wizard says so, links the candidate list and stays on Review.
+  await hm.goto(`${roleUrl}/import`);
+  await hm.getByTestId("csv-input").setInputFiles({
+    name: "lost-answer.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("name,email address\nNora Lost,nora.lost@example.net\n"),
+  });
+  await hm.getByTestId("import-next").click();
+  await expect(hm.getByTestId("chip-create")).toContainText("1");
+  await hm.route(/\/imports\/[0-9a-f-]+\?step=confirm$/, (route) => route.abort("connectionreset"));
+  await hm.getByRole("button", { name: "Import 1 candidate" }).click();
+  const maySaved = hm.getByTestId("import-may-have-saved");
+  await expect(maySaved).toContainText("The import may have saved. Check the role's candidate list before trying again.");
+  await expect(hm.getByTestId("import-error")).not.toContainText("Couldn't reach the server");
+  await expect(hm.getByTestId("confirm-import")).toBeVisible();
+  await expect(hm.getByRole("listitem").filter({ hasText: "3 · Review" })).toHaveAttribute("aria-current", "step");
+  expect(await typeViolations(hm)).toEqual([]);
+  await hm.unroute(/\/imports\/[0-9a-f-]+\?step=confirm$/);
+  await maySaved.getByRole("link", { name: "Go to the candidate list" }).click();
+  await expect(hm).toHaveURL(roleUrl);
+  await hm.getByTestId("stage-chip").filter({ hasText: "All" }).click();
+  await expect(hm.getByTestId("candidate-row")).toHaveCount(38);
   await hmContext.close();
 
   // An interviewer sees no Import CSV and is refused the page.

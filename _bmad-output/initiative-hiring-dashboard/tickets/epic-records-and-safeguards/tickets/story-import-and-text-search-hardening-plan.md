@@ -3,14 +3,14 @@ title: 'Import and text-search hardening'
 type: bugfix
 ticket: '4'
 created: '2026-12-14'
-status: in-progress
+status: built
 baseline_revision: '21960d85c9749f51c807e50a0e7551391f60d515'
 route: full
 route_source: auto
 risk: low
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context: [docs/brand/DESIGN.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/epic-candidate-profiles-and-notes-retrospective.md]
 ---
@@ -64,14 +64,14 @@ context: [docs/brand/DESIGN.md, _bmad-output/initiative-hiring-dashboard/tickets
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/access/import.ts` -- wrap each file's whole post-commit body in try/catch (cause "couldn't be stored"); add `IMPORT_MAY_HAVE_SAVED` message and `checkImportAccess` -- a saved import always answers with counts.
-- [ ] `src/access/documents.ts` -- add `checkUploadAccess` -- permission first for the route.
-- [ ] `app/imports/[roleId]/route.ts` -- permission check after session, before length; action from `?step=preview` else `candidate.imported`; outer catch answers `IMPORT_MAY_HAVE_SAVED` once `confirmImport` has been called.
-- [ ] `app/applications/[applicationId]/documents/route.ts` -- permission check after session, before length.
-- [ ] `app/(staff)/roles/[roleId]/import/import-wizard.tsx` -- POST to `/imports/<id>?step=<step>`; on confirm `network` or `save_failed`, show the "may have saved" text with a link to `/roles/<id>` (`data-testid="import-may-have-saved"`).
-- [ ] `tests/integration/import.test.ts` -- matrix rows F-R1 (throw in HTML step; route catch), E02-REQ-43 (interviewer oversize/no length/bad form, preview and confirm actions), F-R6 (route extraction task, history entry, search finds PDF, .docx, Indeed page).
-- [ ] `tests/integration/documents.test.ts` -- interviewer oversize/no length/bad form → 403 and recorded.
-- [ ] `tests/e2e/import.spec.ts` -- confirm aborted → "may have saved" message and link.
+- [x] `src/access/import.ts` -- wrap each file's whole post-commit body in try/catch (cause "couldn't be stored"); add `IMPORT_MAY_HAVE_SAVED` message and `checkImportAccess` -- a saved import always answers with counts.
+- [x] `src/access/documents.ts` -- add `checkUploadAccess` -- permission first for the route.
+- [x] `app/imports/[roleId]/route.ts` -- permission check after session, before length; action from `?step=preview` else `candidate.imported`; outer catch answers `IMPORT_MAY_HAVE_SAVED` once `confirmImport` has been called.
+- [x] `app/applications/[applicationId]/documents/route.ts` -- permission check after session, before length.
+- [x] `app/(staff)/roles/[roleId]/import/import-wizard.tsx` -- POST to `/imports/<id>?step=<step>`; on confirm `network` or `save_failed`, show the "may have saved" text with a link to `/roles/<id>` (`data-testid="import-may-have-saved"`).
+- [x] `tests/integration/import.test.ts` -- matrix rows F-R1 (throw in HTML step; route catch), E02-REQ-43 (interviewer oversize/no length/bad form, preview and confirm actions), F-R6 (route extraction task, history entry, search finds PDF, .docx, Indeed page).
+- [x] `tests/integration/documents.test.ts` -- interviewer oversize/no length/bad form → 403 and recorded.
+- [x] `tests/e2e/import.spec.ts` -- confirm aborted → "may have saved" message and link.
 
 **Acceptance Criteria:**
 - WHEN an interviewer's import or upload is refused at the route, the access log shall hold exactly one refusal for it.
@@ -79,15 +79,35 @@ context: [docs/brand/DESIGN.md, _bmad-output/initiative-hiring-dashboard/tickets
 
 ## Implementation Notes
 
+- 2026-12-14, built against `21960d8`.
+- `src/access/import.ts`: the per-file post-commit body moved into `storeImportedFile` (same causes as before); the loop wraps each call in try/catch, so a throw anywhere for one file (ZIP read, `htmlToText`, `indeedTextName`, `TextEncoder`, upload) skips that file with "couldn't be stored" and logs only the error's class name. Added `IMPORT_MAY_HAVE_SAVED`, `ImportStep` and `checkImportAccess`. `IMPORT_FAILED_MESSAGE` stays for failures before the save.
+- `src/access/documents.ts`: added `checkUploadAccess` (the same `permissionFirst` call as `uploadDocument`).
+- Routes: the permission check runs right after the session, before the length, size and form checks. The import route takes the refusal's action from `?step=preview` (`candidate.import_previewed`); a missing or other value records `candidate.imported`. A throw in that check answers the route's existing pre-save message. In the import route, the outer catch answers `IMPORT_MAY_HAVE_SAVED` once `confirmImport` has been called, `IMPORT_FAILED_MESSAGE` before. Its log line now holds the error's class name only (it logged the whole error before).
+- Wizard: POSTs to `/imports/<id>?step=<step>`. A confirm `network` or `save_failed` shows the "may have saved" text in `ErrorBox`, with a `textButton` link "Go to the candidate list" to `/roles/<id>` (`data-testid="import-may-have-saved"`), and stays on Review. Preview failures are unchanged. The client keeps its own copy of the text, because the client component can't import values from `src/access/import`.
+- Tests: `import.test.ts` mocks `htmlToText` and the route's `confirmImport` with pass-through fault flags (`vi.mock`), because both are module exports. Five of the new tests failed against the baseline code, which had only the new constant added so the file would load. The F-R6 coverage test passes on both, as expected for coverage.
+- Local environment only: the `hd` test role needed `SUPERUSER` for `migrations.test.ts` (story 6.2's probe role); Playwright used the installed Chromium 1243 through a scratch `PLAYWRIGHT_BROWSERS_PATH` symlink folder (as in the Epic 2 retro).
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+**Pass 1 (quick lens), 2026-12-14:** 5 findings: medium 1, low 2, false 1, defer 1.
+
+| # | Finding | Verdict | Route | Evidence / action |
+|---|---------|---------|-------|-------------------|
+| 1 | Wizard turned every confirm `save_failed` into "may have saved", hiding the server's true "Nothing was imported" after a rolled-back transaction | medium | patch | Verified: `importResult` returns `save_failed` with `IMPORT_FAILED_MESSAGE` on rollback. Fixed: the wizard overrides only `network`; a server `save_failed` shows its own text, and the link shows whenever the text is the "may have saved" one. |
+| 2 | `storeImportedFile`'s inner catch logs `error.message`; a Drizzle query error's message holds the params, including the file name | low | patch | Verified in `drizzle-orm/errors.js`. Fixed: logs `error.name` only. |
+| 3 | `importResult` logs `error.message` on a failed import transaction (params may hold CSV names and emails) | medium (unverified in prod logs) | defer | Pre-existing, unchanged by this diff; recorded in deferred-work.md. |
+| 4 | e2e aborts in the browser, so "saved but answer lost" never runs end to end; route `saveTried` tested only with a pre-write throw | low | reject | The per-file guard is covered by the post-commit HTML-throw test; `confirmImport` no longer throws after its commit, and the e2e matches the matrix row. |
+| 5 | Refusal action comes from `?step`, not the body | false | reject | Accepted by Design Notes; affects only the refusal record's action name, the body is never read for a refused request. |
 
 ## Design Notes
 
 The early check is the same call the access layer already makes, so allowed requests record nothing twice; the later `permissionFirst` inside `previewImport`/`confirmImport`/`uploadDocument` stays as defence in depth. The step goes in the URL because the body is unread when the refusal is recorded; a missing or unknown `?step` records `candidate.imported`.
 
 ## Verification
+
+Run 2026-12-14 on the built change: `npx vitest run tests/integration/import.test.ts tests/integration/documents.test.ts` 48 passed; `npm test` 387 passed (30 files); `npm run typecheck` and `npm run lint` clean; `npx playwright test tests/e2e/import.spec.ts --trace off` 1 passed; full `npx playwright test --trace off` 14 passed.
 
 **Commands:**
 - `npx vitest run tests/integration/import.test.ts tests/integration/documents.test.ts` -- expected: all pass

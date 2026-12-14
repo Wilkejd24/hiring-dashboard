@@ -1,5 +1,5 @@
 import { actorFromSession } from "@/src/access";
-import { uploadDocument } from "@/src/access/documents";
+import { checkUploadAccess, uploadDocument } from "@/src/access/documents";
 import { extractDocumentText } from "@/src/access/text-extraction";
 import { MAX_DOCUMENT_BYTES } from "@/src/core/document-types";
 import { fail, type ActionResult } from "@/src/core/result";
@@ -40,6 +40,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ app
   const session = await staffSessionFrom(request.headers);
   if (!session) return json(fail("unauthorized", "Your session ended. Sign in again."));
   const { applicationId } = await params;
+  const actor = actorFromSession(session);
+
+  // E02-REQ-43, F-R4: permission before the length, size and form, so a refused request is recorded unread.
+  try {
+    const refused = await checkUploadAccess(actor, applicationId);
+    if (refused) return json(refused);
+  } catch (error) {
+    console.error("document upload failed", { error: error instanceof Error ? error.name : typeof error });
+    return json(fail("save_failed", "Couldn't save. Check your connection and try again."));
+  }
 
   // A body without a length (chunked) would be read whole before any check: refuse it.
   const lengthHeader = request.headers.get("content-length");
@@ -63,7 +73,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ app
 
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const result = await uploadDocument(actorFromSession(session), applicationId, { name: file.name, bytes });
+    const result = await uploadDocument(actor, applicationId, { name: file.name, bytes });
     if (result.ok) {
       const { documentId } = result.data;
       runAfterResponse(() => extractDocumentText(documentId));
