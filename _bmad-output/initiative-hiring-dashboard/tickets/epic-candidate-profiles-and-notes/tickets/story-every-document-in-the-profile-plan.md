@@ -3,7 +3,7 @@ title: 'Every document in the profile'
 type: feature
 ticket: '2'
 created: '2026-12-14'
-status: in-review
+status: built
 baseline_revision: 'd433b28356db1eed00726ac32a6a7a0d364ceda9'
 route: full
 route_source: auto
@@ -127,6 +127,8 @@ context:
 | 5 | Add dialog: stale server `resume` error survives a newly chosen file | low | patch | `serverFields.resume` merged after `onChange`; hide it once the file changes |
 | 6 | Upload route: no `Content-Length` (chunked) skips the early 413, whole body buffered | medium | patch | early check uses `?? "0"`; refuse a missing length with 411 |
 | 7 | No test for the server-side resume refusal, the duplicate-with-resume branch, or `upload_failed` | medium | patch | e2e only uses `setup.exe` (stopped by the browser pre-check); add an e2e with a renamed `.exe` as `.pdf` and the duplicate case |
+
+Pass 1 outcome: all seven patched by the implementer; full verification after the patches: typecheck and lint clean, `npm test` 214 passed (20 files), e2e 10 passed. Nothing deferred.
 
 ## Design Notes
 

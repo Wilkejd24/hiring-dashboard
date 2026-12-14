@@ -107,6 +107,22 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   await expect(hm.getByTestId("role-status").first()).toHaveText("Open");
   await hm.goto(roleUrl);
 
+  // E02-REQ-11, 20: a .exe renamed .pdf passes the browser's pre-check; the server refuses it on the resume field and saves nothing.
+  await hm.getByRole("button", { name: "+ Add candidate" }).click();
+  const fake = hm.getByTestId("add-candidate-dialog");
+  await fake.getByLabel("Name").fill("Jo Fake");
+  await fake.getByLabel("Resume").setInputFiles({ name: "Jo resume.pdf", mimeType: "application/pdf", buffer: EXE });
+  await fake.getByRole("button", { name: "Add candidate" }).click();
+  await expect(fake.getByRole("alert")).toContainText("The file isn't really a PDF.");
+  await expect(fake.getByLabel("Resume")).toHaveAttribute("aria-invalid", "true");
+  // Choosing another file hides the server's refusal until the next submit.
+  await fake.getByLabel("Resume").setInputFiles({ name: "Jo resume.pdf", mimeType: "application/pdf", buffer: pdf("jo") });
+  await expect(fake.getByRole("alert")).toHaveCount(0);
+  await fake.getByRole("button", { name: "Cancel" }).click();
+  await hm.reload();
+  await expect(hm.getByTestId("no-candidates")).toBeVisible();
+  expect((await pool.query(`SELECT 1 FROM person WHERE name = 'Jo Fake'`)).rowCount).toBe(0);
+
   // E02-REQ-11: a refused resume is a field error; a PDF resume becomes the first document.
   await hm.getByRole("button", { name: "+ Add candidate" }).click();
   const add = hm.getByTestId("add-candidate-dialog");
@@ -186,6 +202,20 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   await expect(samRow.getByTestId("document-count")).toHaveText("4");
   expect(await hm.content()).not.toMatch(BUCKET_OR_HOST);
 
+  // E02-REQ-40: adding Sam again with a resume opens Sam's profile; the resume is not attached, and the notice says so.
+  await hm.getByRole("button", { name: "+ Add candidate" }).click();
+  const again = hm.getByTestId("add-candidate-dialog");
+  await again.getByLabel("Name").fill("Sam R.");
+  await again.getByLabel("Email address").fill("sam.docs@example.org");
+  await again.getByLabel("Resume").setInputFiles({ name: "Resume v2.pdf", mimeType: "application/pdf", buffer: pdf("v2") });
+  await again.getByRole("button", { name: "Add candidate" }).click();
+  await expect(hm).toHaveURL(/\?notice=duplicate&resume=not_attached$/);
+  await expect(hm.getByTestId("duplicate-notice")).toHaveText(
+    "Sam Rivera already has an application for Worship Leader. The resume wasn't attached. Upload it below if you still need it.",
+  );
+  await expect(card.getByTestId("document-row")).toHaveCount(4);
+  await expect(card.getByRole("button", { name: "Resume v2.pdf" })).toHaveCount(0);
+
   // E02-REQ-43: the interviewer sees no upload or remove controls, downloads, and is refused (recorded) through the route.
   const ianContext = await browser.newContext({ acceptDownloads: true });
   const ian = await ianContext.newPage();
@@ -213,7 +243,7 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
     [HM_EMAIL, IAN_EMAIL],
   );
   const hmActions = rows.filter((r) => r.email === HM_EMAIL).map((r) => `${r.action}:${r.outcome}`);
-  expect(hmActions.filter((a) => a === "document.uploaded:allowed")).toHaveLength(5);
+  expect(hmActions.filter((a) => a === "document.uploaded:allowed")).toHaveLength(5); // the duplicate's resume and Jo's fake were never stored
   expect(hmActions).toEqual(expect.arrayContaining(["document.previewed:allowed", "document.downloaded:allowed", "document.removed:allowed"]));
   const ianActions = rows.filter((r) => r.email === IAN_EMAIL).map((r) => `${r.action}:${r.outcome}`);
   expect(ianActions).toEqual(["document.downloaded:allowed", "document.uploaded:refused"]);

@@ -254,6 +254,11 @@ describe("documents", () => {
     delete process.env.FILE_LINK_SECRET;
     try {
       await expect(issueDocumentLink(hm, pdf.documentId, "attachment")).rejects.toThrow("FILE_LINK_SECRET");
+      // The file route fails closed too: a 500 with the private headers, no file.
+      const response = await fileRoute(new Request(`${TEST_BASE_URL}/files/a.b`), { params: Promise.resolve({ token: "a.b" }) });
+      expect(response.status).toBe(500);
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+      expect(response.headers.get("content-security-policy")).toBe("sandbox");
     } finally {
       process.env.FILE_LINK_SECRET = saved;
     }
@@ -365,11 +370,18 @@ describe("upload route (POST /applications/<id>/documents)", () => {
   });
   afterEach(() => setFileStoreForTests(null));
 
-  const post = (applicationId: string, headers: Record<string, string>, files: { name: string; bytes: Uint8Array }[]) => {
+  /** Posts as a browser does: a multipart body with its Content-Length. */
+  const post = async (applicationId: string, headers: Record<string, string>, files: { name: string; bytes: Uint8Array }[]) => {
     const form = new FormData();
     for (const f of files) form.append("file", new File([f.bytes as Uint8Array<ArrayBuffer>], f.name));
+    const encoded = new Response(form);
+    const body = await encoded.arrayBuffer();
     return uploadRoute(
-      new Request(`${TEST_BASE_URL}/applications/${applicationId}/documents`, { method: "POST", headers: { host: "localhost:3000", ...headers }, body: form }),
+      new Request(`${TEST_BASE_URL}/applications/${applicationId}/documents`, {
+        method: "POST",
+        headers: { host: "localhost:3000", "content-type": encoded.headers.get("content-type")!, "content-length": String(body.byteLength), ...headers },
+        body,
+      }),
       { params: Promise.resolve({ applicationId }) },
     );
   };
@@ -382,6 +394,16 @@ describe("upload route (POST /applications/<id>/documents)", () => {
     expect(crossSite.status).toBe(403);
     const noSession = await post(applicationId, { origin: TEST_BASE_URL }, [RESUME]);
     expect(noSession.status).toBe(401);
+    const chunked = await uploadRoute(
+      new Request(`${TEST_BASE_URL}/applications/${applicationId}/documents`, {
+        method: "POST",
+        headers: { host: "localhost:3000", cookie, origin: TEST_BASE_URL },
+        body: new ReadableStream({ start: (c) => (c.enqueue(new Uint8Array(8)), c.close()) }),
+        duplex: "half",
+      } as RequestInit),
+      { params: Promise.resolve({ applicationId }) },
+    );
+    expect(chunked.status).toBe(411);
     const two = await post(applicationId, { cookie, origin: TEST_BASE_URL }, [RESUME, COVER]);
     expect(two.status).toBe(400);
     expect(await getDb().select().from(document)).toHaveLength(0);
