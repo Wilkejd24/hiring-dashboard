@@ -9,7 +9,8 @@ on:
   push:
     branches:
       - main
-      # First deploy for story 1.1 adds this branch here once the secret exists; remove after merge.
+      # First deploy for story 1.1, before this workflow reaches main. Remove after merge.
+      - claude/focused-archimedes-esu28e
 
 concurrency:
   group: deploy-preview
