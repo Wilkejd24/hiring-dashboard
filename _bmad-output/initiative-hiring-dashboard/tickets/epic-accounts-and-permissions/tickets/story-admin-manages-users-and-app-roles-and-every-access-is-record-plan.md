@@ -105,6 +105,8 @@ deferred: []
 
 **2026-12-14, Neon migrated (before merge).** Applied `0001_audit_event` and `0002_audit_append_only` to the Neon `production` branch (`neondb` on `ep-summer-morning`, the one the preview's Hyperdrive uses) over Neon's HTTPS SQL endpoint, in one transaction, with the same `drizzle.__drizzle_migrations` rows (sha256 of each file, journal `when`) that `drizzle-kit migrate` writes; the existing `0000_init` hash was checked first. Afterwards: ids 1-3 in the migrations table, `audit_event` with its columns, trigger `audit_event_append_only` present. Connection details came from the Neon API (key saved in the cloud environment for `console.neon.tech`).
 
+**2026-12-14, preview manual check, by the hiring manager: all passed.** On the deployed preview the hiring manager added a test interviewer, changed the role, deactivated them, saw each change in the access log, and was refused when removing their own admin role. This is the story's Verify walkthrough and the plan's second acceptance criterion. Recorded afterwards, from the hiring manager's answer relayed through the BMad HQ session (Epic 1 retrospective action A13).
+
 ## Plan Change Log
 
 ### 2026-12-14 — Review pass 1 (bad_plan)

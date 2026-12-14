@@ -134,7 +134,7 @@ Every item is **proposed**. Nothing here was applied by the retrospective.
 | A10 | Make the E01-REQ-09 test use the real session-to-actor path. Add a `worker.ts` test that `http:` gets a 308 before the app runs. Reject a missing or odd `active` value in `setUserActiveAction`. Run the keep-alive on navigation, not only on mount. | Dev | With A4 | F-R7, F-R8 |
 | A11 | Decide how the audit log stores addresses typed at sign-in (hash, mask or keep) and how an erasure request would be handled. | HM, with Winston (architect) | Before the launch check | F-R9 |
 | A12 | Decide whether a hand-started preview deploy may come from any branch. If not, add a `main`-only guard to `workflow_dispatch`. | HM | Before a second contributor | F-R10 |
-| A13 | Record story 1.2's 2026-12-14 preview check (who ran it, what was checked, result) in its plan's Implementation Notes. From now on, write every story's preview result into its plan before marking it done. | PO (with HM's details) | Now; then every story | F-P1 |
+| A13 | Record story 1.2's 2026-12-14 preview check (who ran it, what was checked, result) in its plan's Implementation Notes. **First half done 2026-12-14:** recorded in the 1.2 plan from the hiring manager's answer. Ongoing: write every story's preview result into its plan before marking it done. | PO (with HM's details) | Done for 1.2; then every story | F-P1 |
 
 **Spec reconciliation awaiting a human:** none proposed. F-S1 and F-S2 are already written as launch-check items. F-S3 depends on Q1.
 
@@ -183,5 +183,4 @@ Resolved by the hiring manager on 2026-12-14:
 - **Q2:** verdict confirmed, accepted-with-open-items.
 - **Q3:** no decision records written for now.
 
-Still open:
-- **Q4 (hiring manager):** what did the 2026-12-14 story 1.2 preview check cover? The question was asked and skipped. A13 stays open until it is answered, and no details were invented for the plan.
+- **Q4:** answered 2026-12-14 through BMad HQ. The story 1.2 preview check covered all five Verify steps (add a test interviewer, change the role, deactivate, see each change in the access log, refused removing own admin role), and all passed. Recorded in the 1.2 plan.
