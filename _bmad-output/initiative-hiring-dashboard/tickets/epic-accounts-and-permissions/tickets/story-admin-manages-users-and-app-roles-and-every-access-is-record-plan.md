@@ -70,23 +70,33 @@ deferred: []
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/core/schema.ts`, `db/migrations/0001_*.sql`, `0002_audit_append_only.sql` -- audit table and append-only trigger -- tracer bullet first: table, gate, `/users` list with one audited read.
-- [ ] `src/identity/permissions.ts` -- `permissions` list (`user.manage`, `access_log.read`, `role.manage`, `candidate.view`, `candidate.manage`, `note.write_own`, `writeup.manage`, `share_link.manage`, `message.send`, `record.manage`), `ROLE_PERMISSIONS` table, `can(role, permission)` -- one place later epics add rows.
-- [ ] `src/core/audit.ts`, `src/access/index.ts` -- `recordAuditEvent` (insert only); `Actor` type, `actorFromSession`, `AccessRefusedError`, and `withAccess(actor, { permission, action, record }, run)`: refuse -> write refused event, throw; allow -> run in a transaction and write the allowed event in the same transaction (record id may come from the result). Export no update/delete for audit.
-- [ ] `src/identity/users.ts` -- `listUsers`, `getUser`, `createUser`, `updateUser` (name, appRole), `setUserActive`, all through `withAccess` with `user.manage`; Zod input; duplicate email names the existing user; last-admin check under `SELECT ... FOR UPDATE` of active admins; deactivation deletes the user's sessions.
-- [ ] `src/access/access-log.ts` -- `listAccessLog(actor, { userId?, recordId? })` through `withAccess` (`access_log.read`, event `access_log.viewed`), newest first, latest 200, joined with actor name/email.
-- [ ] `src/identity/user-actions.ts` -- server actions for add, update, activate/deactivate returning `ActionResult`; `forbidden` code on refusal; revalidate pages.
-- [ ] `app/(staff)/users/page.tsx`, `users/add-user-form.tsx`, `users/[id]/page.tsx`, `users/[id]/edit-user-form.tsx`, `app/(staff)/access-log/page.tsx`, `app/(staff)/refused.tsx` -- admin screens per DESIGN.md; refusal message for others; user page links to its log (`?record=`) and their actions (`?user=`); log filter form (user select, record id) and record links.
-- [ ] `src/identity/auth.ts` -- sign-in audit events as in Code Map.
-- [ ] `tests/integration/permissions.test.ts`, `users.test.ts`, `access-log.test.ts`, `sign-in-audit.test.ts`, `audit-permanent.test.ts` -- every I/O matrix row; full role x permission table; role change and deactivation seen on the user's next `getSession`.
-- [ ] `tests/e2e/users.spec.ts` -- admin adds interviewer via UI (listed, `user.created` in log); interviewer signs in from captured email, opens `/users` and `/access-log`, both refused; admin filters log by interviewer and sees only their events newest first, including both refusals; sole admin cannot demote self.
-- [ ] `README.md` -- users, app roles, access log, append-only audit note.
+- [x] `src/core/schema.ts`, `db/migrations/0001_*.sql`, `0002_audit_append_only.sql` -- audit table and append-only trigger -- tracer bullet first: table, gate, `/users` list with one audited read.
+- [x] `src/identity/permissions.ts` -- `permissions` list (`user.manage`, `access_log.read`, `role.manage`, `candidate.view`, `candidate.manage`, `note.write_own`, `writeup.manage`, `share_link.manage`, `message.send`, `record.manage`), `ROLE_PERMISSIONS` table, `can(role, permission)` -- one place later epics add rows.
+- [x] `src/core/audit.ts`, `src/access/index.ts` -- `recordAuditEvent` (insert only); `Actor` type, `actorFromSession`, `AccessRefusedError`, and `withAccess(actor, { permission, action, record }, run)`: refuse -> write refused event, throw; allow -> run in a transaction and write the allowed event in the same transaction (record id may come from the result). Export no update/delete for audit.
+- [x] `src/identity/users.ts` -- `listUsers`, `getUser`, `createUser`, `updateUser` (name, appRole), `setUserActive`, all through `withAccess` with `user.manage`; Zod input; duplicate email names the existing user; last-admin check under `SELECT ... FOR UPDATE` of active admins; deactivation deletes the user's sessions.
+- [x] `src/access/access-log.ts` -- `listAccessLog(actor, { userId?, recordId? })` through `withAccess` (`access_log.read`, event `access_log.viewed`), newest first, latest 200, joined with actor name/email.
+- [x] `src/identity/user-actions.ts` -- server actions for add, update, activate/deactivate returning `ActionResult`; `forbidden` code on refusal; revalidate pages.
+- [x] `app/(staff)/users/page.tsx`, `users/add-user-form.tsx`, `users/[id]/page.tsx`, `users/[id]/edit-user-form.tsx`, `app/(staff)/access-log/page.tsx`, `app/(staff)/refused.tsx` -- admin screens per DESIGN.md; refusal message for others; user page links to its log (`?record=`) and their actions (`?user=`); log filter form (user select, record id) and record links.
+- [x] `src/identity/auth.ts` -- sign-in audit events as in Code Map.
+- [x] `tests/integration/permissions.test.ts`, `users.test.ts`, `access-log.test.ts`, `sign-in-audit.test.ts`, `audit-permanent.test.ts` -- every I/O matrix row; full role x permission table; role change and deactivation seen on the user's next `getSession`.
+- [x] `tests/e2e/users.spec.ts` -- admin adds interviewer via UI (listed, `user.created` in log); interviewer signs in from captured email, opens `/users` and `/access-log`, both refused; admin filters log by interviewer and sees only their events newest first, including both refusals; sole admin cannot demote self.
+- [x] `README.md` -- users, app roles, access log, append-only audit note.
 
 **Acceptance Criteria:**
 - WHEN an interviewer and an admin each sign in, the hiring dashboard shall show the admin Users and Access log links and pages, and show the interviewer neither.
 - WHEN the deployed preview's admin adds a test interviewer, changes their role and deactivates them, the access log shall show each change, and removing their own admin role shall be refused.
 
 ## Implementation Notes
+
+- Migrations: `0001_audit_event.sql` (renamed from drizzle-kit's random name; journal tag updated) and `0002_audit_append_only.sql` (trigger raises SQLSTATE 42501 on UPDATE/DELETE).
+- `appRoles` moved to `src/core/app-roles.ts` (re-exported by `schema.ts` and `permissions.ts`) so client forms do not bundle Drizzle. `appRoleLabel` moved to `permissions.ts`, re-exported by `session.ts`.
+- `withAccess` takes an explicit type argument where `record.id`/`details` are functions of the result (TypeScript cannot infer T from both). `assertAccess` is the permission half on its own; mutating user functions call it before input validation so a refused attempt with bad input is still recorded as a refusal.
+- Lock order for E01-REQ-10: active admins (`FOR UPDATE`, ordered by id) first, then the target row, so concurrent changes queue instead of deadlocking.
+- Inactive user opening an old link: Better Auth redirects with `error=failed_to_create_session`; the `hooks.after` skips that error so only the `inactive_user` refusal from `session.create.before` is recorded (one event per attempt).
+- `/access-log` also calls `listUsers` for the "Done by" select, so each admin view of the log records `access_log.viewed` and `user.listed`.
+- `ActionResult` errors carry optional `fields` for per-field form messages.
+- E2E: Better Auth allows 5 link opens a minute per path and IP in production builds; `users.spec.ts` retries a 429 link open (never consumed), so the spec takes about a minute.
+- Verified locally: typecheck, lint, `npm test` (99 tests: 30 from story 1.1 + 69 new, three consecutive green runs), `npm run e2e -- --trace off` (7 passed), `npm run build:worker` (succeeds). Preview manual checks not done (needs deploy and Neon migrations 0001-0002).
 
 ## Plan Change Log
 

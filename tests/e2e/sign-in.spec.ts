@@ -8,7 +8,7 @@ const REFUSED = "That sign-in link has expired or was already used.";
 const BANNER = "Test data only.";
 
 /** Every page in the (staff) group. Add new staff pages here. */
-const STAFF_PAGES = ["/"];
+const STAFF_PAGES = ["/", "/users", "/access-log"];
 
 type Captured = { to: string; text: string };
 

@@ -1,4 +1,6 @@
 import { signOutAction } from "@/src/identity/actions";
+import Link from "next/link";
+import { can } from "@/src/identity/permissions";
 import { appRoleLabel, isLaunchChecked, requireStaffSession } from "@/src/identity/session";
 import { SessionKeepAlive } from "./session-keep-alive";
 
@@ -15,7 +17,32 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         </div>
       )}
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-alabaster bg-white px-6 py-4">
-        <p className="eyebrow">Hiring dashboard</p>
+        <div className="flex flex-wrap items-center gap-6">
+          <p className="eyebrow">Hiring dashboard</p>
+          <nav aria-label="Main">
+            <ul className="flex flex-wrap items-center gap-4 text-sm font-semibold">
+              <li>
+                <Link href="/" className="underline-offset-4 hover:underline">
+                  Home
+                </Link>
+              </li>
+              {can(staff.appRole, "user.manage") ? (
+                <li>
+                  <Link href="/users" className="underline-offset-4 hover:underline">
+                    Users
+                  </Link>
+                </li>
+              ) : null}
+              {can(staff.appRole, "access_log.read") ? (
+                <li>
+                  <Link href="/access-log" className="underline-offset-4 hover:underline">
+                    Access log
+                  </Link>
+                </li>
+              ) : null}
+            </ul>
+          </nav>
+        </div>
         <div className="flex items-center gap-4">
           <span className="text-sm">
             {staff.name} · <span className="font-mono text-xs uppercase tracking-widest">{appRoleLabel(staff.appRole)}</span>
