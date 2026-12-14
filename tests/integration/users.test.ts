@@ -1,11 +1,24 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { AccessRefusedError } from "@/src/access";
-import { session, user } from "@/src/core/schema";
+import { AccessRefusedError, actorFromSession, withAccess } from "@/src/access";
+import { session, user, verification } from "@/src/core/schema";
+import { staffSessionFrom } from "@/src/identity/session";
 import { requestSignInLink } from "@/src/identity/sign-in";
 import { createUser, getUser, listUsers, setUserActive, updateUser } from "@/src/access/users";
 import { getDb } from "@/src/platform/db";
-import { actorFor, addUser, auditEvents, clearEmails, getSessionWith, readEmails, resetDatabase, signIn } from "./helpers";
+import {
+  actorFor,
+  addUser,
+  auditEvents,
+  clearEmails,
+  getSessionWith,
+  linkFrom,
+  openLink,
+  readEmails,
+  resetDatabase,
+  sessionCookie,
+  signIn,
+} from "./helpers";
 
 const ADMIN = "admin@example.org";
 
@@ -223,13 +236,147 @@ describe("users and app roles", () => {
     expect((await getDb().select().from(user).where(eq(user.id, adminRow.id)))[0].active).toBe(true);
   });
 
-  it("a demoted admin is refused on their next request", async () => {
-    const { admin, adminRow } = await setup();
+  it("E01-REQ-09: a demoted admin is refused on their next request (actor rebuilt from the real session)", async () => {
+    const { admin } = await setup();
     const other = await addUser({ email: "b@example.org", name: "B", appRole: "admin" });
+    const cookie = await signIn("b@example.org");
+    const before = actorFromSession((await staffSessionFrom(new Headers({ cookie })))!);
+    expect(before.appRole).toBe("admin");
+    expect(await listUsers(before)).toHaveLength(2);
+
     expect(await updateUser(admin, other.id, { name: "B", appRole: "interviewer" })).toMatchObject({ ok: true });
-    // The actor is rebuilt from the user row on each request.
-    const demoted = actorFor({ ...other, appRole: "interviewer" });
-    await expect(listUsers(demoted)).rejects.toBeInstanceOf(AccessRefusedError);
-    expect(adminRow.appRole).toBe("admin");
+    // The next request builds its actor from the same cookie, through the real path.
+    const session = await staffSessionFrom(new Headers({ cookie }));
+    expect(session).toMatchObject({ userId: other.id, appRole: "interviewer" });
+    await expect(listUsers(actorFromSession(session!))).rejects.toBeInstanceOf(AccessRefusedError);
+    const [last] = (await auditEvents()).slice(-1);
+    expect(last).toMatchObject({ actorUserId: other.id, action: "user.listed", outcome: "refused" });
+  });
+
+  it("E01-REQ-09: a deactivated user's cookie builds no actor", async () => {
+    const { admin } = await setup();
+    const row = await addUser({ email: "i@example.org", name: "Ivy", appRole: "interviewer" });
+    const cookie = await signIn("i@example.org");
+    expect(await staffSessionFrom(new Headers({ cookie }))).toMatchObject({ userId: row.id });
+    await setUserActive(admin, row.id, false);
+    expect(await staffSessionFrom(new Headers({ cookie }))).toBeNull();
+  });
+
+  describe("retro A6: the gate re-checks the actor's row inside its transaction", () => {
+    for (const change of [
+      { name: "demoted", set: { appRole: "interviewer" as const } },
+      { name: "deactivated", set: { active: false } },
+    ]) {
+      it(`an actor built as admin whose row was ${change.name} first is refused; one refused event; run changes nothing`, async () => {
+        const { admin, adminRow } = await setup();
+        const target = await addUser({ email: "t@example.org", name: "Tess", appRole: "interviewer" });
+        await addUser({ email: "second@example.org", appRole: "admin" });
+        // The request began with an admin actor; the row changed before withAccess ran.
+        await getDb().update(user).set(change.set).where(eq(user.id, adminRow.id));
+        const before = await auditEvents();
+
+        let ran = false;
+        await expect(
+          withAccess(
+            admin,
+            { permission: "user.manage", action: "user.updated", record: { type: "user", id: target.id } },
+            async (tx) => {
+              ran = true;
+              return tx.update(user).set({ name: "Changed" }).where(eq(user.id, target.id)).returning();
+            },
+          ),
+        ).rejects.toBeInstanceOf(AccessRefusedError);
+        expect(ran).toBe(false);
+        expect((await getDb().select().from(user).where(eq(user.id, target.id)))[0].name).toBe("Tess");
+        const added = (await auditEvents()).slice(before.length);
+        expect(added).toEqual([
+          expect.objectContaining({
+            actorUserId: adminRow.id,
+            action: "user.updated",
+            outcome: "refused",
+            recordId: target.id,
+            details: { permission: "user.manage" },
+          }),
+        ]);
+      });
+
+      it(`the users functions answer forbidden for an admin ${change.name} in flight (actor from the real session)`, async () => {
+        const { adminRow } = await setup();
+        const target = await addUser({ email: "t@example.org", name: "Tess", appRole: "interviewer" });
+        await addUser({ email: "second@example.org", appRole: "admin" });
+        // The request starts: its actor is built from the admin's cookie through the real path.
+        const cookie = await signIn(ADMIN);
+        const admin = actorFromSession((await staffSessionFrom(new Headers({ cookie })))!);
+        expect(admin.appRole).toBe("admin");
+        // Then, before the change runs, the admin is ${change.name}.
+        await getDb().update(user).set(change.set).where(eq(user.id, adminRow.id));
+        expect(await setUserActive(admin, target.id, false)).toMatchObject({ ok: false, error: { code: "forbidden" } });
+        expect(await updateUser(admin, target.id, { name: "X", appRole: "admin" })).toMatchObject({
+          ok: false,
+          error: { code: "forbidden" },
+        });
+        expect((await getDb().select().from(user).where(eq(user.id, target.id)))[0]).toMatchObject({
+          name: "Tess",
+          appRole: "interviewer",
+          active: true,
+        });
+        // The real sign-in records sign_in.succeeded; no user change is allowed.
+        expect((await auditEvents()).filter((e) => e.outcome === "allowed" && e.action.startsWith("user."))).toHaveLength(0);
+      });
+    }
+  });
+
+  it("retro A8: a link sent before a deactivate-then-reactivate is refused", async () => {
+    const { admin } = await setup();
+    const row = await addUser({ email: "i@example.org", name: "Ivy", appRole: "interviewer" });
+    await requestSignInLink({ email: "I@example.org" }, new Headers());
+    const [message] = await readEmails();
+    const link = linkFrom(message);
+
+    await setUserActive(admin, row.id, false);
+    await setUserActive(admin, row.id, true);
+    const response = await openLink(link);
+    expect(sessionCookie(response)).toBeNull();
+    expect(new URL(response.headers.get("location")!).searchParams.get("error")).toBe("INVALID_TOKEN");
+    expect(await getDb().select().from(session).where(eq(session.userId, row.id))).toHaveLength(0);
+  });
+
+  it("retro A8: deactivation deletes only that user's pending links", async () => {
+    const { admin } = await setup();
+    const row = await addUser({ email: "i@example.org", name: "Ivy", appRole: "interviewer" });
+    await requestSignInLink({ email: "i@example.org" }, new Headers());
+    await requestSignInLink({ email: ADMIN }, new Headers());
+    const links = (await readEmails()).map((m) => ({ to: m.to, link: linkFrom(m) }));
+    const ivyLink = links.find((l) => l.to === "i@example.org")!.link;
+    const adminLink = links.find((l) => l.to === ADMIN)!.link;
+    expect(await getDb().select().from(verification)).toHaveLength(2);
+
+    await setUserActive(admin, row.id, false);
+    const left = await getDb().select().from(verification);
+    expect(left).toHaveLength(1);
+    expect(JSON.parse(left[0].value).email).toBe(ADMIN);
+
+    await setUserActive(admin, row.id, true);
+    expect(sessionCookie(await openLink(ivyLink))).toBeNull();
+    expect(sessionCookie(await openLink(adminLink))).not.toBeNull();
+  });
+
+  it("retro A10: a missing or odd active value is invalid_input; user unchanged; no allowed event", async () => {
+    const { admin } = await setup();
+    const row = await addUser({ email: "i@example.org", name: "Ivy", appRole: "interviewer" });
+    for (const value of [undefined, null, "yes", "false", "true", 0, 1]) {
+      expect(await setUserActive(admin, row.id, value)).toMatchObject({ ok: false, error: { code: "invalid_input" } });
+    }
+    expect((await getDb().select().from(user).where(eq(user.id, row.id)))[0].active).toBe(true);
+    expect(await auditEvents()).toHaveLength(0);
+  });
+
+  it("retro A10: an odd active value from a refused actor is still recorded as a refusal", async () => {
+    const { adminRow } = await setup();
+    const actor = actorFor(await addUser({ email: "i@example.org", appRole: "interviewer" }));
+    expect(await setUserActive(actor, adminRow.id, "yes")).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    expect(await auditEvents()).toEqual([
+      expect.objectContaining({ actorUserId: actor.userId, action: "user.deactivated", outcome: "refused" }),
+    ]);
   });
 });

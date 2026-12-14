@@ -5,6 +5,7 @@ import { actorFromSession } from "@/src/access";
 import type { ActionResult } from "@/src/core/result";
 import { createUser, setUserActive, updateUser, type UserSummary } from "@/src/access/users";
 import { requireStaffSession } from "@/src/identity/session";
+import { activeFromForm } from "./form-values";
 
 /** Form state for the user forms: null before the first submit. */
 export type UserFormState = ActionResult<Pick<UserSummary, "id" | "name" | "email" | "appRole" | "active">> | null;
@@ -51,7 +52,7 @@ export async function updateUserAction(_previous: UserFormState, formData: FormD
 export async function setUserActiveAction(_previous: UserFormState, formData: FormData): Promise<UserFormState> {
   const actor = actorFromSession(await requireStaffSession());
   const id = text(formData, "id") ?? "";
-  const result = await setUserActive(actor, id, text(formData, "active") === "true");
+  const result = await setUserActive(actor, id, activeFromForm(formData.get("active")));
   if (result.ok) revalidate(id);
   return summary(result);
 }

@@ -132,12 +132,16 @@ export async function updateUser(actor: Actor | null, id: string, input: unknown
 /**
  * E01-REQ-09/10: deactivates (and signs out everywhere) or reactivates a user.
  * Events `user.deactivated` / `user.reactivated`. Asking for the state the
- * user already has returns them unchanged, with no event.
+ * user already has returns them unchanged, with no event. `input` must be a
+ * boolean; anything else is `invalid_input` (checked after the permission).
  */
-export async function setUserActive(actor: Actor | null, id: string, active: boolean): Promise<ActionResult<UserSummary>> {
-  const action = active ? "user.reactivated" : "user.deactivated";
+export async function setUserActive(actor: Actor | null, id: string, input: unknown): Promise<ActionResult<UserSummary>> {
+  const action = input === true ? "user.reactivated" : "user.deactivated";
   const permitted = await permissionFirst<UserSummary>(actor, action, id);
   if (permitted) return permitted;
+  // A missing or odd value is refused, never read as "deactivate" (retro A10).
+  if (typeof input !== "boolean") return fail("invalid_input", "Choose whether the user is active.");
+  const active = input;
   if (!userIdSchema.safeParse(id).success) return fail("not_found", NOT_FOUND);
 
   try {

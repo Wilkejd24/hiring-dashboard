@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { session } from "@/src/core/schema";
 import { getAuth, SESSION_TTL_SECONDS } from "@/src/identity/auth";
+import { handleAuthRequest } from "@/src/identity/auth-routes";
 import { getDb } from "@/src/platform/db";
 import { addUser, clearEmails, getSessionWith, resetDatabase, sessionCookie, signIn } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
@@ -27,7 +28,7 @@ describe("sessions", () => {
   it("E01-REQ-05: sign out deletes the session row and the session stops working", async () => {
     const cookie = await signIn(EMAIL);
     expect(await getDb().select().from(session)).toHaveLength(1);
-    const response = await getAuth().handler(
+    const response = await handleAuthRequest(
       new Request(`${TEST_BASE_URL}/api/auth/sign-out`, {
         method: "POST",
         headers: { cookie, origin: TEST_BASE_URL, "content-type": "application/json" },

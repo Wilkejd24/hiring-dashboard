@@ -14,6 +14,7 @@ companions:
 after: []
 refined: true
 risk: high
+status: in-progress
 ---
 
 # Accounts and permissions
@@ -106,3 +107,5 @@ The hiring manager signs in on the deployed app, app roles grant different permi
 - Decision: 2026-12-13 no epic PRD; the PRD, architecture AD-2 and AD-4, and the user's sign-in choices settle this epic.
 - Parked: OKR-3 — this epic enables it (sign-in and the access gate) but cannot measure it; E02 and E03 own its measurement.
 - Decision: 2026-12-13 two stories, not three: the data access layer ships inside S2 because its only proof is the permission and audit behavior S2 demonstrates.
+- Decision: 2026-12-14 the hiring manager closed this epic: stories 1.1 and 1.2 are done, and the retrospective ([epic-accounts-and-permissions-retrospective.md](epic-accounts-and-permissions-retrospective.md)) verdict accepted-with-open-items is confirmed. Open items carried there: launch-check items A1 (low-privilege database role), A2 (daily backups and restore test) and A3 (remove the old hiring-dashboard Worker); hardening items A4-A10, led by A4 (block Better Auth's self-service /update-user route) before Epic 2's first story merges; A11-A13. The deployed half of Done-when item 4 is accepted as proven by tests until a verified sending domain exists.
+- Decision: 2026-12-14 Epic 1 reopened (in-progress) for story 1.3, the hardening story for retro items A4, A5, A6, A8, A9 and A10, requested by BMad HQ for the hiring manager; it must be done before Epic 2 story 2.1 merges. It closes again when 1.3 is done.

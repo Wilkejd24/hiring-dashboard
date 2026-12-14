@@ -4,7 +4,7 @@ import { user } from "@/src/core/schema";
 import { ensureFirstAdmin, nameFromEmail } from "@/src/identity/first-admin";
 import { requestSignInLink, SIGN_IN_CONFIRMATION } from "@/src/identity/sign-in";
 import { getDb } from "@/src/platform/db";
-import { addUser, clearEmails, readEmails, resetDatabase } from "./helpers";
+import { addUser, auditEvents, clearEmails, readEmails, resetDatabase } from "./helpers";
 
 describe("E01-REQ-07 first admin", () => {
   beforeEach(async () => {
@@ -33,6 +33,30 @@ describe("E01-REQ-07 first admin", () => {
     await Promise.all(Array.from({ length: 5 }, () => ensureFirstAdmin(getDb(), "admin@example.org")));
     expect(await ensureFirstAdmin(getDb(), "admin@example.org")).toBe(false);
     expect(await getDb().select().from(user)).toHaveLength(1);
+    expect((await auditEvents()).filter((e) => e.action === "user.created")).toHaveLength(1);
+  });
+
+  it("retro A9: the first admin's creation records one user.created event naming the new admin", async () => {
+    process.env.FIRST_ADMIN_EMAIL = "Hiring.Manager@Example.org";
+    await requestSignInLink({ email: "hiring.manager@example.org" }, new Headers());
+    const [admin] = await getDb().select().from(user);
+    expect(await auditEvents()).toEqual([
+      expect.objectContaining({
+        actorUserId: null,
+        action: "user.created",
+        outcome: "allowed",
+        recordType: "user",
+        recordId: admin.id,
+        details: { email: "hiring.manager@example.org", name: "Hiring Manager", appRole: "admin", source: "first_admin" },
+      }),
+    ]);
+  });
+
+  it("creating nobody records nothing", async () => {
+    await addUser({ email: "someone@example.org" });
+    await ensureFirstAdmin(getDb(), "admin@example.org");
+    await ensureFirstAdmin(getDb(), undefined);
+    expect(await auditEvents()).toHaveLength(0);
   });
 
   it("creates nobody once any user exists", async () => {

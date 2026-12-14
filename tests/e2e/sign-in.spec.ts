@@ -177,3 +177,41 @@ test("E01-REQ-06: a page render does not slide the session; the keep-alive route
     await pool.end();
   }
 });
+
+test("E01-REQ-06 / retro A10: client-side navigation between staff pages calls the session refresh", async ({ page }) => {
+  test.setTimeout(120_000); // may wait out Better Auth's limit on link opens
+  const before = (await emailsTo(E2E_ADMIN_EMAIL)).length;
+  await requestLink(page, E2E_ADMIN_EMAIL);
+  const link = await latestLinkFor(E2E_ADMIN_EMAIL, before);
+  // The landing page's own keep-alive call, awaited before counting so it is not counted.
+  const landingRefresh = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/auth/get-session", {
+    timeout: 110_000,
+  });
+  // Better Auth limits link opens per address; a limited open (429) never reaches the link.
+  for (let attempt = 0; attempt < 15; attempt++) {
+    const response = await page.goto(link);
+    if (response?.status() !== 429) break;
+    await page.waitForTimeout(5_000);
+  }
+  await expect(page.getByRole("heading", { name: "Welcome, Admin" })).toBeVisible();
+  await landingRefresh;
+
+  let refreshes = 0;
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/api/auth/get-session") refreshes += 1;
+  });
+  let documents = 0;
+  page.on("request", (request) => {
+    if (request.resourceType() === "document") documents += 1;
+  });
+
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Users" }).click();
+  await expect(page).toHaveURL(/\/users$/);
+  await expect.poll(() => refreshes).toBe(1);
+
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect.poll(() => refreshes).toBe(2);
+  // Both moves were client-side navigations, not full page loads.
+  expect(documents).toBe(0);
+});
