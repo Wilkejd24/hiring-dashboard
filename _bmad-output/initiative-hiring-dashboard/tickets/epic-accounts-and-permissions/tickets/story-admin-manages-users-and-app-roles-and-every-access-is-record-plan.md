@@ -103,6 +103,8 @@ deferred: []
 - Lint: page rule uses `regex` patterns so alias and relative imports of `src/platform/db`, `src/core/schema`, `src/core/audit` fail under `app/**`; `src/core/**`, `src/identity/**`, `src/platform/**` fail on `@/src/access*` or relative `../access*`. Checked with throwaway violating files (all reported, then removed).
 - Verified locally (after pass 1): typecheck, lint, `npm test` (100 tests: 30 from story 1.1 + 70 new, including the no-op activate/deactivate test; three consecutive green runs), `npm run e2e -- --trace off` (7 passed), `npm run build:worker` (succeeds). Preview manual checks not done (needs deploy and Neon migrations 0001-0002).
 
+**2026-12-14, Neon migrated (before merge).** Applied `0001_audit_event` and `0002_audit_append_only` to the Neon `production` branch (`neondb` on `ep-summer-morning`, the one the preview's Hyperdrive uses) over Neon's HTTPS SQL endpoint, in one transaction, with the same `drizzle.__drizzle_migrations` rows (sha256 of each file, journal `when`) that `drizzle-kit migrate` writes; the existing `0000_init` hash was checked first. Afterwards: ids 1-3 in the migrations table, `audit_event` with its columns, trigger `audit_event_append_only` present. Connection details came from the Neon API (key saved in the cloud environment for `console.neon.tech`).
+
 ## Plan Change Log
 
 ### 2026-12-14 — Review pass 1 (bad_plan)
