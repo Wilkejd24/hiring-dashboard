@@ -74,7 +74,7 @@ context: [.github/workflows/deploy-preview.yml, drizzle.config.ts, db/migrations
 - [x] `.github/workflows/deploy-preview.yml` -- `migrate` job: needs test, environment preview, timeout 10, main guard, secret-present step, `npm ci`, `MIGRATE_APPLY: "false"` switch; deploy needs migrate; header comment.
 - [x] `tests/integration/migrations.test.ts` -- scratch database; every matrix row; output has no user/password; workflow wiring parsed with `yaml`.
 - [x] `README.md` -- CI migration job, secret and its setup steps, apply switch, failure runbook, expand-first rule, `--init` for a fresh local DB, "CI never migrates" removed.
-- [ ] Prepare (do not open) branch `claude/story-6-2-apply-on` with the one-line switch.
+- [x] Prepare (do not open) the apply-on change: saved as `story-migrations-run-in-ci-before-each-preview-deploy-apply-on.patch` beside this plan (switch plus its test assertion); applied with `git apply` on a new branch when BMad HQ asks.
 
 **Acceptance Criteria:**
 - WHEN code is pushed to main, the workflow shall run migrate after test and deploy only after migrate succeeds.
