@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from "drizzle-orm/errors";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { sql } from "drizzle-orm";
@@ -17,9 +18,10 @@ describe("errorFields", () => {
     expect(errorFields(new TypeError("Sam Rivera sam@example.org"))).toEqual({ error: "TypeError" });
   });
 
-  it("a class that leaves name at Error: its class name", () => {
-    class SomeQueryError extends Error {}
-    expect(errorFields(new SomeQueryError("Failed query: params: Sam Rivera"))).toEqual({ error: "SomeQueryError" });
+  it("Drizzle's query error, which leaves name at Error: DrizzleQueryError by instanceof, so minified class names don't matter", () => {
+    expect(errorFields(new DrizzleQueryError("insert into person", ["Sam Rivera", "sam@example.org"]))).toEqual({ error: "DrizzleQueryError" });
+    class SomeOtherError extends Error {}
+    expect(errorFields(new SomeOtherError("Sam Rivera"))).toEqual({ error: "Error" });
   });
 
   it("a database error: name and Postgres code, from the error or its cause", () => {

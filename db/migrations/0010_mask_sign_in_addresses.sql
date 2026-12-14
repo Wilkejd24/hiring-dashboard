@@ -23,7 +23,8 @@ WITH "typed" AS (
   WHERE "action" = 'sign_in.refused'
     AND "details"->>'reason' = 'unknown_or_inactive_email'
     AND jsonb_typeof("details"->'email') = 'string'
-    AND "details"->>'email' NOT LIKE '%***%'
+    -- skip rows already in the masked form only (`j***@domain`, or `***`)
+    AND "details"->>'email' !~ '^.?\*\*\*(@[^@]*)?$'
 ), "masked" AS (
   UPDATE "audit_event" AS "e"
   SET "details" = jsonb_set(

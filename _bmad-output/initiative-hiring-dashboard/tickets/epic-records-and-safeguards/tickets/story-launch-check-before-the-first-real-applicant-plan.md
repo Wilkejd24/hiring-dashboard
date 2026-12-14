@@ -3,7 +3,7 @@ title: 'Launch check before the first real applicant'
 type: feature
 ticket: '3'
 created: '2026-12-14'
-status: in-review
+status: built
 baseline_revision: '8345a5ec719230b05acedadf8e419533186bacda'
 route: full
 route_source: auto
@@ -86,6 +86,15 @@ context: [_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/a
 - 2026-12-14: the hiring manager answered Q1-Q5 (relayed by BMad HQ). Q3 = mask older typed sign-in addresses once before launch; the frozen **Never** line and the I/O matrix were amended to admit migration 0010 (the hiring manager's own renegotiation). Q2 = stay on Neon Free with a weekly manual snapshot (accepted deviation; runbook and record changed, no code). KEEP: everything else in the plan.
 
 ## Review Triage Log
+
+- 2026-12-14, pass 1 (lens: quick). Verdicts: high 0, medium 2, low 4, false 0, maybe-false 0.
+  - medium, patch: `src/core/log.ts` `kindOf` used the class name, which the production build minifies (`class a extends Error` in `.open-next`), so a failed query would log `error: "a"`. Fixed: `instanceof DrizzleQueryError` from `drizzle-orm/errors`; test builds a real `DrizzleQueryError`; an unnamed other class logs "Error".
+  - medium, defer: errors that pages re-throw are logged by Next.js with their message (query values). Not caused by this diff (pre-existing logging path), but item 9's wording claimed more than the code does. Record item 9 narrowed to the app's own log calls with the residual gap stated; deferred to `_bmad-output/deferred-work.md`.
+  - low, patch: launch-check record items lacked a date and evidence for pending items. Added an "Assessed" column and evidence text for items 2b and 8; item 9 result made concrete.
+  - low, patch: the rollback test never made the migration fail. Rewritten: a temporary trigger refuses the `audit_event.redacted` insert, the whole migration runs and fails, rows stay unmasked, no event, append-only trigger on.
+  - low, patch: 0010 skipped any old address containing `***`. Filter now skips only the exact masked forms (`^.?\*\*\*(@[^@]*)?$`); test covers `a***b@example.org`.
+  - low, patch: runbook's CLI alternative put the `hiring_app` password on a command line, and P14's CLI alternative made the date a secret. Both CLI alternatives removed; dashboard steps only.
+- Post-patch verification: lint, typecheck clean; `npm test` 32 files, 417 tests pass; `npm run build:worker` builds; e2e 14 passed (run before the patches, which touch no page).
 
 ## Design Notes
 

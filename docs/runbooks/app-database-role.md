@@ -39,11 +39,6 @@ Keys and passwords go into Neon and Cloudflare only, never into chat, the reposi
    ```
    Expect `t | f | f | f | 0`.
 5. **Point Hyperdrive at the role, and turn its query cache off.** Cloudflare dashboard → **Storage & databases** → **Hyperdrive** → `hiring-dashboard-preview` → **Settings** → edit the origin connection: user `hiring_app`, the password from step 2; leave host, port and database as they are → **Save**. On the same page set **Caching** to off (the app's permission and session reads must never be served from a cache, and applicant rows should not sit in Cloudflare's query cache).
-   Or from a terminal signed in to Cloudflare (the leading space keeps the password out of most shells' history):
-   ```sh
-    npx wrangler hyperdrive update 505ac4d04d4144069aed7e2357ccabb6 \
-     --origin-user hiring_app --origin-password '<password from step 2>' --caching-disabled
-   ```
 6. **Check the app.** Sign in to the live app, open a role, a candidate profile and a document, then open **Access log**: the new `application.viewed` and `document.previewed` events are there.
 7. **Tell BMad HQ** it is done; the developer confirms through the Cloudflare API that Hyperdrive's user is `hiring_app` and records it in the launch-check record.
 

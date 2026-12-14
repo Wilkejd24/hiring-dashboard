@@ -14,7 +14,7 @@ import { TEST_DATABASE_URL } from "./test-env";
  */
 const MIGRATION = readFileSync("db/migrations/0010_mask_sign_in_addresses.sql", "utf8");
 
-const OLD_TYPED = ["  Jane.Doe@Example.ORG ", "x@y@church.org", "no-at-sign", "@bare.org", "sam@example.org"];
+const OLD_TYPED = ["  Jane.Doe@Example.ORG ", "x@y@church.org", "no-at-sign", "@bare.org", "sam@example.org", "a***b@example.org"];
 
 let owner: Client;
 
@@ -81,6 +81,7 @@ describe("migration 0010 masks older typed sign-in addresses (A11, Q3)", () => {
     expect((await detailsOf(old[1])).email).toBe("x***@church.org");
     expect((await detailsOf(old[2])).email).toBe("***");
     expect((await detailsOf(old[3])).email).toBe("***@bare.org");
+    expect((await detailsOf(old[5])).email).toBe("a***@example.org");
     expect(await detailsOf(alreadyMasked)).toEqual({ reason: "unknown_or_inactive_email", email: "j***@example.org" });
     expect(await detailsOf(otherAction)).toEqual({ email: "admin@church.org", source: "first_admin" });
     expect(await detailsOf(otherReason)).toEqual({ reason: "inactive_user" });
@@ -123,16 +124,22 @@ describe("migration 0010 masks older typed sign-in addresses (A11, Q3)", () => {
     await expect(owner.query("DELETE FROM audit_event")).rejects.toThrow(/append-only: DELETE/);
   });
 
-  it("a failure inside the migration rolls back: nothing masked, trigger still on", async () => {
+  it("a failure inside the migration rolls back: nothing masked, no event, trigger still on", async () => {
     const id = await insert("sign_in.refused", { reason: "unknown_or_inactive_email", email: "a@example.org" });
-    await owner.query("BEGIN");
-    const [disable, mask] = MIGRATION.split("--> statement-breakpoint");
-    await owner.query(disable);
-    await owner.query(mask);
-    await owner.query("ROLLBACK");
+    // Make the migration's own last write fail: refuse the redacted event's insert.
+    await owner.query(`CREATE FUNCTION pg_temp.refuse_redacted() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN IF NEW.action = 'audit_event.redacted' THEN RAISE EXCEPTION 'test refusal'; END IF; RETURN NEW; END $$`);
+    await owner.query("CREATE TRIGGER refuse_redacted BEFORE INSERT ON audit_event FOR EACH ROW EXECUTE FUNCTION pg_temp.refuse_redacted()");
+    try {
+      await expect(runMigration()).rejects.toThrow(/test refusal/);
+    } finally {
+      await owner.query("DROP TRIGGER refuse_redacted ON audit_event");
+    }
 
     expect(await detailsOf(id)).toEqual({ reason: "unknown_or_inactive_email", email: "a@example.org" });
     expect(await redactedEvents()).toEqual([]);
+    const { rows } = await owner.query<{ tgenabled: string }>("SELECT tgenabled FROM pg_trigger WHERE tgname = 'audit_event_append_only'");
+    expect(rows).toEqual([{ tgenabled: "O" }]);
     await expect(owner.query("UPDATE audit_event SET action = 'user.forged'")).rejects.toThrow(/append-only: UPDATE/);
   });
 });

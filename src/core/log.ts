@@ -1,3 +1,5 @@
+import { DrizzleQueryError } from "drizzle-orm/errors";
+
 /**
  * AD-15, INV-10: what a log line may say about an error. Only its kind (the
  * class name) and, for a database or system error, its code (a Postgres
@@ -19,10 +21,15 @@ function codeOf(value: unknown): string | undefined {
   return typeof code === "string" && SAFE_CODE.test(code) ? code : undefined;
 }
 
-/** The error's kind: its name, or its class name when the class left the name at "Error" (DrizzleQueryError does). */
+/**
+ * The error's kind: its name, or "DrizzleQueryError" for Drizzle's query error,
+ * which leaves its name at "Error". Checked with `instanceof`, not the class
+ * name, because the production build's minifier renames classes (story 6.3
+ * review). Other unnamed errors stay "Error"; their `code` tells more.
+ */
 function kindOf(error: Error): string {
-  const className = error.constructor?.name;
-  return error.name === "Error" && className && className !== "Error" ? className : error.name;
+  if (error instanceof DrizzleQueryError) return "DrizzleQueryError";
+  return error.name;
 }
 
 export function errorFields(error: unknown): ErrorFields {
