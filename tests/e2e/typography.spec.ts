@@ -201,6 +201,11 @@ test("every staff page and the sign-in page use readable sans type (story 2.6)",
   await expect(candidateRow.getByTestId("document-count")).toHaveCSS("font-variant-numeric", "tabular-nums");
   await expect(candidateRow.locator("td").last()).toHaveCSS("font-variant-numeric", "tabular-nums");
 
+  // The import page (story 2.4), step 1 with the published columns.
+  await admin.goto(`${roleUrl}/import`);
+  await expectReadableType(admin, "Import");
+  await admin.goto(roleUrl);
+
   // The add-candidate dialog.
   await admin.getByRole("button", { name: "+ Add candidate" }).click();
   await expect(admin.getByTestId("add-candidate-dialog")).toBeVisible();
