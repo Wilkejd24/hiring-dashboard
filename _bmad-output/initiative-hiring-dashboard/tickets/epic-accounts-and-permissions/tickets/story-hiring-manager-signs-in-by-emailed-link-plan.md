@@ -99,6 +99,8 @@ Greenfield: the repo holds only `_bmad*/`, `docs/brand/` and `.gitignore`. No ex
 
 **2026-12-14, after review.** Both review patches applied (session slides only through the keep-alive route; refused-link message shows even when signed in), each with a new e2e test. All four Verification commands pass again: 27 integration, 6 e2e, Worker build. Status left `in-progress` rather than `built`, per the frozen decision, until the Deploy task and its manual checks are done.
 
+**2026-12-14, deploy steps 1-2 (Neon).** The hiring manager created the Neon project (direct, non-pooled endpoint in AWS us-east-1). Neon serves **Postgres 18.7**, not the 16 named in the README; the schema uses nothing version-specific, and local tests still run on 16. Migration `0000_init` is applied: tables `account`, `session`, `user`, `verification`, and one row in `drizzle.__drizzle_migrations` with the hash `drizzle-kit migrate` computes. Cloud Claude sessions cannot open port 5432 (HTTPS only), so `npm run db:migrate` hangs there. The migration went over Neon's HTTPS SQL endpoint instead (`@neondatabase/serverless`, from a scratch folder, not a repo dependency). All statements and the bookkeeping row ran in one transaction. From a normal machine, `npm run db:migrate` works as the README says. Still to confirm in the Neon console: restore window on, and its length (INV-11).
+
 ## Plan Change Log
 
 ## Review Triage Log
