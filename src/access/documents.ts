@@ -15,7 +15,7 @@ import {
   type DocumentListItem,
 } from "@/src/hiring/documents";
 import { getDb } from "@/src/platform/db";
-import { getFileStore } from "@/src/platform/files";
+import { getFileStore, type FileStore } from "@/src/platform/files";
 import { assertAccess, withAccess, type Actor } from "./index";
 import { APPLICATION_NOT_FOUND } from "./candidates";
 import { hiringResult, permissionFirst } from "./roles";
@@ -71,9 +71,11 @@ export async function uploadDocument(
 
   const documentId = uuidv7();
   const storageKey = storageKeyFor(documentId);
-  const store = getFileStore();
   const sha256 = toHex(await crypto.subtle.digest("SHA-256", file.bytes as Uint8Array<ArrayBuffer>));
+  let store: FileStore;
   try {
+    // Inside the try: a missing DOCUMENTS binding is a storage failure too (E02-REQ-59).
+    store = getFileStore();
     await store.put(storageKey, file.bytes, { contentType: contentTypeFor(check.mediaType), size: file.bytes.byteLength });
   } catch (error) {
     console.error("document.store_failed", { error: error instanceof Error ? error.message : String(error) });

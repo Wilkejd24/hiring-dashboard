@@ -21,7 +21,17 @@ const PRIVATE_HEADERS = {
  */
 export async function GET(_request: Request, { params }: { params: Promise<{ token: string }> }): Promise<Response> {
   const { token } = await params;
-  const opened = await openDocumentLink(token, new Date());
+  let opened: Awaited<ReturnType<typeof openDocumentLink>>;
+  try {
+    opened = await openDocumentLink(token, new Date());
+  } catch (error) {
+    // Fails closed (for example, FILE_LINK_SECRET missing): no file, private headers still set.
+    console.error("file link failed", error instanceof Error ? error.message : String(error));
+    return new Response("This document can't be opened right now.", {
+      status: 500,
+      headers: { ...PRIVATE_HEADERS, "Content-Type": "text/plain; charset=utf-8" },
+    });
+  }
   if (!opened.ok) {
     return new Response(opened.message, {
       status: opened.status,

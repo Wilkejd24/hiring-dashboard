@@ -31,8 +31,11 @@ function AddCandidateForm({ roleId, onCancel }: { roleId: string; onCancel: () =
   const [values, setValues] = useState<Record<string, string>>({ name: "", email: "", phone: "", source: "" });
   // The browser's pre-check of the resume (E02-REQ-20): refused without uploading; the server checks again.
   const [resumeError, setResumeError] = useState<string | null>(null);
+  // A server refusal of the resume no longer applies once another file is chosen (until the next submit).
+  const [resumeChanged, setResumeChanged] = useState(false);
   const samePerson = state?.ok && !emailEdited ? state.data.samePerson : null;
-  const serverFields = state && !state.ok ? (state.error.fields ?? {}) : {};
+  const { resume: serverResume, ...serverFields } = state && !state.ok ? (state.error.fields ?? {}) : {};
+  if (serverResume && !resumeChanged) serverFields.resume = serverResume;
   const fields: Record<string, string | undefined> = { ...serverFields, ...(resumeError ? { resume: resumeError } : {}) };
   const formError = state && !state.ok && !state.error.fields ? state.error.message : null;
   const field = (name: string, label: string, opts: { type?: string; hint?: string; required?: boolean; list?: string } = {}) => (
@@ -66,7 +69,10 @@ function AddCandidateForm({ roleId, onCancel }: { roleId: string; onCancel: () =
   );
 
   return (
-    <form onSubmit={submitKeepingText(formAction, () => setEmailEdited(false))} noValidate>
+    <form onSubmit={submitKeepingText(formAction, () => {
+        setEmailEdited(false);
+        setResumeChanged(false);
+      })} noValidate>
       <input type="hidden" name="roleId" value={roleId} />
       <input type="hidden" name="confirmSamePerson" value={samePerson ? "true" : "false"} />
       {field("name", "Name", { required: true })}
@@ -90,6 +96,7 @@ function AddCandidateForm({ roleId, onCancel }: { roleId: string; onCancel: () =
           const file = e.target.files?.[0];
           const check = file ? acceptsByName(file.name, file.size) : null;
           setResumeError(check && !check.ok ? check.message : null);
+          setResumeChanged(true);
         }}
         aria-invalid={fields.resume ? true : undefined}
         aria-describedby={["add-resume-hint", fields.resume ? "add-resume-error" : ""].filter(Boolean).join(" ")}

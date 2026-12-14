@@ -63,7 +63,8 @@ export function DocumentsCard({
   const nameButtons = useRef(new Map<string, HTMLButtonElement>());
   const [uploading, setUploading] = useState<Uploading[]>([]);
   const [refused, setRefused] = useState<Refused[]>([]);
-  const [storageFailed, setStorageFailed] = useState(resumeUploadFailed);
+  const [storageFailed, setStorageFailed] = useState(false);
+  const [resumeFailed, setResumeFailed] = useState(resumeUploadFailed);
   const [dragging, setDragging] = useState(false);
   const [message, setMessage] = useState("");
   const [viewing, setViewing] = useState<number | null>(null);
@@ -79,6 +80,7 @@ export function DocumentsCard({
   async function uploadAll(files: File[]) {
     if (files.length === 0) return;
     setStorageFailed(false);
+    setResumeFailed(false);
     const accepted: { file: File; key: string }[] = [];
     const early: Refused[] = [];
     for (const file of files) {
@@ -264,6 +266,11 @@ export function DocumentsCard({
                 Dismiss
               </button>
             </ErrorBox>
+          </div>
+        ) : null}
+        {resumeFailed ? (
+          <div data-testid="resume-upload-failed">
+            <ErrorBox>The candidate was added, but the resume wasn&apos;t saved. Upload it again below.</ErrorBox>
           </div>
         ) : null}
         {storageFailed ? (

@@ -199,7 +199,7 @@ export async function addCandidateAction(
   revalidateHiring();
   if (outcome.status === "duplicate")
     redirect(
-      `/roles/${outcome.roleId}/applications/${outcome.applicationId}?notice=duplicate`,
+      `/roles/${outcome.roleId}/applications/${outcome.applicationId}?notice=duplicate${resume ? "&resume=not_attached" : ""}`,
     );
 
   let notice = "";

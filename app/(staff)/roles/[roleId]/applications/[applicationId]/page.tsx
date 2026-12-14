@@ -26,7 +26,7 @@ export default async function CandidateProfilePage({
   searchParams,
 }: {
   params: Promise<{ roleId: string; applicationId: string }>;
-  searchParams: Promise<{ notice?: string | string[]; edit?: string | string[] }>;
+  searchParams: Promise<{ notice?: string | string[]; edit?: string | string[]; resume?: string | string[] }>;
 }) {
   const { roleId, applicationId } = await params;
   const search = await searchParams;
@@ -66,6 +66,7 @@ export default async function CandidateProfilePage({
       {one(search.notice) === "duplicate" ? (
         <div role="status" className="rounded-md border border-l-4 border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_12%,white)] px-3 py-2.5 text-sm" data-testid="duplicate-notice">
           {app.person.name} already has an application for {app.role.title}.
+          {one(search.resume) === "not_attached" ? " The resume wasn't attached. Upload it below if you still need it." : null}
         </div>
       ) : null}
 

@@ -13,6 +13,7 @@ const ENVELOPE_BYTES = 64 * 1024;
 const STATUS: Record<string, number> = {
   invalid_input: 400,
   unauthorized: 401,
+  length_required: 411,
   forbidden: 403,
   not_found: 404,
   too_large: 413,
@@ -37,7 +38,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ app
   if (!session) return json(fail("unauthorized", "Your session ended. Sign in again."));
   const { applicationId } = await params;
 
-  const length = Number(request.headers.get("content-length") ?? "0");
+  // A body without a length (chunked) would be read whole before any check: refuse it.
+  const lengthHeader = request.headers.get("content-length");
+  if (lengthHeader === null || !/^\d+$/.test(lengthHeader.trim())) {
+    return json(fail("length_required", "Send the file with its size."));
+  }
+  const length = Number(lengthHeader);
   if (length > MAX_DOCUMENT_BYTES + ENVELOPE_BYTES) {
     return json(fail("too_large", "Larger than the 25 MB limit.", { file: "Larger than the 25 MB limit." }, { reason: "too_large" }));
   }
