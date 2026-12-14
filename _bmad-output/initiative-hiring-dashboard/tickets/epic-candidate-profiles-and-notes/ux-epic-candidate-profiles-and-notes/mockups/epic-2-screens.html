@@ -233,7 +233,7 @@ body.interviewer .ro { display:inline-block; }
       <tr><td><a href="#"><b>Lee Thompson</b></a></td><td>Reference check</td><td><span class="badge r-maybe">Maybe</span></td><td class="num">4</td><td><span class="badge src">Added</span></td><td class="num">Nov 20</td></tr>
       <tr><td><a href="#"><b>Dana Okafor</b></a></td><td>First interview</td><td><span class="muted">—</span></td><td class="num">1</td><td><span class="badge src">Added</span></td><td class="num">Dec 5</td></tr>
       <tr><td><a href="#"><b>Mark Ellis</b></a></td><td>Phone screen <span class="badge" title="From setup version 1. This stage was removed in a later version." style="font-size:10px;padding:0 5px">v1</span></td><td><span class="muted">—</span></td><td class="num">2</td><td><span class="badge src">Added</span></td><td class="num">Nov 4</td></tr>
-      <tr><td><a href="#" data-go="noemail"><b>Jordan Park</b></a> <span title="No email address: can't get messages" aria-label="No email address">⚠</span></td><td>Applied</td><td><span class="muted">—</span></td><td class="num">0</td><td><span class="badge src">Added</span></td><td class="num">Dec 10</td></tr>
+      <tr class="ended"><td><a href="#" data-go="noemail"><b>Jordan Park</b></a> <span title="No email address: can't get messages" aria-label="No email address">⚠</span></td><td><span class="badge o-declined">Declined</span> <span class="muted">at Applied</span></td><td><span class="muted">—</span></td><td class="num">0</td><td><span class="badge src">Added</span></td><td class="num">Dec 10</td></tr>
       <tr class="ended"><td><a href="#">Chris Wu</a></td><td><span class="badge o-declined">Declined</span> <span class="muted">at First interview</span></td><td><span class="badge r-nofit">Not a fit</span></td><td class="num">2</td><td><span class="badge src">Added</span></td><td class="num">Nov 8</td></tr>
     </tbody>
   </table>
@@ -268,7 +268,7 @@ body.interviewer .ro { display:inline-block; }
       <hr style="border:none;border-top:1px solid var(--alabaster);margin:18px 0">
       <h4>Status</h4>
       <p><span class="badge b-open">Open</span> since Nov 3 · <span class="muted">Draft → Open saved setup version 1</span></p>
-      <p class="muted">Draft role: one button, <b>Open role</b>. The dialog says: “Opening saves these stages as setup version 1. You can still change stages later.”</p>
+      <p class="muted">Draft role: <b>Role status ▾</b> lists only <b>Open role…</b>. The dialog says: “Opening saves these stages as setup version 1. You can still change stages later.”</p>
     </div>
     <div class="card">
       <div class="row spread"><h4 style="margin:0">Stages</h4><span class="badge" style="font-size:10px">Setup version 2 · current</span></div>
@@ -476,7 +476,7 @@ body.interviewer .ro { display:inline-block; }
   <label class="f">Source</label><input type="text" list="srcs" placeholder="Referral, church website, …"><datalist id="srcs"><option>Referral</option><option>Church website</option><option>Job board</option></datalist>
   <label class="f">Resume</label><div class="drop" style="margin-top:0">Choose a file <span class="hint">· PDF, Word, text, JPEG or PNG · up to 25 MB</span></div>
   <div class="ok" style="margin-top:12px">Same person: <b>Sam Rivera</b> also applied for Worship Leader. This application will be linked to Sam's record.</div>
-  <div class="err" style="margin-top:8px">Sam Rivera already has an application for Youth Pastor. <a href="#" data-go="profile" onclick="closeDlg()">Opening it…</a></div>
+  <div class="err" style="margin-top:8px">Duplicate in the role: the app opens Sam's existing application, which shows “Sam Rivera already has an application for Youth Pastor.”</div>
   <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" onclick="closeDlg()">Cancel</button><button class="btn primary" onclick="closeDlg();go('profile')">Add candidate</button></div>
 </div></div>
 

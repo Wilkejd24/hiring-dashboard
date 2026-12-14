@@ -1,6 +1,6 @@
 ---
 name: Candidate profiles and notes — experience
-status: draft
+status: final
 sources:
   - ../epic-candidate-profiles-and-notes.md
   - ../prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md
@@ -75,9 +75,12 @@ Mockup: *Role · setup & stages*. Covers E02-REQ-02 to E02-REQ-06, E02-REQ-08, E
 - **E02-UX-14 — Outcomes are not stages:** The editor shows the hint "Hired, Declined and Withdrew are outcomes, not stages."
 - **E02-UX-15 — Leaving with unsaved stages:** IF the user leaves the Setup tab with unsaved stage changes, THEN the page asks "Discard your stage changes?"
 - **E02-UX-16 — Close-out dialog:** **Mark filled…** and **Close role…** open one dialog. The dialog shows how many open applications it will decline, then asks for a decline reason and the emailed-attachment count (E02-REQ-41, E02-REQ-49).
-- **E02-UX-17 — Close-out fields:** The reason is required when at least one application is open. The count is required, a whole number, 0 or more. Hired applications are not declined.
+- **E02-UX-17 — Close-out fields:** The reason is required when at least one application is open. The count is required, a whole number, 0 or more. The dialog does not decline Hired applications.
 - **E02-UX-18 — Close-out summary:** After close-out, the role page shows "Filled Dec 14 by Justin · Emailed attachments during this hire: 2 · 8 open applications declined: "Position filled."" (Use "Closed" instead of "Filled" when the role was closed.)
 - **E02-UX-19 — Stage identity across versions:** The role page and profile show each stage by its newest name in the current setup version. A stage removed in a later version keeps its own version's name with a small "v1" tag. [Hiring manager decision 2026-12-14; needs stable stage identity across setup versions. See [System impact](ux-epic-candidate-profiles-and-notes.md#system-impact-and-deferred).]
+- **E02-UX-19a — Fallback until stage identity exists:** WHILE the data has no stable stage identity across versions, the app shows each application's own version's stage name. A name that differs from the current version gets a "vN" tag. Story 1 builds this fallback and does not wait for `arch-epic`.
+- **E02-UX-19b — Role details:** The hiring manager edits the title and flags on the Setup tab at any status except Filled, with **Save details**. The edit does not create a setup version. The server records it as a role change. [Hiring manager decision 2026-12-14: flags are not part of the setup version]
+- **E02-UX-19c — Reopen a Closed role:** **Reopen…** on a Closed role asks "Reopen <role>? Applications declined at close-out stay Declined. Reopen them one at a time from their profiles." The role returns to Open.
 
 ## Role candidate list
 
@@ -87,11 +90,12 @@ Mockup: *Role · candidates*. Covers E02-REQ-26, E02-REQ-28, E02-REQ-61, E02-REQ
 - **E02-UX-21 — Stage column:** For an ended application, the Stage column shows the outcome badge and "at <stage>".
 - **E02-UX-22 — No email marker:** WHILE an applicant has no email address, the list shows a ⚠ marker after the name, labeled "No email address" (E02-REQ-15).
 - **E02-UX-23 — Stage chips:** Chips above the table filter the list: Active, one chip per stage in the current setup version, older stage names that still hold applications, Ended, and All. Each chip shows its count.
-- **E02-UX-24 — Default view:** The list opens on the Active chip, so Declined, Withdrew and Hired applications are hidden. [Hiring manager decision 2026-12-14]
+- **E02-UX-24 — Default view:** The list opens on the Active chip. The Active chip hides Declined, Withdrew and Hired applications. [Hiring manager decision 2026-12-14]
 - **E02-UX-25 — Sorting:** Every column header sorts. The default sort is stage order, then rating.
 - **E02-UX-26 — Rating order:** Rating sorts Top candidate, Strong, Maybe, Not a fit, then no rating (story 3 assumption).
 - **E02-UX-27 — Docs column:** The Docs column shows the count of documents that have not been removed (E02-REQ-61).
-- **E02-UX-28 — Add only where allowed:** **+ Add candidate** and **Import CSV** appear only on Open and On Hold roles (E02-REQ-47, E02-REQ-33).
+- **E02-UX-28 — Add only where allowed:** **+ Add candidate** appears only on Open and On Hold roles (E02-REQ-47).
+- **E02-UX-28a — Import past Draft:** **Import CSV** appears on every role past Draft, including Filled and Closed roles, for past searches (E02-REQ-33).
 - **E02-UX-29 — Draft notice:** On a Draft role, the Candidates tab shows "Open the role to add candidates" and links to Setup.
 - **E02-UX-30 — Empty open role:** On an open role with no applications, the list shows "No candidates yet", with **+ Add candidate** and **Import CSV**.
 
@@ -99,7 +103,7 @@ Mockup: *Role · candidates*. Covers E02-REQ-26, E02-REQ-28, E02-REQ-61, E02-REQ
 
 Mockups: *Candidate profile*, *Profile · no email*. Covers E02-REQ-12, E02-REQ-14, E02-REQ-15, E02-REQ-28, E02-REQ-51, E02-REQ-52.
 
-- **E02-UX-31 — Layout:** The profile has a header card and two columns below it. The left column holds Details, Documents and Other applications. The right column holds Notes, then History. On a phone, the columns stack in this order: header, Notes, Documents, Details, Other applications, History. [ASSUMPTION: notes first on a phone, for Chad after an interview]
+- **E02-UX-31 — Layout:** The profile has a header card and two columns below it. The left column holds Details, Documents and Other applications. The right column holds Notes, then History. On a phone, the columns stack in this order: header, Notes, Documents, Details, Other applications, History. [Hiring manager decision 2026-12-14]
 - **E02-UX-32 — Header card:** The header card shows the name, the current stage, the source badge (Added or Imported), the setup version, the date added, the rating control and the **Move ▾** menu.
 - **E02-UX-33 — Ended header:** For an ended application, the header shows the outcome badge, "at <stage> · <date> by <actor>", and the reason.
 - **E02-UX-34 — No email warning:** WHILE the applicant has no email address, a Wheat warning sits above the header card: "No email address. Jordan can't get messages from the dashboard, and we can't check whether Jordan already applied for another role." It ends with an **Add email address** link for the hiring manager (E02-REQ-15).
@@ -112,16 +116,17 @@ Mockups: *Candidate profile*, *Profile · no email*. Covers E02-REQ-12, E02-REQ-
 Mockup: *Candidate profile* (Documents card, upload states, viewer). Covers E02-REQ-11, E02-REQ-16 to E02-REQ-20, E02-REQ-45, E02-REQ-53, E02-REQ-59, E02-REQ-60.
 
 - **E02-UX-38 — Document row:** Each document row shows the file name as a link, its size, the upload date, **Download**, and **Remove** for the hiring manager.
-- **E02-UX-39 — Not searchable badge:** IF a document is marked not searchable, THEN its row shows a "Not searchable" badge. The badge's tooltip says "We couldn't read text in this file, so search won't find words in it." (E02-REQ-45)
+- **E02-UX-39 — Not searchable badge:** IF a document is marked not searchable, THEN its row shows a "Not searchable" badge (E02-REQ-45).
+- **E02-UX-39a — Badge explanation:** The badge shows "We couldn't read text in this file, so search won't find words in it." on hover, keyboard focus and tap.
 - **E02-UX-40 — Upload:** The Documents card is a drop target, and **Upload** opens a file picker that accepts several files. The hint line reads "PDF, Word, text, JPEG or PNG · up to 25 MB each".
 - **E02-UX-41 — Upload progress:** Each file in an upload shows its own row with "Uploading… n%". It becomes a normal document row when stored (E02-REQ-17).
 - **E02-UX-42 — Refused files:** IF any file is refused, THEN the card shows one error that lists each refused file and its cause. The error stays until dismissed. The other files attach (E02-REQ-20, E02-REQ-60).
 - **E02-UX-43 — Storage failure:** IF file storage refuses an upload, THEN the card shows "Upload failed. File storage didn't accept the files, so nothing was saved. Try again in a few minutes." (E02-REQ-59)
 - **E02-UX-44 — Viewer:** Selecting a PDF or image name opens the document viewer over the page. It shows the file name, "n of m", **←** and **→** to step between documents, **Download** and **Close** (E02-REQ-18).
 - **E02-UX-45 — Viewer keys:** In the viewer, Esc closes it and the arrow keys change documents. Focus returns to the document name on close.
-- **E02-UX-46 — Word and text files:** Selecting a Word or plain-text name opens the viewer with "Preview isn't available for Word files." and **Download**. [ASSUMPTION: plain text is not previewed; the PRD names only PDF and image]
+- **E02-UX-46 — Word and text files:** Selecting a Word or plain-text name opens the viewer with "Preview isn't available for this file type." and **Download**. [Hiring manager decision 2026-12-14: plain text downloads, as the PRD names only PDF and image]
 - **E02-UX-47 — Download:** **Download** asks the server for a 5-minute link and starts the download at once. The page never shows the link (E02-REQ-19, AD-6).
-- **E02-UX-48 — Expired link:** IF a user opens an expired download link, THEN the app shows "This download link has expired. Go back to the profile and download again." with a link to the profile.
+- **E02-UX-48 — Expired link:** IF a download link expires, THEN the storage service refuses it. The app adds no page of its own. The user selects **Download** on the profile again to get a new link.
 - **E02-UX-49 — Remove:** **Remove** asks "Remove <file>? It disappears from <name>'s profile and the document count. The church keeps a copy for its records, and the history shows the removal." (E02-REQ-53)
 - **E02-UX-50 — Resume on the add form:** A resume chosen on the add candidate form becomes the first document on the new application (E02-REQ-11, story 2).
 - **E02-UX-51 — No documents:** With no documents, the card shows the drop target with "No documents yet." For interviewers it shows "No documents yet." only.
@@ -138,7 +143,7 @@ Mockup: *Candidate profile* (header rating, Notes card, History card). Covers E0
 - **E02-UX-57 — Rating control:** For the hiring manager, the header shows four buttons: Top candidate, Strong, Maybe, Not a fit. One click sets the rating and saves it.
 - **E02-UX-58 — Clear rating:** A **Clear** link returns the application to no rating. The history records "cleared rating (was Maybe)". [Hiring manager decision 2026-12-14]
 - **E02-UX-59 — Rating read-only:** For interviewers, the rating shows as a badge with "set by the hiring manager", or "No rating".
-- **E02-UX-60 — Rating badges:** Top candidate is a filled Terracotta badge. Strong, Maybe and Not a fit are outlined badges in Sage, Wheat and grey. Clay stays reserved for Declined.
+- **E02-UX-60 — Rating badges:** Top candidate is a filled Terracotta badge. Strong, Maybe and Not a fit are outlined badges in Sage, Wheat and a 60% Charcoal tint. Clay stays reserved for Declined.
 - **E02-UX-61 — History list:** History lists events newest first. Each event shows the date and time, the actor, the action, and any reason as a quote (E02-REQ-32).
 - **E02-UX-62 — History events:** History includes these events: added or imported, stage moves, declines, withdrawals, hires, reopens, uploads, removals, notes written, notes edited, and rating set or cleared.
 - **E02-UX-63 — Note text in history:** A note event says "wrote a note" or "edited a note". It does not repeat the note text.
@@ -164,7 +169,8 @@ Mockup: *Candidate profile* → **Move ▾**; *Profile · no email* → **Reopen
 - **E02-UX-69 — Reason required:** The verb button stays disabled until the reason has at least one non-space character.
 - **E02-UX-70 — After a move:** After the server accepts, the dialog closes. The header shows the new stage or outcome, the history shows the event at the top, and a short "Moved to <stage>" message appears for 4 seconds.
 - **E02-UX-71 — Ended applications:** WHILE an application is Declined or Withdrew, the header shows **Reopen…** in place of **Move ▾**. A Hired application has neither (E02-REQ-54, E02-REQ-55).
-- **E02-UX-72 — Hire gate placeholder:** The works-with-minors hire gate is E06's. This epic leaves room for a disabled **Record hire…** with a reason line.
+- **E02-UX-71a — Reopen only in a live role:** The header shows **Reopen…** only while the role is Open or On Hold. [Hiring manager decision 2026-12-14]
+- **E02-UX-72 — Hire gate placeholder:** E06 owns the works-with-minors hire gate. E06 adds a disabled **Record hire…** menu item with a one-line reason under it.
 
 ## Add candidate
 
@@ -174,7 +180,7 @@ Mockup: *Role · candidates* → **+ Add candidate**. Covers E02-REQ-10 to E02-R
 - **E02-UX-74 — Source field:** Source is free text with the suggestions Referral, Church website and Job board.
 - **E02-UX-75 — Email hint:** The email field's hint says "Without one, the candidate can't get messages."
 - **E02-UX-76 — Same person:** WHEN the entered email address matches an existing applicant, the dialog shows before saving: "Same person: <name> also applied for <role>. This application will be linked to <name>'s record." (E02-REQ-13)
-- **E02-UX-77 — Duplicate in the role:** IF the email address already has an application for this role, THEN the dialog shows "<name> already has an application for <role>." and opens that profile after 2 seconds, or at once on the link (E02-REQ-40).
+- **E02-UX-77 — Duplicate in the role:** IF the email address already has an application for this role, THEN the app opens that profile. The profile shows the message "<name> already has an application for <role>." (E02-REQ-40)
 - **E02-UX-78 — After adding:** After **Add candidate**, the app opens the new profile at the role's first stage with the Added badge (E02-REQ-12).
 
 ## Import
@@ -187,11 +193,12 @@ The import is a four-step page: **1 Choose file → 2 Match stages → 3 Review 
 - **E02-UX-80 — Not a CSV:** IF the file is not a CSV or can't be read, THEN step 1 shows "“<file>” isn't a CSV file. Export as CSV and try again."
 - **E02-UX-81 — Step 2, match stages:** Step 2 lists each distinct stage name in the file with its row count. Each name has a menu of the role's current stages, plus "Don't import these rows" (E02-REQ-57).
 - **E02-UX-82 — Name matches pre-selected:** The importer pre-selects a role stage when its name matches the file stage, ignoring case. Every other menu starts empty and must be chosen.
+- **E02-UX-82a — Match outcomes:** WHEN the file has an outcome column, step 2 also matches each distinct outcome value to Declined, Withdrew, Hired or "No outcome", in the same table style (E02-REQ-36). [Pending E02-OQ-3]
 - **E02-UX-83 — No stage column:** Step 2 is skipped when the file names no stages. Those rows go to the role's first stage. [ASSUMPTION; pending E02-OQ-3]
 - **E02-UX-84 — Step 3, review:** Step 3 shows three chips with counts: Will create, Linked to an existing person, Skipped. Under each chip is a table of row number, name, email address, stage, outcome and note (E02-REQ-34).
 - **E02-UX-85 — Skip causes:** Each skipped row states its cause: "no name", "stage “<name>” not matched", or "already in this role" (E02-REQ-35, E02-REQ-58).
 - **E02-UX-86 — Linked rows:** A linked row shows a "Same person" badge and the person's other role (E02-REQ-58).
-- **E02-UX-87 — Confirm:** The confirm button says "Import n candidates". **Back** returns to step 2 with the choices kept. **Cancel import** returns to the role and saves nothing.
+- **E02-UX-87 — Confirm:** The confirm button says "Import n candidates", where n is the Will create count plus the Linked count. **Back** returns to step 2 with the choices kept. **Cancel import** returns to the role and saves nothing.
 - **E02-UX-88 — Step 4, done:** Step 4 shows "n candidates imported into <role>, marked Imported. k rows skipped." with a link to the candidate list (E02-REQ-36).
 - **E02-UX-89 — Column fields pending:** Which export columns map to profile fields is open (E02-OQ-3). If the export varies, a "Match columns" step goes between steps 1 and 2 in the same style as step 2.
 
@@ -217,6 +224,9 @@ All tokens come from the parent DESIGN.md. Epic 2 adds no new colors.
 | Status badge (role) | Open is a filled Sage badge, On Hold filled Wheat, Draft dashed outline, Filled filled Charcoal, Closed plain outline. Roboto Mono uppercase. |
 | Outcome badge | Declined is Clay tint, Withdrew Seafoam tint, Hired filled Sage. |
 | Rating badge | See E02-UX-60. |
+| Tabs | Role page only: Candidates and Setup. The selected tab has a 3px Terracotta underline. |
+| Saved message | Bottom-center, Charcoal fill, white text, 4 seconds, announced politely (E02-UX-100a). |
+| Tooltip | Shows on hover, keyboard focus and tap; plain text only. |
 | Source badge | Added or Imported, on Porcelain with an Alabaster border. |
 | Flag badge | Espresso outline. |
 | Chip filter | Pill buttons with a Roboto Mono count. The selected chip is filled Charcoal. One chip is selected at a time. |
@@ -232,22 +242,23 @@ All tokens come from the parent DESIGN.md. Epic 2 adds no new colors.
 | Surface | Cold load | Empty | Error | Permission |
 |---|---|---|---|---|
 | Roles home | Skeleton rows | "No roles yet" (E02-UX-05) | "Couldn't load roles. Reload the page." | Interviewer: no **+ New role** |
-| Role page | Skeleton header and table | "No candidates yet" (E02-UX-30) | Same pattern | Interviewer: no status menu, Add, Import or stage editing; Setup is read-only |
+| Role page | Skeleton header and table | "No candidates yet" (E02-UX-30) | Same pattern | Interviewer: no status menu, Add, Import or stage editing; Setup is read-only. Add shows on Open and On Hold only; Import on every role past Draft |
 | Profile | Skeleton cards | Empty cards say "No documents yet", "No notes yet" | Same pattern | See [Permission patterns](#permission-patterns) |
 | Viewer | A spinner in the page area | — | "Couldn't open this document. Try Download." | — |
-| Import | Step-by-step | — | E02-UX-80; a failed save at step 4 keeps step 3 and shows "Nothing was imported. Try again." | Interviewer: route refused |
+| Import | Step by step | — | E02-UX-80; a failed save at step 4 keeps step 3 and shows "Nothing was imported. Try again." | Interviewer: route refused |
 | Search | Skeleton results | E02-UX-96 | "Search isn't working right now. Try again." | — |
 
 - **E02-UX-98 — Saving state:** WHILE a save is in progress, the acting button shows its verb with "…" and stays disabled.
 - **E02-UX-99 — Failed save:** IF a save fails for a network reason, THEN the form keeps the typed text and shows "Couldn't save. Check your connection and try again." There is no offline mode.
-- **E02-UX-100 — Stale page:** IF the server refuses a change because the record changed (for example, a stage removed or an application ended), THEN the app shows the server's message and reloads that card.
+- **E02-UX-100 — Stale page:** IF the server refuses a change because the record changed (for example, a stage removed or an application ended), THEN the app shows the server's message. The app then reloads the card that holds the changed record.
+- **E02-UX-100a — Saved message:** WHEN the server accepts a save from a dialog or form, the app shows a short message for 4 seconds that names the result (for example, "Note saved", "3 documents uploaded", "Rating set").
 - **E02-UX-101 — Not found:** IF a role or application is not found, THEN the app shows "This candidate isn't available." with a link to Roles.
 
 ## Permission patterns
 
 - **E02-UX-102 — Hide what you can't do:** Interviewers see no controls they can't use: **Move ▾**, **Reopen…**, the rating buttons, Upload, the drop target, Remove, **Edit** details, **+ Add candidate**, **Import CSV**, **Role status ▾**, stage editing and **+ New role** (E02-REQ-43).
 - **E02-UX-103 — Interviewer controls:** Interviewers keep the note composer, **Edit** on their own notes, Download, the viewer and search.
-- **E02-UX-104 — Refused anyway:** IF the server refuses an action (a stale page or a direct request), THEN the app shows "Only the hiring manager can do that." The server records the refusal; the message does not mention it.
+- **E02-UX-104 — Refused for permission:** IF the server refuses an action for lack of permission, THEN the app shows "Only the hiring manager can do that." The server records the refusal. The message does not mention the record. Refusals for other causes follow E02-UX-100.
 - **E02-UX-105 — Admins:** Admins see exactly what the hiring manager sees (E02-REQ-50).
 
 ## Voice and microcopy
@@ -306,11 +317,14 @@ Profile → drop three files and a 60 MB file → three rows finish, one error n
 ### E02-UJ-4 — The hiring manager and Chad keep notes and mark the top candidates
 
 Chad opens the profile → writes a note → edits his note. The hiring manager reads it, adds a note, and clicks **Top candidate** → the role list sorted by Rating shows Sam first.
+**Climax:** the list re-sorts with Sam first.
 **Permission:** Chad sees no rating buttons and no Edit on the hiring manager's note.
 
 ### E02-UJ-5 — The hiring manager moves candidates through stages and declines with a reason
 
 Profile → **Move ▾ → Committee review** → reason → **Move**. Another profile → **Decline…** → reason → the header shows Declined, and **Reopen…** replaces Move → **Reopen…** → reason. A third → **Withdrew…** → reason. History shows each event with who and when.
+**Climax:** the reason appears as a quote at the top of the history.
+**Failure:** an empty reason keeps the verb button disabled; a refused move follows E02-UX-100.
 
 ### E02-UJ-6 — The hiring manager brings in hires already under way
 
@@ -320,6 +334,8 @@ Role page → **Import CSV** → step 1, the file → step 2, match "Questionnai
 ### E02-UJ-7 — The hiring manager finds a candidate by what a document says
 
 Upload a scanned letter and a certificate photo → the photo row shows "Not searchable" → header search "Spanish" → results across roles with "In Resume.pdf: …fluent in Spanish…" → the result opens the profile. Chad runs the same search and gets the same results.
+**Climax:** the snippet shows the scanned letter's words.
+**Failure:** no results → E02-UX-96; a photo's words never match.
 
 ## Requirement map
 
@@ -330,12 +346,13 @@ Upload a scanned letter and a certificate photo → the photo row shows "Not sea
 | E02-REQ-04, 05, 06, 08, 09 | E02-UX-08 to E02-UX-15, E02-UX-19 |
 | E02-REQ-07 | Non-UI (server links the version); shown as "Setup version n" on the profile (E02-UX-32) |
 | E02-REQ-10, 11, 12, 13, 40, 47 | [Add candidate](#add-candidate), E02-UX-28 |
+| E02-REQ-02 (editing) | E02-UX-19b |
 | E02-REQ-14, 15, 51, 52 | [Candidate profile](#candidate-profile), E02-UX-22 |
 | E02-REQ-16 to 20, 53, 59, 60, 61 | [Documents](#documents), E02-UX-27 |
 | E02-REQ-21 to 26, 32 | [Notes, rating and history](#notes-rating-and-history), E02-UX-25, E02-UX-26 |
 | E02-REQ-27 to 31, 48, 54, 55, 56 | [Moves and outcomes](#moves-and-outcomes) |
 | E02-REQ-49, 41 | E02-UX-16 to E02-UX-18, E02-UX-03 |
-| E02-REQ-33 to 36, 57, 58 | [Import](#import) |
+| E02-REQ-33 to 36, 57, 58 | [Import](#import), E02-UX-28a |
 | E02-REQ-37, 38, 39 | [Search](#search) |
 | E02-REQ-44 | Non-UI (text extraction, story 5); its result shows through E02-UX-39 |
 | E02-REQ-45 | E02-UX-39, E02-UX-96 |

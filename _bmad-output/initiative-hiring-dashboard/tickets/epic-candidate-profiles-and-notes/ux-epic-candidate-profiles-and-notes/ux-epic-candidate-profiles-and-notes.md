@@ -4,7 +4,7 @@ template: ux-epic
 label: "Epic UX Design"
 version: 1.1.0
 category: ux-product
-status: draft
+status: final
 created: "2026-12-14"
 updated: "2026-12-14"
 sources:
@@ -60,6 +60,10 @@ Hiring manager decisions in this run (2026-12-14):
 | Clearing a rating | Allowed and logged |
 | List default | Active applications only; Ended and All are chips |
 | Stage names on older versions | Show the newest name; needs stable stage identity (see [System impact](#system-impact-and-deferred)) |
+| Role title and flags | Editable at any status except Filled; no new setup version |
+| Reopening an application | Only while its role is Open or On Hold |
+| Phone profile order | Header, Notes, Documents, Details, Other applications, History |
+| Plain-text files | Download only, like Word files |
 
 ## Screens and IA
 
@@ -67,7 +71,7 @@ Hiring manager decisions in this run (2026-12-14):
 |---|---|---|---|
 | [Roles home](EXPERIENCE.md#roles-home) | Sign-in; the header **Roles** link | Roles grouped by status; create a role | E02-REQ-01, 02, 03, 41 |
 | [Role page, Setup tab and stage editor](EXPERIENCE.md#role-page-and-stage-editor) | A role row; a new Draft | Title, flags, status changes, stages and setup versions, close-out | E02-REQ-02 to 06, 08, 09, 41, 46, 49 |
-| [Role candidate list](EXPERIENCE.md#role-candidate-list) | A role row (default tab) | Stage, rating, document count, source, sorting, chips | E02-REQ-12, 15, 26, 28, 33, 36, 47, 61 |
+| [Role candidate list](EXPERIENCE.md#role-candidate-list) | A role row (default tab) | Stage, rating, document count, source, sorting, chips | E02-REQ-12, 15, 26, 28, 33, 36, 47, 61 (Import CSV on every role past Draft) |
 | [Candidate profile](EXPERIENCE.md#candidate-profile) | A list row, search result, or other application | One application: header, details, warnings, other applications | E02-REQ-12, 14, 15, 28, 51, 52 |
 | [Documents card and viewer](EXPERIENCE.md#documents) | The profile | Upload, refused files, preview, 5-minute download, remove, not searchable | E02-REQ-11, 16 to 20, 45, 53, 59, 60 |
 | [Notes, rating and history](EXPERIENCE.md#notes-rating-and-history) | The profile | Shared notes, own-note edit, rating, full history | E02-REQ-21 to 26, 32 |
@@ -112,16 +116,17 @@ The full matrix and rules are in [EXPERIENCE.md#state-patterns](EXPERIENCE.md#st
 |---|---|---|
 | Removing a stage that holds candidates | Refused inline, with the count | E02-UX-13 |
 | Stage changes past Draft | Batched behind **Save stages** with the version banner | E02-UX-10, 11 |
-| Older setup version | Newest stage name; removed stages keep their own name with a "v1" tag; the Move menu offers only that version's stages | E02-UX-19, 65, 67 |
+| Older setup version | Newest stage name; removed stages keep their own name with a "v1" tag; until stable stage identity exists, own version's name with a "vN" tag; the Move menu offers only that version's stages | E02-UX-19, 19a, 65, 67 |
+| Reopening a Closed role | Close-out declines stay Declined; reopen them one at a time | E02-UX-19c, 71a |
+| Server refusal | Permission refusals say "Only the hiring manager can do that."; stale-record refusals show the server's message and reload | E02-UX-100, 104 |
 | No email address | Wheat banner on the profile, ⚠ in the list, no same-person check | E02-UX-22, 34 |
 | Email that belongs to someone else | Edit refused, other person named and linked | E02-UX-36 |
 | Mixed upload | Good files attach; one error names each refused file | E02-UX-42 |
 | Storage down | One error, nothing saved | E02-UX-43 |
 | Word file opened | Viewer says preview isn't available, offers Download | E02-UX-46 |
-| Expired download link | Plain page with a link back to the profile | E02-UX-48 |
+| Expired download link | Storage refuses it; download again from the profile | E02-UX-48 |
 | Ended application | **Reopen…** replaces **Move ▾**; Hired has neither | E02-UX-71 |
 | Leaving with an unsaved note or unsaved stages | Confirm before discarding | E02-UX-15, 56 |
-| Interviewer on a stale page | "Only the hiring manager can do that." | E02-UX-104 |
 | Network failure on save | Text kept; "Couldn't save…" | E02-UX-99 |
 
 **Keyframes for a move on the profile:** K0, the header shows the stage and **Move ▾** → K1, the menu is open → K2, the reason dialog, with the verb button disabled until there's a reason → K3, saving, with the button showing "Move…" → K4, success: the dialog closes, the header updates, the history gains a top row, and a 4-second message shows. An error at K3 keeps the dialog and the reason and shows the message (E02-UX-99, E02-UX-100).
@@ -156,7 +161,7 @@ Voice, the do and don't table, and date format are in [EXPERIENCE.md#voice-and-m
 |---|---|---|
 | [mockups/epic-2-screens.html](mockups/epic-2-screens.html) | Clickable, brand-styled screens: Roles home, role Candidates and Setup tabs with the stage editor, candidate profile (documents, upload states, notes, history, rating), profile with no email and an ended application, the Move menu and reason dialog, add candidate, edit details, close-out, remove document, the document viewer, the four import steps, and search results with snippets. Tick "View as interviewer" to hide what Chad can't do. | Every section of [EXPERIENCE.md](EXPERIENCE.md) |
 
-The mockup uses sample names and data only. EXPERIENCE.md wins on conflict.
+The mockup uses sample names and data only. Some fills in the mockup are approximate tints of DESIGN.md tokens. EXPERIENCE.md wins on conflict.
 
 ## System impact and deferred
 
@@ -165,7 +170,7 @@ For the initiative (there's no `ux-system` yet, so these are logged here for ado
 - **Content width.** Data pages use `max-w-6xl` (1152px). The shipped shell's `main` is `max-w-4xl`. Story 1 widens it for Epic 2 pages.
 - **Header navigation and search.** A **Roles** link and the search box join the staff header (story 1 adds Roles; story 5 adds search). Later epics reuse this header.
 - **Badge, chip, dialog, menu and message-box patterns.** These are the first shared components. E03 to E06 should reuse them rather than restyle.
-- **Stable stage identity across setup versions.** To show the newest stage name for applications on older versions (E02-UX-19), each stage needs an identity that carries across setup versions when renamed or reordered. This is a schema matter for Winston's `arch-epic` and story 1, under AD-5.
+- **Stable stage identity across setup versions.** To show the newest stage name for applications on older versions (E02-UX-19), each stage needs an identity that carries across setup versions when renamed or reordered. This is a schema matter for Winston's `arch-epic` and story 1, under AD-5. Until it exists, story 1 builds the fallback (E02-UX-19a), so story 1 does not wait.
 
 Deferred past this epic:
 
@@ -180,6 +185,4 @@ Deferred past this epic:
 |---|---|---|---|
 | Import columns: which export fields map to profile fields, and whether a "Match columns" step is needed (E02-OQ-3) | Hiring manager | Before story 4 | E02-UX-83, E02-UX-89 |
 | Whether Assist AI's Advance, Maybe and Pass fill the rating on import (E02-OQ-7); if yes, the review table adds a Rating column | Hiring manager | Before story 4 | E02-UX-84 |
-| Stable stage identity across setup versions, to support newest stage names | Winston (`arch-epic`) | Before story 1 | E02-UX-19 |
-| Whether plain-text files preview in the viewer (assumed not; the PRD names PDF and images) | Hiring manager | Before story 2 | E02-UX-46 |
-| Phone order puts notes before documents on the profile | Hiring manager (confirm on the mockup) | Before story 3 | E02-UX-31 |
+| Stable stage identity across setup versions, to support newest stage names | Winston (`arch-epic`) | Before story 1 if possible; the fallback E02-UX-19a covers it otherwise | E02-UX-19 (not blocking) |
