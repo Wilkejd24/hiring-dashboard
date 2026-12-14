@@ -27,6 +27,8 @@ context:
 
 **Approach:** Scaffold the Next.js app from the architecture's seed, run it on Cloudflare Workers (OpenNext) against Neon Postgres through Hyperdrive, and add emailed-link sign-in with Better Auth's magic-link plugin, reaching the database and email only through `src/platform/` adapters.
 
+**Decision (2026-12-14, hiring manager):** Build and test everything locally first, against a Postgres inside the session with no outside accounts. Set up Neon, Cloudflare and Resend afterwards, as a short one-step-at-a-time checklist with the hiring manager, then deploy. The plan stays `in-progress` until the deploy and its manual checks are done.
+
 ## Boundaries & Constraints
 
 **Always:** INV-3 (no page indexable), INV-10 (HTTPS only, encrypted DB connection), INV-11 (Neon backups/restore window on). Store only hashed sign-in tokens. Sign-in links last 15 minutes and work once. Accounts are keyed to email (AD-2) so Google sign-in can be added later. UUID v7 IDs; UTC timestamps; Zod for input; DESIGN.md tokens for styling; secrets only in environment settings.
@@ -72,7 +74,7 @@ Greenfield: the repo holds only `_bmad*/`, `docs/brand/` and `.gitignore`. No ex
 - [ ] `tests/integration/*.test.ts` (Vitest, local Postgres) -- every I/O matrix row with captured email and controlled clock.
 - [ ] `tests/e2e/sign-in.spec.ts` (Playwright) -- landing, staff page without session, sign-out, banner on every staff page.
 - [ ] `README.md` -- setup, env names, migration and deploy commands, human steps.
-- [ ] Deploy -- run migrations on Neon, `opennextjs-cloudflare deploy` to a preview; record INV-10, INV-11 and the phone-to-laptop check in Implementation Notes.
+- [ ] Deploy (after the hiring manager sets up the accounts) -- give a short one-step-at-a-time checklist for Neon, Cloudflare and Resend; run migrations on Neon, `opennextjs-cloudflare deploy` to a preview; record INV-10, INV-11 and the phone-to-laptop check in Implementation Notes.
 
 **Acceptance Criteria:**
 - WHEN the hiring manager uses the deployed preview, the hiring dashboard shall let them request a link, sign in from the email, see the banner and their name, sign out, and refuse a second use of the same link.
@@ -103,7 +105,3 @@ Greenfield: the repo holds only `_bmad*/`, `docs/brand/` and `.gitignore`. No ex
 
 **Manual checks (if no CLI):**
 - Preview: the Verify walkthrough from the story; `http://` redirects; Neon connection uses TLS; Neon restore window on; link opened on a second device signs in.
-
-## Open Questions
-
-1. **Deploy keys are not in this environment yet.** No Neon, Cloudflare or Resend keys are set here. Options: (a) build and test everything locally now, then pause before the deploy task until you add the keys as network secrets and environment settings, and the plan stays `in-progress` until deploy is done; (b) stop now and resume once the keys are in place; (c) you add the keys now, before implementation starts.
