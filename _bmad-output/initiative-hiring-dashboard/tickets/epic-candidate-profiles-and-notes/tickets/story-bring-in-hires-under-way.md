@@ -8,7 +8,7 @@ okrs: []
 invariants: [INV-1, INV-6, INV-9]
 context: [_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, docs/brand/DESIGN.md]
 after: [1, 2, 3, '1.2']
-refined: false
+refined: true
 hitl: true
 risk: medium
 ---
@@ -81,6 +81,7 @@ Verify: The hiring manager imports a real Assist AI export and its Drive folder 
 - Waits on story 1.2 because: imports write through its data access layer.
 - Person step: the hiring manager exports one current search from Assist AI in the dashboard's import columns, downloads its Drive folder as a ZIP, and supplies both (test or real data, per the launch check) before the build.
 - Decision: 2026-12-14 imported candidates take a rating from their screening sort, Advance to Strong, Maybe to Maybe, Pass to Not a fit; none set Top candidate; no sort stays unrated (E02-OQ-7, corrected in commit e2888d8). They keep their original decision date for retention (E02-OQ-4); hiring manager, recorded in the epic PRD.
-- Decision: 2026-12-14 the Drive folder comes in as a ZIP matched by the candidate name at the start of each file name, and the dashboard publishes its own import columns; no Google Drive connection (E02-OQ-3). Settled by BMad HQ on the hiring manager's behalf; confirmed when this story is approved.
+- Decision: 2026-12-14 the Drive folder comes in as a ZIP matched by the candidate name at the start of each file name, and the dashboard publishes its own import columns; no Google Drive connection (E02-OQ-3). Settled by BMad HQ on the hiring manager's behalf; confirmed by the hiring manager with this story's approval.
 - Open question: E02-OQ-8 Indeed applications are saved as HTML, which is not an allowed type, so they are skipped and listed; should the import convert them to PDF instead? Hiring manager with Winston; before this story is built.
 - Assumption: a file name matching two candidates in the import is skipped and listed as ambiguous.
+- Decision: 2026-12-14 the hiring manager approved this story's requirements and verification, including the rating mapping, the ZIP import, the import columns and skipping ambiguous file names.
