@@ -3,7 +3,7 @@ title: 'Bring in hires under way'
 type: feature
 ticket: '4'
 created: '2026-12-14'
-status: built
+status: done
 baseline_revision: 'e95c1fd358aed033300d3063d1eda8e1ef1c8c68'
 route: full
 route_source: auto
@@ -110,6 +110,7 @@ context:
 - Verification by the builder session after review fixes: typecheck and lint clean; `npm test` 306 passed; `npm run e2e -- --trace off` 13 passed (Playwright pointed at the preinstalled Chromium 1243 through an uncommitted `PLAYWRIGHT_BROWSERS_PATH` symlink folder). The typography spec now also checks the import page.
 - **2026-12-14, Neon migrated (after merge, 2b9c6ea).** The hiring manager applied `0007_odt_documents` (sha256 d71960a7…, journal idx 6, `when` 1797274640986) by hand in the Neon SQL Editor, on branch `production`, database `neondb`. That is the origin of the preview's Hyperdrive `hiring-dashboard-preview`; the 2.4 builder confirmed it read-only through the Cloudflare and Neon APIs. BMad HQ guided the steps. Before: ids 1-6 in `drizzle.__drizzle_migrations`. Applied in one transaction: the drop and re-add of `document_media_type_allowed` with `application/vnd.oasis.opendocument.text`, plus the migrations row. After: id 7 with hash d71960a7, and the check definition ends with the OpenDocument type. No other writes. The agent sessions could not apply it because their permission checks blocked fetching the Neon connection details, so it was run by hand.
 - **2026-12-14, duplicate 0007 record removed.** Before applying 2.5's 0008, the before-check showed 8 rows: 0007 had been run a second time, which re-created the identical `document_media_type_allowed` check and added a duplicate migrations row (id 8, same hash and `when`). The hiring manager deleted only that row (`WHERE id = 8 AND hash = 'd71960a7…'`, 1 row). Re-check: 7 rows ending at id 7, and the check still includes the OpenDocument type. 0008 then went in as id 9, because the id sequence does not reuse 8. Drizzle compares hashes and `when`, not ids.
+- **2026-12-14, preview check (hiring manager).** After #18 deployed and 0007 was applied, the hiring manager ran all seven Safari preview checks with the real Assist AI CSVs and Drive ZIPs (Engagement & Resources Director and Worship Director) and all passed: stage and outcome matching, hand assignment of the unmatched files, skipped-file causes (.pages), the re-import duplicate skip, and the interviewer refusal. Story accepted.
 
 ## Plan Change Log
 
