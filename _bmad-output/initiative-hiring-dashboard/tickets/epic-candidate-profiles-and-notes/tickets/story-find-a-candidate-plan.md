@@ -3,7 +3,7 @@ title: 'Find a candidate'
 type: feature
 ticket: 5
 created: '2026-12-14'
-status: built
+status: done
 baseline_revision: '03c5b3a35907e2238be8a10b15f6ebe73632064a'
 route: full
 route_source: auto
@@ -111,6 +111,7 @@ context:
 - Merge of origin/main (story 2.4, 2b9c6ea): migration renumbered to `0008_document_text` (journal idx 7, prevId = 0007 snapshot id; `drizzle-kit generate` reports no drift); kept 2.4's `NotSearchableBadge`, shown when `!isSearchableType(mediaType)` or `textStatus === "not_searchable"`; 2.4's journal test now finds 0007 by tag.
 - Review pass 1: see Review Triage Log; finding 3 resolved by the hiring manager (option B, pdf-lib 1.17.1).
 - **2026-12-14, Neon migrated (before merge of #20).** The hiring manager applied `0008_document_text` (sha256 50003683…, journal idx 7, `when` 1797277246093) by hand in the Neon SQL Editor, on branch `production`, database `neondb`, with BMad HQ guiding. It was applied before the merge on purpose, so the deploy found the table: the migration only adds, and earlier code ignores the table. Before: 7 rows ending at id 7 (0007), after a duplicate 0007 row was removed (see story 2.4's plan). Applied in one transaction: `document_text`, its checks, the foreign key, the two indexes, the backfill, and the migrations row. After: id 9 with hash 50003683 (the id sequence skipped 8), and `document_text` holds 4 rows, all `pending`. No other writes.
+- **2026-12-14, preview check (hiring manager).** After #20 deployed (5fe97f9, 20:13 UTC; Cloudflare shows the `*/15 * * * *` cron), the hiring manager ran all nine Safari preview checks and all passed. This included a scanned PDF found by a word read by Google Vision, which was the first live Vision call. Story accepted.
 
 ## Plan Change Log
 
