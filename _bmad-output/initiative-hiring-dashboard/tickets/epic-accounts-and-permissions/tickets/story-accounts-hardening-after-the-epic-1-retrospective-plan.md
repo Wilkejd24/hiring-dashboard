@@ -3,7 +3,7 @@ title: 'Accounts hardening after the Epic 1 retrospective'
 type: bugfix
 ticket: '3'
 created: '2026-12-14'
-status: ready-for-dev
+status: in-progress
 baseline_revision: 'e824bfed9abc23694588ff129bc60c70c6ee98c4'
 route: full
 route_source: auto
