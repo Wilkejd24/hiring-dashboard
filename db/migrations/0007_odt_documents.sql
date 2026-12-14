@@ -1,0 +1,2 @@
+ALTER TABLE "document" DROP CONSTRAINT "document_media_type_allowed";--> statement-breakpoint
+ALTER TABLE "document" ADD CONSTRAINT "document_media_type_allowed" CHECK ("document"."media_type" in ('application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/msword', 'text/plain', 'image/jpeg', 'image/png', 'application/vnd.oasis.opendocument.text'));

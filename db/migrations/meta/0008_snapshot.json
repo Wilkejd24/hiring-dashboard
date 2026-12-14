@@ -1,6 +1,6 @@
 {
-  "id": "76c25ba2-a4c9-4d73-8307-c7d37f4d0a5d",
-  "prevId": "19354d95-8808-43d5-9863-d1fb2abbd110",
+  "id": "3d44eff4-7ae3-48ad-ade0-3ff5e3e83fe8",
+  "prevId": "0cfb188c-9f8e-409b-a629-fbadeef86f30",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -402,7 +402,7 @@
       "checkConstraints": {
         "document_media_type_allowed": {
           "name": "document_media_type_allowed",
-          "value": "\"document\".\"media_type\" in ('application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/msword', 'text/plain', 'image/jpeg', 'image/png')"
+          "value": "\"document\".\"media_type\" in ('application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/msword', 'text/plain', 'image/jpeg', 'image/png', 'application/vnd.oasis.opendocument.text')"
         },
         "document_size_bytes_range": {
           "name": "document_size_bytes_range",

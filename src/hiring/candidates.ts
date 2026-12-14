@@ -6,6 +6,7 @@ import type { Tx } from "@/src/platform/db";
 import { HiringInputError } from "./errors";
 import {
   acceptsCandidates,
+  acceptsImport,
   roleStatusLabel,
   type ApplicationOrigin,
   type ApplicationOutcome,
@@ -126,7 +127,7 @@ export function currentByRole(versions: Map<string, VersionRow>): Map<string, Ve
   return current;
 }
 
-async function lockAcceptingRole(tx: Tx, roleId: string) {
+async function lockAcceptingRole(tx: Tx, roleId: string, origin: ApplicationOrigin = "added") {
   if (!roleIdSchema.safeParse(roleId).success) return null;
   const [role] = await tx
     .select({ id: schema.role.id, title: schema.role.title, status: schema.role.status })
@@ -134,10 +135,14 @@ async function lockAcceptingRole(tx: Tx, roleId: string) {
     .where(eq(schema.role.id, roleId))
     .for("update");
   if (!role) return null;
-  if (!acceptsCandidates(role.status)) {
+  // E02-REQ-33: an import goes into any role past Draft; by hand only Open and On hold (E02-REQ-47).
+  const accepts = origin === "imported" ? acceptsImport(role.status) : acceptsCandidates(role.status);
+  if (!accepts) {
     const message =
       role.status === "draft"
-        ? "Open the role to add candidates."
+        ? origin === "imported"
+          ? "Open the role to import candidates."
+          : "Open the role to add candidates."
         : `This role is ${roleStatusLabel(role.status)}, so candidates can't be added.`;
     throw new HiringInputError("role_not_accepting", message, undefined, { status: role.status });
   }
@@ -194,20 +199,31 @@ export type AddedCandidate = {
   samePerson: boolean;
 };
 
+/** What an import sets on the new application beyond a hand add (E02-REQ-36, 62, 65, AD-21). */
+export type ImportedFields = {
+  /** A stage of the current setup version; the first stage when absent. */
+  stageId?: string;
+  rating?: ApplicationRating | null;
+  /** The outcome with its reason and decision date (AD-21: the row's date, else the import time). */
+  outcome?: { value: ApplicationOutcome; reason: string; decidedAt: Date } | null;
+};
+
 /**
  * E02-REQ-07, 10..13, 40, 47: adds an applicant to a role in the current setup
  * version's first stage. Null when the role is unknown. An email that matches
  * an existing person links to them only with `allowSamePerson` (the dialog
  * showed the notice first); an email already in this role is refused with the
- * existing application's id in `details`.
+ * existing application's id in `details`. An import (origin `imported`) may
+ * also go into Filled and Closed roles and sets `imported` fields on insert;
+ * it writes only the `imported` history entry, never a backdated one (AD-21).
  */
 export async function addCandidateTx(
   tx: Tx,
   roleId: string,
   input: CandidateInput,
-  opts: { origin: ApplicationOrigin; actorUserId: string | null; allowSamePerson: boolean },
+  opts: { origin: ApplicationOrigin; actorUserId: string | null; allowSamePerson: boolean; imported?: ImportedFields },
 ): Promise<AddedCandidate | null> {
-  const role = await lockAcceptingRole(tx, roleId);
+  const role = await lockAcceptingRole(tx, roleId, opts.origin);
   if (!role) return null;
   const now = new Date();
 
@@ -247,7 +263,11 @@ export async function addCandidateTx(
   }
 
   const version = await currentVersionTx(tx, roleId);
-  const stageId = version.definition.stages[0].id;
+  const imported = opts.imported ?? {};
+  if (imported.stageId && !version.definition.stages.some((s) => s.id === imported.stageId)) {
+    throw new HiringInputError("stages_changed", "The role's stages changed. Go back and match the stages again.");
+  }
+  const stageId = imported.stageId ?? version.definition.stages[0].id;
   const applicationId = uuidv7();
   await tx.insert(schema.application).values({
     id: applicationId,
@@ -257,6 +277,10 @@ export async function addCandidateTx(
     stageId,
     origin: opts.origin,
     source: input.source,
+    rating: imported.rating ?? null,
+    outcome: imported.outcome?.value ?? null,
+    outcomeReason: imported.outcome?.reason ?? null,
+    decidedAt: imported.outcome?.decidedAt ?? null,
     createdBy: opts.actorUserId,
     createdAt: now,
     updatedAt: now,

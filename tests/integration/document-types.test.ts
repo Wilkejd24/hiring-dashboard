@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { acceptsByName, checkDocumentFile, cleanFileName, formatFileSize, MAX_DOCUMENT_BYTES } from "@/src/core/document-types";
+import {
+  acceptsByName,
+  checkDocumentFile,
+  cleanFileName,
+  DOCUMENT_ACCEPT,
+  DOCUMENT_HINT,
+  formatFileSize,
+  isPreviewable,
+  isSearchableType,
+  MAX_DOCUMENT_BYTES,
+} from "@/src/core/document-types";
 import { FILE_LINK_SECONDS, signFileLink, verifyFileLink } from "@/src/core/file-link";
 import { contentDisposition } from "@/src/http/content-disposition";
 import { isSameOrigin } from "@/src/http/same-origin";
@@ -10,6 +20,7 @@ const bytes = (...values: (number | string)[]) =>
 const PDF = bytes("%PDF-1.4\n%test\n");
 const DOCX = bytes(0x50, 0x4b, 0x03, 0x04, 0x14, 0x00);
 const DOC = bytes(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1);
+const ODT = bytes(0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, "mimetypeapplication/vnd.oasis.opendocument.text");
 const JPEG = bytes(0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10);
 const PNG = bytes(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
 const EXE = bytes("MZ", 0x90, 0x00, 0x03);
@@ -31,7 +42,7 @@ describe("document types (E02-REQ-20, AD-16)", () => {
   });
 
   it("refuses other extensions, a renamed file, oversize and empty files with a cause", () => {
-    expect(check("setup.exe", EXE)).toMatchObject({ ok: false, reason: "type", message: "Not a PDF, Word, text, JPEG or PNG file." });
+    expect(check("setup.exe", EXE)).toMatchObject({ ok: false, reason: "type", message: "Not a PDF, Word, OpenDocument, text, JPEG or PNG file." });
     expect(check("Video.mp4", PDF)).toMatchObject({ ok: false, reason: "type" });
     expect(check("Resume", PDF)).toMatchObject({ ok: false, reason: "type" });
     expect(check("setup.pdf", EXE)).toMatchObject({ ok: false, reason: "content", message: "The file isn't really a PDF." });
@@ -41,6 +52,24 @@ describe("document types (E02-REQ-20, AD-16)", () => {
     // A 60 MB video is refused with the limit named, before its type.
     expect(check("Interview.mov", new Uint8Array(4), 60 * 1024 * 1024)).toMatchObject({ ok: false, reason: "too_large" });
     expect(check("Empty.pdf", new Uint8Array(0))).toMatchObject({ ok: false, reason: "empty" });
+  });
+
+  it("E02-REQ-20, 68: .odt is an OpenDocument text file (PK zip), stored for download only, not searchable", () => {
+    expect(check("References.odt", ODT)).toMatchObject({ ok: true, mediaType: "application/vnd.oasis.opendocument.text" });
+    expect(check("References.ODT", ODT)).toMatchObject({ ok: true });
+    expect(check("References.odt", PDF)).toMatchObject({ ok: false, reason: "content", message: "The file isn't really an OpenDocument text file." });
+    expect(isPreviewable("application/vnd.oasis.opendocument.text")).toBe(false);
+    expect(isSearchableType("application/vnd.oasis.opendocument.text")).toBe(false);
+    expect(isSearchableType("application/msword")).toBe(false);
+    expect(isSearchableType("application/pdf")).toBe(true);
+    expect(DOCUMENT_ACCEPT.split(",")).toContain(".odt");
+    expect(DOCUMENT_HINT).toBe("PDF, Word, OpenDocument, text, JPEG or PNG · up to 25 MB each");
+  });
+
+  it("AD-23: .html and .htm are not upload types (only inside the import ZIP)", () => {
+    expect(check("application.html", bytes("<html><body>Hi</body></html>"))).toMatchObject({ ok: false, reason: "type" });
+    expect(acceptsByName("application.HTM", 100)).toMatchObject({ ok: false, reason: "type" });
+    expect(DOCUMENT_ACCEPT).not.toMatch(/htm/);
   });
 
   it(".txt must be UTF-8 with no NUL byte", () => {

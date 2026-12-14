@@ -151,13 +151,13 @@ test("find a candidate: header search, minimum length, results across roles, sni
   await expect
     .poll(async () => {
       await hm.goto(rosaUrl);
-      return hm.getByTestId("not-searchable-badge").count();
+      return hm.getByTestId("not-searchable").count();
     })
     .toBe(1);
   const photoRow = hm.getByTestId("document-row").filter({ hasText: "Certificate photo.png" });
-  await expect(photoRow.getByTestId("not-searchable-badge")).toBeVisible();
-  await expect(hm.getByTestId("document-row").filter({ hasText: "Resume.pdf" }).getByTestId("not-searchable-badge")).toHaveCount(0);
-  await photoRow.getByTestId("not-searchable-badge").focus();
+  await expect(photoRow.getByTestId("not-searchable")).toBeVisible();
+  await expect(hm.getByTestId("document-row").filter({ hasText: "Resume.pdf" }).getByTestId("not-searchable")).toHaveCount(0);
+  await photoRow.getByTestId("not-searchable").focus();
   await expect(photoRow.getByRole("tooltip")).toBeVisible();
   await expect(photoRow.getByRole("tooltip")).toHaveText("We couldn't read text in this file, so search won't find words in it.");
 
