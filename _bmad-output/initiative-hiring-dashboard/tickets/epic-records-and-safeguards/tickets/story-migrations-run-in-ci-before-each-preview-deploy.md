@@ -7,7 +7,7 @@ covers: []
 invariants: [INV-10]
 context: [.github/workflows/deploy-preview.yml, drizzle.config.ts, db/migrations/meta/_journal.json, _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/epic-candidate-profiles-and-notes-retrospective.md]
 after: []
-refined: false
+refined: true
 hitl: true
 risk: high
 ---
@@ -90,9 +90,9 @@ Verify: After merge, the first `Deploy preview` run on main shows the migrate jo
 - Decision: 2026-12-14 lifts story 1.3's 'Never: CI steps that migrate Neon' for this story only, per the hiring manager's Q1 answer.
 - Source conflict: the entry's verify line says "Drizzle matches hashes and `when`". Drizzle's migrator reads only the newest row's `created_at` and applies every journal entry with a later `when`; it never checks hashes or gaps. This story adds that check itself.
 - Target: Neon project `hiring-dashboard`, branch `production`, database `neondb`, endpoint `ep-summer-morning`: the origin of Hyperdrive `hiring-dashboard-preview`. Not the Neon branch named `preview`.
-- Assumption: secret name `NEON_MIGRATE_DATABASE_URL` in the `preview` environment, holding the direct (non-pooled) connection string for the target above, owner role. The pooler breaks session advisory locks and is wrong for DDL.
-- Assumption: a repo script runs the check, then drizzle-orm's `migrate()` on the same connection under the lock, instead of `drizzle-kit migrate`: same table, same rows, no gap between check and apply (Winston, 2026-12-14).
-- Assumption: proof plan A: merge with the apply switch off, so the first run on main is check-only against Neon (reads history, prints "nothing pending", writes nothing); a one-line PR then turns apply on; the first real apply is the next genuine migration, watched by the hiring manager.
-- Open question: the hiring manager picks the proof plan (see the BMad HQ message).
+- Decision: 2026-12-14 (hiring manager, via BMad HQ) secret name `NEON_MIGRATE_DATABASE_URL` in the `preview` environment, holding the direct (non-pooled) connection string for the target above, owner role. The pooler breaks session advisory locks and is wrong for DDL.
+- Decision: 2026-12-14 (hiring manager, via BMad HQ) a repo script runs the check, then drizzle-orm's `migrate()` on the same connection under the lock, instead of `drizzle-kit migrate`: same table, same rows, no gap between check and apply (Winston, 2026-12-14).
+- Decision: 2026-12-14 (hiring manager, via BMad HQ) proof plan A: merge with the apply switch off, so the first run on main is check-only against Neon (reads history, prints "nothing pending", writes nothing); a one-line PR then turns apply on; the first real apply is the next genuine migration, watched by the hiring manager.
+- Decision: 2026-12-14 the hiring manager approved this story as refined; the follow-up PR that turns apply on is prepared but opened only when BMad HQ asks.
 - Risk: there is no automatic rollback, and Neon's free plan has no restore window (story 1.1 plan); a bad apply is repaired by hand. Expand-first migrations keep this rare.
 - High-risk check beyond criteria: before the first run, the hiring manager confirms in the Neon console that the secret's host is `ep-summer-morning` without `-pooler`.
