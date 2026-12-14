@@ -1,8 +1,9 @@
 import { and, asc, count, eq, isNull } from "drizzle-orm";
-import { document } from "@/src/core/schema";
+import { document, documentText, type DocumentTextStatus } from "@/src/core/schema";
 import type { DocumentMediaType } from "@/src/core/document-types";
 import type { Tx } from "@/src/platform/db";
 import { appendHistoryTx, applicationIdSchema } from "./candidates";
+import { insertPendingTextTx } from "./document-text";
 import { roleIdSchema } from "./roles";
 import * as schema from "./schema";
 
@@ -22,6 +23,8 @@ export type DocumentListItem = {
   mediaType: DocumentMediaType;
   sizeBytes: number;
   uploadedAt: Date;
+  /** Story 2.5: `pending` until text extraction finishes; null for a document with no text row. */
+  textStatus: DocumentTextStatus | null;
 };
 
 export type NewDocument = {
@@ -73,6 +76,8 @@ export async function attachDocumentTx(tx: Tx, input: NewDocument): Promise<Atta
     uploadedAt: now,
   });
   await tx.insert(schema.applicationDocument).values({ documentId: input.documentId, applicationId: app.id });
+  // Story 2.5: text extraction picks the document up after the upload answers.
+  await insertPendingTextTx(tx, input.documentId, now);
   await appendHistoryTx(tx, {
     applicationId: app.id,
     actorUserId: input.actorUserId,
@@ -124,9 +129,11 @@ export async function listDocumentsTx(tx: Tx, applicationId: string): Promise<Do
       mediaType: document.mediaType,
       sizeBytes: document.sizeBytes,
       uploadedAt: document.uploadedAt,
+      textStatus: documentText.status,
     })
     .from(schema.applicationDocument)
     .innerJoin(document, eq(document.id, schema.applicationDocument.documentId))
+    .leftJoin(documentText, eq(documentText.documentId, document.id))
     .where(and(eq(schema.applicationDocument.applicationId, applicationId), isNull(document.removedAt)))
     .orderBy(asc(document.uploadedAt), asc(document.id));
 }

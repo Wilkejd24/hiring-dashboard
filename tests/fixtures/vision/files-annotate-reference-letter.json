@@ -1,0 +1,40 @@
+{
+  "responses": [
+    {
+      "inputConfig": { "mimeType": "application/pdf" },
+      "responses": [
+        {
+          "fullTextAnnotation": {
+            "pages": [
+              {
+                "property": { "detectedLanguages": [{ "languageCode": "en", "confidence": 0.98 }] },
+                "width": 612,
+                "height": 792,
+                "blocks": [],
+                "confidence": 0.97
+              }
+            ],
+            "text": "Letter of reference\nTo the search committee,\nI am glad to recommend Ana Cruz. She led our Spanish-language worship nights\nfor three years and trained twelve volunteer musicians.\n"
+          },
+          "context": { "pageNumber": 1 }
+        },
+        {
+          "fullTextAnnotation": {
+            "pages": [
+              {
+                "property": { "detectedLanguages": [{ "languageCode": "en", "confidence": 0.97 }] },
+                "width": 612,
+                "height": 792,
+                "blocks": [],
+                "confidence": 0.96
+              }
+            ],
+            "text": "She is patient with teenagers and careful with church funds.\nPastor Miguel Herrera\n"
+          },
+          "context": { "pageNumber": 2 }
+        }
+      ],
+      "totalPages": 2
+    }
+  ]
+}

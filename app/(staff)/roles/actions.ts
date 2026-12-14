@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { actorFromSession } from "@/src/access";
 import { addCandidate, updateApplicant } from "@/src/access/candidates";
 import { uploadDocument } from "@/src/access/documents";
+import { extractDocumentText } from "@/src/access/text-extraction";
+import { runAfterResponse } from "@/src/http/after-response";
 import {
   declineApplication,
   moveStage,
@@ -216,6 +218,11 @@ export async function addCandidateAction(
   if (resume) {
     const upload = await guarded(() => uploadDocument(who, outcome.applicationId, resume));
     if (!upload.ok) notice = "?notice=upload_failed";
+    else {
+      // Story 2.5: the resume's text is read after the answer, as for any upload (AD-17).
+      const { documentId } = upload.data;
+      runAfterResponse(() => extractDocumentText(documentId));
+    }
   }
   redirect(`/roles/${outcome.roleId}/applications/${outcome.applicationId}${notice}`);
 }

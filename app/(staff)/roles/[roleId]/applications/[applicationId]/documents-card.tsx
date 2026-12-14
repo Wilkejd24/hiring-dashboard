@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { startTransition, useEffect, useRef, useState, type DragEvent } from "react";
+import { startTransition, useEffect, useId, useRef, useState, type DragEvent } from "react";
 import { acceptsByName, DOCUMENT_ACCEPT, DOCUMENT_HINT, formatFileSize } from "@/src/core/document-types";
 import type { ActionResult } from "@/src/core/result";
 import { formatDay } from "../../../../format";
@@ -9,7 +9,50 @@ import { Dialog, ErrorBox, primaryButton, secondaryButton, textButton } from "..
 import { documentLinkAction, removeDocumentAction } from "./document-actions";
 import { DocumentViewer, type ViewerDocument } from "./document-viewer";
 
-export type CardDocument = ViewerDocument & { uploadedAt: Date };
+export type CardDocument = ViewerDocument & {
+  uploadedAt: Date;
+  /** Story 2.5: `not_searchable` shows the badge (E02-UX-39). */
+  textStatus?: "pending" | "searchable" | "not_searchable" | null;
+};
+
+const NOT_SEARCHABLE_HINT = "We couldn't read text in this file, so search won't find words in it.";
+
+/** E02-UX-39, 39a: the badge, with its explanation on hover, keyboard focus and tap. */
+function NotSearchableBadge() {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <span className="relative inline-block" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      <button
+        type="button"
+        className="inline-block whitespace-nowrap rounded-full border border-[#8b8885] px-2 py-0.5 text-xs font-semibold text-[#5e5b58]"
+        aria-describedby={id}
+        aria-expanded={open}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") setOpen(false);
+        }}
+        data-testid="not-searchable-badge"
+      >
+        Not searchable
+      </button>
+      <span
+        role="tooltip"
+        id={id}
+        data-testid="not-searchable-hint"
+        className={
+          open
+            ? "absolute top-full right-0 z-20 mt-1 w-64 rounded-md bg-charcoal px-3 py-2 text-sm text-white shadow-md"
+            : "sr-only"
+        }
+      >
+        {NOT_SEARCHABLE_HINT}
+      </span>
+    </span>
+  );
+}
 
 type Uploading = { key: string; name: string; percent: number };
 type Refused = { key: string; name: string; cause: string };
@@ -211,7 +254,8 @@ export function DocumentsCard({
             >
               {doc.fileName}
             </button>
-            <span className="flex items-center gap-1">
+            <span className="flex flex-wrap items-center gap-1">
+              {doc.textStatus === "not_searchable" ? <NotSearchableBadge /> : null}
               <span className="text-sm text-[#6d6a66]">
                 {formatFileSize(doc.sizeBytes)} · {formatDay(doc.uploadedAt)}
               </span>

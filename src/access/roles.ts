@@ -130,7 +130,7 @@ export async function createRole(actor: Actor | null, input: unknown): Promise<A
           stageCount: r.currentVersion.definition.stages.length,
         }),
       },
-      (tx) => createRoleTx(tx, actor!.userId, parsed.data),
+      (tx, a) => createRoleTx(tx, a.userId, parsed.data),
     );
     return ok(role);
   } catch (error) {
@@ -199,8 +199,8 @@ export async function saveStages(actor: Actor | null, roleId: string, definition
           stageCount: r.stageCount,
         }),
       },
-      async (tx) => {
-        const save = await saveStagesTx(tx, roleId, actor!.userId, parsed.data);
+      async (tx, a) => {
+        const save = await saveStagesTx(tx, roleId, a.userId, parsed.data);
         if (save && !save.changed) {
           unchanged = save;
           return null;
@@ -243,11 +243,11 @@ export async function changeRoleStatus(actor: Actor | null, roleId: string, inpu
             : { declinedCount: r.role.closeOutDeclinedCount, declinedApplicationIds: r.declinedApplicationIds }),
         }),
       },
-      (tx) =>
+      (tx, a) =>
         changeRoleStatusTx(tx, roleId, parsed.data.to, {
           attachmentCount: parsed.data.attachmentCount,
           declineReason: parsed.data.declineReason,
-          actorUserId: actor!.userId,
+          actorUserId: a.userId,
         }),
     );
     return result ? ok(result) : fail("not_found", ROLE_NOT_FOUND);

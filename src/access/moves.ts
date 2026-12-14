@@ -57,8 +57,8 @@ async function gated<T, I, R extends { applicationId: string }>(
     const done = await withAccess<R | null>(
       actor,
       { permission: opts.permission, action: opts.action, record: { type: "application", id: opts.applicationId }, details: opts.details },
-      async (tx) => {
-        const r = await opts.run(tx, parsed.data, actor!.userId);
+      async (tx, a) => {
+        const r = await opts.run(tx, parsed.data, a.userId);
         if (r && opts.unchanged?.(r)) {
           same = r;
           return null;

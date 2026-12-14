@@ -43,6 +43,26 @@ export default async function StaffLayout({ children }: { children: React.ReactN
             </ul>
           </nav>
         </div>
+        {/* E02-UX-90: every staff page has the candidate search box; below 760px it takes a full row. */}
+        <form
+          role="search"
+          action="/search"
+          method="get"
+          className="order-last flex w-full items-center gap-1.5 rounded-md border border-alabaster bg-porcelain px-2.5 py-1.5 min-[760px]:order-none min-[760px]:w-auto min-[760px]:min-w-[280px]"
+          data-testid="header-search"
+        >
+          <span aria-hidden="true" className="text-sm text-[#6d6a66]">
+            ⌕
+          </span>
+          <input
+            type="search"
+            name="q"
+            aria-label="Search candidates"
+            placeholder="Search candidates, notes, documents…"
+            maxLength={200}
+            className="w-full min-w-0 border-0 bg-transparent p-0 text-sm text-charcoal placeholder:text-[#6d6a66]"
+          />
+        </form>
         <div className="flex items-center gap-4">
           <span className="text-sm">
             {staff.name} ·{" "}

@@ -30,7 +30,9 @@
           "localConnectionString": "postgres://hd:hd@localhost:5432/hiring_dashboard_dev"
         }
       ],
-      "r2_buckets": [{ "binding": "DOCUMENTS", "bucket_name": "hiring-dashboard-documents-preview" }]
+      "r2_buckets": [{ "binding": "DOCUMENTS", "bucket_name": "hiring-dashboard-documents-preview" }],
+      // Story 2.5: the text sweep (worker.ts `scheduled`) retries text extraction and reads the backfill.
+      "triggers": { "crons": ["*/15 * * * *"] }
     }
   }
 }

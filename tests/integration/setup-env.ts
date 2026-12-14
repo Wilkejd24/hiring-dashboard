@@ -9,3 +9,5 @@ process.env.FILE_LINK_SECRET = "test-only-file-link-secret-0123456789abcdefghijk
 process.env.EMAIL_FROM = "Hiring dashboard <test@example.org>";
 delete process.env.FIRST_ADMIN_EMAIL;
 delete process.env.LAUNCH_CHECK_DATE;
+// Tests never call Vision: they use a fake OCR adapter and a recorded response.
+delete process.env.GOOGLE_VISION_API_KEY;
