@@ -1,0 +1,5 @@
+# Static files served by Cloudflare skip the Worker, so they get the
+# no-index header here (INV-3). Pages get it from next.config.ts.
+/*
+  X-Robots-Tag: noindex, nofollow
+  Strict-Transport-Security: max-age=31536000

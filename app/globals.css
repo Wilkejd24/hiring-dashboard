@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+/* Brand fonts and tokens, copied from docs/brand/DESIGN.md. */
+@font-face { font-family: "Instrument Serif"; src: url("/fonts/InstrumentSerif-Regular.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Instrument Serif"; src: url("/fonts/InstrumentSerif-Italic.ttf") format("truetype"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Roboto Mono"; src: url("/fonts/RobotoMono-VariableFont_wght.ttf") format("truetype"); font-weight: 100 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Roboto Mono"; src: url("/fonts/RobotoMono-Italic-VariableFont_wght.ttf") format("truetype"); font-weight: 100 700; font-style: italic; font-display: swap; }
+
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Instrument Serif", "DM Serif Text", Georgia, serif;
+  --font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --ccc-charcoal: #302F2E;
+  --ccc-espresso: #5F483D;
+  --ccc-terracotta: #BF6F42;
+  --ccc-seafoam: #93A8A6;
+  --ccc-alabaster: #EBE0C9;
+  --ccc-porcelain: #F7F2EB;
+  --ccc-clay: #B26757;
+  --ccc-sage: #607962;
+  --ccc-pistachio: #CBCC96;
+  --ccc-wheat: #CCB587;
+}
+
+/* Tailwind utilities (bg-porcelain, text-charcoal, font-serif, ...) map to the tokens. */
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-serif: var(--font-serif);
+  --font-mono: var(--font-mono);
+  --color-charcoal: var(--ccc-charcoal);
+  --color-espresso: var(--ccc-espresso);
+  --color-terracotta: var(--ccc-terracotta);
+  --color-seafoam: var(--ccc-seafoam);
+  --color-alabaster: var(--ccc-alabaster);
+  --color-porcelain: var(--ccc-porcelain);
+  --color-clay: var(--ccc-clay);
+  --color-sage: var(--ccc-sage);
+  --color-pistachio: var(--ccc-pistachio);
+  --color-wheat: var(--ccc-wheat);
+}
+
+@layer base {
+  body { font-family: var(--font-sans); color: var(--ccc-charcoal); background: var(--ccc-porcelain); }
+  h1 { font-family: var(--font-sans); font-weight: 900; text-transform: uppercase; letter-spacing: -0.01em; }
+  h2 { font-family: var(--font-serif); font-weight: 400; }
+  h3 { font-family: var(--font-sans); font-weight: 400; }
+  h4, .eyebrow { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.2em; font-size: 0.75rem; }
+  :focus-visible { outline: 3px solid var(--ccc-espresso); outline-offset: 2px; }
+}

@@ -1,0 +1,10 @@
+import { TEST_BASE_URL, TEST_DATABASE_URL } from "./test-env";
+
+process.env.DATABASE_URL = TEST_DATABASE_URL;
+process.env.BETTER_AUTH_URL = TEST_BASE_URL;
+process.env.BETTER_AUTH_SECRET = "test-only-secret-0123456789abcdefghijklmnopqrstuvwxyz";
+process.env.EMAIL_TRANSPORT = "capture";
+process.env.EMAIL_CAPTURE_FILE = `.data/test-emails-${process.pid}.jsonl`;
+process.env.EMAIL_FROM = "Hiring dashboard <test@example.org>";
+delete process.env.FIRST_ADMIN_EMAIL;
+delete process.env.LAUNCH_CHECK_DATE;
