@@ -116,6 +116,18 @@ context:
 
 ## Review Triage Log
 
+### Pass 1 (quick lens) — high 0, medium 3, low 4, false 0, maybe-false 0
+
+| # | Finding | Verdict | Route | Evidence / action |
+|---|---------|---------|-------|-------------------|
+| 1 | `actions.ts` duplicate branch drops a chosen resume silently (E02-REQ-11) | medium | patch | `redirect(...notice=duplicate)` runs before the upload block; tell the user the resume was not attached |
+| 2 | `?notice=upload_failed` shows UX-43 "nothing was saved" though the candidate was saved, for any failure cause | medium | patch | `DocumentsCard` seeds `storageFailed` from the flag; give the resume case its own message |
+| 3 | `uploadDocument`: missing `DOCUMENTS` binding throws outside the storage try → generic 500, not UX-43 | low | patch | `getFileStore()` called before the `try`; move it inside |
+| 4 | `/files` route: missing secret → bare 500 without private headers | low | patch | `verifyFileLink` throws, route has no catch; catch and answer 500 with `PRIVATE_HEADERS` |
+| 5 | Add dialog: stale server `resume` error survives a newly chosen file | low | patch | `serverFields.resume` merged after `onChange`; hide it once the file changes |
+| 6 | Upload route: no `Content-Length` (chunked) skips the early 413, whole body buffered | medium | patch | early check uses `?? "0"`; refuse a missing length with 411 |
+| 7 | No test for the server-side resume refusal, the duplicate-with-resume branch, or `upload_failed` | medium | patch | e2e only uses `setup.exe` (stopped by the browser pre-check); add an e2e with a renamed `.exe` as `.pdf` and the duplicate case |
+
 ## Design Notes
 
 - Upload is a route handler, not a server action, so the browser can show per-file progress (XHR) and send each file alone (E02-REQ-60). The browser pre-checks size and extension so a 60 MB file is refused without uploading; the server re-checks everything.
