@@ -66,13 +66,13 @@ describe("E01-REQ-17 sign-ins are recorded", () => {
     expect(JSON.stringify(events).toLowerCase()).not.toContain("jane.doe");
   });
 
-  it("retro A9: a deactivated user's link request is recorded against that user, with no address", async () => {
+  it("retro A9: a deactivated user's link request is recorded on that user's record, with no actor and no address", async () => {
     const result = await requestSignInLink({ email: INACTIVE }, new Headers());
     expect(result).toEqual({ ok: true, data: { message: SIGN_IN_CONFIRMATION } });
     expect(await readEmails()).toHaveLength(0);
     expect(await auditEvents()).toEqual([
       expect.objectContaining({
-        actorUserId: inactiveId,
+        actorUserId: null,
         action: "sign_in.refused",
         outcome: "refused",
         recordType: "user",

@@ -164,6 +164,10 @@ test("E01-REQ-06 / retro A10: client-side navigation between staff pages calls t
   const before = (await emailsTo(E2E_ADMIN_EMAIL)).length;
   await requestLink(page, E2E_ADMIN_EMAIL);
   const link = await latestLinkFor(E2E_ADMIN_EMAIL, before);
+  // The landing page's own keep-alive call, awaited before counting so it is not counted.
+  const landingRefresh = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/auth/get-session", {
+    timeout: 110_000,
+  });
   // Better Auth limits link opens per address; a limited open (429) never reaches the link.
   for (let attempt = 0; attempt < 15; attempt++) {
     const response = await page.goto(link);
@@ -171,6 +175,7 @@ test("E01-REQ-06 / retro A10: client-side navigation between staff pages calls t
     await page.waitForTimeout(5_000);
   }
   await expect(page.getByRole("heading", { name: "Welcome, Admin" })).toBeVisible();
+  await landingRefresh;
 
   let refreshes = 0;
   page.on("request", (request) => {

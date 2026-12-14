@@ -79,7 +79,9 @@ async function recordRefusal(
 }
 
 /**
- * Checks the permission only. Refused: writes a `refused` event and throws
+ * Checks the permission only, against the actor as built at the start of the
+ * request (no re-read of the user row; only `withAccess` re-checks inside its
+ * transaction). Refused: writes a `refused` event and throws
  * AccessRefusedError. Allowed: writes nothing (the caller's `withAccess` will).
  */
 export async function assertAccess(
@@ -95,6 +97,12 @@ export async function assertAccess(
 /** Thrown inside `withAccess`'s transaction when the actor's row no longer allows the request. */
 const STALE_ACTOR = Symbol("stale actor");
 
+/** Reads the actor's row in the transaction; throws STALE_ACTOR if it no longer allows `permission`. */
+async function assertActorStillAllowed(tx: Tx, userId: string, permission: Permission): Promise<void> {
+  const state = await getActorStateTx(tx, userId);
+  if (!state?.active || !can(state.appRole, permission)) throw STALE_ACTOR;
+}
+
 /**
  * Runs `run` only when `actor` has `permission`.
  *
@@ -102,6 +110,8 @@ const STALE_ACTOR = Symbol("stale actor");
  * - Inside the transaction, before `run`, the actor's row is read again: a
  *   demotion or deactivation committed since the request began refuses the
  *   same way (retro A6). That refusal's event is written after the rollback.
+ *   The read takes no lock, so a demotion that commits while `run` waits on
+ *   a row lock is not caught (open review finding, see the story 1.3 plan).
  * - Allowed: runs `run` in a transaction and writes the `allowed` event in the
  *   same transaction, so a change is never kept without its record.
  * - `run` returning null or undefined means nothing was found: no event.
@@ -117,8 +127,7 @@ export async function withAccess<T>(
 
   try {
     return await db.transaction(async (tx) => {
-      const state = await getActorStateTx(tx, allowed.userId);
-      if (!state?.active || !can(state.appRole, request.permission)) throw STALE_ACTOR;
+      await assertActorStillAllowed(tx, allowed.userId, request.permission);
       const result = await run(tx);
       if (result === null || result === undefined) return result;
       const { id } = request.record;

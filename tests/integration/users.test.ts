@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AccessRefusedError, actorFromSession, withAccess } from "@/src/access";
-import { session, user } from "@/src/core/schema";
+import { session, user, verification } from "@/src/core/schema";
 import { staffSessionFrom } from "@/src/identity/session";
 import { requestSignInLink } from "@/src/identity/sign-in";
 import { createUser, getUser, listUsers, setUserActive, updateUser } from "@/src/access/users";
@@ -300,10 +300,15 @@ describe("users and app roles", () => {
         ]);
       });
 
-      it(`the users functions answer forbidden for an admin ${change.name} in flight`, async () => {
-        const { admin, adminRow } = await setup();
+      it(`the users functions answer forbidden for an admin ${change.name} in flight (actor from the real session)`, async () => {
+        const { adminRow } = await setup();
         const target = await addUser({ email: "t@example.org", name: "Tess", appRole: "interviewer" });
         await addUser({ email: "second@example.org", appRole: "admin" });
+        // The request starts: its actor is built from the admin's cookie through the real path.
+        const cookie = await signIn(ADMIN);
+        const admin = actorFromSession((await staffSessionFrom(new Headers({ cookie })))!);
+        expect(admin.appRole).toBe("admin");
+        // Then, before the change runs, the admin is ${change.name}.
         await getDb().update(user).set(change.set).where(eq(user.id, adminRow.id));
         expect(await setUserActive(admin, target.id, false)).toMatchObject({ ok: false, error: { code: "forbidden" } });
         expect(await updateUser(admin, target.id, { name: "X", appRole: "admin" })).toMatchObject({
@@ -315,7 +320,8 @@ describe("users and app roles", () => {
           appRole: "interviewer",
           active: true,
         });
-        expect((await auditEvents()).filter((e) => e.outcome === "allowed")).toHaveLength(0);
+        // The real sign-in records sign_in.succeeded; no user change is allowed.
+        expect((await auditEvents()).filter((e) => e.outcome === "allowed" && e.action.startsWith("user."))).toHaveLength(0);
       });
     }
   });
@@ -338,9 +344,20 @@ describe("users and app roles", () => {
   it("retro A8: deactivation deletes only that user's pending links", async () => {
     const { admin } = await setup();
     const row = await addUser({ email: "i@example.org", name: "Ivy", appRole: "interviewer" });
+    await requestSignInLink({ email: "i@example.org" }, new Headers());
     await requestSignInLink({ email: ADMIN }, new Headers());
-    const [adminLink] = (await readEmails()).map(linkFrom);
+    const links = (await readEmails()).map((m) => ({ to: m.to, link: linkFrom(m) }));
+    const ivyLink = links.find((l) => l.to === "i@example.org")!.link;
+    const adminLink = links.find((l) => l.to === ADMIN)!.link;
+    expect(await getDb().select().from(verification)).toHaveLength(2);
+
     await setUserActive(admin, row.id, false);
+    const left = await getDb().select().from(verification);
+    expect(left).toHaveLength(1);
+    expect(JSON.parse(left[0].value).email).toBe(ADMIN);
+
+    await setUserActive(admin, row.id, true);
+    expect(sessionCookie(await openLink(ivyLink))).toBeNull();
     expect(sessionCookie(await openLink(adminLink))).not.toBeNull();
   });
 
