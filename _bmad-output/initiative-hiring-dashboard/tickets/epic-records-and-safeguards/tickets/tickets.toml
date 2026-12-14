@@ -32,7 +32,7 @@ verify = "A dated launch-check record lists each item with its evidence and resu
 hitl = true
 risk = "high"
 references = ["retrospective — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/epic-candidate-profiles-and-notes-retrospective.md, Action items A2; Previous-retro follow-through", "retrospective — _bmad-output/initiative-hiring-dashboard/tickets/epic-accounts-and-permissions/epic-accounts-and-permissions-retrospective.md, Action items A1, A2, A3, A11", "architecture — _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, AD-12, AD-19"]
-notes = ["Decision: 2026-12-14 the hiring manager made this story the owner of the AD-12 launch check, closing the initiative's 'no epic owns the launch check' question (relayed by BMad HQ).", "Decision: 2026-12-14 Epic 1's A11 erasure rule for older rows is still undecided; the hiring manager decides it in this story."]
+notes = ["Decision: 2026-12-14 the hiring manager made this story the owner of the AD-12 launch check, closing the initiative's 'no epic owns the launch check' question (relayed by BMad HQ).", "Decision: 2026-12-14 Epic 1's A11 erasure rule for older rows is still undecided; the hiring manager decides it in this story.", "Added 2026-12-14 by BMad HQ from story 6.4 review: before launch, fix the deferred `importResult` log line in src/access/import.ts that can log CSV names and emails (see _bmad-output/deferred-work.md)."]
 refine = true
 
 [[entry]]
