@@ -67,13 +67,13 @@ context: [.github/workflows/deploy-preview.yml, drizzle.config.ts, db/migrations
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/platform/migrations.ts` -- `readRepoMigrations(folder)` (tags from journal + `readMigrationFiles`), pure `checkHistory(rows, migrations)` → `{applied, pending}` or error list; `migrationUrl(url)` (refuse `-pooler`, upgrade weak/`require`/`verify-ca` to `verify-full`, local untouched); `runMigrations({url, folder, apply, init, log})` on one `pg.Client`: `SET lock_timeout '10s'`, `statement_timeout '5min'`, `pg_advisory_lock`, check, print, `migrate()` when pending and apply, re-check, unlock, end.
-- [ ] `scripts/migrate.ts` -- CLI: reads `DATABASE_URL`, flags `--check-only`, `--init`; prints `Database: <db> on <host>`; exit code; run with plain `node` (type stripping).
-- [ ] `package.json` -- `db:migrate` → `node scripts/migrate.ts`; add `yaml` (2.9.1) devDependency.
-- [ ] `tsconfig.json` -- `allowImportingTsExtensions: true` so the script imports `.ts` paths Node can run.
-- [ ] `.github/workflows/deploy-preview.yml` -- `migrate` job: needs test, environment preview, timeout 10, main guard, secret-present step, `npm ci`, `MIGRATE_APPLY: "false"` switch; deploy needs migrate; header comment.
-- [ ] `tests/integration/migrations.test.ts` -- scratch database; every matrix row; output has no user/password; workflow wiring parsed with `yaml`.
-- [ ] `README.md` -- CI migration job, secret and its setup steps, apply switch, failure runbook, expand-first rule, `--init` for a fresh local DB, "CI never migrates" removed.
+- [x] `src/platform/migrations.ts` -- `readRepoMigrations(folder)` (tags from journal + `readMigrationFiles`), pure `checkHistory(rows, migrations)` → `{applied, pending}` or error list; `migrationUrl(url)` (refuse `-pooler`, upgrade weak/`require`/`verify-ca` to `verify-full`, local untouched); `runMigrations({url, folder, apply, init, log})` on one `pg.Client`: `SET lock_timeout '10s'`, `statement_timeout '5min'`, `pg_advisory_lock`, check, print, `migrate()` when pending and apply, re-check, unlock, end.
+- [x] `scripts/migrate.ts` -- CLI: reads `DATABASE_URL`, flags `--check-only`, `--init`; prints `Database: <db> on <host>`; exit code; run with plain `node` (type stripping).
+- [x] `package.json` -- `db:migrate` → `node scripts/migrate.ts`; add `yaml` (2.9.1) devDependency.
+- [x] `tsconfig.json` -- `allowImportingTsExtensions: true` so the script imports `.ts` paths Node can run.
+- [x] `.github/workflows/deploy-preview.yml` -- `migrate` job: needs test, environment preview, timeout 10, main guard, secret-present step, `npm ci`, `MIGRATE_APPLY: "false"` switch; deploy needs migrate; header comment.
+- [x] `tests/integration/migrations.test.ts` -- scratch database; every matrix row; output has no user/password; workflow wiring parsed with `yaml`.
+- [x] `README.md` -- CI migration job, secret and its setup steps, apply switch, failure runbook, expand-first rule, `--init` for a fresh local DB, "CI never migrates" removed.
 - [ ] Prepare (do not open) branch `claude/story-6-2-apply-on` with the one-line switch.
 
 **Acceptance Criteria:**
@@ -82,6 +82,14 @@ context: [.github/workflows/deploy-preview.yml, drizzle.config.ts, db/migrations
 - `npm run db:migrate` shall run the checked runner, not `drizzle-kit migrate`.
 
 ## Implementation Notes
+
+- **Runner** (`src/platform/migrations.ts`): `readRepoMigrations`, pure `checkHistory`, `migrationUrl`, `runMigrations`, plus `describeTarget`, `isLocalUrl` and `redact` helpers. `checkHistory` also refuses (a) a journal whose `when` does not strictly increase (drizzle's `migrate()` would silently skip such an entry) and (b) rows recorded out of journal order. Mismatch messages distinguish "hash differs from <tag>.sql" (edited file: `created_at` matches an entry), "created_at differs" (hash matches) and "unknown migration". The advisory lock key is `hashtext('hiring-dashboard:migrations')`. `--init` is refused for non-local hosts. `-pooler` is detected on the first host label.
+- **CLI** (`scripts/migrate.ts`): rejects unknown flags; prints `Database: <db> on <host>` and `Mode:`; every printed line and error passes through `redact()` (URL, user, password, raw and URL-decoded), because pg's auth error names the user (`password authentication failed for user "…"`). Runs under plain `node` 22.23 (type stripping, no warning printed).
+- **Workflow**: `deploy.needs` is `[test, migrate]` (deploy steps untouched). The secret is only in the env of two steps (`Database secret present`, `Migrate`), both after the main guard; `MIGRATE_APPLY` is job-level env. The apply-on change is the one line `MIGRATE_APPLY: "false"` → `"true"`.
+- **Tests** (`tests/integration/migrations.test.ts`, 29 tests): a template database is migrated by the CLI itself with `--init` as a throwaway login role `mig_probe_q7x` (distinctive user/password, to prove neither is printed); each case copies it into a scratch database. Every matrix row is covered; "no change" is asserted as identical history rows + table list before/after. The "No secret" row runs the workflow step's own shell with an empty `DATABASE_URL`. The pooler row asserts the refusal message (the host is unresolvable, so a connect attempt would give a different error).
+- **Also changed**: `drizzle.config.ts` comment only (says `db:migrate` is the checked runner now); behavior unchanged. `yaml` 2.9.1 added as an exact devDependency (it was already in the tree transitively).
+- **Verification (2026-12-14, local Postgres 16)**: `npm run typecheck && npm run lint` clean; `npx vitest run tests/integration/migrations.test.ts` 29/29; `npm test` 30 files / 377 tests pass; `npm run db:migrate -- --init` on an empty local DB applied 8, then `-- --check-only` printed `Applied (8): 0000_init, … 0008_document_text` / `Pending: nothing pending`, exit 0. Not verified: against Neon (no network; out of scope) or in GitHub Actions.
+- **Left undone**: preparing branch `claude/story-6-2-apply-on` (coordinator does it).
 
 ## Plan Change Log
 

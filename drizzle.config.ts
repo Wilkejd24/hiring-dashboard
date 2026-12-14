@@ -1,7 +1,8 @@
 import { defineConfig } from "drizzle-kit";
 import { connectionStringFor } from "./src/platform/connection";
 
-// `db:generate` needs no database; `db:migrate` reads DATABASE_URL.
+// `db:generate` needs no database. drizzle-kit commands that need one read DATABASE_URL;
+// `npm run db:migrate` is the checked runner (scripts/migrate.ts), not drizzle-kit.
 const url = process.env.DATABASE_URL;
 
 export default defineConfig({

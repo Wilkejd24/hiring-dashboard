@@ -130,7 +130,7 @@ sudo -u postgres createdb -O hd hiring_dashboard_e2e
 
 cp .dev.vars.example .env.local          # fill in BETTER_AUTH_SECRET and FIRST_ADMIN_EMAIL;
                                          # set EMAIL_TRANSPORT=capture to skip Resend
-DATABASE_URL=postgres://hd:hd@localhost:5432/hiring_dashboard_dev npm run db:migrate
+DATABASE_URL=postgres://hd:hd@localhost:5432/hiring_dashboard_dev npm run db:migrate -- --init   # --init: first run on a fresh local database only
 npm run dev                              # http://localhost:3000
 ```
 
@@ -149,17 +149,36 @@ npm run build:worker       # OpenNext Cloudflare build into .open-next/
 
 First Playwright run on a new machine: `npx playwright install chromium`.
 
-**In CI:** `.github/workflows/deploy-preview.yml` runs a `test` job first (typecheck, lint and `npm test` against a throwaway `postgres:16` service); the `deploy` job needs it, so a failing test stops the preview deploy. The deploy job runs in the GitHub environment `preview` and only from `main`, also when started by hand. A step in the job fails off `main`, but a branch can edit its own copy of the workflow, so GitHub's environment rule is the real control. One-time setup by a repository admin:
+**In CI:** `.github/workflows/deploy-preview.yml` runs a `test` job first (typecheck, lint and `npm test` against a throwaway `postgres:16` service), then a `migrate` job (see "Migrations in CI" below), then the `deploy` job, which needs both: a failing test or migration check stops the preview deploy. The migrate and deploy jobs run in the GitHub environment `preview` and only from `main`, also when started by hand. A step in the job fails off `main`, but a branch can edit its own copy of the workflow, so GitHub's environment rule is the real control. One-time setup by a repository admin:
 1. Settings → Environments → `preview` → Deployment branches and tags: **Selected branches**, add `main` only.
 2. Move `CLOUDFLARE_API_TOKEN` from Settings → Secrets and variables → Actions → Repository secrets into the `preview` environment's secrets, then delete the repository secret.
- CI never migrates or writes to Neon. The e2e suite is not in CI (it needs a Next build and a browser per run): run `npm run e2e` by hand before merging.
+3. Add `NEON_MIGRATE_DATABASE_URL` as a secret of the `preview` environment (not a repository secret): in the Neon console, branch `production`, Connect, turn **Connection pooling off**, and copy that direct connection string (its host has no `-pooler`). The migrate job fails, naming the secret, while it is missing.
+
+Only the `migrate` job reaches Neon. The e2e suite is not in CI (it needs a Next build and a browser per run): run `npm run e2e` by hand before merging.
 
 ## Database migrations
 
 ```sh
 npm run db:generate                          # after changing src/core/schema.ts or src/hiring/schema.ts
-DATABASE_URL='<connection string>' npm run db:migrate
+DATABASE_URL='<connection string>' npm run db:migrate                 # check, apply pending, check again
+DATABASE_URL='<connection string>' npm run db:migrate -- --check-only # check and print only; pending fails
+DATABASE_URL='<fresh local database>' npm run db:migrate -- --init    # first run on an empty local database
 ```
+
+`npm run db:migrate` is the checked runner (`scripts/migrate.ts`, `src/platform/migrations.ts`), not `drizzle-kit migrate`. On one connection, under a Postgres advisory lock (`lock_timeout` 10 s, `statement_timeout` 5 min), it checks every row of `drizzle.__drizzle_migrations` against `db/migrations/meta/_journal.json` by file hash and `when`, prints `Database: <db> on <host>` and the applied and pending migrations, applies pending ones in one transaction with drizzle's `migrate()`, and checks again. It refuses, changing nothing, when a row matches no journal entry (unknown row or edited file), a migration is recorded twice, an earlier migration is missing while later ones are applied (gap), or the history table does not exist (unless `--init`, which is for local databases only). Off this machine it always uses `sslmode=verify-full` (a `require` in the URL is upgraded) and refuses Neon `-pooler` hosts (INV-10). It never prints the URL, user or password.
+
+**Expand first.** The migrate job runs before the deploy, so for a while the *old* Worker runs against the *new* schema. Every migration must keep the deployed code working: add columns, tables and constraints the old code tolerates; drop or rename only in a later PR, after the code that stopped using them has deployed.
+
+**Migrations in CI.** The `migrate` job of `.github/workflows/deploy-preview.yml` runs on every push to `main`, after `test` and before `deploy`, in the `preview` environment, with `DATABASE_URL` from the `NEON_MIGRATE_DATABASE_URL` secret ("In CI", step 3). A step stops it off `main` before any step that has the URL. The job-level switch `MIGRATE_APPLY` decides what it does:
+- `"false"` (now): `npm run db:migrate -- --check-only`. A pending migration fails the job ("pending while apply is off") and the deploy is skipped: apply it by hand as in "Deploy the preview", step 2, then re-run the workflow.
+- `"true"` (a one-line follow-up PR): `npm run db:migrate`, applying pending migrations before the deploy.
+
+**When the migrate job fails** (the deploy has not run; the database is as it was, because a failed check writes nothing and a failed apply rolls back):
+1. Read the job log. It names the database and host, then the problem: a row id, a tag, "pending while apply is off", a refused host, or the SQL error.
+2. Missing secret, pooled host, or TLS error: fix the `NEON_MIGRATE_DATABASE_URL` secret (direct connection string), then re-run the job.
+3. Lock timeout: another migration run holds the lock. Wait for it to finish, then re-run.
+4. SQL error while applying: fix the migration in a new PR (a migration that never applied may be corrected; one that applied anywhere may not) and merge it.
+5. Unknown row, duplicate, gap or edited file: the database history and the repo disagree. Do not edit `__drizzle_migrations` or the migration files to make it pass; stop and ask the architect, with the job log.
 
 Migration `0007_odt_documents` replaces the `document_media_type_allowed` check with the list that includes `application/vnd.oasis.opendocument.text`. Its journal index is 6 (there is no `0004`), so the next `db:generate` will propose the prefix `0007` again: rename the new SQL file, its snapshot and its journal tag to `0008_…` (and restore `meta/0007_snapshot.json` if it was overwritten).
 
@@ -170,7 +189,7 @@ Migration `0005_notes_and_close_out` adds the `note` table (with a generated `se
 Do these in order. Keys go into Cloudflare or the environment's secure settings, never into chat or the repository.
 
 1. **Neon.** Create a free account and a project (Postgres 16, a US region near the church). Copy the *direct* (not pooled) connection string. In the project settings, confirm the restore window (history retention) is on and note its length (INV-11).
-2. **Migrate Neon.** `DATABASE_URL='<neon direct connection string>' npm run db:migrate` (run it again after pulling new migrations, for example `0001_audit_event` and `0002_audit_append_only`)
+2. **Migrate Neon.** `DATABASE_URL='<neon direct connection string>' npm run db:migrate` (run it again after pulling new migrations, for example `0001_audit_event` and `0002_audit_append_only`). Once the CI `migrate` job applies (`MIGRATE_APPLY: "true"`, "Migrations in CI" above), pushing to `main` does this step; run it by hand only when the job says a migration is pending while apply is off.
 3. **Resend.** Create a free account using the hiring manager's email address, then an API key with sending access. Until the church domain is set up, use the sender `onboarding@resend.dev`; it delivers only to the account owner.
 4. **Cloudflare sign-in.** Create a Cloudflare account, then either run `npx wrangler login` or create an API token (Workers Scripts edit, Hyperdrive edit) and set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment's secure settings.
 5. **Hyperdrive.** `npx wrangler hyperdrive create hiring-dashboard-preview --connection-string='<neon direct connection string>'`. Put the returned id in `wrangler.jsonc` under `env.preview.hyperdrive[0].id`.
