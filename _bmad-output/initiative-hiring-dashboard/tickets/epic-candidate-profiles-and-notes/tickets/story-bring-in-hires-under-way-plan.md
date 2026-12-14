@@ -3,14 +3,14 @@ title: 'Bring in hires under way'
 type: feature
 ticket: '4'
 created: '2026-12-14'
-status: in-progress
+status: in-review
 baseline_revision: 'e95c1fd358aed033300d3063d1eda8e1ef1c8c68'
 route: full
 route_source: auto
 risk: high
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md
