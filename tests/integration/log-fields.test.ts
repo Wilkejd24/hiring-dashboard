@@ -1,10 +1,12 @@
 import { DrizzleQueryError } from "drizzle-orm/errors";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { inspect } from "node:util";
 import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { confirmImport, IMPORT_FAILED_MESSAGE } from "@/src/access/import";
-import { errorFields } from "@/src/core/log";
+import { errorFields, guardLogArg, installLogGuard, isLogGuarded } from "@/src/core/log";
+import { getDb } from "@/src/platform/db";
 import { actorFor, addUser, openRole, ownerDb, resetDatabase } from "./helpers";
 
 /**
@@ -130,5 +132,71 @@ describe("source scan: no log line passes an error's message or the error itself
     const found = files.flatMap((file) => consoleCalls(file).map((c) => ({ where: `${file}:${c.line}`, why: leaks(c.args) })));
     expect(found.length).toBeGreaterThan(15);
     expect(found.filter((f) => f.why)).toEqual([]);
+  });
+});
+
+describe("the log guard: errors Next.js logs itself carry no applicant data (item 9)", () => {
+  const TERM = "Zebulonquist";
+  const EMAIL = "zeb.leak-check@example.org";
+
+  /** A real failed query, the way a page's search or lookup fails: values in the query, the message and the cause. */
+  async function failedQuery(): Promise<unknown> {
+    try {
+      await getDb().execute(sql`select id from person where name ilike ${"%" + TERM + "%"} and id = ${EMAIL}::uuid`);
+    } catch (error) {
+      return error;
+    }
+    throw new Error("the query did not fail");
+  }
+
+  function fakeConsole() {
+    const lines: unknown[][] = [];
+    const target = {
+      error: (...args: unknown[]) => lines.push(args),
+      warn: (...args: unknown[]) => lines.push(args),
+      log: (...args: unknown[]) => lines.push(args),
+    };
+    return { target, lines, printed: () => lines.map((l) => l.map((a) => (typeof a === "string" ? a : inspect(a, { depth: 10 }))).join(" ")).join("\n") };
+  }
+
+  it("the unguarded error really does hold the term and the address (control)", async () => {
+    const error = await failedQuery();
+    const raw = inspect(error, { depth: 10 });
+    expect(raw).toContain(TERM);
+    expect(raw).toContain(EMAIL);
+  });
+
+  it("console.error(error), as Next.js calls it, logs only kind, code and digest", async () => {
+    const error = Object.assign((await failedQuery()) as Error, { digest: "2345678901" });
+    const { target, lines, printed } = fakeConsole();
+    installLogGuard(target);
+    target.error(error);
+    target.error("⨯", error);
+    target.warn({ where: "render", error });
+    expect(lines[0]).toEqual([{ error: "DrizzleQueryError", code: "22P02", digest: "2345678901" }]);
+    expect(printed()).not.toContain(TERM);
+    expect(printed()).not.toContain(EMAIL);
+    expect(printed()).not.toContain("zeb.leak-check");
+  });
+
+  it("query text left in a string is cut; other lines pass unchanged", () => {
+    const { target, lines } = fakeConsole();
+    installLogGuard(target);
+    target.error(`Error: Failed query: select 1\nparams: ${TERM},${EMAIL}`);
+    target.log("import.file_failed", { error: "TypeError" });
+    expect(lines[0]).toEqual(["Error: Failed query: [removed]"]);
+    expect(lines[1]).toEqual(["import.file_failed", { error: "TypeError" }]);
+    expect(guardLogArg(42)).toBe(42);
+  });
+
+  it("installs once: a second install does not wrap twice", () => {
+    const { target, lines } = fakeConsole();
+    installLogGuard(target);
+    const first = target.error;
+    installLogGuard(target);
+    expect(target.error).toBe(first);
+    expect(isLogGuarded(target)).toBe(true);
+    target.error(new TypeError(EMAIL));
+    expect(lines).toEqual([[{ error: "TypeError" }]]);
   });
 });

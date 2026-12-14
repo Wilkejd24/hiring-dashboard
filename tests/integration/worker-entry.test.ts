@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import openNext from "./stubs/open-next-worker";
 import { bearerToken, verifyJobToken } from "@/src/core/job-token";
 import worker, { TEXT_SWEEP_URL } from "@/worker";
+import { isLogGuarded } from "@/src/core/log";
 
 const env = {} as CloudflareEnv;
 
@@ -66,5 +67,11 @@ describe("story 2.5: the cron handler starts the text sweep through the app's ow
     await Promise.all(waits);
     expect(app).not.toHaveBeenCalled();
     expect(error).toHaveBeenCalledWith("text_sweep.failed", { error: "Error" });
+  });
+});
+
+describe("launch-check item 9: the Worker entry guards the console", () => {
+  it("loading the Worker installs the log guard on the global console", () => {
+    expect(isLogGuarded(console)).toBe(true);
   });
 });

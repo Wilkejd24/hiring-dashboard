@@ -4,8 +4,12 @@
 // @ts-expect-error generated at build time, no type declarations
 import openNext from "./.open-next/worker.js";
 import { signJobToken } from "./src/core/job-token";
-import { errorFields } from "./src/core/log";
+import { errorFields, installLogGuard } from "./src/core/log";
 import { httpsRedirect } from "./src/http/https-redirect";
+
+// Launch-check item 9: every log line in this isolate, Next.js's own included,
+// carries an error's kind and code only, never its message (src/core/log.ts).
+installLogGuard();
 
 /** The app path the cron handler calls; only a valid job token gets past its 404. */
 export const TEXT_SWEEP_URL = "https://scheduled.internal/internal/text-sweep";

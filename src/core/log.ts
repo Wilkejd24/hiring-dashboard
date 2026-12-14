@@ -39,3 +39,59 @@ export function errorFields(error: unknown): ErrorFields {
   const kind = kindOf(error);
   return code ? { error: kind, code } : { error: kind };
 }
+
+/**
+ * Launch-check item 9, the last gap: errors the app does not log itself.
+ * Next.js logs an error a page re-throws by passing the error object to the console, message
+ * and stack included, and for a failed query that message lists its values
+ * (ids, the words searched, an address in a bad link). The guard wraps the
+ * console's methods once per process, so every argument that is an error, or a
+ * plain object holding one, becomes `errorFields` (plus Next's `digest`, a hash
+ * that matches the error to its page), and query text left in a string is cut.
+ * Installed by `worker.ts` on Cloudflare and by `instrumentation.ts` under
+ * `next start`; not in `next dev`, where full errors help and the data is local.
+ */
+const GUARDED = Symbol.for("hiring-dashboard.log-guard");
+const METHODS = ["error", "warn", "log", "info", "debug"] as const;
+type Guardable = Partial<Record<(typeof METHODS)[number], (...args: unknown[]) => void>> & { [GUARDED]?: true };
+
+const SAFE_DIGEST = /^[A-Za-z0-9_-]{1,64}$/;
+const QUERY_TEXT = /(Failed query:|params:)[\s\S]*/;
+
+function isErrorLike(value: unknown): value is Error {
+  return value instanceof Error || (typeof value === "object" && value !== null && "stack" in value && "message" in value);
+}
+
+function guardedError(error: Error): ErrorFields & { digest?: string } {
+  const fields: ErrorFields & { digest?: string } = error instanceof Error ? errorFields(error) : { error: "Error" };
+  const digest = (error as { digest?: unknown }).digest;
+  if (typeof digest === "string" && SAFE_DIGEST.test(digest)) fields.digest = digest;
+  return fields;
+}
+
+/** One log argument, as the guard passes it on. */
+export function guardLogArg(value: unknown): unknown {
+  if (isErrorLike(value)) return guardedError(value);
+  if (typeof value === "string") return value.replace(QUERY_TEXT, "$1 [removed]");
+  if (value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
+    const entries = Object.entries(value as Record<string, unknown>);
+    if (!entries.some(([, v]) => isErrorLike(v) || (typeof v === "string" && QUERY_TEXT.test(v)))) return value;
+    return Object.fromEntries(entries.map(([k, v]) => [k, isErrorLike(v) ? guardedError(v) : typeof v === "string" ? guardLogArg(v) : v]));
+  }
+  return value;
+}
+
+/** Wraps the target's log methods (default: the global console) once. */
+export function installLogGuard(target: Guardable = console as unknown as Guardable): void {
+  if (target[GUARDED]) return;
+  for (const method of METHODS) {
+    const original = target[method];
+    if (typeof original !== "function") continue;
+    target[method] = (...args: unknown[]) => original.apply(target, args.map(guardLogArg));
+  }
+  target[GUARDED] = true;
+}
+
+export function isLogGuarded(target: object = console): boolean {
+  return (target as Guardable)[GUARDED] === true;
+}

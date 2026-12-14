@@ -26,6 +26,8 @@ src/core/html-text.ts       Indeed HTML pages to their visible text (pure, no DO
 src/core/file-link.ts   signs and checks the 5-minute file links (HMAC-SHA256, FILE_LINK_SECRET)
 src/hiring/             hiring domain: role, setup versions, application, history, notes, ratings, moves and application documents (schema + operations)
 src/core/audit.ts       append an audit event (no update or delete exists)
+src/core/log.ts         what a log line may say about an error (`errorFields`: kind and code only) and the log guard that applies it to every console line, Next.js's own included
+instrumentation.ts      installs the log guard under `next start` (worker.ts installs it on Cloudflare)
 src/access/             data access layer: permission check + audit (withAccess), gated users, access log, roles, candidates, notes, moves, documents, search, text extraction (system actor)
 src/identity/           auth setup, first admin, sign-in, sessions, app roles and permissions, user operations
 src/platform/           the only code that talks to Postgres, Resend, file storage or OCR (AD-11; files.ts: R2 on Workers, disk locally, memory in tests; ocr.ts: Google Cloud Vision)
