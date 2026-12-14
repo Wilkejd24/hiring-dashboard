@@ -1,0 +1,224 @@
+"use client";
+
+import { useActionState, useEffect, useRef, useState } from "react";
+import type { RoleStatus } from "@/src/hiring/model";
+import { changeRoleStatusAction, type FormState } from "../actions";
+import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, submitKeepingText, textButton } from "../ui";
+
+type Item =
+  | { kind: "now"; label: string; to: RoleStatus }
+  | { kind: "open" | "closeOut" | "reopenClosed"; label: string; to: RoleStatus };
+
+/** E02-UX-07: only the changes the role status diagram allows from here. Filled has no menu. */
+const MENU: Record<RoleStatus, Item[]> = {
+  draft: [{ kind: "open", label: "Open role…", to: "open" }],
+  open: [
+    { kind: "now", label: "Put on hold", to: "on_hold" },
+    { kind: "closeOut", label: "Mark filled…", to: "filled" },
+    { kind: "closeOut", label: "Close role…", to: "closed" },
+  ],
+  on_hold: [
+    { kind: "now", label: "Reopen", to: "open" },
+    { kind: "closeOut", label: "Close role…", to: "closed" },
+  ],
+  closed: [{ kind: "reopenClosed", label: "Reopen…", to: "open" }],
+  filled: [],
+};
+
+export function RoleStatusMenu({ roleId, title, status }: { roleId: string; title: string; status: RoleStatus }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [dialog, setDialog] = useState<Item | null>(null);
+  const wrapper = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const [state, formAction, pending] = useActionState<FormState, FormData>(async (previous, formData) => {
+    const result = await changeRoleStatusAction(previous, formData);
+    if (result?.ok) setMenuOpen(false);
+    return result;
+  }, null);
+
+  // Closes on Esc or an outside click (Component patterns: Menu).
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        button.current?.focus();
+      }
+    };
+    const onClick = (e: MouseEvent) => {
+      if (!wrapper.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClick);
+    };
+  }, [menuOpen]);
+
+  const items = MENU[status];
+  if (items.length === 0) return null;
+  const menuError = state && !state.ok ? state.error.message : null;
+
+  return (
+    <div ref={wrapper} className="relative flex flex-col items-end gap-2">
+      <button
+        ref={button}
+        type="button"
+        className={secondaryButton}
+        aria-haspopup="menu"
+        aria-expanded={menuOpen}
+        onClick={() => setMenuOpen((v) => !v)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" && !menuOpen) {
+            e.preventDefault();
+            setMenuOpen(true);
+          }
+        }}
+      >
+        Role status ▾
+      </button>
+      {menuOpen ? (
+        <div
+          role="menu"
+          aria-label="Role status"
+          className="absolute top-10 right-0 z-10 min-w-56 rounded-lg border border-[#cfc4ad] bg-white py-1.5 shadow-[0_8px_24px_rgba(48,47,46,0.15)]"
+          onKeyDown={(e) => {
+            const all = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[role=menuitem]"));
+            const i = all.indexOf(document.activeElement as HTMLElement);
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              all[(i + 1) % all.length]?.focus();
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              all[(i - 1 + all.length) % all.length]?.focus();
+            }
+          }}
+        >
+          {items.map((item) =>
+            item.kind === "now" ? (
+              <form key={item.label} action={formAction}>
+                <input type="hidden" name="roleId" value={roleId} />
+                <input type="hidden" name="to" value={item.to} />
+                <button type="submit" role="menuitem" disabled={pending} className="block w-full px-3.5 py-2 text-left text-sm hover:bg-porcelain">
+                  {item.label}
+                </button>
+              </form>
+            ) : (
+              <button
+                key={item.label}
+                type="button"
+                role="menuitem"
+                className="block w-full px-3.5 py-2 text-left text-sm hover:bg-porcelain"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setDialog(item);
+                }}
+              >
+                {item.label}
+              </button>
+            ),
+          )}
+        </div>
+      ) : null}
+      {menuError ? <ErrorBox>{menuError}</ErrorBox> : null}
+
+      <StatusDialog
+        key={dialog?.label ?? "none"}
+        item={dialog}
+        roleId={roleId}
+        title={title}
+        onDone={() => setDialog(null)}
+        onClose={() => {
+          setDialog(null);
+          button.current?.focus();
+        }}
+      />
+    </div>
+  );
+}
+
+function StatusDialog({
+  item,
+  roleId,
+  title,
+  onDone,
+  onClose,
+}: {
+  item: Item | null;
+  roleId: string;
+  title: string;
+  onDone: () => void;
+  onClose: () => void;
+}) {
+  const [state, formAction, pending] = useActionState<FormState, FormData>(async (previous, formData) => {
+    const result = await changeRoleStatusAction(previous, formData);
+    if (result?.ok) onDone();
+    return result;
+  }, null);
+  const fields = state && !state.ok ? (state.error.fields ?? {}) : {};
+  const formError = state && !state.ok && !state.error.fields ? state.error.message : null;
+  const heading =
+    item?.kind === "open"
+      ? `Open ${title}?`
+      : item?.kind === "reopenClosed"
+        ? `Reopen ${title}?`
+        : item?.to === "filled"
+          ? `Mark ${title} filled`
+          : `Close ${title}`;
+  const verb = item?.kind === "open" ? "Open role" : item?.kind === "reopenClosed" ? "Reopen" : item?.to === "filled" ? "Mark filled" : "Close role";
+
+  return (
+    <Dialog open={item !== null} onClose={onClose} title={heading} testId="status-dialog">
+      <form onSubmit={submitKeepingText(formAction)} noValidate>
+        <input type="hidden" name="roleId" value={roleId} />
+        <input type="hidden" name="to" value={item?.to ?? ""} />
+        {item?.kind === "open" ? (
+          <p className="text-base">Opening saves these stages as setup version 1. You can still change stages later.</p>
+        ) : null}
+        {item?.kind === "reopenClosed" ? (
+          <p className="text-base">
+            Applications declined at close-out stay Declined. Reopen them one at a time from their profiles.
+          </p>
+        ) : null}
+        {item?.kind === "closeOut" ? (
+          <>
+            <label htmlFor="attachment-count" className="mt-2 mb-1 block text-sm font-semibold">
+              How many documents were emailed as attachments during this hire?{" "}
+              <span className="font-normal text-[#6d6a66]">(required)</span>
+            </label>
+            <input
+              id="attachment-count"
+              name="attachmentCount"
+              type="number"
+              min={0}
+              step={1}
+              inputMode="numeric"
+              aria-invalid={fields.attachmentCount ? true : undefined}
+              aria-describedby={fields.attachmentCount ? "attachment-count-error" : "attachment-count-hint"}
+              className={`${inputClass} w-32`}
+            />
+            <p id="attachment-count-hint" className="mt-1 text-sm text-[#6d6a66]">
+              Count resumes, letters and other files sent by email instead of through the dashboard. Enter 0 if none.
+            </p>
+            <FieldError id="attachment-count-error" message={fields.attachmentCount} />
+            <p className="mt-3 text-sm text-[#6d6a66]">A filled role can&apos;t reopen. A closed role can.</p>
+          </>
+        ) : null}
+        {formError ? (
+          <div className="mt-3">
+            <ErrorBox>{formError}</ErrorBox>
+          </div>
+        ) : null}
+        <div className="mt-4 flex justify-end gap-2">
+          <button type="button" className={textButton} onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className={primaryButton} disabled={pending}>
+            {pending ? `${verb}…` : verb}
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}

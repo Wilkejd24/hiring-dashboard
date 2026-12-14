@@ -39,6 +39,21 @@ async function latestLinkFor(email: string, before: number): Promise<string> {
   return match![0];
 }
 
+// Rate-limited link opens wait and retry (openLink), so allow more than the default time.
+test.describe.configure({ timeout: 120_000 });
+
+/**
+ * Opens a sign-in link. Better Auth rate-limits link opens from one client;
+ * a limited open (429) never reaches the link, so wait and retry.
+ */
+async function openLink(page: Page, link: string) {
+  for (let attempt = 0; ; attempt++) {
+    const response = await page.goto(link);
+    if (response?.status() !== 429 || attempt >= 15) return response;
+    await page.waitForTimeout(5_000);
+  }
+}
+
 test("staff pages without a session show the sign-in page", async ({ page }) => {
   for (const path of STAFF_PAGES) {
     await page.goto(path);
@@ -61,10 +76,10 @@ test("sign in from the emailed link, see name, role and banner, sign out, link r
   // ...open on another with no shared cookies (phone-to-laptop).
   const laptop = await browser.newContext();
   const tab = await laptop.newPage();
-  const landing = await tab.goto(link);
+  const landing = await openLink(tab, link);
   await expect(tab).toHaveURL(/\/$/);
   expect(landing?.headers()["x-robots-tag"]).toBe("noindex, nofollow");
-  await expect(tab.getByRole("heading", { name: "Welcome, Admin" })).toBeVisible();
+  await expect(tab.getByRole("heading", { name: "Roles", level: 1 })).toBeVisible();
   await expect(tab.getByTestId("app-role")).toHaveText("Admin");
 
   // Banner on every staff page (E01-REQ-15).
@@ -80,7 +95,7 @@ test("sign in from the emailed link, see name, role and banner, sign out, link r
   await expect(tab).toHaveURL(/\/sign-in$/);
 
   // Second use of the same link is refused with the request form (E01-REQ-04).
-  await tab.goto(link);
+  await openLink(tab, link);
   await expect(tab).toHaveURL(/\/sign-in\?error=/);
   await expect(tab.getByText(REFUSED)).toBeVisible();
   await expect(tab.getByLabel("Church email address")).toBeVisible();
@@ -102,10 +117,10 @@ test("a used link opened while still signed in shows the refused message", async
   const before = (await emailsTo(E2E_ADMIN_EMAIL)).length;
   await requestLink(page, E2E_ADMIN_EMAIL);
   const link = await latestLinkFor(E2E_ADMIN_EMAIL, before);
-  await page.goto(link);
-  await expect(page.getByRole("heading", { name: "Welcome, Admin" })).toBeVisible();
+  await openLink(page, link);
+  await expect(page.getByRole("heading", { name: "Roles", level: 1 })).toBeVisible();
 
-  await page.goto(link);
+  await openLink(page, link);
   await expect(page).toHaveURL(/\/sign-in\?error=/);
   await expect(page.getByText(REFUSED)).toBeVisible();
   await expect(page.getByLabel("Church email address")).toBeVisible();
@@ -117,7 +132,11 @@ test("E01-REQ-06: a page render does not slide the session; the keep-alive route
   const link = await latestLinkFor(E2E_ADMIN_EMAIL, before);
 
   // Open the link without a browser so no keep-alive script runs.
-  const signIn = await page.request.get(link, { maxRedirects: 0 });
+  let signIn = await page.request.get(link, { maxRedirects: 0 });
+  for (let attempt = 0; signIn.status() === 429 && attempt < 15; attempt++) {
+    await page.waitForTimeout(5_000);
+    signIn = await page.request.get(link, { maxRedirects: 0 });
+  }
   const cookie = signIn
     .headersArray()
     .filter((h) => h.name.toLowerCase() === "set-cookie")
@@ -142,7 +161,7 @@ test("E01-REQ-06: a page render does not slide the session; the keep-alive route
     // Full page load (no RSC header): renders, but must not move the expiry.
     const home = await page.request.get("/", { headers: { cookie }, maxRedirects: 0 });
     expect(home.status()).toBe(200);
-    expect(await home.text()).toContain(`data-testid="app-role">Admin<`);
+    expect(await home.text()).toMatch(/data-testid="app-role"[^>]*>Admin</);
     expect(await expiresAt()).toBe(aged.getTime());
 
     // The keep-alive route slides the row and re-sends the cookie.
@@ -174,7 +193,7 @@ test("E01-REQ-06 / retro A10: client-side navigation between staff pages calls t
     if (response?.status() !== 429) break;
     await page.waitForTimeout(5_000);
   }
-  await expect(page.getByRole("heading", { name: "Welcome, Admin" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Roles", level: 1 })).toBeVisible();
   await landingRefresh;
 
   let refreshes = 0;
@@ -190,7 +209,7 @@ test("E01-REQ-06 / retro A10: client-side navigation between staff pages calls t
   await expect(page).toHaveURL(/\/users$/);
   await expect.poll(() => refreshes).toBe(1);
 
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Roles" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect.poll(() => refreshes).toBe(2);
   // Both moves were client-side navigations, not full page loads.

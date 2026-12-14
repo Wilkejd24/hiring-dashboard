@@ -1,0 +1,481 @@
+import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { v7 as uuidv7 } from "uuid";
+import * as z from "zod";
+import { person } from "@/src/core/schema";
+import type { Tx } from "@/src/platform/db";
+import { HiringInputError } from "./errors";
+import {
+  acceptsCandidates,
+  roleStatusLabel,
+  type ApplicationOrigin,
+  type ApplicationOutcome,
+  type ApplicationRating,
+  type HistoryKind,
+  type RoleStatus,
+} from "./model";
+import { currentVersionTx, roleIdSchema } from "./roles";
+import * as schema from "./schema";
+import { stageLabel, type SetupDefinition, type StageLabel } from "./setup-definition";
+
+/**
+ * Applicant and application operations (E02-REQ-07, 10..15, 40, 47, 51, 52).
+ * Each takes an open transaction and checks no permission: callers reach them
+ * through `src/access/candidates.ts`. An applicant is a Core `person` matched
+ * by lowercased email (AD-14).
+ */
+
+export const applicationIdSchema = z.uuid();
+
+/** Blank text becomes null; text is trimmed. */
+const optionalText = (max: number, message: string) =>
+  z.preprocess(
+    (v) => (typeof v === "string" ? v.trim() || null : (v ?? null)),
+    z.string().max(max, { error: message }).nullable(),
+  );
+
+const emailField = z.preprocess(
+  (v) => (typeof v === "string" ? v.trim().toLowerCase() || null : (v ?? null)),
+  z.email({ error: "Enter a valid email address, or leave it blank." }).max(254).nullable(),
+);
+
+export const candidateSchema = z.object({
+  name: z
+    .string({ error: "Enter the candidate's name." })
+    .trim()
+    .min(1, { error: "Enter the candidate's name." })
+    .max(120, { error: "Keep the name under 120 characters." }),
+  email: emailField,
+  phone: optionalText(40, "Keep the phone number under 40 characters."),
+  source: optionalText(80, "Keep the source under 80 characters."),
+});
+export type CandidateInput = z.infer<typeof candidateSchema>;
+
+/** What the profile shows for one other application of the same person (E02-REQ-14). */
+export type OtherApplication = {
+  id: string;
+  roleId: string;
+  roleTitle: string;
+  stage: StageLabel;
+  outcome: ApplicationOutcome | null;
+  createdAt: Date;
+};
+
+export type ApplicationListItem = {
+  id: string;
+  personId: string;
+  name: string;
+  hasEmail: boolean;
+  stage: StageLabel;
+  /** Sort key for stage order: position in the current version; removed stages after. */
+  stageOrder: number;
+  setupVersion: number;
+  origin: ApplicationOrigin;
+  source: string | null;
+  outcome: ApplicationOutcome | null;
+  rating: ApplicationRating | null;
+  createdAt: Date;
+};
+
+export type ApplicationDetail = {
+  id: string;
+  role: { id: string; title: string; status: RoleStatus };
+  person: { id: string; name: string; email: string | null; phone: string | null };
+  source: string | null;
+  origin: ApplicationOrigin;
+  outcome: ApplicationOutcome | null;
+  rating: ApplicationRating | null;
+  stage: StageLabel;
+  setupVersion: number;
+  createdAt: Date;
+  otherApplications: OtherApplication[];
+};
+
+export type HistoryEntry = {
+  applicationId: string;
+  actorUserId: string | null;
+  kind: HistoryKind;
+  fromValue?: string | null;
+  toValue?: string | null;
+  reason?: string | null;
+  subjectId?: string | null;
+};
+
+/** AD-15: the one writer of `application_history`. Call it in the same transaction as the change. */
+export async function appendHistoryTx(tx: Tx, entry: HistoryEntry): Promise<string> {
+  const id = uuidv7();
+  await tx.insert(schema.applicationHistory).values({
+    id,
+    applicationId: entry.applicationId,
+    occurredAt: new Date(),
+    actorUserId: entry.actorUserId,
+    kind: entry.kind,
+    fromValue: entry.fromValue ?? null,
+    toValue: entry.toValue ?? null,
+    reason: entry.reason ?? null,
+    subjectId: entry.subjectId ?? null,
+  });
+  return id;
+}
+
+type VersionRow = { id: string; roleId: string; version: number; definition: SetupDefinition };
+
+async function versionsOf(tx: Tx, roleIds: string[]): Promise<Map<string, VersionRow>> {
+  if (roleIds.length === 0) return new Map();
+  const rows = await tx
+    .select({
+      id: schema.roleSetupVersion.id,
+      roleId: schema.roleSetupVersion.roleId,
+      version: schema.roleSetupVersion.version,
+      definition: schema.roleSetupVersion.definition,
+    })
+    .from(schema.roleSetupVersion)
+    .where(inArray(schema.roleSetupVersion.roleId, roleIds));
+  return new Map(rows.map((r) => [r.id, r]));
+}
+
+/** The highest version per role, from rows `versionsOf` returned. */
+function currentByRole(versions: Map<string, VersionRow>): Map<string, VersionRow> {
+  const current = new Map<string, VersionRow>();
+  for (const v of versions.values()) {
+    const best = current.get(v.roleId);
+    if (!best || v.version > best.version) current.set(v.roleId, v);
+  }
+  return current;
+}
+
+async function lockAcceptingRole(tx: Tx, roleId: string) {
+  if (!roleIdSchema.safeParse(roleId).success) return null;
+  const [role] = await tx
+    .select({ id: schema.role.id, title: schema.role.title, status: schema.role.status })
+    .from(schema.role)
+    .where(eq(schema.role.id, roleId))
+    .for("update");
+  if (!role) return null;
+  if (!acceptsCandidates(role.status)) {
+    const message =
+      role.status === "draft"
+        ? "Open the role to add candidates."
+        : `This role is ${roleStatusLabel(role.status)}, so candidates can't be added.`;
+    throw new HiringInputError("role_not_accepting", message, undefined, { status: role.status });
+  }
+  return role;
+}
+
+async function personByEmail(tx: Tx, email: string, opts: { lock?: boolean } = {}) {
+  const query = tx
+    .select({ id: person.id, name: person.name })
+    .from(person)
+    .where(eq(sql`lower(${person.email})`, email.toLowerCase()))
+    .limit(1);
+  const [found] = opts.lock ? await query.for("update") : await query;
+  return found ?? null;
+}
+
+export type SamePerson = {
+  person: { id: string; name: string };
+  /** The person's application in this role, when there is one (E02-REQ-40). */
+  existingApplicationId: string | null;
+  /** The other roles the person applied for, newest first (E02-UX-76). */
+  otherRoles: { roleId: string; title: string }[];
+};
+
+/**
+ * E02-REQ-13 / E02-UX-76: the applicant an added email address belongs to,
+ * or null. Refuses roles that do not take candidates (E02-REQ-47).
+ */
+export async function findSamePersonTx(tx: Tx, roleId: string, email: string): Promise<SamePerson | null> {
+  const role = await lockAcceptingRole(tx, roleId);
+  if (!role) return null;
+  const found = await personByEmail(tx, email);
+  if (!found) return null;
+  const apps = await tx
+    .select({ id: schema.application.id, roleId: schema.role.id, title: schema.role.title })
+    .from(schema.application)
+    .innerJoin(schema.role, eq(schema.role.id, schema.application.roleId))
+    .where(eq(schema.application.personId, found.id))
+    .orderBy(desc(schema.application.createdAt));
+  return {
+    person: found,
+    existingApplicationId: apps.find((a) => a.roleId === roleId)?.id ?? null,
+    otherRoles: apps.filter((a) => a.roleId !== roleId).map((a) => ({ roleId: a.roleId, title: a.title })),
+  };
+}
+
+export type AddedCandidate = {
+  applicationId: string;
+  roleId: string;
+  personId: string;
+  setupVersionId: string;
+  stageId: string;
+  origin: ApplicationOrigin;
+  samePerson: boolean;
+};
+
+/**
+ * E02-REQ-07, 10..13, 40, 47: adds an applicant to a role in the current setup
+ * version's first stage. Null when the role is unknown. An email that matches
+ * an existing person links to them only with `allowSamePerson` (the dialog
+ * showed the notice first); an email already in this role is refused with the
+ * existing application's id in `details`.
+ */
+export async function addCandidateTx(
+  tx: Tx,
+  roleId: string,
+  input: CandidateInput,
+  opts: { origin: ApplicationOrigin; actorUserId: string | null; allowSamePerson: boolean },
+): Promise<AddedCandidate | null> {
+  const role = await lockAcceptingRole(tx, roleId);
+  if (!role) return null;
+  const now = new Date();
+
+  let personId: string;
+  const existing = input.email ? await personByEmail(tx, input.email, { lock: true }) : null;
+  if (existing) {
+    const [inRole] = await tx
+      .select({ id: schema.application.id })
+      .from(schema.application)
+      .where(and(eq(schema.application.roleId, roleId), eq(schema.application.personId, existing.id)));
+    if (inRole) {
+      throw new HiringInputError(
+        "duplicate_application",
+        `${existing.name} already has an application for ${role.title}.`,
+        undefined,
+        { applicationId: inRole.id, roleId },
+      );
+    }
+    if (!opts.allowSamePerson) {
+      throw new HiringInputError(
+        "same_person_unconfirmed",
+        `That email address belongs to ${existing.name}. Check the details and add again.`,
+        { email: `That email address belongs to ${existing.name}.` },
+      );
+    }
+    personId = existing.id;
+  } else {
+    personId = uuidv7();
+    await tx.insert(person).values({
+      id: personId,
+      name: input.name,
+      email: input.email,
+      phone: input.phone,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+
+  const version = await currentVersionTx(tx, roleId);
+  const stageId = version.definition.stages[0].id;
+  const applicationId = uuidv7();
+  await tx.insert(schema.application).values({
+    id: applicationId,
+    roleId,
+    personId,
+    setupVersionId: version.id,
+    stageId,
+    origin: opts.origin,
+    source: input.source,
+    createdBy: opts.actorUserId,
+    createdAt: now,
+    updatedAt: now,
+  });
+  await appendHistoryTx(tx, {
+    applicationId,
+    actorUserId: opts.actorUserId,
+    kind: opts.origin === "imported" ? "imported" : opts.origin === "applied" ? "applied" : "added",
+    toValue: stageId,
+  });
+  return { applicationId, roleId, personId, setupVersionId: version.id, stageId, origin: opts.origin, samePerson: Boolean(existing) };
+}
+
+export type ApplicantUpdate =
+  | { changed: true; applicationId: string; personId: string; fields: string[] }
+  | { changed: false; applicationId: string; personId: string };
+
+/**
+ * E02-REQ-51, 52: edits the applicant's name, email address and phone (shared
+ * by all their applications) and this application's source. Refuses an email
+ * address that belongs to another person, naming them. Null when unknown.
+ */
+export async function updateApplicantTx(tx: Tx, applicationId: string, input: CandidateInput): Promise<ApplicantUpdate | null> {
+  if (!applicationIdSchema.safeParse(applicationId).success) return null;
+  const [app] = await tx
+    .select({ id: schema.application.id, personId: schema.application.personId, source: schema.application.source })
+    .from(schema.application)
+    .where(eq(schema.application.id, applicationId))
+    .for("update");
+  if (!app) return null;
+  const [before] = await tx.select().from(person).where(eq(person.id, app.personId)).for("update");
+
+  if (input.email && input.email !== before.email) {
+    const [other] = await tx
+      .select({ id: person.id, name: person.name })
+      .from(person)
+      .where(and(eq(sql`lower(${person.email})`, input.email), ne(person.id, before.id)))
+      .limit(1);
+    if (other) {
+      const [newest] = await tx
+        .select({ id: schema.application.id, roleId: schema.application.roleId })
+        .from(schema.application)
+        .where(eq(schema.application.personId, other.id))
+        .orderBy(desc(schema.application.createdAt))
+        .limit(1);
+      const message = `This email address belongs to ${other.name}.`;
+      throw new HiringInputError(
+        "email_taken",
+        message,
+        { email: message },
+        newest
+          ? { personId: other.id, name: other.name, applicationId: newest.id, roleId: newest.roleId }
+          : { personId: other.id, name: other.name },
+      );
+    }
+  }
+
+  const fields: string[] = [];
+  if (before.name !== input.name) fields.push("name");
+  if (before.email !== input.email) fields.push("email");
+  if (before.phone !== input.phone) fields.push("phone");
+  if (app.source !== input.source) fields.push("source");
+  if (fields.length === 0) return { changed: false, applicationId, personId: before.id };
+
+  const now = new Date();
+  if (fields.some((f) => f !== "source")) {
+    await tx
+      .update(person)
+      .set({ name: input.name, email: input.email, phone: input.phone, updatedAt: now })
+      .where(eq(person.id, before.id));
+  }
+  if (fields.includes("source")) {
+    await tx.update(schema.application).set({ source: input.source, updatedAt: now }).where(eq(schema.application.id, applicationId));
+  }
+  return { changed: true, applicationId, personId: before.id, fields };
+}
+
+/** The person this application belongs to, or null (for refusal records and email conflicts). */
+export async function personOfApplicationTx(tx: Tx, applicationId: string): Promise<string | null> {
+  if (!applicationIdSchema.safeParse(applicationId).success) return null;
+  const [row] = await tx
+    .select({ personId: schema.application.personId })
+    .from(schema.application)
+    .where(eq(schema.application.id, applicationId));
+  return row?.personId ?? null;
+}
+
+/** E02-UX-20..26: every application in the role, open or ended, with its stage label. */
+export async function listApplicationsTx(tx: Tx, roleId: string): Promise<ApplicationListItem[]> {
+  if (!roleIdSchema.safeParse(roleId).success) return [];
+  const versions = await versionsOf(tx, [roleId]);
+  if (versions.size === 0) return [];
+  const current = await currentVersionTx(tx, roleId);
+  const rows = await tx
+    .select({
+      id: schema.application.id,
+      personId: person.id,
+      name: person.name,
+      email: person.email,
+      setupVersionId: schema.application.setupVersionId,
+      stageId: schema.application.stageId,
+      origin: schema.application.origin,
+      source: schema.application.source,
+      outcome: schema.application.outcome,
+      rating: schema.application.rating,
+      createdAt: schema.application.createdAt,
+    })
+    .from(schema.application)
+    .innerJoin(person, eq(person.id, schema.application.personId))
+    .where(eq(schema.application.roleId, roleId))
+    .orderBy(asc(schema.application.createdAt), asc(schema.application.id));
+  const position = new Map(current.definition.stages.map((s, i) => [s.id, i]));
+  return rows.map((r) => {
+    const own = versions.get(r.setupVersionId)!;
+    const ownIndex = own.definition.stages.findIndex((s) => s.id === r.stageId);
+    return {
+      id: r.id,
+      personId: r.personId,
+      name: r.name,
+      hasEmail: Boolean(r.email),
+      stage: stageLabel(r.stageId, own, current),
+      stageOrder: position.get(r.stageId) ?? 1000 + own.version * 100 + Math.max(ownIndex, 0),
+      setupVersion: own.version,
+      origin: r.origin,
+      source: r.source,
+      outcome: r.outcome,
+      rating: r.rating,
+      createdAt: r.createdAt,
+    };
+  });
+}
+
+/** E02-UX-31..37: one application with its applicant, role, stage and the person's other applications. */
+export async function getApplicationTx(tx: Tx, applicationId: string, roleId?: string): Promise<ApplicationDetail | null> {
+  if (!applicationIdSchema.safeParse(applicationId).success) return null;
+  if (roleId !== undefined && !roleIdSchema.safeParse(roleId).success) return null;
+  const [app] = await tx
+    .select({
+      id: schema.application.id,
+      roleId: schema.role.id,
+      roleTitle: schema.role.title,
+      roleStatus: schema.role.status,
+      personId: person.id,
+      name: person.name,
+      email: person.email,
+      phone: person.phone,
+      setupVersionId: schema.application.setupVersionId,
+      stageId: schema.application.stageId,
+      origin: schema.application.origin,
+      source: schema.application.source,
+      outcome: schema.application.outcome,
+      rating: schema.application.rating,
+      createdAt: schema.application.createdAt,
+    })
+    .from(schema.application)
+    .innerJoin(schema.role, eq(schema.role.id, schema.application.roleId))
+    .innerJoin(person, eq(person.id, schema.application.personId))
+    .where(
+      roleId === undefined
+        ? eq(schema.application.id, applicationId)
+        : and(eq(schema.application.id, applicationId), eq(schema.application.roleId, roleId)),
+    );
+  if (!app) return null;
+
+  const others = await tx
+    .select({
+      id: schema.application.id,
+      roleId: schema.role.id,
+      roleTitle: schema.role.title,
+      setupVersionId: schema.application.setupVersionId,
+      stageId: schema.application.stageId,
+      outcome: schema.application.outcome,
+      createdAt: schema.application.createdAt,
+    })
+    .from(schema.application)
+    .innerJoin(schema.role, eq(schema.role.id, schema.application.roleId))
+    .where(and(eq(schema.application.personId, app.personId), ne(schema.application.id, app.id)))
+    .orderBy(desc(schema.application.createdAt));
+
+  const versions = await versionsOf(tx, [app.roleId, ...others.map((o) => o.roleId)]);
+  const current = currentByRole(versions);
+  const label = (roleId: string, setupVersionId: string, stageId: string) =>
+    stageLabel(stageId, versions.get(setupVersionId)!, current.get(roleId)!);
+
+  return {
+    id: app.id,
+    role: { id: app.roleId, title: app.roleTitle, status: app.roleStatus },
+    person: { id: app.personId, name: app.name, email: app.email, phone: app.phone },
+    source: app.source,
+    origin: app.origin,
+    outcome: app.outcome,
+    rating: app.rating,
+    stage: label(app.roleId, app.setupVersionId, app.stageId),
+    setupVersion: versions.get(app.setupVersionId)!.version,
+    createdAt: app.createdAt,
+    otherApplications: others.map((o) => ({
+      id: o.id,
+      roleId: o.roleId,
+      roleTitle: o.roleTitle,
+      stage: label(o.roleId, o.setupVersionId, o.stageId),
+      outcome: o.outcome,
+      createdAt: o.createdAt,
+    })),
+  };
+}

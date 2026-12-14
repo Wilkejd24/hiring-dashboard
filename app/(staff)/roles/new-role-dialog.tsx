@@ -1,0 +1,64 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { createRoleAction, type FormState } from "./actions";
+import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton } from "./ui";
+
+/** E02-UX-04: + New role → title and the two flags → Create draft. */
+export function NewRoleButton() {
+  const [open, setOpen] = useState(false);
+  const [state, formAction, pending] = useActionState<FormState, FormData>(createRoleAction, null);
+  const fields = state && !state.ok ? (state.error.fields ?? {}) : {};
+  const formError = state && !state.ok && !state.error.fields ? state.error.message : null;
+
+  return (
+    <>
+      <button type="button" className={primaryButton} onClick={() => setOpen(true)}>
+        + New role
+      </button>
+      <Dialog open={open} onClose={() => setOpen(false)} title="New role" testId="new-role-dialog">
+        <form onSubmit={submitKeepingText(formAction)} noValidate className="flex flex-col">
+          <label htmlFor="new-role-title" className="mt-3 mb-1 text-sm font-semibold">
+            Title <span className="font-normal text-[#6d6a66]">(required)</span>
+          </label>
+          <input
+            id="new-role-title"
+            name="title"
+            type="text"
+            placeholder="Youth Pastor"
+            autoComplete="off"
+            aria-invalid={fields.title ? true : undefined}
+            aria-describedby={fields.title ? "new-role-title-error" : undefined}
+            className={inputClass}
+          />
+          <FieldError id="new-role-title-error" message={fields.title} />
+          <fieldset className="mt-3">
+            <legend className="mb-1 text-sm font-semibold">This role is</legend>
+            <label className="flex items-center gap-2 text-base">
+              <input type="checkbox" name="ministerial" /> Ministerial
+            </label>
+            <label className="flex items-center gap-2 text-base">
+              <input type="checkbox" name="worksWithMinors" /> Works with minors
+            </label>
+          </fieldset>
+          <p className="mt-2 text-sm text-[#6d6a66]">
+            The role starts as a Draft with the standard stages. You can change them before you open it.
+          </p>
+          {formError ? (
+            <div className="mt-3">
+              <ErrorBox>{formError}</ErrorBox>
+            </div>
+          ) : null}
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" className={textButton} onClick={() => setOpen(false)}>
+              Cancel
+            </button>
+            <button type="submit" className={primaryButton} disabled={pending}>
+              {pending ? "Create draft…" : "Create draft"}
+            </button>
+          </div>
+        </form>
+      </Dialog>
+    </>
+  );
+}

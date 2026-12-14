@@ -1,0 +1,89 @@
+import {
+  originLabel,
+  outcomeLabel,
+  ratingLabel,
+  roleStatusLabel,
+  type ApplicationOrigin,
+  type ApplicationOutcome,
+  type ApplicationRating,
+  type RoleStatus,
+} from "@/src/hiring/model";
+import type { StageLabel } from "@/src/hiring/setup-definition";
+
+/** Badges carry their meaning in words (EXPERIENCE.md: Component patterns, Accessibility floor). */
+const BASE = "inline-block whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.12em]";
+
+const STATUS_CLASS: Record<RoleStatus, string> = {
+  open: "border-sage bg-sage text-white",
+  on_hold: "border-wheat bg-wheat text-charcoal",
+  draft: "border-dashed border-charcoal text-charcoal",
+  filled: "border-charcoal bg-charcoal text-white",
+  closed: "border-charcoal text-charcoal",
+};
+
+export function RoleStatusBadge({ status }: { status: RoleStatus }) {
+  return (
+    <span className={`${BASE} ${STATUS_CLASS[status]}`} data-testid="role-status">
+      {roleStatusLabel(status)}
+    </span>
+  );
+}
+
+export function FlagBadges({ ministerial, worksWithMinors }: { ministerial: boolean; worksWithMinors: boolean }) {
+  return (
+    <>
+      {ministerial ? <span className={`${BASE} border-espresso text-espresso`}>Ministerial</span> : null}
+      {worksWithMinors ? <span className={`${BASE} border-espresso text-espresso`}>Works with minors</span> : null}
+    </>
+  );
+}
+
+export function OriginBadge({ origin }: { origin: ApplicationOrigin }) {
+  return (
+    <span className={`${BASE} border-alabaster bg-porcelain text-espresso`} data-testid="origin-badge">
+      {originLabel(origin)}
+    </span>
+  );
+}
+
+const OUTCOME_CLASS: Record<ApplicationOutcome, string> = {
+  declined: "border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_18%,white)] text-[#7d4033]",
+  withdrew: "border-[#5f7472] bg-[color-mix(in_srgb,var(--ccc-seafoam)_25%,white)] text-[#3f4f4d]",
+  hired: "border-sage bg-sage text-white",
+};
+
+export function OutcomeBadge({ outcome }: { outcome: ApplicationOutcome }) {
+  return <span className={`${BASE} ${OUTCOME_CLASS[outcome]}`}>{outcomeLabel(outcome)}</span>;
+}
+
+const RATING_CLASS: Record<ApplicationRating, string> = {
+  top_candidate: "border-terracotta bg-terracotta text-white",
+  strong: "border-sage text-sage",
+  maybe: "border-[#9c8659] bg-[color-mix(in_srgb,var(--ccc-wheat)_25%,white)] text-[#6e5d3a]",
+  not_a_fit: "border-[#8b8885] text-[#5e5b58]",
+};
+
+export function RatingBadge({ rating }: { rating: ApplicationRating | null }) {
+  if (!rating) return <span className="text-[#6d6a66]">—</span>;
+  return <span className={`${BASE} ${RATING_CLASS[rating]}`}>{ratingLabel(rating)}</span>;
+}
+
+/** A stage by its newest name; a removed stage shows its own version's name and a "vN" tag (AD-13). */
+export function StageName({ stage }: { stage: StageLabel }) {
+  return (
+    <span data-testid="stage-name">
+      {stage.name}
+      {stage.versionTag !== null ? (
+        <>
+          {" "}
+          <span
+            className={`${BASE} px-1.5 text-[10px]`}
+            title={`From setup version ${stage.versionTag}. This stage was removed in a later version.`}
+          >
+            v{stage.versionTag}
+          </span>
+        </>
+      ) : null}
+    </span>
+  );
+}

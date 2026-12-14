@@ -1,16 +1,144 @@
-import { appRoleLabel, requireStaffSession } from "@/src/identity/session";
+import Link from "next/link";
+import { actorFromSession, isAccessRefused } from "@/src/access";
+import { listRoles, type RoleListItem } from "@/src/access/roles";
+import type { RoleStatus } from "@/src/hiring/model";
+import { can } from "@/src/identity/permissions";
+import { requireStaffSession } from "@/src/identity/session";
+import { formatDay } from "./format";
+import { Refused } from "./refused";
+import { FlagBadges, RoleStatusBadge } from "./roles/badges";
+import { NewRoleButton } from "./roles/new-role-dialog";
 
-export default async function StaffHomePage() {
+export const dynamic = "force-dynamic";
+
+const GROUPS: { label: string; statuses: RoleStatus[] }[] = [
+  { label: "Open", statuses: ["open"] },
+  { label: "On hold", statuses: ["on_hold"] },
+  { label: "Draft", statuses: ["draft"] },
+];
+
+/** The roles home (E02-UX-01..05): roles grouped by status. */
+export default async function RolesHomePage() {
   const staff = await requireStaffSession();
+  let roles: RoleListItem[];
+  try {
+    roles = await listRoles(actorFromSession(staff));
+  } catch (error) {
+    if (isAccessRefused(error)) return <Refused />;
+    throw error;
+  }
+  const manages = can(staff.appRole, "role.manage");
+  const ended = roles.filter((r) => r.status === "filled" || r.status === "closed");
 
   return (
-    <section className="flex flex-col gap-4">
-      <p className="eyebrow">Staff home</p>
-      <h1 className="text-3xl">Welcome, {staff.name}</h1>
-      <h2 className="text-2xl">
-        You are signed in as <span data-testid="app-role">{appRoleLabel(staff.appRole)}</span>.
-      </h2>
-      <p className="text-base">Positions and applicants arrive in later releases.</p>
+    <section className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="eyebrow">Staff home</p>
+          <h1 className="text-3xl">Roles</h1>
+        </div>
+        {manages && roles.length > 0 ? <NewRoleButton /> : null}
+      </div>
+
+      {roles.length === 0 ? (
+        <div
+          className="rounded-lg border border-alabaster bg-white px-5 py-10 text-center"
+          style={{ backgroundImage: CROSS_PATTERN }}
+          data-testid="roles-empty"
+        >
+          <h2 className="text-2xl">No roles yet</h2>
+          <p className="mt-1 text-sm text-[#6d6a66]">
+            {manages ? "Create a role to start adding candidates." : "The hiring manager creates roles. You'll see them here."}
+          </p>
+          {manages ? (
+            <div className="mt-4 flex justify-center">
+              <NewRoleButton />
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-6">
+          {GROUPS.map((group) => {
+            const rows = roles.filter((r) => group.statuses.includes(r.status));
+            if (rows.length === 0) return null;
+            return (
+              <div key={group.label}>
+                <h4 className="mb-2">
+                  {group.label} · {rows.length}
+                </h4>
+                <RoleTable rows={rows} />
+              </div>
+            );
+          })}
+          {ended.length > 0 ? (
+            <details>
+              <summary className="eyebrow cursor-pointer">Filled and closed · {ended.length}</summary>
+              <div className="mt-2">
+                <RoleTable rows={ended} />
+              </div>
+            </details>
+          ) : null}
+        </div>
+      )}
     </section>
+  );
+}
+
+const CROSS_PATTERN =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M14 10v8M10 14h8' stroke='%23BF6F42' stroke-opacity='.25' stroke-width='1.5'/%3E%3C/svg%3E\")";
+
+function RoleTable({ rows }: { rows: RoleListItem[] }) {
+  return (
+    <div className="overflow-x-auto rounded-md border border-alabaster bg-white">
+      <table className="w-full text-left text-sm">
+        <thead>
+          <tr className="border-b-2 border-alabaster">
+            {["Role", "Flags", "Candidates", "Opened"].map((h, i) => (
+              <th
+                key={h}
+                scope="col"
+                className={`px-3 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-espresso ${i === 3 ? "hidden sm:table-cell" : ""}`}
+              >
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.id} className="border-b border-alabaster last:border-b-0" data-testid="role-row">
+              <td className="px-3 py-3">
+                <Link
+                  href={r.status === "draft" ? `/roles/${r.id}/setup` : `/roles/${r.id}`}
+                  className="font-bold text-espresso underline-offset-4 hover:underline"
+                >
+                  {r.title}
+                </Link>
+                {r.status === "filled" || r.status === "closed" ? (
+                  <span className="ml-2">
+                    <RoleStatusBadge status={r.status} />
+                  </span>
+                ) : null}
+              </td>
+              <td className="px-3 py-3">
+                <span className="flex flex-wrap gap-1">
+                  <FlagBadges ministerial={r.ministerial} worksWithMinors={r.worksWithMinors} />
+                </span>
+              </td>
+              <td className="px-3 py-3 font-mono" data-testid="role-row-count">
+                {r.status === "draft" ? (
+                  <span className="font-sans text-[#6d6a66]">Open the role to add candidates</span>
+                ) : r.status === "filled" || r.status === "closed" ? (
+                  `Emailed attachments: ${r.attachmentCount ?? 0}`
+                ) : (
+                  `${r.activeCount} active`
+                )}
+              </td>
+              <td className="hidden px-3 py-3 font-mono sm:table-cell">{r.openedAt ? formatDay(r.openedAt) : ""}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

@@ -2,6 +2,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import * as schema from "@/src/core/schema";
+import { fieldErrors, isUniqueViolation } from "@/src/core/errors";
 import type { Db, Tx } from "@/src/platform/db";
 import { nameFromEmail } from "./first-admin";
 import { appRoles, type AppRole } from "./permissions";
@@ -51,6 +52,8 @@ export type UpdateUserInput = z.infer<typeof updateUserSchema>;
 
 export const userIdSchema = z.uuid();
 
+export { fieldErrors, isUniqueViolation };
+
 /** A validation refusal (not a permission refusal): rolls back, writes no event. */
 export class UserInputError extends Error {
   constructor(
@@ -68,24 +71,6 @@ export type UserChange<From> = { user: UserSummary; from: From; to?: Record<stri
 
 const LAST_ADMIN_MESSAGE =
   "There must always be at least one active admin. Make someone else an admin first.";
-
-/** Per-field messages from a Zod error, for forms. */
-export function fieldErrors(error: z.ZodError): Record<string, string> {
-  const fields: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = String(issue.path[0] ?? "form");
-    fields[key] ??= issue.message;
-  }
-  return fields;
-}
-
-/** True when Postgres refused an insert as a duplicate (unique violation). */
-export function isUniqueViolation(error: unknown): boolean {
-  for (let e: unknown = error; e && typeof e === "object"; e = (e as { cause?: unknown }).cause) {
-    if ((e as { code?: unknown }).code === "23505") return true;
-  }
-  return false;
-}
 
 /** The user with this email (any case, surrounding spaces), or null. */
 export async function findUserByEmail(db: Tx | Db, email: string): Promise<{ id: string; name: string } | null> {

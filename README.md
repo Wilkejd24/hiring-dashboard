@@ -7,12 +7,14 @@ Planning documents live in `_bmad-output/`; the architecture is in `_bmad-output
 ## Layout
 
 ```text
-app/(staff)/            signed-in staff pages (home, users, access log)
+app/(staff)/            signed-in staff pages (roles home, users, access log)
+app/(staff)/roles/      role pages: candidates list, setup (details + stages), candidate profile
 app/sign-in/            sign-in page and form
 app/api/auth/[...all]/  Better Auth routes (link request, link verify, session, sign-out)
-src/core/schema.ts      database schema (Drizzle), one schema for the epic
+src/core/schema.ts      shared database schema (Drizzle): users, sessions, audit, person
+src/hiring/             hiring domain: role, setup versions, application, history (schema + operations)
 src/core/audit.ts       append an audit event (no update or delete exists)
-src/access/             data access layer: permission check + audit (withAccess), gated users and access log
+src/access/             data access layer: permission check + audit (withAccess), gated users, access log, roles, candidates
 src/identity/           auth setup, first admin, sign-in, sessions, app roles and permissions, user operations
 src/platform/           the only code that talks to Postgres or Resend (AD-11)
 src/http/               HTTP-to-HTTPS redirect used by the Worker entry
@@ -22,7 +24,7 @@ tests/integration/      Vitest against a local Postgres
 tests/e2e/              Playwright against a local production build
 ```
 
-Lint fails if code outside `src/platform/` imports `pg`, `resend` or the Drizzle Postgres driver; if anything under `app/` imports `src/platform/db`, `src/core/schema` or `src/core/audit` (by alias or relative path; pages go through `src/access/` or `src/identity/`); and if `src/core/`, `src/identity/` or `src/platform/` imports `src/access/` (dependencies point down: pages -> Access -> Identity -> Core).
+Lint fails if code outside `src/platform/` imports `pg`, `resend` or the Drizzle Postgres driver; if anything under `app/` imports `src/platform/db`, `src/core/schema`, `src/hiring/schema` or `src/core/audit` (by alias or relative path; pages go through `src/access/` or `src/identity/`); and if `src/core/`, `src/identity/`, `src/hiring/` or `src/platform/` imports `src/access/` (dependencies point down: pages -> Access -> Hiring/Identity -> Core -> Platform).
 
 ## Users, app roles and the access log
 
@@ -42,6 +44,15 @@ Lint fails if code outside `src/platform/` imports `pg`, `resend` or the Drizzle
 - **Deactivation** also deletes the user's unused sign-in links, so a deactivate-then-reactivate does not revive an old link.
 - **Access log** (`/access-log`, admins only): the latest 200 events, newest first. Filter by who did it ("Done by", the actor) and/or by record id. A user's page links to both views of that user.
 - **Audit events are append-only.** The app has no function to edit or delete them, and a database row trigger (migration `0002_audit_append_only`) refuses every row `UPDATE` and `DELETE` on `audit_event`. The trigger does not stop `TRUNCATE` (row triggers do not fire for it; the tests use it to reset) or the table owner disabling the trigger. Running the app as a separate low-privilege database role, without those rights, is a launch-check item.
+
+## Roles and candidates
+
+- **Roles home** (`/`): roles grouped Open, On hold, Draft, then a collapsed "Filled and closed" group. Hiring managers and admins (`role.manage`) see **New role**; interviewers see the same list read-only.
+- **Role status:** Draft -> Open; Open -> On hold, Filled, Closed; On hold -> Open, Closed; Closed -> Open (reopening clears the attachment count); Filled is final. Marking Filled or Closed asks how many attachments were emailed during the hire. Candidates can be added only while Open or On hold.
+- **Stages and setup versions** (Setup tab): a new role starts with Applied, Interview, Committee review, Committee interview, Committee vote, Consistory vote. While Draft, stage edits save straight into setup version 1; opening the role locks it. After that, saving stages creates the next setup version; existing candidates keep the version they started on and new candidates use the newest. A stage that still holds open candidates on the current version can't be removed. Stage ids are stable across versions; a stage shows its newest name, and a stage removed in a later version shows as "name vN".
+- **Add candidate:** name required; email, phone, source optional. An email that matches an existing person shows a "Same person" notice and links the new application to that person's record on confirm; the same person in the same role opens the existing application instead. A candidate without an email gets a warning on their profile.
+- **Profile** (`/roles/<id>/applications/<id>`): stage, origin, setup version, details (name, email and phone belong to the person; source belongs to this application) and the person's other applications. An email that belongs to someone else is refused with a link to them.
+- **Audit events:** `role.listed`, `role.viewed`, `role.created`, `role.updated`, `role.stages_changed`, `role.status_changed`, `application.created`, `application.viewed`, `applicant.viewed`, `applicant.updated`. Details carry ids, enums and counts only, never names, emails or phone numbers.
 
 ## Settings
 
@@ -100,7 +111,7 @@ First Playwright run on a new machine: `npx playwright install chromium`.
 ## Database migrations
 
 ```sh
-npm run db:generate                          # after changing src/core/schema.ts
+npm run db:generate                          # after changing src/core/schema.ts or src/hiring/schema.ts
 DATABASE_URL='<connection string>' npm run db:migrate
 ```
 

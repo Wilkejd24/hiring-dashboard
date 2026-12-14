@@ -1,0 +1,238 @@
+import { fieldErrors } from "@/src/core/errors";
+import { fail, ok, type ActionResult } from "@/src/core/result";
+import type { Permission } from "@/src/identity/permissions";
+import { listApplicationsTx, type ApplicationListItem } from "@/src/hiring/candidates";
+import { HiringInputError } from "@/src/hiring/errors";
+import {
+  changeRoleStatusTx,
+  createRoleTx,
+  getRoleTx,
+  listRolesTx,
+  roleDetailsSchema,
+  roleIdSchema,
+  roleStatusChangeSchema,
+  saveStagesTx,
+  updateRoleTx,
+  type RoleDetail,
+  type RoleListItem,
+  type RoleStatusChange,
+  type RoleSummary,
+  type StagesSave,
+} from "@/src/hiring/roles";
+import { setupDefinitionSchema } from "@/src/hiring/setup-definition";
+import { AccessRefusedError, assertAccess, withAccess, type Actor } from "./index";
+
+/**
+ * Roles through the data access layer (E02-REQ-01..09, 41, 46, AD-4).
+ * Changes need `role.manage`; reads need `candidate.view` (interviewers too).
+ * Audit details hold only ids, enum values and counts (AD-15).
+ */
+
+export type { RoleDetail, RoleListItem, RoleSummary, ApplicationListItem };
+
+/** E02-UX-104: the refusal message never mentions the record. */
+export const FORBIDDEN_MESSAGE = "Only the hiring manager can do that.";
+export const ROLE_NOT_FOUND = "This candidate isn't available."; // E02-UX-101 uses one text for a missing role or application
+
+/** Maps known refusals to results; anything else is a real failure and is thrown. */
+export function hiringResult<T>(error: unknown): ActionResult<T> {
+  if (error instanceof AccessRefusedError) return fail("forbidden", FORBIDDEN_MESSAGE);
+  if (error instanceof HiringInputError) return fail(error.code, error.message, error.fields, error.details);
+  throw error;
+}
+
+/**
+ * Checks the permission before validating, so a refused attempt is recorded
+ * even when its input is also invalid. Null when allowed.
+ */
+export async function permissionFirst<T>(
+  actor: Actor | null,
+  permission: Permission,
+  action: string,
+  record: { type: string; id?: string },
+): Promise<ActionResult<T> | null> {
+  try {
+    await assertAccess(actor, { permission, action, record });
+    return null;
+  } catch (error) {
+    return hiringResult(error);
+  }
+}
+
+const invalid = <T>(error: Parameters<typeof fieldErrors>[0]) =>
+  fail<T>("invalid_input", "Check the highlighted fields.", fieldErrors(error));
+
+/** Every role, for the roles home. Event `role.listed` with the count. */
+export async function listRoles(actor: Actor | null): Promise<RoleListItem[]> {
+  return withAccess(
+    actor,
+    { permission: "candidate.view", action: "role.listed", record: { type: "role" }, details: (r) => ({ count: r.length }) },
+    listRolesTx,
+  );
+}
+
+export type RolePage = { role: RoleDetail; applications: ApplicationListItem[] };
+
+/**
+ * One role with its current setup version and its applications, or null when
+ * unknown (no event then). Event `role.viewed`.
+ */
+export async function getRole(actor: Actor | null, roleId: string): Promise<RolePage | null> {
+  return withAccess<RolePage | null>(
+    actor,
+    {
+      permission: "candidate.view",
+      action: "role.viewed",
+      record: { type: "role", id: roleId },
+      details: (r) => ({
+        status: r.role.status,
+        setupVersionId: r.role.currentVersion.id,
+        setupVersion: r.role.currentVersion.version,
+        applicationCount: r.applications.length,
+      }),
+    },
+    async (tx) => {
+      const role = await getRoleTx(tx, roleId);
+      if (!role) return null;
+      return { role, applications: await listApplicationsTx(tx, roleId) };
+    },
+  );
+}
+
+/** E02-REQ-01, 02, 04: creates a Draft role with the default stages. Event `role.created`. */
+export async function createRole(actor: Actor | null, input: unknown): Promise<ActionResult<RoleDetail>> {
+  const refused = await permissionFirst<RoleDetail>(actor, "role.manage", "role.created", { type: "role" });
+  if (refused) return refused;
+  const parsed = roleDetailsSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  try {
+    const role = await withAccess<RoleDetail>(
+      actor,
+      {
+        permission: "role.manage",
+        action: "role.created",
+        record: { type: "role", id: (r) => r.id },
+        details: (r) => ({
+          status: r.status,
+          ministerial: r.ministerial,
+          worksWithMinors: r.worksWithMinors,
+          setupVersionId: r.currentVersion.id,
+          setupVersion: r.currentVersion.version,
+          stageCount: r.currentVersion.definition.stages.length,
+        }),
+      },
+      (tx) => createRoleTx(tx, actor!.userId, parsed.data),
+    );
+    return ok(role);
+  } catch (error) {
+    return hiringResult(error);
+  }
+}
+
+/**
+ * Role details: title and flags, except on Filled roles. No new setup version.
+ * Event `role.updated` with the changed field names. Saving the same values
+ * returns the role with no event.
+ */
+export async function updateRole(actor: Actor | null, roleId: string, input: unknown): Promise<ActionResult<RoleSummary>> {
+  const refused = await permissionFirst<RoleSummary>(actor, "role.manage", "role.updated", { type: "role", id: roleId });
+  if (refused) return refused;
+  const parsed = roleDetailsSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  if (!roleIdSchema.safeParse(roleId).success) return fail("not_found", ROLE_NOT_FOUND);
+  try {
+    let unchanged: RoleSummary | null = null;
+    const result = await withAccess<{ role: RoleSummary; fields: string[] } | null>(
+      actor,
+      { permission: "role.manage", action: "role.updated", record: { type: "role", id: roleId }, details: (r) => ({ fields: r.fields }) },
+      async (tx) => {
+        const change = await updateRoleTx(tx, roleId, parsed.data);
+        if (!change) return null;
+        if (!change.changed) {
+          unchanged = change.role;
+          return null;
+        }
+        return { role: change.role, fields: change.fields };
+      },
+    );
+    if (result) return ok(result.role);
+    return unchanged ? ok(unchanged) : fail("not_found", ROLE_NOT_FOUND);
+  } catch (error) {
+    return hiringResult(error);
+  }
+}
+
+/**
+ * E02-REQ-05, 08, 09: saves the whole stage list. Draft: edits version 1;
+ * past Draft: inserts the next version. Event `role.stages_changed`.
+ */
+export async function saveStages(actor: Actor | null, roleId: string, definition: unknown): Promise<ActionResult<StagesSave>> {
+  const refused = await permissionFirst<StagesSave>(actor, "role.manage", "role.stages_changed", { type: "role", id: roleId });
+  if (refused) return refused;
+  const parsed = setupDefinitionSchema.safeParse(definition);
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message ?? "Check the stages.";
+    return fail("invalid_stages", message, { stages: message });
+  }
+  if (!roleIdSchema.safeParse(roleId).success) return fail("not_found", ROLE_NOT_FOUND);
+  try {
+    let unchanged: StagesSave | null = null;
+    const result = await withAccess<StagesSave | null>(
+      actor,
+      {
+        permission: "role.manage",
+        action: "role.stages_changed",
+        record: { type: "role", id: roleId },
+        details: (r) => ({
+          setupVersionId: r.version.id,
+          fromVersion: r.previousVersion,
+          toVersion: r.version.version,
+          stageCount: r.stageCount,
+        }),
+      },
+      async (tx) => {
+        const save = await saveStagesTx(tx, roleId, actor!.userId, parsed.data);
+        if (save && !save.changed) {
+          unchanged = save;
+          return null;
+        }
+        return save;
+      },
+    );
+    if (result) return ok(result);
+    return unchanged ? ok(unchanged) : fail("not_found", ROLE_NOT_FOUND);
+  } catch (error) {
+    return hiringResult(error);
+  }
+}
+
+/**
+ * E02-REQ-03, 06, 41, 46: moves the role along the status diagram; Filled and
+ * Closed need the emailed-attachment count. Event `role.status_changed`.
+ */
+export async function changeRoleStatus(actor: Actor | null, roleId: string, input: unknown): Promise<ActionResult<RoleStatusChange>> {
+  const refused = await permissionFirst<RoleStatusChange>(actor, "role.manage", "role.status_changed", { type: "role", id: roleId });
+  if (refused) return refused;
+  const parsed = roleStatusChangeSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  if (!roleIdSchema.safeParse(roleId).success) return fail("not_found", ROLE_NOT_FOUND);
+  try {
+    const result = await withAccess<RoleStatusChange | null>(
+      actor,
+      {
+        permission: "role.manage",
+        action: "role.status_changed",
+        record: { type: "role", id: roleId },
+        details: (r) => ({
+          from: r.from,
+          to: r.to,
+          ...(r.role.attachmentCount === null ? {} : { attachmentCount: r.role.attachmentCount }),
+        }),
+      },
+      (tx) => changeRoleStatusTx(tx, roleId, parsed.data.to, { attachmentCount: parsed.data.attachmentCount }),
+    );
+    return result ? ok(result) : fail("not_found", ROLE_NOT_FOUND);
+  } catch (error) {
+    return hiringResult(error);
+  }
+}

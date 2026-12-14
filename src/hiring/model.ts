@@ -1,0 +1,92 @@
+/**
+ * Hiring values shared by the schema, the operations and the pages. Kept free
+ * of database imports so client components can use it.
+ */
+
+/** E02-REQ-03: every role is in exactly one of these. */
+export const roleStatuses = ["draft", "open", "on_hold", "filled", "closed"] as const;
+export type RoleStatus = (typeof roleStatuses)[number];
+
+/** E02-REQ-46: the role status diagram. Anything not listed is refused. */
+export const ROLE_STATUS_CHANGES: Readonly<Record<RoleStatus, readonly RoleStatus[]>> = {
+  draft: ["open"],
+  open: ["on_hold", "filled", "closed"],
+  on_hold: ["open", "closed"],
+  closed: ["open"],
+  filled: [],
+};
+
+export function canChangeRoleStatus(from: RoleStatus, to: RoleStatus): boolean {
+  return ROLE_STATUS_CHANGES[from].includes(to);
+}
+
+/** E02-REQ-41: Filled and Closed need the emailed-attachment count. */
+export function needsAttachmentCount(status: RoleStatus): boolean {
+  return status === "filled" || status === "closed";
+}
+
+/** E02-REQ-47: candidates are added by hand only to Open and On Hold roles. */
+export function acceptsCandidates(status: RoleStatus): boolean {
+  return status === "open" || status === "on_hold";
+}
+
+const ROLE_STATUS_LABELS: Record<RoleStatus, string> = {
+  draft: "Draft",
+  open: "Open",
+  on_hold: "On hold",
+  filled: "Filled",
+  closed: "Closed",
+};
+
+export function roleStatusLabel(status: RoleStatus): string {
+  return ROLE_STATUS_LABELS[status];
+}
+
+/** AD-14: how the application came in. `source` is the separate free-text field. */
+export const applicationOrigins = ["added", "imported", "applied"] as const;
+export type ApplicationOrigin = (typeof applicationOrigins)[number];
+
+const ORIGIN_LABELS: Record<ApplicationOrigin, string> = { added: "Added", imported: "Imported", applied: "Applied" };
+export function originLabel(origin: ApplicationOrigin): string {
+  return ORIGIN_LABELS[origin];
+}
+
+export const applicationOutcomes = ["hired", "declined", "withdrew"] as const;
+export type ApplicationOutcome = (typeof applicationOutcomes)[number];
+
+const OUTCOME_LABELS: Record<ApplicationOutcome, string> = { hired: "Hired", declined: "Declined", withdrew: "Withdrew" };
+export function outcomeLabel(outcome: ApplicationOutcome): string {
+  return OUTCOME_LABELS[outcome];
+}
+
+/** In sort order (E02-UX-26): Top candidate first, no rating last. */
+export const applicationRatings = ["top_candidate", "strong", "maybe", "not_a_fit"] as const;
+export type ApplicationRating = (typeof applicationRatings)[number];
+
+const RATING_LABELS: Record<ApplicationRating, string> = {
+  top_candidate: "Top candidate",
+  strong: "Strong",
+  maybe: "Maybe",
+  not_a_fit: "Not a fit",
+};
+export function ratingLabel(rating: ApplicationRating): string {
+  return RATING_LABELS[rating];
+}
+
+/** AD-15: the whole history kind list, created at once so stories 2.2 and 2.3 add no enum values. */
+export const historyKinds = [
+  "added",
+  "imported",
+  "applied",
+  "stage_changed",
+  "declined",
+  "withdrew",
+  "hired",
+  "reopened",
+  "rating_changed",
+  "note_added",
+  "note_edited",
+  "document_added",
+  "document_removed",
+] as const;
+export type HistoryKind = (typeof historyKinds)[number];

@@ -1,0 +1,224 @@
+import Link from "next/link";
+import { actorFromSession, isAccessRefused } from "@/src/access";
+import { getRole, ROLE_NOT_FOUND, type ApplicationListItem, type RolePage } from "@/src/access/roles";
+import { acceptsCandidates, applicationRatings } from "@/src/hiring/model";
+import { stageLabelText } from "@/src/hiring/setup-definition";
+import { can } from "@/src/identity/permissions";
+import { requireStaffSession } from "@/src/identity/session";
+import { formatDay } from "../../format";
+import { Refused } from "../../refused";
+import { OriginBadge, OutcomeBadge, RatingBadge, StageName } from "../badges";
+import { AddCandidateButton } from "./add-candidate-dialog";
+import { NotAvailable, RoleHeader } from "./role-header";
+
+export const dynamic = "force-dynamic";
+
+type Search = { chip?: string | string[]; sort?: string | string[]; dir?: string | string[] };
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+type Chip = { key: string; label: string; count: number; matches: (a: ApplicationListItem) => boolean };
+
+/** E02-UX-23, 24: Active, each current stage, older stages still holding open applications, Ended, All. */
+function chipsFor(page: RolePage): Chip[] {
+  const apps = page.applications;
+  const open = (a: ApplicationListItem) => a.outcome === null;
+  const current = page.role.currentVersion.definition.stages;
+  const currentIds = new Set(current.map((s) => s.id));
+  const stageChip = (stageId: string, label: string): Chip => {
+    const matches = (a: ApplicationListItem) => open(a) && a.stage.stageId === stageId;
+    return { key: `stage:${stageId}`, label, count: apps.filter(matches).length, matches };
+  };
+  const older = new Map<string, ApplicationListItem>();
+  for (const a of apps) if (open(a) && !currentIds.has(a.stage.stageId) && !older.has(a.stage.stageId)) older.set(a.stage.stageId, a);
+  return [
+    { key: "active", label: "Active", count: apps.filter(open).length, matches: open },
+    ...current.map((s) => stageChip(s.id, s.name)),
+    ...[...older.values()].map((a) => stageChip(a.stage.stageId, stageLabelText(a.stage))),
+    { key: "ended", label: "Ended", count: apps.filter((a) => !open(a)).length, matches: (a) => !open(a) },
+    { key: "all", label: "All", count: apps.length, matches: () => true },
+  ];
+}
+
+const SORTS = ["name", "stage", "rating", "source", "added"] as const;
+type Sort = (typeof SORTS)[number];
+const COLUMNS: { key: Sort; label: string; narrowHidden?: boolean }[] = [
+  { key: "name", label: "Name" },
+  { key: "stage", label: "Stage" },
+  { key: "rating", label: "Rating" },
+  { key: "source", label: "Source", narrowHidden: true },
+  { key: "added", label: "Added", narrowHidden: true },
+];
+
+const ratingRank = (a: ApplicationListItem) => (a.rating ? applicationRatings.indexOf(a.rating) : applicationRatings.length);
+
+/** E02-UX-25, 26: every column sorts; the default is stage order, then rating. */
+function compare(sort: Sort): (a: ApplicationListItem, b: ApplicationListItem) => number {
+  const byName = (a: ApplicationListItem, b: ApplicationListItem) => a.name.localeCompare(b.name);
+  const byStage = (a: ApplicationListItem, b: ApplicationListItem) => (a.outcome ? 1 : 0) - (b.outcome ? 1 : 0) || a.stageOrder - b.stageOrder;
+  switch (sort) {
+    case "name":
+      return byName;
+    case "rating":
+      return (a, b) => ratingRank(a) - ratingRank(b) || byStage(a, b) || byName(a, b);
+    case "source":
+      return (a, b) => a.origin.localeCompare(b.origin) || byName(a, b);
+    case "added":
+      return (a, b) => a.createdAt.getTime() - b.createdAt.getTime() || byName(a, b);
+    default:
+      return (a, b) => byStage(a, b) || ratingRank(a) - ratingRank(b) || byName(a, b);
+  }
+}
+
+export default async function RoleCandidatesPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ roleId: string }>;
+  searchParams: Promise<Search>;
+}) {
+  const { roleId } = await params;
+  const search = await searchParams;
+  const staff = await requireStaffSession();
+  let page: RolePage | null;
+  try {
+    page = await getRole(actorFromSession(staff), roleId);
+  } catch (error) {
+    if (isAccessRefused(error)) return <Refused />;
+    throw error;
+  }
+  if (!page) return <NotAvailable message={ROLE_NOT_FOUND} />;
+  const { role } = page;
+  const manages = can(staff.appRole, "role.manage");
+  const addsCandidates = can(staff.appRole, "candidate.manage") && acceptsCandidates(role.status);
+
+  const chips = chipsFor(page);
+  const chip = chips.find((c) => c.key === one(search.chip)) ?? chips[0];
+  const sortParam = one(search.sort);
+  const sort: Sort = SORTS.includes(sortParam as Sort) ? (sortParam as Sort) : "stage";
+  const desc = one(search.dir) === "desc";
+  const rows = page.applications.filter(chip.matches).sort(compare(sort));
+  if (desc) rows.reverse();
+  const href = (next: { chip?: string; sort?: Sort; dir?: string }) => {
+    const q = new URLSearchParams();
+    const c = next.chip ?? chip.key;
+    if (c !== "active") q.set("chip", c);
+    const s = next.sort ?? sort;
+    if (s !== "stage") q.set("sort", s);
+    const d = next.dir ?? (desc ? "desc" : "asc");
+    if (d === "desc") q.set("dir", d);
+    const qs = q.toString();
+    return `/roles/${role.id}${qs ? `?${qs}` : ""}`;
+  };
+
+  return (
+    <section className="flex flex-col gap-4">
+      <RoleHeader role={role} tab="candidates" manages={manages} />
+
+      {role.status === "draft" ? (
+        <p className="rounded-lg border border-alabaster bg-white px-4 py-6 text-base" data-testid="draft-notice">
+          Open the role to add candidates.{" "}
+          <Link href={`/roles/${role.id}/setup`} className="font-semibold underline underline-offset-4">
+            Go to Setup
+          </Link>
+        </p>
+      ) : page.applications.length === 0 ? (
+        <div className="rounded-lg border border-alabaster bg-white px-5 py-10 text-center" data-testid="no-candidates">
+          <h2 className="text-2xl">No candidates yet</h2>
+          <p className="mt-1 text-sm text-[#6d6a66]">Add a candidate by hand.</p>
+          {addsCandidates ? (
+            <div className="mt-4 flex justify-center">
+              <AddCandidateButton roleId={role.id} roleTitle={role.title} />
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by stage">
+              {chips.map((c) => (
+                <Link
+                  key={c.key}
+                  href={href({ chip: c.key })}
+                  aria-current={c.key === chip.key ? "true" : undefined}
+                  className={`rounded-full border px-3 py-1 text-[13px] ${
+                    c.key === chip.key ? "border-charcoal bg-charcoal text-white" : "border-alabaster bg-white"
+                  }`}
+                  data-testid="stage-chip"
+                >
+                  {c.label}
+                  <b className="ml-1 font-mono font-medium">{c.count}</b>
+                </Link>
+              ))}
+            </div>
+            {addsCandidates ? <AddCandidateButton roleId={role.id} roleTitle={role.title} /> : null}
+          </div>
+          <div className="overflow-x-auto rounded-md border border-alabaster bg-white">
+            <table className="w-full text-left text-sm">
+              <caption className="sr-only">Candidates for {role.title}</caption>
+              <thead>
+                <tr className="border-b-2 border-alabaster">
+                  {COLUMNS.map((c) => {
+                    const sorted = c.key === sort;
+                    return (
+                      <th
+                        key={c.key}
+                        scope="col"
+                        aria-sort={sorted ? (desc ? "descending" : "ascending") : undefined}
+                        className={`px-3 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.2em] whitespace-nowrap text-espresso ${c.narrowHidden ? "hidden md:table-cell" : ""}`}
+                      >
+                        <Link href={href({ sort: c.key, dir: sorted && !desc ? "desc" : "asc" })}>
+                          {c.label}
+                          <span aria-hidden="true" className={sorted ? "text-terracotta" : "text-[#b3a98f]"}>
+                            {sorted ? (desc ? " ↑" : " ↓") : " ↕"}
+                          </span>
+                        </Link>
+                      </th>
+                    );
+                  })}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((a) => (
+                  <tr
+                    key={a.id}
+                    className={`border-b border-alabaster last:border-b-0 ${a.outcome ? "text-[#6d6a66]" : ""}`}
+                    data-testid="candidate-row"
+                  >
+                    <td className="px-3 py-3">
+                      <Link href={`/roles/${role.id}/applications/${a.id}`} className="font-bold text-espresso underline-offset-4 hover:underline">
+                        {a.name}
+                      </Link>
+                      {a.hasEmail ? null : (
+                        <span className="ml-1.5" title="No email address: can't get messages" data-testid="no-email-marker">
+                          <span aria-hidden="true">⚠</span>
+                          <span className="sr-only">No email address</span>
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-3 py-3">
+                      {a.outcome ? (
+                        <>
+                          <OutcomeBadge outcome={a.outcome} /> <span className="text-[#6d6a66]">at {stageLabelText(a.stage)}</span>
+                        </>
+                      ) : (
+                        <StageName stage={a.stage} />
+                      )}
+                    </td>
+                    <td className="px-3 py-3">
+                      <RatingBadge rating={a.rating} />
+                    </td>
+                    <td className="hidden px-3 py-3 md:table-cell">
+                      <OriginBadge origin={a.origin} />
+                    </td>
+                    <td className="hidden px-3 py-3 font-mono md:table-cell">{formatDay(a.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {rows.length === 0 ? <p className="px-3 py-4 text-sm text-[#6d6a66]">No candidates match this filter.</p> : null}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

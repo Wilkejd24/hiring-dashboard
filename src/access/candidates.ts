@@ -1,0 +1,181 @@
+import * as z from "zod";
+import { fieldErrors, isUniqueViolation } from "@/src/core/errors";
+import { fail, ok, type ActionResult } from "@/src/core/result";
+import {
+  addCandidateTx,
+  applicationIdSchema,
+  candidateSchema,
+  findSamePersonTx,
+  getApplicationTx,
+  updateApplicantTx,
+  type AddedCandidate,
+  type ApplicationDetail,
+  type OtherApplication,
+  type SamePerson,
+} from "@/src/hiring/candidates";
+import { roleIdSchema } from "@/src/hiring/roles";
+import { withAccess, type Actor } from "./index";
+import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
+
+/**
+ * Applicants and applications through the data access layer (E02-REQ-10..15,
+ * 40, 47, 51, 52, AD-4). Changes need `candidate.manage`; reads need
+ * `candidate.view`. Audit details hold only ids, enum values and counts (AD-15).
+ */
+
+export type { ApplicationDetail, OtherApplication };
+
+export const APPLICATION_NOT_FOUND = "This candidate isn't available.";
+
+export type AddCandidateOutcome =
+  | { status: "created"; applicationId: string; roleId: string }
+  /** E02-UX-76: nothing saved yet; the dialog shows the notice and asks again. */
+  | { status: "same_person"; personName: string; otherRoles: string[] }
+  /** E02-REQ-40: nothing saved; open the existing application. */
+  | { status: "duplicate"; applicationId: string; roleId: string };
+
+const addCandidateSchema = candidateSchema.extend({ confirmSamePerson: z.boolean().default(false) });
+
+const invalid = <T>(error: z.ZodError) => fail<T>("invalid_input", "Check the highlighted fields.", fieldErrors(error));
+
+/**
+ * E02-REQ-10..13, 40, 47: adds a candidate by hand. With an email address that
+ * matches an applicant and no `confirmSamePerson`, saves nothing and returns
+ * `same_person` (event `applicant.viewed` on that person). Event
+ * `application.created` on the new application.
+ */
+export async function addCandidate(
+  actor: Actor | null,
+  roleId: string,
+  input: unknown,
+  retried = false,
+): Promise<ActionResult<AddCandidateOutcome>> {
+  const refused = await permissionFirst<AddCandidateOutcome>(actor, "candidate.manage", "application.created", { type: "application" });
+  if (refused) return refused;
+  const parsed = addCandidateSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  if (!roleIdSchema.safeParse(roleId).success) return fail("not_found", ROLE_NOT_FOUND);
+  const { confirmSamePerson, ...candidate } = parsed.data;
+
+  try {
+    if (candidate.email && !confirmSamePerson) {
+      const match = await withAccess<SamePerson | null>(
+        actor,
+        {
+          permission: "candidate.manage",
+          action: "applicant.viewed",
+          record: { type: "person", id: (m) => m.person.id },
+          details: (m) => ({
+            roleId,
+            ...(m.existingApplicationId ? { applicationId: m.existingApplicationId } : {}),
+            otherApplicationCount: m.otherRoles.length,
+          }),
+        },
+        (tx) => findSamePersonTx(tx, roleId, candidate.email!),
+      );
+      if (match?.existingApplicationId) return ok({ status: "duplicate", applicationId: match.existingApplicationId, roleId });
+      if (match) return ok({ status: "same_person", personName: match.person.name, otherRoles: match.otherRoles.map((r) => r.title) });
+    }
+
+    const added = await withAccess<AddedCandidate | null>(
+      actor,
+      {
+        permission: "candidate.manage",
+        action: "application.created",
+        record: { type: "application", id: (a) => a.applicationId },
+        details: (a) => ({
+          roleId: a.roleId,
+          personId: a.personId,
+          setupVersionId: a.setupVersionId,
+          stageId: a.stageId,
+          origin: a.origin,
+          samePerson: a.samePerson,
+        }),
+      },
+      (tx) => addCandidateTx(tx, roleId, candidate, { origin: "added", actorUserId: actor!.userId, allowSamePerson: confirmSamePerson }),
+    );
+    if (!added) return fail("not_found", ROLE_NOT_FOUND);
+    return ok({ status: "created", applicationId: added.applicationId, roleId });
+  } catch (error) {
+    // Two adds of one email at once: the loser asks again and now finds the person.
+    if (isUniqueViolation(error) && !retried) return addCandidate(actor, roleId, { ...candidate, confirmSamePerson: false }, true);
+    const result = hiringResult<AddCandidateOutcome>(error);
+    if (!result.ok && result.error.code === "duplicate_application" && result.error.details?.applicationId) {
+      return ok({ status: "duplicate", applicationId: result.error.details.applicationId, roleId });
+    }
+    return result;
+  }
+}
+
+/**
+ * One application for its profile, or null when unknown or, given `roleId`,
+ * not in that role (no event then, INV-9). Event `application.viewed`.
+ */
+export async function getApplication(
+  actor: Actor | null,
+  applicationId: string,
+  roleId?: string,
+): Promise<ApplicationDetail | null> {
+  return withAccess<ApplicationDetail | null>(
+    actor,
+    {
+      permission: "candidate.view",
+      action: "application.viewed",
+      record: { type: "application", id: applicationId },
+      details: (a) => ({ roleId: a.role.id, personId: a.person.id, otherApplicationCount: a.otherApplications.length }),
+    },
+    (tx) => getApplicationTx(tx, applicationId, roleId),
+  );
+}
+
+export type ApplicantUpdated = { applicationId: string; personId: string; changed: boolean };
+
+/**
+ * E02-REQ-51, 52: edits the applicant's name, email address, phone, and this
+ * application's source. An email address of another applicant is refused,
+ * naming them. Event `applicant.updated` on the person with the changed field
+ * names; saving the same values records nothing.
+ */
+export async function updateApplicant(
+  actor: Actor | null,
+  applicationId: string,
+  input: unknown,
+  retried = false,
+): Promise<ActionResult<ApplicantUpdated>> {
+  const refused = await permissionFirst<ApplicantUpdated>(actor, "candidate.manage", "applicant.updated", {
+    type: "application",
+    id: applicationId,
+  });
+  if (refused) return refused;
+  const parsed = candidateSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  if (!applicationIdSchema.safeParse(applicationId).success) return fail("not_found", APPLICATION_NOT_FOUND);
+
+  try {
+    let unchanged: ApplicantUpdated | null = null;
+    const result = await withAccess<{ applicationId: string; personId: string; fields: string[] } | null>(
+      actor,
+      {
+        permission: "candidate.manage",
+        action: "applicant.updated",
+        record: { type: "person", id: (r) => r.personId },
+        details: (r) => ({ applicationId: r.applicationId, fields: r.fields }),
+      },
+      async (tx) => {
+        const change = await updateApplicantTx(tx, applicationId, parsed.data);
+        if (!change) return null;
+        if (!change.changed) {
+          unchanged = { applicationId: change.applicationId, personId: change.personId, changed: false };
+          return null;
+        }
+        return { applicationId: change.applicationId, personId: change.personId, fields: change.fields };
+      },
+    );
+    if (result) return ok({ applicationId: result.applicationId, personId: result.personId, changed: true });
+    return unchanged ? ok(unchanged) : fail("not_found", APPLICATION_NOT_FOUND);
+  } catch (error) {
+    // Another edit took the address at the same moment: ask again for the named refusal.
+    if (isUniqueViolation(error) && !retried) return updateApplicant(actor, applicationId, input, true);
+    return hiringResult(error);
+  }
+}
