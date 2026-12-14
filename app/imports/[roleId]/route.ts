@@ -53,7 +53,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ rol
     return json(fail("too_large", `The ZIP file is larger than the ${ZIP_LIMIT_LABEL} limit. Download fewer files and try again.`));
   }
 
-  let form: FormData;
+  let form: FormData | null;
   try {
     form = await request.formData();
   } catch {
@@ -62,20 +62,27 @@ export async function POST(request: Request, { params }: { params: Promise<{ rol
   const step = importStepSchema.safeParse(form.get("step"));
   if (!step.success) return json(fail("invalid_input", "Choose a CSV file."));
   const csvFiles = files(form, "csv");
-  const zipFiles = files(form, "zip");
+  let zipFiles: File[] | null = files(form, "zip");
   if (csvFiles.length !== 1) return json(fail("invalid_input", "Choose one CSV file."));
   if (zipFiles.length > 1) return json(fail("invalid_input", "Choose at most one ZIP file."));
   const [csvFile] = csvFiles;
   if (csvFile.size > MAX_CSV_BYTES) return json(fail("invalid_input", "The CSV file is too large."));
+  const choices = text(form.get("choices"));
+  const entries = text(form.get("entries"));
+  const assignments = text(form.get("assignments"));
 
   try {
     const actor = actorFromSession(session);
     const csv = { text: await csvFile.text(), name: csvFile.name };
     if (step.data === "preview") {
-      return json(await previewImport(actor, roleId, { csv, choices: text(form.get("choices")), entries: text(form.get("entries")) }));
+      form = null;
+      return json(await previewImport(actor, roleId, { csv, choices, entries }));
     }
     const zip = zipFiles[0] ? new Uint8Array(await zipFiles[0].arrayBuffer()) : null;
-    return json(await confirmImport(actor, roleId, { csv, choices: text(form.get("choices")), assignments: text(form.get("assignments")), zip }));
+    // Only one copy of the ZIP stays reachable while the files are stored (Worker memory, 128 MB).
+    form = null;
+    zipFiles = null;
+    return json(await confirmImport(actor, roleId, { csv, choices, assignments, zip }));
   } catch (error) {
     console.error("import request failed", error);
     return json(fail("save_failed", IMPORT_FAILED_MESSAGE));

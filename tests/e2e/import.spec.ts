@@ -141,6 +141,13 @@ test("import hires under way: match stages and outcomes, review ratings, dates a
   // Step 1: the export and the Drive folder ZIP.
   await hm.getByTestId("csv-input").setInputFiles({ name: DRIVE_CSV_NAME, mimeType: "text/csv", buffer: Buffer.from(driveCsv()) });
   await expect(hm.getByTestId("csv-chosen")).toContainText("38 rows");
+  // The ZIP is optional: a ZIP error can be cleared to go on without one.
+  await hm.getByTestId("zip-input").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
+  await expect(hm.getByTestId("zip-error")).toContainText("isn't a ZIP file");
+  await expect(hm.getByTestId("import-next")).toBeDisabled();
+  await hm.getByTestId("zip-error-clear").click();
+  await expect(hm.getByTestId("zip-error")).toHaveCount(0);
+  await expect(hm.getByTestId("import-next")).toBeEnabled();
   await hm.getByTestId("zip-input").setInputFiles({ name: DRIVE_ZIP_NAME, mimeType: "application/zip", buffer: Buffer.from(driveZip()) });
   await expect(hm.getByTestId("zip-chosen")).toContainText("64 files");
   await hm.getByTestId("import-next").click();

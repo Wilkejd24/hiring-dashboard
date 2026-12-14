@@ -109,6 +109,19 @@ context:
 
 ## Review Triage Log
 
+Pass 1 (quick lens, 2026-12-14): 8 findings: high 0, medium 3, low 5, false 0, maybe-false 0. 6 patched, 2 rejected.
+
+| # | Finding | Verdict | Route | Evidence / action |
+|---|---------|---------|-------|-------------------|
+| 1 | `NotSearchableBadge` click toggles the tip shut after hover/focus opened it (E02-UX-39a "on tap") | medium | patch | `onClick={() => setOpen((o) => !o)}` runs after `onMouseEnter`/`onFocus` set it open. Click now opens only. |
+| 2 | Step 1: a ZIP error disables Next with no way to clear it; the ZIP is optional | medium | patch | `disabled={… (step === 1 && zipError !== null)}`; Remove renders only when `zip` is set. A clear control is added beside the error. |
+| 3 | Confirm keeps the FormData/File and a copied ZIP alive through the file loop, about 2× the ZIP against 128 MB | medium | patch | `route.ts` holds `form` and `zipFiles[0]` while `confirmImport` loops. References are dropped before confirm; a near-limit ZIP stays a preview-check item. |
+| 4 | `planFiles` skips a second file with the same base name, a cause outside AD-22's list | low | reject | The real ZIP is one flat `Applications/` folder; the file is listed with its cause, never silent. A fix means re-keying assignments by path: more than a direct correction for an unlikely case. Reported to BMad HQ. |
+| 5 | `htmlToText`: an unclosed `<head>` drops the whole page | low | patch | `dropElement` returns `out` when no close tag follows. `head` now ends at `<body`. |
+| 6 | `htmlToText`: adjacent table cells glue together | low | patch | Every tag outside `BLOCK` is replaced with `""`. `td`/`th` now give a space. |
+| 7 | Step 1 file count includes `__MACOSX/` and dot files | low | patch | `zipFileCount` filters only folders. Now uses `zipFiles()`. |
+| 8 | A duplicate added between preview and commit shows the `duplicate_application` message, not "Nothing was imported" | low | reject | The transaction rolls back (correct), and the message names the conflict, which is more useful. The window is narrow, and the matrix's "Nothing was imported" covers database failures, not refusals. |
+
 ## Design Notes
 
 - Request shape: preview sends CSV + choices + the ZIP's entry list (names, uncompressed sizes) read in the browser by fflate, so the ZIP travels once. Confirm sends CSV + ZIP + choices + `assignments {fileName: rowIndex}`; the server lists the ZIP itself and ignores the browser's list.

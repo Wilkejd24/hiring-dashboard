@@ -21,7 +21,7 @@ describe("htmlToText (AD-23, E02-REQ-67)", () => {
 
   it("block tags start lines (closing p, div, h end them); inline tags do not; at most one blank line between lines", () => {
     expect(htmlToText("<div>A <b>bold</b> <span>word</span></div><br><br><br><br><p>B</p><li>C</li><li>D</li><tr><td>E</td><td>F</td></tr><h3>G</h3>")).toBe(
-      "A bold word\n\nB\n\nC\nD\nEF\nG",
+      "A bold word\n\nB\n\nC\nD\nE F\nG",
     );
   });
 
@@ -38,6 +38,15 @@ describe("htmlToText (AD-23, E02-REQ-67)", () => {
 
   it("decodes bytes as UTF-8, invalid bytes as U+FFFD", () => {
     expect(htmlToText(new Uint8Array([0x3c, 0x70, 0x3e, 0x63, 0x61, 0x66, 0xc3, 0xa9, 0xff, 0x3c, 0x2f, 0x70, 0x3e]))).toBe("café�");
+  });
+
+  it("an unclosed head ends at <body>; with no body, its content is kept", () => {
+    expect(htmlToText("<html><head><title>Indeed</title><meta charset='utf-8'><body><p>Sam Rivera</p></body></html>")).toBe("Sam Rivera");
+    expect(htmlToText("<head><p>Only text</p>")).toBe("Only text");
+  });
+
+  it("table cells are separated by a space", () => {
+    expect(htmlToText("<table><tr><td>Phone</td><td>555-0101</td></tr><tr><th>Email</th><th>a@b.org</th></tr></table>")).toBe("Phone 555-0101\nEmail a@b.org");
   });
 
   it("a page with only markup has no visible text", () => {

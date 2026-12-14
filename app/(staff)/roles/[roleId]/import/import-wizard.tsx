@@ -19,6 +19,7 @@ import {
   readImportCsv,
   SKIP_STAGE,
   ZIP_LIMIT_LABEL,
+  zipFiles,
   zipLimitProblem,
   type DistinctValue,
   type ImportFile,
@@ -105,6 +106,7 @@ export function ImportWizard({ role }: { role: Role }) {
 
   async function chooseCsv(chosen: File | undefined) {
     setCsvError(null);
+    setZipError(null);
     setPreview(null);
     if (!chosen) return;
     const isCsv = /\.csv$/i.test(chosen.name) || chosen.type === "text/csv";
@@ -433,7 +435,7 @@ function StepChooseFile({
   onCsv: (file: File | undefined) => void;
   onZip: (file: File | undefined) => void;
 }) {
-  const zipFileCount = zip ? zip.entries.filter((e) => !e.path.endsWith("/")).length : 0;
+  const zipFileCount = zip ? zipFiles(zip.entries).length : 0;
   return (
     <div className="grid gap-5 md:grid-cols-2">
       <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="step-choose">
@@ -479,7 +481,12 @@ function StepChooseFile({
         />
         {zipError ? (
           <div className="mt-2" data-testid="zip-error">
-            <ErrorBox>{zipError}</ErrorBox>
+            <ErrorBox>
+              {zipError}{" "}
+              <button type="button" className={`${textButton} px-1`} onClick={() => onZip(undefined)} data-testid="zip-error-clear">
+                Go on without a ZIP
+              </button>
+            </ErrorBox>
           </div>
         ) : null}
       </div>

@@ -12,6 +12,8 @@ const DROPPED = ["script", "style", "head", "noscript", "template"] as const;
 const BLOCK = /^(p|div|br|li|tr|h[1-6])$/i;
 /** Of those, the ones whose closing tag also ends the line (so paragraphs get a blank line between them, list items do not). */
 const BLOCK_CLOSE = /^(p|div|h[1-6])$/i;
+/** Table cells: a space between them, as a browser shows. */
+const CELL = /^(td|th)$/i;
 
 const NAMED: Record<string, string> = {
   amp: "&",
@@ -97,7 +99,7 @@ function decodeEntities(text: string): string {
   });
 }
 
-/** Removes `<name …>…</name>` (case-insensitive), including an unclosed one to the end. */
+/** Removes `<name …>…</name>` (case-insensitive), including an unclosed one to the end (an unclosed `head` to the next `<body`). */
 function dropElement(html: string, name: string): string {
   const open = new RegExp(`<${name}(?=[\\s>/])[^>]*>`, "gi");
   const close = new RegExp(`</${name}\\s*>`, "gi");
@@ -108,9 +110,16 @@ function dropElement(html: string, name: string): string {
     const start = open.exec(html);
     if (!start) return out + html.slice(at);
     out += html.slice(at, start.index);
-    close.lastIndex = start.index + start[0].length;
+    const from = start.index + start[0].length;
+    close.lastIndex = from;
     const end = close.exec(html);
-    if (!end) return out;
+    if (!end) {
+      // `<head>` may legally go unclosed: it ends where `<body` starts, or, with no body, nothing is dropped.
+      if (name !== "head") return out;
+      const body = /<body(?=[\s>\/])/i.exec(html.slice(from));
+      at = body ? from + body.index : from;
+      continue;
+    }
     at = end.index + end[0].length;
   }
 }
@@ -130,7 +139,7 @@ export function htmlToText(html: string | Uint8Array): string {
   // Line breaks in the source are spaces in HTML; block tags make the lines.
   text = text.replace(/[\r\n\t\f]+/g, " ");
   text = text.replace(/<(\/?)([a-z][a-z0-9-]*)\b[^>]*>|<![^>]*>|<\?[^>]*>/gi, (_tag, slash: string | undefined, name: string | undefined) =>
-    name && (slash ? BLOCK_CLOSE : BLOCK).test(name) ? "\n" : "",
+    name && (slash ? BLOCK_CLOSE : BLOCK).test(name) ? "\n" : name && CELL.test(name) ? " " : "",
   );
   text = decodeEntities(text);
   const lines = text.split("\n").map((line) => line.replace(/[  \t\f\v -   　]+/g, " ").trim());
