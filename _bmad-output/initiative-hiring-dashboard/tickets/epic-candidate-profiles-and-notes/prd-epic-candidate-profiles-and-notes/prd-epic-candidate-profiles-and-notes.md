@@ -134,7 +134,7 @@ flowchart LR
 - **E02-REQ-08 — New version on change:** WHEN the hiring manager changes the stages of a role past Draft, the hiring dashboard shall save a new setup version.
 - **E02-REQ-09 — Stage still in use:** IF the hiring manager removes a stage that holds applications on the current setup version, THEN the hiring dashboard shall refuse the removal.
 - **E02-REQ-46 — Allowed status changes:** IF the hiring manager requests a role status change the role status diagram does not show, THEN the hiring dashboard shall refuse the change.
-- **E02-REQ-47 — Where candidates go:** IF the hiring manager adds a candidate by hand to a role that is not Open or On Hold, THEN the hiring dashboard shall refuse it.
+- **E02-REQ-47 — Where candidates go:** IF the hiring manager adds a candidate by hand to a Draft, Filled or Closed role, THEN the hiring dashboard shall refuse it.
 - **E02-REQ-48 — Record a hire:** WHEN the hiring manager records a hire with a reason, the hiring dashboard shall set the application's outcome to Hired.
 - **E02-REQ-49 — Close out the role:** WHEN the hiring manager marks a role Filled or Closed, the hiring dashboard shall decline every open application with one entered reason.
 
