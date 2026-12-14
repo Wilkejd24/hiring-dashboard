@@ -18,6 +18,7 @@ export const documentMediaTypes = [
   "text/plain",
   "image/jpeg",
   "image/png",
+  "application/vnd.oasis.opendocument.text",
 ] as const;
 export type DocumentMediaType = (typeof documentMediaTypes)[number];
 
@@ -29,13 +30,14 @@ const BY_EXTENSION: Record<string, DocumentMediaType> = {
   jpg: "image/jpeg",
   jpeg: "image/jpeg",
   png: "image/png",
+  odt: "application/vnd.oasis.opendocument.text",
 };
 
 /** For `<input type="file" accept>`. */
-export const DOCUMENT_ACCEPT = ".pdf,.docx,.doc,.txt,.jpg,.jpeg,.png";
+export const DOCUMENT_ACCEPT = ".pdf,.docx,.doc,.odt,.txt,.jpg,.jpeg,.png";
 
 /** The hint under every file field (E02-UX-40). */
-export const DOCUMENT_HINT = "PDF, Word, text, JPEG or PNG · up to 25 MB each";
+export const DOCUMENT_HINT = "PDF, Word, OpenDocument, text, JPEG or PNG · up to 25 MB each";
 
 export type DocumentRefusal = "empty" | "too_large" | "type" | "content" | "name";
 
@@ -43,7 +45,7 @@ export type DocumentCheck =
   | { ok: true; mediaType: DocumentMediaType; fileName: string }
   | { ok: false; reason: DocumentRefusal; message: string };
 
-const TYPE_MESSAGE = "Not a PDF, Word, text, JPEG or PNG file.";
+const TYPE_MESSAGE = "Not a PDF, Word, OpenDocument, text, JPEG or PNG file.";
 
 const KIND_LABEL: Record<DocumentMediaType, string> = {
   "application/pdf": "a PDF",
@@ -52,6 +54,7 @@ const KIND_LABEL: Record<DocumentMediaType, string> = {
   "text/plain": "a plain-text file",
   "image/jpeg": "a JPEG image",
   "image/png": "a PNG image",
+  "application/vnd.oasis.opendocument.text": "an OpenDocument text file",
 };
 
 /** "Resume.pdf" with any folder path and control characters taken off. */
@@ -73,6 +76,15 @@ export function contentTypeFor(mediaType: DocumentMediaType): string {
 /** True for the types the viewer shows in the page (E02-REQ-18). */
 export function isPreviewable(mediaType: string): boolean {
   return mediaType === "application/pdf" || mediaType === "image/jpeg" || mediaType === "image/png";
+}
+
+/**
+ * False for the types whose text is never read for search (E02-REQ-45,
+ * E02-REQ-68): `.doc` and `.odt`. The profile marks them "Not searchable".
+ * Images are not searchable either, but story 2.5 decides that per file.
+ */
+export function isSearchableType(mediaType: string): boolean {
+  return mediaType !== "application/msword" && mediaType !== "application/vnd.oasis.opendocument.text";
 }
 
 /** The browser's pre-check: name and size only, so a 60 MB file is refused without uploading. */
@@ -97,6 +109,8 @@ const MAGIC: Record<Exclude<DocumentMediaType, "text/plain">, readonly number[]>
   "application/msword": [0xd0, 0xcf, 0x11, 0xe0], // OLE2 compound file
   "image/jpeg": [0xff, 0xd8, 0xff],
   "image/png": [0x89, 0x50, 0x4e, 0x47],
+  // PK zip, like .docx; the ODF `mimetype` entry is not checked (not every writer puts it first).
+  "application/vnd.oasis.opendocument.text": [0x50, 0x4b, 0x03, 0x04],
 };
 
 function isUtf8Text(bytes: Uint8Array): boolean {
