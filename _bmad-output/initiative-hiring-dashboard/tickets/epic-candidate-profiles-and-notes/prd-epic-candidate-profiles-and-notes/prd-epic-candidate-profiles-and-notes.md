@@ -20,7 +20,7 @@ sources:
 
 - [Context](#context) — objective, OKR bar, scope, BambooHR as reference
 - [Journeys and flows](#journeys-and-flows) — role setup, adding candidates, documents, notes and ratings, stages, import from Assist AI, search
-- [Requirements](#requirements) — E02-REQ-01 to E02-REQ-61
+- [Requirements](#requirements) — E02-REQ-01 to E02-REQ-65
 - [Rules, edge cases and failure modes](#rules-edge-cases-and-failure-modes)
 - [Instrumentation](#instrumentation)
 - [Seams](#seams) — E01, E03, E04, E05, E06, file storage
@@ -90,7 +90,8 @@ sources:
 1. The hiring manager's current searches (Worship Director, Engagement & Resources Director) live in Assist AI, with resumes in Google Drive. The hiring manager exports one search and imports the file into its role. (E02-REQ-33)
 2. The hiring dashboard asks the hiring manager to match each stage in the file ("Questionnaire sent", "Video intro received") to a stage of the role. (E02-REQ-57)
 3. The hiring dashboard shows each row it will create and each row it cannot read, before saving anything. (E02-REQ-34, E02-REQ-35)
-4. The hiring manager confirms. Each candidate appears with the stage and outcome from the export, marked "Imported", including candidates still mid-hire. A candidate already in the role is skipped as a duplicate. (E02-REQ-36, E02-REQ-58)
+4. The hiring manager confirms. Each candidate appears with the stage and outcome from the export, marked "Imported", including candidates still mid-hire. A candidate already in the role is skipped as a duplicate. Imported candidates start unrated, and a declined candidate keeps the original decision date. (E02-REQ-36, E02-REQ-58, E02-REQ-62, E02-REQ-65)
+5. With the export, the hiring manager adds the search's Google Drive folder, downloaded as a ZIP file. Each resume attaches to the candidate its file name matches; a file that matches no one is listed in the preview. (E02-REQ-63, E02-REQ-64)
 
 **E02-UJ-7 — The hiring manager finds a candidate by what a document says**
 
@@ -186,6 +187,10 @@ flowchart LR
 - **E02-REQ-35 — Unreadable rows:** IF an import row lacks a name or names an unmatched stage, THEN the hiring dashboard shall list that row as skipped with the cause.
 - **E02-REQ-58 — Import matching:** The hiring dashboard shall apply same-person linking (E02-REQ-13) and duplicate refusal (E02-REQ-40) to each imported row.
 - **E02-REQ-36 — Marked as imported:** WHEN the hiring manager confirms an import, the hiring dashboard shall create each application with its stage and outcome, marked "Imported".
+- **E02-REQ-62 — Imported unrated:** WHEN the hiring manager confirms an import, the hiring dashboard shall leave each imported application without a rating.
+- **E02-REQ-63 — Import documents:** WHERE an import includes a ZIP file, the hiring dashboard shall attach each file to the candidate whose name begins the file name.
+- **E02-REQ-64 — Unmatched files:** IF an import ZIP file matches no candidate or has a refused type, THEN the hiring dashboard shall list the file as skipped.
+- **E02-REQ-65 — Original decision date:** WHEN an import row has an outcome and a decision date, the hiring dashboard shall keep that date as the application's decision date.
 
 **Search**
 
@@ -221,6 +226,10 @@ Each rule below is owned by the requirement it cites; this table adds only the c
 | Word documents | Downloaded, not previewed; their text is still searchable (E02-REQ-18, E02-REQ-44). |
 | Candidate rating | Records the team's judgment, not a score. Only the hiring manager and admins set it. |
 | Who sees candidates | Interviewers see every role's candidates; per-role access is later work. |
+| Import format | The hiring dashboard publishes its import columns (name, email address, phone, source, stage, outcome, decision date); the Assist AI export is shaped to match. Decided 2026-12-14. |
+| Import ratings | Assist AI's Advance, Maybe and Pass do not carry over; the team rates imported candidates fresh (E02-REQ-62). Decided by the hiring manager 2026-12-14. |
+| Import documents | The search's Drive folder comes in as a ZIP with the export, so every document for a hire lives in the profile. No Google Drive connection is built (E02-REQ-63). Decided 2026-12-14. |
+| Imported retention | Imported records count toward Kept one year (INV-6) from their original decision date (E02-REQ-65). Decided by the hiring manager 2026-12-14. |
 | Hire and the minors checklist | E06 adds a gate: a works-with-minors role cannot record a hire until its checklist is complete. |
 
 ```mermaid
@@ -285,21 +294,19 @@ Build order: S1, then S2 and S3 (either order), then S4 and S5. S5 needs S2's do
 | S1 | E02-REQ-01, E02-REQ-02, E02-REQ-03, E02-REQ-04, E02-REQ-05, E02-REQ-06, E02-REQ-07, E02-REQ-08, E02-REQ-09, E02-REQ-10, E02-REQ-11, E02-REQ-12, E02-REQ-13, E02-REQ-14, E02-REQ-15, E02-REQ-40, E02-REQ-41 (OKR-3), E02-REQ-46, E02-REQ-47, E02-REQ-51, E02-REQ-52 |
 | S2 | E02-REQ-16, E02-REQ-17, E02-REQ-18, E02-REQ-19, E02-REQ-20, E02-REQ-53, E02-REQ-59, E02-REQ-60, E02-REQ-61 |
 | S3 | E02-REQ-21, E02-REQ-22, E02-REQ-23, E02-REQ-24, E02-REQ-25, E02-REQ-26, E02-REQ-27, E02-REQ-28, E02-REQ-29, E02-REQ-30, E02-REQ-31, E02-REQ-32, E02-REQ-48, E02-REQ-49, E02-REQ-54, E02-REQ-55, E02-REQ-56 |
-| S4 | E02-REQ-33, E02-REQ-34, E02-REQ-35, E02-REQ-36, E02-REQ-57, E02-REQ-58 |
+| S4 | E02-REQ-33, E02-REQ-34, E02-REQ-35, E02-REQ-36, E02-REQ-57, E02-REQ-58, E02-REQ-62, E02-REQ-63, E02-REQ-64, E02-REQ-65 |
 | S5 | E02-REQ-37, E02-REQ-38, E02-REQ-39, E02-REQ-44, E02-REQ-45 |
 | S1–S5 | E02-REQ-42, E02-REQ-43, E02-REQ-50 (each story adds its permission rows and audit events) |
 | S1–S5 | Shared by choice (INV-1) and Every access recorded (INV-9), through E02-REQ-42 |
 | S2 | Data protected (INV-10): documents in private storage. Kept one year (INV-6): removed documents kept (E02-REQ-53); retention itself is E06 |
 
-All 61 requirements, the OKR-3 measurement and the four binding invariants are owned. Uncovered items: none.
+All 65 requirements, the OKR-3 measurement and the four binding invariants are owned. Uncovered items: none.
 
 ## Open questions
 
 | ID | Question | Owner | Needed by | Blocks |
 |---|---|---|---|---|
-| **E02-OQ-3 — Import source** | Hires live in Assist AI: each search holds its title, criteria, its own stage list and links; candidate cards sit outside the jobs collection, and resumes sit in a Google Drive folder per search. Which export fields map to profile fields, and do the Drive files come in with the import? | Hiring manager | Before S4 | E02-REQ-33 to E02-REQ-36 |
-| **E02-OQ-7 — Screening sort vs rating** | Assist AI sorts applicants Advance, Maybe or Pass. Does an import map those to the ratings (Advance to Strong, Maybe to Maybe, Pass to Not a fit)? | Hiring manager | Before S4 | E02-REQ-25, E02-REQ-36 |
-| **E02-OQ-4 — Old records and retention** | Do imported records count toward Kept one year (INV-6) from their original decision date? | Hiring manager with E06 | Before S4 | E02-REQ-36 |
+| **E02-OQ-8 — Indeed HTML exports** | Assist AI saves Indeed applications as HTML files, which are not an allowed type, so an import skips them (E02-REQ-64). Should the import turn them into PDFs instead? | Hiring manager with Winston | Before S4 is built; does not block refining S4 | E02-REQ-63, E02-REQ-64 |
 | **E02-OQ-6 — OCR service** | Which OCR service runs on the current hosting (AD-9, AD-11), at what cost, and does the service keep applicant data? | Winston (architect) | Before S5 | E02-REQ-44 |
 | **E03 — Rating on the share link** | Should the committee see the rating on shared candidates? | Hiring manager | Before E03 | — |
 | **E05 — Candidates without email** | How does the closed-loop target (OKR-2) count candidates with no email address? | Hiring manager | Before E05 | — |
