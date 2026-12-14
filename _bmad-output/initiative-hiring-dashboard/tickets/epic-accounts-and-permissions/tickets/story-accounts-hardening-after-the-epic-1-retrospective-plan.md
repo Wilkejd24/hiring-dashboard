@@ -3,7 +3,7 @@ title: 'Accounts hardening after the Epic 1 retrospective'
 type: bugfix
 ticket: '3'
 created: '2026-12-14'
-status: in-review
+status: built
 baseline_revision: 'e824bfed9abc23694588ff129bc60c70c6ee98c4'
 route: full
 route_source: auto
@@ -75,21 +75,21 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/identity/auth-routes.ts`, `app/api/auth/[...all]/route.ts`, `tests/integration/helpers.ts` -- allow-list (tracer bullet: update-user 403 test first).
-- [ ] `tests/integration/auth-routes.test.ts` -- A4 rows, including the F-R1 probe through the route module's `POST` export.
-- [ ] `src/identity/users.ts`, `src/access/index.ts` -- `getActorStateTx`; in-transaction re-check in `withAccess`.
-- [ ] `src/identity/session.ts` -- `staffSessionFrom`.
-- [ ] `tests/integration/users.test.ts` -- A6 rows; rewrite "a demoted admin is refused on their next request" with a real cookie and `staffSessionFrom`.
-- [ ] `src/identity/users.ts`, `src/identity/auth.ts` -- A8 link delete and post-create re-check.
-- [ ] `src/identity/first-admin.ts`, `src/identity/auth.ts` -- A9 events.
-- [ ] `tests/integration/sign-in-audit.test.ts`, `first-admin.test.ts`, `users.test.ts` -- A8, A9 rows.
-- [ ] `src/access/users.ts`, `app/(staff)/users/actions.ts` -- A10 active value; test in `users.test.ts`.
-- [ ] `app/(staff)/session-keep-alive.tsx`, `tests/e2e/sign-in.spec.ts` -- keep-alive on navigation and its e2e check.
-- [ ] `vitest.config.ts`, `tests/integration/stubs/open-next-worker.ts`, `tests/integration/worker-entry.test.ts` -- Worker entry test.
-- [ ] `.github/workflows/deploy-preview.yml` -- test job before deploy.
-- [ ] `src/core/mask.ts`, `src/identity/auth.ts`, `tests/integration/sign-in-audit.test.ts` -- A11 `maskEmail` (trim, lowercase; no `@` -> `***`) used for every typed sign-in address in audit details; unit + integration test.
-- [ ] `.github/workflows/deploy-preview.yml` -- A12 first step of the deploy job fails unless `github.ref == 'refs/heads/main'`.
-- [ ] `README.md` -- one paragraph: auth route allow-list (add a path there when a feature needs one), CI test job.
+- [x] `src/identity/auth-routes.ts`, `app/api/auth/[...all]/route.ts`, `tests/integration/helpers.ts` -- allow-list (tracer bullet: update-user 403 test first).
+- [x] `tests/integration/auth-routes.test.ts` -- A4 rows, including the F-R1 probe through the route module's `POST` export.
+- [x] `src/identity/users.ts`, `src/access/index.ts` -- `getActorStateTx`; in-transaction re-check in `withAccess`.
+- [x] `src/identity/session.ts` -- `staffSessionFrom`.
+- [x] `tests/integration/users.test.ts` -- A6 rows; rewrite "a demoted admin is refused on their next request" with a real cookie and `staffSessionFrom`.
+- [x] `src/identity/users.ts`, `src/identity/auth.ts` -- A8 link delete and post-create re-check.
+- [x] `src/identity/first-admin.ts`, `src/identity/auth.ts` -- A9 events.
+- [x] `tests/integration/sign-in-audit.test.ts`, `first-admin.test.ts`, `users.test.ts` -- A8, A9 rows.
+- [x] `src/access/users.ts`, `app/(staff)/users/actions.ts` -- A10 active value; test in `users.test.ts`.
+- [x] `app/(staff)/session-keep-alive.tsx`, `tests/e2e/sign-in.spec.ts` -- keep-alive on navigation and its e2e check.
+- [x] `vitest.config.ts`, `tests/integration/stubs/open-next-worker.ts`, `tests/integration/worker-entry.test.ts` -- Worker entry test.
+- [x] `.github/workflows/deploy-preview.yml` -- test job before deploy.
+- [x] `src/core/mask.ts`, `src/identity/auth.ts`, `tests/integration/sign-in-audit.test.ts` -- A11 `maskEmail` (trim, lowercase; no `@` -> `***`) used for every typed sign-in address in audit details; unit + integration test.
+- [x] `.github/workflows/deploy-preview.yml` -- A12 first step of the deploy job fails unless `github.ref == 'refs/heads/main'`.
+- [x] `README.md` -- one paragraph: auth route allow-list (add a path there when a feature needs one), CI test job.
 
 **Acceptance Criteria:**
 - WHEN code is pushed to main, the deploy workflow shall run `npm test` against Postgres and deploy only after it passes.
@@ -97,9 +97,30 @@ context:
 
 ## Implementation Notes
 
+- Built by a context-free implementation subagent from this plan, then verified here (2026-12-14), commits `42c5fe3` (code) and the review patch after it.
+- **A4:** `src/identity/auth-routes.ts` (`ALLOWED_AUTH_ROUTES`, `isAllowedAuthRoute`, `handleAuthRequest`); route and test helpers go through it, so every existing sign-in test also proves the allowed paths. F-R1 reproduced through the raw Better Auth handler (200, name changed) and refused through the route (403).
+- **A6:** `getActorStateTx` (plain SELECT); `withAccess` re-checks inside its transaction and records the stale-actor refusal after rollback via a shared `recordRefusal` helper. Signatures unchanged. `staffSessionFrom(headers)` split out of `getStaffSession` for the real-session test.
+- **A8:** pending `magic-link:%` verification rows deleted on deactivation (CASE limits the JSON cast); `session.create.after` re-reads `active` `FOR SHARE` and deletes the session if inactive. The FK check on the session insert already waits on the deactivation's row lock, so `FOR SHARE` changes no test result; kept as defence.
+- **A9:** first admin + `user.created` (actor null, `source: first_admin`) in one transaction; deactivated user's link request recorded as `inactive_user` against their id, no address.
+- **A10:** `setUserActive(actor, id, input: unknown)`; keep-alive depends on `usePathname`; Worker entry tested through a vitest alias stub for `.open-next/worker.js`.
+- **A11:** `src/core/mask.ts` `maskEmail`. Older `audit_event` rows (local and the Neon preview) keep full typed addresses; not rewritten (append-only).
+- **A5/A12:** `test` job (postgres:16) before `deploy`; deploy's first step fails off `refs/heads/main`. No Neon step. e2e stays a hand step.
+- Outside the file list: `tests/e2e/users.spec.ts` filter tightened (the A9 first-admin `user.created` row made it match two rows); `tests/integration/session.test.ts` sign-out through `handleAuthRequest`.
+- Mutation checks by the implementer: removing the `withAccess` re-check (4 tests fail), the link delete (1), the post-create re-check (2), the `usePathname` dependency (e2e fails).
+- Verified here: typecheck, lint, `npm test` 122/122 (13 files), `npm run e2e -- --trace off` 8/8 (Chromium 1243 via a scratch `PLAYWRIGHT_BROWSERS_PATH`), `npm run build:worker` OK. Re-run after the review patch.
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+### 2026-12-14 — Review pass (quick)
+- verdicts: 5 findings — high 0, medium 0, low 4, false 1, maybe-false 0
+- findings:
+  - `[low]` `[reject]` `ensureFirstAdmin` writes `user.created` with the throwing `recordAuditEvent` in the admin's transaction, so a failed audit insert fails the first link request — real only when the audit insert fails while the user insert succeeds in the same transaction, which no test or path shows reachable; the plan asks for both in one transaction so the admin never exists without its record, and the server action still returns the same confirmation.
+  - `[low]` `[reject]` `setUserActiveAction`'s `"true"`/`"false"` mapping has no test of its own — real; `setUserActive` refuses every non-boolean, but a regression in the action back to `=== "true"` would pass. Fix needs a new exported helper or a Next request context in tests (adds structure); unlikely to regress silently. Noted for the next touch of that file.
+  - `[low]` `[reject]` A user deactivated during their own sign-in gets the deleted session's dead cookie and lands on `/sign-in` without the E01-REQ-04 refusal text — real (Better Auth sets the cookie after `create.after`); a sub-second race, no session survives and the refusal is recorded; fixing needs control over Better Auth's redirect.
+  - `[low]` `[patch]` Reason `unknown_or_inactive_email` now only ever means an unknown address on new rows, and the README did not say so — README sentence now says the reason name is kept for older rows and new rows with it are unknown addresses only.
+  - `[false]` `[reject]` Retro rows A11/A12 say "built in story 1.3" before review — names no code defect; BMad HQ asked for that note, and the story's done state is still gated by the preview check (A13).
 
 ## Design Notes
 
