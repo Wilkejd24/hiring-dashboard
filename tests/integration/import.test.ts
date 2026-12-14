@@ -83,7 +83,7 @@ describe("import (story 2.4)", () => {
 
   it("migration 0007: the media type check now allows .odt", async () => {
     const journal = JSON.parse(await readFile("db/migrations/meta/_journal.json", "utf8")) as { entries: { idx: number; tag: string }[] };
-    expect(journal.entries.at(-1)).toMatchObject({ idx: 6, tag: "0007_odt_documents" });
+    expect(journal.entries.find((e: { tag: string }) => e.tag === "0007_odt_documents")).toMatchObject({ idx: 6 });
     const sqlText = await readFile("db/migrations/0007_odt_documents.sql", "utf8");
     expect(sqlText).toContain('DROP CONSTRAINT "document_media_type_allowed"');
     expect(sqlText).toContain("'application/vnd.oasis.opendocument.text'");
