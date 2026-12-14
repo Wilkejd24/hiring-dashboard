@@ -21,7 +21,7 @@ sources:
 - [Context](#context) — objective, OKR bar, scope, BambooHR as reference
 - [Invariants](#invariants)
 - [Journeys and flows](#journeys-and-flows) — role setup, adding candidates, documents, notes and ratings, stages, import, search
-- [Requirements](#requirements) — E02-REQ-01 to E02-REQ-40
+- [Requirements](#requirements) — E02-REQ-01 to E02-REQ-45
 - [Rules, edge cases and failure modes](#rules-edge-cases-and-failure-modes)
 - [Instrumentation](#instrumentation)
 - [Seams](#seams) — E01, E03, E04, E05, E06, file storage
@@ -145,7 +145,7 @@ flowchart LR
 - **E02-REQ-17 — Several at once:** WHEN the hiring manager selects several files in one upload, the hiring dashboard shall attach each file as a separate document.
 - **E02-REQ-18 — Preview in the app:** WHEN a user opens a PDF or image document, the hiring dashboard shall show the document in the page without a download.
 - **E02-REQ-19 — Short-lived download:** WHEN a user downloads a document, the hiring dashboard shall give a download link that expires after 5 minutes.
-- **E02-REQ-20 — Refused file:** IF an uploaded file exceeds 25 MB or has a type not on the allowed list, THEN the hiring dashboard shall refuse the file and name the limit. [ASSUMPTION: 25 MB; PDF, Word, plain text, JPEG and PNG]
+- **E02-REQ-20 — Refused file:** IF a file exceeds 25 MB or is not PDF, Word, plain text, JPEG or PNG, THEN the hiring dashboard shall refuse the file.
 
 **Notes and ratings**
 
@@ -153,7 +153,7 @@ flowchart LR
 - **E02-REQ-22 — Notes are shared:** The hiring dashboard shall show every note on an application to every user who may view the application.
 - **E02-REQ-23 — Edit own note:** The hiring dashboard shall let a note's author edit the note at any time.
 - **E02-REQ-24 — Others' notes are read-only:** IF a user tries to edit a note that another user wrote, THEN the hiring dashboard shall refuse the edit.
-- **E02-REQ-25 — Rate a candidate:** The hiring dashboard shall let the hiring manager set one rating per application: Top candidate, Strong, Maybe or Not a fit. [ASSUMPTION: these four labels; one shared rating set by the hiring manager]
+- **E02-REQ-25 — Rate a candidate:** The hiring dashboard shall let the hiring manager set one rating per application: Top candidate, Strong, Maybe or Not a fit.
 - **E02-REQ-26 — Rating on the list:** The hiring dashboard shall show each application's rating on the role's candidate list, sortable by rating.
 
 **Stages, declines and history**
@@ -176,6 +176,8 @@ flowchart LR
 
 - **E02-REQ-37 — Search candidates:** The hiring dashboard shall let the hiring manager and interviewers search candidates by name, email address, note text and document text.
 - **E02-REQ-38 — Search scope:** The hiring dashboard shall search across all roles unless the user limits the search to one role.
+- **E02-REQ-44 — Read scanned text:** WHEN a user uploads a PDF, the hiring dashboard shall extract the PDF's text, using OCR on scanned pages, for search.
+- **E02-REQ-45 — Text not read:** IF text extraction fails for a document, THEN the hiring dashboard shall keep the document and mark the document "not searchable".
 - **E02-REQ-39 — Match shown:** WHEN a search matches document text, the hiring dashboard shall name the matching document in the result.
 
 **Measurement**
@@ -205,13 +207,14 @@ flowchart LR
 | Same person, same role | Refused; the existing application opens (E02-REQ-40). |
 | Removing a stage in use | Refused, with the count of applications in the stage (E02-REQ-09). |
 | Changing stages on an open role | A new setup version for new applications; existing applications keep theirs (E02-REQ-08). |
-| Large or wrong file type | Refused with the limit named; nothing saved (E02-REQ-20). |
+| Large or wrong file type | Refused, with the 25 MB limit and allowed types (PDF, Word, plain text, JPEG, PNG) shown; nothing saved (E02-REQ-20). |
 | File storage unavailable | The upload fails with an error; no document record is saved. [ASSUMPTION] |
-| Word documents | Downloaded, not previewed (E02-REQ-18 covers PDF and images). [ASSUMPTION] |
+| Word documents | Downloaded, not previewed (E02-REQ-18 covers PDF and images). |
 | Candidate rating | One shared label per application: Top candidate, Strong, Maybe or Not a fit. It records the team's judgment, not a score (E02-REQ-25). |
 | Who sees candidates | Interviewers see every role's candidates (E01 permission table); per-role access is later work. |
 | Import errors | Unreadable rows are skipped and listed; nothing saves until the hiring manager confirms (E02-REQ-34, E02-REQ-35). |
-| Search in scanned documents | A scanned PDF with no text layer does not match document-text searches. [ASSUMPTION: no OCR in this epic] |
+| Scanned PDFs | The hiring dashboard reads the text of every uploaded PDF, scanned or not, so document search finds it (E02-REQ-44). |
+| Text reading fails | The document is still saved; the profile marks it "not searchable" (E02-REQ-45). |
 
 ```mermaid
 stateDiagram-v2
@@ -246,6 +249,7 @@ stateDiagram-v2
 | E05 candidate messages | Offers applicants with email addresses; applicants without one get no messages | E05 | — |
 | E06 records and safeguards | Offers every record here, including document text kept for search, for retention, purge and export | E06 | — |
 | Private file storage | Stores documents (AD-6) | Platform adapter (AD-11) | Upload refused with an error |
+| OCR service | Reads text from scanned PDF pages | Chosen by Winston (E02-OQ-6) | Document saved, marked "not searchable" (E02-REQ-45) |
 
 ## Product specifics
 <!-- settled out: no model, consumer brand, developer audience or hardware is involved. -->
@@ -253,13 +257,13 @@ stateDiagram-v2
 ## Changes to the parent
 <!-- open -->
 
-Proposed, pending the hiring manager's confirmation before they are applied to the parent PRD:
+Applied to the parent PRD on 2026-12-14 with the hiring manager's confirmation. Sofia syncs the initiative ticket when she refines this epic.
 
 - **Scope and non-goals, Never:** replace "Numeric interview scoring. The church does not score candidates." with "Scoring candidates against criteria or interview scorecards. A general rating that records the team's judgment is allowed."
 - **Shared nouns, Role:** states become Draft, Open, On Hold, Filled, Closed.
 - **Capabilities Matrix, CAP-2:** "Profile, documents, notes, rating, stages, decline with reason, history, import of past hires, search".
 - **Scope and non-goals, Later:** add "Per-role access: choosing which interviewers see which role."
-- **Architecture:** none of AD-1 to AD-12 changes. Document text kept for search is applicant data under AD-4, AD-6 and AD-8.
+- **Architecture:** no AD changes yet. Document text kept for search is applicant data under AD-4, AD-6 and AD-8. OCR adds an outside service; Winston decides it (E02-OQ-6) and may add an adapter under AD-11.
 
 ## Chunky story slice map
 <!-- open -->
@@ -270,7 +274,7 @@ Proposed, pending the hiring manager's confirmation before they are applied to t
 | **S2 — Every document in the profile** | Documents upload one or many at a time, preview in the app, and download by short-lived link | E02-UJ-3 |
 | **S3 — Notes, ratings, stages and history** | The hiring manager and Chad keep shared notes, rate candidates, move and decline with reasons, and read the full history | E02-UJ-4, E02-UJ-5 |
 | **S4 — Import past hires** | A spreadsheet of past candidates becomes profiles in a role after a preview | E02-UJ-6 |
-| **S5 — Find a candidate** | Search across roles by name, notes and document text | E02-UJ-7 |
+| **S5 — Find a candidate** | Search across roles by name, notes and document text, including scanned PDFs read by OCR | E02-UJ-7 |
 
 Build order: S1, then S2 and S3 (either order), then S4 and S5. S5 needs S2's documents and S3's notes.
 
@@ -293,6 +297,7 @@ Build order: S1, then S2 and S3 (either order), then S4 and S5. S5 needs S2's do
 | E02-REQ-13 | S1 | E02-REQ-28 | S3 | E02-REQ-43 | S1, S3 |
 | E02-REQ-14 | S1 | E02-REQ-29 | S3 | INV-1, INV-9 | S1–S5 (through E02-REQ-42) |
 | E02-REQ-15 | S1 | E02-REQ-30 | S3 | INV-6, INV-10 | S2 (documents stored privately); retention itself is E06 |
+| E02-REQ-44 | S5 | E02-REQ-45 | S5 | | |
 
 Uncovered items: none.
 
@@ -301,11 +306,9 @@ Uncovered items: none.
 
 | ID | Question | Owner | Needed by | Blocks |
 |---|---|---|---|---|
-| **E02-OQ-1 — Rating labels** | Are Top candidate, Strong, Maybe and Not a fit the right labels, and is there one shared rating set by the hiring manager? | Hiring manager | Before S3 | E02-REQ-25 |
-| **E02-OQ-2 — File limits** | Is 25 MB with PDF, Word, plain text, JPEG and PNG right? | Hiring manager | Before S2 | E02-REQ-20 |
-| **E02-OQ-3 — Import format** | What columns does the past-hires spreadsheet have, and do its documents come along? | Hiring manager | Before S4 | E02-REQ-33 to E02-REQ-36 |
+| **E02-OQ-3 — Import source** | Past hires live in the hiring manager's Assist AI database, not a spreadsheet. What does its export hold (fields, documents), and is the import a CSV or a direct read? | Hiring manager | Before S4 | E02-REQ-33 to E02-REQ-36 |
 | **E02-OQ-4 — Old records and retention** | Do imported past hires count toward Kept one year (INV-6) from their original decision date? | Hiring manager with E06 | Before S4 | E02-REQ-36 |
-| **E02-OQ-5 — Scanned documents** | Is search inside scanned PDFs (OCR) needed, or only documents with text? | Hiring manager | Before S5 | E02-REQ-37 |
+| **E02-OQ-6 — OCR service** | Which OCR service runs on the current hosting (AD-9, AD-11), at what cost, and does the service keep applicant data? | Winston (architect) | Before S5 | E02-REQ-44 |
 | **E03 — Rating on the share link** | Should the committee see the rating on shared candidates? | Hiring manager | Before E03 | — |
 | **E05 — Candidates without email** | How does the closed-loop target (OKR-2) count candidates with no email address? | Hiring manager | Before E05 | — |
 | **Later — Per-role access** | Choosing which interviewers see which role | Hiring manager | When a second interviewer joins | — |

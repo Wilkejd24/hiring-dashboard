@@ -3,7 +3,7 @@ title: "Hiring dashboard"
 template: prd
 status: final
 created: "2026-12-13"
-updated: "2026-12-13"
+updated: "2026-12-14"
 sources:
   - ../../research-applicant-tracking-system-features/research-applicant-tracking-system-features.md
   - ../../../docs/brand/DESIGN.md
@@ -95,12 +95,13 @@ sources:
 **Later**
 
 - More roles and finer permissions. These come in as the software grows into full HR management.
+- Per-role access: choosing which interviewers see which role.
 - Interview scheduling, offer letters with e-signature, and posting to job boards. These come in if hiring volume grows.
 - Onboarding (hired candidate to employee). This comes in after the first hire made with the tool.
 
 **Never**
 
-- Numeric interview scoring. The church does not score candidates.
+- Scoring candidates against criteria or interview scorecards. A general rating that records the team's judgment is allowed.
 - Payroll, benefits or a full HR system.
 - Automated screening or AI ranking of candidates.
 
@@ -127,7 +128,7 @@ sources:
 
 | Noun | What it is | Major states | Record held by |
 |---|---|---|---|
-| **Role** | A job the church is hiring for, with flags for ministerial and works-with-minors | Draft, Open, Closed, Filled | Hiring dashboard |
+| **Role** | A job the church is hiring for, with flags for ministerial and works-with-minors | Draft, Open, On Hold, Filled, Closed | Hiring dashboard |
 | **Applicant** | One person, matched by email across roles | Active, Archived, Purged | Hiring dashboard |
 | **Application** | One applicant applying for one role | Stage (see below); outcome Hired, Declined, Withdrew | Hiring dashboard |
 | **Document** | A resume or other file attached to an application | Stored, Purged | Hiring dashboard |
@@ -199,7 +200,7 @@ flowchart LR
 | ID | Capability | Owning Epics | OKRs Moved |
 |---|---|---|---|
 | **CAP-1 — Role setup** | Create roles with flags; choose each role's hiring stages and candidate steps, their order and their content | E02, E04 | OKR-3 |
-| **CAP-2 — Candidate record** | Profile, documents, notes, stages, decline with reason, history | E02 | OKR-3 |
+| **CAP-2 — Candidate record** | Profile, documents, notes, rating, stages, decline with reason, history, import of past hires, search | E02 | OKR-3 |
 | **CAP-3 — Committee review** | Candidate writeup, private share link, committee feedback | E03 | OKR-3 |
 | **CAP-4 — Decision record** | Committee vote and consistory vote with dates and outcomes | E03 | OKR-3 |
 | **CAP-5 — Application intake** | Public form with completed-assessment fields, process steps shown, automatic acknowledgment, duplicate matching | E04 | OKR-1 |
