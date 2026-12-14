@@ -92,7 +92,10 @@ npm run build:worker       # OpenNext Cloudflare build into .open-next/
 
 First Playwright run on a new machine: `npx playwright install chromium`.
 
-**In CI:** `.github/workflows/deploy-preview.yml` runs a `test` job first (typecheck, lint and `npm test` against a throwaway `postgres:16` service); the `deploy` job needs it, so a failing test stops the preview deploy. The deploy job runs only from `main`, also when started by hand. CI never migrates or writes to Neon. The e2e suite is not in CI (it needs a Next build and a browser per run): run `npm run e2e` by hand before merging.
+**In CI:** `.github/workflows/deploy-preview.yml` runs a `test` job first (typecheck, lint and `npm test` against a throwaway `postgres:16` service); the `deploy` job needs it, so a failing test stops the preview deploy. The deploy job runs in the GitHub environment `preview` and only from `main`, also when started by hand. A step in the job fails off `main`, but a branch can edit its own copy of the workflow, so GitHub's environment rule is the real control. One-time setup by a repository admin:
+1. Settings → Environments → `preview` → Deployment branches and tags: **Selected branches**, add `main` only.
+2. Move `CLOUDFLARE_API_TOKEN` from Settings → Secrets and variables → Actions → Repository secrets into the `preview` environment's secrets, then delete the repository secret.
+ CI never migrates or writes to Neon. The e2e suite is not in CI (it needs a Next build and a browser per run): run `npm run e2e` by hand before merging.
 
 ## Database migrations
 
