@@ -2,7 +2,7 @@
 title: "Candidate profiles and notes"
 template: prd-epic
 version: 1.2.0
-status: draft
+status: final
 created: "2026-12-14"
 updated: "2026-12-14"
 sources:
@@ -19,13 +19,11 @@ sources:
 ## Table of Contents
 
 - [Context](#context) — objective, OKR bar, scope, BambooHR as reference
-- [Invariants](#invariants)
 - [Journeys and flows](#journeys-and-flows) — role setup, adding candidates, documents, notes and ratings, stages, import from Assist AI, search
 - [Requirements](#requirements) — E02-REQ-01 to E02-REQ-61
 - [Rules, edge cases and failure modes](#rules-edge-cases-and-failure-modes)
 - [Instrumentation](#instrumentation)
 - [Seams](#seams) — E01, E03, E04, E05, E06, file storage
-- [Product specifics](#product-specifics)
 - [Changes to the parent](#changes-to-the-parent)
 - [Chunky story slice map](#chunky-story-slice-map) — five stories and the coverage matrix
 - [Open questions](#open-questions)
@@ -45,9 +43,6 @@ sources:
 **Out for this epic:** nothing. The hiring manager kept bulk upload, import of hires from earlier tools, search inside documents and in-app document preview in scope.
 
 **Reference product:** candidate handling mirrors BambooHR's applicant tracking (job statuses, candidates added by hand, one profile with notes and history, other applications listed). This epic differs where the hiring manager chose: stages per role, a reason on every stage move and decline, and a rating by label instead of stars.
-
-## Invariants
-<!-- settled out: this epic adds no local invariants; it inherits INV-1, INV-6, INV-9 and INV-10 from the parent. -->
 
 ## Journeys and flows
 
@@ -217,12 +212,12 @@ Each rule below is owned by the requirement it cites; this table adds only the c
 | Case | What the product does |
 |---|---|
 | Editing notes | The history and audit log record each edit; the profile shows the latest text (E02-REQ-23, E02-REQ-32). |
-| Deleting a note | Not offered; an author edits the note instead. [ASSUMPTION] |
-| Role statuses | BambooHR's Canceled folds into Closed. A Closed role can reopen; a Filled role cannot (diagram below). [ASSUMPTION] |
+| Deleting a note | Not offered; an author edits the note instead. |
+| Role statuses | BambooHR's Canceled folds into Closed. A Closed role can reopen; a Filled role cannot (diagram below). |
 | Adding a candidate by hand | As in BambooHR, only name and role are required (E02-REQ-10, E02-REQ-11). |
 | No email address | Same-person linking and duplicate refusal cannot run until an email address is added (E02-REQ-15). |
 | Changing stages past Draft | Applications keep their setup version; removing a stage blocks only while applications on the current version sit in it (E02-REQ-08, E02-REQ-09). |
-| Removed documents | Hidden from the profile, kept until E06 retention ends, and listed in the history (E02-REQ-53). [ASSUMPTION] |
+| Removed documents | Hidden from the profile, kept until E06 retention ends, and listed in the history (E02-REQ-53). |
 | Word documents | Downloaded, not previewed; their text is still searchable (E02-REQ-18, E02-REQ-44). |
 | Candidate rating | Records the team's judgment, not a score. Only the hiring manager and admins set it. |
 | Who sees candidates | Interviewers see every role's candidates; per-role access is later work. |
@@ -260,9 +255,6 @@ stateDiagram-v2
 | E06 records and safeguards | Offers every record here, including removed documents and document text kept for search, for retention, purge and export. E06 gates E02-REQ-48 for works-with-minors roles | E06 | — |
 | Private file storage | Stores documents (AD-6) | Platform adapter (AD-11) | Upload refused with an error |
 | OCR service | Reads text from scanned PDF pages | Chosen by Winston (E02-OQ-6) | Document saved, marked "not searchable" (E02-REQ-45) |
-
-## Product specifics
-<!-- settled out: no model, consumer brand, developer audience or hardware is involved. -->
 
 ## Changes to the parent
 
