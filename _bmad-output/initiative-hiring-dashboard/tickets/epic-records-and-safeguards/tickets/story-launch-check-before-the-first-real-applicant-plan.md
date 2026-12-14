@@ -1,0 +1,100 @@
+---
+title: 'Launch check before the first real applicant'
+type: feature
+ticket: '3'
+created: '2026-12-14'
+status: in-progress
+baseline_revision: '8345a5ec719230b05acedadf8e419533186bacda'
+route: full
+route_source: auto
+risk: high
+review: ''
+review_source: ''
+lenses_ran: []
+review_loop_iteration: 0
+context: [_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, db/migrations/0002_audit_append_only.sql, src/identity/session.ts, src/access/import.ts, tests/integration/global-setup.ts, README.md]
+---
+
+<frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
+
+## Intent
+
+**Traces:** INV-9, INV-10, INV-11; E01-REQ-15; AD-12, AD-19; Epic 1 retro A1, A2, A3, A11; Epic 2 retro A2, F-R3; deferred `importResult` log line
+
+**Problem:** Real applicant data needs AD-12's launch check, but nothing records it: the app signs in to Neon as the table owner (can `TRUNCATE` the audit log), backups are unverified, the old Worker remains, and several log lines can write a failed query's parameters (names, emails) to Cloudflare's logs.
+
+**Approach:** Ship what code can: an app role by migration (grants only, `NOLOGIN`), the integration suite running as that role, error logs reduced to the error's name and code, a stricter banner gate, the production cron, runbooks, and a dated launch-check record. Every Cloudflare, Neon or GitHub change is a numbered person step in that record.
+
+## Boundaries & Constraints
+
+**Always:** INV-9: the audit table stays append-only; the app role gets only `SELECT, INSERT` on `audit_event`. INV-10: never print secrets, connection strings or the role's password. Migration follows README "Expand first": the running Worker (owner role) keeps working. AD-15: logs carry ids, enums, counts and error names only.
+
+**Never:** change Cloudflare, Neon or GitHub settings (person steps only); rewrite or delete audit rows (item 4's masking waits for the hiring manager's answer); commit real applicant data; change what the app shows besides the banner rule; touch the sweep batch or import limits; story 6.1's admin lock work.
+
+## I/O & Edge-Case Matrix
+
+| ID | Scenario | Input / State | Expected Output / Behavior | Error Handling |
+|----|----------|--------------|---------------------------|----------------|
+| E01-REQ-15 | Banner date | unset, blank, `yes`, `2026-13-40`, `2026-12-20` | banner, banner, banner, banner, none | Invalid → banner stays |
+| INV-9 | App role on `audit_event` | `TRUNCATE`, `UPDATE`, `DELETE`, `ALTER TABLE … DISABLE TRIGGER` | each refused | `42501` / must be owner |
+| INV-9 | App role grants | every table in `public` | full DML except `audit_event` (`SELECT, INSERT`); owns none | Catalog test fails on a new ungranted table |
+| INV-9 | Suite as app role | `npm test` with the app pool as `hiring_app` | passes | Reset uses an owner pool |
+| AD-15 | Import save query error | trigger raises on `person` insert, CSV has name + email | log has `DrizzleQueryError`, no name or email | answer unchanged (`save_failed`) |
+| AD-15 | Any logged failure | error with PII in message | log fields: name, Postgres code only | — |
+
+</frozen-after-approval>
+
+## Code Map
+
+- `db/migrations/0009_app_role.sql` (new, via `drizzle-kit generate --custom --name app_role`) -- idempotent `CREATE ROLE hiring_app NOLOGIN`; grants; default privileges for future tables.
+- `tests/integration/global-setup.ts` -- after migrate: `ALTER ROLE hiring_app LOGIN PASSWORD` (test-only) on the local cluster.
+- `tests/integration/test-env.ts`, `setup-env.ts`, `helpers.ts` -- app URL as `hiring_app`; `resetDatabase` and owner-only SQL use an owner pool.
+- `tests/integration/audit-permanent.test.ts` -- trigger tests run on the owner pool; new app-role refusals and catalog test.
+- `src/identity/session.ts:50` `isLaunchChecked` -- valid `YYYY-MM-DD` only; test in `tests/integration/not-indexed.test.ts`.
+- `src/core/log.ts` (new) `errorFields(error)` -- `{ error: name, code? }`; used by every `console.error` that passed `error.message` or the error: `src/access/import.ts:114`, `src/access/documents.ts:90,98`, `src/identity/actions.ts`, `src/identity/auth.ts` (2), `src/identity/sign-in.ts`, `src/core/audit.ts`, `app/files/[token]/route.ts`, `app/(staff)/roles/actions.ts`, `app/(staff)/roles/[roleId]/applications/[applicationId]/document-actions.ts` (2), `app/applications/[applicationId]/documents/route.ts`.
+- `wrangler.jsonc` -- top-level `triggers.crons` `*/15 * * * *` (production config, F-R3).
+- `README.md` -- app role section, local role needs `createrole`, settings row for `LAUNCH_CHECK_DATE`.
+- `docs/runbooks/` (new) -- `app-database-role.md`, `restore-test.md`.
+- `docs/launch-check/launch-check-record.md` (new) -- dated record, nine items, evidence, results, person-step checklist.
+
+## Tasks & Acceptance
+
+**Execution:**
+- [ ] `src/core/log.ts` + call sites -- error name and code only -- AD-15, item 9
+- [ ] `tests/integration/log-fields.test.ts` -- helper test; import save query error leaks no name/email; source scan forbids `.message`/raw error in `console.*`
+- [ ] `src/identity/session.ts` + test -- valid date only
+- [ ] `db/migrations/0009_app_role.sql` + journal/snapshot -- app role
+- [ ] test harness runs as `hiring_app`; `audit-permanent.test.ts` app-role cases
+- [ ] `wrangler.jsonc` -- production cron
+- [ ] `README.md`, runbooks, launch-check record with person steps
+
+**Acceptance Criteria:**
+- WHEN the full integration suite runs, the app pool shall connect as `hiring_app`.
+- The launch-check record shall list each of the nine items with evidence, result and date, and one numbered person-step checklist.
+
+## Implementation Notes
+
+- 2026-12-14 (planning): the implementer does the code tasks and the README's code-facing lines (local `createrole`, app role paragraph in "Audit events are append-only", `LAUNCH_CHECK_DATE` row). The orchestrator writes `docs/runbooks/` and `docs/launch-check/` (they carry the read-only evidence gathered in planning).
+
+## Plan Change Log
+
+## Review Triage Log
+
+## Design Notes
+
+Role by SQL, not console: Neon gives console/API roles `neon_superuser` (neon.com/docs/manage/roles). `NOLOGIN` in the migration keeps the password out of the repo; the hiring manager runs `ALTER ROLE hiring_app WITH LOGIN PASSWORD '…'` and points Hyperdrive at it. CI's `hd` is a superuser; local `hd` needs `createrole` (README).
+
+```sql
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO hiring_app;
+REVOKE UPDATE, DELETE ON audit_event FROM hiring_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO hiring_app;
+```
+
+Consolidate the logging: one helper replaces eleven hand-written variants, and a source-scan test stops new ones.
+
+## Verification
+
+**Commands:**
+- `npm run typecheck && npm run lint` -- expected: clean
+- `npm test` -- expected: all pass, as `hiring_app`
+- `npm run build:worker` -- expected: builds (wrangler config valid)
