@@ -92,6 +92,9 @@ context: [.github/workflows/deploy-preview.yml, drizzle.config.ts, db/migrations
 - **Review fixes (2026-12-14)**: `migrationUrl` now forces `sslmode=verify-full` for every non-local URL (so `no-verify` and unknown modes no longer pass; tests added). The `finally` block ignores an unlock or `end()` failure so the original error propagates, and `client.end()` still runs. The missing-table error now says `--init` is for fresh local databases and points remote ones to README "Deploy the preview", step 2. That step now says CI checks/applies for the existing preview database, and a brand-new remote database is bootstrapped once with `npx drizzle-kit migrate`. `engines.node` is `>=22.18` (package.json and the lockfile root); the README says "Node 22.18 or later". Migration tests: 31/31.
 - **Left undone**: preparing branch `claude/story-6-2-apply-on` (coordinator does it).
 
+- **2026-12-14, first CI run on main (check-only).** PR #23 merged (99325f4) after the hiring manager added `NEON_MIGRATE_DATABASE_URL` to the `preview` environment. Run 49391753946 passed test, migrate and deploy. The Migrate step printed `Mode: check only`, `Applied (8): 0000_init … 0008_document_text` (no 0004), `Pending: nothing pending`, `Done: nothing to do.` Nothing was written to Neon. Relayed by BMad HQ.
+- **2026-12-14, apply switched on.** With the hiring manager's approval (via BMad HQ), branch `claude/story-6-2-apply-on` applies the prepared patch: `MIGRATE_APPLY` `"false"` → `"true"`, its test assertion, and the README and workflow comment wording. The first run after that merge should print `Mode: apply`, the same `Applied (8)`, `Pending: nothing pending`, `Done: nothing to do.`; the first real apply is the next migration.
+
 ## Plan Change Log
 
 ## Review Triage Log
