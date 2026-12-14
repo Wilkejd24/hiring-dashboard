@@ -3,7 +3,7 @@ title: 'Find a candidate'
 type: feature
 ticket: 5
 created: '2026-12-14'
-status: ready-for-dev
+status: in-progress
 baseline_revision: '03c5b3a35907e2238be8a10b15f6ebe73632064a'
 route: full
 route_source: auto
