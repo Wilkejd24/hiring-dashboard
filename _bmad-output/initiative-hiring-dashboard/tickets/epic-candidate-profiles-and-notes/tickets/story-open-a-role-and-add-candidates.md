@@ -54,7 +54,7 @@ The hiring manager creates a role with flags and its own stages, opens it, adds 
 - **Reopen a Closed role:** WHEN the hiring manager reopens a Closed role, the hiring dashboard shall leave its close-out declines Declined.
 - **Roles home:** The hiring dashboard shall open on the roles home for staff, with a Roles link in the header.
 - **Newest stage name:** The hiring dashboard shall show each application's stage by its name in the role's current setup version.
-- **Removed stage name:** IF an application's stage is not in the current version, THEN the hiring dashboard shall show its old name with a version tag.
+- **Removed stage name:** IF a stage is not in the current version, THEN the hiring dashboard shall show its old name with a version tag.
 
 ## Invariants & Boundaries
 
