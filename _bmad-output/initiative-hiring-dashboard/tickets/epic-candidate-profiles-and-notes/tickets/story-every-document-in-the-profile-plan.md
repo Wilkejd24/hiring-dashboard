@@ -3,7 +3,7 @@ title: 'Every document in the profile'
 type: feature
 ticket: '2'
 created: '2026-12-14'
-status: built
+status: done
 baseline_revision: 'd433b28356db1eed00726ac32a6a7a0d364ceda9'
 route: full
 route_source: auto
@@ -114,6 +114,7 @@ context:
 
 - Merge with main after story 2.3 (PR #9, ec14df9), as BMad HQ directed: the migration is regenerated as `0006_documents` (journal idx 5, prevId = 2.3's `0005` snapshot; the plan's "0004" now means this file), and `drizzle-kit generate` reports no drift. The Documents card takes 2.3's `order-2` slot in the stacked layout. 2.3's History card now names the file: "uploaded <file>" / "removed <file>" (E02-UX-63 restricts only note text; the mockup shows file names), with an integration check and an e2e check that both entries reach the history (E02-REQ-32). After the merge: typecheck and lint clean, `npm test` 245 passed (22 files), e2e 11 passed.
 - **2026-12-14, Neon migrated (after merge, c19e5c3).** Applied `0006_documents` (sha256 0c711943…, journal idx 5, `when` 1797269722403) to the Neon `production` branch (`neondb` on `ep-summer-morning`, the origin of the preview's Hyperdrive `hiring-dashboard-preview`, re-checked through the Cloudflare API) over Neon's HTTPS SQL endpoint, in one transaction: its 10 statements plus the `drizzle.__drizzle_migrations` row `drizzle-kit migrate` writes. Before: ids 1-5 matching the hashes of 0000, 0001, 0002, 0003 and 0005; only 0006 pending. After: ids 1-6; `document` and `application_document` present and empty, with checks `document_media_type_allowed`, `document_size_bytes_range`, `document_removed_by_with_removed_at` and the unique index `document_storage_key_idx`; `audit_event_append_only` trigger still present. No seeding or other writes. Applied by the story 2.1 session with the hiring manager's approval; connection details came from the Neon API and were never printed or stored.
+- **2026-12-14, preview check (hiring manager).** On the deployed preview, after migration 0006, the hiring manager ran the plan's preview checks. All passed except step 3: in Safari a PDF showed a blank box in the viewer. Cause: `Content-Security-Policy: sandbox` on inline PDF responses stops Safari's built-in PDF viewer. Fixed in PR #13 (merge 6861dce): inline `application/pdf` responses from `app/files/[token]/route.ts` drop the sandbox directive and keep nosniff, private no-store and the 5-minute signed link. After that deploy, the hiring manager re-tested in Safari and the PDF opens in the viewer. Story accepted.
 
 ## Plan Change Log
 
