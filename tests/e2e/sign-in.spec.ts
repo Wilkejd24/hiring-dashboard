@@ -193,7 +193,7 @@ test("E01-REQ-06 / retro A10: client-side navigation between staff pages calls t
     if (response?.status() !== 429) break;
     await page.waitForTimeout(5_000);
   }
-  await expect(page.getByRole("heading", { name: "Welcome, Admin" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Roles", level: 1 })).toBeVisible();
   await landingRefresh;
 
   let refreshes = 0;
@@ -209,7 +209,7 @@ test("E01-REQ-06 / retro A10: client-side navigation between staff pages calls t
   await expect(page).toHaveURL(/\/users$/);
   await expect.poll(() => refreshes).toBe(1);
 
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Roles" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect.poll(() => refreshes).toBe(2);
   // Both moves were client-side navigations, not full page loads.
