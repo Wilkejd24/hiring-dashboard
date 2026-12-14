@@ -111,6 +111,10 @@ The hiring manager tracks a whole hire in the app without a spreadsheet, and eve
 - **E02-REQ-35 — Unreadable rows:** IF an import row lacks a name or names an unmatched stage, THEN the hiring dashboard shall list that row as skipped with the cause.
 - **E02-REQ-58 — Import matching:** The hiring dashboard shall apply same-person linking (E02-REQ-13) and duplicate refusal (E02-REQ-40) to each imported row.
 - **E02-REQ-36 — Marked as imported:** WHEN the hiring manager confirms an import, the hiring dashboard shall create each application with its stage and outcome, marked "Imported".
+- **E02-REQ-62 — Imported unrated:** WHEN the hiring manager confirms an import, the hiring dashboard shall leave each imported application without a rating.
+- **E02-REQ-63 — Import documents:** WHERE an import includes a ZIP file, the hiring dashboard shall attach each file to the candidate whose name begins the file name.
+- **E02-REQ-64 — Unmatched files:** IF an import ZIP file matches no candidate or has a refused type, THEN the hiring dashboard shall list the file as skipped.
+- **E02-REQ-65 — Original decision date:** WHEN an import row has an outcome and a decision date, the hiring dashboard shall keep that date as the application's decision date.
 
 **Search**
 
@@ -136,10 +140,10 @@ The hiring manager tracks a whole hire in the app without a spreadsheet, and eve
 | **S1** | Open a role and add candidates: role with flags and its own stages, opened with setup version 1, candidates added by hand into one profile, closed out with the emailed-attachment count | E02-REQ-01, E02-REQ-02, E02-REQ-03, E02-REQ-04, E02-REQ-05, E02-REQ-06, E02-REQ-07, E02-REQ-08, E02-REQ-09, E02-REQ-10, E02-REQ-11, E02-REQ-12, E02-REQ-13, E02-REQ-14, E02-REQ-15, E02-REQ-40, E02-REQ-41, E02-REQ-46, E02-REQ-47, E02-REQ-51, E02-REQ-52; plus E02-REQ-42, E02-REQ-43, E02-REQ-50 for its rows | INV-1, INV-9 | OKR-3 (count at close) |
 | **S2** | Every document in the profile: upload one or many, preview in the app, download by 5-minute link, remove, count on the list | E02-REQ-11 (resume field), E02-REQ-16, E02-REQ-17, E02-REQ-18, E02-REQ-19, E02-REQ-20, E02-REQ-53, E02-REQ-59, E02-REQ-60, E02-REQ-61; plus E02-REQ-42, E02-REQ-43, E02-REQ-50 for its rows | INV-1, INV-6, INV-9, INV-10 | OKR-3 (epic bar) |
 | **S3** | Notes, ratings, stages and history: shared notes, rating, stage moves, decline, withdrawal, reopen and hire with reasons, full history | E02-REQ-21, E02-REQ-22, E02-REQ-23, E02-REQ-24, E02-REQ-25, E02-REQ-26, E02-REQ-27, E02-REQ-28, E02-REQ-29, E02-REQ-30, E02-REQ-31, E02-REQ-32, E02-REQ-48, E02-REQ-49, E02-REQ-54, E02-REQ-55, E02-REQ-56; plus E02-REQ-42, E02-REQ-43, E02-REQ-50 for its rows | INV-1, INV-9 | — |
-| **S4** | Bring in hires under way: an exported search becomes profiles in a role after a preview | E02-REQ-07 (imports), E02-REQ-33, E02-REQ-34, E02-REQ-35, E02-REQ-36, E02-REQ-57, E02-REQ-58; plus E02-REQ-42, E02-REQ-43, E02-REQ-50 for its rows | INV-1, INV-9 | — |
+| **S4** | Bring in hires under way: an exported search and its documents ZIP become unrated profiles in a role after a preview | E02-REQ-07 (imports), E02-REQ-33, E02-REQ-34, E02-REQ-35, E02-REQ-36, E02-REQ-57, E02-REQ-58, E02-REQ-62, E02-REQ-63, E02-REQ-64, E02-REQ-65; plus E02-REQ-42, E02-REQ-43, E02-REQ-50 for its rows | INV-1, INV-6, INV-9 | — |
 | **S5** | Find a candidate: search across roles by name, email, notes and document text, scanned PDFs included | E02-REQ-37, E02-REQ-38, E02-REQ-39, E02-REQ-44, E02-REQ-45; plus E02-REQ-42, E02-REQ-43, E02-REQ-50 for its rows | INV-1, INV-9, INV-10 | — |
 
-All 61 requirements, the OKR-3 measurement and the four binding invariants are owned. Retention itself (INV-6) is E06; S2 keeps removed documents for it.
+All 65 requirements, the OKR-3 measurement and the four binding invariants are owned. Retention itself (INV-6) is E06; S2 keeps removed documents for it.
 
 ## Done when
 
@@ -171,15 +175,14 @@ All 61 requirements, the OKR-3 measurement and the four binding invariants are o
 
 ## Notes
 
-- Decision: 2026-12-14 epic refined by adopting the final epic PRD verbatim: 61 requirements, five stories from its Chunky story slice map in its build order (S1; S2 and S3; S4 and S5).
+- Decision: 2026-12-14 epic refined by adopting the final epic PRD verbatim: 61 requirements (65 after the 2026-12-14 import answers), five stories from its Chunky story slice map in its build order (S1; S2 and S3; S4 and S5).
 - Waits on story 1.2 because: every story reads and changes data through its data access layer, permission table and audit events (E02-REQ-42); no Epic 2 story starts until story 1.2 merges.
 - Decision: 2026-12-14 permission rows this epic adds to story 1.2's table, per the epic PRD's Seams. Already in the table and reused: `role.manage`, `candidate.manage` (add and edit candidates), `candidate.view` (view candidates and documents), `note.write_own`. New: `document.manage` (S2), `application.move` for stages and outcomes (S3), `rating.set` (S3), `candidate.import` (S4), `candidate.search` (S5, interviewer too). New rows go to hiring manager and admin unless marked.
 - Assumption: the new permission names follow story 1.2's noun.verb style; the builder may rename them, but not change who holds them. The reused names come from story 1.2's first build (commit aeb0ae8), which was reverted for re-derivation on 2026-12-14; re-check them when story 1.2 merges.
 - Decision: 2026-12-14 S2 and S3 both touch the permission table, the candidate list and the profile with no order between them; accepted, and whichever is built second checks that document entries reach the profile history (E02-REQ-32).
 - Decision: 2026-12-14 the resume field on the add-candidate form (E02-REQ-11) is built in S2 with file storage; S1 builds the other optional fields. S4 also checks that imports take the current setup version (E02-REQ-07).
-- Parked: E02-OQ-3 import fields and whether Drive files come in; hiring manager; before S4; open on story 4, does not block the epic.
-- Parked: E02-OQ-7 whether Assist AI's Advance, Maybe and Pass map to ratings on import; hiring manager; before S4; open on story 4, does not block the epic.
-- Parked: E02-OQ-4 whether imported records count toward Kept one year from their original decision date; hiring manager with E06; before S4; open on story 4, does not block the epic.
+- Decision: 2026-12-14 import questions settled in the epic PRD (commit 5fcbc33): imported candidates start unrated (E02-OQ-7, E02-REQ-62, hiring manager); retention counts from the original decision date (E02-OQ-4, E02-REQ-65, hiring manager); the Drive folder comes in as a ZIP matched by file name, and the dashboard publishes its own import columns (E02-OQ-3, E02-REQ-63, E02-REQ-64; settled by BMad HQ on the hiring manager's behalf, confirmed with story 2.4's approval).
+- Parked: E02-OQ-8 whether Indeed HTML files in an import ZIP become PDFs instead of being skipped; hiring manager with Winston; before story 4 is built, does not block refining it.
 - Parked: E02-OQ-6 which OCR service, its cost, and whether it keeps applicant data; Winston; before S5; open on story 5, does not block the epic.
 - Assumption: with no `ux-epic`, builders lay out screens from DESIGN.md and the epic PRD journeys. Sally (`ux-epic`, fresh chat) accepted by the hiring manager 2026-12-14, before S1; her run goes in `ux-epic-candidate-profiles-and-notes/` here.
 - Assumption: with no `arch-epic`, S1 sets the role, setup-version and application schema under AD-5 and E04 extends it. Winston (`arch-epic`, fresh chat, with E02-OQ-6) accepted by the hiring manager 2026-12-14, before S1; his run goes in `arch-epic-candidate-profiles-and-notes/` here.
