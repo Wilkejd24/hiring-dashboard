@@ -200,7 +200,7 @@ flowchart LR
 | ID | Capability | Owning Epics | OKRs Moved |
 |---|---|---|---|
 | **CAP-1 — Role setup** | Create roles with flags; choose each role's hiring stages and candidate steps, their order and their content | E02, E04 | OKR-3 |
-| **CAP-2 — Candidate record** | Profile, documents, notes, rating, stages, decline with reason, history, import of past hires, search | E02 | OKR-3 |
+| **CAP-2 — Candidate record** | Profile, documents, notes, rating, stages, decline with reason, history, import of hires from earlier tools, search | E02 | OKR-3 |
 | **CAP-3 — Committee review** | Candidate writeup, private share link, committee feedback | E03 | OKR-3 |
 | **CAP-4 — Decision record** | Committee vote and consistory vote with dates and outcomes | E03 | OKR-3 |
 | **CAP-5 — Application intake** | Public form with completed-assessment fields, process steps shown, automatic acknowledgment, duplicate matching | E04 | OKR-1 |
