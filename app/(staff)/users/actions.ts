@@ -51,7 +51,10 @@ export async function updateUserAction(_previous: UserFormState, formData: FormD
 export async function setUserActiveAction(_previous: UserFormState, formData: FormData): Promise<UserFormState> {
   const actor = actorFromSession(await requireStaffSession());
   const id = text(formData, "id") ?? "";
-  const result = await setUserActive(actor, id, text(formData, "active") === "true");
+  const raw = formData.get("active");
+  // Only "true" and "false" mean something; anything else is refused (retro A10).
+  const active = raw === "true" ? true : raw === "false" ? false : raw;
+  const result = await setUserActive(actor, id, active);
   if (result.ok) revalidate(id);
   return summary(result);
 }

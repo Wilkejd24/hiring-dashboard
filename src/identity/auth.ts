@@ -3,9 +3,10 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink } from "better-auth/plugins/magic-link";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { recordAuditEventSafely } from "@/src/core/audit";
+import { maskEmail } from "@/src/core/mask";
 import * as schema from "@/src/core/schema";
 import { getDb, type Db } from "@/src/platform/db";
 import { sendEmail } from "@/src/platform/email";
@@ -19,11 +20,12 @@ export const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
 /** ...and slide forward at most once an hour while in use. */
 export const SESSION_UPDATE_AGE_SECONDS = 60 * 60;
 
-async function findActiveUserByEmail(db: Db, email: string) {
+/** The user with this (lowercased) address, active or not, or null. */
+async function findUserForLink(db: Db, email: string) {
   const [found] = await db
-    .select({ id: schema.user.id })
+    .select({ id: schema.user.id, active: schema.user.active })
     .from(schema.user)
-    .where(and(eq(schema.user.email, email.trim().toLowerCase()), eq(schema.user.active, true)))
+    .where(eq(schema.user.email, email.trim().toLowerCase()))
     .limit(1);
   return found ?? null;
 }
@@ -56,6 +58,30 @@ async function isActiveUser(db: Db, userId: string) {
     .where(eq(schema.user.id, userId))
     .limit(1);
   return found?.active === true;
+}
+
+/**
+ * Like `isActiveUser`, but waits for a deactivation still holding the row's
+ * lock and then reads its committed result (retro A8).
+ */
+async function isActiveUserAfterPendingChanges(db: Db, userId: string) {
+  const [found] = await db
+    .select({ active: schema.user.active })
+    .from(schema.user)
+    .where(eq(schema.user.id, userId))
+    .for("share");
+  return found?.active === true;
+}
+
+async function recordInactiveUserRefusal(db: Db, userId: string) {
+  await recordAuditEventSafely(db, {
+    actorUserId: userId,
+    action: "sign_in.refused",
+    outcome: "refused",
+    recordType: "user",
+    recordId: userId,
+    details: { reason: "inactive_user" },
+  });
 }
 
 export function createAuth(db: Db) {
@@ -111,18 +137,19 @@ export function createAuth(db: Db) {
           // A user switched off after their link was sent gets no session.
           before: async (session) => {
             if (await isActiveUser(db, session.userId)) return undefined;
-            await recordAuditEventSafely(db, {
-              actorUserId: session.userId,
-              action: "sign_in.refused",
-              outcome: "refused",
-              recordType: "user",
-              recordId: session.userId,
-              details: { reason: "inactive_user" },
-            });
+            await recordInactiveUserRefusal(db, session.userId);
             return false;
           },
-          // E01-REQ-17: one event per successful sign-in.
+          // Runs after the session row is committed. A deactivation that
+          // committed after `before` passed (its session delete could miss
+          // this row) is caught here: the session is deleted again (retro A8).
+          // E01-REQ-17: otherwise one event per successful sign-in.
           after: async (session) => {
+            if (!(await isActiveUserAfterPendingChanges(db, session.userId))) {
+              await db.delete(schema.session).where(eq(schema.session.id, session.id));
+              await recordInactiveUserRefusal(db, session.userId);
+              return;
+            }
             await recordAuditEventSafely(db, {
               actorUserId: session.userId,
               action: "sign_in.succeeded",
@@ -143,16 +170,30 @@ export function createAuth(db: Db) {
         // E01-REQ-02/03: unknown or inactive addresses return the same response
         // and get no email. A send failure is logged, not shown (E01-REQ-01).
         sendMagicLink: async ({ email, url }) => {
-          const found = await findActiveUserByEmail(db, email);
-          if (!found) {
+          const found = await findUserForLink(db, email);
+          if (!found?.active) {
             // E01-REQ-17: recorded, but the answer stays the same (E01-REQ-02/03).
-            await recordAuditEventSafely(db, {
-              actorUserId: null,
-              action: "sign_in.refused",
-              outcome: "refused",
-              recordType: "user",
-              details: { reason: "unknown_or_inactive_email", email: email.trim().toLowerCase() },
-            });
+            // A deactivated user's attempt is recorded against that user (retro A9).
+            await recordAuditEventSafely(
+              db,
+              found
+                ? {
+                    actorUserId: found.id,
+                    action: "sign_in.refused",
+                    outcome: "refused",
+                    recordType: "user",
+                    recordId: found.id,
+                    details: { reason: "inactive_user" },
+                  }
+                : {
+                    actorUserId: null,
+                    action: "sign_in.refused",
+                    outcome: "refused",
+                    recordType: "user",
+                    // Masked: the audit log is permanent (retro A11).
+                    details: { reason: "unknown_or_inactive_email", email: maskEmail(email) },
+                  },
+            );
             return;
           }
           try {

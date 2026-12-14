@@ -3,7 +3,14 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: {
-    alias: { "@": fileURLToPath(new URL(".", import.meta.url)) },
+    alias: [
+      { find: "@", replacement: fileURLToPath(new URL(".", import.meta.url)) },
+      // `worker.ts` imports the OpenNext build output, which tests do not build.
+      {
+        find: /^\.\/\.open-next\/worker\.js$/,
+        replacement: fileURLToPath(new URL("./tests/integration/stubs/open-next-worker.ts", import.meta.url)),
+      },
+    ],
   },
   test: {
     environment: "node",

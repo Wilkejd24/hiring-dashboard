@@ -36,8 +36,10 @@ Lint fails if code outside `src/platform/` imports `pg`, `resend` or the Drizzle
   | `role.manage`, `candidate.manage`, `writeup.manage`, `share_link.manage`, `message.send`, `record.manage` | yes | yes | |
   | `candidate.view`, `note.write_own` | yes | yes | yes |
 
-- **Data access layer:** every read or change of protected data goes through `withAccess(actor, { permission, action, record }, run)` in `src/access/`. It checks the permission, records a refusal (and throws `AccessRefusedError`), or runs the work in a transaction and records the allowed event in the same transaction. Event names are `noun.verb` (`user.created`, `user.viewed`, `access_log.viewed`, `sign_in.succeeded`, `sign_in.refused`, ...).
-- **Sign-ins are recorded:** each successful link sign-in, each link request for an unknown or inactive address (with the typed address), each refused link (reused, expired) and each inactive user opening an old link. A failed audit write is logged and never changes the sign-in answer.
+- **Data access layer:** every read or change of protected data goes through `withAccess(actor, { permission, action, record }, run)` in `src/access/`. It checks the permission, records a refusal (and throws `AccessRefusedError`), or runs the work in a transaction and records the allowed event in the same transaction. Inside that transaction it reads the actor's user row again, so an actor demoted or deactivated since the request began is refused the same way. Event names are `noun.verb` (`user.created`, `user.viewed`, `access_log.viewed`, `sign_in.succeeded`, `sign_in.refused`, ...).
+- **Sign-ins are recorded:** each successful link sign-in, each link request for an unknown address (the typed address masked, `j***@example.org`; older rows keep the full address), each link request or old-link open by a deactivated user (against that user's id), and each refused link (reused, expired). The first admin's creation records `user.created` with no actor. A failed audit write is logged and never changes the sign-in answer.
+- **Auth routes are allow-listed.** `app/api/auth/[...all]/route.ts` forwards only the Better Auth endpoints the app uses (`ALLOWED_AUTH_ROUTES` in `src/identity/auth-routes.ts`: link request, link open, get-session, sign-out) and answers 403 to every other, so self-service routes such as `/update-user` stay closed, including ones a Better Auth upgrade adds. When a feature needs another auth endpoint over HTTP, add it to that list with a test. Server actions call `auth.api.*` directly and are not affected.
+- **Deactivation** also deletes the user's unused sign-in links, so a deactivate-then-reactivate does not revive an old link.
 - **Access log** (`/access-log`, admins only): the latest 200 events, newest first. Filter by who did it ("Done by", the actor) and/or by record id. A user's page links to both views of that user.
 - **Audit events are append-only.** The app has no function to edit or delete them, and a database row trigger (migration `0002_audit_append_only`) refuses every row `UPDATE` and `DELETE` on `audit_event`. The trigger does not stop `TRUNCATE` (row triggers do not fire for it; the tests use it to reset) or the table owner disabling the trigger. Running the app as a separate low-privilege database role, without those rights, is a launch-check item.
 
@@ -89,6 +91,8 @@ npm run build:worker       # OpenNext Cloudflare build into .open-next/
 ```
 
 First Playwright run on a new machine: `npx playwright install chromium`.
+
+**In CI:** `.github/workflows/deploy-preview.yml` runs a `test` job first (typecheck, lint and `npm test` against a throwaway `postgres:16` service); the `deploy` job needs it, so a failing test stops the preview deploy. The deploy job runs only from `main`, also when started by hand. CI never migrates or writes to Neon. The e2e suite is not in CI (it needs a Next build and a browser per run): run `npm run e2e` by hand before merging.
 
 ## Database migrations
 

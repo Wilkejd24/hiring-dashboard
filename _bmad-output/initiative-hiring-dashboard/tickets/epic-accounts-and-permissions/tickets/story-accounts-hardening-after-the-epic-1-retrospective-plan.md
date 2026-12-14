@@ -3,14 +3,14 @@ title: 'Accounts hardening after the Epic 1 retrospective'
 type: bugfix
 ticket: '3'
 created: '2026-12-14'
-status: in-progress
+status: in-review
 baseline_revision: 'e824bfed9abc23694588ff129bc60c70c6ee98c4'
 route: full
 route_source: auto
 risk: high
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md

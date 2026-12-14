@@ -1,6 +1,7 @@
 import { recordAuditEvent, type DbOrTx } from "@/src/core/audit";
 import type { AppRole } from "@/src/core/schema";
 import { can, type Permission } from "@/src/identity/permissions";
+import { getActorStateTx } from "@/src/identity/users";
 import type { StaffSession } from "@/src/identity/session";
 import { getDb, type Db, type Tx } from "@/src/platform/db";
 
@@ -60,6 +61,23 @@ export type AccessRequest<T> = {
   details?: Record<string, unknown> | ((result: NonNullable<T>) => Record<string, unknown>);
 };
 
+/** Writes the `refused` event for a request. */
+async function recordRefusal(
+  db: DbOrTx,
+  actor: Actor | null,
+  request: Pick<AccessRequest<unknown>, "permission" | "action"> & { record: { type: string; id?: unknown } },
+) {
+  const id = typeof request.record.id === "string" ? request.record.id : null;
+  await recordAuditEvent(db, {
+    actorUserId: actor?.userId ?? null,
+    action: request.action,
+    outcome: "refused",
+    recordType: request.record.type,
+    recordId: id,
+    details: { permission: request.permission },
+  });
+}
+
 /**
  * Checks the permission only. Refused: writes a `refused` event and throws
  * AccessRefusedError. Allowed: writes nothing (the caller's `withAccess` will).
@@ -70,22 +88,20 @@ export async function assertAccess(
   db: Db = getDb(),
 ): Promise<Actor> {
   if (actor && can(actor.appRole, request.permission)) return actor;
-  const id = typeof request.record.id === "string" ? request.record.id : null;
-  await recordAuditEvent(db, {
-    actorUserId: actor?.userId ?? null,
-    action: request.action,
-    outcome: "refused",
-    recordType: request.record.type,
-    recordId: id,
-    details: { permission: request.permission },
-  });
+  await recordRefusal(db, actor, request);
   throw new AccessRefusedError(request.permission, request.action);
 }
+
+/** Thrown inside `withAccess`'s transaction when the actor's row no longer allows the request. */
+const STALE_ACTOR = Symbol("stale actor");
 
 /**
  * Runs `run` only when `actor` has `permission`.
  *
  * - Refused: writes a `refused` event, throws AccessRefusedError; `run` never runs.
+ * - Inside the transaction, before `run`, the actor's row is read again: a
+ *   demotion or deactivation committed since the request began refuses the
+ *   same way (retro A6). That refusal's event is written after the rollback.
  * - Allowed: runs `run` in a transaction and writes the `allowed` event in the
  *   same transaction, so a change is never kept without its record.
  * - `run` returning null or undefined means nothing was found: no event.
@@ -99,19 +115,27 @@ export async function withAccess<T>(
 ): Promise<T> {
   const allowed = await assertAccess(actor, request, db);
 
-  return db.transaction(async (tx) => {
-    const result = await run(tx);
-    if (result === null || result === undefined) return result;
-    const { id } = request.record;
-    const details = typeof request.details === "function" ? request.details(result) : request.details;
-    await recordAuditEvent(tx, {
-      actorUserId: allowed.userId,
-      action: request.action,
-      outcome: "allowed",
-      recordType: request.record.type,
-      recordId: typeof id === "function" ? id(result) : (id ?? null),
-      details: details ?? {},
+  try {
+    return await db.transaction(async (tx) => {
+      const state = await getActorStateTx(tx, allowed.userId);
+      if (!state?.active || !can(state.appRole, request.permission)) throw STALE_ACTOR;
+      const result = await run(tx);
+      if (result === null || result === undefined) return result;
+      const { id } = request.record;
+      const details = typeof request.details === "function" ? request.details(result) : request.details;
+      await recordAuditEvent(tx, {
+        actorUserId: allowed.userId,
+        action: request.action,
+        outcome: "allowed",
+        recordType: request.record.type,
+        recordId: typeof id === "function" ? id(result) : (id ?? null),
+        details: details ?? {},
+      });
+      return result;
     });
-    return result;
-  });
+  } catch (error) {
+    if (error !== STALE_ACTOR) throw error;
+    await recordRefusal(db, allowed, request);
+    throw new AccessRefusedError(request.permission, request.action);
+  }
 }
