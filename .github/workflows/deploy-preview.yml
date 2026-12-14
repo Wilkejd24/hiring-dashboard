@@ -1,0 +1,37 @@
+# Builds the app and deploys it to the preview Worker
+# (hiring-dashboard-preview.<subdomain>.workers.dev).
+# Needs the repository secret CLOUDFLARE_API_TOKEN (Workers Scripts edit, Hyperdrive edit).
+# App settings (BETTER_AUTH_SECRET and the rest) live in Cloudflare, not here.
+name: Deploy preview
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: deploy-preview
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 6643dd041dc1b3d1345b62fe452ca3ab
+      NEXT_TELEMETRY_DISABLED: "1"
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck && npm run lint
+      - run: npm run deploy:preview

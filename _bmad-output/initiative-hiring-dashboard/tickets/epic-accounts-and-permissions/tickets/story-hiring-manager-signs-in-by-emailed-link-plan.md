@@ -3,7 +3,7 @@ title: 'Hiring manager signs in by emailed link'
 type: feature
 ticket: '1'
 created: '2026-12-13'
-status: in-progress
+status: built
 baseline_revision: '36eaa1dc908551fd3ae32e2b6e09b8c9488489f9'
 route: full
 route_source: auto
@@ -74,7 +74,7 @@ Greenfield: the repo holds only `_bmad*/`, `docs/brand/` and `.gitignore`. No ex
 - [x] `tests/integration/*.test.ts` (Vitest, local Postgres) -- every I/O matrix row with captured email and controlled clock.
 - [x] `tests/e2e/sign-in.spec.ts` (Playwright) -- landing, staff page without session, sign-out, banner on every staff page.
 - [x] `README.md` -- setup, env names, migration and deploy commands, human steps.
-- [ ] Deploy (after the hiring manager sets up the accounts) -- give a short one-step-at-a-time checklist for Neon, Cloudflare and Resend; run migrations on Neon, `opennextjs-cloudflare deploy` to a preview; record INV-10, INV-11 and the phone-to-laptop check in Implementation Notes.
+- [x] Deploy (after the hiring manager sets up the accounts) -- give a short one-step-at-a-time checklist for Neon, Cloudflare and Resend; run migrations on Neon, `opennextjs-cloudflare deploy` to a preview; record INV-10, INV-11 and the phone-to-laptop check in Implementation Notes.
 
 **Acceptance Criteria:**
 - WHEN the hiring manager uses the deployed preview, the hiring dashboard shall let them request a link, sign in from the email, see the banner and their name, sign out, and refuse a second use of the same link.
@@ -98,6 +98,17 @@ Greenfield: the repo holds only `_bmad*/`, `docs/brand/` and `.gitignore`. No ex
 **Still open (plan stays `in-progress`):** the Deploy task. It needs the hiring manager's Neon, Cloudflare and Resend accounts; the one-step-at-a-time checklist is in `README.md` ("Deploy the preview"). The Hyperdrive id in `wrangler.jsonc` is a placeholder until step 5. INV-10 (HTTP redirect, Neon TLS), INV-11 (Neon restore window) and the phone-to-laptop check on real devices are to be recorded here after deploy.
 
 **2026-12-14, after review.** Both review patches applied (session slides only through the keep-alive route; refused-link message shows even when signed in), each with a new e2e test. All four Verification commands pass again: 27 integration, 6 e2e, Worker build. Status left `in-progress` rather than `built`, per the frozen decision, until the Deploy task and its manual checks are done.
+
+**2026-12-14, deploy steps 1-2 (Neon).** The hiring manager created the Neon project (direct, non-pooled endpoint in AWS us-east-1). Neon serves **Postgres 18.7**, not the 16 named in the README; the schema uses nothing version-specific, and local tests still run on 16. Migration `0000_init` is applied: tables `account`, `session`, `user`, `verification`, and one row in `drizzle.__drizzle_migrations` with the hash `drizzle-kit migrate` computes. Cloud Claude sessions cannot open port 5432 (HTTPS only), so `npm run db:migrate` hangs there. The migration went over Neon's HTTPS SQL endpoint instead (`@neondatabase/serverless`, from a scratch folder, not a repo dependency). All statements and the bookkeeping row ran in one transaction. From a normal machine, `npm run db:migrate` works as the README says. Restore window (INV-11): Neon's free plan has no restore window to turn on; it allows only manual snapshots. Fine for the test-data preview (AD-12 keeps real applicants out until the launch check). **Open for the launch check:** daily backups need either Neon's paid plan or a scheduled export (the weekly full export in the spine), plus a tested restore.
+
+**2026-12-14, deploy steps 3-5.** Resend and Cloudflare accounts created by the hiring manager. Hyperdrive config `hiring-dashboard-preview` created (id in `wrangler.jsonc` under `env.preview`; connection string without `channel_binding`, `sslmode=require`). `keep_vars` moved out of `env.preview` (wrangler reads it only at the top level, where it already applies). Step 6 (deploy) from a Claude cloud session fails at the static-asset upload with 401: the session's proxy puts the saved Cloudflare token on every `api.cloudflare.com` request, replacing the short-lived upload pass wrangler sends for that step. The deploy has to run somewhere that holds the token itself (the hiring manager's computer, or CI).
+
+**2026-12-14, deploy steps 6-7.** Deploys run from GitHub Actions (`.github/workflows/deploy-preview.yml`, secret `CLOUDFLARE_API_TOKEN`). The first run created `hiring-dashboard-preview` at `https://hiring-dashboard-preview.justinwilke.workers.dev` with `ASSETS` and `HYPERDRIVE` bindings. Settings: `RESEND_API_KEY` and `FIRST_ADMIN_EMAIL` were added by the hiring manager in the Cloudflare dashboard; `BETTER_AUTH_SECRET` (generated, never displayed), `BETTER_AUTH_URL` and `EMAIL_FROM` were set through the API. `LAUNCH_CHECK_DATE` and `EMAIL_TRANSPORT` are unset. Over HTTPS: `/` 307 to `/sign-in`, `/sign-in` 200, HSTS and `X-Robots-Tag` on every response.
+- **INV-10 failed on first deploy:** `http://` on workers.dev was served with 200, not redirected. Fix: Worker entry `worker.ts` wraps the OpenNext worker and answers non-local `http:` requests with a 308 to the same URL over HTTPS (`src/http/https-redirect.ts`, 3 new tests). `wrangler dev` cannot show this: its dev proxy rewrites header values that name the host back to the local `http://` origin, so the check is against the deployed preview. **Verified on the preview after redeploy:** `http://…/sign-in?x=1` returns 308 to `https://…/sign-in?x=1`; HTTPS pages unchanged; all settings kept across the deploy (`keep_vars`).
+
+**2026-12-14, step 8 manual checks on the preview, by the hiring manager: all passed.** Requested a link, signed in from the email, saw the test-data banner, their name and "Admin", signed out; reopening the same link was refused. A link requested on a phone and opened on a laptop in a private window signed the laptop in. Together with the 308 HTTP-to-HTTPS check above, all three acceptance criteria hold on the deployed preview. Plan status moves to `built`.
+- **Carried to the launch check (AD-12), not this story:** INV-11 daily backups (Neon free plan has no restore window; needs the paid plan or a scheduled export, plus a tested restore); confirming Neon TLS-only connections in the console.
+- **Workflow triggers:** the story branch was dropped from `.github/workflows/deploy-preview.yml` before merge; only `main` (and manual runs) deploy.
 
 ## Plan Change Log
 
