@@ -1,0 +1,153 @@
+import { readFile } from "node:fs/promises";
+import { expect, test, type Page } from "@playwright/test";
+import { E2E_ADMIN_EMAIL, E2E_EMAIL_FILE } from "../../playwright.config";
+
+const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
+const REFUSED = "You do not have permission to see this page.";
+const LAST_ADMIN = "There must always be at least one active admin.";
+const INTERVIEWER_EMAIL = "ivan.interviewer@example.org";
+const INTERVIEWER_NAME = "Ivan Interviewer";
+
+type Captured = { to: string; text: string };
+
+async function emailsTo(address: string): Promise<Captured[]> {
+  try {
+    const raw = await readFile(E2E_EMAIL_FILE, "utf8");
+    return raw
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => JSON.parse(l) as Captured)
+      .filter((m) => m.to === address);
+  } catch {
+    return [];
+  }
+}
+
+async function requestLink(page: Page, email: string) {
+  await page.goto("/sign-in");
+  await page.getByLabel("Church email address").fill(email);
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await expect(page.getByRole("status")).toContainText(CONFIRMATION);
+}
+
+async function latestLinkFor(email: string, before: number): Promise<string> {
+  await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
+  const messages = await emailsTo(email);
+  return messages.at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
+}
+
+/**
+ * Signs in through the emailed link. Better Auth limits link opens to 5 a
+ * minute per address; a limited open (429) never reaches the link, so wait and retry.
+ */
+async function signIn(page: Page, email: string) {
+  const before = (await emailsTo(email)).length;
+  await requestLink(page, email);
+  const link = await latestLinkFor(email, before);
+  for (let attempt = 0; attempt < 15; attempt++) {
+    const response = await page.goto(link);
+    if (response?.status() !== 429) break;
+    await page.waitForTimeout(5_000);
+  }
+  await expect(page).toHaveURL(/\/$/);
+}
+
+const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
+
+test("admin manages an interviewer; the interviewer is refused admin pages; the log shows it all", async ({ browser }) => {
+  test.setTimeout(180_000);
+
+  // Admin signs in and sees the admin links.
+  const adminContext = await browser.newContext();
+  const admin = await adminContext.newPage();
+  await signIn(admin, E2E_ADMIN_EMAIL);
+  await expect(nav(admin).getByRole("link", { name: "Users" })).toBeVisible();
+  await expect(nav(admin).getByRole("link", { name: "Access log" })).toBeVisible();
+
+  // Adds an interviewer through the form (E01-REQ-08).
+  await nav(admin).getByRole("link", { name: "Users" }).click();
+  await expect(admin.getByRole("heading", { name: "Users", level: 1 })).toBeVisible();
+  await admin.getByLabel("Email address").fill(INTERVIEWER_EMAIL);
+  await admin.getByLabel("Name (optional)").fill(INTERVIEWER_NAME);
+  await admin.getByLabel("App role").selectOption({ label: "Interviewer" });
+  await admin.getByRole("button", { name: "Add user" }).click();
+  await expect(admin.getByRole("status")).toHaveText(`Added ${INTERVIEWER_NAME}.`);
+  const row = admin.getByTestId("user-row").filter({ hasText: INTERVIEWER_EMAIL });
+  await expect(row).toContainText("Interviewer");
+  await expect(row).toContainText("Active");
+
+  // The access log shows user.created.
+  await admin.goto("/access-log");
+  await expect(admin.getByTestId("access-log-row").filter({ hasText: "user.created" })).toContainText(INTERVIEWER_NAME);
+
+  // The interviewer signs in from the captured email and sees no admin links...
+  const ivanContext = await browser.newContext();
+  const ivan = await ivanContext.newPage();
+  await signIn(ivan, INTERVIEWER_EMAIL);
+  await expect(ivan.getByTestId("app-role")).toHaveText("Interviewer");
+  await expect(nav(ivan).getByRole("link", { name: "Home" })).toBeVisible();
+  await expect(nav(ivan).getByRole("link", { name: "Users" })).toHaveCount(0);
+  await expect(nav(ivan).getByRole("link", { name: "Access log" })).toHaveCount(0);
+
+  // ...and is refused both admin pages (E01-REQ-11/12).
+  for (const path of ["/users", "/access-log"]) {
+    await ivan.goto(path);
+    await expect(ivan.getByText(REFUSED)).toBeVisible();
+    await expect(ivan.getByTestId("user-row")).toHaveCount(0);
+    await expect(ivan.getByTestId("access-log-row")).toHaveCount(0);
+  }
+
+  // Admin filters the log by the interviewer: only their events, newest first, both refusals included.
+  await admin.goto("/access-log");
+  await admin.getByLabel("Done by").selectOption({ label: `${INTERVIEWER_NAME} (${INTERVIEWER_EMAIL})` });
+  await admin.getByRole("button", { name: "Filter" }).click();
+  await expect(admin).toHaveURL(/user=/);
+  const rows = admin.getByTestId("access-log-row");
+  await expect(rows.getByTestId("access-log-action")).toHaveText(["access_log.viewed", "user.listed", "sign_in.succeeded"]);
+  await expect(rows.getByTestId("access-log-outcome")).toHaveText(["refused", "refused", "allowed"]);
+  for (const r of await rows.all()) await expect(r).toContainText(INTERVIEWER_NAME);
+  const times = await rows.locator("time").evaluateAll((els) => els.map((e) => Date.parse(e.getAttribute("datetime")!)));
+  expect([...times].sort((a, b) => b - a)).toEqual(times);
+
+  // Admin changes the interviewer's role, then deactivates them (E01-REQ-09).
+  await admin.goto("/users");
+  await admin.getByRole("link", { name: INTERVIEWER_NAME }).click();
+  await expect(admin.getByRole("heading", { name: INTERVIEWER_NAME, level: 1 })).toBeVisible();
+  await admin.getByLabel("App role").selectOption({ label: "Hiring manager" });
+  await admin.getByRole("button", { name: "Save changes" }).click();
+  await expect(admin.getByRole("status")).toHaveText("Saved.");
+  await expect(admin.getByTestId("user-role")).toHaveText("Hiring manager");
+  await admin.getByRole("button", { name: "Deactivate user" }).click();
+  await expect(admin.getByRole("button", { name: "Reactivate user" })).toBeVisible();
+
+  // The interviewer's next request goes to sign-in.
+  await ivan.goto("/");
+  await expect(ivan).toHaveURL(/\/sign-in$/);
+
+  // The user page's record link shows each change.
+  await admin.getByRole("link", { name: "Changes to this user" }).click();
+  await expect(admin).toHaveURL(/record=/);
+  await expect(admin.getByTestId("access-log-row").first()).toBeVisible();
+  const actions = await admin.getByTestId("access-log-action").allTextContents();
+  const at = (name: string) => actions.indexOf(name);
+  for (const name of ["user.deactivated", "user.updated", "user.created"]) expect(actions).toContain(name);
+  expect(at("user.deactivated")).toBeLessThan(at("user.updated"));
+  expect(at("user.updated")).toBeLessThan(at("user.created"));
+  await expect(admin.getByTestId("access-log-row").filter({ hasText: "user.updated" })).toContainText("appRole: interviewer → hiring_manager");
+
+  // The sole admin cannot remove their own admin role or deactivate themself (E01-REQ-10).
+  await admin.goto("/users");
+  await admin.getByRole("link", { name: "Admin", exact: true }).click();
+  await expect(admin.getByRole("heading", { name: "Admin", level: 1 })).toBeVisible();
+  await admin.getByLabel("App role").selectOption({ label: "Hiring manager" });
+  await admin.getByRole("button", { name: "Save changes" }).click();
+  await expect(admin.getByRole("alert").filter({ hasText: LAST_ADMIN })).toBeVisible();
+  await admin.getByRole("button", { name: "Deactivate my account" }).click();
+  await expect(admin.getByRole("alert").filter({ hasText: LAST_ADMIN })).toHaveCount(2);
+  await admin.reload();
+  await expect(admin.getByTestId("user-role")).toHaveText("Admin");
+  await expect(nav(admin).getByRole("link", { name: "Users" })).toBeVisible();
+
+  await ivanContext.close();
+  await adminContext.close();
+});
