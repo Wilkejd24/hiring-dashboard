@@ -29,7 +29,7 @@ The hiring manager creates a role with flags and its own stages, opens it, adds 
 - **E02-REQ-05 — Edit stages:** The hiring dashboard shall let the hiring manager add, remove, rename and reorder each role's stages.
 - **E02-REQ-06 — Save a setup version:** WHEN the hiring manager changes a role from Draft to Open, the hiring dashboard shall save the role's stages as setup version 1.
 - **E02-REQ-08 — New version on change:** WHEN the hiring manager changes the stages of a role past Draft, the hiring dashboard shall save a new setup version.
-- **E02-REQ-09 — Stage still in use:** IF the hiring manager removes a stage that holds applications on the current setup version, THEN the hiring dashboard shall refuse the removal.
+- **E02-REQ-09 — Stage still in use:** IF the hiring manager removes a stage that holds open applications on the current setup version, THEN the hiring dashboard shall refuse the removal.
 - **E02-REQ-07 — Application keeps its version:** WHEN a candidate is added or imported, the hiring dashboard shall link the application to the role's current setup version.
 - **E02-REQ-47 — Where candidates go:** IF the hiring manager adds a candidate by hand to a Draft, Filled or Closed role, THEN the hiring dashboard shall refuse it.
 - **E02-REQ-10 — Add by hand:** WHEN the hiring manager adds a candidate with a name and a role, the hiring dashboard shall create an applicant and an application.
@@ -98,7 +98,7 @@ Verify: On the deployed preview, the hiring manager creates and opens "Youth Pas
 - Waits on story 1.2 because: it builds the data access layer, permission table and audit events this story uses.
 - Decision: 2026-12-14 "Added", "Imported" and E04's "Applied" are the application's origin; source is the optional free-text field, such as Referral (AD-14).
 - Decision: 2026-12-14 the setup version is one definition value E04 extends; version 1 locks when the role leaves Draft, and a stage keeps its id across versions (AD-13).
-- Decision: 2026-12-14 stage removal is refused only while open applications on the current version sit in the stage; ended applications do not block it. This narrows E02-REQ-09 (hiring manager, recorded in the arch-epic).
+- Decision: 2026-12-14 stage removal is refused only while open applications on the current version sit in the stage; ended applications do not block it. E02-REQ-09 now says open applications (hiring manager; epic PRD b4988a7).
 - Decision: 2026-12-14 this story creates the person, role, setup-version, application and history tables, with the whole history kind list so S2 and S3 can build in parallel (AD-14, AD-15), and adds `src/hiring` to the module-direction lint rule.
 - Re-check against main 2185eb1 (story 1.2 merged): permission names and the `withAccess` and `assertAccess` shapes match the arch-epic; the lint rule does not cover `src/hiring` yet (this story adds it); the last migration is 0002, so Epic 2 migrations start at 0003.
 - High risk check: before S2 and S3 start, a reviewer confirms the role, setup-version and application records against AD-5 and E04's Epic map entry.

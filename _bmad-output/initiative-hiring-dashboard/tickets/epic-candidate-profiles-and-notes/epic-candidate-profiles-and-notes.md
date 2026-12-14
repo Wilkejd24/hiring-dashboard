@@ -53,7 +53,7 @@ The hiring manager tracks a whole hire in the app without a spreadsheet, and eve
 - **E02-REQ-06 — Save a setup version:** WHEN the hiring manager changes a role from Draft to Open, the hiring dashboard shall save the role's stages as setup version 1.
 - **E02-REQ-07 — Application keeps its version:** WHEN a candidate is added or imported, the hiring dashboard shall link the application to the role's current setup version.
 - **E02-REQ-08 — New version on change:** WHEN the hiring manager changes the stages of a role past Draft, the hiring dashboard shall save a new setup version.
-- **E02-REQ-09 — Stage still in use:** IF the hiring manager removes a stage that holds applications on the current setup version, THEN the hiring dashboard shall refuse the removal.
+- **E02-REQ-09 — Stage still in use:** IF the hiring manager removes a stage that holds open applications on the current setup version, THEN the hiring dashboard shall refuse the removal.
 - **E02-REQ-46 — Allowed status changes:** IF the hiring manager requests a role status change the role status diagram does not show, THEN the hiring dashboard shall refuse the change.
 - **E02-REQ-47 — Where candidates go:** IF the hiring manager adds a candidate by hand to a Draft, Filled or Closed role, THEN the hiring dashboard shall refuse it.
 - **E02-REQ-48 — Record a hire:** WHEN the hiring manager records a hire with a reason, the hiring dashboard shall set the application's outcome to Hired.
@@ -187,7 +187,7 @@ All 65 requirements, the OKR-3 measurement and the four binding invariants are o
 - Parked: E02-OQ-8 whether Indeed HTML files in an import ZIP become PDFs instead of being skipped; hiring manager with Winston; before story 4 is built, does not block refining it.
 - Decision: 2026-12-14 E02-OQ-6 answered: Google Cloud Vision for scanned PDF pages only, $0 at this volume, no storage or training on input; Workers Paid before S5 (AD-19; hiring manager chose it).
 - Assumption: with no `ux-epic`, builders lay out screens from DESIGN.md and the epic PRD journeys. Sally (`ux-epic`, fresh chat) accepted by the hiring manager 2026-12-14, before S1; her run goes in `ux-epic-candidate-profiles-and-notes/` here.
-- Decision: 2026-12-14 Winston's arch-epic is final (AD-13 to AD-20) and its story-ticket changes are applied to stories 1, 2, 3 and 5, with audit names aligned on story 4. Stage removal is refused only while open applications sit in the stage, narrowing E02-REQ-09 (hiring manager); the epic PRD wording should follow.
+- Decision: 2026-12-14 Winston's arch-epic is final (AD-13 to AD-20) and its story-ticket changes are applied to stories 1, 2, 3 and 5, with audit names aligned on story 4. Stage removal is refused only while open applications sit in the stage; E02-REQ-09 now says open applications (hiring manager; epic PRD b4988a7).
 - Decision: 2026-12-14 story 1.2 merged to main (2185eb1): reused permission names and `withAccess` match; S1 adds `src/hiring` to the lint rule and starts migrations at 0003; S3 adds domain-refusal recording (AD-20); S5 adds the system actor (AD-17).
 - Assumption: the arch-epic has no decision-date column for E02-REQ-65; story 4 dates the imported outcome's history entry instead. Winston to confirm before story 4 is built.
 - Parked: E03 rating on the share link, E05 candidates without email (OKR-2), and per-role access (Later) stay with their owners per the epic PRD's Open questions.
