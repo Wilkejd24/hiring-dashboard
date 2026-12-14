@@ -3,7 +3,7 @@ title: 'Notes, ratings, stages and history'
 type: feature
 ticket: 3
 created: '2026-12-14'
-status: built
+status: done
 baseline_revision: 'd433b28356db1eed00726ac32a6a7a0d364ceda9'
 route: full
 route_source: auto
@@ -105,6 +105,7 @@ context:
 - 2026-12-14 build: `appendHistoryTx` moved to `src/hiring/history.ts` (re-exported from `candidates.ts`) so `roles.ts` can write close-out history without a roles ↔ candidates import cycle. `RoleSummary` gains `closedAt`, `closedByName`, `closeOutReason`, `closeOutDeclinedCount`; `RoleDetail` gains `openCount`. `role.status_changed` carries `declinedCount` and `declinedApplicationIds` only at Filled/Closed. The saved message is one page-level `SavedMessage` fed by `announceSaved()` (a window event), so it survives Move ▾ unmounting when the header switches to Reopen…. Migration generated as 0004 and renamed to `0005_notes_and_close_out` (journal tag and snapshot renamed to match).
 - 2026-12-14 tests: `tests/e2e/profile.spec.ts` uses its own hiring manager (Paula Manager) so `roles.spec.ts` can still count its hiring manager's `application.created` events. `roles.spec.ts` now enters the decline reason at Mark filled, checks the who/when summary, and reads the two declined applications under the All chip (Active hides them after close-out). E2E ran with `PLAYWRIGHT_BROWSERS_PATH` pointing at a scratch folder of 1259 → 1243 symlinks.
 - **2026-12-14, Neon migrated (after merge, ec14df9).** Applied `0005_notes_and_close_out` (sha256 718140a2…, journal `when` 1797267552091) to the Neon `production` branch (`neondb` on `ep-summer-morning`, the origin of the preview's Hyperdrive `hiring-dashboard-preview`, re-checked through the Cloudflare API) over Neon's HTTPS SQL endpoint, in one transaction: its 10 statements plus the `drizzle.__drizzle_migrations` row `drizzle-kit migrate` writes. Before: ids 1-4 matching the hashes of 0000-0003, only 0005 pending. After: ids 1-5; `note` present and empty with the generated `search` column and the GIN index `note_search_idx`; `role` has `closed_at`, `closed_by`, `close_out_reason`, `close_out_declined_count`; `audit_event_append_only` trigger still present. No seeding or other writes. Applied by the story 2.1 session with the hiring manager's approval; connection details came from the Neon API and were never printed or stored.
+- **2026-12-14, preview check (hiring manager).** On the deployed preview, after migration 0005, the hiring manager ran all of the plan's preview checks and all passed. Story accepted.
 
 ## Plan Change Log
 
