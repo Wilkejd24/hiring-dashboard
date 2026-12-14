@@ -37,7 +37,7 @@ Item 1 — low-privilege database role (Epic 1 A1, INV-9)
 
 Item 2 — backups, restore, TLS (Epic 1 A2, INV-10, INV-11)
 
-- **Daily backups:** The live database shall have a daily backup kept at least 7 days.
+- **Backups:** The live database shall have the backup the hiring manager chose: a manual snapshot each week (Decision 2026-12-14, an accepted deviation from daily).
 - **Restore tested:** WHEN the hiring manager restores a backup to a new branch, the restored branch shall answer the runbook's row-count check.
 - **TLS only:** IF a client connects to Neon without TLS, THEN Neon shall refuse the connection.
 
@@ -48,6 +48,9 @@ Item 3 — old Worker (Epic 1 A3)
 Item 4 — older sign-in address rows (Epic 1 A11)
 
 - **Erasure rule:** The launch-check record shall state the hiring manager's dated rule for audit rows that hold a full typed sign-in address.
+- **Masked once:** WHEN the masking migration runs, every older `sign_in.refused` row's typed address shall read in the `j***@domain` form.
+- **Masking recorded:** WHEN the masking migration runs, the access log shall gain one entry giving the count of rows masked.
+- **Still append-only:** WHEN the masking migration finishes, the database shall refuse row `UPDATE` and `DELETE` on `audit_event` again.
 
 Item 5 — Google Vision terms (AD-19)
 
@@ -74,7 +77,7 @@ Item 9 — logs carry no applicant data (deferred from story 6.4, AD-15)
 
 - Binding invariants: `INV-9` (Every access recorded), `INV-10` (Data protected), `INV-11` (Recoverable)
 - Must not change: what the app shows, stores or records; the 15-minute sweep and its batch; the import's limits and messages.
-- Must not change: the audit table stays append-only; no migration rewrites, deletes or truncates audit rows unless item 4's decision asks for it.
+- Must not change: the audit table stays append-only; no migration rewrites, deletes or truncates audit rows except the hiring manager's one-time masking of older typed sign-in addresses (Q3).
 - Boundary: agents make no change to Cloudflare, Neon or GitHub settings; each one is a person step. Agents read Cloudflare and Neon only.
 - Boundary: no real applicant data in the repository, the record, tests or logs.
 
@@ -89,7 +92,8 @@ Item 9 — logs carry no applicant data (deferred from story 6.4, AD-15)
 | Import log | Import save fails with a query error holding a name and email | Log line has the error name; no name or email | Integration test |
 | Other logs | A failed query in the other logged paths | No parameters in the log line | Integration test |
 | Live role | Hyperdrive's user after the person step | The app role, not the owner | Cloudflare API read |
-| Backups | Neon backup schedule | Daily, kept ≥ 7 days | Neon console / API read |
+| Backups | Neon snapshots | A manual snapshot no older than 7 days (accepted deviation from daily) | Neon API read |
+| Masking | Older rows with full typed addresses | Masked; one entry with the count; trigger back on | Integration test |
 | Restore | Snapshot restored to a new branch | Row counts match the runbook check | Hiring manager, recorded |
 | TLS | `psql "sslmode=disable …"` against Neon | Refused | Hiring manager, recorded; Neon docs |
 | Old Worker | Cloudflare Workers list | No stray `hiring-dashboard` | Cloudflare API read |
@@ -123,8 +127,10 @@ Verify: The hiring manager opens the launch-check record, sees every item passed
 - Decision: 2026-12-14 (developer, technical) the app role is created by SQL in a migration (`NOLOGIN`, grants only), because Neon gives console- and API-made roles `neon_superuser`; the hiring manager turns on its sign-in and moves Hyperdrive to it as person steps.
 - Decision: 2026-12-14 (developer, technical) item 9 covers every log line that wrote a raw error message or object, not only `importResult`: a failed query's message carries its parameters (AD-15).
 - Decision: 2026-12-14 (developer, technical) the production config in `wrangler.jsonc` gets the same 15-minute cron as the preview, so a future production deploy does not repeat F-R3.
-- Open question: which Worker real applicants use — the current `hiring-dashboard-preview` (Neon branch `production`, already holding the real imports from story 2.4) or a new production Worker. Asked of the hiring manager through BMad HQ.
-- Open question: daily backups — Neon Launch plan with a daily snapshot schedule (paid, usage-based) or another way. Asked of the hiring manager through BMad HQ (Epic 1 A2: the hiring manager decides the plan).
-- Open question: item 4's erasure rule and item 5's Vision acceptance. Asked of the hiring manager through BMad HQ.
+- Decision: 2026-12-14 the hiring manager (Q1, relayed by BMad HQ): real applicants use the current Worker `hiring-dashboard-preview`, same address, Neon branch `production`. Item 7 is met by its existing 15-minute cron.
+- Decision: 2026-12-14 the hiring manager (Q2): stay on Neon Free with one manual snapshot by hand each week. This does not meet "daily backups" (item 2); the launch-check record lists it as a deviation the hiring manager knowingly accepted, with its consequences (Free keeps one snapshot; the restore window is 6 hours). The weekly snapshot is a runbook step; a restore test that leaves production untouched must still pass once before launch. Don't move the plan.
+- Decision: 2026-12-14 the hiring manager (Q3): mask the older full sign-in address rows once, before launch, to the `j***@domain` form, with an access-log entry giving the count. Built as a migration run by the owner in CI, before the app role takes over; the migration lifts the append-only trigger only inside its own transaction and records why.
+- Decision: 2026-12-14 the hiring manager (Q4): read and accepts Google Vision's data-usage terms, as of 2026-12-14.
+- Decision: 2026-12-14 the hiring manager (Q5): once every item passes, the hiring manager sets the launch-check date on the live Worker; the banner disappears; nothing replaces it.
 - Evidence (read-only, 2026-12-14): Hyperdrive `hiring-dashboard-preview` signs in to Neon branch `production` as the owner role; the Worker `hiring-dashboard` is the Cloudflare hello-world template with no bindings; Neon project is on the Free plan with a 6-hour restore window and one manual snapshot. Full detail in the launch-check record.
 - Risk: high; real applicant data depends on it. Check beyond the criteria: after the Hyperdrive switch, the hiring manager signs in, opens a profile and a document, and sees the events in the access log (the live app works as the app role).
