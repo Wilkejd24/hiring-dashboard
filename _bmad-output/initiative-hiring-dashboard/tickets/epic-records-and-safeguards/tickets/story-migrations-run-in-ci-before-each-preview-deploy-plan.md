@@ -3,14 +3,14 @@ title: 'Migrations run in CI before each preview deploy'
 type: feature
 ticket: '2'
 created: '2026-12-14'
-status: in-progress
+status: in-review
 baseline_revision: 'f859853513c5c496bef58373db79e550da7b19e2'
 route: full
 route_source: auto
 risk: high
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context: [.github/workflows/deploy-preview.yml, drizzle.config.ts, db/migrations/meta/_journal.json, src/platform/connection.ts]
 ---
@@ -94,6 +94,17 @@ context: [.github/workflows/deploy-preview.yml, drizzle.config.ts, db/migrations
 ## Plan Change Log
 
 ## Review Triage Log
+
+**Pass 1 (quick lens), 2026-12-14:** 6 findings: high 0, medium 2, low 4 (2 rejected), false 0, maybe-false 0. Routes: 4 patch, 0 defer, 2 rejected.
+
+| Finding | Verdict | Route | Evidence / action |
+|---|---|---|---|
+| `migrationUrl` lets `sslmode=no-verify` through (INV-10) | medium | patch | pg-connection-string 2.14.1 maps `no-verify` to `rejectUnauthorized: false`; fix: force `verify-full` unless already set; tests added. |
+| Unlock failure in `finally` hides the original error | medium | patch | A dropped connection makes the unlock query throw and replace the real error; fix: swallow unlock failure, still `end()`. |
+| README bootstrap of a new Neon DB dead-ends (`--init` refused remotely) | low | patch | Error and README step 2 pointed at a refused flag; reworded, bootstrap of a brand-new remote DB documented as a one-time `drizzle-kit migrate`. |
+| Plain `node` on `.ts` needs Node 22.18+ | low | patch | `engines.node` raised to `>=22.18`; README updated. |
+| Some matrix rows check `runMigrations` rejection, not CLI exit code | low | rejected | The CLI maps every rejection through one `try/catch` to exit 1, already exercised by the unknown-row and no-table CLI tests; extra tests add no new path. |
+| Wrong-password test depends on local `pg_hba` | low | rejected | CI's postgres:16 and the README's local role use password auth; a trust setup is unlikely in everyday use and the test still passes in CI. |
 
 ## Design Notes
 
