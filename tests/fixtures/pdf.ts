@@ -4,15 +4,17 @@
  * scan's page looks to a PDF text reader. Pure: no Node APIs.
  */
 
-export type PdfPage = { text: string } | { scanned: true };
+/** `padBytes` adds a comment of that many bytes to the page's content stream (a heavy page, as a scan's image would be). */
+export type PdfPage = ({ text: string } | { scanned: true }) & { padBytes?: number };
 
 const escape = (text: string) => text.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
 
 function contentFor(page: PdfPage): string {
-  if (!("text" in page)) return "q 0.9 g 72 72 468 648 re f Q\n"; // a grey box: paint, but no text
+  const pad = page.padBytes ? `%${"x".repeat(page.padBytes)}\n` : "";
+  if (!("text" in page)) return `${pad}q 0.9 g 72 72 468 648 re f Q\n`; // a grey box: paint, but no text
   const lines = page.text.split("\n");
   const ops = lines.map((line, i) => `BT /F1 12 Tf 72 ${720 - i * 16} Td (${escape(line)}) Tj ET`);
-  return `${ops.join("\n")}\n`;
+  return `${pad}${ops.join("\n")}\n`;
 }
 
 /** A PDF whose pages are `pages`, in order. `padTo` appends a comment so the file reaches that many bytes. */

@@ -3,8 +3,9 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 /**
  * The OCR adapter (AD-11, AD-19). Only this module calls an OCR service:
  * Google Cloud Vision `files:annotate` with `DOCUMENT_TEXT_DETECTION`, the
- * PDF bytes inline over HTTPS, at most 5 pages per call. Only scanned PDF
- * pages are sent; images, Word and text files never leave the app (INV-10).
+ * given PDF inline over HTTPS, at most 5 pages per call. Callers hand it only
+ * a temporary PDF of a document's scanned pages, never the whole file;
+ * images, Word and text files never leave the app (INV-10).
  * The API key travels in the `X-Goog-Api-Key` header only: never in the URL,
  * a log line or an error message. Tests swap in a fake with
  * `setOcrServiceForTests`; they never call Vision.

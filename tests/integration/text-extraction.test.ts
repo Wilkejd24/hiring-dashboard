@@ -33,17 +33,31 @@ const SCANNED_LETTER = buildPdf([scan, scan]);
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 const WORD97 = new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0, 0, 0]);
 
-/** An OCR fake that records the pages asked for and answers "page N words". */
+/** Pages of a PDF as unpdf reads them (each page's short text identifies it). */
+async function pdfPageTexts(pdf: Uint8Array): Promise<string[]> {
+  const unpdf = await import("unpdf");
+  const doc = await unpdf.getDocumentProxy(new Uint8Array(pdf));
+  return (await unpdf.extractText(doc, { mergePages: false })).text;
+}
+
+/**
+ * An OCR fake that records each call's PDF and pages, and answers for page k
+ * "Scanned page k: <that page's own short text> …", so tests can tell which
+ * original page each answer came from.
+ */
 function fakeOcr(opts: { fail?: boolean } = {}) {
   const calls: number[][] = [];
+  const pdfs: Uint8Array[] = [];
   const service: OcrService = {
-    async readPdfPages(_pdf, pages) {
+    async readPdfPages(pdf, pages) {
       calls.push(pages);
+      pdfs.push(new Uint8Array(pdf));
       if (opts.fail) throw new OcrError("http_503");
-      return pages.map((page) => ({ page, text: `Scanned page ${page} mentions the choir retreat budget.` }));
+      const texts = await pdfPageTexts(pdf);
+      return pages.map((page) => ({ page, text: `Scanned page ${page}: ${(texts[page - 1] ?? "").trim()} mentions the choir retreat budget.` }));
     },
   };
-  return { service, calls };
+  return { service, calls, pdfs };
 }
 
 /** The recorded Vision response, replayed through the real adapter. */
@@ -155,7 +169,12 @@ describe("text extraction (story 2.5, AD-17)", () => {
     expect(await textRow(scanId)).toMatchObject({ status: "searchable", method: "ocr", ocrPages: 2, errorCode: null });
     expect((await textRow(scanId)).body).toContain("Spanish-language worship nights");
     expect(vision.calls).toHaveLength(1); // only the scanned PDF left the app
-    expect(JSON.parse(String(vision.calls[0].init.body)).requests[0].pages).toEqual([1, 2]);
+    const sentRequest = JSON.parse(String(vision.calls[0].init.body)).requests[0];
+    expect(sentRequest.pages).toEqual([1, 2]);
+    // The request holds the temporary PDF of the scanned pages, not the uploaded file.
+    const sentPdf = new Uint8Array(Buffer.from(sentRequest.inputConfig.content, "base64"));
+    expect(sentPdf).not.toEqual(SCANNED_LETTER);
+    expect(await pdfPageTexts(sentPdf)).toHaveLength(2);
 
     // The generated search vector indexes the words.
     const hit = await getDb().execute<{ document_id: string }>(
@@ -166,37 +185,58 @@ describe("text extraction (story 2.5, AD-17)", () => {
 
   it("only pages under 20 characters go to OCR: 3 text pages and 2 scanned give method mixed", async () => {
     const ocr = fakeOcr();
-    const pdf = buildPdf([text("Page one has plenty of text on it."), scan, text("Page three also has text to read."), text("ok"), text("Page five is a full page of words.")]);
+    // "p2" and "p4" are under 20 characters, so pages 2 and 4 count as scanned.
+    const pdf = buildPdf([text("Page one has plenty of text on it."), text("p2"), text("Page three also has text to read."), text("p4"), text("Page five is a full page of words.")]);
     const result = await extractText(pdf, "application/pdf", ocr.service);
-    expect(ocr.calls).toEqual([[2, 4]]); // "ok" is under 20 characters, so page 4 counts as scanned
+    // Only the scanned pages leave the app: a 2-page temporary PDF, pages [1, 2], never the original.
+    expect(ocr.calls).toEqual([[1, 2]]);
+    expect(ocr.pdfs[0]).not.toEqual(pdf);
+    expect((await pdfPageTexts(ocr.pdfs[0])).map((t) => t.trim())).toEqual(["p2", "p4"]);
     expect(result).toMatchObject({ status: "searchable", method: "mixed", ocrPages: 2, retry: false, errorCode: null });
-    expect(result.body!.indexOf("Page one")).toBeLessThan(result.body!.indexOf("Scanned page 2"));
-    expect(result.body!.indexOf("Scanned page 2")).toBeLessThan(result.body!.indexOf("Page three"));
+    // Subset page k lands on its original page.
+    const body = result.body!;
+    expect(body.indexOf("Page one")).toBeLessThan(body.indexOf("Scanned page 1: p2 "));
+    expect(body.indexOf("Scanned page 1: p2 ")).toBeLessThan(body.indexOf("Page three"));
+    expect(body.indexOf("Page three")).toBeLessThan(body.indexOf("Scanned page 2: p4 "));
+    expect(body.indexOf("Scanned page 2: p4 ")).toBeLessThan(body.indexOf("Page five"));
   });
 
   it("more than 20 scanned pages: the first 20 only, 5 per call", async () => {
     const ocr = fakeOcr();
-    const result = await extractText(buildPdf(Array.from({ length: 23 }, () => scan)), "application/pdf", ocr.service);
-    expect(ocr.calls).toEqual([
-      [1, 2, 3, 4, 5],
-      [6, 7, 8, 9, 10],
-      [11, 12, 13, 14, 15],
-      [16, 17, 18, 19, 20],
+    const pages = Array.from({ length: 23 }, (_, i) => text(`p${String(i + 1).padStart(2, "0")}`));
+    const result = await extractText(buildPdf(pages), "application/pdf", ocr.service);
+    expect(ocr.calls).toEqual([1, 2, 3, 4].map(() => [1, 2, 3, 4, 5]));
+    expect(await Promise.all(ocr.pdfs.map(async (p) => (await pdfPageTexts(p)).map((t) => t.trim())))).toEqual([
+      ["p01", "p02", "p03", "p04", "p05"],
+      ["p06", "p07", "p08", "p09", "p10"],
+      ["p11", "p12", "p13", "p14", "p15"],
+      ["p16", "p17", "p18", "p19", "p20"],
     ]);
     expect(result).toMatchObject({ status: "searchable", method: "ocr", ocrPages: 20 });
-    expect(result.body).not.toContain("Scanned page 21");
+    expect(result.body).toContain(": p20 ");
+    expect(result.body).not.toContain("p21");
   });
 
-  it("a PDF over 7.5 MB skips OCR (ocr_too_large, final); its text pages stay searchable", async () => {
+  it("the 7.5 MB limit applies to the temporary PDF: a large PDF with small scanned pages is read; an oversized batch is not sent", async () => {
+    const MB = 1024 * 1024;
+    // 8 MB of heavy typed pages, one small scanned page: OCR reads it.
     const ocr = fakeOcr();
-    const big = buildPdf([text("A large scan with one typed cover page."), scan], { padTo: 8 * 1024 * 1024 });
-    expect(await extractText(big, "application/pdf", ocr.service)).toMatchObject({ status: "searchable", method: "text", errorCode: "ocr_too_large", retry: false });
-    expect(await extractText(buildPdf([scan], { padTo: 8 * 1024 * 1024 }), "application/pdf", ocr.service)).toMatchObject({
+    const big = buildPdf([{ text: "A large file with one heavy typed cover page.", padBytes: 8 * MB }, text("s2")]);
+    expect(big.byteLength).toBeGreaterThan(8 * MB);
+    const read = await extractText(big, "application/pdf", ocr.service);
+    expect(read).toMatchObject({ status: "searchable", method: "mixed", ocrPages: 1, errorCode: null });
+    expect(ocr.pdfs[0].byteLength).toBeLessThan(MB);
+
+    // A scanned page heavy enough that its temporary PDF passes 7.5 MB: not sent, final; the text pages stay searchable.
+    const heavy = fakeOcr();
+    const mixed = buildPdf([text("A typed cover page that is readable."), { scanned: true, padBytes: 8 * MB }]);
+    expect(await extractText(mixed, "application/pdf", heavy.service)).toMatchObject({ status: "searchable", method: "text", errorCode: "ocr_too_large", retry: false, ocrPages: 0 });
+    expect(await extractText(buildPdf([{ scanned: true, padBytes: 8 * MB }]), "application/pdf", heavy.service)).toMatchObject({
       status: "not_searchable",
       errorCode: "ocr_too_large",
       retry: false,
     });
-    expect(ocr.calls).toEqual([]);
+    expect(heavy.calls).toEqual([]);
   });
 
   it("E02-REQ-45: a PNG, a .doc, and a fully scanned PDF whose OCR fails 3 times are not searchable, still listed and downloadable", async () => {
