@@ -111,7 +111,7 @@ async function assertActorStillAllowed(tx: Tx, userId: string, permission: Permi
  *   demotion or deactivation committed since the request began refuses the
  *   same way (retro A6). That refusal's event is written after the rollback.
  *   The read takes no lock, so a demotion that commits while `run` waits on
- *   a row lock is not caught (open review finding, see the story 1.3 plan).
+ *   a row lock is not caught (deferred to story 1.4, before a second admin).
  * - Allowed: runs `run` in a transaction and writes the `allowed` event in the
  *   same transaction, so a change is never kept without its record.
  * - `run` returning null or undefined means nothing was found: no event.
