@@ -43,6 +43,12 @@ export type { ImportPreview, PreviewFiles, PreviewRow };
 
 /** E02-UX-80 and the state patterns: a failed save keeps step 3. */
 export const IMPORT_FAILED_MESSAGE = "Nothing was imported. Try again.";
+/**
+ * F-R1: once the save may have committed, an unexpected failure (or a lost
+ * answer) never claims nothing was imported: a second Confirm would duplicate
+ * rows without email.
+ */
+export const IMPORT_MAY_HAVE_SAVED = "The import may have saved. Check the role's candidate list before trying again.";
 const ZIP_UNREADABLE = "The ZIP file can't be read. Download the folder again and try again.";
 
 export type ImportPage = { id: string; title: string; status: RoleStatus; stages: Stage[] };
@@ -168,6 +174,40 @@ function storeCause(result: ActionResult<unknown>): string {
   return result.error.message;
 }
 
+type FileToStore = ImportResult["filesToStore"][number];
+
+/** One matched or assigned file after the commit: read, HTML to text, then story 2.2's upload path. */
+async function storeImportedFile(
+  actor: Actor | null,
+  f: FileToStore,
+  zip: Uint8Array | null,
+): Promise<{ ok: true; documentId: string } | { ok: false; cause: string }> {
+  let bytes: Uint8Array | null = null;
+  try {
+    bytes = zip ? readZipEntry(zip, f.path) : null;
+  } catch {
+    bytes = null;
+  }
+  if (!bytes) return { ok: false, cause: "couldn't be read from the ZIP" };
+  let upload: { name: string; bytes: Uint8Array } = { name: f.name, bytes };
+  if (isHtmlName(f.name)) {
+    if (bytes.byteLength > MAX_DOCUMENT_BYTES) return { ok: false, cause: "Larger than the 25 MB limit." };
+    const text = htmlToText(bytes);
+    if (!text) return { ok: false, cause: "no visible text" };
+    upload = { name: indeedTextName(f.name), bytes: new TextEncoder().encode(`${text}\n`) };
+  }
+  bytes = null;
+  let stored: ActionResult<{ documentId: string }>;
+  try {
+    stored = await uploadDocument(actor, f.applicationId, upload);
+  } catch (error) {
+    // The error's kind only: a query error's message carries the file name (AD-15).
+    console.error("import.file_failed", { error: error instanceof Error ? error.name : typeof error });
+    stored = fail("storage_failed", "couldn't be stored");
+  }
+  return stored.ok ? { ok: true, documentId: stored.data.documentId } : { ok: false, cause: storeCause(stored) };
+}
+
 /**
  * E02-REQ-36, 58, 62..67, AD-21..23: creates the applications in one
  * transaction (event `candidate.imported` with the created application ids
@@ -247,42 +287,18 @@ export async function confirmImport(
   let attached = 0;
   const documentIds: string[] = [];
   for (const f of result.filesToStore) {
-    let bytes: Uint8Array | null = null;
+    // F-R1: anything that throws for one file (ZIP read, HTML to text, storing)
+    // skips that file only; the saved import still answers with its counts.
     try {
-      bytes = input.zip ? readZipEntry(input.zip, f.path) : null;
-    } catch {
-      bytes = null;
-    }
-    if (!bytes) {
-      skipped.push({ name: f.name, cause: "couldn't be read from the ZIP" });
-      continue;
-    }
-    let upload: { name: string; bytes: Uint8Array } = { name: f.name, bytes };
-    if (isHtmlName(f.name)) {
-      if (bytes.byteLength > MAX_DOCUMENT_BYTES) {
-        skipped.push({ name: f.name, cause: "Larger than the 25 MB limit." });
-        continue;
-      }
-      const text = htmlToText(bytes);
-      if (!text) {
-        skipped.push({ name: f.name, cause: "no visible text" });
-        continue;
-      }
-      upload = { name: indeedTextName(f.name), bytes: new TextEncoder().encode(`${text}\n`) };
-    }
-    bytes = null;
-    let stored: ActionResult<{ documentId: string }>;
-    try {
-      stored = await uploadDocument(actor, f.applicationId, upload);
+      const stored = await storeImportedFile(actor, f, input.zip);
+      if (stored.ok) {
+        attached += 1;
+        documentIds.push(stored.documentId);
+      } else skipped.push({ name: f.name, cause: stored.cause });
     } catch (error) {
-      console.error("import.file_failed", { error: error instanceof Error ? error.message : String(error) });
-      stored = fail("storage_failed", "couldn't be stored");
+      console.error("import.file_failed", { error: error instanceof Error ? error.name : typeof error });
+      skipped.push({ name: f.name, cause: "couldn't be stored" });
     }
-    if (stored.ok) {
-      attached += 1;
-      documentIds.push(stored.data.documentId);
-    }
-    else skipped.push({ name: f.name, cause: storeCause(stored) });
   }
 
   return ok({
@@ -297,3 +313,14 @@ export async function confirmImport(
 
 /** The two requests the import route takes. */
 export const importStepSchema = z.enum(["preview", "confirm"]);
+export type ImportStep = z.infer<typeof importStepSchema>;
+
+/**
+ * E02-REQ-43, F-R4: the route's permission check, before it reads the body,
+ * so a refused request is recorded whatever its size or form. The same call
+ * the steps make (allowed records nothing). The action follows the step.
+ */
+export async function checkImportAccess(actor: Actor | null, roleId: string, step: ImportStep): Promise<ActionResult<never> | null> {
+  const action = step === "preview" ? "candidate.import_previewed" : "candidate.imported";
+  return permissionFirst<never>(actor, "candidate.import", action, { type: "role", id: roleId });
+}

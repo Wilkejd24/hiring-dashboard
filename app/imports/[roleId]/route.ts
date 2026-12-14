@@ -1,5 +1,12 @@
 import { actorFromSession } from "@/src/access";
-import { confirmImport, IMPORT_FAILED_MESSAGE, importStepSchema, previewImport } from "@/src/access/import";
+import {
+  checkImportAccess,
+  confirmImport,
+  IMPORT_FAILED_MESSAGE,
+  IMPORT_MAY_HAVE_SAVED,
+  importStepSchema,
+  previewImport,
+} from "@/src/access/import";
 import { MAX_CSV_BYTES, MAX_ZIP_BYTES, ZIP_LIMIT_LABEL } from "@/src/core/import-format";
 import { extractDocumentText } from "@/src/access/text-extraction";
 import { fail, type ActionResult } from "@/src/core/result";
@@ -41,12 +48,28 @@ const files = (form: FormData, name: string) => form.getAll(name).filter((v): v 
  * `zip` file and the JSON `assignments`. Same-origin only; needs a staff
  * session; the data access layer checks `candidate.import` and records the
  * attempt. Answers with the JSON `ActionResult`.
+ *
+ * The permission is checked before the length, size and form (E02-REQ-43,
+ * F-R4), so an interviewer's request is refused and recorded unread; the URL
+ * query `?step=preview` names the refusal's action (`candidate.import_previewed`),
+ * anything else records `candidate.imported`. Once the save has been tried, an
+ * unexpected failure answers "may have saved" (F-R1).
  */
 export async function POST(request: Request, { params }: { params: Promise<{ roleId: string }> }): Promise<Response> {
   if (!isSameOrigin(request)) return json(fail("forbidden", "Import from the role's import page."));
   const session = await staffSessionFrom(request.headers);
   if (!session) return json(fail("unauthorized", "Your session ended. Sign in again."));
   const { roleId } = await params;
+  const actor = actorFromSession(session);
+
+  try {
+    const urlStep = new URL(request.url).searchParams.get("step") === "preview" ? "preview" : "confirm";
+    const refused = await checkImportAccess(actor, roleId, urlStep);
+    if (refused) return json(refused);
+  } catch (error) {
+    console.error("import request failed", { error: error instanceof Error ? error.name : typeof error });
+    return json(fail("save_failed", IMPORT_FAILED_MESSAGE));
+  }
 
   // A body without a length (chunked) would be read whole before any check: refuse it.
   const lengthHeader = request.headers.get("content-length");
@@ -73,8 +96,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ rol
   const entries = text(form.get("entries"));
   const assignments = text(form.get("assignments"));
 
+  let saveTried = false;
   try {
-    const actor = actorFromSession(session);
     const csv = { text: await csvFile.text(), name: csvFile.name };
     if (step.data === "preview") {
       form = null;
@@ -84,6 +107,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ rol
     // Only one copy of the ZIP stays reachable while the files are stored (Worker memory, 128 MB).
     form = null;
     zipFiles = null;
+    saveTried = true;
     const confirmed = await confirmImport(actor, roleId, { csv, choices, assignments, zip });
     if (confirmed.ok && confirmed.data.documentIds.length > 0) {
       // Story 2.5 (AD-17, AD-23): read each stored file's text after the answer, one at a time;
@@ -95,7 +119,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ rol
     }
     return json(confirmed);
   } catch (error) {
-    console.error("import request failed", error);
-    return json(fail("save_failed", IMPORT_FAILED_MESSAGE));
+    console.error("import request failed", { error: error instanceof Error ? error.name : typeof error });
+    return json(fail("save_failed", saveTried ? IMPORT_MAY_HAVE_SAVED : IMPORT_FAILED_MESSAGE));
   }
 }

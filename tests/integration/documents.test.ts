@@ -436,6 +436,49 @@ describe("upload route (POST /applications/<id>/documents)", () => {
     expect(store.keys()).toHaveLength(0);
   });
 
+  it("E02-REQ-43, F-R4: an interviewer's oversize, length-less or malformed upload is refused (403) before the body is read, one refusal each", async () => {
+    const { interviewer, applicationId } = await samProfile();
+    const chad = await signIn("chad@example.org");
+    const hmCookie = await signIn("hm@example.org");
+    const send = (cookie: string, headers: Record<string, string>, body: BodyInit) =>
+      uploadRoute(
+        new Request(`${TEST_BASE_URL}/applications/${applicationId}/documents`, {
+          method: "POST",
+          headers: { host: "localhost:3000", cookie, origin: TEST_BASE_URL, ...headers },
+          body,
+          duplex: "half",
+        } as RequestInit),
+        { params: Promise.resolve({ applicationId }) },
+      );
+    const refusals = async () => (await auditEvents()).filter((e) => e.outcome === "refused");
+    const oversize = { "content-length": String(30 * 1024 * 1024), "content-type": "multipart/form-data; boundary=x" };
+    const stream = () => new ReadableStream({ start: (c) => (c.enqueue(new Uint8Array(8)), c.close()) });
+    const garbage = enc("not a multipart body");
+    const badForm = { "content-length": String(garbage.byteLength), "content-type": "multipart/form-data; boundary=x" };
+
+    const cases: [string, Record<string, string>, () => BodyInit][] = [
+      ["oversize", oversize, () => "x"],
+      ["no length", {}, stream],
+      ["bad form", badForm, () => garbage],
+    ];
+    for (const [what, headers, body] of cases) {
+      const before = (await refusals()).length;
+      const response = await send(chad, headers, body());
+      expect(response.status, what).toBe(403);
+      expect(await response.json(), what).toEqual({ ok: false, error: { code: "forbidden", message: "Only the hiring manager can do that." } });
+      const added = (await refusals()).slice(before);
+      expect(added, what).toMatchObject([{ action: "document.uploaded", actorUserId: interviewer.userId, recordType: "application", recordId: applicationId }]);
+    }
+
+    // INV-9: the hiring manager's transport problems answer as before and record nothing.
+    const before = (await auditEvents()).length;
+    expect((await send(hmCookie, oversize, "x")).status).toBe(413);
+    expect((await send(hmCookie, {}, stream())).status).toBe(411);
+    expect((await send(hmCookie, badForm, garbage)).status).toBe(400);
+    expect(await auditEvents()).toHaveLength(before);
+    expect(store.keys()).toHaveLength(0);
+  });
+
   it("storage refusing answers 503 with the storage message", async () => {
     const { applicationId } = await samProfile();
     const cookie = await signIn("hm@example.org");

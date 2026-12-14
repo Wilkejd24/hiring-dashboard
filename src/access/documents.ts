@@ -49,6 +49,15 @@ function auditDetails(d: AttachedDocument) {
 }
 
 /**
+ * E02-REQ-43, F-R4: the upload route's permission check, before it reads the
+ * body, so a refused request is recorded whatever its size or form. The same
+ * call `uploadDocument` makes (allowed records nothing).
+ */
+export async function checkUploadAccess(actor: Actor | null, applicationId: string): Promise<ActionResult<never> | null> {
+  return permissionFirst<never>(actor, "document.manage", "document.uploaded", { type: "application", id: applicationId });
+}
+
+/**
  * E02-REQ-16, 17, 20, 59, 60: stores one file and attaches it to the
  * application. Order: permission → validate → store → one transaction
  * (document, link, history, `document.uploaded`). Storage refusing saves no

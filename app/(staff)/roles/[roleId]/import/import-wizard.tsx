@@ -46,13 +46,16 @@ const STEPS: { n: Step; label: string }[] = [
 
 const NETWORK_FAILED = "Couldn't reach the server. Check your connection and try again.";
 const FORBIDDEN = "Only the hiring manager can do that.";
+/** F-R1: a confirm without a clear answer may have saved; a second Confirm would duplicate rows without email. */
+const MAY_HAVE_SAVED = "The import may have saved. Check the role's candidate list before trying again.";
 const OUTCOME_OPTION: Record<OutcomeChoice, string> = { declined: "Declined", withdrew: "Withdrew", hired: "Hired", none: "No outcome" };
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-async function post<T>(roleId: string, form: FormData): Promise<ActionResult<T>> {
+async function post<T>(roleId: string, step: "preview" | "confirm", form: FormData): Promise<ActionResult<T>> {
   try {
-    const response = await fetch(`/imports/${roleId}`, { method: "POST", body: form });
+    // The step is in the URL too, so a refusal recorded before the body is read names it (E02-REQ-43).
+    const response = await fetch(`/imports/${roleId}?step=${step}`, { method: "POST", body: form });
     const body = (await response.json().catch(() => null)) as ActionResult<T> | null;
     if (body && typeof body === "object" && "ok" in body) return body;
     return { ok: false, error: { code: "network", message: NETWORK_FAILED } };
@@ -201,7 +204,7 @@ export function ImportWizard({ role }: { role: Role }) {
     setError(null);
     const form = baseForm("preview");
     form.append("entries", JSON.stringify(zip?.entries ?? []));
-    const res = await post<ImportPreview>(role.id, form);
+    const res = await post<ImportPreview>(role.id, "preview", form);
     setPending(false);
     if (!res.ok) {
       setError(res.error.code === "forbidden" ? FORBIDDEN : res.error.message);
@@ -223,10 +226,12 @@ export function ImportWizard({ role }: { role: Role }) {
     const form = baseForm("confirm");
     if (zip) form.append("zip", zip.file);
     form.append("assignments", JSON.stringify(assignments));
-    const res = await post<ImportOutcome>(role.id, form);
+    const res = await post<ImportOutcome>(role.id, "confirm", form);
     setPending(false);
     if (!res.ok) {
-      setError(res.error.code === "forbidden" ? FORBIDDEN : res.error.message);
+      const code = res.error.code;
+      // A lost answer may have saved; a server `save_failed` already says whether the save was tried.
+      setError(code === "forbidden" ? FORBIDDEN : code === "network" ? MAY_HAVE_SAVED : res.error.message);
       return;
     }
     setResult(res.data);
@@ -311,7 +316,18 @@ export function ImportWizard({ role }: { role: Role }) {
       <div aria-live="polite" className="empty:hidden">
         {error ? (
           <div data-testid="import-error">
-            <ErrorBox>{error}</ErrorBox>
+            {error === MAY_HAVE_SAVED ? (
+              <ErrorBox>
+                <span data-testid="import-may-have-saved">
+                  {error}{" "}
+                  <Link href={`/roles/${role.id}`} className={`${textButton} px-1`} data-testid="import-candidate-list">
+                    Go to the candidate list
+                  </Link>
+                </span>
+              </ErrorBox>
+            ) : (
+              <ErrorBox>{error}</ErrorBox>
+            )}
           </div>
         ) : null}
       </div>
