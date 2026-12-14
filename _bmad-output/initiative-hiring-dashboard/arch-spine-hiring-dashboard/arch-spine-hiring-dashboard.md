@@ -3,7 +3,7 @@ title: "Hiring dashboard: architecture spine"
 template: arch-spine
 status: final
 created: "2026-12-13"
-updated: "2026-12-13"
+updated: "2026-12-14"
 sources:
   - ../prd-hiring-dashboard/prd-hiring-dashboard.md
   - ../../../docs/brand/DESIGN.md
@@ -117,6 +117,7 @@ Dependencies point down only. Pages never call the database directly. Every call
 - **Binds:** all
 - **Prevents:** a page that reads applicant data without a permission check or an audit record (INV-1, INV-9).
 - **Rule:** All reads and writes of applicant data go through the data access layer. The layer checks permission, then writes an audit event naming the actor (user, share link plus viewer name, or applicant).
+- **Rule:** Audit event details hold only ids, enum values and counts, never names, reasons, note text or file names. The audit log is permanent, so applicant content in it could never be purged (INV-6, AD-8). Added 2026-12-14 from the [Epic 2 design](../tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md), AD-15.
 
 ### AD-5 — Position setup is versioned
 
@@ -153,7 +154,8 @@ Dependencies point down only. Pages never call the database directly. Every call
 
 - **Binds:** all
 - **Prevents:** code that works only on Cloudflare.
-- **Rule:** Code reaches the database, file storage, email and scheduled jobs only through the adapters in `src/platform/`. Swapping hosts changes only those adapters and their config.
+- **Rule:** Code reaches the database, file storage, email, OCR and scheduled jobs only through the adapters in `src/platform/`. Swapping hosts changes only those adapters and their config.
+- **Rule:** The OCR adapter (`src/platform/ocr.ts`) calls Google Cloud Vision for scanned PDF pages only. Added 2026-12-14 from the [Epic 2 design](../tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md), AD-19.
 
 ### AD-12 — No real applicants before the launch check
 
@@ -199,6 +201,9 @@ Versions checked on npm on 2026-12-13.
 | Auth library (Auth.js or Better Auth) | chosen at E01 | Emailed sign-in links now, Google later; must run on Cloudflare Workers |
 | Resend | 6.44.0 | Sends sign-in links and applicant email |
 | Zod | 4.6.7 | Input validation |
+| unpdf | 3.1.0 | PDF text for search (E02); checked on npm 2026-12-14 |
+| mammoth | 1.13.1 | Word `.docx` text for search (E02); checked on npm 2026-12-14 |
+| Google Cloud Vision API | v1 | OCR for scanned PDF pages (E02); $0 under 1,000 pages a month; keeps no synchronous input |
 | Vitest / Playwright | 5.1.2 / 1.66.0 | Unit tests / end-to-end tests |
 
 ## Structural seed and operations
@@ -211,7 +216,7 @@ Versions checked on npm on 2026-12-13.
 |---|---|
 | Backups | Daily backups verified at the launch check (AD-12), plus a weekly full export the church keeps (INV-7, INV-11) |
 | Availability | Business-hours use; a few hours of outage is tolerable [ASSUMPTION] |
-| Cost | $0 while building (free plans). About $5 a month on Cloudflare Workers Paid at launch, plus Neon's usage-based plan if the free plan's 1 GB is outgrown. Later, Google Cloud under the nonprofit account. |
+| Cost | $0 while building (free plans) until E02's text search (story 2.5), which needs Workers Paid ($5 a month) for CPU time. About $5 a month on Cloudflare Workers Paid from then on, Google Cloud Vision $0 at this volume, plus Neon's usage-based plan if the free plan's 1 GB is outgrown. Later, Google Cloud under the nonprofit account. |
 | Before release | Tests pass for permission checks, share-link expiry and audit records on every applicant read |
 
 **Scaffold**
@@ -238,14 +243,16 @@ db/migrations/
 erDiagram
   PERSON ||--o{ APPLICATION : submits
   ROLE ||--o{ APPLICATION : receives
-  ROLE ||--o{ ROLE_DEFINITION : "versioned setup"
-  APPLICATION }o--|| ROLE_DEFINITION : "uses version"
+  ROLE ||--o{ ROLE_SETUP_VERSION : "versioned setup"
+  APPLICATION }o--|| ROLE_SETUP_VERSION : "uses version"
   APPLICATION ||--o{ CANDIDATE_STEP : has
   APPLICATION ||--o{ NOTE : has
   APPLICATION ||--o| CANDIDATE_WRITEUP : has
   APPLICATION ||--o{ COMMITTEE_FEEDBACK : has
   APPLICATION ||--o{ VOTE : has
-  APPLICATION ||--o{ DOCUMENT : has
+  PERSON ||--o{ DOCUMENT : owns
+  APPLICATION ||--o{ APPLICATION_DOCUMENT : links
+  APPLICATION_DOCUMENT ||--|| DOCUMENT : is
   APPLICATION ||--o{ MESSAGE : has
   SHARE_LINK }o--o{ APPLICATION : "shares picked"
   USER ||--o{ AUDIT_EVENT : acts
@@ -258,7 +265,9 @@ erDiagram
 |---|---|---|---|
 | Data access layer (permission and audit) | Planned | E01 | `src/access/` |
 | App roles and permissions | Planned | E01 | `src/identity/` |
-| Role definition format (stages, steps, form questions) | Planned | E02 | `src/hiring/` |
+| Role definition format (stages, steps, form questions) | Designed ([E02 design](../tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md#story-seam-contracts), AD-13) | E02 | `src/hiring/setup-definition.ts` |
+| File storage adapter and 5-minute file link | Designed (E02 design, AD-16) | E02 | `src/platform/files.ts`, `app/files/[token]/` |
+| OCR adapter | Designed (E02 design, AD-19) | E02 | `src/platform/ocr.ts` |
 | Share link | Planned | E03 | `src/identity/` |
 | Message send and record | Planned | E05 | `src/comms/` |
 
@@ -267,7 +276,7 @@ erDiagram
 | Epic | Module | Governing decisions |
 |---|---|---|
 | **E01 — Accounts and permissions** | Identity, Core, Access, Platform | AD-1, AD-2, AD-4, AD-9, AD-11, AD-12 |
-| **E02 — Candidate profiles and notes** | Hiring, Core | AD-4, AD-5, AD-6 |
+| **E02 — Candidate profiles and notes** | Hiring, Core, Platform (files, OCR) | AD-4, AD-5, AD-6, AD-11 |
 | **E03 — Committee review and decisions** | Hiring, Identity | AD-3, AD-4, AD-6, AD-7 |
 | **E04 — Application and candidate steps** | Hiring, Comms | AD-5, AD-6, AD-10 |
 | **E05 — Candidate messages** | Comms | AD-7, AD-10 |
