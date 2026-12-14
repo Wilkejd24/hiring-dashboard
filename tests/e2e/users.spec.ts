@@ -107,7 +107,7 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   const rows = admin.getByTestId("access-log-row");
   // Landing on the roles home lists the roles (role.listed) after sign-in.
   await expect(rows.getByTestId("access-log-action")).toHaveText(["access_log.viewed", "user.listed", "role.listed", "sign_in.succeeded"]);
-  await expect(rows.getByTestId("access-log-outcome")).toHaveText(["refused", "refused", "allowed", "allowed"]);
+  await expect(rows.getByTestId("access-log-outcome")).toHaveText(["Refused", "Refused", "Allowed", "Allowed"]);
   for (const r of await rows.all()) await expect(r).toContainText(INTERVIEWER_NAME);
   const times = await rows.locator("time").evaluateAll((els) => els.map((e) => Date.parse(e.getAttribute("datetime")!)));
   expect([...times].sort((a, b) => b - a)).toEqual(times);

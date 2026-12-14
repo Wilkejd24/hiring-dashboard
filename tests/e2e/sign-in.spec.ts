@@ -105,7 +105,7 @@ test("sign in from the emailed link, see name, role and banner, sign out, link r
 });
 
 test("every response says noindex and robots.txt disallows all", async ({ request }) => {
-  for (const path of ["/sign-in", "/robots.txt", "/fonts/RobotoMono-VariableFont_wght.ttf", "/api/auth/get-session"]) {
+  for (const path of ["/sign-in", "/robots.txt", "/api/auth/get-session"]) {
     const response = await request.get(path);
     expect(response.headers()["x-robots-tag"], path).toBe("noindex, nofollow");
   }

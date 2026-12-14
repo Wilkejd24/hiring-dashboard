@@ -33,7 +33,7 @@ export default async function UsersPage() {
           <thead className="bg-alabaster/50">
             <tr>
               {["Name", "Email", "App role", "Status"].map((h) => (
-                <th key={h} scope="col" className="px-4 py-2 font-mono text-xs font-normal uppercase tracking-widest">
+                <th key={h} scope="col" className="px-4 py-2 text-[13px] font-semibold text-espresso">
                   {h}
                 </th>
               ))}
@@ -59,7 +59,7 @@ export default async function UsersPage() {
       </div>
 
       <div className="flex flex-col gap-4">
-        <h2 className="text-2xl">Add a user</h2>
+        <h2 className="text-xl">Add a user</h2>
         <AddUserForm />
       </div>
     </section>

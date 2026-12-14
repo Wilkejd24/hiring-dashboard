@@ -11,7 +11,7 @@ import {
 import type { StageLabel } from "@/src/hiring/setup-definition";
 
 /** Badges carry their meaning in words (EXPERIENCE.md: Component patterns, Accessibility floor). */
-const BASE = "inline-block whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.12em]";
+const BASE = "inline-block whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold";
 
 const STATUS_CLASS: Record<RoleStatus, string> = {
   open: "border-sage bg-sage text-white",
@@ -77,7 +77,7 @@ export function StageName({ stage }: { stage: StageLabel }) {
         <>
           {" "}
           <span
-            className={`${BASE} px-1.5 text-[10px]`}
+            className={`${BASE} px-1.5`}
             title={`From setup version ${stage.versionTag}. This stage was removed in a later version.`}
           >
             v{stage.versionTag}

@@ -221,7 +221,7 @@ All tokens come from the parent DESIGN.md. Epic 2 adds no new colors.
 
 | Component | Behavior |
 |---|---|
-| Status badge (role) | Open is a filled Sage badge, On Hold filled Wheat, Draft dashed outline, Filled filled Charcoal, Closed plain outline. Roboto Mono uppercase. |
+| Status badge (role) | Open is a filled Sage badge, On Hold filled Wheat, Draft dashed outline, Filled filled Charcoal, Closed plain outline. Sans semibold 12px, sentence case (DESIGN.md: App typography). |
 | Outcome badge | Declined is Clay tint, Withdrew Seafoam tint, Hired filled Sage. |
 | Rating badge | See E02-UX-60. |
 | Tabs | Role page only: Candidates and Setup. The selected tab has a 3px Terracotta underline. |
@@ -229,10 +229,10 @@ All tokens come from the parent DESIGN.md. Epic 2 adds no new colors.
 | Tooltip | Shows on hover, keyboard focus and tap; plain text only. |
 | Source badge | Added or Imported, on Porcelain with an Alabaster border. |
 | Flag badge | Espresso outline. |
-| Chip filter | Pill buttons with a Roboto Mono count. The selected chip is filled Charcoal. One chip is selected at a time. |
+| Chip filter | Pill buttons with a count in tabular figures. The selected chip is filled Charcoal. One chip is selected at a time. |
 | Segmented rating control | Four buttons in one Charcoal outline. The selected button is filled Terracotta with white bold text. |
-| Menu | Opens under its button, closes on Esc or an outside click, moves with the arrow keys, and has section labels in Roboto Mono. |
-| Dialog | Centered, 520px wide, with the title in the serif. Cancel is a text button, and the verb button is primary Terracotta. |
+| Menu | Opens under its button, closes on Esc or an outside click, moves with the arrow keys, and has section labels in the label style (sans semibold 13px, Espresso). |
+| Dialog | Centered, 520px wide, with the title in bold sans. Cancel is a text button, and the verb button is primary Terracotta. |
 | Document viewer | 1000px by 88% of the viewport, with a top bar and a scrolling page area. |
 | Warning, error and success boxes | A tinted fill with a 4px left border: Wheat for warning, Clay for error, Sage for success. |
 | Cross pattern | The primary "+" pattern sits behind empty states only. |
@@ -267,7 +267,7 @@ All tokens come from the parent DESIGN.md. Epic 2 adds no new colors.
 - Name the person: "Why are you declining Sam?", not "Enter decline reason".
 - Say what happens and what is kept: "The church keeps a copy for its records."
 - Errors say what went wrong and what to do next, in one or two sentences. No error codes.
-- Sentence case everywhere, except Roboto Mono labels, which use uppercase through CSS. Section titles in the serif.
+- Sentence case everywhere. Only the page title (h1) is uppercase. Type follows DESIGN.md "App typography (staff app)": the sans only, no serif, no mono, no italic.
 - Dates: "Dec 9, 4:12 PM" in the church's time zone. Add the year when it isn't the current year.
 
 | Do | Don't |

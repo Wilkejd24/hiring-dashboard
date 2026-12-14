@@ -244,7 +244,7 @@ export function DocumentsCard({
             choose files
           </button>
           <br />
-          <span className="text-[13px]">{DOCUMENT_HINT}</span>
+          <span className="text-[13px] font-semibold">{DOCUMENT_HINT}</span>
         </div>
       ) : null}
 

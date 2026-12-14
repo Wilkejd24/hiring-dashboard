@@ -25,7 +25,7 @@ export function RatingControl({
   if (!canRate) {
     return (
       <div className="flex flex-wrap items-center gap-2" data-testid="rating-readonly">
-        <span className="font-mono text-[11px] uppercase tracking-[0.2em]">Rating</span>
+        <span className="eyebrow">Rating</span>
         {rating ? (
           <>
             <RatingBadge rating={rating} /> <span className="text-sm text-[#6d6a66]">· set by the hiring manager</span>
@@ -55,7 +55,7 @@ export function RatingControl({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="font-mono text-[11px] uppercase tracking-[0.2em]" id="rating-label">
+        <span className="eyebrow" id="rating-label">
           Rating
         </span>
         <div
@@ -85,7 +85,7 @@ export function RatingControl({
                   if (!on) save(r);
                 }}
                 className={`border-r border-alabaster px-2.5 py-1.5 text-[13px] last:border-r-0 disabled:cursor-wait ${
-                  on ? "bg-terracotta font-bold text-white" : "bg-white text-charcoal"
+                  on ? "bg-terracotta font-bold text-white" : "bg-white font-semibold text-charcoal"
                 }`}
               >
                 {ratingLabel(r)}

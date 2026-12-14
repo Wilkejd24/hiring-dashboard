@@ -127,7 +127,7 @@ export default async function RoleCandidatesPage({
         </p>
       ) : page.applications.length === 0 ? (
         <div className="rounded-lg border border-alabaster bg-white px-5 py-10 text-center" data-testid="no-candidates">
-          <h2 className="text-2xl">No candidates yet</h2>
+          <h2 className="text-xl">No candidates yet</h2>
           <p className="mt-1 text-sm text-[#6d6a66]">Add a candidate by hand.</p>
           {addsCandidates ? (
             <div className="mt-4 flex justify-center">
@@ -144,13 +144,13 @@ export default async function RoleCandidatesPage({
                   key={c.key}
                   href={href({ chip: c.key })}
                   aria-current={c.key === chip.key ? "true" : undefined}
-                  className={`rounded-full border px-3 py-1 text-[13px] ${
+                  className={`rounded-full border px-3 py-1 text-[13px] font-semibold ${
                     c.key === chip.key ? "border-charcoal bg-charcoal text-white" : "border-alabaster bg-white"
                   }`}
                   data-testid="stage-chip"
                 >
                   {c.label}
-                  <b className="ml-1 font-mono font-medium">{c.count}</b>
+                  <b className="ml-1 font-bold tabular-nums">{c.count}</b>
                 </Link>
               ))}
             </div>
@@ -168,7 +168,7 @@ export default async function RoleCandidatesPage({
                         key={c.key}
                         scope="col"
                         aria-sort={sorted ? (desc ? "descending" : "ascending") : undefined}
-                        className={`px-3 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.2em] whitespace-nowrap text-espresso ${c.narrowHidden ? "hidden md:table-cell" : ""}`}
+                        className={`px-3 py-2.5 text-[13px] font-semibold whitespace-nowrap text-espresso ${c.narrowHidden ? "hidden md:table-cell" : ""}`}
                       >
                         <Link href={href({ sort: c.key, dir: sorted && !desc ? "desc" : "asc" })}>
                           {c.label}
@@ -211,13 +211,13 @@ export default async function RoleCandidatesPage({
                     <td className="px-3 py-3">
                       <RatingBadge rating={a.rating} />
                     </td>
-                    <td className="px-3 py-3 font-mono" data-testid="document-count">
+                    <td className="px-3 py-3 tabular-nums" data-testid="document-count">
                       {docCount(a)}
                     </td>
                     <td className="hidden px-3 py-3 md:table-cell">
                       <OriginBadge origin={a.origin} />
                     </td>
-                    <td className="hidden px-3 py-3 font-mono md:table-cell">{formatDay(a.createdAt)}</td>
+                    <td className="hidden px-3 py-3 tabular-nums md:table-cell">{formatDay(a.createdAt)}</td>
                   </tr>
                 ))}
               </tbody>
