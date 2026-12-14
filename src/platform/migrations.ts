@@ -97,7 +97,6 @@ export function checkHistory(rows: HistoryRow[], migrations: RepoMigration[]): H
 }
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
-const UPGRADED_SSL_MODES = new Set(["disable", "allow", "prefer", "require", "verify-ca"]);
 
 /** True for a database on this machine. */
 export function isLocalUrl(url: string): boolean {
@@ -107,8 +106,8 @@ export function isLocalUrl(url: string): boolean {
 /**
  * The connection string the runner uses (INV-10). Refuses Neon pooler hosts
  * (migrations need a direct connection: advisory locks and DDL). Off this
- * machine, any `sslmode` short of `verify-full`, `require` included, becomes
- * `verify-full`. Local URLs are left alone.
+ * machine, any `sslmode` other than `verify-full` (`require`, `no-verify` and
+ * unknown modes included) becomes `verify-full`. Local URLs are left alone.
  */
 export function migrationUrl(url: string): string {
   if (!url) throw new MigrationError("DATABASE_URL is not set.");
@@ -122,8 +121,7 @@ export function migrationUrl(url: string): string {
   if (parsed.hostname.split(".")[0].endsWith("-pooler")) {
     throw new MigrationError("Refusing a pooled (-pooler) host: use the direct, non-pooled connection string.");
   }
-  const mode = parsed.searchParams.get("sslmode");
-  if (!mode || UPGRADED_SSL_MODES.has(mode)) parsed.searchParams.set("sslmode", "verify-full");
+  parsed.searchParams.set("sslmode", "verify-full");
   return parsed.toString();
 }
 
@@ -203,7 +201,8 @@ export async function runMigrations(options: RunOptions): Promise<RunResult> {
     const rows = await readHistory();
     if (rows === null && !init) {
       throw new MigrationError(
-        "drizzle.__drizzle_migrations does not exist. Nothing was created. For a fresh local database, run with --init.",
+        "drizzle.__drizzle_migrations does not exist. Nothing was created. --init is for fresh local databases only; " +
+          'for a new remote database, see README "Deploy the preview", step 2.',
       );
     }
     const before = checkHistory(rows ?? [], migrations);
@@ -226,10 +225,10 @@ export async function runMigrations(options: RunOptions): Promise<RunResult> {
     log(`After: applied (${after.applied.length}), nothing pending`);
     return { applied: after.applied, appliedNow: before.pending };
   } finally {
-    try {
-      if (locked) await client.query("SELECT pg_advisory_unlock(hashtext($1))", [LOCK_KEY]);
-    } finally {
-      await client.end();
+    if (locked) {
+      // A dropped connection makes this fail too; keep the original error.
+      await client.query("SELECT pg_advisory_unlock(hashtext($1))", [LOCK_KEY]).catch(() => undefined);
     }
+    await client.end().catch(() => undefined);
   }
 }

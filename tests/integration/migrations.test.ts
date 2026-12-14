@@ -290,6 +290,8 @@ describe("connection rules (INV-10)", () => {
     ["verify-ca"],
     ["prefer"],
     ["disable"],
+    ["no-verify"],
+    ["some-unknown-mode"],
   ])("upgrades sslmode=%s to verify-full off this machine", (mode) => {
     const url = migrationUrl(`postgres://u:p@ep-summer-morning-123.us-east-2.aws.neon.tech/neondb?sslmode=${mode}`);
     expect(new URL(url).searchParams.get("sslmode")).toBe("verify-full");

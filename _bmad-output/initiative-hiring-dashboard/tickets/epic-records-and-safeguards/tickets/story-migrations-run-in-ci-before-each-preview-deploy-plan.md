@@ -3,7 +3,7 @@ title: 'Migrations run in CI before each preview deploy'
 type: feature
 ticket: '2'
 created: '2026-12-14'
-status: in-review
+status: built
 baseline_revision: 'f859853513c5c496bef58373db79e550da7b19e2'
 route: full
 route_source: auto
@@ -89,6 +89,7 @@ context: [.github/workflows/deploy-preview.yml, drizzle.config.ts, db/migrations
 - **Tests** (`tests/integration/migrations.test.ts`, 29 tests): a template database is migrated by the CLI itself with `--init` as a throwaway login role `mig_probe_q7x` (distinctive user/password, to prove neither is printed); each case copies it into a scratch database. Every matrix row is covered; "no change" is asserted as identical history rows + table list before/after. The "No secret" row runs the workflow step's own shell with an empty `DATABASE_URL`. The pooler row asserts the refusal message (the host is unresolvable, so a connect attempt would give a different error).
 - **Also changed**: `drizzle.config.ts` comment only (says `db:migrate` is the checked runner now); behavior unchanged. `yaml` 2.9.1 added as an exact devDependency (it was already in the tree transitively).
 - **Verification (2026-12-14, local Postgres 16)**: `npm run typecheck && npm run lint` clean; `npx vitest run tests/integration/migrations.test.ts` 29/29; `npm test` 30 files / 377 tests pass; `npm run db:migrate -- --init` on an empty local DB applied 8, then `-- --check-only` printed `Applied (8): 0000_init, … 0008_document_text` / `Pending: nothing pending`, exit 0. Not verified: against Neon (no network; out of scope) or in GitHub Actions.
+- **Review fixes (2026-12-14)**: `migrationUrl` now forces `sslmode=verify-full` for every non-local URL (so `no-verify` and unknown modes no longer pass; tests added). The `finally` block ignores an unlock or `end()` failure so the original error propagates, and `client.end()` still runs. The missing-table error now says `--init` is for fresh local databases and points remote ones to README "Deploy the preview", step 2. That step now says CI checks/applies for the existing preview database, and a brand-new remote database is bootstrapped once with `npx drizzle-kit migrate`. `engines.node` is `>=22.18` (package.json and the lockfile root); the README says "Node 22.18 or later". Migration tests: 31/31.
 - **Left undone**: preparing branch `claude/story-6-2-apply-on` (coordinator does it).
 
 ## Plan Change Log

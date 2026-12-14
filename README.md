@@ -117,7 +117,7 @@ Names only; values live in your local `.env.local` / `.dev.vars` (both git-ignor
 
 ## Local development
 
-Needs Node 22 and a local Postgres 16.
+Needs Node 22.18 or later and a local Postgres 16.
 
 ```sh
 npm install
@@ -189,7 +189,7 @@ Migration `0005_notes_and_close_out` adds the `note` table (with a generated `se
 Do these in order. Keys go into Cloudflare or the environment's secure settings, never into chat or the repository.
 
 1. **Neon.** Create a free account and a project (Postgres 16, a US region near the church). Copy the *direct* (not pooled) connection string. In the project settings, confirm the restore window (history retention) is on and note its length (INV-11).
-2. **Migrate Neon.** `DATABASE_URL='<neon direct connection string>' npm run db:migrate` (run it again after pulling new migrations, for example `0001_audit_event` and `0002_audit_append_only`). Once the CI `migrate` job applies (`MIGRATE_APPLY: "true"`, "Migrations in CI" above), pushing to `main` does this step; run it by hand only when the job says a migration is pending while apply is off.
+2. **Migrate Neon.** The CI `migrate` job checks (and, once `MIGRATE_APPLY` is `"true"`, applies) migrations for the existing preview database ("Migrations in CI" above); while apply is off, apply a pending migration by hand with `DATABASE_URL='<neon direct connection string>' npm run db:migrate`. A brand-new, empty remote database has no migration history, which the checked runner refuses (`--init` is for local databases only): bootstrap it once by hand with `DATABASE_URL='<neon direct connection string>' npx drizzle-kit migrate`; after that the checked runner applies.
 3. **Resend.** Create a free account using the hiring manager's email address, then an API key with sending access. Until the church domain is set up, use the sender `onboarding@resend.dev`; it delivers only to the account owner.
 4. **Cloudflare sign-in.** Create a Cloudflare account, then either run `npx wrangler login` or create an API token (Workers Scripts edit, Hyperdrive edit) and set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment's secure settings.
 5. **Hyperdrive.** `npx wrangler hyperdrive create hiring-dashboard-preview --connection-string='<neon direct connection string>'`. Put the returned id in `wrangler.jsonc` under `env.preview.hyperdrive[0].id`.
