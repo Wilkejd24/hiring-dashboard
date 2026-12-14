@@ -22,6 +22,9 @@ describe("errorFields", () => {
 
   it("Drizzle's query error, which leaves name at Error: DrizzleQueryError by instanceof, so minified class names don't matter", () => {
     expect(errorFields(new DrizzleQueryError("insert into person", ["Sam Rivera", "sam@example.org"]))).toEqual({ error: "DrizzleQueryError" });
+    // A DrizzleQueryError from another bundled copy of drizzle-orm (Next.js instrumentation): same fields.
+    const otherCopy = Object.assign(new Error("Failed query: x\nparams: Sam Rivera"), { query: "x", params: ["Sam Rivera"] });
+    expect(errorFields(otherCopy)).toEqual({ error: "DrizzleQueryError" });
     class SomeOtherError extends Error {}
     expect(errorFields(new SomeOtherError("Sam Rivera"))).toEqual({ error: "Error" });
   });

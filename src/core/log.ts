@@ -25,10 +25,14 @@ function codeOf(value: unknown): string | undefined {
  * The error's kind: its name, or "DrizzleQueryError" for Drizzle's query error,
  * which leaves its name at "Error". Checked with `instanceof`, not the class
  * name, because the production build's minifier renames classes (story 6.3
- * review). Other unnamed errors stay "Error"; their `code` tells more.
+ * review), or by its `query` and `params` fields when another bundled copy of
+ * drizzle-orm made the error. Other unnamed errors stay "Error"; their `code` tells more.
  */
 function kindOf(error: Error): string {
   if (error instanceof DrizzleQueryError) return "DrizzleQueryError";
+  // Next.js bundles its own copy of drizzle-orm for instrumentation, where
+  // `instanceof` misses: recognise the class by its own fields too.
+  if (error.name === "Error" && "query" in error && "params" in error) return "DrizzleQueryError";
   return error.name;
 }
 

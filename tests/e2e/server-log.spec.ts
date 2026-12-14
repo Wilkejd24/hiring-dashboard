@@ -1,13 +1,15 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
-import { E2E_ADMIN_EMAIL, E2E_EMAIL_FILE, E2E_SERVER_LOG } from "../../playwright.config";
+import { Pool } from "pg";
+import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE, E2E_SERVER_LOG } from "../../playwright.config";
 
 /**
  * Launch-check item 9 (story 6.3 follow-up): an error a staff page re-throws is
- * logged by Next.js itself. Here the role page gets a role id that is a search
- * term and an email address; Postgres refuses it as a uuid, and its message and
- * the query's values both hold that text. The server's log must show the
- * error's kind and code (22P02) but never the term or the address.
+ * logged by Next.js itself. Here a test-only trigger makes the roles home page's
+ * query fail with a database error whose message holds a search term and an
+ * email address, as a failed query's message can. The page re-throws it. The
+ * server's log must show the error's kind and code (P0001) but never the term
+ * or the address.
  */
 
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
@@ -46,17 +48,29 @@ async function signIn(page: Page, email: string) {
 const serverLog = () => readFile(E2E_SERVER_LOG, "utf8").catch(() => "");
 
 test("a page error Next.js logs itself carries no search term or email address (item 9)", async ({ page }) => {
+  test.setTimeout(240_000);
   await signIn(page, E2E_ADMIN_EMAIL);
-  const before = (await serverLog()).length;
+  const pool = new Pool({ connectionString: E2E_DATABASE_URL });
+  try {
+    await pool.query(`CREATE OR REPLACE FUNCTION e2e_fail_role_list() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'refused while searching ${TERM} for ${EMAIL}'; END $$`);
+    await pool.query(`CREATE TRIGGER e2e_fail_role_list BEFORE INSERT ON audit_event FOR EACH ROW
+      WHEN (NEW.action = 'role.listed') EXECUTE FUNCTION e2e_fail_role_list()`);
+    const before = (await serverLog()).length;
 
-  const response = await page.goto(`/roles/${TERM}-${encodeURIComponent(EMAIL)}`);
-  expect(response?.status()).toBe(500);
+    await page.goto("/");
 
-  // Positive control: the error was logged, as its kind and Postgres code.
-  await expect.poll(async () => (await serverLog()).slice(before)).toContain("22P02");
-  const logged = (await serverLog()).slice(before);
-  expect(logged).not.toContain(TERM);
-  expect(logged).not.toContain(EMAIL);
-  expect(logged).not.toContain("zeb.leak-check");
-  expect(logged).not.toContain("Failed query: select");
+    // Positive control: the re-thrown error was logged, as its kind and Postgres code.
+    await expect.poll(async () => (await serverLog()).slice(before), { timeout: 15_000 }).toContain("P0001");
+    const logged = (await serverLog()).slice(before);
+    expect(logged).toContain("DrizzleQueryError");
+    expect(logged).not.toContain(TERM);
+    expect(logged).not.toContain(EMAIL);
+    expect(logged).not.toContain("zeb.leak-check");
+    expect(logged).not.toContain("Failed query: insert");
+  } finally {
+    await pool.query("DROP TRIGGER IF EXISTS e2e_fail_role_list ON audit_event");
+    await pool.query("DROP FUNCTION IF EXISTS e2e_fail_role_list()");
+    await pool.end();
+  }
 });
