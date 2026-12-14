@@ -3,7 +3,7 @@ title: 'Bring in hires under way'
 type: feature
 ticket: '4'
 created: '2026-12-14'
-status: in-review
+status: built
 baseline_revision: 'e95c1fd358aed033300d3063d1eda8e1ef1c8c68'
 route: full
 route_source: auto
@@ -82,19 +82,19 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `package.json` -- add `fflate@0.8.4` -- ZIP listing (browser) and per-file inflate (server), per the arch Stack table.
-- [ ] `src/core/document-types.ts`, `src/core/schema.ts`, `db/migrations/0007_odt_documents.sql` + meta -- `.odt` type and generated migration replacing `document_media_type_allowed` -- E02-REQ-20, E02-REQ-68.
-- [ ] `src/core/html-text.ts` -- `htmlToText` per AD-23 -- E02-REQ-67.
-- [ ] `src/core/import-format.ts` -- pure, browser-safe: import columns, CSV parser (RFC 4180, BOM, CRLF, quoted commas/newlines), header aliases, date parser (`YYYY-MM-DD`, `M/D/YYYY`; stored 12:00 UTC), sort map, name normalizing and forms, `matchFile`, ZIP entry rules (base name, `__MACOSX/`, dot files, folders), limits -- one rule set for browser and server.
-- [ ] `src/hiring/import.ts` -- `previewImportTx` (reads only: role, persons by email, existing applications; returns rows with status, stage, outcome, rating, date, linked person + other roles, and `files {matched, unmatched, skipped}`) and `importCandidatesTx` (re-runs preview inside the transaction with locks, creates via `addCandidateTx`, returns application id per row index).
-- [ ] `src/access/import.ts` -- `previewImport` (event `candidate.import_previewed`: role id, counts) and `confirmImport` (validates assignments, `withAccess` → `candidate.imported` with created ids and counts, then each file via `uploadDocument`, HTML through `htmlToText`, failures listed as skipped).
-- [ ] `app/imports/[roleId]/route.ts` -- POST multipart `step=preview|confirm`; same-origin, session, content-length cap (ZIP limit + 2 MB), one CSV, at most one ZIP.
-- [ ] `app/(staff)/roles/[roleId]/import/page.tsx` + `import-wizard.tsx` -- the four steps (E02-UX-79..88), files table in step 3 (matched / unmatched with menu starting "Leave out", ambiguous candidates first / skipped with cause), "Download the import columns" CSV header, Cancel import, Back keeps choices; interviewer gets `<Refused />`.
-- [ ] `app/(staff)/roles/[roleId]/page.tsx`, documents card -- Import button; `.odt` "Not searchable", Download only.
-- [ ] `tests/fixtures/drive-folder.ts` -- synthetic 64-file flat folder and matching CSV built in code (no binaries committed): both name styles, Perri-Buechner/Buechner, .pdf .docx (incl. 2 "Google Docs" exports) .odt .txt .jpg and 33 `.HTML` pages.
-- [ ] `tests/integration/import-format.test.ts`, `html-text.test.ts`, `import.test.ts`, `document-types.test.ts` -- every matrix row as an integration test; failing adapter for "One file fails".
-- [ ] `tests/e2e/import.spec.ts` -- stage + outcome matching, review with ratings, dates, files, hand assignment of the Victoria page, confirm, profile shows documents; column download; second import skips duplicates.
-- [ ] `README.md` -- Import section, `.odt`, new permission and events.
+- [x] `package.json` -- add `fflate@0.8.4` -- ZIP listing (browser) and per-file inflate (server), per the arch Stack table.
+- [x] `src/core/document-types.ts`, `src/core/schema.ts`, `db/migrations/0007_odt_documents.sql` + meta -- `.odt` type and generated migration replacing `document_media_type_allowed` -- E02-REQ-20, E02-REQ-68.
+- [x] `src/core/html-text.ts` -- `htmlToText` per AD-23 -- E02-REQ-67.
+- [x] `src/core/import-format.ts` -- pure, browser-safe: import columns, CSV parser (RFC 4180, BOM, CRLF, quoted commas/newlines), header aliases, date parser (`YYYY-MM-DD`, `M/D/YYYY`; stored 12:00 UTC), sort map, name normalizing and forms, `matchFile`, ZIP entry rules (base name, `__MACOSX/`, dot files, folders), limits -- one rule set for browser and server.
+- [x] `src/hiring/import.ts` -- `previewImportTx` (reads only: role, persons by email, existing applications; returns rows with status, stage, outcome, rating, date, linked person + other roles, and `files {matched, unmatched, skipped}`) and `importCandidatesTx` (re-runs preview inside the transaction with locks, creates via `addCandidateTx`, returns application id per row index).
+- [x] `src/access/import.ts` -- `previewImport` (event `candidate.import_previewed`: role id, counts) and `confirmImport` (validates assignments, `withAccess` → `candidate.imported` with created ids and counts, then each file via `uploadDocument`, HTML through `htmlToText`, failures listed as skipped).
+- [x] `app/imports/[roleId]/route.ts` -- POST multipart `step=preview|confirm`; same-origin, session, content-length cap (ZIP limit + 2 MB), one CSV, at most one ZIP.
+- [x] `app/(staff)/roles/[roleId]/import/page.tsx` + `import-wizard.tsx` -- the four steps (E02-UX-79..88), files table in step 3 (matched / unmatched with menu starting "Leave out", ambiguous candidates first / skipped with cause), "Download the import columns" CSV header, Cancel import, Back keeps choices; interviewer gets `<Refused />`.
+- [x] `app/(staff)/roles/[roleId]/page.tsx`, documents card -- Import button; `.odt` "Not searchable", Download only.
+- [x] `tests/fixtures/drive-folder.ts` -- synthetic 64-file flat folder and matching CSV built in code (no binaries committed): both name styles, Perri-Buechner/Buechner, .pdf .docx (incl. 2 "Google Docs" exports) .odt .txt .jpg and 33 `.HTML` pages.
+- [x] `tests/integration/import-format.test.ts`, `html-text.test.ts`, `import.test.ts`, `document-types.test.ts` -- every matrix row as an integration test; failing adapter for "One file fails".
+- [x] `tests/e2e/import.spec.ts` -- stage + outcome matching, review with ratings, dates, files, hand assignment of the Victoria page, confirm, profile shows documents; column download; second import skips duplicates.
+- [x] `README.md` -- Import section, `.odt`, new permission and events.
 
 **Acceptance Criteria:**
 - Import columns: WHEN the hiring manager opens the import page, the page shall list name, email address, phone, source, stage, outcome, decision date and screening sort, and download them as a CSV header.
@@ -104,6 +104,10 @@ context:
 ## Implementation Notes
 
 - Environment (2026-12-14): `npm ci` done; local Postgres 16 running with role `hd`/`hd` and databases `hiring_dashboard_dev`, `_test`, `_e2e`. Chromium is preinstalled at `/opt/pw-browsers` (build 1243); never run `playwright install`; run e2e with `--trace off`, pointing Playwright at the installed build through an uncommitted scratch `PLAYWRIGHT_BROWSERS_PATH` symlink folder if it wants another build. Do not commit or push; make no Cloudflare or Neon calls; the builder session does those.
+- Migration `db/migrations/0007_odt_documents.sql` (journal idx 6, snapshot `meta/0007_snapshot.json`): drops and re-adds `document_media_type_allowed` with `.odt`; sha256 `d71960a7b47d2afcd1bc566952b2655785ba1d2264e9fd7c969a48df9fcaf0dd`. Not applied to Neon (BMad HQ applies it after merge).
+- Cloudflare check (docs, 2026-12-14): request bodies are capped by the zone's plan (Free/Pro 100 MB, Business 200 MB; workers.dev 100 MB), but an isolate has 128 MB of memory, so the ZIP limit is 50 MB (decision above). Workers Paid confirmed by the hiring manager.
+- Decisions where the plan was silent: an empty stage or outcome column counts as absent; blank stages among named ones show as "(no stage)" and need a choice; skip causes also cover an invalid email and over-long fields.
+- Verification by the builder session after review fixes: typecheck and lint clean; `npm test` 306 passed; `npm run e2e -- --trace off` 13 passed (Playwright pointed at the preinstalled Chromium 1243 through an uncommitted `PLAYWRIGHT_BROWSERS_PATH` symlink folder). The typography spec now also checks the import page.
 
 ## Plan Change Log
 
