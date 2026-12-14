@@ -1,0 +1,120 @@
+---
+title: 'Accounts hardening after the Epic 1 retrospective'
+type: bugfix
+ticket: '3'
+created: '2026-12-14'
+status: ready-for-dev
+baseline_revision: 'e824bfed9abc23694588ff129bc60c70c6ee98c4'
+route: full
+route_source: auto
+risk: high
+review: ''
+review_source: ''
+lenses_ran: []
+review_loop_iteration: 0
+context:
+  - _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md
+  - _bmad-output/initiative-hiring-dashboard/tickets/epic-accounts-and-permissions/epic-accounts-and-permissions-retrospective.md
+---
+
+<frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
+
+## Intent
+
+**Traces:** E01-REQ-06, E01-REQ-09, E01-REQ-11, E01-REQ-13, E01-REQ-17; INV-1, INV-9, INV-10; retro A4, A5, A6, A8, A9, A10
+
+**Problem:** Any signed-in user can rename themself through Better Auth's `/update-user` route, outside `withAccess` and with no audit event (F-R1). The gate checks a role read before its transaction (F-R3), deactivation leaves live links and a session race (F-R5), the first admin and deactivated sign-in attempts leave weak audit records (F-R6), some tests miss the paths they claim (F-R7, F-R8), and CI deploys without running tests (F-R2).
+
+**Approach:** Allow-list the auth catch-all route to the four paths the app uses; re-check the actor's row inside `withAccess`'s transaction; delete a user's pending links on deactivation and re-check `active` under a row lock after session creation; add the missing audit events; tighten the deactivate input and keep-alive; add a Postgres-backed `npm test` job that `deploy` needs.
+
+## Boundaries & Constraints
+
+**Always:** INV-1, INV-9, INV-10. Dependencies point down (UI -> `src/access` -> `src/identity` -> `src/core`/`src/platform`); lint enforces it. `withAccess`'s and `assertAccess`'s signatures and refusal semantics stay as they are, so story 2.1 can merge on top. Audit names stay `noun.verb`; audit writes in sign-in never change the sign-in answer.
+
+**Never:** CI steps that migrate or deploy to Neon (ask BMad HQ first). Retro A1-A3, A7, A11, A12. Changes to the permission table, link lifetime, session limit, banner or noindex. Better Auth's `disabledPaths` deny-list as the main control (a deny-list misses endpoints a future upgrade adds). Epic 2 ticket files.
+
+## I/O & Edge-Case Matrix
+
+| ID | Scenario | Input / State | Expected Output / Behavior | Error Handling |
+|----|----------|--------------|---------------------------|----------------|
+| E01-REQ-11 (A4) | Self-rename | Signed-in interviewer POSTs `{name}` to `/api/auth/update-user` | 403 | Name unchanged; no audit row |
+| E01-REQ-11 (A4) | Other auth paths | `/change-email`, `/delete-user`, `/list-sessions`, `/revoke-sessions`, `/sign-in/email`, unknown path | 403 each | Nothing changes |
+| E01-REQ-11 (A4) | Allowed paths | POST `/sign-in/magic-link`, GET `/magic-link/verify`, GET `/get-session`, POST `/sign-out` | Same as before | — |
+| E01-REQ-11 (A6) | Demoted in flight | Actor built as admin; row demoted before `withAccess` runs | `AccessRefusedError`; one `refused` event; `run` makes no change | Transaction rolled back |
+| E01-REQ-11 (A6) | Deactivated in flight | Actor built as admin; row deactivated first | Same as above | Same |
+| E01-REQ-09 (A8) | Old link after deactivate-reactivate | Link sent; deactivate; reactivate; open link | Refused (`INVALID_TOKEN`) | No session |
+| E01-REQ-09 (A8) | Deactivated during sign-in | Row goes inactive after `session.create.before` passed | Session row deleted in `session.create.after` | `sign_in.refused` inactive_user, no `sign_in.succeeded` |
+| E01-REQ-13 (A9) | First admin | Empty DB, first link request | One `user.created` event, record = new admin | — |
+| E01-REQ-17 (A9) | Deactivated user asks for a link | Inactive user's email | No email; `sign_in.refused` reason `inactive_user`, actor and record = that user's id | Same confirmation answer |
+| E01-REQ-09 (A10) | Demotion via real session | Cookie from real sign-in, admin demoted, actor rebuilt from headers | Refused | — |
+| INV-10 (A10) | Worker entry | `http://` request to `worker.ts` default export | 308 to https; app fetch not called | — |
+| E01-REQ-09 (A10) | Odd active value | Form `active` missing or `"yes"` | `invalid_input`; user unchanged | No allowed event |
+| E01-REQ-06 (A10) | Client navigation | Admin clicks Home -> Users | A `/api/auth/get-session` request on each navigation | — |
+
+</frozen-after-approval>
+
+## Code Map
+
+- `app/api/auth/[...all]/route.ts` -- today passes every request to `getAuth().handler`. Route through a new `handleAuthRequest(request)` from `src/identity/auth-routes.ts`.
+- `src/identity/auth-routes.ts` (new) -- `ALLOWED_AUTH_ROUTES` = `POST /sign-in/magic-link`, `GET /magic-link/verify`, `GET /get-session`, `POST /sign-out`; match method + path after `/api/auth`; else `Response(403)` JSON `{ code: "forbidden" }`. The sign-in server action and sign-out action call `auth.api.*` directly, not HTTP, so they are unaffected.
+- `tests/integration/helpers.ts` -- `postLinkRequest`, `openLink`, `getSessionWith` call `getAuth().handler`; switch them to `handleAuthRequest` so every existing test proves the allowed paths still work.
+- `src/access/index.ts` `withAccess` -- inside `db.transaction`, before `run`, read the actor's row (`appRole`, `active`) with a plain SELECT (no lock: `lockActiveAdmins` takes `FOR UPDATE` later; a share lock first would deadlock two admins). If missing, inactive, or `!can(role, permission)`: throw a private sentinel; outside the transaction write the `refused` event with `db` and throw `AccessRefusedError`. Read through a new `getActorStateTx(tx, userId)` in `src/identity/users.ts`.
+- `src/identity/session.ts` -- split `getStaffSession` into exported `staffSessionFrom(headers: Headers)` plus the cached wrapper, so tests rebuild the actor through the real path.
+- `src/identity/users.ts` `setUserActiveTx` -- on deactivate, also `DELETE FROM verification WHERE identifier LIKE 'magic-link:%' AND lower(value::jsonb->>'email') = lower(<email>)` (value is JSON `{type, email, name}`, see `better-auth/dist/plugins/magic-link/index.mjs`).
+- `src/identity/auth.ts` -- `session.create.after`: re-read `active` with `.for("share")` (waits for an in-flight deactivation's row lock); if inactive, delete that session, record `sign_in.refused` inactive_user, skip `sign_in.succeeded`. `sendMagicLink` no-match branch: if a user row exists for the email (inactive), record reason `inactive_user` with actor and record = its id, no email detail; unknown stays as is.
+- `src/identity/first-admin.ts` -- insert and a `user.created` event (`actorUserId: null`, record = new id, details `{ email, name, appRole: "admin", source: "first_admin" }`) in one transaction.
+- `src/access/users.ts` `setUserActive` / `app/(staff)/users/actions.ts` -- action passes `true`/`false` for `"true"`/`"false"`, else the raw value; `setUserActive` takes `active: unknown`, checks permission first (action name `user.reactivated` only when `active === true`), then returns `fail("invalid_input")` for a non-boolean.
+- `app/(staff)/session-keep-alive.tsx` -- add `usePathname()` to the effect's dependencies.
+- `worker.ts` -- unchanged. `vitest.config.ts` -- alias `./.open-next/worker.js` (regex) to `tests/integration/stubs/open-next-worker.ts`; include the new test.
+- `.github/workflows/deploy-preview.yml` -- new `test` job: `postgres:16` service (user/password/db `hd`/`hd`/`hiring_dashboard_test`, health check), `npm ci`, typecheck, lint, `npm test` with `TEST_DATABASE_URL`; `deploy` gets `needs: test` and drops its own typecheck/lint step.
+
+## Tasks & Acceptance
+
+**Execution:**
+- [ ] `src/identity/auth-routes.ts`, `app/api/auth/[...all]/route.ts`, `tests/integration/helpers.ts` -- allow-list (tracer bullet: update-user 403 test first).
+- [ ] `tests/integration/auth-routes.test.ts` -- A4 rows, including the F-R1 probe through the route module's `POST` export.
+- [ ] `src/identity/users.ts`, `src/access/index.ts` -- `getActorStateTx`; in-transaction re-check in `withAccess`.
+- [ ] `src/identity/session.ts` -- `staffSessionFrom`.
+- [ ] `tests/integration/users.test.ts` -- A6 rows; rewrite "a demoted admin is refused on their next request" with a real cookie and `staffSessionFrom`.
+- [ ] `src/identity/users.ts`, `src/identity/auth.ts` -- A8 link delete and post-create re-check.
+- [ ] `src/identity/first-admin.ts`, `src/identity/auth.ts` -- A9 events.
+- [ ] `tests/integration/sign-in-audit.test.ts`, `first-admin.test.ts`, `users.test.ts` -- A8, A9 rows.
+- [ ] `src/access/users.ts`, `app/(staff)/users/actions.ts` -- A10 active value; test in `users.test.ts`.
+- [ ] `app/(staff)/session-keep-alive.tsx`, `tests/e2e/sign-in.spec.ts` -- keep-alive on navigation and its e2e check.
+- [ ] `vitest.config.ts`, `tests/integration/stubs/open-next-worker.ts`, `tests/integration/worker-entry.test.ts` -- Worker entry test.
+- [ ] `.github/workflows/deploy-preview.yml` -- test job before deploy.
+- [ ] `README.md` -- one paragraph: auth route allow-list (add a path there when a feature needs one), CI test job.
+
+**Acceptance Criteria:**
+- WHEN code is pushed to main, the deploy workflow shall run `npm test` against Postgres and deploy only after it passes.
+- The deploy workflow shall contain no step that migrates or writes to Neon.
+
+## Implementation Notes
+
+## Plan Change Log
+
+## Review Triage Log
+
+## Design Notes
+
+- **`withAccess` change (for story 2.1):** signature unchanged. One extra SELECT of the actor's `user` row inside the transaction before `run`; a role or active change committed since the request began now refuses with the same `AccessRefusedError` and one `refused` event (written outside the rolled-back transaction). A plain read means a demotion still in flight when the read happens orders after the change, which is a consistent order.
+  ```ts
+  return db.transaction(async (tx) => {
+    const state = await getActorStateTx(tx, allowed.userId);
+    if (!state?.active || !can(state.appRole, request.permission)) throw STALE;
+    const result = await run(tx); /* ...unchanged */
+  }).catch(async (e) => { if (e !== STALE) throw e; await recordRefusal(...); throw new AccessRefusedError(...); });
+  ```
+- **Allow-list over `disabledPaths`:** default-closed; a Better Auth upgrade that adds an endpoint stays blocked until a path is listed.
+- **E2E in CI:** left out (needs a Next build and browser install per run); `npm run e2e` stays a hand step before merge.
+
+## Verification
+
+**Commands:**
+- `npm run typecheck && npm run lint` -- expected: no errors
+- `npm test` -- expected: all pass (101 before plus new)
+- `npm run e2e -- --trace off` -- expected: all pass
+- `npm run build:worker` -- expected: succeeds
+
+**Manual checks (if no CLI):**
+- After merge, on the preview: signed-in interviewer's POST to `/api/auth/update-user` returns 403 and the name is unchanged; the Actions run on main shows `test` green before `deploy`.
