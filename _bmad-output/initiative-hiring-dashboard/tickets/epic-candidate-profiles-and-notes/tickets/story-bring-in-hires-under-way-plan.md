@@ -3,7 +3,7 @@ title: 'Bring in hires under way'
 type: feature
 ticket: '4'
 created: '2026-12-14'
-status: draft
+status: ready-for-dev
 baseline_revision: 'e95c1fd358aed033300d3063d1eda8e1ef1c8c68'
 route: full
 route_source: auto
@@ -35,13 +35,15 @@ context:
 
 **Always:** INV-1 (Shared by choice), INV-6 (Kept one year), INV-9 (Every access recorded). New permission `candidate.import` (hiring manager, admin); interviewer page and route attempts refused and recorded. Applications through `addCandidateTx` (same-person linking, duplicate refusal, current setup version, first stage only when no stage column), origin `imported`. Rating Advance→strong, Maybe→maybe, Pass→not_a_fit, none→unrated; never top_candidate. `decided_at` = row date, else import time; no backdated history entry (AD-21). ZIP matching, limits and hand assignment per AD-22; HTML per AD-23 (`htmlToText` pure, `src/core/html-text.ts`); `.html`/`.htm` accepted only inside the ZIP. Files attach only to applications this import creates, each through `uploadDocument` (type, size, first-bytes check, storage, `document.uploaded`). Audit details: ids, enums, counts only — one `candidate.imported` event with created application ids and counts. Nothing saved before confirm. Type rules from story 2.6: sans only, no uppercase or letter-spacing except the h1, nothing under 12px, semibold under 14px, tabular figures for numbers. Synthetic test data only.
 
+**Decisions (BMad HQ for the hiring manager, 2026-12-14):** plan approved. ZIP limit 50 MB (and 200 files): the Worker's 128 MB memory, not the 100 MB request limit, sets it. Import is allowed on Open, On hold, Filled and Closed roles; on Filled and Closed roles a row with no outcome is skipped with the cause "no outcome; this role is closed". The Cloudflare account is on Workers Paid. Dates read as `YYYY-MM-DD` or `M/D/YYYY`; a row with an unreadable date or an unknown screening sort is skipped with its cause; an imported outcome's reason is `Imported: “<file value>”`; the preview records `candidate.import_previewed` with counts only.
+
 **Never:** a Google Drive connection; text extraction or search (story 2.5: it sets `.odt` not searchable — this story only keeps `.odt` out of preview and marks it "Not searchable" on the profile); a "Match columns" step; Top candidate from an import; attaching files to existing applications; real applicant data in the repository; any Neon or Cloudflare call.
 
 ## I/O & Edge-Case Matrix
 
 | ID | Scenario | Input / State | Expected Output / Behavior | Error Handling |
 |----|----------|--------------|---------------------------|----------------|
-| E02-REQ-33 | Role status | Import into Draft; into Open | Draft refused; Open accepted | See Open Questions for Filled/Closed |
+| E02-REQ-33 | Role status | Import into Draft; Open; Closed with a no-outcome row | Draft refused; Open accepted; Closed accepts rows with an outcome, skips the other "no outcome; this role is closed" | — |
 | E02-REQ-57 | Stages | "Questionnaire sent", "Video intro received" | Each matched to a role stage; exact name (any case) pre-selected | Unchosen menu blocks Next |
 | Match outcomes | Outcomes | "Not selected", "Hired" | Matched to Declined, Hired; "No outcome" option | — |
 | E02-REQ-34, Nothing saved early | Cancel | Upload, cancel at review | Zero applications, zero documents | — |
@@ -112,12 +114,6 @@ context:
 - One `candidate.imported` event inside the creation transaction carries created application ids and row counts plus planned file counts (matched, hand-assigned, left out, skipped at preview); per-file results are the `document.uploaded` events.
 - Real file shapes (BMad HQ, 2026-12-14; fixtures copy them, no real data): every ZIP entry sits under a top-level `Applications/` folder (match on the base name); ZIP name `Applications-<timestamp>-1-001.zip`; `.jpeg` as well as `.jpg`; a second ZIP holds a `.pages` file (skipped with its cause). CSV header exactly `name,email address,phone,source,stage,outcome,decision date,screening sort`; blank emails, Indeed relay addresses (`conversation-…@indeedemail.com`), one mixed-case email, trailing newline; stages New, Screened, Questionnaire sent, Questionnaire received, Video intro sent, First interview, Closed; outcome blank or Declined; dates `YYYY-MM-DD` or blank. Unmatched cases to reproduce: short surname on the HTML page, a nickname ("samuel-…" vs "Sam"), a generic name ("Profile.pdf"); some rows have no files.
 - The ZIP is inflated one entry at a time (`unzipSync` with a single-entry filter) and each entry is released after its upload, to stay inside the Worker's 128 MB.
-
-## Open Questions
-
-1. **ZIP size limit.** Cloudflare's request body limit is set by the domain's plan, not the Workers plan: 100 MB on Free and Pro (the preview on workers.dev gets 100 MB), 200 MB Business. But a Worker isolate has 128 MB of memory, and the confirm request holds the whole ZIP plus one inflated file plus the app. A ZIP near 100 MB will likely fail with "exceeded memory". Options: (a) keep 100 MB as decided — near-limit ZIPs may fail at confirm with "Nothing was imported" for files; (b) lower to 50 MB — safe headroom; the real 64-file folder is expected to be far smaller. Recommended: (b).
-2. **Filled and Closed roles.** E02-REQ-33 and the UX say Import on every role past Draft, but hand adds are refused on Filled and Closed (E02-REQ-47), and an open application in a closed role breaks close-out. Options: (a) Open and On hold only, like Add candidate; (b) also Filled and Closed, where rows without an outcome are skipped "no outcome; this role is closed". Recommended: (b), so past searches can come in.
-3. **Workers CPU.** Inflating and storing tens of MB needs more than Workers Free's 10 ms CPU per request; Workers Paid allows 30 s. Confirm the preview account is on Workers Paid before the preview check (no change made by this build).
 
 ## Verification
 
