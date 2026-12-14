@@ -3,7 +3,7 @@ title: 'Hiring manager signs in by emailed link'
 type: feature
 ticket: '1'
 created: '2026-12-13'
-status: in-review
+status: in-progress
 baseline_revision: '36eaa1dc908551fd3ae32e2b6e09b8c9488489f9'
 route: full
 route_source: auto
@@ -96,6 +96,8 @@ Greenfield: the repo holds only `_bmad*/`, `docs/brand/` and `.gitignore`. No ex
 - **Phone-to-laptop:** covered locally by an integration test and the e2e test (link requested in one browser context, opened in a fresh one). The real-device check remains for the preview.
 
 **Still open (plan stays `in-progress`):** the Deploy task. It needs the hiring manager's Neon, Cloudflare and Resend accounts; the one-step-at-a-time checklist is in `README.md` ("Deploy the preview"). The Hyperdrive id in `wrangler.jsonc` is a placeholder until step 5. INV-10 (HTTP redirect, Neon TLS), INV-11 (Neon restore window) and the phone-to-laptop check on real devices are to be recorded here after deploy.
+
+**2026-12-14, after review.** Both review patches applied (session slides only through the keep-alive route; refused-link message shows even when signed in), each with a new e2e test. All four Verification commands pass again: 27 integration, 6 e2e, Worker build. Status left `in-progress` rather than `built`, per the frozen decision, until the Deploy task and its manual checks are done.
 
 ## Plan Change Log
 

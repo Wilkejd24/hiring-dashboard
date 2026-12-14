@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
-import { E2E_ADMIN_EMAIL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { Pool } from "pg";
+import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
 const REFUSED = "That sign-in link has expired or was already used.";
@@ -95,4 +96,65 @@ test("every response says noindex and robots.txt disallows all", async ({ reques
   }
   const robots = await (await request.get("/robots.txt")).text();
   expect(robots).toMatch(/User-Agent: \*\s+Disallow: \//i);
+});
+
+test("a used link opened while still signed in shows the refused message", async ({ page }) => {
+  const before = (await emailsTo(E2E_ADMIN_EMAIL)).length;
+  await requestLink(page, E2E_ADMIN_EMAIL);
+  const link = await latestLinkFor(E2E_ADMIN_EMAIL, before);
+  await page.goto(link);
+  await expect(page.getByRole("heading", { name: "Welcome, Admin" })).toBeVisible();
+
+  await page.goto(link);
+  await expect(page).toHaveURL(/\/sign-in\?error=/);
+  await expect(page.getByText(REFUSED)).toBeVisible();
+  await expect(page.getByLabel("Church email address")).toBeVisible();
+});
+
+test("E01-REQ-06: a page render does not slide the session; the keep-alive route slides row and cookie", async ({ page }) => {
+  const before = (await emailsTo(E2E_ADMIN_EMAIL)).length;
+  await requestLink(page, E2E_ADMIN_EMAIL);
+  const link = await latestLinkFor(E2E_ADMIN_EMAIL, before);
+
+  // Open the link without a browser so no keep-alive script runs.
+  const signIn = await page.request.get(link, { maxRedirects: 0 });
+  const cookie = signIn
+    .headersArray()
+    .filter((h) => h.name.toLowerCase() === "set-cookie")
+    .map((h) => h.value.split(";")[0])
+    .find((c) => c.startsWith("better-auth.session_token=") && c !== "better-auth.session_token=")!;
+  expect(cookie).toBeTruthy();
+  const token = decodeURIComponent(cookie.split("=")[1]).split(".")[0];
+
+  const pool = new Pool({ connectionString: E2E_DATABASE_URL });
+  try {
+    // Age the session by two hours, past the one-hour update age.
+    const aged = (
+      await pool.query(
+        `UPDATE "session" SET expires_at = now() + interval '7 days' - interval '2 hours'
+         WHERE token = $1 RETURNING expires_at`,
+        [token],
+      )
+    ).rows[0].expires_at as Date;
+    const expiresAt = async () =>
+      ((await pool.query(`SELECT expires_at FROM "session" WHERE token = $1`, [token])).rows[0].expires_at as Date).getTime();
+
+    // Full page load (no RSC header): renders, but must not move the expiry.
+    const home = await page.request.get("/", { headers: { cookie }, maxRedirects: 0 });
+    expect(home.status()).toBe(200);
+    expect(await home.text()).toContain(`data-testid="app-role">Admin<`);
+    expect(await expiresAt()).toBe(aged.getTime());
+
+    // The keep-alive route slides the row and re-sends the cookie.
+    const keepAlive = await page.request.get("/api/auth/get-session", { headers: { cookie } });
+    expect(keepAlive.status()).toBe(200);
+    expect(await expiresAt()).toBeGreaterThan(aged.getTime() + 60 * 60_000);
+    const refreshed = keepAlive
+      .headersArray()
+      .filter((h) => h.name.toLowerCase() === "set-cookie")
+      .map((h) => h.value);
+    expect(refreshed.some((c) => c.startsWith("better-auth.session_token=") && /Max-Age=604800/i.test(c))).toBe(true);
+  } finally {
+    await pool.end();
+  }
 });
