@@ -17,7 +17,7 @@ risk: medium
 
 ## Description
 
-An exported search from Assist AI, with its Google Drive folder as a ZIP, becomes unrated profiles with their documents in a role after the hiring manager matches its stages and reviews a preview. The hiring manager supplies a real export and ZIP, shaped to the dashboard's import columns, for the build and the check.
+An exported search from Assist AI, with its Google Drive folder as a ZIP, becomes rated profiles with their documents in a role after the hiring manager matches its stages and reviews a preview. The hiring manager supplies a real export and ZIP, shaped to the dashboard's import columns, for the build and the check.
 
 ## Requirements
 
@@ -27,14 +27,14 @@ An exported search from Assist AI, with its Google Drive folder as a ZIP, become
 - **E02-REQ-35 — Unreadable rows:** IF an import row lacks a name or names an unmatched stage, THEN the hiring dashboard shall list that row as skipped with the cause.
 - **E02-REQ-58 — Import matching:** The hiring dashboard shall apply same-person linking (E02-REQ-13) and duplicate refusal (E02-REQ-40) to each imported row.
 - **E02-REQ-36 — Marked as imported:** WHEN the hiring manager confirms an import, the hiring dashboard shall create each application with its stage and outcome, marked "Imported".
-- **E02-REQ-62 — Imported unrated:** WHEN the hiring manager confirms an import, the hiring dashboard shall leave each imported application without a rating.
+- **E02-REQ-62 — Imported ratings:** WHEN an import row has a screening sort, the hiring dashboard shall rate Advance as Strong, Maybe as Maybe, and Pass as Not a fit.
 - **E02-REQ-63 — Import documents:** WHERE an import includes a ZIP file, the hiring dashboard shall attach each file to the candidate whose name begins the file name.
 - **E02-REQ-64 — Unmatched files:** IF an import ZIP file matches no candidate or has a refused type, THEN the hiring dashboard shall list the file as skipped.
 - **E02-REQ-65 — Original decision date:** WHEN an import row has an outcome and a decision date, the hiring dashboard shall keep that date as the application's decision date.
 - **E02-REQ-42 — Every access recorded:** The hiring dashboard shall read and change roles, applications, documents, notes and ratings only through the data access layer from E01.
 - **E02-REQ-43 — Interviewer limits:** IF an interviewer tries any change other than writing or editing their own note, THEN the hiring dashboard shall refuse it and record the refusal.
 - **E02-REQ-50 — Admins:** The hiring dashboard shall give admins every hiring manager permission in this epic.
-- **Import columns:** The hiring dashboard shall publish its import columns: name, email address, phone, source, stage, outcome and decision date.
+- **Import columns:** The hiring dashboard shall publish its import columns: name, email address, phone, source, stage, outcome, decision date and screening sort.
 - **Nothing saved early:** IF the hiring manager cancels the preview, THEN the hiring dashboard shall save no application.
 - **Permission rows:** The hiring dashboard shall check `candidate.import` for imports, granted to hiring manager and admin only.
 - **Audit names:** The data access layer shall record import.confirmed and application.created for each imported application.
@@ -43,6 +43,7 @@ An exported search from Assist AI, with its Google Drive folder as a ZIP, become
 
 - Binding invariants: `INV-1` (Shared by choice), `INV-6` (Kept one year), `INV-9` (Every access recorded)
 - Must not change: S1's same-person linking and duplicate refusal; imports reuse them.
+- Must not change: S3's rating labels; imports set only Strong, Maybe or Not a fit.
 - Must not change: S2's file types, size limit and private storage; ZIP files attach through them.
 - Must not change: no Google Drive connection; documents come only from the ZIP.
 - Must not change: outcomes keep S3's rules; imported Declined, Withdrew or Hired applications cannot move.
@@ -58,14 +59,14 @@ An exported search from Assist AI, with its Google Drive folder as a ZIP, become
 | E02-REQ-58 | Row matching an existing applicant; row already in the role | First linked to the applicant; second skipped as duplicate | Integration test |
 | E02-REQ-36 | Confirm | Each application created with stage and outcome, marked Imported | End-to-end test with the real export and ZIP |
 | E02-REQ-07 | Confirm an import into a role on setup version 2 | Each imported application on version 2 | Integration test |
-| E02-REQ-62 | Confirm an import whose rows carry Advance, Maybe and Pass | Every imported application unrated | Integration test |
+| E02-REQ-62 | Confirm rows with Advance, Maybe, Pass and no sort | Strong, Maybe, Not a fit, and unrated; none Top candidate | Integration test |
 | E02-REQ-63 | ZIP with "Sam Rivera resume.pdf" and "Sam Rivera cover.docx" | Both attach to Sam's imported application | Integration test |
 | E02-REQ-64 | ZIP with a file matching no one and an Indeed .html file | Both listed as skipped in the preview; neither attached | Integration test |
 | E02-REQ-65 | Row with outcome Declined and decision date 2025-05-01 | Application's decision date is 2025-05-01 | Integration test |
 | Import columns | Open the import page | Column list shown and downloadable as a CSV header | End-to-end test |
 | E02-REQ-43, E02-REQ-50, E02-REQ-42 | Interviewer imports; admin imports | Interviewer refused and logged; admin allowed; events recorded | Automated test |
 
-Verify: The hiring manager imports a real Assist AI export and its Drive folder ZIP into a test role: stages are matched, the preview lists rows and files to create and those skipped with causes, and confirmed candidates appear marked Imported, unrated, with their stage, outcome, decision date and resumes; a repeat import skips them as duplicates.
+Verify: The hiring manager imports a real Assist AI export and its Drive folder ZIP into a test role: stages are matched, the preview lists rows and files to create and those skipped with causes, and confirmed candidates appear marked Imported with their stage, rating from the screening sort, outcome, decision date and resumes; a repeat import skips them as duplicates.
 
 ## References
 
@@ -79,7 +80,7 @@ Verify: The hiring manager imports a real Assist AI export and its Drive folder 
 - Decision: 2026-12-14 adopted verbatim from the epic PRD's slice map (S4). Builds after S1, S2 and S3: imports set outcomes and attach documents.
 - Waits on story 1.2 because: imports write through its data access layer.
 - Person step: the hiring manager exports one current search from Assist AI in the dashboard's import columns, downloads its Drive folder as a ZIP, and supplies both (test or real data, per the launch check) before the build.
-- Decision: 2026-12-14 imported candidates start unrated (E02-OQ-7) and keep their original decision date for retention (E02-OQ-4); hiring manager, recorded in the epic PRD.
+- Decision: 2026-12-14 imported candidates take a rating from their screening sort, Advance to Strong, Maybe to Maybe, Pass to Not a fit; none set Top candidate; no sort stays unrated (E02-OQ-7, corrected in commit e2888d8). They keep their original decision date for retention (E02-OQ-4); hiring manager, recorded in the epic PRD.
 - Decision: 2026-12-14 the Drive folder comes in as a ZIP matched by the candidate name at the start of each file name, and the dashboard publishes its own import columns; no Google Drive connection (E02-OQ-3). Settled by BMad HQ on the hiring manager's behalf; confirmed when this story is approved.
 - Open question: E02-OQ-8 Indeed applications are saved as HTML, which is not an allowed type, so they are skipped and listed; should the import convert them to PDF instead? Hiring manager with Winston; before this story is built.
 - Assumption: a file name matching two candidates in the import is skipped and listed as ambiguous.
