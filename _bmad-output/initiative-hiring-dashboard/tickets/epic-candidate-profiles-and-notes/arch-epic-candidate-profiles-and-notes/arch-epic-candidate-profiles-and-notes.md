@@ -2,11 +2,11 @@
 title: "Candidate profiles and notes: epic technical design"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.1.0
+version: 1.2.0
 status: final
 created: "2026-12-14"
 updated: "2026-12-14"
-revision: "2026-12-14: AD-13 newest stage name (E02-UX-19); E02-REQ-62..65 (import ratings, ZIP documents, decision date) — AD-21, AD-22"
+revision: "2026-12-14: AD-13 newest stage name (E02-UX-19); E02-REQ-62..65 (import ratings, ZIP documents, decision date) — AD-21, AD-22. 1.2.0 (2026-12-14): hiring-manager decisions on the Drive folder import — E02-OQ-8 closed (Indeed HTML saved as text, AD-23); .odt accepted everywhere (E02-REQ-20, E02-REQ-68); either-order name matching and hand assignment in the preview (AD-22, E02-REQ-63, E02-REQ-64, E02-REQ-66, E02-REQ-69)"
 sources:
   - ../epic-candidate-profiles-and-notes.md
   - ../prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md
@@ -31,14 +31,14 @@ sources:
 - [Data schema and migrations](#data-schema-and-migrations) — tables per story, ER diagram, migration order
 - [Component and state flows](#component-and-state-flows) — upload, download link, text extraction, application states
 - [AI and probabilistic boundaries](#ai-and-probabilistic-boundaries) — OCR bounds, fallback and release gate
-- [Invariants and decisions](#invariants-and-decisions) — AD-13 to AD-22, OCR choice (AD-19), decision date (AD-21), import (AD-22)
+- [Invariants and decisions](#invariants-and-decisions) — AD-13 to AD-23, OCR choice (AD-19), decision date (AD-21), import matching (AD-22), Indeed HTML to text (AD-23)
 - [Stack](#stack) — new dependencies and the OCR service
 - [Spine impact and deferred](#spine-impact-and-deferred) — spine changes, story-ticket changes, build-time details
 - [Open questions](#open-questions)
 
 ## Context and inherited spine
 
-**Driving tickets:** the [epic ticket](../epic-candidate-profiles-and-notes.md) (E02-REQ-01 to E02-REQ-65; 62–65 added 2026-12-14 for imports) and its [epic PRD](../prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md). Owns **Role setup (CAP-1)** for roles, flags and stages, and **Candidate record (CAP-2)**.
+**Driving tickets:** the [epic ticket](../epic-candidate-profiles-and-notes.md) (E02-REQ-01 to E02-REQ-69; 62–69 added or revised 2026-12-14 for imports and OpenDocument text) and its [epic PRD](../prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md). Owns **Role setup (CAP-1)** for roles, flags and stages, and **Candidate record (CAP-2)**.
 
 **Target:** **No attachments (OKR-3)** — Passable 3 or fewer documents emailed per hire, Good 0. This epic's bar: every document for a hire lives in its profile (E02-REQ-61), and the count is entered at close (E02-REQ-41).
 
@@ -117,8 +117,10 @@ export function defaultSetupDefinition(): SetupDefinition; // Applied, Interview
 | `attachDocumentTx`, `removeDocumentTx` | S2 | Links `document` to `application_document`; removal sets `removed_at` |
 | `writeNoteTx`, `editNoteTx(tx, noteId, authorId, body)` | S3 | `editNoteTx` throws `NotPermittedError` when the author differs (AD-20) |
 | `setRatingTx`, `moveStageTx`, `setOutcomeTx(declined/withdrew/hired)`, `reopenTx`, `closeOutRoleTx` | S3 | Reason required for each; ended applications refuse moves (E02-REQ-54) |
-| `previewImport(rows, stageMap, zipEntries?)`, `importCandidatesTx(tx, roleId, rows, stageMap)` | S4 | Preview is a pure function with no writes; the import reuses `addCandidateTx`, maps the screening sort to a rating and sets `decided_at` (AD-21, AD-22) |
-| `importDocuments(…)` in `src/access/candidates.ts` | S4 | After the import transaction, attaches each matched ZIP file through S2's upload path (AD-22) |
+| `previewImport(rows, stageMap, zipEntries?)` → `{ rows, files: { matched, unmatched, skipped } }` | S4 | Pure, no writes. `matched`: file → row index; `unmatched`: file plus the row indexes it matched (none, or two or more); `skipped`: file plus cause (type or size, E02-REQ-66). `zipEntries` are names and uncompressed sizes from the ZIP's file list (AD-22) |
+| `importCandidatesTx(tx, roleId, rows, stageMap)` → created application id per row index | S4 | Reuses `addCandidateTx`, maps the screening sort to a rating and sets `decided_at` (AD-21, AD-22). Signature unchanged; the return value now keys created applications by row index so hand assignments can resolve |
+| `importDocuments(actor, created, zip, matched, assignments)` in `src/access/candidates.ts` | S4 | After the import transaction, stores each matched or hand-assigned file through S2's upload path; `.html`/`.htm` go through `htmlToText` first (AD-23). `assignments`: `{ fileName: rowIndex }` for unmatched files the hiring manager placed; unmatched files absent from it are left out and not stored (AD-22) |
+| `htmlToText(html: string): string` in `src/core/html-text.ts` | S4 | Pure; no DOM, no headless browser, no platform API (AD-23) |
 | `searchCandidatesTx(tx, {q, roleId?})` | S5 | AD-18 |
 
 ### Access functions — `src/access/{roles,candidates,documents,notes,search}.ts`
@@ -134,7 +136,7 @@ Shape: `(actor: Actor | null, input: unknown) => Promise<ActionResult<T>>`, perm
 | `note.write_own` | HM, admin, interviewer | `note.created`, `note.updated` (refused when not the author) |
 | `rating.set` | HM, admin | `application.rated` |
 | `application.move` | HM, admin | `application.stage_changed`, `application.declined`, `application.withdrew`, `application.reopened`, `application.hired` |
-| `candidate.import` | HM, admin | `candidate.imported` (one event: created application ids, counts of rows and files created and skipped); each attached file also writes `document.uploaded` |
+| `candidate.import` | HM, admin | `candidate.imported` (one event: created application ids, counts of rows created and skipped, and of files attached, hand-assigned, left out and skipped); each attached file also writes `document.uploaded` |
 | `candidate.search` | HM, admin, interviewer | `candidate.searched` (role filter and result application ids; never the query text) |
 | — (system) | text sweep | `document.text_extracted` (status only) |
 
@@ -176,7 +178,7 @@ export function getOcrService(): OcrService | null; // null when no key is set: 
 | Table | Columns (all ids UUID v7; times `timestamptz` UTC) | Keys and checks |
 |---|---|---|
 | `person` (S1) | `id`, `name`, `email` null, `phone` null, `created_at`, `updated_at` | Unique index on `lower(email)` where not null; code stores email trimmed and lowercased |
-| `document` (S2) | `id`, `person_id`, `storage_key`, `file_name`, `media_type`, `size_bytes`, `sha256`, `uploaded_by`, `uploaded_at`, `removed_at` null, `removed_by` null | `storage_key` unique; `media_type` in the five allowed types; `size_bytes` ≤ 26,214,400 |
+| `document` (S2) | `id`, `person_id`, `storage_key`, `file_name`, `media_type`, `size_bytes`, `sha256`, `uploaded_by`, `uploaded_at`, `removed_at` null, `removed_by` null | `storage_key` unique; `media_type` in the allowed list from `src/core/document-types.ts` (seven types from S4: adds `.odt`, E02-REQ-20); `size_bytes` ≤ 26,214,400 |
 | `document_text` (S5) | `document_id` (PK, FK), `status` (`pending`, `searchable`, `not_searchable`), `method` null (`text`, `ocr`, `mixed`), `body` null, `search` tsvector generated from `body` (`english`), `attempts`, `ocr_pages`, `error_code` null, `updated_at` | GIN on `search` |
 
 **Hiring** (`src/hiring/schema.ts`)
@@ -206,7 +208,7 @@ erDiagram
   DOCUMENT ||--o| DOCUMENT_TEXT : "text for search"
 ```
 
-**Migration order.** S1: `person`, `role`, `role_setup_version`, `application`, `application_history`. S2: `document`, `application_document`. S3: `note`. S5: `document_text`, both GIN indexes, and a backfill that inserts a `pending` row for each existing document. S4 adds no table (`decided_at` is created in S1). Each migration only adds; nothing is renamed or dropped. Rollback before launch is a preview database reset (AD-12 keeps real data out). Whichever of S2 and S3 merges second regenerates its migration number.
+**Migration order.** S1: `person`, `role`, `role_setup_version`, `application`, `application_history`. S2: `document`, `application_document`. S3: `note`. S5: `document_text`, both GIN indexes, and a backfill that inserts a `pending` row for each existing document. S4 adds no table (`decided_at` is created in S1); it adds one migration that replaces the `document_media_type_allowed` check (created in `db/migrations/0006_documents.sql`) with the list including `application/vnd.oasis.opendocument.text`. The check is generated from `documentMediaTypes` in `src/core/schema.ts`, so `drizzle-kit generate` after editing `document-types.ts` produces it; the builder confirms the generated SQL drops and re-adds the constraint. Each migration only adds; nothing is renamed or dropped. Rollback before launch is a preview database reset (AD-12 keeps real data out). Whichever of S2 and S3 merges second regenerates its migration number.
 
 **Retention seam (E06).** Everything above is applicant data that E06 purges: `person`, `application`, `application_history`, `note`, `document`, `document_text`, and the R2 objects. Because audit `details` hold only ids (AD-15), the append-only audit log needs no purge. E06 reads each application's decision date from `application.decided_at` (AD-21), never from history.
 
@@ -238,7 +240,7 @@ sequenceDiagram
   end
 ```
 
-The browser sends each selected file as its own request, so one refused file never blocks the others (E02-REQ-60). Allowed types and first bytes: PDF `%PDF-`; PNG `89 50 4E 47`; JPEG `FF D8 FF`; Word `.docx` (`PK` zip) and `.doc` (`D0 CF 11 E0`); plain text `.txt` (valid UTF-8, no NUL bytes).
+The browser sends each selected file as its own request, so one refused file never blocks the others (E02-REQ-60). Allowed types and first bytes: PDF `%PDF-`; PNG `89 50 4E 47`; JPEG `FF D8 FF`; Word `.docx` (`PK` zip) and `.doc` (`D0 CF 11 E0`); OpenDocument text `.odt`, media type `application/vnd.oasis.opendocument.text` (`PK` zip, `50 4B 03 04`, the same first-bytes check as `.docx`; the ODF `mimetype` entry is not checked, since not every writer puts it first); plain text `.txt` (valid UTF-8, no NUL bytes). `.odt` is stored and downloadable, not previewable, and not searchable, like `.doc` (E02-REQ-68). Extensions are matched case-insensitively. `.html` and `.htm` are not upload types: they are accepted only inside the import ZIP and stored as text (AD-23).
 
 ### Text extraction (S5)
 
@@ -251,7 +253,7 @@ flowchart TD
   T -->|txt| X[Decode UTF-8]
   T -->|docx| M[mammoth raw text]
   T -->|pdf| U[unpdf text per page]
-  T -->|doc, jpeg, png| N[not_searchable]
+  T -->|doc, odt, jpeg, png| N[not_searchable]
   U --> Q{Pages with < 20 characters?}
   Q -->|none| OK[searchable, method text]
   Q -->|some| O[OCR those pages, first 20 only, 5 per call]
@@ -389,17 +391,36 @@ Checked 2026-12-14. The Vision pricing page was read directly; the other pages w
 ### AD-22 — Import maps sorts to ratings and matches ZIP files by name
 
 - **Binds:** S4
-- **Prevents:** a file attaching to the wrong candidate, and a ZIP import that bypasses S2's type, size and storage rules.
+- **Prevents:** a file attaching to the wrong candidate, a file silently dropped because its name was ambiguous, and a ZIP import that bypasses S2's type, size and storage rules.
 - **Rule:** The import sets the rating from the screening sort: Advance to `strong`, Maybe to `maybe`, Pass to `not_a_fit`. A row with no sort stays unrated (E02-REQ-62).
-- **Rule:** The import matches a file when its normalized base name begins with one normalized candidate name, followed by a space, punctuation or the end.
-- **Rule:** Normalizing applies NFKC, lowercases, and turns runs of spaces, `_`, `-` and `.` into one space.
-- **Rule:** The import lists a file as skipped when it matches no candidate, matches two or more, or fails S2's type or size check (E02-REQ-64).
+- **Rule:** The source is a ZIP the hiring manager downloads from the shared Drive folder; Drive converts Google Docs to `.docx` in it. Reading Drive directly (Google sign-in) is Later (hiring manager, 2026-12-14).
+- **Rule:** The import reads each file by its base name (the last path segment), so files inside the ZIP's top folder match like files at its root. It ignores folder entries, `__MACOSX/` and names starting with `.`.
+- **Rule:** Normalizing applies NFKC, lowercases, and turns runs of spaces, `_`, `-`, `.` and `,` into one space, then trims. "Perri-Buechner, Victoria - Resume" becomes `perri buechner victoria resume`.
+- **Rule:** A candidate's name forms are its normalized "first last" and every "last first" rotation of its tokens (for `mary ann smith`: `ann smith mary` and `smith mary ann`), so a multi-word name matches "Last, First" whichever token starts the surname.
+- **Rule:** A file matches a candidate when its normalized base name (extension removed) begins with one of that candidate's name forms, followed by a space or the end (E02-REQ-63). The candidates are the rows this import will create.
+- **Rule:** A file that matches no candidate, or two or more, is not skipped. The preview returns it as unmatched, with the row indexes it matched, and the hiring manager assigns it to one candidate by hand or leaves it out (E02-REQ-64, E02-REQ-69). A different surname between the résumé and the Indeed page (`victoria-buechner-original-application.HTML` against "Victoria Perri-Buechner") lands here.
+- **Rule:** The confirm request carries the hand assignments as `{ fileName: rowIndex }`. The server re-runs the preview, refuses the confirm with a validation error (nothing written) when an assignment names a file its preview does not list as unmatched or a row that is not an application this import creates, and otherwise attaches each assigned file to that application.
+- **Rule:** Unmatched files the hiring manager leaves out are not stored; the audit event counts them as left out.
+- **Rule:** The import skips a file, with its cause, only when it fails S2's type or size check, or AD-23's empty-text check (E02-REQ-66).
 - **Rule:** Only applications this import creates receive files; rows skipped as duplicates receive none.
-- **Rule:** The import accepts one ZIP of at most 100 MB (Cloudflare's request body limit on the Free and Pro plans, from memory; S4 checks it) and 200 files, and ignores folders, `__MACOSX/` and names starting with `.`.
-- **Rule:** The preview reads only the ZIP's file list. At confirm, the browser sends the CSV and the ZIP again, and the server checks both again.
+- **Rule:** The import accepts one ZIP of at most 100 MB (Cloudflare's request body limit on the Free and Pro plans, from memory; S4 checks it) and 200 files. The real Drive folder holds 64 files (33 Indeed `.HTML` pages, 17 PDFs, 9 `.docx` including 2 converted Google Docs, 3 `.odt`, 1 `.txt`, 1 `.jpg`), well inside both limits.
+- **Rule:** The preview reads only the ZIP's file list. At confirm, the browser sends the CSV, the ZIP and the assignments again, and the server checks all three again.
 - **Rule:** The server creates the applications in one transaction, then stores and attaches each file as its own step. A failed file is listed as skipped and leaves the applications in place.
+- **Note:** revised 2026-12-14 (hiring manager): either-order matching and hand assignment replace "ambiguous: skipped".
 
-**OKR and invariant check.** OKR-3: documents live in the profile, counted per application, and the count is entered at close — no decision adds friction to uploading. INV-1: files and text open only through AD-4 and AD-16. INV-6: removed documents and their text stay until E06; each application carries its decision date for E06, imported ones from the original decision (AD-21); history lives outside the audit log so it can be purged later. INV-9: every access function and the system job write audit events; refusals included (AD-20). INV-10: TLS to R2, Neon and Vision; R2 and Neon encrypt at rest [ASSUMPTION: confirmed for both at the launch check, AD-12]; Vision keeps no input.
+### AD-23 — Indeed HTML pages are saved as their visible text (E02-OQ-8)
+
+- **Binds:** S4, S5
+- **Prevents:** a headless browser or a Cloudflare-only API in the import (AD-11), and HTML (with its scripts) served back from the app.
+- **Rule:** The import accepts `.html` and `.htm`, matched case-insensitively (`.HTML` included), only inside the import ZIP. Ordinary upload still refuses them; they are not added to `src/core/document-types.ts`'s upload list.
+- **Rule:** The HTML source must pass the 25 MB limit (`MAX_DOCUMENT_BYTES`), checked on the ZIP entry's size at preview and on the bytes at confirm.
+- **Rule:** At confirm, the server converts each HTML file with `htmlToText` in `src/core/html-text.ts`: a pure function with no DOM, no headless browser and no platform API. It decodes the bytes as UTF-8 (invalid bytes become U+FFFD), drops `<script>`, `<style>`, `<head>`, `<noscript>` and `<template>` elements with their content, drops comments and all remaining tags, turns block-level tags (`p`, `div`, `br`, `li`, `tr`, `h1`–`h6`) into line breaks, decodes named and numeric entities, collapses runs of spaces within a line, and keeps at most one blank line between lines.
+- **Rule:** The import stores the result as `text/plain`, named `<base name> (Indeed application).txt` (`victoria-buechner-original-application (Indeed application).txt`), through S2's upload path and checks, so it gets the same storage, history, audit event and size check. When the name would pass 255 characters, the base name is shortened.
+- **Rule:** A file whose visible text is empty is skipped with that cause (E02-REQ-66).
+- **Rule:** S5 makes the text searchable like any `.txt` (E02-REQ-67).
+- **Why:** the hiring manager wants the Indeed pages in the profile and searchable; plain text keeps the application's words, needs no conversion service, and runs the same on Google Cloud. No PDF conversion and no Browser Rendering (hiring manager, 2026-12-14).
+
+**OKR and invariant check.** OKR-3: documents live in the profile, counted per application, and the count is entered at close — no decision adds friction to uploading. INV-1: files and text open only through AD-4 and AD-16; imported HTML is stored as text, never served as HTML (AD-23). INV-6: removed documents and their text stay until E06; each application carries its decision date for E06, imported ones from the original decision (AD-21); history lives outside the audit log so it can be purged later. INV-9: every access function and the system job write audit events; refusals included (AD-20). INV-10: TLS to R2, Neon and Vision; R2 and Neon encrypt at rest [ASSUMPTION: confirmed for both at the launch check, AD-12]; Vision keeps no input.
 
 ## Stack
 
@@ -431,6 +452,7 @@ Checked 2026-12-14. The Vision pricing page was read directly; the other pages w
 - **2.1:** stage removal is refused only while **open** applications on the current version sit in the stage; ended applications do not block (hiring manager, 2026-12-14).
 - **2.2:** "Word" means `.docx` and `.doc`; `.doc` files upload and download but are not searchable (AD-17; hiring manager, 2026-12-14). Add `FILE_LINK_SECRET` to the person step.
 - **2.4:** correct its Assumption: the import does not backdate the outcome's history entry. It sets `application.decided_at` from the row's decision date, and E06 reads that column (AD-21). ZIP matching, limits and the rating map follow AD-22; files attach only to applications this import creates. Story 2.4 also waits on S2 (file storage).
+- **2.4 (2026-12-14 decisions):** story 2.4 now also builds: (1) `.odt` as a document type everywhere — `application/vnd.oasis.opendocument.text` with the `PK` first-bytes check in `src/core/document-types.ts` (`documentMediaTypes`, `BY_EXTENSION`, `MAGIC`, `KIND_LABEL`), `DOCUMENT_ACCEPT` and the hint and type-refusal text (wording per E02-UX-40), not previewable, `not_searchable` in S5; plus the migration replacing the `document_media_type_allowed` check from `0006_documents.sql` (E02-REQ-20, E02-REQ-68). This changes 2.2's rules. (2) Indeed HTML to text with `htmlToText` (AD-23, E02-REQ-67). (3) Either-order name matching (AD-22, E02-REQ-63). (4) Hand assignment: unmatched files in the preview, an assign-or-leave-out choice per file, `assignments` in the confirm request re-checked on the server (AD-22, E02-REQ-64, E02-REQ-69); type and size failures skipped with cause (E02-REQ-66). Source is a ZIP downloaded from the Drive folder; reading Drive directly is Later.
 - **2.3:** the history reads `application_history`, not audit events (replaces its Assumption); declining, withdrawing, hiring and reopening set or clear `decided_at` (AD-21); note ownership refusal uses AD-20, which needs a small addition to story 1.2's layer.
 - **2.5:** the "Stored encrypted" verification row means platform encryption at rest confirmed at the launch check, not app-level encryption, which would break Postgres search (hiring manager agreed 2026-12-14). Person step: a Google Cloud project with the Vision API on and an API key restricted to it, plus Workers Paid. Remove the E02-OQ-6 Unknown.
 
@@ -439,4 +461,6 @@ Checked 2026-12-14. The Vision pricing page was read directly; the other pages w
 ## Open questions
 
 - **Vision endpoint status:** Google's v1 `files:annotate` reference sits under a `/deprecation/` path; this session could not open that page. S5's builder checks it before creating the key; if deprecated, the adapter calls Document AI OCR instead (same terms, same free tier). Owner: S5 builder.
-- **E02-OQ-8 — Indeed HTML exports:** an `.html` file in the ZIP is skipped today (E02-REQ-64). Turning HTML into PDF inside a Worker needs a headless browser (Cloudflare Browser Rendering), which ties that step to Cloudflare. Lean: keep skipping; if the hiring manager wants them, save each as a plain-text document of its visible text, which stays searchable and portable. Owner: hiring manager with Winston, before S4 is built.
+- **ZIP request size on the deployed plan:** the 100 MB ZIP limit rests on Cloudflare's request body limit, from memory (AD-22). S4's builder confirms it for the plan in use (Workers Paid from S5) before setting the limit; the real 64-file folder is expected to be far smaller. Owner: S4 builder.
+
+**Closed:** E02-OQ-8 (Indeed HTML exports) — the hiring manager chose on 2026-12-14 to save each page as plain text of its visible text; see AD-23.
