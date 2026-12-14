@@ -1,11 +1,11 @@
-import { boolean, index, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
-import { appRoles, type AppRole } from "./app-roles";
+import { boolean, index, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 // One schema for the epic. Better Auth reads and writes these tables through the
 // Drizzle adapter; property names are the field names Better Auth expects.
 // IDs are UUID v7 (generated in the app); timestamps are stored in UTC.
 
-export { appRoles, type AppRole };
+export const appRoles = ["admin", "hiring_manager", "interviewer"] as const;
+export type AppRole = (typeof appRoles)[number];
 export const appRole = pgEnum("app_role", appRoles);
 
 const utc = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
@@ -79,32 +79,4 @@ export const verification = pgTable(
     updatedAt: utc("updated_at").notNull().defaultNow(),
   },
   (t) => [index("verification_identifier_idx").on(t.identifier)],
-);
-
-export const auditOutcomes = ["allowed", "refused"] as const;
-export type AuditOutcome = (typeof auditOutcomes)[number];
-export const auditOutcome = pgEnum("audit_outcome", auditOutcomes);
-
-/**
- * Every allowed read or change and every refusal (INV-9). Append-only: the app
- * has no update or delete for it, and a database trigger refuses both.
- * `action` is `noun.verb`; `recordId` is text so later record kinds fit.
- */
-export const auditEvent = pgTable(
-  "audit_event",
-  {
-    id: uuid("id").primaryKey(),
-    occurredAt: utc("occurred_at").notNull().defaultNow(),
-    actorUserId: uuid("actor_user_id").references(() => user.id),
-    action: text("action").notNull(),
-    outcome: auditOutcome("outcome").notNull(),
-    recordType: text("record_type").notNull(),
-    recordId: text("record_id"),
-    details: jsonb("details").$type<Record<string, unknown>>().notNull().default({}),
-  },
-  (t) => [
-    index("audit_event_occurred_at_idx").on(t.occurredAt),
-    index("audit_event_actor_user_id_idx").on(t.actorUserId),
-    index("audit_event_record_id_idx").on(t.recordId),
-  ],
 );

@@ -7,13 +7,11 @@ Planning documents live in `_bmad-output/`; the architecture is in `_bmad-output
 ## Layout
 
 ```text
-app/(staff)/            signed-in staff pages (home, users, access log)
+app/(staff)/            signed-in staff pages (home)
 app/sign-in/            sign-in page and form
 app/api/auth/[...all]/  Better Auth routes (link request, link verify, session, sign-out)
 src/core/schema.ts      database schema (Drizzle), one schema for the epic
-src/core/audit.ts       append an audit event (no update or delete exists)
-src/access/             data access layer: permission check + audit (withAccess), access log
-src/identity/           auth setup, first admin, sign-in, sessions, app roles and permissions, users
+src/identity/           auth setup, first admin, sign-in, session helpers
 src/platform/           the only code that talks to Postgres or Resend (AD-11)
 src/http/               HTTP-to-HTTPS redirect used by the Worker entry
 worker.ts               Worker entry: HTTPS redirect, then the OpenNext app
@@ -22,24 +20,7 @@ tests/integration/      Vitest against a local Postgres
 tests/e2e/              Playwright against a local production build
 ```
 
-Lint fails if code outside `src/platform/` imports `pg`, `resend` or the Drizzle Postgres driver, and if anything under `app/` imports `@/src/platform/db` or `@/src/core/schema` (pages go through `src/access/` or `src/identity/`).
-
-## Users, app roles and the access log
-
-- **Users** (`/users`, admins only): add a user by email with an app role and an optional name (left blank, the name comes from the address). Open a user to change their name or app role, or to deactivate or reactivate them. Users are never deleted. Deactivating signs the user out everywhere; their next request goes to sign-in and their link requests get no email. Role changes apply on the user's next request.
-- **At least one active admin:** a change that would leave no active admin (including removing your own admin role or deactivating yourself as the only admin) is refused.
-- **App roles** and what they allow live in one table, `src/identity/permissions.ts`:
-
-  | Permission | Admin | Hiring manager | Interviewer |
-  |---|---|---|---|
-  | `user.manage`, `access_log.read` | yes | | |
-  | `role.manage`, `candidate.manage`, `writeup.manage`, `share_link.manage`, `message.send`, `record.manage` | yes | yes | |
-  | `candidate.view`, `note.write_own` | yes | yes | yes |
-
-- **Data access layer:** every read or change of protected data goes through `withAccess(actor, { permission, action, record }, run)` in `src/access/`. It checks the permission, records a refusal (and throws `AccessRefusedError`), or runs the work in a transaction and records the allowed event in the same transaction. Event names are `noun.verb` (`user.created`, `user.viewed`, `access_log.viewed`, `sign_in.succeeded`, `sign_in.refused`, ...).
-- **Sign-ins are recorded:** each successful link sign-in, each link request for an unknown or inactive address (with the typed address), each refused link (reused, expired) and each inactive user opening an old link. A failed audit write is logged and never changes the sign-in answer.
-- **Access log** (`/access-log`, admins only): the latest 200 events, newest first. Filter by who did it ("Done by", the actor) and/or by record id. A user's page links to both views of that user.
-- **Audit events are append-only.** The app has no function to edit or delete them, and a database trigger (migration `0002_audit_append_only`) refuses `UPDATE` and `DELETE` on `audit_event` for every client.
+Lint fails if code outside `src/platform/` imports `pg`, `resend` or the Drizzle Postgres driver.
 
 ## Settings
 
@@ -102,7 +83,7 @@ DATABASE_URL='<connection string>' npm run db:migrate
 Do these in order. Keys go into Cloudflare or the environment's secure settings, never into chat or the repository.
 
 1. **Neon.** Create a free account and a project (Postgres 16, a US region near the church). Copy the *direct* (not pooled) connection string. In the project settings, confirm the restore window (history retention) is on and note its length (INV-11).
-2. **Migrate Neon.** `DATABASE_URL='<neon direct connection string>' npm run db:migrate` (run it again after pulling new migrations, for example `0001_audit_event` and `0002_audit_append_only`)
+2. **Migrate Neon.** `DATABASE_URL='<neon direct connection string>' npm run db:migrate`
 3. **Resend.** Create a free account using the hiring manager's email address, then an API key with sending access. Until the church domain is set up, use the sender `onboarding@resend.dev`; it delivers only to the account owner.
 4. **Cloudflare sign-in.** Create a Cloudflare account, then either run `npx wrangler login` or create an API token (Workers Scripts edit, Hyperdrive edit) and set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment's secure settings.
 5. **Hyperdrive.** `npx wrangler hyperdrive create hiring-dashboard-preview --connection-string='<neon direct connection string>'`. Put the returned id in `wrangler.jsonc` under `env.preview.hyperdrive[0].id`.

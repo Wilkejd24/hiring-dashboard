@@ -1,8 +1,7 @@
 import { readFile, rm } from "node:fs/promises";
-import { asc, sql } from "drizzle-orm";
-import { actorFromSession, type Actor } from "@/src/access";
+import { sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
-import { auditEvent, user, type AppRole } from "@/src/core/schema";
+import { user, type AppRole } from "@/src/core/schema";
 import { getAuth } from "@/src/identity/auth";
 import { getDb } from "@/src/platform/db";
 import { captureFile } from "@/src/platform/email";
@@ -11,7 +10,7 @@ import { TEST_BASE_URL } from "./test-env";
 export type CapturedEmail = { to: string; from: string; subject: string; text: string; html: string };
 
 export async function resetDatabase() {
-  await getDb().execute(sql`TRUNCATE TABLE "audit_event", "session", "account", "verification", "user" CASCADE`);
+  await getDb().execute(sql`TRUNCATE TABLE "session", "account", "verification", "user" CASCADE`);
 }
 
 export async function clearEmails() {
@@ -90,14 +89,4 @@ export async function signIn(email: string) {
   const cookie = sessionCookie(response);
   if (!cookie) throw new Error(`Sign-in failed: ${response.status} ${response.headers.get("location")}`);
   return cookie;
-}
-
-/** The actor a staff page would build for this user row. */
-export function actorFor(row: { id: string; name: string; email: string; appRole: AppRole }): Actor {
-  return actorFromSession({ userId: row.id, name: row.name, email: row.email, appRole: row.appRole });
-}
-
-/** All audit events, oldest first. */
-export async function auditEvents() {
-  return getDb().select().from(auditEvent).orderBy(asc(auditEvent.occurredAt), asc(auditEvent.id));
 }

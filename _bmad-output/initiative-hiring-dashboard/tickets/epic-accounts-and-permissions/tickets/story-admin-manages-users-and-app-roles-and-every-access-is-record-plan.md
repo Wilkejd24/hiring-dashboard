@@ -3,7 +3,7 @@ title: 'Admin manages users and app roles, and every access is recorded'
 type: feature
 ticket: '2'
 created: '2026-12-14'
-status: in-review
+status: in-progress
 baseline_revision: 'decb3b5d874a18d260aa554a562f92744e454b89'
 route: full
 route_source: auto
@@ -11,7 +11,7 @@ risk: high
 review: quick
 review_source: pinned
 lenses_ran: [quick]
-review_loop_iteration: 0
+review_loop_iteration: 1
 followup_review_recommended: false
 context:
   - _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md
@@ -59,6 +59,7 @@ deferred: []
 
 - `src/core/schema.ts` -- add `auditEvent` (id uuid, occurredAt, actorUserId uuid FK user nullable, action text, outcome `allowed|refused`, recordType text, recordId text nullable, details jsonb; indexes on occurredAt, actorUserId, recordId). Keep existing tables unchanged.
 - `db/migrations/` -- `npm run db:generate` for the table, then `npx drizzle-kit generate --custom --name audit_append_only` for a trigger that raises on UPDATE or DELETE of `audit_event`. Test resets use TRUNCATE (no row triggers fire); add `audit_event` to `resetDatabase()` in `tests/integration/helpers.ts`.
+- **Module direction (spine: dependencies point down; UI -> Access -> Identity/Hiring -> Core):** domain modules (`src/identity/`, later `src/hiring/` etc.) expose operations that take a transaction and never import `src/access/`. `src/access/<area>.ts` composes them with `withAccess`; pages and server actions call `src/access/`. Recover the working code from commit `aeb0ae8` (`git show aeb0ae8:<path>`) and move it; do not rewrite from scratch.
 - `src/identity/session.ts` -- `getStaffSession` already re-reads user (role, active) every request and returns null when inactive: reuse it as the actor source. Do not change its refresh behavior.
 - `src/identity/auth.ts` -- add audit writes: `sendMagicLink` no-match branch (`sign_in.refused`, reason `unknown_or_inactive_email`, details.email); `databaseHooks.session.create.before` false branch (`sign_in.refused`, reason `inactive_user`, actor user); `session.create.after` (`sign_in.succeeded`); refused link verify via `hooks.after` on `/magic-link/verify` when the redirect carries `error=` (reason `link_refused`). Audit failures must never change the sign-in response.
 - `src/identity/first-admin.ts` -- `nameFromEmail` reused for optional names.
@@ -73,14 +74,16 @@ deferred: []
 - [x] `src/core/schema.ts`, `db/migrations/0001_*.sql`, `0002_audit_append_only.sql` -- audit table and append-only trigger -- tracer bullet first: table, gate, `/users` list with one audited read.
 - [x] `src/identity/permissions.ts` -- `permissions` list (`user.manage`, `access_log.read`, `role.manage`, `candidate.view`, `candidate.manage`, `note.write_own`, `writeup.manage`, `share_link.manage`, `message.send`, `record.manage`), `ROLE_PERMISSIONS` table, `can(role, permission)` -- one place later epics add rows.
 - [x] `src/core/audit.ts`, `src/access/index.ts` -- `recordAuditEvent` (insert only); `Actor` type, `actorFromSession`, `AccessRefusedError`, and `withAccess(actor, { permission, action, record }, run)`: refuse -> write refused event, throw; allow -> run in a transaction and write the allowed event in the same transaction (record id may come from the result). Export no update/delete for audit.
-- [x] `src/identity/users.ts` -- `listUsers`, `getUser`, `createUser`, `updateUser` (name, appRole), `setUserActive`, all through `withAccess` with `user.manage`; Zod input; duplicate email names the existing user; last-admin check under `SELECT ... FOR UPDATE` of active admins; deactivation deletes the user's sessions.
+- [ ] `src/identity/users.ts`, `src/access/users.ts` -- (amended, pass 1) `src/identity/users.ts` holds only the user operations on a transaction (list, get, create, update name/appRole, set active; Zod input; duplicate email names the existing user; last-admin check under `SELECT ... FOR UPDATE`; deactivation deletes sessions) and imports nothing from `src/access/`. `src/access/users.ts` exports the gated `listUsers`, `getUser`, `createUser`, `updateUser`, `setUserActive(actor, ...)` that wrap them in `withAccess` with `user.manage`. `setUserActive` to the state the user already has: return the user unchanged, no event, no session delete.
 - [x] `src/access/access-log.ts` -- `listAccessLog(actor, { userId?, recordId? })` through `withAccess` (`access_log.read`, event `access_log.viewed`), newest first, latest 200, joined with actor name/email.
-- [x] `src/identity/user-actions.ts` -- server actions for add, update, activate/deactivate returning `ActionResult`; `forbidden` code on refusal; revalidate pages.
+- [ ] `app/(staff)/users/actions.ts` -- (amended, pass 1) server actions for add, update, activate/deactivate returning `ActionResult`; `forbidden` code on refusal; revalidate pages. Replaces `src/identity/user-actions.ts` (Identity must not depend on Access).
 - [x] `app/(staff)/users/page.tsx`, `users/add-user-form.tsx`, `users/[id]/page.tsx`, `users/[id]/edit-user-form.tsx`, `app/(staff)/access-log/page.tsx`, `app/(staff)/refused.tsx` -- admin screens per DESIGN.md; refusal message for others; user page links to its log (`?record=`) and their actions (`?user=`); log filter form (user select, record id) and record links.
 - [x] `src/identity/auth.ts` -- sign-in audit events as in Code Map.
 - [x] `tests/integration/permissions.test.ts`, `users.test.ts`, `access-log.test.ts`, `sign-in-audit.test.ts`, `audit-permanent.test.ts` -- every I/O matrix row; full role x permission table; role change and deactivation seen on the user's next `getSession`.
 - [x] `tests/e2e/users.spec.ts` -- admin adds interviewer via UI (listed, `user.created` in log); interviewer signs in from captured email, opens `/users` and `/access-log`, both refused; admin filters log by interviewer and sees only their events newest first, including both refusals; sole admin cannot demote self.
 - [x] `README.md` -- users, app roles, access log, append-only audit note.
+- [ ] `eslint.config.mjs` -- (amended, pass 1) `src/core/**`, `src/identity/**`, `src/platform/**` may not import `@/src/access` (dependencies point down); `app/**` also may not import `@/src/core/audit` or reach `src/platform/db` / `src/core/schema` by relative paths (patterns).
+- [ ] `db/migrations/0002_audit_append_only.sql` (comment only, migration SQL unchanged), `README.md`, `src/access/index.ts` -- (amended, pass 1) say exactly what the trigger blocks: row UPDATE and DELETE; it does not stop TRUNCATE or the table owner disabling the trigger (a separate low-privilege app role is a launch-check item). Give `withAccess` its own JSDoc block (the stacked comment above `assertAccess` belongs to `withAccess`).
 
 **Acceptance Criteria:**
 - WHEN an interviewer and an admin each sign in, the hiring dashboard shall show the admin Users and Access log links and pages, and show the interviewer neither.
@@ -100,7 +103,25 @@ deferred: []
 
 ## Plan Change Log
 
+### 2026-12-14 — Review pass 1 (bad_plan)
+- **Trigger:** `src/identity/users.ts` and `src/identity/user-actions.ts` imported `src/access/` while `src/access/index.ts` imports `src/identity/` — an upward edge against the spine's "dependencies point down" (UI -> Access -> Identity). The original Code Map put the gated user functions in Identity, so later epics would copy the inversion.
+- **Amended:** Code Map (module direction note), tasks for `src/identity/users.ts` + new `src/access/users.ts`, server actions moved to `app/(staff)/users/actions.ts`, lint rule enforcing direction. Folded in this pass's patch findings (no-op activate/deactivate writes no event; accurate append-only wording; `withAccess` JSDoc; wider page import rule).
+- **Known-bad state avoided:** domain modules depending on the gate; a two-way Identity <-> Access dependency.
+- **KEEP:** everything else from commit `aeb0ae8` — schema, migrations 0001/0002 SQL, `src/core/audit.ts`, `src/core/result.ts`, `src/core/app-roles.ts`, `src/identity/permissions.ts`, `src/access/index.ts` (gate semantics), `src/access/access-log.ts`, sign-in audit in `src/identity/auth.ts` (including the `failed_to_create_session` skip), all pages and forms, the staff nav, every test (adjust imports only), the e2e 429 retry, the README section. Restore them with `git show aeb0ae8:<path>`, then make the amended changes.
+
 ## Review Triage Log
+
+### 2026-12-14 — Review pass
+- verdicts: 8 findings — high 0, medium 2, low 4, false 2, maybe-false 0
+- findings:
+  - `[false]` `[reject]` Second acceptance criterion not met on the deployed preview — names no code defect; the preview deploys only from `main`, so these are the manual post-merge checks listed under Verification.
+  - `[low]` `[patch]` Append-only comment and README claim "every client" but row triggers do not stop TRUNCATE or the owner disabling the trigger — real; folded into the pass-1 plan amendment as a wording correction (separate DB role noted for the launch check).
+  - `[medium]` `[patch]` `setUserActive` to the current state records `user.reactivated`/`user.deactivated` for a change that never happened (stale tab, second admin) — confirmed at `src/identity/users.ts:254-283`, no `before.active === active` check; folded into the pass-1 amendment.
+  - `[medium]` `[bad_plan]` Identity imports Access while Access imports Identity, against the spine's downward dependencies — confirmed; plan Code Map placed gated functions in Identity. Amendment: gated functions in `src/access/users.ts`, actions in `app/(staff)/users/actions.ts`, lint enforces direction.
+  - `[false]` `[reject]` A session insert failure redirects with `failed_to_create_session` and is skipped, leaving no event — `internalAdapter.createSession` returns null only when a before-hook returns false (`with-hooks.mjs`: `if (result === false) return null`); an insert failure throws instead, so the skip only covers the already-recorded inactive-user case.
+  - `[low]` `[reject]` `/access-log` also records `user.listed` because the "Done by" picker reads every user's name and email — that is a real read of user data, and E01-REQ-13 asks for every read to be recorded; skipping it would need a gate bypass option.
+  - `[low]` `[patch]` Stacked JSDoc leaves `withAccess` undocumented — direct correction; folded into the pass-1 amendment.
+  - `[low]` `[patch]` Page import rule misses relative paths and `@/src/core/audit` — config-only correction; folded into the pass-1 amendment.
 
 ## Design Notes
 
