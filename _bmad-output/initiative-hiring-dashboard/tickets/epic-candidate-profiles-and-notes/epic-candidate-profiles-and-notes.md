@@ -172,7 +172,7 @@ All 65 requirements, the OKR-3 measurement and the four binding invariants are o
 - prd — _bmad-output/initiative-hiring-dashboard/prd-hiring-dashboard/prd-hiring-dashboard.md, section Epic map (E02)
 - prd — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, sections Journeys and flows, Rules, edge cases and failure modes, Seams, Chunky story slice map
 - architecture — _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, sections AD-4, AD-5, AD-6, AD-11, Capability map
-- architecture — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md, sections Story seam contracts, Data schema and migrations, AD-13 to AD-20
+- architecture — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md, sections Story seam contracts, Data schema and migrations, AD-13 to AD-22
 - design — docs/brand/DESIGN.md
 
 ## Notes
@@ -187,7 +187,7 @@ All 65 requirements, the OKR-3 measurement and the four binding invariants are o
 - Parked: E02-OQ-8 whether Indeed HTML files in an import ZIP become PDFs instead of being skipped; hiring manager with Winston; before story 4 is built, does not block refining it.
 - Decision: 2026-12-14 E02-OQ-6 answered: Google Cloud Vision for scanned PDF pages only, $0 at this volume, no storage or training on input; Workers Paid before S5 (AD-19; hiring manager chose it).
 - Assumption: with no `ux-epic`, builders lay out screens from DESIGN.md and the epic PRD journeys. Sally (`ux-epic`, fresh chat) accepted by the hiring manager 2026-12-14, before S1; her run goes in `ux-epic-candidate-profiles-and-notes/` here.
-- Decision: 2026-12-14 Winston's arch-epic is final (AD-13 to AD-20) and its story-ticket changes are applied to stories 1, 2, 3 and 5, with audit names aligned on story 4. Stage removal is refused only while open applications sit in the stage; E02-REQ-09 now says open applications (hiring manager; epic PRD b4988a7).
+- Decision: 2026-12-14 Winston's arch-epic is final (AD-13 to AD-22) and its story-ticket changes are applied to stories 1, 2, 3 and 5, with audit names aligned on story 4. Stage removal is refused only while open applications sit in the stage; E02-REQ-09 now says open applications (hiring manager; epic PRD b4988a7).
 - Decision: 2026-12-14 story 1.2 merged to main (2185eb1): reused permission names and `withAccess` match; S1 adds `src/hiring` to the lint rule and starts migrations at 0003; S3 adds domain-refusal recording (AD-20); S5 adds the system actor (AD-17).
-- Assumption: the arch-epic has no decision-date column for E02-REQ-65; story 4 dates the imported outcome's history entry instead. Winston to confirm before story 4 is built.
+- Decision: 2026-12-14 Winston added AD-21 (application decision date, set by S3 and S4, read by E06) and AD-22 (import rating map, ZIP matching and limits); applied to stories 3 and 4.
 - Parked: E03 rating on the share link, E05 candidates without email (OKR-2), and per-role access (Later) stay with their owners per the epic PRD's Open questions.

@@ -46,6 +46,8 @@ The hiring manager and Chad keep shared notes on each application; the hiring ma
 - **Own notes:** The hiring dashboard shall check `note.write_own` for writing notes, granted to interviewer, hiring manager and admin.
 - **Audit names:** The data access layer shall record note.created, note.updated, application.rated, application.stage_changed, application.declined, application.withdrew, application.hired and application.reopened.
 - **Audit details:** The data access layer shall record only ids, enum values and counts in audit event details.
+- **Decision date:** WHEN the hiring manager sets an outcome, the hiring dashboard shall store the current time as the decision date.
+- **Reopen clears date:** WHEN the hiring manager reopens an application, the hiring dashboard shall clear its decision date.
 - **Domain refusals recorded:** IF an operation refuses an actor for a record-level rule, THEN the data access layer shall record the refusal.
 
 ## Invariants & Boundaries
@@ -60,6 +62,7 @@ The hiring manager and Chad keep shared notes on each application; the hiring ma
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
 | E02-REQ-21, E02-REQ-22 | Test interviewer writes a note; hiring manager opens the profile | Hiring manager sees it; both can add notes | End-to-end test with captured email |
+| Decision date, Reopen clears date | Decline an application; then reopen it | Decision date set at decline; cleared at reopen | Integration test |
 | Audit details | Notes, reasons and ratings saved | No note text or reason in any audit event | Integration test |
 | E02-REQ-23, E02-REQ-24 | Interviewer edits own note; then the hiring manager's note | Own edit saved and in history; other refused and logged | Integration test |
 | E02-REQ-25, E02-REQ-26 | Rate Sam Top candidate; sort the role list by rating | Rating on profile and list; Top candidate first | End-to-end test |
@@ -80,7 +83,7 @@ Verify: On the deployed preview, a test interviewer writes and edits a note but 
 - parent — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/epic-candidate-profiles-and-notes.md, section Requirements
 - prd — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, sections Journeys and flows (E02-UJ-4, E02-UJ-5), Rules, edge cases and failure modes
 - architecture — _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md (AD-4)
-- architecture — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md (AD-15, AD-20)
+- architecture — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md (AD-15, AD-20, AD-21)
 - design — docs/brand/DESIGN.md
 
 ## Notes
@@ -90,4 +93,5 @@ Verify: On the deployed preview, a test interviewer writes and edits a note but 
 - Assumption: rating sort order is Top candidate, Strong, Maybe, Not a fit, then unrated.
 - Decision: 2026-12-14 the profile history reads `application_history`, written in the same transaction as each change, not audit events (AD-15). If S2 is not yet built, document entries join the history when it is.
 - Decision: 2026-12-14 note ownership refusals use AD-20: the domain throws `NotPermittedError` and the data access layer records it. Main (2185eb1) records only app-role refusals today, so this story adds that handling to story 1.2's layer.
+- Decision: 2026-12-14 setting an outcome sets `application.decided_at` and reopening clears it; E06 reads it for retention (AD-21, Winston).
 - Decision: 2026-12-14 the hiring manager approved this story's requirements and verification.

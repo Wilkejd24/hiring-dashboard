@@ -99,7 +99,7 @@ Verify: On the deployed preview, the hiring manager creates and opens "Youth Pas
 - Decision: 2026-12-14 "Added", "Imported" and E04's "Applied" are the application's origin; source is the optional free-text field, such as Referral (AD-14).
 - Decision: 2026-12-14 the setup version is one definition value E04 extends; version 1 locks when the role leaves Draft, and a stage keeps its id across versions (AD-13).
 - Decision: 2026-12-14 stage removal is refused only while open applications on the current version sit in the stage; ended applications do not block it. E02-REQ-09 now says open applications (hiring manager; epic PRD b4988a7).
-- Decision: 2026-12-14 this story creates the person, role, setup-version, application and history tables, with the whole history kind list so S2 and S3 can build in parallel (AD-14, AD-15), and adds `src/hiring` to the module-direction lint rule.
+- Decision: 2026-12-14 this story creates the person, role, setup-version, application and history tables, with the whole history kind list so S2 and S3 can build in parallel (AD-14, AD-15), and adds `src/hiring` to the module-direction lint rule. The application table includes `decided_at` for S3 and S4 (AD-21).
 - Re-check against main 2185eb1 (story 1.2 merged): permission names and the `withAccess` and `assertAccess` shapes match the arch-epic; the lint rule does not cover `src/hiring` yet (this story adds it); the last migration is 0002, so Epic 2 migrations start at 0003.
 - High risk check: before S2 and S3 start, a reviewer confirms the role, setup-version and application records against AD-5 and E04's Epic map entry.
 - Decision: 2026-12-14 the hiring manager approved this story's requirements and verification.
