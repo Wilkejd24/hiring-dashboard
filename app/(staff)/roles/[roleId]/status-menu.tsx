@@ -25,7 +25,18 @@ const MENU: Record<RoleStatus, Item[]> = {
   filled: [],
 };
 
-export function RoleStatusMenu({ roleId, title, status }: { roleId: string; title: string; status: RoleStatus }) {
+export function RoleStatusMenu({
+  roleId,
+  title,
+  status,
+  openCount,
+}: {
+  roleId: string;
+  title: string;
+  status: RoleStatus;
+  /** Open applications a close-out would decline (E02-UX-16). */
+  openCount: number;
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [dialog, setDialog] = useState<Item | null>(null);
   const wrapper = useRef<HTMLDivElement>(null);
@@ -128,6 +139,7 @@ export function RoleStatusMenu({ roleId, title, status }: { roleId: string; titl
         item={dialog}
         roleId={roleId}
         title={title}
+        openCount={openCount}
         onDone={() => setDialog(null)}
         onClose={() => {
           setDialog(null);
@@ -142,12 +154,14 @@ function StatusDialog({
   item,
   roleId,
   title,
+  openCount,
   onDone,
   onClose,
 }: {
   item: Item | null;
   roleId: string;
   title: string;
+  openCount: number;
   onDone: () => void;
   onClose: () => void;
 }) {
@@ -157,7 +171,14 @@ function StatusDialog({
     return result;
   }, null);
   const fields = state && !state.ok ? (state.error.fields ?? {}) : {};
-  const formError = state && !state.ok && !state.error.fields ? state.error.message : null;
+  // A reason asked for while this page showed no open applications (one was added meanwhile): say so and reload.
+  const staleCount = openCount === 0 && Boolean(fields.declineReason);
+  const formError =
+    state && !state.ok && (!state.error.fields || staleCount)
+      ? staleCount
+        ? "Applications were added since this page loaded. Reload the page and try again."
+        : state.error.message
+      : null;
   const heading =
     item?.kind === "open"
       ? `Open ${title}?`
@@ -183,7 +204,32 @@ function StatusDialog({
         ) : null}
         {item?.kind === "closeOut" ? (
           <>
-            <label htmlFor="attachment-count" className="mt-2 mb-1 block text-sm font-semibold">
+            {/* E02-UX-16, 17: how many open applications will be declined, then the one reason. Hired ones are not touched. */}
+            <p className="text-base" data-testid="close-out-count">
+              {openCount === 0
+                ? "No open applications to decline."
+                : `${openCount} open ${openCount === 1 ? "application" : "applications"} will be declined with the reason below.`}{" "}
+              Hired applications are not affected.
+            </p>
+            {openCount > 0 ? (
+              <>
+                <label htmlFor="decline-reason" className="mt-3 mb-1 block text-sm font-semibold">
+                  Reason for declining the open applications <span className="font-normal text-[#6d6a66]">(required)</span>
+                </label>
+                <textarea
+                  id="decline-reason"
+                  name="declineReason"
+                  rows={2}
+                  maxLength={500}
+                  placeholder="Position filled. Thank you for your interest."
+                  aria-invalid={fields.declineReason ? true : undefined}
+                  aria-describedby={fields.declineReason ? "decline-reason-error" : undefined}
+                  className={inputClass}
+                />
+                <FieldError id="decline-reason-error" message={fields.declineReason} />
+              </>
+            ) : null}
+            <label htmlFor="attachment-count" className="mt-3 mb-1 block text-sm font-semibold">
               How many documents were emailed as attachments during this hire?{" "}
               <span className="font-normal text-[#6d6a66]">(required)</span>
             </label>

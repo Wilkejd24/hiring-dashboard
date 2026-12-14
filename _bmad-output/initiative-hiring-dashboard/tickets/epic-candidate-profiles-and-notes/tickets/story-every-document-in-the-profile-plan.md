@@ -112,6 +112,8 @@ context:
 - Cloudflare steps (2026-12-14, approved by BMad HQ for the hiring manager): (1) the hiring manager enabled R2 and created the private bucket `hiring-dashboard-documents-preview` (ENAM, Standard) in the dashboard; the builder's create call found it existing and verified r2.dev public URL disabled, no custom domains, no CORS. (2) The builder set `FILE_LINK_SECRET` (48 random bytes, base64, never printed) on `hiring-dashboard-preview` through the API: version 704a7917-0380-4252-814b-2ffadf5357c3 became a41ee643-928f-4f29-86a1-70b8efe0edcd (deployment bc7f2b32-91f9-482c-9402-46c2fa3101dc), same bundle etag and runtime, only the secret binding added. (3) `DOCUMENTS` binding is in `wrangler.jsonc`. Still to do after merge: run migration 0004 on the preview database.
 - Verification by the builder session: typecheck and lint clean; `npm test` 213 passed; e2e 10 passed (run with a throwaway config pointing Playwright at /opt/pw-browsers/chromium, because the installed Chromium build differs from the Playwright pin in this container).
 
+- Merge with main after story 2.3 (PR #9, ec14df9), as BMad HQ directed: the migration is regenerated as `0006_documents` (journal idx 5, prevId = 2.3's `0005` snapshot; the plan's "0004" now means this file), and `drizzle-kit generate` reports no drift. The Documents card takes 2.3's `order-2` slot in the stacked layout. 2.3's History card now names the file: "uploaded <file>" / "removed <file>" (E02-UX-63 restricts only note text; the mockup shows file names), with an integration check and an e2e check that both entries reach the history (E02-REQ-32). After the merge: typecheck and lint clean, `npm test` 245 passed (22 files), e2e 11 passed.
+
 ## Plan Change Log
 
 ## Review Triage Log

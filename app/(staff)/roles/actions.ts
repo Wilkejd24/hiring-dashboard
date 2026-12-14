@@ -6,6 +6,15 @@ import { actorFromSession } from "@/src/access";
 import { addCandidate, updateApplicant } from "@/src/access/candidates";
 import { uploadDocument } from "@/src/access/documents";
 import {
+  declineApplication,
+  moveStage,
+  recordHire,
+  recordWithdrawal,
+  reopenApplication,
+  setRating,
+} from "@/src/access/moves";
+import { editNote, writeNote } from "@/src/access/notes";
+import {
   changeRoleStatus,
   createRole,
   saveStages,
@@ -107,6 +116,7 @@ export async function changeRoleStatusAction(
     changeRoleStatus(who, roleId, {
       to: text(formData, "to"),
       attachmentCount: text(formData, "attachmentCount"),
+      declineReason: text(formData, "declineReason"),
     }),
   );
   if (result.ok) revalidateHiring();
@@ -225,6 +235,59 @@ export async function updateApplicantAction(
       source: text(formData, "source"),
     }),
   );
+  if (result.ok) revalidateHiring();
+  return bare(result);
+}
+
+/** E02-REQ-21: the Notes card's Save note. */
+export async function writeNoteAction(applicationId: string, body: string): Promise<FormState> {
+  const who = await actor();
+  const result = await guarded(() => writeNote(who, applicationId, { body }));
+  if (result.ok) revalidateHiring();
+  return bare(result);
+}
+
+/** E02-REQ-23, 24: Save on the author's own note. */
+export async function editNoteAction(noteId: string, body: string): Promise<FormState> {
+  const who = await actor();
+  const result = await guarded(() => editNote(who, noteId, { body }));
+  if (result.ok) revalidateHiring();
+  return bare(result);
+}
+
+/** E02-REQ-25, E02-UX-57, 58: one click sets the rating; null clears it. */
+export async function setRatingAction(applicationId: string, rating: string | null): Promise<FormState> {
+  const who = await actor();
+  const result = await guarded(() => setRating(who, applicationId, { rating }));
+  if (result.ok) revalidateHiring();
+  return bare(result);
+}
+
+export type MoveKind = "stage" | "decline" | "withdrew" | "hire" | "reopen";
+
+/** E02-REQ-27..31, 48, 54..56, E02-UX-68: every item of the Move menu and Reopen… goes through one reason dialog. */
+export async function moveAction(
+  applicationId: string,
+  input: { kind: MoveKind; stageId?: string; reason: string },
+): Promise<FormState> {
+  const who = await actor();
+  const reason = { reason: input.reason };
+  const result = await guarded<unknown>(() => {
+    switch (input.kind) {
+      case "stage":
+        return moveStage(who, applicationId, { stageId: input.stageId, reason: input.reason });
+      case "decline":
+        return declineApplication(who, applicationId, reason);
+      case "withdrew":
+        return recordWithdrawal(who, applicationId, reason);
+      case "hire":
+        return recordHire(who, applicationId, reason);
+      case "reopen":
+        return reopenApplication(who, applicationId, reason);
+      default:
+        return Promise.resolve(fail("invalid_input", "Choose a move."));
+    }
+  });
   if (result.ok) revalidateHiring();
   return bare(result);
 }

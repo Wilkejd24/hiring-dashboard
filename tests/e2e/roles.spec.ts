@@ -175,16 +175,23 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   await expect(hm.getByText("Saved as setup version 2.")).toBeVisible();
   await expect(hm.getByTestId("setup-version")).toContainText("Setup version 2");
 
-  // E02-REQ-41, OKR-3: Mark filled needs the count; with 2 it shows on the role page and home row.
+  // E02-REQ-41, 49, OKR-3: Mark filled needs the count and, with 2 open applications, one decline reason;
+  // the summary on the role page says who and when; the count shows on the home row.
   await hm.getByRole("button", { name: "Role status ▾" }).click();
   await hm.getByRole("menuitem", { name: "Mark filled…" }).click();
   const closeOut = hm.getByTestId("status-dialog");
+  await expect(closeOut.getByTestId("close-out-count")).toContainText("2 open applications will be declined with the reason below.");
   await closeOut.getByRole("button", { name: "Mark filled" }).click();
   await expect(closeOut.getByRole("alert")).toContainText("Enter how many documents were emailed");
   await closeOut.getByLabel("How many documents were emailed as attachments during this hire?").fill("2");
   await closeOut.getByRole("button", { name: "Mark filled" }).click();
+  await expect(closeOut.getByRole("alert")).toContainText("Enter the reason the open applications are declined with.");
+  await closeOut.getByLabel("Reason for declining the open applications").fill("Position filled.");
+  await closeOut.getByRole("button", { name: "Mark filled" }).click();
   await expect(hm.getByTestId("role-status").first()).toHaveText("Filled");
-  await expect(hm.getByTestId("close-out-summary")).toHaveText("Filled · Emailed attachments during this hire: 2");
+  await expect(hm.getByTestId("close-out-summary")).toHaveText(
+    new RegExp(`^Filled [A-Z][a-z]{2} \\d{1,2}(, \\d{4})? by ${HM_NAME} · Emailed attachments during this hire: 2 · 2 open applications declined: “Position filled\\.”$`),
+  );
   await expect(hm.getByRole("button", { name: "Role status ▾" })).toHaveCount(0);
   await hm.goto("/");
   await hm.getByText("Filled and closed · 1").click();
@@ -196,8 +203,12 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   await signIn(chad, CHAD_EMAIL);
   await expect(chad.getByRole("heading", { name: "Roles", level: 1 })).toBeVisible();
   await expect(chad.getByRole("button", { name: "+ New role" })).toHaveCount(0);
+  // Close-out declined both open applications, so the default Active chip is empty; All lists them.
   await chad.goto(roleUrl);
+  await expect(chad.getByTestId("candidate-row")).toHaveCount(0);
+  await chad.goto(`${roleUrl}?chip=all`);
   await expect(chad.getByTestId("candidate-row")).toHaveCount(2);
+  await expect(chad.getByTestId("candidate-row").filter({ hasText: "Declined" })).toHaveCount(2);
   await expect(chad.getByRole("button", { name: "Role status ▾" })).toHaveCount(0);
   await expect(chad.getByRole("button", { name: "+ Add candidate" })).toHaveCount(0);
   await chad.goto(`${roleUrl}/setup`);

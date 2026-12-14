@@ -80,9 +80,9 @@ describe("documents", () => {
   });
   afterEach(() => setFileStoreForTests(null));
 
-  it("migration 0004 (from an empty database): tables, media type and size checks, unique storage key", async () => {
+  it("migration 0006 (from an empty database): tables, media type and size checks, unique storage key", async () => {
     const journal = JSON.parse(await readFile("db/migrations/meta/_journal.json", "utf8")) as { entries: { tag: string }[] };
-    expect(journal.entries.map((e) => e.tag)).toContain("0004_documents");
+    expect(journal.entries.map((e) => e.tag)).toContain("0006_documents");
     const { hm } = await people();
     const p = uuidv7();
     await getDb().insert(person).values({ id: p, name: "Sam" });
@@ -286,6 +286,10 @@ describe("documents", () => {
     expect(removedEvent.details).toEqual({ applicationId, personId: row.personId, mediaType: "application/pdf", sizeBytes: RESUME.bytes.byteLength });
     const [history] = await getDb().select().from(applicationHistory).where(eq(applicationHistory.kind, "document_removed"));
     expect(history).toMatchObject({ applicationId, fromValue: "Resume copy.pdf", subjectId: duplicate.documentId, actorUserId: hm.userId });
+    // E02-REQ-32: the profile history shows both entries with the file name.
+    const profile = (await getApplication(hm, applicationId))!;
+    expect(profile.history.filter((h) => h.kind === "document_removed")).toEqual([expect.objectContaining({ from: "Resume copy.pdf", to: null, actorUserId: hm.userId })]);
+    expect(profile.history.filter((h) => h.kind === "document_added").map((h) => h.to).sort()).toEqual(["Cover letter.docx", "Resume copy.pdf", "Resume.pdf"]);
 
     // A link issued before the removal stops working; no new link is issued.
     expect(await openDocumentLink(link.data.url.slice(7))).toMatchObject({ ok: false, status: 404 });

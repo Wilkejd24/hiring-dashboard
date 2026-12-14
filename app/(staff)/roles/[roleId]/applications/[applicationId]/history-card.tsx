@@ -1,0 +1,89 @@
+"use client";
+
+import { useState } from "react";
+import type { HistoryItem } from "@/src/access/candidates";
+import { formatDay, formatTime } from "../../../../format";
+import { secondaryButton } from "../../../ui";
+
+const FIRST_PAGE = 20;
+
+/** E02-UX-62, 63: what each history entry says. Notes never repeat their text; documents show the file name. */
+function describe(h: HistoryItem, first: string): React.ReactNode {
+  const at = h.from ? ` at ${h.from}` : "";
+  switch (h.kind) {
+    case "added":
+      return `added ${first} to ${h.to ?? "the first stage"}`;
+    case "imported":
+      return `imported ${first} into ${h.to ?? "the first stage"}`;
+    case "applied":
+      return "applied";
+    case "stage_changed":
+      return `moved to ${h.to}`;
+    case "declined":
+      return `declined ${first}${at}`;
+    case "withdrew":
+      return `recorded a withdrawal${at}`;
+    case "hired":
+      return `recorded the hire${at}`;
+    case "reopened":
+      return `reopened the application${h.from ? ` (was ${h.from})` : ""}`;
+    case "rating_changed":
+      return h.to ? (
+        <>
+          rated {h.to}
+          {h.from ? <span className="text-[#6d6a66]"> (was {h.from})</span> : null}
+        </>
+      ) : (
+        `cleared rating${h.from ? ` (was ${h.from})` : ""}`
+      );
+    case "note_added":
+      return "wrote a note";
+    case "note_edited":
+      return "edited a note";
+    case "document_added":
+      return h.to ? `uploaded ${h.to}` : "uploaded a document";
+    case "document_removed":
+      return h.from ? `removed ${h.from}` : "removed a document";
+    default:
+      return h.kind;
+  }
+}
+
+/** E02-REQ-32, E02-UX-61..64: newest first with date, time, actor and any reason as a quote; 20 then Show all. */
+export function HistoryCard({ history, firstName }: { history: HistoryItem[]; firstName: string }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? history : history.slice(0, FIRST_PAGE);
+  return (
+    <div className="order-5 rounded-lg border border-alabaster bg-white p-5" data-testid="history-card">
+      <h4>History</h4>
+      <ol className="m-0 list-none p-0">
+        {shown.map((h) => (
+          <li key={h.id} className="grid grid-cols-[84px_1fr] gap-2.5 border-b border-alabaster py-2.5 text-sm last:border-b-0" data-testid="history-entry">
+            <span className="pt-0.5 font-mono text-[11px] text-[#6d6a66]">
+              <time dateTime={h.occurredAt.toISOString()}>
+                {formatDay(h.occurredAt)}
+                <br />
+                {formatTime(h.occurredAt)}
+              </time>
+            </span>
+            <span>
+              <b>{h.actorName ?? (h.kind === "applied" ? firstName : "Someone")}</b> {describe(h, firstName)}
+              {h.reason ? (
+                <q className="mt-0.5 block whitespace-pre-wrap break-words text-[#5e5b58] italic" data-testid="history-reason">
+                  {h.reason}
+                </q>
+              ) : null}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {!all && history.length > FIRST_PAGE ? (
+        <div className="mt-3">
+          <button type="button" className={secondaryButton} onClick={() => setAll(true)}>
+            Show all ({history.length})
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -13,6 +13,8 @@ import {
   type OtherApplication,
   type SamePerson,
 } from "@/src/hiring/candidates";
+import { listHistoryTx, type HistoryItem } from "@/src/hiring/moves";
+import { listNotesTx, type NoteItem } from "@/src/hiring/notes";
 import { roleIdSchema } from "@/src/hiring/roles";
 import { withAccess, type Actor } from "./index";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
@@ -23,7 +25,10 @@ import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
  * `candidate.view`. Audit details hold only ids, enum values and counts (AD-15).
  */
 
-export type { ApplicationDetail, OtherApplication };
+export type { ApplicationDetail, HistoryItem, NoteItem, OtherApplication };
+
+/** The profile: the application with its notes and history (E02-UX-31). */
+export type ApplicationProfile = ApplicationDetail & { notes: NoteItem[]; history: HistoryItem[] };
 
 export const APPLICATION_NOT_FOUND = "This candidate isn't available.";
 
@@ -108,23 +113,34 @@ export async function addCandidate(
 }
 
 /**
- * One application for its profile, or null when unknown or, given `roleId`,
- * not in that role (no event then, INV-9). Event `application.viewed`.
+ * One application for its profile with its notes and history (E02-REQ-22, 32),
+ * or null when unknown or, given `roleId`, not in that role (no event then,
+ * INV-9). One event `application.viewed` covers the whole read.
  */
 export async function getApplication(
   actor: Actor | null,
   applicationId: string,
   roleId?: string,
-): Promise<ApplicationDetail | null> {
-  return withAccess<ApplicationDetail | null>(
+): Promise<ApplicationProfile | null> {
+  return withAccess<ApplicationProfile | null>(
     actor,
     {
       permission: "candidate.view",
       action: "application.viewed",
       record: { type: "application", id: applicationId },
-      details: (a) => ({ roleId: a.role.id, personId: a.person.id, otherApplicationCount: a.otherApplications.length }),
+      details: (a) => ({
+        roleId: a.role.id,
+        personId: a.person.id,
+        otherApplicationCount: a.otherApplications.length,
+        noteCount: a.notes.length,
+        historyCount: a.history.length,
+      }),
     },
-    (tx) => getApplicationTx(tx, applicationId, roleId),
+    async (tx) => {
+      const app = await getApplicationTx(tx, applicationId, roleId);
+      if (!app) return null;
+      return { ...app, notes: await listNotesTx(tx, app.id), history: await listHistoryTx(tx, app.id) };
+    },
   );
 }
 

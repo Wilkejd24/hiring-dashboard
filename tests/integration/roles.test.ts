@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getApplication } from "@/src/access/candidates";
+import { recordHire } from "@/src/access/moves";
 import { changeRoleStatus, createRole, getRole, listRoles, saveStages, updateRole } from "@/src/access/roles";
 import { ROLE_PERMISSIONS, permissions } from "@/src/identity/permissions";
 import { applicationOrigins, historyKinds, roleStatuses, ROLE_STATUS_CHANGES, type RoleStatus } from "@/src/hiring/model";
@@ -277,12 +278,87 @@ describe("roles", () => {
     expect(filled).toMatchObject({ ok: true, data: { to: "filled", role: { attachmentCount: 2 } } });
     expect((await listRoles(hm)).find((x) => x.id === r.id)).toMatchObject({ status: "filled", attachmentCount: 2 });
     const event = (await auditEvents()).filter((e) => e.action === "role.status_changed").at(-1)!;
-    expect(event.details).toEqual({ from: "open", to: "filled", attachmentCount: 2 });
+    expect(event.details).toEqual({ from: "open", to: "filled", attachmentCount: 2, declinedCount: 0, declinedApplicationIds: [] });
 
     const closedRole = await openRole(hm, "Custodian");
     expect(await changeRoleStatus(hm, closedRole.id, { to: "closed", attachmentCount: 0 })).toMatchObject({
       ok: true,
       data: { role: { status: "closed", attachmentCount: 0 } },
+    });
+  });
+
+  it("E02-REQ-49: marking Filled with 3 open and 1 hired declines the 3 with one reason, records who and when, leaves Hired alone", async () => {
+    const { hm } = await people();
+    const r = await openRole(hm);
+    const open = [
+      await addCandidateOk(hm, r.id, { name: "Ana Cruz" }),
+      await addCandidateOk(hm, r.id, { name: "Ben Hale" }),
+      await addCandidateOk(hm, r.id, { name: "Cy Moss" }),
+    ];
+    const sam = await addCandidateOk(hm, r.id, { name: "Sam Rivera" });
+    await recordHire(hm, sam, { reason: "Consistory vote" });
+    expect((await getRole(hm, r.id))!.role.openCount).toBe(3);
+
+    // Reason blank with open applications: field error, nothing changed.
+    for (const declineReason of [undefined, "   "]) {
+      expect(await changeRoleStatus(hm, r.id, { to: "filled", attachmentCount: "2", declineReason })).toMatchObject({
+        ok: false,
+        error: { code: "decline_reason_required", fields: { declineReason: expect.any(String) } },
+      });
+    }
+    expect(await changeRoleStatus(hm, r.id, { to: "filled", attachmentCount: "2", declineReason: "x".repeat(501) })).toMatchObject({
+      ok: false,
+      error: { code: "invalid_input", fields: { declineReason: "Keep the reason under 500 characters." } },
+    });
+    expect((await getRole(hm, r.id))!.role).toMatchObject({ status: "open", openCount: 3, closedAt: null });
+
+    const result = await changeRoleStatus(hm, r.id, { to: "filled", attachmentCount: "2", declineReason: " Position filled. " });
+    expect(result).toMatchObject({ ok: true, data: { to: "filled" } });
+    const rows = await getDb().select().from(application).where(eq(application.roleId, r.id));
+    for (const id of open) {
+      expect(rows.find((x) => x.id === id)).toMatchObject({ outcome: "declined", outcomeReason: "Position filled.", decidedAt: expect.any(Date) });
+      const history = (await getApplication(hm, id))!.history;
+      expect(history[0]).toMatchObject({ kind: "declined", actorName: "Hana Manager", from: "Applied", reason: "Position filled." });
+    }
+    expect(rows.find((x) => x.id === sam)).toMatchObject({ outcome: "hired", outcomeReason: "Consistory vote" });
+
+    const filled = (await getRole(hm, r.id))!.role;
+    expect(filled).toMatchObject({
+      status: "filled",
+      attachmentCount: 2,
+      closedByName: "Hana Manager",
+      closeOutReason: "Position filled.",
+      closeOutDeclinedCount: 3,
+      openCount: 0,
+    });
+    expect(filled.closedAt).toBeInstanceOf(Date);
+    const event = (await auditEvents()).filter((e) => e.action === "role.status_changed").at(-1)!;
+    expect(event.details).toEqual({ from: "open", to: "filled", attachmentCount: 2, declinedCount: 3, declinedApplicationIds: open });
+  });
+
+  it("E02-REQ-49: Closed declines the open applications too; reopening the role clears who, when and the reason", async () => {
+    const { hm } = await people();
+    const r = await openRole(hm);
+    const a = await addCandidateOk(hm, r.id, { name: "Ana Cruz" });
+    expect(await changeRoleStatus(hm, r.id, { to: "closed", attachmentCount: 0, declineReason: "Search paused." })).toMatchObject({ ok: true });
+    expect((await getRole(hm, r.id))!.role).toMatchObject({ status: "closed", closeOutDeclinedCount: 1, closeOutReason: "Search paused." });
+    expect(await changeRoleStatus(hm, r.id, { to: "open" })).toMatchObject({ ok: true });
+    expect((await getRole(hm, r.id))!.role).toMatchObject({
+      status: "open",
+      attachmentCount: null,
+      closedAt: null,
+      closedByName: null,
+      closeOutReason: null,
+      closeOutDeclinedCount: null,
+    });
+    const [row] = await getDb().select().from(application).where(eq(application.id, a));
+    expect(row.outcome).toBe("declined");
+
+    // With no open applications no reason is needed.
+    const empty = await openRole(hm, "Custodian");
+    expect(await changeRoleStatus(hm, empty.id, { to: "filled", attachmentCount: 1 })).toMatchObject({
+      ok: true,
+      data: { role: { closeOutDeclinedCount: 0, closeOutReason: null, closedByName: "Hana Manager" } },
     });
   });
 
@@ -400,7 +476,10 @@ describe("roles", () => {
       expect(JSON.stringify(e.details)).not.toMatch(/Secret/);
     }
     const status = events.filter((e) => e.action === "role.status_changed").map((e) => e.details);
-    expect(status).toEqual([{ from: "draft", to: "open" }, { from: "open", to: "closed", attachmentCount: 4 }]);
+    expect(status).toEqual([
+      { from: "draft", to: "open" },
+      { from: "open", to: "closed", attachmentCount: 4, declinedCount: 0, declinedApplicationIds: [] },
+    ]);
     const [listed] = events.filter((e) => e.action === "role.listed");
     expect(listed.details).toEqual({ count: 1 });
   });

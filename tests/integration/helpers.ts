@@ -12,7 +12,7 @@ export type CapturedEmail = { to: string; from: string; subject: string; text: s
 
 export async function resetDatabase() {
   await getDb().execute(
-    sql`TRUNCATE TABLE "application_document", "document", "application_history", "application", "role_setup_version", "role", "person", "audit_event", "session", "account", "verification", "user" CASCADE`,
+    sql`TRUNCATE TABLE "application_document", "document", "note", "application_history", "application", "role_setup_version", "role", "person", "audit_event", "session", "account", "verification", "user" CASCADE`,
   );
 }
 

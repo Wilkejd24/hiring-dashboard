@@ -198,6 +198,10 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   await remove.getByRole("button", { name: "Remove" }).click();
   await expect(card.getByTestId("document-row")).toHaveCount(4);
   await expect(card.getByRole("button", { name: "Resume copy.pdf" })).toHaveCount(0);
+  // E02-REQ-32 (checked by the second of 2.2 and 2.3 to merge): uploads and removals reach the profile history.
+  const history = hm.getByTestId("history-card");
+  await expect(history).toContainText("uploaded Resume copy.pdf");
+  await expect(history).toContainText("removed Resume copy.pdf");
   await hm.goto(roleUrl);
   await expect(samRow.getByTestId("document-count")).toHaveText("4");
   expect(await hm.content()).not.toMatch(BUCKET_OR_HOST);

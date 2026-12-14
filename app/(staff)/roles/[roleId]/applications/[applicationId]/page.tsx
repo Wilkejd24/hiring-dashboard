@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { APPLICATION_NOT_FOUND, getApplication, type ApplicationDetail } from "@/src/access/candidates";
+import { APPLICATION_NOT_FOUND, getApplication, type ApplicationProfile } from "@/src/access/candidates";
 import { listDocuments } from "@/src/access/documents";
 import { stageLabelText } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
@@ -8,9 +8,14 @@ import { requireStaffSession } from "@/src/identity/session";
 import { formatDay, formatMonthYear } from "../../../../format";
 import { Refused } from "../../../../refused";
 import { OriginBadge, OutcomeBadge, StageName } from "../../../badges";
+import { SavedMessage } from "../../../ui";
 import { NotAvailable } from "../../role-header";
 import { DocumentsCard } from "./documents-card";
 import { EditDetailsButton } from "./edit-details-dialog";
+import { HistoryCard } from "./history-card";
+import { MoveMenu, ReopenButton } from "./move-menu";
+import { NotesCard } from "./notes-card";
+import { RatingControl } from "./rating-control";
 
 export const dynamic = "force-dynamic";
 
@@ -18,8 +23,9 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
 /**
- * The candidate profile (E02-UX-31..37): one application, with its
- * documents (story 2.2). Notes, rating, history and moves arrive in story 2.3.
+ * The candidate profile (E02-UX-31..37, 52..72): one application. The header
+ * holds the rating control and Move ▾ (or Reopen…); the right column holds
+ * Notes then History. Documents (story 2.2) sit in the left column, order-2.
  */
 export default async function CandidateProfilePage({
   params,
@@ -31,7 +37,7 @@ export default async function CandidateProfilePage({
   const { roleId, applicationId } = await params;
   const search = await searchParams;
   const staff = await requireStaffSession();
-  let app: ApplicationDetail | null;
+  let app: ApplicationProfile | null;
   try {
     app = await getApplication(actorFromSession(staff), applicationId, roleId);
   } catch (error) {
@@ -41,7 +47,15 @@ export default async function CandidateProfilePage({
   if (!app) return <NotAvailable message={APPLICATION_NOT_FOUND} />;
   const documents = await listDocuments(actorFromSession(staff), app.id);
   const manages = can(staff.appRole, "candidate.manage");
+  const moves = can(staff.appRole, "application.move");
+  const rates = can(staff.appRole, "rating.set");
   const first = firstName(app.person.name);
+  const stageText = stageLabelText(app.stage);
+  const candidate = { applicationId: app.id, name: app.person.name, firstName: first, stageText };
+  // E02-UX-33: the ended header's actor is the newest history entry of that outcome.
+  const decidedBy = app.outcome ? app.history.find((h) => h.kind === app!.outcome)?.actorName : null;
+  const liveRole = app.role.status === "open" || app.role.status === "on_hold";
+  const canReopen = moves && liveRole && (app.outcome === "declined" || app.outcome === "withdrew");
   const details = {
     applicationId: app.id,
     name: app.person.name,
@@ -88,32 +102,62 @@ export default async function CandidateProfilePage({
         </div>
       )}
 
-      <div className="rounded-lg border border-alabaster bg-white p-5">
-        <h1 className="text-3xl">{app.person.name}</h1>
-        <div className="mt-2 flex flex-wrap items-center gap-3 text-base">
-          {app.outcome ? (
-            <>
-              <OutcomeBadge outcome={app.outcome} />
-              <span className="text-sm text-[#6d6a66]">at {stageLabelText(app.stage)}</span>
-            </>
-          ) : (
-            <>
-              <span className="font-mono text-[11px] uppercase tracking-[0.2em]">Stage</span>
-              <b data-testid="profile-stage">
-                <StageName stage={app.stage} />
-              </b>
-            </>
-          )}
-          <OriginBadge origin={app.origin} />
-          <span className="text-sm text-[#6d6a66]" data-testid="profile-version">
-            Setup version {app.setupVersion} · added {formatDay(app.createdAt)}
-          </span>
+      <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="profile-header">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-3xl">{app.person.name}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-base">
+              {app.outcome ? (
+                <>
+                  <span data-testid="profile-outcome">
+                    <OutcomeBadge outcome={app.outcome} />
+                  </span>
+                  <span className="text-sm text-[#6d6a66]" data-testid="profile-decided">
+                    at {stageText}
+                    {app.decidedAt ? ` · ${formatDay(app.decidedAt)}` : ""}
+                    {decidedBy ? ` by ${decidedBy}` : ""}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="font-mono text-[11px] uppercase tracking-[0.2em]">Stage</span>
+                  <b data-testid="profile-stage">
+                    <StageName stage={app.stage} />
+                  </b>
+                </>
+              )}
+              <OriginBadge origin={app.origin} />
+              <span className="text-sm text-[#6d6a66]" data-testid="profile-version">
+                Setup version {app.setupVersion} · added {formatDay(app.createdAt)}
+              </span>
+            </div>
+            {app.outcome && app.outcomeReason ? (
+              <p className="mt-2 text-base" data-testid="profile-outcome-reason">
+                <span className="font-mono text-[11px] uppercase tracking-[0.2em]">Reason</span>{" "}
+                <q className="whitespace-pre-wrap break-words">{app.outcomeReason}</q>
+              </p>
+            ) : null}
+          </div>
+          {moves && !app.outcome ? (
+            <MoveMenu
+              candidate={candidate}
+              stages={app.ownStages}
+              currentStageId={app.stage.stageId}
+              setupVersion={app.setupVersion}
+              currentSetupVersion={app.currentSetupVersion}
+            />
+          ) : null}
+          {canReopen ? <ReopenButton candidate={candidate} /> : null}
+        </div>
+        <div className="mt-4">
+          <RatingControl applicationId={app.id} rating={app.rating} canRate={rates} />
         </div>
       </div>
 
-      <div className="grid gap-5 md:grid-cols-2">
-        <div className="flex flex-col gap-4">
-          <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="details-card">
+      {/* E02-UX-31: two columns; below 760px the cards stack Notes, Documents, Details, Other applications, History. */}
+      <div className="flex flex-col gap-4 min-[760px]:grid min-[760px]:grid-cols-2 min-[760px]:items-start min-[760px]:gap-5">
+        <div className="contents min-[760px]:flex min-[760px]:flex-col min-[760px]:gap-4">
+          <div className="order-3 rounded-lg border border-alabaster bg-white p-5" data-testid="details-card">
             <div className="flex items-center justify-between gap-2">
               <h4 className="m-0">Details</h4>
               {manages ? (
@@ -139,7 +183,7 @@ export default async function CandidateProfilePage({
           />
 
           {app.otherApplications.length > 0 ? (
-            <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="other-applications">
+            <div className="order-4 rounded-lg border border-alabaster bg-white p-5" data-testid="other-applications">
               <h4>Other applications</h4>
               <ul className="mt-2">
                 {app.otherApplications.map((o) => (
@@ -160,7 +204,17 @@ export default async function CandidateProfilePage({
             </div>
           ) : null}
         </div>
+        <div className="contents min-[760px]:flex min-[760px]:flex-col min-[760px]:gap-4">
+          <NotesCard
+            applicationId={app.id}
+            currentUserId={staff.userId}
+            notes={app.notes}
+            canWrite={can(staff.appRole, "note.write_own")}
+          />
+          <HistoryCard history={app.history} firstName={first} />
+        </div>
       </div>
+      <SavedMessage />
     </section>
   );
 }
