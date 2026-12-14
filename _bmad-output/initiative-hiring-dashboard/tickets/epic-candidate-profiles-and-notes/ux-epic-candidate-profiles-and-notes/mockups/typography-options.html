@@ -1,0 +1,181 @@
+<title>App typography options</title>
+<meta name="claude:search" content="A side-by-side comparison of type styles for a staff hiring dashboard. The same candidate profile card is shown in today's styles and in three readable alternatives, so a reviewer can pick one. Looks like a design review sheet of four app cards on a warm cream page.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Roboto+Mono:wght@100..700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design review sheet for one decision
+   IDEA the same profile card printed four times, like proofs pinned to a board
+   PICTURE the four specimen cards themselves
+   COLOUR church porcelain ground, charcoal ink, terracotta for the recommendation
+   TYPE system sans (SF Pro in Safari) + the brand serif and mono where an option keeps them
+   LAYOUT title and summary across the top; 2x2 grid of proofs on a laptop, one column on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#F7F2EB,#1f1e1d);--card:light-dark(#fff,#2a2928);--ink:light-dark(#302F2E,#F7F2EB);--soft:light-dark(#5F483D,#d9c9b8);--line:light-dark(#EBE0C9,#45403b);--terra:#BF6F42;--sage:#607962;--wheat:#CCB587;
+--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,Arial,sans-serif;--serif:"Instrument Serif","DM Serif Text",Georgia,serif;--mono:"Roboto Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+.top{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;align-items:start}
+.top h1{font-size:clamp(30px,4vw,44px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;font-weight:800}
+.top p{margin:0 0 10px;max-width:62ch}
+.counts{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 20px}
+.counts h2{font-size:16px;margin:0 0 8px;font-weight:700}
+.counts ul{margin:0;padding-left:18px;font-size:15px}
+.counts li{margin-bottom:4px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.opt{display:flex;flex-direction:column;gap:12px}
+.opt-head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline}
+.opt-head h2{font-size:20px;margin:0;font-weight:700}
+.rec{background:var(--terra);color:#fff;font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px}
+.opt-head p{flex-basis:100%;margin:0;font-size:15px;color:var(--soft)}
+.opt.recommended .sheet{outline:3px solid var(--terra);outline-offset:4px}
+.sheet{background:#F7F2EB;color:#302F2E;border:1px solid #EBE0C9;border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:16px;font-family:var(--sans);font-size:15px}
+.card{background:#fff;border:1px solid #EBE0C9;border-radius:8px;padding:14px 16px}
+.s-h1{font-weight:900;text-transform:uppercase;letter-spacing:-.01em;font-size:26px;margin:2px 0 0;line-height:1.1}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:baseline;margin:0}
+.facts dd{margin:0}
+.hist{border-top:1px solid #EBE0C9;margin-top:10px;padding-top:10px;font-size:14px}
+.hist .when{color:#6d6a66}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;padding:8px 8px 6px;border-bottom:1px solid #EBE0C9;white-space:nowrap}
+td{padding:8px;border-bottom:1px solid #f1eadc}
+.num{font-variant-numeric:tabular-nums}
+.dlg{background:#fff;border-radius:10px;padding:16px;box-shadow:0 1px 0 #EBE0C9,0 0 0 1px #EBE0C9}
+.dlg p{margin:6px 0 0;font-size:14px}
+.badge{display:inline-block;border-radius:999px;padding:1px 8px;background:var(--sage);color:#fff;white-space:nowrap}
+
+/* TODAY: what ships now */
+.v0 .eyebrow,.v0 h4,.v0 dt,.v0 th{font-family:var(--mono);text-transform:uppercase;letter-spacing:.2em;font-size:11px;font-weight:400}
+.v0 h4{margin:0 0 8px}
+.v0 th{color:#5F483D;font-weight:500}
+.v0 .badge{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.12em}
+.v0 .reason{font-style:italic;color:#5e5b58;display:block}
+.v0 .s-h2{font-family:var(--serif);font-weight:400;font-size:24px;margin:0}
+.v0 .s-h2.em{font-style:italic}
+.v0 .when{font-family:var(--mono);font-size:11px}
+
+/* A: sans only */
+.vA .eyebrow{font-size:13px;font-weight:600;color:#5F483D}
+.vA h4{font-size:16px;font-weight:700;margin:0 0 8px}
+.vA dt,.vA th{font-size:13px;font-weight:600;color:#5F483D}
+.vA .badge{font-size:12px;font-weight:600}
+.vA .reason{color:#302F2E;border-left:3px solid #EBE0C9;padding-left:8px;display:block}
+.vA .s-h2{font-size:20px;font-weight:700;margin:0}
+
+/* B: sans small caps labels, upright serif for big titles */
+.vB .eyebrow,.vB dt,.vB th{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#5F483D}
+.vB h4{font-size:16px;font-weight:700;margin:0 0 8px}
+.vB .badge{font-size:12px;font-weight:600}
+.vB .reason{color:#302F2E;border-left:3px solid #EBE0C9;padding-left:8px;display:block}
+.vB .s-h2{font-family:var(--serif);font-weight:400;font-size:30px;line-height:1.1;margin:0}
+
+/* C: brand-lite, mono kept for table heads and badges only */
+.vC .eyebrow,.vC dt{font-size:13px;font-weight:600;color:#5F483D}
+.vC h4{font-size:16px;font-weight:700;margin:0 0 8px}
+.vC th{font-family:var(--mono);font-size:12px;font-weight:500;color:#5F483D}
+.vC .badge{font-family:var(--mono);font-size:12px;font-weight:500}
+.vC .reason{color:#302F2E;border-left:3px solid #EBE0C9;padding-left:8px;display:block}
+.vC .s-h2{font-family:var(--serif);font-weight:400;font-size:28px;line-height:1.1;margin:0}
+.vC .when{font-family:var(--mono);font-size:12px;font-weight:500}
+
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.rules div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.rules h3{margin:0 0 6px;font-size:16px}
+.rules p{margin:0;font-size:15px}
+.note{font-size:14px;color:var(--soft);margin-top:20px}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:minmax(0,1fr)}.rules{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<div class="band">
+  <div class="top">
+    <div>
+      <h1>Easier-to-read type for the staff app</h1>
+      <p>The same profile card four times: today's styles, then three options. Each option keeps the church's bold uppercase page title and colours, and replaces the thin spaced-out capitals and the italic serif.</p>
+      <p><strong>Recommended: A, sans only.</strong> Every label reads like normal text, and the app looks calmer. The serif and mono stay in the church brand for print and the website.</p>
+    </div>
+    <div class="counts">
+      <h2>Where these styles are used in the app today</h2>
+      <ul>
+        <li><strong>Thin mono capitals: 47 places.</strong> 24 eyebrow labels in 14 files, 9 section titles (h4), and 14 table headers, badges and small labels such as Stage, Reason and Rating.</li>
+        <li><strong>Serif: 7 titles.</strong> Every dialog title, the empty states, and the sign-in and user pages.</li>
+        <li><strong>Italic: 1 place.</strong> The quoted reason in a profile's History.</li>
+        <li>Plus 12 numbers, dates and IDs in mono, and the sign-in email header.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="band" style="padding-top:0">
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="band" style="padding-top:0">
+  <div class="rules">
+    <div><h3>Smallest text</h3><p>Nothing under 12px. Labels and table headers 13px. Body 15px.</p></div>
+    <div><h3>Weight</h3><p>Text under 14px is semibold (600). No thin weights anywhere.</p></div>
+    <div><h3>Spacing and slant</h3><p>No italic in the app. Letter spacing no wider than 0.06em, and only on short uppercase labels (option B).</p></div>
+  </div>
+  <p class="note">Names and notes are sample content. In Safari the sans is SF Pro, the same as the app.</p>
+</div>
+
+<template id="spec">
+  <div class="sheet">
+    <div>
+      <p class="eyebrow" style="margin:0">Student ministry pastor</p>
+      <p class="s-h1">Sam Rivera</p>
+    </div>
+    <div class="card">
+      <dl class="facts">
+        <dt>Stage</dt><dd>Phone screen</dd>
+        <dt>Rating</dt><dd>4 of 5</dd>
+        <dt>Email</dt><dd>sam.rivera@example.com</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h4>Notes on this application</h4>
+      <div>Warm with students, clear about calling. Ask about youth camp leadership.</div>
+      <div class="hist"><span class="when">Dec 9, 4:12 PM</span> · Moved back to Applied<span class="reason">“Waiting on the second reference before the phone screen.”</span></div>
+    </div>
+    <div class="card tbl">
+      <table>
+        <thead><tr><th>Name</th><th>Stage</th><th>Docs</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Sam Rivera</td><td>Phone screen</td><td class="num">3</td><td><span class="badge">Open</span></td></tr>
+          <tr><td>Jordan Lee</td><td>Applied</td><td class="num">1</td><td><span class="badge">Open</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="dlg">
+      <p class="s-h2">Why are you declining Sam?</p>
+      <p>The reason is kept in Sam's history.</p>
+    </div>
+  </div>
+</template>
+
+<script>
+{
+  const opts = [
+    {cls:"v0", name:"Today", desc:"Roboto Mono capitals at 11px with wide spacing for labels; Instrument Serif for dialog titles; italic reasons."},
+    {cls:"vA", name:"A · Sans only", rec:true, desc:"Labels in the sans, sentence case, semibold, 13px. Section and dialog titles in bold sans. No serif or mono in the app."},
+    {cls:"vB", name:"B · Sans capitals, serif titles", desc:"Short labels in sans capitals with light spacing, semibold, 12px. The serif stays upright, only for big dialog and empty-state titles."},
+    {cls:"vC", name:"C · Closest to the brand", desc:"Labels in the sans. Mono kept for table headers, badges and dates, but heavier, 12px, sentence case, no wide spacing. Serif titles upright."}
+  ];
+  const tpl = document.getElementById("spec");
+  const grid = document.getElementById("grid");
+  opts.forEach(o => {
+    const wrap = document.createElement("section");
+    wrap.className = "opt " + o.cls + (o.rec ? " recommended" : "");
+    const head = document.createElement("div");
+    head.className = "opt-head";
+    const h = document.createElement("h2"); h.textContent = o.name; head.appendChild(h);
+    if (o.rec) { const r = document.createElement("span"); r.className = "rec"; r.textContent = "Recommended"; head.appendChild(r); }
+    const p = document.createElement("p"); p.textContent = o.desc; head.appendChild(p);
+    wrap.appendChild(head);
+    wrap.appendChild(tpl.content.cloneNode(true));
+    grid.appendChild(wrap);
+  });
+}
+</script>
