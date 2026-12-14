@@ -6,7 +6,7 @@ version: 1.1.0
 status: final
 created: "2026-12-14"
 updated: "2026-12-14"
-revision: "2026-12-14: E02-REQ-62..65 (import ratings, ZIP documents, decision date) — AD-21, AD-22"
+revision: "2026-12-14: AD-13 newest stage name (E02-UX-19); E02-REQ-62..65 (import ratings, ZIP documents, decision date) — AD-21, AD-22"
 sources:
   - ../epic-candidate-profiles-and-notes.md
   - ../prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md
@@ -302,7 +302,10 @@ OCR is the epic's only model-driven part. No LLM, agent or retrieval step is add
 - **Rule:** The hiring module stores each setup version as one `definition` value that `setupDefinitionSchema` validates.
 - **Rule:** The hiring module locks version 1 when the role leaves Draft. A change after that inserts the next version.
 - **Rule:** A stage keeps its id across versions. Each application stores its `setup_version_id` and `stage_id`.
-- **Rule:** The profile and the candidate list show each application's stage name from that application's own version (hiring manager, 2026-12-14).
+- **Rule:** The profile and the candidate list show each application's stage by its name in the role's current version, matched by `stage_id` (E02-UX-19).
+- **Rule:** IF the stage is not in the current version, THEN the hiring module shows the name from the application's own version with a version tag, for example "Committee interview v1".
+- **Rule:** The Move menu lists only the stages of the application's own version (E02-UX-65).
+- **Note:** amended 2026-12-14. The hiring manager chose the newest stage name over the own-version name (story 2.1, commit 19d6078); the E02-UX-19a fallback is not built.
 - **Why:** a JSON definition lets E04 add keys without a migration of applications; at this load the lack of a foreign key on `stage_id` costs nothing.
 
 ### AD-14 — An applicant is a Core person
