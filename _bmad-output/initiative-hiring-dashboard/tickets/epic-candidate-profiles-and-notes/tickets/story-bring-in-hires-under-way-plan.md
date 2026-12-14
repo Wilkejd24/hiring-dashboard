@@ -3,7 +3,7 @@ title: 'Bring in hires under way'
 type: feature
 ticket: '4'
 created: '2026-12-14'
-status: ready-for-dev
+status: in-progress
 baseline_revision: 'e95c1fd358aed033300d3063d1eda8e1ef1c8c68'
 route: full
 route_source: auto
@@ -102,6 +102,8 @@ context:
 - WHEN the import finishes, step 4 shall show "n candidates imported into <role>, marked Imported. k rows skipped." with file counts and a link to the candidate list.
 
 ## Implementation Notes
+
+- Environment (2026-12-14): `npm ci` done; local Postgres 16 running with role `hd`/`hd` and databases `hiring_dashboard_dev`, `_test`, `_e2e`. Chromium is preinstalled at `/opt/pw-browsers` (build 1243); never run `playwright install`; run e2e with `--trace off`, pointing Playwright at the installed build through an uncommitted scratch `PLAYWRIGHT_BROWSERS_PATH` symlink folder if it wants another build. Do not commit or push; make no Cloudflare or Neon calls; the builder session does those.
 
 ## Plan Change Log
 
