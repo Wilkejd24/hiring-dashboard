@@ -1,0 +1,132 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { sql } from "drizzle-orm";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { confirmImport, IMPORT_FAILED_MESSAGE } from "@/src/access/import";
+import { errorFields } from "@/src/core/log";
+import { actorFor, addUser, openRole, ownerDb, resetDatabase } from "./helpers";
+
+/**
+ * AD-15, INV-10 (launch check item 9): a log line names an error by its kind
+ * and code only, never its message, which for a failed query carries the
+ * query's parameters (names, emails, file names).
+ */
+
+describe("errorFields", () => {
+  it("an error: its name only", () => {
+    expect(errorFields(new TypeError("Sam Rivera sam@example.org"))).toEqual({ error: "TypeError" });
+  });
+
+  it("a class that leaves name at Error: its class name", () => {
+    class SomeQueryError extends Error {}
+    expect(errorFields(new SomeQueryError("Failed query: params: Sam Rivera"))).toEqual({ error: "SomeQueryError" });
+  });
+
+  it("a database error: name and Postgres code, from the error or its cause", () => {
+    const pgError = Object.assign(new Error('duplicate key value (email)=(sam@example.org)'), { code: "23505" });
+    expect(errorFields(pgError)).toEqual({ error: "Error", code: "23505" });
+    expect(errorFields(new Error("Failed query", { cause: pgError }))).toEqual({ error: "Error", code: "23505" });
+  });
+
+  it("a code that is not a plain code is dropped", () => {
+    expect(errorFields(Object.assign(new Error("x"), { code: "sam@example.org" }))).toEqual({ error: "Error" });
+    expect(errorFields(Object.assign(new Error("x"), { code: 42 }))).toEqual({ error: "Error" });
+  });
+
+  it("not an error: its type only", () => {
+    expect(errorFields("Sam Rivera")).toEqual({ error: "string" });
+    expect(errorFields({ message: "sam@example.org" })).toEqual({ error: "object" });
+    expect(errorFields(null)).toEqual({ error: "null" });
+    expect(errorFields(undefined)).toEqual({ error: "undefined" });
+  });
+});
+
+describe("an import save query error leaks no name or email (AD-15)", () => {
+  const NAME = "Quentin Lockwood";
+  const EMAIL = "quentin.lockwood@example.org";
+  let log: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(async () => {
+    await resetDatabase();
+    // Test-only trigger, as the owner: the person insert fails with the row's values in the message.
+    await ownerDb().execute(sql`create or replace function test_fail_person() returns trigger language plpgsql as $$
+      begin raise exception 'refused person % <%>', new.name, new.email; end $$`);
+    await ownerDb().execute(sql`create trigger test_fail_person before insert on person for each row execute function test_fail_person()`);
+    log = vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(async () => {
+    log.mockRestore();
+    await ownerDb().execute(sql`drop trigger if exists test_fail_person on person`);
+    await ownerDb().execute(sql`drop function if exists test_fail_person()`);
+  });
+
+  it("the answer is unchanged and the log has the error's kind, not the row", async () => {
+    const hm = actorFor(await addUser({ email: "hm@example.org", appRole: "hiring_manager" }));
+    const role = await openRole(hm);
+    const csv = { text: `name,email address\n${NAME},${EMAIL}\n`, name: "export.csv" };
+    const result = await confirmImport(hm, role.id, { csv, choices: "{}", assignments: "{}", zip: null });
+    expect(result).toEqual({ ok: false, error: { code: "save_failed", message: IMPORT_FAILED_MESSAGE } });
+
+    const lines = log.mock.calls.filter((c) => c[0] === "import failed");
+    expect(lines).toHaveLength(1);
+    expect(lines[0][1]).toEqual({ error: "DrizzleQueryError", code: "P0001" });
+    const everything = JSON.stringify(log.mock.calls);
+    expect(everything).not.toContain("Quentin");
+    expect(everything).not.toContain("Lockwood");
+    expect(everything).not.toContain(EMAIL);
+  });
+});
+
+/** Every `console.*(...)` call in the app's source, with its argument text. */
+function consoleCalls(file: string): { line: number; args: string }[] {
+  const text = readFileSync(file, "utf8");
+  const calls: { line: number; args: string }[] = [];
+  for (const match of text.matchAll(/console\.(error|warn|log|info|debug)\s*\(/g)) {
+    let depth = 1;
+    let i = match.index + match[0].length;
+    const start = i;
+    while (i < text.length && depth > 0) {
+      if (text[i] === "(") depth += 1;
+      else if (text[i] === ")") depth -= 1;
+      i += 1;
+    }
+    calls.push({ line: text.slice(0, match.index).split("\n").length, args: text.slice(start, i - 1) });
+  }
+  return calls;
+}
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return sourceFiles(path);
+    return /\.(ts|tsx)$/.test(name) ? [path] : [];
+  });
+}
+
+/** What a log call may not pass: a message, a stack, a stringified value, or an error object itself. */
+function leaks(args: string): string | null {
+  const rest = args.replace(/errorFields\([^()]*\)/g, "errorFields()");
+  if (/\.(message|stack)\b/.test(rest)) return ".message or .stack";
+  if (/\bString\(|\bJSON\.stringify\(|\.toString\(/.test(rest)) return "a stringified value";
+  if (/\b(error|err|e|cause|reason)\b(?!\s*:)/.test(rest)) return "an error object (use errorFields)";
+  return null;
+}
+
+describe("source scan: no log line passes an error's message or the error itself", () => {
+  it("the scan catches the old patterns", () => {
+    expect(leaks(`"x", { error: error instanceof Error ? error.message : String(error) }`)).not.toBeNull();
+    expect(leaks(`"hiring action failed", error`)).not.toBeNull();
+    expect(leaks(`"x", e`)).not.toBeNull();
+    expect(leaks(`"x", { error: errorFields(error).error, detail: err }`)).not.toBeNull();
+    expect(leaks(`"x", { action: event.action, ...errorFields(error) }`)).toBeNull();
+    expect(leaks(`"x", { status: response.status }`)).toBeNull();
+  });
+
+  it("src/, app/ and worker.ts log errors only through errorFields", () => {
+    const files = [...sourceFiles("src"), ...sourceFiles("app"), "worker.ts"];
+    const found = files.flatMap((file) => consoleCalls(file).map((c) => ({ where: `${file}:${c.line}`, why: leaks(c.args) })));
+    expect(found.length).toBeGreaterThan(15);
+    expect(found.filter((f) => f.why)).toEqual([]);
+  });
+});

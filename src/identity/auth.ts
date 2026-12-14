@@ -12,6 +12,7 @@ import { getDb, type Db } from "@/src/platform/db";
 import { sendEmail } from "@/src/platform/email";
 import { signInLinkEmail } from "./email-templates";
 import { ensureFirstAdmin } from "./first-admin";
+import { errorFields } from "@/src/core/log";
 
 /** Sign-in links last 15 minutes and work once (AD-2, E01-REQ-04). */
 export const SIGN_IN_LINK_TTL_SECONDS = 15 * 60;
@@ -126,7 +127,7 @@ export function createAuth(db: Db) {
         } catch (error) {
           console.error("audit_event.write_failed", {
             action: "sign_in.refused",
-            error: error instanceof Error ? error.message : String(error),
+            ...errorFields(error),
           });
         }
       }),
@@ -202,7 +203,7 @@ export function createAuth(db: Db) {
           } catch (error) {
             console.error("sign_in_link.send_failed", {
               userId: found.id,
-              error: error instanceof Error ? error.message : String(error),
+              ...errorFields(error),
             });
           }
         },

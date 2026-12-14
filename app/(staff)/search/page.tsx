@@ -7,6 +7,7 @@ import { outcomeLabel } from "@/src/hiring/model";
 import { requireStaffSession } from "@/src/identity/session";
 import { Refused } from "../refused";
 import { RoleFilter } from "./role-filter";
+import { errorFields } from "@/src/core/log";
 
 export const dynamic = "force-dynamic";
 
@@ -85,7 +86,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   try {
     result = await searchCandidates(actorFromSession(staff), { q, role });
   } catch (error) {
-    console.error("search.failed", { error: error instanceof Error ? error.name : typeof error });
+    console.error("search.failed", errorFields(error));
     result = null;
   }
   if (result && !result.ok && result.error.code === "forbidden") return <Refused />;

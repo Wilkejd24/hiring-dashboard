@@ -1,6 +1,7 @@
 import { v7 as uuidv7 } from "uuid";
 import { auditEvent, type AuditOutcome } from "@/src/core/schema";
 import type { Db, Tx } from "@/src/platform/db";
+import { errorFields } from "@/src/core/log";
 
 /** The database or an open transaction on it. */
 export type DbOrTx = Db | Tx;
@@ -45,7 +46,7 @@ export async function recordAuditEventSafely(db: DbOrTx, event: AuditEventInput)
   } catch (error) {
     console.error("audit_event.write_failed", {
       action: event.action,
-      error: error instanceof Error ? error.message : String(error),
+      ...errorFields(error),
     });
   }
 }

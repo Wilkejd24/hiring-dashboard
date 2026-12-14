@@ -4,7 +4,7 @@ import { session, user } from "@/src/core/schema";
 import { requestSignInLink, SIGN_IN_CONFIRMATION } from "@/src/identity/sign-in";
 import { maskEmail } from "@/src/core/mask";
 import { getDb } from "@/src/platform/db";
-import { addUser, auditEvents, clearEmails, getSessionWith, linkFrom, openLink, readEmails, resetDatabase, sessionCookie } from "./helpers";
+import { addUser, auditEvents, clearEmails, getSessionWith, linkFrom, openLink, readEmails, resetDatabase, sessionCookie, ownerDb } from "./helpers";
 
 const ACTIVE = "manager@example.org";
 const INACTIVE = "former@example.org";
@@ -128,10 +128,10 @@ describe("E01-REQ-17 sign-ins are recorded", () => {
     const link = await linkFor(ACTIVE);
     // Test-only trigger: the row goes inactive as the session row is inserted,
     // i.e. after `before` read it as active.
-    await getDb().execute(sql`
+    await ownerDb().execute(sql`
       CREATE FUNCTION test_deactivate_on_session() RETURNS trigger LANGUAGE plpgsql AS $$
       BEGIN UPDATE "user" SET active = false WHERE id = NEW.user_id; RETURN NEW; END $$`);
-    await getDb().execute(sql`
+    await ownerDb().execute(sql`
       CREATE TRIGGER test_deactivate_on_session BEFORE INSERT ON "session"
       FOR EACH ROW EXECUTE FUNCTION test_deactivate_on_session()`);
     try {
@@ -139,8 +139,8 @@ describe("E01-REQ-17 sign-ins are recorded", () => {
       const cookie = sessionCookie(response);
       if (cookie) expect((await getSessionWith(cookie)).body).toBeNull();
     } finally {
-      await getDb().execute(sql`DROP TRIGGER test_deactivate_on_session ON "session"`);
-      await getDb().execute(sql`DROP FUNCTION test_deactivate_on_session()`);
+      await ownerDb().execute(sql`DROP TRIGGER test_deactivate_on_session ON "session"`);
+      await ownerDb().execute(sql`DROP FUNCTION test_deactivate_on_session()`);
     }
     expect(await getDb().select().from(session)).toHaveLength(0);
     const events = await auditEvents();
@@ -184,7 +184,7 @@ describe("E01-REQ-17 sign-ins are recorded", () => {
   it("an audit write failure is logged and the sign-in answers are unchanged", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const link = await linkFor(ACTIVE);
-    await getDb().execute(sql`ALTER TABLE audit_event RENAME TO audit_event_off`);
+    await ownerDb().execute(sql`ALTER TABLE audit_event RENAME TO audit_event_off`);
     try {
       const unknown = await requestSignInLink({ email: "stranger@example.org" }, new Headers());
       expect(unknown).toEqual({ ok: true, data: { message: SIGN_IN_CONFIRMATION } });
@@ -194,7 +194,7 @@ describe("E01-REQ-17 sign-ins are recorded", () => {
       const reused = await openLink(link);
       expect(new URL(reused.headers.get("location")!).pathname).toBe("/sign-in");
     } finally {
-      await getDb().execute(sql`ALTER TABLE audit_event_off RENAME TO audit_event`);
+      await ownerDb().execute(sql`ALTER TABLE audit_event_off RENAME TO audit_event`);
     }
     const failures = log.mock.calls.filter((c) => c[0] === "audit_event.write_failed");
     expect(failures.map((c) => (c[1] as { action: string }).action).sort()).toEqual([

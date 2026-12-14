@@ -13,6 +13,7 @@ import { fail, type ActionResult } from "@/src/core/result";
 import { runAfterResponse } from "@/src/http/after-response";
 import { isSameOrigin } from "@/src/http/same-origin";
 import { staffSessionFrom } from "@/src/identity/session";
+import { errorFields } from "@/src/core/log";
 
 export const dynamic = "force-dynamic";
 
@@ -67,7 +68,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ rol
     const refused = await checkImportAccess(actor, roleId, urlStep);
     if (refused) return json(refused);
   } catch (error) {
-    console.error("import request failed", { error: error instanceof Error ? error.name : typeof error });
+    console.error("import request failed", errorFields(error));
     return json(fail("save_failed", IMPORT_FAILED_MESSAGE));
   }
 
@@ -119,7 +120,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ rol
     }
     return json(confirmed);
   } catch (error) {
-    console.error("import request failed", { error: error instanceof Error ? error.name : typeof error });
+    console.error("import request failed", errorFields(error));
     return json(fail("save_failed", saveTried ? IMPORT_MAY_HAVE_SAVED : IMPORT_FAILED_MESSAGE));
   }
 }

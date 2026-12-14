@@ -4,14 +4,26 @@ import { actorFromSession, type UserActor } from "@/src/access";
 import { v7 as uuidv7 } from "uuid";
 import { auditEvent, user, type AppRole } from "@/src/core/schema";
 import { handleAuthRequest } from "@/src/identity/auth-routes";
-import { getDb } from "@/src/platform/db";
+import { createDb, getDb, type Db } from "@/src/platform/db";
 import { captureFile } from "@/src/platform/email";
-import { TEST_BASE_URL } from "./test-env";
+import { TEST_BASE_URL, TEST_DATABASE_URL } from "./test-env";
 
 export type CapturedEmail = { to: string; from: string; subject: string; text: string; html: string };
 
+let owner: Db | undefined;
+
+/**
+ * The test database as the owner role, for what the app role may not do:
+ * resetting tables (TRUNCATE), test triggers and other schema changes. The app
+ * itself (getDb) connects as `hiring_app`.
+ */
+export function ownerDb(): Db {
+  owner ??= createDb({ connectionString: TEST_DATABASE_URL, max: 2 }).db;
+  return owner;
+}
+
 export async function resetDatabase() {
-  await getDb().execute(
+  await ownerDb().execute(
     sql`TRUNCATE TABLE "document_text", "application_document", "document", "note", "application_history", "application", "role_setup_version", "role", "person", "audit_event", "session", "account", "verification", "user" CASCADE`,
   );
 }

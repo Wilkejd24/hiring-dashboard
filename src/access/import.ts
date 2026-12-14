@@ -30,6 +30,7 @@ import type { Stage } from "@/src/hiring/setup-definition";
 import { withAccess, type Actor } from "./index";
 import { uploadDocument } from "./documents";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
+import { errorFields } from "@/src/core/log";
 
 /**
  * Import of hires already under way through the data access layer
@@ -111,7 +112,7 @@ function importResult<T>(error: unknown): ActionResult<T> {
   try {
     return hiringResult<T>(error);
   } catch {
-    console.error("import failed", { error: error instanceof Error ? error.message : String(error) });
+    console.error("import failed", errorFields(error));
     return fail("save_failed", IMPORT_FAILED_MESSAGE);
   }
 }
@@ -201,8 +202,7 @@ async function storeImportedFile(
   try {
     stored = await uploadDocument(actor, f.applicationId, upload);
   } catch (error) {
-    // The error's kind only: a query error's message carries the file name (AD-15).
-    console.error("import.file_failed", { error: error instanceof Error ? error.name : typeof error });
+    console.error("import.file_failed", errorFields(error));
     stored = fail("storage_failed", "couldn't be stored");
   }
   return stored.ok ? { ok: true, documentId: stored.data.documentId } : { ok: false, cause: storeCause(stored) };
@@ -296,7 +296,7 @@ export async function confirmImport(
         documentIds.push(stored.documentId);
       } else skipped.push({ name: f.name, cause: stored.cause });
     } catch (error) {
-      console.error("import.file_failed", { error: error instanceof Error ? error.name : typeof error });
+      console.error("import.file_failed", errorFields(error));
       skipped.push({ name: f.name, cause: "couldn't be stored" });
     }
   }

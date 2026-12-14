@@ -27,6 +27,7 @@ import { fieldErrors } from "@/src/core/errors";
 import { fail, type ActionResult } from "@/src/core/result";
 import { candidateSchema } from "@/src/hiring/candidates";
 import { requireStaffSession } from "@/src/identity/session";
+import { errorFields } from "@/src/core/log";
 
 /** Form state for the hiring forms: null before the first submit. */
 export type FormState<T = null> = ActionResult<T> | null;
@@ -61,7 +62,7 @@ async function guarded<T>(
   try {
     return await call();
   } catch (error) {
-    console.error("hiring action failed", error);
+    console.error("hiring action failed", errorFields(error));
     return fail("save_failed", SAVE_FAILED_MESSAGE);
   }
 }

@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { errorFields } from "@/src/core/log";
 
 /**
  * Runs work after the response is sent (AD-17): Next's `after()`, which is
@@ -22,6 +23,6 @@ export function runAfterResponse(task: AfterResponseTask): void {
   try {
     after(task);
   } catch (error) {
-    console.error("after_response.unavailable", { error: error instanceof Error ? error.name : typeof error });
+    console.error("after_response.unavailable", errorFields(error));
   }
 }

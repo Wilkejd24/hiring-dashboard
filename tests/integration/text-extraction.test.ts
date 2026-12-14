@@ -18,7 +18,7 @@ import { OcrError, setOcrServiceForTests, visionOcrService, type OcrService } fr
 import { buildDocx } from "@/tests/fixtures/docx";
 import { buildPdf, type PdfPage } from "@/tests/fixtures/pdf";
 import { recordedVisionResponse, replayFetch } from "@/tests/fixtures/vision";
-import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, resetDatabase, signIn } from "./helpers";
+import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, resetDatabase, signIn, ownerDb } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
 
 const DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -140,8 +140,8 @@ describe("text extraction (story 2.5, AD-17)", () => {
     // The migration's backfill statement, run again over documents saved "before 0008".
     const migration = await readFile("db/migrations/0008_document_text.sql", "utf8");
     const backfill = migration.split("--> statement-breakpoint").find((s) => s.includes("INSERT INTO"))!;
-    await getDb().execute(sql.raw(backfill));
-    await getDb().execute(sql.raw(backfill)); // idempotent
+    await ownerDb().execute(sql.raw(backfill));
+    await ownerDb().execute(sql.raw(backfill)); // idempotent
     const rows = await getDb().select().from(documentText);
     expect(rows.map((r) => r.documentId).sort()).toEqual([...ids].sort());
     expect(rows.every((r) => r.status === "pending" && r.attempts === 0 && r.body === null)).toBe(true);
