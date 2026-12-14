@@ -71,7 +71,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
             </span>
           </span>
           <form action={signOutAction}>
-            <button type="submit" className="rounded-md border border-charcoal px-3 py-1.5 text-sm font-semibold">
+            <button type="submit" className="rounded-md border border-charcoal px-3 py-1.5 text-sm font-semibold hover:bg-alabaster">
               Sign out
             </button>
           </form>

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type PointerEvent as ReactPointerEvent } from "react";
+import { flushSync } from "react-dom";
 import type { RoleStatus } from "@/src/hiring/model";
-import { MAX_STAGES, sameStages, type SetupDefinition, type Stage } from "@/src/hiring/setup-definition";
+import { MAX_STAGES, moveStage, sameStages, type SetupDefinition, type Stage } from "@/src/hiring/setup-definition";
 import { saveStagesAction } from "../../actions";
 import { ErrorBox, primaryButton, secondaryButton, textButton } from "../../ui";
 
@@ -20,7 +21,32 @@ function newStageName(stages: Stage[]): string {
   }
 }
 
-const iconButton = "h-8 w-8 rounded border border-alabaster bg-white text-sm disabled:opacity-40";
+const iconButton =
+  "h-8 w-8 rounded border border-alabaster bg-white text-sm enabled:hover:border-charcoal enabled:hover:bg-alabaster disabled:cursor-not-allowed disabled:opacity-40";
+
+/** A drag in progress: the dragged stage, the order at drag start, the order now, and how to stop listening. */
+type Drag = { id: string; start: Stage[]; order: Stage[]; stop: () => void };
+
+/**
+ * While dragging: the grabbing hand over the whole page (`html.stage-dragging` in
+ * globals.css), and no scroll anchoring
+ * (on a scrolled page the browser would shift the page as rows swap, and the row
+ * would run past the pointer). Returns the undo.
+ */
+function dragPageStyles(): () => void {
+  const html = document.documentElement;
+  const before = html.style.overflowAnchor;
+  html.classList.add("stage-dragging");
+  html.style.overflowAnchor = "none";
+  return () => {
+    html.classList.remove("stage-dragging");
+    html.style.overflowAnchor = before;
+  };
+}
+
+function sameOrder(a: Stage[], b: Stage[]) {
+  return a.length === b.length && a.every((s, i) => s.id === b[i].id);
+}
 
 /**
  * E02-UX-09..15: the stage editor. Draft: each add, rename, remove or reorder
@@ -53,8 +79,12 @@ export function StageEditor({
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
   const list = useRef<HTMLOListElement>(null);
+  const drag = useRef<Drag | null>(null);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
   const local: SetupDefinition = { ...saved, stages };
   const dirty = !draft && !sameStages(saved, local);
+  // REQ-01: the drag handle shows on editable rows when there is something to reorder.
+  const canDrag = editable && !pending && stages.length > 1;
 
   // E02-UX-15: leaving with unsaved stage changes asks first.
   useEffect(() => {
@@ -78,6 +108,9 @@ export function StageEditor({
       document.removeEventListener("click", onClick, true);
     };
   }, [dirty]);
+
+  // A drag still running at unmount stops listening.
+  useEffect(() => () => drag.current?.stop(), []);
 
   function save(next: Stage[], after?: () => void) {
     setError(null);
@@ -114,9 +147,80 @@ export function StageEditor({
   }
 
   function move(index: number, by: -1 | 1) {
-    const next = [...stages];
-    [next[index], next[index + by]] = [next[index + by], next[index]];
-    change(next);
+    change(moveStage(stages, index, index + by));
+  }
+
+  /**
+   * REQ-01: drag a stage by its handle (pointer events: mouse, pen and touch; no
+   * library). The row follows the pointer; releasing commits through change(),
+   * exactly like ↑/↓. Esc or a cancelled pointer restores the order at drag start.
+   * Move, up and cancel are heard on the window: a reordered row can lose pointer capture.
+   */
+  function startDrag(e: ReactPointerEvent<HTMLSpanElement>, stage: Stage) {
+    if (e.button !== 0 || pending || drag.current) return;
+    e.preventDefault();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Capture is a nicety; the window listeners below do the work.
+    }
+    const pointerId = e.pointerId;
+
+    const onMove = (ev: PointerEvent) => {
+      const d = drag.current;
+      if (!d || ev.pointerId !== pointerId) return;
+      // Measure the row itself, not its <li>: a remove error under a row would make the swap late.
+      const rows = Array.from(list.current?.querySelectorAll('[data-testid="stage-row"]') ?? []);
+      const from = d.order.findIndex((s) => s.id === d.id);
+      // The first row whose vertical midpoint is below the pointer; else the last place.
+      const above = rows.findIndex((row) => {
+        const r = row.getBoundingClientRect();
+        return ev.clientY < r.top + r.height / 2;
+      });
+      const to = above === -1 ? d.order.length - 1 : above > from ? above - 1 : above;
+      if (to === from) return;
+      const next = moveStage(d.order, from, to);
+      d.order = next;
+      // Render now, so the next move measures the rows in their new places.
+      flushSync(() => setStages(next));
+    };
+    const onUp = (ev: PointerEvent) => {
+      const d = drag.current;
+      if (!d || ev.pointerId !== pointerId) return;
+      d.stop();
+      if (!sameOrder(d.start, d.order)) change(d.order);
+    };
+    const cancel = () => {
+      const d = drag.current;
+      if (!d) return;
+      d.stop();
+      setStages(d.start);
+    };
+    const onCancel = (ev: PointerEvent) => {
+      if (ev.pointerId === pointerId) cancel();
+    };
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key !== "Escape") return;
+      ev.preventDefault();
+      cancel();
+    };
+    const restorePage = dragPageStyles();
+    const stop = () => {
+      restorePage();
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("keydown", onKey);
+      drag.current = null;
+      setDraggingId(null);
+    };
+
+    drag.current = { id: stage.id, start: stages, order: stages, stop };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("keydown", onKey);
+    setDraggingId(stage.id);
   }
 
   function remove(stage: Stage) {
@@ -160,7 +264,27 @@ export function StageEditor({
       <ol ref={list} className="mt-3 flex flex-col gap-1.5" aria-label="Stages in order">
         {stages.map((stage, i) => (
           <li key={stage.id}>
-            <div className="flex items-center gap-2 rounded-md border border-alabaster bg-white px-2.5 py-2" data-testid="stage-row">
+            <div
+              className={`flex items-center gap-2 rounded-md border border-alabaster px-2.5 py-2 ${
+                draggingId === stage.id ? "bg-porcelain shadow-md" : "bg-white"
+              }`}
+              data-testid="stage-row"
+            >
+              {canDrag ? (
+                <span
+                  aria-hidden="true"
+                  data-testid="stage-drag-handle"
+                  title="Drag to reorder"
+                  className={`w-4 touch-none text-center text-base leading-none text-[#6d6a66] select-none ${
+                    draggingId === stage.id ? "cursor-grabbing" : "cursor-grab"
+                  }`}
+                  onPointerDown={(e) => startDrag(e, stage)}
+                >
+                  ⠿
+                </span>
+              ) : editable ? (
+                <span aria-hidden="true" className="w-4" />
+              ) : null}
               <span className="w-5 text-xs font-semibold tabular-nums text-[#8b8885]">{i + 1}</span>
               {editable ? (
                 <>

@@ -183,3 +183,25 @@ h3 { font-family: var(--font-sans); font-weight: 600; }
 h4 { font-family: var(--font-sans); font-weight: 700; font-size: 1rem; line-height: 1.35; }
 .eyebrow { font-family: var(--font-sans); font-weight: 600; font-size: 0.8125rem; line-height: 1.35; color: var(--ccc-espresso); }
 ```
+
+### Interactive states
+
+Decided 2026-12-14 (story "Staff app usability pass"). Every clickable thing looks
+clickable. Colours come from the tokens above plus one hover shade,
+`--ccc-terracotta-hover: #A5643E` (Terracotta 82% + Charcoal 18%).
+
+| Control | Rest | Hover | Disabled |
+|---|---|---|---|
+| Primary (Terracotta fill) | `#BF6F42` | fill and border `#A5643E` (Terracotta 82% + Charcoal 18%) | 50% opacity, `not-allowed`, no hover |
+| Large primary (sign-in, add user, edit user: Terracotta fill, no border) | `#BF6F42` | fill `#A5643E` | 70% opacity, `not-allowed`, no hover |
+| Secondary / outlined (white) | white | background Alabaster `#EBE0C9` | same |
+| Icon button (stage ↑ ↓ ✕) | white, Alabaster border | background Alabaster, Charcoal border | 40% opacity |
+| Text button and link | underline 1px, or none | underline 2px (appears on links without one); colour unchanged | — |
+| Menu item | white | Porcelain (unchanged) | default cursor |
+| Drag handle | `⠿`, `cursor: grab` | — | while dragging `grabbing` |
+
+All enabled buttons, links, summaries and menu items: `cursor: pointer`. Focus: unchanged
+3px Espresso outline, 2px offset, on `:focus-visible`. No control sets `outline: none`.
+Box-styled links (a link that looks like a button or chip) carry no underline and use
+the button's hover. The rules live once in `app/globals.css` (`@layer base`) and in the
+shared button styles in `app/(staff)/roles/ui.tsx`.

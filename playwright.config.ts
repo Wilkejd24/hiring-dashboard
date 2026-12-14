@@ -18,7 +18,14 @@ export default defineConfig({
   reporter: [["list"]],
   globalSetup: "./tests/e2e/global-setup.ts",
   use: { baseURL: E2E_BASE_URL, trace: "retain-on-failure" },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    // Opt-in Safari engine check (E2E_WEBKIT=1; needs `npx playwright install webkit`):
+    // drag, keyboard reorder and hover from the usability pass.
+    ...(process.env.E2E_WEBKIT
+      ? [{ name: "webkit", use: { ...devices["Desktop Safari"] }, testMatch: /usability\.spec\.ts$/ }]
+      : []),
+  ],
   webServer: {
     command: `mkdir -p .data && npm run build && npm run start -- -p ${PORT} 2>&1 | tee ${E2E_SERVER_LOG}`,
     url: `${E2E_BASE_URL}/sign-in`,

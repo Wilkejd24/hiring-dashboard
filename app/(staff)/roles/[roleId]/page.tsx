@@ -96,7 +96,7 @@ export default async function RoleCandidatesPage({
   // E02-UX-28a: Import CSV on every role past Draft, Filled and Closed included.
   const imports = can(staff.appRole, "candidate.import") && acceptsImport(role.status);
   const importButton = imports ? (
-    <Link href={`/roles/${role.id}/import`} className="rounded-md border border-charcoal bg-white px-3 py-1.5 text-sm font-semibold text-charcoal" data-testid="import-csv">
+    <Link href={`/roles/${role.id}/import`} className="rounded-md border border-charcoal bg-white px-3 py-1.5 text-sm font-semibold text-charcoal no-underline hover:bg-alabaster" data-testid="import-csv">
       Import CSV
     </Link>
   ) : null;
@@ -154,8 +154,10 @@ export default async function RoleCandidatesPage({
                   key={c.key}
                   href={href({ chip: c.key })}
                   aria-current={c.key === chip.key ? "true" : undefined}
-                  className={`rounded-full border px-3 py-1 text-[13px] font-semibold ${
-                    c.key === chip.key ? "border-charcoal bg-charcoal text-white" : "border-alabaster bg-white"
+                  className={`rounded-full border px-3 py-1 text-[13px] font-semibold no-underline ${
+                    c.key === chip.key
+                      ? "border-charcoal bg-charcoal text-white hover:border-espresso hover:bg-espresso"
+                      : "border-alabaster bg-white hover:border-charcoal"
                   }`}
                   data-testid="stage-chip"
                 >

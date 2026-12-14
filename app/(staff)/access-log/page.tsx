@@ -65,7 +65,7 @@ export default async function AccessLogPage({
           </label>
           <input id="filter-record" name="record" type="text" defaultValue={recordId ?? ""} className={`${inputClass} w-80 max-w-full text-sm tabular-nums`} />
         </div>
-        <button type="submit" className="rounded-md bg-terracotta px-5 py-2.5 text-base font-bold text-white">
+        <button type="submit" className="rounded-md bg-terracotta px-5 py-2.5 text-base font-bold text-white hover:bg-terracotta-hover">
           Filter
         </button>
         {userId || recordId ? (
