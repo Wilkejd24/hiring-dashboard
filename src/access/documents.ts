@@ -1,0 +1,236 @@
+import { v7 as uuidv7 } from "uuid";
+import * as z from "zod";
+import { checkDocumentFile, contentTypeFor, type DocumentMediaType } from "@/src/core/document-types";
+import { dispositions, signFileLink, verifyFileLink, type Disposition } from "@/src/core/file-link";
+import { fail, ok, type ActionResult } from "@/src/core/result";
+import { applicationIdSchema } from "@/src/hiring/candidates";
+import {
+  attachDocumentTx,
+  documentForLinkTx,
+  documentIdSchema,
+  listDocumentsTx,
+  removeDocumentTx,
+  storageKeyFor,
+  type AttachedDocument,
+  type DocumentListItem,
+} from "@/src/hiring/documents";
+import { getDb } from "@/src/platform/db";
+import { getFileStore } from "@/src/platform/files";
+import { assertAccess, withAccess, type Actor } from "./index";
+import { APPLICATION_NOT_FOUND } from "./candidates";
+import { hiringResult, permissionFirst } from "./roles";
+
+/**
+ * Documents through the data access layer (E02-REQ-16..20, 53, 59..61, AD-4,
+ * AD-16). Upload and removal need `document.manage`; listing and links need
+ * `candidate.view`. Audit details hold only ids, enum values and counts,
+ * never file names (AD-15). Files are reached only through `getFileStore()`.
+ */
+
+export type { DocumentListItem };
+
+export const DOCUMENT_NOT_FOUND = "This document isn't available.";
+/** E02-UX-43. */
+export const STORAGE_FAILED_MESSAGE =
+  "Upload failed. File storage didn't accept the files, so nothing was saved. Try again in a few minutes.";
+
+export type UploadedDocument = {
+  documentId: string;
+  applicationId: string;
+  fileName: string;
+  mediaType: DocumentMediaType;
+  sizeBytes: number;
+};
+
+const toHex = (bytes: ArrayBuffer) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+
+function auditDetails(d: AttachedDocument) {
+  return { applicationId: d.applicationId, personId: d.personId, mediaType: d.mediaType, sizeBytes: d.sizeBytes };
+}
+
+/**
+ * E02-REQ-16, 17, 20, 59, 60: stores one file and attaches it to the
+ * application. Order: permission → validate → store → one transaction
+ * (document, link, history, `document.uploaded`). Storage refusing saves no
+ * record; a missing application or a failed transaction deletes the stored
+ * object (best effort).
+ */
+export async function uploadDocument(
+  actor: Actor | null,
+  applicationId: string,
+  file: { name: string; bytes: Uint8Array },
+): Promise<ActionResult<UploadedDocument>> {
+  const refused = await permissionFirst<UploadedDocument>(actor, "document.manage", "document.uploaded", {
+    type: "application",
+    id: applicationId,
+  });
+  if (refused) return refused;
+  if (!applicationIdSchema.safeParse(applicationId).success) return fail("not_found", APPLICATION_NOT_FOUND);
+  const check = checkDocumentFile(file.name, file.bytes.byteLength, file.bytes);
+  if (!check.ok) return fail("file_refused", check.message, { file: check.message }, { reason: check.reason });
+
+  const documentId = uuidv7();
+  const storageKey = storageKeyFor(documentId);
+  const store = getFileStore();
+  const sha256 = toHex(await crypto.subtle.digest("SHA-256", file.bytes as Uint8Array<ArrayBuffer>));
+  try {
+    await store.put(storageKey, file.bytes, { contentType: contentTypeFor(check.mediaType), size: file.bytes.byteLength });
+  } catch (error) {
+    console.error("document.store_failed", { error: error instanceof Error ? error.message : String(error) });
+    return fail("storage_failed", STORAGE_FAILED_MESSAGE);
+  }
+
+  const cleanUp = async () => {
+    try {
+      await store.delete(storageKey);
+    } catch (error) {
+      console.error("document.orphan_delete_failed", { error: error instanceof Error ? error.message : String(error) });
+    }
+  };
+
+  try {
+    const attached = await withAccess<AttachedDocument | null>(
+      actor,
+      {
+        permission: "document.manage",
+        action: "document.uploaded",
+        record: { type: "document", id: documentId },
+        details: auditDetails,
+      },
+      (tx) =>
+        attachDocumentTx(tx, {
+          documentId,
+          applicationId,
+          storageKey,
+          fileName: check.fileName,
+          mediaType: check.mediaType,
+          sizeBytes: file.bytes.byteLength,
+          sha256,
+          actorUserId: actor!.userId,
+        }),
+    );
+    if (!attached) {
+      await cleanUp();
+      return fail("not_found", APPLICATION_NOT_FOUND);
+    }
+    return ok({ documentId, applicationId, fileName: check.fileName, mediaType: check.mediaType, sizeBytes: attached.sizeBytes });
+  } catch (error) {
+    await cleanUp();
+    return hiringResult(error);
+  }
+}
+
+/** E02-REQ-53: hides a document from the profile and the count; keeps the row and the object. Event `document.removed`. */
+export async function removeDocument(actor: Actor | null, documentId: string): Promise<ActionResult<{ documentId: string; applicationId: string }>> {
+  const refused = await permissionFirst<{ documentId: string; applicationId: string }>(actor, "document.manage", "document.removed", {
+    type: "document",
+    id: documentId,
+  });
+  if (refused) return refused;
+  if (!documentIdSchema.safeParse(documentId).success) return fail("not_found", DOCUMENT_NOT_FOUND);
+  try {
+    const removed = await withAccess<AttachedDocument | null>(
+      actor,
+      { permission: "document.manage", action: "document.removed", record: { type: "document", id: documentId }, details: auditDetails },
+      (tx) => removeDocumentTx(tx, documentId, actor!.userId),
+    );
+    return removed ? ok({ documentId: removed.documentId, applicationId: removed.applicationId }) : fail("not_found", DOCUMENT_NOT_FOUND);
+  } catch (error) {
+    return hiringResult(error);
+  }
+}
+
+/**
+ * The profile's documents (not removed). Checks `candidate.view` and records
+ * no event of its own: the profile's `application.viewed` covers the view
+ * (INV-9; BMad HQ decision 2026-12-14). A refusal is recorded.
+ */
+export async function listDocuments(actor: Actor | null, applicationId: string): Promise<DocumentListItem[]> {
+  await assertAccess(actor, { permission: "candidate.view", action: "application.viewed", record: { type: "application", id: applicationId } });
+  return getDb().transaction((tx) => listDocumentsTx(tx, applicationId));
+}
+
+const dispositionSchema = z.enum(dispositions);
+
+export type DocumentLink = { url: string; expiresAt: Date };
+
+/**
+ * E02-REQ-18, 19, AD-16: a 5-minute `/files/<token>` link, issued only after
+ * the `candidate.view` check, in the same transaction as the
+ * `document.previewed` (inline) or `document.downloaded` (attachment) event.
+ * Removed or unknown documents get no link and no event.
+ */
+export async function issueDocumentLink(
+  actor: Actor | null,
+  documentId: string,
+  disposition: unknown,
+  now: Date = new Date(),
+): Promise<ActionResult<DocumentLink>> {
+  const disp = dispositionSchema.safeParse(disposition);
+  const action = disp.success && disp.data === "inline" ? "document.previewed" : "document.downloaded";
+  const refused = await permissionFirst<DocumentLink>(actor, "candidate.view", action, { type: "document", id: documentId });
+  if (refused) return refused;
+  if (!disp.success) return fail("invalid_input", "Choose preview or download.");
+  if (!documentIdSchema.safeParse(documentId).success) return fail("not_found", DOCUMENT_NOT_FOUND);
+  try {
+    const link = await withAccess<(DocumentLink & { applicationId: string; personId: string; mediaType: DocumentMediaType }) | null>(
+      actor,
+      {
+        permission: "candidate.view",
+        action,
+        record: { type: "document", id: documentId },
+        details: (l) => ({ applicationId: l.applicationId, personId: l.personId, mediaType: l.mediaType, disposition: disp.data }),
+      },
+      async (tx) => {
+        const doc = await documentForLinkTx(tx, documentId);
+        if (!doc || doc.removed) return null;
+        // Signing inside the transaction: a missing secret rolls the event back (fails closed).
+        const { token, expiresAt } = await signFileLink({ d: doc.id, disp: disp.data, u: actor!.userId }, now);
+        return { url: `/files/${token}`, expiresAt, applicationId: doc.applicationId, personId: doc.personId, mediaType: doc.mediaType };
+      },
+    );
+    return link ? ok({ url: link.url, expiresAt: link.expiresAt }) : fail("not_found", DOCUMENT_NOT_FOUND);
+  } catch (error) {
+    return hiringResult(error);
+  }
+}
+
+export type OpenedFile =
+  | {
+      ok: true;
+      body: ReadableStream<Uint8Array>;
+      size: number;
+      mediaType: DocumentMediaType;
+      contentType: string;
+      fileName: string;
+      disposition: Disposition;
+    }
+  | { ok: false; status: 403 | 404 | 410; message: string };
+
+/**
+ * Serves a `/files/<token>` link (AD-16). The holder needs no session for the
+ * link's 5 minutes: the access was recorded when the link was issued.
+ * Refused: a bad signature (403), an expired link (410), a removed or unknown
+ * document or a missing object (404).
+ */
+export async function openDocumentLink(token: string, now: Date = new Date()): Promise<OpenedFile> {
+  const checked = await verifyFileLink(token, now);
+  if (!checked.ok) {
+    return checked.reason === "expired"
+      ? { ok: false, status: 410, message: "This link has expired. Select Download on the profile again." }
+      : { ok: false, status: 403, message: "This link isn't valid." };
+  }
+  const doc = await getDb().transaction((tx) => documentForLinkTx(tx, checked.claims.d));
+  if (!doc || doc.removed) return { ok: false, status: 404, message: DOCUMENT_NOT_FOUND };
+  const stored = await getFileStore().get(doc.storageKey);
+  if (!stored) return { ok: false, status: 404, message: DOCUMENT_NOT_FOUND };
+  return {
+    ok: true,
+    body: stored.body,
+    size: stored.size,
+    mediaType: doc.mediaType,
+    contentType: contentTypeFor(doc.mediaType),
+    fileName: doc.fileName,
+    disposition: checked.claims.disp,
+  };
+}

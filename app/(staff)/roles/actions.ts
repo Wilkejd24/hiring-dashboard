@@ -4,13 +4,17 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { actorFromSession } from "@/src/access";
 import { addCandidate, updateApplicant } from "@/src/access/candidates";
+import { uploadDocument } from "@/src/access/documents";
 import {
   changeRoleStatus,
   createRole,
   saveStages,
   updateRole,
 } from "@/src/access/roles";
+import { checkDocumentFile } from "@/src/core/document-types";
+import { fieldErrors } from "@/src/core/errors";
 import { fail, type ActionResult } from "@/src/core/result";
+import { candidateSchema } from "@/src/hiring/candidates";
 import { requireStaffSession } from "@/src/identity/session";
 
 /** Form state for the hiring forms: null before the first submit. */
@@ -134,8 +138,22 @@ export type AddCandidateState = ActionResult<{
 }> | null;
 
 /**
+ * The resume chosen on Add candidate, or null when the field was left empty.
+ * An empty file input still arrives as a zero-byte file (with a placeholder
+ * name), so zero bytes means none; the browser's pre-check refuses a chosen empty file.
+ */
+function resumeFrom(formData: FormData): File | null {
+  const value = formData.get("resume");
+  return value instanceof File && value.size > 0 ? value : null;
+}
+
+/**
  * E02-REQ-10..13, 40: + Add candidate. A matching email first returns the
  * Same person notice; a created or duplicate application opens its profile.
+ * E02-REQ-11, E02-UX-50: a resume is checked before anything is saved (a
+ * refused type or size is a field error) and becomes the new application's
+ * first document. If storage then refuses it, the profile opens with an
+ * upload-failed notice; the candidate stays added.
  */
 export async function addCandidateAction(
   _previous: AddCandidateState,
@@ -143,15 +161,28 @@ export async function addCandidateAction(
 ): Promise<AddCandidateState> {
   const roleId = text(formData, "roleId") ?? "";
   const who = await actor();
-  const result = await guarded(() =>
-    addCandidate(who, roleId, {
-      name: text(formData, "name") ?? "",
-      email: text(formData, "email"),
-      phone: text(formData, "phone"),
-      source: text(formData, "source"),
-      confirmSamePerson: text(formData, "confirmSamePerson") === "true",
-    }),
-  );
+  const input = {
+    name: text(formData, "name") ?? "",
+    email: text(formData, "email"),
+    phone: text(formData, "phone"),
+    source: text(formData, "source"),
+    confirmSamePerson: text(formData, "confirmSamePerson") === "true",
+  };
+
+  const file = resumeFrom(formData);
+  let resume: { name: string; bytes: Uint8Array } | null = null;
+  if (file) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const check = checkDocumentFile(file.name, file.size, bytes);
+    if (!check.ok) {
+      const parsed = candidateSchema.safeParse(input);
+      const fields = parsed.success ? {} : fieldErrors(parsed.error);
+      return fail("invalid_input", "Check the highlighted fields.", { ...fields, resume: check.message });
+    }
+    resume = { name: file.name, bytes };
+  }
+
+  const result = await guarded(() => addCandidate(who, roleId, input));
   if (!result.ok) return result;
   const outcome = result.data;
   if (outcome.status === "same_person") {
@@ -170,7 +201,13 @@ export async function addCandidateAction(
     redirect(
       `/roles/${outcome.roleId}/applications/${outcome.applicationId}?notice=duplicate`,
     );
-  redirect(`/roles/${outcome.roleId}/applications/${outcome.applicationId}`);
+
+  let notice = "";
+  if (resume) {
+    const upload = await guarded(() => uploadDocument(who, outcome.applicationId, resume));
+    if (!upload.ok) notice = "?notice=upload_failed";
+  }
+  redirect(`/roles/${outcome.roleId}/applications/${outcome.applicationId}${notice}`);
 }
 
 /** E02-REQ-51, 52: the profile's Edit details dialog. */

@@ -4,6 +4,8 @@ DATABASE_URL=postgres://hd:hd@localhost:5432/hiring_dashboard_dev
 BETTER_AUTH_SECRET=
 BETTER_AUTH_URL=http://localhost:3000
 RESEND_API_KEY=
+# Signs the 5-minute document links; at least 32 characters (openssl rand -base64 32).
+FILE_LINK_SECRET=
 EMAIL_FROM=Hiring dashboard <onboarding@resend.dev>
 FIRST_ADMIN_EMAIL=
 # Leave unset until the launch check passes (shows the test-data banner).
@@ -11,3 +13,5 @@ LAUNCH_CHECK_DATE=
 # Local only: write emails to a file instead of sending. Never set when deployed.
 # EMAIL_TRANSPORT=capture
 # EMAIL_CAPTURE_FILE=.data/emails.jsonl
+# Local Node only: where uploaded documents are kept (default .data/files). Workers use the DOCUMENTS R2 binding.
+# FILE_STORE_DIR=.data/files

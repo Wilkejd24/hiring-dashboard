@@ -6,6 +6,7 @@ export const E2E_DATABASE_URL =
   process.env.E2E_DATABASE_URL ?? "postgres://hd:hd@localhost:5432/hiring_dashboard_e2e";
 export const E2E_EMAIL_FILE = ".data/e2e-emails.jsonl";
 export const E2E_ADMIN_EMAIL = "admin@example.org";
+export const E2E_FILE_STORE_DIR = ".data/e2e-files";
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -30,6 +31,8 @@ export default defineConfig({
       EMAIL_FROM: "Hiring dashboard <test@example.org>",
       FIRST_ADMIN_EMAIL: E2E_ADMIN_EMAIL,
       LAUNCH_CHECK_DATE: "",
+      FILE_LINK_SECRET: "e2e-only-file-link-secret-0123456789abcdefghijklmnop",
+      FILE_STORE_DIR: E2E_FILE_STORE_DIR,
     },
   },
 });

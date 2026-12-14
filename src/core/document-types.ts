@@ -57,7 +57,6 @@ const KIND_LABEL: Record<DocumentMediaType, string> = {
 /** "Resume.pdf" with any folder path and control characters taken off. */
 export function cleanFileName(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? "";
-  // eslint-disable-next-line no-control-regex
   return base.replace(/[\u0000-\u001f\u007f]/g, "").trim();
 }
 

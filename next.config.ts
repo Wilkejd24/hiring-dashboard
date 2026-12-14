@@ -10,6 +10,10 @@ export const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  experimental: {
+    // Add candidate sends an optional resume (up to 25 MB) with the form (E02-REQ-11).
+    serverActions: { bodySizeLimit: "26mb" },
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

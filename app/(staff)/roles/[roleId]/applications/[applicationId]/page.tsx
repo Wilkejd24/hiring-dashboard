@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { APPLICATION_NOT_FOUND, getApplication, type ApplicationDetail } from "@/src/access/candidates";
+import { listDocuments } from "@/src/access/documents";
 import { stageLabelText } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
@@ -8,6 +9,7 @@ import { formatDay, formatMonthYear } from "../../../../format";
 import { Refused } from "../../../../refused";
 import { OriginBadge, OutcomeBadge, StageName } from "../../../badges";
 import { NotAvailable } from "../../role-header";
+import { DocumentsCard } from "./documents-card";
 import { EditDetailsButton } from "./edit-details-dialog";
 
 export const dynamic = "force-dynamic";
@@ -16,8 +18,8 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
 /**
- * The candidate profile (E02-UX-31..37): one application. Notes, documents,
- * rating, history and moves arrive in stories 2.2 and 2.3.
+ * The candidate profile (E02-UX-31..37): one application, with its
+ * documents (story 2.2). Notes, rating, history and moves arrive in story 2.3.
  */
 export default async function CandidateProfilePage({
   params,
@@ -37,6 +39,7 @@ export default async function CandidateProfilePage({
     throw error;
   }
   if (!app) return <NotAvailable message={APPLICATION_NOT_FOUND} />;
+  const documents = await listDocuments(actorFromSession(staff), app.id);
   const manages = can(staff.appRole, "candidate.manage");
   const first = firstName(app.person.name);
   const details = {
@@ -125,6 +128,14 @@ export default async function CandidateProfilePage({
               <dd>{app.source ?? <span className="text-[#6d6a66]">None</span>}</dd>
             </dl>
           </div>
+
+          <DocumentsCard
+            applicationId={app.id}
+            applicantName={app.person.name}
+            documents={documents}
+            canManage={can(staff.appRole, "document.manage")}
+            resumeUploadFailed={one(search.notice) === "upload_failed"}
+          />
 
           {app.otherApplications.length > 0 ? (
             <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="other-applications">

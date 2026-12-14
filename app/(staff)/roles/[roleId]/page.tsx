@@ -39,12 +39,13 @@ function chipsFor(page: RolePage): Chip[] {
   ];
 }
 
-const SORTS = ["name", "stage", "rating", "source", "added"] as const;
+const SORTS = ["name", "stage", "rating", "docs", "source", "added"] as const;
 type Sort = (typeof SORTS)[number];
 const COLUMNS: { key: Sort; label: string; narrowHidden?: boolean }[] = [
   { key: "name", label: "Name" },
   { key: "stage", label: "Stage" },
   { key: "rating", label: "Rating" },
+  { key: "docs", label: "Docs" },
   { key: "source", label: "Source", narrowHidden: true },
   { key: "added", label: "Added", narrowHidden: true },
 ];
@@ -52,7 +53,7 @@ const COLUMNS: { key: Sort; label: string; narrowHidden?: boolean }[] = [
 const ratingRank = (a: ApplicationListItem) => (a.rating ? applicationRatings.indexOf(a.rating) : applicationRatings.length);
 
 /** E02-UX-25, 26: every column sorts; the default is stage order, then rating. */
-function compare(sort: Sort): (a: ApplicationListItem, b: ApplicationListItem) => number {
+function compare(sort: Sort, docs: (a: ApplicationListItem) => number): (a: ApplicationListItem, b: ApplicationListItem) => number {
   const byName = (a: ApplicationListItem, b: ApplicationListItem) => a.name.localeCompare(b.name);
   const byStage = (a: ApplicationListItem, b: ApplicationListItem) => (a.outcome ? 1 : 0) - (b.outcome ? 1 : 0) || a.stageOrder - b.stageOrder;
   switch (sort) {
@@ -60,6 +61,8 @@ function compare(sort: Sort): (a: ApplicationListItem, b: ApplicationListItem) =
       return byName;
     case "rating":
       return (a, b) => ratingRank(a) - ratingRank(b) || byStage(a, b) || byName(a, b);
+    case "docs":
+      return (a, b) => docs(a) - docs(b) || byName(a, b);
     case "source":
       return (a, b) => a.origin.localeCompare(b.origin) || byName(a, b);
     case "added":
@@ -96,7 +99,8 @@ export default async function RoleCandidatesPage({
   const sortParam = one(search.sort);
   const sort: Sort = SORTS.includes(sortParam as Sort) ? (sortParam as Sort) : "stage";
   const desc = one(search.dir) === "desc";
-  const rows = page.applications.filter(chip.matches).sort(compare(sort));
+  const docCount = (a: ApplicationListItem) => page.documentCounts[a.id] ?? 0;
+  const rows = page.applications.filter(chip.matches).sort(compare(sort, docCount));
   if (desc) rows.reverse();
   const href = (next: { chip?: string; sort?: Sort; dir?: string }) => {
     const q = new URLSearchParams();
@@ -206,6 +210,9 @@ export default async function RoleCandidatesPage({
                     </td>
                     <td className="px-3 py-3">
                       <RatingBadge rating={a.rating} />
+                    </td>
+                    <td className="px-3 py-3 font-mono" data-testid="document-count">
+                      {docCount(a)}
                     </td>
                     <td className="hidden px-3 py-3 md:table-cell">
                       <OriginBadge origin={a.origin} />

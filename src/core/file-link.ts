@@ -42,7 +42,7 @@ function fromBase64Url(text: string): Uint8Array | null {
   if (!/^[A-Za-z0-9_-]*$/.test(text)) return null;
   try {
     const binary = atob(text.replace(/-/g, "+").replace(/_/g, "/"));
-    return Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    return Uint8Array.from(binary, (c) => c.charCodeAt(0)) as Uint8Array<ArrayBuffer>;
   } catch {
     return null;
   }
@@ -79,7 +79,7 @@ export async function verifyFileLink(
   const [payload, sig] = parts;
   const signature = fromBase64Url(sig);
   if (!payload || !signature) return { ok: false, reason: "invalid" };
-  const valid = await crypto.subtle.verify("HMAC", key, signature, encoder.encode(payload));
+  const valid = await crypto.subtle.verify("HMAC", key, signature as Uint8Array<ArrayBuffer>, encoder.encode(payload));
   if (!valid) return { ok: false, reason: "invalid" };
 
   let claims: unknown;
