@@ -40,7 +40,7 @@ const SOURCES = ["Indeed", "Church website", "Referral", ""];
 /** 38 rows: Sam Rivera, Victoria Perri-Buechner, then 36 generated people. */
 export function driveCandidates(): DriveCandidate[] {
   const rows: DriveCandidate[] = [
-    { first: "Sam", last: "Rivera", email: "Sam.Rivera@Example.org", phone: "555-0101", source: "Referral", stage: "First interview", outcome: "", date: "", sort: "Advance" },
+    { first: "Sam", last: "Rivera", email: "Sam.Rivera@Example.net", phone: "555-0101", source: "Referral", stage: "First interview", outcome: "", date: "", sort: "Advance" },
     { first: "Victoria", last: "Perri-Buechner", email: "conversation-7f3a9c1e@indeedemail.com", phone: "", source: "Indeed", stage: "Questionnaire received", outcome: "", date: "", sort: "Maybe" },
   ];
   for (let i = 0; i < 36; i += 1) {

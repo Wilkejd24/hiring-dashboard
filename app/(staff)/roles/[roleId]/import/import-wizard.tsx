@@ -10,6 +10,8 @@ import {
   IMPORT_COLUMNS_CSV,
   MAX_CSV_BYTES,
   MAX_ZIP_FILES,
+  namesOutcomes,
+  namesStages,
   notCsvMessage,
   outcomeChoices,
   preselectOutcome,
@@ -93,8 +95,8 @@ export function ImportWizard({ role }: { role: Role }) {
   const [result, setResult] = useState<ImportOutcome | null>(null);
 
   const file = csv?.parsed ?? null;
-  const stagesInFile: DistinctValue[] = file?.columns.includes("stage") ? distinctValues(file.rows, "stage") : [];
-  const outcomesInFile: DistinctValue[] = file?.columns.includes("outcome")
+  const stagesInFile: DistinctValue[] = file && namesStages(file) ? distinctValues(file.rows, "stage") : [];
+  const outcomesInFile: DistinctValue[] = file && namesOutcomes(file)
     ? distinctValues(file.rows, "outcome").filter((o) => o.key !== "")
     : [];
   const needsMatching = stagesInFile.length > 0 || outcomesInFile.length > 0;
@@ -132,11 +134,11 @@ export function ImportWizard({ role }: { role: Role }) {
     }
     // E02-UX-82: exact names (any case) are pre-selected; every other menu starts empty.
     const stages: Record<string, string> = {};
-    for (const s of read.file.columns.includes("stage") ? distinctValues(read.file.rows, "stage") : []) {
+    for (const s of namesStages(read.file) ? distinctValues(read.file.rows, "stage") : []) {
       stages[s.key] = preselectStage(s.label, role.stages) ?? "";
     }
     const outcomes: Record<string, OutcomeChoice | ""> = {};
-    for (const o of read.file.columns.includes("outcome") ? distinctValues(read.file.rows, "outcome") : []) {
+    for (const o of namesOutcomes(read.file) ? distinctValues(read.file.rows, "outcome") : []) {
       if (o.key) outcomes[o.key] = preselectOutcome(o.label) ?? "";
     }
     setStageChoices(stages);
@@ -337,7 +339,7 @@ export function ImportWizard({ role }: { role: Role }) {
               type="button"
               className={primaryButton}
               onClick={next}
-              disabled={pending || !csv || (step === 2 && !matchingDone)}
+              disabled={pending || !csv || (step === 1 && zipError !== null) || (step === 2 && !matchingDone)}
               data-testid="import-next"
             >
               {pending ? "Next…" : "Next"}

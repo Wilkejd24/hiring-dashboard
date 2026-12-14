@@ -190,6 +190,19 @@ export function readImportCsv(text: string, fileName = "file.csv"): ImportFileRe
 
 // ---------------------------------------------------------------- stage and outcome choices
 
+/**
+ * E02-UX-83: whether the file names stages (a stage column with at least one
+ * value). A file that names none puts every row in the role's first stage.
+ */
+export function namesStages(file: ImportFile): boolean {
+  return file.columns.includes("stage") && file.rows.some((r) => r.stage.trim() !== "");
+}
+
+/** E02-UX-82a: whether the file names outcomes (an outcome column with at least one value). */
+export function namesOutcomes(file: ImportFile): boolean {
+  return file.columns.includes("outcome") && file.rows.some((r) => r.outcome.trim() !== "");
+}
+
 /** The key a file stage or outcome is grouped by: trimmed, case ignored. */
 export function choiceKey(value: string): string {
   return value.trim().normalize("NFKC").toLowerCase();

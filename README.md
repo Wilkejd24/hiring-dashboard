@@ -10,11 +10,15 @@ Planning documents live in `_bmad-output/`; the architecture is in `_bmad-output
 app/(staff)/            signed-in staff pages (roles home, users, access log)
 app/(staff)/roles/      role pages: candidates list, setup (details + stages), candidate profile (documents, notes, rating, moves, history)
 app/applications/[applicationId]/documents/  upload route: one file per POST (same-origin, staff session)
+app/imports/[roleId]/   import route: preview and confirm of a CSV (and Drive folder ZIP) import (same-origin, staff session)
 app/files/[token]/      5-minute document links: streams one stored file
 app/sign-in/            sign-in page and form
 app/api/auth/[...all]/  Better Auth routes (link request, link verify, session, sign-out)
 src/core/schema.ts      shared database schema (Drizzle): users, sessions, audit, person, document
 src/core/document-types.ts  allowed file types and the 25 MB limit (one rule set for browser and server)
+src/core/import-format.ts   import columns, CSV parser, dates, screening sorts, file-name matching, ZIP rules and limits (browser and server)
+src/core/import-zip.ts      lists the import ZIP and inflates one entry at a time (fflate)
+src/core/html-text.ts       Indeed HTML pages to their visible text (pure, no DOM)
 src/core/file-link.ts   signs and checks the 5-minute file links (HMAC-SHA256, FILE_LINK_SECRET)
 src/hiring/             hiring domain: role, setup versions, application, history, notes, ratings, moves and application documents (schema + operations)
 src/core/audit.ts       append an audit event (no update or delete exists)
@@ -39,7 +43,7 @@ Lint fails if code outside `src/platform/` imports `pg`, `resend` or the Drizzle
   | Permission | Admin | Hiring manager | Interviewer |
   |---|---|---|---|
   | `user.manage`, `access_log.read` | yes | | |
-  | `role.manage`, `candidate.manage`, `application.move`, `rating.set`, `document.manage`, `writeup.manage`, `share_link.manage`, `message.send`, `record.manage` | yes | yes | |
+  | `role.manage`, `candidate.manage`, `application.move`, `rating.set`, `candidate.import`, `document.manage`, `writeup.manage`, `share_link.manage`, `message.send`, `record.manage` | yes | yes | |
   | `candidate.view`, `note.write_own` | yes | yes | yes |
 
 - **Data access layer:** every read or change of protected data goes through `withAccess(actor, { permission, action, record }, run)` in `src/access/`. It checks the permission, records a refusal (and throws `AccessRefusedError`), or runs the work in a transaction and records the allowed event in the same transaction. Inside that transaction it reads the actor's user row again before the work, so an actor demoted or deactivated since the request began is refused the same way. A domain operation that refuses the actor for a record-level rule throws `NotPermittedError(rule, message)` from `src/core/errors.ts` (AD-20); `withAccess` rolls back, records a `refused` event with `{permission, rule}`, and throws `AccessRefusedError` carrying that message. Event names are `noun.verb` (`user.created`, `user.viewed`, `access_log.viewed`, `sign_in.succeeded`, `sign_in.refused`, ...).
@@ -65,11 +69,22 @@ Lint fails if code outside `src/platform/` imports `pg`, `resend` or the Drizzle
 
 ## Documents
 
-- **Upload** (profile, hiring managers and admins, `document.manage`): drop files on the Documents card or choose them with **Upload**. Each file goes in its own `POST /applications/<id>/documents`, with its own progress row; refused files are listed together with their causes and the rest attach. Allowed: `.pdf`, `.docx`, `.doc`, `.txt` (UTF-8, no NUL bytes), `.jpg`/`.jpeg`, `.png`, up to 26,214,400 bytes (25 MB). The browser pre-checks name and size; the server re-checks size, extension and the file's first bytes. A resume chosen on **Add candidate** becomes the application's first document.
+- **Upload** (profile, hiring managers and admins, `document.manage`): drop files on the Documents card or choose them with **Upload**. Each file goes in its own `POST /applications/<id>/documents`, with its own progress row; refused files are listed together with their causes and the rest attach. Allowed: `.pdf`, `.docx`, `.doc`, `.odt` (OpenDocument text, `PK` first bytes like `.docx`), `.txt` (UTF-8, no NUL bytes), `.jpg`/`.jpeg`, `.png`, up to 26,214,400 bytes (25 MB). `.html`/`.htm` are refused here (they come in only inside an import ZIP). The browser pre-checks name and size; the server re-checks size, extension and the file's first bytes. A resume chosen on **Add candidate** becomes the application's first document.
 - **Storage** (`src/platform/files.ts`): the private R2 bucket bound as `DOCUMENTS` on Workers (a missing binding is an error), `.data/files` on disk in local Node (`FILE_STORE_DIR` overrides), memory in tests. Object keys are `documents/<documentId>`: no names in keys. If storage refuses a file nothing is saved; if the database then fails, the stored object is deleted.
+- **Not searchable:** `.doc` and `.odt` rows carry a "Not searchable" badge (its explanation shows on hover, focus and tap); they download but never preview.
 - **Preview and download:** every staff member (`candidate.view`) can open a PDF or image in the viewer and download any document. Each open asks the server for a signed `/files/<token>` link valid for 300 seconds, issued only after the permission check and the `document.previewed` / `document.downloaded` event. The page never shows the link and no response names the bucket. A tampered link is refused (403), an expired one answers 410, a removed document 404. Responses are `private, no-store` and `nosniff`; every response except an inline PDF also carries `Content-Security-Policy: sandbox` (a PDF viewer in a sandboxed document doesn't render in every browser, so inline PDFs drop it; their type is checked as `application/pdf` at upload).
 - **Remove** (hiring managers and admins): hides the document from the profile and the Docs count on the role's candidate list. The row and the stored object stay for retention (E06 purges them); the history records the removal.
 - **Audit events:** `document.uploaded`, `document.removed`, `document.previewed`, `document.downloaded`, with ids, media type and size only, never file names. Listing a profile's documents records no event of its own (`application.viewed` covers it). Interviewer upload and remove attempts are refused (403) and recorded.
+
+## Import of hires under way
+
+- **Where:** **Import CSV** on the role page (also in its empty state) for hiring managers and admins (`candidate.import`), on every role past Draft, Filled and Closed included. The page is `/roles/<id>/import`; an interviewer is refused (the refusal is recorded) and sees no button.
+- **Steps:** 1 choose the CSV export and, optionally, the search's Drive folder downloaded as a ZIP; 2 match each stage name in the file to a stage of the role (an exact name, any case, is pre-selected; "Don't import these rows" skips them) and each outcome to Declined, Withdrew, Hired or No outcome; 3 review; 4 done. Nothing is saved before **Import n candidates**; **Back** keeps every choice; **Cancel import** saves nothing. A file whose stage column is empty skips step 2's stage table and puts every row in the first stage.
+- **Columns** (header row, any order; **Download the import columns** gives the header): `name,email address,phone,source,stage,outcome,decision date,screening sort`. Only name is required. RFC 4180 CSV (quoted commas and line breaks, BOM, CRLF).
+- **Rows:** each goes through the same rules as **Add candidate** (same-person linking by email, one application per person per role), origin `imported`, on the role's current setup version. Skipped with the cause: no name, an unmatched stage, a duplicate (already in the role, or the same email earlier in the file), an unreadable decision date, an unknown screening sort, an invalid email address or an over-long field, and, on Filled and Closed roles, a row with no outcome. Screening sort Advance → Strong, Maybe → Maybe, Pass → Not a fit, blank → unrated (never Top candidate). An outcome is stored with the reason `Imported: “<file value>”` and its decision date (`YYYY-MM-DD` or `M/D/YYYY`, stored at 12:00 UTC), else the import time; the history gets one `imported` entry at the import time (no backdated entry).
+- **ZIP files:** at most 50 MB and 200 files (the Worker's 128 MB memory sets the size). Files are read by their base name (folders, `__MACOSX/` and dot files ignored). A file attaches to the candidate whose name its normalized name begins with, in either order ("Sam Rivera resume.pdf", "Perri-Buechner, Victoria - Resume.pdf"). A file that matches no one or several is listed to assign by hand or leave out (left out files are not stored). Files of a refused type or size are skipped with the cause. Only applications this import creates receive files. Indeed `.html`/`.htm` pages are stored as their visible text, `<name> (Indeed application).txt`; a page with no visible text is skipped. The preview sends only the ZIP's file list (read in the browser); confirm sends the CSV, the ZIP and the hand assignments again and the server re-checks all three.
+- **Confirm:** the applications are created in one transaction (a failure keeps nothing: "Nothing was imported. Try again."), then each file is stored through the upload path one at a time; a file that fails is listed as skipped and the rest stay.
+- **Audit events:** `candidate.import_previewed` (counts), `candidate.imported` (created application ids and counts of rows and files), and `document.uploaded` per stored file. Never names, emails, file names or file values.
 
 ## Settings
 
@@ -133,6 +148,8 @@ First Playwright run on a new machine: `npx playwright install chromium`.
 npm run db:generate                          # after changing src/core/schema.ts or src/hiring/schema.ts
 DATABASE_URL='<connection string>' npm run db:migrate
 ```
+
+Migration `0007_odt_documents` replaces the `document_media_type_allowed` check with the list that includes `application/vnd.oasis.opendocument.text`. Its journal index is 6 (there is no `0004`), so the next `db:generate` will propose the prefix `0007` again: rename the new SQL file, its snapshot and its journal tag to `0008_…` (and restore `meta/0007_snapshot.json` if it was overwritten).
 
 Migration `0005_notes_and_close_out` adds the `note` table (with a generated `search` tsvector and its GIN index, for story 2.5) and the role close-out columns (`closed_at`, `closed_by`, `close_out_reason`, `close_out_declined_count`). Number `0004` was reserved for story 2.2, which merged second and took `0006_documents` instead, so there is no `0004` file.
 

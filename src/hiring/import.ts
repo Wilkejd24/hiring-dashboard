@@ -6,6 +6,8 @@ import {
   importedOutcomeReason,
   matchFile,
   nameForms,
+  namesOutcomes,
+  namesStages,
   outcomeChoices,
   parseImportDate,
   ratingForSort,
@@ -114,8 +116,8 @@ const isoDay = (date: Date) => date.toISOString().slice(0, 10);
  * or "none". Refuses the whole request otherwise (E02-UX-82: Next stays off).
  */
 function resolveChoices(file: ImportFile, choices: ImportChoices, stageIds: Set<string>) {
-  const hasStage = file.columns.includes("stage");
-  const hasOutcome = file.columns.includes("outcome");
+  const hasStage = namesStages(file);
+  const hasOutcome = namesOutcomes(file);
   const stageFor = new Map<string, string>();
   const outcomeFor = new Map<string, OutcomeChoice>();
   for (const row of file.rows) {
