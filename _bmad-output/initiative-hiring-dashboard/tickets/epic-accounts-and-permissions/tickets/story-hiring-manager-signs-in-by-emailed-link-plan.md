@@ -3,8 +3,8 @@ title: 'Hiring manager signs in by emailed link'
 type: feature
 ticket: '1'
 created: '2026-12-13'
-status: draft
-baseline_revision: ''
+status: in-progress
+baseline_revision: '36eaa1dc908551fd3ae32e2b6e09b8c9488489f9'
 route: full
 route_source: auto
 risk: high
