@@ -6,6 +6,7 @@ version: 1.1.0
 status: final
 created: "2026-12-14"
 updated: "2026-12-14"
+revision: "2026-12-14: E02-REQ-62..65 (import ratings, ZIP documents, decision date) — AD-21, AD-22"
 sources:
   - ../epic-candidate-profiles-and-notes.md
   - ../prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md
@@ -30,14 +31,14 @@ sources:
 - [Data schema and migrations](#data-schema-and-migrations) — tables per story, ER diagram, migration order
 - [Component and state flows](#component-and-state-flows) — upload, download link, text extraction, application states
 - [AI and probabilistic boundaries](#ai-and-probabilistic-boundaries) — OCR bounds, fallback and release gate
-- [Invariants and decisions](#invariants-and-decisions) — AD-13 to AD-20, OCR choice (AD-19)
+- [Invariants and decisions](#invariants-and-decisions) — AD-13 to AD-22, OCR choice (AD-19), decision date (AD-21), import (AD-22)
 - [Stack](#stack) — new dependencies and the OCR service
 - [Spine impact and deferred](#spine-impact-and-deferred) — spine changes, story-ticket changes, build-time details
 - [Open questions](#open-questions)
 
 ## Context and inherited spine
 
-**Driving tickets:** the [epic ticket](../epic-candidate-profiles-and-notes.md) (61 requirements, E02-REQ-01 to E02-REQ-61) and its [epic PRD](../prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md). Owns **Role setup (CAP-1)** for roles, flags and stages, and **Candidate record (CAP-2)**.
+**Driving tickets:** the [epic ticket](../epic-candidate-profiles-and-notes.md) (E02-REQ-01 to E02-REQ-65; 62–65 added 2026-12-14 for imports) and its [epic PRD](../prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md). Owns **Role setup (CAP-1)** for roles, flags and stages, and **Candidate record (CAP-2)**.
 
 **Target:** **No attachments (OKR-3)** — Passable 3 or fewer documents emailed per hire, Good 0. This epic's bar: every document for a hire lives in its profile (E02-REQ-61), and the count is entered at close (E02-REQ-41).
 
@@ -116,7 +117,8 @@ export function defaultSetupDefinition(): SetupDefinition; // Applied, Interview
 | `attachDocumentTx`, `removeDocumentTx` | S2 | Links `document` to `application_document`; removal sets `removed_at` |
 | `writeNoteTx`, `editNoteTx(tx, noteId, authorId, body)` | S3 | `editNoteTx` throws `NotPermittedError` when the author differs (AD-20) |
 | `setRatingTx`, `moveStageTx`, `setOutcomeTx(declined/withdrew/hired)`, `reopenTx`, `closeOutRoleTx` | S3 | Reason required for each; ended applications refuse moves (E02-REQ-54) |
-| `importCandidatesTx(tx, roleId, rows, stageMap)` | S4 | Reuses `addCandidateTx`; preview is a pure function with no writes |
+| `previewImport(rows, stageMap, zipEntries?)`, `importCandidatesTx(tx, roleId, rows, stageMap)` | S4 | Preview is a pure function with no writes; the import reuses `addCandidateTx`, maps the screening sort to a rating and sets `decided_at` (AD-21, AD-22) |
+| `importDocuments(…)` in `src/access/candidates.ts` | S4 | After the import transaction, attaches each matched ZIP file through S2's upload path (AD-22) |
 | `searchCandidatesTx(tx, {q, roleId?})` | S5 | AD-18 |
 
 ### Access functions — `src/access/{roles,candidates,documents,notes,search}.ts`
@@ -132,7 +134,7 @@ Shape: `(actor: Actor | null, input: unknown) => Promise<ActionResult<T>>`, perm
 | `note.write_own` | HM, admin, interviewer | `note.created`, `note.updated` (refused when not the author) |
 | `rating.set` | HM, admin | `application.rated` |
 | `application.move` | HM, admin | `application.stage_changed`, `application.declined`, `application.withdrew`, `application.reopened`, `application.hired` |
-| `candidate.import` | HM, admin | `candidate.imported` (one event, created application ids in details) |
+| `candidate.import` | HM, admin | `candidate.imported` (one event: created application ids, counts of rows and files created and skipped); each attached file also writes `document.uploaded` |
 | `candidate.search` | HM, admin, interviewer | `candidate.searched` (role filter and result application ids; never the query text) |
 | — (system) | text sweep | `document.text_extracted` (status only) |
 
@@ -183,7 +185,7 @@ export function getOcrService(): OcrService | null; // null when no key is set: 
 |---|---|---|
 | `role` (S1) | `id`, `title`, `ministerial`, `works_with_minors`, `status` (`draft`, `open`, `on_hold`, `filled`, `closed`), `attachment_count` null, `created_by`, `created_at`, `updated_at` | Check: `attachment_count` not null when status is `filled` or `closed` |
 | `role_setup_version` (S1) | `id`, `role_id`, `version`, `definition` jsonb, `locked_at` null, `created_by`, `created_at` | Unique (`role_id`, `version`); only the highest version may be unlocked |
-| `application` (S1) | `id`, `role_id`, `person_id`, `setup_version_id`, `stage_id`, `origin` (`added`, `imported`, `applied`), `source` null, `outcome` null (`hired`, `declined`, `withdrew`), `outcome_reason` null, `rating` null (`top_candidate`, `strong`, `maybe`, `not_a_fit`), `created_by` null, `created_at`, `updated_at` | Unique (`role_id`, `person_id`); check: `outcome_reason` not null when `outcome` is set; index `person_id` |
+| `application` (S1) | `id`, `role_id`, `person_id`, `setup_version_id`, `stage_id`, `origin` (`added`, `imported`, `applied`), `source` null, `outcome` null (`hired`, `declined`, `withdrew`), `outcome_reason` null, `decided_at` null, `rating` null (`top_candidate`, `strong`, `maybe`, `not_a_fit`), `created_by` null, `created_at`, `updated_at` | Unique (`role_id`, `person_id`); checks: `outcome_reason` and `decided_at` not null exactly when `outcome` is set; index `person_id`; index `decided_at` |
 | `application_history` (S1) | `id`, `application_id`, `occurred_at`, `actor_user_id` null, `kind`, `from_value` null, `to_value` null, `reason` null, `subject_id` null (note or document id) | Index (`application_id`, `occurred_at`) |
 | `application_document` (S2) | `document_id` (PK), `application_id` | Index `application_id` |
 | `note` (S3) | `id`, `application_id`, `author_user_id`, `body`, `created_at`, `updated_at`, `search` tsvector generated (`english`) | GIN on `search`; index `application_id` |
@@ -204,9 +206,9 @@ erDiagram
   DOCUMENT ||--o| DOCUMENT_TEXT : "text for search"
 ```
 
-**Migration order.** S1: `person`, `role`, `role_setup_version`, `application`, `application_history`. S2: `document`, `application_document`. S3: `note`. S5: `document_text`, both GIN indexes, and a backfill that inserts a `pending` row for each existing document. S4 adds no table. Each migration only adds; nothing is renamed or dropped. Rollback before launch is a preview database reset (AD-12 keeps real data out). Whichever of S2 and S3 merges second regenerates its migration number.
+**Migration order.** S1: `person`, `role`, `role_setup_version`, `application`, `application_history`. S2: `document`, `application_document`. S3: `note`. S5: `document_text`, both GIN indexes, and a backfill that inserts a `pending` row for each existing document. S4 adds no table (`decided_at` is created in S1). Each migration only adds; nothing is renamed or dropped. Rollback before launch is a preview database reset (AD-12 keeps real data out). Whichever of S2 and S3 merges second regenerates its migration number.
 
-**Retention seam (E06).** Everything above is applicant data that E06 purges: `person`, `application`, `application_history`, `note`, `document`, `document_text`, and the R2 objects. Because audit `details` hold only ids (AD-15), the append-only audit log needs no purge.
+**Retention seam (E06).** Everything above is applicant data that E06 purges: `person`, `application`, `application_history`, `note`, `document`, `document_text`, and the R2 objects. Because audit `details` hold only ids (AD-15), the append-only audit log needs no purge. E06 reads each application's decision date from `application.decided_at` (AD-21), never from history.
 
 ## Component and state flows
 
@@ -279,7 +281,7 @@ stateDiagram-v2
   Hired --> [*]
 ```
 
-"Open" here is `outcome` null. Marking the role Filled or Closed sets every open application to Declined with the one entered reason, in one transaction (E02-REQ-49). Role status changes follow the epic PRD's role status diagram.
+"Open" here is `outcome` null. Setting an outcome sets `decided_at` to now (an import sets it from the row, AD-21); reopening clears both. Marking the role Filled or Closed sets every open application to Declined with the one entered reason, in one transaction (E02-REQ-49). Role status changes follow the epic PRD's role status diagram.
 
 ## AI and probabilistic boundaries
 
@@ -372,7 +374,29 @@ Checked 2026-12-14. The Vision pricing page was read directly; the other pages w
 - **Rule:** The data access layer records a `refused` event for that error and returns the `forbidden` result.
 - **Why:** domain modules never import `src/access`; story 1.2's layer checks only app-role permissions today.
 
-**OKR and invariant check.** OKR-3: documents live in the profile, counted per application, and the count is entered at close — no decision adds friction to uploading. INV-1: files and text open only through AD-4 and AD-16. INV-6: removed documents and their text stay until E06; history lives outside the audit log so it can be purged later. INV-9: every access function and the system job write audit events; refusals included (AD-20). INV-10: TLS to R2, Neon and Vision; R2 and Neon encrypt at rest [ASSUMPTION: confirmed for both at the launch check, AD-12]; Vision keeps no input.
+### AD-21 — An application stores its decision date
+
+- **Binds:** S3, S4, E06
+- **Prevents:** retention counting an imported decision from the import day, and E06 reading dates out of history entries (INV-6, E02-REQ-65).
+- **Rule:** The hiring module sets `application.decided_at` in the same change that sets `outcome`, and clears both on reopen.
+- **Rule:** An in-app outcome takes the current time. An imported outcome takes the row's decision date, or the import time when the row has none.
+- **Rule:** History entries keep the time the change was recorded in the app. The import writes no backdated history entry.
+- **Why:** E06 needs one indexed date per application; history stays an honest record of what happened in the app.
+
+### AD-22 — Import maps sorts to ratings and matches ZIP files by name
+
+- **Binds:** S4
+- **Prevents:** a file attaching to the wrong candidate, and a ZIP import that bypasses S2's type, size and storage rules.
+- **Rule:** The import sets the rating from the screening sort: Advance to `strong`, Maybe to `maybe`, Pass to `not_a_fit`. A row with no sort stays unrated (E02-REQ-62).
+- **Rule:** The import matches a file when its normalized base name begins with one normalized candidate name, followed by a space, punctuation or the end.
+- **Rule:** Normalizing applies NFKC, lowercases, and turns runs of spaces, `_`, `-` and `.` into one space.
+- **Rule:** The import lists a file as skipped when it matches no candidate, matches two or more, or fails S2's type or size check (E02-REQ-64).
+- **Rule:** Only applications this import creates receive files; rows skipped as duplicates receive none.
+- **Rule:** The import accepts one ZIP of at most 100 MB (Cloudflare's request body limit on the Free and Pro plans, from memory; S4 checks it) and 200 files, and ignores folders, `__MACOSX/` and names starting with `.`.
+- **Rule:** The preview reads only the ZIP's file list. At confirm, the browser sends the CSV and the ZIP again, and the server checks both again.
+- **Rule:** The server creates the applications in one transaction, then stores and attaches each file as its own step. A failed file is listed as skipped and leaves the applications in place.
+
+**OKR and invariant check.** OKR-3: documents live in the profile, counted per application, and the count is entered at close — no decision adds friction to uploading. INV-1: files and text open only through AD-4 and AD-16. INV-6: removed documents and their text stay until E06; each application carries its decision date for E06, imported ones from the original decision (AD-21); history lives outside the audit log so it can be purged later. INV-9: every access function and the system job write audit events; refusals included (AD-20). INV-10: TLS to R2, Neon and Vision; R2 and Neon encrypt at rest [ASSUMPTION: confirmed for both at the launch check, AD-12]; Vision keeps no input.
 
 ## Stack
 
@@ -382,6 +406,7 @@ Checked 2026-12-14. The Vision pricing page was read directly; the other pages w
 | mammoth | 1.13.1 (npm, 2026-12-05) | `.docx` raw text (S5) |
 | Google Cloud Vision API | v1 `files:annotate` | OCR for scanned PDF pages (S5) |
 | Cloudflare R2 | managed | Private bucket, binding `DOCUMENTS` (S2) |
+| fflate | 0.8.4 (npm, 2026-12-07) | Reads the import ZIP one file at a time (S4) |
 
 [ASSUMPTION: S5 confirms in its first test that unpdf and mammoth run inside the Worker bundle; the builder may pin unpdf 3.0.0 if 3.1.0 is too new to trust.]
 
@@ -402,12 +427,13 @@ Checked 2026-12-14. The Vision pricing page was read directly; the other pages w
 - **2.1:** the "Added / Imported / Applied" value is the application's **origin**; **source** is the free-text field (Referral). S1 also creates the full `application_history` kind list (AD-15) and adds `src/hiring/**` to the lint rule.
 - **2.1:** stage removal is refused only while **open** applications on the current version sit in the stage; ended applications do not block (hiring manager, 2026-12-14).
 - **2.2:** "Word" means `.docx` and `.doc`; `.doc` files upload and download but are not searchable (AD-17; hiring manager, 2026-12-14). Add `FILE_LINK_SECRET` to the person step.
-- **2.3:** the history reads `application_history`, not audit events (replaces its Assumption); note ownership refusal uses AD-20, which needs a small addition to story 1.2's layer.
+- **2.4:** correct its Assumption: the import does not backdate the outcome's history entry. It sets `application.decided_at` from the row's decision date, and E06 reads that column (AD-21). ZIP matching, limits and the rating map follow AD-22; files attach only to applications this import creates. Story 2.4 also waits on S2 (file storage).
+- **2.3:** the history reads `application_history`, not audit events (replaces its Assumption); declining, withdrawing, hiring and reopening set or clear `decided_at` (AD-21); note ownership refusal uses AD-20, which needs a small addition to story 1.2's layer.
 - **2.5:** the "Stored encrypted" verification row means platform encryption at rest confirmed at the launch check, not app-level encryption, which would break Postgres search (hiring manager agreed 2026-12-14). Person step: a Google Cloud project with the Vision API on and an API key restricted to it, plus Workers Paid. Remove the E02-OQ-6 Unknown.
 
-**Deferred to `bmad-build`:** page layouts and component split, Zod field messages, the import file parser and column mapping (waits on E02-OQ-3), the exact SQL of the search query, the cron schedule string, and file names inside each module.
+**Deferred to `bmad-build`:** page layouts and component split, Zod field messages, the import file parser (the published import columns are in the epic PRD), the exact SQL of the search query, the cron schedule string, and file names inside each module.
 
 ## Open questions
 
 - **Vision endpoint status:** Google's v1 `files:annotate` reference sits under a `/deprecation/` path; this session could not open that page. S5's builder checks it before creating the key; if deprecated, the adapter calls Document AI OCR instead (same terms, same free tier). Owner: S5 builder.
-- **E02-OQ-3, E02-OQ-4, E02-OQ-7** stay with the hiring manager before S4; none changes the schema above.
+- **E02-OQ-8 — Indeed HTML exports:** an `.html` file in the ZIP is skipped today (E02-REQ-64). Turning HTML into PDF inside a Worker needs a headless browser (Cloudflare Browser Rendering), which ties that step to Cloudflare. Lean: keep skipping; if the hiring manager wants them, save each as a plain-text document of its visible text, which stays searchable and portable. Owner: hiring manager with Winston, before S4 is built.
