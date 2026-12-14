@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { startTransition, useEffect, useRef, useState, type DragEvent } from "react";
-import { acceptsByName, DOCUMENT_ACCEPT, DOCUMENT_HINT, formatFileSize } from "@/src/core/document-types";
+import { startTransition, useEffect, useId, useRef, useState, type DragEvent } from "react";
+import { acceptsByName, DOCUMENT_ACCEPT, DOCUMENT_HINT, formatFileSize, isSearchableType } from "@/src/core/document-types";
 import type { ActionResult } from "@/src/core/result";
 import { formatDay } from "../../../../format";
 import { Dialog, ErrorBox, primaryButton, secondaryButton, textButton } from "../../../ui";
@@ -211,6 +211,7 @@ export function DocumentsCard({
             >
               {doc.fileName}
             </button>
+            {isSearchableType(doc.mediaType) ? null : <NotSearchableBadge />}
             <span className="flex items-center gap-1">
               <span className="text-sm text-[#6d6a66]">
                 {formatFileSize(doc.sizeBytes)} · {formatDay(doc.uploadedAt)}
@@ -313,6 +314,42 @@ export function DocumentsCard({
         ) : null}
       </Dialog>
     </div>
+  );
+}
+
+const NOT_SEARCHABLE_TIP = "We couldn't read text in this file, so search won't find words in it.";
+
+/** E02-UX-39, 39a: the badge, with its explanation on hover, keyboard focus and tap. */
+function NotSearchableBadge() {
+  const [open, setOpen] = useState(false);
+  const tipId = useId();
+  return (
+    <span className="relative" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      <button
+        type="button"
+        className="inline-block rounded-full border border-charcoal px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-charcoal"
+        aria-describedby={open ? tipId : undefined}
+        aria-expanded={open}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") setOpen(false);
+        }}
+        data-testid="not-searchable"
+      >
+        Not searchable
+      </button>
+      {open ? (
+        <span
+          id={tipId}
+          role="tooltip"
+          className="absolute top-full left-0 z-10 mt-1 w-64 rounded-md bg-charcoal px-3 py-2 text-[13px] font-semibold text-white shadow-lg"
+        >
+          {NOT_SEARCHABLE_TIP}
+        </span>
+      ) : null}
+    </span>
   );
 }
 

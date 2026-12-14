@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getRole, ROLE_NOT_FOUND, type ApplicationListItem, type RolePage } from "@/src/access/roles";
-import { acceptsCandidates, applicationRatings } from "@/src/hiring/model";
+import { acceptsCandidates, acceptsImport, applicationRatings } from "@/src/hiring/model";
 import { stageLabelText } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
@@ -93,6 +93,13 @@ export default async function RoleCandidatesPage({
   const { role } = page;
   const manages = can(staff.appRole, "role.manage");
   const addsCandidates = can(staff.appRole, "candidate.manage") && acceptsCandidates(role.status);
+  // E02-UX-28a: Import CSV on every role past Draft, Filled and Closed included.
+  const imports = can(staff.appRole, "candidate.import") && acceptsImport(role.status);
+  const importButton = imports ? (
+    <Link href={`/roles/${role.id}/import`} className="rounded-md border border-charcoal bg-white px-3 py-1.5 text-sm font-semibold text-charcoal" data-testid="import-csv">
+      Import CSV
+    </Link>
+  ) : null;
 
   const chips = chipsFor(page);
   const chip = chips.find((c) => c.key === one(search.chip)) ?? chips[0];
@@ -128,10 +135,13 @@ export default async function RoleCandidatesPage({
       ) : page.applications.length === 0 ? (
         <div className="rounded-lg border border-alabaster bg-white px-5 py-10 text-center" data-testid="no-candidates">
           <h2 className="text-xl">No candidates yet</h2>
-          <p className="mt-1 text-sm text-[#6d6a66]">Add a candidate by hand.</p>
-          {addsCandidates ? (
-            <div className="mt-4 flex justify-center">
-              <AddCandidateButton roleId={role.id} roleTitle={role.title} />
+          <p className="mt-1 text-sm text-[#6d6a66]">
+            {imports ? "Add a candidate by hand or import a CSV from an earlier tool." : "Add a candidate by hand."}
+          </p>
+          {addsCandidates || imports ? (
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              {addsCandidates ? <AddCandidateButton roleId={role.id} roleTitle={role.title} /> : null}
+              {importButton}
             </div>
           ) : null}
         </div>
@@ -154,7 +164,10 @@ export default async function RoleCandidatesPage({
                 </Link>
               ))}
             </div>
-            {addsCandidates ? <AddCandidateButton roleId={role.id} roleTitle={role.title} /> : null}
+            <div className="flex flex-wrap gap-2">
+              {addsCandidates ? <AddCandidateButton roleId={role.id} roleTitle={role.title} /> : null}
+              {importButton}
+            </div>
           </div>
           <div className="overflow-x-auto rounded-md border border-alabaster bg-white">
             <table className="w-full text-left text-sm">

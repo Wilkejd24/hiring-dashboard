@@ -30,6 +30,11 @@ export function acceptsCandidates(status: RoleStatus): boolean {
   return status === "open" || status === "on_hold";
 }
 
+/** E02-REQ-33 (decided 2026-12-14): imports go into any role past Draft, including Filled and Closed. */
+export function acceptsImport(status: RoleStatus): boolean {
+  return status !== "draft";
+}
+
 const ROLE_STATUS_LABELS: Record<RoleStatus, string> = {
   draft: "Draft",
   open: "Open",

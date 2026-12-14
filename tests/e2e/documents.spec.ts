@@ -129,7 +129,7 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   await add.getByLabel("Name").fill("Sam Rivera");
   await add.getByLabel("Email address").fill("sam.docs@example.org");
   await add.getByLabel("Resume").setInputFiles({ name: "setup.exe", mimeType: "application/octet-stream", buffer: EXE });
-  await expect(add.getByRole("alert")).toContainText("Not a PDF, Word, text, JPEG or PNG file.");
+  await expect(add.getByRole("alert")).toContainText("Not a PDF, Word, OpenDocument, text, JPEG or PNG file.");
   await expect(add.getByRole("button", { name: "Add candidate" })).toBeDisabled();
   await add.getByLabel("Resume").setInputFiles({ name: "Resume.pdf", mimeType: "application/pdf", buffer: pdf("resume") });
   await add.getByRole("button", { name: "Add candidate" }).click();
@@ -152,7 +152,7 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   const refused = card.getByTestId("refused-files");
   await expect(refused).toContainText("3 files weren't attached:");
   await expect(refused).toContainText("Interview video.mov: Larger than the 25 MB limit.");
-  await expect(refused).toContainText("setup.exe: Not a PDF, Word, text, JPEG or PNG file.");
+  await expect(refused).toContainText("setup.exe: Not a PDF, Word, OpenDocument, text, JPEG or PNG file.");
   await expect(refused).toContainText("Fake.pdf: The file isn't really a PDF.");
   await expect(hm.getByText("3 documents uploaded")).toBeVisible();
   await refused.getByRole("button", { name: "Dismiss" }).click();

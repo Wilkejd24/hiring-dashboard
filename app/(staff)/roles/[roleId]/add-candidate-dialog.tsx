@@ -103,7 +103,7 @@ function AddCandidateForm({ roleId, onCancel }: { roleId: string; onCancel: () =
         className="block w-full rounded-md border-2 border-dashed border-alabaster bg-porcelain px-3 py-2.5 text-sm text-charcoal file:mr-3 file:rounded-md file:border file:border-charcoal file:bg-white file:px-3 file:py-1 file:text-sm file:font-semibold"
       />
       <p id="add-resume-hint" className="mt-1 text-sm text-[#6d6a66]">
-        PDF, Word, text, JPEG or PNG · up to 25 MB
+        PDF, Word, OpenDocument, text, JPEG or PNG · up to 25 MB
       </p>
       <FieldError id="add-resume-error" message={fields.resume} />
       {samePerson ? (
