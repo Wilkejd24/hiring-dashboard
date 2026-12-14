@@ -205,8 +205,10 @@ describe("documents", () => {
       "content-disposition": `inline; filename="Resume.pdf"; filename*=UTF-8''Resume.pdf`,
       "cache-control": "private, no-store",
       "x-content-type-options": "nosniff",
-      "content-security-policy": "sandbox",
     });
+    // Design choice 2: an inline PDF drops the CSP sandbox so every browser's PDF viewer renders it;
+    // an inline image and every attachment keep it.
+    expect(inline.headers.get("content-security-policy")).toBeNull();
 
     const pngLink = await issueDocumentLink(hm, png.documentId, "inline", t0);
     const download = await issueDocumentLink(hm, pdf.documentId, "attachment", t0);
@@ -216,6 +218,7 @@ describe("documents", () => {
     expect(img.headers.get("content-security-policy")).toBe("sandbox");
     const attachment = await fileRoute(new Request(`${TEST_BASE_URL}${download.data.url}`), { params: Promise.resolve({ token: download.data.url.slice(7) }) });
     expect(attachment.headers.get("content-disposition")).toMatch(/^attachment; /);
+    expect(attachment.headers.get("content-type")).toBe("application/pdf");
     expect(attachment.headers.get("content-security-policy")).toBe("sandbox");
 
     // t+0 streams; t+301 s is gone.

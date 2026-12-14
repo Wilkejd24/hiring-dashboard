@@ -164,6 +164,12 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   await expect(viewer).toBeVisible();
   await expect(viewer.getByTestId("viewer-position")).toContainText("1 of 4 · Sam Rivera");
   await expect(viewer.getByTestId("viewer-pdf")).toHaveAttribute("src", /^\/files\/[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
+  // The PDF frame's response: an inline PDF with no CSP sandbox (it blocks PDF viewers in some browsers), still private.
+  const pdfFrame = await hm.request.get((await viewer.getByTestId("viewer-pdf").getAttribute("src"))!);
+  expect(pdfFrame.status()).toBe(200);
+  expect(pdfFrame.headers()).toMatchObject({ "content-type": "application/pdf", "x-content-type-options": "nosniff", "cache-control": "private, no-store" });
+  expect(pdfFrame.headers()["content-disposition"]).toMatch(/^inline; /);
+  expect(pdfFrame.headers()["content-security-policy"]).toBeUndefined();
   await hm.keyboard.press("ArrowRight");
   await expect(viewer.getByTestId("viewer-position")).toContainText("2 of 4");
   await expect(viewer.getByTestId("viewer-no-preview")).toContainText("Preview isn't available for this file type.");
