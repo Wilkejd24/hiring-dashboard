@@ -28,18 +28,24 @@ On every push to main, a `migrate` job in the GitHub `preview` environment check
 - **History check (F-P1):** Before applying anything, the migration runner shall compare every database migration row with the repo journal by hash and `when`.
 - **Unknown row refused:** IF a database row's hash and `when` match no repo migration, THEN the migration runner shall fail without applying anything.
 - **Gap refused:** IF a repo migration older than the newest applied row has no database row, THEN the migration runner shall fail without applying anything.
+- **No history table:** IF the `drizzle.__drizzle_migrations` table is missing, THEN the migration runner shall fail without creating anything.
 - **Duplicate refused:** IF two database rows carry the same hash and `when`, THEN the migration runner shall fail without applying anything.
 - **Changed file refused:** IF an applied migration's file in the repo no longer hashes to its database row, THEN the migration runner shall fail without applying anything.
+- **Pooler refused:** IF the database host is a Neon pooler host, THEN the migration runner shall fail before connecting.
 - **Pending printed:** WHEN the history check passes, the migration runner shall print each applied and each pending migration tag before applying.
 - **Nothing pending:** IF no migration is pending, THEN the migration runner shall print "nothing pending" and change nothing.
-- **Apply:** WHEN migrations are pending, the migration runner shall apply them in journal order with Drizzle's migrator, writing the rows `drizzle-kit migrate` writes.
+- **Check-only mode:** WHILE the workflow's apply switch is off, the migration runner shall stop after printing the pending list and write nothing.
+- **Pending in check-only:** IF migrations are pending while the apply switch is off, THEN the migrate job shall fail.
+- **Apply:** WHEN migrations are pending and the apply switch is on, the migration runner shall apply them in journal order with Drizzle's migrator, writing the rows `drizzle-kit migrate` writes.
 - **One runner at a time:** The migration runner shall hold a Postgres advisory lock from the history check until the after-check ends.
+- **No hang:** IF a lock or statement waits past its timeout, THEN the migration runner shall fail.
 - **After-check:** WHEN applying ends, the migration runner shall re-run the history check and fail unless nothing is pending.
 - **Failure stops deploy (A1):** IF a migration fails, THEN the deploy workflow shall fail and skip the deploy job.
-- **Encrypted (INV-10):** The migration runner shall connect to any non-local host with verified TLS.
+- **Encrypted (INV-10):** The migration runner shall connect to any non-local host with `sslmode=verify-full`, also when the URL says `require`.
 - **No secret printed:** The migration runner shall never print the connection URL, user or password.
 - **One method:** `npm run db:migrate` shall run the same checked migration runner that CI runs.
-- **README (A1):** The README shall describe the CI migration job, the secret, the dry run, and what to do when the history check fails.
+- **README (A1):** The README shall describe the CI migration job, the secret, the apply switch, and what to do when the history check fails.
+- **Expand first (README):** The README shall state that each migration must work with the code already deployed: no drop, rename or narrowing alongside its code change.
 
 ## Invariants & Boundaries
 
@@ -62,9 +68,12 @@ On every push to main, a `migrate` job in the GitHub `preview` environment check
 | Changed file | Applied file edited after apply | Fails; no schema change | Negative integration test |
 | Failing migration | Fixture migration with bad SQL | Exits non-zero; its row absent; earlier state intact | Negative integration test |
 | Job wiring | Workflow file | migrate needs test; deploy needs migrate; `preview` env; main guard | Workflow test (parses YAML) |
+| Pooler | URL host with `-pooler` | Fails before connecting | Unit test |
+| Check-only pending | Fixture with a pending migration, apply off | Prints it; fails; nothing written | Integration test |
+| No table | Empty database | Fails; no schema created | Negative integration test |
 | Secret not printed | Runner output in every case above | No URL, user or password | Integration test |
 
-Verify: After merge, the first `Deploy preview` run on main shows the migrate job listing 0000-0003 and 0005-0008 as applied and "nothing pending", then the deploy job runs.
+Verify: After merge, the first `Deploy preview` run on main shows the migrate job (check-only) listing 0000-0003 and 0005-0008 as applied and "nothing pending", then the deploy job runs.
 
 ## References
 
@@ -81,7 +90,9 @@ Verify: After merge, the first `Deploy preview` run on main shows the migrate jo
 - Decision: 2026-12-14 lifts story 1.3's 'Never: CI steps that migrate Neon' for this story only, per the hiring manager's Q1 answer.
 - Source conflict: the entry's verify line says "Drizzle matches hashes and `when`". Drizzle's migrator reads only the newest row's `created_at` and applies every journal entry with a later `when`; it never checks hashes or gaps. This story adds that check itself.
 - Target: Neon project `hiring-dashboard`, branch `production`, database `neondb`, endpoint `ep-summer-morning`: the origin of Hyperdrive `hiring-dashboard-preview`. Not the Neon branch named `preview`.
-- Assumption: secret name `NEON_DATABASE_URL`, holding the direct (non-pooled) connection string for the target above, owner role.
-- Assumption: proof plan is local tests plus a nothing-pending first run after merge; the first real apply is the next story that adds a migration, watched by the hiring manager.
+- Assumption: secret name `NEON_MIGRATE_DATABASE_URL` in the `preview` environment, holding the direct (non-pooled) connection string for the target above, owner role. The pooler breaks session advisory locks and is wrong for DDL.
+- Assumption: a repo script runs the check, then drizzle-orm's `migrate()` on the same connection under the lock, instead of `drizzle-kit migrate`: same table, same rows, no gap between check and apply (Winston, 2026-12-14).
+- Assumption: proof plan A: merge with the apply switch off, so the first run on main is check-only against Neon (reads history, prints "nothing pending", writes nothing); a one-line PR then turns apply on; the first real apply is the next genuine migration, watched by the hiring manager.
 - Open question: the hiring manager picks the proof plan (see the BMad HQ message).
+- Risk: there is no automatic rollback, and Neon's free plan has no restore window (story 1.1 plan); a bad apply is repaired by hand. Expand-first migrations keep this rare.
 - High-risk check beyond criteria: before the first run, the hiring manager confirms in the Neon console that the secret's host is `ep-summer-morning` without `-pooler`.
