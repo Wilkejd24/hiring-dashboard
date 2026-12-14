@@ -3,7 +3,7 @@ title: 'Find a candidate'
 type: feature
 ticket: 5
 created: '2026-12-14'
-status: in-review
+status: built
 baseline_revision: '03c5b3a35907e2238be8a10b15f6ebe73632064a'
 route: full
 route_source: auto
@@ -84,19 +84,19 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `package.json` -- add `unpdf@3.0.0` and `mammoth@1.13.1` exact (3.1.0 is two days old; arch allows 3.0.0); first test proves both import and run in Node, then `npm run build:worker` proves the Worker bundle.
-- [ ] `src/core/schema.ts`, `db/migrations/0008_document_text.sql` -- `document_text` per arch (status, method, body, search, attempts, ocr_pages, error_code, updated_at; checks on enums and `attempts >= 0`); append the backfill `INSERT … SELECT id, 'pending' FROM document ON CONFLICT DO NOTHING`.
-- [ ] `src/platform/ocr.ts` -- `OcrService.readPdfPages(pdf, pages)` (≤5 pages), `getOcrService()` null without `GOOGLE_VISION_API_KEY`; Vision call with `X-Goog-Api-Key` header (never in the URL or logs), `DOCUMENT_TEXT_DETECTION`, 30-second timeout, keeps only `fullTextAnnotation.text` per `context.pageNumber`; `setOcrServiceForTests`; `cloudflare-env.d.ts` and `.dev.vars.example` name the secret.
-- [ ] `src/core/text-extraction.ts` -- pure `extractText(bytes, mediaType, ocr)` → `{status, method, body, ocrPages, errorCode, retry}`: rules in Design Notes; positive list of readable types so `.odt` is `not_searchable` when 2.4 adds it.
-- [ ] `src/hiring/document-text.ts` -- `claimForExtractionTx(id)`, `claimSweepBatchTx(now, 5)` (`FOR UPDATE SKIP LOCKED`), `saveExtractionTx`; skips removed documents.
-- [ ] `src/access/text-extraction.ts` -- `extractDocumentText(documentId)` and `sweepPendingText(now)`: claim, read through `getFileStore()`, extract, save and record `document.text_extracted` in one transaction; never throws to the caller.
-- [ ] `src/core/job-token.ts`, `app/internal/text-sweep/route.ts`, `worker.ts`, `wrangler.jsonc` -- `scheduled` signs a 60-second HMAC job token with `FILE_LINK_SECRET` (separate message prefix from file links) and calls the app's own fetch with POST `/internal/text-sweep`; the route answers 404 to a missing or bad token; cron `*/15 * * * *` on the preview env.
-- [ ] `src/hiring/search.ts`, `src/access/search.ts` -- `searchCandidatesTx(tx, {q, roleId})` and `searchCandidates(actor, input)`; query rules in Design Notes; returns results plus the role list for the "In" menu.
-- [ ] `app/(staff)/layout.tsx`, `app/(staff)/search/page.tsx`, `app/(staff)/search/role-filter.tsx` -- header form (`role="search"`, GET `/search`, full row below 760px); results page per E02-UX-90..96 and the mockup; count in a polite live region.
-- [ ] `documents-card.tsx` -- "Not searchable" badge with the E02-UX-39a explanation on hover, focus and tap.
-- [ ] `tests/integration/text-extraction.test.ts`, `search.test.ts`, `ocr.test.ts`, `worker-entry.test.ts`, `permissions.test.ts`, `tests/fixtures/` (PDF builder, recorded Vision response) -- every matrix row except the e2e ones.
-- [ ] `tests/e2e/search.spec.ts` -- header box minimum length, results across roles, reference-letter and note snippets, interviewer gets the same results (captured email).
-- [ ] `README.md` -- search, text extraction, the sweep, the Vision secret and its launch-check item.
+- [x] `package.json` -- add `unpdf@3.0.0` and `mammoth@1.13.1` exact (3.1.0 is two days old; arch allows 3.0.0); first test proves both import and run in Node, then `npm run build:worker` proves the Worker bundle.
+- [x] `src/core/schema.ts`, `db/migrations/0008_document_text.sql` -- `document_text` per arch (status, method, body, search, attempts, ocr_pages, error_code, updated_at; checks on enums and `attempts >= 0`); append the backfill `INSERT … SELECT id, 'pending' FROM document ON CONFLICT DO NOTHING`.
+- [x] `src/platform/ocr.ts` -- `OcrService.readPdfPages(pdf, pages)` (≤5 pages), `getOcrService()` null without `GOOGLE_VISION_API_KEY`; Vision call with `X-Goog-Api-Key` header (never in the URL or logs), `DOCUMENT_TEXT_DETECTION`, 30-second timeout, keeps only `fullTextAnnotation.text` per `context.pageNumber`; `setOcrServiceForTests`; `cloudflare-env.d.ts` and `.dev.vars.example` name the secret.
+- [x] `src/core/text-extraction.ts` -- pure `extractText(bytes, mediaType, ocr)` → `{status, method, body, ocrPages, errorCode, retry}`: rules in Design Notes; positive list of readable types so `.odt` is `not_searchable` when 2.4 adds it.
+- [x] `src/hiring/document-text.ts` -- `claimForExtractionTx(id)`, `claimSweepBatchTx(now, 5)` (`FOR UPDATE SKIP LOCKED`), `saveExtractionTx`; skips removed documents.
+- [x] `src/access/text-extraction.ts` -- `extractDocumentText(documentId)` and `sweepPendingText(now)`: claim, read through `getFileStore()`, extract, save and record `document.text_extracted` in one transaction; never throws to the caller.
+- [x] `src/core/job-token.ts`, `app/internal/text-sweep/route.ts`, `worker.ts`, `wrangler.jsonc` -- `scheduled` signs a 60-second HMAC job token with `FILE_LINK_SECRET` (separate message prefix from file links) and calls the app's own fetch with POST `/internal/text-sweep`; the route answers 404 to a missing or bad token; cron `*/15 * * * *` on the preview env.
+- [x] `src/hiring/search.ts`, `src/access/search.ts` -- `searchCandidatesTx(tx, {q, roleId})` and `searchCandidates(actor, input)`; query rules in Design Notes; returns results plus the role list for the "In" menu.
+- [x] `app/(staff)/layout.tsx`, `app/(staff)/search/page.tsx`, `app/(staff)/search/role-filter.tsx` -- header form (`role="search"`, GET `/search`, full row below 760px); results page per E02-UX-90..96 and the mockup; count in a polite live region.
+- [x] `documents-card.tsx` -- "Not searchable" badge with the E02-UX-39a explanation on hover, focus and tap.
+- [x] `tests/integration/text-extraction.test.ts`, `search.test.ts`, `ocr.test.ts`, `worker-entry.test.ts`, `permissions.test.ts`, `tests/fixtures/` (PDF builder, recorded Vision response) -- every matrix row except the e2e ones.
+- [x] `tests/e2e/search.spec.ts` -- header box minimum length, results across roles, reference-letter and note snippets, interviewer gets the same results (captured email).
+- [x] `README.md` -- search, text extraction, the sweep, the Vision secret and its launch-check item.
 
 **Acceptance Criteria:**
 - WHEN a document is saved, the hiring dashboard shall answer the upload before extraction runs, and extraction shall not change the upload's result.
@@ -107,6 +107,9 @@ context:
 ## Implementation Notes
 
 - Environment (2026-12-14): `npm ci` done; local Postgres 16 running with role `hd`/`hd` and databases `hiring_dashboard_dev`, `_test`, `_e2e`. Chromium is preinstalled at `/opt/pw-browsers`; never run `playwright install`; run e2e with `--trace off`; if Playwright wants another browser build, point it at the installed one through an uncommitted scratch `PLAYWRIGHT_BROWSERS_PATH` symlink folder (see story 2.6's plan). No Cloudflare, Neon or Google calls; never read or print `GOOGLE_VISION_API_KEY`. Do not commit or push; the builder session does that.
+- Built 2026-12-14 by a coding subagent; review fixes applied by the same agent. Beyond the plan's wording: `withAccess` passes the allowed user to `run` (Actor is now `UserActor | SystemActor`; 10 call sites updated, plus story 2.4's import after the merge); the Add candidate resume and the import's stored files also start extraction after the response (`src/http/after-response.ts` wraps `after()`); the access log shows system events as "System"; the typography e2e covers `/search`; OCR page count in audit details is the running total; a row whose earlier attempts never saved ends `attempts_exhausted`; note authors appear by full user name.
+- Merge of origin/main (story 2.4, 2b9c6ea): migration renumbered to `0008_document_text` (journal idx 7, prevId = 0007 snapshot id; `drizzle-kit generate` reports no drift); kept 2.4's `NotSearchableBadge`, shown when `!isSearchableType(mediaType)` or `textStatus === "not_searchable"`; 2.4's journal test now finds 0007 by tag.
+- Review pass 1: see Review Triage Log; finding 3 resolved by the hiring manager (option B, pdf-lib 1.17.1).
 
 ## Plan Change Log
 
