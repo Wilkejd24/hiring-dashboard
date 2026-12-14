@@ -1,12 +1,12 @@
 ---
-id: 4
+id: 1
 type: story
 title: "Admin changes wait out a concurrent demotion"
-parent: epic-accounts-and-permissions
+parent: epic-records-and-safeguards
 covers: [E01-REQ-09, E01-REQ-11]
 invariants: [INV-1, INV-9]
 context: [_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-accounts-and-permissions/tickets/story-accounts-hardening-after-the-epic-1-retrospective-plan.md]
-after: [3]
+after: ["1.3"]
 refined: true
 hitl: false
 risk: medium
@@ -43,7 +43,7 @@ Verify: `npm test` passes, including the two-connection tests above.
 
 ## References
 
-- parent — _bmad-output/initiative-hiring-dashboard/tickets/epic-accounts-and-permissions/epic-accounts-and-permissions.md, section Requirements
+- parent — _bmad-output/initiative-hiring-dashboard/tickets/epic-records-and-safeguards/epic-records-and-safeguards.md
 - review — _bmad-output/initiative-hiring-dashboard/tickets/epic-accounts-and-permissions/tickets/story-accounts-hardening-after-the-epic-1-retrospective-plan.md, Review Triage Log, "Full code review after merge", F2
 
 ## Notes
