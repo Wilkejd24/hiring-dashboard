@@ -3,14 +3,14 @@ title: 'Launch check before the first real applicant'
 type: feature
 ticket: '3'
 created: '2026-12-14'
-status: in-progress
+status: in-review
 baseline_revision: '8345a5ec719230b05acedadf8e419533186bacda'
 route: full
 route_source: auto
 risk: high
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context: [_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, db/migrations/0002_audit_append_only.sql, src/identity/session.ts, src/access/import.ts, tests/integration/global-setup.ts, README.md]
 ---
@@ -29,7 +29,7 @@ context: [_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/a
 
 **Always:** INV-9: the audit table stays append-only; the app role gets only `SELECT, INSERT` on `audit_event`. INV-10: never print secrets, connection strings or the role's password. Migration follows README "Expand first": the running Worker (owner role) keeps working. AD-15: logs carry ids, enums, counts and error names only.
 
-**Never:** change Cloudflare, Neon or GitHub settings (person steps only); rewrite or delete audit rows (item 4's masking waits for the hiring manager's answer); commit real applicant data; change what the app shows besides the banner rule; touch the sweep batch or import limits; story 6.1's admin lock work.
+**Never:** change Cloudflare, Neon or GitHub settings (person steps only); rewrite or delete audit rows, except migration 0010's one-time masking of older typed sign-in addresses (hiring manager, Q3, 2026-12-14); commit real applicant data; change what the app shows besides the banner rule; touch the sweep batch or import limits; story 6.1's admin lock work.
 
 ## I/O & Edge-Case Matrix
 
@@ -40,6 +40,7 @@ context: [_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/a
 | INV-9 | App role grants | every table in `public` | full DML except `audit_event` (`SELECT, INSERT`); owns none | Catalog test fails on a new ungranted table |
 | INV-9 | Suite as app role | `npm test` with the app pool as `hiring_app` | passes | Reset uses an owner pool |
 | AD-15 | Import save query error | trigger raises on `person` insert, CSV has name + email | log has `DrizzleQueryError`, no name or email | answer unchanged (`save_failed`) |
+| INV-9 | Masking (Q3) | older `sign_in.refused` rows with full typed addresses | masked as `maskEmail`; one `audit_event.redacted` with the count; trigger back on; rollback leaves all as was | Owner-only; app role cannot lift the trigger |
 | AD-15 | Any logged failure | error with PII in message | log fields: name, Postgres code only | — |
 
 </frozen-after-approval>
@@ -60,13 +61,14 @@ context: [_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/a
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/core/log.ts` + call sites -- error name and code only -- AD-15, item 9
-- [ ] `tests/integration/log-fields.test.ts` -- helper test; import save query error leaks no name/email; source scan forbids `.message`/raw error in `console.*`
-- [ ] `src/identity/session.ts` + test -- valid date only
-- [ ] `db/migrations/0009_app_role.sql` + journal/snapshot -- app role
-- [ ] test harness runs as `hiring_app`; `audit-permanent.test.ts` app-role cases
-- [ ] `wrangler.jsonc` -- production cron
-- [ ] `README.md`, runbooks, launch-check record with person steps
+- [x] `src/core/log.ts` + call sites -- error name and code only -- AD-15, item 9
+- [x] `tests/integration/log-fields.test.ts` -- helper test; import save query error leaks no name/email; source scan forbids `.message`/raw error in `console.*`
+- [x] `src/identity/session.ts` + test -- valid date only
+- [x] `db/migrations/0009_app_role.sql` + journal/snapshot -- app role
+- [x] test harness runs as `hiring_app`; `audit-permanent.test.ts` app-role cases
+- [x] `wrangler.jsonc` -- production cron
+- [x] `README.md`, runbooks, launch-check record with person steps
+- [x] `db/migrations/0010_mask_sign_in_addresses.sql` + `tests/integration/mask-migration.test.ts` -- Q3 masking (added after the hiring manager's answer)
 
 **Acceptance Criteria:**
 - WHEN the full integration suite runs, the app pool shall connect as `hiring_app`.
@@ -75,8 +77,13 @@ context: [_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/a
 ## Implementation Notes
 
 - 2026-12-14 (planning): the implementer does the code tasks and the README's code-facing lines (local `createrole`, app role paragraph in "Audit events are append-only", `LAUNCH_CHECK_DATE` row). The orchestrator writes `docs/runbooks/` and `docs/launch-check/` (they carry the read-only evidence gathered in planning).
+- 2026-12-14 (implementer): all code tasks done; drizzle-kit named the custom migration `0008_…`, renamed to `0009_app_role` per README and `0008_snapshot.json` restored. `DrizzleQueryError.name` is "Error", so `errorFields` falls back to the constructor name. Every `console.*` with an error in `src/`, `app/` and `worker.ts` uses `errorFields`, not only the listed sites. `send-failure.test.ts` expectation changed to the name only.
+- 2026-12-14 (orchestrator): added `0010_mask_sign_in_addresses` (renamed from drizzle's `0009_…`, `0009_snapshot.json` restored, new `0010_snapshot.json`) and `mask-migration.test.ts`; masked only `sign_in.refused` rows with reason `unknown_or_inactive_email` and a string `email` not already containing `***` (`user.created` rows of the first admin keep their staff address, outside A11). `migrations.test.ts` counts moved to 10 migrations and the fixture renamed `0011_fixture`. Local `hd` made superuser to match CI so `migrations.test.ts` runs here.
+- Verification 2026-12-14: typecheck, lint, `drizzle-kit check` clean; `npm test` 32 files, 417 tests pass (app pool as `hiring_app`); `npm run build:worker` builds.
 
 ## Plan Change Log
+
+- 2026-12-14: the hiring manager answered Q1-Q5 (relayed by BMad HQ). Q3 = mask older typed sign-in addresses once before launch; the frozen **Never** line and the I/O matrix were amended to admit migration 0010 (the hiring manager's own renegotiation). Q2 = stay on Neon Free with a weekly manual snapshot (accepted deviation; runbook and record changed, no code). KEEP: everything else in the plan.
 
 ## Review Triage Log
 

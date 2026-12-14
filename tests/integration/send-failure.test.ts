@@ -20,8 +20,9 @@ describe("E01-REQ-01 send failure", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const result = await requestSignInLink({ email: "manager@example.org" }, new Headers());
     expect(result).toEqual({ ok: true, data: { message: SIGN_IN_CONFIRMATION } });
-    expect(log).toHaveBeenCalledWith("sign_in_link.send_failed", expect.objectContaining({ error: "Resend is down" }));
-    // The log never carries the link or its token.
+    expect(log).toHaveBeenCalledWith("sign_in_link.send_failed", { userId: expect.any(String), error: "Error" });
+    // AD-15: the error's kind only, never its message, the link or its token.
+    expect(JSON.stringify(log.mock.calls)).not.toContain("Resend is down");
     expect(JSON.stringify(log.mock.calls)).not.toContain("token=");
     log.mockRestore();
   });

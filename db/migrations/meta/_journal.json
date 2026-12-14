@@ -64,6 +64,13 @@
       "when": 1797287585448,
       "tag": "0009_app_role",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797288022665,
+      "tag": "0010_mask_sign_in_addresses",
+      "breakpoints": true
     }
   ]
 }

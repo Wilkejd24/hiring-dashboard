@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { sql } from "drizzle-orm";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { confirmImport, IMPORT_FAILED_MESSAGE } from "@/src/access/import";
 import { errorFields } from "@/src/core/log";
 import { actorFor, addUser, openRole, ownerDb, resetDatabase } from "./helpers";
@@ -44,7 +44,7 @@ describe("errorFields", () => {
 describe("an import save query error leaks no name or email (AD-15)", () => {
   const NAME = "Quentin Lockwood";
   const EMAIL = "quentin.lockwood@example.org";
-  let log: ReturnType<typeof vi.spyOn>;
+  let log: MockInstance<typeof console.error>;
 
   beforeEach(async () => {
     await resetDatabase();
