@@ -3,7 +3,7 @@ title: 'Migrations run in CI before each preview deploy'
 type: feature
 ticket: '2'
 created: '2026-12-14'
-status: draft
+status: in-progress
 baseline_revision: 'f859853513c5c496bef58373db79e550da7b19e2'
 route: full
 route_source: auto
