@@ -3,7 +3,7 @@ title: 'Admin manages users and app roles, and every access is recorded'
 type: feature
 ticket: '2'
 created: '2026-12-14'
-status: in-progress
+status: in-review
 baseline_revision: 'decb3b5d874a18d260aa554a562f92744e454b89'
 route: full
 route_source: auto
