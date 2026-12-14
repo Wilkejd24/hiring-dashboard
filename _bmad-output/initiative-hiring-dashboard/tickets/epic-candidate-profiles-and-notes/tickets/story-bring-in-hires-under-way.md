@@ -6,7 +6,7 @@ parent: epic-candidate-profiles-and-notes
 covers: [E02-REQ-07, E02-REQ-33, E02-REQ-34, E02-REQ-35, E02-REQ-36, E02-REQ-57, E02-REQ-58, E02-REQ-62, E02-REQ-63, E02-REQ-64, E02-REQ-65, E02-REQ-42, E02-REQ-43, E02-REQ-50]
 okrs: []
 invariants: [INV-1, INV-6, INV-9]
-context: [_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md, docs/brand/DESIGN.md]
+context: [_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/EXPERIENCE.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/mockups/epic-2-screens.html, docs/brand/DESIGN.md]
 after: [1, 2, 3, '1.2']
 refined: true
 hitl: true
@@ -40,6 +40,9 @@ An exported search from Assist AI, with its Google Drive folder as a ZIP, become
 - **ZIP limits:** IF an import ZIP exceeds 100 MB or 200 files, THEN the hiring dashboard shall refuse the ZIP.
 - **One file fails:** IF storing one ZIP file fails, THEN the hiring dashboard shall list that file as skipped and keep the created applications.
 - **No decision date:** IF an imported outcome has no decision date, THEN the hiring dashboard shall use the import time.
+- **Match outcomes:** WHEN an import file has outcome values, the hiring dashboard shall ask the hiring manager to match each to an outcome or none.
+- **Preview shows ratings and dates:** The hiring dashboard shall show each row's rating from the screening sort and its decision date in the import preview.
+- **Preview shows files:** The hiring dashboard shall list in the import preview each ZIP file with its candidate, and each skipped file with its cause.
 - **Import columns:** The hiring dashboard shall publish its import columns: name, email address, phone, source, stage, outcome, decision date and screening sort.
 - **Nothing saved early:** IF the hiring manager cancels the preview, THEN the hiring dashboard shall save no application.
 - **Permission rows:** The hiring dashboard shall check `candidate.import` for imports, granted to hiring manager and admin only.
@@ -75,6 +78,8 @@ An exported search from Assist AI, with its Google Drive folder as a ZIP, become
 | ZIP limits | 101 MB ZIP; ZIP with 201 files | Both refused before preview | Integration test |
 | One file fails | File store fails on one file | That file skipped; applications and other files kept | Integration test with a failing adapter |
 | No decision date | Declined row with no date | Decision date is the import time | Integration test |
+| Match outcomes | File outcomes "Not selected" and "Hired" | Matched to Declined and Hired before review | End-to-end test |
+| Preview shows ratings and dates, Preview shows files | Upload a CSV and ZIP | Review lists rating, decision date and files per row, plus skipped files with causes | End-to-end test |
 | Import columns | Open the import page | Column list shown and downloadable as a CSV header | End-to-end test |
 | E02-REQ-43, E02-REQ-50, E02-REQ-42 | Interviewer imports; admin imports | Interviewer refused and logged; admin allowed; events recorded | Automated test |
 
@@ -86,6 +91,8 @@ Verify: The hiring manager imports a real Assist AI export and its Drive folder 
 - prd — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, sections Journeys and flows (E02-UJ-6), Open questions
 - architecture — _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md (AD-4, AD-5)
 - architecture — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md (AD-13, AD-14, AD-15, AD-16, AD-21, AD-22)
+- design — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/EXPERIENCE.md (#import)
+- design — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/mockups/epic-2-screens.html
 - design — docs/brand/DESIGN.md
 
 ## Notes
@@ -98,5 +105,8 @@ Verify: The hiring manager imports a real Assist AI export and its Drive folder 
 - Decision: 2026-12-14 the decision date is stored on the application (`decided_at`), set from the row's date; the import writes no backdated history entry, and E06 reads the column (AD-21, Winston).
 - Decision: 2026-12-14 ZIP matching, limits and the rating map follow AD-22: normalized names, ambiguous or refused files skipped, files only for applications this import creates, one ZIP of at most 100 MB and 200 files, and a failed file leaves the applications in place (Winston).
 - Builder check: the 100 MB limit comes from Cloudflare's request size limit as Winston recalled it; confirm it before building.
+- Decision: 2026-12-14 screens follow Sally\'s EXPERIENCE.md#import (E02-UX-79..88): four steps, nothing saved before "Import n candidates", Import on every role past Draft, and outcome matching (E02-UX-82a). The published import columns remove the "Match columns" step (E02-UX-89). Step 1 also accepts the optional ZIP.
+- Note: Sally worked from E02-REQ-01..61; the three preview lines above give E02-REQ-62..65 their home in steps 1 and 3. Her mockup does not show them yet; offered back to her, not blocking.
+- Assumption: a file with no stage column puts every row in the role\'s first stage (E02-UX-83).
 - Open question: E02-OQ-8 Winston's lean is to keep skipping Indeed .html files, or save each as a plain-text document of its visible text; converting to PDF would tie the step to Cloudflare. Hiring manager; before this story is built.
 - Decision: 2026-12-14 the hiring manager approved this story's requirements and verification, including the rating mapping, the ZIP import, the import columns and skipping ambiguous file names.

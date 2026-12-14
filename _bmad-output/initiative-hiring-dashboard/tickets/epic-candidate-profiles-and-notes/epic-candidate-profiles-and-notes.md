@@ -11,6 +11,7 @@ sources:
 companions:
   - _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md
   - _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md
+  - _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/EXPERIENCE.md
   - _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md
   - docs/brand/DESIGN.md
 after: [epic-accounts-and-permissions]
@@ -173,6 +174,8 @@ All 65 requirements, the OKR-3 measurement and the four binding invariants are o
 - prd — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, sections Journeys and flows, Rules, edge cases and failure modes, Seams, Chunky story slice map
 - architecture — _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, sections AD-4, AD-5, AD-6, AD-11, Capability map
 - architecture — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md, sections Story seam contracts, Data schema and migrations, AD-13 to AD-22
+- design — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/EXPERIENCE.md
+- design — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/mockups/epic-2-screens.html
 - design — docs/brand/DESIGN.md
 
 ## Notes
@@ -186,7 +189,8 @@ All 65 requirements, the OKR-3 measurement and the four binding invariants are o
 - Decision: 2026-12-14 import questions settled in the epic PRD (commit 5fcbc33): imported candidates take a rating from their Assist AI screening sort: Advance to Strong, Maybe to Maybe, Pass to Not a fit, none set Top candidate, no sort stays unrated (E02-OQ-7, E02-REQ-62, hiring manager, commit e2888d8); retention counts from the original decision date (E02-OQ-4, E02-REQ-65, hiring manager); the Drive folder comes in as a ZIP matched by file name, and the dashboard publishes its own import columns (E02-OQ-3, E02-REQ-63, E02-REQ-64; settled by BMad HQ, confirmed by the hiring manager with story 2.4's approval).
 - Parked: E02-OQ-8 whether Indeed HTML files in an import ZIP become PDFs instead of being skipped; hiring manager with Winston; before story 4 is built, does not block refining it.
 - Decision: 2026-12-14 E02-OQ-6 answered: Google Cloud Vision for scanned PDF pages only, $0 at this volume, no storage or training on input; Workers Paid before S5 (AD-19; hiring manager chose it).
-- Assumption: with no `ux-epic`, builders lay out screens from DESIGN.md and the epic PRD journeys. Sally (`ux-epic`, fresh chat) accepted by the hiring manager 2026-12-14, before S1; her run goes in `ux-epic-candidate-profiles-and-notes/` here.
+- Decision: 2026-12-14 Sally's ux-epic is final (EXPERIENCE.md, E02-UX-01..105, clickable mockups; 15 hiring manager decisions) and is wired into every story.
+- Source conflict: stage names for applications on older setup versions — AD-13 says the application's own version's name; E02-UX-19 says the newest name. Both cite the hiring manager. Story 1 stays unrefined until settled.
 - Decision: 2026-12-14 Winston's arch-epic is final (AD-13 to AD-22) and its story-ticket changes are applied to stories 1, 2, 3 and 5, with audit names aligned on story 4. Stage removal is refused only while open applications sit in the stage; E02-REQ-09 now says open applications (hiring manager; epic PRD b4988a7).
 - Decision: 2026-12-14 story 1.2 merged to main (2185eb1): reused permission names and `withAccess` match; S1 adds `src/hiring` to the lint rule and starts migrations at 0003; S3 adds domain-refusal recording (AD-20); S5 adds the system actor (AD-17).
 - Decision: 2026-12-14 Winston added AD-21 (application decision date, set by S3 and S4, read by E06) and AD-22 (import rating map, ZIP matching and limits); applied to stories 3 and 4.

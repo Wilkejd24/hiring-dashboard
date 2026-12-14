@@ -6,7 +6,7 @@ parent: epic-candidate-profiles-and-notes
 covers: [E02-REQ-37, E02-REQ-38, E02-REQ-39, E02-REQ-44, E02-REQ-45, E02-REQ-42, E02-REQ-43, E02-REQ-50]
 okrs: []
 invariants: [INV-1, INV-9, INV-10]
-context: [_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md, docs/brand/DESIGN.md]
+context: [_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/EXPERIENCE.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/mockups/epic-2-screens.html, docs/brand/DESIGN.md]
 after: [2, 3, '1.2']
 refined: false
 hitl: true
@@ -34,6 +34,9 @@ The hiring manager and interviewers search across roles by name, email, notes an
 - **Audit names:** The data access layer shall record candidate.searched with the role filter and result ids, never the search words.
 - **System actor:** The data access layer shall record document.text_extracted with the system actor and the extraction status.
 - **Audit details:** The data access layer shall record only ids, enum values and counts in audit event details.
+- **Header search:** The hiring dashboard shall show a candidate search box in the staff header on every staff page.
+- **Minimum length:** IF a search has fewer than 2 characters, THEN the hiring dashboard shall ask for at least 2.
+- **Snippets:** The hiring dashboard shall show, under each result, each match source with about 12 words around the match.
 - **Scanned pages only:** The hiring dashboard shall send the OCR service only PDF pages under 20 characters of text, at most 20 per document.
 
 ## Invariants & Boundaries
@@ -55,6 +58,8 @@ The hiring manager and interviewers search across roles by name, email, notes an
 | E02-REQ-39 | Search a word found only in the reference letter | Result names the reference letter | End-to-end test |
 | Must not change (removed) | Search a word found only in a removed document | No result | Integration test |
 | Text is applicant data | Request text or search without permission; check database encryption | Request refused and logged; platform encryption at rest confirmed at the launch check | Integration test; launch check |
+| Header search, Minimum length | Type "S" in the header box; then "Spanish" | Asks for 2 characters; then opens results | End-to-end test |
+| Snippets | Search a word in a resume and a note | "In Resume.pdf" and "In a note by Chad" lines with the word highlighted | End-to-end test |
 | Permission rows, E02-REQ-43 | Test interviewer searches | Same results as the hiring manager | End-to-end test with captured email |
 | E02-REQ-50, E02-REQ-42 | Admin searches; every search | Allowed; candidate.searched logged | Automated test |
 
@@ -66,6 +71,8 @@ Verify: On the deployed preview, the hiring manager uploads a scanned PDF and a 
 - prd — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, sections Journeys and flows (E02-UJ-7), Seams, Changes to the parent, Open questions
 - architecture — _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md (AD-4, AD-6, AD-9, AD-11)
 - architecture — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md (AD-15, AD-17, AD-18, AD-19)
+- design — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/EXPERIENCE.md (#search)
+- design — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/mockups/epic-2-screens.html
 - design — docs/brand/DESIGN.md
 
 ## Notes
@@ -78,3 +85,4 @@ Verify: On the deployed preview, the hiring manager uploads a scanned PDF and a 
 - Re-check against main 2185eb1: the `Actor` type has only the user kind, so this story adds the system actor (AD-17).
 - Builder check: Google's v1 `files:annotate` reference sits under a deprecation path; confirm it before creating the key, and call Document AI OCR instead if it is deprecated (same terms and free tier).
 - Decision: 2026-12-14 a backfill marks every earlier document pending, and the 15-minute sweep extracts it (arch-epic, Text extraction).
+- Decision: 2026-12-14 screens follow Sally\'s EXPERIENCE.md#search (E02-UX-90..97): header search box, "In" role menu, one result per application with snippets naming the source (hiring manager).

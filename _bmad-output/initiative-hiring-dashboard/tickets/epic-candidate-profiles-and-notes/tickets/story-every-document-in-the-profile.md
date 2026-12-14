@@ -6,7 +6,7 @@ parent: epic-candidate-profiles-and-notes
 covers: [E02-REQ-11, E02-REQ-16, E02-REQ-17, E02-REQ-18, E02-REQ-19, E02-REQ-20, E02-REQ-53, E02-REQ-59, E02-REQ-60, E02-REQ-61, E02-REQ-42, E02-REQ-43, E02-REQ-50]
 okrs: [OKR-3]
 invariants: [INV-1, INV-6, INV-9, INV-10]
-context: [_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md, docs/brand/DESIGN.md]
+context: [_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/EXPERIENCE.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/mockups/epic-2-screens.html, docs/brand/DESIGN.md]
 after: [1, '1.2']
 refined: true
 hitl: true
@@ -71,6 +71,8 @@ Verify: On the deployed preview, the hiring manager drops three files and a 60 M
 - prd — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, sections Journeys and flows (E02-UJ-3), Rules, edge cases and failure modes, Seams
 - architecture — _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md (AD-4, AD-6, AD-9, AD-11)
 - architecture — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md (AD-15, AD-16)
+- design — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/EXPERIENCE.md (#documents)
+- design — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/mockups/epic-2-screens.html
 - design — docs/brand/DESIGN.md
 
 ## Notes
@@ -82,5 +84,7 @@ Verify: On the deployed preview, the hiring manager drops three files and a 60 M
 - Decision: 2026-12-14 whichever of S2 and S3 is built second checks that uploads and removals appear in the profile history (E02-REQ-32).
 - Decision: 2026-12-14 files go through one adapter in `src/platform/files.ts`, and downloads use a signed 5-minute app link, never a bucket address (AD-16).
 - Decision: 2026-12-14 "Word" means .docx and .doc; .doc files upload and download but are not searchable (AD-17, hiring manager).
+- Decision: 2026-12-14 screens follow Sally\'s EXPERIENCE.md#documents (E02-UX-38..51): Word and plain-text files download only, like Word; the viewer steps between documents; the resume chosen on the add form becomes the first document.
+- Note: E02-UX-48 says the storage service refuses an expired link; under AD-16 the app\'s `/files` route refuses it. Same outcome for the user.
 - High risk check: a reviewer confirms on the preview that no page or API response carries a bucket address, and that a copied link fails for a signed-out browser after 5 minutes.
 - Decision: 2026-12-14 the hiring manager approved this story's requirements and verification.
