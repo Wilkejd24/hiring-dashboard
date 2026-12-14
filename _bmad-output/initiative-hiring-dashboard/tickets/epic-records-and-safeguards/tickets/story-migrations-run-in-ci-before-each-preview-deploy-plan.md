@@ -3,7 +3,7 @@ title: 'Migrations run in CI before each preview deploy'
 type: feature
 ticket: '2'
 created: '2026-12-14'
-status: built
+status: done
 baseline_revision: 'f859853513c5c496bef58373db79e550da7b19e2'
 route: full
 route_source: auto
@@ -94,6 +94,8 @@ context: [.github/workflows/deploy-preview.yml, drizzle.config.ts, db/migrations
 
 - **2026-12-14, first CI run on main (check-only).** PR #23 merged (99325f4) after the hiring manager added `NEON_MIGRATE_DATABASE_URL` to the `preview` environment. Run 49391753946 passed test, migrate and deploy. The Migrate step printed `Mode: check only`, `Applied (8): 0000_init … 0008_document_text` (no 0004), `Pending: nothing pending`, `Done: nothing to do.` Nothing was written to Neon. Relayed by BMad HQ.
 - **2026-12-14, apply switched on.** With the hiring manager's approval (via BMad HQ), branch `claude/story-6-2-apply-on` applies the prepared patch: `MIGRATE_APPLY` `"false"` → `"true"`, its test assertion, and the README and workflow comment wording. The first run after that merge should print `Mode: apply`, the same `Applied (8)`, `Pending: nothing pending`, `Done: nothing to do.`; the first real apply is the next migration.
+
+- Apply on, verified (hiring manager, 2026-12-14): PR #24 merged as b04afbc. CI run 49394967388 passed test, migrate and deploy; the Migrate step printed Mode: apply, Applied (8) 0000-0008 (no 0004), Pending: nothing pending, Done: nothing to do. From now on, migrations reach Neon only through this CI step; the SQL Editor is no longer used for them.
 
 ## Plan Change Log
 
