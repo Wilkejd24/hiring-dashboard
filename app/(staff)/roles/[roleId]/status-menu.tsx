@@ -111,7 +111,7 @@ export function RoleStatusMenu({
               <form key={item.label} action={formAction}>
                 <input type="hidden" name="roleId" value={roleId} />
                 <input type="hidden" name="to" value={item.to} />
-                <button type="submit" role="menuitem" disabled={pending} className="block w-full px-3.5 py-2 text-left text-sm hover:bg-porcelain">
+                <button type="submit" role="menuitem" disabled={pending} className="block w-full px-3.5 py-2 text-left text-sm enabled:hover:bg-porcelain disabled:cursor-default">
                   {item.label}
                 </button>
               </form>

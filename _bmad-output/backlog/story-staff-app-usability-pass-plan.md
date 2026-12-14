@@ -3,14 +3,14 @@ title: 'Staff app usability pass: drag to reorder stages, clickable-looking cont
 type: feature
 ticket: 'story-staff-app-usability-pass'
 created: '2026-12-14'
-status: in-progress
+status: in-review
 baseline_revision: '358a47cdc3b806b578355dd37ef70a3fddfa25f4'
 route: full
 route_source: auto
 risk: low
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - "_bmad-output/backlog/story-staff-app-usability-pass.md"
@@ -67,15 +67,15 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `app/globals.css` -- in `@layer base` add: `cursor: pointer` for `a[href]`, `button:not(:disabled)`, `summary`, `[role="button"]`, `[role="menuitem"]:not([aria-disabled="true"])`, `select:not(:disabled)`, `input[type="checkbox"]:not(:disabled)`, `input[type="radio"]:not(:disabled)`, `input[type="file"]:not(:disabled)`; `a[href]:hover { text-decoration-line: underline; text-decoration-thickness: 2px }`; `button:not(:disabled):hover { text-decoration-thickness: 2px }`; add token `--ccc-terracotta-hover: #A5643E` and map `--color-terracotta-hover` in `@theme inline` -- one rule set for every control.
-- [ ] `app/(staff)/roles/ui.tsx` -- `primaryButton`: `no-underline enabled:hover:bg-terracotta-hover enabled:hover:border-terracotta-hover`; `secondaryButton`: `no-underline enabled:hover:bg-alabaster`; `textButton`: `enabled:hover:decoration-2` -- shared look. (`enabled:` keeps disabled buttons unchanged; for a `<Link>` using these, `enabled:` does not match, so link-styled buttons use `hover:` variants — add a `primaryLink`/`secondaryLink` pair only if such links exist.)
-- [ ] `app/(staff)/roles/[roleId]/setup/stage-editor.tsx` -- `iconButton` gets `enabled:hover:bg-alabaster enabled:hover:border-charcoal disabled:cursor-not-allowed`; add a drag handle per editable row and pointer-event drag (Design Notes) that ends in `change(next)`; keep ↑/↓/✕ -- REQ-01, REQ-02.
-- [ ] `src/hiring/setup-definition.ts` -- add `moveStage<T>(list: T[], from: number, to: number): T[]` (new array; out-of-range or same index returns a copy) and use it in `move()` and the drag.
-- [ ] Raw-styled controls across `app/` (Code Map list) -- give every enabled button and link a hover change and no stray underline on box-styled links -- REQ-03, REQ-04.
-- [ ] `tests/integration/stage-order.test.ts` -- unit-test `moveStage` (down, up, to ends, same index, out of range).
-- [ ] `tests/e2e/usability.spec.ts` -- new spec, synthetic data: (a) Draft role: mouse drag stage 1 below stage 3 → order, "Stages saved.", reload keeps it; Esc mid-drag reverts; (b) touch drag via CDP `Input.dispatchTouchEvent` (touchStart/touchMove/touchEnd on the handle) moves a stage; (c) keyboard: focus "Move … down", press Enter then Space → order; first ↑ and last ↓ disabled; (d) past Draft: drag shows the version banner, Save stages → "Saved as setup version 2."; (e) style sweep over roles home, role candidates, setup, a profile, users, access log: every visible enabled `button, a[href], summary` has computed `cursor: pointer` and a computed-style difference on `hover()` (background-color, border-color, color, text-decoration-line, text-decoration-thickness); each shared style (primary, secondary, text, icon) is named in at least one assertion; Tab to a button → outline 3px solid rgb(95, 72, 61).
-- [ ] `docs/brand/DESIGN.md` -- add "### Interactive states" under "App typography (staff app)" with the table from Design Notes.
-- [ ] `README.md` -- one line under Roles and candidates "Stages and setup versions": stages reorder by dragging the handle or with ↑/↓.
+- [x] `app/globals.css` -- in `@layer base` add: `cursor: pointer` for `a[href]`, `button:not(:disabled)`, `summary`, `[role="button"]`, `[role="menuitem"]:not([aria-disabled="true"])`, `select:not(:disabled)`, `input[type="checkbox"]:not(:disabled)`, `input[type="radio"]:not(:disabled)`, `input[type="file"]:not(:disabled)`; `a[href]:hover { text-decoration-line: underline; text-decoration-thickness: 2px }`; `button:not(:disabled):hover { text-decoration-thickness: 2px }`; add token `--ccc-terracotta-hover: #A5643E` and map `--color-terracotta-hover` in `@theme inline` -- one rule set for every control.
+- [x] `app/(staff)/roles/ui.tsx` -- `primaryButton`: `no-underline enabled:hover:bg-terracotta-hover enabled:hover:border-terracotta-hover`; `secondaryButton`: `no-underline enabled:hover:bg-alabaster`; `textButton`: `enabled:hover:decoration-2` -- shared look. (`enabled:` keeps disabled buttons unchanged; for a `<Link>` using these, `enabled:` does not match, so link-styled buttons use `hover:` variants — add a `primaryLink`/`secondaryLink` pair only if such links exist.)
+- [x] `app/(staff)/roles/[roleId]/setup/stage-editor.tsx` -- `iconButton` gets `enabled:hover:bg-alabaster enabled:hover:border-charcoal disabled:cursor-not-allowed`; add a drag handle per editable row and pointer-event drag (Design Notes) that ends in `change(next)`; keep ↑/↓/✕ -- REQ-01, REQ-02.
+- [x] `src/hiring/setup-definition.ts` -- add `moveStage<T>(list: T[], from: number, to: number): T[]` (new array; out-of-range or same index returns a copy) and use it in `move()` and the drag.
+- [x] Raw-styled controls across `app/` (Code Map list) -- give every enabled button and link a hover change and no stray underline on box-styled links -- REQ-03, REQ-04.
+- [x] `tests/integration/stage-order.test.ts` -- unit-test `moveStage` (down, up, to ends, same index, out of range).
+- [x] `tests/e2e/usability.spec.ts` -- new spec, synthetic data: (a) Draft role: mouse drag stage 1 below stage 3 → order, "Stages saved.", reload keeps it; Esc mid-drag reverts; (b) touch drag via CDP `Input.dispatchTouchEvent` (touchStart/touchMove/touchEnd on the handle) moves a stage; (c) keyboard: focus "Move … down", press Enter then Space → order; first ↑ and last ↓ disabled; (d) past Draft: drag shows the version banner, Save stages → "Saved as setup version 2."; (e) style sweep over roles home, role candidates, setup, a profile, users, access log: every visible enabled `button, a[href], summary` has computed `cursor: pointer` and a computed-style difference on `hover()` (background-color, border-color, color, text-decoration-line, text-decoration-thickness); each shared style (primary, secondary, text, icon) is named in at least one assertion; Tab to a button → outline 3px solid rgb(95, 72, 61).
+- [x] `docs/brand/DESIGN.md` -- add "### Interactive states" under "App typography (staff app)" with the table from Design Notes.
+- [x] `README.md` -- one line under Roles and candidates "Stages and setup versions": stages reorder by dragging the handle or with ↑/↓.
 
 **Acceptance Criteria:**
 - REQ-01: WHEN the hiring manager drags a stage's handle with a mouse or by touch and releases it, the stage editor shall show the stage at the drop position and save it through the existing stage-save path.
@@ -84,9 +84,26 @@ context:
 
 ## Implementation Notes
 
+- Drag listens for move, up, cancel and Esc on `window` (not only on the captured handle): React moves the dragged `<li>` when a row goes down, which drops pointer capture. Each reorder renders with `flushSync`, so the next move measures rows in their new places. The latest order lives in the drag ref, and the drop calls `change(drag.order)`.
+- While dragging, `overflow-anchor: none` and the `stage-dragging` class (globals.css: `cursor: grabbing !important` on every element) are set on `<html>`, restored on drop/cancel. Without it, Chrome's scroll anchoring shifts a scrolled page as rows swap and the row overshoots (found by the e2e past-Draft drag).
+- On editable rows where dragging is not available (saving, or one stage) an empty spacer keeps the row layout steady.
+- Box-styled links in server components (Import CSV, stage chips) get the hover classes inline: `ui.tsx` is a client module, so its constants cannot be used there. No `primaryLink`/`secondaryLink` was needed.
+- The e2e sweep counts a thicker underline only when an underline is drawn, so a button's 2px thickness on its own is not a visible hover change.
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+Pass 1 (quick lens): high 0, medium 0, low 6, false 0, maybe-false 0. All routed to patch.
+
+| # | Finding | Verdict | Route | Evidence / action |
+|---|---|---|---|---|
+| 1 | status-menu disabled item uses `not-allowed`; DESIGN.md and move-menu say default cursor | low | patch | `status-menu.tsx:114` has `disabled:cursor-not-allowed`; change it to `disabled:cursor-default` |
+| 2 | Rating "Clear" button has no `not-allowed` cursor while disabled | low | patch | `rating-control.tsx` Clear is `disabled={pending}` with no disabled cursor; add `disabled:cursor-not-allowed` |
+| 3 | Large Terracotta buttons (sign-in, user forms) differ from DESIGN.md Primary row (no border, 70% disabled) | low | patch | Add the large-button variant to the DESIGN.md table rather than restyling them |
+| 4 | Grabbing cursor flips over buttons and inputs during a drag | low | patch | Only `body.style.cursor` is set; force `grabbing` on all elements while dragging |
+| 5 | pointercancel path in matrix row REQ-01 Cancel not tested | low | patch | spec covers Esc only; add a CDP `touchCancel` case |
+| 6 | Drop index measured on `<li>`, which can include the remove-error box | low | patch | measure the `[data-testid="stage-row"]` inside each `<li>` |
 
 ## Design Notes
 

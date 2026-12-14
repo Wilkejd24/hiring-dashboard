@@ -1,0 +1,363 @@
+import { readFile } from "node:fs/promises";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { E2E_ADMIN_EMAIL, E2E_EMAIL_FILE } from "../../playwright.config";
+
+/**
+ * Story "Staff app usability pass": drag to reorder stages (mouse and touch), the
+ * ↑/↓ buttons by keyboard, and a pointer cursor, hover change and focus ring on
+ * every enabled control (DESIGN.md "Interactive states"). Synthetic data only.
+ */
+
+const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
+const ROLE = "Worship Coordinator";
+const DEFAULTS = ["Applied", "Interview", "Committee review", "Committee interview", "Committee vote", "Consistory vote"];
+
+const ESPRESSO = "rgb(95, 72, 61)";
+const ALABASTER = "rgb(235, 224, 201)";
+const CHARCOAL = "rgb(48, 47, 46)";
+const TERRACOTTA_HOVER = "rgb(165, 100, 62)";
+
+type Captured = { to: string; text: string };
+
+async function emailsTo(address: string): Promise<Captured[]> {
+  try {
+    const raw = await readFile(E2E_EMAIL_FILE, "utf8");
+    return raw
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => JSON.parse(l) as Captured)
+      .filter((m) => m.to === address);
+  } catch {
+    return [];
+  }
+}
+
+/** Signs in through the emailed (captured) link; retries a rate-limited open. */
+async function signIn(page: Page, email: string) {
+  const before = (await emailsTo(email)).length;
+  await page.goto("/sign-in");
+  await page.getByLabel("Church email address").fill(email);
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await expect(page.getByRole("status")).toContainText(CONFIRMATION);
+  await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
+  const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
+  for (let attempt = 0; attempt < 15; attempt++) {
+    const response = await page.goto(link);
+    if (response?.status() !== 429) break;
+    await page.waitForTimeout(5_000);
+  }
+  await expect(page).toHaveURL(/\/$/);
+}
+
+/** The stage names in the editor, in order. */
+function order(page: Page): Promise<string[]> {
+  return page
+    .getByTestId("stage-row")
+    .locator("input[type=text]")
+    .evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value));
+}
+
+function center(box: { x: number; y: number; width: number; height: number }, at = 0.5) {
+  return { x: box.x + box.width / 2, y: box.y + box.height * at };
+}
+
+/** Presses the mouse on stage `from`'s handle (1-based) and moves to `at` of stage `over`'s row height. */
+async function mouseDragTo(page: Page, from: number, over: number, at: number) {
+  const handle = page.getByTestId("stage-drag-handle").nth(from - 1);
+  const start = center((await handle.boundingBox())!);
+  const end = center((await page.getByTestId("stage-row").nth(over - 1).boundingBox())!, at);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x, end.y, { steps: 12 });
+}
+
+/** A whole mouse drag: press, move, release. */
+async function mouseDrag(page: Page, from: number, over: number, at: number) {
+  await mouseDragTo(page, from, over, at);
+  await page.mouse.up();
+}
+
+/** A touch drag through the DevTools protocol (touchStart, touchMove, then touchEnd or touchCancel). */
+async function touchDrag(page: Page, from: number, over: number, at: number, finish: "touchEnd" | "touchCancel" = "touchEnd") {
+  const cdp = await page.context().newCDPSession(page);
+  const start = center((await page.getByTestId("stage-drag-handle").nth(from - 1).boundingBox())!);
+  const end = center((await page.getByTestId("stage-row").nth(over - 1).boundingBox())!, at);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: start.x, y: start.y }] });
+  const steps = 12;
+  for (let i = 1; i <= steps; i++) {
+    const y = start.y + ((end.y - start.y) * i) / steps;
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: start.x, y }] });
+  }
+  await cdp.send("Input.dispatchTouchEvent", { type: finish, touchPoints: [] });
+  await cdp.detach();
+}
+
+const STYLE_PROPS = [
+  "background-color",
+  "border-top-color",
+  "border-right-color",
+  "border-bottom-color",
+  "border-left-color",
+  "color",
+  "text-decoration-line",
+  "text-decoration-thickness",
+] as const;
+
+type Styles = Record<(typeof STYLE_PROPS)[number] | "cursor", string> & { hovered: boolean };
+
+function stylesOf(el: Element, props: readonly string[]): Styles {
+  const s = getComputedStyle(el);
+  const out: Record<string, string | boolean> = { cursor: s.cursor, hovered: el.matches(":hover") };
+  for (const p of props) out[p] = s.getPropertyValue(p);
+  return out as Styles;
+}
+
+/** The computed styles of a control at rest (pointer parked away) and under the pointer. */
+async function restAndHover(page: Page, control: Locator): Promise<{ rest: Styles; hover: Styles }> {
+  await control.scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  const rest = await control.evaluate(stylesOf, STYLE_PROPS);
+  await control.hover();
+  const hover = await control.evaluate(stylesOf, STYLE_PROPS);
+  await page.mouse.move(0, 0);
+  return { rest, hover };
+}
+
+/** The properties that differ under the pointer; a thicker underline counts only when there is one to see. */
+function changed(rest: Styles, hover: Styles): string[] {
+  return STYLE_PROPS.filter(
+    (p) => rest[p] !== hover[p] && !(p === "text-decoration-thickness" && hover["text-decoration-line"] === "none"),
+  );
+}
+
+/**
+ * REQ-03, REQ-04: every visible enabled button, link and summary on the page has a
+ * pointer cursor and at least one computed-style change under the pointer.
+ */
+async function sweep(page: Page, name: string): Promise<string[]> {
+  await expect(page.locator("h1").first(), name).toBeVisible();
+  const count = await page.evaluate(() => {
+    document.querySelectorAll("[data-sweep]").forEach((el) => el.removeAttribute("data-sweep"));
+    const controls = Array.from(document.querySelectorAll<HTMLElement>("button, a[href], summary")).filter((el) => {
+      if ((el as HTMLButtonElement).disabled) return false;
+      const r = el.getBoundingClientRect();
+      return el.checkVisibility() && r.width > 1 && r.height > 1;
+    });
+    controls.forEach((el, i) => el.setAttribute("data-sweep", String(i)));
+    return controls.length;
+  });
+  expect(count, `${name}: controls to check`).toBeGreaterThan(0);
+  const problems: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const control = page.locator(`[data-sweep="${i}"]`);
+    const label = `${name}: <${await control.evaluate((el) => el.tagName.toLowerCase())}> "${((await control.textContent()) ?? "").trim().slice(0, 40)}"`;
+    const { rest, hover } = await restAndHover(page, control);
+    if (rest.hovered) problems.push(`${label}: hovered at rest`);
+    if (rest.cursor !== "pointer") problems.push(`${label}: cursor ${rest.cursor}`);
+    if (!hover.hovered) problems.push(`${label}: not hovered`);
+    if (changed(rest, hover).length === 0) problems.push(`${label}: no hover change`);
+  }
+  return problems;
+}
+
+test("stages reorder by drag and keyboard; every control looks clickable (staff app usability pass)", async ({ browser }) => {
+  test.setTimeout(300_000);
+
+  const adminContext = await browser.newContext();
+  const admin = await adminContext.newPage();
+  // On an empty database this first link request creates the admin.
+  await signIn(admin, E2E_ADMIN_EMAIL);
+
+  // A Draft role with the default stages.
+  await admin.getByRole("button", { name: "+ New role" }).click();
+  await admin.getByTestId("new-role-dialog").getByLabel("Title").fill(ROLE);
+  await admin.getByTestId("new-role-dialog").getByRole("button", { name: "Create draft" }).click();
+  await expect(admin).toHaveURL(/\/setup$/);
+  const setupUrl = admin.url();
+  const roleUrl = setupUrl.replace(/\/setup$/, "");
+  await expect(admin.getByTestId("stage-row")).toHaveCount(6);
+  expect(await order(admin)).toEqual(DEFAULTS);
+  await expect(admin.getByTestId("stage-drag-handle")).toHaveCount(6);
+  await expect(admin.getByTestId("stage-drag-handle").first()).toHaveCSS("cursor", "grab");
+  await expect(admin.getByTestId("stage-drag-handle").first()).toHaveCSS("touch-action", "none");
+
+  // (a) REQ-01, Draft: drag stage 1 below stage 3 saves at once and survives a reload.
+  const afterMouse = ["Interview", "Committee review", "Applied", "Committee interview", "Committee vote", "Consistory vote"];
+  await mouseDrag(admin, 1, 3, 0.8);
+  await expect.poll(() => order(admin)).toEqual(afterMouse);
+  await expect(admin.getByText("Stages saved.")).toBeVisible();
+  await admin.reload();
+  expect(await order(admin)).toEqual(afterMouse);
+
+  // Esc mid-drag returns the order at drag start; nothing is saved.
+  await mouseDragTo(admin, 1, 2, 0.8);
+  await expect.poll(() => order(admin)).toEqual(["Committee review", "Interview", ...afterMouse.slice(2)]);
+  await expect(admin.getByTestId("stage-row").nth(1)).toHaveClass(/bg-porcelain/);
+  await admin.keyboard.press("Escape");
+  await expect.poll(() => order(admin)).toEqual(afterMouse);
+  await admin.mouse.up();
+  await expect(admin.getByText("Stages saved.")).toHaveCount(0);
+  await admin.reload();
+  expect(await order(admin)).toEqual(afterMouse);
+
+  // Drop in place: no save call, no message.
+  const posts: string[] = [];
+  const onRequest = (r: { method(): string; url(): string }) => {
+    if (r.method() === "POST") posts.push(r.url());
+  };
+  admin.on("request", onRequest);
+  await mouseDrag(admin, 2, 2, 0.5);
+  await admin.waitForTimeout(500);
+  admin.off("request", onRequest);
+  expect(posts).toEqual([]);
+  await expect(admin.getByText("Stages saved.")).toHaveCount(0);
+  expect(await order(admin)).toEqual(afterMouse);
+
+  // (b) REQ-01, touch: drag stage 4's handle above stage 2; the page does not scroll.
+  const touchContext = await browser.newContext({ hasTouch: true, storageState: await adminContext.storageState() });
+  const touch = await touchContext.newPage();
+  await touch.goto(setupUrl);
+  await expect(touch.getByTestId("stage-row")).toHaveCount(6);
+  const scrollBefore = await touch.evaluate(() => window.scrollY);
+  await touchDrag(touch, 4, 2, 0.2);
+  const afterTouch = ["Interview", "Committee interview", "Committee review", "Applied", "Committee vote", "Consistory vote"];
+  await expect.poll(() => order(touch)).toEqual(afterTouch);
+  await expect(touch.getByText("Stages saved.")).toBeVisible();
+  expect(await touch.evaluate(() => window.scrollY)).toBe(scrollBefore);
+
+  // Cancel by pointercancel (touchCancel): the order returns to the drag start; nothing is saved.
+  await touch.reload();
+  expect(await order(touch)).toEqual(afterTouch);
+  const cancelPosts: string[] = [];
+  touch.on("request", (r) => {
+    if (r.method() === "POST") cancelPosts.push(r.url());
+  });
+  const scrollBeforeCancel = await touch.evaluate(() => window.scrollY);
+  await touchDrag(touch, 1, 3, 0.8, "touchCancel");
+  await expect.poll(() => order(touch)).toEqual(afterTouch);
+  await touch.waitForTimeout(500);
+  expect(cancelPosts).toEqual([]);
+  expect(await touch.evaluate(() => window.scrollY)).toBe(scrollBeforeCancel);
+  await expect(touch.getByText("Stages saved.")).toHaveCount(0);
+  await touchContext.close();
+  await admin.reload();
+  expect(await order(admin)).toEqual(afterTouch);
+
+  // (c) REQ-02, keyboard: Enter, then Space, on "Move Interview down".
+  const down = admin.getByRole("button", { name: "Move Interview down" });
+  await down.focus();
+  await admin.keyboard.press("Enter");
+  await expect.poll(() => order(admin)).toEqual(["Committee interview", "Interview", ...afterTouch.slice(2)]);
+  await expect(admin.getByText("Stages saved.")).toBeVisible();
+  await expect(down).toBeEnabled();
+  await down.focus();
+  await admin.keyboard.press("Space");
+  const afterKeys = ["Committee interview", "Committee review", "Interview", "Applied", "Committee vote", "Consistory vote"];
+  await expect.poll(() => order(admin)).toEqual(afterKeys);
+  await expect(admin.getByText("Stages saved.")).toBeVisible();
+  await admin.reload();
+  expect(await order(admin)).toEqual(afterKeys);
+  const ups = admin.getByRole("button", { name: /^Move .+ up$/ });
+  const downs = admin.getByRole("button", { name: /^Move .+ down$/ });
+  await expect(ups.first()).toBeDisabled();
+  await expect(downs.last()).toBeDisabled();
+  await expect(ups.nth(1)).toBeEnabled();
+  await expect(downs.first()).toBeEnabled();
+
+  // Icon button (stage ↑ ↓ ✕): Alabaster background and Charcoal border on hover; disabled: not-allowed, no change.
+  const icon = await restAndHover(admin, downs.first());
+  expect(icon.rest.cursor).toBe("pointer");
+  expect(icon.hover["background-color"]).toBe(ALABASTER);
+  expect(icon.hover["border-top-color"]).toBe(CHARCOAL);
+  const disabledIcon = await restAndHover(admin, ups.first());
+  expect(disabledIcon.rest.cursor).toBe("not-allowed");
+  expect(changed(disabledIcon.rest, disabledIcon.hover)).toEqual([]);
+
+  // (d) REQ-01, past Draft: open the role; a drag waits for Save stages and makes version 2.
+  await admin.getByRole("button", { name: "Role status ▾" }).click();
+  await admin.getByRole("menuitem", { name: "Open role…" }).click();
+  await admin.getByTestId("status-dialog").getByRole("button", { name: "Open role" }).click();
+  await expect(admin.getByTestId("role-status").first()).toHaveText("Open");
+  await admin.goto(setupUrl);
+  await expect(admin.getByTestId("setup-version")).toContainText("Setup version 1");
+  const afterOpenDrag = ["Committee review", "Committee interview", ...afterKeys.slice(2)];
+  await mouseDrag(admin, 1, 2, 0.8);
+  await expect.poll(() => order(admin)).toEqual(afterOpenDrag);
+  await expect(admin.getByTestId("version-banner")).toContainText("Saving creates setup version 2.");
+  // Discard changes restores the saved order.
+  await admin.getByRole("button", { name: "Discard changes" }).click();
+  await expect(admin.getByTestId("version-banner")).toHaveCount(0);
+  expect(await order(admin)).toEqual(afterKeys);
+  await mouseDrag(admin, 1, 2, 0.8);
+  await expect.poll(() => order(admin)).toEqual(afterOpenDrag);
+  await expect(admin.getByTestId("version-banner")).toBeVisible();
+
+  // Text button ("Discard changes"): underline thickens to 2px on hover, colour unchanged.
+  const text = await restAndHover(admin, admin.getByRole("button", { name: "Discard changes" }));
+  expect(text.rest.cursor).toBe("pointer");
+  expect(text.hover["text-decoration-line"]).toBe("underline");
+  expect(text.hover["text-decoration-thickness"]).toBe("2px");
+  expect(text.hover.color).toBe(text.rest.color);
+
+  // Primary ("Save stages"): fill and border #A5643E on hover.
+  const primary = await restAndHover(admin, admin.getByRole("button", { name: "Save stages" }));
+  expect(primary.rest.cursor).toBe("pointer");
+  expect(primary.hover["background-color"]).toBe(TERRACOTTA_HOVER);
+  expect(primary.hover["border-top-color"]).toBe(TERRACOTTA_HOVER);
+
+  await admin.getByRole("button", { name: "Save stages" }).click();
+  await expect(admin.getByText("Saved as setup version 2.")).toBeVisible();
+  await expect(admin.getByTestId("setup-version")).toContainText("Setup version 2");
+  await admin.reload();
+  expect(await order(admin)).toEqual(afterOpenDrag);
+  await expect(admin.getByTestId("setup-version")).toContainText("Setup version 2");
+
+  // Secondary ("Role status ▾"): Alabaster background on hover.
+  const secondary = await restAndHover(admin, admin.getByRole("button", { name: "Role status ▾" }));
+  expect(secondary.rest.cursor).toBe("pointer");
+  expect(secondary.rest["background-color"]).toBe("rgb(255, 255, 255)");
+  expect(secondary.hover["background-color"]).toBe(ALABASTER);
+
+  // A candidate, for the profile page.
+  await admin.goto(roleUrl);
+  await admin.getByRole("button", { name: "+ Add candidate" }).click();
+  const dialog = admin.getByTestId("add-candidate-dialog");
+  await dialog.getByLabel("Name").fill("Avery Example");
+  await dialog.getByRole("button", { name: "Add candidate" }).click();
+  await expect(admin.getByRole("heading", { name: "Avery Example", level: 1 })).toBeVisible();
+  const profileUrl = admin.url();
+
+  // (e) REQ-03, REQ-04: the style sweep over the staff pages.
+  const problems: string[] = [];
+  for (const [name, url] of [
+    ["Roles home", "/"],
+    ["Role candidates", roleUrl],
+    ["Role setup", setupUrl],
+    ["Profile", profileUrl],
+    ["Users", "/users"],
+    ["Access log", "/access-log"],
+  ] as const) {
+    await admin.goto(url);
+    problems.push(...(await sweep(admin, name)));
+  }
+  expect(problems).toEqual([]);
+
+  // REQ-05: Tab to a link and to a button shows the 3px Espresso ring, 2px offset.
+  await admin.goto("/");
+  await expect(admin.getByRole("button", { name: "+ New role" })).toBeVisible();
+  const focused: Record<string, { outline: string; offset: string }> = {};
+  for (let i = 0; i < 40 && !(focused.A && focused.BUTTON); i++) {
+    await admin.keyboard.press("Tab");
+    const now = await admin.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null;
+      if (!el || !el.matches(":focus-visible")) return null;
+      const s = getComputedStyle(el);
+      return { tag: el.tagName, outline: `${s.outlineWidth} ${s.outlineStyle} ${s.outlineColor}`, offset: s.outlineOffset };
+    });
+    if (now && (now.tag === "A" || now.tag === "BUTTON") && !focused[now.tag]) focused[now.tag] = { outline: now.outline, offset: now.offset };
+  }
+  const ring = { outline: `3px solid ${ESPRESSO}`, offset: "2px" };
+  expect(focused).toEqual({ A: ring, BUTTON: ring });
+
+  await adminContext.close();
+});

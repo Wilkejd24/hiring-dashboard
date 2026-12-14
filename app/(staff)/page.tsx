@@ -72,7 +72,7 @@ export default async function RolesHomePage() {
           })}
           {ended.length > 0 ? (
             <details>
-              <summary className="eyebrow cursor-pointer">Filled and closed · {ended.length}</summary>
+              <summary className="eyebrow cursor-pointer underline-offset-4 hover:underline hover:decoration-2">Filled and closed · {ended.length}</summary>
               <div className="mt-2">
                 <RoleTable rows={ended} />
               </div>

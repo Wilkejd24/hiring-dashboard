@@ -18,11 +18,13 @@ export function submitKeepingText(formAction: (formData: FormData) => void, befo
 }
 
 export const inputClass = "w-full rounded-md border border-[#cfc4ad] bg-white px-3 py-2 text-base text-charcoal";
+/** Button looks, with their hover states (DESIGN.md "Interactive states"). `enabled:` keeps disabled buttons unchanged. */
 export const primaryButton =
-  "rounded-md border border-terracotta bg-terracotta px-4 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50";
+  "rounded-md border border-terracotta bg-terracotta px-4 py-2 text-sm font-bold text-white no-underline enabled:hover:border-terracotta-hover enabled:hover:bg-terracotta-hover disabled:cursor-not-allowed disabled:opacity-50";
 export const secondaryButton =
-  "rounded-md border border-charcoal bg-white px-3 py-1.5 text-sm font-semibold text-charcoal disabled:cursor-not-allowed disabled:opacity-50";
-export const textButton = "rounded-md px-3 py-1.5 text-sm font-semibold text-charcoal underline underline-offset-4";
+  "rounded-md border border-charcoal bg-white px-3 py-1.5 text-sm font-semibold text-charcoal no-underline enabled:hover:bg-alabaster disabled:cursor-not-allowed disabled:opacity-50";
+export const textButton =
+  "rounded-md px-3 py-1.5 text-sm font-semibold text-charcoal underline underline-offset-4 enabled:hover:decoration-2 disabled:cursor-not-allowed";
 
 export function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;

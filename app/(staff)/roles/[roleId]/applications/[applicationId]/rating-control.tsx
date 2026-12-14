@@ -85,7 +85,7 @@ export function RatingControl({
                   if (!on) save(r);
                 }}
                 className={`border-r border-alabaster px-2.5 py-1.5 text-[13px] last:border-r-0 disabled:cursor-wait ${
-                  on ? "bg-terracotta font-bold text-white" : "bg-white font-semibold text-charcoal"
+                  on ? "bg-terracotta font-bold text-white enabled:hover:bg-terracotta-hover" : "bg-white font-semibold text-charcoal enabled:hover:bg-alabaster"
                 }`}
               >
                 {ratingLabel(r)}
@@ -96,7 +96,7 @@ export function RatingControl({
         {rating ? (
           <button
             type="button"
-            className="text-[13px] font-semibold text-charcoal underline underline-offset-4"
+            className="text-[13px] font-semibold text-charcoal underline underline-offset-4 disabled:cursor-not-allowed"
             disabled={pending}
             onClick={() => save(null)}
           >

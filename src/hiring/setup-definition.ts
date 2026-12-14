@@ -69,6 +69,19 @@ export function sameStages(a: SetupDefinition, b: SetupDefinition): boolean {
   return a.stages.length === b.stages.length && a.stages.every((s, i) => s.id === b.stages[i].id && s.name === b.stages[i].name);
 }
 
+/**
+ * Moves the item at `from` to position `to` (the stage editor's ↑/↓ and drag).
+ * Always returns a new array; an out-of-range or equal index returns a copy.
+ */
+export function moveStage<T>(list: readonly T[], from: number, to: number): T[] {
+  const next = [...list];
+  const inRange = (i: number) => Number.isInteger(i) && i >= 0 && i < list.length;
+  if (from === to || !inRange(from) || !inRange(to)) return next;
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item);
+  return next;
+}
+
 /** A stage as shown: its name, and the version tag when it is not in the current version. */
 export type StageLabel = { stageId: string; name: string; versionTag: number | null };
 
