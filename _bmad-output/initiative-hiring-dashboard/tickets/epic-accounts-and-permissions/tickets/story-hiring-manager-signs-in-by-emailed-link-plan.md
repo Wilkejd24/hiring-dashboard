@@ -108,7 +108,7 @@ Greenfield: the repo holds only `_bmad*/`, `docs/brand/` and `.gitignore`. No ex
 
 **2026-12-14, step 8 manual checks on the preview, by the hiring manager: all passed.** Requested a link, signed in from the email, saw the test-data banner, their name and "Admin", signed out; reopening the same link was refused. A link requested on a phone and opened on a laptop in a private window signed the laptop in. Together with the 308 HTTP-to-HTTPS check above, all three acceptance criteria hold on the deployed preview. Plan status moves to `built`.
 - **Carried to the launch check (AD-12), not this story:** INV-11 daily backups (Neon free plan has no restore window; needs the paid plan or a scheduled export, plus a tested restore); confirming Neon TLS-only connections in the console.
-- **Cleanup after merge:** drop this branch from the triggers in `.github/workflows/deploy-preview.yml`.
+- **Workflow triggers:** the story branch was dropped from `.github/workflows/deploy-preview.yml` before merge; only `main` (and manual runs) deploy.
 
 ## Plan Change Log
 
