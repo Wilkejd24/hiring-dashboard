@@ -17,6 +17,7 @@ companions:
 after: [epic-accounts-and-permissions]
 refined: true
 risk: high
+status: done
 ---
 
 # Candidate profiles and notes
@@ -148,6 +149,7 @@ The hiring manager tracks a whole hire in the app without a spreadsheet, and eve
 | **S3** | Notes, ratings, stages and history: shared notes, rating, stage moves, decline, withdrawal, reopen and hire with reasons, full history | E02-REQ-21, E02-REQ-22, E02-REQ-23, E02-REQ-24, E02-REQ-25, E02-REQ-26, E02-REQ-27, E02-REQ-28, E02-REQ-29, E02-REQ-30, E02-REQ-31, E02-REQ-32, E02-REQ-48, E02-REQ-49, E02-REQ-54, E02-REQ-55, E02-REQ-56; plus E02-REQ-42, E02-REQ-43, E02-REQ-50 for its rows | INV-1, INV-9 | — |
 | **S4** | Bring in hires under way: an exported search and its documents ZIP become rated profiles in a role after a preview; Indeed pages come in as text, unmatched files are assigned by hand, and .odt joins the document types | E02-REQ-07 (imports), E02-REQ-20 (OpenDocument text), E02-REQ-33, E02-REQ-34, E02-REQ-35, E02-REQ-36, E02-REQ-57, E02-REQ-58, E02-REQ-62, E02-REQ-63, E02-REQ-64, E02-REQ-65, E02-REQ-66, E02-REQ-67, E02-REQ-68, E02-REQ-69; plus E02-REQ-42, E02-REQ-43, E02-REQ-50 for its rows | INV-1, INV-6, INV-9 | — |
 | **S5** | Find a candidate: search across roles by name, email, notes and document text, scanned PDFs included | E02-REQ-37, E02-REQ-38, E02-REQ-39, E02-REQ-44, E02-REQ-45; plus E02-REQ-42, E02-REQ-43, E02-REQ-50 for its rows | INV-1, INV-9, INV-10 | — |
+| **S6** | Readable type in the staff app: system sans only, sentence case, no italic, minimum size and weight, added mid-epic from the hiring manager's Safari reading (DESIGN.md "App typography") | Story-local REQ-01 to REQ-10 (no E02 requirement) | — | — |
 
 All 69 requirements, the OKR-3 measurement and the four binding invariants are owned. Retention itself (INV-6) is E06; S2 keeps removed documents for it.
 
@@ -203,3 +205,7 @@ All 69 requirements, the OKR-3 measurement and the four binding invariants are o
 - Decision: 2026-12-14 story 1.2 merged to main (2185eb1): reused permission names and `withAccess` match; S1 adds `src/hiring` to the lint rule and starts migrations at 0003; S3 adds domain-refusal recording (AD-20); S5 adds the system actor (AD-17).
 - Decision: 2026-12-14 Winston added AD-21 (application decision date, set by S3 and S4, read by E06) and AD-22 (import rating map, ZIP matching and limits); applied to stories 3 and 4.
 - Parked: E03 rating on the share link, E05 candidates without email (OKR-2), and per-role access (Later) stay with their owners per the epic PRD's Open questions.
+- Decision: 2026-12-14 story 2.6 "Readable type in the staff app" joined the epic mid-way, after the hiring manager read the deployed app in Safari and chose option A (sans only); Sally wrote DESIGN.md "App typography". Its requirements are story-local (REQ-01 to REQ-10), so `tickets.py trace` does not cover them. Recorded at close from the retrospective (F-S1, A7).
+- Decision: 2026-12-14 the retrospective's verdict, accepted-with-open-items, was confirmed by the hiring manager (relayed by BMad HQ); no decision records written. See [the retrospective](epic-candidate-profiles-and-notes-retrospective.md).
+- Decision: 2026-12-14 the retrospective's follow-ups go to Epic 6, so this epic closes cleanly: 6.2 Migrations run in CI before each preview deploy (before the next migration), 6.3 Launch check before the first real applicant, 6.4 Import and text-search hardening (before the next import). The stage-number colour (deferred-work) goes to Sally's next UX session and is applied with the first Epic 3 UI story.
+- Decision: 2026-12-14 epic closed (done) by Sofia on the hiring manager's acceptance of the retrospective. The closure check against Done when, requirements, invariants and OKR-3 is the retrospective's Acceptance verdict section.

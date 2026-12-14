@@ -66,7 +66,7 @@ Provenance: **Seam** is the cross-story reviewer, and every claim was re-checked
 
 | # | Finding | Source | Disposition | Prevention |
 | --- | --- | --- | --- | --- |
-| F-R1 | **A failed import response after the save leads to a retry that duplicates rows and drops files.** `confirmImport` commits every application first, then stores files one at a time in the same request, from a ZIP of up to 50 MB with up to 200 files. If the Worker runs out of memory or CPU, or the connection drops in that phase, the wizard shows "Couldn't reach the server" and stays on Confirm. Pressing Confirm again skips rows that have an email, because 2.1's duplicate rule now applies to them, so their ZIP files never attach. Rows with no email are created twice. Nothing shows that the first save went through. | `src/access/import.ts` (commit, then "After the commit: each file alone"); `app/imports/[roleId]/route.ts`; `import-wizard.tsx`; Seam (medium, plausible) | **Fix** before the first real import: action A3. | When a request writes in two phases, the story's edge-case matrix covers a failure between the phases. |
+| F-R1 | **A failed import response after the save leads to a retry that duplicates rows and drops files.** `confirmImport` commits every application first, then stores files one at a time in the same request, from a ZIP of up to 50 MB with up to 200 files. If the Worker runs out of memory or CPU, or the connection drops in that phase, the wizard shows "Couldn't reach the server" and stays on Confirm. Pressing Confirm again skips rows that have an email, because 2.1's duplicate rule now applies to them, so their ZIP files never attach. Rows with no email are created twice. Nothing shows that the first save went through. | `src/access/import.ts` (commit, then "After the commit: each file alone"); `app/imports/[roleId]/route.ts`; `import-wizard.tsx`; Seam (medium, plausible) | **Fix** before the next import: action A3. The real imports for both searches already ran on the preview and passed (2.4 preview check). | When a request writes in two phases, the story's edge-case matrix covers a failure between the phases. |
 | F-R2 | **The text sweep is too slow for import volume.** `SWEEP_BATCH = 5` with a 15-minute cron, against `MAX_ZIP_FILES = 200`. The import extracts its files one after another in one after-response task, which Cloudflare cuts off about 30 seconds after the response. So most files wait for the sweep, and a 200-file import takes about 10 hours to become fully searchable. 2.5 sized the sweep for upload retries, but 2.4 produces files in bulk. | `src/hiring/document-text.ts:22`; `src/core/import-format.ts:353`; `wrangler.jsonc:35`; 2.5 plan Review Triage Log #5; Seam (medium, confirmed) | **Fix** with A3. | When a story adds a background job, size it against every producer, including those in sibling stories. |
 | F-R3 | **Production has no cron.** `triggers.crons` is set only under `env.preview`. On the first production deploy, the 0008 backfill rows and any unfinished extraction would stay `pending` for good. | `wrangler.jsonc:35`; Seam (low, confirmed) | **Defer** to the launch check: action A2. | — |
 | F-R4 | **Some interviewer refusals are not recorded.** The import and upload routes return 4xx for transport problems before the permission check runs: a missing length, an oversize body, a bad form, or the wrong file count. An interviewer posting an oversize ZIP gets 413 and no `refused` event. Requests that pass these checks are refused and recorded as required. | `app/imports/[roleId]/route.ts` (lines 52-71); `app/applications/[applicationId]/documents/route.ts` (lines 45-62); Seam (low, confirmed) | **Fix** with A3 (cheap). | Put the permission check first in every route handler, as server actions already do. |
@@ -140,13 +140,13 @@ Every item is **proposed**. Nothing here was applied by the retrospective. The h
 
 | # | Action | Owner | When | Source |
 | --- | --- | --- | --- | --- |
-| A1 | Decide how migrations run from now on, and write the method into the README. Whatever the method, check `drizzle.__drizzle_migrations` before and after each run, and apply add-only migrations before merge. | HM decides; Dev writes it up | Before Epic 3's first migration | F-P1; Q1 |
-| A2 | Create one **Launch check** story so AD-12 has an owner. It carries Epic 1's A1 (DB role), A2 (backups and restore test, Neon TLS-only) and A3 (old Worker), and A11's erasure rule. It adds Vision's data terms (AD-19, the launch check's external service), confirming R2 and Neon encryption at rest (INV-10), the production cron (F-R3), and a real ZIP near the 50 MB limit (2.4 review #3). | PO tickets it; HM and Dev run it | Ticket now; run before the first real applicant | F-R3; Epic 1 A1-A3, A11; Q2 |
-| A3 | **Import and text-search hardening story:** tell the hiring manager when an import saved its rows but not all its files, and make a second Confirm safe (F-R1). Scale the sweep for bulk imports (F-R2). Put the permission check first in the import and upload routes (F-R4). Add the missing import-side tests (F-R6). Split `import-wizard.tsx` by step while there. | PO tickets it; Dev builds | Before the first real import (at the latest, the launch check) | F-R1, F-R2, F-R4, F-R6; Q3 |
+| A1 | **CI migrations story (Epic 6, story 6.2):** a job in the GitHub `preview` environment runs `drizzle-kit migrate` after the tests and before the deploy, using a Neon URL environment secret. The story first does a dry run to show nothing is pending: Neon's `__drizzle_migrations` holds ids 1-7 and 9 (8 was deleted), and Drizzle compares hashes and `when`, not ids. Write the method into the README. **Decided by the hiring manager 2026-12-14: option A.** The hiring manager adds the secret by hand. | PO tickets it; Dev builds; HM adds the secret | Before the next migration | F-P1; Q1 |
+| A2 | **Launch check story (Epic 6, story 6.3)**, so AD-12 has an owner. It carries Epic 1's A1 (DB role), A2 (backups and restore test, Neon TLS-only) and A3 (old Worker), and A11's erasure rule. It adds Vision's data terms (AD-19, the launch check's external service), confirming R2 and Neon encryption at rest (INV-10), the production cron (F-R3), and a real ZIP near the 50 MB limit (2.4 review #3). **Decided by the hiring manager 2026-12-14.** | PO tickets it; HM and Dev run it | Ticket now; run before the first real applicant | F-R3; Epic 1 A1-A3, A11; Q2 |
+| A3 | **Import and text-search hardening story (Epic 6, story 6.4):** tell the hiring manager when an import saved its rows but not all its files, and make a second Confirm safe (F-R1). Scale the sweep for bulk imports (F-R2). Put the permission check first in the import and upload routes (F-R4). Add the missing import-side tests (F-R6). Split `import-wizard.tsx` by step while there. **Decided by the hiring manager 2026-12-14:** Epic 6, so Epic 2 closes cleanly. | PO tickets it; Dev builds | Before the next import | F-R1, F-R2, F-R4, F-R6; Q3 |
 | A4 | Choose a darker colour for the setup page's stage numbers (`#8b8885`, lighter than DESIGN.md rule 7's `#6d6a66`). Dev applies it. | UX decides; Dev applies | Next UX session; applied with the first Epic 3 UI story | `_bmad-output/deferred-work.md`; 2.6 review #3; Q5 |
 | A5 | Before a re-test on the preview, confirm the deploy run for the merge has finished. Keep a Safari preview check for any viewer or file-serving change. | HM, with BMad HQ | Ongoing | F-P2 |
 | A6 | When two parallel stories both add a migration, name the order in both plans before the builds start. | PO | At refinement of each epic | F-P3 |
-| A7 | **Spec reconciliation:** add story 2.6 to the epic file's Story Coverage Matrix and record its mid-epic decision in Notes. Fix 2.2's plan Verification ("0004" → "0006"). | PO | With the epic close | F-S1, F-S4 |
+| A7 | **Spec reconciliation:** add story 2.6 to the epic file's Story Coverage Matrix and record its mid-epic decision in Notes. **Done 2026-12-14** by Sofia at the epic close. 2.2's plan Verification still says "0004" (it means 0006); it stays as written, because a done ticket's files are not edited (F-S4). | PO | Done at the epic close | F-S1, F-S4 |
 
 ## Decision records
 
@@ -157,11 +157,11 @@ These decisions pass the test (hard to reverse, surprising without context, a re
 3. **"Stored encrypted" means platform encryption at rest, not app-level encryption, so Postgres can still search the text.** 2.5 story Notes; arch-epic; E02-REQ-44; INV-10.
 4. **Imports save first and then store files one at a time, to stay inside the Worker's 128 MB.** 2.4 plan Design Notes; `2b9c6ea`; AD-22. F-R1 is the cost of this choice.
 
-Proposed location: `docs/decisions/adr-<slug>.md`. ADR_DECISION
+Proposed location: `docs/decisions/adr-<slug>.md`. **Hiring manager, 2026-12-14: none written.** All four stay proposed here, and no ADR file was written.
 
 ## Acceptance verdict
 
-**Verdict: accepted-with-open-items** (criteria **declared**). VERDICT_CONFIRMATION
+**Verdict: accepted-with-open-items** (criteria **declared**). This is the machine verdict, **confirmed by the hiring manager on 2026-12-14**.
 
 Evidence against `Done when`:
 
@@ -182,15 +182,23 @@ Requirements: all 69 are traced and tested. Invariants:
 
 OKR-3: the epic bar is met, and the count at close is built. The first real reading comes when a real role is Filled or Closed.
 
-None of the open items blocks closing the epic for a test-data preview. F-R1 and F-R2 must be fixed before the first real import.
+None of the open items blocks closing the epic for a test-data preview. F-R1 and F-R2 must be fixed before the next import (A3).
 
 ## Open questions
 
-Asked of the hiring manager through BMad HQ on 2026-12-14:
-- **Q1:** how future migrations run (A1).
-- **Q2:** a Launch check story to own AD-12 (A2).
-- **Q3:** the import and text-search hardening story (A3).
-- **Q4:** confirm the verdict, and write no ADRs for now.
-- **Q5:** Sally sets the stage-number colour (A4).
+Asked of the hiring manager through BMad HQ, and all answered on 2026-12-14:
+- **Q1 (how future migrations run):** option A. A CI job in the GitHub `preview` environment runs `drizzle-kit migrate` after the tests and before the deploy, using a Neon URL environment secret that the hiring manager adds by hand. It is built as an Epic 6 story before the next migration, with a dry run first (A1).
+- **Q2 (owner for AD-12):** yes. A Launch check story in Epic 6 holds every open launch item (A2).
+- **Q3 (import and search issues):** yes. The Import and text-search hardening story goes in Epic 6, not Epic 2. The real imports for both searches have already run and passed, so it is due before the next import (A3).
+- **Q4 (verdict and ADRs):** accepted-with-open-items is confirmed. No ADRs are written; the four proposed ones stay in this retro.
+- **Q5 (stage-number colour):** yes. Sally picks the colour at the next UX session, and Dev applies it with the first Epic 3 UI story (A4).
 
-ANSWERS
+Nothing is left open in this retrospective.
+
+## Closure
+
+On 2026-12-14, after the hiring manager accepted this retrospective, Sofia (`bmad-agent-po`) did the following:
+- Filed stories 6.2 (Migrations run in CI before each preview deploy), 6.3 (Launch check before the first real applicant) and 6.4 (Import and text-search hardening) in Epic 6.
+- Recorded the decisions in the epic file's Notes.
+- Added story 2.6 to the epic's coverage matrix.
+- Set the epic's status to `done`.
