@@ -3,7 +3,7 @@ title: 'Hiring manager signs in by emailed link'
 type: feature
 ticket: '1'
 created: '2026-12-13'
-status: in-progress
+status: built
 baseline_revision: '36eaa1dc908551fd3ae32e2b6e09b8c9488489f9'
 route: full
 route_source: auto
@@ -74,7 +74,7 @@ Greenfield: the repo holds only `_bmad*/`, `docs/brand/` and `.gitignore`. No ex
 - [x] `tests/integration/*.test.ts` (Vitest, local Postgres) -- every I/O matrix row with captured email and controlled clock.
 - [x] `tests/e2e/sign-in.spec.ts` (Playwright) -- landing, staff page without session, sign-out, banner on every staff page.
 - [x] `README.md` -- setup, env names, migration and deploy commands, human steps.
-- [ ] Deploy (after the hiring manager sets up the accounts) -- give a short one-step-at-a-time checklist for Neon, Cloudflare and Resend; run migrations on Neon, `opennextjs-cloudflare deploy` to a preview; record INV-10, INV-11 and the phone-to-laptop check in Implementation Notes.
+- [x] Deploy (after the hiring manager sets up the accounts) -- give a short one-step-at-a-time checklist for Neon, Cloudflare and Resend; run migrations on Neon, `opennextjs-cloudflare deploy` to a preview; record INV-10, INV-11 and the phone-to-laptop check in Implementation Notes.
 
 **Acceptance Criteria:**
 - WHEN the hiring manager uses the deployed preview, the hiring dashboard shall let them request a link, sign in from the email, see the banner and their name, sign out, and refuse a second use of the same link.
@@ -105,6 +105,10 @@ Greenfield: the repo holds only `_bmad*/`, `docs/brand/` and `.gitignore`. No ex
 
 **2026-12-14, deploy steps 6-7.** Deploys run from GitHub Actions (`.github/workflows/deploy-preview.yml`, secret `CLOUDFLARE_API_TOKEN`). The first run created `hiring-dashboard-preview` at `https://hiring-dashboard-preview.justinwilke.workers.dev` with `ASSETS` and `HYPERDRIVE` bindings. Settings: `RESEND_API_KEY` and `FIRST_ADMIN_EMAIL` were added by the hiring manager in the Cloudflare dashboard; `BETTER_AUTH_SECRET` (generated, never displayed), `BETTER_AUTH_URL` and `EMAIL_FROM` were set through the API. `LAUNCH_CHECK_DATE` and `EMAIL_TRANSPORT` are unset. Over HTTPS: `/` 307 to `/sign-in`, `/sign-in` 200, HSTS and `X-Robots-Tag` on every response.
 - **INV-10 failed on first deploy:** `http://` on workers.dev was served with 200, not redirected. Fix: Worker entry `worker.ts` wraps the OpenNext worker and answers non-local `http:` requests with a 308 to the same URL over HTTPS (`src/http/https-redirect.ts`, 3 new tests). `wrangler dev` cannot show this: its dev proxy rewrites header values that name the host back to the local `http://` origin, so the check is against the deployed preview. **Verified on the preview after redeploy:** `http://…/sign-in?x=1` returns 308 to `https://…/sign-in?x=1`; HTTPS pages unchanged; all settings kept across the deploy (`keep_vars`).
+
+**2026-12-14, step 8 manual checks on the preview, by the hiring manager: all passed.** Requested a link, signed in from the email, saw the test-data banner, their name and "Admin", signed out; reopening the same link was refused. A link requested on a phone and opened on a laptop in a private window signed the laptop in. Together with the 308 HTTP-to-HTTPS check above, all three acceptance criteria hold on the deployed preview. Plan status moves to `built`.
+- **Carried to the launch check (AD-12), not this story:** INV-11 daily backups (Neon free plan has no restore window; needs the paid plan or a scheduled export, plus a tested restore); confirming Neon TLS-only connections in the console.
+- **Cleanup after merge:** drop this branch from the triggers in `.github/workflows/deploy-preview.yml`.
 
 ## Plan Change Log
 
