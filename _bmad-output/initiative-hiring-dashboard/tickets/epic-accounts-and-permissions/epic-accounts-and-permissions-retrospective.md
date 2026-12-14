@@ -50,7 +50,7 @@ The lens findings were re-checked against the code before routing. Findings whos
 | --- | --- | --- | --- | --- |
 | F-S1 | **INV-11 backups are not in place.** The epic's Boundaries say "S1 turns on the database's built-in backups". Neon's free plan has no restore window, so only manual snapshots exist. | 1.1 plan, Implementation Notes, "deploy steps 1-2" and "step 8" | **Accept** for the test-data preview (AD-12 keeps real applicants out). **Fix** at the launch check: action A2. | Check a free-tier plan's capabilities before a story promises a platform feature. |
 | F-S2 | **The append-only audit trigger can be bypassed.** It does not stop `TRUNCATE` or the table owner disabling it. INV-9's "every access recorded" holds only against the app's own code paths. | `db/migrations/0002_audit_append_only.sql`; README "Audit events are append-only"; 1.2 review pass 1 | **Defer** to the launch check: action A1. | — |
-| F-S3 | **Done-when item 4, deployed half.** "An interviewer's refused admin action appears … on the deployed app's log." Resend's test sender reaches only the account owner, so a test interviewer cannot receive a link on the preview. No written record shows an interviewer refusal on the deployed log. The test half is proven by `tests/e2e/users.spec.ts`. | Epic Notes (Resend open question); 1.2 story Verify (admin-only walkthrough); no 1.2 preview record | **Open question** for the hiring manager (Q1). | The epic's Done when asked for a check the story's Verify did not include. Make story Verify cover every Done-when clause the story owns. |
+| F-S3 | **Done-when item 4, deployed half.** "An interviewer's refused admin action appears … on the deployed app's log." Resend's test sender reaches only the account owner, so a test interviewer cannot receive a link on the preview. No written record shows an interviewer refusal on the deployed log. The test half is proven by `tests/e2e/users.spec.ts`. | Epic Notes (Resend open question); 1.2 story Verify (admin-only walkthrough); no 1.2 preview record | **Accept** (hiring manager, 2026-12-14): proven by tests until a verified sending domain lets a second address receive links. | The epic's Done when asked for a check the story's Verify did not include. Make story Verify cover every Done-when clause the story owns. |
 | F-S4 | **Accepted deviations**, recorded so later retros stop re-flagging them: TypeScript 5.9 instead of 7.0.2; Neon runs Postgres 18.7 while tests use 16; `verification.id` is `text`; first-admin name derived from the email. | 1.1 plan Implementation Notes | **Accept** | — |
 
 ### Diff-scope review (the boundary between story 1.1 and story 1.2)
@@ -140,7 +140,7 @@ Every item is **proposed**. Nothing here was applied by the retrospective.
 
 ## Decision records
 
-These decisions pass the test (hard to reverse, surprising without context, a real trade-off, not already an AD in the spine). They are **proposed**; none has been written yet, pending the hiring manager's approval, because they would go outside the epic folder.
+These decisions pass the test (hard to reverse, surprising without context, a real trade-off, not already an AD in the spine). They were **proposed** to the hiring manager.
 
 1. **Better Auth magic link over Auth.js.** Plan 1.1 Design Notes; commit `070db7c`; E01-REQ-01 to 04; AD-2 left the library open.
 2. **One gate writes the permission check and the audit event in the change's own transaction, and dependencies point down (Access → Identity), enforced by lint.** Plan 1.2 Design Notes "Gate shape" and the Plan Change Log; commit `857ced2`; E01-REQ-11 to 13; INV-9.
@@ -148,11 +148,11 @@ These decisions pass the test (hard to reverse, surprising without context, a re
 4. **The HTTPS redirect lives in a custom Worker entry (`worker.ts`) in front of OpenNext.** Plan 1.1 "deploy steps 6-7"; commit `8acc5f3`; INV-10.
 5. **Deploys run from GitHub Actions, not from Claude cloud sessions.** Plan 1.1 "deploy steps 3-5"; commit `657f5e1`.
 
-Proposed location: `docs/decisions/adr-<slug>.md`, since the repository has no decisions folder. Approval status: **awaiting the hiring manager**.
+Proposed location: `docs/decisions/adr-<slug>.md`, since the repository has no decisions folder. **Hiring manager, 2026-12-14: none written for now.** All five stay proposed here, and no ADR file was written.
 
 ## Acceptance verdict
 
-**Machine verdict: accepted-with-open-items** (criteria **declared**). Awaiting the hiring manager's decision.
+**Verdict: accepted-with-open-items** (criteria **declared**). This is the machine verdict, **confirmed by the hiring manager on 2026-12-14**.
 
 Evidence against `Done when`:
 
@@ -161,7 +161,7 @@ Evidence against `Done when`:
 | On the deployed app, the admin signs in by emailed link, adds a test interviewer, and changes and deactivates that user. | Yes (human-attested for the 1.2 half) | 1.1 plan "step 8"; hiring manager's 2026-12-14 1.2 preview check (F-P1) |
 | Tests sign in as an interviewer through captured email and show different pages and actions than the admin. | Yes | `tests/e2e/users.spec.ts`; re-run here, 7/7 |
 | An expired or reused link is refused (E01-REQ-04). | Yes | integration and e2e tests; 1.1 preview check |
-| An interviewer's admin-only attempt is refused and appears in the access log, in tests and on the deployed log (INV-1, INV-9). | Tests: yes. Deployed: not evidenced. | `users.spec.ts`; F-S3, Q1 |
+| An interviewer's admin-only attempt is refused and appears in the access log, in tests and on the deployed log (INV-1, INV-9). | Tests: yes. Deployed: not evidenced; accepted by the hiring manager as test-proven. | `users.spec.ts`; F-S3 |
 | Every staff page shows the test-data banner; no page is indexable (AD-12, INV-3). | Yes | e2e `sign-in.spec.ts`; 1.1 preview headers |
 | Tests cover sign-in, permission checks and audit records. | Yes | 101 integration tests incl. full role × permission table; re-run here |
 
@@ -178,7 +178,10 @@ None of the open items blocks closing the epic for a test-data preview. All are 
 
 ## Open questions
 
-- **Q1 (hiring manager):** Did you see an interviewer's refused admin action on the **deployed** access log (the second half of Done-when item 4)? If not, should that half be accepted as proven by tests until a verified sending domain lets a second address receive links?
-- **Q2 (hiring manager):** Do you confirm the verdict, **accepted-with-open-items**?
-- **Q3 (hiring manager):** Which of the five decision records should be written to `docs/decisions/`?
-- **Q4 (hiring manager):** For A13, what did the 2026-12-14 story 1.2 preview check cover? For example: add, change role, deactivate, each in the log, and own-admin removal refused.
+Resolved by the hiring manager on 2026-12-14:
+- **Q1:** the deployed half of Done-when item 4 is accepted as proven by tests until a verified sending domain exists.
+- **Q2:** verdict confirmed, accepted-with-open-items.
+- **Q3:** no decision records written for now.
+
+Still open:
+- **Q4 (hiring manager):** what did the 2026-12-14 story 1.2 preview check cover? The question was asked and skipped. A13 stays open until it is answered, and no details were invented for the plan.
