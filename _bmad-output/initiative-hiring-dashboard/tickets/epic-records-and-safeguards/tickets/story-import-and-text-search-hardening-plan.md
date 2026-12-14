@@ -3,7 +3,7 @@ title: 'Import and text-search hardening'
 type: bugfix
 ticket: '4'
 created: '2026-12-14'
-status: built
+status: done
 baseline_revision: '21960d85c9749f51c807e50a0e7551391f60d515'
 route: full
 route_source: auto
@@ -86,6 +86,8 @@ context: [docs/brand/DESIGN.md, _bmad-output/initiative-hiring-dashboard/tickets
 - Wizard: POSTs to `/imports/<id>?step=<step>`. A confirm `network` or `save_failed` shows the "may have saved" text in `ErrorBox`, with a `textButton` link "Go to the candidate list" to `/roles/<id>` (`data-testid="import-may-have-saved"`), and stays on Review. Preview failures are unchanged. The client keeps its own copy of the text, because the client component can't import values from `src/access/import`.
 - Tests: `import.test.ts` mocks `htmlToText` and the route's `confirmImport` with pass-through fault flags (`vi.mock`), because both are module exports. Five of the new tests failed against the baseline code, which had only the new constant added so the file would load. The F-R6 coverage test passes on both, as expected for coverage.
 - Local environment only: the `hd` test role needed `SUPERUSER` for `migrations.test.ts` (story 6.2's probe role); Playwright used the installed Chromium 1243 through a scratch `PLAYWRIGHT_BROWSERS_PATH` symlink folder (as in the Epic 2 retro).
+
+- Preview check (hiring manager, 2026-12-14): PR #26 merged as 63f6584; CI run 49402536006 passed test, migrate and deploy (no migration). All 3 Safari checks passed: imported files appear in history and are found by search; Confirm with Wi-Fi off shows the 'may have saved' message with the candidate-list link; the import adds no extra access-log entries.
 
 ## Plan Change Log
 
