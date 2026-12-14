@@ -3,7 +3,7 @@ title: 'Open a role and add candidates'
 type: feature
 ticket: '1'
 created: '2026-12-14'
-status: built
+status: done
 baseline_revision: '7a6268eb50d20f94df3ecdef2779212c1dd83f9c'
 route: full
 route_source: auto
@@ -114,6 +114,10 @@ context:
 - `fieldErrors` and `isUniqueViolation` moved from `src/identity/users.ts` to `src/core/errors.ts` (re-exported from users.ts) so `src/hiring` can use them without importing identity. `ActionResult` errors gained optional `details` (ids for duplicate / email-owner links), returned to the page only and never audited.
 - E2E users are seeded through the database (after the admin link bootstraps the first admin) to stay under the per-client link-open rate limit; `sign-in.spec.ts` retries a 429 link open and has a 120 s timeout; `users.spec.ts` expects `role.listed` in the filtered log because home now lists roles.
 - Interviewer refusals for every write are covered in integration tests; the e2e checks the interviewer sees no controls (there are none to click).
+
+**2026-12-14, Neon migrated (after merge).** Applied `0003_hiring_roles_candidates` to the Neon `production` branch (the one the preview's Hyperdrive uses) the same way as 0001-0002. Recorded in PR #7.
+
+**2026-12-14, preview manual check, by the hiring manager: all passed.** After PR #6 merged (`d7974df`) and migration 0003 was applied, the hiring manager ran all of the PR's checks on the deployed preview and all passed: the roles home and Roles link; Draft role with six stages and setup version 1 on open; version 2 on a stage save; adding a candidate with source; the no-email warning and marker clearing; the duplicate refused in the same role; the Same person notice across two roles; removing an occupied stage refused with the count; Mark filled refused without a count, then "Emailed attachments: 2"; read-only interviewer view; and the access log events with no names, emails or titles. Recorded from the hiring manager's answer, relayed through the BMad HQ session.
 
 ## Plan Change Log
 

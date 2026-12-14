@@ -1,0 +1,161 @@
+import type * as z from "zod";
+import { fieldErrors } from "@/src/core/errors";
+import { fail, ok, type ActionResult } from "@/src/core/result";
+import type { Permission } from "@/src/identity/permissions";
+import { applicationIdSchema } from "@/src/hiring/candidates";
+import type { ApplicationOutcome, ApplicationRating } from "@/src/hiring/model";
+import {
+  moveStageSchema,
+  moveStageTx,
+  ratingSchema,
+  reasonSchema,
+  reopenTx,
+  setOutcomeTx,
+  setRatingTx,
+  type OutcomeChange,
+  type RatingChange,
+  type Reopen,
+  type StageMove,
+} from "@/src/hiring/moves";
+import type { Tx } from "@/src/platform/db";
+import { APPLICATION_NOT_FOUND } from "./candidates";
+import { withAccess, type Actor } from "./index";
+import { hiringResult, permissionFirst } from "./roles";
+
+/**
+ * Ratings, stage moves, outcomes and reopening through the data access layer
+ * (E02-REQ-25..31, 43, 48, 50, 54..56, AD-4). Ratings need `rating.set`;
+ * moves, outcomes and reopening need `application.move` (hiring manager and
+ * admin). Audit details hold ids and enum values only — never the reason (AD-15).
+ */
+
+const invalid = <T>(error: z.ZodError) => fail<T>("invalid_input", "Check the highlighted fields.", fieldErrors(error));
+
+/** Permission first (so a refused attempt is recorded even with bad input), then validation, then the change. */
+async function gated<T, I, R extends { applicationId: string }>(
+  actor: Actor | null,
+  opts: {
+    permission: Permission;
+    action: string;
+    applicationId: string;
+    schema: z.ZodType<I>;
+    input: unknown;
+    details: (r: R) => Record<string, unknown>;
+    run: (tx: Tx, input: I, actorUserId: string) => Promise<R | null>;
+    /** A result that changed nothing: returned without an event. */
+    unchanged?: (r: R) => boolean;
+    result: (r: R) => T;
+  },
+): Promise<ActionResult<T>> {
+  const refused = await permissionFirst<T>(actor, opts.permission, opts.action, { type: "application", id: opts.applicationId });
+  if (refused) return refused;
+  const parsed = opts.schema.safeParse(opts.input);
+  if (!parsed.success) return invalid(parsed.error);
+  if (!applicationIdSchema.safeParse(opts.applicationId).success) return fail("not_found", APPLICATION_NOT_FOUND);
+  try {
+    let same: R | null = null;
+    const done = await withAccess<R | null>(
+      actor,
+      { permission: opts.permission, action: opts.action, record: { type: "application", id: opts.applicationId }, details: opts.details },
+      async (tx) => {
+        const r = await opts.run(tx, parsed.data, actor!.userId);
+        if (r && opts.unchanged?.(r)) {
+          same = r;
+          return null;
+        }
+        return r;
+      },
+    );
+    const value = done ?? same;
+    return value ? ok(opts.result(value)) : fail("not_found", APPLICATION_NOT_FOUND);
+  } catch (error) {
+    return hiringResult(error);
+  }
+}
+
+/**
+ * E02-REQ-25, E02-UX-57, 58: sets the rating, or clears it with null.
+ * Event `application.rated` with from and to; the same rating records nothing.
+ */
+export function setRating(
+  actor: Actor | null,
+  applicationId: string,
+  input: unknown,
+): Promise<ActionResult<{ changed: boolean; rating: ApplicationRating | null }>> {
+  return gated(actor, {
+    permission: "rating.set",
+    action: "application.rated",
+    applicationId,
+    schema: ratingSchema,
+    input,
+    details: (r: RatingChange) => ({ roleId: r.roleId, from: r.from, to: r.to }),
+    run: (tx, i, userId) => setRatingTx(tx, applicationId, userId, i.rating),
+    unchanged: (r) => !r.changed,
+    result: (r) => ({ changed: r.changed, rating: r.to }),
+  });
+}
+
+/** E02-REQ-27, 28, 54: moves to another stage of the application's own version, with a reason. Event `application.stage_changed`. */
+export function moveStage(actor: Actor | null, applicationId: string, input: unknown): Promise<ActionResult<{ stageId: string }>> {
+  return gated(actor, {
+    permission: "application.move",
+    action: "application.stage_changed",
+    applicationId,
+    schema: moveStageSchema,
+    input,
+    details: (r: StageMove) => ({ roleId: r.roleId, fromStageId: r.fromStageId, toStageId: r.toStageId }),
+    run: (tx, i, userId) => moveStageTx(tx, applicationId, userId, i),
+    result: (r) => ({ stageId: r.toStageId }),
+  });
+}
+
+const OUTCOME_ACTIONS: Record<ApplicationOutcome, string> = {
+  declined: "application.declined",
+  withdrew: "application.withdrew",
+  hired: "application.hired",
+};
+
+function setOutcome(actor: Actor | null, applicationId: string, outcome: ApplicationOutcome, input: unknown) {
+  return gated(actor, {
+    permission: "application.move",
+    action: OUTCOME_ACTIONS[outcome],
+    applicationId,
+    schema: reasonSchema,
+    input,
+    details: (r: OutcomeChange) => ({ roleId: r.roleId, stageId: r.stageId, outcome: r.outcome }),
+    run: (tx, i, userId) => setOutcomeTx(tx, applicationId, userId, outcome, i.reason),
+    result: (r) => ({ outcome: r.outcome, decidedAt: r.decidedAt }),
+  });
+}
+
+/** E02-REQ-29, 30: Declined with a reason; `decided_at` set. Event `application.declined`. */
+export function declineApplication(actor: Actor | null, applicationId: string, input: unknown) {
+  return setOutcome(actor, applicationId, "declined", input);
+}
+
+/** E02-REQ-31, 56: Withdrew with the candidate's reason. Event `application.withdrew`. */
+export function recordWithdrawal(actor: Actor | null, applicationId: string, input: unknown) {
+  return setOutcome(actor, applicationId, "withdrew", input);
+}
+
+/** E02-REQ-48: Hired with a reason. No works-with-minors gate here (E06). Event `application.hired`. */
+export function recordHire(actor: Actor | null, applicationId: string, input: unknown) {
+  return setOutcome(actor, applicationId, "hired", input);
+}
+
+/**
+ * E02-REQ-55: clears a Declined or Withdrew outcome (and `decided_at`) with a
+ * reason, only while the role is Open or On Hold. Event `application.reopened`.
+ */
+export function reopenApplication(actor: Actor | null, applicationId: string, input: unknown): Promise<ActionResult<{ reopened: true }>> {
+  return gated(actor, {
+    permission: "application.move",
+    action: "application.reopened",
+    applicationId,
+    schema: reasonSchema,
+    input,
+    details: (r: Reopen) => ({ roleId: r.roleId, fromOutcome: r.fromOutcome }),
+    run: (tx, i, userId) => reopenTx(tx, applicationId, userId, i.reason),
+    result: () => ({ reopened: true as const }),
+  });
+}

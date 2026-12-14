@@ -89,3 +89,4 @@ Verify: On the deployed preview, the hiring manager drops three files and a 60 M
 - High risk check: a reviewer confirms on the preview that no page or API response carries a bucket address, and that a copied link fails for a signed-out browser after 5 minutes.
 - Decision: 2026-12-14 the hiring manager approved this story's requirements and verification.
 - Decision: 2026-12-14 the hiring manager confirmed the changes from Winston's and Sally's designs to this story.
+- From 2.3: profile history (app/(staff)/roles/[roleId]/applications/[applicationId]/history-card.tsx) shows document_added/document_removed as generic 'uploaded a document' / 'removed a document'; add the file name there if wanted. The profile page puts Documents in the left column at order-2 (Notes order-1, Details order-3, Other applications order-4, History order-5). Migration 0005 is 2.3's; 2.2 keeps 0004.

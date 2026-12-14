@@ -1,4 +1,5 @@
 import { recordAuditEvent, type DbOrTx } from "@/src/core/audit";
+import { NotPermittedError } from "@/src/core/errors";
 import type { AppRole } from "@/src/core/schema";
 import { can, type Permission } from "@/src/identity/permissions";
 import { getActorStateTx } from "@/src/identity/users";
@@ -32,14 +33,20 @@ export function actorFromSession(session: StaffSession): Actor {
   };
 }
 
-/** Thrown when the actor lacks the permission. The refusal is already recorded. */
+/**
+ * Thrown when the actor lacks the permission, or a domain rule refused them
+ * (AD-20). The refusal is already recorded. `rule` and `domainMessage` are set
+ * for a domain refusal: the message is safe to show (it names no record).
+ */
 export class AccessRefusedError extends Error {
   readonly code = "forbidden";
   constructor(
     readonly permission: Permission,
     readonly action: string,
+    readonly rule?: string,
+    readonly domainMessage?: string,
   ) {
-    super("You do not have permission to do that.");
+    super(domainMessage ?? "You do not have permission to do that.");
     this.name = "AccessRefusedError";
   }
 }
@@ -66,6 +73,7 @@ async function recordRefusal(
   db: DbOrTx,
   actor: Actor | null,
   request: Pick<AccessRequest<unknown>, "permission" | "action"> & { record: { type: string; id?: unknown } },
+  rule?: string,
 ) {
   const id = typeof request.record.id === "string" ? request.record.id : null;
   await recordAuditEvent(db, {
@@ -74,7 +82,7 @@ async function recordRefusal(
     outcome: "refused",
     recordType: request.record.type,
     recordId: id,
-    details: { permission: request.permission },
+    details: rule ? { permission: request.permission, rule } : { permission: request.permission },
   });
 }
 
@@ -116,6 +124,9 @@ async function assertActorStillAllowed(tx: Tx, userId: string, permission: Permi
  *   same transaction, so a change is never kept without its record.
  * - `run` returning null or undefined means nothing was found: no event.
  * - `run` throwing rolls everything back, including the event.
+ * - `run` throwing NotPermittedError (a domain rule refused the actor, AD-20):
+ *   after the rollback, writes a `refused` event with `{permission, rule}` and
+ *   throws AccessRefusedError carrying the domain message.
  */
 export async function withAccess<T>(
   actor: Actor | null,
@@ -143,6 +154,10 @@ export async function withAccess<T>(
       return result;
     });
   } catch (error) {
+    if (error instanceof NotPermittedError) {
+      await recordRefusal(db, allowed, request, error.rule);
+      throw new AccessRefusedError(request.permission, request.action, error.rule, error.message);
+    }
     if (error !== STALE_ACTOR) throw error;
     await recordRefusal(db, allowed, request);
     throw new AccessRefusedError(request.permission, request.action);

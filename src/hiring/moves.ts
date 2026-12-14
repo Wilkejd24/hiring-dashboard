@@ -1,0 +1,286 @@
+import { desc, eq } from "drizzle-orm";
+import * as z from "zod";
+import { user } from "@/src/core/schema";
+import type { Tx } from "@/src/platform/db";
+import { applicationIdSchema } from "./candidates";
+import { appendHistoryTx } from "./history";
+import { HiringInputError } from "./errors";
+import {
+  applicationRatings,
+  outcomeLabel,
+  ratingLabel,
+  roleStatusLabel,
+  type ApplicationOutcome,
+  type ApplicationRating,
+  type HistoryKind,
+  type RoleStatus,
+} from "./model";
+import { currentVersionTx } from "./roles";
+import * as schema from "./schema";
+import { stageLabel, stageLabelText, type SetupDefinition } from "./setup-definition";
+
+/**
+ * Ratings, stage moves, outcomes and reopening (E02-REQ-25..31, 48, 54..56,
+ * AD-21), and the profile history (E02-REQ-32). Each operation takes an open
+ * transaction and checks no app-role permission: callers reach them through
+ * `src/access/moves.ts`. Each change appends its history entry in the same
+ * transaction (AD-15). Every move, outcome and reopen needs a reason.
+ */
+
+export const REASON_MAX_LENGTH = 1000;
+
+/** Trimmed; 1–1,000 characters. */
+export const reasonField = z
+  .string({ error: "Enter a reason." })
+  .trim()
+  .min(1, { error: "Enter a reason." })
+  .max(REASON_MAX_LENGTH, { error: "Keep the reason under 1,000 characters." });
+
+export const ratingSchema = z.object({
+  rating: z.preprocess((v) => (v === "" || v === undefined ? null : v), z.enum(applicationRatings, { error: "Choose a rating." }).nullable()),
+});
+export const moveStageSchema = z.object({ stageId: z.uuid({ error: "Choose a stage." }), reason: reasonField });
+export const reasonSchema = z.object({ reason: reasonField });
+
+type LockedApplication = {
+  id: string;
+  roleId: string;
+  roleStatus: RoleStatus;
+  setupVersionId: string;
+  stageId: string;
+  outcome: ApplicationOutcome | null;
+  rating: ApplicationRating | null;
+  definition: SetupDefinition;
+};
+
+/** The application row, locked for the change, with its role status and own setup version. Null when unknown. */
+async function lockApplication(tx: Tx, applicationId: string): Promise<LockedApplication | null> {
+  if (!applicationIdSchema.safeParse(applicationId).success) return null;
+  // Lock the role before the application, in the same order as changeRoleStatusTx
+  // and addCandidateTx (no deadlocks). Without the role lock, a reopen racing a
+  // close-out could read the role as Open while the close-out (whose
+  // `outcome is null ... for update` skips this still-Declined row) marks it
+  // Filled, leaving an open application in a Filled or Closed role.
+  const [ref] = await tx
+    .select({ roleId: schema.application.roleId })
+    .from(schema.application)
+    .where(eq(schema.application.id, applicationId));
+  if (!ref) return null;
+  const [role] = await tx
+    .select({ status: schema.role.status })
+    .from(schema.role)
+    .where(eq(schema.role.id, ref.roleId))
+    .for("share");
+  const [app] = await tx
+    .select({
+      id: schema.application.id,
+      roleId: schema.application.roleId,
+      setupVersionId: schema.application.setupVersionId,
+      stageId: schema.application.stageId,
+      outcome: schema.application.outcome,
+      rating: schema.application.rating,
+    })
+    .from(schema.application)
+    .where(eq(schema.application.id, applicationId))
+    .for("update");
+  if (!app || !role || app.roleId !== ref.roleId) return null;
+  const [version] = await tx
+    .select({ definition: schema.roleSetupVersion.definition })
+    .from(schema.roleSetupVersion)
+    .where(eq(schema.roleSetupVersion.id, app.setupVersionId));
+  return { ...app, roleStatus: role.status, definition: version.definition };
+}
+
+function refuseEnded(app: LockedApplication) {
+  if (!app.outcome) return;
+  throw new HiringInputError(
+    "application_ended",
+    app.outcome === "hired"
+      ? "This application is Hired, so it can't move."
+      : `This application is ${outcomeLabel(app.outcome)}. Reopen it before moving it.`,
+    undefined,
+    { outcome: app.outcome },
+  );
+}
+
+export type RatingChange = {
+  changed: boolean;
+  applicationId: string;
+  roleId: string;
+  from: ApplicationRating | null;
+  to: ApplicationRating | null;
+};
+
+/** E02-REQ-25, E02-UX-58: sets or clears (null) the rating. The same rating changes nothing. */
+export async function setRatingTx(
+  tx: Tx,
+  applicationId: string,
+  actorUserId: string,
+  rating: ApplicationRating | null,
+): Promise<RatingChange | null> {
+  const app = await lockApplication(tx, applicationId);
+  if (!app) return null;
+  const base = { applicationId, roleId: app.roleId, from: app.rating, to: rating };
+  if (app.rating === rating) return { changed: false, ...base };
+  await tx.update(schema.application).set({ rating, updatedAt: new Date() }).where(eq(schema.application.id, applicationId));
+  await appendHistoryTx(tx, { applicationId, actorUserId, kind: "rating_changed", fromValue: app.rating, toValue: rating });
+  return { changed: true, ...base };
+}
+
+export type StageMove = { applicationId: string; roleId: string; fromStageId: string; toStageId: string };
+
+/**
+ * E02-REQ-27, 28, 54, E02-UX-65: moves an open application to another stage of
+ * its own setup version, with a reason. Ended applications, the same stage and
+ * stages outside its version are refused.
+ */
+export async function moveStageTx(
+  tx: Tx,
+  applicationId: string,
+  actorUserId: string,
+  input: { stageId: string; reason: string },
+): Promise<StageMove | null> {
+  const app = await lockApplication(tx, applicationId);
+  if (!app) return null;
+  refuseEnded(app);
+  const target = app.definition.stages.find((s) => s.id === input.stageId);
+  if (!target) {
+    throw new HiringInputError("stage_not_available", "That stage isn't in this candidate's setup version. Reload the page and try again.");
+  }
+  if (target.id === app.stageId) throw new HiringInputError("same_stage", `The candidate is already in ${target.name}.`);
+  await tx.update(schema.application).set({ stageId: target.id, updatedAt: new Date() }).where(eq(schema.application.id, applicationId));
+  await appendHistoryTx(tx, {
+    applicationId,
+    actorUserId,
+    kind: "stage_changed",
+    fromValue: app.stageId,
+    toValue: target.id,
+    reason: input.reason,
+  });
+  return { applicationId, roleId: app.roleId, fromStageId: app.stageId, toStageId: target.id };
+}
+
+export type OutcomeChange = { applicationId: string; roleId: string; stageId: string; outcome: ApplicationOutcome; decidedAt: Date };
+
+/**
+ * E02-REQ-29..31, 48, 56, AD-21: ends an open application as Declined, Withdrew
+ * or Hired, with a reason; `decided_at` becomes now. An ended application is refused.
+ */
+export async function setOutcomeTx(
+  tx: Tx,
+  applicationId: string,
+  actorUserId: string,
+  outcome: ApplicationOutcome,
+  reason: string,
+): Promise<OutcomeChange | null> {
+  const app = await lockApplication(tx, applicationId);
+  if (!app) return null;
+  if (app.outcome) {
+    throw new HiringInputError("application_ended", `This application is already ${outcomeLabel(app.outcome)}.`, undefined, {
+      outcome: app.outcome,
+    });
+  }
+  const now = new Date();
+  await tx
+    .update(schema.application)
+    .set({ outcome, outcomeReason: reason, decidedAt: now, updatedAt: now })
+    .where(eq(schema.application.id, applicationId));
+  await appendHistoryTx(tx, { applicationId, actorUserId, kind: outcome, fromValue: app.stageId, toValue: outcome, reason });
+  return { applicationId, roleId: app.roleId, stageId: app.stageId, outcome, decidedAt: now };
+}
+
+export type Reopen = { applicationId: string; roleId: string; fromOutcome: ApplicationOutcome };
+
+/**
+ * E02-REQ-55, AD-21: clears a Declined or Withdrew outcome, its reason and
+ * `decided_at`, with a reason. Hired is final; the role must be Open or On Hold.
+ */
+export async function reopenTx(tx: Tx, applicationId: string, actorUserId: string, reason: string): Promise<Reopen | null> {
+  const app = await lockApplication(tx, applicationId);
+  if (!app) return null;
+  if (!app.outcome) throw new HiringInputError("not_ended", "This application is already open.");
+  if (app.outcome === "hired") throw new HiringInputError("hired_final", "A hired application can't be reopened.");
+  if (app.roleStatus !== "open" && app.roleStatus !== "on_hold") {
+    throw new HiringInputError(
+      "role_not_live",
+      `This role is ${roleStatusLabel(app.roleStatus)}, so its applications can't be reopened.`,
+      undefined,
+      { status: app.roleStatus },
+    );
+  }
+  await tx
+    .update(schema.application)
+    .set({ outcome: null, outcomeReason: null, decidedAt: null, updatedAt: new Date() })
+    .where(eq(schema.application.id, applicationId));
+  await appendHistoryTx(tx, { applicationId, actorUserId, kind: "reopened", fromValue: app.outcome, toValue: null, reason });
+  return { applicationId, roleId: app.roleId, fromOutcome: app.outcome };
+}
+
+/**
+ * One history entry as the profile shows it (E02-UX-61..63). `from` and `to`
+ * are display text: stage names (newest name, "vN" when removed), rating or
+ * outcome labels. Note and document entries carry no text (E02-UX-63).
+ */
+export type HistoryItem = {
+  id: string;
+  occurredAt: Date;
+  actorUserId: string | null;
+  actorName: string | null;
+  kind: HistoryKind;
+  from: string | null;
+  to: string | null;
+  reason: string | null;
+};
+
+const STAGE_KINDS: ReadonlySet<HistoryKind> = new Set(["added", "imported", "applied", "stage_changed", "declined", "withdrew", "hired"]);
+
+/** E02-REQ-32: the application's history from `application_history` (never audit events), newest first. */
+export async function listHistoryTx(tx: Tx, applicationId: string): Promise<HistoryItem[]> {
+  const [app] = await tx
+    .select({ roleId: schema.application.roleId, setupVersionId: schema.application.setupVersionId })
+    .from(schema.application)
+    .where(eq(schema.application.id, applicationId));
+  if (!app) return [];
+  const [own] = await tx
+    .select({ version: schema.roleSetupVersion.version, definition: schema.roleSetupVersion.definition })
+    .from(schema.roleSetupVersion)
+    .where(eq(schema.roleSetupVersion.id, app.setupVersionId));
+  const current = await currentVersionTx(tx, app.roleId);
+  const rows = await tx
+    .select({
+      id: schema.applicationHistory.id,
+      occurredAt: schema.applicationHistory.occurredAt,
+      actorUserId: schema.applicationHistory.actorUserId,
+      actorName: user.name,
+      kind: schema.applicationHistory.kind,
+      fromValue: schema.applicationHistory.fromValue,
+      toValue: schema.applicationHistory.toValue,
+      reason: schema.applicationHistory.reason,
+    })
+    .from(schema.applicationHistory)
+    .leftJoin(user, eq(user.id, schema.applicationHistory.actorUserId))
+    .where(eq(schema.applicationHistory.applicationId, applicationId))
+    .orderBy(desc(schema.applicationHistory.occurredAt), desc(schema.applicationHistory.id));
+
+  const stage = (id: string | null) => (id ? stageLabelText(stageLabel(id, own, current)) : null);
+  const rating = (v: string | null) => (v && (applicationRatings as readonly string[]).includes(v) ? ratingLabel(v as ApplicationRating) : null);
+  const outcome = (v: string | null) => (v === "hired" || v === "declined" || v === "withdrew" ? outcomeLabel(v) : null);
+
+  return rows.map((r) => {
+    let from: string | null = null;
+    let to: string | null = null;
+    if (r.kind === "rating_changed") {
+      from = rating(r.fromValue);
+      to = rating(r.toValue);
+    } else if (r.kind === "reopened") {
+      from = outcome(r.fromValue);
+    } else if (r.kind === "declined" || r.kind === "withdrew" || r.kind === "hired") {
+      from = stage(r.fromValue);
+      to = outcome(r.toValue);
+    } else if (STAGE_KINDS.has(r.kind)) {
+      from = stage(r.fromValue);
+      to = stage(r.toValue);
+    }
+    return { id: r.id, occurredAt: r.occurredAt, actorUserId: r.actorUserId, actorName: r.actorName, kind: r.kind, from, to, reason: r.reason };
+  });
+}

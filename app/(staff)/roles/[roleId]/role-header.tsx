@@ -1,10 +1,14 @@
 import Link from "next/link";
 import type { RoleDetail } from "@/src/access/roles";
 import { roleStatusLabel } from "@/src/hiring/model";
+import { formatDay } from "../../format";
 import { FlagBadges, RoleStatusBadge } from "../badges";
 import { RoleStatusMenu } from "./status-menu";
 
-/** E02-UX-06: title, status badge, flag badges; the status menu for the hiring manager; the tabs. */
+/**
+ * E02-UX-06, 18: title, status badge, flag badges; the status menu for the
+ * hiring manager; the close-out summary (who, when, count, declines); the tabs.
+ */
 export function RoleHeader({ role, tab, manages }: { role: RoleDetail; tab: "candidates" | "setup"; manages: boolean }) {
   const ended = role.status === "filled" || role.status === "closed";
   return (
@@ -21,11 +25,20 @@ export function RoleHeader({ role, tab, manages }: { role: RoleDetail; tab: "can
           <RoleStatusBadge status={role.status} />
           <FlagBadges ministerial={role.ministerial} worksWithMinors={role.worksWithMinors} />
         </div>
-        {manages ? <RoleStatusMenu roleId={role.id} title={role.title} status={role.status} /> : null}
+        {manages ? <RoleStatusMenu roleId={role.id} title={role.title} status={role.status} openCount={role.openCount} /> : null}
       </div>
       {ended ? (
         <p className="rounded-lg border border-alabaster bg-white px-4 py-3 text-base" data-testid="close-out-summary">
-          {roleStatusLabel(role.status)} · <b>Emailed attachments during this hire: {role.attachmentCount ?? 0}</b>
+          {roleStatusLabel(role.status)}
+          {role.closedAt ? ` ${formatDay(role.closedAt)}` : ""}
+          {role.closedByName ? ` by ${role.closedByName}` : ""} · <b>Emailed attachments during this hire: {role.attachmentCount ?? 0}</b>
+          {role.closeOutDeclinedCount && role.closeOutReason ? (
+            <>
+              {" "}
+              · {role.closeOutDeclinedCount} open {role.closeOutDeclinedCount === 1 ? "application" : "applications"} declined: “
+              {role.closeOutReason}”
+            </>
+          ) : null}
         </p>
       ) : null}
       <nav aria-label="Role" className="mt-2 flex gap-1 border-b border-alabaster">

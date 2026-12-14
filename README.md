@@ -8,13 +8,13 @@ Planning documents live in `_bmad-output/`; the architecture is in `_bmad-output
 
 ```text
 app/(staff)/            signed-in staff pages (roles home, users, access log)
-app/(staff)/roles/      role pages: candidates list, setup (details + stages), candidate profile
+app/(staff)/roles/      role pages: candidates list, setup (details + stages), candidate profile (notes, rating, moves, history)
 app/sign-in/            sign-in page and form
 app/api/auth/[...all]/  Better Auth routes (link request, link verify, session, sign-out)
 src/core/schema.ts      shared database schema (Drizzle): users, sessions, audit, person
-src/hiring/             hiring domain: role, setup versions, application, history (schema + operations)
+src/hiring/             hiring domain: role, setup versions, application, history, notes, ratings and moves (schema + operations)
 src/core/audit.ts       append an audit event (no update or delete exists)
-src/access/             data access layer: permission check + audit (withAccess), gated users, access log, roles, candidates
+src/access/             data access layer: permission check + audit (withAccess), gated users, access log, roles, candidates, notes, moves
 src/identity/           auth setup, first admin, sign-in, sessions, app roles and permissions, user operations
 src/platform/           the only code that talks to Postgres or Resend (AD-11)
 src/http/               HTTP-to-HTTPS redirect used by the Worker entry
@@ -35,10 +35,10 @@ Lint fails if code outside `src/platform/` imports `pg`, `resend` or the Drizzle
   | Permission | Admin | Hiring manager | Interviewer |
   |---|---|---|---|
   | `user.manage`, `access_log.read` | yes | | |
-  | `role.manage`, `candidate.manage`, `writeup.manage`, `share_link.manage`, `message.send`, `record.manage` | yes | yes | |
+  | `role.manage`, `candidate.manage`, `application.move`, `rating.set`, `writeup.manage`, `share_link.manage`, `message.send`, `record.manage` | yes | yes | |
   | `candidate.view`, `note.write_own` | yes | yes | yes |
 
-- **Data access layer:** every read or change of protected data goes through `withAccess(actor, { permission, action, record }, run)` in `src/access/`. It checks the permission, records a refusal (and throws `AccessRefusedError`), or runs the work in a transaction and records the allowed event in the same transaction. Inside that transaction it reads the actor's user row again before the work, so an actor demoted or deactivated since the request began is refused the same way. Event names are `noun.verb` (`user.created`, `user.viewed`, `access_log.viewed`, `sign_in.succeeded`, `sign_in.refused`, ...).
+- **Data access layer:** every read or change of protected data goes through `withAccess(actor, { permission, action, record }, run)` in `src/access/`. It checks the permission, records a refusal (and throws `AccessRefusedError`), or runs the work in a transaction and records the allowed event in the same transaction. Inside that transaction it reads the actor's user row again before the work, so an actor demoted or deactivated since the request began is refused the same way. A domain operation that refuses the actor for a record-level rule throws `NotPermittedError(rule, message)` from `src/core/errors.ts` (AD-20); `withAccess` rolls back, records a `refused` event with `{permission, rule}`, and throws `AccessRefusedError` carrying that message. Event names are `noun.verb` (`user.created`, `user.viewed`, `access_log.viewed`, `sign_in.succeeded`, `sign_in.refused`, ...).
 - **Sign-ins are recorded:** each successful link sign-in, each link request for an unknown address (reason `unknown_or_inactive_email`, kept for older rows; new rows with it are unknown addresses only, and the typed address is masked, `j***@example.org`; older rows keep the full address), each link request by a deactivated user (on that user's record, with no actor, since nobody is signed in), each session refused because its user is no longer active, and each refused link (reused, expired). The first admin's creation records `user.created` with no actor. A failed audit write is logged and never changes the sign-in answer.
 - **Auth routes are allow-listed.** `app/api/auth/[...all]/route.ts` forwards only the Better Auth endpoints the app uses (`ALLOWED_AUTH_ROUTES` in `src/identity/auth-routes.ts`: link request, link open, get-session, sign-out) and answers 403 to every other, so self-service routes such as `/update-user` stay closed, including ones a Better Auth upgrade adds. When a feature needs another auth endpoint over HTTP, add it to that list with a test. Server actions call `auth.api.*` directly and are not affected.
 - **Deactivation** also deletes the user's unused sign-in links, so a deactivate-then-reactivate does not revive an old link.
@@ -48,11 +48,16 @@ Lint fails if code outside `src/platform/` imports `pg`, `resend` or the Drizzle
 ## Roles and candidates
 
 - **Roles home** (`/`): roles grouped Open, On hold, Draft, then a collapsed "Filled and closed" group. Hiring managers and admins (`role.manage`) see **New role**; interviewers see the same list read-only.
-- **Role status:** Draft -> Open; Open -> On hold, Filled, Closed; On hold -> Open, Closed; Closed -> Open (reopening clears the attachment count); Filled is final. Marking Filled or Closed asks how many attachments were emailed during the hire. Candidates can be added only while Open or On hold.
+- **Role status:** Draft -> Open; Open -> On hold, Filled, Closed; On hold -> Open, Closed; Closed -> Open (reopening clears the attachment count and the close-out record); Filled is final. Marking Filled or Closed asks how many attachments were emailed during the hire and, when applications are still open, one reason (up to 500 characters): every open application becomes Declined with it, in the same transaction; Hired ones are untouched. The role page then shows "Filled Dec 14 by <name> · Emailed attachments during this hire: 2 · 3 open applications declined: "Position filled."". Candidates can be added only while Open or On hold.
 - **Stages and setup versions** (Setup tab): a new role starts with Applied, Interview, Committee review, Committee interview, Committee vote, Consistory vote. While Draft, stage edits save straight into setup version 1; opening the role locks it. After that, saving stages creates the next setup version; existing candidates keep the version they started on and new candidates use the newest. A stage that still holds open candidates on the current version can't be removed. Stage ids are stable across versions; a stage shows its newest name, and a stage removed in a later version shows as "name vN".
 - **Add candidate:** name required; email, phone, source optional. An email that matches an existing person shows a "Same person" notice and links the new application to that person's record on confirm; the same person in the same role opens the existing application instead. A candidate without an email gets a warning on their profile.
 - **Profile** (`/roles/<id>/applications/<id>`): stage, origin, setup version, details (name, email and phone belong to the person; source belongs to this application) and the person's other applications. An email that belongs to someone else is refused with a link to them.
-- **Audit events:** `role.listed`, `role.viewed`, `role.created`, `role.updated`, `role.stages_changed`, `role.status_changed`, `application.created`, `application.viewed`, `applicant.viewed`, `applicant.updated`. Details carry ids, enums and counts only, never names, emails or phone numbers.
+- **Notes, ratings and moves** (story 2.3, on the profile):
+  - **Notes:** everyone who can view the profile reads every note; all three app roles write notes (`note.write_own`). Only the author edits a note (anyone else is refused with "You can only edit your own notes." and the refusal is recorded with rule `not_author`). Notes are never deleted. Bodies are 1–10,000 characters, line breaks kept; saving the same text records nothing. Leaving with an unsaved note asks first.
+  - **Rating** (`rating.set`, hiring manager and admin): Top candidate, Strong, Maybe, Not a fit, or cleared. The candidate list sorts by rating in that order, unrated last. Interviewers see the rating read-only.
+  - **Moves and outcomes** (`application.move`, hiring manager and admin): move to another stage of the application's own setup version, Decline, Withdrew or Record hire, each with a required reason (1–1,000 characters). Setting an outcome stores the decision date (`application.decided_at`); a Declined or Withdrew application can be reopened with a reason while the role is Open or On Hold, which clears the outcome, reason and date. Ended applications can't move; Hired is final.
+  - **History:** read from `application_history` (written in the same transaction as each change, never from audit events), newest first, 20 then Show all: who, when, what, and the reason as a quote. Note entries never repeat the note text.
+- **Audit events:** `role.listed`, `role.viewed`, `role.created`, `role.updated`, `role.stages_changed`, `role.status_changed` (at close-out also `declinedCount` and `declinedApplicationIds`), `application.created`, `application.viewed`, `applicant.viewed`, `applicant.updated`, `note.created`, `note.updated`, `application.rated`, `application.stage_changed`, `application.declined`, `application.withdrew`, `application.hired`, `application.reopened`. Details carry ids, enums and counts only, never names, emails, phone numbers, reasons or note text.
 
 ## Settings
 
@@ -114,6 +119,8 @@ First Playwright run on a new machine: `npx playwright install chromium`.
 npm run db:generate                          # after changing src/core/schema.ts or src/hiring/schema.ts
 DATABASE_URL='<connection string>' npm run db:migrate
 ```
+
+Migration `0005_notes_and_close_out` adds the `note` table (with a generated `search` tsvector and its GIN index, for story 2.5) and the role close-out columns (`closed_at`, `closed_by`, `close_out_reason`, `close_out_declined_count`). Number `0004` is left for story 2.2; whichever of 2.2 and 2.3 merges second regenerates its migration so the journal stays in order.
 
 ## Deploy the preview (one step at a time)
 

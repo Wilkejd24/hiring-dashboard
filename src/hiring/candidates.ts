@@ -10,12 +10,14 @@ import {
   type ApplicationOrigin,
   type ApplicationOutcome,
   type ApplicationRating,
-  type HistoryKind,
   type RoleStatus,
 } from "./model";
 import { currentVersionTx, roleIdSchema } from "./roles";
 import * as schema from "./schema";
-import { stageLabel, type SetupDefinition, type StageLabel } from "./setup-definition";
+import { stageLabel, type SetupDefinition, type Stage, type StageLabel } from "./setup-definition";
+import { appendHistoryTx } from "./history";
+
+export { appendHistoryTx, type HistoryEntry } from "./history";
 
 /**
  * Applicant and application operations (E02-REQ-07, 10..15, 40, 47, 51, 52).
@@ -83,39 +85,19 @@ export type ApplicationDetail = {
   source: string | null;
   origin: ApplicationOrigin;
   outcome: ApplicationOutcome | null;
+  /** Set exactly when `outcome` is (AD-21). */
+  outcomeReason: string | null;
+  decidedAt: Date | null;
   rating: ApplicationRating | null;
   stage: StageLabel;
   setupVersion: number;
+  /** The role's newest setup version number (E02-UX-67). */
+  currentSetupVersion: number;
+  /** The stages of the application's own setup version, for the Move menu (E02-UX-65). */
+  ownStages: Stage[];
   createdAt: Date;
   otherApplications: OtherApplication[];
 };
-
-export type HistoryEntry = {
-  applicationId: string;
-  actorUserId: string | null;
-  kind: HistoryKind;
-  fromValue?: string | null;
-  toValue?: string | null;
-  reason?: string | null;
-  subjectId?: string | null;
-};
-
-/** AD-15: the one writer of `application_history`. Call it in the same transaction as the change. */
-export async function appendHistoryTx(tx: Tx, entry: HistoryEntry): Promise<string> {
-  const id = uuidv7();
-  await tx.insert(schema.applicationHistory).values({
-    id,
-    applicationId: entry.applicationId,
-    occurredAt: new Date(),
-    actorUserId: entry.actorUserId,
-    kind: entry.kind,
-    fromValue: entry.fromValue ?? null,
-    toValue: entry.toValue ?? null,
-    reason: entry.reason ?? null,
-    subjectId: entry.subjectId ?? null,
-  });
-  return id;
-}
 
 type VersionRow = { id: string; roleId: string; version: number; definition: SetupDefinition };
 
@@ -425,6 +407,8 @@ export async function getApplicationTx(tx: Tx, applicationId: string, roleId?: s
       origin: schema.application.origin,
       source: schema.application.source,
       outcome: schema.application.outcome,
+      outcomeReason: schema.application.outcomeReason,
+      decidedAt: schema.application.decidedAt,
       rating: schema.application.rating,
       createdAt: schema.application.createdAt,
     })
@@ -465,9 +449,13 @@ export async function getApplicationTx(tx: Tx, applicationId: string, roleId?: s
     source: app.source,
     origin: app.origin,
     outcome: app.outcome,
+    outcomeReason: app.outcomeReason,
+    decidedAt: app.decidedAt,
     rating: app.rating,
     stage: label(app.roleId, app.setupVersionId, app.stageId),
     setupVersion: versions.get(app.setupVersionId)!.version,
+    currentSetupVersion: current.get(app.roleId)!.version,
+    ownStages: versions.get(app.setupVersionId)!.definition.stages,
     createdAt: app.createdAt,
     otherApplications: others.map((o) => ({
       id: o.id,

@@ -3,7 +3,7 @@ title: 'Accounts hardening after the Epic 1 retrospective'
 type: bugfix
 ticket: '3'
 created: '2026-12-14'
-status: built
+status: done
 baseline_revision: 'e824bfed9abc23694588ff129bc60c70c6ee98c4'
 route: full
 route_source: auto
@@ -108,6 +108,8 @@ context:
 - Outside the file list: `tests/e2e/users.spec.ts` filter tightened (the A9 first-admin `user.created` row made it match two rows); `tests/integration/session.test.ts` sign-out through `handleAuthRequest`.
 - Mutation checks by the implementer: removing the `withAccess` re-check (4 tests fail), the link delete (1), the post-create re-check (2), the `usePathname` dependency (e2e fails).
 - Verified here: typecheck, lint, `npm test` 122/122 (13 files), `npm run e2e -- --trace off` 8/8 (Chromium 1243 via a scratch `PLAYWRIGHT_BROWSERS_PATH`), `npm run build:worker` OK. Re-run after the review patch.
+
+**2026-12-14, preview manual check, by the hiring manager: all passed.** Main's deploy runs for PR #4 (`1c72f03`), PR #5 (`f86c359`) and PR #6 (`d7974df`) each ran `test` before `deploy`, both green. The PR #6 run deployed through the `preview` environment after the hiring manager limited it to `main` and moved `CLOUDFLARE_API_TOKEN` into it. On the preview, the hiring manager confirmed: `POST /api/auth/update-user` returned 403 and the name was unchanged; sign-in by emailed link and sign-out worked; an unknown address showed masked in the access log; a link sent before a deactivate-then-reactivate was refused; and the deactivated user's link request showed on their record with no "Done by" name. Recorded from the hiring manager's answer, relayed through the BMad HQ session (retro A13).
 
 ## Plan Change Log
 
