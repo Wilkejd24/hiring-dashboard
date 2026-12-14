@@ -76,9 +76,11 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   await expect(row).toContainText("Interviewer");
   await expect(row).toContainText("Active");
 
-  // The access log shows user.created.
+  // The access log shows user.created (the first admin's own creation is a second such row, retro A9).
   await admin.goto("/access-log");
-  await expect(admin.getByTestId("access-log-row").filter({ hasText: "user.created" })).toContainText(INTERVIEWER_NAME);
+  await expect(
+    admin.getByTestId("access-log-row").filter({ hasText: "user.created" }).filter({ hasText: INTERVIEWER_EMAIL }),
+  ).toContainText(INTERVIEWER_NAME);
 
   // The interviewer signs in from the captured email and sees no admin links...
   const ivanContext = await browser.newContext();

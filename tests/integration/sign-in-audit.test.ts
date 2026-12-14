@@ -1,9 +1,10 @@
 import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { user } from "@/src/core/schema";
+import { session, user } from "@/src/core/schema";
 import { requestSignInLink, SIGN_IN_CONFIRMATION } from "@/src/identity/sign-in";
+import { maskEmail } from "@/src/core/mask";
 import { getDb } from "@/src/platform/db";
-import { addUser, auditEvents, clearEmails, linkFrom, openLink, readEmails, resetDatabase, sessionCookie } from "./helpers";
+import { addUser, auditEvents, clearEmails, getSessionWith, linkFrom, openLink, readEmails, resetDatabase, sessionCookie } from "./helpers";
 
 const ACTIVE = "manager@example.org";
 const INACTIVE = "former@example.org";
@@ -48,20 +49,37 @@ describe("E01-REQ-17 sign-ins are recorded", () => {
     expect(await auditEvents()).toHaveLength(0);
   });
 
-  it("a link request for an unknown or inactive address records one sign_in.refused with the typed email", async () => {
-    await requestSignInLink({ email: "  Stranger@Example.org " }, new Headers());
-    await requestSignInLink({ email: INACTIVE }, new Headers());
+  it("retro A11: an unknown address is recorded masked, never in full; same answer, no email", async () => {
+    const result = await requestSignInLink({ email: "  Jane.Doe@Example.org " }, new Headers());
+    expect(result).toEqual({ ok: true, data: { message: SIGN_IN_CONFIRMATION } });
     expect(await readEmails()).toHaveLength(0);
     const events = await auditEvents();
-    expect(events).toHaveLength(2);
-    expect(events[0]).toMatchObject({
-      actorUserId: null,
-      action: "sign_in.refused",
-      outcome: "refused",
-      recordId: null,
-      details: { reason: "unknown_or_inactive_email", email: "stranger@example.org" },
-    });
-    expect(events[1]).toMatchObject({ details: { reason: "unknown_or_inactive_email", email: INACTIVE } });
+    expect(events).toEqual([
+      expect.objectContaining({
+        actorUserId: null,
+        action: "sign_in.refused",
+        outcome: "refused",
+        recordId: null,
+        details: { reason: "unknown_or_inactive_email", email: "j***@example.org" },
+      }),
+    ]);
+    expect(JSON.stringify(events).toLowerCase()).not.toContain("jane.doe");
+  });
+
+  it("retro A9: a deactivated user's link request is recorded against that user, with no address", async () => {
+    const result = await requestSignInLink({ email: INACTIVE }, new Headers());
+    expect(result).toEqual({ ok: true, data: { message: SIGN_IN_CONFIRMATION } });
+    expect(await readEmails()).toHaveLength(0);
+    expect(await auditEvents()).toEqual([
+      expect.objectContaining({
+        actorUserId: inactiveId,
+        action: "sign_in.refused",
+        outcome: "refused",
+        recordType: "user",
+        recordId: inactiveId,
+        details: { reason: "inactive_user" },
+      }),
+    ]);
   });
 
   it("a reused link records one sign_in.refused (link_refused)", async () => {
@@ -106,6 +124,63 @@ describe("E01-REQ-17 sign-ins are recorded", () => {
     expect(inactiveId).toBeTruthy();
   });
 
+  it("retro A8: a user deactivated after session.create.before passed loses the new session", async () => {
+    const link = await linkFor(ACTIVE);
+    // Test-only trigger: the row goes inactive as the session row is inserted,
+    // i.e. after `before` read it as active.
+    await getDb().execute(sql`
+      CREATE FUNCTION test_deactivate_on_session() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN UPDATE "user" SET active = false WHERE id = NEW.user_id; RETURN NEW; END $$`);
+    await getDb().execute(sql`
+      CREATE TRIGGER test_deactivate_on_session BEFORE INSERT ON "session"
+      FOR EACH ROW EXECUTE FUNCTION test_deactivate_on_session()`);
+    try {
+      const response = await openLink(link);
+      const cookie = sessionCookie(response);
+      if (cookie) expect((await getSessionWith(cookie)).body).toBeNull();
+    } finally {
+      await getDb().execute(sql`DROP TRIGGER test_deactivate_on_session ON "session"`);
+      await getDb().execute(sql`DROP FUNCTION test_deactivate_on_session()`);
+    }
+    expect(await getDb().select().from(session)).toHaveLength(0);
+    const events = await auditEvents();
+    expect(events).toEqual([
+      expect.objectContaining({
+        actorUserId: activeId,
+        action: "sign_in.refused",
+        recordId: activeId,
+        details: { reason: "inactive_user" },
+      }),
+    ]);
+  });
+
+  it("retro A8: a deactivation in flight while the link is opened leaves no session", async () => {
+    const link = await linkFor(ACTIVE);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let locked!: () => void;
+    const holding = new Promise<void>((resolve) => (locked = resolve));
+    // An admin's deactivation: row locked and changed, not yet committed.
+    const deactivation = getDb().transaction(async (tx) => {
+      await tx.select().from(user).where(eq(user.id, activeId)).for("update");
+      await tx.update(user).set({ active: false }).where(eq(user.id, activeId));
+      await tx.delete(session).where(eq(session.userId, activeId));
+      locked();
+      await gate;
+    });
+    await holding;
+    const opening = openLink(link);
+    await new Promise((r) => setTimeout(r, 300));
+    release();
+    await deactivation;
+    await opening;
+    expect(await getDb().select().from(session)).toHaveLength(0);
+    const events = await auditEvents();
+    expect(events.map((e) => [e.action, (e.details as { reason?: string }).reason])).toEqual([
+      ["sign_in.refused", "inactive_user"],
+    ]);
+  });
+
   it("an audit write failure is logged and the sign-in answers are unchanged", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const link = await linkFor(ACTIVE);
@@ -127,5 +202,16 @@ describe("E01-REQ-17 sign-ins are recorded", () => {
       "sign_in.refused",
       "sign_in.succeeded",
     ]);
+  });
+});
+
+describe("retro A11 maskEmail", () => {
+  it("keeps the first character of the local part and the full domain", () => {
+    expect(maskEmail("  Jane.Doe@Example.org ")).toBe("j***@example.org");
+    expect(maskEmail("a@b.co")).toBe("a***@b.co");
+    expect(maskEmail("@example.org")).toBe("***@example.org");
+    expect(maskEmail("weird@name@example.org")).toBe("w***@example.org");
+    expect(maskEmail("not an email")).toBe("***");
+    expect(maskEmail("")).toBe("***");
   });
 });

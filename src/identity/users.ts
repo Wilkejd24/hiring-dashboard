@@ -128,6 +128,21 @@ async function lockUser(tx: Tx, id: string) {
   return found ?? null;
 }
 
+/**
+ * The actor's current app role and active flag, read inside the caller's
+ * transaction (retro A6). A plain read with no lock: `lockActiveAdmins` takes
+ * `FOR UPDATE` later in the same transaction, and a share lock here first
+ * would let two admins deadlock. Null when the user row is gone.
+ */
+export async function getActorStateTx(tx: Tx, userId: string): Promise<{ appRole: AppRole; active: boolean } | null> {
+  if (!userIdSchema.safeParse(userId).success) return null;
+  const [found] = await tx
+    .select({ appRole: schema.user.appRole, active: schema.user.active })
+    .from(schema.user)
+    .where(eq(schema.user.id, userId));
+  return found ?? null;
+}
+
 /** All users, active first, then by name. */
 export async function listUsersTx(tx: Tx): Promise<UserSummary[]> {
   return tx
@@ -192,13 +207,29 @@ export async function updateUserTx(tx: Tx, id: string, input: UpdateUserInput): 
   return { changed: true, user: row, from, to };
 }
 
+/**
+ * Deletes unused sign-in links sent to this address (retro A8). Better Auth's
+ * magic-link plugin stores each as identifier `magic-link:<hashed token>` and
+ * value JSON `{ email, name, ... }`. The CASE keeps the JSON cast to those rows.
+ */
+async function deletePendingSignInLinks(tx: Tx, email: string): Promise<void> {
+  await tx
+    .delete(schema.verification)
+    .where(
+      sql`CASE WHEN ${schema.verification.identifier} LIKE 'magic-link:%'
+        THEN lower(${schema.verification.value}::jsonb->>'email') = lower(${email})
+        ELSE false END`,
+    );
+}
+
 export type SetActiveResult =
   | { changed: true; user: UserSummary; from: boolean }
   | { changed: false; user: UserSummary };
 
 /**
  * E01-REQ-09/10: deactivates (and deletes every session, so their next
- * request goes to sign-in) or reactivates a user. Null when unknown.
+ * request goes to sign-in, and every pending sign-in link, so an old link
+ * stays dead after a reactivation) or reactivates a user. Null when unknown.
  * Setting the state the user already has changes nothing (`changed: false`).
  * Throws UserInputError `last_admin` when no active admin would remain.
  */
@@ -214,6 +245,9 @@ export async function setUserActiveTx(tx: Tx, id: string, active: boolean): Prom
     .set({ active, updatedAt: new Date() })
     .where(eq(schema.user.id, id))
     .returning(columns);
-  if (!active) await tx.delete(schema.session).where(eq(schema.session.userId, id));
+  if (!active) {
+    await tx.delete(schema.session).where(eq(schema.session.userId, id));
+    await deletePendingSignInLinks(tx, row.email);
+  }
   return { changed: true, user: row, from: before.active };
 }

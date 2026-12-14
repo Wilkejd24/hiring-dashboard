@@ -3,7 +3,7 @@ title: 'Admin manages users and app roles, and every access is recorded'
 type: feature
 ticket: '2'
 created: '2026-12-14'
-status: built
+status: done
 baseline_revision: 'decb3b5d874a18d260aa554a562f92744e454b89'
 route: full
 route_source: auto
@@ -104,6 +104,8 @@ deferred: []
 - Verified locally (after pass 1): typecheck, lint, `npm test` (100 tests: 30 from story 1.1 + 70 new, including the no-op activate/deactivate test; three consecutive green runs), `npm run e2e -- --trace off` (7 passed), `npm run build:worker` (succeeds). Preview manual checks not done (needs deploy and Neon migrations 0001-0002).
 
 **2026-12-14, Neon migrated (before merge).** Applied `0001_audit_event` and `0002_audit_append_only` to the Neon `production` branch (`neondb` on `ep-summer-morning`, the one the preview's Hyperdrive uses) over Neon's HTTPS SQL endpoint, in one transaction, with the same `drizzle.__drizzle_migrations` rows (sha256 of each file, journal `when`) that `drizzle-kit migrate` writes; the existing `0000_init` hash was checked first. Afterwards: ids 1-3 in the migrations table, `audit_event` with its columns, trigger `audit_event_append_only` present. Connection details came from the Neon API (key saved in the cloud environment for `console.neon.tech`).
+
+**2026-12-14, preview manual check, by the hiring manager: all passed.** On the deployed preview the hiring manager added a test interviewer, changed the role, deactivated them, saw each change in the access log, and was refused when removing their own admin role. This is the story's Verify walkthrough and the plan's second acceptance criterion. Recorded afterwards, from the hiring manager's answer relayed through the BMad HQ session (Epic 1 retrospective action A13).
 
 ## Plan Change Log
 

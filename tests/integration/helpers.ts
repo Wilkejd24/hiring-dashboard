@@ -3,7 +3,7 @@ import { asc, sql } from "drizzle-orm";
 import { actorFromSession, type Actor } from "@/src/access";
 import { v7 as uuidv7 } from "uuid";
 import { auditEvent, user, type AppRole } from "@/src/core/schema";
-import { getAuth } from "@/src/identity/auth";
+import { handleAuthRequest } from "@/src/identity/auth-routes";
 import { getDb } from "@/src/platform/db";
 import { captureFile } from "@/src/platform/email";
 import { TEST_BASE_URL } from "./test-env";
@@ -45,9 +45,9 @@ export async function addUser(fields: { email: string; name?: string; appRole?: 
   return row;
 }
 
-/** POSTs to the sign-in endpoint the way the browser-facing route does. */
+/** POSTs to the sign-in endpoint through the browser-facing route's allow-list. */
 export async function postLinkRequest(email: string) {
-  return getAuth().handler(
+  return handleAuthRequest(
     new Request(`${TEST_BASE_URL}/api/auth/sign-in/magic-link`, {
       method: "POST",
       headers: { "content-type": "application/json", origin: TEST_BASE_URL },
@@ -64,7 +64,7 @@ export function linkFrom(email: CapturedEmail): string {
 
 /** Opens a sign-in link (GET) as a browser would, without following the redirect. */
 export async function openLink(link: string) {
-  return getAuth().handler(new Request(link, { method: "GET", redirect: "manual" }));
+  return handleAuthRequest(new Request(link, { method: "GET", redirect: "manual" }));
 }
 
 export function sessionCookie(response: Response): string | null {
@@ -75,7 +75,7 @@ export function sessionCookie(response: Response): string | null {
 }
 
 export async function getSessionWith(cookie: string) {
-  const response = await getAuth().handler(
+  const response = await handleAuthRequest(
     new Request(`${TEST_BASE_URL}/api/auth/get-session`, { headers: { cookie } }),
   );
   return { response, body: (await response.json()) as null | { user: Record<string, unknown>; session: Record<string, unknown> } };

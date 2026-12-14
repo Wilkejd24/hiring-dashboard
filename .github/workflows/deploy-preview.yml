@@ -1,7 +1,8 @@
-# Builds the app and deploys it to the preview Worker
+# Tests the app, then builds it and deploys it to the preview Worker
 # (hiring-dashboard-preview.<subdomain>.workers.dev).
 # Needs the repository secret CLOUDFLARE_API_TOKEN (Workers Scripts edit, Hyperdrive edit).
 # App settings (BETTER_AUTH_SECRET and the rest) live in Cloudflare, not here.
+# Nothing here migrates or writes to Neon: the tests use a throwaway Postgres service.
 name: Deploy preview
 
 on:
@@ -18,7 +19,40 @@ permissions:
   contents: read
 
 jobs:
+  # Typecheck, lint and the integration suite against a throwaway Postgres (retro A5).
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hd
+          POSTGRES_PASSWORD: hd
+          POSTGRES_DB: hiring_dashboard_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hd -d hiring_dashboard_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://hd:hd@localhost:5432/hiring_dashboard_test
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -27,11 +61,16 @@ jobs:
       NEXT_TELEMETRY_DISABLED: "1"
       WRANGLER_SEND_METRICS: "false"
     steps:
+      # The preview deploys only from main, also when started by hand (retro A12).
+      - name: Deploy only from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Preview deploys run only from main (got ${GITHUB_REF})."
+          exit 1
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run typecheck && npm run lint
       - run: npm run deploy:preview

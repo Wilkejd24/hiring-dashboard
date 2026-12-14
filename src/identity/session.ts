@@ -14,13 +14,17 @@ export type StaffSession = {
 
 export { appRoleLabel };
 
-/** The signed-in staff member for this request, or null. */
-export const getStaffSession = cache(async (): Promise<StaffSession | null> => {
+/**
+ * The signed-in staff member for these request headers, or null. Rebuilt from
+ * the user row on every call, so a role change applies on the next request
+ * (E01-REQ-09).
+ */
+export async function staffSessionFrom(requestHeaders: Headers): Promise<StaffSession | null> {
   // Never slide the session here: pages cannot set cookies, so a refresh would
   // move the database expiry without the cookie. Only the auth route (called by
   // SessionKeepAlive) slides both.
   const result = await getAuth().api.getSession({
-    headers: await headers(),
+    headers: requestHeaders,
     query: { disableRefresh: true },
   });
   if (!result || result.user.active === false) return null;
@@ -30,7 +34,10 @@ export const getStaffSession = cache(async (): Promise<StaffSession | null> => {
     email: result.user.email,
     appRole: result.user.appRole as AppRole,
   };
-});
+}
+
+/** The signed-in staff member for this request, or null (once per request). */
+export const getStaffSession = cache(async (): Promise<StaffSession | null> => staffSessionFrom(await headers()));
 
 /** For staff pages: the signed-in staff member, or a redirect to sign-in. */
 export async function requireStaffSession(): Promise<StaffSession> {
