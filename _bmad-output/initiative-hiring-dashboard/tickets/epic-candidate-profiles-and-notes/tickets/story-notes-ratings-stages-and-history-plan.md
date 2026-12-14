@@ -3,7 +3,7 @@ title: 'Notes, ratings, stages and history'
 type: feature
 ticket: 3
 created: '2026-12-14'
-status: draft
+status: in-progress
 baseline_revision: 'd433b28356db1eed00726ac32a6a7a0d364ceda9'
 route: full
 route_source: auto
@@ -99,6 +99,9 @@ context:
 - WHILE an application is Declined or Withdrew in an Open or On Hold role, the header shall show Reopen… instead of Move; a Hired application shall show neither.
 
 ## Implementation Notes
+
+- 2026-12-14: Checkpoint 1 approved by the hiring manager (relayed by BMad HQ), plan as written including the defaults: reasons 1–1,000 characters and notes up to 10,000; re-saving the same rating or note text records nothing; document history entries show generic text until story 2.2 enriches them.
+- Environment: `npm ci` done; local Postgres 16 running with role `hd` and databases `hiring_dashboard_dev`, `_test`, `_e2e`. Playwright Chromium is pre-installed; do not run `playwright install` (see story 2.1's plan for the browser-revision symlink workaround if e2e cannot find the browser).
 
 ## Plan Change Log
 
