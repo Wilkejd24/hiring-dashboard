@@ -160,20 +160,20 @@ export async function createUserTx(tx: Tx, input: CreateUserInput): Promise<User
   return row;
 }
 
+export type UpdateResult =
+  | { changed: true; user: UserSummary; from: Record<string, unknown>; to: Record<string, unknown> }
+  | { changed: false; user: UserSummary };
+
 /**
  * E01-REQ-09/10: changes name and app role. Null when the user is unknown.
+ * Saving the same name and app role changes nothing (`changed: false`).
  * Throws UserInputError `last_admin` when no active admin would remain.
  */
-export async function updateUserTx(
-  tx: Tx,
-  id: string,
-  input: UpdateUserInput,
-): Promise<UserChange<Record<string, unknown>> | null> {
+export async function updateUserTx(tx: Tx, id: string, input: UpdateUserInput): Promise<UpdateResult | null> {
   if (!userIdSchema.safeParse(id).success) return null;
   const admins = await lockActiveAdmins(tx);
   const before = await lockUser(tx, id);
   if (!before) return null;
-  assertKeepsAnActiveAdmin(admins, id, { appRole: input.appRole, active: before.active });
   const from: Record<string, unknown> = {};
   const to: Record<string, unknown> = {};
   for (const key of ["name", "appRole"] as const) {
@@ -182,12 +182,14 @@ export async function updateUserTx(
       to[key] = input[key];
     }
   }
+  if (Object.keys(to).length === 0) return { changed: false, user: before };
+  assertKeepsAnActiveAdmin(admins, id, { appRole: input.appRole, active: before.active });
   const [row] = await tx
     .update(schema.user)
     .set({ name: input.name, appRole: input.appRole, updatedAt: new Date() })
     .where(eq(schema.user.id, id))
     .returning(columns);
-  return { user: row, from, to };
+  return { changed: true, user: row, from, to };
 }
 
 export type SetActiveResult =

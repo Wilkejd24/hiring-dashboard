@@ -89,7 +89,10 @@ export async function createUser(actor: Actor | null, input: unknown): Promise<A
   }
 }
 
-/** E01-REQ-09/10: changes name and app role. Event `user.updated` with from/to. */
+/**
+ * E01-REQ-09/10: changes name and app role. Event `user.updated` with from/to.
+ * Saving the same name and app role returns the user unchanged, with no event.
+ */
 export async function updateUser(actor: Actor | null, id: string, input: unknown): Promise<ActionResult<UserSummary>> {
   const permitted = await permissionFirst<UserSummary>(actor, "user.updated", id);
   if (permitted) return permitted;
@@ -98,6 +101,9 @@ export async function updateUser(actor: Actor | null, id: string, input: unknown
   if (!userIdSchema.safeParse(id).success) return fail("not_found", NOT_FOUND);
 
   try {
+    // As in setUserActive: a no-op returns null from `run` (no event) and
+    // hands the user back through `unchanged`.
+    let unchanged: UserSummary | null = null;
     const result = await withAccess<UserChange<Record<string, unknown>> | null>(
       actor,
       {
@@ -106,9 +112,18 @@ export async function updateUser(actor: Actor | null, id: string, input: unknown
         record: { type: "user", id },
         details: (r) => ({ from: r.from, to: r.to }),
       },
-      (tx) => updateUserTx(tx, id, parsed.data),
+      async (tx) => {
+        const change = await updateUserTx(tx, id, parsed.data);
+        if (!change) return null;
+        if (!change.changed) {
+          unchanged = change.user;
+          return null;
+        }
+        return { user: change.user, from: change.from, to: change.to };
+      },
     );
-    return result ? ok(result.user) : fail("not_found", NOT_FOUND);
+    if (result) return ok(result.user);
+    return unchanged ? ok(unchanged) : fail("not_found", NOT_FOUND);
   } catch (error) {
     return toResult(error);
   }

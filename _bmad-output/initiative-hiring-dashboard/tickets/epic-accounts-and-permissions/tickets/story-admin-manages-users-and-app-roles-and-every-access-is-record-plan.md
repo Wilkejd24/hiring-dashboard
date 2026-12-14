@@ -3,7 +3,7 @@ title: 'Admin manages users and app roles, and every access is recorded'
 type: feature
 ticket: '2'
 created: '2026-12-14'
-status: in-review
+status: built
 baseline_revision: 'decb3b5d874a18d260aa554a562f92744e454b89'
 route: full
 route_source: auto
@@ -125,6 +125,12 @@ deferred: []
   - `[low]` `[patch]` Stacked JSDoc leaves `withAccess` undocumented — direct correction; folded into the pass-1 amendment.
   - `[low]` `[patch]` Page import rule misses relative paths and `@/src/core/audit` — config-only correction; folded into the pass-1 amendment.
 
+### 2026-12-14 — Review pass (loop 1)
+- verdicts: 2 findings — high 0, medium 1, low 1, false 0, maybe-false 0
+- findings:
+  - `[medium]` `[patch]` Saving a user with no change to name or app role still ran the UPDATE and recorded `user.updated` with empty from/to — confirmed in `updateUserTx`/`updateUser`; patched: no-op returns the user unchanged with no UPDATE and no event (mirrors `setUserActive`), new integration test "saving the same name and app role changes nothing".
+  - `[low]` `[reject]` `/access-log` also needs `user.manage` because the "Done by" picker calls `listUsers` — real only if a future role gets `access_log.read` without `user.manage`; today only admin holds `access_log.read` and it also holds `user.manage`, so nobody meets it, and the fix adds a permission branch to the page. Revisit if the permission table changes.
+
 ## Design Notes
 
 - **Gate shape** (later epics copy this):
@@ -149,3 +155,33 @@ deferred: []
 
 **Manual checks (if no CLI):**
 - After merge, on the deployed preview: admin adds a test interviewer, changes the role, deactivates them, sees each change in the access log, and is refused when removing their own admin role. Apply migrations 0001-0002 to Neon first.
+
+## Auto Run Result
+
+Status: built
+
+**Summary.** Admins add, change (name, app role) and deactivate/reactivate users; each app role gets exactly the approved permissions; every read or change of protected data passes one gate (`withAccess` in `src/access/`) that checks permission, records refusals, and records allowed reads/changes in the same transaction; sign-ins and refused sign-ins are recorded; the access log lists events newest first, filterable by actor and record; audit events are append-only (no app path; database trigger refuses row UPDATE/DELETE).
+
+**Files changed.**
+- `src/core/schema.ts`, `src/core/app-roles.ts`, `db/migrations/0001_audit_event.sql`, `0002_audit_append_only.sql` -- audit table, append-only trigger.
+- `src/core/audit.ts`, `src/core/result.ts` -- insert-only audit writes; shared `ActionResult`.
+- `src/identity/permissions.ts` -- permission list and approved role table.
+- `src/identity/users.ts` -- user operations on a transaction (validation, duplicate email, last admin, session delete).
+- `src/access/index.ts`, `src/access/users.ts`, `src/access/access-log.ts` -- the gate and gated user/log functions.
+- `src/identity/auth.ts` -- `sign_in.succeeded` / `sign_in.refused` events.
+- `src/platform/db.ts` -- `Tx` type.
+- `app/(staff)/users/**`, `app/(staff)/access-log/page.tsx`, `app/(staff)/refused.tsx`, `app/(staff)/format.ts`, `app/(staff)/layout.tsx` -- admin screens, refusal page, permission-based nav.
+- `eslint.config.mjs` -- pages cannot reach db/schema/audit; core/identity/platform cannot import access.
+- `tests/integration/*` (5 new files, helpers), `tests/e2e/users.spec.ts`, `tests/e2e/sign-in.spec.ts` -- coverage of every matrix row.
+- `README.md` -- users, roles, access log, append-only scope, Neon migration step.
+
+**Review findings.** Pass 1 (8): 1 bad_plan (Identity imported Access against the spine) -> plan amended, code re-derived; 4 patches folded into the amendment (no-op activate event, append-only wording, `withAccess` JSDoc, wider page import rule); rejected: preview AC not yet run (manual post-merge check, no code defect), `failed_to_create_session` skip (false: null only from the before-hook), `user.listed` on log view (a real read of user data, REQ-13). Pass 2 (2): 1 medium patched (no-op user save); 1 low rejected (log page also needs `user.manage`, unreachable with today's table). Deferred: none. Patched by verdict this pass: medium 1.
+
+**Follow-up review recommended:** false (one medium patched, no high).
+
+**Verification.** `npm run typecheck && npm run lint` clean; `npm test` 101/101; `npm run e2e -- --trace off` 7/7 (on the installed Chromium 1243 via a temporary symlink, since the pinned 1259 build cannot be downloaded here); `npm run build:worker` succeeds.
+
+**Residual risks.**
+- Not yet run on the deployed preview: apply migrations 0001-0002 to Neon, then the story's Verify walkthrough (add a test interviewer, change role, deactivate, see each in the log, refused removing own admin role).
+- The append-only trigger does not stop TRUNCATE or the table owner disabling it; a separate low-privilege database role for the app belongs to the launch check.
+- E2E takes about a minute because Better Auth rate-limits link opens (5/min/IP); the spec waits and retries on 429.

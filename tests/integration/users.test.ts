@@ -112,6 +112,18 @@ describe("users and app roles", () => {
     expect(actions).toEqual(["user.deactivated", "user.reactivated"]);
   });
 
+  it("saving the same name and app role changes nothing: no UPDATE, no event", async () => {
+    const { admin } = await setup();
+    const row = await addUser({ email: "i@example.org", name: "Ivy", appRole: "interviewer" });
+    const [before] = await getDb().select().from(user).where(eq(user.id, row.id));
+
+    const result = await updateUser(admin, row.id, { name: " Ivy ", appRole: "interviewer" });
+    expect(result).toMatchObject({ ok: true, data: { id: row.id, name: "Ivy", appRole: "interviewer" } });
+    const [after] = await getDb().select().from(user).where(eq(user.id, row.id));
+    expect(after.updatedAt).toEqual(before.updatedAt);
+    expect((await auditEvents()).filter((e) => e.action === "user.updated")).toHaveLength(0);
+  });
+
   it("activating an active user or deactivating an inactive one changes nothing: no event, sessions kept", async () => {
     const { admin } = await setup();
     const row = await addUser({ email: "i@example.org", name: "Ivy", appRole: "interviewer" });
