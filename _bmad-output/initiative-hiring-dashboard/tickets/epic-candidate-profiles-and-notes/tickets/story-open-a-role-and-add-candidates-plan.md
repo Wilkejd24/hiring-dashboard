@@ -3,7 +3,7 @@ title: 'Open a role and add candidates'
 type: feature
 ticket: '1'
 created: '2026-12-14'
-status: draft
+status: in-progress
 baseline_revision: '7a6268eb50d20f94df3ecdef2779212c1dd83f9c'
 route: full
 route_source: auto
@@ -108,6 +108,8 @@ context:
 - WHERE an interviewer views a role or profile, the hiring dashboard shall show no create, add, edit, status or stage controls.
 
 ## Implementation Notes
+
+- Environment (2026-12-14): `npm ci` done; local Postgres 16 is running with role `hd`/`hd` and databases `hiring_dashboard_dev`, `_test`, `_e2e` (README defaults). Playwright's Chromium is pre-installed; do not run `playwright install`.
 
 ## Plan Change Log
 
