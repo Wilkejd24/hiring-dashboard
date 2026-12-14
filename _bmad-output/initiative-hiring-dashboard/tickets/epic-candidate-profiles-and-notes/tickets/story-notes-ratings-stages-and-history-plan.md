@@ -3,7 +3,7 @@ title: 'Notes, ratings, stages and history'
 type: feature
 ticket: 3
 created: '2026-12-14'
-status: in-review
+status: built
 baseline_revision: 'd433b28356db1eed00726ac32a6a7a0d364ceda9'
 route: full
 route_source: auto
@@ -108,6 +108,14 @@ context:
 ## Plan Change Log
 
 ## Review Triage Log
+
+**Pass 1 (quick lens), 2026-12-14** -- 1 finding: high 0, medium 1, low 0, false 0, maybe-false 0. Routes: 1 patch, 0 rejected, 0 defer.
+
+| # | Finding | Verdict | Route | Evidence / action |
+|---|---------|---------|-------|-------------------|
+| 1 | Reopen can race a close-out and leave an open application in a Filled or Closed role | medium | patch | Confirmed: `lockApplication` read the role status unlocked, and close-out's `outcome is null ... for update` skips a still-Declined row under READ COMMITTED, so neither waited for the other. Fixed: `lockApplication` locks the role `FOR SHARE` before the application `FOR UPDATE` (the same role-then-application order as `changeRoleStatusTx` and `addCandidateTx`, so no deadlock) and re-checks the role id. |
+
+After the patch: `npm run typecheck`, `npm run lint`, `npm test` (214 passed), `npm run e2e` (10 passed) all green.
 
 ## Design Notes
 

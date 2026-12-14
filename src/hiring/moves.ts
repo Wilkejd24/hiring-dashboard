@@ -56,6 +56,21 @@ type LockedApplication = {
 /** The application row, locked for the change, with its role status and own setup version. Null when unknown. */
 async function lockApplication(tx: Tx, applicationId: string): Promise<LockedApplication | null> {
   if (!applicationIdSchema.safeParse(applicationId).success) return null;
+  // Lock the role before the application, in the same order as changeRoleStatusTx
+  // and addCandidateTx (no deadlocks). Without the role lock, a reopen racing a
+  // close-out could read the role as Open while the close-out (whose
+  // `outcome is null ... for update` skips this still-Declined row) marks it
+  // Filled, leaving an open application in a Filled or Closed role.
+  const [ref] = await tx
+    .select({ roleId: schema.application.roleId })
+    .from(schema.application)
+    .where(eq(schema.application.id, applicationId));
+  if (!ref) return null;
+  const [role] = await tx
+    .select({ status: schema.role.status })
+    .from(schema.role)
+    .where(eq(schema.role.id, ref.roleId))
+    .for("share");
   const [app] = await tx
     .select({
       id: schema.application.id,
@@ -68,8 +83,7 @@ async function lockApplication(tx: Tx, applicationId: string): Promise<LockedApp
     .from(schema.application)
     .where(eq(schema.application.id, applicationId))
     .for("update");
-  if (!app) return null;
-  const [role] = await tx.select({ status: schema.role.status }).from(schema.role).where(eq(schema.role.id, app.roleId));
+  if (!app || !role || app.roleId !== ref.roleId) return null;
   const [version] = await tx
     .select({ definition: schema.roleSetupVersion.definition })
     .from(schema.roleSetupVersion)
