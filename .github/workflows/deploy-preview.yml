@@ -1,6 +1,6 @@
 # Tests the app, then builds it and deploys it to the preview Worker
 # (hiring-dashboard-preview.<subdomain>.workers.dev).
-# Needs the repository secret CLOUDFLARE_API_TOKEN (Workers Scripts edit, Hyperdrive edit).
+# Needs CLOUDFLARE_API_TOKEN (Workers Scripts edit, Hyperdrive edit) as a secret of the `preview` environment.
 # App settings (BETTER_AUTH_SECRET and the rest) live in Cloudflare, not here.
 # Nothing here migrates or writes to Neon: the tests use a throwaway Postgres service.
 name: Deploy preview
@@ -53,6 +53,9 @@ jobs:
 
   deploy:
     needs: test
+    # GitHub enforces main-only here once the `preview` environment allows only
+    # the main branch and holds CLOUDFLARE_API_TOKEN (README, "In CI").
+    environment: preview
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -62,6 +65,8 @@ jobs:
       WRANGLER_SEND_METRICS: "false"
     steps:
       # The preview deploys only from main, also when started by hand (retro A12).
+      # Second check: a branch can edit its own copy of this file, so the
+      # `preview` environment's branch rule is the real control.
       - name: Deploy only from main
         if: github.ref != 'refs/heads/main'
         run: |

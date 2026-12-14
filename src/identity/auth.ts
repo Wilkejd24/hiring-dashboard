@@ -173,12 +173,13 @@ export function createAuth(db: Db) {
           const found = await findUserForLink(db, email);
           if (!found?.active) {
             // E01-REQ-17: recorded, but the answer stays the same (E01-REQ-02/03).
-            // A deactivated user's attempt is recorded against that user (retro A9).
+            // A deactivated user's attempt is recorded on that user's record (retro A9).
+            // Nobody is signed in and anyone can type the address, so no actor.
             await recordAuditEventSafely(
               db,
               found
                 ? {
-                    actorUserId: found.id,
+                    actorUserId: null,
                     action: "sign_in.refused",
                     outcome: "refused",
                     recordType: "user",

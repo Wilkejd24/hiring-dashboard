@@ -122,9 +122,40 @@ context:
   - `[low]` `[patch]` Reason `unknown_or_inactive_email` now only ever means an unknown address on new rows, and the README did not say so — README sentence now says the reason name is kept for older rows and new rows with it are unknown addresses only.
   - `[false]` `[reject]` Retro rows A11/A12 say "built in story 1.3" before review — names no code defect; BMad HQ asked for that note, and the story's done state is still gated by the preview check (A13).
 
+### 2026-12-14 — Full code review after merge (bmad-code-review, thorough)
+- Requested by the hiring manager via BMad HQ after PR #4 merged; range `e824bfe..67c69b1`; lenses blind-hunter, edge-case-hunter, verification-gap, intent-alignment (none failed). Fixes on branch `claude/epic-1-hardening-followup`.
+- verdicts: 26 raw findings — high 0, medium 9, low 15, false 1, maybe-false 0 (1 duplicate); 9 kept after grouping (F1-F9)
+- kept:
+  - F1 `[medium]` `[decision_needed]` A12 step guard can be bypassed: a `workflow_dispatch` run uses the branch's own workflow copy, and the token is a repo secret. Options sent to BMad HQ: (a) document as mistake-stopper; (b, recommended) `environment: preview` with a main-only deployment-branch rule and the token as an environment secret. **Decision: 2026-12-14 hiring manager chose (b)** — deploy job has `environment: preview`, the step guard stays as a second check, README lists the two settings steps; the settings themselves are the hiring manager's to change.
+  - F2 `[medium]` `[decision_needed]` A6 re-check is a plain read before `run`; a demotion that commits while `run` waits on `lockActiveAdmins` lets the change commit after it, logged as allowed. A post-run re-read broke legitimate self-demotion (E01-REQ-10 tests) and was reverted. The Design Note claim "orders after the change" is wrong for user changes. The `withAccess` comment now states the gap. Options sent to BMad HQ: (a, recommended) defer to a follow-up story before a second admin; (b) lock-order redesign now. **Decision: 2026-12-14 hiring manager chose (a)** — deferred to story 1.4 "Admin changes wait out a concurrent demotion" (Epic 1), with the lock-order design note; trigger: before a second admin is added.
+  - F3 `[medium]` `[patch]` A deactivated user's link request recorded the user as actor, though anyone can type the address. Now `actorUserId: null`, `recordId` = user; test updated.
+  - F4 `[medium]` `[patch]` (verification gap) The action's "true"/"false" mapping was untested. Moved to `app/(staff)/users/form-values.ts` `activeFromForm`; new `tests/integration/user-form-values.test.ts`.
+  - F5 `[medium]` `[patch]` (intent alignment) The A6 in-flight cases did not go through the real session path. The users-functions case now builds the actor from a real cookie via `staffSessionFrom`.
+  - F6 `[medium]` `[patch]` "Deletes only that user's pending links" never created that user's link. Now requests links for both users and checks `verification` rows and both opens.
+  - F7 `[medium]` `[patch]` The keep-alive e2e test could count the landing page's own refresh. It now awaits that response before counting.
+  - F8 `[low]` `[patch]` README claimed old-link opens by a deactivated user are recorded against them; links are deleted now. Corrected.
+  - F9 `[low]` `[patch]` `assertAccess` doc now says it does not re-read the row; only `withAccess` does.
+- rejected:
+  - `[false]` No `concurrency` group: the workflow has `concurrency: deploy-preview`.
+  - `[low]` Guard as a failing step rather than a job-level `if`: the spec and the hiring manager asked for "fails before deploying".
+  - `[low]` Reason name `unknown_or_inactive_email` narrowed: README notes it; renaming is churn.
+  - `[low]` Masked full domain can still identify a person: this is the hiring-manager-decided form (A11); reported to BMad HQ.
+  - `[low]` Refused odd active value logged as `user.deactivated`: rare; needs a new action name.
+  - `[low]` Race test timing (`setTimeout`), and the A8 race test may pass without the `after` hook: already stated in Implementation Notes; a lock-polling rewrite adds complexity.
+  - `[low]` Trigger-test leftovers on a failed run and `if (cookie)`: test-only, only on a failed run.
+  - `[low]` Query-only navigations don't refresh: E01-REQ-06 says between pages.
+  - `[low]` Mask unit tests sit in a DB-backed file: cosmetic.
+  - `[low]` A stale actor with an odd value gets `invalid_input` with no refusal row: nothing changes.
+  - `[low]` `db.delete` in `session.create.after` can throw: `getStaffSession` still rejects the inactive user.
+  - `[low]` First-admin audit failure: carried from the quick review.
+  - `[low]` HEAD on allowed paths gets 403: fails closed; nothing sends HEAD.
+  - `[low]` Server-action `auth.api.updateUser` path not blocked: no such call exists.
+  - `[low]` e2e not gated in CI: decided in the plan.
+- verified after patches: typecheck, lint, `npm test` 124/124 (14 files), `npm run e2e -- --trace off` 8/8.
+
 ## Design Notes
 
-- **`withAccess` change (for story 2.1):** signature unchanged. One extra SELECT of the actor's `user` row inside the transaction before `run`; a role or active change committed since the request began now refuses with the same `AccessRefusedError` and one `refused` event (written outside the rolled-back transaction). A plain read means a demotion still in flight when the read happens orders after the change, which is a consistent order.
+- **`withAccess` change (for story 2.1):** signature unchanged. One extra SELECT of the actor's `user` row inside the transaction before `run`; a role or active change committed since the request began now refuses with the same `AccessRefusedError` and one `refused` event (written outside the rolled-back transaction). A plain read does not catch a demotion that commits while `run` waits on a row lock; see the full-review triage (F2).
   ```ts
   return db.transaction(async (tx) => {
     const state = await getActorStateTx(tx, allowed.userId);
