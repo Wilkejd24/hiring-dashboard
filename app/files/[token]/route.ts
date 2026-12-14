@@ -3,11 +3,14 @@ import { contentDisposition } from "@/src/http/content-disposition";
 
 export const dynamic = "force-dynamic";
 
-const PRIVATE_HEADERS = {
+/** An inline PDF: private and not sniffed, but no CSP sandbox (see GET). */
+const PDF_PREVIEW_HEADERS = {
   "Cache-Control": "private, no-store",
   "X-Content-Type-Options": "nosniff",
-  "Content-Security-Policy": "sandbox",
 };
+
+/** Every other response, refusals included. */
+const PRIVATE_HEADERS = { ...PDF_PREVIEW_HEADERS, "Content-Security-Policy": "sandbox" };
 
 /**
  * GET /files/<token> (AD-6, AD-16): streams one stored document for the
@@ -15,9 +18,13 @@ const PRIVATE_HEADERS = {
  * names no bucket or storage host. A tampered link is refused (403), an
  * expired one is gone (410), a removed document is not found (404).
  *
- * Every response carries `Content-Security-Policy: sandbox`, inline PDFs
- * included: Chrome's PDF viewer renders under it (checked 2026-12-14 with
- * Chrome for Testing 158 in an iframe, so the plan's allowance to drop it was not used).
+ * Every response carries `Content-Security-Policy: sandbox` except an inline
+ * PDF (BMad HQ design choice 2, applied 2026-12-14 after the preview check
+ * failed): a PDF viewer inside a sandboxed document does not render in every
+ * browser (Safari's PDFKit is a plugin; Firefox's pdf.js needs scripts). An
+ * inline PDF keeps the checked `application/pdf` type, `nosniff`,
+ * `private, no-store` and the 5-minute signed link. Images, attachments and
+ * error answers keep the sandbox.
  */
 export async function GET(_request: Request, { params }: { params: Promise<{ token: string }> }): Promise<Response> {
   const { token } = await params;
@@ -41,7 +48,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
   return new Response(opened.body, {
     status: 200,
     headers: {
-      ...PRIVATE_HEADERS,
+      ...(opened.disposition === "inline" && opened.mediaType === "application/pdf" ? PDF_PREVIEW_HEADERS : PRIVATE_HEADERS),
       "Content-Type": opened.contentType,
       "Content-Length": String(opened.size),
       "Content-Disposition": contentDisposition(opened.disposition, opened.fileName),
