@@ -11,6 +11,28 @@ const platformOnly = {
   ],
 };
 
+const PAGES_MESSAGE = "Pages reach data through src/access/ or src/identity/ (AD-4).";
+
+// Pages reach data only through the data access layer (AD-4), by alias or relative path.
+const pagesThroughAccess = {
+  paths: platformOnly.paths,
+  patterns: [
+    ...platformOnly.patterns,
+    { regex: "(^|/)src/platform/db(\\.ts)?$", message: PAGES_MESSAGE },
+    { regex: "(^|/)src/core/schema(\\.ts)?$", message: PAGES_MESSAGE },
+    { regex: "(^|/)src/core/audit(\\.ts)?$", message: "Audit events are written by src/access/ (AD-4)." },
+  ],
+};
+
+// Dependencies point down (spine): pages -> Access -> Identity -> Core -> Platform.
+// Core, Identity and Platform never import the data access layer.
+const ACCESS_MESSAGE =
+  "Dependencies point down: src/access/ composes domain modules; they never import it. Expose an operation that takes a transaction instead.";
+const notAccess = [
+  { group: ["@/src/access", "@/src/access/*"], message: ACCESS_MESSAGE },
+  { regex: "^(\\.\\.?/)+(src/)?access(/.*)?$", message: ACCESS_MESSAGE },
+];
+
 const config = [
   ...nextVitals,
   ...nextTs,
@@ -21,6 +43,18 @@ const config = [
     files: ["app/**", "src/**", "middleware.ts"],
     ignores: ["src/platform/**"],
     rules: { "no-restricted-imports": ["error", platformOnly] },
+  },
+  {
+    files: ["app/**"],
+    rules: { "no-restricted-imports": ["error", pagesThroughAccess] },
+  },
+  {
+    files: ["src/core/**", "src/identity/**"],
+    rules: { "no-restricted-imports": ["error", { ...platformOnly, patterns: [...platformOnly.patterns, ...notAccess] }] },
+  },
+  {
+    files: ["src/platform/**"],
+    rules: { "no-restricted-imports": ["error", { patterns: notAccess }] },
   },
 ];
 

@@ -1,0 +1,170 @@
+import { fail, ok, type ActionResult } from "@/src/core/result";
+import {
+  createUserSchema,
+  createUserTx,
+  duplicateEmail,
+  fieldErrors,
+  findUserByEmail,
+  getUserTx,
+  isUniqueViolation,
+  listUsersTx,
+  setUserActiveTx,
+  updateUserSchema,
+  updateUserTx,
+  userIdSchema,
+  UserInputError,
+  type UserChange,
+  type UserSummary,
+} from "@/src/identity/users";
+import { getDb } from "@/src/platform/db";
+import { AccessRefusedError, assertAccess, withAccess, type Actor } from "./index";
+
+/**
+ * Users and app roles through the data access layer (E01-REQ-08..10, 13).
+ * Every function needs `user.manage` and records its read or change.
+ */
+
+export type { UserSummary };
+
+const NOT_FOUND = "That user does not exist.";
+
+function toResult<T>(error: unknown): ActionResult<T> {
+  if (error instanceof AccessRefusedError) return fail("forbidden", error.message);
+  if (error instanceof UserInputError) return fail(error.code, error.message, error.fields);
+  throw error;
+}
+
+/**
+ * Checks `user.manage` before validating, so a refused attempt is recorded
+ * even when its input is also invalid.
+ */
+async function permissionFirst<T>(actor: Actor | null, action: string, id?: string): Promise<ActionResult<T> | null> {
+  try {
+    await assertAccess(actor, { permission: "user.manage", action, record: { type: "user", id } });
+    return null;
+  } catch (error) {
+    return toResult(error);
+  }
+}
+
+/** All users, active first, then by name. Event `user.listed`. */
+export async function listUsers(actor: Actor | null): Promise<UserSummary[]> {
+  return withAccess(actor, { permission: "user.manage", action: "user.listed", record: { type: "user" } }, listUsersTx);
+}
+
+/** One user, or null when the id is unknown (no event then). Event `user.viewed`. */
+export async function getUser(actor: Actor | null, id: string): Promise<UserSummary | null> {
+  return withAccess(actor, { permission: "user.manage", action: "user.viewed", record: { type: "user", id } }, (tx) =>
+    getUserTx(tx, id),
+  );
+}
+
+/** E01-REQ-08: adds an active user. Event `user.created` on the new user. */
+export async function createUser(actor: Actor | null, input: unknown): Promise<ActionResult<UserSummary>> {
+  // A refused actor is refused before validation, so the refusal is recorded.
+  const permitted = await permissionFirst<UserSummary>(actor, "user.created");
+  if (permitted) return permitted;
+  const parsed = createUserSchema.safeParse(input);
+  if (!parsed.success) return fail("invalid_input", "Check the highlighted fields.", fieldErrors(parsed.error));
+
+  try {
+    const created = await withAccess<UserSummary>(
+      actor,
+      {
+        permission: "user.manage",
+        action: "user.created",
+        record: { type: "user", id: (u) => u.id },
+        details: (u) => ({ email: u.email, name: u.name, appRole: u.appRole }),
+      },
+      (tx) => createUserTx(tx, parsed.data),
+    );
+    return ok(created);
+  } catch (error) {
+    // Two admins adding the same email at once: the loser gets the same answer.
+    if (isUniqueViolation(error)) {
+      const existing = await findUserByEmail(getDb(), parsed.data.email);
+      return toResult(duplicateEmail(existing?.name ?? "another user"));
+    }
+    return toResult(error);
+  }
+}
+
+/**
+ * E01-REQ-09/10: changes name and app role. Event `user.updated` with from/to.
+ * Saving the same name and app role returns the user unchanged, with no event.
+ */
+export async function updateUser(actor: Actor | null, id: string, input: unknown): Promise<ActionResult<UserSummary>> {
+  const permitted = await permissionFirst<UserSummary>(actor, "user.updated", id);
+  if (permitted) return permitted;
+  const parsed = updateUserSchema.safeParse(input);
+  if (!parsed.success) return fail("invalid_input", "Check the highlighted fields.", fieldErrors(parsed.error));
+  if (!userIdSchema.safeParse(id).success) return fail("not_found", NOT_FOUND);
+
+  try {
+    // As in setUserActive: a no-op returns null from `run` (no event) and
+    // hands the user back through `unchanged`.
+    let unchanged: UserSummary | null = null;
+    const result = await withAccess<UserChange<Record<string, unknown>> | null>(
+      actor,
+      {
+        permission: "user.manage",
+        action: "user.updated",
+        record: { type: "user", id },
+        details: (r) => ({ from: r.from, to: r.to }),
+      },
+      async (tx) => {
+        const change = await updateUserTx(tx, id, parsed.data);
+        if (!change) return null;
+        if (!change.changed) {
+          unchanged = change.user;
+          return null;
+        }
+        return { user: change.user, from: change.from, to: change.to };
+      },
+    );
+    if (result) return ok(result.user);
+    return unchanged ? ok(unchanged) : fail("not_found", NOT_FOUND);
+  } catch (error) {
+    return toResult(error);
+  }
+}
+
+/**
+ * E01-REQ-09/10: deactivates (and signs out everywhere) or reactivates a user.
+ * Events `user.deactivated` / `user.reactivated`. Asking for the state the
+ * user already has returns them unchanged, with no event.
+ */
+export async function setUserActive(actor: Actor | null, id: string, active: boolean): Promise<ActionResult<UserSummary>> {
+  const action = active ? "user.reactivated" : "user.deactivated";
+  const permitted = await permissionFirst<UserSummary>(actor, action, id);
+  if (permitted) return permitted;
+  if (!userIdSchema.safeParse(id).success) return fail("not_found", NOT_FOUND);
+
+  try {
+    // `withAccess` records nothing when `run` returns null, so a no-op is
+    // returned as null and handed back through `unchanged`.
+    let unchanged: UserSummary | null = null;
+    const result = await withAccess<UserChange<boolean> | null>(
+      actor,
+      {
+        permission: "user.manage",
+        action,
+        record: { type: "user", id },
+        details: (r) => ({ from: { active: r.from }, to: { active } }),
+      },
+      async (tx) => {
+        const change = await setUserActiveTx(tx, id, active);
+        if (!change) return null;
+        if (!change.changed) {
+          unchanged = change.user;
+          return null;
+        }
+        return { user: change.user, from: change.from };
+      },
+    );
+    if (result) return ok(result.user);
+    return unchanged ? ok(unchanged) : fail("not_found", NOT_FOUND);
+  } catch (error) {
+    return toResult(error);
+  }
+}

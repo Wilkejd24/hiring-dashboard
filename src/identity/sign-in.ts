@@ -1,4 +1,5 @@
 import * as z from "zod";
+import type { ActionResult } from "@/src/core/result";
 import { getAuth, type Auth } from "./auth";
 
 /** E01-REQ-02: every address gets exactly this answer. */
@@ -13,9 +14,7 @@ export const signInRequestSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email({ error: "Enter a valid email address." })),
 });
 
-export type ActionResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; error: { code: string; message: string } };
+export type { ActionResult } from "@/src/core/result";
 
 /**
  * Asks for a sign-in link. Known, unknown and inactive addresses all get the
