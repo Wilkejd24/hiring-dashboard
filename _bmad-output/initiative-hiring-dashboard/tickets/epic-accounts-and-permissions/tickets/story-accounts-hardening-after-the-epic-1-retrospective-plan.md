@@ -21,7 +21,7 @@ context:
 
 ## Intent
 
-**Traces:** E01-REQ-06, E01-REQ-09, E01-REQ-11, E01-REQ-13, E01-REQ-17; INV-1, INV-9, INV-10; retro A4, A5, A6, A8, A9, A10
+**Traces:** E01-REQ-06, E01-REQ-09, E01-REQ-11, E01-REQ-13, E01-REQ-17; INV-1, INV-9, INV-10; retro A4, A5, A6, A8, A9, A10, A11, A12
 
 **Problem:** Any signed-in user can rename themself through Better Auth's `/update-user` route, outside `withAccess` and with no audit event (F-R1). The gate checks a role read before its transaction (F-R3), deactivation leaves live links and a session race (F-R5), the first admin and deactivated sign-in attempts leave weak audit records (F-R6), some tests miss the paths they claim (F-R7, F-R8), and CI deploys without running tests (F-R2).
 
@@ -31,7 +31,9 @@ context:
 
 **Always:** INV-1, INV-9, INV-10. Dependencies point down (UI -> `src/access` -> `src/identity` -> `src/core`/`src/platform`); lint enforces it. `withAccess`'s and `assertAccess`'s signatures and refusal semantics stay as they are, so story 2.1 can merge on top. Audit names stay `noun.verb`; audit writes in sign-in never change the sign-in answer.
 
-**Never:** CI steps that migrate or deploy to Neon (ask BMad HQ first). Retro A1-A3, A7, A11, A12. Changes to the permission table, link lifetime, session limit, banner or noindex. Better Auth's `disabledPaths` deny-list as the main control (a deny-list misses endpoints a future upgrade adds). Epic 2 ticket files.
+**Decisions:** 2026-12-14 hiring manager (via BMad HQ): A11 mask addresses typed at sign-in in new audit rows as first character of the local part + `***` + `@` + full domain (`j***@example.org`); existing rows are not rewritten. A12 hand-started preview deploys only from main.
+
+**Never:** CI steps that migrate or deploy to Neon (ask BMad HQ first). Retro A1-A3, A7. Rewriting existing audit rows. Changes to the permission table, link lifetime, session limit, banner or noindex. Better Auth's `disabledPaths` deny-list as the main control (a deny-list misses endpoints a future upgrade adds). Epic 2 ticket files.
 
 ## I/O & Edge-Case Matrix
 
@@ -50,6 +52,8 @@ context:
 | INV-10 (A10) | Worker entry | `http://` request to `worker.ts` default export | 308 to https; app fetch not called | — |
 | E01-REQ-09 (A10) | Odd active value | Form `active` missing or `"yes"` | `invalid_input`; user unchanged | No allowed event |
 | E01-REQ-06 (A10) | Client navigation | Admin clicks Home -> Users | A `/api/auth/get-session` request on each navigation | — |
+| INV-9 (A11) | Unknown address at sign-in | `Jane.Doe@Example.org` requests a link | `sign_in.refused` details `email: "j***@example.org"`; full address appears in no audit row | Same confirmation answer |
+| A12 | Hand-started deploy off main | `workflow_dispatch` with ref other than `refs/heads/main` | Workflow fails before `deploy:preview` | — |
 
 </frozen-after-approval>
 
@@ -83,6 +87,8 @@ context:
 - [ ] `app/(staff)/session-keep-alive.tsx`, `tests/e2e/sign-in.spec.ts` -- keep-alive on navigation and its e2e check.
 - [ ] `vitest.config.ts`, `tests/integration/stubs/open-next-worker.ts`, `tests/integration/worker-entry.test.ts` -- Worker entry test.
 - [ ] `.github/workflows/deploy-preview.yml` -- test job before deploy.
+- [ ] `src/core/mask.ts`, `src/identity/auth.ts`, `tests/integration/sign-in-audit.test.ts` -- A11 `maskEmail` (trim, lowercase; no `@` -> `***`) used for every typed sign-in address in audit details; unit + integration test.
+- [ ] `.github/workflows/deploy-preview.yml` -- A12 first step of the deploy job fails unless `github.ref == 'refs/heads/main'`.
 - [ ] `README.md` -- one paragraph: auth route allow-list (add a path there when a feature needs one), CI test job.
 
 **Acceptance Criteria:**

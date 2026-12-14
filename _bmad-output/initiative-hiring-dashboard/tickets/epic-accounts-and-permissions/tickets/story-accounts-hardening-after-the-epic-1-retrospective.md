@@ -16,7 +16,7 @@ risk: high
 
 ## Description
 
-Close the gaps the Epic 1 retrospective found in the permission gate, sign-in and audit records (action items A4, A5, A6, A8, A9 and A10), so Epic 2 copies a gate with no side door. The must-have is A4: no signed-in user can change a user record outside the data access layer.
+Close the gaps the Epic 1 retrospective found in the permission gate, sign-in and audit records (action items A4, A5, A6, A8, A9, A10, A11 and A12), so Epic 2 copies a gate with no side door. The must-have is A4: no signed-in user can change a user record outside the data access layer.
 
 ## Requirements
 
@@ -33,6 +33,9 @@ Close the gaps the Epic 1 retrospective found in the permission gate, sign-in an
 - **E01-REQ-06 — Session slides on navigation (A10):** WHEN a signed-in user moves between staff pages, the staff layout shall call the session refresh.
 - **Tests before deploy (A5):** WHEN code is pushed to main, the deploy workflow shall run the test suite against Postgres before the preview deploy.
 - **Failing tests stop deploy (A5):** IF the automated test suite fails, THEN the deploy workflow shall not deploy the preview.
+- **Masked sign-in addresses (A11):** WHEN the hiring dashboard records an address typed at sign-in, it shall store only the masked form.
+- **Mask form (A11):** The masked form shall be the local part's first character, then `***`, then `@` and the full domain.
+- **Main-only preview (A12):** IF someone starts a preview deploy by hand from a branch other than main, THEN the deploy workflow shall stop before deploying.
 
 ## Invariants & Boundaries
 
@@ -58,6 +61,8 @@ Close the gaps the Epic 1 retrospective found in the permission gate, sign-in an
 | A10 worker | `http:` request to the Worker entry | 308 to https; app not called | Unit test of the Worker entry |
 | A10 active value | Deactivate form with missing or odd active value | Refused; user unchanged | Integration test |
 | A10 keep-alive | Client navigation between staff pages | Session refresh request on each navigation | E2E test |
+| A11 mask | Unknown address `Jane.Doe@Example.org` requests a link | `sign_in.refused` details hold `j***@example.org`, never the full address | Integration test |
+| A12 guard | `workflow_dispatch` on a non-main branch | Deploy job skipped or failed before the deploy step | Read the workflow |
 | A5 CI | Workflow file | `npm test` with a Postgres service runs before `deploy:preview`; no migrate step against Neon | Read the workflow; CI run on main after merge |
 
 Verify: On the deployed preview after merge, a signed-in interviewer's POST to the auth update-user path returns 403 and their name is unchanged; the GitHub Actions run on main shows the test step passing before the deploy step.
@@ -70,7 +75,8 @@ Verify: On the deployed preview after merge, a signed-in interviewer's POST to t
 
 ## Notes
 
-- Decision: 2026-12-14 BMad HQ (for the hiring manager) asked for one hardening story covering A4, A5, A6, A8, A9 and A10, ready before Epic 2 story 2.1 merges. A1-A3 (launch check), A7, A11 and A12 stay out: they wait on decisions or the launch check.
+- Decision: 2026-12-14 BMad HQ (for the hiring manager) asked for one hardening story covering A4, A5, A6, A8, A9 and A10, ready before Epic 2 story 2.1 merges. A1-A3 (launch check) and A7 stay out.
+- Decision: 2026-12-14 the hiring manager decided A11 (mask typed sign-in addresses in new audit rows; existing rows are not rewritten) and A12 (hand-started preview deploys only from main), relayed by BMad HQ; both added to this story.
 - Decision: 2026-12-14 placed as story 1.3 in Epic 1, and Epic 1 reopened to in-progress, because every item fixes an E01 requirement or invariant and `tickets.py` has no separate hardening container. Epic 1 closes again when this story is done.
 - Decision: 2026-12-14 A5 runs the integration suite (`npm test`) in CI against a throwaway Postgres service. Applying migrations to Neon from CI is not in scope; ask BMad HQ first.
 - Decision: 2026-12-14 the allow-list approach is chosen for A4 (deny every auth path except those the app calls), so a Better Auth upgrade that adds endpoints stays closed by default.
