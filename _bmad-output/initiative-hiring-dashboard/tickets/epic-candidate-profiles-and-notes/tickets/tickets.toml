@@ -82,3 +82,15 @@ after = [2, 3, "1.2"]
 hitl = true
 risk = "medium"
 refine = true
+
+[[entry]]
+id = 6
+type = "story"
+title = "Readable type in the staff app"
+description = "Every staff page and the sign-in email use the sans only: labels, section titles, table headers and badges become sentence-case sans; no serif, mono or italic. Follows DESIGN.md App typography (hiring manager decision 2026-12-14)."
+verify = "In Safari on the deployed preview, the hiring manager opens Roles, a role, a candidate profile, a dialog, Users and the access log, and sees no thin spaced capitals, serif titles or italic text."
+after = [2, 3]
+hitl = false
+risk = "low"
+references = ["design — docs/brand/DESIGN.md (App typography (staff app))", "design — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/mockups/typography-options.html (option A)", "design — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/EXPERIENCE.md (Component patterns, Voice and microcopy)"]
+refine = true

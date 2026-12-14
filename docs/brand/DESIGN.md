@@ -52,6 +52,10 @@ Every color is defined in CMYK too. See page 13 of the PDF for print use.
 
 ## Typography
 
+> **Staff app:** the hiring dashboard does not follow this table. See
+> [App typography (staff app)](#app-typography-staff-app) below, which overrides it.
+> This table stays the church brand for print, the website and other materials.
+
 | Role | Font | Style |
 |---|---|---|
 | Header one | SF Pro Display | Black, uppercase |
@@ -130,7 +134,52 @@ need to be added to `logos/`.**
 ## Applying this to the dashboard
 
 - Background Porcelain, cards white or Alabaster, text Charcoal, accent Terracotta.
-- Use Roboto Mono for column headers, badges and numeric metrics, which suits a data
-  dashboard.
-- Use the serif only for section titles and occasional emphasis, never in tables.
+- Type follows [App typography (staff app)](#app-typography-staff-app): the sans
+  only, no serif or Roboto Mono.
 - Chart series order: Terracotta, Seafoam, Espresso, Wheat, Sage, Clay.
+
+## App typography (staff app)
+
+Decided by the hiring manager on 2026-12-14 (option A, "sans only", in
+`_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/mockups/typography-options.html`).
+The thin, widely spaced Roboto Mono capitals and the Instrument Serif titles were hard
+to read in daily use. **For the staff app this section overrides the Typography table
+above.** The church brand itself is unchanged.
+
+### Rules
+
+1. **One typeface.** Everything uses the system sans (`--font-sans`, SF Pro on Apple
+   devices). No Instrument Serif and no Roboto Mono anywhere in the app or its emails.
+2. **No italic.** Quotes and reasons are upright, set off by a left rule.
+3. **Sentence case.** No `text-transform: uppercase` except the page title (h1).
+   No letter spacing above `0.01em` except the h1's `-0.01em`.
+4. **Minimum sizes.** Nothing under 12px. Labels, table headers and badges 12–13px.
+   Body 15–16px.
+5. **Minimum weights.** Text under 14px is semibold (600). Nothing below 400.
+6. **Numbers** in tables and counts use `font-variant-numeric: tabular-nums`, not mono.
+7. **Colour of small text.** Labels in Espresso `#5F483D` or Charcoal. Secondary text
+   no lighter than `#6d6a66` on white.
+
+### Roles
+
+| Role | Style |
+|---|---|
+| Page title (h1) | Sans, Black (900), uppercase, `-0.01em`, 30px. Unchanged: the brand anchor. |
+| Dialog, empty-state and form titles (h2) | Sans, Bold (700), 20–22px, sentence case. |
+| Sub-heading (h3) | Sans, Semibold (600), 18px. |
+| Card and section titles (h4) | Sans, Bold (700), 16px, Charcoal, sentence case. |
+| Eyebrow, form label, `dt` (`.eyebrow`) | Sans, Semibold (600), 13px, Espresso, sentence case. |
+| Table column header | Sans, Semibold (600), 13px, Espresso, sentence case. |
+| Badge | Sans, Semibold (600), 12px, sentence case. |
+| Timestamps, IDs, counts | Sans, Regular, 12–14px, `tabular-nums`. |
+| Body | Sans, Regular, 15–16px. |
+
+### CSS
+
+```css
+h1 { font-family: var(--font-sans); font-weight: 900; text-transform: uppercase; letter-spacing: -0.01em; }
+h2 { font-family: var(--font-sans); font-weight: 700; letter-spacing: -0.005em; }
+h3 { font-family: var(--font-sans); font-weight: 600; }
+h4 { font-family: var(--font-sans); font-weight: 700; font-size: 1rem; line-height: 1.35; }
+.eyebrow { font-family: var(--font-sans); font-weight: 600; font-size: 0.8125rem; line-height: 1.35; color: var(--ccc-espresso); }
+```
