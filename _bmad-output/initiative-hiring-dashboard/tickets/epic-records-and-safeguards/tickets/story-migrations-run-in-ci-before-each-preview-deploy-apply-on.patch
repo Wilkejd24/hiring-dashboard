@@ -1,0 +1,30 @@
+diff --git a/.github/workflows/deploy-preview.yml b/.github/workflows/deploy-preview.yml
+index 452e2bc..64226e7 100644
+--- a/.github/workflows/deploy-preview.yml
++++ b/.github/workflows/deploy-preview.yml
+@@ -63,7 +63,7 @@ jobs:
+     timeout-minutes: 10
+     env:
+       # "false": check only, a pending migration fails the job. "true": apply.
+-      MIGRATE_APPLY: "false"
++      MIGRATE_APPLY: "true"
+     steps:
+       # Same main-only rule as the deploy (retro A12). It runs before any step
+       # that has the database URL.
+diff --git a/tests/integration/migrations.test.ts b/tests/integration/migrations.test.ts
+index 9c56c73..15a3667 100644
+--- a/tests/integration/migrations.test.ts
++++ b/tests/integration/migrations.test.ts
+@@ -336,10 +336,10 @@ describe("CI wiring (.github/workflows/deploy-preview.yml)", () => {
+     expect(workflow.concurrency["cancel-in-progress"]).toBe(false);
+   });
+ 
+-  it("migrate runs in the preview environment, check-only for now, with a timeout", () => {
++  it("migrate runs in the preview environment, apply on, with a timeout", () => {
+     expect(migrate.environment).toBe("preview");
+     expect(migrate["timeout-minutes"]).toBe(10);
+-    expect(migrate.env?.MIGRATE_APPLY).toBe("false");
++    expect(migrate.env?.MIGRATE_APPLY).toBe("true");
+     expect(hasSecret(migrate.env)).toBe(false);
+   });
+ 

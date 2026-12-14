@@ -1,8 +1,11 @@
-# Tests the app, then builds it and deploys it to the preview Worker
+# Tests the app, checks (and, once switched on, applies) the Neon migrations,
+# then builds it and deploys it to the preview Worker
 # (hiring-dashboard-preview.<subdomain>.workers.dev).
-# Needs CLOUDFLARE_API_TOKEN (Workers Scripts edit, Hyperdrive edit) as a secret of the `preview` environment.
+# Needs, as secrets of the `preview` environment: CLOUDFLARE_API_TOKEN (Workers
+# Scripts edit, Hyperdrive edit) and NEON_MIGRATE_DATABASE_URL (direct, non-pooled
+# connection string for the Neon branch `production`).
 # App settings (BETTER_AUTH_SECRET and the rest) live in Cloudflare, not here.
-# Nothing here migrates or writes to Neon: the tests use a throwaway Postgres service.
+# Only the `migrate` job reaches Neon; the tests use a throwaway Postgres service.
 name: Deploy preview
 
 on:
@@ -51,8 +54,50 @@ jobs:
       - run: npm run lint
       - run: npm test
 
-  deploy:
+  # Checks the Neon migration history against the repo journal and applies
+  # pending migrations (story 6.2, INV-10). The deploy waits for it.
+  migrate:
     needs: test
+    environment: preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # "false": check only, a pending migration fails the job. "true": apply.
+      MIGRATE_APPLY: "false"
+    steps:
+      # Same main-only rule as the deploy (retro A12). It runs before any step
+      # that has the database URL.
+      - name: Migrate only from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Migrations run only from main (got ${GITHUB_REF})."
+          exit 1
+      - name: Database secret present
+        env:
+          DATABASE_URL: ${{ secrets.NEON_MIGRATE_DATABASE_URL }}
+        run: |
+          if [ -z "${DATABASE_URL}" ]; then
+            echo "::error::The preview environment secret NEON_MIGRATE_DATABASE_URL is not set (README, \"In CI\")."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Migrate
+        env:
+          DATABASE_URL: ${{ secrets.NEON_MIGRATE_DATABASE_URL }}
+        run: |
+          if [ "${MIGRATE_APPLY}" = "true" ]; then
+            npm run db:migrate
+          else
+            npm run db:migrate -- --check-only
+          fi
+
+  deploy:
+    needs: [test, migrate]
     # GitHub enforces main-only here once the `preview` environment allows only
     # the main branch and holds CLOUDFLARE_API_TOKEN (README, "In CI").
     environment: preview
