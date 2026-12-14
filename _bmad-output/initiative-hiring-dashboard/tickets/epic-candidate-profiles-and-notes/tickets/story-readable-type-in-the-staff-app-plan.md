@@ -71,19 +71,19 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `app/globals.css` -- delete font faces and serif/mono tokens; set h2/h3/h4/.eyebrow to the DESIGN.md CSS block -- REQ-01..04, 08.
-- [ ] `public/fonts/` -- delete the four TTFs -- REQ-02.
-- [ ] Table headers (4 files) -- `text-[13px] font-semibold text-espresso`, no mono/uppercase/tracking -- REQ-03, 06–08.
-- [ ] Badges (4 files) -- `text-xs font-semibold`, no mono/uppercase/tracking; version tag `text-xs`; access log outcome via a word map `{allowed: "Allowed", refused: "Refused"}` -- REQ-03, 06–08, 10.
-- [ ] Inline labels and header role tag (4 files) -- `className="eyebrow"` (or `text-[13px] font-semibold text-espresso` where the colour must stay inherited) -- REQ-03, 07, 08.
-- [ ] Mono numbers, dates, IDs (5 files) -- `font-mono` → `tabular-nums`; 10/11px → `text-xs font-semibold` -- REQ-06, 07, 09.
-- [ ] `history-card.tsx` -- reason `<q>`: drop `italic`, add `border-l-2 border-alabaster pl-2` -- REQ-05.
-- [ ] Small regular text (listed in Code Map, and any more the new spec finds) -- add `font-semibold` -- REQ-07.
-- [ ] `src/identity/email-templates.ts` -- header `<p>` to sans stack, `font-size:13px;font-weight:600;color:#5F483D` -- REQ-01.
-- [ ] `tests/integration/email-template.test.ts` (new) -- assert the header style: sans stack, no `Roboto Mono`, no `uppercase`, no `letter-spacing` -- REQ-01.
-- [ ] `tests/e2e/typography.spec.ts` (new) -- sign in as admin, seed one role with a candidate declined then reopened, an interviewer refusal in the access log; visit Roles, the role, the profile, the add-candidate dialog, Users, Access log, Sign-in; per page run one `page.evaluate` over visible text elements checking REQ-01, 03, 04, 06, 07, 08; record font requests via `page.on("request")`; check REQ-05, 09, 10 on their elements -- all REQs.
-- [ ] `tests/e2e/sign-in.spec.ts`, `tests/e2e/users.spec.ts` -- drop the font path; expect "Refused"/"Allowed" -- keep suites green.
-- [ ] Screenshots (deviceScaleFactor 2) before and after of roles list, a candidate profile and the add-candidate dialog into `…/tickets/story-readable-type-in-the-staff-app-screens/` -- review evidence.
+- [x] `app/globals.css` -- delete font faces and serif/mono tokens; set h2/h3/h4/.eyebrow to the DESIGN.md CSS block -- REQ-01..04, 08.
+- [x] `public/fonts/` -- delete the four TTFs -- REQ-02.
+- [x] Table headers (4 files) -- `text-[13px] font-semibold text-espresso`, no mono/uppercase/tracking -- REQ-03, 06–08.
+- [x] Badges (4 files) -- `text-xs font-semibold`, no mono/uppercase/tracking; version tag `text-xs`; access log outcome via a word map `{allowed: "Allowed", refused: "Refused"}` -- REQ-03, 06–08, 10.
+- [x] Inline labels and header role tag (4 files) -- `className="eyebrow"` (or `text-[13px] font-semibold text-espresso` where the colour must stay inherited) -- REQ-03, 07, 08.
+- [x] Mono numbers, dates, IDs (5 files) -- `font-mono` → `tabular-nums`; 10/11px → `text-xs font-semibold` -- REQ-06, 07, 09.
+- [x] `history-card.tsx` -- reason `<q>`: drop `italic`, add `border-l-2 border-alabaster pl-2` -- REQ-05.
+- [x] Small regular text (listed in Code Map, and any more the new spec finds) -- add `font-semibold` -- REQ-07.
+- [x] `src/identity/email-templates.ts` -- header `<p>` to sans stack, `font-size:13px;font-weight:600;color:#5F483D` -- REQ-01.
+- [x] `tests/integration/email-template.test.ts` (new) -- assert the header style: sans stack, no `Roboto Mono`, no `uppercase`, no `letter-spacing` -- REQ-01.
+- [x] `tests/e2e/typography.spec.ts` (new) -- sign in as admin, seed one role with a candidate declined then reopened, an interviewer refusal in the access log; visit Roles, the role, the profile, the add-candidate dialog, Users, Access log, Sign-in; per page run one `page.evaluate` over visible text elements checking REQ-01, 03, 04, 06, 07, 08; record font requests via `page.on("request")`; check REQ-05, 09, 10 on their elements -- all REQs.
+- [x] `tests/e2e/sign-in.spec.ts`, `tests/e2e/users.spec.ts` -- drop the font path; expect "Refused"/"Allowed" -- keep suites green.
+- [x] Screenshots (deviceScaleFactor 2) before and after of roles list, a candidate profile and the add-candidate dialog into `…/tickets/story-readable-type-in-the-staff-app-screens/` -- review evidence.
 
 **Acceptance Criteria:**
 - REQ-03: WHEN `grep -rnE "font-mono|font-serif|uppercase|tracking-|italic" app src` runs, the only match shall be the h1 rule in `app/globals.css`.
@@ -96,6 +96,19 @@ context:
 ## Plan Change Log
 
 ## Review Triage Log
+
+**Pass 1 (quick lens), 2026-12-14:** 8 findings: high 0, medium 1, low 4, false 0, rejected 3 (one deferred).
+
+| # | Finding | Verdict | Route | Evidence / action |
+|---|---------|---------|-------|-------------------|
+| 1 | `AGENTS.md` (Next.js auto-generated agent rules) in the diff | medium | patch | `next dev` wrote it during screenshots; it adds standing agent instructions outside this story. Left untracked, not committed. |
+| 2 | Access log Time column lacks `tabular-nums` (DESIGN.md rule 6) | low | patch | Confirmed at `access-log/page.tsx:98`; added `tabular-nums`. |
+| 3 | Setup stage number `#8b8885` lighter than rule 7's `#6d6a66` | low | defer | Real, but the ticket's invariant forbids colour changes; recorded in `deferred-work.md` for Sally. |
+| 4 | h2 at 24px (`text-2xl`) above DESIGN.md's 20–22px | low | patch | Confirmed in 7 places; set to `text-xl` (20px), as Sally's build list item 8 suggested. |
+| 5 | e2e walk skips `<input>`/`<textarea>` text | low | patch | Elements without child text nodes were skipped; the walk now includes visible text inputs and textareas. |
+| 6 | No positive check that `/fonts/` serves nothing | low | patch | Added a 404 request in `typography.spec.ts`. |
+| 7 | Misleading admin-creation comment; access-log 200-entry window | low / maybe-false | patch (comment) / reject (window) | Comment reworded. The window holds with today's specs (a handful of entries per spec); no reachable failure shown. |
+| 8 | Plan tasks unchecked, triage log empty | false | reject | Names no defect in the code; the plan is updated at the end of this step. |
 
 ## Design Notes
 
