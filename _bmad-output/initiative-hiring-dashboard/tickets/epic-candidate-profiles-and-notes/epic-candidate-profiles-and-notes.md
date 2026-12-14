@@ -181,6 +181,6 @@ All 61 requirements, the OKR-3 measurement and the four binding invariants are o
 - Parked: E02-OQ-7 whether Assist AI's Advance, Maybe and Pass map to ratings on import; hiring manager; before S4; open on story 4, does not block the epic.
 - Parked: E02-OQ-4 whether imported records count toward Kept one year from their original decision date; hiring manager with E06; before S4; open on story 4, does not block the epic.
 - Parked: E02-OQ-6 which OCR service, its cost, and whether it keeps applicant data; Winston; before S5; open on story 5, does not block the epic.
-- Assumption: with no `ux-epic`, builders lay out screens from DESIGN.md and the epic PRD journeys. Sally (`ux-epic`, fresh chat) offered 2026-12-14 before S1; record a decline or her run here.
-- Assumption: with no `arch-epic`, S1 sets the role, setup-version and application schema under AD-5 and E04 extends it. Winston (`arch-epic`, fresh chat, with E02-OQ-6) offered 2026-12-14; record a decline or his run here.
+- Assumption: with no `ux-epic`, builders lay out screens from DESIGN.md and the epic PRD journeys. Sally (`ux-epic`, fresh chat) accepted by the hiring manager 2026-12-14, before S1; her run goes in `ux-epic-candidate-profiles-and-notes/` here.
+- Assumption: with no `arch-epic`, S1 sets the role, setup-version and application schema under AD-5 and E04 extends it. Winston (`arch-epic`, fresh chat, with E02-OQ-6) accepted by the hiring manager 2026-12-14, before S1; his run goes in `arch-epic-candidate-profiles-and-notes/` here.
 - Parked: E03 rating on the share link, E05 candidates without email (OKR-2), and per-role access (Later) stay with their owners per the epic PRD's Open questions.
