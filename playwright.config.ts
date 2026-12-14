@@ -7,6 +7,8 @@ export const E2E_DATABASE_URL =
 export const E2E_EMAIL_FILE = ".data/e2e-emails.jsonl";
 export const E2E_ADMIN_EMAIL = "admin@example.org";
 export const E2E_FILE_STORE_DIR = ".data/e2e-files";
+// The server's own output, kept so a test can check what it logs (launch-check item 9).
+export const E2E_SERVER_LOG = ".data/e2e-server.log";
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -25,7 +27,7 @@ export default defineConfig({
       : []),
   ],
   webServer: {
-    command: `npm run build && npm run start -- -p ${PORT}`,
+    command: `mkdir -p .data && npm run build && npm run start -- -p ${PORT} 2>&1 | tee ${E2E_SERVER_LOG}`,
     url: `${E2E_BASE_URL}/sign-in`,
     timeout: 240_000,
     reuseExistingServer: false,
