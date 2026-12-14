@@ -90,7 +90,7 @@ sources:
 1. The hiring manager's current searches (Worship Director, Engagement & Resources Director) live in Assist AI, with resumes in Google Drive. The hiring manager exports one search and imports the file into its role. (E02-REQ-33)
 2. The hiring dashboard asks the hiring manager to match each stage in the file ("Questionnaire sent", "Video intro received") to a stage of the role. (E02-REQ-57)
 3. The hiring dashboard shows each row it will create and each row it cannot read, before saving anything. (E02-REQ-34, E02-REQ-35)
-4. The hiring manager confirms. Each candidate appears with the stage and outcome from the export, marked "Imported", including candidates still mid-hire. A candidate already in the role is skipped as a duplicate. Imported candidates start unrated, and a declined candidate keeps the original decision date. (E02-REQ-36, E02-REQ-58, E02-REQ-62, E02-REQ-65)
+4. The hiring manager confirms. Each candidate appears with the stage and outcome from the export, marked "Imported", including candidates still mid-hire. A candidate already in the role is skipped as a duplicate. Each imported candidate's Assist AI screening sort becomes a rating, and a declined candidate keeps the original decision date. (E02-REQ-36, E02-REQ-58, E02-REQ-62, E02-REQ-65)
 5. With the export, the hiring manager adds the search's Google Drive folder, downloaded as a ZIP file. Each resume attaches to the candidate its file name matches; a file that matches no one is listed in the preview. (E02-REQ-63, E02-REQ-64)
 
 **E02-UJ-7 — The hiring manager finds a candidate by what a document says**
@@ -187,7 +187,7 @@ flowchart LR
 - **E02-REQ-35 — Unreadable rows:** IF an import row lacks a name or names an unmatched stage, THEN the hiring dashboard shall list that row as skipped with the cause.
 - **E02-REQ-58 — Import matching:** The hiring dashboard shall apply same-person linking (E02-REQ-13) and duplicate refusal (E02-REQ-40) to each imported row.
 - **E02-REQ-36 — Marked as imported:** WHEN the hiring manager confirms an import, the hiring dashboard shall create each application with its stage and outcome, marked "Imported".
-- **E02-REQ-62 — Imported unrated:** WHEN the hiring manager confirms an import, the hiring dashboard shall leave each imported application without a rating.
+- **E02-REQ-62 — Imported ratings:** WHEN an import row has a screening sort, the hiring dashboard shall rate Advance as Strong, Maybe as Maybe, and Pass as Not a fit.
 - **E02-REQ-63 — Import documents:** WHERE an import includes a ZIP file, the hiring dashboard shall attach each file to the candidate whose name begins the file name.
 - **E02-REQ-64 — Unmatched files:** IF an import ZIP file matches no candidate or has a refused type, THEN the hiring dashboard shall list the file as skipped.
 - **E02-REQ-65 — Original decision date:** WHEN an import row has an outcome and a decision date, the hiring dashboard shall keep that date as the application's decision date.
@@ -226,8 +226,8 @@ Each rule below is owned by the requirement it cites; this table adds only the c
 | Word documents | Downloaded, not previewed; their text is still searchable (E02-REQ-18, E02-REQ-44). |
 | Candidate rating | Records the team's judgment, not a score. Only the hiring manager and admins set it. |
 | Who sees candidates | Interviewers see every role's candidates; per-role access is later work. |
-| Import format | The hiring dashboard publishes its import columns (name, email address, phone, source, stage, outcome, decision date); the Assist AI export is shaped to match. Decided 2026-12-14. |
-| Import ratings | Assist AI's Advance, Maybe and Pass do not carry over; the team rates imported candidates fresh (E02-REQ-62). Decided by the hiring manager 2026-12-14. |
+| Import format | The hiring dashboard publishes its import columns (name, email address, phone, source, stage, outcome, decision date, screening sort); the Assist AI export is shaped to match. Decided 2026-12-14. |
+| Import ratings | Assist AI's screening sort carries over: Advance becomes Strong, Maybe stays Maybe, Pass becomes Not a fit. No import sets Top candidate; the team sets that. A row with no sort comes in unrated (E02-REQ-62). Decided by the hiring manager 2026-12-14. |
 | Import documents | The search's Drive folder comes in as a ZIP with the export, so every document for a hire lives in the profile. No Google Drive connection is built (E02-REQ-63). Decided 2026-12-14. |
 | Imported retention | Imported records count toward Kept one year (INV-6) from their original decision date (E02-REQ-65). Decided by the hiring manager 2026-12-14. |
 | Hire and the minors checklist | E06 adds a gate: a works-with-minors role cannot record a hire until its checklist is complete. |
