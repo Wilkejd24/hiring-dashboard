@@ -145,7 +145,7 @@ function NoteRow({
 
   return (
     <li className="border-t border-alabaster py-3 first:border-t-0" data-testid="note">
-      <div className="flex flex-wrap items-center gap-x-1 text-[13px] text-[#6d6a66]">
+      <div className="flex flex-wrap items-center gap-x-1 text-[13px] font-semibold text-[#6d6a66]">
         <b className="text-charcoal" data-testid="note-author">
           {own ? "You" : note.authorName}
         </b>

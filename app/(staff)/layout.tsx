@@ -46,7 +46,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         <div className="flex items-center gap-4">
           <span className="text-sm">
             {staff.name} ·{" "}
-            <span data-testid="app-role" className="font-mono text-xs uppercase tracking-widest">
+            <span data-testid="app-role" className="text-[13px] font-semibold">
               {appRoleLabel(staff.appRole)}
             </span>
           </span>

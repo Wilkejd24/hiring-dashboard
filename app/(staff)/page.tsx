@@ -97,7 +97,7 @@ function RoleTable({ rows }: { rows: RoleListItem[] }) {
               <th
                 key={h}
                 scope="col"
-                className={`px-3 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-espresso ${i === 3 ? "hidden sm:table-cell" : ""}`}
+                className={`px-3 py-2.5 text-[13px] font-semibold text-espresso ${i === 3 ? "hidden sm:table-cell" : ""}`}
               >
                 {h}
               </th>
@@ -125,7 +125,7 @@ function RoleTable({ rows }: { rows: RoleListItem[] }) {
                   <FlagBadges ministerial={r.ministerial} worksWithMinors={r.worksWithMinors} />
                 </span>
               </td>
-              <td className="px-3 py-3 font-mono" data-testid="role-row-count">
+              <td className="px-3 py-3 tabular-nums" data-testid="role-row-count">
                 {r.status === "draft" ? (
                   <span className="font-sans text-[#6d6a66]">Open the role to add candidates</span>
                 ) : r.status === "filled" || r.status === "closed" ? (
@@ -134,7 +134,7 @@ function RoleTable({ rows }: { rows: RoleListItem[] }) {
                   `${r.activeCount} active`
                 )}
               </td>
-              <td className="hidden px-3 py-3 font-mono sm:table-cell">{r.openedAt ? formatDay(r.openedAt) : ""}</td>
+              <td className="hidden px-3 py-3 tabular-nums sm:table-cell">{r.openedAt ? formatDay(r.openedAt) : ""}</td>
             </tr>
           ))}
         </tbody>

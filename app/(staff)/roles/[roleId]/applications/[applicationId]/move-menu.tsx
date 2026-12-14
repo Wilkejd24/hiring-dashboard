@@ -97,7 +97,7 @@ export function MoveMenu({
     setMove(next);
   };
   const item = "block w-full px-3.5 py-2 text-left text-sm hover:bg-porcelain focus:bg-porcelain";
-  const label = "px-3.5 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-espresso";
+  const label = "eyebrow px-3.5 py-1";
 
   return (
     <div ref={wrapper} className="relative">
@@ -167,7 +167,7 @@ export function MoveMenu({
             </button>
           </div>
           {setupVersion < currentSetupVersion ? (
-            <p className="m-0 px-3.5 pt-1.5 text-xs text-[#6d6a66]" data-testid="older-version-hint">
+            <p className="m-0 px-3.5 pt-1.5 text-xs font-semibold text-[#6d6a66]" data-testid="older-version-hint">
               On setup version {setupVersion}. Stages added later aren&apos;t available.
             </p>
           ) : null}

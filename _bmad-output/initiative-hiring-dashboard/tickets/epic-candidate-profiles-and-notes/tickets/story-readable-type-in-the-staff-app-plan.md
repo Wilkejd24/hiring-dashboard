@@ -3,14 +3,14 @@ title: 'Readable type in the staff app'
 type: refactor
 ticket: '6'
 created: '2026-12-14'
-status: in-progress
+status: in-review
 baseline_revision: 'c0fad1afc3fb400fb7fa32b3dc63027105aa4581'
 route: full
 route_source: auto
 risk: low
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - docs/brand/DESIGN.md

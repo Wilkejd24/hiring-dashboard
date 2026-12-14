@@ -59,7 +59,7 @@ export function HistoryCard({ history, firstName }: { history: HistoryItem[]; fi
       <ol className="m-0 list-none p-0">
         {shown.map((h) => (
           <li key={h.id} className="grid grid-cols-[84px_1fr] gap-2.5 border-b border-alabaster py-2.5 text-sm last:border-b-0" data-testid="history-entry">
-            <span className="pt-0.5 font-mono text-[11px] text-[#6d6a66]">
+            <span className="pt-0.5 text-xs font-semibold tabular-nums text-[#6d6a66]">
               <time dateTime={h.occurredAt.toISOString()}>
                 {formatDay(h.occurredAt)}
                 <br />
@@ -69,7 +69,7 @@ export function HistoryCard({ history, firstName }: { history: HistoryItem[]; fi
             <span>
               <b>{h.actorName ?? (h.kind === "applied" ? firstName : "Someone")}</b> {describe(h, firstName)}
               {h.reason ? (
-                <q className="mt-0.5 block whitespace-pre-wrap break-words text-[#5e5b58] italic" data-testid="history-reason">
+                <q className="mt-0.5 block whitespace-pre-wrap break-words border-l-2 border-alabaster pl-2 text-[#5e5b58]" data-testid="history-reason">
                   {h.reason}
                 </q>
               ) : null}

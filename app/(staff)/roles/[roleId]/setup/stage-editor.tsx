@@ -150,7 +150,7 @@ export function StageEditor({
     <div data-testid="stage-editor">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="m-0">Stages</h4>
-        <span className="rounded-full border border-charcoal px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em]" data-testid="setup-version">
+        <span className="rounded-full border border-charcoal px-2 py-0.5 text-xs font-semibold" data-testid="setup-version">
           Setup version {currentVersion}
           {draft ? " · draft" : " · current"}
         </span>
@@ -161,7 +161,7 @@ export function StageEditor({
         {stages.map((stage, i) => (
           <li key={stage.id}>
             <div className="flex items-center gap-2 rounded-md border border-alabaster bg-white px-2.5 py-2" data-testid="stage-row">
-              <span className="w-5 font-mono text-[11px] text-[#8b8885]">{i + 1}</span>
+              <span className="w-5 text-xs font-semibold tabular-nums text-[#8b8885]">{i + 1}</span>
               {editable ? (
                 <>
                   <input

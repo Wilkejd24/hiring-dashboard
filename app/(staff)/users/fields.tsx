@@ -39,7 +39,7 @@ export function RoleSelect({ id, defaultValue, error }: { id: string; defaultVal
 export function StatusBadge({ active }: { active: boolean }) {
   return (
     <span
-      className={`inline-block rounded-sm px-2 py-0.5 font-mono text-xs uppercase tracking-widest ${
+      className={`inline-block rounded-sm px-2 py-0.5 text-xs font-semibold ${
         active ? "bg-sage text-white" : "bg-alabaster text-charcoal"
       }`}
     >

@@ -9,6 +9,9 @@ import { inputClass } from "../users/fields";
 
 export const dynamic = "force-dynamic";
 
+/** Outcome words for the badge; the stored values stay lowercase. */
+const OUTCOME_WORD: Record<AccessLogEntry["outcome"], string> = { allowed: "Allowed", refused: "Refused" };
+
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)?.trim() || undefined;
 
 export default async function AccessLogPage({
@@ -60,7 +63,7 @@ export default async function AccessLogPage({
           <label htmlFor="filter-record" className="eyebrow">
             Record id
           </label>
-          <input id="filter-record" name="record" type="text" defaultValue={recordId ?? ""} className={`${inputClass} w-80 max-w-full font-mono text-sm`} />
+          <input id="filter-record" name="record" type="text" defaultValue={recordId ?? ""} className={`${inputClass} w-80 max-w-full text-sm tabular-nums`} />
         </div>
         <button type="submit" className="rounded-md bg-terracotta px-5 py-2.5 text-base font-bold text-white">
           Filter
@@ -83,7 +86,7 @@ export default async function AccessLogPage({
             <thead className="bg-alabaster/50">
               <tr>
                 {["Time (Central)", "Who", "Action", "Outcome", "Record", "Details"].map((h) => (
-                  <th key={h} scope="col" className="px-4 py-2 font-mono text-xs font-normal uppercase tracking-widest">
+                  <th key={h} scope="col" className="px-4 py-2 text-[13px] font-semibold text-espresso">
                     {h}
                   </th>
                 ))}
@@ -104,23 +107,23 @@ export default async function AccessLogPage({
                       <span>Not signed in</span>
                     )}
                   </td>
-                  <td className="px-4 py-2 font-mono text-xs" data-testid="access-log-action">
+                  <td className="px-4 py-2 text-xs font-semibold" data-testid="access-log-action">
                     {e.action}
                   </td>
                   <td className="px-4 py-2">
                     <span
-                      className={`inline-block rounded-sm px-2 py-0.5 font-mono text-xs uppercase tracking-widest ${
+                      className={`inline-block rounded-sm px-2 py-0.5 text-xs font-semibold ${
                         e.outcome === "allowed" ? "bg-alabaster text-charcoal" : "border-2 border-clay bg-white text-charcoal"
                       }`}
                       data-testid="access-log-outcome"
                     >
-                      {e.outcome}
+                      {OUTCOME_WORD[e.outcome]}
                     </span>
                   </td>
                   <td className="px-4 py-2">
                     <RecordCell entry={e} />
                   </td>
-                  <td className="px-4 py-2 text-xs">{describeDetails(e.details)}</td>
+                  <td className="px-4 py-2 text-xs font-semibold">{describeDetails(e.details)}</td>
                 </tr>
               ))}
             </tbody>
@@ -132,7 +135,7 @@ export default async function AccessLogPage({
 }
 
 function RecordCell({ entry }: { entry: AccessLogEntry }) {
-  if (!entry.recordId) return <span className="font-mono text-xs">{entry.recordType}</span>;
+  if (!entry.recordId) return <span className="text-xs font-semibold">{entry.recordType}</span>;
   return (
     <span className="flex flex-col gap-1">
       {entry.recordType === "user" && entry.recordName ? (
@@ -140,11 +143,11 @@ function RecordCell({ entry }: { entry: AccessLogEntry }) {
           {entry.recordName}
         </Link>
       ) : (
-        <span className="font-mono text-xs">{entry.recordType}</span>
+        <span className="text-xs font-semibold">{entry.recordType}</span>
       )}
       <Link
         href={`/access-log?record=${encodeURIComponent(entry.recordId)}`}
-        className="font-mono text-xs underline underline-offset-4"
+        className="text-xs font-semibold tabular-nums underline underline-offset-4"
         aria-label={`Events for record ${entry.recordId}`}
       >
         {entry.recordId.slice(0, 8)}…

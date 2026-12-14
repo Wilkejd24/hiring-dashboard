@@ -120,7 +120,7 @@ export default async function CandidateProfilePage({
                 </>
               ) : (
                 <>
-                  <span className="font-mono text-[11px] uppercase tracking-[0.2em]">Stage</span>
+                  <span className="eyebrow">Stage</span>
                   <b data-testid="profile-stage">
                     <StageName stage={app.stage} />
                   </b>
@@ -133,7 +133,7 @@ export default async function CandidateProfilePage({
             </div>
             {app.outcome && app.outcomeReason ? (
               <p className="mt-2 text-base" data-testid="profile-outcome-reason">
-                <span className="font-mono text-[11px] uppercase tracking-[0.2em]">Reason</span>{" "}
+                <span className="eyebrow">Reason</span>{" "}
                 <q className="whitespace-pre-wrap break-words">{app.outcomeReason}</q>
               </p>
             ) : null}
