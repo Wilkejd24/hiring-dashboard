@@ -100,9 +100,10 @@ export type ApplicationDetail = {
   otherApplications: OtherApplication[];
 };
 
-type VersionRow = { id: string; roleId: string; version: number; definition: SetupDefinition };
+export type VersionRow = { id: string; roleId: string; version: number; definition: SetupDefinition };
 
-async function versionsOf(tx: Tx, roleIds: string[]): Promise<Map<string, VersionRow>> {
+/** Every setup version of the listed roles, by version id (stage labels, AD-13). */
+export async function versionsOf(tx: Tx, roleIds: string[]): Promise<Map<string, VersionRow>> {
   if (roleIds.length === 0) return new Map();
   const rows = await tx
     .select({
@@ -117,7 +118,7 @@ async function versionsOf(tx: Tx, roleIds: string[]): Promise<Map<string, Versio
 }
 
 /** The highest version per role, from rows `versionsOf` returned. */
-function currentByRole(versions: Map<string, VersionRow>): Map<string, VersionRow> {
+export function currentByRole(versions: Map<string, VersionRow>): Map<string, VersionRow> {
   const current = new Map<string, VersionRow>();
   for (const v of versions.values()) {
     const best = current.get(v.roleId);

@@ -97,7 +97,7 @@ export async function addCandidate(
           samePerson: a.samePerson,
         }),
       },
-      (tx) => addCandidateTx(tx, roleId, candidate, { origin: "added", actorUserId: actor!.userId, allowSamePerson: confirmSamePerson }),
+      (tx, a) => addCandidateTx(tx, roleId, candidate, { origin: "added", actorUserId: a.userId, allowSamePerson: confirmSamePerson }),
     );
     if (!added) return fail("not_found", ROLE_NOT_FOUND);
     return ok({ status: "created", applicationId: added.applicationId, roleId });

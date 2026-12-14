@@ -16,6 +16,7 @@ export const permissions = [
   "note.write_own",
   "application.move",
   "rating.set",
+  "candidate.search",
   "candidate.import",
   "writeup.manage",
   "share_link.manage",
@@ -32,6 +33,7 @@ const HIRING_MANAGER: readonly Permission[] = [
   "note.write_own",
   "application.move",
   "rating.set",
+  "candidate.search",
   "candidate.import",
   "writeup.manage",
   "share_link.manage",
@@ -42,12 +44,13 @@ const HIRING_MANAGER: readonly Permission[] = [
 /**
  * The approved permission table (Notes, 2026-12-13):
  * admin = manage users + read the access log + every hiring manager permission;
- * hiring manager = all hiring work; interviewer = view candidates + write own notes.
+ * hiring manager = all hiring work; interviewer = view candidates, search them
+ * (story 2.5, E02-REQ-37, 43) + write own notes.
  */
 export const ROLE_PERMISSIONS: Readonly<Record<AppRole, readonly Permission[]>> = {
   admin: ["user.manage", "access_log.read", ...HIRING_MANAGER],
   hiring_manager: HIRING_MANAGER,
-  interviewer: ["candidate.view", "note.write_own"],
+  interviewer: ["candidate.view", "note.write_own", "candidate.search"],
 };
 
 export function can(role: AppRole | null | undefined, permission: Permission): boolean {

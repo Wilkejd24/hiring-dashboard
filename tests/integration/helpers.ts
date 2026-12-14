@@ -1,6 +1,6 @@
 import { readFile, rm } from "node:fs/promises";
 import { asc, sql } from "drizzle-orm";
-import { actorFromSession, type Actor } from "@/src/access";
+import { actorFromSession, type UserActor } from "@/src/access";
 import { v7 as uuidv7 } from "uuid";
 import { auditEvent, user, type AppRole } from "@/src/core/schema";
 import { handleAuthRequest } from "@/src/identity/auth-routes";
@@ -12,7 +12,7 @@ export type CapturedEmail = { to: string; from: string; subject: string; text: s
 
 export async function resetDatabase() {
   await getDb().execute(
-    sql`TRUNCATE TABLE "application_document", "document", "note", "application_history", "application", "role_setup_version", "role", "person", "audit_event", "session", "account", "verification", "user" CASCADE`,
+    sql`TRUNCATE TABLE "document_text", "application_document", "document", "note", "application_history", "application", "role_setup_version", "role", "person", "audit_event", "session", "account", "verification", "user" CASCADE`,
   );
 }
 
@@ -95,7 +95,7 @@ export async function signIn(email: string) {
 }
 
 /** The actor a staff page would build for this user row. */
-export function actorFor(row: { id: string; name: string; email: string; appRole: AppRole }): Actor {
+export function actorFor(row: { id: string; name: string; email: string; appRole: AppRole }): UserActor {
   return actorFromSession({ userId: row.id, name: row.name, email: row.email, appRole: row.appRole });
 }
 
@@ -105,7 +105,7 @@ export async function auditEvents() {
 }
 
 /** A role created and opened by `actor` (a hiring manager or admin). */
-export async function openRole(actor: Actor, title = "Youth Pastor", flags: { ministerial?: boolean; worksWithMinors?: boolean } = {}) {
+export async function openRole(actor: UserActor, title = "Youth Pastor", flags: { ministerial?: boolean; worksWithMinors?: boolean } = {}) {
   const { createRole, changeRoleStatus } = await import("@/src/access/roles");
   const created = await createRole(actor, { title, ministerial: false, worksWithMinors: false, ...flags });
   if (!created.ok) throw new Error(`createRole failed: ${created.error.message}`);
@@ -115,7 +115,7 @@ export async function openRole(actor: Actor, title = "Youth Pastor", flags: { mi
 }
 
 /** Adds a candidate and returns the new application id (confirming a same-person match). */
-export async function addCandidateOk(actor: Actor, roleId: string, input: Record<string, unknown>) {
+export async function addCandidateOk(actor: UserActor, roleId: string, input: Record<string, unknown>) {
   const { addCandidate } = await import("@/src/access/candidates");
   const result = await addCandidate(actor, roleId, { ...input, confirmSamePerson: true });
   if (!result.ok || result.data.status !== "created") throw new Error(`addCandidate failed: ${JSON.stringify(result)}`);

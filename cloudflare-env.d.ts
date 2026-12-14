@@ -13,4 +13,10 @@ interface CloudflareEnv {
   LAUNCH_CHECK_DATE?: string;
   /** Signs the 5-minute /files/<token> links (HMAC-SHA256); at least 32 characters. */
   FILE_LINK_SECRET?: string;
+  /**
+   * Google Cloud Vision API key, restricted to the Vision API (AD-19). Read only
+   * by src/platform/ocr.ts and sent only in the X-Goog-Api-Key header. Unset:
+   * scanned PDF pages stay unread.
+   */
+  GOOGLE_VISION_API_KEY?: string;
 }

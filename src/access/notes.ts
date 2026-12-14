@@ -34,7 +34,7 @@ export async function writeNote(actor: Actor | null, applicationId: string, inpu
         record: { type: "note", id: (n) => n.noteId },
         details: (n) => ({ applicationId: n.applicationId, roleId: n.roleId }),
       },
-      (tx) => writeNoteTx(tx, applicationId, actor!.userId, parsed.data),
+      (tx, a) => writeNoteTx(tx, applicationId, a.userId, parsed.data),
     );
     return written ? ok({ noteId: written.noteId }) : fail("not_found", APPLICATION_NOT_FOUND);
   } catch (error) {
@@ -63,8 +63,8 @@ export async function editNote(actor: Actor | null, noteId: string, input: unkno
         record: { type: "note", id: noteId },
         details: (n) => ({ applicationId: n.applicationId }),
       },
-      async (tx) => {
-        const result = await editNoteTx(tx, noteId, actor!.userId, parsed.data);
+      async (tx, a) => {
+        const result = await editNoteTx(tx, noteId, a.userId, parsed.data);
         if (result && !result.changed) {
           unchanged = true;
           return null;

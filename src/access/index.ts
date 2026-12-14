@@ -12,8 +12,8 @@ import { getDb, type Db, type Tx } from "@/src/platform/db";
  * and records it in the same transaction (INV-1, INV-9).
  */
 
-/** Who is acting. Built fresh on every request from the user row (E01-REQ-09). */
-export type Actor = {
+/** A signed-in staff user. Built fresh on every request from the user row (E01-REQ-09). */
+export type UserActor = {
   kind: "user";
   userId: string;
   name: string;
@@ -21,9 +21,21 @@ export type Actor = {
   appRole: AppRole;
 };
 
+/**
+ * A job with no signed-in user (AD-17): text extraction now, E06's purge
+ * later. It holds no permission, so `withAccess` refuses it; its events are
+ * written by `recordSystemEvent` with no user and `details.actor: "system"`.
+ */
+export type SystemActor = { kind: "system"; job: "text_extraction" };
+
+/** Who is acting. */
+export type Actor = UserActor | SystemActor;
+
+export const TEXT_EXTRACTION_ACTOR: SystemActor = { kind: "system", job: "text_extraction" };
+
 export type { DbOrTx, Tx };
 
-export function actorFromSession(session: StaffSession): Actor {
+export function actorFromSession(session: StaffSession): UserActor {
   return {
     kind: "user",
     userId: session.userId,
@@ -76,13 +88,16 @@ async function recordRefusal(
   rule?: string,
 ) {
   const id = typeof request.record.id === "string" ? request.record.id : null;
+  const details: Record<string, unknown> = { permission: request.permission };
+  if (rule) details.rule = rule;
+  if (actor?.kind === "system") details.actor = "system";
   await recordAuditEvent(db, {
-    actorUserId: actor?.userId ?? null,
+    actorUserId: actor?.kind === "user" ? actor.userId : null,
     action: request.action,
     outcome: "refused",
     recordType: request.record.type,
     recordId: id,
-    details: rule ? { permission: request.permission, rule } : { permission: request.permission },
+    details,
   });
 }
 
@@ -91,13 +106,14 @@ async function recordRefusal(
  * request (no re-read of the user row; only `withAccess` re-checks inside its
  * transaction). Refused: writes a `refused` event and throws
  * AccessRefusedError. Allowed: writes nothing (the caller's `withAccess` will).
+ * Only users hold permissions: a system actor is always refused.
  */
 export async function assertAccess(
   actor: Actor | null,
   request: Pick<AccessRequest<unknown>, "permission" | "action"> & { record: { type: string; id?: unknown } },
   db: Db = getDb(),
-): Promise<Actor> {
-  if (actor && can(actor.appRole, request.permission)) return actor;
+): Promise<UserActor> {
+  if (actor?.kind === "user" && can(actor.appRole, request.permission)) return actor;
   await recordRefusal(db, actor, request);
   throw new AccessRefusedError(request.permission, request.action);
 }
@@ -112,7 +128,8 @@ async function assertActorStillAllowed(tx: Tx, userId: string, permission: Permi
 }
 
 /**
- * Runs `run` only when `actor` has `permission`.
+ * Runs `run` only when `actor` (a user: system actors are refused) has
+ * `permission`. `run` receives the transaction and the allowed user.
  *
  * - Refused: writes a `refused` event, throws AccessRefusedError; `run` never runs.
  * - Inside the transaction, before `run`, the actor's row is read again: a
@@ -131,7 +148,7 @@ async function assertActorStillAllowed(tx: Tx, userId: string, permission: Permi
 export async function withAccess<T>(
   actor: Actor | null,
   request: AccessRequest<NoInfer<T>>,
-  run: (tx: Tx) => Promise<T>,
+  run: (tx: Tx, actor: UserActor) => Promise<T>,
   db: Db = getDb(),
 ): Promise<T> {
   const allowed = await assertAccess(actor, request, db);
@@ -139,7 +156,7 @@ export async function withAccess<T>(
   try {
     return await db.transaction(async (tx) => {
       await assertActorStillAllowed(tx, allowed.userId, request.permission);
-      const result = await run(tx);
+      const result = await run(tx, allowed);
       if (result === null || result === undefined) return result;
       const { id } = request.record;
       const details = typeof request.details === "function" ? request.details(result) : request.details;
@@ -162,4 +179,24 @@ export async function withAccess<T>(
     await recordRefusal(db, allowed, request);
     throw new AccessRefusedError(request.permission, request.action);
   }
+}
+
+/**
+ * Records one allowed event for a system job (AD-17, INV-9): no user,
+ * `details.actor: "system"`. Details hold only ids, enum values and counts
+ * (AD-15). Written in the caller's transaction, beside the change it records.
+ */
+export async function recordSystemEvent(
+  tx: Tx,
+  actor: SystemActor,
+  event: { action: string; record: { type: string; id: string | null }; details?: Record<string, unknown> },
+): Promise<void> {
+  await recordAuditEvent(tx, {
+    actorUserId: null,
+    action: event.action,
+    outcome: "allowed",
+    recordType: event.record.type,
+    recordId: event.record.id,
+    details: { ...(event.details ?? {}), actor: actor.kind },
+  });
 }

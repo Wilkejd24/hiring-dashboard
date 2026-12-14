@@ -16,6 +16,7 @@ const EXPECTED: Record<(typeof appRoles)[number], Permission[]> = {
     "note.write_own",
     "application.move",
     "rating.set",
+    "candidate.search",
     "candidate.import",
     "writeup.manage",
     "share_link.manage",
@@ -30,13 +31,14 @@ const EXPECTED: Record<(typeof appRoles)[number], Permission[]> = {
     "note.write_own",
     "application.move",
     "rating.set",
+    "candidate.search",
     "candidate.import",
     "writeup.manage",
     "share_link.manage",
     "message.send",
     "record.manage",
   ],
-  interviewer: ["candidate.view", "note.write_own"],
+  interviewer: ["candidate.view", "note.write_own", "candidate.search"],
 };
 
 describe("role permissions", () => {

@@ -103,6 +103,8 @@ export default async function AccessLogPage({
                       <Link href={`/access-log?user=${e.actor.id}`} className="underline underline-offset-4" title={e.actor.email}>
                         {e.actor.name}
                       </Link>
+                    ) : e.details.actor === "system" ? (
+                      <span>System</span>
                     ) : (
                       <span>Not signed in</span>
                     )}

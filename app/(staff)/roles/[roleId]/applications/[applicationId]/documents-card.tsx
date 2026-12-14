@@ -9,7 +9,11 @@ import { Dialog, ErrorBox, primaryButton, secondaryButton, textButton } from "..
 import { documentLinkAction, removeDocumentAction } from "./document-actions";
 import { DocumentViewer, type ViewerDocument } from "./document-viewer";
 
-export type CardDocument = ViewerDocument & { uploadedAt: Date };
+export type CardDocument = ViewerDocument & {
+  uploadedAt: Date;
+  /** Story 2.5: `not_searchable` shows the badge (E02-UX-39). */
+  textStatus?: "pending" | "searchable" | "not_searchable" | null;
+};
 
 type Uploading = { key: string; name: string; percent: number };
 type Refused = { key: string; name: string; cause: string };
@@ -211,8 +215,8 @@ export function DocumentsCard({
             >
               {doc.fileName}
             </button>
-            {isSearchableType(doc.mediaType) ? null : <NotSearchableBadge />}
-            <span className="flex items-center gap-1">
+            <span className="flex flex-wrap items-center gap-1">
+              {doc.textStatus === "not_searchable" || !isSearchableType(doc.mediaType) ? <NotSearchableBadge /> : null}
               <span className="text-sm text-[#6d6a66]">
                 {formatFileSize(doc.sizeBytes)} · {formatDay(doc.uploadedAt)}
               </span>

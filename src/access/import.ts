@@ -157,6 +157,8 @@ export type ImportOutcome = {
     skipped: { name: string; cause: string }[];
     leftOut: number;
   };
+  /** Story 2.5: the stored documents, so the route can start their text extraction after it answers (ids only). */
+  documentIds: string[];
 };
 
 /** Why a file failed at storing (E02-REQ-66, AD-22): S2's own message, or storage. */
@@ -226,13 +228,13 @@ export async function confirmImport(
           filesSkipped: r.preview.files.skipped.length,
         }),
       },
-      (tx) =>
+      (tx, user) =>
         importCandidatesTx(tx, roleId, {
           file: file.data,
           choices: choices.data,
           entries,
           assignments: assignments.data,
-          actorUserId: actor!.userId,
+          actorUserId: user.userId,
         }),
     );
   } catch (error) {
@@ -243,6 +245,7 @@ export async function confirmImport(
   // After the commit: each file alone, through the upload path (AD-22).
   const skipped = [...result.preview.files.skipped];
   let attached = 0;
+  const documentIds: string[] = [];
   for (const f of result.filesToStore) {
     let bytes: Uint8Array | null = null;
     try {
@@ -268,14 +271,17 @@ export async function confirmImport(
       upload = { name: indeedTextName(f.name), bytes: new TextEncoder().encode(`${text}\n`) };
     }
     bytes = null;
-    let stored: ActionResult<unknown>;
+    let stored: ActionResult<{ documentId: string }>;
     try {
       stored = await uploadDocument(actor, f.applicationId, upload);
     } catch (error) {
       console.error("import.file_failed", { error: error instanceof Error ? error.message : String(error) });
       stored = fail("storage_failed", "couldn't be stored");
     }
-    if (stored.ok) attached += 1;
+    if (stored.ok) {
+      attached += 1;
+      documentIds.push(stored.data.documentId);
+    }
     else skipped.push({ name: f.name, cause: storeCause(stored) });
   }
 
@@ -285,6 +291,7 @@ export async function confirmImport(
     imported: result.created.length,
     skippedRows: result.preview.counts.skipped,
     files: { attached, skipped, leftOut: result.leftOut },
+    documentIds,
   });
 }
 

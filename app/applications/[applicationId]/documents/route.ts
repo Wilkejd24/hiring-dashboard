@@ -1,7 +1,9 @@
 import { actorFromSession } from "@/src/access";
 import { uploadDocument } from "@/src/access/documents";
+import { extractDocumentText } from "@/src/access/text-extraction";
 import { MAX_DOCUMENT_BYTES } from "@/src/core/document-types";
 import { fail, type ActionResult } from "@/src/core/result";
+import { runAfterResponse } from "@/src/http/after-response";
 import { isSameOrigin } from "@/src/http/same-origin";
 import { staffSessionFrom } from "@/src/identity/session";
 
@@ -30,7 +32,8 @@ const json = <T,>(result: ActionResult<T>) =>
  * so the browser can show each file's progress and one refused file never
  * blocks the others (E02-REQ-60). Same-origin only; needs a staff session;
  * the data access layer checks `document.manage` and records the attempt.
- * Answers with the JSON `ActionResult`.
+ * Answers with the JSON `ActionResult`. Once a document is saved, its text
+ * extraction runs after the answer (story 2.5, AD-17) and never changes it.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ applicationId: string }> }): Promise<Response> {
   if (!isSameOrigin(request)) return json(fail("forbidden", "Upload from the candidate's profile."));
@@ -60,7 +63,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ app
 
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
-    return json(await uploadDocument(actorFromSession(session), applicationId, { name: file.name, bytes }));
+    const result = await uploadDocument(actorFromSession(session), applicationId, { name: file.name, bytes });
+    if (result.ok) {
+      const { documentId } = result.data;
+      runAfterResponse(() => extractDocumentText(documentId));
+    }
+    return json(result);
   } catch (error) {
     console.error("document upload failed", error);
     return json(fail("save_failed", "Couldn't save. Check your connection and try again."));

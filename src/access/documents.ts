@@ -99,7 +99,7 @@ export async function uploadDocument(
         record: { type: "document", id: documentId },
         details: auditDetails,
       },
-      (tx) =>
+      (tx, a) =>
         attachDocumentTx(tx, {
           documentId,
           applicationId,
@@ -108,7 +108,7 @@ export async function uploadDocument(
           mediaType: check.mediaType,
           sizeBytes: file.bytes.byteLength,
           sha256,
-          actorUserId: actor!.userId,
+          actorUserId: a.userId,
         }),
     );
     if (!attached) {
@@ -134,7 +134,7 @@ export async function removeDocument(actor: Actor | null, documentId: string): P
     const removed = await withAccess<AttachedDocument | null>(
       actor,
       { permission: "document.manage", action: "document.removed", record: { type: "document", id: documentId }, details: auditDetails },
-      (tx) => removeDocumentTx(tx, documentId, actor!.userId),
+      (tx, a) => removeDocumentTx(tx, documentId, a.userId),
     );
     return removed ? ok({ documentId: removed.documentId, applicationId: removed.applicationId }) : fail("not_found", DOCUMENT_NOT_FOUND);
   } catch (error) {
@@ -183,11 +183,11 @@ export async function issueDocumentLink(
         record: { type: "document", id: documentId },
         details: (l) => ({ applicationId: l.applicationId, personId: l.personId, mediaType: l.mediaType, disposition: disp.data }),
       },
-      async (tx) => {
+      async (tx, a) => {
         const doc = await documentForLinkTx(tx, documentId);
         if (!doc || doc.removed) return null;
         // Signing inside the transaction: a missing secret rolls the event back (fails closed).
-        const { token, expiresAt } = await signFileLink({ d: doc.id, disp: disp.data, u: actor!.userId }, now);
+        const { token, expiresAt } = await signFileLink({ d: doc.id, disp: disp.data, u: a.userId }, now);
         return { url: `/files/${token}`, expiresAt, applicationId: doc.applicationId, personId: doc.personId, mediaType: doc.mediaType };
       },
     );

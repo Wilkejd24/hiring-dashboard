@@ -224,6 +224,14 @@ test("every staff page and the sign-in page use readable sans type (story 2.6)",
   await expect(admin.getByTestId("profile-outcome-reason")).toContainText("Moved out of state");
   await expectReadableType(admin, "Profile (declined)");
 
+  // Search results with a snippet, and with none (story 2.5).
+  await admin.goto("/search?q=Ruth");
+  await expect(admin.getByTestId("search-result").first()).toBeVisible();
+  await expectReadableType(admin, "Search");
+  await admin.goto("/search?q=Zyzzogeton");
+  await expect(admin.getByTestId("search-empty")).toBeVisible();
+  await expectReadableType(admin, "Search (no results)");
+
   // Users.
   await admin.goto("/users");
   await expectReadableType(admin, "Users");

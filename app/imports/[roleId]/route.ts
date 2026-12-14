@@ -1,7 +1,9 @@
 import { actorFromSession } from "@/src/access";
 import { confirmImport, IMPORT_FAILED_MESSAGE, importStepSchema, previewImport } from "@/src/access/import";
 import { MAX_CSV_BYTES, MAX_ZIP_BYTES, ZIP_LIMIT_LABEL } from "@/src/core/import-format";
+import { extractDocumentText } from "@/src/access/text-extraction";
 import { fail, type ActionResult } from "@/src/core/result";
+import { runAfterResponse } from "@/src/http/after-response";
 import { isSameOrigin } from "@/src/http/same-origin";
 import { staffSessionFrom } from "@/src/identity/session";
 
@@ -82,7 +84,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ rol
     // Only one copy of the ZIP stays reachable while the files are stored (Worker memory, 128 MB).
     form = null;
     zipFiles = null;
-    return json(await confirmImport(actor, roleId, { csv, choices, assignments, zip }));
+    const confirmed = await confirmImport(actor, roleId, { csv, choices, assignments, zip });
+    if (confirmed.ok && confirmed.data.documentIds.length > 0) {
+      // Story 2.5 (AD-17, AD-23): read each stored file's text after the answer, one at a time;
+      // anything not finished stays pending for the 15-minute sweep.
+      const ids = confirmed.data.documentIds;
+      runAfterResponse(async () => {
+        for (const id of ids) await extractDocumentText(id);
+      });
+    }
+    return json(confirmed);
   } catch (error) {
     console.error("import request failed", error);
     return json(fail("save_failed", IMPORT_FAILED_MESSAGE));
