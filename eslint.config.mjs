@@ -20,12 +20,13 @@ const pagesThroughAccess = {
     ...platformOnly.patterns,
     { regex: "(^|/)src/platform/db(\\.ts)?$", message: PAGES_MESSAGE },
     { regex: "(^|/)src/core/schema(\\.ts)?$", message: PAGES_MESSAGE },
+    { regex: "(^|/)src/hiring/schema(\\.ts)?$", message: PAGES_MESSAGE },
     { regex: "(^|/)src/core/audit(\\.ts)?$", message: "Audit events are written by src/access/ (AD-4)." },
   ],
 };
 
-// Dependencies point down (spine): pages -> Access -> Identity -> Core -> Platform.
-// Core, Identity and Platform never import the data access layer.
+// Dependencies point down (spine): pages -> Access -> Identity, Hiring -> Core -> Platform.
+// Core, Identity, Hiring and Platform never import the data access layer.
 const ACCESS_MESSAGE =
   "Dependencies point down: src/access/ composes domain modules; they never import it. Expose an operation that takes a transaction instead.";
 const notAccess = [
@@ -49,7 +50,7 @@ const config = [
     rules: { "no-restricted-imports": ["error", pagesThroughAccess] },
   },
   {
-    files: ["src/core/**", "src/identity/**"],
+    files: ["src/core/**", "src/identity/**", "src/hiring/**"],
     rules: { "no-restricted-imports": ["error", { ...platformOnly, patterns: [...platformOnly.patterns, ...notAccess] }] },
   },
   {

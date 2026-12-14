@@ -1,0 +1,323 @@
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { v7 as uuidv7 } from "uuid";
+import * as z from "zod";
+import type { Tx } from "@/src/platform/db";
+import { HiringInputError } from "./errors";
+import {
+  canChangeRoleStatus,
+  needsAttachmentCount,
+  roleStatusLabel,
+  roleStatuses,
+  type RoleStatus,
+} from "./model";
+import * as schema from "./schema";
+import { defaultSetupDefinition, sameStages, setupDefinitionSchema, type SetupDefinition } from "./setup-definition";
+
+/**
+ * Role operations (E02-REQ-01..09, 41, 46). Each takes an open transaction and
+ * checks no permission: callers reach them through `src/access/roles.ts`.
+ * The Hiring module never imports the data access layer.
+ */
+
+export { HiringInputError };
+
+export type RoleSummary = {
+  id: string;
+  title: string;
+  ministerial: boolean;
+  worksWithMinors: boolean;
+  status: RoleStatus;
+  attachmentCount: number | null;
+  createdAt: Date;
+  updatedAt: Date;
+  /** When the role left Draft (version 1 locked); null while Draft. */
+  openedAt: Date | null;
+};
+
+export type RoleListItem = RoleSummary & { activeCount: number };
+
+export type SetupVersionSummary = { id: string; version: number; definition: SetupDefinition; lockedAt: Date | null };
+
+export type RoleDetail = RoleSummary & {
+  currentVersion: SetupVersionSummary;
+  /** Every application in the role, open or ended. */
+  applicationCount: number;
+  /** Open applications on the current version, by stage id (E02-REQ-09). */
+  openOnCurrentVersionByStage: Record<string, number>;
+};
+
+export const roleIdSchema = z.uuid();
+
+export const roleDetailsSchema = z.object({
+  title: z
+    .string({ error: "Enter a title." })
+    .trim()
+    .min(1, { error: "Enter a title." })
+    .max(120, { error: "Keep the title under 120 characters." }),
+  ministerial: z.boolean().default(false),
+  worksWithMinors: z.boolean().default(false),
+});
+export type RoleDetailsInput = z.infer<typeof roleDetailsSchema>;
+
+const COUNT_MESSAGE = "Enter a whole number, 0 or more.";
+
+export const roleStatusChangeSchema = z.object({
+  to: z.enum(roleStatuses, { error: "Choose a status." }),
+  attachmentCount: z.preprocess(
+    (v) => (v === "" || v === null || v === undefined ? undefined : typeof v === "string" ? Number(v.trim()) : v),
+    z.number({ error: COUNT_MESSAGE }).int({ error: COUNT_MESSAGE }).min(0, { error: COUNT_MESSAGE }).max(100_000, { error: COUNT_MESSAGE }).optional(),
+  ),
+});
+export type RoleStatusChangeInput = z.infer<typeof roleStatusChangeSchema>;
+
+const v1 = alias(schema.roleSetupVersion, "v1");
+
+const summaryColumns = {
+  id: schema.role.id,
+  title: schema.role.title,
+  ministerial: schema.role.ministerial,
+  worksWithMinors: schema.role.worksWithMinors,
+  status: schema.role.status,
+  attachmentCount: schema.role.attachmentCount,
+  createdAt: schema.role.createdAt,
+  updatedAt: schema.role.updatedAt,
+  openedAt: v1.lockedAt,
+};
+
+function roleWithOpened(tx: Tx) {
+  return tx
+    .select(summaryColumns)
+    .from(schema.role)
+    .leftJoin(v1, and(eq(v1.roleId, schema.role.id), eq(v1.version, 1)));
+}
+
+async function lockRole(tx: Tx, roleId: string) {
+  if (!roleIdSchema.safeParse(roleId).success) return null;
+  const [found] = await tx.select().from(schema.role).where(eq(schema.role.id, roleId)).for("update");
+  return found ?? null;
+}
+
+async function summary(tx: Tx, roleId: string): Promise<RoleSummary> {
+  const [row] = await roleWithOpened(tx).where(eq(schema.role.id, roleId));
+  return row;
+}
+
+/** The role's highest setup version: the one new candidates use. */
+export async function currentVersionTx(tx: Tx, roleId: string, opts: { lock?: boolean } = {}): Promise<SetupVersionSummary> {
+  const query = tx
+    .select({
+      id: schema.roleSetupVersion.id,
+      version: schema.roleSetupVersion.version,
+      definition: schema.roleSetupVersion.definition,
+      lockedAt: schema.roleSetupVersion.lockedAt,
+    })
+    .from(schema.roleSetupVersion)
+    .where(eq(schema.roleSetupVersion.roleId, roleId))
+    .orderBy(desc(schema.roleSetupVersion.version))
+    .limit(1);
+  const [row] = opts.lock ? await query.for("update") : await query;
+  if (!row) throw new Error(`role ${roleId} has no setup version`);
+  return row;
+}
+
+/** E02-REQ-01, 02, 04: a Draft role with its flags and an unlocked version 1 of the default stages. */
+export async function createRoleTx(tx: Tx, actorUserId: string, input: RoleDetailsInput): Promise<RoleDetail> {
+  const now = new Date();
+  const id = uuidv7();
+  await tx.insert(schema.role).values({
+    id,
+    title: input.title,
+    ministerial: input.ministerial,
+    worksWithMinors: input.worksWithMinors,
+    status: "draft",
+    createdBy: actorUserId,
+    createdAt: now,
+    updatedAt: now,
+  });
+  await tx.insert(schema.roleSetupVersion).values({
+    id: uuidv7(),
+    roleId: id,
+    version: 1,
+    definition: defaultSetupDefinition(),
+    lockedAt: null,
+    createdBy: actorUserId,
+    createdAt: now,
+  });
+  return (await getRoleTx(tx, id))!;
+}
+
+export type RoleUpdate =
+  | { changed: true; role: RoleSummary; fields: string[] }
+  | { changed: false; role: RoleSummary };
+
+const FILLED_MESSAGE = "A filled role can't be changed.";
+
+/** Role details: title and flags, at any status except Filled. No new setup version. */
+export async function updateRoleTx(tx: Tx, roleId: string, input: RoleDetailsInput): Promise<RoleUpdate | null> {
+  const before = await lockRole(tx, roleId);
+  if (!before) return null;
+  if (before.status === "filled") throw new HiringInputError("role_filled", FILLED_MESSAGE);
+  const fields = (["title", "ministerial", "worksWithMinors"] as const).filter((k) => before[k] !== input[k]);
+  if (fields.length === 0) return { changed: false, role: await summary(tx, roleId) };
+  await tx
+    .update(schema.role)
+    .set({ title: input.title, ministerial: input.ministerial, worksWithMinors: input.worksWithMinors, updatedAt: new Date() })
+    .where(eq(schema.role.id, roleId));
+  return { changed: true, role: await summary(tx, roleId), fields: [...fields] };
+}
+
+export type StagesSave = {
+  changed: boolean;
+  version: { id: string; version: number };
+  previousVersion: number;
+  stageCount: number;
+};
+
+function candidates(n: number) {
+  return n === 1 ? "1 candidate is" : `${n} candidates are`;
+}
+
+/**
+ * E02-REQ-05, 08, 09: saves a role's stages. Draft: edits the unlocked version 1
+ * in place. Past Draft: inserts version n+1, already locked. Refuses removing a
+ * stage that holds open applications on the current version; ended ones and
+ * older versions do not block. Saving identical stages changes nothing.
+ */
+export async function saveStagesTx(
+  tx: Tx,
+  roleId: string,
+  actorUserId: string,
+  definition: SetupDefinition,
+): Promise<StagesSave | null> {
+  const role = await lockRole(tx, roleId);
+  if (!role) return null;
+  if (role.status === "filled") throw new HiringInputError("role_filled", FILLED_MESSAGE);
+  const parsed = setupDefinitionSchema.parse(definition);
+  const current = await currentVersionTx(tx, roleId, { lock: true });
+  const result = { previousVersion: current.version, stageCount: parsed.stages.length };
+  if (sameStages(current.definition, parsed)) {
+    return { changed: false, version: { id: current.id, version: current.version }, ...result };
+  }
+
+  if (role.status === "draft" && current.lockedAt === null) {
+    await tx.update(schema.roleSetupVersion).set({ definition: parsed }).where(eq(schema.roleSetupVersion.id, current.id));
+    return { changed: true, version: { id: current.id, version: current.version }, ...result };
+  }
+
+  const kept = new Set(parsed.stages.map((s) => s.id));
+  const removed = current.definition.stages.filter((s) => !kept.has(s.id));
+  if (removed.length > 0) {
+    const rows = await tx
+      .select({ stageId: schema.application.stageId, count: sql<number>`count(*)::int` })
+      .from(schema.application)
+      .where(and(eq(schema.application.setupVersionId, current.id), isNull(schema.application.outcome)))
+      .groupBy(schema.application.stageId);
+    const open = new Map(rows.map((r) => [r.stageId, r.count]));
+    for (const stage of removed) {
+      const n = open.get(stage.id) ?? 0;
+      if (n > 0) {
+        throw new HiringInputError(
+          "stage_in_use",
+          `Can't remove "${stage.name}": ${candidates(n)} in it. Move them first.`,
+          undefined,
+          { stageId: stage.id, count: String(n) },
+        );
+      }
+    }
+  }
+
+  const id = uuidv7();
+  const now = new Date();
+  await tx.insert(schema.roleSetupVersion).values({
+    id,
+    roleId,
+    version: current.version + 1,
+    definition: parsed,
+    lockedAt: now,
+    createdBy: actorUserId,
+    createdAt: now,
+  });
+  await tx.update(schema.role).set({ updatedAt: now }).where(eq(schema.role.id, roleId));
+  return { changed: true, version: { id, version: current.version + 1 }, ...result };
+}
+
+export type RoleStatusChange = { role: RoleSummary; from: RoleStatus; to: RoleStatus };
+
+/**
+ * E02-REQ-03, 06, 41, 46: moves a role along the status diagram. Draft → Open
+ * locks version 1. Filled and Closed need the emailed-attachment count; leaving
+ * Closed clears it. Applications are not touched (story 2.3 adds close-out declines).
+ */
+export async function changeRoleStatusTx(
+  tx: Tx,
+  roleId: string,
+  to: RoleStatus,
+  opts: { attachmentCount?: number } = {},
+): Promise<RoleStatusChange | null> {
+  const role = await lockRole(tx, roleId);
+  if (!role) return null;
+  const from = role.status;
+  if (!canChangeRoleStatus(from, to)) {
+    throw new HiringInputError(
+      "status_not_allowed",
+      `A role that is ${roleStatusLabel(from)} can't change to ${roleStatusLabel(to)}.`,
+      undefined,
+      { from, to },
+    );
+  }
+  const count = opts.attachmentCount;
+  if (needsAttachmentCount(to) && (count === undefined || !Number.isInteger(count) || count < 0)) {
+    const message = "Enter how many documents were emailed as attachments during this hire (0 if none).";
+    throw new HiringInputError("attachment_count_required", message, { attachmentCount: message });
+  }
+  const now = new Date();
+  if (from === "draft") {
+    await tx
+      .update(schema.roleSetupVersion)
+      .set({ lockedAt: now })
+      .where(and(eq(schema.roleSetupVersion.roleId, roleId), isNull(schema.roleSetupVersion.lockedAt)));
+  }
+  await tx
+    .update(schema.role)
+    .set({ status: to, attachmentCount: needsAttachmentCount(to) ? count! : null, updatedAt: now })
+    .where(eq(schema.role.id, roleId));
+  return { role: await summary(tx, roleId), from, to };
+}
+
+const STATUS_ORDER = sql`case ${schema.role.status} when 'open' then 0 when 'on_hold' then 1 when 'draft' then 2 when 'filled' then 3 else 4 end`;
+
+/** Every role with its active (open) application count: Open, On Hold, Draft, then Filled and Closed. */
+export async function listRolesTx(tx: Tx): Promise<RoleListItem[]> {
+  return tx
+    .select({
+      ...summaryColumns,
+      activeCount: sql<number>`(select count(*)::int from ${schema.application} where ${schema.application.roleId} = ${schema.role.id} and ${schema.application.outcome} is null)`,
+    })
+    .from(schema.role)
+    .leftJoin(v1, and(eq(v1.roleId, schema.role.id), eq(v1.version, 1)))
+    .orderBy(STATUS_ORDER, asc(schema.role.title), asc(schema.role.id));
+}
+
+/** One role with its current setup version and counts, or null when unknown. */
+export async function getRoleTx(tx: Tx, roleId: string): Promise<RoleDetail | null> {
+  if (!roleIdSchema.safeParse(roleId).success) return null;
+  const [role] = await roleWithOpened(tx).where(eq(schema.role.id, roleId));
+  if (!role) return null;
+  const currentVersion = await currentVersionTx(tx, roleId);
+  const [{ count }] = await tx
+    .select({ count: sql<number>`count(*)::int` })
+    .from(schema.application)
+    .where(eq(schema.application.roleId, roleId));
+  const rows = await tx
+    .select({ stageId: schema.application.stageId, count: sql<number>`count(*)::int` })
+    .from(schema.application)
+    .where(and(eq(schema.application.setupVersionId, currentVersion.id), isNull(schema.application.outcome)))
+    .groupBy(schema.application.stageId);
+  return {
+    ...role,
+    currentVersion,
+    applicationCount: count,
+    openOnCurrentVersionByStage: Object.fromEntries(rows.map((r) => [r.stageId, r.count])),
+  };
+}

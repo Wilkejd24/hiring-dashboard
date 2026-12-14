@@ -23,7 +23,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
             <ul className="flex flex-wrap items-center gap-4 text-sm font-semibold">
               <li>
                 <Link href="/" className="underline-offset-4 hover:underline">
-                  Home
+                  Roles
                 </Link>
               </li>
               {can(staff.appRole, "user.manage") ? (
@@ -45,7 +45,10 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         </div>
         <div className="flex items-center gap-4">
           <span className="text-sm">
-            {staff.name} · <span className="font-mono text-xs uppercase tracking-widest">{appRoleLabel(staff.appRole)}</span>
+            {staff.name} ·{" "}
+            <span data-testid="app-role" className="font-mono text-xs uppercase tracking-widest">
+              {appRoleLabel(staff.appRole)}
+            </span>
           </span>
           <form action={signOutAction}>
             <button type="submit" className="rounded-md border border-charcoal px-3 py-1.5 text-sm font-semibold">
@@ -55,7 +58,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         </div>
       </header>
       <SessionKeepAlive />
-      <main className="mx-auto max-w-4xl px-6 py-10">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">{children}</main>
     </>
   );
 }

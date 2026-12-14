@@ -1,4 +1,5 @@
-import { boolean, index, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { boolean, index, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { appRoles, type AppRole } from "./app-roles";
 
 // One schema for the epic. Better Auth reads and writes these tables through the
@@ -107,4 +108,22 @@ export const auditEvent = pgTable(
     index("audit_event_actor_user_id_idx").on(t.actorUserId),
     index("audit_event_record_id_idx").on(t.recordId),
   ],
+);
+
+/**
+ * A person: an applicant now, an employee in a later HR initiative (AD-14).
+ * Email is stored trimmed and lowercased; one person per email address.
+ * Applicant data: E06 purges it.
+ */
+export const person = pgTable(
+  "person",
+  {
+    id: uuid("id").primaryKey(),
+    name: text("name").notNull(),
+    email: text("email"),
+    phone: text("phone"),
+    createdAt: utc("created_at").notNull().defaultNow(),
+    updatedAt: utc("updated_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("person_email_lower_idx").on(sql`lower(${t.email})`).where(sql`${t.email} is not null`)],
 );

@@ -1,0 +1,103 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { addCandidateAction, type AddCandidateState } from "../actions";
+import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton } from "../ui";
+
+/**
+ * E02-UX-73..78: + Add candidate. A matching email address first shows the
+ * Same person notice; the second Add candidate links the application to that
+ * person. Editing the email address after the notice asks again.
+ */
+export function AddCandidateButton({ roleId, roleTitle }: { roleId: string; roleTitle: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className={primaryButton} onClick={() => setOpen(true)}>
+        + Add candidate
+      </button>
+      <Dialog open={open} onClose={() => setOpen(false)} title={`Add a candidate to ${roleTitle}`} testId="add-candidate-dialog">
+        {open ? <AddCandidateForm roleId={roleId} onCancel={() => setOpen(false)} /> : null}
+      </Dialog>
+    </>
+  );
+}
+
+function AddCandidateForm({ roleId, onCancel }: { roleId: string; onCancel: () => void }) {
+  const [state, formAction, pending] = useActionState<AddCandidateState, FormData>(addCandidateAction, null);
+  const [emailEdited, setEmailEdited] = useState(false);
+  // Controlled, so the typed text survives the Same person round trip and errors (E02-UX-99).
+  const [values, setValues] = useState<Record<string, string>>({ name: "", email: "", phone: "", source: "" });
+  const samePerson = state?.ok && !emailEdited ? state.data.samePerson : null;
+  const fields = state && !state.ok ? (state.error.fields ?? {}) : {};
+  const formError = state && !state.ok && !state.error.fields ? state.error.message : null;
+  const field = (name: string, label: string, opts: { type?: string; hint?: string; required?: boolean; list?: string } = {}) => (
+    <>
+      <label htmlFor={`add-${name}`} className="mt-3 mb-1 block text-sm font-semibold">
+        {label} {opts.required ? <span className="font-normal text-[#6d6a66]">(required)</span> : null}
+      </label>
+      <input
+        id={`add-${name}`}
+        name={name}
+        type={opts.type ?? "text"}
+        list={opts.list}
+        autoComplete="off"
+        value={values[name]}
+        onChange={(e) => {
+          const value = e.target.value;
+          setValues((v) => ({ ...v, [name]: value }));
+          if (name === "email") setEmailEdited(true);
+        }}
+        aria-invalid={fields[name] ? true : undefined}
+        aria-describedby={[opts.hint ? `add-${name}-hint` : "", fields[name] ? `add-${name}-error` : ""].filter(Boolean).join(" ") || undefined}
+        className={inputClass}
+      />
+      {opts.hint ? (
+        <p id={`add-${name}-hint`} className="mt-1 text-sm text-[#6d6a66]">
+          {opts.hint}
+        </p>
+      ) : null}
+      <FieldError id={`add-${name}-error`} message={fields[name]} />
+    </>
+  );
+
+  return (
+    <form onSubmit={submitKeepingText(formAction, () => setEmailEdited(false))} noValidate>
+      <input type="hidden" name="roleId" value={roleId} />
+      <input type="hidden" name="confirmSamePerson" value={samePerson ? "true" : "false"} />
+      {field("name", "Name", { required: true })}
+      {field("email", "Email address", { type: "email", hint: "Without one, the candidate can't get messages." })}
+      {field("phone", "Phone", { type: "tel" })}
+      {field("source", "Source", { list: "candidate-sources" })}
+      <datalist id="candidate-sources">
+        <option value="Referral" />
+        <option value="Church website" />
+        <option value="Job board" />
+      </datalist>
+      {samePerson ? (
+        <div
+          role="status"
+          className="mt-3 rounded-md border border-l-4 border-sage bg-[color-mix(in_srgb,var(--ccc-sage)_12%,white)] px-3 py-2.5 text-sm"
+          data-testid="same-person"
+        >
+          Same person: <b>{samePerson.name}</b>
+          {samePerson.otherRoles.length > 0 ? ` also applied for ${samePerson.otherRoles.join(", ")}` : " is already an applicant"}. This
+          application will be linked to {samePerson.name}&apos;s record.
+        </div>
+      ) : null}
+      {formError ? (
+        <div className="mt-3">
+          <ErrorBox>{formError}</ErrorBox>
+        </div>
+      ) : null}
+      <div className="mt-4 flex justify-end gap-2">
+        <button type="button" className={textButton} onClick={onCancel}>
+          Cancel
+        </button>
+        <button type="submit" className={primaryButton} disabled={pending}>
+          {pending ? "Add candidate…" : "Add candidate"}
+        </button>
+      </div>
+    </form>
+  );
+}

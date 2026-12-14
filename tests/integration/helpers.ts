@@ -11,7 +11,9 @@ import { TEST_BASE_URL } from "./test-env";
 export type CapturedEmail = { to: string; from: string; subject: string; text: string; html: string };
 
 export async function resetDatabase() {
-  await getDb().execute(sql`TRUNCATE TABLE "audit_event", "session", "account", "verification", "user" CASCADE`);
+  await getDb().execute(
+    sql`TRUNCATE TABLE "application_history", "application", "role_setup_version", "role", "person", "audit_event", "session", "account", "verification", "user" CASCADE`,
+  );
 }
 
 export async function clearEmails() {
@@ -100,4 +102,44 @@ export function actorFor(row: { id: string; name: string; email: string; appRole
 /** All audit events, oldest first. */
 export async function auditEvents() {
   return getDb().select().from(auditEvent).orderBy(asc(auditEvent.occurredAt), asc(auditEvent.id));
+}
+
+/** A role created and opened by `actor` (a hiring manager or admin). */
+export async function openRole(actor: Actor, title = "Youth Pastor", flags: { ministerial?: boolean; worksWithMinors?: boolean } = {}) {
+  const { createRole, changeRoleStatus } = await import("@/src/access/roles");
+  const created = await createRole(actor, { title, ministerial: false, worksWithMinors: false, ...flags });
+  if (!created.ok) throw new Error(`createRole failed: ${created.error.message}`);
+  const opened = await changeRoleStatus(actor, created.data.id, { to: "open" });
+  if (!opened.ok) throw new Error(`open failed: ${opened.error.message}`);
+  return created.data;
+}
+
+/** Adds a candidate and returns the new application id (confirming a same-person match). */
+export async function addCandidateOk(actor: Actor, roleId: string, input: Record<string, unknown>) {
+  const { addCandidate } = await import("@/src/access/candidates");
+  const result = await addCandidate(actor, roleId, { ...input, confirmSamePerson: true });
+  if (!result.ok || result.data.status !== "created") throw new Error(`addCandidate failed: ${JSON.stringify(result)}`);
+  return result.data.applicationId;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * AD-15: audit details may hold only ids, enum values and counts. Returns the
+ * detail values that are none of those (strings that are not a uuid or a known enum value).
+ */
+export function nonIdDetails(details: Record<string, unknown>, enums: ReadonlySet<string>): unknown[] {
+  const bad: unknown[] = [];
+  const visit = (value: unknown) => {
+    if (value === null || typeof value === "number" || typeof value === "boolean") return;
+    if (typeof value === "string") {
+      if (!UUID.test(value) && !enums.has(value)) bad.push(value);
+      return;
+    }
+    if (Array.isArray(value)) return value.forEach(visit);
+    if (typeof value === "object") return Object.values(value as Record<string, unknown>).forEach(visit);
+    bad.push(value);
+  };
+  visit(details);
+  return bad;
 }

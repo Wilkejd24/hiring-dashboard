@@ -3,13 +3,13 @@ title: 'Open a role and add candidates'
 type: feature
 ticket: '1'
 created: '2026-12-14'
-status: in-progress
+status: in-review
 baseline_revision: '7a6268eb50d20f94df3ecdef2779212c1dd83f9c'
 route: full
 route_source: auto
 risk: high
-review: ''
-review_source: ''
+review: quick
+review_source: pinned
 lenses_ran: []
 review_loop_iteration: 0
 context:
@@ -90,16 +90,16 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/hiring/schema.ts`, `src/core/schema.ts`, `drizzle.config.ts`, `db/migrations/0003_*` -- tables, enums, checks and indexes from the arch-epic (S1 rows, full history kind list, `decided_at`); generate with `npm run db:generate`.
-- [ ] `src/hiring/setup-definition.ts` -- `setupDefinitionSchema` (+ unique names), `defaultSetupDefinition()`, stage-name resolution (newest name / "name vN").
-- [ ] `src/hiring/roles.ts` -- `createRoleTx`, `updateRoleTx`, `saveStagesTx`, `changeRoleStatusTx` (transition table, count), `listRolesTx`, `getRoleTx`; `HiringInputError`.
-- [ ] `src/hiring/candidates.ts` -- `addCandidateTx`, `findSamePersonTx`, `updateApplicantTx`, `appendHistoryTx`, `listApplicationsTx`, `getApplicationTx` (with other applications).
-- [ ] `src/access/roles.ts`, `src/access/candidates.ts` -- gated functions with the audit names and id-only details above.
-- [ ] `eslint.config.mjs` -- module-direction rule covers `src/hiring`.
-- [ ] `app/(staff)/page.tsx`, `app/(staff)/roles/**`, `app/(staff)/layout.tsx` -- roles home and new-role dialog; role page with tabs, status menu, open and close-out dialogs, stage editor; candidate list with chips and sorting; add-candidate dialog; profile with details edit, warning and other applications.
-- [ ] `tests/integration/roles.test.ts`, `tests/integration/candidates.test.ts`, `tests/integration/helpers.ts`, `tests/integration/lint-direction.test.ts` (or extend an existing one) -- every matrix row; table-driven status test; audit-details test; admin permission test.
-- [ ] `tests/e2e/roles.spec.ts`, existing e2e specs -- hiring manager journey and interviewer view through captured email.
-- [ ] `README.md` -- layout and roles/candidates section.
+- [x] `src/hiring/schema.ts`, `src/core/schema.ts`, `drizzle.config.ts`, `db/migrations/0003_*` -- tables, enums, checks and indexes from the arch-epic (S1 rows, full history kind list, `decided_at`); generate with `npm run db:generate`.
+- [x] `src/hiring/setup-definition.ts` -- `setupDefinitionSchema` (+ unique names), `defaultSetupDefinition()`, stage-name resolution (newest name / "name vN").
+- [x] `src/hiring/roles.ts` -- `createRoleTx`, `updateRoleTx`, `saveStagesTx`, `changeRoleStatusTx` (transition table, count), `listRolesTx`, `getRoleTx`; `HiringInputError`.
+- [x] `src/hiring/candidates.ts` -- `addCandidateTx`, `findSamePersonTx`, `updateApplicantTx`, `appendHistoryTx`, `listApplicationsTx`, `getApplicationTx` (with other applications).
+- [x] `src/access/roles.ts`, `src/access/candidates.ts` -- gated functions with the audit names and id-only details above.
+- [x] `eslint.config.mjs` -- module-direction rule covers `src/hiring`.
+- [x] `app/(staff)/page.tsx`, `app/(staff)/roles/**`, `app/(staff)/layout.tsx` -- roles home and new-role dialog; role page with tabs, status menu, open and close-out dialogs, stage editor; candidate list with chips and sorting; add-candidate dialog; profile with details edit, warning and other applications.
+- [x] `tests/integration/roles.test.ts`, `tests/integration/candidates.test.ts`, `tests/integration/helpers.ts`, `tests/integration/lint-direction.test.ts` (or extend an existing one) -- every matrix row; table-driven status test; audit-details test; admin permission test.
+- [x] `tests/e2e/roles.spec.ts`, existing e2e specs -- hiring manager journey and interviewer view through captured email.
+- [x] `README.md` -- layout and roles/candidates section.
 
 **Acceptance Criteria:**
 - WHEN a staff member signs in, the hiring dashboard shall open on the roles home, with a Roles link in the header.
@@ -110,8 +110,14 @@ context:
 ## Implementation Notes
 
 - Environment (2026-12-14): `npm ci` done; local Postgres 16 is running with role `hd`/`hd` and databases `hiring_dashboard_dev`, `_test`, `_e2e` (README defaults). Playwright's Chromium is pre-installed; do not run `playwright install`.
+- Playwright 1.x in package-lock wants Chromium revision 1259; the machine has 1243. E2E ran with `PLAYWRIGHT_BROWSERS_PATH` pointing at a scratch folder of symlinks (1259 -> 1243). Plain `npm run e2e` fails here until the browser revision matches.
+- `fieldErrors` and `isUniqueViolation` moved from `src/identity/users.ts` to `src/core/errors.ts` (re-exported from users.ts) so `src/hiring` can use them without importing identity. `ActionResult` errors gained optional `details` (ids for duplicate / email-owner links), returned to the page only and never audited.
+- E2E users are seeded through the database (after the admin link bootstraps the first admin) to stay under the per-client link-open rate limit; `sign-in.spec.ts` retries a 429 link open and has a 120 s timeout; `users.spec.ts` expects `role.listed` in the filtered log because home now lists roles.
+- Interviewer refusals for every write are covered in integration tests; the e2e checks the interviewer sees no controls (there are none to click).
 
 ## Plan Change Log
+
+- 2026-12-14: Source is stored on the application (per role), while name, email and phone are on the person; the edit dialog says so. Reopening a Closed role clears its attachment count. `role.viewed` is one event for the role page including its candidate list. The same-person check records `applicant.viewed` on the matched person.
 
 ## Review Triage Log
 

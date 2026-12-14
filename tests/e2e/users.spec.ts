@@ -85,7 +85,7 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   const ivan = await ivanContext.newPage();
   await signIn(ivan, INTERVIEWER_EMAIL);
   await expect(ivan.getByTestId("app-role")).toHaveText("Interviewer");
-  await expect(nav(ivan).getByRole("link", { name: "Home" })).toBeVisible();
+  await expect(nav(ivan).getByRole("link", { name: "Roles" })).toBeVisible();
   await expect(nav(ivan).getByRole("link", { name: "Users" })).toHaveCount(0);
   await expect(nav(ivan).getByRole("link", { name: "Access log" })).toHaveCount(0);
 
@@ -103,8 +103,9 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   await admin.getByRole("button", { name: "Filter" }).click();
   await expect(admin).toHaveURL(/user=/);
   const rows = admin.getByTestId("access-log-row");
-  await expect(rows.getByTestId("access-log-action")).toHaveText(["access_log.viewed", "user.listed", "sign_in.succeeded"]);
-  await expect(rows.getByTestId("access-log-outcome")).toHaveText(["refused", "refused", "allowed"]);
+  // Landing on the roles home lists the roles (role.listed) after sign-in.
+  await expect(rows.getByTestId("access-log-action")).toHaveText(["access_log.viewed", "user.listed", "role.listed", "sign_in.succeeded"]);
+  await expect(rows.getByTestId("access-log-outcome")).toHaveText(["refused", "refused", "allowed", "allowed"]);
   for (const r of await rows.all()) await expect(r).toContainText(INTERVIEWER_NAME);
   const times = await rows.locator("time").evaluateAll((els) => els.map((e) => Date.parse(e.getAttribute("datetime")!)));
   expect([...times].sort((a, b) => b - a)).toEqual(times);

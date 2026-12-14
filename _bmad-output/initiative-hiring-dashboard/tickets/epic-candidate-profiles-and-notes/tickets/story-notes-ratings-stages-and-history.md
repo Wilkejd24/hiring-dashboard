@@ -103,3 +103,5 @@ Verify: On the deployed preview, a test interviewer writes and edits a note but 
 - Decision: 2026-12-14 setting an outcome sets `application.decided_at` and reopening clears it; E06 reads it for retention (AD-21, Winston).
 - Decision: 2026-12-14 the hiring manager approved this story's requirements and verification.
 - Decision: 2026-12-14 the hiring manager confirmed the changes from Winston's and Sally's designs to this story.
+- From 2.1: the close-out dialog (Mark filled / Close role, app/(staff)/roles/[roleId]/status-menu.tsx) asks only for the emailed-attachment count. Add the decline-remaining-candidates step and reason here, and extend the close-out summary in role-header.tsx with who and when (e.g. 'Dec 14 by Justin') alongside the decline summary; role.status_changed audit details currently carry from/to/attachmentCount only.
+- From 2.1: the candidate profile right column (notes, history) is empty; application_history rows (kind 'added') are already written by addCandidateTx in src/hiring/candidates.ts and src/hiring/model.ts lists all 13 history kinds. Stage labels for old setup versions come from stageLabel() in src/hiring/setup-definition.ts.

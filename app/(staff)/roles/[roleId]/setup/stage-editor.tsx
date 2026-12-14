@@ -1,0 +1,257 @@
+"use client";
+
+import { useEffect, useRef, useState, useTransition } from "react";
+import type { RoleStatus } from "@/src/hiring/model";
+import { MAX_STAGES, sameStages, type SetupDefinition, type Stage } from "@/src/hiring/setup-definition";
+import { saveStagesAction } from "../../actions";
+import { ErrorBox, primaryButton, secondaryButton, textButton } from "../../ui";
+
+const DISCARD = "Discard your stage changes?";
+
+function candidates(n: number) {
+  return n === 1 ? "1 candidate is" : `${n} candidates are`;
+}
+
+function newStageName(stages: Stage[]): string {
+  const taken = new Set(stages.map((s) => s.name.toLowerCase()));
+  for (let i = 1; ; i++) {
+    const name = i === 1 ? "New stage" : `New stage ${i}`;
+    if (!taken.has(name.toLowerCase())) return name;
+  }
+}
+
+const iconButton = "h-8 w-8 rounded border border-alabaster bg-white text-sm disabled:opacity-40";
+
+/**
+ * E02-UX-09..15: the stage editor. Draft: each add, rename, remove or reorder
+ * saves at once into version 1. Past Draft: changes wait for Save stages,
+ * which creates the next setup version. Interviewers see the list only.
+ */
+export function StageEditor({
+  roleId,
+  status,
+  version,
+  definition,
+  openByStage,
+  applicationCount,
+  editable,
+}: {
+  roleId: string;
+  status: RoleStatus;
+  version: number;
+  definition: SetupDefinition;
+  openByStage: Record<string, number>;
+  applicationCount: number;
+  editable: boolean;
+}) {
+  const draft = status === "draft";
+  const [saved, setSaved] = useState<SetupDefinition>(definition);
+  const [stages, setStages] = useState<Stage[]>(definition.stages);
+  const [currentVersion, setCurrentVersion] = useState(version);
+  const [error, setError] = useState<string | null>(null);
+  const [removeError, setRemoveError] = useState<{ stageId: string; message: string } | null>(null);
+  const [message, setMessage] = useState("");
+  const [pending, startTransition] = useTransition();
+  const list = useRef<HTMLOListElement>(null);
+  const local: SetupDefinition = { ...saved, stages };
+  const dirty = !draft && !sameStages(saved, local);
+
+  // E02-UX-15: leaving with unsaved stage changes asks first.
+  useEffect(() => {
+    if (!dirty) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = DISCARD;
+    };
+    const onClick = (e: MouseEvent) => {
+      const link = (e.target as Element | null)?.closest?.("a[href]");
+      if (!link || e.defaultPrevented) return;
+      if (!window.confirm(DISCARD)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [dirty]);
+
+  function save(next: Stage[], after?: () => void) {
+    setError(null);
+    startTransition(async () => {
+      const result = await saveStagesAction(roleId, { ...saved, stages: next });
+      if (result.ok) {
+        setSaved({ ...saved, stages: next });
+        setStages(next);
+        setCurrentVersion(result.data.version);
+        setMessage(result.data.changed ? (draft ? "Stages saved." : `Saved as setup version ${result.data.version}.`) : "No changes to save.");
+        after?.();
+      } else {
+        setError(result.error.message);
+        if (draft) setStages(saved.stages);
+      }
+    });
+  }
+
+  /** Draft: save now. Past Draft: hold until Save stages. */
+  function change(next: Stage[]) {
+    setRemoveError(null);
+    setMessage("");
+    if (draft) save(next);
+    else setStages(next);
+  }
+
+  function move(index: number, by: -1 | 1) {
+    const next = [...stages];
+    [next[index], next[index + by]] = [next[index + by], next[index]];
+    change(next);
+  }
+
+  function remove(stage: Stage) {
+    const inUse = saved.stages.some((s) => s.id === stage.id) ? (openByStage[stage.id] ?? 0) : 0;
+    if (inUse > 0) {
+      setRemoveError({ stageId: stage.id, message: `Can't remove "${stage.name}": ${candidates(inUse)} in it. Move them first.` });
+      return;
+    }
+    change(stages.filter((s) => s.id !== stage.id));
+  }
+
+  function add() {
+    const next = [...stages, { id: crypto.randomUUID(), name: newStageName(stages) }];
+    change(next);
+    requestAnimationFrame(() => {
+      const inputs = list.current?.querySelectorAll<HTMLInputElement>("input");
+      inputs?.[inputs.length - 1]?.select();
+    });
+  }
+
+  function rename(id: string, name: string) {
+    setStages((all) => all.map((s) => (s.id === id ? { ...s, name } : s)));
+  }
+
+  /** Draft: a rename saves when the name field loses focus or on Enter. */
+  function commitRename() {
+    if (draft && !sameStages(saved, local)) save(stages);
+  }
+
+  return (
+    <div data-testid="stage-editor">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="m-0">Stages</h4>
+        <span className="rounded-full border border-charcoal px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em]" data-testid="setup-version">
+          Setup version {currentVersion}
+          {draft ? " · draft" : " · current"}
+        </span>
+      </div>
+      <p className="mt-1 text-sm text-[#6d6a66]">Hired, Declined and Withdrew are outcomes, not stages.</p>
+
+      <ol ref={list} className="mt-3 flex flex-col gap-1.5" aria-label="Stages in order">
+        {stages.map((stage, i) => (
+          <li key={stage.id}>
+            <div className="flex items-center gap-2 rounded-md border border-alabaster bg-white px-2.5 py-2" data-testid="stage-row">
+              <span className="w-5 font-mono text-[11px] text-[#8b8885]">{i + 1}</span>
+              {editable ? (
+                <>
+                  <input
+                    type="text"
+                    aria-label={`Stage ${i + 1} name`}
+                    value={stage.name}
+                    maxLength={60}
+                    onChange={(e) => rename(stage.id, e.target.value)}
+                    onBlur={commitRename}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        commitRename();
+                      }
+                    }}
+                    className="min-w-0 flex-1 rounded-md border border-[#cfc4ad] px-2 py-1.5 text-base"
+                  />
+                  <button type="button" className={iconButton} aria-label={`Move ${stage.name} up`} disabled={i === 0 || pending} onClick={() => move(i, -1)}>
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    className={iconButton}
+                    aria-label={`Move ${stage.name} down`}
+                    disabled={i === stages.length - 1 || pending}
+                    onClick={() => move(i, 1)}
+                  >
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    className={iconButton}
+                    aria-label={`Remove ${stage.name}`}
+                    disabled={stages.length === 1 || pending}
+                    onClick={() => remove(stage)}
+                  >
+                    ✕
+                  </button>
+                </>
+              ) : (
+                <span className="flex-1 text-base">{stage.name}</span>
+              )}
+            </div>
+            {removeError?.stageId === stage.id ? (
+              <div className="mt-1.5">
+                <ErrorBox>{removeError.message}</ErrorBox>
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+
+      {editable ? (
+        <button type="button" className={`${secondaryButton} mt-2`} disabled={stages.length >= MAX_STAGES || pending} onClick={add}>
+          + Add stage
+        </button>
+      ) : null}
+
+      {error ? (
+        <div className="mt-3">
+          <ErrorBox>{error}</ErrorBox>
+        </div>
+      ) : null}
+
+      {dirty ? (
+        <>
+          <div
+            className="mt-4 rounded-md border border-l-4 border-wheat border-l-[#a88f5c] bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,white)] px-3 py-2.5 text-sm"
+            data-testid="version-banner"
+          >
+            You have unsaved stage changes. Saving creates <b>setup version {currentVersion + 1}</b>. The {applicationCount}{" "}
+            {applicationCount === 1 ? "candidate" : "candidates"} already in this role keep version {currentVersion}. New candidates use
+            version {currentVersion + 1}.
+          </div>
+          <div className="mt-2.5 flex gap-2">
+            <button type="button" className={primaryButton} disabled={pending} onClick={() => save(stages)}>
+              {pending ? "Save stages…" : "Save stages"}
+            </button>
+            <button
+              type="button"
+              className={textButton}
+              disabled={pending}
+              onClick={() => {
+                setStages(saved.stages);
+                setError(null);
+                setRemoveError(null);
+              }}
+            >
+              Discard changes
+            </button>
+          </div>
+        </>
+      ) : null}
+      {editable && draft ? (
+        <p className="mt-3 text-sm text-[#6d6a66]">While the role is a Draft, each change saves right away.</p>
+      ) : null}
+      <p role="status" aria-live="polite" className="mt-2 text-sm">
+        {message}
+      </p>
+    </div>
+  );
+}
