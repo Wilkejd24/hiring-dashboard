@@ -102,3 +102,4 @@ Verify: On the deployed preview, a test interviewer writes and edits a note but 
 - Decision: 2026-12-14 note ownership refusals use AD-20: the domain throws `NotPermittedError` and the data access layer records it. Main (2185eb1) records only app-role refusals today, so this story adds that handling to story 1.2's layer.
 - Decision: 2026-12-14 setting an outcome sets `application.decided_at` and reopening clears it; E06 reads it for retention (AD-21, Winston).
 - Decision: 2026-12-14 the hiring manager approved this story's requirements and verification.
+- Decision: 2026-12-14 the hiring manager confirmed the changes from Winston's and Sally's designs to this story.

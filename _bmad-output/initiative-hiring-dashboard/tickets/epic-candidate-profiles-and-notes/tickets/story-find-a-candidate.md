@@ -8,7 +8,7 @@ okrs: []
 invariants: [INV-1, INV-9, INV-10]
 context: [_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/EXPERIENCE.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/mockups/epic-2-screens.html, docs/brand/DESIGN.md]
 after: [2, 3, '1.2']
-refined: false
+refined: true
 hitl: true
 risk: medium
 ---
@@ -86,3 +86,4 @@ Verify: On the deployed preview, the hiring manager uploads a scanned PDF and a 
 - Builder check: Google's v1 `files:annotate` reference sits under a deprecation path; confirm it before creating the key, and call Document AI OCR instead if it is deprecated (same terms and free tier).
 - Decision: 2026-12-14 a backfill marks every earlier document pending, and the 15-minute sweep extracts it (arch-epic, Text extraction).
 - Decision: 2026-12-14 screens follow Sally\'s EXPERIENCE.md#search (E02-UX-90..97): header search box, "In" role menu, one result per application with snippets naming the source (hiring manager).
+- Decision: 2026-12-14 the hiring manager approved this story's requirements and verification.

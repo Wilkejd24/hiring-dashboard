@@ -8,7 +8,7 @@ okrs: [OKR-3]
 invariants: [INV-1, INV-9]
 context: [_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes/prd-epic-candidate-profiles-and-notes.md, _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/EXPERIENCE.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/mockups/epic-2-screens.html, docs/brand/DESIGN.md]
 after: ['1.2']
-refined: false
+refined: true
 hitl: false
 risk: high
 ---
@@ -53,7 +53,8 @@ The hiring manager creates a role with flags and its own stages, opens it, adds 
 - **Role details:** The hiring dashboard shall let the hiring manager edit a role's title and flags, except on Filled roles, without a new setup version.
 - **Reopen a Closed role:** WHEN the hiring manager reopens a Closed role, the hiring dashboard shall leave its close-out declines Declined.
 - **Roles home:** The hiring dashboard shall open on the roles home for staff, with a Roles link in the header.
-- **Stage names by version:** The hiring dashboard shall show each application's stage name from that application's own setup version.
+- **Newest stage name:** The hiring dashboard shall show each application's stage by its name in the role's current setup version.
+- **Removed stage name:** IF an application's stage is gone from the current version, THEN the hiring dashboard shall show its own version's name with a version tag.
 
 ## Invariants & Boundaries
 
@@ -70,7 +71,7 @@ The hiring manager creates a role with flags and its own stages, opens it, adds 
 | E02-REQ-06, E02-REQ-08 | Open the role; later add a stage | Setup version 1 saved at Open; version 2 after the change | Integration test |
 | E02-REQ-07 | Add a candidate before and after the change | First application on version 1, second on version 2 | Integration test |
 | E02-REQ-09 | Remove a stage holding an open current-version application; then one holding only declined applications | First refused, stage kept; second allowed | Negative test |
-| Stage names by version | Rename a stage past Draft; open an application on version 1 | Profile and list show the version 1 name | Integration test |
+| Newest stage name, Removed stage name | Rename "Interview" to "First interview" in version 2; remove "Committee interview"; open version 1 applications in each | First shows "First interview"; second shows "Committee interview v1" | Integration test |
 | Role details | Edit title and flags on an Open role; try on a Filled role | Saved with no new setup version and role.updated logged; Filled refused | Integration test |
 | Reopen a Closed role | Close a role with 2 open applications; reopen it | Role Open; both applications still Declined | Integration test |
 | Audit details | Each audit event above | Details hold ids, enum values and counts only; no names, emails or reasons | Integration test |
@@ -107,10 +108,11 @@ Verify: On the deployed preview, the hiring manager creates and opens "Youth Pas
 - Decision: 2026-12-14 the setup version is one definition value E04 extends; version 1 locks when the role leaves Draft, and a stage keeps its id across versions (AD-13).
 - Decision: 2026-12-14 screens follow Sally\'s EXPERIENCE.md (roles home, role page and stage editor, candidate list, profile, add candidate): data pages widen to `max-w-6xl`, the header gains a Roles link, the list opens on Active, and rating sorts Top candidate, Strong, Maybe, Not a fit, then none (E02-UX-01..37, 73..78).
 - Note: AD-13\'s stable stage ids give Sally\'s "stable stage identity" (E02-UX-19); no schema change is needed.
-- Source conflict: which stage name an application on an older setup version shows. Arch-epic AD-13 records a hiring manager decision for the application\'s own version\'s name ("Stage names by version" above); Sally\'s E02-UX-19 records a hiring manager decision for the newest name, with own-version-plus-"vN" only as a fallback (E02-UX-19a). Hiring manager to settle; this story stays unrefined until then.
+- Decision: 2026-12-14 the hiring manager chose the newest stage name for applications on older setup versions (E02-UX-19), over the own-version name in AD-13; AD-13's stable stage ids make it possible, so the E02-UX-19a fallback is not built. The Move menu still lists only the application's own version's stages (E02-UX-65).
 - Note: E02-UX-13\'s message counts candidates in the stage; with E02-REQ-09 narrowed, it counts open applications only.
 - Decision: 2026-12-14 stage removal is refused only while open applications on the current version sit in the stage; ended applications do not block it. E02-REQ-09 now says open applications (hiring manager; epic PRD b4988a7).
 - Decision: 2026-12-14 this story creates the person, role, setup-version, application and history tables, with the whole history kind list so S2 and S3 can build in parallel (AD-14, AD-15), and adds `src/hiring` to the module-direction lint rule. The application table includes `decided_at` for S3 and S4 (AD-21).
 - Re-check against main 2185eb1 (story 1.2 merged): permission names and the `withAccess` and `assertAccess` shapes match the arch-epic; the lint rule does not cover `src/hiring` yet (this story adds it); the last migration is 0002, so Epic 2 migrations start at 0003.
 - High risk check: before S2 and S3 start, a reviewer confirms the role, setup-version and application records against AD-5 and E04's Epic map entry.
 - Decision: 2026-12-14 the hiring manager approved this story's requirements and verification.
+- Decision: 2026-12-14 the hiring manager confirmed the changes from Winston's and Sally's designs to this story.

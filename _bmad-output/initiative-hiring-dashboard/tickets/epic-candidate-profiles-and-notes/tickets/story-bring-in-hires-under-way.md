@@ -110,3 +110,4 @@ Verify: The hiring manager imports a real Assist AI export and its Drive folder 
 - Assumption: a file with no stage column puts every row in the role\'s first stage (E02-UX-83).
 - Open question: E02-OQ-8 Winston's lean is to keep skipping Indeed .html files, or save each as a plain-text document of its visible text; converting to PDF would tie the step to Cloudflare. Hiring manager; before this story is built.
 - Decision: 2026-12-14 the hiring manager approved this story's requirements and verification, including the rating mapping, the ZIP import, the import columns and skipping ambiguous file names.
+- Decision: 2026-12-14 the hiring manager confirmed the changes from Winston's and Sally's designs to this story.

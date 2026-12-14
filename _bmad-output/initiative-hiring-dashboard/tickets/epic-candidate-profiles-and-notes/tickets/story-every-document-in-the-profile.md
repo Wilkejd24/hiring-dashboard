@@ -88,3 +88,4 @@ Verify: On the deployed preview, the hiring manager drops three files and a 60 M
 - Note: E02-UX-48 says the storage service refuses an expired link; under AD-16 the app\'s `/files` route refuses it. Same outcome for the user.
 - High risk check: a reviewer confirms on the preview that no page or API response carries a bucket address, and that a copied link fails for a signed-out browser after 5 minutes.
 - Decision: 2026-12-14 the hiring manager approved this story's requirements and verification.
+- Decision: 2026-12-14 the hiring manager confirmed the changes from Winston's and Sally's designs to this story.
