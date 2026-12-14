@@ -3,7 +3,7 @@ title: 'Every document in the profile'
 type: feature
 ticket: '2'
 created: '2026-12-14'
-status: draft
+status: in-progress
 baseline_revision: 'd433b28356db1eed00726ac32a6a7a0d364ceda9'
 route: full
 route_source: auto
@@ -34,6 +34,8 @@ context:
 ## Boundaries & Constraints
 
 **Always:** INV-1 (Shared by choice), INV-6 (Kept one year), INV-9 (Every access recorded), INV-10 (Data protected). Files reached only through `src/platform/files.ts`; object keys `documents/<documentId>`; no bucket address in any page or response (AD-16). Links issued only after the `candidate.view` check and the `document.previewed`/`document.downloaded` event; lifetime 300 s. Upload and removal check `document.manage` (hiring manager, admin); interviewer attempts refused and recorded. Audit details hold only ids, enum values and counts — never file names (AD-15). Removal sets `removed_at`; the row and the stored object stay (E06 purges). Limit 26,214,400 bytes; types by extension and first bytes: `.pdf`, `.docx`, `.doc`, `.txt` (UTF-8, no NUL), `.jpg`/`.jpeg`, `.png`. Storage failure saves no record.
+
+**Decisions (BMad HQ for the hiring manager, 2026-12-14):** plan approved. Viewing a profile's document list records no event of its own (application.viewed covers it). Inline PDFs may drop the CSP sandbox if Chrome's viewer refuses it; nosniff and the checked type stay. Cloudflare: the hiring manager enabled R2; the builder creates the private bucket `hiring-dashboard-documents-preview` (r2.dev off, no custom domain) and sets `FILE_LINK_SECRET` on `hiring-dashboard-preview` through the API with a fresh random value never printed or committed; no other Cloudflare change.
 
 **Never:** text extraction, `document_text`, the "Not searchable" badge or search (story 2.5); purge or deleting removed objects (E06); notes, ratings, stage moves or the history view (story 2.3); import ZIP (story 2.4); a public bucket, r2.dev URL or presigned R2 URL; changes to Cloudflare or Neon without BMad HQ's approval.
 
@@ -96,6 +98,8 @@ context:
 - The integration test for the 0004 migration shall pass from an empty database.
 
 ## Implementation Notes
+
+- Environment (2026-12-14): local Postgres 16 is running with role `hd`/`hd` and databases `hiring_dashboard_dev`, `_test`, `_e2e`; `node_modules` is installed. Chromium and Playwright are preinstalled: never run `playwright install`; run e2e with `--trace off`. Make no Cloudflare or Neon calls; the builder session does the Cloudflare steps. Do not commit or push. Preview bucket name for `wrangler.jsonc`: `hiring-dashboard-documents-preview` (env `preview`); the top-level production entry may use `hiring-dashboard-documents`.
 
 ## Plan Change Log
 
