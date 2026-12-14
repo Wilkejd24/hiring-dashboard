@@ -3,7 +3,7 @@ title: 'Readable type in the staff app'
 type: refactor
 ticket: '6'
 created: '2026-12-14'
-status: built
+status: done
 baseline_revision: 'c0fad1afc3fb400fb7fa32b3dc63027105aa4581'
 route: full
 route_source: auto
@@ -95,6 +95,7 @@ context:
 - Built (2026-12-14): implemented per plan; review pass 1 patches applied (access-log time `tabular-nums`, h2 `text-xl`, e2e walk covers inputs and textareas, `/fonts/` 404 check, comment). The font file deletions landed in plan commit b15bca6 because they were staged when it was made.
 - Verification by the builder session: typecheck and lint clean; `npm test` 247 passed; `npm run e2e -- --trace off` 12 passed (Playwright pointed at the preinstalled Chromium 1243 through an uncommitted `PLAYWRIGHT_BROWSERS_PATH` symlink folder); acceptance grep matches only the h1 rule. Screenshots before and after (scale 2) in `story-readable-type-in-the-staff-app-screens/`.
 - `AGENTS.md` written by `next dev` was left out of the change (review finding 1).
+- **2026-12-14, preview check (hiring manager).** After PR #16 merged (e95c1fd) and deployed, the hiring manager ran all eight Safari preview checks and all passed. Story accepted.
 
 ## Plan Change Log
 
