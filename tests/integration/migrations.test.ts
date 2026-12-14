@@ -336,10 +336,10 @@ describe("CI wiring (.github/workflows/deploy-preview.yml)", () => {
     expect(workflow.concurrency["cancel-in-progress"]).toBe(false);
   });
 
-  it("migrate runs in the preview environment, check-only for now, with a timeout", () => {
+  it("migrate runs in the preview environment, apply on, with a timeout", () => {
     expect(migrate.environment).toBe("preview");
     expect(migrate["timeout-minutes"]).toBe(10);
-    expect(migrate.env?.MIGRATE_APPLY).toBe("false");
+    expect(migrate.env?.MIGRATE_APPLY).toBe("true");
     expect(hasSecret(migrate.env)).toBe(false);
   });
 

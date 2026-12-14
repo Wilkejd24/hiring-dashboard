@@ -1,4 +1,4 @@
-# Tests the app, checks (and, once switched on, applies) the Neon migrations,
+# Tests the app, checks and applies the Neon migrations,
 # then builds it and deploys it to the preview Worker
 # (hiring-dashboard-preview.<subdomain>.workers.dev).
 # Needs, as secrets of the `preview` environment: CLOUDFLARE_API_TOKEN (Workers
@@ -63,7 +63,7 @@ jobs:
     timeout-minutes: 10
     env:
       # "false": check only, a pending migration fails the job. "true": apply.
-      MIGRATE_APPLY: "false"
+      MIGRATE_APPLY: "true"
     steps:
       # Same main-only rule as the deploy (retro A12). It runs before any step
       # that has the database URL.
