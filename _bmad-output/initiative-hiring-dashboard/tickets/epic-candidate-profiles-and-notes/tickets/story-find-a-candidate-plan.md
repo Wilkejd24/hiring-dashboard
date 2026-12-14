@@ -3,7 +3,7 @@ title: 'Find a candidate'
 type: feature
 ticket: 5
 created: '2026-12-14'
-status: draft
+status: ready-for-dev
 baseline_revision: '03c5b3a35907e2238be8a10b15f6ebe73632064a'
 route: full
 route_source: auto
@@ -59,6 +59,9 @@ context:
 | E02-REQ-50, E02-REQ-42 | Admin searches; every search | — | Allowed; `candidate.searched` with role filter and result ids only | — |
 | No results | No match | — | "Nothing matched "<query>"" and the E02-UX-96 explanation | Failure: "Search isn't working right now. Try again." |
 
+
+**Decisions (hiring manager, via BMad HQ, 2026-12-14):** plan approved as written. Vision v1 `files:annotate` stays: the live discovery document (vision.googleapis.com, revision 20261211) lists `vision.files.annotate` with no `deprecated` flag while it flags retired fields, and Google's client-library proto (`@google-cloud/vision`) defines `BatchAnnotateFiles` → `/v1/files:annotate` without a deprecation option; Google's docs host was unreachable from the build container. (a) OCR failure on a PDF with no text layer retries up to 3 attempts, then `not_searchable`; (b) PDFs over 7.5 MB skip OCR; (c) unpdf 3.0.0, mammoth 1.13.1; (d) a query under 2 characters runs and logs nothing. Keep the cron entry in `wrangler.jsonc`. Renumber the migration only after BMad HQ says 2.4 merged.
+
 </frozen-after-approval>
 
 ## Code Map
@@ -100,6 +103,8 @@ context:
 - IF the job token is missing, expired or forged, THEN `/internal/text-sweep` shall answer 404 and run nothing.
 
 ## Implementation Notes
+
+- Environment (2026-12-14): `npm ci` done; local Postgres 16 running with role `hd`/`hd` and databases `hiring_dashboard_dev`, `_test`, `_e2e`. Chromium is preinstalled at `/opt/pw-browsers`; never run `playwright install`; run e2e with `--trace off`; if Playwright wants another browser build, point it at the installed one through an uncommitted scratch `PLAYWRIGHT_BROWSERS_PATH` symlink folder (see story 2.6's plan). No Cloudflare, Neon or Google calls; never read or print `GOOGLE_VISION_API_KEY`. Do not commit or push; the builder session does that.
 
 ## Plan Change Log
 
