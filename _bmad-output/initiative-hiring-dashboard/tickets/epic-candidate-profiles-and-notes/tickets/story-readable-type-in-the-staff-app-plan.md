@@ -3,7 +3,7 @@ title: 'Readable type in the staff app'
 type: refactor
 ticket: '6'
 created: '2026-12-14'
-status: draft
+status: in-progress
 baseline_revision: 'c0fad1afc3fb400fb7fa32b3dc63027105aa4581'
 route: full
 route_source: auto
@@ -31,6 +31,8 @@ context:
 ## Boundaries & Constraints
 
 **Always:** Page structure, copy, colours, focus outline, badge colours and every `data-testid` stay as they are. h1 stays sans 900 uppercase `-0.01em`. Text under 14px is weight 600 or more (REQ-07 wins over the "Timestamps … Regular" row in DESIGN.md's Roles table). No sub-12px text.
+
+**Decision (2026-12-14):** The hiring manager approved this plan through BMad HQ, including semibold for 12px timestamps and counts (REQ-07 over the DESIGN.md Roles table row).
 
 **Never:** No change to the church brand table in DESIGN.md or `docs/brand/fonts/`. No restyle of `epic-2-screens.html`. No database, migration or Cloudflare change. No new type choices beyond DESIGN.md "App typography" and option A. No layout or copy changes except the access-log outcome word (REQ-10).
 
@@ -88,6 +90,8 @@ context:
 - REQ-02: WHEN the app is built, the hiring dashboard shall serve no file under `/fonts/`.
 
 ## Implementation Notes
+
+- Environment (2026-12-14): `npm ci` done; local Postgres 16 on localhost with role `hd`/`hd` and databases `hiring_dashboard_dev`, `_test`, `_e2e`. A dev server (`npm run dev`, port 3000, `.env.local`) is running for screenshots; leave it running and do not use port 3000 for anything else. Chromium is preinstalled at `/opt/pw-browsers` (build 1243); never run `playwright install`, run e2e with `--trace off`. If Playwright wants another build, point it at the installed one without committing the workaround (e.g. a scratch `PLAYWRIGHT_BROWSERS_PATH` folder of symlinks, or `launchOptions.executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome'` in an uncommitted config copy). Do not commit, push or take screenshots; the builder session does those. No Cloudflare or Neon calls.
 
 ## Plan Change Log
 
