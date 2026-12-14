@@ -20,6 +20,18 @@ sources:
 ## Context
 <!-- open -->
 
+**Parent:** [Hiring dashboard PRD](../../../prd-hiring-dashboard/prd-hiring-dashboard.md), [Epic map, E02](../../../prd-hiring-dashboard/prd-hiring-dashboard.md#e02-candidate-profiles-and-notes).
+
+**Objective:** The hiring manager creates a role, adds candidates by hand, and keeps each candidate's documents, notes and stage in one profile.
+
+**Owns:** **Role setup (CAP-1)** for roles, their flags and their stages (candidate steps go to E04); **Candidate record (CAP-2)**.
+
+**Moves:** **No attachments (OKR-3)**. The OKR's Good band (0 documents emailed) needs the share link from E03. This epic's bar, set by the hiring manager: **every document for a hire lives in its profile.**
+
+**Binding invariants:** **Shared by choice (INV-1)**, **Kept one year (INV-6)**, **Every access recorded (INV-9)**, **Data protected (INV-10)**.
+
+**Out for this epic:** _pending_
+
 ## Invariants
 <!-- open -->
 
