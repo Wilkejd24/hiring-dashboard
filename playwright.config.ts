@@ -1,0 +1,35 @@
+import { defineConfig, devices } from "@playwright/test";
+
+const PORT = 3100;
+export const E2E_BASE_URL = `http://localhost:${PORT}`;
+export const E2E_DATABASE_URL =
+  process.env.E2E_DATABASE_URL ?? "postgres://hd:hd@localhost:5432/hiring_dashboard_e2e";
+export const E2E_EMAIL_FILE = ".data/e2e-emails.jsonl";
+export const E2E_ADMIN_EMAIL = "admin@example.org";
+
+export default defineConfig({
+  testDir: "tests/e2e",
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  reporter: [["list"]],
+  globalSetup: "./tests/e2e/global-setup.ts",
+  use: { baseURL: E2E_BASE_URL, trace: "retain-on-failure" },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  webServer: {
+    command: `npm run build && npm run start -- -p ${PORT}`,
+    url: `${E2E_BASE_URL}/sign-in`,
+    timeout: 240_000,
+    reuseExistingServer: false,
+    env: {
+      DATABASE_URL: E2E_DATABASE_URL,
+      BETTER_AUTH_URL: E2E_BASE_URL,
+      BETTER_AUTH_SECRET: "e2e-only-secret-0123456789abcdefghijklmnopqrstuvwxyz",
+      EMAIL_TRANSPORT: "capture",
+      EMAIL_CAPTURE_FILE: E2E_EMAIL_FILE,
+      EMAIL_FROM: "Hiring dashboard <test@example.org>",
+      FIRST_ADMIN_EMAIL: E2E_ADMIN_EMAIL,
+      LAUNCH_CHECK_DATE: "",
+    },
+  },
+});

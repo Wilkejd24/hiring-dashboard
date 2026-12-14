@@ -1,0 +1,13 @@
+# Copy to .dev.vars (for `npm run preview:worker`) or .env.local (for `npm run dev`).
+# Names only here; real values live in Cloudflare settings or your local copy.
+DATABASE_URL=postgres://hd:hd@localhost:5432/hiring_dashboard_dev
+BETTER_AUTH_SECRET=
+BETTER_AUTH_URL=http://localhost:3000
+RESEND_API_KEY=
+EMAIL_FROM=Hiring dashboard <onboarding@resend.dev>
+FIRST_ADMIN_EMAIL=
+# Leave unset until the launch check passes (shows the test-data banner).
+LAUNCH_CHECK_DATE=
+# Local only: write emails to a file instead of sending. Never set when deployed.
+# EMAIL_TRANSPORT=capture
+# EMAIL_CAPTURE_FILE=.data/emails.jsonl

@@ -1,0 +1,33 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Production worker. Not deployed yet; this story deploys the preview below.
+  "name": "hiring-dashboard",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // Settings and secrets are set in Cloudflare, not here; keep them on deploy.
+  "keep_vars": true,
+  "observability": { "enabled": true },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      // Replaced with the real Hyperdrive id during the deploy checklist (README).
+      "id": "00000000000000000000000000000000",
+      "localConnectionString": "postgres://hd:hd@localhost:5432/hiring_dashboard_dev"
+    }
+  ],
+  "env": {
+    "preview": {
+      "name": "hiring-dashboard-preview",
+      "keep_vars": true,
+      "hyperdrive": [
+        {
+          "binding": "HYPERDRIVE",
+          "id": "00000000000000000000000000000000",
+          "localConnectionString": "postgres://hd:hd@localhost:5432/hiring_dashboard_dev"
+        }
+      ]
+    }
+  }
+}

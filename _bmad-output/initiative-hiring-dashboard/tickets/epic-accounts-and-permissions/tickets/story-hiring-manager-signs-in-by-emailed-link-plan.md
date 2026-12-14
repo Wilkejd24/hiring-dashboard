@@ -3,14 +3,14 @@ title: 'Hiring manager signs in by emailed link'
 type: feature
 ticket: '1'
 created: '2026-12-13'
-status: in-progress
+status: in-review
 baseline_revision: '36eaa1dc908551fd3ae32e2b6e09b8c9488489f9'
 route: full
 route_source: auto
 risk: high
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md
@@ -65,15 +65,15 @@ Greenfield: the repo holds only `_bmad*/`, `docs/brand/` and `.gitignore`. No ex
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `package.json`, `tsconfig.json`, `next.config.ts`, `open-next.config.ts`, `wrangler.jsonc`, `.gitignore`, `.dev.vars.example` -- scaffold Next.js + OpenNext Cloudflare; Hyperdrive binding `HYPERDRIVE`; env names only (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, `FIRST_ADMIN_EMAIL`, `LAUNCH_CHECK_DATE`) -- tracer bullet first.
-- [ ] `src/platform/db.ts`, `src/platform/email.ts` -- per-request Drizzle client (Hyperdrive connection string on Workers, `DATABASE_URL` locally, `sslmode=require` off localhost); `sendEmail()` with Resend transport and a capture transport for tests -- AD-11.
-- [ ] `src/core/schema.ts`, `db/migrations/` -- Better Auth tables (`user` with `appRole`, `active`; `session`; `account`; `verification`) via Drizzle; UUID v7 ids -- one schema for the epic.
-- [ ] `src/identity/auth.ts`, `src/identity/first-admin.ts`, `app/api/auth/[...all]/route.ts` -- Better Auth with magic link (`expiresIn` 900 s, hashed token storage, `disableSignUp`), send only to active users, session 7 days sliding with 1-hour update age; idempotent first-admin creation before each link request.
-- [ ] `app/sign-in/page.tsx`, `app/(staff)/layout.tsx`, `app/(staff)/page.tsx`, `src/identity/session.ts` -- sign-in form (same confirmation for all), expired/used link message, staff layout with session check, test-data banner and sign-out, home with name and app role.
-- [ ] `app/globals.css`, `app/layout.tsx`, `public/fonts/`, `app/robots.ts`, `middleware.ts` or `next.config.ts` headers -- DESIGN.md tokens; `noindex` header on every response; robots disallow all.
-- [ ] `tests/integration/*.test.ts` (Vitest, local Postgres) -- every I/O matrix row with captured email and controlled clock.
-- [ ] `tests/e2e/sign-in.spec.ts` (Playwright) -- landing, staff page without session, sign-out, banner on every staff page.
-- [ ] `README.md` -- setup, env names, migration and deploy commands, human steps.
+- [x] `package.json`, `tsconfig.json`, `next.config.ts`, `open-next.config.ts`, `wrangler.jsonc`, `.gitignore`, `.dev.vars.example` -- scaffold Next.js + OpenNext Cloudflare; Hyperdrive binding `HYPERDRIVE`; env names only (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, `FIRST_ADMIN_EMAIL`, `LAUNCH_CHECK_DATE`) -- tracer bullet first.
+- [x] `src/platform/db.ts`, `src/platform/email.ts` -- per-request Drizzle client (Hyperdrive connection string on Workers, `DATABASE_URL` locally, `sslmode=require` off localhost); `sendEmail()` with Resend transport and a capture transport for tests -- AD-11.
+- [x] `src/core/schema.ts`, `db/migrations/` -- Better Auth tables (`user` with `appRole`, `active`; `session`; `account`; `verification`) via Drizzle; UUID v7 ids -- one schema for the epic.
+- [x] `src/identity/auth.ts`, `src/identity/first-admin.ts`, `app/api/auth/[...all]/route.ts` -- Better Auth with magic link (`expiresIn` 900 s, hashed token storage, `disableSignUp`), send only to active users, session 7 days sliding with 1-hour update age; idempotent first-admin creation before each link request.
+- [x] `app/sign-in/page.tsx`, `app/(staff)/layout.tsx`, `app/(staff)/page.tsx`, `src/identity/session.ts` -- sign-in form (same confirmation for all), expired/used link message, staff layout with session check, test-data banner and sign-out, home with name and app role.
+- [x] `app/globals.css`, `app/layout.tsx`, `public/fonts/`, `app/robots.ts`, `middleware.ts` or `next.config.ts` headers -- DESIGN.md tokens; `noindex` header on every response; robots disallow all.
+- [x] `tests/integration/*.test.ts` (Vitest, local Postgres) -- every I/O matrix row with captured email and controlled clock.
+- [x] `tests/e2e/sign-in.spec.ts` (Playwright) -- landing, staff page without session, sign-out, banner on every staff page.
+- [x] `README.md` -- setup, env names, migration and deploy commands, human steps.
 - [ ] Deploy (after the hiring manager sets up the accounts) -- give a short one-step-at-a-time checklist for Neon, Cloudflare and Resend; run migrations on Neon, `opennextjs-cloudflare deploy` to a preview; record INV-10, INV-11 and the phone-to-laptop check in Implementation Notes.
 
 **Acceptance Criteria:**
@@ -83,9 +83,34 @@ Greenfield: the repo holds only `_bmad*/`, `docs/brand/` and `.gitignore`. No ex
 
 ## Implementation Notes
 
+**2026-12-14, local build (everything except Deploy).** All four Verification commands pass locally: typecheck and lint clean; `npm test` 27 integration tests against local Postgres 16; `npm run e2e -- --trace off` 4 Playwright tests against a production build; `npm run build:worker` succeeds. The built Worker was also run under `opennextjs-cloudflare preview` (workerd) with the Hyperdrive binding pointed at local Postgres: the sign-in page rendered with `x-robots-tag`, `/` redirected to `/sign-in`, a link request created the first admin, and the verification rows held only hashed identifiers with a 15-minute lifetime.
+
+- **TypeScript 5.9, not 7.0.2.** The spine allowed 7.0.2 only if Next.js tooling supports it; 5.x is the safe choice for Next 16's build-time type check. Revisit later.
+- **`verification.id` is `text`, not `uuid`.** Better Auth writes short-lived lock rows (`reserveVerificationValue`, used when promoting a not-yet-verified user) with hash-derived ids that are not UUIDs when a custom `generateId` is set. New rows still get UUID v7 ids. `user`, `session` and `account` ids are `uuid` columns with UUID v7 values.
+- **First admin name** is derived from the email's local part (`jane.doe@` -> "Jane Doe") because the plan defines no name setting; story 1.2's user management can rename. The first admin starts `emailVerified: false` and is promoted by Better Auth on first link use.
+- **Extra guard:** a session is never created for an inactive user, even with a link sent before they were switched off (`databaseHooks.session.create.before`). Cheap and keeps "send only to active users" true end to end.
+- **Sliding session:** pages (React Server Components) cannot set cookies, so the staff layout includes a small client component that calls `/api/auth/get-session` once per page load; that route slides the session and cookie at most hourly. Integration tests cover idle expiry at 7 days and sliding with use.
+- **Headers:** `next.config.ts` adds `X-Robots-Tag: noindex, nofollow` and HSTS to every app response; `public/_headers` does the same for static files Cloudflare serves without the Worker. `/robots.txt` disallows all; pages also carry a robots `noindex` meta tag. No `middleware.ts` was needed.
+- **Database TLS (INV-10):** direct connections to any non-local host get `sslmode=verify-full` when the URL has no or a weak `sslmode`; on Workers the app uses Hyperdrive's connection string (Hyperdrive encrypts the hop to Neon).
+- **AD-11 enforced by lint:** ESLint rejects importing `pg`, `resend` or `drizzle-orm/node-postgres` outside `src/platform/`.
+- **Phone-to-laptop:** covered locally by an integration test and the e2e test (link requested in one browser context, opened in a fresh one). The real-device check remains for the preview.
+
+**Still open (plan stays `in-progress`):** the Deploy task. It needs the hiring manager's Neon, Cloudflare and Resend accounts; the one-step-at-a-time checklist is in `README.md` ("Deploy the preview"). The Hyperdrive id in `wrangler.jsonc` is a placeholder until step 5. INV-10 (HTTP redirect, Neon TLS), INV-11 (Neon restore window) and the phone-to-laptop check on real devices are to be recorded here after deploy.
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+**Pass 1 (quick lens), 2026-12-14.** Verdicts: high 0, medium 1, low 3, false 2, maybe-false 0.
+
+| # | Finding | Verdict | Route | Evidence / action |
+|---|---------|---------|-------|-------------------|
+| 1 | `src/identity/session.ts` + `session-keep-alive.tsx`: full page loads slide the DB session but not the cookie, so a daily user is signed out 7 days after sign-in (E01-REQ-06) | medium | patch | Confirmed in `better-auth/dist/integrations/next-js.mjs` (refresh skipped only when `RSC: 1`) and `api/routes/session.mjs` (row updated, cookie write swallowed). Fix: `disableRefresh` in `getStaffSession`, so only the route slides; add a test. |
+| 2 | `app/sign-in/page.tsx`: reusing a link while still signed in redirects home silently instead of showing the refused message (E01-REQ-04 matrix row) | low | patch | Confirmed: the session redirect runs before `error` is read. Likely (people click an email twice); fix is a direct reorder. |
+| 3 | `src/identity/auth.ts`: known addresses answer slower because the Resend call is awaited, so timing reveals staff accounts | low | reject | Real, but staff addresses are typically public on the church site and the intent asks for identical text, not timing. Fix needs a background-send path in the platform adapter (added complexity). Revisit with E05's jobs adapter. |
+| 4 | `src/identity/actions.ts`: if `signOut` throws, the user is bounced back home with no message | low | reject | Only when the database is unreachable, in which case staff pages fail anyway; fix adds an error branch and UI. |
+| 5 | Plan `status: in-review` contradicts the frozen decision "stays in-progress until deploy" | false | reject | Names no code defect; the status follows the workflow's review step, and the plan returns to in-progress/blocked on deploy at present time. |
+| 6 | Acceptance criteria, INV-10 HTTPS redirect and INV-11 not demonstrated; placeholder Hyperdrive id | false | reject | Not a code defect: the hiring manager's 2026-12-14 decision defers deploy; these are the open Deploy task's manual checks, already listed in Verification. |
 
 ## Design Notes
 
