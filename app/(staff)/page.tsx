@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { listRoles, type RoleListItem } from "@/src/access/roles";
+import { NO_CONTACT_DAYS } from "@/src/comms/model";
 import type { RoleStatus } from "@/src/hiring/model";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { formatDay } from "./format";
 import { Refused } from "./refused";
-import { FlagBadges, RoleStatusBadge } from "./roles/badges";
+import { FlagBadges, NO_CONTACT_CHIP, RoleStatusBadge } from "./roles/badges";
 import { NewRoleButton } from "./roles/new-role-dialog";
 
 export const dynamic = "force-dynamic";
@@ -131,7 +132,15 @@ function RoleTable({ rows }: { rows: RoleListItem[] }) {
                 ) : r.status === "filled" || r.status === "closed" ? (
                   `Emailed attachments: ${r.attachmentCount ?? 0}`
                 ) : (
-                  `${r.activeCount} active`
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span>{r.activeCount} active</span>
+                    {r.noContactCount > 0 ? (
+                      <span className={NO_CONTACT_CHIP} data-testid="role-no-contact-count">
+                        <span aria-hidden="true">⚠ </span>
+                        {r.noContactCount} waiting {NO_CONTACT_DAYS}+ days
+                      </span>
+                    ) : null}
+                  </span>
                 )}
               </td>
               <td className="hidden px-3 py-3 tabular-nums sm:table-cell">{r.openedAt ? formatDay(r.openedAt) : ""}</td>
