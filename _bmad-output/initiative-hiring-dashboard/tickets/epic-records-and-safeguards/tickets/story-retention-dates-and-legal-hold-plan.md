@@ -121,3 +121,13 @@ Status: built
 - Follow-up review recommended: false (no patched entries).
 - Verification: `npx vitest run` 49 files / 701 tests passed; `npx tsc --noEmit` clean; `npm run lint` clean; `npx drizzle-kit generate` no changes; e2e records, profile and roles specs passed.
 - Residual risks: an application with no outcome in a Filled/Closed role (possible only for imports without an outcome) has no purge date by rule E06-REQ-05; story 6.7 must use `effectivePurgeDateSql` and `isHeldSql` (or `heldApplicationIdsTx`) and re-check the hold inside its delete transaction.
+
+### Independent quick review (orchestrator, 2026-12-15)
+
+No important findings: SQL and TS clock agree (UTC, leap day, NULLs, reopened roles, imports always have decided_at by CHECK), held applications never due, concurrent holds serialized, hold reasons nulled server-side for viewers without record.manage and never in audit details.
+
+- [nit] [handed to 6.7] `isHeldSql` references the unaliased `application` table; the 6.7 builder was told to use it only unaliased or parameterize it, and to test the purge's exact query.
+- [nit] [patched] The profile card said "Purged after this date"; it now says "Purged on or soon after this date", since the purge runs during that day.
+- [nit] [patched] Test added: SQL dates equal the TS clock under session time zones America/Chicago and Pacific/Kiritimati.
+- [nit] [deferred] Purge dates show the UTC day (can read one day later than Central time); harmless, conservative.
+- [nit] [deferred] No concurrent-hold test (the unique partial index backstop is in place); candidate holds on /records are not linked to the profile.
