@@ -44,6 +44,15 @@ function describe(h: HistoryItem, first: string): React.ReactNode {
       return h.to ? `uploaded ${h.to}` : "uploaded a document";
     case "document_removed":
       return h.from ? `removed ${h.from}` : "removed a document";
+    // Epic 4: the kinds exist from story 4.1; later stories write them.
+    case "step_sent":
+      return "sent a step";
+    case "step_submitted":
+      return "submitted a step";
+    case "step_reopened":
+      return "asked again for a step";
+    case "assessment_recorded":
+      return "recorded an assessment";
     case "message_sent":
       return `sent ${first} a message${h.to ? ` (${h.to})` : ""}`;
     case "message_failed":
@@ -55,8 +64,20 @@ function describe(h: HistoryItem, first: string): React.ReactNode {
   }
 }
 
+/**
+ * Who an entry names. A null actor is the applicant for their own application
+ * and its files from the public form (origin Applied); "System" for a failed
+ * email; otherwise "Someone".
+ */
+function actorOf(h: HistoryItem, firstName: string, applied: boolean): string {
+  if (h.actorName) return h.actorName;
+  if (h.kind === "applied" || (applied && h.kind === "document_added")) return firstName;
+  if (h.kind.startsWith("message_")) return "The dashboard";
+  return "Someone";
+}
+
 /** E02-REQ-32, E02-UX-61..64: newest first with date, time, actor and any reason as a quote; 20 then Show all. */
-export function HistoryCard({ history, firstName }: { history: HistoryItem[]; firstName: string }) {
+export function HistoryCard({ history, firstName, applied = false }: { history: HistoryItem[]; firstName: string; applied?: boolean }) {
   const [all, setAll] = useState(false);
   const shown = all ? history : history.slice(0, FIRST_PAGE);
   return (
@@ -73,7 +94,7 @@ export function HistoryCard({ history, firstName }: { history: HistoryItem[]; fi
               </time>
             </span>
             <span>
-              <b>{h.actorName ?? (h.kind === "applied" ? firstName : h.kind.startsWith("message_") ? "The dashboard" : "Someone")}</b> {describe(h, firstName)}
+              <b>{actorOf(h, firstName, applied)}</b> {describe(h, firstName)}
               {h.reason ? (
                 <q className="mt-0.5 block whitespace-pre-wrap break-words border-l-2 border-alabaster pl-2 text-[#5e5b58]" data-testid="history-reason">
                   {h.reason}

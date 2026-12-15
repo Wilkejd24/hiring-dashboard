@@ -1,0 +1,171 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { expect, test, type Page } from "@playwright/test";
+import { Pool } from "pg";
+import { v7 as uuidv7 } from "uuid";
+import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE, E2E_SERVER_LOG } from "../../playwright.config";
+
+const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
+const HM_EMAIL = "petra.manager@example.org";
+const HM_NAME = "Petra Manager";
+const APPLICANT = { name: "Theodora Quackenbush", email: "theodora.quackenbush@example.org" };
+const RESUME_NAME = "Quackenbush resume.pdf";
+const FIXTURES = ".data/e2e-fixtures";
+
+type Captured = { to: string; text: string };
+
+async function emailsTo(address: string): Promise<Captured[]> {
+  try {
+    const raw = await readFile(E2E_EMAIL_FILE, "utf8");
+    return raw
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => JSON.parse(l) as Captured)
+      .filter((m) => m.to === address);
+  } catch {
+    return [];
+  }
+}
+
+async function signIn(page: Page, email: string) {
+  const before = (await emailsTo(email)).length;
+  await page.goto("/sign-in");
+  await page.getByLabel("Church email address").fill(email);
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await expect(page.getByRole("status")).toContainText(CONFIRMATION);
+  await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
+  const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
+  for (let attempt = 0; attempt < 15; attempt++) {
+    const response = await page.goto(link);
+    if (response?.status() !== 429) break;
+    await page.waitForTimeout(5_000);
+  }
+  await expect(page).toHaveURL(/\/$/);
+}
+
+async function createOpenRole(hm: Page, title: string): Promise<string> {
+  await hm.goto("/");
+  await hm.getByRole("button", { name: "+ New role" }).click();
+  const dialog = hm.getByTestId("new-role-dialog");
+  await dialog.getByLabel("Title").fill(title);
+  await dialog.getByRole("button", { name: "Create draft" }).click();
+  await expect(hm).toHaveURL(/\/roles\/[0-9a-f-]+\/setup$/);
+  const roleId = hm.url().match(/\/roles\/([0-9a-f-]+)\/setup$/)![1];
+  await hm.getByRole("button", { name: "Role status ▾" }).click();
+  await hm.getByRole("menuitem", { name: "Open role…" }).click();
+  await hm.getByTestId("status-dialog").getByRole("button", { name: "Open role" }).click();
+  await expect(hm.getByTestId("role-status").first()).toHaveText("Open");
+  return roleId;
+}
+
+/** E04-REQ-14: no horizontal scroll, and every visible control at least 44px tall. */
+async function expectPhoneFriendly(page: Page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  const small = await page.evaluate(() =>
+    [...document.querySelectorAll("main a[href], main button, main input, main select, main textarea, header a[href]")]
+      .filter((el) => {
+        const box = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        return box.width > 1 && box.height > 0 && style.visibility !== "hidden" && !el.closest("[aria-hidden=true]") && (el as HTMLInputElement).type !== "hidden";
+      })
+      .filter((el) => el.getBoundingClientRect().height < 44)
+      .map((el) => `${el.tagName} ${el.getAttribute("name") ?? el.textContent?.trim()} ${el.getBoundingClientRect().height}`),
+  );
+  expect(small).toEqual([]);
+}
+
+test("a phone applicant finds an open role on /jobs, applies with a resume, and the hiring manager sees them as Applied", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const pool = new Pool({ connectionString: E2E_DATABASE_URL });
+  // The first link request creates the admin only while there are no users.
+  const setup = await browser.newPage();
+  await setup.goto("/sign-in");
+  await setup.getByLabel("Church email address").fill(E2E_ADMIN_EMAIL);
+  await setup.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await expect(setup.getByRole("status")).toContainText(CONFIRMATION);
+  await setup.close();
+  await expect.poll(async () => (await pool.query(`SELECT 1 FROM "user" WHERE email = $1`, [E2E_ADMIN_EMAIL])).rowCount).toBe(1);
+  await pool.query(
+    `INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, $2, $3, true, 'hiring_manager', true) ON CONFLICT (email) DO NOTHING`,
+    [uuidv7(), HM_NAME, HM_EMAIL],
+  );
+
+  // E04-REQ-01: the hiring manager writes the public description and turns online applications on.
+  const hmContext = await browser.newContext();
+  const hm = await hmContext.newPage();
+  await signIn(hm, HM_EMAIL);
+  const listedId = await createOpenRole(hm, "Worship Leader");
+  const card = hm.getByTestId("online-applications");
+  await expect(card.getByTestId("listing-status")).toContainText("Not listed");
+  await card.getByLabel("Take applications online").check();
+  await card.getByRole("button", { name: "Save" }).click();
+  await expect(card.getByText("Write the public description before taking applications online.")).toBeVisible();
+  await card.getByLabel("Public description").fill("Lead Sunday worship.\nPart time, 20 hours a week.");
+  await card.getByRole("button", { name: "Save" }).click();
+  await expect(card.getByTestId("listing-status")).toContainText("Listed on the public jobs page");
+  const offlineId = await createOpenRole(hm, "Bookkeeper");
+
+  // The applicant, on a 360px phone, signed out.
+  const phone = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+  const applicant = await phone.newPage();
+  const jobs = await applicant.goto("/jobs");
+  expect(jobs?.headers()["x-robots-tag"]).toBe("noindex, nofollow"); // INV-3: story plan keeps every page noindex
+  await expect(applicant.getByRole("heading", { name: "Jobs", level: 1 })).toBeVisible();
+  await expect(applicant.getByTestId("job")).toHaveCount(1);
+  await expect(applicant.getByTestId("job")).toContainText("Worship Leader");
+  await expect(applicant.getByTestId("job")).not.toContainText("Bookkeeper");
+  await expectPhoneFriendly(applicant);
+
+  // E04-REQ-03: an offline role's page says so and has no form.
+  await applicant.goto(`/jobs/${offlineId}`);
+  await expect(applicant.getByTestId("not-taking-applications")).toContainText("isn't taking applications");
+  await expect(applicant.getByTestId("apply-form")).toHaveCount(0);
+
+  await applicant.goto("/jobs");
+  await applicant.getByRole("link", { name: /View and apply/ }).click();
+  await expect(applicant).toHaveURL(new RegExp(`/jobs/${listedId}$`));
+  await expect(applicant.getByRole("heading", { name: "Worship Leader", level: 1 })).toBeVisible();
+  await expect(applicant.getByTestId("job-description")).toContainText("Part time, 20 hours a week.");
+  await expectPhoneFriendly(applicant);
+
+  // E04-REQ-04, 07: the process and the privacy notice come before Submit.
+  const submit = applicant.getByRole("button", { name: "Submit application" });
+  const top = async (locator: ReturnType<Page["getByTestId"]>) => (await locator.boundingBox())!.y;
+  const submitTop = (await submit.boundingBox())!.y;
+  expect(await top(applicant.getByTestId("hiring-process"))).toBeLessThan(submitTop);
+  expect(await top(applicant.getByTestId("privacy-notice"))).toBeLessThan(submitTop);
+  await expect(applicant.getByTestId("hiring-process")).toContainText("Personnel committee");
+  await expect(applicant.getByTestId("privacy-notice")).toContainText("one year");
+
+  // E04-REQ-06: a resume of the wrong type is refused in the browser, naming the file.
+  await mkdir(FIXTURES, { recursive: true });
+  await writeFile(`${FIXTURES}/notes.txt`, "plain text");
+  await writeFile(`${FIXTURES}/${RESUME_NAME}`, Buffer.from("%PDF-1.4\n% resume\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n"));
+  await applicant.getByLabel("Full name").fill(APPLICANT.name);
+  await applicant.getByLabel("Email address").fill(APPLICANT.email);
+  await applicant.getByLabel("Resume").setInputFiles(`${FIXTURES}/notes.txt`);
+  await submit.click();
+  await expect(applicant.getByText('"notes.txt" isn\'t a PDF or Word file.')).toBeVisible();
+
+  // E04-REQ-08, 11: a valid application.
+  await applicant.getByLabel("Resume").setInputFiles(`${FIXTURES}/${RESUME_NAME}`);
+  await submit.click();
+  await expect(applicant.getByTestId("apply-thanks")).toContainText("Thanks — check your email.");
+  await expectPhoneFriendly(applicant);
+
+  // The hiring manager sees the Applied candidate with the resume.
+  await hm.goto(`/roles/${listedId}`);
+  await hm.getByRole("link", { name: APPLICANT.name }).click();
+  await expect(hm.getByTestId("origin-badge")).toHaveText("Applied");
+  await expect(hm.getByTestId("profile-stage")).toHaveText("Applied");
+  await expect(hm.getByTestId("documents-card")).toContainText(RESUME_NAME);
+  await expect(hm.getByTestId("history-card")).toContainText(`Theodora applied`);
+
+  // E04-REQ-40: the server logged nothing about the applicant.
+  const log = await readFile(E2E_SERVER_LOG, "utf8").catch(() => "");
+  for (const secret of [APPLICANT.email, "Quackenbush"]) expect(log).not.toContain(secret);
+
+  await phone.close();
+  await hmContext.close();
+  await pool.end();
+});

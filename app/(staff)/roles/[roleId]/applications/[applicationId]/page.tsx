@@ -226,7 +226,7 @@ export default async function CandidateProfilePage({
             notes={app.notes}
             canWrite={can(staff.appRole, "note.write_own")}
           />
-          <HistoryCard history={app.history} firstName={first} />
+          <HistoryCard history={app.history} firstName={first} applied={app.origin === "applied"} />
         </div>
       </div>
       <SavedMessage />

@@ -18,3 +18,6 @@ LAUNCH_CHECK_DATE=
 # EMAIL_CAPTURE_FILE=.data/emails.jsonl
 # Local Node only: where uploaded documents are kept (default .data/files). Workers use the DOCUMENTS R2 binding.
 # FILE_STORE_DIR=.data/files
+# Cloudflare Turnstile for the public apply form. Leave empty locally: the bot check is skipped.
+TURNSTILE_SECRET_KEY=
+TURNSTILE_SITE_KEY=

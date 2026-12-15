@@ -1,0 +1,332 @@
+import * as z from "zod";
+import { v7 as uuidv7 } from "uuid";
+import { recordAuditEvent } from "@/src/core/audit";
+import { checkApplicationFile, contentTypeFor } from "@/src/core/document-types";
+import { isUniqueViolation } from "@/src/core/errors";
+import { errorFields } from "@/src/core/log";
+import { storageKeyFor } from "@/src/hiring/documents";
+import { isHiringInputError } from "@/src/hiring/errors";
+import {
+  applyKeys,
+  checkRateTx,
+  countRefusalTx,
+  RECORDED_REFUSALS_PER_ADDRESS_PER_HOUR,
+  elapsedBucket,
+  INTAKE_CONFIRMATION,
+  INTAKE_FIELDS,
+  intakeFormSchema,
+  listedRolesTx,
+  pruneAttemptsTx,
+  publicRoleTx,
+  submitApplicationTx,
+  type PublicRole,
+  type StoredIntakeFile,
+  type SubmittedApplication,
+} from "@/src/hiring/intake";
+import { getDb, type Db, type Tx } from "@/src/platform/db";
+import { getFileStore, type FileStore } from "@/src/platform/files";
+import { turnstileSiteKey, verifyHuman } from "@/src/platform/captcha";
+import { INTAKE_PRUNE_ACTOR, PUBLIC_ACTOR, recordSystemEvent } from "./index";
+
+/**
+ * The public gate (AD-E4-1, AD-E4-3, AD-E4-4): the application form's reads
+ * and its one write, for someone not signed in. `withAccess` refuses the
+ * public actor; this module is the only way it acts. Every intake and every
+ * refusal is recorded with no user and `details.actor: "public"`, ids, enum
+ * values and counts only (INV-9, AD-15): never a name, email, file name,
+ * network address or token. Nothing here logs applicant data (E04-REQ-40).
+ */
+
+export type { PublicRole };
+export { INTAKE_CONFIRMATION, turnstileSiteKey };
+
+export const NOT_TAKING_APPLICATIONS = "This role isn't taking applications right now.";
+export const HUMAN_CHECK_FAILED = "We couldn't confirm you're a person. Try again.";
+export const HUMAN_CHECK_UNAVAILABLE = "We couldn't check the form just now. Please try again in a few minutes.";
+export const INTAKE_STORAGE_FAILED = "We couldn't save your files. Nothing was sent. Try again in a few minutes.";
+
+/**
+ * Runs `run` in one transaction and writes its allowed event in the same
+ * transaction (AD-E4-1), with no user and `details.actor: "public"`. Null or
+ * undefined from `run` writes nothing. Used only by the public intake.
+ */
+export async function withPublicIntake<T>(
+  request: {
+    action: string;
+    record: { type: string; id?: string | null | ((result: NonNullable<T>) => string | null) };
+    details?: (result: NonNullable<T>) => Record<string, unknown>;
+  },
+  run: (tx: Tx) => Promise<T>,
+  db: Db = getDb(),
+): Promise<T> {
+  return db.transaction(async (tx) => {
+    const result = await run(tx);
+    if (result === null || result === undefined) return result;
+    const { id } = request.record;
+    await recordAuditEvent(tx, {
+      actorUserId: null,
+      action: request.action,
+      outcome: "allowed",
+      recordType: request.record.type,
+      recordId: typeof id === "function" ? id(result) : (id ?? null),
+      details: { ...(request.details?.(result) ?? {}), actor: PUBLIC_ACTOR.kind },
+    });
+    return result;
+  });
+}
+
+/** Reasons an intake is refused (`intake.refused` details.reason). */
+export const intakeRefusals = ["honeypot", "not_listed", "turnstile", "rate_ip", "rate_email", "invalid_input", "file"] as const;
+export type IntakeRefusal = (typeof intakeRefusals)[number];
+
+const uuid = z.uuid();
+
+/**
+ * Records `intake.refused` (INV-9), at most RECORDED_REFUSALS_PER_ADDRESS_PER_HOUR
+ * times an hour per network address: each refusal is counted in
+ * `intake_attempt` (kind `refused`, hashed address); past the cap the request
+ * is refused the same way but nothing more is written to the permanent audit
+ * log. A request with no address is always recorded.
+ */
+async function recordRefused(request: { roleId: string; ip: string | null }, reason: IntakeRefusal, extra: Record<string, unknown> = {}, now: Date = new Date()) {
+  const id = uuid.safeParse(request.roleId).success ? request.roleId : null;
+  const { address } = await applyKeys(request.ip, null, request.roleId);
+  await getDb().transaction(async (tx) => {
+    if (address && (await countRefusalTx(tx, address, now)) > RECORDED_REFUSALS_PER_ADDRESS_PER_HOUR) return;
+    await recordAuditEvent(tx, {
+      actorUserId: null,
+      action: "intake.refused",
+      outcome: "refused",
+      recordType: "role",
+      recordId: id,
+      details: { ...extra, reason, ...(id ? { roleId: id } : {}), actor: PUBLIC_ACTOR.kind },
+    });
+  });
+}
+
+/** E04-REQ-02: the `/jobs` list. Role titles and public descriptions only; no applicant data, so no event. */
+export async function listJobs(): Promise<PublicRole[]> {
+  return getDb().transaction((tx) => listedRolesTx(tx));
+}
+
+/** E04-REQ-03: one listed role, or null (unknown, Draft, closed or offline all look the same). No event. */
+export async function getJob(roleId: string): Promise<PublicRole | null> {
+  return getDb().transaction((tx) => publicRoleTx(tx, roleId));
+}
+
+export type IntakeBody = { ok: true; message: string } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
+
+export type IntakeAnswer = {
+  status: 200 | 400 | 404 | 503;
+  body: IntakeBody;
+  /** Documents saved by this submission, for text extraction after the response. */
+  documentIds: string[];
+};
+
+export type IntakeRequest = {
+  roleId: string;
+  /** The form's text fields, by name (INTAKE_FIELDS). */
+  fields: Record<string, string>;
+  resume: File | null;
+  coverLetter: File | null;
+  /** The network address (`cf-connecting-ip`), or null when there is none. */
+  ip: string | null;
+};
+
+/** E04-REQ-11: new, repeat, honeypot and rate-limited submissions all get exactly this. */
+const accepted = (documentIds: string[] = []): IntakeAnswer => ({
+  status: 200,
+  body: { ok: true, message: INTAKE_CONFIRMATION },
+  documentIds,
+});
+const refused = (status: 400 | 404 | 503, code: string, message: string, fields?: Record<string, string>): IntakeAnswer => ({
+  status,
+  body: { ok: false, error: { code, message, ...(fields ? { fields } : {}) } },
+  documentIds: [],
+});
+
+const toHex = (bytes: ArrayBuffer) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+
+type CheckedFile = { field: "resume" | "coverLetter"; fileName: string; mediaType: StoredIntakeFile["mediaType"]; bytes: Uint8Array };
+
+/** Name, email and phone, then each file (E04-REQ-05, 06). All field messages at once. */
+async function validate(request: IntakeRequest): Promise<{ input: z.infer<typeof intakeFormSchema>; files: CheckedFile[] } | { fields: Record<string, string> }> {
+  const fields: Record<string, string> = {};
+  const parsed = intakeFormSchema.safeParse({
+    name: request.fields[INTAKE_FIELDS.name] ?? "",
+    email: request.fields[INTAKE_FIELDS.email] ?? "",
+    phone: request.fields[INTAKE_FIELDS.phone],
+  });
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) fields[String(issue.path[0] ?? "form")] ??= issue.message;
+  }
+  const files: CheckedFile[] = [];
+  for (const field of ["resume", "coverLetter"] as const) {
+    const file = request[field];
+    if (!file || file.size === 0) {
+      if (field === "resume") fields.resume = "Choose your resume.";
+      continue;
+    }
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const check = checkApplicationFile(file.name, bytes.byteLength, bytes);
+    if (!check.ok) fields[field] = check.message;
+    else files.push({ field, fileName: check.fileName, mediaType: check.mediaType, bytes });
+  }
+  if (!parsed.success || Object.keys(fields).length > 0) return { fields };
+  return { input: parsed.data, files };
+}
+
+async function deleteStored(store: FileStore, keys: string[]) {
+  for (const key of keys) {
+    try {
+      await store.delete(key);
+    } catch (error) {
+      console.error("intake.orphan_delete_failed", errorFields(error));
+    }
+  }
+}
+
+/**
+ * E04-REQ-03, 05, 06, 08..13 (AD-E4-3): one application from the public form,
+ * after the route's same-origin and size checks. In order: honeypot → role
+ * listed → Turnstile → fields and files (in memory) → rate limits → store
+ * files → one transaction (person, application, documents, history,
+ * `application.applied`). Only submissions that pass validation count toward
+ * the rate limits, so junk posts with someone's email cannot block them.
+ * A repeat for the same email and role saves nothing new (`application.apply_repeated`)
+ * and answers like a new one. Stored files are deleted whenever the
+ * transaction does not keep them. Unexpected failures throw.
+ */
+export async function submitApplication(request: IntakeRequest, now: Date = new Date()): Promise<IntakeAnswer> {
+  const { roleId } = request;
+  if ((request.fields[INTAKE_FIELDS.honeypot] ?? "").length > 0) {
+    await recordRefused(request, "honeypot", {}, now);
+    return accepted();
+  }
+  if (!(await getJob(roleId))) {
+    await recordRefused(request, "not_listed", {}, now);
+    return refused(404, "not_found", NOT_TAKING_APPLICATIONS);
+  }
+  const human = await verifyHuman(request.fields[INTAKE_FIELDS.turnstile] || null, request.ip);
+  if (human === "unavailable") {
+    // Turnstile is down: not the applicant's fault, so nothing is recorded against them.
+    return refused(503, "human_check_unavailable", HUMAN_CHECK_UNAVAILABLE);
+  }
+  if (human === "failed") {
+    await recordRefused(request, "turnstile", {}, now);
+    return refused(400, "human_check_failed", HUMAN_CHECK_FAILED);
+  }
+
+  const valid = await validate(request);
+  if ("fields" in valid) {
+    const fileProblem = "resume" in valid.fields || "coverLetter" in valid.fields;
+    await recordRefused(request, fileProblem ? "file" : "invalid_input", { fields: Object.keys(valid.fields).sort() }, now);
+    return refused(400, "invalid_input", "Check the highlighted fields.", valid.fields);
+  }
+
+  const keys = await applyKeys(request.ip, valid.input.email, roleId);
+  const rate = await getDb().transaction((tx) => checkRateTx(tx, keys, now));
+  if (rate !== "ok") {
+    await recordRefused(request, rate, {}, now);
+    return accepted();
+  }
+
+  let store: FileStore;
+  const stored: StoredIntakeFile[] = [];
+  try {
+    store = getFileStore();
+    for (const file of valid.files) {
+      const documentId = uuidv7();
+      const storageKey = storageKeyFor(documentId);
+      const sha256 = toHex(await crypto.subtle.digest("SHA-256", file.bytes as Uint8Array<ArrayBuffer>));
+      await store.put(storageKey, file.bytes, { contentType: contentTypeFor(file.mediaType), size: file.bytes.byteLength });
+      stored.push({ documentId, storageKey, fileName: file.fileName, mediaType: file.mediaType, sizeBytes: file.bytes.byteLength, sha256 });
+    }
+  } catch (error) {
+    console.error("intake.store_failed", errorFields(error));
+    try {
+      await deleteStored(getFileStore(), stored.map((s) => s.storageKey));
+    } catch {
+      // No store at all: nothing was stored.
+    }
+    return refused(503, "storage_failed", INTAKE_STORAGE_FAILED);
+  }
+  const cleanUp = () => deleteStored(store, stored.map((s) => s.storageKey));
+
+  const bucket = elapsedBucket(request.fields[INTAKE_FIELDS.startedAt], now);
+  const save = () =>
+    withPublicIntake<SubmittedApplication | null>(
+      {
+        action: "application.applied",
+        record: { type: "application", id: (a) => a.applicationId },
+        details: (a) => ({
+          roleId: a.roleId,
+          applicationId: a.applicationId,
+          personId: a.personId,
+          setupVersionId: a.setupVersionId,
+          stageId: a.stageId,
+          samePerson: a.samePerson,
+          documentCount: a.documentIds.length,
+          elapsedBucket: bucket,
+        }),
+      },
+      (tx) => submitApplicationTx(tx, roleId, valid.input, stored),
+    );
+
+  try {
+    let saved: SubmittedApplication | null;
+    try {
+      saved = await save();
+    } catch (error) {
+      // Two first applications with one new email at once: the loser runs again and finds the person.
+      if (!isUniqueViolation(error)) throw error;
+      saved = await save();
+    }
+    if (!saved) {
+      await cleanUp();
+      await recordRefused(request, "not_listed", {}, now);
+      return refused(404, "not_found", NOT_TAKING_APPLICATIONS);
+    }
+    return accepted(saved.documentIds);
+  } catch (error) {
+    await cleanUp();
+    if (isHiringInputError(error) && error.code === "duplicate_application") {
+      // E04-REQ-10, 11: nothing new, and the same answer as a new application.
+      const existing = error.details?.applicationId;
+      await recordAuditEvent(getDb(), {
+        actorUserId: null,
+        action: "application.apply_repeated",
+        outcome: "allowed",
+        recordType: "application",
+        recordId: existing ?? null,
+        details: { roleId, ...(existing ? { applicationId: existing } : {}), documentCount: 0, actor: PUBLIC_ACTOR.kind },
+      });
+      return accepted();
+    }
+    if (isHiringInputError(error) && error.code === "role_not_accepting") {
+      await recordRefused(request, "not_listed", {}, now);
+      return refused(404, "not_found", NOT_TAKING_APPLICATIONS);
+    }
+    throw error;
+  }
+}
+
+/**
+ * The cron tick (AD-E4-4): deletes intake attempt rows older than 2 days as
+ * the `system` actor. Records `intake_attempt.pruned` with the count when
+ * any were deleted. Never throws.
+ */
+export async function pruneIntakeAttempts(now: Date = new Date()): Promise<number> {
+  try {
+    return await getDb().transaction(async (tx) => {
+      const n = await pruneAttemptsTx(tx, now);
+      if (n > 0) {
+        await recordSystemEvent(tx, INTAKE_PRUNE_ACTOR, { action: "intake_attempt.pruned", record: { type: "intake_attempt", id: null }, details: { count: n } });
+      }
+      return n;
+    });
+  } catch (error) {
+    console.error("intake_prune.failed", errorFields(error));
+    return 0;
+  }
+}

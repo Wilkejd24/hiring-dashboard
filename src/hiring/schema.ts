@@ -59,6 +59,10 @@ export const role = pgTable(
     closedBy: uuid("closed_by").references(() => user.id),
     closeOutReason: text("close_out_reason"),
     closeOutDeclinedCount: integer("close_out_declined_count"),
+    /** E04-REQ-01: the role's public description on `/jobs` (plain text, up to 5,000 characters). */
+    publicDescription: text("public_description"),
+    /** E04-REQ-01: "Take applications online". Listed on `/jobs` only while Open with this on. */
+    takesApplications: boolean("takes_applications").notNull().default(false),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => user.id),
@@ -194,4 +198,30 @@ export const applicationDocument = pgTable(
       .references(() => application.id),
   },
   (t) => [index("application_document_application_id_idx").on(t.applicationId)],
+);
+
+/** What an intake attempt counted against (AD-E4-4). */
+export const intakeAttemptKinds = ["apply", "link_again", "refused"] as const;
+export type IntakeAttemptKind = (typeof intakeAttemptKinds)[number];
+
+/**
+ * One counted public intake attempt, for the rate limits (E04-REQ-13,
+ * AD-E4-4), or one refused request (kind `refused`, keyed by the address), so
+ * refusals recorded in the audit log are capped per address. `key_hash` is an HMAC of the network address or of the email
+ * and role: no address or email is stored in clear. Rows older than 2 days
+ * are deleted by the cron tick. Holds no applicant data.
+ */
+export const intakeAttempt = pgTable(
+  "intake_attempt",
+  {
+    id: uuid("id").primaryKey(),
+    kind: text("kind").$type<IntakeAttemptKind>().notNull(),
+    keyHash: text("key_hash").notNull(),
+    createdAt: utc("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("intake_attempt_kind_key_created_idx").on(t.kind, t.keyHash, t.createdAt),
+    index("intake_attempt_created_idx").on(t.createdAt),
+    check("intake_attempt_kind_allowed", sql`${t.kind} in ('apply', 'link_again', 'refused')`),
+  ],
 );
