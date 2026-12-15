@@ -241,6 +241,14 @@ test("decline prompts a decision message; after close-out the readout counts who
   await expect(hm.getByTestId("decision-readout-text")).toHaveText("Decision messages: 5 of 5 told · 5 within 5 business days");
   await expect(hm.getByTestId("send-decisions-link")).toHaveCount(0);
 
+  // E07-REQ-17, 79: the Needs-you links open the profile with the dialog ready (?open=message, ?open=move) and ?tab= picks the tab.
+  await hm.goto(`${anaUrl}?open=message`);
+  await expect(hm.getByTestId("send-message-dialog")).toBeVisible();
+  await expect(hm).toHaveURL(anaUrl);
+  await hm.keyboard.press("Escape");
+  await hm.goto(`${anaUrl}?tab=application`);
+  await expect(hm.getByRole("tab", { name: "Application" })).toHaveAttribute("aria-selected", "true");
+
   // E05-REQ-40: the interviewer sees the readout but not the link, no prompt, and is refused the batch page.
   const ivy = await (await browser.newContext()).newPage();
   await signIn(ivy, IVY_EMAIL);

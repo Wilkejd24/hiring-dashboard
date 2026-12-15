@@ -214,6 +214,10 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   await expect(hm).toHaveURL(danaUrl);
   await hm.keyboard.press("Escape");
   await expect(hm.getByTestId("note-dialog")).not.toBeVisible();
+  // E07-REQ-17: ?open=move opens the Move menu on load.
+  await hm.goto(`${danaUrl}?open=move`);
+  await expect(hm.getByRole("menu", { name: "Move" })).toBeVisible();
+  await hm.keyboard.press("Escape");
   await hm.setViewportSize({ width: 390, height: 844 });
   await expect(hm.getByTestId("stage-strip-phone")).toHaveText("Stage 1 of 6 · Applied");
   await expect(hm.getByTestId("stage-strip-laptop")).toBeHidden();
