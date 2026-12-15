@@ -93,7 +93,7 @@ describe("the app's database role (INV-9, AD-12 launch check)", () => {
     expect(rows[0].n).toBe(1);
   });
 
-  it("catalog: every public table grants full DML except audit_event (SELECT, INSERT); the role owns nothing", async () => {
+  it("catalog: every public table grants full DML except audit_event (SELECT, INSERT) and application_vote (no UPDATE); the role owns nothing", async () => {
     // A new table without the grant (or a new append-only table without its revoke) fails here.
     const tables = await ownerDb().execute<{ name: string; owner: string; granted: string[] }>(sql`
       SELECT c.relname AS name, pg_get_userbyid(c.relowner) AS owner,
@@ -105,9 +105,14 @@ describe("the app's database role (INV-9, AD-12 launch check)", () => {
     expect(tables.rows.map((t) => t.name)).toContain("intake_attempt");
     // Story 4.2's table too.
     expect(tables.rows.map((t) => t.name)).toContain("applicant_link");
+    // Story 3.4's tables.
+    expect(tables.rows.map((t) => t.name)).toEqual(expect.arrayContaining(["committee_feedback", "application_vote"]));
     for (const t of tables.rows) {
       expect(t.owner, t.name).not.toBe(TEST_APP_ROLE);
-      expect(t.granted, t.name).toEqual(t.name === "audit_event" ? ["SELECT", "INSERT"] : ["SELECT", "INSERT", "UPDATE", "DELETE"]);
+      // Story 3.4 (migration 0017): votes are appended, never updated; E06 still deletes them.
+      const expected =
+        t.name === "audit_event" ? ["SELECT", "INSERT"] : t.name === "application_vote" ? ["SELECT", "INSERT", "DELETE"] : ["SELECT", "INSERT", "UPDATE", "DELETE"];
+      expect(t.granted, t.name).toEqual(expected);
     }
 
     const owned = await ownerDb().execute<{ n: number }>(

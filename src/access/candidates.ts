@@ -13,6 +13,7 @@ import {
   type OtherApplication,
   type SamePerson,
 } from "@/src/hiring/candidates";
+import { listFeedbackTx, listVotesTx, type ApplicationVotes, type FeedbackItem } from "@/src/hiring/committee";
 import { listHistoryTx, type HistoryItem } from "@/src/hiring/moves";
 import { listNotesTx, type NoteItem } from "@/src/hiring/notes";
 import { roleIdSchema } from "@/src/hiring/roles";
@@ -26,10 +27,19 @@ import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
  * `candidate.view`. Audit details hold only ids, enum values and counts (AD-15).
  */
 
-export type { ApplicationDetail, HistoryItem, NoteItem, OtherApplication, WriteupView };
+export type { ApplicationDetail, ApplicationVotes, FeedbackItem, HistoryItem, NoteItem, OtherApplication, WriteupView };
 
-/** The profile: the application with its writeup, notes and history (E02-UX-31, E03-REQ-06). */
-export type ApplicationProfile = ApplicationDetail & { writeup: WriteupView | null; notes: NoteItem[]; history: HistoryItem[] };
+/**
+ * The profile: the application with its writeup, committee feedback, votes,
+ * notes and history (E02-UX-31, E03-REQ-06, 38, 48).
+ */
+export type ApplicationProfile = ApplicationDetail & {
+  writeup: WriteupView | null;
+  committeeFeedback: FeedbackItem[];
+  votes: ApplicationVotes;
+  notes: NoteItem[];
+  history: HistoryItem[];
+};
 
 export const APPLICATION_NOT_FOUND = "This candidate isn't available.";
 
@@ -114,8 +124,8 @@ export async function addCandidate(
 }
 
 /**
- * One application for its profile with its writeup, notes and history
- * (E02-REQ-22, 32, E03-REQ-06),
+ * One application for its profile with its writeup, committee feedback,
+ * votes, notes and history (E02-REQ-22, 32, E03-REQ-06, 38, 48),
  * or null when unknown or, given `roleId`, not in that role (no event then,
  * INV-9). One event `application.viewed` covers the whole read.
  */
@@ -135,6 +145,8 @@ export async function getApplication(
         personId: a.person.id,
         otherApplicationCount: a.otherApplications.length,
         hasWriteup: a.writeup !== null,
+        feedbackCount: a.committeeFeedback.length,
+        voteCount: a.votes.entries.length,
         noteCount: a.notes.length,
         historyCount: a.history.length,
       }),
@@ -145,6 +157,8 @@ export async function getApplication(
       return {
         ...app,
         writeup: await getWriteupTx(tx, app.id),
+        committeeFeedback: await listFeedbackTx(tx, app.id),
+        votes: await listVotesTx(tx, app.id),
         notes: await listNotesTx(tx, app.id),
         history: await listHistoryTx(tx, app.id),
       };

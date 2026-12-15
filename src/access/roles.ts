@@ -3,6 +3,7 @@ import { fail, ok, type ActionResult } from "@/src/core/result";
 import type { Permission } from "@/src/identity/permissions";
 import { lastContactByApplicationTx, staleCountByRoleTx, type LastContact } from "@/src/comms/contacts";
 import { listApplicationsTx, type ApplicationListItem } from "@/src/hiring/candidates";
+import { votesByApplicationTx } from "@/src/hiring/committee";
 import { documentCountsTx } from "@/src/hiring/documents";
 import { HiringInputError } from "@/src/hiring/errors";
 import {
@@ -23,6 +24,7 @@ import {
   type RoleSummary,
   type StagesSave,
 } from "@/src/hiring/roles";
+import type { CurrentVotes } from "@/src/hiring/model";
 import { setupDefinitionSchema } from "@/src/hiring/setup-definition";
 import { AccessRefusedError, assertAccess, withAccess, type Actor } from "./index";
 
@@ -32,7 +34,7 @@ import { AccessRefusedError, assertAccess, withAccess, type Actor } from "./inde
  * Audit details hold only ids, enum values and counts (AD-15).
  */
 
-export type { RoleDetail, RoleSummary, ApplicationListItem, LastContact };
+export type { RoleDetail, RoleSummary, ApplicationListItem, LastContact, CurrentVotes };
 
 /** A role on the roles home, with E05-REQ-27's count of applications waiting 14+ days (0 unless Open or On Hold). */
 export type RoleListItem = HiringRoleListItem & { noContactCount: number };
@@ -95,6 +97,8 @@ export type RolePage = {
   documentCounts: Record<string, number>;
   /** E05-REQ-24..26: last contact and the no-contact flag, by application id. */
   lastContact: Record<string, LastContact>;
+  /** E03-REQ-48: the current committee and consistory votes, by application id; absent means none. */
+  votes: Record<string, CurrentVotes>;
 };
 
 /**
@@ -120,7 +124,13 @@ export async function getRole(actor: Actor | null, roleId: string, now: Date = n
       if (!role) return null;
       const applications = await listApplicationsTx(tx, roleId);
       const lastContact = await lastContactByApplicationTx(tx, applications.map((a) => a.id), now);
-      return { role, applications, documentCounts: await documentCountsTx(tx, roleId), lastContact: Object.fromEntries(lastContact) };
+      return {
+        role,
+        applications,
+        documentCounts: await documentCountsTx(tx, roleId),
+        lastContact: Object.fromEntries(lastContact),
+        votes: Object.fromEntries(await votesByApplicationTx(tx, roleId)),
+      };
     },
   );
 }

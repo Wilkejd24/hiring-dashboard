@@ -14,6 +14,10 @@ import {
   type ApplicationRating,
   type HistoryKind,
   type RoleStatus,
+  type VoteBody,
+  type VoteOutcome,
+  voteOutcomeLabel,
+  voteOutcomes,
 } from "./model";
 import { currentVersionTx } from "./roles";
 import * as schema from "./schema";
@@ -231,6 +235,8 @@ export type HistoryItem = {
   from: string | null;
   to: string | null;
   reason: string | null;
+  /** Vote entries (story 3.4): which body voted; null for every other kind. */
+  voteBody?: VoteBody | null;
 };
 
 /** E05: message history entries carry the message's kind in `to_value`, never its text. */
@@ -274,6 +280,7 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
       fromValue: schema.applicationHistory.fromValue,
       toValue: schema.applicationHistory.toValue,
       reason: schema.applicationHistory.reason,
+      subjectId: schema.applicationHistory.subjectId,
     })
     .from(schema.applicationHistory)
     .leftJoin(user, eq(user.id, schema.applicationHistory.actorUserId))
@@ -283,10 +290,23 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
   const stage = (id: string | null) => (id ? stageLabelText(stageLabel(id, own, current)) : null);
   const rating = (v: string | null) => (v && (applicationRatings as readonly string[]).includes(v) ? ratingLabel(v as ApplicationRating) : null);
   const outcome = (v: string | null) => (v === "hired" || v === "declined" || v === "withdrew" ? outcomeLabel(v) : null);
+  const voteOutcome = (v: string | null) => (v && (voteOutcomes as readonly string[]).includes(v) ? voteOutcomeLabel(v as VoteOutcome) : null);
+  // Story 3.4: vote entries hold the vote id; the body comes from the vote row.
+  const voteBodies = rows.some((r) => r.kind === "vote_recorded" || r.kind === "vote_corrected")
+    ? new Map(
+        (
+          await tx
+            .select({ id: schema.applicationVote.id, body: schema.applicationVote.body })
+            .from(schema.applicationVote)
+            .where(eq(schema.applicationVote.applicationId, applicationId))
+        ).map((v) => [v.id, v.body]),
+      )
+    : new Map<string, VoteBody>();
 
   return rows.map((r) => {
     let from: string | null = null;
     let to: string | null = null;
+    let voteBody: VoteBody | null = null;
     if (r.kind === "rating_changed") {
       from = rating(r.fromValue);
       to = rating(r.toValue);
@@ -303,10 +323,16 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
       to = r.toValue ? (MESSAGE_KIND_LABELS[r.toValue] ?? null) : null;
     } else if (r.kind === "contact_logged") {
       to = r.toValue ? (CONTACT_WAY_LABELS[r.toValue] ?? null) : null;
+    } else if (r.kind === "vote_recorded" || r.kind === "vote_corrected") {
+      from = voteOutcome(r.fromValue);
+      to = voteOutcome(r.toValue);
+      voteBody = r.subjectId ? (voteBodies.get(r.subjectId) ?? null) : null;
+    } else if (r.kind === "committee_feedback_added") {
+      from = r.fromValue === "edited" ? "edited" : null;
     } else if (STAGE_KINDS.has(r.kind)) {
       from = stage(r.fromValue);
       to = stage(r.toValue);
     }
-    return { id: r.id, occurredAt: r.occurredAt, actorUserId: r.actorUserId, actorName: r.actorName, kind: r.kind, from, to, reason: r.reason };
+    return { id: r.id, occurredAt: r.occurredAt, actorUserId: r.actorUserId, actorName: r.actorName, kind: r.kind, from, to, reason: r.reason, voteBody };
   });
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getRole, ROLE_NOT_FOUND, type ApplicationListItem, type LastContact, type RolePage } from "@/src/access/roles";
-import { acceptsCandidates, acceptsImport, applicationRatings } from "@/src/hiring/model";
+import { getRole, ROLE_NOT_FOUND, type ApplicationListItem, type CurrentVotes, type LastContact, type RolePage } from "@/src/access/roles";
+import { acceptsCandidates, acceptsImport, applicationRatings, voteBodies, voteBodyLabel, voteOutcomeLabel } from "@/src/hiring/model";
 import { stageLabelText } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
@@ -39,7 +39,7 @@ function chipsFor(page: RolePage): Chip[] {
   ];
 }
 
-const SORTS = ["name", "stage", "rating", "docs", "contact", "source", "added"] as const;
+const SORTS = ["name", "stage", "rating", "docs", "contact", "votes", "source", "added"] as const;
 type Sort = (typeof SORTS)[number];
 const COLUMNS: { key: Sort; label: string; narrowHidden?: boolean }[] = [
   { key: "name", label: "Name" },
@@ -47,11 +47,19 @@ const COLUMNS: { key: Sort; label: string; narrowHidden?: boolean }[] = [
   { key: "rating", label: "Rating" },
   { key: "docs", label: "Docs" },
   { key: "contact", label: "Last contact" },
+  { key: "votes", label: "Votes" },
   { key: "source", label: "Source", narrowHidden: true },
   { key: "added", label: "Added", narrowHidden: true },
 ];
 
 const ratingRank = (a: ApplicationListItem) => (a.rating ? applicationRatings.indexOf(a.rating) : applicationRatings.length);
+
+/** E03-REQ-48: furthest along first: Approved, Recommended, then any Declined vote, then no vote. */
+function voteRank(v: CurrentVotes | undefined): number {
+  if (v?.consistory) return v.consistory.outcome === "approved" ? 0 : 2;
+  if (v?.committee) return v.committee.outcome === "recommended" ? 1 : 2;
+  return 3;
+}
 
 /** E02-UX-25, 26: every column sorts; the default is stage order, then rating. */
 const contactRank = (a: ApplicationListItem, contact: (a: ApplicationListItem) => LastContact | undefined) =>
@@ -63,6 +71,7 @@ function compare(
   sort: Sort,
   docs: (a: ApplicationListItem) => number,
   contact: (a: ApplicationListItem) => LastContact | undefined,
+  votes: (a: ApplicationListItem) => CurrentVotes | undefined,
 ): (a: ApplicationListItem, b: ApplicationListItem) => number {
   const byName = (a: ApplicationListItem, b: ApplicationListItem) => a.name.localeCompare(b.name);
   const byStage = (a: ApplicationListItem, b: ApplicationListItem) => (a.outcome ? 1 : 0) - (b.outcome ? 1 : 0) || a.stageOrder - b.stageOrder;
@@ -77,6 +86,8 @@ function compare(
       // Ascending: flagged first (longest wait first), then other open applications
       // by last contact, then ended ones; descending reverses it.
       return (a, b) => contactRank(a, contact) - contactRank(b, contact) || contactDay(a, contact).localeCompare(contactDay(b, contact)) || byName(a, b);
+    case "votes":
+      return (a, b) => voteRank(votes(a)) - voteRank(votes(b)) || byStage(a, b) || byName(a, b);
     case "source":
       return (a, b) => a.origin.localeCompare(b.origin) || byName(a, b);
     case "added":
@@ -124,7 +135,8 @@ export default async function RoleCandidatesPage({
   const desc = one(search.dir) === "desc";
   const docCount = (a: ApplicationListItem) => page.documentCounts[a.id] ?? 0;
   const contactOf = (a: ApplicationListItem) => page.lastContact[a.id];
-  const rows = page.applications.filter(chip.matches).sort(compare(sort, docCount, contactOf));
+  const votesOf = (a: ApplicationListItem) => page.votes[a.id];
+  const rows = page.applications.filter(chip.matches).sort(compare(sort, docCount, contactOf, votesOf));
   if (desc) rows.reverse();
   const href = (next: { chip?: string; sort?: Sort; dir?: string }) => {
     const q = new URLSearchParams();
@@ -249,6 +261,9 @@ export default async function RoleCandidatesPage({
                     <td className="px-3 py-3 tabular-nums" data-testid="last-contact">
                       <LastContactCell contact={contactOf(a)} now={now} />
                     </td>
+                    <td className="px-3 py-3" data-testid="votes">
+                      <VotesCell votes={votesOf(a)} now={now} />
+                    </td>
                     <td className="hidden px-3 py-3 md:table-cell">
                       <OriginBadge origin={a.origin} />
                     </td>
@@ -276,4 +291,21 @@ function LastContactCell({ contact, now }: { contact: LastContact | undefined; n
     );
   }
   return <span className="whitespace-nowrap">{formatChurchDate(contact.lastContactOn, now)}</span>;
+}
+
+/** E03-REQ-48: each current vote with its outcome and date, one per line ("Committee: Recommended · Dec 18"). */
+function VotesCell({ votes, now }: { votes: CurrentVotes | undefined; now: Date }) {
+  if (!votes) return null;
+  return (
+    <>
+      {voteBodies.map((body) => {
+        const v = votes[body];
+        return v ? (
+          <span key={body} className="block whitespace-nowrap" data-testid={`votes-${body}`}>
+            {voteBodyLabel(body)}: {voteOutcomeLabel(v.outcome)} · <span className="tabular-nums">{formatChurchDate(v.decidedOn, now)}</span>
+          </span>
+        ) : null;
+      })}
+    </>
+  );
 }

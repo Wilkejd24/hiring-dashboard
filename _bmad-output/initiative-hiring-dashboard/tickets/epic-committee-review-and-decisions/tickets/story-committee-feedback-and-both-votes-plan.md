@@ -71,15 +71,24 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] schema, model, migration
-- [ ] domain, permissions, access
-- [ ] profile card, list cell, history texts, actions
-- [ ] integration (every matrix row, append-only grant as hiring_app), e2e, README
+- [x] schema, model, migration
+- [x] domain, permissions, access
+- [x] profile card, list cell, history texts, actions
+- [x] integration (every matrix row, append-only grant as hiring_app), e2e, README
 
 **Acceptance Criteria:**
 - WHEN the hiring manager records Recommended then Approved, the hiring dashboard shall show both votes with dates on the profile and the candidate list and offer to record the hire.
 
 ## Implementation Notes
+
+- Migration is `0017_committee_feedback_and_votes` (drizzle-kit proposed `0016_…` and overwrote `0016_snapshot.json`; renamed and restored per README). It ends with `REVOKE UPDATE ON "application_vote" FROM hiring_app;`; `audit-permanent.test.ts` now expects SELECT, INSERT, DELETE on that table.
+- The church date helper reused is `churchDate` from `src/comms/model.ts` (pure; Hiring now imports it).
+- `withAccess` gained an optional `allowedAction(result)` so one call records `vote.recorded` or `vote.corrected` depending on whether the vote turned out to be a correction (known only inside the locked transaction). Refusals use `action` (`vote.recorded`).
+- Vote history rows carry the vote id in `subject_id`; `listHistoryTx` reads the body from `application_vote` for the text ("recorded the committee vote: Recommended", corrections add "(was …)"). `HistoryItem` has an optional `voteBody`.
+- Votes on one application are serialised by `SELECT … FOR UPDATE` on the application row, so two simultaneous first votes become one vote and one correction refused for its missing reason.
+- Hiring-rule refusals (future date, consistory first, ended application, committee → Declined with a consistory vote) are `HiringInputError`s: nothing written, no audit event (the existing convention). Interviewer attempts are recorded refusals.
+- The offered next step is client state on the Committee card after a successful save (it is not shown again after a reload). It opens `OfferedMoveButton` from `move-menu.tsx`, the same `ReasonDialog` as Move ▾, with the reason prefilled ("Committee vote: Recommended (Dec 18).").
+- A first vote's `correctionReason`, if sent, is not stored.
 
 ## Plan Change Log
 

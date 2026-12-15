@@ -5,7 +5,7 @@ import type { Stage } from "@/src/hiring/setup-definition";
 import { moveAction, type FormState, type MoveKind } from "../../../actions";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
 
-type Candidate = { applicationId: string; name: string; firstName: string; stageText: string };
+export type Candidate = { applicationId: string; name: string; firstName: string; stageText: string };
 
 /** E02-UX-68: one reason dialog for every move. */
 type Move = { kind: MoveKind; stageId?: string; title: string; placeholder: string; verb: string; done: string };
@@ -208,9 +208,53 @@ export function ReopenButton({ candidate }: { candidate: Candidate }) {
   );
 }
 
+/** E03-REQ-47 (story 3.4): the move a recorded vote offers. */
+export type OfferedMove = { kind: "stage"; stage: Stage } | { kind: "hire" } | { kind: "decline" };
+
+/**
+ * E03-REQ-47: a button that opens the same reason dialog as Move ▾, with the
+ * move chosen and the reason prefilled. Nothing changes until the dialog's
+ * own button is pressed.
+ */
+export function OfferedMoveButton({ candidate, offer, reason }: { candidate: Candidate; offer: OfferedMove; reason: string }) {
+  const [move, setMove] = useState<Move | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const m = moves(candidate);
+  const chosen = offer.kind === "stage" ? m.stage(offer.stage) : offer.kind === "hire" ? m.hire : m.decline;
+  const label = offer.kind === "stage" ? `${chosen.title}…` : offer.kind === "hire" ? "Record hire…" : "Decline…";
+  return (
+    <>
+      <button ref={button} type="button" className={secondaryButton} onClick={() => setMove(chosen)} data-testid="offered-move">
+        {label}
+      </button>
+      <ReasonDialog
+        key={move ? "open" : "closed"}
+        move={move}
+        candidate={candidate}
+        initialReason={reason}
+        onClose={() => {
+          setMove(null);
+          button.current?.focus();
+        }}
+      />
+    </>
+  );
+}
+
 /** E02-UX-68..70: a required reason; the verb button stays disabled until it has a non-space character. */
-function ReasonDialog({ move, candidate, onClose }: { move: Move | null; candidate: Candidate; onClose: () => void }) {
-  const [reason, setReason] = useState("");
+function ReasonDialog({
+  move,
+  candidate,
+  onClose,
+  initialReason = "",
+}: {
+  move: Move | null;
+  candidate: Candidate;
+  onClose: () => void;
+  /** E03-REQ-47: a reason prefilled from the vote that offered this move. */
+  initialReason?: string;
+}) {
+  const [reason, setReason] = useState(initialReason);
   const [error, setError] = useState<{ message: string; field?: string } | null>(null);
   const [pending, startTransition] = useTransition();
 
