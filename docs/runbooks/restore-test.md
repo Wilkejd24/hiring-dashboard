@@ -21,6 +21,8 @@ The hiring manager chose to stay on Neon's Free plan with **one manual snapshot 
 
 ## The restore test
 
+**Without `production`'s credentials** (the way the 2026-12-15 test was run): instead of step 1, create a second new branch from `production`'s current head (e.g. `restore-test-now-<YYYY-MM-DD>`) and take its counts as the production counts. Give both test branches a temporary owner password on those branches only, query them (SQL Editor, or Neon's HTTPS driver), and delete both branches and the temporary passwords afterwards. `production` is never touched and its passwords are never used or read. A Free-plan snapshot can be restored this way: the multi-step restore was available on Free.
+
 1. **Counts on the live branch.** SQL Editor, branch `production`, database `neondb`. Run and keep the result (a screenshot is fine):
    ```sql
    SELECT 'role' AS t, count(*) FROM role
