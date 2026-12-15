@@ -172,6 +172,12 @@ Epic-wide rules:
 - **E07-REQ-110 — Process before submit:** The job page shall keep the full hiring process and the role's steps on the page before Submit, one tap away (INV-4).
 - **E07-REQ-111 — Applied date:** The applicant page shall say "You applied <date>" under the role title.
 - **E07-REQ-112 — Process collapsed:** The applicant page shall collapse The hiring process by default, with Show.
+- **E07-REQ-113 — Two columns on a laptop:** At 1100px and wider, the Overview tab shall show two columns: the first document, answers and notes on the left, and a side panel on the right with contact details, applied date with days since, source and steps done.
+- **E07-REQ-114 — PDF shown inline:** WHEN the first document is a PDF and the screen is 1100px or wider, the Overview shall show it inline in a frame at least 640px tall, with Open; other file types and narrower screens keep the Open link.
+- **E07-REQ-115 — Stage strip:** The profile header shall show the stages of the application's setup version in order with the current one marked, and below 760px one line, "Stage <n> of <total> · <name>"; the strip shall not move anyone.
+- **E07-REQ-116 (OKR-2) — Previous and next:** The profile header shall show "<n> of <total>" with Previous and Next, which open the neighbouring candidates in the role page list the user came from, with its sort and Showing filter.
+- **E07-REQ-117 — List carried:** WHEN a user opens a profile from the role page, the hiring dashboard shall carry the list's sort and filter in the profile address, and without them use the role page's default order.
+- **E07-REQ-118 — Tab kept:** WHEN a user selects Previous or Next, the hiring dashboard shall open the neighbour on the same profile tab, and on the first or last candidate shall disable that button.
 
 ## Story Coverage Matrix
 
@@ -179,12 +185,13 @@ Epic-wide rules:
 | --- | --- | --- | --- | --- |
 | **1** (Lane 0) | One vocabulary and a /roles address | E07-REQ-01–E07-REQ-08 | INV-4, INV-9 | — |
 | **8** (Lane A) | Profile header with three actions and a More menu | E07-REQ-09–E07-REQ-19 | INV-9 | — |
-| **9** (Lane A) | Profile in three sections | E07-REQ-20–E07-REQ-26 | INV-9 | — |
-| **11** (Lane A) | Profile follows the stage | E07-REQ-27–E07-REQ-34 | INV-9 | — |
+| **9** (Lane A) | Profile in three sections | E07-REQ-20–E07-REQ-26, E07-REQ-113–E07-REQ-114 | INV-9 | — |
+| **11** (Lane A) | Profile follows the stage | E07-REQ-27–E07-REQ-34, E07-REQ-115 | INV-9 | — |
 | **10** (Lane A) | One activity timeline | E07-REQ-35–E07-REQ-43 | INV-9 | OKR-2 |
 | **12** (Lane A) | Record a vote and finish the step | E07-REQ-44–E07-REQ-49 | INV-9 | — |
 | **13** (Lane A) | Decline and tell in one dialog | E07-REQ-50–E07-REQ-55 | INV-9 | OKR-2 |
 | **14** (Lane A) | Forward moves without a typed reason | E07-REQ-56–E07-REQ-58 | INV-9 | — |
+| **20** (Lane A) | Previous and next candidate | E07-REQ-116–E07-REQ-118 | INV-9 | OKR-2 |
 | **5** (Lane B) | Needs-you rules | E07-REQ-59–E07-REQ-68 | INV-5, INV-9 | OKR-2 |
 | **4** (Lane B) | Candidate list fits an iPhone | E07-REQ-69–E07-REQ-73 | — | — |
 | **2** (Lane B) | Ended roles open on every candidate | E07-REQ-74–E07-REQ-75 | — | — |
@@ -204,13 +211,14 @@ Story 1 merges first, alone, because it changes wording in files every lane owns
 | Lane | Stories, in order | Files the lane owns |
 | --- | --- | --- |
 | **0 (serial, first)** | 1 | Wording edits across pages; the new `app/(staff)/roles/page.tsx` |
-| **A — candidate profile** (top pains: profile too long, too many clicks to decide) | 8 → 9 → 11 → 10 → 12 → 13 → 14 | `app/(staff)/roles/[roleId]/applications/[applicationId]/**`, `src/hiring/moves.ts`, `src/access/moves.ts` |
+| **A — candidate profile** (top pains: profile too long, too many clicks to decide) | 8 → 9 → 11 → 10 → 12 → 13 → 14 → 20 | `app/(staff)/roles/[roleId]/applications/[applicationId]/**`, `src/hiring/moves.ts`, `src/access/moves.ts` |
 | **B — lists, home and role page** (top pains: no to-do list, iPhone) | 5 → 4 → 2 → 6 → 7 → 15 → 18 | `app/(staff)/page.tsx`, `app/(staff)/roles/page.tsx`, `app/(staff)/needs-you/**`, `app/(staff)/roles/[roleId]/page.tsx`, `candidate-list.tsx`, `role-header.tsx`, `status-menu.tsx`, `share-links-card.tsx`, `committee/**`, `decisions/**`, `src/hiring/needs-you.ts`, `src/access/needs-you.ts`, `src/access/roles.ts`, `src/access/messages.ts` (decision-batch gate only) |
 | **C — header, Settings, applicant pages, records** (top pain: iPhone) | 3 → 16 → 19 → 17 | `app/(staff)/layout.tsx`, the header components, `app/globals.css`, `app/(staff)/settings/**` and the old `templates/`, `records/`, `users/` and `access-log/` folders, `app/(staff)/format.ts`, `app/(apply)/**`, `app/(staff)/roles/[roleId]/setup/**`, `src/hiring/roles.ts` |
 
 **Cross-lane waits:**
 
 - **11 (lane A) waits on 5 (lane B)**, because it uses the Needs-you rules for the header line.
+- **20 (lane A) adds one thing to `candidate-list.tsx` (lane B):** the profile link carries the list's query. Build it after lane B's story 15 so the two do not collide.
 - **6 (lane B) waits on 16 (lane C)**, because it adds the Needs you item to `app/(staff)/layout.tsx`, which lane C owns.
 
 **Shared files:**
