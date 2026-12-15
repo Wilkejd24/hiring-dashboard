@@ -174,11 +174,12 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await expect(applicant.getByTestId("form-question").getByText("Answer this question.")).toBeVisible();
   await expectPhoneFriendly(applicant);
   await applicant.getByLabel(FORM_Q).fill("North campus");
+  const beforeAck = (await emailsTo(APPLICANT.email)).length;
   await submit.click();
   await expect(applicant.getByTestId("apply-thanks")).toContainText("Thanks — check your email.");
   // Story 4.5: the acknowledgment lists the role's steps from the application's own version.
-  await expect.poll(async () => (await emailsTo(APPLICANT.email)).length, { timeout: 60_000 }).toBe(1);
-  const ack = (await emailsTo(APPLICANT.email))[0];
+  await expect.poll(async () => (await emailsTo(APPLICANT.email)).length, { timeout: 60_000 }).toBeGreaterThan(beforeAck);
+  const ack = (await emailsTo(APPLICANT.email)).at(-1)!;
   expect(ack.subject).toBe(`We received your application for ${ROLE}`);
   expect(ack.text).toContain("- About you (questionnaire) — we'll email you when it's time");
   expect(ack.text).toContain("- Intro video — we'll email you when it's time");

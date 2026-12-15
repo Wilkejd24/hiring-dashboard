@@ -97,16 +97,16 @@ async function stepRowTx(tx: Tx, applicationId: string, stepId: string) {
 
 /**
  * E04-REQ-27 (D1): in the intake transaction, every "open right after
- * applying" step (any kind, story 4.4) gets a `sent` row. Returns the
- * titles of the steps opened, in order (the acknowledgment marks them ready now).
+ * applying" step (any kind, story 4.4) gets a `sent` row. Returns how many
+ * steps were opened.
  */
-export async function openOnApplyTx(tx: Tx, applicationId: string, definition: SetupDefinition, now: Date = new Date()): Promise<string[]> {
+export async function openOnApplyTx(tx: Tx, applicationId: string, definition: SetupDefinition, now: Date = new Date()): Promise<number> {
   const open = stepsOf(definition).filter((s) => s.openOnApply);
-  if (open.length === 0) return [];
+  if (open.length === 0) return 0;
   await tx.insert(schema.candidateStep).values(
     open.map((s) => ({ id: uuidv7(), applicationId, stepId: s.id, kind: s.kind, status: "sent" as const, sentAt: now, sentBy: null, completedAt: null })),
   );
-  return open.map((s) => s.title);
+  return open.length;
 }
 
 /**

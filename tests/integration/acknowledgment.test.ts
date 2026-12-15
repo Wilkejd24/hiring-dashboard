@@ -15,18 +15,33 @@ vi.mock("@/src/platform/email", async (importOriginal) => {
   };
 });
 
+const queue = vi.hoisted(() => ({ fail: false }));
+
+vi.mock("@/src/comms/messages", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/src/comms/messages")>();
+  return {
+    ...real,
+    queueSystemMessageTx: vi.fn(async (...args: Parameters<typeof real.queueSystemMessageTx>) => {
+      if (queue.fail) throw new Error(`queue broke for ${SAM_EMAIL}`);
+      return real.queueSystemMessageTx(...args);
+    }),
+  };
+});
+
+const SAM_EMAIL = "sam.quillfeather@example.org";
+
 const { POST: applyRoute } = await import("@/app/(apply)/jobs/[roleId]/apply/route");
-const { acknowledgmentSubject, acknowledgmentText, ACKNOWLEDGMENT_LATER, ACKNOWLEDGMENT_READY } = await import("@/src/access/acknowledgment");
+const { acknowledgmentSubject, acknowledgmentText, ACKNOWLEDGMENT_DONE, ACKNOWLEDGMENT_LATER, ACKNOWLEDGMENT_READY } = await import("@/src/access/acknowledgment");
 const { getApplicantPage } = await import("@/src/access/applicant");
 const { getApplication } = await import("@/src/access/candidates");
 const { confirmImport, previewImport } = await import("@/src/access/import");
 const { listMessages } = await import("@/src/access/messages");
 const { INTAKE_CONFIRMATION } = await import("@/src/access/public");
 const { updateRolePublic } = await import("@/src/access/roles");
-const { saveSteps } = await import("@/src/access/steps");
+const { saveSteps, submitQuestionnaire } = await import("@/src/access/steps");
 const { message } = await import("@/src/comms/schema");
-const { HIRING_PROCESS } = await import("@/src/hiring/model");
-const { applicantLink, application } = await import("@/src/hiring/schema");
+const { HIRING_PROCESS, HIRING_PROCESS_AFTER_APPLYING } = await import("@/src/hiring/model");
+const { applicantLink, application, applicationHistory } = await import("@/src/hiring/schema");
 const { setAfterResponseForTests } = await import("@/src/http/after-response");
 const { setHumanCheckForTests } = await import("@/src/platform/captcha");
 const { getDb } = await import("@/src/platform/db");
@@ -38,11 +53,11 @@ import type { AfterResponseTask } from "@/src/http/after-response";
 import type { CandidateStep } from "@/src/hiring/setup-definition";
 
 const PDF = new TextEncoder().encode("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n");
-const SAM = { name: "Samantha Quillfeather", email: "sam.quillfeather@example.org" };
+const SAM = { name: "Samantha Quillfeather", email: SAM_EMAIL };
 const LINK = /https?:\/\/\S+\/my\/open\/([A-Za-z0-9_-]{43})/;
 const IP = "203.0.113.7";
 
-const ENUMS = new Set<string>(["public", "system", "applicant", "acknowledgment", "sending", "sent", "failed", "unreachable", "applied", "added", "imported", "replaced", "<5m", "unknown"]);
+const ENUMS = new Set<string>(["public", "system", "applicant", "acknowledgment", "sending", "sent", "failed", "unreachable", "applied", "added", "imported", "replaced", "<5m", "unknown", "repeat_application", "applicant_link", "Error"]);
 
 async function apply(roleId: string, ip = IP) {
   const form = new FormData();
@@ -98,6 +113,7 @@ describe("story 4.5: acknowledgment", () => {
     logs = (["error", "warn", "log", "info"] as const).map((m) => vi.spyOn(console, m));
     tokens.length = 0;
     email.override = null;
+    queue.fail = false;
   });
 
   afterEach(async () => {
@@ -159,13 +175,16 @@ describe("story 4.5: acknowledgment", () => {
       { id: "b", kind: "intro_video" as const, title: "Intro video" },
       { id: "c", kind: "assessments" as const, title: "Assessments" },
     ];
-    const text = acknowledgmentText({ roleTitle: "Youth Pastor", steps, openStepIds: ["a"], doneStepIds: ["c"], link: "https://x.example/my/open/T" });
+    const text = acknowledgmentText({ roleTitle: "Youth Pastor", steps, openStepIds: ["a"], doneStepIds: ["c"], link: "https://x.example/my/open/T", replies: true });
+    // "What happens next" is the process after applying, chosen by key, not by position.
+    expect(HIRING_PROCESS_AFTER_APPLYING.map((p) => p.key)).toEqual(HIRING_PROCESS.filter((p) => p.key !== "apply").map((p) => p.key));
+    expect(HIRING_PROCESS_AFTER_APPLYING.some((p) => p.key === "apply")).toBe(false);
     expect(text).toBe(
       [
         "Thank you for applying for Youth Pastor at Christ Community Church.",
         "",
         "What happens next:",
-        ...HIRING_PROCESS.slice(1).map((p, i) => `${i + 1}. ${p.title}: ${p.detail}`),
+        ...HIRING_PROCESS_AFTER_APPLYING.map((p, i) => `${i + 1}. ${p.title}: ${p.detail}`),
         "",
         "Your steps for this role:",
         "- About you (questionnaire) — ready now",
@@ -179,11 +198,24 @@ describe("story 4.5: acknowledgment", () => {
       ].join("\n"),
     );
     // A role with no steps has no steps section.
-    expect(acknowledgmentText({ roleTitle: "Organist", steps: [], openStepIds: [], link: "L" })).not.toContain("Your steps");
+    expect(acknowledgmentText({ roleTitle: "Organist", steps: [], openStepIds: [], link: "L", replies: true })).not.toContain("Your steps");
+    // Without EMAIL_REPLY_TO replies reach nobody: no reply line, the link ends the body.
+    const noReplies = acknowledgmentText({ roleTitle: "Organist", steps: [], openStepIds: [], link: "L", replies: false });
+    expect(noReplies).not.toContain("Reply");
+    expect(noReplies.endsWith("\nL")).toBe(true);
+  });
+
+  it("acknowledgmentSubject: one line, whitespace collapsed, at most 200 characters", () => {
     expect(acknowledgmentSubject("Youth Pastor")).toBe("We received your application for Youth Pastor");
+    expect(acknowledgmentSubject("Youth\r\nPastor \t (part  time)\n")).toBe("We received your application for Youth Pastor (part time)");
+    const long = acknowledgmentSubject("Ж".repeat(300));
+    expect([...long]).toHaveLength(200);
+    expect(long.endsWith("…")).toBe(true);
+    expect(long).not.toMatch(/[\r\n]/);
   });
 
   it("E04-REQ-15, OKR-1: a new application gets one acknowledgment, sent in the after-response step; it names the role, process and steps, with a working link stored as [personal link]", async () => {
+    vi.stubEnv("EMAIL_REPLY_TO", "hiring@example.org");
     const { role } = await setup();
     const app = await applied(role.id);
     // Queued in the intake transaction: Sending before the response's after-step runs.
@@ -202,7 +234,7 @@ describe("story 4.5: acknowledgment", () => {
     expect(emails[0]).toMatchObject({ to: SAM.email, subject: "We received your application for Youth Pastor" });
     const text = emails[0].text;
     expect(text).toContain("Thank you for applying for Youth Pastor");
-    for (const p of HIRING_PROCESS.slice(1)) expect(text).toContain(p.detail);
+    for (const p of HIRING_PROCESS_AFTER_APPLYING) expect(text).toContain(p.detail);
     expect(text).toContain(`- About you (questionnaire) — ${ACKNOWLEDGMENT_READY}`);
     expect(text).toContain(`- Intro video — ${ACKNOWLEDGMENT_LATER}`);
     expect(text).toContain("Questions? Reply to this email.");
@@ -228,21 +260,32 @@ describe("story 4.5: acknowledgment", () => {
     await applied(role.id);
     await runTasks();
     expect((await getDb().select().from(message)).map((m) => m.kind)).toEqual(["acknowledgment"]);
-    expect((await readEmails()).map((e) => e.subject)).toEqual(["We received your application for Youth Pastor"]);
+    const emails = await readEmails();
+    expect(emails.map((e) => e.subject)).toEqual(["We received your application for Youth Pastor"]);
+    // EMAIL_REPLY_TO is unset here: no reply line.
+    expect(emails[0].text).not.toContain("Reply to this email");
     await tokensTo();
   });
 
-  it("E04-REQ-15: a repeat gets one more acknowledgment with a fresh link; the old link works until the new one is opened; no applicant_link message", async () => {
-    const { role } = await setup();
+  it("E04-REQ-15: a repeat gets one more acknowledgment with a fresh link from its own version (a sent-back step 'received'); the old link works until the new one is opened; no applicant_link message", async () => {
+    const { hm, role, steps } = await setup();
     const app = await applied(role.id);
     await runTasks();
     const [first] = await tokensTo();
+    // The applicant sends back the open questionnaire; then the role's steps change (a new setup version).
+    const q = steps[0] as Extract<CandidateStep, { kind: "questionnaire" }>;
+    expect((await submitQuestionnaire(first, q.id, { [`q_${q.questions[0].id}`]: "Hope Chapel" }, { ip: null })).status).toBe(200);
+    const later: CandidateStep = { id: uuidv7(), kind: "assessments", title: "Added later", instructions: "", openOnApply: false };
+    expect((await saveSteps(hm, role.id, { candidateSteps: [...steps, later], formQuestions: [] })).ok).toBe(true);
+    await clearEmails();
     expect(await apply(role.id)).toEqual({ status: 200, body: { ok: true, message: INTAKE_CONFIRMATION } });
     await runTasks();
-    const all = await tokensTo();
-    expect(all).toHaveLength(2);
-    const second = all[1];
+    const [second] = await tokensTo();
     expect(second).not.toBe(first);
+    const [again] = await readEmails();
+    expect(again.text).toContain(`- About you (questionnaire) — ${ACKNOWLEDGMENT_DONE}`);
+    expect(again.text).toContain(`- Intro video — ${ACKNOWLEDGMENT_LATER}`);
+    expect(again.text).not.toContain("Added later");
     const stored = await getDb().select().from(message).where(eq(message.applicationId, app.id));
     expect(stored.map((m) => [m.kind, m.status])).toEqual([
       ["acknowledgment", "sent"],
@@ -270,6 +313,46 @@ describe("story 4.5: acknowledgment", () => {
     await runTasks();
     expect(await readEmails()).toEqual([]);
     expect(await getDb().select().from(message)).toHaveLength(1);
+  });
+
+  it("E04-REQ-10: a repeat on an application declined 10 days ago gets 4.2's plain link email, not the acknowledgment", async () => {
+    const { role } = await setup();
+    const app = await applied(role.id);
+    await runTasks();
+    await tokensTo();
+    await getDb()
+      .update(application)
+      .set({ outcome: "declined", outcomeReason: "Not this time", decidedAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000) })
+      .where(eq(application.id, app.id));
+    await clearEmails();
+    expect(await apply(role.id)).toEqual({ status: 200, body: { ok: true, message: INTAKE_CONFIRMATION } });
+    await runTasks();
+    const stored = await getDb().select().from(message).where(eq(message.applicationId, app.id));
+    expect(stored.map((m) => m.kind)).toEqual(["acknowledgment", "applicant_link"]);
+    expect(stored[1]).toMatchObject({ status: "sent", redacted: true, subject: "Your application link" });
+    expect(stored[1].body).not.toContain("What happens next");
+    const [mail] = await readEmails();
+    expect(mail.text).not.toContain("What happens next");
+    const [token] = await tokensTo();
+    expect(await open(token)).toBe("/my");
+    expect((await auditEvents()).filter((e) => e.action === "applicant_link.issued").map((e) => e.details.reason)).toEqual(["acknowledgment", "repeat_application"]);
+  });
+
+  it("E04-REQ-16: a queue failure keeps the application, answers the same, and is recorded for staff (audit and history); logs the error kind only", async () => {
+    const { role } = await setup();
+    queue.fail = true;
+    const app = await applied(role.id);
+    await runTasks();
+    expect(app).toBeTruthy();
+    expect((await auditEvents()).filter((e) => e.action === "application.applied")).toHaveLength(1);
+    expect(await getDb().select().from(message)).toEqual([]);
+    expect(await getDb().select().from(applicantLink)).toEqual([]);
+    const failed = (await auditEvents()).filter((e) => e.action === "acknowledgment.queue_failed");
+    expect(failed).toEqual([expect.objectContaining({ actorUserId: null, recordId: app.id, details: { applicationId: app.id, error: "Error", actor: "system" } })]);
+    const history = await getDb().select().from(applicationHistory).where(eq(applicationHistory.applicationId, app.id));
+    expect(history.filter((h) => h.kind === "message_failed")).toEqual([expect.objectContaining({ actorUserId: null, toValue: "acknowledgment" })]);
+    expect(logs[0]).toHaveBeenCalledWith("acknowledgment.queue_failed", { error: "Error" });
+    expect(JSON.stringify(logs.flatMap((l) => l.mock.calls))).not.toContain("queue broke");
   });
 
   it("E04-REQ-15: candidates added by hand or imported get no acknowledgment", async () => {

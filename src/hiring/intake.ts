@@ -237,7 +237,7 @@ export async function submitApplicationTx(
     .where(eq(schema.roleSetupVersion.id, added.setupVersionId));
   const now = new Date();
   const formQuestionCount = await saveFormAnswersTx(tx, added.applicationId, version.definition, answers, now);
-  const openStepTitles = await openOnApplyTx(tx, added.applicationId, version.definition, now);
+  const openStepCount = await openOnApplyTx(tx, added.applicationId, version.definition, now);
   // Story 4.4: the assessments filled in on the form (source `form`), each result file attached as a document.
   const resultDocuments = await attachResultFilesTx(tx, added.applicationId, assessments.files);
   documentIds.push(...resultDocuments.values());
@@ -253,7 +253,7 @@ export async function submitApplicationTx(
     ...added,
     documentIds,
     formQuestionCount,
-    openStepCount: openStepTitles.length,
+    openStepCount,
     assessmentCount: recorded.length,
     resultFileCount: resultDocuments.size,
   };

@@ -149,16 +149,17 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
 
   // E04-REQ-08, 11: a valid application.
   await applicant.getByLabel("Resume").setInputFiles(`${FIXTURES}/${RESUME_NAME}`);
+  const beforeAck = (await emailsTo(APPLICANT.email)).length;
   await submit.click();
   await expect(applicant.getByTestId("apply-thanks")).toContainText("Thanks — check your email.");
   await expectPhoneFriendly(applicant);
 
   // Story 4.5 (E04-REQ-15, OKR-1): the acknowledgment arrives with the personal link.
-  await expect.poll(async () => (await emailsTo(APPLICANT.email)).length, { timeout: 60_000 }).toBe(1);
-  const [ack] = await emailsTo(APPLICANT.email);
+  await expect.poll(async () => (await emailsTo(APPLICANT.email)).length, { timeout: 60_000 }).toBeGreaterThan(beforeAck);
+  const ack = (await emailsTo(APPLICANT.email)).at(-1)!;
   expect(ack.subject).toBe("We received your application for Worship Leader");
   expect(ack.text).toContain("Thank you for applying for Worship Leader");
-  expect(ack.text).toContain("Questions? Reply to this email.");
+  expect(ack.text).not.toContain("Reply to this email"); // EMAIL_REPLY_TO is not set for e2e
 
   // Story 4.2 (E04-REQ-17..21): without the link's cookie, /my offers "Email me my link again".
   const expired = await applicant.goto("/my/expired");

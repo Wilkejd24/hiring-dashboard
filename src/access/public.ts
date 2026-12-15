@@ -337,7 +337,8 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
     await cleanUp();
     if (isHiringInputError(error) && error.code === "duplicate_application") {
       // E04-REQ-10, 11: nothing new, and the same answer as a new application.
-      // Story 4.5: the acknowledgment again, with a fresh personal link, while the existing application's link would still work.
+      // Story 4.5: the acknowledgment again with a fresh personal link while the existing application's link would still work
+      // (a closed one gets 4.2's plain link email instead; see acknowledgeTx).
       const existing = error.details?.applicationId;
       await recordAuditEvent(getDb(), {
         actorUserId: null,
@@ -347,15 +348,7 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
         recordId: existing ?? null,
         details: { roleId, ...(existing ? { applicationId: existing } : {}), documentCount: 0, actor: PUBLIC_ACTOR.kind },
       });
-      let queued: QueuedSystemMessage | null = null;
-      if (existing && canEmailLinks()) {
-        try {
-          queued = await getDb().transaction((tx) => acknowledgeTx(tx, existing, now));
-        } catch (linkError) {
-          // The repeat answers the same whatever happens to its acknowledgment.
-          console.error("acknowledgment.repeat_failed", errorFields(linkError));
-        }
-      }
+      const queued = existing && acknowledge ? await getDb().transaction((tx) => acknowledgeTx(tx, existing, now)) : null;
       sendAfterResponse([queued]);
       return accepted();
     }

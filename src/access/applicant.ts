@@ -48,7 +48,7 @@ export const LINK_AGAIN_CONFIRMATION = "If that email has an application with us
 export const LINK_AGAIN_INVALID_EMAIL = "Enter the email address you applied with.";
 
 /** Why an issued link was sent (`applicant_link.issued` details.reason). */
-export type LinkIssueReason = "link_again" | "acknowledgment" | "step_sent";
+export type LinkIssueReason = "link_again" | "acknowledgment" | "repeat_application" | "step_sent";
 
 /**
  * Which email carries a new link: the plain link email (default), a step
