@@ -42,22 +42,29 @@ export function SafeguardChecklistCard({
       }
       if (result?.ok) announceSaved("Checklist saved");
       else if (result) setError(result.error.message);
+      else setError("Couldn't save. Try again.");
     });
   }
 
+  // E07-REQ-33, 34: the badge follows the chosen state at once, says Saving… until the save returns, and goes back with the state on a refusal.
+  const complete = SAFEGUARD_CHECKLIST.every((c) => items.find((i) => i.item === c.item)?.state === c.complete);
   return (
     <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="safeguard-checklist">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="m-0">Works-with-minors checklist</h4>
         <span
-          className={`rounded-sm px-2 py-0.5 text-xs font-semibold ${checklist.complete ? "bg-alabaster text-charcoal" : "border border-clay text-charcoal"}`}
+          className={`rounded-sm px-2 py-0.5 text-xs font-semibold ${complete ? "bg-alabaster text-charcoal" : "border border-clay text-charcoal"}`}
           data-testid="safeguard-status"
         >
-          {checklist.complete ? "Complete" : "Not complete"}
+          {complete ? "Complete" : "Not complete"}
+          {pending ? " · Saving…" : ""}
+          <span role="status" aria-live="polite" className="sr-only">
+            {pending ? "Saving" : ""}
+          </span>
         </span>
       </div>
       <p className="mt-1 text-sm text-[#6d6a66]">
-        {checklist.complete ? "Ready to record a hire." : "The candidate can't be marked hired until every item is complete."} Record the status only, never the report.
+        {complete ? "Ready to record a hire." : "The candidate can't be marked hired until every item is complete."} Record the status only, never the report.
       </p>
       <ul className="m-0 mt-3 list-none p-0">
         {items.map((i) => {
@@ -97,11 +104,6 @@ export function SafeguardChecklistCard({
           );
         })}
       </ul>
-      {pending ? (
-        <p role="status" className="mt-2 text-sm text-[#6d6a66]">
-          Saving…
-        </p>
-      ) : null}
       {error ? <ErrorBox>{error}</ErrorBox> : null}
     </div>
   );

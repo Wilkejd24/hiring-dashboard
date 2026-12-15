@@ -20,6 +20,7 @@ import {
 } from "@/src/hiring/setup-definition";
 import { saveStepsAction } from "../../step-actions";
 import { ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../ui";
+import { useStepSaver } from "./setup-steps";
 
 const DISCARD = "Discard your step changes?";
 
@@ -158,6 +159,7 @@ function QuestionFields<Q extends FormQuestion & { long?: boolean }>({
  * Interviewers and Filled roles see a read-only list.
  */
 export function StepsEditor({
+  part,
   roleId,
   status,
   version,
@@ -166,6 +168,8 @@ export function StepsEditor({
   applicationCount,
   editable,
 }: {
+  /** E07-REQ-124: step 4 edits the candidate steps, step 2 the form questions; each posts the other part as last saved. */
+  part: "steps" | "questions";
   roleId: string;
   status: RoleStatus;
   version: number;
@@ -201,31 +205,45 @@ export function StepsEditor({
     setSteps((all) => all.map((s, i) => (i === index ? next : s)));
   }
 
-  function save() {
+  /** Saves this step's part, the other part as last saved. Resolves true when stored, false when refused. */
+  function save(): Promise<boolean> {
     setError(null);
     setErrors({});
-    const posted = { formQuestions: questions, candidateSteps: steps, version: currentVersion };
-    startTransition(async () => {
-      let result: Awaited<ReturnType<typeof saveStepsAction>>;
-      try {
-        result = await saveStepsAction(roleId, posted);
-      } catch {
-        setError("Couldn't save. Check your connection and try again.");
-        return;
-      }
-      if (result.ok) {
-        // Reset to what was stored (trimmed, defaults filled).
-        setQuestions(result.data.formQuestions);
-        setSteps(result.data.candidateSteps);
-        setSaved(snapshot(result.data.formQuestions, result.data.candidateSteps));
-        setCurrentVersion(result.data.version);
-        setMessage(result.data.changed ? (draft ? "Steps saved." : `Saved as setup version ${result.data.version}.`) : "No changes to save.");
-      } else {
-        setErrors(result.error.fields ?? {});
-        setError(result.error.message);
-      }
+    const last = JSON.parse(saved) as { formQuestions: FormQuestion[]; steps: CandidateStep[] };
+    const posted = {
+      formQuestions: part === "questions" ? questions : last.formQuestions,
+      candidateSteps: part === "steps" ? steps : last.steps,
+      version: currentVersion,
+    };
+    return new Promise<boolean>((resolve) => {
+      startTransition(async () => {
+        let result: Awaited<ReturnType<typeof saveStepsAction>>;
+        try {
+          result = await saveStepsAction(roleId, posted);
+        } catch {
+          setError("Couldn't save. Check your connection and try again.");
+          resolve(false);
+          return;
+        }
+        if (result.ok) {
+          // Reset to what was stored (trimmed, defaults filled).
+          setQuestions(result.data.formQuestions);
+          setSteps(result.data.candidateSteps);
+          setSaved(snapshot(result.data.formQuestions, result.data.candidateSteps));
+          setCurrentVersion(result.data.version);
+          setMessage(result.data.changed ? (draft ? "Saved." : `Saved as setup version ${result.data.version}.`) : "No changes to save.");
+          resolve(true);
+        } else {
+          setErrors(result.error.fields ?? {});
+          setError(result.error.message);
+          resolve(false);
+        }
+      });
     });
   }
+
+  // E07-REQ-122: Save and continue saves only when something changed.
+  useStepSaver(part, async () => (editable && dirty ? save() : true));
 
   function discard() {
     const parsed = JSON.parse(saved) as { formQuestions: FormQuestion[]; steps: CandidateStep[] };
@@ -293,9 +311,10 @@ export function StepsEditor({
   if (!editable) {
     return (
       <div data-testid="steps-editor">
-        <h4 className="m-0">Candidate steps</h4>
+        {part === "steps" ? (
+          <>
         {savedSteps.length === 0 ? (
-          <p className="mt-2 text-sm text-[#6d6a66]">No steps.</p>
+          <p className="text-sm text-[#6d6a66]">No steps.</p>
         ) : (
           <ol className="mt-2 flex list-decimal flex-col gap-1 pl-5 text-base" data-testid="steps-readonly">
             {savedSteps.map((s) => (
@@ -307,7 +326,10 @@ export function StepsEditor({
             ))}
           </ol>
         )}
-        <h4 className="mb-0 mt-4">Questions on the application form</h4>
+          </>
+        ) : (
+          <>
+        <h4 className="m-0">Questions on the application form</h4>
         {savedQuestions.length === 0 ? (
           <p className="mt-2 text-sm text-[#6d6a66]">None.</p>
         ) : (
@@ -320,14 +342,17 @@ export function StepsEditor({
             ))}
           </ol>
         )}
+          </>
+        )}
       </div>
     );
   }
 
   return (
     <div data-testid="steps-editor">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="m-0">Candidate steps</h4>
+      {part === "steps" ? (
+        <>
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <span className="rounded-full border border-charcoal px-2 py-0.5 text-xs font-semibold" data-testid="steps-version">
           Setup version {currentVersion}
         </span>
@@ -469,7 +494,9 @@ export function StepsEditor({
         ))}
       </div>
 
-      <hr className="my-5 border-alabaster" />
+        </>
+      ) : (
+        <>
       <h4 className="m-0">Questions on the application form</h4>
       <p className="mt-1 text-sm text-[#6d6a66]">Up to {MAX_FORM_QUESTIONS} short questions, asked when someone applies online.</p>
       <ol className="mt-2 flex flex-col gap-1.5" aria-label="Form questions in order">
@@ -511,6 +538,8 @@ export function StepsEditor({
         + Add form question
       </button>
 
+        </>
+      )}
       {error ? (
         <div className="mt-3">
           <ErrorBox>{error}</ErrorBox>
@@ -529,9 +558,11 @@ export function StepsEditor({
             </div>
           ) : null}
           <div className="mt-2.5 flex gap-2">
-            <button type="button" className={primaryButton} disabled={pending} onClick={save}>
-              {pending ? "Save steps…" : "Save steps"}
-            </button>
+            {!draft ? (
+              <button type="button" className={primaryButton} disabled={pending} onClick={() => void save()}>
+                {pending ? `Save ${part === "steps" ? "steps" : "questions"}…` : `Save ${part === "steps" ? "steps" : "questions"}`}
+              </button>
+            ) : null}
             <button type="button" className={textButton} disabled={pending} onClick={discard}>
               Discard changes
             </button>

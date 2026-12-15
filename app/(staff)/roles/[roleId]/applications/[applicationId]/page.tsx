@@ -12,6 +12,11 @@ import { Refused } from "../../../../refused";
 import { NO_CONTACT_CHIP, OriginBadge, OutcomeBadge, StageName } from "../../../badges";
 import { SavedMessage } from "../../../ui";
 import { NotAvailable } from "../../role-header";
+import { getApplicationNeedsYou } from "@/src/access/application-needs";
+import { OFFERED_STAGE_NAME } from "@/src/hiring/needs-you";
+import { NeedsYouLine } from "./needs-you-line";
+import { GatedSection } from "./show-all-sections";
+import { StageStrip } from "./stage-strip";
 import { AnswersCard } from "./answers-card";
 import { OverviewDocument } from "./overview-document";
 import { ProfileTabs, type ProfileTab } from "./profile-tabs";
@@ -20,6 +25,8 @@ import { DocumentsCard } from "./documents-card";
 import { AddEmailButton, DetailsEditButton } from "./details-edit-button";
 import { HistoryCard } from "./history-card";
 import { ProfileActions } from "./profile-header";
+import { SAFEGUARD_CHECKLIST } from "@/src/hiring/safeguard-checklist";
+import type { OfferedMove } from "./move-menu";
 import { MessagesCard } from "./messages-card";
 import { NotesCard } from "./notes-card";
 import { RecordsCard } from "./records-card";
@@ -72,6 +79,22 @@ export default async function CandidateProfilePage({
   const archives = can(staff.appRole, "candidate.archive");
   const rates = can(staff.appRole, "rating.set");
   const first = firstName(app.person.name);
+  // E07-REQ-32: the Needs-you reasons for the header (the hiring manager's view; none for an archived application).
+  const reasons = manages
+    ? await getApplicationNeedsYou(
+        actorFromSession(staff),
+        app.id,
+        app.role.id,
+        {
+          archived: app.archived !== null,
+          outcome: app.outcome,
+          rating: app.rating,
+          noContact: lastContact?.noContact ?? false,
+          votes: { committee: app.votes.committee, consistory: app.votes.consistory },
+        },
+        now,
+      ).catch(() => [])
+    : [];
   const stageText = stageLabelText(app.stage);
   const candidate = { applicationId: app.id, name: app.person.name, firstName: first, stageText };
   // E02-UX-33: the ended header's actor is the newest history entry of that outcome.
@@ -98,6 +121,32 @@ export default async function CandidateProfilePage({
     source: app.source ?? "",
   };
 
+  const stageIndex = app.ownStages.findIndex((st) => st.id === app.stage.stageId);
+  const stageCount = app.ownStages.length;
+  // E07-REQ-115 / 32: the move a waiting vote offers, opened in the same reason dialog as Move ▾.
+  const offeredStage = app.ownStages.find((st) => st.name.trim().toLowerCase() === OFFERED_STAGE_NAME && app.ownStages.indexOf(st) > stageIndex);
+  const offer: OfferedMove | null =
+    !moves || app.outcome
+      ? null
+      : app.votes.consistory?.outcome === "approved"
+        ? { kind: "hire" }
+        : app.votes.committee?.outcome === "recommended" && !app.votes.consistory && offeredStage
+          ? { kind: "stage", stage: offeredStage }
+          : null;
+  const offerReason =
+    offer?.kind === "hire" && app.votes.consistory
+      ? `Consistory vote: Approved (${formatChurchDate(app.votes.consistory.decidedOn)}).`
+      : app.votes.committee
+        ? `Committee vote: Recommended (${formatChurchDate(app.votes.committee.decidedOn)}).`
+        : "";
+  // E07-REQ-27..30: a section shows once the stage reaches it, or when it holds data (an ended application shows what holds data).
+  const hasCheckStatus = app.checklist ? app.checklist.items.some((i) => {
+        const start = SAFEGUARD_CHECKLIST.find((c) => c.item === i.item)?.states[0].state;
+        return start !== undefined && i.state !== start;
+      }) : false;
+  const showWriteup = stageIndex > 0 || app.writeup !== null;
+  const showCommittee = (stageIndex > 0 && stageIndex >= stageCount - 4) || app.committeeFeedback.length > 0 || app.votes.entries.length > 0;
+  const showCheck = (stageIndex > 0 && stageIndex >= stageCount - 2) || hasCheckStatus;
   const tab: ProfileTab = one(search.tab) === "application" ? "application" : one(search.tab) === "activity" ? "activity" : "overview";
   const writeupCard = (
     <WriteupCard
@@ -213,6 +262,15 @@ export default async function CandidateProfilePage({
                 )}
               </p>
             ) : null}
+            <NeedsYouLine
+              reasons={reasons}
+              roleId={app.role.id}
+              candidate={candidate}
+              canMessage={sends && Boolean(app.person.email)}
+              canSendDecisions={sends}
+              offer={offer}
+              offerReason={offerReason}
+            />
           </div>
           <div className="flex items-start gap-2">
             <ProfileActions
@@ -286,6 +344,9 @@ export default async function CandidateProfilePage({
           </div>
         </div>
         <div className="mt-4">
+          <StageStrip stages={app.ownStages} currentStageId={app.stage.stageId} />
+        </div>
+        <div className="mt-4">
           <RatingControl applicationId={app.id} rating={app.rating} canRate={rates && !app.archived} />
         </div>
       </div>
@@ -345,10 +406,12 @@ export default async function CandidateProfilePage({
                   ) : null}
                 </dl>
               </div>
-              {writeupCard}
-              {committeeCard}
+              <GatedSection show={showWriteup}>{writeupCard}</GatedSection>
+              <GatedSection show={showCommittee}>{committeeCard}</GatedSection>
               {app.checklist ? (
-                <SafeguardChecklistCard applicationId={app.id} checklist={app.checklist} canManage={manages && !app.outcome && !app.archived} />
+                <GatedSection show={showCheck}>
+                  <SafeguardChecklistCard applicationId={app.id} checklist={app.checklist} canManage={manages && !app.outcome && !app.archived} />
+                </GatedSection>
               ) : null}
             </div>
           </div>

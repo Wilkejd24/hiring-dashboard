@@ -108,6 +108,8 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   await expect(hm.getByRole("heading", { name: "Youth Pastor", level: 1 })).toBeVisible();
   await expect(hm.getByTestId("role-status").first()).toHaveText("Draft");
   await expect(hm.getByText("Works with minors", { exact: true }).first()).toBeVisible();
+  // Story 21: the stage editor is step 3 of Setup.
+  await hm.goto(`${roleUrl}/setup?step=3`);
   await expect(hm.getByTestId("stage-row")).toHaveCount(6);
 
   // E02-REQ-05: a Draft rename saves at once.
@@ -197,7 +199,7 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   await expect(hm.getByTestId("details-email")).toHaveText("jordan.park@example.org");
 
   // E02-REQ-08: past Draft, a stage change waits for Save stages and makes version 2.
-  await hm.goto(`${roleUrl}/setup`);
+  await hm.goto(`${roleUrl}/setup?step=3`);
   await hm.getByRole("button", { name: "+ Add stage" }).click();
   await hm.getByLabel("Stage 7 name").fill("Reference check");
   await expect(hm.getByTestId("version-banner")).toContainText("Saving creates setup version 2. The 2 candidates already in this role keep version 1.");
@@ -255,9 +257,12 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   await expect(chad.getByRole("button", { name: "+ Add candidate" })).toHaveCount(0);
   await chad.goto(`${roleUrl}/setup`);
   await expect(chad.getByTestId("role-details-readonly")).toBeVisible();
+  await expect(chad.getByRole("button", { name: "Save and continue" })).toHaveCount(0);
+  await expect(chad.getByRole("button", { name: "Save and finish later" })).toHaveCount(0);
+  await chad.goto(`${roleUrl}/setup?step=3`);
   await expect(chad.getByRole("button", { name: "+ Add stage" })).toHaveCount(0);
-  await expect(chad.getByRole("button", { name: "Save details" })).toHaveCount(0);
   await expect(chad.getByLabel("Stage 1 name")).toHaveCount(0);
+  await expect(chad.getByTestId("stage-row").first()).toBeVisible();
   await chad.goto(samUrl);
   await expect(chad.getByRole("heading", { name: "Sam Rivera", level: 1 })).toBeVisible();
   await expect(chad.getByRole("button", { name: "Edit" })).toHaveCount(0);

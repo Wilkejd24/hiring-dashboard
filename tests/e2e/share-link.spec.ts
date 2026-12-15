@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { showAllSections } from "./profile-tabs";
 
 /**
  * Story 3.3 (E03-REQ-15..31): the hiring manager shares two of three
@@ -101,6 +102,7 @@ test("hiring manager shares two candidates; a committee member reads them on a p
     await addCandidate(hm, roleUrl, "Kim Lee", "kim.share@example.org");
     await addCandidate(hm, roleUrl, "Lou Park", "lou.share@example.org");
     await hm.goto(samUrl);
+    await showAllSections(hm);
     const writeup = hm.getByTestId("writeup-card");
     await writeup.getByRole("button", { name: "Write" }).click();
     await writeup.getByLabel("Summary of the candidate").fill("Leads worship with warmth.");
