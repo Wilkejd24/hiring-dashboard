@@ -8,7 +8,9 @@ import { defaultDecisionTemplate, type SendableMessageKind } from "@/src/comms/m
 import type { Stage } from "@/src/hiring/setup-definition";
 import { Dialog, primaryButton, secondaryButton, textButton } from "../../../ui";
 import { ArchiveDialog, DeleteDialog } from "./archive-controls";
+import { ChangeStartDateDialog } from "./change-start-date-dialog";
 import { EditDetailsDialog } from "./edit-details-dialog";
+import { HiredDialog } from "./hired-dialog";
 import { DECISION_EVENT, SendMessageDialog, type DecisionAnnounced } from "./messages-card";
 import { MoreMenu, PanelDialog, type MoreItem } from "./more-menu";
 import { MoveMenu, ReopenButton, type Candidate } from "./move-menu";
@@ -34,7 +36,11 @@ export type ProfileActionsProps = {
     links: boolean;
     archive: boolean;
     delete: boolean;
+    /** Story 8.1 (E08-REQ-07): change a Hired application's start date. */
+    startDate: boolean;
   };
+  /** Story 8.1: a Hired application's start date (`YYYY-MM-DD`), or null (a hire from before start dates were asked for). */
+  startDate: string | null;
   email: string | null;
   templates: TemplateOption[];
   /** A Sent decision message or a logged decision already tells the candidate (no prompt after a decline). */
@@ -70,6 +76,9 @@ export function ProfileActions(p: ProfileActionsProps) {
   // A decline that is still saving and sending keeps the Move dialog mounted after the application ends.
   const [moveFlow, setMoveFlow] = useState(false);
   const [remove, setRemove] = useState(false);
+  // Story 8.1: the Hired dialog stays mounted while it saves and while the role's close-out is open, though the application is no longer movable.
+  const [hire, setHire] = useState<{ reason: string } | null>(null);
+  const [startDateOpen, setStartDateOpen] = useState(false);
   // E05-REQ-45: the outcome's template, or none (the message opens empty).
   const [prompt, setPrompt] = useState<{ template: TemplateOption | null } | null>(null);
   const messageButton = useRef<HTMLButtonElement>(null);
@@ -95,9 +104,11 @@ export function ProfileActions(p: ProfileActionsProps) {
   });
   useEffect(
     () =>
-      onOpenProfileDialog((which) => {
+      onOpenProfileDialog((which, reason) => {
         const now = latest.current;
-        if (which === "note" && now.can.note) setNote(true);
+        if (which === "hire" && now.can.move) setHire({ reason: reason ?? "" });
+        else if (which === "start-date" && now.can.startDate) setStartDateOpen(true);
+        else if (which === "note" && now.can.note) setNote(true);
         else if (which === "edit" && now.can.edit) setEdit(true);
         else if (which === "message" && now.can.message && now.email) {
           setStartWith(null);
@@ -123,6 +134,9 @@ export function ProfileActions(p: ProfileActionsProps) {
   const hasEmail = Boolean(p.email);
   const items: MoreItem[] = [];
   if (p.can.edit) items.push({ kind: "action", id: "edit", label: "Edit details", onSelect: () => setEdit(true), testId: "more-edit" });
+  if (p.can.startDate) {
+    items.push({ kind: "action", id: "start-date", label: p.startDate ? "Change start date…" : "Set start date…", onSelect: () => setStartDateOpen(true), testId: "more-start-date" });
+  }
   if (p.can.records) {
     items.push({ kind: "action", id: "records", label: "Records and legal hold", onSelect: () => setPanel("records"), testId: "more-records" });
     items.push({ kind: "link", id: "zip", label: "Download record (ZIP)", href: `/records/export/candidates/${p.personId}`, testId: "export-candidate" });
@@ -187,6 +201,29 @@ export function ProfileActions(p: ProfileActionsProps) {
         }
       />
 
+      {hire ? (
+        <HiredDialog
+          open
+          candidate={p.candidate}
+          initialReason={hire.reason}
+          onClose={() => {
+            setHire(null);
+            moreButton.current?.focus();
+          }}
+        />
+      ) : null}
+      {p.can.startDate ? (
+        <ChangeStartDateDialog
+          key={startDateOpen ? "open" : "closed"}
+          open={startDateOpen}
+          onClose={() => {
+            setStartDateOpen(false);
+            backToMore();
+          }}
+          applicationId={p.applicationId}
+          current={p.startDate ?? ""}
+        />
+      ) : null}
       {p.can.note ? <NoteDialog open={note} onClose={() => { setNote(false); noteButton.current?.focus(); }} applicationId={p.applicationId} /> : null}
       {p.can.message && p.email ? (
         <SendMessageDialog

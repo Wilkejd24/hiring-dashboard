@@ -5,6 +5,7 @@ import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 import { sendHeldNow } from "./message-hold";
 import { openTab } from "./profile-tabs";
+import { recordHireDialog } from "./hired-dialog";
 
 /**
  * Story 5.5, message-rule hardening (E05-REQ-42, 44, 45, 47, 48): a candidate
@@ -67,6 +68,12 @@ async function addCandidate(page: Page, roleUrl: string, name: string, email: st
 }
 
 async function end(page: Page, menu: "Decline…" | "Record hire…", verb: "Decline" | "Record hire", opts: { batch?: boolean } = {}) {
+  if (verb === "Record hire") {
+    const hired = await recordHireDialog(page);
+    await expect(hired).toBeHidden();
+    await expect(page.getByTestId("profile-outcome")).toBeVisible();
+    return;
+  }
   await page.getByRole("button", { name: "Move ▾" }).click();
   await page.getByRole("menuitem", { name: menu, exact: true }).click();
   const dialog = page.getByTestId("move-dialog");

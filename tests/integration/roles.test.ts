@@ -10,6 +10,7 @@ import { DEFAULT_STAGE_NAMES, type SetupDefinition } from "@/src/hiring/setup-de
 import { getDb } from "@/src/platform/db";
 import { v7 as uuidv7 } from "uuid";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, resetDatabase } from "./helpers";
+import { HIRE_START } from "./onboarding-helpers";
 
 async function people() {
   const hm = actorFor(await addUser({ email: "hm@example.org", name: "Hana Manager", appRole: "hiring_manager" }));
@@ -318,7 +319,7 @@ describe("roles", () => {
       await addCandidateOk(hm, r.id, { name: "Cy Moss" }),
     ];
     const sam = await addCandidateOk(hm, r.id, { name: "Sam Rivera" });
-    await recordHire(hm, sam, { reason: "Consistory vote" });
+    await recordHire(hm, sam, { reason: "Consistory vote", startDate: HIRE_START });
     expect((await getRole(hm, r.id))!.role.openCount).toBe(3);
 
     // Reason blank with open applications: field error, nothing changed.

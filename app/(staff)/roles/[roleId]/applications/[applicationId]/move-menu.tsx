@@ -8,6 +8,7 @@ import { defaultDecisionTemplate } from "@/src/comms/model";
 import { moveAction, type FormState, type MoveKind } from "../../../actions";
 import { draftMessageAction, retryMessageAction, sendMessageAction } from "../../../message-actions";
 import { announceDecision } from "./messages-card";
+import { openProfileDialog } from "./profile-dialogs";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
 
 export type Candidate = { applicationId: string; name: string; firstName: string; stageText: string };
@@ -191,7 +192,11 @@ export function MoveMenu({
             <button type="button" role="menuitem" className={item} onClick={() => choose(m.withdrew)}>
               Withdrew…
             </button>
-            <button type="button" role="menuitem" className={item} onClick={() => choose(m.hire)}>
+            <button type="button" role="menuitem" className={item} onClick={() => {
+                // Story 8.1: Record hire has its own dialog (start date, close this role), kept in the profile header.
+                setOpen(false);
+                openProfileDialog("hire");
+              }}>
               Record hire…
             </button>
           </div>
@@ -261,7 +266,13 @@ export function OfferedMoveButton({ candidate, offer, reason }: { candidate: Can
   const label = offer.kind === "stage" ? `${chosen.title}…` : offer.kind === "hire" ? "Record hire…" : "Decline…";
   return (
     <>
-      <button ref={button} type="button" className={secondaryButton} onClick={() => setMove(chosen)} data-testid="offered-move">
+      <button
+        ref={button}
+        type="button"
+        className={secondaryButton}
+        onClick={() => (offer.kind === "hire" ? openProfileDialog("hire", reason) : setMove(chosen))}
+        data-testid="offered-move"
+      >
         {label}
       </button>
       <ReasonDialog

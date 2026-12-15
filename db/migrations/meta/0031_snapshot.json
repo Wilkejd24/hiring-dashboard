@@ -1,5 +1,5 @@
 {
-  "id": "e6073c2e-c6bb-4a68-b64a-a0fa58a1dd6e",
+  "id": "03cb5190-d2df-4516-8f15-120f7f9b0b9e",
   "prevId": "d6adba2b-0706-432c-8887-ae44d323a4ef",
   "version": "7",
   "dialect": "postgresql",
@@ -2600,6 +2600,104 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.onboarding": {
+      "name": "onboarding",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "application_id": {
+          "name": "application_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "start_date": {
+          "name": "start_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'not_started'"
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "onboarding_application_id_application_id_fk": {
+          "name": "onboarding_application_id_application_id_fk",
+          "tableFrom": "onboarding",
+          "tableTo": "application",
+          "columnsFrom": [
+            "application_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "onboarding_created_by_user_id_fk": {
+          "name": "onboarding_created_by_user_id_fk",
+          "tableFrom": "onboarding",
+          "tableTo": "user",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "onboarding_application_unique": {
+          "name": "onboarding_application_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "application_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "onboarding_status_known": {
+          "name": "onboarding_status_known",
+          "value": "\"onboarding\".\"status\" in ('not_started', 'active', 'cancelled')"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.onboarding_template": {
       "name": "onboarding_template",
       "schema": "",
@@ -4166,30 +4264,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "send_after": {
-          "name": "send_after",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "batch_id": {
-          "name": "batch_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cancelled_by": {
-          "name": "cancelled_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cancel_reason": {
-          "name": "cancel_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -4210,38 +4284,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "message_send_after_idx": {
-          "name": "message_send_after_idx",
-          "columns": [
-            {
-              "expression": "send_after",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"message\".\"send_after\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "message_batch_idx": {
-          "name": "message_batch_idx",
-          "columns": [
-            {
-              "expression": "batch_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"message\".\"batch_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -4286,37 +4328,12 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "message_cancelled_by_user_id_fk": {
-          "name": "message_cancelled_by_user_id_fk",
-          "tableFrom": "message",
-          "tableTo": "user",
-          "columnsFrom": [
-            "cancelled_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "message_send_after_when_scheduled": {
-          "name": "message_send_after_when_scheduled",
-          "value": "(\"message\".\"status\"::text = 'scheduled') = (\"message\".\"send_after\" is not null)"
-        },
-        "message_cancel_when_cancelled": {
-          "name": "message_cancel_when_cancelled",
-          "value": "(\"message\".\"status\"::text = 'cancelled') = (\"message\".\"cancel_reason\" is not null)"
-        },
-        "message_cancel_reason_allowed": {
-          "name": "message_cancel_reason_allowed",
-          "value": "\"message\".\"cancel_reason\" is null or \"message\".\"cancel_reason\" in ('sender', 'archived', 'no_decision', 'decision_changed')"
-        },
         "message_sent_at_when_sent": {
           "name": "message_sent_at_when_sent",
           "value": "(\"message\".\"status\" = 'sent') = (\"message\".\"sent_at\" is not null)"
@@ -4521,7 +4538,9 @@
         "safeguard_check_updated",
         "archived",
         "unarchived",
-        "contact_corrected"
+        "contact_corrected",
+        "start_date_set",
+        "start_date_changed"
       ]
     },
     "public.application_origin": {
@@ -4607,9 +4626,7 @@
       "values": [
         "sending",
         "sent",
-        "failed",
-        "scheduled",
-        "cancelled"
+        "failed"
       ]
     }
   },

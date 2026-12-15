@@ -146,6 +146,9 @@ export const historyKinds = [
   "unarchived",
   // Epic 5 story 5.5 (migration 0028): a logged contact's date or decision tick corrected (D12).
   "contact_corrected",
+  // Epic 8 story 8.1 (migration 0029_onboarding): the start date set with Hired, and later moved (AD-E8).
+  "start_date_set",
+  "start_date_changed",
 ] as const;
 export type HistoryKind = (typeof historyKinds)[number];
 

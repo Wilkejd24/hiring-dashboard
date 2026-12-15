@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HIRE_START } from "./onboarding-helpers";
 
 /**
  * Story 5.5, message-rule hardening (E05-REQ-40..49, OKR-2, INV-5, INV-9):
@@ -139,7 +140,7 @@ describe("E05-REQ-42: told for this decision", () => {
 
     expect((await reopenApplication(hm, sam, { reason: "Declined by mistake" })).ok).toBe(true);
     expect((await listContacts(hm, sam)).decisionTold).toBe(false);
-    expect((await recordHire(hm, sam, { reason: "Best fit" })).ok).toBe(true);
+    expect((await recordHire(hm, sam, { reason: "Best fit", startDate: HIRE_START })).ok).toBe(true);
     expect((await listContacts(hm, sam)).decisionTold).toBe(false);
 
     await fill(roleId);
@@ -256,7 +257,7 @@ describe("E05-REQ-43: no late decision retry", () => {
     const { hm, roleId } = await setup();
     const { sam, failedId, stuck } = await declinedWithFailedAndStuck(hm, roleId);
     expect((await reopenApplication(hm, sam, { reason: "Declined by mistake" })).ok).toBe(true);
-    expect((await recordHire(hm, sam, { reason: "Best fit" })).ok).toBe(true);
+    expect((await recordHire(hm, sam, { reason: "Best fit", startDate: HIRE_START })).ok).toBe(true);
 
     expect(await retryMessage(hm, failedId)).toMatchObject({ ok: false, error: { code: "invalid_input", message: DECISION_CHANGED_RETRY_MESSAGE } });
     expect(await resendMessage(hm, stuck, true)).toMatchObject({ ok: false, error: { code: "invalid_input", message: DECISION_CHANGED_RETRY_MESSAGE } });
