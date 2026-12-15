@@ -229,6 +229,13 @@ export function MessagesCard({
   );
 }
 
+/** E05-REQ-43: why a Failed or stuck decision message offers no Try again. */
+const RETRY_BLOCKED_TEXT: Record<NonNullable<MessageItem["retryBlocked"]>, string> = {
+  told: "Not sent again: this candidate was already told.",
+  decision_changed: "Not sent again: the decision changed since this message.",
+  no_decision: "This application has no decision now. Send a new message instead.",
+};
+
 function MessageRow({ message: m, canSend }: { message: MessageItem; canSend: boolean }) {
   const [shown, setShown] = useState(false);
   const [resending, setResending] = useState(false);
@@ -274,9 +281,7 @@ function MessageRow({ message: m, canSend }: { message: MessageItem; canSend: bo
       {m.redacted && m.status !== "sent" ? <p className="mt-1 text-sm text-[#6d6a66]">This message held a personal link, so it can&apos;t be sent again.</p> : null}
       {m.retryBlocked ? (
         <p className="mt-1 text-sm text-[#6d6a66]" data-testid="message-retry-blocked">
-          {m.retryBlocked === "told"
-            ? "Not sent again: this candidate was already told."
-            : "Not sent again: the decision changed since this message."}
+          {RETRY_BLOCKED_TEXT[m.retryBlocked]}
         </p>
       ) : null}
       <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -405,6 +410,7 @@ function ContactRow({ contact: c, canCorrect }: { contact: ContactItem; canCorre
             <button
               type="button"
               className="px-0 text-[13px] font-semibold text-charcoal underline underline-offset-4 hover:decoration-2"
+              aria-label={`Correct the ${contactWayLabel(c.way).toLowerCase()} contact of ${formatChurchDate(c.contactedOn)}`}
               onClick={() => setCorrecting(true)}
             >
               Correct

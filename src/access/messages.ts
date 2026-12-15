@@ -487,7 +487,8 @@ export type ContactCorrection = { changed: boolean };
  * recorded with rule `not_logger`. Event `contact.corrected` on the contact
  * with ids, `isDecision` and the names of the changed fields: never the
  * reason or the note (INV-9; the reason is kept in the history). The same
- * values return ok with `changed: false` and record nothing.
+ * values return ok with `changed: false` and record nothing. An archived
+ * candidate's contact is refused (story 6.11, rule `archived`).
  */
 export async function correctContact(actor: Actor | null, contactId: string, input: unknown, now: Date = new Date()): Promise<ActionResult<ContactCorrection>> {
   const refused = await permissionFirst<ContactCorrection>(actor, "message.send", "contact.corrected", { type: "logged_contact", id: contactId });
@@ -508,6 +509,8 @@ export async function correctContact(actor: Actor | null, contactId: string, inp
       async (tx, a) => {
         const state = await getActorStateTx(tx, a.userId);
         const result = await correctContactTx(tx, contactId, { userId: a.userId, isAdmin: state?.appRole === "admin" }, parsed.data, now);
+        // Story 6.11: an archived candidate is read only (rolls the correction back; recorded with rule `archived`).
+        if (result) await assertNotArchivedTx(tx, result.applicationId);
         if (result && result.changed.length === 0) {
           unchanged = true;
           return null;

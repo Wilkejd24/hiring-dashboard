@@ -23,7 +23,7 @@ vi.mock("@/src/platform/email", async (importOriginal) => {
   };
 });
 
-const { getApplication } = await import("@/src/access/candidates");
+const { archiveCandidate, getApplication } = await import("@/src/access/candidates");
 const {
   correctContact,
   listContacts,
@@ -38,7 +38,7 @@ const {
 const { declineApplication, recordHire, reopenApplication } = await import("@/src/access/moves");
 const { getRole, listRoles } = await import("@/src/access/roles");
 const { NOT_LOGGER_MESSAGE, REASON_REQUIRED, REASON_TOO_LONG, FUTURE_CONTACT_DATE, OLD_CONTACT_DATE } = await import("@/src/comms/contacts");
-const { ALREADY_TOLD_RETRY_MESSAGE, DECISION_CHANGED_RETRY_MESSAGE } = await import("@/src/comms/messages");
+const { ALREADY_TOLD_RETRY_MESSAGE, DECISION_CHANGED_RETRY_MESSAGE, NO_DECISION_RETRY_MESSAGE } = await import("@/src/comms/messages");
 const { defaultDecisionTemplate } = await import("@/src/comms/model");
 const { loggedContact, message } = await import("@/src/comms/schema");
 const { STARTER_TEMPLATES } = await import("@/src/comms/starter-templates");
@@ -181,7 +181,7 @@ describe("E05-REQ-42: told for this decision", () => {
     expect(await readout(hm, roleId)).toEqual({ decided: 1, told: 1, toldWithin: 1, waiting: 0 });
   });
 
-  it("a decision contact logged by code before migration 0027 (no mark) counts from when it was recorded", async () => {
+  it("a decision contact logged by code before migration 0028 (no mark) counts from when it was recorded", async () => {
     const { hm, roleId } = await setup();
     const sam = await candidate(hm, roleId, "Sam Rivera");
     await ownerDb().update(application).set({ outcome: "declined", outcomeReason: "Reason", decidedAt: new Date(Date.now() - DAY) }).where(eq(application.id, sam));
@@ -218,26 +218,73 @@ describe("E05-REQ-43: no late decision retry", () => {
     expect((await ownerDb().select().from(message).where(eq(message.id, failedId)))[0]).toMatchObject({ status: "failed", attempts: 1 });
   });
 
-  it("a Failed decision, then the application reopened: refused, the decision changed; a stuck one can't be resent either", async () => {
-    const { hm, roleId } = await setup();
+  /** Declined two days ago; a Failed decision message and one stuck Sending for a day, both for that decline. */
+  async function declinedWithFailedAndStuck(hm: Actor, roleId: string) {
     const sam = await candidate(hm, roleId, "Sam Rivera");
     expect((await declineApplication(hm, sam, { reason: "Not this time" })).ok).toBe(true);
+    await ownerDb().update(application).set({ decidedAt: new Date(Date.now() - 2 * DAY) }).where(eq(application.id, sam));
     email.refuse.add("sam@example.org");
     const failed = await sendDecision(hm, sam);
-    const failedId = failed.ok ? failed.data.messageId : "";
-    // A decision message stuck Sending for a day (story 6.10's confirmed resend).
+    expect(failed).toMatchObject({ ok: true, data: { status: "failed" } });
+    // Story 6.10's confirmed resend applies to it (Sending 23 hours or more).
     const stuck = await addMessage(sam, "decision", "sending", new Date(Date.now() - DAY));
+    expect((await listMessages(hm, sam)).map((m) => [m.retryable || m.resendable, m.retryBlocked])).toEqual([
+      [true, null],
+      [true, null],
+    ]);
+    return { sam, failedId: failed.ok ? failed.data.messageId : "", stuck };
+  }
+
+  const blocked = async (hm: Actor, sam: string) => (await listMessages(hm, sam)).map((m) => [m.id, m.retryable, m.resendable, m.retryBlocked]);
+
+  it("a Failed decision, then the application reopened: refused, no decision now; a stuck one can't be resent either", async () => {
+    const { hm, roleId } = await setup();
+    const { sam, failedId, stuck } = await declinedWithFailedAndStuck(hm, roleId);
     expect((await reopenApplication(hm, sam, { reason: "Declined by mistake" })).ok).toBe(true);
+
+    expect(await retryMessage(hm, failedId)).toMatchObject({ ok: false, error: { code: "invalid_input", message: NO_DECISION_RETRY_MESSAGE } });
+    expect(await resendMessage(hm, stuck, true)).toMatchObject({ ok: false, error: { code: "invalid_input", message: NO_DECISION_RETRY_MESSAGE } });
+    expect(await blocked(hm, sam)).toEqual(
+      expect.arrayContaining([
+        [failedId, false, false, "no_decision"],
+        [stuck, false, false, "no_decision"],
+      ]),
+    );
+  });
+
+  it("a Failed decline message, reopened, then hired (no Sent message for the hire): refused, the decision changed", async () => {
+    const { hm, roleId } = await setup();
+    const { sam, failedId, stuck } = await declinedWithFailedAndStuck(hm, roleId);
+    expect((await reopenApplication(hm, sam, { reason: "Declined by mistake" })).ok).toBe(true);
+    expect((await recordHire(hm, sam, { reason: "Best fit" })).ok).toBe(true);
 
     expect(await retryMessage(hm, failedId)).toMatchObject({ ok: false, error: { code: "invalid_input", message: DECISION_CHANGED_RETRY_MESSAGE } });
     expect(await resendMessage(hm, stuck, true)).toMatchObject({ ok: false, error: { code: "invalid_input", message: DECISION_CHANGED_RETRY_MESSAGE } });
-    const items = await listMessages(hm, sam);
-    expect(items.map((m) => [m.id, m.retryable, m.resendable, m.retryBlocked])).toEqual(
+    expect(await blocked(hm, sam)).toEqual(
       expect.arrayContaining([
         [failedId, false, false, "decision_changed"],
         [stuck, false, false, "decision_changed"],
       ]),
     );
+    expect(await ownerDb().select().from(message).where(eq(message.status, "sent"))).toHaveLength(0);
+  });
+
+  it("a decision message on an application never decided: refused, no decision now", async () => {
+    const { hm, roleId } = await setup();
+    const sam = await candidate(hm, roleId, "Sam Rivera");
+    const failed = await addMessage(sam, "decision", "failed", new Date());
+    expect((await listMessages(hm, sam))[0]).toMatchObject({ retryable: false, retryBlocked: "no_decision" });
+    expect(await retryMessage(hm, failed)).toMatchObject({ ok: false, error: { code: "invalid_input", message: NO_DECISION_RETRY_MESSAGE } });
+  });
+
+  it("a fresh Sending decision message isn't marked blocked (it isn't retryable yet), even when the candidate is told", async () => {
+    const { hm, roleId } = await setup();
+    const sam = await candidate(hm, roleId, "Sam Rivera");
+    expect((await declineApplication(hm, sam, { reason: "Not this time" })).ok).toBe(true);
+    expect(await sendDecision(hm, sam)).toMatchObject({ ok: true, data: { status: "sent" } });
+    const fresh = await addMessage(sam, "decision", "sending", new Date());
+    const item = (await listMessages(hm, sam)).find((m) => m.id === fresh)!;
+    expect(item).toMatchObject({ status: "sending", retryable: false, resendable: false, retryBlocked: null });
   });
 
   it("an update message is retried as before", async () => {
@@ -310,6 +357,16 @@ describe("E05-REQ-46: imported decisions", () => {
       fast,
     );
     expect(result.ok && result.data.results.map((r) => r.result)).toEqual(["not_decided"]);
+  });
+
+  it("an imported application decided at exactly its import time is left out too", async () => {
+    const { hm, roleId } = await setup();
+    const same = await candidate(hm, roleId, "Sid Same");
+    const at = new Date(Date.now() - DAY);
+    await ownerDb().update(application).set({ origin: "imported", createdAt: at, outcome: "declined", outcomeReason: "Reason", decidedAt: at }).where(eq(application.id, same));
+    await fill(roleId);
+    expect(await readout(hm, roleId)).toEqual({ decided: 0, told: 0, toldWithin: 0, waiting: 0 });
+    expect((await screenOf(hm, roleId)).recipients).toEqual([]);
   });
 });
 
@@ -417,6 +474,39 @@ describe("E05-REQ-47..49: correct a logged contact", () => {
       ["refused", hm2.userId, contactId, { permission: "message.send", rule: "not_logger" }],
       ["refused", chad.userId, contactId, { permission: "message.send" }],
     ]);
+  });
+
+  it("an archived candidate's contact can't be corrected: refused (rule archived) and recorded, nothing changed", async () => {
+    const { hm, roleId } = await setup();
+    const sam = await candidate(hm, roleId, "Sam Rivera");
+    const contactId = await logged(hm, sam, "2026-12-14");
+    expect((await archiveCandidate(hm, sam)).ok).toBe(true);
+    expect(await correctContact(hm, contactId, { contactedOn: "2026-12-10", isDecision: true, reason: "Fix" })).toEqual({
+      ok: false,
+      error: { code: "forbidden", message: "This candidate is archived. Unarchive them to make changes." },
+    });
+    expect((await ownerDb().select().from(loggedContact))[0]).toMatchObject({ contactedOn: "2026-12-14", isDecision: false, decisionMarkedAt: null });
+    expect(await ownerDb().select().from(applicationHistory).where(eq(applicationHistory.kind, "contact_corrected"))).toHaveLength(0);
+    const events = (await auditEvents()).filter((e) => e.action === "contact.corrected");
+    expect(events.map((e) => [e.outcome, e.details])).toEqual([["refused", { permission: "message.send", rule: "archived" }]]);
+  });
+
+  it("a contact logged over a year ago can have only its tick changed (its date isn't checked again)", async () => {
+    const { hm, roleId } = await setup();
+    const NOW = new Date("2026-12-15T18:00:00Z");
+    const sam = await candidate(hm, roleId, "Sam Rivera");
+    const contactId = uuidv7();
+    await ownerDb().insert(loggedContact).values({ id: contactId, applicationId: sam, contactedOn: "2025-10-01", way: "phone", isDecision: false, loggedBy: hm.userId });
+    expect(await correctContact(hm, contactId, { contactedOn: "2025-10-01", isDecision: true, reason: "That call gave the decision" }, NOW)).toEqual({ ok: true, data: { changed: true } });
+    expect((await ownerDb().select().from(loggedContact))[0]).toMatchObject({ contactedOn: "2025-10-01", isDecision: true });
+  });
+
+  it("migration 0028's check: a contact not marked as the decision can't hold a decision_marked_at", async () => {
+    const { hm, roleId } = await setup();
+    const sam = await candidate(hm, roleId, "Sam Rivera");
+    await expect(
+      ownerDb().insert(loggedContact).values({ id: uuidv7(), applicationId: sam, contactedOn: "2026-12-14", way: "phone", isDecision: false, decisionMarkedAt: new Date(), loggedBy: hm.userId }),
+    ).rejects.toMatchObject({ cause: { constraint: "logged_contact_decision_marked" } });
   });
 
   it("an unknown contact is not found", async () => {

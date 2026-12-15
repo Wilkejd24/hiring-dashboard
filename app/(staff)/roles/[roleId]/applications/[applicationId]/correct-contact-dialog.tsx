@@ -72,7 +72,9 @@ export function CorrectContactDialog({ open, onClose, contact: c }: { open: bool
             type="date"
             className={inputClass}
             value={contactedOn}
-            min={shiftChurchDate(today, -CONTACT_MAX_AGE_DAYS)}
+            // Only a changed date must be within the last year (the server checks the same), so a tick-only
+            // correction of an older contact isn't blocked by the browser.
+            min={contactedOn === c.contactedOn ? undefined : shiftChurchDate(today, -CONTACT_MAX_AGE_DAYS)}
             max={today}
             required
             disabled={saving}

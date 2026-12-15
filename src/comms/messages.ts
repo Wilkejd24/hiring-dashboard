@@ -80,6 +80,8 @@ export const UNCONFIRMED_RESEND_MESSAGE =
 export const ALREADY_TOLD_RETRY_MESSAGE = "This candidate was already told.";
 /** E05-REQ-43: nor once the decision changed (reopened, or decided again) since it was recorded. */
 export const DECISION_CHANGED_RETRY_MESSAGE = "The decision changed since this message.";
+/** E05-REQ-43: nor while the application has no decision (never decided, or reopened). */
+export const NO_DECISION_RETRY_MESSAGE = "This application has no decision now. Send a new message instead.";
 /** Story 6.10: a confirmed resend of a message that doesn't need one (Failed, or stuck under 23 hours). */
 export const RESEND_NOT_NEEDED_MESSAGE = "This message doesn't need a confirmed resend. Reload the page.";
 
@@ -338,17 +340,19 @@ export function canRetry(status: MessageStatus, updatedAt: Date, createdAt: Date
 }
 
 /** Why a decision message may no longer be sent again (E05-REQ-43), or null. */
-export type RetryBlock = "told" | "decision_changed";
+export type RetryBlock = "told" | "decision_changed" | "no_decision";
 
 /**
  * E05-REQ-43: a decision message is for the decision it was recorded under.
- * Once the application has no decision, or one made after the message was
- * recorded, it is `decision_changed`; once the candidate is told for the
+ * While the application has no decision (never decided, or reopened) it is
+ * `no_decision`; with one made after the message was recorded,
+ * `decision_changed`; once the candidate is told for the
  * current decision (`./told.ts`), `told`. Other kinds are never blocked.
  */
 function retryBlock(kind: MessageKind, createdAt: Date, decidedAt: Date | null, told: boolean): RetryBlock | null {
   if (kind !== "decision") return null;
-  if (!decidedAt || decidedAt.getTime() > createdAt.getTime()) return "decision_changed";
+  if (!decidedAt) return "no_decision";
+  if (decidedAt.getTime() > createdAt.getTime()) return "decision_changed";
   return told ? "told" : null;
 }
 
@@ -409,6 +413,7 @@ export async function prepareRetryTx(
   if (found.redacted) throw new HiringInputError("invalid_input", REDACTED_RETRY_MESSAGE);
   if (found.kind === "decision") {
     const block = retryBlock(found.kind, found.createdAt, found.decidedAt, await isToldTx(tx, found.applicationId, now));
+    if (block === "no_decision") throw new HiringInputError("invalid_input", NO_DECISION_RETRY_MESSAGE);
     if (block === "decision_changed") throw new HiringInputError("invalid_input", DECISION_CHANGED_RETRY_MESSAGE);
     if (block === "told") throw new HiringInputError("invalid_input", ALREADY_TOLD_RETRY_MESSAGE);
   }
@@ -460,7 +465,10 @@ export type MessageItem = {
   retryable: boolean;
   /** Sending for 23 hours or more, not redacted and not blocked (story 6.10): only Send again, after confirming, is offered. */
   resendable: boolean;
-  /** E05-REQ-43: a decision message not sent again because the candidate was told or the decision changed; null otherwise. */
+  /**
+   * E05-REQ-43: a Failed or stale-Sending decision message not sent again because the candidate was told, the decision
+   * changed, or there is no decision now; null otherwise (and for a fresh Sending or Sent message).
+   */
   retryBlocked: RetryBlock | null;
   /** Sending for 10 minutes: the send was cut off or its result was not recorded; it may not have been sent. */
   unconfirmed: boolean;
@@ -496,7 +504,8 @@ export async function listMessagesTx(tx: Tx, applicationId: string, now: Date = 
   const told = decisions ? await isToldTx(tx, applicationId, now) : false;
   return rows.map(({ updatedAt, ...r }) => {
     const rule = retryRule(r.status, updatedAt, r.createdAt, now);
-    const blocked = r.status === "sent" ? null : retryBlock(r.kind, r.createdAt, app?.decidedAt ?? null, told);
+    // Only a message that could otherwise go again (Failed, or Sending 10 minutes or more) says why it won't.
+    const blocked = rule === "none" ? null : retryBlock(r.kind, r.createdAt, app?.decidedAt ?? null, told);
     return {
       ...r,
       failure: r.failure as MessageFailure | null,

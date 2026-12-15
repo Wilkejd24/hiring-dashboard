@@ -22,13 +22,13 @@ function correctionParts(value: string | null): { date?: string; decision?: stri
   return parts;
 }
 
-/** E05-REQ-48: "date Dec 3 → Dec 1, decision no → yes": only what changed. */
+/** E05-REQ-48: "date Dec 3 → Dec 1, marked as the decision": only what changed. */
 function correctionText(h: HistoryItem): string {
   const from = correctionParts(h.from);
   const to = correctionParts(h.to);
   const changes: string[] = [];
   if (from.date && to.date && from.date !== to.date) changes.push(`date ${formatChurchDate(from.date)} → ${formatChurchDate(to.date)}`);
-  if (from.decision && to.decision && from.decision !== to.decision) changes.push(`decision ${from.decision} → ${to.decision}`);
+  if (from.decision && to.decision && from.decision !== to.decision) changes.push(to.decision === "yes" ? "marked as the decision" : "no longer marked as the decision");
   return changes.length > 0 ? `corrected a logged contact: ${changes.join(", ")}` : "corrected a logged contact";
 }
 

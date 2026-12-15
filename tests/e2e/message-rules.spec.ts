@@ -14,6 +14,9 @@ import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwri
 
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
 const HM_EMAIL = "rhea.rules@example.org";
+// Unique names: other specs share the e2e database (records.spec adds "Ivan Interviewer").
+const OTHER_HM_EMAIL = "hollis.otherhm.rules@example.org";
+const OTHER_HM_NAME = "Hollis Otherhm";
 const ROLE = "Worship Coordinator (rules)";
 const WELCOME_ABOARD = "0193c000-0000-7000-8000-000000000005";
 
@@ -84,6 +87,10 @@ test("reopened then hired is untold; no Welcome aboard starts empty; unconfirmed
   await pool.query(
     `INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, $2, $3, true, 'hiring_manager', true) ON CONFLICT (email) DO NOTHING`,
     [uuidv7(), "Rhea Rules", HM_EMAIL],
+  );
+  await pool.query(
+    `INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, $2, $3, true, 'hiring_manager', true) ON CONFLICT (email) DO NOTHING`,
+    [uuidv7(), OTHER_HM_NAME, OTHER_HM_EMAIL],
   );
 
   try {
@@ -181,7 +188,8 @@ test("reopened then hired is untold; no Welcome aboard starts empty; unconfirmed
     await log.getByRole("button", { name: "Log contact" }).click();
     await expect(log).toBeHidden();
     const contact = hm.getByTestId("logged-contact");
-    await contact.getByRole("button", { name: "Correct" }).click();
+    // Each Correct names its contact (E05-REQ-47).
+    await contact.getByRole("button", { name: /^Correct the phone contact of \w{3} \d{1,2}$/ }).click();
     const correct = hm.getByTestId("correct-contact-dialog");
     await expect(correct.getByRole("button", { name: "Save correction" })).toBeDisabled();
     const day = new Date(`${today}T12:00:00Z`);
@@ -194,12 +202,36 @@ test("reopened then hired is untold; no Welcome aboard starts empty; unconfirmed
     await expect(correct).toBeHidden();
     await expect(contact.getByTestId("contact-decision")).toBeVisible();
     const entry = hm.getByTestId("history-entry").first();
-    await expect(entry).toContainText(/Rhea Rules corrected a logged contact: date \w{3} \d{1,2} → \w{3} \d{1,2}, decision no → yes/);
+    await expect(entry).toContainText(/Rhea Rules corrected a logged contact: date \w{3} \d{1,2} → \w{3} \d{1,2}, marked as the decision/);
     await expect(entry.getByTestId("history-reason")).toHaveText("The call was yesterday, and it gave the decision.");
 
     // The readout now counts Rae as told.
     await hm.goto(roleUrl);
     await expect(hm.getByTestId("decision-readout-text")).toHaveText("Decision messages: 1 of 2 told · 1 within 5 business days");
+
+    // E05-REQ-43: a Failed decision message for the hire, after Rae was told: no Try again, and the card says why.
+    const raeId = raeUrl.split("/").at(-1)!;
+    const late = uuidv7();
+    await pool.query(
+      `INSERT INTO message (id, application_id, kind, to_email, subject, body, status, failure, attempts, idempotency_key, created_at, updated_at)
+       VALUES ($1, $2, 'decision', 'rae.reopened.e2e@example.org', 'Welcome late', 'Welcome.', 'failed', 'refused', 1, $3, now(), now())`,
+      [late, raeId, late],
+    );
+    await hm.goto(raeUrl);
+    const lateRow = hm.getByTestId("message").filter({ hasText: "Welcome late" });
+    await expect(lateRow.getByTestId("message-retry-blocked")).toHaveText("Not sent again: this candidate was already told.");
+    await expect(lateRow.getByRole("button", { name: "Try again" })).toHaveCount(0);
+
+    // D12, E05-REQ-49: another hiring manager sees no Correct on Rhea's contact; an admin does.
+    const other = await (await browser.newContext()).newPage();
+    await signIn(other, OTHER_HM_EMAIL);
+    await other.goto(raeUrl);
+    await expect(other.getByTestId("logged-contact")).toBeVisible();
+    await expect(other.getByTestId("logged-contact").getByRole("button", { name: /^Correct/ })).toHaveCount(0);
+    const admin = await (await browser.newContext()).newPage();
+    await signIn(admin, E2E_ADMIN_EMAIL);
+    await admin.goto(raeUrl);
+    await expect(admin.getByTestId("logged-contact").getByRole("button", { name: /^Correct the phone contact of/ })).toBeVisible();
   } finally {
     await pool.query(`UPDATE message_template SET retired_at = NULL WHERE id = $1`, [WELCOME_ABOARD]);
     await pool.end();
