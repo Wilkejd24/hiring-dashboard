@@ -1,6 +1,6 @@
 {
-  "id": "a2b2ae71-0925-4a6f-9b90-6fa5792644e0",
-  "prevId": "4228e2ba-9a4a-4e9e-91e6-8019ee32ea37",
+  "id": "2719f811-8951-49fb-9091-bc34947d12bd",
+  "prevId": "8537724b-b759-4b8d-af00-1378c5a23cd8",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1244,6 +1244,52 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.application_form_answer": {
+      "name": "application_form_answer",
+      "schema": "",
+      "columns": {
+        "application_id": {
+          "name": "application_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "content": {
+          "name": "content",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "application_form_answer_application_id_application_id_fk": {
+          "name": "application_form_answer_application_id_application_id_fk",
+          "tableFrom": "application_form_answer",
+          "tableTo": "application",
+          "columnsFrom": [
+            "application_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.application_history": {
       "name": "application_history",
       "schema": "",
@@ -1360,6 +1406,116 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.candidate_step": {
+      "name": "candidate_step",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "application_id": {
+          "name": "application_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "step_id": {
+          "name": "step_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sent_by": {
+          "name": "sent_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "completed_at": {
+          "name": "completed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "candidate_step_application_id_application_id_fk": {
+          "name": "candidate_step_application_id_application_id_fk",
+          "tableFrom": "candidate_step",
+          "tableTo": "application",
+          "columnsFrom": [
+            "application_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "candidate_step_sent_by_user_id_fk": {
+          "name": "candidate_step_sent_by_user_id_fk",
+          "tableFrom": "candidate_step",
+          "tableTo": "user",
+          "columnsFrom": [
+            "sent_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "candidate_step_application_step_unique": {
+          "name": "candidate_step_application_step_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "application_id",
+            "step_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "candidate_step_kind_allowed": {
+          "name": "candidate_step_kind_allowed",
+          "value": "\"candidate_step\".\"kind\" in ('questionnaire', 'intro_video', 'assessments')"
+        },
+        "candidate_step_status_allowed": {
+          "name": "candidate_step_status_allowed",
+          "value": "\"candidate_step\".\"status\" in ('sent', 'completed')"
+        },
+        "candidate_step_completed_at_when_completed": {
+          "name": "candidate_step_completed_at_when_completed",
+          "value": "(\"candidate_step\".\"status\" = 'completed') = (\"candidate_step\".\"completed_at\" is not null)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.candidate_writeup": {
@@ -2298,6 +2454,129 @@
           "value": "char_length(\"share_link_viewer\".\"name\") between 1 and 80"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.step_submission": {
+      "name": "step_submission",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "candidate_step_id": {
+          "name": "candidate_step_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "application_id": {
+          "name": "application_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "content": {
+          "name": "content",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "submitted_at": {
+          "name": "submitted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "superseded_at": {
+          "name": "superseded_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "step_submission_candidate_step_idx": {
+          "name": "step_submission_candidate_step_idx",
+          "columns": [
+            {
+              "expression": "candidate_step_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "step_submission_application_idx": {
+          "name": "step_submission_application_idx",
+          "columns": [
+            {
+              "expression": "application_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "step_submission_one_live_idx": {
+          "name": "step_submission_one_live_idx",
+          "columns": [
+            {
+              "expression": "candidate_step_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"step_submission\".\"superseded_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "step_submission_candidate_step_id_candidate_step_id_fk": {
+          "name": "step_submission_candidate_step_id_candidate_step_id_fk",
+          "tableFrom": "step_submission",
+          "tableTo": "candidate_step",
+          "columnsFrom": [
+            "candidate_step_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "step_submission_application_id_application_id_fk": {
+          "name": "step_submission_application_id_application_id_fk",
+          "tableFrom": "step_submission",
+          "tableTo": "application",
+          "columnsFrom": [
+            "application_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.logged_contact": {
