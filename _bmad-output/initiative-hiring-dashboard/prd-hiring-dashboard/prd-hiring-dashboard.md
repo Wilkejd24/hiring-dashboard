@@ -262,6 +262,7 @@ flowchart LR
 - Retention and purge, legal hold, full export, the ministerial duties record, and the works-with-minors checklist with background-check status.
 - Done when a role that works with minors cannot be marked hired until its checklist is complete.
 - Moves no OKR directly; it carries INV-6 and INV-7. Needs E02.
+- Retention (2026-12-15): the period is 1 year, a placeholder set by the hiring manager until the church's employment lawyer answers OQ-4; it is one setting in code. An application's clock starts when its role is marked Filled or Closed (closing a role decides every open application, so that is the role's hiring decision); an imported application's clock starts at its imported decision date. Reopening a Closed role clears the clock. A legal hold on a candidate or a role stops the purge.
 
 **First epic: E01, then E02 and E03.** The hiring manager confirmed this order. Sign-in is the base every later piece and initiative needs. E02 and E03 then remove the email attachments, which is the biggest pain today. The epic John is least sure of is E04, because questionnaires, videos and assessments vary the most.
 
@@ -273,7 +274,7 @@ Closed: OQ-1 — Link expiry (hiring manager, 2026-12-15: no time-based expiry; 
 |---|---|---|---|
 | **OQ-2 — Assessment result fields** | The exact result fields for Enneagram, DISC, Working Genius and StrengthsFinder | Hiring manager with Sally (UX) | Before E04 |
 | **OQ-3 — Questionnaire timing** | Whether the questionnaire is part of applying or sent afterward | Hiring manager | Before E04 |
-| **OQ-4 — Retention and state law** | Employee count (federal thresholds), state rules, retention period | Church's employment lawyer | Before E06 |
+| **OQ-4 — Retention and state law** | Employee count (federal thresholds), state rules, retention period. Placeholder in use: 1 year (hiring manager, 2026-12-15) | Church's employment lawyer | Before real purges matter (E06 ships with the placeholder) |
 | **OQ-6 — Hosting and stack** | Where the app runs, and how email and files are handled | Winston (architect) | Before E01 |
 | **OQ-7 — Hanging limit** | Whether 14 days is the right no-contact limit | Hiring manager | Before E05 |
 | **OQ-8 — HR program** | When to set up the HR program and its program PRD (onboarding, employee records and more) | Hiring manager with John (PM) | When the second initiative starts |
