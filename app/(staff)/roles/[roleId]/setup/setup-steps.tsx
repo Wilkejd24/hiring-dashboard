@@ -1,9 +1,9 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { primaryButton, secondaryButton, textButton } from "../../ui";
+import { announceSaved, primaryButton, textButton } from "../../ui";
 import { SETUP_STEPS, stepHref } from "./setup-model";
 
 /** E07-REQ-120, 121: the step list (laptop, 1100px and wider) and "Step n of 5 · name" with a menu (below). Server-rendered links; a click saves nothing. */
@@ -17,7 +17,7 @@ export function StepList({ roleId, current, done }: { roleId: string; current: n
             <Link
               href={stepHref(roleId, s.n)}
               aria-current={s.n === current ? "step" : undefined}
-              className={`flex items-center gap-2.5 rounded-md border px-3 py-2 text-base no-underline hover:bg-alabaster ${
+              className={`flex min-h-11 items-center gap-2.5 rounded-md border px-3 py-2 text-base no-underline hover:bg-alabaster ${
                 s.n === current ? "border-charcoal bg-porcelain font-semibold" : "border-transparent"
               }`}
             >
@@ -37,7 +37,7 @@ export function StepList({ roleId, current, done }: { roleId: string; current: n
           </li>
         ))}
       </ol>
-      <details className="relative min-[1100px]:hidden" data-testid="step-menu">
+      <details key={current} className="relative min-[1100px]:hidden" data-testid="step-menu">
         <summary className="flex cursor-pointer list-none items-center justify-between rounded-md border border-[#cfc4ad] bg-white px-3 py-2.5 text-base font-semibold">
           <span data-testid="step-of">
             Step {current} of 5 · {name}
@@ -50,7 +50,7 @@ export function StepList({ roleId, current, done }: { roleId: string; current: n
               <Link
                 href={stepHref(roleId, s.n)}
                 aria-current={s.n === current ? "step" : undefined}
-                className="flex items-center gap-2 px-3.5 py-2.5 text-base no-underline hover:bg-porcelain"
+                className="flex min-h-11 items-center gap-2 px-3.5 py-2.5 text-base no-underline hover:bg-porcelain"
               >
                 <span aria-hidden="true" className="w-5 text-center">
                   {done[s.n - 1] ? "✓" : s.n}
@@ -68,6 +68,12 @@ export function StepList({ roleId, current, done }: { roleId: string; current: n
 
 /** A step's save: resolves true when saved or nothing needed saving, false when refused (the step shows why). */
 export type StepSaver = () => Promise<boolean>;
+
+/** Link looks with their hover states: ui.tsx's button classes hover only `enabled:` buttons, and a link is never enabled. */
+const backLink =
+  "inline-flex min-h-11 items-center rounded-md border border-charcoal bg-white px-3 py-1.5 text-sm font-semibold text-charcoal no-underline hover:bg-alabaster";
+const continueLink =
+  "inline-flex min-h-11 items-center rounded-md border border-terracotta bg-terracotta px-4 py-2 text-sm font-bold text-white no-underline hover:border-terracotta-hover hover:bg-terracotta-hover";
 
 const FrameContext = createContext<{ register: (id: string, saver: StepSaver) => void; unregister: (id: string) => void; submit: () => void } | null>(null);
 
@@ -109,7 +115,7 @@ export function StepFrame({
   const last = step === SETUP_STEPS.length;
 
   async function saveAll(): Promise<boolean> {
-    for (const saver of savers.current.values()) {
+    for (const saver of [...savers.current.values()]) {
       if (!(await saver())) return false;
     }
     return true;
@@ -119,32 +125,58 @@ export function StepFrame({
     if (busy) return;
     setBusy(true);
     try {
-      if (await saveAll()) router.push(to);
+      if (await saveAll()) {
+        announceSaved("Saved.");
+        router.push(to);
+      } else {
+        // The error sits in the step above this footer: bring it into view for a phone.
+        requestAnimationFrame(() => {
+          const alert = document.querySelector<HTMLElement>('[data-testid="setup-step"] [role="alert"]');
+          alert?.scrollIntoView({ block: "center" });
+        });
+      }
     } finally {
       setBusy(false);
     }
   }
 
   const next = stepHref(roleId, step + 1);
-  const ctx = {
-    register: (id: string, saver: StepSaver) => void savers.current.set(id, saver),
-    unregister: (id: string) => void savers.current.delete(id),
-    submit: () => void run(next),
-  };
+  const runRef = useRef(run);
+  useEffect(() => {
+    runRef.current = run;
+  });
+  const ctx = useMemo(
+    () => ({
+      register: (id: string, saver: StepSaver) => void savers.current.set(id, saver),
+      unregister: (id: string) => void savers.current.delete(id),
+      submit: () => void runRef.current(next),
+    }),
+    [next],
+  );
+
+  // A new step: move focus to its heading so keyboard and screen-reader users start at the top (not on first load).
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    document.querySelector<HTMLElement>('[data-testid="setup-step"] h4')?.focus({ preventScroll: false });
+  }, [step]);
 
   return (
     <FrameContext.Provider value={ctx}>
       {children}
       {last ? (
         <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-alabaster pt-4" data-testid="step-footer">
-          <Link href={stepHref(roleId, step - 1)} className={secondaryButton}>
+          <Link href={stepHref(roleId, step - 1)} className={backLink}>
             Back
           </Link>
         </div>
       ) : (
         <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-alabaster pt-4" data-testid="step-footer">
           {step > 1 ? (
-            <Link href={stepHref(roleId, step - 1)} className={secondaryButton}>
+            <Link href={stepHref(roleId, step - 1)} className={backLink}>
               Back
             </Link>
           ) : null}
@@ -153,7 +185,7 @@ export function StepFrame({
               {busy ? "Saving…" : "Save and continue"}
             </button>
           ) : (
-            <Link href={next} className={primaryButton}>
+            <Link href={next} className={continueLink}>
               Continue
             </Link>
           )}

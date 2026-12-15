@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { PUBLIC_DESCRIPTION_MAX_LENGTH } from "@/src/hiring/model";
 import { updateRolePublicAction } from "../../actions";
-import { ErrorBox, FieldError, inputClass } from "../../ui";
+import { ErrorBox, FieldError, inputClass, useUnsavedGuard } from "../../ui";
 import { useStepSaver } from "./setup-steps";
 
 /** E04-REQ-01, E07-REQ-124: "Take applications online" and the public description shown on /jobs, saved by the Application step's Save and continue. */
@@ -16,6 +16,12 @@ export function OnlineApplicationsForm({
   const savedRef = useRef(JSON.stringify([role.takesApplications, role.publicDescription ?? ""]));
   const [fields, setFields] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
+  useUnsavedGuard(dirty, "Discard your unsaved changes?");
+  function checkDirty() {
+    const formData = new FormData(form.current!);
+    setDirty(JSON.stringify([formData.get("takesApplications") === "on", formData.get("publicDescription") ?? ""]) !== savedRef.current);
+  }
 
   useStepSaver("online", async () => {
     const formData = new FormData(form.current!);
@@ -32,6 +38,7 @@ export function OnlineApplicationsForm({
     }
     if (result?.ok) {
       savedRef.current = now;
+      setDirty(false);
       return true;
     }
     if (result && !result.ok) {
@@ -42,7 +49,7 @@ export function OnlineApplicationsForm({
   });
 
   return (
-    <form ref={form} onSubmit={(e) => e.preventDefault()} noValidate data-testid="online-applications-form">
+    <form ref={form} onChange={checkDirty} onSubmit={(e) => e.preventDefault()} noValidate data-testid="online-applications-form">
       <input type="hidden" name="roleId" value={role.id} />
       <label className="flex items-center gap-2 text-base">
         <input type="checkbox" name="takesApplications" defaultChecked={role.takesApplications} /> Take applications online

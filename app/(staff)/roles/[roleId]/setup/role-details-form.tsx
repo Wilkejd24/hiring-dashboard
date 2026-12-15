@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { updateRoleAction } from "../../actions";
-import { ErrorBox, FieldError, inputClass } from "../../ui";
+import { ErrorBox, FieldError, inputClass, useUnsavedGuard } from "../../ui";
 import { useStepSaver } from "./setup-steps";
 
 /** Step 1 (E07-REQ-119): title and flags. Saved by the step's Save and continue through `updateRoleAction`; no new setup version. */
@@ -11,6 +11,12 @@ export function RoleDetailsForm({ role }: { role: { id: string; title: string; m
   const savedRef = useRef(JSON.stringify([role.title, role.ministerial, role.worksWithMinors]));
   const [fields, setFields] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
+  useUnsavedGuard(dirty, "Discard your unsaved changes?");
+  function checkDirty() {
+    const formData = new FormData(form.current!);
+    setDirty(JSON.stringify([formData.get("title"), formData.get("ministerial") === "on", formData.get("worksWithMinors") === "on"]) !== savedRef.current);
+  }
 
   const submit = useStepSaver("details", async () => {
     const formData = new FormData(form.current!);
@@ -27,6 +33,7 @@ export function RoleDetailsForm({ role }: { role: { id: string; title: string; m
     }
     if (result?.ok) {
       savedRef.current = now;
+      setDirty(false);
       return true;
     }
     if (result && !result.ok) {
@@ -39,6 +46,7 @@ export function RoleDetailsForm({ role }: { role: { id: string; title: string; m
   return (
     <form
       ref={form}
+      onChange={checkDirty}
       onSubmit={(e) => {
         e.preventDefault();
         submit();

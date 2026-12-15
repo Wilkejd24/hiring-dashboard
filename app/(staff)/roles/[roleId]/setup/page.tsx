@@ -134,7 +134,9 @@ export default async function RoleSetupPage({
       <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-4 min-[1100px]:grid-cols-[16rem_minmax(0,1fr)] min-[1100px]:items-start">
         <StepList roleId={role.id} current={step} done={done} />
         <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="setup-step" data-step={step}>
-          <h4 className="mb-3">{current.name}</h4>
+          <h4 className="mb-3 outline-none" tabIndex={-1}>
+            {current.name}
+          </h4>
           <StepFrame roleId={role.id} step={step} draft={draft} editable={editable}>
             {step === 1 ? (
               editable ? (

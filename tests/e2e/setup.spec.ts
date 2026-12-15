@@ -70,7 +70,7 @@ test("role setup in five steps: create, walk the steps, finish later, open block
   // E07-REQ-122: Save and continue on Details with an empty title shows the error and stays on Details.
   await page.getByLabel("Title", { exact: true }).fill("");
   await page.getByRole("button", { name: "Save and continue" }).click();
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByTestId("setup-step").getByRole("alert")).toBeVisible();
   await expect(page.getByTestId("setup-step").getByRole("heading", { name: "Details", exact: true })).toBeVisible();
   await expect(page).not.toHaveURL(/step=2/);
   // A valid title saves and opens step 2; there is no Back on the first step.

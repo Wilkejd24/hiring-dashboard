@@ -105,6 +105,8 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   await expect(hm.getByRole("heading", { name: "Youth Pastor", level: 1 })).toBeVisible();
   await expect(hm.getByTestId("role-status").first()).toHaveText("Draft");
   await expect(hm.getByText("Works with minors", { exact: true }).first()).toBeVisible();
+  // Story 21: the stage editor is step 3 of Setup.
+  await hm.goto(`${roleUrl}/setup?step=3`);
   await expect(hm.getByTestId("stage-row")).toHaveCount(6);
 
   // E02-REQ-05: a Draft rename saves at once.

@@ -74,7 +74,7 @@ export function ReviewStep({
               </p>
               <p className="m-0 break-words text-sm text-[#6d6a66]">{s.summary}</p>
             </div>
-            <Link href={stepHref(roleId, s.n)} className="text-sm font-semibold underline underline-offset-4" aria-label={`Edit ${s.name}`}>
+            <Link href={stepHref(roleId, s.n)} className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4" aria-label={`Edit ${s.name}`}>
               Edit
             </Link>
           </li>
@@ -96,7 +96,7 @@ export function ReviewStep({
             {blocked.map((s) => (
               <p key={s.n} className="m-0">
                 <b>{s.name} isn&apos;t finished.</b> {s.missing}{" "}
-                <Link href={stepHref(roleId, s.n)} className="font-semibold underline underline-offset-4">
+                <Link href={stepHref(roleId, s.n)} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
                   Go to {s.name}
                 </Link>
               </p>
