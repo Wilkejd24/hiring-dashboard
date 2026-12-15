@@ -223,7 +223,7 @@ export default async function RoleCandidatesPage({
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <ShowingMenu options={showing} current={chip.key} hrefs={Object.fromEntries(showing.map((c) => [c.key, href({ chip: c.key })]))} />
+              <ShowingMenu options={showing.map(({ key, label, count }) => ({ key, label, count }))} current={chip.key} hrefs={Object.fromEntries(showing.map((c) => [c.key, href({ chip: c.key })]))} />
               {needsChip ? (
                 <Link
                   href={href({ chip: chip.key === "needs-you" ? "active" : "needs-you" })}
