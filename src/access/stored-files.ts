@@ -15,8 +15,11 @@ export type CheckedUpload = { fileName: string; mediaType: DocumentMediaType; by
 
 const toHex = (bytes: ArrayBuffer) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
 
-/** Deletes stored objects, best effort (a failure is logged without the key's file). */
-export async function deleteStored(store: FileStore, keys: string[], event = "intake.orphan_delete_failed"): Promise<void> {
+/** The caller's own log event names (E04-REQ-40: the event and the error's kind only, never a file name or key). */
+export type StoredFileEvents = { storeFailed: string; deleteFailed: string };
+
+/** Deletes stored objects, best effort (a failure is logged under the caller's `event`, without the key's file). */
+export async function deleteStored(store: FileStore, keys: string[], event: string): Promise<void> {
   for (const key of keys) {
     try {
       await store.delete(key);
@@ -28,11 +31,13 @@ export async function deleteStored(store: FileStore, keys: string[], event = "in
 
 /**
  * Stores each file under a new document id. On any storage failure the
- * files already stored are deleted and null is returned (nothing kept).
+ * files already stored are deleted and null is returned (nothing kept); both
+ * failures are logged under the caller's events (the application form's
+ * `intake.*`, an applicant step's `candidate_step.*`).
  */
 export async function storeUploads<T extends CheckedUpload>(
   files: T[],
-  failedEvent = "intake.store_failed",
+  events: StoredFileEvents,
 ): Promise<{ store: FileStore; stored: (StoredFile & { upload: T })[] } | null> {
   const stored: (StoredFile & { upload: T })[] = [];
   let store: FileStore | null = null;
@@ -47,8 +52,8 @@ export async function storeUploads<T extends CheckedUpload>(
     }
     return { store, stored };
   } catch (error) {
-    console.error(failedEvent, errorFields(error));
-    if (store) await deleteStored(store, stored.map((s) => s.storageKey));
+    console.error(events.storeFailed, errorFields(error));
+    if (store) await deleteStored(store, stored.map((s) => s.storageKey), events.deleteFailed);
     return null;
   }
 }

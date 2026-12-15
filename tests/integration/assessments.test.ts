@@ -670,6 +670,41 @@ describe("story 4.4: intro video and assessments", () => {
     expect(row.status).toBe("sent");
   });
 
+  it("E04-REQ-38, 40: a step upload whose storage fails and whose cleanup fails logs under the step's own events, with no applicant data", async () => {
+    const { hm, steps, applicationId } = await setup();
+    const token = await sendAndOpen(hm, applicationId, steps[1].id);
+    const base = memoryFileStore();
+    let puts = 0;
+    const failing: FileStore = {
+      ...base,
+      put: async (...args) => {
+        puts += 1;
+        if (puts === 2) throw new Error(`storage down for ${SECRETS.pngName}`);
+        return base.put(...args);
+      },
+      delete: async (key) => {
+        throw new Error(`delete failed for ${key}`);
+      },
+    };
+    setFileStoreForTests(failing);
+    const answer = await postAssessments(
+      steps[1].id,
+      { a_disc_primary: "D", a_enneagram_type: "4" },
+      { a_disc_file: fileOf(PDF, SECRETS.pdfName), a_enneagram_file: fileOf(pngOf(16), SECRETS.pngName) },
+      token,
+    );
+    expect(answer).toMatchObject({ status: 503, body: { ok: false, error: { code: "storage_failed" } } });
+    const events = logs.flatMap((l) => l.mock.calls).map((c) => c[0]);
+    expect(events).toContain("candidate_step.store_failed");
+    expect(events).toContain("candidate_step.orphan_delete_failed");
+    expect(events.filter((e) => typeof e === "string" && e.startsWith("intake."))).toEqual([]);
+    const cleanup = logs[0].mock.calls.find((c) => c[0] === "candidate_step.orphan_delete_failed");
+    expect(cleanup?.[1]).toEqual({ error: "Error" });
+    const printed = JSON.stringify(logs.flatMap((l) => l.mock.calls));
+    expect(printed).not.toContain("documents/");
+    expect(printed).not.toContain(applicationId);
+  });
+
   it("review: Ask again on an assessments step, resubmitted without DISC: the earlier DISC is superseded", async () => {
     const { hm, steps, applicationId } = await setup();
     const token = await sendAndOpen(hm, applicationId, steps[1].id);
@@ -680,6 +715,22 @@ describe("story 4.4: intro video and assessments", () => {
     expect((await postAssessments(steps[1].id, { a_enneagram_type: "2" }, {}, again)).status).toBe(200);
     const live = (await getDb().select().from(assessmentResult)).filter((r) => r.supersededAt === null);
     expect(live.map((r) => [r.assessment, r.fields])).toEqual([["enneagram", { type: 2 }]]);
+  });
+
+  it("F-R5: a staff correction stays current when the applicant's resubmitted step leaves that assessment out", async () => {
+    const { hm, steps, applicationId } = await setup();
+    const token = await sendAndOpen(hm, applicationId, steps[1].id);
+    expect((await postAssessments(steps[1].id, { a_disc_primary: "D", a_enneagram_type: "1" }, {}, token)).status).toBe(200);
+    const corrected = await recordAssessment(hm, applicationId, { assessment: "disc", fields: { a_disc_primary: "I", a_disc_secondary: "S" } });
+    expect(corrected).toMatchObject({ ok: true, data: { supersededCount: 1 } });
+    expect((await reopenStep(hm, applicationId, steps[1].id)).ok).toBe(true);
+    await runTasks();
+    expect((await postAssessments(steps[1].id, { a_enneagram_type: "2" }, {}, await lastToken())).status).toBe(200);
+    const live = (await getDb().select().from(assessmentResult)).filter((r) => r.supersededAt === null);
+    expect(live.map((r) => [r.assessment, r.source, r.fields]).sort()).toEqual([
+      ["disc", "staff", { primary: "I", secondary: "S" }],
+      ["enneagram", "step", { type: 2 }],
+    ]);
   });
 
   it("review: a multipart post to a questionnaire step is step_not_answerable (before any field check)", async () => {
