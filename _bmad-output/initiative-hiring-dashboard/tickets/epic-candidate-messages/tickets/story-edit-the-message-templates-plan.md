@@ -63,17 +63,24 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/comms/templates.ts` -- `templateSchema`, `listAllTemplatesTx`, `createTemplateTx`, `updateTemplateTx`, `setTemplateRetiredTx`.
-- [ ] `src/access/messages.ts` -- `listAllTemplates`, `createTemplate`, `updateTemplate`, `retireTemplate`, `restoreTemplate` (`message.send` for all, including the list; listing is church content, so it records only refusals, not an allowed event).
-- [ ] `app/(staff)/templates/page.tsx`, `template-form.tsx`, actions -- list, New, Edit (dialog), Retire/Restore.
-- [ ] `app/(staff)/layout.tsx` -- Templates link.
-- [ ] `tests/integration/templates.test.ts`, `tests/e2e/templates.spec.ts`.
-- [ ] README: Templates bullet in Messages section.
+- [x] `src/comms/templates.ts` -- `templateSchema`, `listAllTemplatesTx`, `createTemplateTx`, `updateTemplateTx`, `setTemplateRetiredTx`.
+- [x] `src/access/messages.ts` -- `listAllTemplates`, `createTemplate`, `updateTemplate`, `retireTemplate`, `restoreTemplate` (`message.send` for all, including the list; listing is church content, so it records only refusals, not an allowed event).
+- [x] `app/(staff)/templates/page.tsx`, `template-form.tsx`, actions -- list, New, Edit (dialog), Retire/Restore.
+- [x] `app/(staff)/layout.tsx` -- Templates link.
+- [x] `tests/integration/templates.test.ts`, `tests/e2e/templates.spec.ts`.
+- [x] README: Templates bullet in Messages section.
 
 **Acceptance Criteria:**
 - E05-REQ-20: WHEN a template is retired, the system shall leave it out of Send message's template list.
 
 ## Implementation Notes
+
+- 2026-12-15: implemented by a coding subagent from this plan. No migration.
+- `templateSchema` lives in `src/comms/template-schema.ts` (no database imports) and is re-exported from `src/comms/templates.ts`: the form imports it to check fields before submitting, which a module importing drizzle could not offer to a client component. `unknownFillIns` and `FILL_IN_MEANINGS` added to `src/comms/fill-ins.ts`.
+- Unknown fill-ins are refused in the subject and the body (same matching as `unfilledFillIns`). Names: 1–80, one line; duplicate check is `lower(name)` in SQL, retired templates included, the template itself excluded; the unique-index race maps to the same message (`isUniqueViolation`), covered by a test that holds an uncommitted insert of the same name.
+- Events carry `{ kind }` only. Unchanged update and retire-when-retired / restore-when-active return ok with no event (the `updateUser` pattern). Retired templates can still be edited.
+- `Dialog` in `app/(staff)/roles/ui.tsx` gained an optional `wide` prop for the editor's fill-ins panel; template dialogs mount only while open and hand focus back to their button.
+- `/templates` added to the style sweep in `tests/e2e/usability.spec.ts`.
 
 ## Plan Change Log
 

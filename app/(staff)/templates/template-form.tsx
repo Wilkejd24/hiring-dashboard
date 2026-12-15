@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { FILL_INS, FILL_IN_MEANINGS } from "@/src/comms/fill-ins";
 import { BODY_MAX_LENGTH, messageKindLabel, SUBJECT_MAX_LENGTH, type SendableMessageKind } from "@/src/comms/model";
 import { TEMPLATE_NAME_MAX_LENGTH, templateFieldErrors } from "@/src/comms/template-schema";
@@ -21,26 +21,41 @@ const EMPTY: TemplateFields = { name: "", kind: "update", subject: "", body: "" 
 
 export type EditableTemplate = { id: string; name: string; kind: SendableMessageKind; subject: string; body: string };
 
-export function NewTemplateButton() {
+/**
+ * Open state for one dialog. The dialog is mounted only while open (a page of
+ * closed dialogs would repeat every field); closing hands focus back to the
+ * button that opened it.
+ */
+function useOpener() {
+  const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  const close = () => {
+    setOpen(false);
+    requestAnimationFrame(() => button.current?.focus());
+  };
+  return { button, open, show: () => setOpen(true), close };
+}
+
+export function NewTemplateButton() {
+  const { button, open, show, close } = useOpener();
   return (
     <>
-      <button type="button" className={primaryButton} onClick={() => setOpen(true)}>
+      <button ref={button} type="button" className={primaryButton} onClick={show}>
         + New template
       </button>
-      <TemplateDialog key={open ? "open" : "closed"} open={open} onClose={() => setOpen(false)} />
+      {open ? <TemplateDialog open onClose={close} /> : null}
     </>
   );
 }
 
 export function EditTemplateButton({ template }: { template: EditableTemplate }) {
-  const [open, setOpen] = useState(false);
+  const { button, open, show, close } = useOpener();
   return (
     <>
-      <button type="button" className={secondaryButton} onClick={() => setOpen(true)} aria-label={`Edit ${template.name}`}>
+      <button ref={button} type="button" className={secondaryButton} onClick={show} aria-label={`Edit ${template.name}`}>
         Edit
       </button>
-      <TemplateDialog key={open ? "open" : "closed"} open={open} onClose={() => setOpen(false)} template={template} />
+      {open ? <TemplateDialog open onClose={close} template={template} /> : null}
     </>
   );
 }
