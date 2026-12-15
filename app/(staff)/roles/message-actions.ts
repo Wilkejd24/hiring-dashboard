@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { actorFromSession } from "@/src/access";
-import { draftMessage, logContact, resendMessage, retryMessage, sendDecisionBatch, sendMessage, type DecisionBatchResult, type MessageDraft } from "@/src/access/messages";
+import { correctContact, draftMessage, logContact, resendMessage, retryMessage, sendDecisionBatch, sendMessage, type DecisionBatchResult, type MessageDraft } from "@/src/access/messages";
 import { errorFields } from "@/src/core/log";
 import { fail, type ActionResult } from "@/src/core/result";
 import type { MessageStatus } from "@/src/comms/model";
@@ -71,6 +71,16 @@ export async function logContactAction(
   const who = await actor();
   const result = await guarded(() => logContact(who, applicationId, input));
   if (result.ok) revalidatePath("/", "layout");
+  return result;
+}
+
+export type CorrectContactResult = ActionResult<{ changed: boolean }>;
+
+/** E05-REQ-47..49 (D12): Correct a logged contact's date or decision tick, with a reason. */
+export async function correctContactAction(contactId: string, input: { contactedOn: string; isDecision: boolean; reason: string }): Promise<CorrectContactResult> {
+  const who = await actor();
+  const result = await guarded(() => correctContact(who, contactId, input));
+  if (result.ok && result.data.changed) revalidatePath("/", "layout");
   return result;
 }
 
