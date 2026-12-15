@@ -1,6 +1,10 @@
 import * as z from "zod";
 import { zipStream } from "@/src/core/zip-stream";
 import { candidateRecordTx, candidateZipEntries, candidateZipName, type CandidateRecord, type OpenStoredFile } from "@/src/records/candidate-export";
+import { systemSnapshotTx, systemZipEntries, systemZipName, type SystemSnapshot } from "@/src/records/system-export";
+import { can } from "@/src/identity/permissions";
+import { getActorStateTx } from "@/src/identity/users";
+import { getDb } from "@/src/platform/db";
 import { getFileStore } from "@/src/platform/files";
 import { assertAccess, isAccessRefused, withAccess, type Actor, type UserActor } from "./index";
 
@@ -62,4 +66,43 @@ export async function exportCandidate(actor: Actor | null, personId: string, now
   const open = storedFileOpener();
   const meta = { exportedAt: now, exportedBy: { id: allowed.userId, name: allowed.name } };
   return { ok: true, fileName: candidateZipName(record.personId, now), body: zipStream(candidateZipEntries(record, meta, open), now) };
+}
+
+export const SYSTEM_EXPORT_REFUSED = "Only an admin can export the whole system.";
+
+/** Thrown into the stream when the admin no longer holds `record.export_all`. */
+export class ExportPermissionLostError extends Error {
+  constructor() {
+    super("The export stopped: the permission to export was removed.");
+    this.name = "ExportPermissionLostError";
+  }
+}
+
+/**
+ * E06-REQ-18..21: the whole system as one ZIP. `record.export_all` (admins
+ * only); others are refused and recorded. One `record.exported` event with
+ * the counts the gate saw. Each candidate is then read in its own short
+ * transaction when the ZIP reaches them, after the admin's row is read again:
+ * a demotion or deactivation since the start stops the download.
+ */
+export async function exportSystem(actor: Actor | null, now: Date = new Date()): Promise<ExportResult> {
+  const request = { permission: "record.export_all" as const, action: "record.exported", record: { type: "system", id: null } };
+  let snapshot: SystemSnapshot;
+  let allowed: UserActor;
+  try {
+    allowed = await assertAccess(actor, request);
+    snapshot = await withAccess<SystemSnapshot>(actor, { ...request, details: (s) => ({ scope: "system", ...s.counts }) }, (tx) => systemSnapshotTx(tx));
+  } catch (error) {
+    if (isAccessRefused(error)) return { ok: false, status: 403, message: SYSTEM_EXPORT_REFUSED };
+    throw error;
+  }
+
+  const readCandidate = (personId: string) =>
+    getDb().transaction(async (tx) => {
+      const state = await getActorStateTx(tx, allowed.userId);
+      if (!state?.active || !can(state.appRole, "record.export_all")) throw new ExportPermissionLostError();
+      return candidateRecordTx(tx, personId);
+    });
+  const meta = { exportedAt: now, exportedBy: { id: allowed.userId, name: allowed.name } };
+  return { ok: true, fileName: systemZipName(now), body: zipStream(systemZipEntries(snapshot, meta, readCandidate, storedFileOpener()), now) };
 }
