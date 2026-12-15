@@ -70,7 +70,7 @@ async function openRole(page: Page, title: string): Promise<string> {
   await dialog.getByRole("button", { name: "Create draft" }).click();
   await expect(page).toHaveURL(/\/roles\/[0-9a-f-]+\/setup$/);
   const roleUrl = page.url().replace(/\/setup$/, "");
-  await page.getByRole("button", { name: "Role status ▾" }).click();
+  await page.getByRole("button", { name: "Role menu" }).click();
   await page.getByRole("menuitem", { name: "Open role…" }).click();
   await page.getByTestId("status-dialog").getByRole("button", { name: "Open role" }).click();
   await expect(page.getByTestId("role-status").first()).toHaveText("Open");

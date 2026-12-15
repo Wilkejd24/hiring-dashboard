@@ -257,7 +257,15 @@ export type ShareLinkItem = {
   viewers: ShareLinkViewerItem[];
   /** Every viewer of the link (the card says "and N more" past VIEWERS_SHOWN). */
   viewerCount: number;
+  /**
+   * Story 7.7 (E07-REQ-86): each viewer name once, with how many times it was
+   * entered on the link (one per visit that asked for a name), the first and
+   * the last time seen; most recently seen first.
+   */
+  viewerSummary: ShareLinkViewerSummary[];
 };
+
+export type ShareLinkViewerSummary = { name: string; opens: number; firstSeenAt: Date; lastSeenAt: Date };
 
 export type RoleShareLinks = {
   links: ShareLinkItem[];
@@ -281,6 +289,26 @@ export async function linkOpenedCountTx(tx: Tx, roleId: string): Promise<number>
       ),
     );
   return row?.n ?? 0;
+}
+
+/** E07-REQ-86: one entry per viewer name (ignoring case), most recently seen first. */
+function summarizeViewers(rows: { name: string; firstSeenAt: Date; lastSeenAt: Date }[]): ShareLinkViewerSummary[] {
+  const byName = new Map<string, ShareLinkViewerSummary>();
+  for (const v of rows) {
+    const key = v.name.trim().toLowerCase();
+    const have = byName.get(key);
+    if (!have) {
+      byName.set(key, { name: v.name, opens: 1, firstSeenAt: v.firstSeenAt, lastSeenAt: v.lastSeenAt });
+      continue;
+    }
+    have.opens += 1;
+    if (v.firstSeenAt < have.firstSeenAt) have.firstSeenAt = v.firstSeenAt;
+    if (v.lastSeenAt > have.lastSeenAt) {
+      have.lastSeenAt = v.lastSeenAt;
+      have.name = v.name;
+    }
+  }
+  return [...byName.values()].sort((a, b) => b.lastSeenAt.getTime() - a.lastSeenAt.getTime());
 }
 
 /** E03-REQ-24, 35: the role's links, newest first, with picks, viewers and the opened count. */
@@ -346,6 +374,7 @@ export async function listRoleLinksTx(tx: Tx, roleId: string): Promise<RoleShare
           .slice(0, VIEWERS_SHOWN)
           .map((v) => ({ id: v.id, name: v.name, firstSeenAt: v.firstSeenAt, lastSeenAt: v.lastSeenAt })),
         viewerCount: viewers.filter((v) => v.linkId === l.id).length,
+        viewerSummary: summarizeViewers(viewers.filter((v) => v.linkId === l.id)),
       };
     }),
     openedCount: await linkOpenedCountTx(tx, roleId),
