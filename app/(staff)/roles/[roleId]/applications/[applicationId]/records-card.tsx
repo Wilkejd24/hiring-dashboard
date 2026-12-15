@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ApplicationProfile } from "@/src/access/candidates";
+import { KEPT_HIRED_LABEL } from "@/src/hiring/retention";
 import { formatDay, formatUtcDay } from "../../../../format";
 import { PlaceHoldButton, ReleaseHoldButton } from "../../../../records/hold-controls";
 
@@ -31,6 +32,8 @@ export function RecordsCard({
           <>
             Kept until <b className="tabular-nums">{formatUtcDay(retention.purgeOn)}</b>
           </>
+        ) : retention.kind === "kept_hired" ? (
+          <b data-testid="records-kept-hired">{KEPT_HIRED_LABEL}</b>
         ) : retention.kind === "role_open" ? (
           "Kept while the role is open"
         ) : (
@@ -65,7 +68,9 @@ export function RecordsCard({
         <p className="mt-1 text-sm text-[#6d6a66]">
           {retention.kind === "dated"
             ? "Purged on or soon after this date, unless a legal hold covers it."
-            : "The retention clock starts when the role is marked Filled or Closed."}
+            : retention.kind === "kept_hired"
+              ? "A hired candidate's record has no purge date while this stands."
+              : "The retention clock starts when the role is marked Filled or Closed."}
         </p>
       )}
       {canManage ? (

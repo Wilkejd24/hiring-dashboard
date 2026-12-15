@@ -15,6 +15,8 @@ import * as schema from "./schema";
  * role is Filled or Closed (closing a role decides every open application;
  * reopening clears `closed_at`, so the clock clears). Purge date = start +
  * `RETENTION_PERIOD`; the date shown and used is never before `PURGE_STARTS_ON`.
+ * Epic 8 story 8.2: while `HIRED_EXEMPT_FROM_PURGE` is true, a Hired application
+ * has no purge date at all.
  */
 
 /**
@@ -26,6 +28,19 @@ export const RETENTION_PERIOD = { years: 1 } as const;
 
 /** E06-REQ-02: false until the church's employment lawyer confirms the period (PRD OQ-4). */
 export const RETENTION_PERIOD_CONFIRMED = false;
+
+/**
+ * E08-REQ-10, 12 (story 8.2, D3, D17): while true, a Hired application has no purge
+ * date, and its documents, notes, messages, votes, steps and onboarding are kept.
+ * TRUE until the church's employment lawyer answers PRD OQ-4 (Epic 8). The lawyer's
+ * answer changes this one place: set it to false and the normal clock applies to
+ * Hired applications again, everywhere (the TS clock, the SQL, the purge, the Records page).
+ * It is a rule, never a per-row flag.
+ */
+export const HIRED_EXEMPT_FROM_PURGE = true;
+
+/** E08-REQ-11: shown wherever a retention date would show for a Hired application. */
+export const KEPT_HIRED_LABEL = "Kept: hired (pending the employment lawyer)";
 
 /** The period as people read it. */
 export const RETENTION_PERIOD_LABEL = RETENTION_PERIOD.years === 1 ? "1 year" : `${RETENTION_PERIOD.years} years`;
@@ -54,9 +69,15 @@ export type RetentionInput = {
 
 const endedRole = (status: RoleStatus) => status === "filled" || status === "closed";
 
+/** E08-REQ-10: a Hired application the exemption keeps, with no purge date. */
+export function isKeptHired(app: Pick<RetentionInput, "outcome">): boolean {
+  return HIRED_EXEMPT_FROM_PURGE && app.outcome === "hired";
+}
+
 /** When the retention clock started, or null when the application has no purge date (E06-REQ-03..05). */
 export function retentionStart(app: RetentionInput): Date | null {
   if (app.outcome === null) return null;
+  if (isKeptHired(app)) return null;
   if (app.origin === "imported") return app.decidedAt;
   return endedRole(app.roleStatus) ? app.roleClosedAt : null;
 }
@@ -91,10 +112,12 @@ export function effectivePurgeDate(app: RetentionInput): Date | null {
 export type RetentionState =
   | { kind: "no_decision" }
   | { kind: "role_open" }
+  | { kind: "kept_hired" }
   | { kind: "dated"; purgeOn: Date };
 
 export function retentionState(app: RetentionInput): RetentionState {
   if (app.outcome === null) return { kind: "no_decision" };
+  if (isKeptHired(app)) return { kind: "kept_hired" };
   const purgeOn = effectivePurgeDate(app);
   return purgeOn ? { kind: "dated", purgeOn } : { kind: "role_open" };
 }
@@ -104,6 +127,7 @@ export function retentionState(app: RetentionInput): RetentionState {
 /** The retention start for `application` joined to its `role`; NULL when there is no purge date. */
 export const retentionStartSql: SQL<Date | null> = sql<Date | null>`(case
   when ${schema.application.outcome} is null then null
+  when ${sql.raw(String(HIRED_EXEMPT_FROM_PURGE))} and ${schema.application.outcome} = 'hired' then null
   when ${schema.application.origin} = 'imported' then ${schema.application.decidedAt}
   when ${schema.role.status} in ('filled', 'closed') then ${schema.role.closedAt}
   else null end)`;
@@ -190,4 +214,11 @@ export async function dueApplicationsTx(tx: Tx, now: Date): Promise<DueApplicati
     .innerJoin(person, eq(person.id, schema.application.personId))
     .where(and(sql`${effectivePurgeDateSql} <= ${horizon.toISOString()}::timestamptz`, sql`not ${isHeldSql}`))
     .orderBy(asc(effectivePurgeDateSql), asc(person.name)) as Promise<DueApplication[]>;
+}
+
+/** E08-REQ-11: how many applications the Hired exemption keeps (0 when the exemption is off). A count only. */
+export async function keptHiredCountTx(tx: Tx): Promise<number> {
+  if (!HIRED_EXEMPT_FROM_PURGE) return 0;
+  const [row] = await tx.select({ n: sql<number>`count(*)::int` }).from(schema.application).where(eq(schema.application.outcome, "hired"));
+  return row?.n ?? 0;
 }

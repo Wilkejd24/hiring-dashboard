@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getRecordsPage, type RecordsPage } from "@/src/access/records";
+import { HIRED_EXEMPT_FROM_PURGE, KEPT_HIRED_LABEL } from "@/src/hiring/retention";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { formatDay, formatDayTime, formatPurgeDay } from "../../format";
@@ -49,6 +50,14 @@ export default async function RecordsPageView() {
           </dd>
           <dt className="eyebrow self-center">Purge starts</dt>
           <dd data-testid="purge-starts-on">{formatPurgeDay(page.purgeStartsOn)}</dd>
+          {HIRED_EXEMPT_FROM_PURGE ? (
+            <>
+              <dt className="eyebrow self-center">Hired candidates</dt>
+              <dd data-testid="kept-hired">
+                {KEPT_HIRED_LABEL} — {plural(page.keptHiredCount, "application")}, no purge date
+              </dd>
+            </>
+          ) : null}
           <dt className="eyebrow self-center">Last purge</dt>
           <dd data-testid="last-purge">
             {page.purge.lastRun ? (
