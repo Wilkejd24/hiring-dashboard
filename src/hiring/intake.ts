@@ -6,7 +6,9 @@ import { addCandidateTx, type AddedCandidate } from "./candidates";
 import { attachDocumentTx } from "./documents";
 import type { IntakeFormInput } from "./intake-form";
 import { isListed } from "./model";
-import { roleIdSchema } from "./roles";
+import { currentVersionTx, roleIdSchema } from "./roles";
+import { formQuestionsOf, type FormQuestion } from "./setup-definition";
+import { openOnApplyTx, publicStepsOf, saveFormAnswersTx, type PublicStep } from "./steps";
 import * as schema from "./schema";
 
 export * from "./intake-form";
@@ -54,11 +56,20 @@ export async function listedRolesTx(tx: Tx): Promise<PublicRole[]> {
   return rows.map(toPublic);
 }
 
-/** E04-REQ-03: one role's public page, or null when unknown or not listed (the page says it isn't taking applications). */
-export async function publicRoleTx(tx: Tx, roleId: string): Promise<PublicRole | null> {
+/**
+ * The apply page's role (story 4.3): its candidate steps in order (INV-4,
+ * title, kind and instructions only) and the form's own questions, both from
+ * the current setup version.
+ */
+export type PublicRoleDetail = PublicRole & { steps: PublicStep[]; formQuestions: FormQuestion[] };
+
+/** E04-REQ-03, 04, 24: one role's public page, or null when unknown or not listed (the page says it isn't taking applications). */
+export async function publicRoleTx(tx: Tx, roleId: string): Promise<PublicRoleDetail | null> {
   if (!roleIdSchema.safeParse(roleId).success) return null;
   const [row] = await tx.select(publicColumns).from(schema.role).where(eq(schema.role.id, roleId));
-  return row && isListed(row) ? toPublic(row) : null;
+  if (!row || !isListed(row)) return null;
+  const { definition } = await currentVersionTx(tx, roleId);
+  return { ...toPublic(row), steps: publicStepsOf(definition), formQuestions: formQuestionsOf(definition) };
 }
 
 const encoder = new TextEncoder();
@@ -180,12 +191,22 @@ export type StoredIntakeFile = {
   sha256: string;
 };
 
-export type SubmittedApplication = AddedCandidate & { documentIds: string[] };
+export type SubmittedApplication = AddedCandidate & {
+  documentIds: string[];
+  /** E04-REQ-24: how many form questions the application's version asked. */
+  formQuestionCount: number;
+  /** E04-REQ-27: how many steps opened on apply. */
+  openStepCount: number;
+  /** The titles of the steps opened on apply, in order (for the one step email). */
+  openStepTitles: string[];
+};
 
 /**
  * E04-REQ-08, 09: creates (or links, never updates) the person and an
  * Applied application in the role's first stage on its current setup
- * version, and attaches the stored files as documents (no uploader). Null
+ * version, attaches the stored files as documents (no uploader), stores the
+ * answers to the version's form questions and opens its "open right after
+ * applying" steps (story 4.3). Null
  * when the role is unknown. Throws HiringInputError `role_not_accepting`
  * when the role is not listed and `duplicate_application` for a repeat.
  */
@@ -194,6 +215,7 @@ export async function submitApplicationTx(
   roleId: string,
   input: IntakeFormInput,
   files: StoredIntakeFile[],
+  answers: Record<string, string> = {},
 ): Promise<SubmittedApplication | null> {
   const added = await addCandidateTx(
     tx,
@@ -208,5 +230,13 @@ export async function submitApplicationTx(
     if (!attached) throw new Error("intake: the new application vanished");
     documentIds.push(attached.documentId);
   }
-  return { ...added, documentIds };
+  // Story 4.3: the form answers and the open-on-apply steps, against the application's own version.
+  const [version] = await tx
+    .select({ definition: schema.roleSetupVersion.definition })
+    .from(schema.roleSetupVersion)
+    .where(eq(schema.roleSetupVersion.id, added.setupVersionId));
+  const now = new Date();
+  const formQuestionCount = await saveFormAnswersTx(tx, added.applicationId, version.definition, answers, now);
+  const openStepTitles = await openOnApplyTx(tx, added.applicationId, version.definition, now);
+  return { ...added, documentIds, formQuestionCount, openStepCount: openStepTitles.length, openStepTitles };
 }

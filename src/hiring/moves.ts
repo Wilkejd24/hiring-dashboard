@@ -17,7 +17,7 @@ import {
 } from "./model";
 import { currentVersionTx } from "./roles";
 import * as schema from "./schema";
-import { stageLabel, stageLabelText, type SetupDefinition } from "./setup-definition";
+import { stageLabel, stageLabelText, stepsOf, type SetupDefinition } from "./setup-definition";
 
 /**
  * Ratings, stage moves, outcomes and reopening (E02-REQ-25..31, 48, 54..56,
@@ -299,6 +299,9 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
       to = r.toValue;
     } else if (r.kind === "document_removed") {
       from = r.fromValue;
+    } else if (r.kind === "step_sent" || r.kind === "step_submitted" || r.kind === "step_reopened") {
+      // Story 4.3: `to_value` is the step id in the application's own version; shown by its title.
+      to = r.toValue ? (stepsOf(own?.definition ?? { candidateSteps: [] }).find((s) => s.id === r.toValue)?.title ?? null) : null;
     } else if (r.kind === "message_sent" || r.kind === "message_failed") {
       to = r.toValue ? (MESSAGE_KIND_LABELS[r.toValue] ?? null) : null;
     } else if (r.kind === "contact_logged") {

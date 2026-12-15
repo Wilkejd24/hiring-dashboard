@@ -22,6 +22,7 @@ export const permissions = [
   "share_link.manage",
   "message.send",
   "record.manage",
+  "candidate_step.manage",
 ] as const;
 export type Permission = (typeof permissions)[number];
 
@@ -39,6 +40,7 @@ const HIRING_MANAGER: readonly Permission[] = [
   "share_link.manage",
   "message.send",
   "record.manage",
+  "candidate_step.manage",
 ];
 
 /**

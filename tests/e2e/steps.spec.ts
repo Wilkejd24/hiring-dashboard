@@ -1,0 +1,260 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { expect, test, type Page } from "@playwright/test";
+import { Pool } from "pg";
+import { v7 as uuidv7 } from "uuid";
+import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE, E2E_SERVER_LOG } from "../../playwright.config";
+
+/** Story 4.3 (E04-UJ-3, E04-UJ-4): set up steps → apply → send → answer on /my at 360px → the profile shows the answers. */
+
+const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
+const HM_EMAIL = "stella.steps@example.org";
+const HM_NAME = "Stella Steps";
+const APPLICANT = { name: "Ignatius Fernsby", email: "ignatius.fernsby@example.org" };
+const ROLE = "Family Pastor";
+const RESUME_NAME = "Fernsby resume.pdf";
+const FIXTURES = ".data/e2e-fixtures";
+const Q1 = "Why does this role fit you?";
+const Q2 = "Favourite hymn";
+const FORM_Q = "Which campus would you serve at?";
+const ANSWER_1 = "I have led family ministry for six years.\nIt is my calling.";
+const ANSWER_2 = "Be Thou My Vision";
+
+type Captured = { to: string; subject: string; text: string };
+
+async function emailsTo(address: string): Promise<Captured[]> {
+  try {
+    const raw = await readFile(E2E_EMAIL_FILE, "utf8");
+    return raw
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => JSON.parse(l) as Captured)
+      .filter((m) => m.to === address);
+  } catch {
+    return [];
+  }
+}
+
+async function signIn(page: Page, email: string) {
+  const before = (await emailsTo(email)).length;
+  await page.goto("/sign-in");
+  await page.getByLabel("Church email address").fill(email);
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await expect(page.getByRole("status")).toContainText(CONFIRMATION);
+  await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
+  const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
+  for (let attempt = 0; attempt < 15; attempt++) {
+    const response = await page.goto(link);
+    if (response?.status() !== 429) break;
+    await page.waitForTimeout(5_000);
+  }
+  await expect(page).toHaveURL(/\/$/);
+}
+
+/** E04-REQ-14: no horizontal scroll, and every visible control at least 44px tall. */
+async function expectPhoneFriendly(page: Page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  const small = await page.evaluate(() =>
+    [...document.querySelectorAll("main a[href], main button, main input, main select, main textarea, header a[href]")]
+      .filter((el) => {
+        const box = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        return box.width > 1 && box.height > 0 && style.visibility !== "hidden" && !el.closest("[aria-hidden=true]") && (el as HTMLInputElement).type !== "hidden";
+      })
+      .filter((el) => el.getBoundingClientRect().height < 44)
+      .map((el) => `${el.tagName} ${el.getAttribute("name") ?? el.textContent?.trim()} ${el.getBoundingClientRect().height}`),
+  );
+  expect(small).toEqual([]);
+}
+
+test("the hiring manager sets up a questionnaire; a phone applicant applies, gets it, answers it on /my; the profile shows the answers", async ({ browser }) => {
+  test.setTimeout(300_000);
+  const pool = new Pool({ connectionString: E2E_DATABASE_URL });
+  // The first link request creates the admin only while there are no users.
+  const setup = await browser.newPage();
+  await setup.goto("/sign-in");
+  await setup.getByLabel("Church email address").fill(E2E_ADMIN_EMAIL);
+  await setup.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await expect(setup.getByRole("status")).toContainText(CONFIRMATION);
+  await setup.close();
+  await expect.poll(async () => (await pool.query(`SELECT 1 FROM "user" WHERE email = $1`, [E2E_ADMIN_EMAIL])).rowCount).toBe(1);
+  await pool.query(
+    `INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, $2, $3, true, 'hiring_manager', true) ON CONFLICT (email) DO NOTHING`,
+    [uuidv7(), HM_NAME, HM_EMAIL],
+  );
+
+  const hmContext = await browser.newContext();
+  const hm = await hmContext.newPage();
+  await signIn(hm, HM_EMAIL);
+  await hm.getByRole("button", { name: "+ New role" }).click();
+  await hm.getByTestId("new-role-dialog").getByLabel("Title").fill(ROLE);
+  await hm.getByTestId("new-role-dialog").getByRole("button", { name: "Create draft" }).click();
+  await expect(hm).toHaveURL(/\/roles\/[0-9a-f-]+\/setup$/);
+  const roleId = hm.url().match(/\/roles\/([0-9a-f-]+)\/setup$/)![1];
+  await hm.getByRole("button", { name: "Role status ▾" }).click();
+  await hm.getByRole("menuitem", { name: "Open role…" }).click();
+  await hm.getByTestId("status-dialog").getByRole("button", { name: "Open role" }).click();
+  await expect(hm.getByTestId("role-status").first()).toHaveText("Open");
+  const online = hm.getByTestId("online-applications");
+  await online.getByLabel("Take applications online").check();
+  await online.getByLabel("Public description").fill("Care for our families.");
+  await online.getByRole("button", { name: "Save" }).click();
+  await expect(online.getByTestId("listing-status")).toContainText("Listed on the public jobs page");
+
+  // E04-REQ-22..24: a questionnaire with two questions, an intro video step, one required form question.
+  const editor = hm.getByTestId("steps-editor");
+  await editor.getByRole("button", { name: "+ Intro video" }).click();
+  await editor.getByRole("button", { name: "+ Questionnaire" }).click();
+  const cards = editor.getByTestId("step-card");
+  await expect(cards).toHaveCount(2);
+  // Reorder: the questionnaire first.
+  await editor.getByRole("button", { name: "Move Questionnaire up" }).click();
+  await expect(cards.first()).toContainText("Questionnaire");
+  const qCard = cards.first();
+  await qCard.getByLabel("Title").fill("About you");
+  await qCard.getByLabel("Instructions").fill("A few questions before we talk.");
+  await qCard.getByLabel("Question 1", { exact: true }).fill(Q1);
+  await qCard.getByTestId("question-row").first().getByLabel("Required").check();
+  await qCard.getByRole("button", { name: "+ Add question" }).click();
+  await qCard.getByLabel("Question 2", { exact: true }).fill(Q2);
+  await qCard.getByTestId("question-row").nth(1).getByLabel("Long answer").uncheck();
+  await editor.getByRole("button", { name: "+ Add form question" }).click();
+  const formList = editor.getByRole("list", { name: "Form questions in order" });
+  await formList.getByLabel("Question 1", { exact: true }).fill(FORM_Q);
+  await formList.getByLabel("Required").check();
+  await expect(editor.getByTestId("steps-version-banner")).toContainText("setup version 2");
+  await editor.getByRole("button", { name: "Save steps" }).click();
+  await expect(editor.getByTestId("steps-status")).toHaveText("Saved as setup version 2.");
+  await hm.reload();
+  await expect(hm.getByTestId("steps-editor").getByTestId("step-card").first().getByLabel("Title")).toHaveValue("About you");
+  // The stage editor's next save keeps the steps.
+  await hm.getByRole("button", { name: "+ Add stage" }).click();
+  await hm.getByRole("button", { name: "Save stages" }).click();
+  await expect(hm.getByTestId("setup-version")).toContainText("Setup version 3");
+  await hm.reload();
+  await expect(hm.getByTestId("steps-editor").getByTestId("step-card")).toHaveCount(2);
+
+  // The applicant, on a 360px phone.
+  const phone = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+  const applicant = await phone.newPage();
+  await applicant.goto(`/jobs/${roleId}`);
+  // E04-REQ-04 (INV-4): the role's steps, in order, before Submit.
+  const steps = applicant.getByTestId("role-step");
+  await expect(steps).toHaveCount(2);
+  await expect(steps.nth(0)).toContainText("About you");
+  await expect(steps.nth(0)).toContainText("A few questions before we talk.");
+  await expect(steps.nth(1)).toContainText("Intro video");
+  const submit = applicant.getByRole("button", { name: "Submit application" });
+  expect((await applicant.getByTestId("role-steps").boundingBox())!.y).toBeLessThan((await submit.boundingBox())!.y);
+  await expectPhoneFriendly(applicant);
+
+  await mkdir(FIXTURES, { recursive: true });
+  await writeFile(`${FIXTURES}/${RESUME_NAME}`, Buffer.from("%PDF-1.4\n% resume\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n"));
+  await applicant.getByLabel("Full name").fill(APPLICANT.name);
+  await applicant.getByLabel("Email address").fill(APPLICANT.email);
+  await applicant.getByLabel("Resume").setInputFiles(`${FIXTURES}/${RESUME_NAME}`);
+  // E04-REQ-24: the required form question.
+  await submit.click();
+  await expect(applicant.getByTestId("form-question").getByText("Answer this question.")).toBeVisible();
+  await expectPhoneFriendly(applicant);
+  await applicant.getByLabel(FORM_Q).fill("North campus");
+  await submit.click();
+  await expect(applicant.getByTestId("apply-thanks")).toContainText("Thanks — check your email.");
+
+  // The candidate list shows the steps; the profile shows the form answer and the steps, Not sent.
+  await hm.goto(`/roles/${roleId}`);
+  await expect(hm.getByTestId("step-count").first()).toHaveText("0 of 1 steps"); // only steps an applicant can answer now count
+  await hm.getByRole("link", { name: APPLICANT.name }).click();
+  const card = hm.getByTestId("steps-card");
+  await expect(card.getByTestId("form-answers")).toContainText(FORM_Q);
+  await expect(card.getByTestId("form-answers")).toContainText("North campus");
+  await expect(card.getByTestId("step-state")).toHaveText(["Not sent", "Not sent"]);
+
+  // E04-REQ-28: Send the questionnaire: an email with a personal link.
+  const before = (await emailsTo(APPLICANT.email)).length;
+  await card.getByTestId("step-row").first().getByRole("button", { name: "Send" }).click();
+  await expect(hm.getByTestId("saved-message")).toHaveText("Sent to Ignatius.");
+  await expect(card.getByTestId("step-state").first()).toHaveText("To do");
+  await expect(hm.getByTestId("history-card")).toContainText("sent the step “About you”");
+  await expect.poll(async () => (await emailsTo(APPLICANT.email)).length).toBeGreaterThan(before);
+  const email = (await emailsTo(APPLICANT.email)).at(-1)!;
+  expect(email.subject).toBe("A next step for your application");
+  expect(email.text).toContain("About you");
+  const link = email.text.match(/https?:\/\/\S+\/my\/open\/[A-Za-z0-9_-]+/)![0];
+  const token = link.split("/").at(-1)!;
+
+  // E04-REQ-29, 30: answer on /my at 360px; a reload keeps what was typed.
+  await applicant.goto(link);
+  await expect(applicant).toHaveURL(/\/my$/);
+  const mine = applicant.getByTestId("applicant-step");
+  await expect(mine.nth(0).getByTestId("applicant-step-state")).toHaveText("To do");
+  await expect(mine.nth(1).getByTestId("applicant-step-state")).toHaveText("Waiting for the church");
+  await expectPhoneFriendly(applicant);
+  await applicant.getByLabel(Q2).fill(ANSWER_2);
+  await applicant.reload();
+  await expect(applicant.getByLabel(Q2)).toHaveValue(ANSWER_2);
+  await applicant.getByRole("button", { name: "Send answers" }).click();
+  await expect(applicant.getByTestId("questionnaire-form").getByText("Answer this question.")).toBeVisible();
+  await expectPhoneFriendly(applicant);
+  await applicant.getByLabel(Q1).fill(ANSWER_1);
+  await applicant.getByRole("button", { name: "Send answers" }).click();
+  await expect(mine.nth(0).getByTestId("applicant-step-state")).toHaveText("Sent");
+  await expect(mine.nth(0).getByTestId("applicant-step-answers")).toContainText("Be Thou My Vision");
+  await expect(applicant.getByTestId("questionnaire-form")).toHaveCount(0);
+  await expectPhoneFriendly(applicant);
+  // The draft is gone once sent.
+  expect(await applicant.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("hd-step-draft:")))).toEqual([]);
+
+  // OKR-3: the profile shows the answers, no file or email involved.
+  await hm.reload();
+  await expect(card.getByTestId("step-state").first()).toHaveText("Completed");
+  const answers = card.getByTestId("step-answers");
+  await expect(answers).toContainText(Q1);
+  await expect(answers).toContainText("I have led family ministry for six years.");
+  await expect(answers).toContainText(ANSWER_2);
+  await expect(card.getByTestId("step-row").first().getByRole("button", { name: "Ask again" })).toBeVisible();
+  await expect(hm.getByTestId("history-card")).toContainText("Ignatius sent “About you”");
+  await hm.goto(`/roles/${roleId}`);
+  await expect(hm.getByTestId("step-count").first()).toHaveText("1 of 1 steps");
+
+  // Drafts never outlive the link on a shared device: /my/forget (→ /my/expired) removes every one.
+  await applicant.evaluate(() => localStorage.setItem("hd-step-draft:someone:else", JSON.stringify({ savedAt: Date.now(), answers: { q: "private" } })));
+  await applicant.goto("/my/forget");
+  await expect(applicant).toHaveURL(/\/my\/expired$/);
+  await expect.poll(() => applicant.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("hd-step-draft:")))).toEqual([]);
+
+  // E04-REQ-32 and storage blocked: Ask again, then answer on a device whose localStorage throws; the form still sends.
+  await hm.getByRole("link", { name: APPLICANT.name }).click();
+  const beforeAsk = (await emailsTo(APPLICANT.email)).length;
+  await card.getByTestId("step-row").first().getByRole("button", { name: "Ask again" }).click();
+  await expect(hm.getByTestId("saved-message")).toHaveText("Asked Ignatius again.");
+  await expect.poll(async () => (await emailsTo(APPLICANT.email)).length).toBeGreaterThan(beforeAsk);
+  const againLink = (await emailsTo(APPLICANT.email)).at(-1)!.text.match(/https?:\/\/\S+\/my\/open\/[A-Za-z0-9_-]+/)![0];
+  const blocked = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+  await blocked.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      get() {
+        throw new Error("storage blocked");
+      },
+    });
+  });
+  const blockedPage = await blocked.newPage();
+  await blockedPage.goto(againLink);
+  await expect(blockedPage).toHaveURL(/\/my$/);
+  await blockedPage.getByLabel(Q1).fill("Still called to family ministry.");
+  await blockedPage.getByRole("button", { name: "Send answers" }).click();
+  await expect(blockedPage.getByTestId("applicant-step").first().getByTestId("applicant-step-state")).toHaveText("Sent");
+  await blocked.close();
+  await hm.reload();
+  await expect(card.getByTestId("step-answers")).toContainText("Still called to family ministry.");
+  await expect(card.getByTestId("earlier-answers")).toContainText("Earlier answers (1)");
+
+  // E04-REQ-40: the server logged nothing about the applicant or their answers.
+  const log = await readFile(E2E_SERVER_LOG, "utf8").catch(() => "");
+  for (const secret of [APPLICANT.email, "Fernsby", token, "Be Thou My Vision", "six years"]) expect(log).not.toContain(secret);
+
+  await phone.close();
+  await hmContext.close();
+  await pool.end();
+});

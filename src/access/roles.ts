@@ -25,6 +25,7 @@ import {
   type StagesSave,
 } from "@/src/hiring/roles";
 import { setupDefinitionSchema } from "@/src/hiring/setup-definition";
+import { stepCountsTx } from "@/src/hiring/steps";
 import { AccessRefusedError, assertAccess, withAccess, type Actor } from "./index";
 
 /**
@@ -94,6 +95,8 @@ export type RolePage = {
   applications: ApplicationListItem[];
   /** E02-REQ-61: documents not removed, by application id; absent means 0. */
   documentCounts: Record<string, number>;
+  /** E04-REQ-36: completed and total steps by application id; absent means the application's version has no steps. */
+  stepCounts: Record<string, { completed: number; total: number }>;
   /** E05-REQ-24..26: last contact and the no-contact flag, by application id. */
   lastContact: Record<string, LastContact>;
   /** OKR-2, E05-REQ-33: decided, told and told within 5 business days; null unless the role is Filled or Closed. */
@@ -128,6 +131,7 @@ export async function getRole(actor: Actor | null, roleId: string, now: Date = n
         role,
         applications,
         documentCounts: await documentCountsTx(tx, roleId),
+        stepCounts: await stepCountsTx(tx, roleId),
         lastContact: Object.fromEntries(lastContact),
         decisionReadout: ended ? await decisionReadoutTx(tx, roleId, now) : null,
       };
