@@ -66,7 +66,7 @@ async function addUser(email: string, name: string, appRole: string) {
 async function recordHire(page: Page) {
   await page.getByRole("button", { name: "Move ▾" }).click();
   await page.getByRole("menuitem", { name: "Record hire…" }).click();
-  const dialog = page.getByTestId("move-dialog");
+  const dialog = page.locator("[data-testid=move-dialog][open]");
   await dialog.getByLabel("Reason").fill("Approved by the consistory.");
   await dialog.getByRole("button", { name: "Record hire", exact: true }).click();
   return dialog;
@@ -109,6 +109,22 @@ test("works-with-minors checklist: the background check gates Record hire", asyn
   const check = card.getByLabel("Background check");
   await expect(check).toHaveValue("not_started");
   await expect(card.getByTestId("safeguard-set")).toHaveText("Not set yet");
+
+  // E07-REQ-46: an Approved consistory vote can't also record the hire while the background check is open.
+  const committee = hm.getByTestId("committee-card");
+  const voteDialog = hm.getByTestId("vote-dialog");
+  await committee.getByTestId("vote-committee").getByRole("button", { name: "Record…" }).click();
+  await voteDialog.getByLabel("Recommended").check();
+  await voteDialog.getByLabel("Also move to Consistory vote").uncheck();
+  await voteDialog.getByRole("button", { name: "Save vote" }).click();
+  await expect(committee.getByTestId("vote-committee-current")).toContainText("Recommended");
+  await committee.getByTestId("vote-consistory").getByRole("button", { name: "Record…" }).click();
+  await voteDialog.getByLabel("Approved").check();
+  await expect(voteDialog.getByLabel("Also record the hire")).toBeDisabled();
+  await expect(voteDialog.getByLabel("Also record the hire")).not.toBeChecked();
+  await expect(voteDialog.getByTestId("also-hire-blocked")).toContainText("Background check still open");
+  await voteDialog.getByRole("button", { name: "Save vote" }).click();
+  await expect(hm.getByTestId("profile-outcome")).toHaveCount(0);
 
   // E06-REQ-26: Record hire is refused, naming the open item.
   const refused = await recordHire(hm);

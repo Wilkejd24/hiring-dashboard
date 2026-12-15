@@ -168,6 +168,7 @@ export default async function CandidateProfilePage({
       candidate={candidate}
       stages={app.ownStages}
       currentStageId={app.stage.stageId}
+      checklistOpen={app.checklist ? app.checklist.open : null}
     />
   );
 
