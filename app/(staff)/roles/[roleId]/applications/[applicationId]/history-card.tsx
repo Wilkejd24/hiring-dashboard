@@ -53,8 +53,12 @@ function describe(h: HistoryItem, first: string): React.ReactNode {
       return "asked again for a step";
     case "assessment_recorded":
       return "recorded an assessment";
+    case "message_sent":
+      return `sent ${first} a message${h.to ? ` (${h.to})` : ""}`;
     case "message_failed":
-      return "an email couldn't be sent";
+      return `couldn't send ${first} a message${h.to ? ` (${h.to})` : ""}`;
+    case "contact_logged":
+      return "logged a contact";
     default:
       return h.kind;
   }
@@ -68,7 +72,7 @@ function describe(h: HistoryItem, first: string): React.ReactNode {
 function actorOf(h: HistoryItem, firstName: string, applied: boolean): string {
   if (h.actorName) return h.actorName;
   if (h.kind === "applied" || (applied && h.kind === "document_added")) return firstName;
-  if (h.kind === "message_failed") return "System:";
+  if (h.kind.startsWith("message_")) return "The dashboard";
   return "Someone";
 }
 

@@ -1,0 +1,93 @@
+import { sql } from "drizzle-orm";
+import { boolean, check, index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { user } from "@/src/core/schema";
+import { application } from "@/src/hiring/schema";
+import { messageKinds, messageStatuses } from "./model";
+
+// The Comms module's tables (E05 arch-epic, AD-24). IDs are UUID v7 generated
+// in the app; times are stored in UTC. `message` is applicant data that E06
+// purges with its application; `message_template` is church content.
+
+const utc = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
+
+export const messageKind = pgEnum("message_kind", messageKinds);
+export const messageStatus = pgEnum("message_status", messageStatuses);
+
+/**
+ * A message template (E05-REQ-16; editing in story 5.2). Names are unique
+ * whatever their case. Only update or decision: E04's system kinds use none.
+ * Seeds (migration 0012_messages) have no creator.
+ */
+export const messageTemplate = pgTable(
+  "message_template",
+  {
+    id: uuid("id").primaryKey(),
+    name: text("name").notNull(),
+    kind: messageKind("kind").notNull(),
+    subject: text("subject").notNull(),
+    body: text("body").notNull(),
+    retiredAt: utc("retired_at"),
+    createdBy: uuid("created_by").references(() => user.id),
+    updatedBy: uuid("updated_by").references(() => user.id),
+    createdAt: utc("created_at").notNull().defaultNow(),
+    updatedAt: utc("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("message_template_name_lower_idx").on(sql`lower(${t.name})`),
+    check("message_template_kind_sendable", sql`${t.kind} in ('update', 'decision')`),
+  ],
+);
+
+/**
+ * One email to the applicant of one application (E05-REQ-09..12, AD-7,
+ * AD-25). Recorded as `sending` before the email service sees it, then
+ * settled `sent` or `failed`. `id` is also the service's idempotency key.
+ * `to_email` is the address read at send time; `sent_by` is null only for
+ * system sends (E04), whose `reply_to` is EMAIL_REPLY_TO or null.
+ */
+export const message = pgTable(
+  "message",
+  {
+    id: uuid("id").primaryKey(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => application.id),
+    kind: messageKind("kind").notNull(),
+    templateId: uuid("template_id").references(() => messageTemplate.id),
+    toEmail: text("to_email").notNull(),
+    replyTo: text("reply_to"),
+    subject: text("subject").notNull(),
+    body: text("body").notNull(),
+    status: messageStatus("status").notNull().default("sending"),
+    providerId: text("provider_id"),
+    failure: text("failure"),
+    attempts: integer("attempts").notNull().default(1),
+    /**
+     * True when a system send stored a copy with a personal link replaced by
+     * "[personal link]" (`queueSystemMessageTx`): the stored text is not what
+     * was sent, so such a message is never retried from the row.
+     */
+    redacted: boolean("redacted").notNull().default(false),
+    /**
+     * Sent to the email service as its idempotency key. The message id on the
+     * first attempt; a retry after a `refused` failure gets `<id>/<attempts>`
+     * (the service may answer the old key with the stored refusal); a retry
+     * after `unreachable` or a stale Sending keeps it, so a lost answer never
+     * delivers twice.
+     */
+    idempotencyKey: text("idempotency_key").notNull(),
+    sentBy: uuid("sent_by").references(() => user.id),
+    createdAt: utc("created_at").notNull().defaultNow(),
+    updatedAt: utc("updated_at").notNull().defaultNow(),
+    sentAt: utc("sent_at"),
+  },
+  (t) => [
+    index("message_application_created_idx").on(t.applicationId, t.createdAt),
+    check("message_sent_at_when_sent", sql`(${t.status} = 'sent') = (${t.sentAt} is not null)`),
+    check("message_attempts_positive", sql`${t.attempts} >= 1`),
+    check("message_failure_when_failed", sql`(${t.status} = 'failed') = (${t.failure} is not null)`),
+    check("message_failure_allowed", sql`${t.failure} is null or ${t.failure} in ('refused', 'unreachable')`),
+    check("message_subject_length", sql`char_length(${t.subject}) between 1 and 200`),
+    check("message_body_length", sql`char_length(${t.body}) between 1 and 10000`),
+  ],
+);

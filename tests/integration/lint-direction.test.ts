@@ -22,6 +22,7 @@ describe("module direction lint rule", () => {
     ['import { person } from "@/src/core/schema";'],
     ['import { getDb } from "@/src/platform/db";'],
     ['import { recordAuditEvent } from "@/src/core/audit";'],
+    ['import { message } from "@/src/comms/schema";'],
   ])("a page may not: %s", async (line) => {
     expect(await restrictedImports(page, `${line}\nexport const x = 1;\n`)).toHaveLength(1);
   });
@@ -43,6 +44,13 @@ describe("module direction lint rule", () => {
   ])("src/hiring may not: %s", async (line) => {
     expect(await restrictedImports("src/hiring/lint-probe.ts", `${line}\nexport const x = 1;\n`)).toHaveLength(1);
   });
+
+  it.each([['import { withAccess } from "@/src/access";'], ['import { sendMessage } from "../access/messages";']])(
+    "src/comms may not: %s",
+    async (line) => {
+      expect(await restrictedImports("src/comms/lint-probe.ts", `${line}\nexport const x = 1;\n`)).toHaveLength(1);
+    },
+  );
 
   it("src/hiring may import core and platform types", async () => {
     const code = 'import { person } from "@/src/core/schema";\nimport type { Tx } from "@/src/platform/db";\nexport const x: Tx | null = null;\nexport const y = person;\n';

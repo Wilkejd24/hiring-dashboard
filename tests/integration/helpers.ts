@@ -4,6 +4,8 @@ import { actorFromSession, type UserActor } from "@/src/access";
 import { v7 as uuidv7 } from "uuid";
 import { auditEvent, user, type AppRole } from "@/src/core/schema";
 import { handleAuthRequest } from "@/src/identity/auth-routes";
+import { messageTemplate } from "@/src/comms/schema";
+import { STARTER_TEMPLATES } from "@/src/comms/starter-templates";
 import { createDb, getDb, type Db } from "@/src/platform/db";
 import { captureFile } from "@/src/platform/email";
 import { TEST_BASE_URL, TEST_DATABASE_URL } from "./test-env";
@@ -24,8 +26,10 @@ export function ownerDb(): Db {
 
 export async function resetDatabase() {
   await ownerDb().execute(
-    sql`TRUNCATE TABLE "intake_attempt", "document_text", "application_document", "document", "note", "application_history", "application", "role_setup_version", "role", "person", "audit_event", "session", "account", "verification", "user" CASCADE`,
+    sql`TRUNCATE TABLE "intake_attempt", "message", "message_template", "document_text", "application_document", "document", "note", "application_history", "application", "role_setup_version", "role", "person", "audit_event", "session", "account", "verification", "user" CASCADE`,
   );
+  // The starter templates come from migration 0012_messages; put them back as a fresh database has them.
+  await ownerDb().insert(messageTemplate).values(STARTER_TEMPLATES.map((t) => ({ ...t })));
 }
 
 export async function clearEmails() {

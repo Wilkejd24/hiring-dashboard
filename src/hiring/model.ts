@@ -116,11 +116,14 @@ export const historyKinds = [
   "note_edited",
   "document_added",
   "document_removed",
+  // Epic 5 (migration 0012_messages): a message sent or failed, and a logged contact (story 5.3).
+  "message_sent",
+  "message_failed",
+  "contact_logged",
   // Epic 4 (story 4.1 adds all five at once; 4.3 and 4.4 use the step kinds).
   "step_sent",
   "step_submitted",
   "step_reopened",
   "assessment_recorded",
-  "message_failed",
 ] as const;
 export type HistoryKind = (typeof historyKinds)[number];

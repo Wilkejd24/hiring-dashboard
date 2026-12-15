@@ -3,7 +3,7 @@ title: 'Apply for an open role'
 type: feature
 ticket: '1'
 created: '2026-12-15'
-status: in-review
+status: built
 baseline_revision: '6815e1c114d49d4e5334c60b08008f97327cebbd'
 route: full
 route_source: pinned
@@ -68,15 +68,15 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/hiring/schema.ts`, `src/hiring/model.ts` -- `role.public_description`, `role.takes_applications`; history kinds `step_sent, step_submitted, step_reopened, assessment_recorded, message_failed`; `isListed(role)`.
-- [ ] `src/hiring/intake.ts` -- `intake_attempt` table; form schema; `checkRateTx`, `pruneAttemptsTx`, `submitApplicationTx`, `listedRolesTx`, `publicRoleTx`.
-- [ ] `src/platform/captcha.ts` -- Turnstile `verifyHuman` with test override.
-- [ ] `src/access/public.ts`, `src/access/roles.ts` -- `withPublicIntake`, `submitApplication`, `updateRolePublic`.
-- [ ] `app/(apply)/layout.tsx`, `app/(apply)/jobs/page.tsx`, `app/(apply)/jobs/[roleId]/page.tsx`, `apply-form.tsx`, `app/(apply)/jobs/[roleId]/apply/route.ts` -- public pages and intake route.
-- [ ] Setup page "Online applications" card; role list origin label already exists.
-- [ ] Migration via `npm run db:generate`, renumbered after main's last.
-- [ ] Tests: `tests/integration/intake.test.ts`, `audit-permanent` grants; `tests/e2e/apply.spec.ts` (phone viewport).
-- [ ] README sections: Public application, settings `TURNSTILE_*`.
+- [x] `src/hiring/schema.ts`, `src/hiring/model.ts` -- `role.public_description`, `role.takes_applications`; history kinds `step_sent, step_submitted, step_reopened, assessment_recorded, message_failed`; `isListed(role)`.
+- [x] `src/hiring/intake.ts` -- `intake_attempt` table; form schema; `checkRateTx`, `pruneAttemptsTx`, `submitApplicationTx`, `listedRolesTx`, `publicRoleTx`.
+- [x] `src/platform/captcha.ts` -- Turnstile `verifyHuman` with test override.
+- [x] `src/access/public.ts`, `src/access/roles.ts` -- `withPublicIntake`, `submitApplication`, `updateRolePublic`.
+- [x] `app/(apply)/layout.tsx`, `app/(apply)/jobs/page.tsx`, `app/(apply)/jobs/[roleId]/page.tsx`, `apply-form.tsx`, `app/(apply)/jobs/[roleId]/apply/route.ts` -- public pages and intake route.
+- [x] Setup page "Online applications" card; role list origin label already exists.
+- [x] Migration via `npm run db:generate`, renumbered after main's last (`0013_public_intake.sql`).
+- [x] Tests: `tests/integration/intake.test.ts`, `audit-permanent` grants; `tests/e2e/apply.spec.ts` (phone viewport).
+- [x] README sections: Public application, settings `TURNSTILE_*`.
 
 **Acceptance Criteria:**
 - E04-REQ-14: WHILE the viewport is 360 px wide, the jobs and apply pages shall show no horizontal scroll and controls at least 44 px tall.
@@ -86,6 +86,14 @@ context:
 ## Implementation Notes
 
 - 2026-12-15: plan approved unattended (BMad HQ brief: decide and record). Q1–Q8 still pending; built on the recommended options.
+
+- Implementation by a subagent from this plan; scope change mid-run (BMad HQ: no message table or `src/comms` in 4.1, see Plan Change Log).
+- Turnstile: `skipped` unless both `TURNSTILE_SECRET_KEY` and `TURNSTILE_SITE_KEY` are set; siteverify outage → `unavailable` → 503 retry message (review #4, #5).
+- Rate limits count only submissions that pass validation; refusal audit rows capped at 20 per address per hour via `intake_attempt` kind `refused` (review #1, #2).
+- Merged origin/main (0011 wipe, 0012 Epic 5 messages). Migration regenerated as `0013_public_intake.sql` (sha256 5049b52270c8049e7554a2caf3658d42e79713dd12d1b8d72252c45ddcb9d39e); drizzle-kit reused prefix 0012 and overwrote `meta/0012_snapshot.json`, which was restored from main; `drizzle-kit generate` then reports no changes. Expand-only: adds four history enum values, one table, two role columns with defaults.
+- `src/access/index.ts`: `SystemActor` jobs `text_extraction | comms | intake_prune`; `Actor` adds `PublicActor`.
+- Verification: typecheck and lint clean; `npm test` 475 passed, 31 skipped; `tests/integration/migrations.test.ts` cannot run in this sandbox (local `hd` role cannot `SET ROLE` its probe role under Postgres 16; same on unchanged main; CI runs it as a superuser); `npm run e2e -- --trace off` 17/17 (browser path symlinked to the installed Chromium 1243).
+- Known flaky (pre-existing): `candidates.test.ts` AD-15 regex can match `555` inside a random UUID.
 
 ## Plan Change Log
 
