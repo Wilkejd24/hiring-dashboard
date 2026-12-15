@@ -3,7 +3,7 @@ title: "Export a candidate's record"
 type: feature
 ticket: 8
 created: '2026-12-15'
-status: in-review
+status: built
 baseline_revision: 'a24c6de3f636d181499195eb5dfe7ac5b2a0a9a8'
 route: full
 route_source: pinned
@@ -64,14 +64,14 @@ deferred: []
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/core/zip-stream.ts` -- `zipStream(entries: AsyncIterable<ZipInput>): ReadableStream<Uint8Array>` on fflate `Zip`, pull-driven (one input chunk per pull); `ZipDeflate` for text, `ZipPassThrough` for files; `safeZipName()` -- pure, platform-free.
-- [ ] `src/records/candidate-export.ts` -- `CANDIDATE_EXPORT_TABLES` (the drizzle tables read), `candidateRecordTx(tx, personId)` returning the record or null, `candidateZipEntries(record, meta, openFile, prefix)` yielding README, documents, record.json; staff names via a user-FK map from `getTableConfig`.
-- [ ] `src/access/exports.ts` -- `exportCandidate(actor, personId, now)`: permissionFirst → uuid check → `withAccess` (`record.manage`, `record.exported`, record `{type: "person", id}`, details counts) → `{ok, fileName, body}`.
-- [ ] `app/(staff)/records/export/candidates/[personId]/route.ts` -- GET: cross-site 403, session 401, map results to 403/404/200 with headers.
-- [ ] `records-card.tsx`, `records/page.tsx` -- "Download record (ZIP)" link (download attribute) for `record.manage`; short explanation on /records.
-- [ ] `eslint.config.mjs` -- `src/records/**` in the domain rule.
-- [ ] `tests/integration/candidate-export.test.ts` -- seed every table for A and B; assertions in the matrix; guard test from `pg_constraint` (transitive closure from `application` and `person`) against `CANDIDATE_EXPORT_TABLES`; route-level 401/403/404/headers.
-- [ ] `tests/e2e/export.spec.ts` -- HM clicks the button; download's suggested file name ends `.zip`.
+- [x] `src/core/zip-stream.ts` -- `zipStream(entries: AsyncIterable<ZipInput>): ReadableStream<Uint8Array>` on fflate `Zip`, pull-driven (one input chunk per pull); `ZipDeflate` for text, `ZipPassThrough` for files; `safeZipName()` -- pure, platform-free.
+- [x] `src/records/candidate-export.ts` -- `CANDIDATE_EXPORT_TABLES` (the drizzle tables read), `candidateRecordTx(tx, personId)` returning the record or null, `candidateZipEntries(record, meta, openFile, prefix)` yielding README, documents, record.json; staff names via a user-FK map from `getTableConfig`.
+- [x] `src/access/exports.ts` -- `exportCandidate(actor, personId, now)`: permissionFirst → uuid check → `withAccess` (`record.manage`, `record.exported`, record `{type: "person", id}`, details counts) → `{ok, fileName, body}`.
+- [x] `app/(staff)/records/export/candidates/[personId]/route.ts` -- GET: cross-site 403, session 401, map results to 403/404/200 with headers.
+- [x] `records-card.tsx`, `records/page.tsx` -- "Download record (ZIP)" link (download attribute) for `record.manage`; short explanation on /records.
+- [x] `eslint.config.mjs` -- `src/records/**` in the domain rule.
+- [x] `tests/integration/candidate-export.test.ts` -- seed every table for A and B; assertions in the matrix; guard test from `pg_constraint` (transitive closure from `application` and `person`) against `CANDIDATE_EXPORT_TABLES`; route-level 401/403/404/headers.
+- [x] `tests/e2e/export.spec.ts` -- HM clicks the button; download's suggested file name ends `.zip`.
 
 **Acceptance Criteria:**
 - E06-REQ-17: WHEN a new table referencing `application` or `person` is added without export coverage, the guard test shall fail.
@@ -85,6 +85,7 @@ deferred: []
 - Queries inside the export transaction run one at a time (a `Promise.all` triggered pg's concurrent-query deprecation on one connection).
 - A refused request with a malformed id records `recordId: null` (never caller text in the audit log).
 - Guard test mutation-checked: dropping `logged_contact` from the list fails it.
+- After merging main (#55, Epic 3) and the renumbered 6.6, `committee_feedback` and `application_vote` are exported per application (`committeeFeedback`, `votes`) and seeded in the test; the plan's Never line about them is superseded by the coordinator's instruction (2026-12-15).
 
 ## Plan Change Log
 
@@ -111,3 +112,14 @@ deferred: []
 - `TEST_DATABASE_URL=postgres://hd:hd@localhost:5432/hd_test_68 npx vitest run` -- all pass
 - `npx tsc --noEmit && npm run lint` -- clean
 - `E2E_DATABASE_URL=postgres://hd:hd@localhost:5432/hd_e2e_68 PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/s/500960537558/scratchpad/pw66 flock /tmp/claude-0/s/500960537558/scratchpad/e2e.lock npx playwright test tests/e2e/export.spec.ts --trace off` -- passes
+
+## Auto Run Result
+
+Status: built
+
+- Summary: `GET /records/export/candidates/<personId>` streams `candidate-<last8>-<date>.zip` (README.txt, documents/<id>-<safe name>, record.json) for `record.manage`; one `record.exported` event `{scope, personId, applicationCount, documentCount}`; refusals recorded; 404 with no event for unknown people. Buttons on the profile's Records card; explanation on /records.
+- Files: see Implementation Notes.
+- Review: Quick lens run inline (no subagent tool): 4 findings — 1 low patched (no `download` attribute), 2 low rejected, 1 false.
+- Follow-up review recommended: false (no high or medium patched).
+- Verification: `npx tsc --noEmit` clean; `npm run lint` clean; `npx vitest run` 55 files / 800 tests passed; e2e `export.spec.ts` and `records.spec.ts` passed.
+- Residual risks: the event is written when the export starts; a stream that fails afterwards (file store error) leaves the event and a broken download. fflate writes no ZIP64, so one ZIP stays under 4 GB (fine for one candidate; matters for 6.9).

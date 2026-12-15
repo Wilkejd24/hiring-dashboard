@@ -30,7 +30,7 @@ Who may export
 
 What the ZIP holds
 
-- **E06-REQ-17 — Complete record:** `record.json` shall hold the person; every application of the person (all roles) with its role (id, title, status), stage (id and name), setup version, outcome, history, notes, writeup, messages, logged contacts, candidate steps with their submissions, form answers, assessment results, safeguard checks, share-link memberships (link id and label), personal-link issue dates (never the token hash), and documents; and every legal hold (active or released) on the person or on one of their roles.
+- **E06-REQ-17 — Complete record:** `record.json` shall hold the person; every application of the person (all roles) with its role (id, title, status), stage (id and name), setup version, outcome, history, notes, writeup, committee feedback, votes, messages, logged contacts, candidate steps with their submissions, form answers, assessment results, safeguard checks, share-link memberships (link id and label), personal-link issue dates (never the token hash), and documents; and every legal hold (active or released) on the person or on one of their roles.
 - **E06-REQ-17 — Only this candidate:** `record.json` shall hold no row that belongs to another candidate.
 - **E06-REQ-17 — Staff names:** WHERE a row names a staff user (author, actor, sender, placer…), `record.json` shall give that user's name beside the id.
 - **E06-REQ-17 — Removed documents:** `record.json` shall list removed documents too, flagged `removed: true` with when and by whom.
@@ -63,4 +63,4 @@ Where to find it
 ## Notes
 
 - Decision: 2026-12-15 the hiring manager set single-candidate export to `record.manage` (hiring manager and admin).
-- `committee_feedback` and `application_vote` arrive with PR #55: the guard test fails until they are added to the export.
+- `committee_feedback` and `application_vote` (Epic 3, PR #55) landed during the build: the guard test caught them and both are exported.

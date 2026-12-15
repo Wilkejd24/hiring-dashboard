@@ -13,9 +13,11 @@ import {
   applicationDocument,
   applicationFormAnswer,
   applicationHistory,
+  applicationVote,
   assessmentResult,
   candidateStep,
   candidateWriteup,
+  committeeFeedback,
   legalHold,
   note,
   safeguardCheck,
@@ -144,6 +146,22 @@ async function seedApplication(opts: {
 
   await db.insert(safeguardCheck).values({ applicationId, item: "background_check", state: "submitted", setBy: hm.userId });
   add(tokens, "safeguard_check", "background_check");
+
+  const feedbackId = uuidv7();
+  await db.insert(committeeFeedback).values({
+    id: feedbackId,
+    applicationId,
+    receivedOn: "2026-12-02",
+    source: "Personnel committee",
+    body: `${tag} committee feedback`,
+    recordedBy: hm.userId,
+    updatedBy: hm.userId,
+  });
+  add(tokens, "committee_feedback", feedbackId, `${tag} committee feedback`);
+
+  const voteId = uuidv7();
+  await db.insert(applicationVote).values({ id: voteId, applicationId, body: "committee", outcome: "recommended", decidedOn: "2026-12-03", note: `${tag} vote note`, recordedBy: hm.userId });
+  add(tokens, "application_vote", voteId, `${tag} vote note`);
 
   const messageId = uuidv7();
   await db.insert(message).values({
@@ -292,6 +310,8 @@ describe("candidate export", () => {
     expect(app1.history.some((h: { kind: string }) => h.kind === "added")).toBe(true);
     expect(app1.candidateSteps[0].submissions).toHaveLength(1);
     expect(app1.messages[0]).toMatchObject({ sentByName: "Hana Manager" });
+    expect(app1.committeeFeedback[0]).toMatchObject({ body: "ALPHA1 committee feedback", recordedByName: "Hana Manager" });
+    expect(app1.votes[0]).toMatchObject({ body: "committee", outcome: "recommended", recordedByName: "Hana Manager" });
     expect(app1.shareLinks[0]).toMatchObject({ label: "ALPHA1 committee", addedByName: "Hana Manager" });
     expect(app1.personalLinks[0]).not.toHaveProperty("tokenHash");
     expect(record.legalHolds).toHaveLength(2);

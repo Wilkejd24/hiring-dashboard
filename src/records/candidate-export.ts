@@ -11,8 +11,10 @@ import {
   applicationDocument,
   applicationFormAnswer,
   applicationHistory,
+  applicationVote,
   assessmentResult,
   candidateStep,
+  committeeFeedback,
   candidateWriteup,
   legalHold,
   note,
@@ -59,6 +61,8 @@ export const CANDIDATE_EXPORT_TABLES: readonly PgTable[] = [
   shareLinkApplication,
   legalHold,
   safeguardCheck,
+  committeeFeedback,
+  applicationVote,
   message,
   loggedContact,
 ];
@@ -165,6 +169,8 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
   const messages = await (forApps ? tx.select().from(message).where(inArray(message.applicationId, appIds)).orderBy(asc(message.createdAt), asc(message.id)) : none<typeof message.$inferSelect>());
   const contacts = await (forApps ? tx.select().from(loggedContact).where(inArray(loggedContact.applicationId, appIds)).orderBy(asc(loggedContact.contactedOn), asc(loggedContact.id)) : none<typeof loggedContact.$inferSelect>());
   const links = await (forApps ? tx.select().from(applicantLink).where(inArray(applicantLink.applicationId, appIds)).orderBy(asc(applicantLink.createdAt), asc(applicantLink.id)) : none<typeof applicantLink.$inferSelect>());
+  const feedback = await (forApps ? tx.select().from(committeeFeedback).where(inArray(committeeFeedback.applicationId, appIds)).orderBy(asc(committeeFeedback.recordedAt), asc(committeeFeedback.id)) : none<typeof committeeFeedback.$inferSelect>());
+  const votes = await (forApps ? tx.select().from(applicationVote).where(inArray(applicationVote.applicationId, appIds)).orderBy(asc(applicationVote.recordedAt), asc(applicationVote.id)) : none<typeof applicationVote.$inferSelect>());
   const holds = await tx
     .select()
     .from(legalHold)
@@ -187,6 +193,8 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
     [assessmentResult, assessments],
     [shareLinkApplication, picks.map((r) => r.pick)],
     [safeguardCheck, checks],
+    [committeeFeedback, feedback],
+    [applicationVote, votes],
     [message, messages],
     [loggedContact, contacts],
     [legalHold, holds],
@@ -235,6 +243,8 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
       })),
       assessmentResults: of(assessments, a.id).map((x) => ser(assessmentResult, x, ["applicationId"])),
       safeguardChecks: of(checks, a.id).map((x) => ser(safeguardCheck, x, ["applicationId"])),
+      committeeFeedback: of(feedback, a.id).map((x) => ser(committeeFeedback, x, ["applicationId"])),
+      votes: of(votes, a.id).map((x) => ser(applicationVote, x, ["applicationId"])),
       messages: of(messages, a.id).map((x) => ser(message, x, ["applicationId"])),
       loggedContacts: of(contacts, a.id).map((x) => ser(loggedContact, x, ["applicationId"])),
       shareLinks: picks.filter((x) => x.pick.applicationId === a.id).map((x) => ({ ...ser(shareLinkApplication, x.pick, ["applicationId"]), label: x.label })),
@@ -266,8 +276,9 @@ export function candidateReadme(record: CandidateRecord, meta: ExportMeta): stri
     "",
     "This ZIP holds one candidate's complete record as it stood when it was exported:",
     "  record.json  the candidate, every application (all roles) with its history, notes,",
-    "               writeup, messages, logged contacts, steps, form answers, assessment",
-    "               results, safeguard checks, share links, legal holds and documents.",
+    "               writeup, committee feedback, votes, messages, logged contacts, steps,",
+    "               form answers, assessment results, safeguard checks, share links,",
+    "               legal holds and documents.",
     "               Dates are ISO 8601 in UTC.",
     "  documents/   every document of the candidate, removed ones included, under",
     "               <document id>-<original file name>, exactly as uploaded.",
