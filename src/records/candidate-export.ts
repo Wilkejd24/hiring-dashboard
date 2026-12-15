@@ -19,6 +19,8 @@ import {
   legalHold,
   note,
   role,
+  onboarding,
+  onboardingTask,
   safeguardCheck,
   shareLink,
   shareLinkApplication,
@@ -61,6 +63,8 @@ export const CANDIDATE_EXPORT_TABLES: readonly PgTable[] = [
   shareLinkApplication,
   legalHold,
   safeguardCheck,
+  onboarding,
+  onboardingTask,
   committeeFeedback,
   applicationVote,
   message,
@@ -168,6 +172,11 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
         .orderBy(asc(shareLinkApplication.addedAt))
     : none<{ pick: typeof shareLinkApplication.$inferSelect; label: string }>());
   const checks = await (forApps ? tx.select().from(safeguardCheck).where(inArray(safeguardCheck.applicationId, appIds)).orderBy(asc(safeguardCheck.item)) : none<typeof safeguardCheck.$inferSelect>());
+  const onboardings = await (forApps ? tx.select().from(onboarding).where(inArray(onboarding.applicationId, appIds)).orderBy(asc(onboarding.createdAt)) : none<typeof onboarding.$inferSelect>());
+  const onboardingIds = onboardings.map((o) => o.id);
+  const onboardingTasks = await (onboardingIds.length
+    ? tx.select().from(onboardingTask).where(inArray(onboardingTask.onboardingId, onboardingIds)).orderBy(asc(onboardingTask.dueDate), asc(onboardingTask.position))
+    : none<typeof onboardingTask.$inferSelect>());
   const messages = await (forApps ? tx.select().from(message).where(inArray(message.applicationId, appIds)).orderBy(asc(message.createdAt), asc(message.id)) : none<typeof message.$inferSelect>());
   const contacts = await (forApps ? tx.select().from(loggedContact).where(inArray(loggedContact.applicationId, appIds)).orderBy(asc(loggedContact.contactedOn), asc(loggedContact.id)) : none<typeof loggedContact.$inferSelect>());
   const links = await (forApps ? tx.select().from(applicantLink).where(inArray(applicantLink.applicationId, appIds)).orderBy(asc(applicantLink.createdAt), asc(applicantLink.id)) : none<typeof applicantLink.$inferSelect>());
@@ -195,6 +204,8 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
     [assessmentResult, assessments],
     [shareLinkApplication, picks.map((r) => r.pick)],
     [safeguardCheck, checks],
+    [onboarding, onboardings],
+    [onboardingTask, onboardingTasks],
     [committeeFeedback, feedback],
     [applicationVote, votes],
     [message, messages],
@@ -245,6 +256,13 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
       })),
       assessmentResults: of(assessments, a.id).map((x) => ser(assessmentResult, x, ["applicationId"])),
       safeguardChecks: of(checks, a.id).map((x) => ser(safeguardCheck, x, ["applicationId"])),
+      // Epic 8 stories 8.1 and 8.4: the start date and the checklist (story 8.6 adds the new hire's details).
+      onboarding: (() => {
+        const o = of(onboardings, a.id)[0];
+        return o
+          ? { ...ser(onboarding, o, ["applicationId"]), tasks: onboardingTasks.filter((t) => t.onboardingId === o.id).map((t) => ser(onboardingTask, t, ["onboardingId"])) }
+          : null;
+      })(),
       committeeFeedback: of(feedback, a.id).map((x) => ser(committeeFeedback, x, ["applicationId"])),
       votes: of(votes, a.id).map((x) => ser(applicationVote, x, ["applicationId"])),
       messages: of(messages, a.id).map((x) => ser(message, x, ["applicationId"])),

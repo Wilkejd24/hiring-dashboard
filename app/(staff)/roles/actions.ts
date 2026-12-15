@@ -16,6 +16,16 @@ import {
   setRating,
 } from "@/src/access/moves";
 import { editNote, writeNote } from "@/src/access/notes";
+import {
+  addOnboardingTask,
+  cancelOnboarding,
+  changeStartDate,
+  completeOnboardingTask,
+  editOnboardingTask,
+  getHirePrep,
+  skipOnboardingTask,
+  startOnboarding,
+} from "@/src/access/onboarding";
 import { editFeedback, recordFeedback, recordVote, type VoteSaved } from "@/src/access/committee";
 import { AI_DRAFT_FAILED, draftWriteup, saveWriteup, type WriteupDraftTexts, type WriteupSaveResult } from "@/src/access/writeups";
 import {
@@ -30,6 +40,7 @@ import { checkDocumentFile } from "@/src/core/document-types";
 import { fieldErrors } from "@/src/core/errors";
 import { fail, type ActionResult } from "@/src/core/result";
 import { candidateSchema } from "@/src/hiring/candidates";
+import type { HirePrep } from "@/src/hiring/onboarding";
 import { requireStaffSession } from "@/src/identity/session";
 import { errorFields } from "@/src/core/log";
 
@@ -338,7 +349,7 @@ export type MoveKind = "stage" | "decline" | "withdrew" | "hire" | "reopen";
 /** E02-REQ-27..31, 48, 54..56, E02-UX-68: every item of the Move menu and Reopen… goes through one reason dialog. */
 export async function moveAction(
   applicationId: string,
-  input: { kind: MoveKind; stageId?: string; reason: string },
+  input: { kind: MoveKind; stageId?: string; reason: string; startDate?: string },
 ): Promise<FormState> {
   const who = await actor();
   const reason = { reason: input.reason };
@@ -351,7 +362,7 @@ export async function moveAction(
       case "withdrew":
         return recordWithdrawal(who, applicationId, reason);
       case "hire":
-        return recordHire(who, applicationId, reason);
+        return recordHire(who, applicationId, { reason: input.reason, startDate: input.startDate });
       case "reopen":
         return reopenApplication(who, applicationId, reason);
       default:
@@ -360,6 +371,56 @@ export async function moveAction(
   });
   if (result.ok) revalidateHiring();
   return bare(result);
+}
+
+/** E08-REQ-03, 04, 06: what the Hired dialog needs before it opens. */
+export async function hirePrepAction(applicationId: string): Promise<ActionResult<HirePrep>> {
+  const who = await actor();
+  return guarded(() => getHirePrep(who, applicationId));
+}
+
+/** E08-REQ-07: ⋯ More → Change start date. */
+export async function changeStartDateAction(applicationId: string, input: { startDate: string; reason: string }): Promise<FormState> {
+  const who = await actor();
+  const result = await guarded(() => changeStartDate(who, applicationId, input));
+  if (result.ok) revalidateHiring();
+  return bare(result);
+}
+
+/** Epic 8 story 8.4: the Onboarding section's actions (E08-REQ-22..30). Each refreshes the profile. */
+async function onboardingAction<T>(call: (who: Awaited<ReturnType<typeof actor>>) => Promise<ActionResult<T>>): Promise<FormState> {
+  const who = await actor();
+  const result = await guarded(() => call(who));
+  if (result.ok) revalidateHiring();
+  return bare(result);
+}
+
+export async function startOnboardingAction(applicationId: string, input: { templateId: string }): Promise<FormState> {
+  return onboardingAction((who) => startOnboarding(who, applicationId, input));
+}
+export type ChecklistTaskForm = {
+  title: string;
+  details: string;
+  assigneeKind: string;
+  assigneeUserId: string;
+  hireTaskKind: string;
+  dueDate: string;
+};
+const taskInput = (i: ChecklistTaskForm) => ({ ...i, assigneeUserId: i.assigneeUserId || null, hireTaskKind: i.hireTaskKind || null });
+export async function addOnboardingTaskAction(applicationId: string, input: ChecklistTaskForm): Promise<FormState> {
+  return onboardingAction((who) => addOnboardingTask(who, applicationId, taskInput(input)));
+}
+export async function editOnboardingTaskAction(taskId: string, input: ChecklistTaskForm): Promise<FormState> {
+  return onboardingAction((who) => editOnboardingTask(who, taskId, taskInput(input)));
+}
+export async function skipOnboardingTaskAction(taskId: string, input: { reason: string }): Promise<FormState> {
+  return onboardingAction((who) => skipOnboardingTask(who, taskId, input));
+}
+export async function completeOnboardingTaskAction(taskId: string, input: { note?: string }): Promise<FormState> {
+  return onboardingAction((who) => completeOnboardingTask(who, taskId, input));
+}
+export async function cancelOnboardingAction(applicationId: string, input: { reason: string }): Promise<FormState> {
+  return onboardingAction((who) => cancelOnboarding(who, applicationId, input));
 }
 
 export type FeedbackForm = { receivedOn: string; source: string; body: string };

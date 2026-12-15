@@ -2,6 +2,7 @@ import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { APPLICATION_NOT_FOUND, getApplication, type ApplicationProfile } from "@/src/access/candidates";
 import { listDocuments } from "@/src/access/documents";
+import { getOnboarding } from "@/src/access/onboarding";
 import { aiDraftAvailable } from "@/src/access/writeups";
 import { listContacts, listMessages, listMessageTemplates } from "@/src/access/messages";
 import { stageLabelText } from "@/src/hiring/setup-definition";
@@ -27,6 +28,7 @@ import { ProfileTabs, type ProfileTab } from "./profile-tabs";
 import { CommitteeCard } from "./committee-card";
 import { DocumentsCard } from "./documents-card";
 import { AddEmailButton, DetailsEditButton } from "./details-edit-button";
+import { OnboardingSection } from "./onboarding-section";
 import { ProfileActions } from "./profile-header";
 import { SAFEGUARD_CHECKLIST } from "@/src/hiring/safeguard-checklist";
 import type { OfferedMove } from "./move-menu";
@@ -99,6 +101,9 @@ export default async function CandidateProfilePage({
         now,
       ).catch(() => [])
     : [];
+  // Story 8.1 (E08-REQ-08): a Hired application's start date, for the header and ⋯ More → Change start date.
+  const onboardingView = app.outcome === "hired" ? await getOnboarding(actorFromSession(staff), app.id).catch(() => null) : null;
+  const startDate = onboardingView?.startDate ?? null;
   const stageText = stageLabelText(app.stage);
   const candidate = { applicationId: app.id, name: app.person.name, firstName: first, stageText };
   // E02-UX-33: the ended header's actor is the newest history entry of that outcome.
@@ -273,7 +278,7 @@ export default async function CandidateProfilePage({
               {app.outcome ? (
                 <>
                   <span data-testid="profile-outcome">
-                    <OutcomeBadge outcome={app.outcome} />
+                    <OutcomeBadge outcome={app.outcome} detail={startDate ? `starts ${formatChurchDate(startDate)}` : undefined} />
                   </span>
                   <span className="text-sm text-[#6d6a66]" data-testid="profile-decided">
                     at {stageText}
@@ -335,7 +340,9 @@ export default async function CandidateProfilePage({
                 links: can(staff.appRole, "share_link.manage"),
                 archive: archives && !app.archived,
                 delete: can(staff.appRole, "candidate.delete"),
+                startDate: can(staff.appRole, "onboarding.manage") && !app.archived && app.outcome === "hired",
               }}
+              startDate={startDate}
               email={app.person.email}
               templates={templates}
               told={decisionTold}
@@ -454,6 +461,16 @@ export default async function CandidateProfilePage({
                   ) : null}
                 </dl>
               </div>
+              {onboardingView ? (
+                <OnboardingSection
+                  view={onboardingView}
+                  applicationId={app.id}
+                  firstName={first}
+                  userId={staff.userId}
+                  canManage={can(staff.appRole, "onboarding.manage")}
+                  readOnly={app.archived !== null}
+                />
+              ) : null}
               <GatedSection show={showWriteup}>{writeupCard}</GatedSection>
               <GatedSection show={showCommittee}>{committeeCard}</GatedSection>
               {app.checklist ? (

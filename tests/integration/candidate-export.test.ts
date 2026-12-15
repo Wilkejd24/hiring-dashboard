@@ -20,6 +20,8 @@ import {
   committeeFeedback,
   legalHold,
   note,
+  onboarding,
+  onboardingTask,
   safeguardCheck,
   shareLink,
   shareLinkApplication,
@@ -146,6 +148,14 @@ async function seedApplication(opts: {
 
   await db.insert(safeguardCheck).values({ applicationId, item: "background_check", state: "submitted", setBy: hm.userId });
   add(tokens, "safeguard_check", "background_check");
+
+  // Epic 8 story 8.1: the hire's start date.
+  const onboardingId = uuidv7();
+  await db.insert(onboarding).values({ id: onboardingId, applicationId, startDate: "2027-02-08", createdBy: hm.userId });
+  add(tokens, "onboarding", onboardingId);
+  const onboardingTaskId = uuidv7();
+  await db.insert(onboardingTask).values({ id: onboardingTaskId, onboardingId, position: 0, title: `${tag} onboarding task`, assigneeKind: "hiring_manager", dueDate: "2027-02-01" });
+  add(tokens, "onboarding_task", onboardingTaskId, `${tag} onboarding task`);
 
   const feedbackId = uuidv7();
   await db.insert(committeeFeedback).values({

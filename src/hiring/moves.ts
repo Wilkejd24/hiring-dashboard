@@ -4,6 +4,7 @@ import { user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
 import { applicationIdSchema } from "./candidates";
 import { appendHistoryTx } from "./history";
+import { createOnboardingTx, startDateField } from "./onboarding";
 import { HiringInputError } from "./errors";
 import {
   applicationRatings,
@@ -58,6 +59,8 @@ export const moveStageSchema = z.object({
     .optional(),
 });
 export const reasonSchema = z.object({ reason: reasonField });
+/** E08-REQ-01: Hired also needs the start date; every other outcome takes only the reason. */
+export const hireSchema = z.object({ reason: reasonField, startDate: startDateField });
 
 type LockedApplication = {
   id: string;
@@ -197,6 +200,7 @@ export async function setOutcomeTx(
   actorUserId: string,
   outcome: ApplicationOutcome,
   reason: string,
+  startDate?: string,
 ): Promise<OutcomeChange | null> {
   const app = await lockApplication(tx, applicationId);
   if (!app) return null;
@@ -205,13 +209,19 @@ export async function setOutcomeTx(
       outcome: app.outcome,
     });
   }
-  if (outcome === "hired") await assertHireSafeguardsTx(tx, app.roleId, applicationId);
+  if (outcome === "hired") {
+    // E08-REQ-03: the minors gate comes first, then the start date.
+    await assertHireSafeguardsTx(tx, app.roleId, applicationId);
+    if (!startDate) throw new HiringInputError("invalid_input", "Check the highlighted fields.", { startDate: "Enter the start date." });
+  }
   const now = new Date();
   await tx
     .update(schema.application)
     .set({ outcome, outcomeReason: reason, decidedAt: now, updatedAt: now })
     .where(eq(schema.application.id, applicationId));
   await appendHistoryTx(tx, { applicationId, actorUserId, kind: outcome, fromValue: app.stageId, toValue: outcome, reason });
+  // E08-REQ-01, 09, AD-E8-1: the onboarding row and its history entry are saved with the hire.
+  if (outcome === "hired" && startDate) await createOnboardingTx(tx, applicationId, actorUserId, startDate);
   return { applicationId, roleId: app.roleId, stageId: app.stageId, outcome, decidedAt: now };
 }
 
@@ -358,6 +368,10 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
       to = r.fromValue && r.toValue ? safeguardStateLabel(r.fromValue, r.toValue) : null;
     } else if (r.kind === "contact_corrected") {
       // Story 5.5: the compact old and new values ("date=2026-12-03;decision=no"), formatted by the card.
+      from = r.fromValue;
+      to = r.toValue;
+    } else if (r.kind === "start_date_set" || r.kind === "start_date_changed") {
+      // Epic 8 story 8.1: from and to are calendar dates (`YYYY-MM-DD`), formatted by the card.
       from = r.fromValue;
       to = r.toValue;
     } else if (r.kind === "contact_logged") {

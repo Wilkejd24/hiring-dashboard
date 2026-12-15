@@ -4,6 +4,7 @@ import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 import { openTab, showAllSections } from "./profile-tabs";
+import { recordHireDialog } from "./hired-dialog";
 
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
 // Its own hiring manager, so roles.spec.ts can count its hiring manager's events.
@@ -66,6 +67,12 @@ async function addCandidate(page: Page, name: string) {
 
 /** Opens the reason dialog from the Move menu (or Reopen…), checks the reason is required, and saves. */
 async function move(page: Page, item: { menu?: string; reopen?: boolean; forward?: boolean }, reason: string, verb: string) {
+  if (item.menu === "Record hire…") {
+    // Story 8.1: Record hire has its own dialog (start date, close this role).
+    const hired = await recordHireDialog(page, { reason });
+    await expect(hired).toBeHidden();
+    return;
+  }
   if (item.reopen) {
     await page.getByRole("button", { name: "Reopen…" }).click();
   } else {
@@ -316,18 +323,20 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   // E02-REQ-48: record Dana's hire; a Hired application has neither Move nor Reopen.
   await hm.goto(danaUrl);
   await move(hm, { menu: "Record hire…" }, "Consistory vote", "Record hire");
-  await expect(hm.getByTestId("profile-outcome")).toHaveText("Hired");
+  await expect(hm.getByTestId("profile-outcome")).toContainText("Hired");
   await expect(hm.getByRole("button", { name: "Move ▾" })).toHaveCount(0);
   await expect(hm.getByRole("button", { name: "Reopen…" })).toHaveCount(0);
 
   // E02-REQ-32: Chad reads the full history with who and when, newest first.
   await chad.goto(`${danaUrl}?tab=activity`);
   const entries = history(chad);
-  await expect(entries.nth(0)).toContainText(`${HM_NAME} recorded the hire at Interview`);
-  await expect(entries.nth(0).getByTestId("history-reason")).toHaveText("Consistory vote");
-  await expect(entries.nth(1)).toContainText(`${HM_NAME} moved to Interview`);
-  await expect(entries.nth(2)).toContainText(`${HM_NAME} rated Top candidate`);
-  await expect(entries.nth(3)).toContainText(`${HM_NAME} added Dana to Applied`);
+  // Story 8.1: the hire also records the start date, newest first.
+  await expect(entries.nth(0)).toContainText(`${HM_NAME} set the start date to`);
+  await expect(entries.nth(1)).toContainText(`${HM_NAME} recorded the hire at Interview`);
+  await expect(entries.nth(1).getByTestId("history-reason")).toHaveText("Consistory vote");
+  await expect(entries.nth(2)).toContainText(`${HM_NAME} moved to Interview`);
+  await expect(entries.nth(3)).toContainText(`${HM_NAME} rated Top candidate`);
+  await expect(entries.nth(4)).toContainText(`${HM_NAME} added Dana to Applied`);
   // E07-REQ-37: the Notes filter lists the two notes, newest first, and nothing else.
   await chad.getByRole("button", { name: "Notes", exact: true }).click();
   await expect(chad.getByTestId("note")).toHaveCount(2);

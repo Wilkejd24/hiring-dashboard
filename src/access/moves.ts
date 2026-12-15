@@ -5,6 +5,7 @@ import type { Permission } from "@/src/identity/permissions";
 import { applicationIdSchema } from "@/src/hiring/candidates";
 import type { ApplicationOutcome, ApplicationRating } from "@/src/hiring/model";
 import {
+  hireSchema,
   moveStageSchema,
   moveStageTx,
   ratingSchema,
@@ -118,7 +119,7 @@ const OUTCOME_ACTIONS: Record<ApplicationOutcome, string> = {
   hired: "application.hired",
 };
 
-function setOutcome(actor: Actor | null, applicationId: string, outcome: ApplicationOutcome, input: unknown) {
+function setOutcome(actor: Actor | null, applicationId: string, outcome: Exclude<ApplicationOutcome, "hired">, input: unknown) {
   return gated(actor, {
     permission: "application.move",
     action: OUTCOME_ACTIONS[outcome],
@@ -141,9 +142,24 @@ export function recordWithdrawal(actor: Actor | null, applicationId: string, inp
   return setOutcome(actor, applicationId, "withdrew", input);
 }
 
-/** E02-REQ-48: Hired with a reason, refused while a works-with-minors checklist is incomplete (E06-REQ-26). Event `application.hired`. */
+/**
+ * E02-REQ-48, E08-REQ-01..03: Hired with a reason and a start date, refused while a works-with-minors checklist is
+ * incomplete (E06-REQ-26). Saves the onboarding row with the hire. Event `application.hired` with the start date.
+ */
 export function recordHire(actor: Actor | null, applicationId: string, input: unknown) {
-  return setOutcome(actor, applicationId, "hired", input);
+  return gated(actor, {
+    permission: "application.move",
+    action: OUTCOME_ACTIONS.hired,
+    applicationId,
+    schema: hireSchema,
+    input,
+    details: (r: OutcomeChange & { startDate: string }) => ({ roleId: r.roleId, stageId: r.stageId, outcome: r.outcome, startDate: r.startDate }),
+    run: async (tx, i, userId) => {
+      const r = await setOutcomeTx(tx, applicationId, userId, "hired", i.reason, i.startDate);
+      return r ? { ...r, startDate: i.startDate } : null;
+    },
+    result: (r) => ({ outcome: r.outcome, decidedAt: r.decidedAt }),
+  });
 }
 
 /**

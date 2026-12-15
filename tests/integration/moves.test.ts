@@ -17,6 +17,7 @@ import { application, roleSetupVersion } from "@/src/hiring/schema";
 import { permissions } from "@/src/identity/permissions";
 import { getDb } from "@/src/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, resetDatabase } from "./helpers";
+import { HIRE_START } from "./onboarding-helpers";
 
 async function setup() {
   const hm = actorFor(await addUser({ email: "hm@example.org", name: "Hana Manager", appRole: "hiring_manager" }));
@@ -155,8 +156,8 @@ describe("stage moves and outcomes", () => {
 
   it("E02-REQ-48: a hire needs a reason; Hired refuses moves and reopening", async () => {
     const { hm, sam, stages } = await setup();
-    expect(await recordHire(hm, sam, { reason: " " })).toMatchObject(REASON_REQUIRED);
-    expect(await recordHire(hm, sam, { reason: "Consistory vote" })).toMatchObject({ ok: true, data: { outcome: "hired" } });
+    expect(await recordHire(hm, sam, { reason: " ", startDate: HIRE_START })).toMatchObject(REASON_REQUIRED);
+    expect(await recordHire(hm, sam, { reason: "Consistory vote", startDate: HIRE_START })).toMatchObject({ ok: true, data: { outcome: "hired" } });
     expect(await row(sam)).toMatchObject({ outcome: "hired", outcomeReason: "Consistory vote", decidedAt: expect.any(Date) });
     expect(await moveStage(hm, sam, { stageId: stages[1].id, reason: "r" })).toMatchObject({ ok: false, error: { code: "application_ended" } });
     expect(await reopenApplication(hm, sam, { reason: "Mistake" })).toMatchObject({
@@ -224,10 +225,11 @@ describe("stage moves and outcomes", () => {
     await moveStage(hm, sam, { stageId: stages[2].id, reason: "Strong theology" });
     await declineApplication(hm, sam, { reason: "Mistake coming" });
     await reopenApplication(hm, sam, { reason: "Declined by mistake" });
-    await recordHire(hm, sam, { reason: "Consistory vote" });
+    await recordHire(hm, sam, { reason: "Consistory vote", startDate: HIRE_START });
 
     const history = (await getApplication(chad, sam))!.history;
     expect(history.map((h) => [h.kind, h.actorName, h.from, h.to, h.reason])).toEqual([
+      ["start_date_set", "Hana Manager", null, HIRE_START, null],
       ["hired", "Hana Manager", "Committee review", "Hired", "Consistory vote"],
       ["reopened", "Hana Manager", "Declined", null, "Declined by mistake"],
       ["declined", "Hana Manager", "Committee review", "Declined", "Mistake coming"],
@@ -255,7 +257,7 @@ describe("permissions and audit", () => {
       ["application.stage_changed", "application.move", await moveStage(chad, sam, { stageId: stages[1].id, reason: "r" })],
       ["application.declined", "application.move", await declineApplication(chad, sam, { reason: "r" })],
       ["application.withdrew", "application.move", await recordWithdrawal(chad, sam, { reason: "r" })],
-      ["application.hired", "application.move", await recordHire(chad, sam, { reason: "r" })],
+      ["application.hired", "application.move", await recordHire(chad, sam, { reason: "r", startDate: HIRE_START })],
       ["application.reopened", "application.move", await reopenApplication(chad, ben, { reason: "r" })],
       // Bad input is refused for permission first, and recorded.
       ["application.stage_changed", "application.move", await moveStage(chad, sam, {})],
@@ -280,7 +282,7 @@ describe("permissions and audit", () => {
     expect(await declineApplication(admin, ben, { reason: "Not a fit" })).toMatchObject({ ok: true });
     expect(await reopenApplication(admin, ben, { reason: "Mistake" })).toMatchObject({ ok: true });
     expect(await recordWithdrawal(admin, cy, { reason: "Moved away" })).toMatchObject({ ok: true });
-    expect(await recordHire(admin, sam, { reason: "Vote" })).toMatchObject({ ok: true });
+    expect(await recordHire(admin, sam, { reason: "Vote", startDate: HIRE_START })).toMatchObject({ ok: true });
     const actions = (await auditEvents()).filter((e) => e.actorUserId === admin.userId && e.recordId !== role.id && e.action.startsWith("application."));
     expect(actions.map((e) => `${e.action}:${e.outcome}`)).toEqual([
       "application.created:allowed",
@@ -315,7 +317,7 @@ describe("permissions and audit", () => {
     await moveStage(hm, sam, { stageId: stages[1].id, reason: "Secret move reason" });
     await declineApplication(hm, ben, { reason: "Secret decline reason" });
     await reopenApplication(hm, ben, { reason: "Secret reopen reason" });
-    await recordHire(hm, sam, { reason: "Secret hire reason" });
+    await recordHire(hm, sam, { reason: "Secret hire reason", startDate: HIRE_START });
     await changeRoleStatus(hm, role.id, { to: "filled", attachmentCount: 1, declineReason: "Secret close-out reason" });
     await getApplication(chad, sam);
 

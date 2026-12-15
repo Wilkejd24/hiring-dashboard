@@ -575,6 +575,83 @@ export const safeguardCheck = pgTable(
   ],
 );
 
+/**
+ * Epic 8 story 8.1 (AD-E8-1, AD-E8-2): one row per Hired application, created in the transaction that marks it
+ * Hired. `start_date` is a church-time calendar date (day 0). Later stories add the task, welcome and reminder
+ * columns. Applicant data: purged with the application (E06).
+ */
+export const onboarding = pgTable(
+  "onboarding",
+  {
+    id: uuid("id").primaryKey(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => application.id),
+    startDate: date("start_date", { mode: "string" }).notNull(),
+    status: text("status").notNull().default("not_started"),
+    /** Story 8.4: the template the checklist was copied from, and the cancellation (AD-E8-3). */
+    templateId: uuid("template_id").references(() => onboardingTemplate.id),
+    cancelledAt: utc("cancelled_at"),
+    cancelledBy: uuid("cancelled_by").references(() => user.id),
+    cancelReason: text("cancel_reason"),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => user.id),
+    createdAt: utc("created_at").notNull().defaultNow(),
+    updatedAt: utc("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    unique("onboarding_application_unique").on(t.applicationId),
+    check("onboarding_status_known", sql`${t.status} in ('not_started', 'active', 'cancelled')`),
+    check(
+      "onboarding_cancelled_together",
+      sql`(${t.status} = 'cancelled') = (${t.cancelledAt} is not null and ${t.cancelledBy} is not null and ${t.cancelReason} is not null)`,
+    ),
+  ],
+);
+
+/**
+ * Story 8.4 (AD-E8-2, AD-E8-3): one task copied from a template onto one person's checklist. The copy never changes
+ * when the template does. `due_date` is stored (start date + due day, church time). A removed task is kept as Skipped
+ * with a reason, never deleted. Done by the new hire themselves: no `done_by`. Applicant data: purged with the application.
+ */
+export const onboardingTask = pgTable(
+  "onboarding_task",
+  {
+    id: uuid("id").primaryKey(),
+    onboardingId: uuid("onboarding_id")
+      .notNull()
+      .references(() => onboarding.id),
+    copiedFrom: uuid("copied_from").references(() => onboardingTemplateTask.id, { onDelete: "set null" }),
+    position: integer("position").notNull(),
+    title: text("title").notNull(),
+    details: text("details"),
+    assigneeKind: text("assignee_kind").$type<AssigneeKind>().notNull(),
+    assigneeUserId: uuid("assignee_user_id").references(() => user.id),
+    hireTaskKind: text("hire_task_kind").$type<HireTaskKind>(),
+    companyFileId: uuid("company_file_id").references(() => companyFile.id),
+    dueDate: date("due_date", { mode: "string" }).notNull(),
+    state: text("state").notNull().default("open"),
+    doneAt: utc("done_at"),
+    doneBy: uuid("done_by").references(() => user.id),
+    /** Why a staff member ticked a New hire task for them ("done on paper"). */
+    doneNote: text("done_note"),
+    skipReason: text("skip_reason"),
+    skippedAt: utc("skipped_at"),
+    skippedBy: uuid("skipped_by").references(() => user.id),
+    createdAt: utc("created_at").notNull().defaultNow(),
+    updatedAt: utc("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("onboarding_task_onboarding_idx").on(t.onboardingId, t.dueDate, t.position),
+    index("onboarding_task_open_due_idx").on(t.state, t.dueDate).where(sql`${t.state} = 'open'`),
+    check("onboarding_task_state_known", sql`${t.state} in ('open', 'done', 'skipped')`),
+    check("onboarding_task_skipped_reason", sql`(${t.state} = 'skipped') = (${t.skipReason} is not null)`),
+    check("onboarding_task_done_at", sql`(${t.state} = 'done') = (${t.doneAt} is not null)`),
+    check("onboarding_task_title_length", sql`char_length(${t.title}) between 1 and 120`),
+  ],
+);
+
 export const voteBody = pgEnum("vote_body", voteBodies);
 export const voteOutcome = pgEnum("vote_outcome", voteOutcomes);
 
