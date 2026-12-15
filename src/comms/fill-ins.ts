@@ -33,3 +33,20 @@ export function unfilledFillIns(text: string): string[] {
   const found = text.match(/\{[^{}\n]{1,40}\}/g) ?? [];
   return [...new Set(found)];
 }
+
+/** E05-REQ-21: what each fill-in becomes when a message is drafted, shown beside the template editor. */
+export const FILL_IN_MEANINGS: Readonly<Record<FillIn, string>> = {
+  "{first name}": "The candidate's first name (the first word of their name)",
+  "{full name}": "The candidate's full name",
+  "{role title}": "The role's title when the message is drafted",
+  "{sender name}": "Your name, or the name of whoever sends the message",
+};
+
+/**
+ * E05-REQ-22: every `{…}` in a template that is not an allowed fill-in, in
+ * order, without repeats (`{nickname}`, `{First name}`). Same matching as
+ * `unfilledFillIns`.
+ */
+export function unknownFillIns(text: string): string[] {
+  return unfilledFillIns(text).filter((token) => !(FILL_INS as readonly string[]).includes(token));
+}

@@ -26,6 +26,13 @@ export default async function StaffLayout({ children }: { children: React.ReactN
                   Roles
                 </Link>
               </li>
+              {can(staff.appRole, "message.send") ? (
+                <li>
+                  <Link href="/templates" className="underline-offset-4 hover:underline">
+                    Templates
+                  </Link>
+                </li>
+              ) : null}
               {can(staff.appRole, "user.manage") ? (
                 <li>
                   <Link href="/users" className="underline-offset-4 hover:underline">
