@@ -64,6 +64,8 @@ function center(box: { x: number; y: number; width: number; height: number }, at
 /** Presses the mouse on stage `from`'s handle (1-based) and moves to `at` of stage `over`'s row height. */
 async function mouseDragTo(page: Page, from: number, over: number, at: number) {
   const handle = page.getByTestId("stage-drag-handle").nth(from - 1);
+  // The page can be scrolled (a click lower down scrolls it): bring the rows into view first.
+  await handle.scrollIntoViewIfNeeded();
   const start = center((await handle.boundingBox())!);
   const end = center((await page.getByTestId("stage-row").nth(over - 1).boundingBox())!, at);
   await page.mouse.move(start.x, start.y);

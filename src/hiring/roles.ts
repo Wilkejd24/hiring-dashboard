@@ -9,6 +9,7 @@ import { appendHistoryTx } from "./history";
 import {
   canChangeRoleStatus,
   needsAttachmentCount,
+  PUBLIC_DESCRIPTION_MAX_LENGTH,
   roleStatusLabel,
   roleStatuses,
   type RoleStatus,
@@ -40,6 +41,10 @@ export type RoleSummary = {
   closedByName: string | null;
   closeOutReason: string | null;
   closeOutDeclinedCount: number | null;
+  /** E04-REQ-01: the public description on `/jobs`, or null. */
+  publicDescription: string | null;
+  /** E04-REQ-01: "Take applications online". */
+  takesApplications: boolean;
 };
 
 export type RoleListItem = RoleSummary & { activeCount: number };
@@ -68,6 +73,28 @@ export const roleDetailsSchema = z.object({
   worksWithMinors: z.boolean().default(false),
 });
 export type RoleDetailsInput = z.infer<typeof roleDetailsSchema>;
+
+const DESCRIPTION_MESSAGE = `Keep the description under ${PUBLIC_DESCRIPTION_MAX_LENGTH.toLocaleString("en-US")} characters.`;
+
+/** E04-REQ-01: the role's public fields (line breaks kept as \n; blank is null), edited on the Setup tab's "Online applications" card. */
+export const rolePublicSchema = z
+  .object({
+    publicDescription: z.preprocess(
+      (v) => (typeof v === "string" ? v.replace(/\r\n?/g, "\n").trim() || null : (v ?? null)),
+      z.string().max(PUBLIC_DESCRIPTION_MAX_LENGTH, { error: DESCRIPTION_MESSAGE }).nullable(),
+    ),
+    takesApplications: z.boolean().default(false),
+  })
+  .superRefine((v, ctx) => {
+    if (v.takesApplications && !v.publicDescription) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["publicDescription"],
+        message: "Write the public description before taking applications online.",
+      });
+    }
+  });
+export type RolePublicInput = z.infer<typeof rolePublicSchema>;
 
 const COUNT_MESSAGE = "Enter a whole number, 0 or more.";
 
@@ -110,6 +137,8 @@ const summaryColumns = {
   closedByName: sql<string | null>`(select ${user.name} from ${user} where ${user.id} = ${schema.role.closedBy})`,
   closeOutReason: schema.role.closeOutReason,
   closeOutDeclinedCount: schema.role.closeOutDeclinedCount,
+  publicDescription: schema.role.publicDescription,
+  takesApplications: schema.role.takesApplications,
 };
 
 function roleWithOpened(tx: Tx) {
@@ -190,6 +219,23 @@ export async function updateRoleTx(tx: Tx, roleId: string, input: RoleDetailsInp
   await tx
     .update(schema.role)
     .set({ title: input.title, ministerial: input.ministerial, worksWithMinors: input.worksWithMinors, updatedAt: new Date() })
+    .where(eq(schema.role.id, roleId));
+  return { changed: true, role: await summary(tx, roleId), fields: [...fields] };
+}
+
+/**
+ * E04-REQ-01: the role's public description and "Take applications online",
+ * at any status except Filled. No new setup version. Null when unknown.
+ */
+export async function updateRolePublicTx(tx: Tx, roleId: string, input: RolePublicInput): Promise<RoleUpdate | null> {
+  const before = await lockRole(tx, roleId);
+  if (!before) return null;
+  if (before.status === "filled") throw new HiringInputError("role_filled", FILLED_MESSAGE);
+  const fields = (["publicDescription", "takesApplications"] as const).filter((k) => before[k] !== input[k]);
+  if (fields.length === 0) return { changed: false, role: await summary(tx, roleId) };
+  await tx
+    .update(schema.role)
+    .set({ publicDescription: input.publicDescription, takesApplications: input.takesApplications, updatedAt: new Date() })
     .where(eq(schema.role.id, roleId));
   return { changed: true, role: await summary(tx, roleId), fields: [...fields] };
 }

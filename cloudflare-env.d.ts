@@ -19,4 +19,8 @@ interface CloudflareEnv {
    * scanned PDF pages stay unread.
    */
   GOOGLE_VISION_API_KEY?: string;
+  /** Cloudflare Turnstile secret for the public apply form (AD-E4-4). Unset: the bot check is skipped. */
+  TURNSTILE_SECRET_KEY?: string;
+  /** Turnstile site key (public), shown in the apply page's widget. */
+  TURNSTILE_SITE_KEY?: string;
 }

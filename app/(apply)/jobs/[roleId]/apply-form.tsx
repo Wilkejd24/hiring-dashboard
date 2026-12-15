@@ -1,0 +1,179 @@
+"use client";
+
+import Script from "next/script";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { acceptsApplicationFileByName, APPLICATION_FILE_ACCEPT, APPLICATION_FILE_HINT } from "@/src/core/document-types";
+import { INTAKE_CONFIRMATION, INTAKE_FIELDS, PRIVACY_NOTICE } from "@/src/hiring/intake-form";
+
+type Fields = Record<string, string>;
+type Answer = { ok: true; message: string } | { ok: false; error: { code: string; message: string; fields?: Fields } };
+
+const input = "block min-h-11 w-full rounded-md border border-[#cfc4ad] bg-white px-3 py-2 text-base text-charcoal";
+const fileInput =
+  "block min-h-11 w-full rounded-md border border-[#cfc4ad] bg-white px-2 py-2 text-base text-charcoal file:mr-3 file:min-h-9 file:rounded-md file:border file:border-charcoal file:bg-white file:px-3 file:text-sm file:font-semibold";
+const label = "mb-1 block text-sm font-semibold";
+
+declare global {
+  interface Window {
+    turnstile?: { reset: (widget?: string) => void };
+  }
+}
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={id} role="alert" className="mt-1 border-l-4 border-clay pl-2 text-sm font-semibold text-charcoal">
+      {message}
+    </p>
+  );
+}
+
+/**
+ * E04-REQ-05..07, 11, 12, 14: the application form. Posts one multipart
+ * request to `/jobs/<id>/apply`; files are pre-checked by name and size so a
+ * large file is refused before it uploads. The honeypot field is hidden from
+ * people and screen readers. Every accepted submission shows the same thanks.
+ */
+export function ApplyForm({ roleId, roleTitle, siteKey }: { roleId: string; roleTitle: string; siteKey: string | null }) {
+  const startedAt = useRef(0);
+  const [fields, setFields] = useState<Fields>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [done, setDone] = useState(false);
+  const thanks = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    startedAt.current = Date.now();
+  }, []);
+  useEffect(() => {
+    if (done) thanks.current?.focus();
+  }, [done]);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    const data = new FormData(event.currentTarget);
+    if (startedAt.current) data.set(INTAKE_FIELDS.startedAt, String(startedAt.current));
+    const local: Fields = {};
+    for (const key of [INTAKE_FIELDS.resume, INTAKE_FIELDS.coverLetter]) {
+      const file = data.get(key);
+      if (!(file instanceof File) || file.size === 0) {
+        if (key === INTAKE_FIELDS.resume) local.resume = "Choose your resume.";
+        data.delete(key);
+        continue;
+      }
+      const check = acceptsApplicationFileByName(file.name, file.size);
+      if (!check.ok) local[key] = check.message;
+    }
+    if (Object.keys(local).length > 0) {
+      setFields(local);
+      setFormError("Check the highlighted fields.");
+      return;
+    }
+    setPending(true);
+    setFormError(null);
+    try {
+      const response = await fetch(`/jobs/${roleId}/apply`, { method: "POST", body: data });
+      const answer = (await response.json().catch(() => null)) as Answer | null;
+      if (answer?.ok) {
+        setDone(true);
+        return;
+      }
+      setFields(answer?.error.fields ?? {});
+      setFormError(answer?.error.message ?? "We couldn't send your application. Try again in a few minutes.");
+      // A Turnstile token works once: every answer that is not ok needs a fresh one.
+      window.turnstile?.reset();
+    } catch {
+      window.turnstile?.reset();
+      setFormError("We couldn't send your application. Check your connection and try again.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  if (done) {
+    return (
+      <div ref={thanks} tabIndex={-1} role="status" className="mt-3 rounded-md border border-l-4 border-sage bg-white p-4" data-testid="apply-thanks">
+        <p className="text-lg font-bold">{INTAKE_CONFIRMATION}</p>
+        <p className="mt-1">We have your application for {roleTitle}.</p>
+      </div>
+    );
+  }
+
+  const describedBy = (key: string, hint?: string) => [hint, fields[key] ? `${key}-error` : null].filter(Boolean).join(" ") || undefined;
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="mt-3 flex flex-col gap-4" data-testid="apply-form">
+      {/* E04-REQ-12: people never see or fill this; bots that fill every field are refused. */}
+      <div aria-hidden="true" className="absolute -left-[10000px] top-auto size-px overflow-hidden">
+        <label htmlFor="apply-website">Website</label>
+        <input id="apply-website" type="text" name={INTAKE_FIELDS.honeypot} tabIndex={-1} autoComplete="off" defaultValue="" />
+      </div>
+
+      <div>
+        <label htmlFor="apply-name" className={label}>
+          Full name
+        </label>
+        <input id="apply-name" name={INTAKE_FIELDS.name} type="text" autoComplete="name" required maxLength={120} className={input} aria-invalid={fields.name ? true : undefined} aria-describedby={describedBy("name")} />
+        <FieldError id="name-error" message={fields.name} />
+      </div>
+      <div>
+        <label htmlFor="apply-email" className={label}>
+          Email address
+        </label>
+        <input id="apply-email" name={INTAKE_FIELDS.email} type="email" autoComplete="email" inputMode="email" required maxLength={254} className={input} aria-invalid={fields.email ? true : undefined} aria-describedby={describedBy("email")} />
+        <FieldError id="email-error" message={fields.email} />
+      </div>
+      <div>
+        <label htmlFor="apply-phone" className={label}>
+          Phone <span className="font-normal text-[#6d6a66]">(optional)</span>
+        </label>
+        <input id="apply-phone" name={INTAKE_FIELDS.phone} type="tel" autoComplete="tel" maxLength={40} className={input} aria-invalid={fields.phone ? true : undefined} aria-describedby={describedBy("phone")} />
+        <FieldError id="phone-error" message={fields.phone} />
+      </div>
+      <div>
+        <label htmlFor="apply-resume" className={label}>
+          Resume
+        </label>
+        <input id="apply-resume" name={INTAKE_FIELDS.resume} type="file" accept={APPLICATION_FILE_ACCEPT} required className={fileInput} aria-invalid={fields.resume ? true : undefined} aria-describedby={describedBy("resume", "resume-hint")} />
+        <p id="resume-hint" className="mt-1 text-sm text-[#6d6a66]">
+          {APPLICATION_FILE_HINT}
+        </p>
+        <FieldError id="resume-error" message={fields.resume} />
+      </div>
+      <div>
+        <label htmlFor="apply-cover" className={label}>
+          Cover letter <span className="font-normal text-[#6d6a66]">(optional)</span>
+        </label>
+        <input id="apply-cover" name={INTAKE_FIELDS.coverLetter} type="file" accept={APPLICATION_FILE_ACCEPT} className={fileInput} aria-invalid={fields.coverLetter ? true : undefined} aria-describedby={describedBy("coverLetter", "cover-hint")} />
+        <p id="cover-hint" className="mt-1 text-sm text-[#6d6a66]">
+          {APPLICATION_FILE_HINT}
+        </p>
+        <FieldError id="coverLetter-error" message={fields.coverLetter} />
+      </div>
+
+      {siteKey ? (
+        <>
+          <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="afterInteractive" />
+          <div className="cf-turnstile" data-sitekey={siteKey} data-size="flexible" />
+        </>
+      ) : null}
+
+      <p className="rounded-md bg-porcelain p-3 text-sm" data-testid="privacy-notice">
+        <b>Your privacy.</b> {PRIVACY_NOTICE}
+      </p>
+      {formError ? (
+        <div role="alert" className="rounded-md border border-l-4 border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_12%,white)] px-3 py-2.5 text-sm" data-testid="apply-error">
+          {formError}
+        </div>
+      ) : null}
+      <button
+        type="submit"
+        disabled={pending}
+        className="min-h-11 w-full rounded-md border border-terracotta bg-terracotta px-4 text-base font-bold text-white enabled:hover:bg-terracotta-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+      >
+        {pending ? "Sending…" : "Submit application"}
+      </button>
+    </form>
+  );
+}
