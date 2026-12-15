@@ -57,7 +57,7 @@ Read on `main` (1be87ae).
 
 | Area | What exists | How this epic uses it |
 |---|---|---|
-| Data access layer | `src/access/index.ts`: `Actor = UserActor \| SystemActor`; `withAccess` checks the permission, re-reads the user row in the transaction, writes `allowed`/`refused` events; `recordSystemEvent` for actors with no user | Adds `LinkActor` and `withLinkAccess` beside `withAccess` (AD-25); staff paths unchanged |
+| Data access layer | `src/access/index.ts`: `Actor = UserActor \| SystemActor`; `withAccess` checks the permission, re-reads the user row in the transaction, writes `allowed`/`refused` events; `recordSystemEvent` for actors with no user | Adds `LinkActor` and `withLinkAccess` beside `withAccess` (AD-25); staff paths unchanged except an optional `allowedAction(result)` naming the allowed event (story 3.4: `vote.recorded` or `vote.corrected`); refusals keep `action` |
 | Permissions | `src/identity/permissions.ts` already lists `writeup.manage` and `share_link.manage` (hiring manager, admin) | S1 adds `writeup.write`; S4 adds `vote.record` (AD-29) |
 | Audit | `audit_event` append-only (trigger, and `hiring_app` has no UPDATE/DELETE); `actor_user_id` nullable | Link-holder events have no user; `details.actor = "link"`, `shareLinkId`, `viewerId` (AD-25) |
 | History | `application_history` with `application_history_kind` enum; one writer `appendHistoryTx` | S1's migration adds every Epic 3 kind at once (AD-30) |

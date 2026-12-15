@@ -1,7 +1,7 @@
 import { asc, desc, eq, inArray } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
-import { churchDate } from "@/src/comms/model";
+import { churchDate } from "@/src/core/church-date";
 import { user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
 import { applicationIdSchema } from "./candidates";

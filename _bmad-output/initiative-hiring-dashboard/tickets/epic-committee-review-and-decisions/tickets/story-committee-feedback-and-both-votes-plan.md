@@ -14,7 +14,7 @@ lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/tickets/story-committee-feedback-and-both-votes.md
-  - _bmad-output/initiative-hiring-dashboard/arch-epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions.md
+  - _bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions.md
   - docs/brand/DESIGN.md
 ---
 
@@ -93,6 +93,16 @@ context:
 ## Plan Change Log
 
 ## Review Triage Log
+
+**Pass 1 (quick lens, 2026-12-15).** Verdicts: high 0, medium 1, low 4. Patched 4; 1 fixed in the plan.
+
+| # | Finding | Verdict | Route | Evidence / action |
+|---|---|---|---|---|
+| 1 | `src/hiring/committee.ts` imports `src/comms/model` (dependency direction) | low | patch | README rule Comms → Hiring; `churchDate` moved to `src/core`, Comms re-exports |
+| 2 | `withAccess` `allowedAction` undocumented and untested at the gate | low | patch | focused test and README line; design note "staff paths unchanged" amended |
+| 3 | In-transaction refusals recorded on `application_vote`/`committee_feedback` with no id | low | patch | record is now the application; new ids in details |
+| 4 | Next-step offer after a correction can move a candidate backwards (E03-REQ-47) | medium | patch | offer only after a first vote and only forward |
+| 5 | Plan `context:` points to a missing path | low | fixed in plan | path corrected (plan file only) |
 
 ## Verification
 

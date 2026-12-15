@@ -1,3 +1,4 @@
+import { CHURCH_TIME_ZONE, churchDate } from "@/src/core/church-date";
 /**
  * Comms values shared by the schema, the operations and the pages. Kept free
  * of database imports so client components can use it.
@@ -83,15 +84,8 @@ export const CONTACT_MAX_AGE_DAYS = 365;
 /** D6, E05-REQ-25: an open application is flagged after this many calendar days with no contact. */
 export const NO_CONTACT_DAYS = 14;
 
-/** Days are counted in the church's calendar (spine: Dates; E05 story 5.3). */
-export const CHURCH_TIME_ZONE = "America/Chicago";
-
-const churchDay = new Intl.DateTimeFormat("en-CA", { timeZone: CHURCH_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" });
-
-/** The calendar date of an instant in the church's time zone, as `YYYY-MM-DD`. */
-export function churchDate(value: Date): string {
-  return churchDay.format(value);
-}
+/** Days are counted in the church's calendar (spine: Dates; E05 story 5.3). Defined in Core, re-exported here. */
+export { CHURCH_TIME_ZONE, churchDate };
 
 const dayNumber = (isoDate: string) => {
   const [y, m, d] = isoDate.split("-").map(Number);
