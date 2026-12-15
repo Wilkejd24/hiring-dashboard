@@ -3,7 +3,7 @@ id: 11
 type: story
 title: "Profile follows the stage"
 parent: epic-ux-overhaul
-covers: [E07-REQ-27, E07-REQ-28, E07-REQ-29, E07-REQ-30, E07-REQ-31, E07-REQ-32, E07-REQ-33, E07-REQ-34]
+covers: [E07-REQ-27, E07-REQ-28, E07-REQ-29, E07-REQ-30, E07-REQ-31, E07-REQ-32, E07-REQ-33, E07-REQ-34, E07-REQ-115]
 okrs: []
 invariants: [INV-9]
 context: [_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md, _bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html, docs/brand/DESIGN.md]
@@ -33,6 +33,7 @@ Early-stage profiles hide the Writeup, Committee and Background check until the 
 - **E07-REQ-32 — Needs-you line:** The profile header shall show the application's Needs-you reasons from story 7.5 with each reason's action.
 - **E07-REQ-33 — Instant check badge:** WHEN a user changes the background-check status, the checklist badge shall update at once and show Saving… until the save returns.
 - **E07-REQ-34 — Check badge failure:** IF the background-check save fails, THEN the checklist shall restore the previous status and badge and show the existing error box.
+- **E07-REQ-115 — Stage strip:** The profile header shall show the stages of the application's setup version in order with the current one marked, and below 760px one line, "Stage <n> of <total> · <name>"; the strip shall not move anyone.
 
 ## Invariants & Boundaries
 
@@ -58,6 +59,7 @@ Early-stage profiles hide the Writeup, Committee and Background check until the 
 | E07-REQ-31 | Turn on Show all sections, open an Applied candidate | Writeup, Committee shown | e2e |
 | E07-REQ-34 | Save refused (ended application) | Status and badge restored, error shown | e2e |
 | E07-REQ-32 | Candidate with a Recommended committee vote at Committee vote | Header line with Move to Consistory vote | e2e |
+| E07-REQ-115 | Candidate at stage 3 of 6, laptop and 390px | Strip with stage 3 marked; phone line "Stage 3 of 6 · Committee review" | e2e |
 
 Verify: On iPhone Safari, open an Applied candidate on a works-with-minors role: Overview shows only Resume, Answers and Notes, and the page is about one and a half screens. Open a candidate at Committee vote: Writeup, Committee and Background check appear. Change the background check to Cleared; the badge changes at once. Turn on Show all sections from ⋯ More, then open the Applied candidate again; every section is there.
 
@@ -73,6 +75,8 @@ On iPhone Safari, open an Applied candidate on a works-with-minors role: Overvie
 - design — docs/brand/DESIGN.md, section App typography (staff app) and Interactive states
 
 ## Notes
+
+- Idea source: 2026-12-15 — Greenhouse and BambooHR show where a candidate is with a stage row or progress steps. Move stays the only way to change stage.
 
 - Decision: 2026-12-15 (Sally) — stage gates count positions in the application's own setup version (first stage; last four; last two) so renamed or custom stages still work. On the default six stages this means Writeup from Interview, Committee from Committee review, Background check from Committee vote, matching review §5.4.
 - Must not change: the hire gate on the background check stays on the server (`assertHireSafeguardsTx`).

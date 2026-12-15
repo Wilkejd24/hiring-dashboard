@@ -638,3 +638,35 @@ None of this changes what archive or delete do, who may do them, the typed-name 
 | R5 | 6.11's stage-removal refusal counts archived candidates | Removing a stage says `Can't remove "Applied": 2 candidates in it. Move them first.` One of the two is archived, and the list never shows archived people, so the hiring manager can't find them. | Name the split and the way out: `Can't remove "Applied": 2 candidates are in it, 1 of them archived. Move them, or unarchive and move the archived one, first.` Link "archived" to the role's Archived filter. The rule is unchanged: archived candidates still block removal. | 19 |
 
 **Open question for the hiring manager on R5** (only if they want a different rule): should archived candidates still block a stage's removal? I recommend **yes, keep blocking**, because they can be unarchived into that stage. So this is not listed as a decision in §9.
+
+## 12. Ideas from BambooHR and Greenhouse (2026-12-15)
+
+On 2026-12-15 the hiring manager shared nine screenshots: BambooHR's candidate page, offer tab, candidate list, people profile, job-opening wizard, pipeline editor, job boards and apply form, and Greenhouse's candidate page. Below is what I took and what I left out, and where each idea goes. All of it is **no data change**.
+
+### 12.1 Taken into Epic 7 (stories not yet started)
+
+| Idea | Seen in | Where it goes | Why it helps our top pains |
+| --- | --- | --- | --- |
+| **Previous / Next through the list** ("7 of 30", "2 of 99") | Greenhouse, BambooHR | New **story 20**, lane A, after 8 and 15 (E07-REQ-116–118) | Too many clicks to decide. Reviewing a stage becomes Next, Next, Next instead of a round trip to the list each time. It follows the user's own sort and filter, never the rating. |
+| **Resume first, details in a side panel** | BambooHR candidate page | **Story 9**, Overview tab (E07-REQ-113–114) | Profile too long. On a laptop the PDF shows inline on the left, with contact, applied date ("13 days ago"), source and steps done on the right. The file route already serves PDFs inline. |
+| **Where the candidate is, at a glance** (stage row, offer progress steps) | Greenhouse, BambooHR offer tab | **Story 11**, header (E07-REQ-115) | The stage strip is read-only; Move stays the only way to change stage. On iPhone it becomes one line: "Stage 3 of 6 · Committee review". |
+
+### 12.2 Already in the plan, confirmed by these screens
+
+- **Two or three primary buttons plus ⋯ More** (Greenhouse: Move Stage, Reject; BambooHR: Request a change, ⋯). This is story 8, now in PR #96.
+- **A tabbed profile** (BambooHR: Candidate info · Notes · Emails). This is story 9's Overview, Application and Activity.
+- **The action changes with the stage** (Greenhouse: "Mark candidate as hired" only at the offer stage). This is story 11, plus the Needs-you line.
+- **Last contact on the list** (BambooHR's "Last email" column). We already show it, and story 4 keeps it on iPhone.
+
+### 12.3 Left out, and why
+
+- **Star ratings as a list column, sort or filter.** This conflicts with the "Never" list: the rating never orders or filters work. Our rating stays a label on the profile.
+- **A long filter sidebar** (job statuses, locations, hiring leads, star rating). A church with three or four open roles does not need eight filters, and the role page's Showing menu covers it.
+- **Fifteen numbered blank stage slots** in the pipeline editor. Our setup adds stages one at a time, and blank selects are noise.
+- **Big coloured header bands.** On an iPhone they push the candidate below the fold, and story 3 has just made our header compact.
+- **App promotion cards and social share counts** on the apply page. These are not relevant for us.
+
+### 12.4 Worth considering later (not ticketed)
+
+- **Role setup as steps** (BambooHR's Create job opening: Job information → Application details → Pipeline → Emails → Job boards, with "Save & finish later"). Our Setup tab is one long page with five separately saved cards (§2.3). It is a rare, laptop-only task, so I would not reorder it now. A cheaper step would be a section list down the left side on a laptop. **Decision for the hiring manager (D8):** keep setup as one page, or ticket a stepped setup for after Epic 7?
+- **A job summary beside the apply form on a laptop** (BambooHR: location, type and open since, in a card to the right). Story 17 is built for iPhone, so this would be a small follow-up for the laptop layout of `app/(apply)/**`.
