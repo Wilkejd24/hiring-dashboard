@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNull, lte, min } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import * as z from "zod";
 import { person, user } from "@/src/core/schema";
 import * as hiring from "@/src/hiring/schema";
@@ -8,14 +8,13 @@ import { BODY_TOO_LONG, SUBJECT_ONE_LINE, SUBJECT_TOO_LONG } from "./messages";
 import {
   BODY_MAX_LENGTH,
   CHURCH_TIME_ZONE,
-  churchDate,
   decidedOutcomes,
-  STALE_SENDING_MS,
   SUBJECT_MAX_LENGTH,
   type DecidedOutcome,
   type MessageStatus,
 } from "./model";
 import * as schema from "./schema";
+import { toldEvidenceTx } from "./told";
 
 /**
  * Close the loop (story 5.4, E05-REQ-32..39, OKR-2, AD-29). Each `…Tx`
@@ -23,9 +22,11 @@ import * as schema from "./schema";
  * callers reach them through `src/access/messages.ts` and `src/access/roles.ts`.
  *
  * A decided application has the outcome Declined or Hired (Withdrew needs no
- * decision message, D9). It is told when it has a Sent decision message or a
- * logged contact marked as the decision (D8), whenever that contact was
- * dated. A Failed or Sending decision message does not tell (E05-REQ-31).
+ * decision message, D9), unless it was imported already decided (E05-REQ-46).
+ * It is told when it has a Sent decision message or a logged contact marked as
+ * the decision (D8) recorded on or after its current decision (E05-REQ-42,
+ * `./told.ts`), whenever that contact was dated. A Failed or Sending decision
+ * message does not tell (E05-REQ-31).
  */
 
 /** OKR-2: told within this many business days of the decision. */
@@ -50,6 +51,13 @@ type DecisionState = DecidedRow & {
   unconfirmed: boolean;
 };
 
+/**
+ * E05-REQ-46: an imported application decided before (or as) it was imported
+ * was told outside the dashboard: it is left out of the readout and the batch.
+ * One reopened and decided again after the import counts like any other.
+ */
+const notImportedDecided = sql`not (${hiring.application.origin} = 'imported' and ${hiring.application.decidedAt} <= ${hiring.application.createdAt})`;
+
 async function decisionStates(tx: Tx, where: ReturnType<typeof and>, now: Date): Promise<DecisionState[]> {
   const rows = (await tx
     .select({
@@ -61,51 +69,17 @@ async function decisionStates(tx: Tx, where: ReturnType<typeof and>, now: Date):
     })
     .from(hiring.application)
     .innerJoin(person, eq(person.id, hiring.application.personId))
-    .where(and(where, inArray(hiring.application.outcome, [...decidedOutcomes])))
+    .where(and(where, inArray(hiring.application.outcome, [...decidedOutcomes]), notImportedDecided))
     .orderBy(asc(person.name), asc(hiring.application.id))) as DecidedRow[];
   if (rows.length === 0) return [];
-  const ids = rows.map((r) => r.applicationId);
-  // One after the other: a transaction is one connection.
-  const sent = await tx
-    .select({ applicationId: schema.message.applicationId, at: min(schema.message.sentAt) })
-    .from(schema.message)
-    .where(and(inArray(schema.message.applicationId, ids), eq(schema.message.kind, "decision"), eq(schema.message.status, "sent")))
-    .groupBy(schema.message.applicationId);
-  const logged = await tx
-    .select({ applicationId: schema.loggedContact.applicationId, on: min(schema.loggedContact.contactedOn) })
-    .from(schema.loggedContact)
-    .where(and(inArray(schema.loggedContact.applicationId, ids), eq(schema.loggedContact.isDecision, true)))
-    .groupBy(schema.loggedContact.applicationId);
-  const sending = await tx
-    .selectDistinct({ applicationId: schema.message.applicationId })
-    .from(schema.message)
-    .where(
-      and(
-        inArray(schema.message.applicationId, ids),
-        eq(schema.message.kind, "decision"),
-        eq(schema.message.status, "sending"),
-        gt(schema.message.updatedAt, new Date(now.getTime() - STALE_SENDING_MS)),
-      ),
-    );
-  const stale = await tx
-    .selectDistinct({ applicationId: schema.message.applicationId })
-    .from(schema.message)
-    .where(
-      and(
-        inArray(schema.message.applicationId, ids),
-        eq(schema.message.kind, "decision"),
-        eq(schema.message.status, "sending"),
-        lte(schema.message.updatedAt, new Date(now.getTime() - STALE_SENDING_MS)),
-      ),
-    );
-  const unconfirmed = new Set(stale.map((s) => s.applicationId));
-  const sentOn = new Map(sent.filter((s) => s.at).map((s) => [s.applicationId, churchDate(s.at as Date)]));
-  const loggedOn = new Map(logged.filter((l) => l.on).map((l) => [l.applicationId, l.on as string]));
-  const pending = new Set(sending.map((s) => s.applicationId));
+  const evidence = await toldEvidenceTx(
+    tx,
+    rows.map((r) => r.applicationId),
+    now,
+  );
   return rows.map((r) => {
-    // The earlier of the first Sent decision's date and the first logged decision's date (ISO dates compare as text).
-    const told = [sentOn.get(r.applicationId), loggedOn.get(r.applicationId)].filter((d): d is string => !!d).sort()[0] ?? null;
-    return { ...r, toldOn: told, sending: pending.has(r.applicationId), unconfirmed: unconfirmed.has(r.applicationId) };
+    const e = evidence.get(r.applicationId);
+    return { ...r, toldOn: e?.toldOn ?? null, sending: e?.sending ?? false, unconfirmed: e?.unconfirmed ?? false };
   });
 }
 
@@ -118,7 +92,8 @@ export type DecisionRecipient = {
   decidedAt: Date;
   /**
    * A decision message has been Sending for 10 minutes or more (not confirmed:
-   * it may have been delivered). The batch lists it unticked.
+   * it may have been delivered). The batch lists it but can't send to it
+   * (E05-REQ-44): the profile is where it is confirmed and sent again.
    */
   unconfirmed: boolean;
 };
@@ -127,7 +102,7 @@ export type DecisionRecipient = {
  * E05-REQ-32, 39: the role's Declined and Hired applications with no Sent
  * decision message and no logged decision, by name. One with a decision
  * message Sending for under 10 minutes is left out too (a send is under way);
- * one Sending for longer is listed, marked `unconfirmed`.
+ * one Sending for longer is listed, marked `unconfirmed` (never sent from the batch).
  */
 export async function needsDecisionTx(tx: Tx, roleId: string, now: Date = new Date()): Promise<DecisionRecipient[]> {
   const states = await decisionStates(tx, eq(hiring.application.roleId, roleId), now);
@@ -146,13 +121,14 @@ export async function needsDecisionTx(tx: Tx, roleId: string, now: Date = new Da
 /** Why one application is not sent a decision message by a batch right now. */
 export type DecisionCheck =
   | { needs: true; personName: string; email: string | null }
-  | { needs: false; reason: "not_in_role" | "not_decided" | "already_told" | "sending" };
+  | { needs: false; reason: "not_in_role" | "not_decided" | "already_told" | "sending" | "unconfirmed" };
 
 /**
  * E05-REQ-39 for one application of a batch, read just before its send (the
  * caller holds the application row locked): still in the role, still with
- * the batch's outcome, not told since the screen loaded and no decision
- * message Sending under 10 minutes old.
+ * the batch's outcome, not told since the screen loaded, no decision message
+ * Sending under 10 minutes old, and none unconfirmed (Sending 10 minutes or
+ * more, E05-REQ-44: only the profile sends again, story 6.10).
  */
 export async function checkDecisionTx(
   tx: Tx,
@@ -171,14 +147,15 @@ export async function checkDecisionTx(
   if (!state || state.outcome !== outcome) return { needs: false, reason: "not_decided" };
   if (state.toldOn !== null) return { needs: false, reason: "already_told" };
   if (state.sending) return { needs: false, reason: "sending" };
+  if (state.unconfirmed) return { needs: false, reason: "unconfirmed" };
   return { needs: true, personName: state.personName, email: state.email };
 }
 
 /** OKR-2, E05-REQ-33: the role page's decision readout. */
 export type DecisionReadout = {
-  /** Declined or Hired applications (Withdrew left out, D9). */
+  /** Declined or Hired applications (Withdrew left out, D9; imported already decided left out, E05-REQ-46). */
   decided: number;
-  /** Of those, told by a Sent decision message or a logged decision. */
+  /** Of those, told for their current decision by a Sent decision message or a logged decision (E05-REQ-42). */
   told: number;
   /** Of those told, told within 5 business days of the decision (AD-29). */
   toldWithin: number;
@@ -190,8 +167,9 @@ export type DecisionReadout = {
  * OKR-2, E05-REQ-33, AD-29: decided applications, how many were told, and how
  * many within 5 business days (Monday to Friday, America/Chicago) of
  * `decided_at`. Told is the earlier of the first Sent decision message and the
- * first logged decision (its date counts as the end of that day). A logged
- * decision dated before the outcome counts as told within.
+ * first logged decision recorded for the current decision (its date counts as
+ * the end of that day). A logged decision recorded after the outcome but dated
+ * before it counts as told within.
  */
 export async function decisionReadoutTx(tx: Tx, roleId: string, now: Date = new Date()): Promise<DecisionReadout> {
   const states = await decisionStates(tx, eq(hiring.application.roleId, roleId), now);

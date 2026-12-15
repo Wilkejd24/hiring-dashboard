@@ -71,17 +71,24 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] Rules in `src/comms` (contacts, decisions, messages, model) with integration tests for every matrix row.
-- [ ] Schema + migration (column, backfill, history kind).
-- [ ] Correct a logged contact: access function, server action, dialog, history text.
-- [ ] UI: batch unconfirmed rows, empty default draft, prompt from server's told.
-- [ ] e2e: reopened-then-hired readout and Welcome aboard; correction shows in History.
-- [ ] README updates (Messages, No-contact, Close the loop, Log contact sections).
+- [x] Rules in `src/comms` (contacts, decisions, messages, model) with integration tests for every matrix row.
+- [x] Schema + migration (column, backfill, history kind).
+- [x] Correct a logged contact: access function, server action, dialog, history text.
+- [x] UI: batch unconfirmed rows, empty default draft, prompt from server's told.
+- [x] e2e: reopened-then-hired readout and Welcome aboard; correction shows in History.
+- [x] README updates (Messages, No-contact, Close the loop, Log contact sections).
 
 **Acceptance Criteria:**
 - OKR-2: WHEN a Filled or Closed role page renders, the system shall count only candidates told for their current decision.
 
 ## Implementation Notes
+
+- The told rule lives once in `src/comms/told.ts` (`toldEvidenceTx`, `isToldTx`), read by `decisions.ts` (readout, batch list, batch check), `messages.ts` (retry refusal, `retryable`/`resendable`/`retryBlocked`) and `listContacts` (`decisionTold`, the profile prompt). Its own file avoids a `messages.ts` ↔ `decisions.ts` import cycle. Sending/unconfirmed decision messages count only when recorded for the current decision, the same as told.
+- Migration `0027_message_rule_hardening` (Epic 6 took 0026 for the purge while this was built; renumbered after merging origin/main at `6ec6a13`; `when` 1797342169572 > 0026_purge's). `drizzle-kit generate` names new files after the 0021 gap (0024, then 0025) and overwrites that snapshot; each time the snapshot was restored and the files renamed. Check `logged_contact_decision_marked` is `decision_marked_at is null or is_decision`, not an equality: the code before this migration keeps logging decisions between migrate and deploy, and those rows count from `created_at` (`coalesce(decision_marked_at, created_at)`), so expand-only holds.
+- Imported decided (E05-REQ-46): left out when `origin = imported` and `decided_at <= created_at` (an import with an outcome but no date gets `decided_at` = the import's own clock, a moment before `created_at`).
+- Retry (E05-REQ-43) refuses both Try again and story 6.10's confirmed Send again; `prepareRetryTx` now locks the application row too, so a retry and a batch send for one application wait for each other.
+- Batch: a new result kind `unconfirmed` ("Skipped: A previous decision message wasn't confirmed. Check their profile."); the row has no checkbox and links to the profile.
+- Correction: `correctContactTx` (Comms, rule `not_logger`) with the admin check read in the transaction by `correctContact` (`getActorStateTx`); the date limits apply only when the date changes. History shows only the changed parts. The dialog is its own file (`correct-contact-dialog.tsx`, retro A8).
 
 ## Plan Change Log
 

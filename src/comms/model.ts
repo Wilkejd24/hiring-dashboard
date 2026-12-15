@@ -17,6 +17,14 @@ export type MessageKind = (typeof messageKinds)[number];
 export const systemMessageKinds = ["acknowledgment", "applicant_link", "step_sent"] as const;
 export type SystemMessageKind = (typeof systemMessageKinds)[number];
 
+/**
+ * E05-REQ-24, 41, INV-5: the message kinds that count as contact when Sent.
+ * Not `applicant_link`: an applicant asking for their link again is not the
+ * church being in touch (the candidate most likely to feel ignored would drop
+ * off the no-contact flag). A later epic adding a kind says here whether it counts.
+ */
+export const contactMessageKinds = ["update", "decision", "step_sent", "acknowledgment"] as const satisfies readonly MessageKind[];
+
 /** The kinds a person picks when sending or keeping a template. */
 export const sendableMessageKinds = ["update", "decision"] as const;
 export type SendableMessageKind = (typeof sendableMessageKinds)[number];
@@ -145,20 +153,23 @@ export function isStale(days: number, outcome: string | null, roleStatus: string
 export const decidedOutcomes = ["declined", "hired"] as const;
 export type DecidedOutcome = (typeof decidedOutcomes)[number];
 
-/** Story 5.4: the starter decision template each outcome starts from (by name; renamed or retired falls back). */
+/** Story 5.4: the starter decision template each outcome starts from (by name). */
 export const DEFAULT_DECISION_TEMPLATE_NAMES: Readonly<Record<DecidedOutcome, string>> = {
   declined: "Not moving forward",
   hired: "Welcome aboard",
 };
 
 /**
- * Story 5.4: the decision template an outcome starts from: the one named for
- * it (Declined: "Not moving forward", Hired: "Welcome aboard"), else the first
- * active decision template. `templates` are active ones; those without `kind`
- * are taken as decision templates.
+ * Story 5.4, E05-REQ-45 (story 5.5): the decision template an outcome starts
+ * from: the active one named for it (Declined: "Not moving forward", Hired:
+ * "Welcome aboard"). Null when it is retired or renamed: the message then
+ * starts with no template and an empty draft, never another outcome's text.
+ * `templates` are active ones; those without `kind` are taken as decision templates.
  */
-export function defaultDecisionTemplate<T extends { name: string; kind?: string }>(templates: readonly T[], outcome: DecidedOutcome): T | undefined {
-  const decision = templates.filter((t) => t.kind === undefined || t.kind === "decision");
+export function defaultDecisionTemplate<T extends { name: string; kind?: string }>(templates: readonly T[], outcome: DecidedOutcome): T | null {
   const wanted = DEFAULT_DECISION_TEMPLATE_NAMES[outcome].toLowerCase();
-  return decision.find((t) => t.name.toLowerCase() === wanted) ?? decision[0];
+  return templates.find((t) => (t.kind === undefined || t.kind === "decision") && t.name.toLowerCase() === wanted) ?? null;
 }
+
+/** E05-REQ-47: a correction's reason (kept in the history, never in the audit log). */
+export const CORRECTION_REASON_MAX_LENGTH = 1_000;

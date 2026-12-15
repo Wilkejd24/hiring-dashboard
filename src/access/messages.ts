@@ -36,7 +36,22 @@ import {
   type TemplateChange,
   type TemplateItem,
 } from "@/src/comms/templates";
-import { contactSchema, lastContactByApplicationTx, listContactsTx, logContactTx, type ContactItem, type ContactLogged, type LastContact } from "@/src/comms/contacts";
+import {
+  CONTACT_NOT_FOUND,
+  contactCorrectionSchema,
+  contactIdSchema,
+  contactSchema,
+  correctContactTx,
+  lastContactByApplicationTx,
+  listContactsTx,
+  logContactTx,
+  type ContactCorrected,
+  type ContactItem,
+  type ContactLogged,
+  type LastContact,
+} from "@/src/comms/contacts";
+import { isToldTx } from "@/src/comms/told";
+import { getActorStateTx } from "@/src/identity/users";
 import {
   BATCH_TOO_BIG,
   checkDecisionTx,
@@ -407,19 +422,23 @@ export async function restoreTemplate(actor: Actor | null, id: string, expectedU
  */
 
 /**
- * E05-REQ-29: the application's logged contacts, newest first, and its last
- * contact (E05-REQ-24..26). Like messages, the read records no event of its
+ * E05-REQ-29: the application's logged contacts, newest first, its last
+ * contact (E05-REQ-24..26), and whether the candidate is told for the current
+ * decision (E05-REQ-42: the profile's decision prompt reads the same rule as
+ * the readout and the batch). Like messages, the read records no event of its
  * own (`application.viewed` covers the profile).
  */
 export async function listContacts(
   actor: Actor | null,
   applicationId: string,
   now: Date = new Date(),
-): Promise<{ contacts: ContactItem[]; lastContact: LastContact | null }> {
+): Promise<{ contacts: ContactItem[]; lastContact: LastContact | null; decisionTold: boolean }> {
   await assertAccess(actor, { permission: "candidate.view", action: "application.viewed", record: { type: "application", id: applicationId } });
+  if (!applicationIdSchema.safeParse(applicationId).success) return { contacts: [], lastContact: null, decisionTold: false };
   return getDb().transaction(async (tx) => ({
     contacts: await listContactsTx(tx, applicationId),
     lastContact: (await lastContactByApplicationTx(tx, [applicationId], now)).get(applicationId) ?? null,
+    decisionTold: await isToldTx(tx, applicationId, now),
   }));
 }
 
@@ -447,6 +466,51 @@ export async function logContact(actor: Actor | null, applicationId: string, inp
       (tx, a) => logContactTx(tx, applicationId, a.userId, parsed.data, now),
     );
     return logged ? ok({ contactId: logged.contactId }) : fail("not_found", APPLICATION_NOT_FOUND);
+  } catch (error) {
+    return hiringResult(error);
+  }
+}
+
+export type ContactCorrection = { changed: boolean };
+
+/**
+ * E05-REQ-47..49 (D12, story 5.5): corrects a logged contact's date or its
+ * "This was the decision" tick, with a reason of 1 to 1,000 characters. Needs
+ * `message.send`, and the domain rule: only the person who logged it, or an
+ * admin (read again in the transaction), may; anyone else is refused and
+ * recorded with rule `not_logger`. Event `contact.corrected` on the contact
+ * with ids, `isDecision` and the names of the changed fields: never the
+ * reason or the note (INV-9; the reason is kept in the history). The same
+ * values return ok with `changed: false` and record nothing.
+ */
+export async function correctContact(actor: Actor | null, contactId: string, input: unknown, now: Date = new Date()): Promise<ActionResult<ContactCorrection>> {
+  const refused = await permissionFirst<ContactCorrection>(actor, "message.send", "contact.corrected", { type: "logged_contact", id: contactId });
+  if (refused) return refused;
+  const parsed = contactCorrectionSchema.safeParse(input);
+  if (!parsed.success) return fail("invalid_input", "Check the highlighted fields.", fieldErrors(parsed.error));
+  if (!contactIdSchema.safeParse(contactId).success) return fail("not_found", CONTACT_NOT_FOUND);
+  try {
+    let unchanged = false;
+    const corrected = await withAccess<ContactCorrected | null>(
+      actor,
+      {
+        permission: "message.send",
+        action: "contact.corrected",
+        record: { type: "logged_contact", id: contactId },
+        details: (c) => ({ applicationId: c.applicationId, roleId: c.roleId, changed: c.changed, isDecision: c.isDecision }),
+      },
+      async (tx, a) => {
+        const state = await getActorStateTx(tx, a.userId);
+        const result = await correctContactTx(tx, contactId, { userId: a.userId, isAdmin: state?.appRole === "admin" }, parsed.data, now);
+        if (result && result.changed.length === 0) {
+          unchanged = true;
+          return null;
+        }
+        return result;
+      },
+    );
+    if (corrected) return ok({ changed: true });
+    return unchanged ? ok({ changed: false }) : fail("not_found", CONTACT_NOT_FOUND);
   } catch (error) {
     return hiringResult(error);
   }
@@ -501,7 +565,8 @@ export async function listDecisionRecipients(actor: Actor | null, roleId: string
 
 /**
  * E05-REQ-37: one recipient's result. `sent`, `failed` (Try again on the
- * profile) or `sending` (not confirmed); otherwise skipped, with the cause.
+ * profile) or `sending` (not confirmed); otherwise skipped, with the cause
+ * (`unconfirmed`: an earlier decision message may have reached them, E05-REQ-44).
  * `id_mismatch`: the screen's message id was recorded for another application.
  */
 export type DecisionResultKind =
@@ -511,6 +576,7 @@ export type DecisionResultKind =
   | "no_email"
   | "already_told"
   | "in_progress"
+  | "unconfirmed"
   | "not_in_role"
   | "not_decided"
   | "id_mismatch"
@@ -614,7 +680,8 @@ async function sendOneDecision(
  * in the shared subject or body, more than 100 recipients, a template that
  * isn't an active decision template. Per recipient, one failure never stops
  * the rest; a recipient told (or being sent a decision) since the screen
- * loaded, or whose outcome is not the batch's, is skipped. Event
+ * loaded, one with an unconfirmed decision message (E05-REQ-44), or one whose
+ * outcome is not the batch's, is skipped. Event
  * `message.batch_sent` on the role, with counts (repeats of this screen's
  * earlier Send are not counted).
  */

@@ -29,6 +29,7 @@ import {
   type LogContactResult,
   type SendResult,
 } from "../../../message-actions";
+import { CorrectContactDialog } from "./correct-contact-dialog";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
 
 const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
@@ -87,6 +88,9 @@ export function MessagesCard({
   email,
   firstName,
   hasOutcome,
+  decisionTold,
+  currentUserId,
+  isAdmin,
 }: {
   applicationId: string;
   messages: MessageItem[];
@@ -97,17 +101,23 @@ export function MessagesCard({
   firstName: string;
   /** The application has an outcome (for the "This was the decision" hint). */
   hasOutcome: boolean;
+  /** E05-REQ-42: the server's rule: told for the current decision (the same as the readout and the batch). */
+  decisionTold: boolean;
+  /** Who is looking: the person who logged a contact, or an admin, may correct it (D12). */
+  currentUserId: string;
+  isAdmin: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [logging, setLogging] = useState(false);
-  // E05-REQ-38: the first decision template, offered right after a decline or a hire.
-  // Declined: "Not moving forward"; Hired: "Welcome aboard" (else the first decision template).
-  const [prompt, setPrompt] = useState<TemplateOption | null>(null);
-  const [startWith, setStartWith] = useState<string | null>(null);
+  // E05-REQ-38: the outcome's decision template, offered right after a decline or a hire.
+  // Declined: "Not moving forward"; Hired: "Welcome aboard". With it retired or renamed, no
+  // template: the message starts empty (E05-REQ-45).
+  const [prompt, setPrompt] = useState<{ template: TemplateOption | null } | null>(null);
+  const [startWith, setStartWith] = useState<{ templateId: string | null; kind: SendableMessageKind } | null>(null);
   // What the listener reads, kept current without re-binding it on every render.
   const latest = useRef({ canSend, email, templates, told: false });
-  // Already told (a Sent decision message or a logged decision): no prompt.
-  const told = messages.some((m) => m.kind === "decision" && m.status === "sent") || contacts.some((c) => c.isDecision);
+  // Already told for the current decision (the server's rule, E05-REQ-42): no prompt.
+  const told = decisionTold;
   useEffect(() => {
     latest.current = { canSend, email, templates, told };
   });
@@ -116,8 +126,7 @@ export function MessagesCard({
       const { applicationId: decided, outcome } = (e as CustomEvent<DecisionAnnounced>).detail;
       const now = latest.current;
       if (decided !== applicationId || !now.canSend || !now.email || now.told) return;
-      const template = defaultDecisionTemplate(now.templates, outcome);
-      if (template) setPrompt(template);
+      setPrompt({ template: defaultDecisionTemplate(now.templates, outcome) });
     };
     window.addEventListener(DECISION_EVENT, onDecision);
     return () => window.removeEventListener(DECISION_EVENT, onDecision);
@@ -164,7 +173,7 @@ export function MessagesCard({
             e.type === "message" ? (
               <MessageRow key={e.message.id} message={e.message} canSend={canSend} />
             ) : (
-              <ContactRow key={e.contact.id} contact={e.contact} />
+              <ContactRow key={e.contact.id} contact={e.contact} canCorrect={canSend && (e.contact.loggedBy === currentUserId || isAdmin)} />
             ),
           )}
         </ul>
@@ -180,18 +189,24 @@ export function MessagesCard({
       ) : null}
       {canSend && email ? (
         <SendMessageDialog
-          key={open ? `open:${startWith ?? ""}` : "closed"}
+          key={open ? `open:${startWith ? `${startWith.kind}:${startWith.templateId ?? ""}` : ""}` : "closed"}
           open={open}
           onClose={() => setOpen(false)}
           applicationId={applicationId}
           templates={templates}
           email={email}
-          initialTemplateId={startWith}
+          initialTemplateId={startWith?.templateId ?? null}
+          initialKind={startWith?.kind ?? "update"}
         />
       ) : null}
       {canSend && email ? (
         <Dialog open={prompt !== null} onClose={() => setPrompt(null)} title="Send a decision message?" testId="decision-prompt">
-          <p className="text-base">Let {firstName} know the decision. The message opens with the {prompt?.name} template for you to edit.</p>
+          <p className="text-base">
+            Let {firstName} know the decision.{" "}
+            {prompt?.template
+              ? `The message opens with the ${prompt.template.name} template for you to edit.`
+              : "There's no template for this decision, so the message opens empty for you to write."}
+          </p>
           <div className="mt-4 flex justify-end gap-2">
             <button type="button" className={textButton} onClick={() => setPrompt(null)}>
               Not now
@@ -200,7 +215,7 @@ export function MessagesCard({
               type="button"
               className={primaryButton}
               onClick={() => {
-                setStartWith(prompt?.id ?? null);
+                setStartWith({ templateId: prompt?.template?.id ?? null, kind: "decision" });
                 setPrompt(null);
                 setOpen(true);
               }}
@@ -257,6 +272,13 @@ function MessageRow({ message: m, canSend }: { message: MessageItem; canSend: bo
         </p>
       ) : null}
       {m.redacted && m.status !== "sent" ? <p className="mt-1 text-sm text-[#6d6a66]">This message held a personal link, so it can&apos;t be sent again.</p> : null}
+      {m.retryBlocked ? (
+        <p className="mt-1 text-sm text-[#6d6a66]" data-testid="message-retry-blocked">
+          {m.retryBlocked === "told"
+            ? "Not sent again: this candidate was already told."
+            : "Not sent again: the decision changed since this message."}
+        </p>
+      ) : null}
       <div className="mt-1 flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -353,7 +375,8 @@ function ResendDialog({ open, onClose, message: m }: { open: boolean; onClose: (
 }
 
 /** E05-REQ-29, 30: one logged contact: its way, date, who logged it, the note, and "Decision" when it told the decision. */
-function ContactRow({ contact: c }: { contact: ContactItem }) {
+function ContactRow({ contact: c, canCorrect }: { contact: ContactItem; canCorrect: boolean }) {
+  const [correcting, setCorrecting] = useState(false);
   return (
     <li className="border-t border-alabaster py-3 first:border-t-0" data-testid="logged-contact">
       <div className="flex flex-wrap items-center gap-2">
@@ -375,6 +398,20 @@ function ContactRow({ contact: c }: { contact: ContactItem }) {
         <p className="mt-2 whitespace-pre-wrap break-words border-l-2 border-alabaster pl-2 text-base" data-testid="contact-note">
           {c.note}
         </p>
+      ) : null}
+      {canCorrect ? (
+        <>
+          <div className="mt-1">
+            <button
+              type="button"
+              className="px-0 text-[13px] font-semibold text-charcoal underline underline-offset-4 hover:decoration-2"
+              onClick={() => setCorrecting(true)}
+            >
+              Correct
+            </button>
+          </div>
+          <CorrectContactDialog key={correcting ? "correct-open" : "correct-closed"} open={correcting} onClose={() => setCorrecting(false)} contact={c} />
+        </>
       ) : null}
     </li>
   );
@@ -541,6 +578,7 @@ export function SendMessageDialog({
   templates,
   email,
   initialTemplateId = null,
+  initialKind = "update",
 }: {
   open: boolean;
   onClose: () => void;
@@ -549,6 +587,8 @@ export function SendMessageDialog({
   email: string;
   /** E05-REQ-38: a template drafted as the dialog opens (the decision prompt). */
   initialTemplateId?: string | null;
+  /** The kind the dialog starts with: Decision from the decision prompt, even with no template (E05-REQ-45). */
+  initialKind?: SendableMessageKind;
 }) {
   // One id per opened dialog: a second Send of it records and sends nothing new.
   const [messageId] = useState(() => uuidv7());
@@ -556,7 +596,7 @@ export function SendMessageDialog({
   const current = useRef("");
   // The subject and body as the last draft filled them: anything else is the person's own edit.
   const drafted = useRef({ subject: "", body: "" });
-  const [kind, setKind] = useState<SendableMessageKind>("update");
+  const [kind, setKind] = useState<SendableMessageKind>(initialKind);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);

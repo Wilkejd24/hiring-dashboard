@@ -56,7 +56,7 @@ export default async function CandidateProfilePage({
   if (!app) return <NotAvailable message={APPLICATION_NOT_FOUND} />;
   const sends = can(staff.appRole, "message.send");
   const now = new Date();
-  const [documents, messages, { contacts, lastContact }, templates] = await Promise.all([
+  const [documents, messages, { contacts, lastContact, decisionTold }, templates] = await Promise.all([
     listDocuments(actorFromSession(staff), app.id),
     listMessages(actorFromSession(staff), app.id),
     listContacts(actorFromSession(staff), app.id, now),
@@ -283,6 +283,9 @@ export default async function CandidateProfilePage({
             messages={messages}
             contacts={contacts}
             hasOutcome={app.outcome !== null}
+            decisionTold={decisionTold}
+            currentUserId={staff.userId}
+            isAdmin={staff.appRole === "admin"}
             templates={templates}
             canSend={sends}
             email={app.person.email}

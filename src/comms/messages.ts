@@ -26,6 +26,7 @@ import {
   type SystemMessageKind,
 } from "./model";
 import * as schema from "./schema";
+import { isToldTx } from "./told";
 
 /**
  * Messages to applicants (E05-REQ-01..17, AD-24..27). Each `…Tx` operation
@@ -75,6 +76,10 @@ export const STILL_SENDING_MESSAGE = "This message is already sent or still send
 /** Story 6.10: a plain retry of a message stuck Sending 23 hours or more. */
 export const UNCONFIRMED_RESEND_MESSAGE =
   "This message may have reached the candidate. Check with them, then use Send again and confirm they didn't receive it.";
+/** E05-REQ-43: a decision message is not sent again once the candidate was told for the current decision. */
+export const ALREADY_TOLD_RETRY_MESSAGE = "This candidate was already told.";
+/** E05-REQ-43: nor once the decision changed (reopened, or decided again) since it was recorded. */
+export const DECISION_CHANGED_RETRY_MESSAGE = "The decision changed since this message.";
 /** Story 6.10: a confirmed resend of a message that doesn't need one (Failed, or stuck under 23 hours). */
 export const RESEND_NOT_NEEDED_MESSAGE = "This message doesn't need a confirmed resend. Reload the page.";
 
@@ -332,6 +337,21 @@ export function canRetry(status: MessageStatus, updatedAt: Date, createdAt: Date
   return retryRule(status, updatedAt, createdAt, now) === "retry";
 }
 
+/** Why a decision message may no longer be sent again (E05-REQ-43), or null. */
+export type RetryBlock = "told" | "decision_changed";
+
+/**
+ * E05-REQ-43: a decision message is for the decision it was recorded under.
+ * Once the application has no decision, or one made after the message was
+ * recorded, it is `decision_changed`; once the candidate is told for the
+ * current decision (`./told.ts`), `told`. Other kinds are never blocked.
+ */
+function retryBlock(kind: MessageKind, createdAt: Date, decidedAt: Date | null, told: boolean): RetryBlock | null {
+  if (kind !== "decision") return null;
+  if (!decidedAt || decidedAt.getTime() > createdAt.getTime()) return "decision_changed";
+  return told ? "told" : null;
+}
+
 export type RetryPrepared = OutgoingMessage & { fromStatus: MessageStatus; confirmedUnreceived: boolean };
 
 /**
@@ -347,7 +367,9 @@ export type RetryPrepared = OutgoingMessage & { fromStatus: MessageStatus; confi
  * retry is refused. With `confirmedUnreceived` (the sender checked the
  * candidate didn't receive it) such a message is sent again with a new key
  * `<id>/<attempts>`; the option is refused for any other message.
- * Null when the message is unknown.
+ * Story 5.5 (E05-REQ-43): a decision message is refused, by either path, once
+ * the decision changed since it was recorded or the candidate was told for
+ * the current decision. Null when the message is unknown.
  */
 export async function prepareRetryTx(
   tx: Tx,
@@ -375,14 +397,21 @@ export async function prepareRetryTx(
       redacted: schema.message.redacted,
       failure: schema.message.failure,
       idempotencyKey: schema.message.idempotencyKey,
+      decidedAt: hiring.application.decidedAt,
     })
     .from(schema.message)
     .innerJoin(hiring.application, eq(hiring.application.id, schema.message.applicationId))
     .where(eq(schema.message.id, messageId))
-    .for("update", { of: schema.message });
+    // The application too: a decision retry and a batch send for it wait for each other.
+    .for("update");
   if (!found) return null;
   if (found.status === "sent") throw new HiringInputError("invalid_input", ALREADY_SENT_MESSAGE);
   if (found.redacted) throw new HiringInputError("invalid_input", REDACTED_RETRY_MESSAGE);
+  if (found.kind === "decision") {
+    const block = retryBlock(found.kind, found.createdAt, found.decidedAt, await isToldTx(tx, found.applicationId, now));
+    if (block === "decision_changed") throw new HiringInputError("invalid_input", DECISION_CHANGED_RETRY_MESSAGE);
+    if (block === "told") throw new HiringInputError("invalid_input", ALREADY_TOLD_RETRY_MESSAGE);
+  }
   const rule = retryRule(found.status, found.updatedAt, found.createdAt, now);
   if (rule === "none") throw new HiringInputError("invalid_input", STILL_SENDING_MESSAGE);
   if (rule === "confirm" && !confirmedUnreceived) throw new HiringInputError("invalid_input", UNCONFIRMED_RESEND_MESSAGE);
@@ -427,10 +456,12 @@ export type MessageItem = {
   attempts: number;
   /** A system send whose stored copy hides a personal link: never retried. */
   redacted: boolean;
-  /** Failed, or Sending for 10 minutes to under 23 hours, and not redacted: Try again is offered. */
+  /** Failed, or Sending for 10 minutes to under 23 hours, not redacted and not blocked: Try again is offered. */
   retryable: boolean;
-  /** Sending for 23 hours or more and not redacted (story 6.10): only Send again, after confirming, is offered. */
+  /** Sending for 23 hours or more, not redacted and not blocked (story 6.10): only Send again, after confirming, is offered. */
   resendable: boolean;
+  /** E05-REQ-43: a decision message not sent again because the candidate was told or the decision changed; null otherwise. */
+  retryBlocked: RetryBlock | null;
   /** Sending for 10 minutes: the send was cut off or its result was not recorded; it may not have been sent. */
   unconfirmed: boolean;
 };
@@ -458,13 +489,20 @@ export async function listMessagesTx(tx: Tx, applicationId: string, now: Date = 
     .leftJoin(user, eq(user.id, schema.message.sentBy))
     .where(eq(schema.message.applicationId, applicationId))
     .orderBy(desc(schema.message.createdAt), desc(schema.message.id));
+  const decisions = rows.some((r) => r.kind === "decision" && r.status !== "sent");
+  const [app] = decisions
+    ? await tx.select({ decidedAt: hiring.application.decidedAt }).from(hiring.application).where(eq(hiring.application.id, applicationId))
+    : [];
+  const told = decisions ? await isToldTx(tx, applicationId, now) : false;
   return rows.map(({ updatedAt, ...r }) => {
     const rule = retryRule(r.status, updatedAt, r.createdAt, now);
+    const blocked = r.status === "sent" ? null : retryBlock(r.kind, r.createdAt, app?.decidedAt ?? null, told);
     return {
       ...r,
       failure: r.failure as MessageFailure | null,
-      retryable: !r.redacted && rule === "retry",
-      resendable: !r.redacted && rule === "confirm",
+      retryable: !r.redacted && !blocked && rule === "retry",
+      resendable: !r.redacted && !blocked && rule === "confirm",
+      retryBlocked: blocked,
       unconfirmed: r.status === "sending" && now.getTime() - updatedAt.getTime() >= STALE_SENDING_MS,
     };
   });

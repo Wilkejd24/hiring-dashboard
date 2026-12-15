@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { HistoryItem } from "@/src/access/candidates";
-import { formatDay, formatTime } from "../../../../format";
+import { formatChurchDate, formatDay, formatTime } from "../../../../format";
 import { secondaryButton } from "../../../ui";
 
 const FIRST_PAGE = 20;
@@ -11,6 +11,26 @@ const FIRST_PAGE = 20;
 const voteOf = (h: HistoryItem) => (h.voteBody ? `${h.voteBody} vote` : "vote");
 /** A vote recorded on an application that was already Hired (hiring manager, 2026-12-15). */
 const afterHire = (h: HistoryItem) => (h.voteAfterHire ? " (entered after the hire)" : "");
+
+/** Story 5.5: "date=2026-12-03;decision=no" as its parts (unknown parts are left out). */
+function correctionParts(value: string | null): { date?: string; decision?: string } {
+  const parts: { date?: string; decision?: string } = {};
+  for (const pair of (value ?? "").split(";")) {
+    const [key, v] = pair.split("=");
+    if ((key === "date" || key === "decision") && v) parts[key] = v;
+  }
+  return parts;
+}
+
+/** E05-REQ-48: "date Dec 3 → Dec 1, decision no → yes": only what changed. */
+function correctionText(h: HistoryItem): string {
+  const from = correctionParts(h.from);
+  const to = correctionParts(h.to);
+  const changes: string[] = [];
+  if (from.date && to.date && from.date !== to.date) changes.push(`date ${formatChurchDate(from.date)} → ${formatChurchDate(to.date)}`);
+  if (from.decision && to.decision && from.decision !== to.decision) changes.push(`decision ${from.decision} → ${to.decision}`);
+  return changes.length > 0 ? `corrected a logged contact: ${changes.join(", ")}` : "corrected a logged contact";
+}
 
 /** E02-UX-62, 63: what each history entry says. Notes and writeups never repeat their text; documents show the file name. */
 function describe(h: HistoryItem, first: string): React.ReactNode {
@@ -65,6 +85,8 @@ function describe(h: HistoryItem, first: string): React.ReactNode {
       return `couldn't send ${first} a message${h.to ? ` (${h.to})` : ""}`;
     case "contact_logged":
       return `logged a contact${h.to ? ` (${h.to})` : ""}`;
+    case "contact_corrected":
+      return correctionText(h);
     // Epic 3 (AD-30): entries hold no writeup or feedback text.
     case "writeup_updated":
       return "updated the writeup";

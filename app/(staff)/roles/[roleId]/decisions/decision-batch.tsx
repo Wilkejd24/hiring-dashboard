@@ -29,6 +29,7 @@ const RESULT_TEXT: Record<RowResult, string> = {
   no_email: "Skipped: No email address",
   already_told: "Skipped: Already told",
   in_progress: "Skipped: A decision message is already sending",
+  unconfirmed: "Skipped: A previous decision message wasn't confirmed. Check their profile.",
   not_in_role: "Skipped: No longer in this role",
   not_decided: "Skipped: Its outcome changed",
   id_mismatch: "Skipped: This message id doesn't match. Reload the page.",
@@ -56,7 +57,9 @@ const draftFor = (templates: Template[], outcome: DecidedOutcome) => {
  * edited once for everyone (fill-ins stay in braces and are filled for each
  * recipient on the server), a tick per recipient, a preview for any one of
  * them, then Send to n. Only ticked recipients with an email address are
- * sent. Each recipient's message id is made when the screen loads, so a
+ * sent; one with an unconfirmed decision message can't be ticked (E05-REQ-44)
+ * and points to their profile. With the outcome's default template retired
+ * or renamed, the draft starts with no template and empty (E05-REQ-45). Each recipient's message id is made when the screen loads, so a
  * second Send (a double click, another tab) sends no one twice.
  */
 export function DecisionBatch({
@@ -75,8 +78,9 @@ export function DecisionBatch({
   // The list as the screen loaded it.
   const [recipients] = useState(loaded);
   const [messageIds] = useState(() => Object.fromEntries(recipients.map((r) => [r.applicationId, uuidv7()])));
-  // A previous decision message that was never confirmed may have arrived: unticked until a person ticks it.
-  const [ticked, setTicked] = useState(() => new Set(recipients.filter((r) => r.hasEmail && !r.unconfirmed).map((r) => r.applicationId)));
+  // E05-REQ-44: a previous decision message that was never confirmed may have arrived: it can't be ticked here.
+  const sendable = (r: Recipient) => r.hasEmail && !r.unconfirmed;
+  const [ticked, setTicked] = useState(() => new Set(recipients.filter(sendable).map((r) => r.applicationId)));
   const outcomes = decidedOutcomes.filter((o) => recipients.some((r) => r.outcome === o));
   const [outcome, setOutcome] = useState<DecidedOutcome>(outcomes[0] ?? "declined");
   const [draft, setDraft] = useState(() => draftFor(templates, outcome));
@@ -90,7 +94,7 @@ export function DecisionBatch({
 
   const chosen = templates.find((t) => t.id === templateId);
   const edited = chosen ? subject !== chosen.subject || body !== chosen.body : subject !== "" || body !== "";
-  const toSend = listed.filter((r) => r.hasEmail && ticked.has(r.applicationId));
+  const toSend = listed.filter((r) => sendable(r) && ticked.has(r.applicationId));
   const previewable = listed.filter((r) => r.hasEmail);
   const previewed = previewable.find((r) => r.applicationId === previewFor) ?? previewable[0];
   const previewValues = previewed ? fillInValues({ personName: previewed.personName, roleTitle, senderName }) : null;
@@ -187,7 +191,7 @@ export function DecisionBatch({
               .filter((r) => r.outcome === results.outcome)
               .map((r) => {
                 const res = byId.get(r.applicationId);
-                const kind: RowResult = res?.result ?? (r.hasEmail ? "not_selected" : "no_email");
+                const kind: RowResult = res?.result ?? (!r.hasEmail ? "no_email" : r.unconfirmed ? "unconfirmed" : "not_selected");
                 return (
                   <li key={r.applicationId} className="flex flex-wrap items-center gap-2 border-t border-alabaster py-2.5 first:border-t-0" data-testid="decision-result">
                     <Link href={`/roles/${roleId}/applications/${r.applicationId}`} className="font-bold text-espresso underline-offset-4 hover:underline">
@@ -314,7 +318,7 @@ export function DecisionBatch({
           <ul>
             {listed.map((r) => (
               <li key={r.applicationId} className="flex flex-wrap items-center gap-2 border-t border-alabaster py-2.5 first:border-t-0" data-testid="decision-recipient">
-                {r.hasEmail ? (
+                {sendable(r) ? (
                   <label className="flex items-center gap-2 text-base">
                     <input
                       type="checkbox"
@@ -333,9 +337,12 @@ export function DecisionBatch({
                     <span aria-hidden="true">⚠ </span>No email address
                   </span>
                 )}
-                {r.unconfirmed ? (
+                {r.hasEmail && r.unconfirmed ? (
                   <span className="w-full text-sm" data-testid="decision-unconfirmed">
-                    <span aria-hidden="true">⚠ </span>A previous decision message wasn&apos;t confirmed — check their profile.
+                    <span aria-hidden="true">⚠ </span>A previous decision message wasn&apos;t confirmed, so it can&apos;t be sent from here.{" "}
+                    <Link href={`/roles/${roleId}/applications/${r.applicationId}`} className="font-semibold underline underline-offset-4">
+                      Check their profile
+                    </Link>
                   </span>
                 ) : null}
               </li>
