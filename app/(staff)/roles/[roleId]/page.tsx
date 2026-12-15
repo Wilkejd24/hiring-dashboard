@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getRole, ROLE_NOT_FOUND, type ApplicationListItem, type CurrentVotes, type LastContact, type RolePage } from "@/src/access/roles";
+import { getRole, ROLE_NOT_FOUND, type ApplicationListItem, type CurrentVotes, type LastContact, type NeedsYouReason, type RolePage } from "@/src/access/roles";
 import { listShareLinks } from "@/src/access/share-links";
 import { acceptsCandidates, acceptsImport, applicationRatings, voteBodies, voteBodyLabel, voteOutcomeLabel } from "@/src/hiring/model";
 import { stageLabelText } from "@/src/hiring/setup-definition";
@@ -8,7 +8,7 @@ import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { dayCount, formatChurchDate, formatDay } from "../../format";
 import { Refused } from "../../refused";
-import { NO_CONTACT_CHIP, OutcomeBadge, RatingBadge, StageName } from "../badges";
+import { NeedsYouChip, NO_CONTACT_CHIP, OutcomeBadge, RatingBadge, StageName } from "../badges";
 import { SavedMessage } from "../ui";
 import { AddCandidateButton } from "./add-candidate-dialog";
 import { ShareLinksCard } from "./share-links-card";
@@ -36,6 +36,8 @@ type Chip = {
 function chipsFor(page: RolePage): Chip[] {
   const apps = page.applications;
   const open = (a: ApplicationListItem) => a.outcome === null;
+  // Story 7.5 (E07-REQ-68): only applications with a Needs-you reason.
+  const needsYou = (a: ApplicationListItem) => (page.needsYou[a.id]?.length ?? 0) > 0;
   const current = page.role.currentVersion.definition.stages;
   const currentIds = new Set(current.map((s) => s.id));
   const stageChip = (stageId: string, label: string): Chip => {
@@ -46,6 +48,7 @@ function chipsFor(page: RolePage): Chip[] {
   for (const a of apps) if (open(a) && !currentIds.has(a.stage.stageId) && !older.has(a.stage.stageId)) older.set(a.stage.stageId, a);
   return [
     { key: "active", label: "Active", count: apps.filter(open).length, matches: open },
+    { key: "needs-you", label: "Needs you", count: apps.filter(needsYou).length, matches: needsYou },
     ...current.map((s) => stageChip(s.id, s.name)),
     ...[...older.values()].map((a) => stageChip(a.stage.stageId, stageLabelText(a.stage))),
     { key: "ended", label: "Ended", count: apps.filter((a) => !open(a)).length, matches: (a) => !open(a) },
@@ -56,12 +59,13 @@ function chipsFor(page: RolePage): Chip[] {
   ];
 }
 
-const SORTS = ["name", "stage", "rating", "docs", "steps", "contact", "votes", "source", "added"] as const;
+const SORTS = ["name", "stage", "rating", "needs", "docs", "steps", "contact", "votes", "source", "added"] as const;
 type Sort = (typeof SORTS)[number];
 const COLUMNS: { key: Sort; label: string; narrowHidden?: boolean }[] = [
   { key: "name", label: "Name" },
   { key: "stage", label: "Stage" },
   { key: "rating", label: "Rating" },
+  { key: "needs", label: "Needs you" },
   { key: "docs", label: "Docs" },
   { key: "steps", label: "Steps" },
   { key: "contact", label: "Last contact" },
@@ -91,6 +95,7 @@ function compare(
   steps: (a: ApplicationListItem) => { completed: number; total: number } | null,
   contact: (a: ApplicationListItem) => LastContact | undefined,
   votes: (a: ApplicationListItem) => CurrentVotes | undefined,
+  needs: (a: ApplicationListItem) => NeedsYouReason[] | undefined,
 ): (a: ApplicationListItem, b: ApplicationListItem) => number {
   const byName = (a: ApplicationListItem, b: ApplicationListItem) => a.name.localeCompare(b.name);
   const byStage = (a: ApplicationListItem, b: ApplicationListItem) => (a.outcome ? 1 : 0) - (b.outcome ? 1 : 0) || a.stageOrder - b.stageOrder;
@@ -99,6 +104,9 @@ function compare(
       return byName;
     case "rating":
       return (a, b) => ratingRank(a) - ratingRank(b) || byStage(a, b) || byName(a, b);
+    case "needs":
+      // Most reasons first, then by stage; never by rating (E07-REQ-66).
+      return (a, b) => (needs(b)?.length ?? 0) - (needs(a)?.length ?? 0) || byStage(a, b) || byName(a, b);
     case "docs":
       return (a, b) => docs(a) - docs(b) || byName(a, b);
     case "steps":
@@ -176,7 +184,8 @@ export default async function RoleCandidatesPage({
   const stepCount = (a: ApplicationListItem) => page.stepCounts[a.id] ?? null;
   const contactOf = (a: ApplicationListItem) => page.lastContact[a.id];
   const votesOf = (a: ApplicationListItem) => page.votes[a.id];
-  const rows = (chip.archived ? page.archivedApplications : page.applications).filter(chip.matches).sort(compare(sort, docCount, stepCount, contactOf, votesOf));
+  const needsOf = (a: ApplicationListItem) => page.needsYou[a.id];
+  const rows = (chip.archived ? page.archivedApplications : page.applications).filter(chip.matches).sort(compare(sort, docCount, stepCount, contactOf, votesOf, needsOf));
   if (desc) rows.reverse();
   const href = (next: { chip?: string; sort?: Sort; dir?: string }) => {
     const q = new URLSearchParams();
@@ -300,6 +309,13 @@ export default async function RoleCandidatesPage({
                     </td>
                     <td className="px-3 py-3">
                       <RatingBadge rating={a.rating} />
+                    </td>
+                    <td className="px-3 py-3" data-testid="needs-you">
+                      <span className="flex flex-wrap gap-1">
+                        {(needsOf(a) ?? []).map((r) => (
+                          <NeedsYouChip key={r.key} label={r.label} />
+                        ))}
+                      </span>
                     </td>
                     <td className="px-3 py-3 tabular-nums" data-testid="document-count">
                       {docCount(a)}
