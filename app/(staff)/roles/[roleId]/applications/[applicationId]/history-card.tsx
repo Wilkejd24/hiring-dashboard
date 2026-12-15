@@ -1,11 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import type { HistoryItem } from "@/src/access/candidates";
 import { formatChurchDate, formatDay, formatTime } from "../../../../format";
-import { secondaryButton } from "../../../ui";
 
-const FIRST_PAGE = 20;
 
 /** Story 3.4: "committee vote" or "consistory vote". */
 const voteOf = (h: HistoryItem) => (h.voteBody ? `${h.voteBody} vote` : "vote");
@@ -33,7 +30,7 @@ function correctionText(h: HistoryItem): string {
 }
 
 /** E02-UX-62, 63: what each history entry says. Notes and writeups never repeat their text; documents show the file name. */
-function describe(h: HistoryItem, first: string): React.ReactNode {
+export function describe(h: HistoryItem, first: string): React.ReactNode {
   const at = h.from ? ` at ${h.from}` : "";
   switch (h.kind) {
     case "added":
@@ -126,7 +123,7 @@ function describe(h: HistoryItem, first: string): React.ReactNode {
  * its files from the public form (origin Applied) and a step they sent; "The dashboard" for a failed
  * email; otherwise "Someone".
  */
-function actorOf(h: HistoryItem, firstName: string, applied: boolean): string {
+export function actorOf(h: HistoryItem, firstName: string, applied: boolean): string {
   if (h.actorName) return h.actorName;
   // A file with no uploader came from the applicant: the public form or a step they sent (story 4.4).
   if (h.kind === "applied" || h.kind === "step_submitted" || (h.kind === "document_added" && (applied || h.actorUserId === null))) return firstName;
@@ -134,41 +131,25 @@ function actorOf(h: HistoryItem, firstName: string, applied: boolean): string {
   return "Someone";
 }
 
-/** E02-REQ-32, E02-UX-61..64: newest first with date, time, actor and any reason as a quote; 20 then Show all. */
-export function HistoryCard({ history, firstName, applied = false }: { history: HistoryItem[]; firstName: string; applied?: boolean }) {
-  const [all, setAll] = useState(false);
-  const shown = all ? history : history.slice(0, FIRST_PAGE);
+/** E07-REQ-35: one change (a move, a rating, a document, a step, a vote, feedback, the writeup, a share…) in the timeline. */
+export function HistoryEntryRow({ h, firstName, applied }: { h: HistoryItem; firstName: string; applied: boolean }) {
   return (
-    <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="history-card">
-      <h4>History</h4>
-      <ol className="m-0 list-none p-0">
-        {shown.map((h) => (
-          <li key={h.id} className="grid grid-cols-[84px_1fr] gap-2.5 border-b border-alabaster py-2.5 text-sm last:border-b-0" data-testid="history-entry">
-            <span className="pt-0.5 text-xs font-semibold tabular-nums text-[#6d6a66]">
-              <time dateTime={h.occurredAt.toISOString()}>
-                {formatDay(h.occurredAt)}
-                <br />
-                {formatTime(h.occurredAt)}
-              </time>
-            </span>
-            <span>
-              <b>{actorOf(h, firstName, applied)}</b> {describe(h, firstName)}
-              {h.reason ? (
-                <q className="mt-0.5 block whitespace-pre-wrap break-words border-l-2 border-alabaster pl-2 text-[#5e5b58]" data-testid="history-reason">
-                  {h.reason}
-                </q>
-              ) : null}
-            </span>
-          </li>
-        ))}
-      </ol>
-      {!all && history.length > FIRST_PAGE ? (
-        <div className="mt-3">
-          <button type="button" className={secondaryButton} onClick={() => setAll(true)}>
-            Show all ({history.length})
-          </button>
-        </div>
-      ) : null}
-    </div>
+    <li className="grid grid-cols-[84px_1fr] gap-2.5 border-b border-alabaster py-2.5 text-sm last:border-b-0" data-testid="history-entry">
+      <span className="pt-0.5 text-xs font-semibold tabular-nums text-[#6d6a66]">
+        <time dateTime={h.occurredAt.toISOString()}>
+          {formatDay(h.occurredAt)}
+          <br />
+          {formatTime(h.occurredAt)}
+        </time>
+      </span>
+      <span>
+        <b>{actorOf(h, firstName, applied)}</b> {describe(h, firstName)}
+        {h.reason ? (
+          <q className="mt-0.5 block whitespace-pre-wrap break-words border-l-2 border-alabaster pl-2 text-[#5e5b58]" data-testid="history-reason">
+            {h.reason}
+          </q>
+        ) : null}
+      </span>
+    </li>
   );
 }

@@ -1,0 +1,160 @@
+"use client";
+
+import { useState } from "react";
+import type { HistoryItem, NoteItem, StepView } from "@/src/access/candidates";
+import type { ContactItem, MessageItem } from "@/src/access/messages";
+import { secondaryButton, useUnsavedGuard } from "../../../ui";
+import { buildActivity, matchesFilter, type ActivityFilter } from "./activity-model";
+import { HistoryEntryRow } from "./history-card";
+import { ContactRow, LogContactDialog, MessageRow } from "./messages-card";
+import { NoteRow } from "./notes-card";
+
+const FIRST_PAGE = 20;
+const FILTERS: { id: ActivityFilter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "notes", label: "Notes" },
+  { id: "messages", label: "Messages" },
+  { id: "changes", label: "Changes" },
+];
+
+/** The step a never-confirmed link message opened: the waiting step sent closest to when the message was made. */
+function stepOfLink(message: MessageItem, steps: StepView[]): string | null {
+  let best: { id: string; gap: number } | null = null;
+  for (const v of steps) {
+    if (v.state !== "sent" || !v.sentAt) continue;
+    const gap = Math.abs(v.sentAt.getTime() - message.createdAt.getTime());
+    if (!best || gap < best.gap) best = { id: v.step.id, gap };
+  }
+  return best && best.gap < 10 * 60 * 1000 ? best.id : null;
+}
+
+/**
+ * Story 10 (E07-REQ-35..43): the Activity tab. One list, newest first, with
+ * All, Notes, Messages and Changes. Each event shows once. Log contact sits at
+ * the top for users with `message.send`; Edit stays on a note for its author.
+ */
+export function ActivityTimeline({
+  applicationId,
+  firstName,
+  applied,
+  currentUserId,
+  isAdmin,
+  notes,
+  messages,
+  contacts,
+  history,
+  steps,
+  canSend,
+  email,
+  canWriteNotes,
+  hasOutcome,
+}: {
+  applicationId: string;
+  firstName: string;
+  applied: boolean;
+  currentUserId: string;
+  isAdmin: boolean;
+  notes: NoteItem[];
+  messages: MessageItem[];
+  contacts: ContactItem[];
+  history: HistoryItem[];
+  steps: StepView[];
+  canSend: boolean;
+  email: string | null;
+  canWriteNotes: boolean;
+  hasOutcome: boolean;
+}) {
+  const [filter, setFilter] = useState<ActivityFilter>("all");
+  const [all, setAll] = useState(false);
+  const [logging, setLogging] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  useUnsavedGuard(editing !== null, "Discard your unsaved note?");
+  const entries = buildActivity({ notes, messages, contacts, history }).filter((e) => matchesFilter(e, filter));
+  const shown = all ? entries : entries.slice(0, FIRST_PAGE);
+  return (
+    <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="activity">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div role="group" aria-label="Show" className="flex gap-1 overflow-x-auto" data-testid="activity-filters">
+          {FILTERS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              aria-pressed={filter === f.id}
+              onClick={() => {
+                setFilter(f.id);
+                setAll(false);
+              }}
+              className={`min-h-9 shrink-0 rounded-md border px-3 py-1.5 text-sm font-semibold ${
+                filter === f.id ? "border-charcoal bg-charcoal text-white" : "border-charcoal bg-white text-charcoal hover:bg-alabaster"
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+        {canSend ? (
+          <button type="button" className={secondaryButton} onClick={() => setLogging(true)}>
+            Log contact
+          </button>
+        ) : null}
+      </div>
+      {!email ? (
+        <p className="mt-2 text-sm text-[#6d6a66]" data-testid="messages-no-email">
+          {firstName} has no email address, so messages can&apos;t be sent.
+        </p>
+      ) : !canSend ? (
+        <p className="mt-2 text-sm text-[#6d6a66]" data-testid="messages-not-sender">
+          Only hiring managers and admins send messages.
+        </p>
+      ) : null}
+      {entries.length === 0 ? (
+        <p className="mt-3 text-sm text-[#6d6a66]" data-testid="activity-empty">
+          Nothing here yet.
+        </p>
+      ) : (
+        <ul className="m-0 mt-2 list-none p-0" data-testid="activity-list">
+          {shown.map((e) => {
+            switch (e.type) {
+              case "note":
+                return (
+                  <NoteRow
+                    key={`note:${e.note.id}`}
+                    note={e.note}
+                    own={e.note.authorUserId === currentUserId && canWriteNotes}
+                    editing={editing === e.note.id}
+                    onEdit={() => setEditing(e.note.id)}
+                    onDone={() => setEditing(null)}
+                  />
+                );
+              case "message":
+                return (
+                  <MessageRow
+                    key={`message:${e.message.id}`}
+                    message={e.message}
+                    canSend={canSend}
+                    firstName={firstName}
+                    applicationId={applicationId}
+                    renewStepId={stepOfLink(e.message, steps)}
+                  />
+                );
+              case "contact":
+                return <ContactRow key={`contact:${e.contact.id}`} contact={e.contact} canCorrect={canSend && (e.contact.loggedBy === currentUserId || isAdmin)} />;
+              case "change":
+                return <HistoryEntryRow key={`change:${e.history.id}`} h={e.history} firstName={firstName} applied={applied} />;
+            }
+          })}
+        </ul>
+      )}
+      {!all && entries.length > FIRST_PAGE ? (
+        <div className="mt-3">
+          <button type="button" className={secondaryButton} onClick={() => setAll(true)}>
+            Show all {entries.length}
+          </button>
+        </div>
+      ) : null}
+      {canSend ? (
+        <LogContactDialog key={logging ? "log-open" : "log-closed"} open={logging} onClose={() => setLogging(false)} applicationId={applicationId} hasOutcome={hasOutcome} />
+      ) : null}
+    </div>
+  );
+}
