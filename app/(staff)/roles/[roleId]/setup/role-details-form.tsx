@@ -1,17 +1,50 @@
 "use client";
 
-import { useActionState } from "react";
-import { updateRoleAction, type FormState } from "../../actions";
-import { ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText } from "../../ui";
+import { useRef, useState } from "react";
+import { updateRoleAction } from "../../actions";
+import { ErrorBox, FieldError, inputClass } from "../../ui";
+import { useStepSaver } from "./setup-steps";
 
-/** E02-UX-19b: title and flags, saved with Save details; no new setup version. */
+/** Step 1 (E07-REQ-119): title and flags. Saved by the step's Save and continue through `updateRoleAction`; no new setup version. */
 export function RoleDetailsForm({ role }: { role: { id: string; title: string; ministerial: boolean; worksWithMinors: boolean } }) {
-  const [state, formAction, pending] = useActionState<FormState, FormData>(updateRoleAction, null);
-  const fields = state && !state.ok ? (state.error.fields ?? {}) : {};
-  const formError = state && !state.ok && !state.error.fields ? state.error.message : null;
+  const form = useRef<HTMLFormElement>(null);
+  const savedRef = useRef(JSON.stringify([role.title, role.ministerial, role.worksWithMinors]));
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const submit = useStepSaver("details", async () => {
+    const formData = new FormData(form.current!);
+    const now = JSON.stringify([formData.get("title"), formData.get("ministerial") === "on", formData.get("worksWithMinors") === "on"]);
+    if (now === savedRef.current) return true;
+    setFields({});
+    setFormError(null);
+    let result;
+    try {
+      result = await updateRoleAction(null, formData);
+    } catch {
+      setFormError("Couldn't save. Check your connection and try again.");
+      return false;
+    }
+    if (result?.ok) {
+      savedRef.current = now;
+      return true;
+    }
+    if (result && !result.ok) {
+      setFields(result.error.fields ?? {});
+      if (!result.error.fields) setFormError(result.error.message);
+    }
+    return false;
+  });
 
   return (
-    <form onSubmit={submitKeepingText(formAction)} noValidate>
+    <form
+      ref={form}
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+      noValidate
+    >
       <input type="hidden" name="roleId" value={role.id} />
       <label htmlFor="role-title" className="mb-1 block text-sm font-semibold">
         Title
@@ -41,14 +74,6 @@ export function RoleDetailsForm({ role }: { role: { id: string; title: string; m
           <ErrorBox>{formError}</ErrorBox>
         </div>
       ) : null}
-      <div className="mt-4 flex items-center gap-3">
-        <button type="submit" className={primaryButton} disabled={pending}>
-          {pending ? "Save details…" : "Save details"}
-        </button>
-        <p role="status" aria-live="polite" className="text-sm">
-          {state?.ok ? "Details saved." : ""}
-        </p>
-      </div>
     </form>
   );
 }

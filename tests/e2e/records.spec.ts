@@ -133,7 +133,7 @@ test("hiring manager sees purge dates, places and releases holds, and reviews /r
     await expect(card.getByTestId("records-hold-reason")).toHaveText("Attorney letter received Dec 1.");
 
     // A role hold from the Setup tab.
-    await hm.goto(`${roleUrl}/setup`);
+    await hm.goto(`${roleUrl}/setup?step=5`);
     const roleRecords = hm.getByTestId("role-records");
     await roleRecords.getByRole("button", { name: "Place legal hold…" }).click();
     await hm.getByTestId("place-hold-dialog").getByLabel("Reason").fill("Board review of this search.");

@@ -7,11 +7,13 @@ import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { formatDay } from "../../../format";
 import { Refused } from "../../../refused";
-import { RoleStatusBadge } from "../../badges";
 import { SavedMessage } from "../../ui";
 import { NotAvailable, RoleHeader } from "../role-header";
 import { OnlineApplicationsForm } from "./online-applications-form";
 import { RoleDetailsForm } from "./role-details-form";
+import { ReviewStep, type StepSummary } from "./review-step";
+import { SETUP_STEPS, stepFromParam } from "./setup-model";
+import { StepFrame, StepList } from "./setup-steps";
 import { StageEditor } from "./stage-editor";
 import { StepsEditor } from "./steps-editor";
 import { getRoleHold } from "@/src/access/records";
@@ -19,9 +21,16 @@ import { PlaceHoldButton, ReleaseHoldButton } from "../../../records/hold-contro
 
 export const dynamic = "force-dynamic";
 
-/** The Setup tab (E02-UX-06..15, 19b): role details, status, the stage editor, online applications (E04-REQ-01) and the Steps editor (E04-REQ-22..24). */
-export default async function RoleSetupPage({ params }: { params: Promise<{ roleId: string }> }) {
+/** The Setup tab in five steps (story 21, E07-REQ-119..128): Details, Application, Stages, Candidate steps, Review and open. Done marks come from the saved role. */
+export default async function RoleSetupPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ roleId: string }>;
+  searchParams: Promise<{ step?: string | string[] }>;
+}) {
   const { roleId } = await params;
+  const step = stepFromParam((await searchParams).step);
   const staff = await requireStaffSession();
   let page: RolePage | null;
   try {
@@ -37,72 +46,51 @@ export default async function RoleSetupPage({ params }: { params: Promise<{ role
   // Story 6.6: the role's legal hold, for `record.manage` only (E06-REQ-07, 09).
   const roleHold = can(staff.appRole, "record.manage") ? await getRoleHold(actorFromSession(staff), role.id) : null;
 
-  return (
-    <section className="flex flex-col gap-4">
-      <RoleHeader role={role} tab="setup" manages={manages} decisionReadout={page.decisionReadout} sends={can(staff.appRole, "message.send")} />
-      <div className="mt-2 grid gap-5 md:grid-cols-2 md:items-start">
-        <div className="flex flex-col gap-5">
-        <div className="rounded-lg border border-alabaster bg-white p-5">
-          <h4 className="mb-2">Role details</h4>
-          {editable ? (
-            <RoleDetailsForm role={{ id: role.id, title: role.title, ministerial: role.ministerial, worksWithMinors: role.worksWithMinors }} />
-          ) : (
-            <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-base" data-testid="role-details-readonly">
-              <dt className="eyebrow self-center">Title</dt>
-              <dd>{role.title}</dd>
-              <dt className="eyebrow self-center">Ministerial</dt>
-              <dd>{role.ministerial ? "Yes" : "No"}</dd>
-              <dt className="eyebrow self-center">Works with minors</dt>
-              <dd>{role.worksWithMinors ? "Yes" : "No"}</dd>
-            </dl>
-          )}
-          <hr className="my-5 border-alabaster" />
-          <h4 className="mb-2">Status</h4>
-          <p className="flex flex-wrap items-center gap-2 text-base">
-            <RoleStatusBadge status={role.status} />
-            {role.openedAt ? (
-              <span className="text-sm text-[#6d6a66]">
-                Opened {formatDay(role.openedAt)} · leaving Draft saved setup version 1
-              </span>
-            ) : (
-              <span className="text-sm text-[#6d6a66]">
-                {roleStatusLabel(role.status)}: opening the role saves its stages as setup version 1.
-              </span>
-            )}
-          </p>
-        </div>
-        <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="online-applications">
-          <h4 className="mb-1">Online applications</h4>
-          <p className="mb-3 text-sm" data-testid="listing-status">
-            {isListed(role) ? (
-              <>
-                Listed on the{" "}
-                <Link href={`/jobs/${role.id}`} className="font-semibold underline underline-offset-4">
-                  public jobs page
-                </Link>
-                . New applications come in as Applied.
-              </>
-            ) : role.takesApplications ? (
-              `Not listed: the role is ${roleStatusLabel(role.status)}. It is listed only while Open.`
-            ) : (
-              "Not listed. Turn on online applications to list the role on the public jobs page while it is Open."
-            )}
-          </p>
-          {editable ? (
-            <OnlineApplicationsForm
-              role={{ id: role.id, publicDescription: role.publicDescription, takesApplications: role.takesApplications }}
-            />
-          ) : (
-            <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-base" data-testid="online-applications-readonly">
-              <dt className="eyebrow">Take applications online</dt>
-              <dd>{role.takesApplications ? "Yes" : "No"}</dd>
-              <dt className="eyebrow">Public description</dt>
-              <dd className="whitespace-pre-wrap break-words">{role.publicDescription ?? <span className="text-[#6d6a66]">None</span>}</dd>
-            </dl>
-          )}
-        </div>
-        {roleHold ? (
-          <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="role-records">
+  const stages = role.currentVersion.definition.stages;
+  const candidateSteps = stepsOf(role.currentVersion.definition);
+  const questions = formQuestionsOf(role.currentVersion.definition);
+  const applicationDone = !role.takesApplications || Boolean(role.publicDescription?.trim());
+  const done = [role.title.trim().length > 0, applicationDone, stages.length >= 1, true, role.status !== "draft"];
+  const yesNo = (v: boolean) => (v ? "Yes" : "No");
+  const summaries: StepSummary[] = [
+    {
+      n: 1,
+      name: SETUP_STEPS[0].name,
+      summary: `${role.title} · Ministerial: ${yesNo(role.ministerial)} · Works with minors: ${yesNo(role.worksWithMinors)}`,
+      done: done[0],
+      required: true,
+      missing: "Add a title.",
+    },
+    {
+      n: 2,
+      name: SETUP_STEPS[1].name,
+      summary: `${role.takesApplications ? "Taking applications online" : "Not taking applications online"}${
+        role.takesApplications ? (applicationDone ? " · public description added" : " · no public description yet") : ""
+      } · ${questions.length} form ${questions.length === 1 ? "question" : "questions"}`,
+      done: done[1],
+      required: true,
+      missing: "Add a public description, or turn off Take applications online.",
+    },
+    {
+      n: 3,
+      name: SETUP_STEPS[2].name,
+      summary: stages.length > 0 ? stages.map((s) => s.name).join(" → ") : "No stages",
+      done: done[2],
+      required: true,
+      missing: "Add at least one stage.",
+    },
+    {
+      n: 4,
+      name: SETUP_STEPS[3].name,
+      summary: candidateSteps.length > 0 ? candidateSteps.map((s) => s.title).join(", ") : "None",
+      done: done[3],
+      required: false,
+      missing: "",
+    },
+  ];
+
+  const holdCard = roleHold ? (
+          <div className="rounded-lg border border-alabaster p-4" data-testid="role-records">
             <h4 className="mb-1">Records</h4>
             {roleHold.hold ? (
               <>
@@ -135,32 +123,119 @@ export default async function RoleSetupPage({ params }: { params: Promise<{ role
               </>
             )}
           </div>
-        ) : null}
-        </div>
-        <div className="flex flex-col gap-5">
-          <div className="rounded-lg border border-alabaster bg-white p-5">
-            <StageEditor
-              roleId={role.id}
-              status={role.status}
-              version={role.currentVersion.version}
-              definition={role.currentVersion.definition}
-              openByStage={role.openOnCurrentVersionByStage}
-              archivedByStage={role.archivedOnCurrentVersionByStage}
-              applicationCount={role.applicationCount}
-              editable={editable}
-            />
-          </div>
-          <div className="rounded-lg border border-alabaster bg-white p-5">
-            <StepsEditor
-              roleId={role.id}
-              status={role.status}
-              version={role.currentVersion.version}
-              formQuestions={formQuestionsOf(role.currentVersion.definition)}
-              steps={stepsOf(role.currentVersion.definition)}
-              applicationCount={role.applicationCount}
-              editable={editable}
-            />
-          </div>
+        ) : null;
+
+  const current = SETUP_STEPS[step - 1];
+  const draft = role.status === "draft";
+
+  return (
+    <section className="flex flex-col gap-4">
+      <RoleHeader role={role} tab="setup" manages={manages} decisionReadout={page.decisionReadout} sends={can(staff.appRole, "message.send")} />
+      <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-4 min-[1100px]:grid-cols-[16rem_minmax(0,1fr)] min-[1100px]:items-start">
+        <StepList roleId={role.id} current={step} done={done} />
+        <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="setup-step" data-step={step}>
+          <h4 className="mb-3">{current.name}</h4>
+          <StepFrame roleId={role.id} step={step} draft={draft} editable={editable}>
+            {step === 1 ? (
+              editable ? (
+                <RoleDetailsForm role={{ id: role.id, title: role.title, ministerial: role.ministerial, worksWithMinors: role.worksWithMinors }} />
+              ) : (
+                <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-base" data-testid="role-details-readonly">
+                  <dt className="eyebrow self-center">Title</dt>
+                  <dd>{role.title}</dd>
+                  <dt className="eyebrow self-center">Ministerial</dt>
+                  <dd>{role.ministerial ? "Yes" : "No"}</dd>
+                  <dt className="eyebrow self-center">Works with minors</dt>
+                  <dd>{role.worksWithMinors ? "Yes" : "No"}</dd>
+                </dl>
+              )
+            ) : null}
+            {step === 2 ? (
+              <div className="flex flex-col gap-5">
+                <div data-testid="online-applications">
+                  <p className="mb-3 text-sm" data-testid="listing-status">
+                    {isListed(role) ? (
+                      <>
+                        Listed on the{" "}
+                        <Link href={`/jobs/${role.id}`} className="font-semibold underline underline-offset-4">
+                          public jobs page
+                        </Link>
+                        . New applications come in as Applied.
+                      </>
+                    ) : role.takesApplications ? (
+                      `Not listed: the role is ${roleStatusLabel(role.status)}. It is listed only while Open.`
+                    ) : (
+                      "Not listed. Turn on online applications to list the role on the public jobs page while it is Open."
+                    )}
+                  </p>
+                  {editable ? (
+                    <OnlineApplicationsForm
+                      role={{ id: role.id, publicDescription: role.publicDescription, takesApplications: role.takesApplications }}
+                    />
+                  ) : (
+                    <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-base" data-testid="online-applications-readonly">
+                      <dt className="eyebrow">Take applications online</dt>
+                      <dd>{role.takesApplications ? "Yes" : "No"}</dd>
+                      <dt className="eyebrow">Public description</dt>
+                      <dd className="whitespace-pre-wrap break-words">{role.publicDescription ?? <span className="text-[#6d6a66]">None</span>}</dd>
+                    </dl>
+                  )}
+                  <p className="mt-3 text-sm">
+                    <Link href={`/jobs/${role.id}`} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4" data-testid="preview-job-page">
+                      Preview the public job page
+                    </Link>
+                    <span className="text-[#6d6a66]"> (it shows applicants the page once the role is Open and takes applications)</span>
+                  </p>
+                </div>
+                <hr className="border-alabaster" />
+                <StepsEditor
+                  part="questions"
+                  roleId={role.id}
+                  status={role.status}
+                  version={role.currentVersion.version}
+                  formQuestions={questions}
+                  steps={candidateSteps}
+                  applicationCount={role.applicationCount}
+                  editable={editable}
+                />
+              </div>
+            ) : null}
+            {step === 3 ? (
+              <StageEditor
+                roleId={role.id}
+                status={role.status}
+                version={role.currentVersion.version}
+                definition={role.currentVersion.definition}
+                openByStage={role.openOnCurrentVersionByStage}
+                archivedByStage={role.archivedOnCurrentVersionByStage}
+                applicationCount={role.applicationCount}
+                editable={editable}
+              />
+            ) : null}
+            {step === 4 ? (
+              <StepsEditor
+                part="steps"
+                roleId={role.id}
+                status={role.status}
+                version={role.currentVersion.version}
+                formQuestions={questions}
+                steps={candidateSteps}
+                applicationCount={role.applicationCount}
+                editable={editable}
+              />
+            ) : null}
+            {step === 5 ? (
+              <ReviewStep
+                roleId={role.id}
+                status={role.status}
+                openedOn={role.openedAt ? formatDay(role.openedAt) : null}
+                steps={summaries}
+                canOpen={editable}
+              >
+                {holdCard}
+              </ReviewStep>
+            ) : null}
+          </StepFrame>
         </div>
       </div>
       <SavedMessage />

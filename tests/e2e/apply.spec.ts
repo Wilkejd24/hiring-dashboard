@@ -95,14 +95,18 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   const hm = await hmContext.newPage();
   await signIn(hm, HM_EMAIL);
   const listedId = await createOpenRole(hm, "Worship Leader");
+  // Story 21: online applications live on the Application step (step 2) and save with Save and continue.
+  await hm.goto(`/roles/${listedId}/setup?step=2`);
   const card = hm.getByTestId("online-applications");
   await expect(card.getByTestId("listing-status")).toContainText("Not listed");
   await card.getByLabel("Take applications online").check();
-  await card.getByRole("button", { name: "Save" }).click();
+  await hm.getByRole("button", { name: "Save and continue" }).click();
   await expect(card.getByText("Write the public description before taking applications online.")).toBeVisible();
   await card.getByLabel("Public description").fill("Lead Sunday worship.\nPart time, 20 hours a week.");
-  await card.getByRole("button", { name: "Save" }).click();
-  await expect(card.getByTestId("listing-status")).toContainText("Listed on the public jobs page");
+  await hm.getByRole("button", { name: "Save and continue" }).click();
+  await expect(hm).toHaveURL(/step=3$/);
+  await hm.goto(`/roles/${listedId}/setup?step=2`);
+  await expect(hm.getByTestId("online-applications").getByTestId("listing-status")).toContainText("Listed on the public jobs page");
   const offlineId = await createOpenRole(hm, "Bookkeeper");
 
   // The applicant, on a 360px phone, signed out.

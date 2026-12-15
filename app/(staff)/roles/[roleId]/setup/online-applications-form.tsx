@@ -1,22 +1,48 @@
 "use client";
 
-import { useActionState } from "react";
+import { useRef, useState } from "react";
 import { PUBLIC_DESCRIPTION_MAX_LENGTH } from "@/src/hiring/model";
-import { updateRolePublicAction, type FormState } from "../../actions";
-import { ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText } from "../../ui";
+import { updateRolePublicAction } from "../../actions";
+import { ErrorBox, FieldError, inputClass } from "../../ui";
+import { useStepSaver } from "./setup-steps";
 
-/** E04-REQ-01: "Take applications online" and the public description shown on /jobs. */
+/** E04-REQ-01, E07-REQ-124: "Take applications online" and the public description shown on /jobs, saved by the Application step's Save and continue. */
 export function OnlineApplicationsForm({
   role,
 }: {
   role: { id: string; publicDescription: string | null; takesApplications: boolean };
 }) {
-  const [state, formAction, pending] = useActionState<FormState, FormData>(updateRolePublicAction, null);
-  const fields = state && !state.ok ? (state.error.fields ?? {}) : {};
-  const formError = state && !state.ok && !state.error.fields ? state.error.message : null;
+  const form = useRef<HTMLFormElement>(null);
+  const savedRef = useRef(JSON.stringify([role.takesApplications, role.publicDescription ?? ""]));
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+
+  useStepSaver("online", async () => {
+    const formData = new FormData(form.current!);
+    const now = JSON.stringify([formData.get("takesApplications") === "on", formData.get("publicDescription") ?? ""]);
+    if (now === savedRef.current) return true;
+    setFields({});
+    setFormError(null);
+    let result;
+    try {
+      result = await updateRolePublicAction(null, formData);
+    } catch {
+      setFormError("Couldn't save. Check your connection and try again.");
+      return false;
+    }
+    if (result?.ok) {
+      savedRef.current = now;
+      return true;
+    }
+    if (result && !result.ok) {
+      setFields(result.error.fields ?? {});
+      if (!result.error.fields) setFormError(result.error.message);
+    }
+    return false;
+  });
 
   return (
-    <form onSubmit={submitKeepingText(formAction)} noValidate data-testid="online-applications-form">
+    <form ref={form} onSubmit={(e) => e.preventDefault()} noValidate data-testid="online-applications-form">
       <input type="hidden" name="roleId" value={role.id} />
       <label className="flex items-center gap-2 text-base">
         <input type="checkbox" name="takesApplications" defaultChecked={role.takesApplications} /> Take applications online
@@ -43,14 +69,6 @@ export function OnlineApplicationsForm({
           <ErrorBox>{formError}</ErrorBox>
         </div>
       ) : null}
-      <div className="mt-4 flex items-center gap-3">
-        <button type="submit" className={primaryButton} disabled={pending}>
-          {pending ? "Save…" : "Save"}
-        </button>
-        <p role="status" aria-live="polite" className="text-sm">
-          {state?.ok ? "Saved." : ""}
-        </p>
-      </div>
     </form>
   );
 }
