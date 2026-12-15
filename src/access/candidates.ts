@@ -17,6 +17,9 @@ import { listFeedbackTx, listVotesTx, type ApplicationVotes, type FeedbackItem }
 import { listHistoryTx, type HistoryItem } from "@/src/hiring/moves";
 import { listNotesTx, type NoteItem } from "@/src/hiring/notes";
 import { roleIdSchema } from "@/src/hiring/roles";
+import type { FormAnswer } from "@/src/hiring/schema";
+import { formAnswersTx, stepsOfApplicationTx, type StepView } from "@/src/hiring/steps";
+import { resultsOfApplicationTx, type ResultView } from "@/src/hiring/assessment-results";
 import { activeLinkLabelsTx } from "@/src/hiring/share-links";
 import { getWriteupTx, type WriteupView } from "@/src/hiring/writeups";
 import { withAccess, type Actor } from "./index";
@@ -28,11 +31,12 @@ import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
  * `candidate.view`. Audit details hold only ids, enum values and counts (AD-15).
  */
 
-export type { ApplicationDetail, ApplicationVotes, FeedbackItem, HistoryItem, NoteItem, OtherApplication, WriteupView };
+export type { ApplicationDetail, ApplicationVotes, FeedbackItem, FormAnswer, HistoryItem, NoteItem, OtherApplication, ResultView, StepView, WriteupView };
 
 /**
- * The profile: the application with its writeup, committee feedback, votes,
- * notes and history (E02-UX-31, E03-REQ-06, 38, 48).
+ * The profile: the application with its writeup, committee feedback and votes
+ * (E03-REQ-06, 38, 48), notes and history (E02-UX-31), its candidate steps and the
+ * form answers it came with (E04-REQ-24, 36), and its assessment results, live and superseded (story 4.4).
  */
 export type ApplicationProfile = ApplicationDetail & {
   writeup: WriteupView | null;
@@ -40,6 +44,9 @@ export type ApplicationProfile = ApplicationDetail & {
   votes: ApplicationVotes;
   notes: NoteItem[];
   history: HistoryItem[];
+  steps: StepView[];
+  formAnswers: FormAnswer[] | null;
+  assessments: ResultView[];
   /** E03-REQ-25: labels of the Active share links that include this application. */
   shareLinkLabels: string[];
 };
@@ -152,6 +159,8 @@ export async function getApplication(
         voteCount: a.votes.entries.length,
         noteCount: a.notes.length,
         historyCount: a.history.length,
+        stepCount: a.steps.length,
+        assessmentCount: a.assessments.filter((r) => r.supersededAt === null).length,
         activeShareLinkCount: a.shareLinkLabels.length,
       }),
     },
@@ -165,6 +174,9 @@ export async function getApplication(
         votes: await listVotesTx(tx, app.id),
         notes: await listNotesTx(tx, app.id),
         history: await listHistoryTx(tx, app.id),
+        steps: await stepsOfApplicationTx(tx, app.id),
+        formAnswers: await formAnswersTx(tx, app.id),
+        assessments: await resultsOfApplicationTx(tx, app.id),
         shareLinkLabels: await activeLinkLabelsTx(tx, app.id),
       };
     },

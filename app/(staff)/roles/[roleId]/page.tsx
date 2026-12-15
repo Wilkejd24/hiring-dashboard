@@ -42,13 +42,14 @@ function chipsFor(page: RolePage): Chip[] {
   ];
 }
 
-const SORTS = ["name", "stage", "rating", "docs", "contact", "votes", "source", "added"] as const;
+const SORTS = ["name", "stage", "rating", "docs", "steps", "contact", "votes", "source", "added"] as const;
 type Sort = (typeof SORTS)[number];
 const COLUMNS: { key: Sort; label: string; narrowHidden?: boolean }[] = [
   { key: "name", label: "Name" },
   { key: "stage", label: "Stage" },
   { key: "rating", label: "Rating" },
   { key: "docs", label: "Docs" },
+  { key: "steps", label: "Steps" },
   { key: "contact", label: "Last contact" },
   { key: "votes", label: "Votes" },
   { key: "source", label: "Source", narrowHidden: true },
@@ -73,6 +74,7 @@ const contactDay = (a: ApplicationListItem, contact: (a: ApplicationListItem) =>
 function compare(
   sort: Sort,
   docs: (a: ApplicationListItem) => number,
+  steps: (a: ApplicationListItem) => { completed: number; total: number } | null,
   contact: (a: ApplicationListItem) => LastContact | undefined,
   votes: (a: ApplicationListItem) => CurrentVotes | undefined,
 ): (a: ApplicationListItem, b: ApplicationListItem) => number {
@@ -85,6 +87,10 @@ function compare(
       return (a, b) => ratingRank(a) - ratingRank(b) || byStage(a, b) || byName(a, b);
     case "docs":
       return (a, b) => docs(a) - docs(b) || byName(a, b);
+    case "steps":
+      // Completed, then total; an application without steps first.
+      return (a, b) =>
+        (steps(a)?.completed ?? -1) - (steps(b)?.completed ?? -1) || (steps(a)?.total ?? -1) - (steps(b)?.total ?? -1) || byName(a, b);
     case "contact":
       // Ascending: flagged first (longest wait first), then other open applications
       // by last contact, then ended ones; descending reverses it.
@@ -151,9 +157,11 @@ export default async function RoleCandidatesPage({
   const sort: Sort = SORTS.includes(sortParam as Sort) ? (sortParam as Sort) : "stage";
   const desc = one(search.dir) === "desc";
   const docCount = (a: ApplicationListItem) => page.documentCounts[a.id] ?? 0;
+  // E04-REQ-36: "2 of 3 steps"; an application whose version has no steps sorts first.
+  const stepCount = (a: ApplicationListItem) => page.stepCounts[a.id] ?? null;
   const contactOf = (a: ApplicationListItem) => page.lastContact[a.id];
   const votesOf = (a: ApplicationListItem) => page.votes[a.id];
-  const rows = page.applications.filter(chip.matches).sort(compare(sort, docCount, contactOf, votesOf));
+  const rows = page.applications.filter(chip.matches).sort(compare(sort, docCount, stepCount, contactOf, votesOf));
   if (desc) rows.reverse();
   const href = (next: { chip?: string; sort?: Sort; dir?: string }) => {
     const q = new URLSearchParams();
@@ -274,6 +282,9 @@ export default async function RoleCandidatesPage({
                     </td>
                     <td className="px-3 py-3 tabular-nums" data-testid="document-count">
                       {docCount(a)}
+                    </td>
+                    <td className="px-3 py-3 whitespace-nowrap tabular-nums" data-testid="step-count">
+                      {stepCount(a) ? `${stepCount(a)!.completed} of ${stepCount(a)!.total} steps` : <span className="text-[#6d6a66]">—</span>}
                     </td>
                     <td className="px-3 py-3 tabular-nums" data-testid="last-contact">
                       <LastContactCell contact={contactOf(a)} now={now} />

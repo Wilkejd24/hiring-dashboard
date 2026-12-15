@@ -2,6 +2,7 @@ import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getRole, ROLE_NOT_FOUND, type RolePage } from "@/src/access/roles";
 import Link from "next/link";
 import { isListed, roleStatusLabel } from "@/src/hiring/model";
+import { formQuestionsOf, stepsOf } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { formatDay } from "../../../format";
@@ -11,10 +12,11 @@ import { NotAvailable, RoleHeader } from "../role-header";
 import { OnlineApplicationsForm } from "./online-applications-form";
 import { RoleDetailsForm } from "./role-details-form";
 import { StageEditor } from "./stage-editor";
+import { StepsEditor } from "./steps-editor";
 
 export const dynamic = "force-dynamic";
 
-/** The Setup tab (E02-UX-06..15, 19b): role details, status, the stage editor and online applications (E04-REQ-01). */
+/** The Setup tab (E02-UX-06..15, 19b): role details, status, the stage editor, online applications (E04-REQ-01) and the Steps editor (E04-REQ-22..24). */
 export default async function RoleSetupPage({ params }: { params: Promise<{ roleId: string }> }) {
   const { roleId } = await params;
   const staff = await requireStaffSession();
@@ -95,16 +97,29 @@ export default async function RoleSetupPage({ params }: { params: Promise<{ role
           )}
         </div>
         </div>
-        <div className="rounded-lg border border-alabaster bg-white p-5">
-          <StageEditor
-            roleId={role.id}
-            status={role.status}
-            version={role.currentVersion.version}
-            definition={role.currentVersion.definition}
-            openByStage={role.openOnCurrentVersionByStage}
-            applicationCount={role.applicationCount}
-            editable={editable}
-          />
+        <div className="flex flex-col gap-5">
+          <div className="rounded-lg border border-alabaster bg-white p-5">
+            <StageEditor
+              roleId={role.id}
+              status={role.status}
+              version={role.currentVersion.version}
+              definition={role.currentVersion.definition}
+              openByStage={role.openOnCurrentVersionByStage}
+              applicationCount={role.applicationCount}
+              editable={editable}
+            />
+          </div>
+          <div className="rounded-lg border border-alabaster bg-white p-5">
+            <StepsEditor
+              roleId={role.id}
+              status={role.status}
+              version={role.currentVersion.version}
+              formQuestions={formQuestionsOf(role.currentVersion.definition)}
+              steps={stepsOf(role.currentVersion.definition)}
+              applicationCount={role.applicationCount}
+              editable={editable}
+            />
+          </div>
         </div>
       </div>
     </section>

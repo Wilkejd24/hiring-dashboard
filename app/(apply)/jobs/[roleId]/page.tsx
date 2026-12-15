@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getJob, NOT_TAKING_APPLICATIONS, TURNSTILE_ACTION, turnstileSiteKey } from "@/src/access/public";
 import { HIRING_PROCESS } from "@/src/hiring/model";
+import { stepKindLabel } from "@/src/hiring/setup-definition";
 import { ApplyForm } from "./apply-form";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +10,8 @@ export const metadata = { title: "Apply · Christ Community Church" };
 
 /**
  * The apply page (E04-REQ-03..07, 14): the role's description, "What happens
- * next" (INV-4), then the form with the privacy notice above Submit. A role
+ * next" with the role's own candidate steps in order (INV-4, E04-REQ-04), then
+ * the form with the role's own questions and the privacy notice above Submit. A role
  * that is unknown, Draft, not Open or offline shows only "not taking
  * applications", with no form.
  */
@@ -61,13 +63,41 @@ export default async function ApplyPage({ params }: { params: Promise<{ roleId: 
             </li>
           ))}
         </ol>
+        {job.steps.length > 0 ? (
+          <div className="mt-5" data-testid="role-steps">
+            <h3 className="text-lg">Steps for this role</h3>
+            <p className="mt-1">After you apply, we may ask you to complete these steps on your own application page, in this order:</p>
+            <ol className="mt-3 flex list-none flex-col gap-3 p-0">
+              {job.steps.map((step, i) => (
+                <li key={step.id} className="grid grid-cols-[2rem_1fr] gap-2" data-testid="role-step">
+                  <span
+                    aria-hidden="true"
+                    className="flex size-7 items-center justify-center rounded-full border border-alabaster bg-white text-sm font-semibold tabular-nums text-espresso"
+                  >
+                    {i + 1}
+                  </span>
+                  <span className="min-w-0 break-words">
+                    <b>{step.title}</b> <span className="text-sm text-[#6d6a66]">({stepKindLabel(step.kind)})</span>
+                    {step.instructions ? <span className="mt-0.5 block whitespace-pre-wrap text-[15px]">{step.instructions}</span> : null}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
       </section>
 
       <section className="rounded-lg border border-alabaster bg-white p-5" aria-labelledby="apply-title">
         <h2 id="apply-title" className="text-xl">
           Apply
         </h2>
-        <ApplyForm roleId={job.id} roleTitle={job.title} siteKey={turnstileSiteKey()} turnstileAction={TURNSTILE_ACTION} />
+        <ApplyForm
+          roleId={job.id}
+          roleTitle={job.title}
+          formQuestions={job.formQuestions}
+          siteKey={turnstileSiteKey()}
+          turnstileAction={TURNSTILE_ACTION}
+        />
       </section>
     </article>
   );

@@ -1,7 +1,8 @@
 import { submitApplication, type IntakeBody } from "@/src/access/public";
 import { extractDocumentText } from "@/src/access/text-extraction";
 import { errorFields } from "@/src/core/log";
-import { INTAKE_FIELDS, MAX_INTAKE_BYTES } from "@/src/hiring/intake-form";
+import { ASSESSMENT_FIELD, assessmentFileField, assessmentKeys, MAX_ASSESSMENT_FIELDS, TOO_MANY_ASSESSMENT_FIELDS, type AssessmentKey } from "@/src/hiring/assessments";
+import { BODY_TOO_LARGE, INTAKE_FIELDS, MAX_INTAKE_BYTES, MAX_INTAKE_FILES } from "@/src/hiring/intake-form";
 import { runAfterResponse } from "@/src/http/after-response";
 import { isSameOrigin } from "@/src/http/same-origin";
 
@@ -20,6 +21,13 @@ const TEXT_FIELDS = [
   INTAKE_FIELDS.startedAt,
   INTAKE_FIELDS.turnstile,
 ] as const;
+
+/**
+ * E04-REQ-24: form answers are posted as `q_<questionId>`. Only fields named
+ * like that with a UUID are kept here; `submitApplication` keeps only the
+ * role's current questions, so extra fields can't push out real answers.
+ */
+const ANSWER_FIELD = /^q_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const fileOf = (form: FormData, key: string): File | null => {
   const value = form.get(key);
@@ -41,7 +49,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ rol
   if (!isSameOrigin(request)) return fail(403, "forbidden", "Apply from the role's page.");
   const lengthHeader = request.headers.get("content-length");
   if (lengthHeader === null || !/^\d+$/.test(lengthHeader.trim())) return fail(411, "length_required", "Send the form with its size.");
-  if (Number(lengthHeader) > MAX_INTAKE_BYTES) return fail(413, "too_large", "Your files are too large. Each file can be up to 10 MB.");
+  if (Number(lengthHeader) > MAX_INTAKE_BYTES) return fail(413, "too_large", BODY_TOO_LARGE);
 
   const { roleId } = await params;
   let form: FormData;
@@ -55,6 +63,25 @@ export async function POST(request: Request, { params }: { params: Promise<{ rol
     const value = form.get(key);
     if (typeof value === "string") fields[key] = value;
   }
+  // AD-E4-3 (story 4.4): at most 7 files: the resume, a cover letter and one result file per assessment.
+  if ([...form.values()].filter((v) => v instanceof File).length > MAX_INTAKE_FILES) {
+    return fail(400, "too_many_files", "Send at most one resume, one cover letter and one file per assessment.");
+  }
+  const answers: Record<string, string> = {};
+  const assessments: Record<string, string> = {};
+  for (const [key, value] of form.entries()) {
+    if (typeof value !== "string") continue;
+    if (ANSWER_FIELD.test(key) && !Object.hasOwn(answers, key)) answers[key] = value;
+    else if (ASSESSMENT_FIELD.test(key) && !Object.hasOwn(assessments, key)) {
+      if (Object.keys(assessments).length >= MAX_ASSESSMENT_FIELDS) return fail(400, "too_many_fields", TOO_MANY_ASSESSMENT_FIELDS);
+      assessments[key] = value;
+    }
+  }
+  const resultFiles: Partial<Record<AssessmentKey, File>> = {};
+  for (const key of assessmentKeys) {
+    const file = fileOf(form, assessmentFileField(key));
+    if (file) resultFiles[key] = file;
+  }
 
   try {
     const answer = await submitApplication({
@@ -62,6 +89,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ rol
       fields,
       resume: fileOf(form, INTAKE_FIELDS.resume),
       coverLetter: fileOf(form, INTAKE_FIELDS.coverLetter),
+      answers,
+      assessments,
+      resultFiles,
       ip: request.headers.get("cf-connecting-ip")?.trim() || null,
     });
     for (const documentId of answer.documentIds) runAfterResponse(() => extractDocumentText(documentId));

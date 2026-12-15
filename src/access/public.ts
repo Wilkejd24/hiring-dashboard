@@ -1,10 +1,8 @@
 import * as z from "zod";
-import { v7 as uuidv7 } from "uuid";
 import { recordAuditEvent } from "@/src/core/audit";
-import { checkApplicationFile, contentTypeFor } from "@/src/core/document-types";
+import { checkApplicationFile, checkResultFile } from "@/src/core/document-types";
 import { isUniqueViolation } from "@/src/core/errors";
 import { errorFields } from "@/src/core/log";
-import { storageKeyFor } from "@/src/hiring/documents";
 import { isHiringInputError } from "@/src/hiring/errors";
 import {
   applyKeys,
@@ -20,14 +18,18 @@ import {
   publicRoleTx,
   submitApplicationTx,
   type PublicRole,
+  type PublicRoleDetail,
   type StoredIntakeFile,
   type SubmittedApplication,
 } from "@/src/hiring/intake";
 import { getDb, type Db, type Tx } from "@/src/platform/db";
-import { getFileStore, type FileStore } from "@/src/platform/files";
 import { TURNSTILE_ACTION, turnstileSiteKey, verifyHuman } from "@/src/platform/captcha";
 import { linkTargetTx } from "@/src/hiring/applicant-links";
-import { canEmailLinks, emailLinkTx, sendAfterResponse } from "./applicant";
+import { answerField, checkAnswers } from "@/src/hiring/steps";
+import { assessmentFileField, assessmentKeys, checkAssessments, type AssessmentKey, type CheckedAssessment } from "@/src/hiring/assessments";
+import { asStoredFile, deleteStored, storeUploads, type CheckedUpload } from "./stored-files";
+import { canEmailLinks, emailLinkTx, sendAfterResponse, type LinkEmail } from "./applicant";
+import { STEP_EMAIL_SUBJECT, stepEmailBody } from "./steps";
 import type { QueuedSystemMessage } from "./messages";
 import { INTAKE_PRUNE_ACTOR, PUBLIC_ACTOR, recordSystemEvent } from "./index";
 
@@ -40,12 +42,13 @@ import { INTAKE_PRUNE_ACTOR, PUBLIC_ACTOR, recordSystemEvent } from "./index";
  * network address or token. Nothing here logs applicant data (E04-REQ-40).
  */
 
-export type { PublicRole };
+export type { PublicRole, PublicRoleDetail };
 export { INTAKE_CONFIRMATION, TURNSTILE_ACTION, turnstileSiteKey };
 
 export const NOT_TAKING_APPLICATIONS = "This role isn't taking applications right now.";
 export const HUMAN_CHECK_FAILED = "We couldn't confirm you're a person. Try again.";
 export const HUMAN_CHECK_UNAVAILABLE = "We couldn't check the form just now. Please try again in a few minutes.";
+export const FORM_CHANGED = "This form changed while you were filling it in. Reload the page to see its questions.";
 export const INTAKE_STORAGE_FAILED = "We couldn't save your files. Nothing was sent. Try again in a few minutes.";
 
 /**
@@ -112,15 +115,15 @@ export async function listJobs(): Promise<PublicRole[]> {
   return getDb().transaction((tx) => listedRolesTx(tx));
 }
 
-/** E04-REQ-03: one listed role, or null (unknown, Draft, closed or offline all look the same). No event. */
-export async function getJob(roleId: string): Promise<PublicRole | null> {
+/** E04-REQ-03, 04, 24: one listed role with its steps and form questions, or null (unknown, Draft, closed or offline all look the same). No event. */
+export async function getJob(roleId: string): Promise<PublicRoleDetail | null> {
   return getDb().transaction((tx) => publicRoleTx(tx, roleId));
 }
 
 export type IntakeBody = { ok: true; message: string } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
 
 export type IntakeAnswer = {
-  status: 200 | 400 | 404 | 503;
+  status: 200 | 400 | 404 | 409 | 503;
   body: IntakeBody;
   /** Documents saved by this submission, for text extraction after the response. */
   documentIds: string[];
@@ -132,6 +135,12 @@ export type IntakeRequest = {
   fields: Record<string, string>;
   resume: File | null;
   coverLetter: File | null;
+  /** E04-REQ-24: the answers to the role's form questions, by field name (`q_<questionId>`). */
+  answers?: Record<string, string>;
+  /** E04-REQ-25, 34: the assessment fields, by field name (`a_<key>_<field>`). */
+  assessments?: Record<string, string>;
+  /** E04-REQ-34: a result file per assessment (`a_<key>_file`). */
+  resultFiles?: Partial<Record<AssessmentKey, File>>;
   /** The network address (`cf-connecting-ip`), or null when there is none. */
   ip: string | null;
 };
@@ -142,18 +151,40 @@ const accepted = (documentIds: string[] = []): IntakeAnswer => ({
   body: { ok: true, message: INTAKE_CONFIRMATION },
   documentIds,
 });
-const refused = (status: 400 | 404 | 503, code: string, message: string, fields?: Record<string, string>): IntakeAnswer => ({
+const refused = (status: 400 | 404 | 409 | 503, code: string, message: string, fields?: Record<string, string>): IntakeAnswer => ({
   status,
   body: { ok: false, error: { code, message, ...(fields ? { fields } : {}) } },
   documentIds: [],
 });
 
-const toHex = (bytes: ArrayBuffer) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+type CheckedFile = CheckedUpload & { field: "resume" | "coverLetter" | AssessmentKey };
 
-type CheckedFile = { field: "resume" | "coverLetter"; fileName: string; mediaType: StoredIntakeFile["mediaType"]; bytes: Uint8Array };
+/** E04-REQ-24: only the answers to the role's current questions; any other `q_` field is ignored. */
+function ownAnswers(request: IntakeRequest, job: PublicRoleDetail): Record<string, string> {
+  const posted = request.answers ?? {};
+  const out: Record<string, string> = {};
+  for (const q of job.formQuestions) {
+    const key = answerField(q.id);
+    if (Object.hasOwn(posted, key)) out[key] = posted[key];
+  }
+  return out;
+}
 
-/** Name, email and phone, then each file (E04-REQ-05, 06). All field messages at once. */
-async function validate(request: IntakeRequest): Promise<{ input: z.infer<typeof intakeFormSchema>; files: CheckedFile[] } | { fields: Record<string, string> }> {
+/**
+ * True when a form-answer field message names a question the submitted form
+ * did not have (its questions changed after the page loaded): the form can't
+ * show that message, so the applicant is asked to reload.
+ */
+function formChanged(fields: Record<string, string>, request: IntakeRequest): boolean {
+  const posted = request.answers ?? {};
+  return Object.keys(fields).some((k) => k.startsWith("q_") && !Object.hasOwn(posted, k));
+}
+
+/** Name, email and phone, the role's form questions, the assessments, then each file (E04-REQ-05, 06, 24, 25, 34). All field messages at once. */
+async function validate(
+  request: IntakeRequest,
+  job: PublicRoleDetail,
+): Promise<{ input: z.infer<typeof intakeFormSchema>; files: CheckedFile[]; assessments: CheckedAssessment[] } | { fields: Record<string, string> }> {
   const fields: Record<string, string> = {};
   const parsed = intakeFormSchema.safeParse({
     name: request.fields[INTAKE_FIELDS.name] ?? "",
@@ -163,6 +194,8 @@ async function validate(request: IntakeRequest): Promise<{ input: z.infer<typeof
   if (!parsed.success) {
     for (const issue of parsed.error.issues) fields[String(issue.path[0] ?? "form")] ??= issue.message;
   }
+  const answers = checkAnswers(job.formQuestions, ownAnswers(request, job));
+  if (!answers.ok) Object.assign(fields, answers.fields);
   const files: CheckedFile[] = [];
   for (const field of ["resume", "coverLetter"] as const) {
     const file = request[field];
@@ -175,19 +208,26 @@ async function validate(request: IntakeRequest): Promise<{ input: z.infer<typeof
     if (!check.ok) fields[field] = check.message;
     else files.push({ field, fileName: check.fileName, mediaType: check.mediaType, bytes });
   }
-  if (!parsed.success || Object.keys(fields).length > 0) return { fields };
-  return { input: parsed.data, files };
+  // Story 4.4: the five optional assessments and their result files (PDF, JPEG or PNG, 10 MB).
+  const withFile = new Set<AssessmentKey>();
+  for (const key of assessmentKeys) {
+    const file = request.resultFiles?.[key];
+    // Only the browser's empty part for a file input left blank is skipped; a named empty file is refused.
+    if (!file || (file.size === 0 && file.name === "")) continue;
+    withFile.add(key);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const check = checkResultFile(file.name, bytes.byteLength, bytes);
+    if (!check.ok) fields[assessmentFileField(key)] = check.message;
+    else files.push({ field: key, fileName: check.fileName, mediaType: check.mediaType, bytes });
+  }
+  const assessments = checkAssessments(request.assessments ?? {}, withFile);
+  if (!assessments.ok) Object.assign(fields, assessments.fields);
+  if (!parsed.success || !assessments.ok || Object.keys(fields).length > 0) return { fields };
+  return { input: parsed.data, files, assessments: assessments.results };
 }
 
-async function deleteStored(store: FileStore, keys: string[]) {
-  for (const key of keys) {
-    try {
-      await store.delete(key);
-    } catch (error) {
-      console.error("intake.orphan_delete_failed", errorFields(error));
-    }
-  }
-}
+/** A field message about a file: the resume, the cover letter or a result file. */
+const isFileField = (key: string) => key === "resume" || key === "coverLetter" || key.endsWith("_file");
 
 /**
  * E04-REQ-03, 05, 06, 08..13 (AD-E4-3): one application from the public form,
@@ -206,7 +246,8 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
     await recordRefused(request, "honeypot", {}, now);
     return accepted();
   }
-  if (!(await getJob(roleId))) {
+  const job = await getJob(roleId);
+  if (!job) {
     await recordRefused(request, "not_listed", {}, now);
     return refused(404, "not_found", NOT_TAKING_APPLICATIONS);
   }
@@ -220,10 +261,11 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
     return refused(400, "human_check_failed", HUMAN_CHECK_FAILED);
   }
 
-  const valid = await validate(request);
+  const valid = await validate(request, job);
   if ("fields" in valid) {
-    const fileProblem = "resume" in valid.fields || "coverLetter" in valid.fields;
+    const fileProblem = Object.keys(valid.fields).some(isFileField);
     await recordRefused(request, fileProblem ? "file" : "invalid_input", { fields: Object.keys(valid.fields).sort() }, now);
+    if (formChanged(valid.fields, request)) return refused(409, "form_changed", FORM_CHANGED);
     return refused(400, "invalid_input", "Check the highlighted fields.", valid.fields);
   }
 
@@ -234,27 +276,14 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
     return accepted();
   }
 
-  let store: FileStore;
-  const stored: StoredIntakeFile[] = [];
-  try {
-    store = getFileStore();
-    for (const file of valid.files) {
-      const documentId = uuidv7();
-      const storageKey = storageKeyFor(documentId);
-      const sha256 = toHex(await crypto.subtle.digest("SHA-256", file.bytes as Uint8Array<ArrayBuffer>));
-      await store.put(storageKey, file.bytes, { contentType: contentTypeFor(file.mediaType), size: file.bytes.byteLength });
-      stored.push({ documentId, storageKey, fileName: file.fileName, mediaType: file.mediaType, sizeBytes: file.bytes.byteLength, sha256 });
-    }
-  } catch (error) {
-    console.error("intake.store_failed", errorFields(error));
-    try {
-      await deleteStored(getFileStore(), stored.map((s) => s.storageKey));
-    } catch {
-      // No store at all: nothing was stored.
-    }
-    return refused(503, "storage_failed", INTAKE_STORAGE_FAILED);
-  }
-  const cleanUp = () => deleteStored(store, stored.map((s) => s.storageKey));
+  const kept = await storeUploads(valid.files);
+  if (!kept) return refused(503, "storage_failed", INTAKE_STORAGE_FAILED);
+  const { store } = kept;
+  const stored: StoredIntakeFile[] = kept.stored.filter((s) => s.upload.field === "resume" || s.upload.field === "coverLetter").map(asStoredFile);
+  const resultFiles = kept.stored
+    .filter((s) => s.upload.field !== "resume" && s.upload.field !== "coverLetter")
+    .map((s) => ({ ...asStoredFile(s), assessment: s.upload.field as AssessmentKey }));
+  const cleanUp = () => deleteStored(store, kept.stored.map((s) => s.storageKey));
 
   const bucket = elapsedBucket(request.fields[INTAKE_FIELDS.startedAt], now);
   const save = () =>
@@ -270,10 +299,14 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
           stageId: a.stageId,
           samePerson: a.samePerson,
           documentCount: a.documentIds.length,
+          formQuestionCount: a.formQuestionCount,
+          openStepCount: a.openStepCount,
+          assessmentCount: a.assessmentCount,
+          resultFileCount: a.resultFileCount,
           elapsedBucket: bucket,
         }),
       },
-      (tx) => submitApplicationTx(tx, roleId, valid.input, stored),
+      (tx) => submitApplicationTx(tx, roleId, valid.input, stored, request.answers ?? {}, { results: valid.assessments, files: resultFiles }),
     );
 
   try {
@@ -290,6 +323,7 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
       await recordRefused(request, "not_listed", {}, now);
       return refused(404, "not_found", NOT_TAKING_APPLICATIONS);
     }
+    if (saved.openStepTitles.length > 0) await emailOpenedSteps(saved, job.title, now);
     return accepted(saved.documentIds);
   } catch (error) {
     await cleanUp();
@@ -321,12 +355,44 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
       sendAfterResponse([queued]);
       return accepted();
     }
+    if (isHiringInputError(error) && error.code === "invalid_input") {
+      // The role's form questions changed between the check and the save: ask again with the new ones.
+      await recordRefused(request, "invalid_input", { fields: Object.keys(error.fields ?? {}).sort() }, now);
+      if (formChanged(error.fields ?? {}, request)) return refused(409, "form_changed", FORM_CHANGED);
+      return refused(400, "invalid_input", error.message, error.fields);
+    }
     if (isHiringInputError(error) && error.code === "role_not_accepting") {
       await recordRefused(request, "not_listed", {}, now);
       return refused(404, "not_found", NOT_TAKING_APPLICATIONS);
     }
     throw error;
   }
+}
+
+/**
+ * E04-REQ-27: steps opened on apply are To do at once, so the applicant needs
+ * their personal link now: one email for all of them (kind `step_sent`, the
+ * staff Send's path, system actor), after the application is saved. Story
+ * 4.5's acknowledgment replaces this (it will carry the link and the steps).
+ * A failure is logged and the answer stays the same.
+ */
+async function emailOpenedSteps(saved: SubmittedApplication, roleTitle: string, now: Date) {
+  if (!canEmailLinks()) return;
+  let queued: QueuedSystemMessage | null = null;
+  try {
+    queued = await getDb().transaction(async (tx) => {
+      const email: LinkEmail = {
+        kind: "step_sent",
+        subject: STEP_EMAIL_SUBJECT,
+        body: (url) => stepEmailBody(roleTitle, saved.openStepTitles.join(", "), url),
+        actor: "system",
+      };
+      return (await emailLinkTx(tx, { applicationId: saved.applicationId, roleTitle }, "step_sent", now, email))?.queued ?? null;
+    });
+  } catch (error) {
+    console.error("candidate_step.open_email_failed", errorFields(error));
+  }
+  sendAfterResponse([queued]);
 }
 
 /**

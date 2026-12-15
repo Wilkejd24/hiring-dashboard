@@ -24,6 +24,7 @@ export const permissions = [
   "record.manage",
   "committee_feedback.manage",
   "vote.record",
+  "candidate_step.manage",
 ] as const;
 export type Permission = (typeof permissions)[number];
 
@@ -43,6 +44,7 @@ const HIRING_MANAGER: readonly Permission[] = [
   "record.manage",
   "committee_feedback.manage",
   "vote.record",
+  "candidate_step.manage",
 ];
 
 /**

@@ -20,8 +20,20 @@ export const INTAKE_FIELDS = {
   turnstile: "cf-turnstile-response",
 } as const;
 
-/** AD-E4-3: the whole request, both files and the form, may weigh at most 30 MiB; checked before parsing. */
+/** AD-E4-3: the whole request, every file and the form, may weigh at most 30 MiB; checked before parsing. */
 export const MAX_INTAKE_BYTES = 31_457_280;
+/** The answer when a request's files add up to more than MAX_INTAKE_BYTES (server 413 and the browser's own check). */
+export const BODY_TOO_LARGE = "Your files add up to more than 30 MB. Send fewer or smaller files.";
+/** Room left for the form's text fields when the browser adds up the files. */
+export const FORM_TEXT_ALLOWANCE = 262_144;
+/** The browser's check before sending: the files' total size, with room for the text fields. */
+export function filesTooLarge(data: FormData): boolean {
+  let total = 0;
+  for (const value of data.values()) if (typeof value !== "string") total += value.size;
+  return total + FORM_TEXT_ALLOWANCE > MAX_INTAKE_BYTES;
+}
+/** AD-E4-3 (story 4.4): the resume, a cover letter and one result file for each of the five assessments. */
+export const MAX_INTAKE_FILES = 7;
 
 const optionalText = (max: number, message: string) =>
   z.preprocess(

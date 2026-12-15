@@ -4,43 +4,118 @@ title: "Records and safeguards"
 parent: initiative-hiring-dashboard
 covers: ["CAP-8", "CAP-9"]
 okrs: []
-invariants: ["INV-6", "INV-7", "INV-9"]
+invariants: ["INV-1", "INV-6", "INV-7", "INV-9"]
 sources:
   - _bmad-output/initiative-hiring-dashboard/prd-hiring-dashboard/prd-hiring-dashboard.md
 companions:
   - _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md
   - docs/brand/DESIGN.md
 after: [epic-candidate-profiles-and-notes]
-refined: false
-risk: medium
+refined: true
+risk: high
 ---
 
 # Records and safeguards
 
 ## Description
 
-Retention and purge, legal hold, full export, the ministerial duties record, and the works-with-minors checklist with background-check status. Scope comes from the [PRD Epic map](_bmad-output/initiative-hiring-dashboard/prd-hiring-dashboard/prd-hiring-dashboard.md); governing decisions are AD-8 in the [architecture spine](_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md).
+Retention and purge, legal hold, full export, the ministerial duties record, and the works-with-minors checklist with background-check status. Scope comes from the [PRD Epic map](../../prd-hiring-dashboard/prd-hiring-dashboard.md) (E06); governing decisions are AD-4 and AD-8 in the [architecture spine](../../arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md). Also carries the hardening items earlier epics handed over (stories 6.1 to 6.4, and the deferred items in Notes).
 
 ## Outcome
 
-Retention and purge, legal hold, full export, the ministerial duties record, and the works-with-minors checklist with background-check status.
+The church keeps each applicant's record for the retention period and no longer, can pause that for a dispute, can take every record out of the app at any time, and cannot hire into a role that works with minors before its safety checks are done.
 
 ## Invariants
 
-- INV-6 (initiative)
-- INV-7 (initiative)
-- INV-9 (initiative)
+- INV-1 (Shared by choice): every new read, export and change goes through the data access layer (AD-4).
+- INV-6 (Kept one year): E06-REQ-01..10.
+- INV-7 (Church owns the data): E06-REQ-16..21.
+- INV-9 (Every access recorded): every hold, purge, export and checklist change writes one audit event holding ids, enum values and counts only (AD-4).
+
+## Requirements
+
+Retention period and clock (INV-6, AD-8)
+
+- **E06-REQ-01 — One setting:** The hiring dashboard shall take the retention period from one setting in code, set to 1 year.
+- **E06-REQ-02 — Pending legal confirmation:** WHILE the retention period is unconfirmed by the church's employment lawyer (PRD OQ-4), the records page shall say so beside the period.
+- **E06-REQ-03 — Clock for applications:** The hiring dashboard shall start an application's retention clock when its role is marked Filled or Closed.
+- **E06-REQ-04 — Clock for imports:** The hiring dashboard shall start an imported application's retention clock at its decision date from the import.
+- **E06-REQ-05 — No clock while live:** IF an application has no outcome, or its role is not Filled or Closed and it was not imported, THEN the hiring dashboard shall give it no purge date.
+- **E06-REQ-06 — Purge date shown:** WHEN staff with `candidate.view` open a profile, the profile shall show each application's purge date, "On legal hold", or "Kept while the role is open".
+
+Legal hold
+
+- **E06-REQ-07 — Place a hold:** WHEN a user with `record.manage` places a legal hold on a candidate or a role with a reason, the hiring dashboard shall record who, when and the reason.
+- **E06-REQ-08 — Hold stops purge:** WHILE a legal hold covers an application, through its candidate or its role, the purge shall skip that application.
+- **E06-REQ-09 — Release a hold:** WHEN a user with `record.manage` releases a hold, the hiring dashboard shall record who and when, and keep the hold's history.
+- **E06-REQ-10 — Hold reason required:** IF a hold is placed without a reason, THEN the hiring dashboard shall refuse it and name the missing field.
+
+Daily purge (AD-8)
+
+- **E06-REQ-11 — Daily purge:** Once a day, the purge job shall delete every application whose purge date has passed and that no legal hold covers.
+- **E06-REQ-12 — Everything with it:** WHEN the purge deletes an application, it shall delete every row that holds that application's data, in the same transaction.
+- **E06-REQ-13 — The person and files last:** WHEN a purged candidate has no application left, the purge shall delete the person, their documents, document text and stored files.
+- **E06-REQ-14 — Purge recorded:** WHEN the purge deletes records, it shall write one `record.purged` audit event per application with counts only, and never delete audit events.
+- **E06-REQ-15 — Notice before purge:** The records page shall list applications whose purge date falls within the next 30 days, with their dates.
+- **E06-REQ-15a — Failed file deletes retried:** IF deleting a stored file fails, THEN the purge shall retry it on the next run until it succeeds.
+
+Export (INV-7)
+
+- **E06-REQ-16 — One candidate:** WHEN a user with `record.manage` exports a candidate, the hiring dashboard shall download one ZIP with that candidate's complete record and documents.
+- **E06-REQ-17 — Complete record:** The candidate export shall hold every application, history entry, note, writeup, message, logged contact, step, assessment, feedback, vote and legal hold for that candidate.
+- **E06-REQ-18 — Whole system:** WHEN an admin exports the whole system, the hiring dashboard shall download one ZIP with every role and every candidate's export.
+- **E06-REQ-19 — Readable:** Each export shall hold a JSON file of the data and the original files under their own names.
+- **E06-REQ-20 — Export recorded:** WHEN an export downloads, the hiring dashboard shall record one `record.exported` audit event with the scope and counts.
+- **E06-REQ-21 — Export refused:** IF a user without the permission requests an export, THEN the hiring dashboard shall refuse it and record the refusal.
+
+Role safeguards (CAP-9)
+
+- **E06-REQ-22 — Ministerial duties record:** WHERE a role is ministerial, the role page shall let a user with `role.manage` write the role's ministerial duties, recording who and when.
+- **E06-REQ-23 — Ministerial duties before hire:** IF a ministerial role has no ministerial duties recorded, THEN the hiring dashboard shall refuse to mark an application in it Hired.
+- **E06-REQ-24 — Minors checklist:** WHERE a role works with minors, each application's profile shall show the works-with-minors checklist with its background-check status.
+- **E06-REQ-25 — Checklist changes recorded:** WHEN a user with `candidate.manage` changes a checklist item, the hiring dashboard shall record the item, its new state, who and when.
+- **E06-REQ-26 — Minors gate:** IF a works-with-minors role's application has an incomplete checklist, THEN the hiring dashboard shall refuse to mark it Hired and name the open items.
+- **E06-REQ-27 — No report contents:** The checklist shall store each item's state, date and who set it, never background-check report contents.
+
+## Story Coverage Matrix
+
+| Story | Items |
+| --- | --- |
+| 6.1 Admin changes wait out a concurrent demotion | E01-REQ-09, E01-REQ-11; INV-1, INV-9 |
+| 6.5 Role safeguards: ministerial duties and the minors checklist | E06-REQ-22..27; INV-9 |
+| 6.6 Retention dates and legal hold | E06-REQ-01..10, 15; INV-6, INV-9 |
+| 6.7 Daily purge | E06-REQ-11..14, 15a; deferred applicant_link pruning; INV-6, INV-9 |
+| 6.8 Export a candidate's record | E06-REQ-16, 17, 19..21; INV-7, INV-9 |
+| 6.9 Export the whole system | E06-REQ-18..21; INV-7, INV-9 |
+| 6.10 A stuck message can't send twice | Epic 5 deferred duplicate-send item; INV-9 |
 
 ## Done when
 
-- A role that works with minors cannot be marked hired until its checklist is complete.
+- A role that works with minors cannot be marked hired until its checklist is complete (integration test and a preview check).
+- On the preview, a test application past its purge date is gone after the daily run, one with a hold is not, and the access log shows `record.purged` with counts only.
+- An exported candidate ZIP opens on the hiring manager's Mac and holds the record and every document.
+- Automated tests show interviewers refused every hold, export and checklist change, each refusal recorded.
 
 ## Boundaries
 
-- Non-goal: scope owned by sibling epics in the initiative"s Epic map.
+- Non-goal: scope owned by sibling epics in the initiative's Epic map.
+- The audit log is append-only and is never purged (AD-4, AD-8).
+- Roles and role setups are church records, not applicant data: the purge keeps them.
+- Correcting a logged contact stays out (pending the hiring manager's product decision, Epic 5).
 
 ## References
 
 - parent — _bmad-output/initiative-hiring-dashboard/initiative-hiring-dashboard.md, section Capabilities
-- prd — _bmad-output/initiative-hiring-dashboard/prd-hiring-dashboard/prd-hiring-dashboard.md, section Epic map
-- architecture — _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, section Capability map
+- prd — _bmad-output/initiative-hiring-dashboard/prd-hiring-dashboard/prd-hiring-dashboard.md, section Epic map (E06), Deferred decisions (OQ-4)
+- architecture — _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, AD-4, AD-8
+
+## Notes
+
+- Decision: 2026-12-15 the hiring manager set a one-year retention period as a placeholder until the church's employment lawyer answers PRD OQ-4 (relayed by BMad HQ).
+- Decision: 2026-12-15 (builder, under the standing rule) the retention clock starts when the role is marked Filled or Closed: closing a role decides every open application, so that is the role's hiring decision (INV-6). Imported applications count from their imported decision date, per BMad HQ. Reopening a Closed role clears the clock.
+- Decision: 2026-12-15 (builder) a legal hold attaches to a candidate (all their applications) or to a role (all its applications). Released holds stay on the record until their candidate is purged.
+- Decision: 2026-12-15 (builder) the purge deletes applicant data only. Roles and role setups stay. A role's share links and their viewer names go once the role has no application left. Stored files are deleted after the database commit, through a queue the next run retries.
+- Decision: 2026-12-15 (builder) stories slice by journey: safeguards first (the epic's Done when), then retention dates and holds (no deletion), then the purge, then export, then the Epic 5 carry-over. Story 6.1 is independent and can go first.
+- Deferred in from Epic 5: a message stuck "Sending" and retried more than 24 hours later could send twice (the email service forgets its idempotency key after 24 hours): story 6.10.
+- Deferred in from Epic 4: old applicant_link rows are pruned by the purge (story 6.7).
+- Open question: which hiring-manager-facing choices in the HQ question batch of 2026-12-15 are confirmed (first-purge notice, export permissions, checklist items, ministerial duties gate, stuck-message retry). Building on the recommendations meanwhile.

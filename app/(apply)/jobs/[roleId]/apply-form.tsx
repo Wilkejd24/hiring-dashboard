@@ -2,8 +2,12 @@
 
 import Script from "next/script";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { acceptsApplicationFileByName, APPLICATION_FILE_ACCEPT, APPLICATION_FILE_HINT } from "@/src/core/document-types";
-import { INTAKE_CONFIRMATION, INTAKE_FIELDS, PRIVACY_NOTICE } from "@/src/hiring/intake-form";
+import { acceptsApplicationFileByName, acceptsResultFileByName, APPLICATION_FILE_ACCEPT, APPLICATION_FILE_HINT } from "@/src/core/document-types";
+import { assessmentFileField, assessmentKeys } from "@/src/hiring/assessments";
+import { AssessmentFields, dropEmptyFiles } from "../../assessment-fields";
+import { BODY_TOO_LARGE, filesTooLarge, INTAKE_CONFIRMATION, INTAKE_FIELDS, PRIVACY_NOTICE } from "@/src/hiring/intake-form";
+import { answerField } from "@/src/hiring/answers";
+import { SHORT_ANSWER_MAX, type FormQuestion } from "@/src/hiring/setup-definition";
 
 type Fields = Record<string, string>;
 type Answer = { ok: true; message: string } | { ok: false; error: { code: string; message: string; fields?: Fields } };
@@ -37,11 +41,14 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 export function ApplyForm({
   roleId,
   roleTitle,
+  formQuestions = [],
   siteKey,
   turnstileAction,
 }: {
   roleId: string;
   roleTitle: string;
+  /** E04-REQ-24: the role's own short questions, posted as `q_<id>`. */
+  formQuestions?: FormQuestion[];
   siteKey: string | null;
   /** The widget's `data-action` (TURNSTILE_ACTION); the server checks siteverify echoes it. */
   turnstileAction: string;
@@ -76,9 +83,22 @@ export function ApplyForm({
       const check = acceptsApplicationFileByName(file.name, file.size);
       if (!check.ok) local[key] = check.message;
     }
+    // Story 4.4: result files, pre-checked by name and size; empty file inputs are not sent.
+    dropEmptyFiles(data);
+    for (const key of assessmentKeys) {
+      const file = data.get(assessmentFileField(key));
+      if (!(file instanceof File)) continue;
+      const check = acceptsResultFileByName(file.name, file.size);
+      if (!check.ok) local[assessmentFileField(key)] = check.message;
+    }
     if (Object.keys(local).length > 0) {
       setFields(local);
       setFormError("Check the highlighted fields.");
+      return;
+    }
+    if (filesTooLarge(data)) {
+      setFields({});
+      setFormError(BODY_TOO_LARGE);
       return;
     }
     setPending(true);
@@ -162,6 +182,45 @@ export function ApplyForm({
         </p>
         <FieldError id="coverLetter-error" message={fields.coverLetter} />
       </div>
+
+      {formQuestions.map((q) => {
+        const key = answerField(q.id);
+        const id = `apply-${key}`;
+        return (
+          <div key={q.id} data-testid="form-question">
+            <label htmlFor={id} className={label}>
+              {q.label} {q.required ? null : <span className="font-normal text-[#6d6a66]">(optional)</span>}
+            </label>
+            <textarea
+              id={id}
+              name={key}
+              rows={2}
+              required={q.required}
+              maxLength={SHORT_ANSWER_MAX}
+              className={input}
+              aria-invalid={fields[key] ? true : undefined}
+              aria-describedby={describedBy(key, q.help ? `${id}-help` : undefined)}
+            />
+            {q.help ? (
+              <p id={`${id}-help`} className="mt-1 text-sm text-[#6d6a66]">
+                {q.help}
+              </p>
+            ) : null}
+            <FieldError id={`${key}-error`} message={fields[key]} />
+          </div>
+        );
+      })}
+
+      {/* E04-REQ-25 (D2): the five assessments, the same for every role, all optional. */}
+      <fieldset className="m-0 min-w-0 border-0 p-0" data-testid="apply-assessments" aria-describedby="assessments-help">
+        <legend className="text-lg font-semibold">
+          Assessments you&apos;ve taken <span className="text-base font-normal text-[#6d6a66]">(optional)</span>
+        </legend>
+        <p id="assessments-help" className="mb-2 mt-1 text-sm text-[#6d6a66]">
+          If you have taken any of these, add your results. Leave the rest blank.
+        </p>
+        <AssessmentFields idPrefix="apply" errors={fields} withFiles />
+      </fieldset>
 
       {siteKey ? (
         <>

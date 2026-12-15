@@ -86,7 +86,7 @@ context:
 
 - 2026-12-15: plan approved unattended (BMad HQ brief: decide and record). Q3 confirmed by the hiring manager. New applications get their first link with the acknowledgment (4.5); until then only repeat applications and "link again" email links.
 - Implementation by a subagent from this plan; coordinator added the Turnstile hostname/action check mid-run (Plan Change Log).
-- Review #1 changed the link mechanics: issuing never ends another link; opening one ends the others (PRD D3's "ends the old one" now happens on open). Reported to BMad HQ.
+- Review #1 changed the link mechanics: issuing never ends another link; opening one ends the others. **Hiring manager's decision, 2026-12-15 (relayed by BMad HQ after merging PR #47): keep this rule; it replaces the earlier Q3/D3 wording.**
 - Allowed applicant events (`applicant_page.viewed`, `applicant_link.opened`) recorded at most once per link per hour; refusals share 4.1's 20-per-address-per-hour cap.
 - Merged origin/main (Epic 3's 0014_candidate_writeup, Epic 5's templates). Migration regenerated as `0015_applicant_link.sql` (sha256 faf951068a74a8c8e5db4c056d72220859b88a265d1885737f6854800a40a83a); `meta/0014_snapshot.json` restored from main; no drift. Expand only (one new table). Needed `npm ci` after the merge (drizzle-kit exited silently on stale node_modules).
 - Verification: typecheck and lint clean; `npm test` 520 passed, 31 skipped (`migrations.test.ts` can't run in this sandbox, same as 4.1); e2e 20/20.
