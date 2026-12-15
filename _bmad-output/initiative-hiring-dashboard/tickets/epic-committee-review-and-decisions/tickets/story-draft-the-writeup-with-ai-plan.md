@@ -3,7 +3,7 @@ title: 'Draft the writeup with AI'
 type: feature
 ticket: 2
 created: '2026-12-15'
-status: in-review
+status: built
 baseline_revision: '1d18c72a44578b4990cdd63a2b67affe1251a135'
 route: full
 route_source: auto
