@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { RoleDetail } from "@/src/access/roles";
+import type { DecisionReadout, RoleDetail } from "@/src/access/roles";
 import { roleStatusLabel } from "@/src/hiring/model";
 import { formatDay } from "../../format";
 import { FlagBadges, RoleStatusBadge } from "../badges";
@@ -9,7 +9,21 @@ import { RoleStatusMenu } from "./status-menu";
  * E02-UX-06, 18: title, status badge, flag badges; the status menu for the
  * hiring manager; the close-out summary (who, when, count, declines); the tabs.
  */
-export function RoleHeader({ role, tab, manages }: { role: RoleDetail; tab: "candidates" | "setup"; manages: boolean }) {
+export function RoleHeader({
+  role,
+  tab,
+  manages,
+  decisionReadout = null,
+  sends = false,
+}: {
+  role: RoleDetail;
+  tab: "candidates" | "setup";
+  manages: boolean;
+  /** OKR-2, E05-REQ-33: shown on Filled and Closed roles. */
+  decisionReadout?: DecisionReadout | null;
+  /** `message.send`: the Send decision messages link. */
+  sends?: boolean;
+}) {
   const ended = role.status === "filled" || role.status === "closed";
   return (
     <div className="flex flex-col gap-3">
@@ -41,6 +55,7 @@ export function RoleHeader({ role, tab, manages }: { role: RoleDetail; tab: "can
           ) : null}
         </p>
       ) : null}
+      {ended && decisionReadout ? <DecisionReadoutLine roleId={role.id} readout={decisionReadout} sends={sends} /> : null}
       <nav aria-label="Role" className="mt-2 flex gap-1 border-b border-alabaster">
         <TabLink href={`/roles/${role.id}`} current={tab === "candidates"}>
           Candidates
@@ -50,6 +65,34 @@ export function RoleHeader({ role, tab, manages }: { role: RoleDetail; tab: "can
         </TabLink>
       </nav>
     </div>
+  );
+}
+
+/**
+ * OKR-2, E05-REQ-33, E05-UJ-4: "Decision messages: 4 of 6 told · 3 within 5
+ * business days", and Send decision messages while someone is waiting for
+ * one (not told and no send under way).
+ */
+function DecisionReadoutLine({ roleId, readout, sends }: { roleId: string; readout: DecisionReadout; sends: boolean }) {
+  return (
+    <p
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-alabaster bg-white px-4 py-3 text-base"
+      data-testid="decision-readout"
+    >
+      <span data-testid="decision-readout-text">
+        <b>Decision messages:</b> <span className="tabular-nums">{readout.told} of {readout.decided}</span> told ·{" "}
+        <span className="tabular-nums">{readout.toldWithin}</span> within 5 business days
+      </span>
+      {sends && readout.waiting > 0 ? (
+        <Link
+          href={`/roles/${roleId}/decisions`}
+          className="rounded-md border border-charcoal bg-white px-3 py-1.5 text-sm font-semibold text-charcoal no-underline hover:bg-alabaster"
+          data-testid="send-decisions-link"
+        >
+          Send decision messages
+        </Link>
+      ) : null}
+    </p>
   );
 }
 

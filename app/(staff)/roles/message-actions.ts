@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { actorFromSession } from "@/src/access";
-import { draftMessage, logContact, retryMessage, sendMessage, type MessageDraft } from "@/src/access/messages";
+import { draftMessage, logContact, retryMessage, sendDecisionBatch, sendMessage, type DecisionBatchResult, type MessageDraft } from "@/src/access/messages";
 import { errorFields } from "@/src/core/log";
 import { fail, type ActionResult } from "@/src/core/result";
 import type { MessageStatus } from "@/src/comms/model";
@@ -63,5 +63,27 @@ export async function logContactAction(
   const who = await actor();
   const result = await guarded(() => logContact(who, applicationId, input));
   if (result.ok) revalidatePath("/", "layout");
+  return result;
+}
+
+export type DecisionBatchActionResult = ActionResult<DecisionBatchResult>;
+
+/** E05-REQ-34..39: Send decision messages. Each recipient's result comes back when the batch is done. */
+export async function sendDecisionBatchAction(
+  roleId: string,
+  input: {
+    outcome: string;
+    templateId: string | null;
+    subject: string;
+    body: string;
+    recipients: { applicationId: string; messageId: string }[];
+  },
+): Promise<DecisionBatchActionResult> {
+  const who = await actor();
+  const result = await guarded(() => sendDecisionBatch(who, roleId, input));
+  // Only the role page and the roles home: the batch screen shows the results returned here
+  // (re-rendering it would also record a second message.batch_opened).
+  revalidatePath(`/roles/${roleId}`);
+  revalidatePath("/");
   return result;
 }

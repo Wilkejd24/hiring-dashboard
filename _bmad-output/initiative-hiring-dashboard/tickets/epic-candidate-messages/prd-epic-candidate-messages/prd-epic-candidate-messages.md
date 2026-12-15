@@ -49,6 +49,7 @@ Lean PRD (John, headless). Decisions marked **HM-Qn** were decided by the hiring
 | D3 | The full subject and body of each message is kept on the application; E06 purges it with the application. | HM-Q3, AD-7 |
 | D4 | One shared template set, editable by hiring managers and admins. Fill-ins: `{first name}`, `{full name}`, `{role title}`, `{sender name}`. Five starters: Application update, Next step, Not moving forward, Position filled, Welcome aboard. | HM-Q4 |
 | D5 | After a role is Filled or Closed, one screen sends a decision message to every candidate who still needs one, each listed, one template, editable. | HM-Q5 |
+| D11 | The decision batch runs one outcome at a time (Declined or Hired), starting from "Not moving forward" or "Welcome aboard"; the profile prompt after a decline or hire starts from the same templates. Decided 2026-12-15 by the builder after story 5.4's review found a hire could get the rejection text; confirm with the hiring manager. | 5.4 review |
 | D6 | No-contact flag: an open application with no contact for 14 calendar days, counted from the later of applying (created) and its last contact. A "Log contact" records a call or an outside email and resets the clock. | HM-Q6, PRD OQ-7 |
 | D7 | Interviewers see messages and logged contacts on a profile; only `message.send` (hiring manager, admin) sends, logs contact or edits templates. | HM-Q7 |
 | D8 | A logged contact can be marked "This was the decision"; it counts as told for OKR-2. | HM-Q8 |
