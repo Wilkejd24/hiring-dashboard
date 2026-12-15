@@ -1,0 +1,105 @@
+---
+title: 'Write up a candidate'
+type: feature
+ticket: 1
+created: '2026-12-15'
+status: in-progress
+baseline_revision: '0fe60500e562bda3eb652347e671bf0c5de5b8f7'
+route: full
+route_source: auto
+risk: medium
+review: ''
+review_source: ''
+lenses_ran: []
+review_loop_iteration: 0
+context:
+  - _bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions.md
+  - _bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/prd-epic-committee-review-and-decisions/prd-epic-committee-review-and-decisions.md
+  - _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/EXPERIENCE.md
+  - _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md
+  - docs/brand/DESIGN.md
+---
+
+<frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
+
+## Intent
+
+**Traces:** E03-REQ-01, E03-REQ-02, E03-REQ-03, E03-REQ-04, E03-REQ-05, E03-REQ-06, E03-REQ-07, E03-REQ-47, E03-REQ-49, E03-REQ-50; INV-1, INV-9
+
+**Problem:** The hiring manager and Chad write the candidate writeup outside the app (a document emailed to the committee); the profile has nowhere to keep it.
+
+**Approach:** A `candidate_writeup` row per application (two texts and a version) in migration `0011`, which also adds all seven Epic 3 history kinds (AD-30); hiring operations to read and save with an optimistic version check (AD-29); a gated access function with permission `writeup.write` (hiring manager, admin, interviewer) and event `writeup.updated`; a Writeup card at the top of the profile's right column.
+
+## Boundaries & Constraints
+
+**Always:** INV-1 (Shared by choice), INV-9 (Every access recorded). Reads come with `getApplication` (one `application.viewed` event); saves through `withAccess` with id-only audit details (`applicationId`, `roleId`, `version`). History entry `writeup_updated` holds no text. Unchanged save writes nothing. A stale base version is refused with code `conflict` and the stored texts; nothing written, no audit event. Each text trimmed at the ends, ≤ 10,000 characters; both empty refused. Migration only adds (README "Expand first"); `ADD VALUE IF NOT EXISTS`; no use of the new enum values inside the migration. Queries run as `hiring_app` (grants from 0009 default privileges).
+
+**Never:** no share link, feedback or votes (stories 3.2–3.4); writeup text never in audit details, history or logs; no change to notes, rating, move or document behaviour; no migration number other than `0011`.
+
+## I/O & Edge-Case Matrix
+
+| ID | Scenario | Input / State | Expected Output / Behavior | Error Handling |
+|----|----------|--------------|---------------------------|----------------|
+| E03-REQ-01, E03-REQ-02 | First save | HM saves both texts, base version 0 | Row version 1; profile shows both texts | — |
+| E03-REQ-03 | Interviewer edits | Chad saves with base 1 | Version 2, `updated_by` Chad | — |
+| E03-REQ-04 | History | two changed saves | two `writeup_updated` entries naming each user | — |
+| Unchanged save | same texts | base = current | `{changed:false}`; no history, no event, version unchanged | — |
+| E03-REQ-05 | Stale save | base 1, stored 2 | `conflict` with stored texts, version and editor | nothing written |
+| E03-REQ-07 | Too long | 10,001 characters in either text | `invalid_input` with field message | nothing written |
+| Empty | both blank | first save | `invalid_input` "Write something first." | nothing written |
+| E03-REQ-49 | No permission | null actor or deactivated user | `forbidden`; `refused` event `writeup.updated` | — |
+| E03-REQ-50 | Admin | admin saves | allowed | — |
+| Unknown | bad or unknown application id | any | `not_found` | no allowed event |
+
+</frozen-after-approval>
+
+## Code Map
+
+- `src/hiring/model.ts` -- `historyKinds`: append the seven kinds (order kept; enum values appended)
+- `src/hiring/schema.ts` -- add `candidateWriteup` table (PK `application_id` FK, `what_we_think`, `questions`, `version`, `created_at`, `updated_at`, `updated_by` FK user; checks: version ≥ 1, lengths ≤ 10,000)
+- `src/hiring/writeups.ts` (new) -- `writeupSchema`, `getWriteupTx`, `saveWriteupTx`; throws `HiringInputError("conflict", …, undefined, details)` with current texts on version mismatch; appends history via `appendHistoryTx`
+- `src/access/writeups.ts` (new) -- `saveWriteup(actor, applicationId, input)` on the `notes.ts` pattern: `permissionFirst` → validate → `withAccess`; returns `ActionResult<{version, changed}>`; conflict returned via `hiringResult`
+- `src/access/candidates.ts` -- `ApplicationProfile` gains `writeup`; `getApplication` loads it in the same transaction; details add `hasWriteup`
+- `src/identity/permissions.ts` -- add `writeup.write` to permissions, HIRING_MANAGER and interviewer
+- `app/(staff)/roles/actions.ts` -- `saveWriteupAction(applicationId, input)` mirroring `writeNoteAction`, but returns the conflict payload
+- `app/(staff)/roles/[roleId]/applications/[applicationId]/writeup-card.tsx` (new) -- view mode (two headed texts, "Last changed by … · time", Edit) and edit mode (two textareas, Save/Cancel, unsaved guard, conflict box showing the newer text and "Use the newer text")
+- `app/(staff)/roles/[roleId]/applications/[applicationId]/page.tsx` -- render WriteupCard first in the right column
+- `app/(staff)/roles/[roleId]/applications/[applicationId]/history-card.tsx` -- describe the seven new kinds
+- `app/(staff)/roles/[roleId]/setup/stage-editor.tsx:288` -- stage numbers `#6d6a66` (Epic 2 A4)
+- `db/migrations/0011_candidate_writeup.sql` + snapshot + journal -- via `npm run db:generate`, then hand-check (`IF NOT EXISTS` on ADD VALUE)
+- `tests/integration/helpers.ts` -- add `candidate_writeup` to `resetDatabase`'s TRUNCATE
+- Reuse: `ui.tsx` (`inputClass`, `primaryButton`, `textButton`, `ErrorBox`, `FieldError`, `announceSaved`, `useUnsavedGuard`), `format.ts` (`formatDayTime`)
+
+## Tasks & Acceptance
+
+**Execution:**
+- [ ] `src/hiring/model.ts`, `src/hiring/schema.ts`, migration `0011` -- schema and kinds -- AD-29, AD-30
+- [ ] `src/hiring/writeups.ts`, `src/access/writeups.ts`, `src/identity/permissions.ts`, `src/access/candidates.ts` -- domain and gate -- E03-REQ-01..07, 47, 49, 50
+- [ ] `app/(staff)/roles/actions.ts`, `writeup-card.tsx`, `page.tsx`, `history-card.tsx`, `stage-editor.tsx` -- UI -- E03-REQ-02, 05, 06
+- [ ] `tests/integration/writeups.test.ts` (new), `helpers.ts`, `permissions.test.ts` if it enumerates the table -- every matrix row, audit details id-only
+- [ ] `tests/e2e/writeup.spec.ts` (new) -- HM writes, interviewer edits, stale tab refused with newer text, history lists both
+- [ ] `README.md` -- "Roles and candidates" gains one paragraph on the writeup and migration 0011
+
+**Acceptance Criteria:**
+- E03-REQ-06: WHEN a user opens a profile with a writeup, the hiring dashboard shall show both texts with "Last changed by <name>" and the time.
+- WHEN a profile has no writeup and the user may write one, the hiring dashboard shall show "No writeup yet" and a Write button.
+
+## Implementation Notes
+
+## Plan Change Log
+
+## Review Triage Log
+
+## Design Notes
+
+- Version check in SQL, not just in code: `UPDATE … SET …, version = version + 1 WHERE application_id = $1 AND version = $base RETURNING`; zero rows → re-read and throw conflict. First save: `INSERT … ON CONFLICT DO NOTHING RETURNING`; no row → conflict. This holds under concurrent saves without a lock.
+- The conflict result is a normal `ActionResult` failure whose `details` carry `version` (string) only; the newer texts come back in a separate field of the action's return, because `details` is `Record<string,string>` meant for ids. Simplest: the action re-reads the profile writeup through `getApplication`? No — keep it local: `saveWriteup` returns `fail("conflict", message, undefined, { version, whatWeThink, questions, updatedBy, updatedAt })` (all strings). `details` is never written to audit (HiringInputError contract), so text there is safe.
+- `writeup.manage` stays in the table unused (AD-29).
+
+## Verification
+
+**Commands:**
+- `npm run typecheck && npm run lint` -- expected: clean
+- `npx vitest run tests/integration/writeups.test.ts tests/integration/permissions.test.ts tests/integration/migrations.test.ts tests/integration/lint-direction.test.ts` -- expected: pass
+- `npm test` -- expected: full suite passes
+- `npx playwright test tests/e2e/writeup.spec.ts tests/e2e/profile.spec.ts --trace off` -- expected: pass
