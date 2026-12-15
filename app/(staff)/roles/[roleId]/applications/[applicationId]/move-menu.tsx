@@ -170,7 +170,10 @@ export function MoveMenu({
                   type="button"
                   role="menuitem"
                   className={item}
-                  onClick={() => choose(m.stage(s, stages.findIndex((x) => x.id === currentStageId) < stages.indexOf(s)))}
+                  onClick={() => {
+                    const here = stages.findIndex((x) => x.id === currentStageId);
+                    choose(m.stage(s, here >= 0 && here < stages.indexOf(s)));
+                  }}
                 >
                   {s.name}
                 </button>
@@ -304,6 +307,8 @@ function ReasonDialog({
   onFlow?: (active: boolean) => void;
 }) {
   const [reason, setReason] = useState(initialReason);
+  // The server decided this move needs a reason after all (the stage changed under the menu): the box turns required.
+  const [reasonRequired, setReasonRequired] = useState(false);
   const [error, setError] = useState<{ message: string; field?: string } | null>(null);
   const [pending, startTransition] = useTransition();
   const declining = move?.kind === "decline" && tell !== undefined;
@@ -380,6 +385,7 @@ function ReasonDialog({
         // E05-REQ-38: after a decline or a hire the profile offers a decision message (unless this dialog already did).
         if ((move.kind === "decline" && !declining) || move.kind === "hire") announceDecision(candidate.applicationId, move.kind === "hire" ? "hired" : "declined");
       } else if (result) {
+        if (result.error.fields?.reason) setReasonRequired(true);
         setError({ message: result.error.message, field: result.error.fields?.reason });
       }
     });
@@ -419,7 +425,7 @@ function ReasonDialog({
     );
   }
 
-  const optional = move?.optionalReason === true;
+  const optional = move?.optionalReason === true && !reasonRequired;
   const messageReady = !writing || (subject.trim() !== "" && body.trim() !== "" && !drafting);
   return (
     <Dialog open={move !== null} onClose={() => (pending ? undefined : onClose())} title={move?.title ?? ""} testId="move-dialog">
