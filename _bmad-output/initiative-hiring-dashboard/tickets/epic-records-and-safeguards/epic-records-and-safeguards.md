@@ -89,6 +89,7 @@ Remove an applicant added by mistake (story 6.11)
 - **E06-REQ-35 — Delete refused under hold:** IF a legal hold covers the candidate or any of their roles, THEN the hiring dashboard shall refuse the deletion.
 - **E06-REQ-36 — Delete recorded:** WHEN a candidate is deleted, the hiring dashboard shall write one `candidate.deleted` audit event with the counts removed per table and no name or email, and keep every earlier audit event.
 - **E06-REQ-37 — Delete refused for others:** IF a user without `candidate.delete` requests a deletion, THEN the hiring dashboard shall refuse it and record the refusal.
+- **E06-REQ-38 — New application un-archives:** WHEN someone applies through the public form with the email address of an archived person, the hiring dashboard shall unarchive that person, write an `unarchived` history entry on each of their applications that names the new application as the reason, and record `unarchived` in the application's audit event.
 
 ## Story Coverage Matrix
 
@@ -101,7 +102,7 @@ Remove an applicant added by mistake (story 6.11)
 | 6.8 Export a candidate's record | E06-REQ-16, 17, 19..21; INV-7, INV-9 |
 | 6.9 Export the whole system | E06-REQ-18..21; INV-7, INV-9 |
 | 6.10 A stuck message can't send twice | Epic 5 deferred duplicate-send item; INV-9 |
-| 6.11 Remove an applicant added by mistake | E06-REQ-28..37; INV-1, INV-6, INV-9 |
+| 6.11 Remove an applicant added by mistake | E06-REQ-28..38; INV-1, INV-6, INV-9 |
 
 ## Done when
 
@@ -115,7 +116,7 @@ Remove an applicant added by mistake (story 6.11)
 - Non-goal: scope owned by sibling epics in the initiative's Epic map.
 - The audit log is append-only and is never purged (AD-4, AD-8).
 - Roles and role setups are church records, not applicant data: the purge keeps them.
-- Correcting a logged contact stays out (pending the hiring manager's product decision, Epic 5).
+- Correcting a logged contact is not Epic 6's: the hiring manager decided it in Epic 5's retrospective (whoever logged it, or an admin, can correct it with a reason; the old and new values stay in History), and story 5.5 builds it.
 
 ## References
 
@@ -136,3 +137,6 @@ Remove an applicant added by mistake (story 6.11)
 - Decision: 2026-12-15 the hiring manager narrowed the works-with-minors checklist to the background check (Not started / Submitted / Cleared / Not cleared); complete = Cleared; the list stays easy to extend.
 - Dropped: 2026-12-15 the ministerial duties record, by the hiring manager; revisit with the church's employment lawyer if the ministerial exception matters.
 - Decision: 2026-12-15 the hiring manager added story 6.11 (relayed by BMad HQ).
+- Decision: 2026-12-15 (hiring manager, via BMad HQ) Epic 6 retro Q1: the integration tests close story 6.7; the preview purge check becomes a dated person step on or after 2027-02-01.
+- Decision: 2026-12-15 (hiring manager, via BMad HQ) Epic 6 retro Q2: `PURGE_STARTS_ON` stays 2027-02-01 on the one-year placeholder; the employment lawyer's answer to PRD OQ-4 is the hiring manager's person step before that date. No code change.
+- Decision: 2026-12-15 (hiring manager, via BMad HQ) Epic 6 retro Q4: a new application from an archived person un-archives them (E06-REQ-38). Imports and hand adds still refuse an archived match.
