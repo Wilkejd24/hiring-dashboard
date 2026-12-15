@@ -3,8 +3,8 @@ title: 'Edit the message templates'
 type: feature
 ticket: '2'
 created: '2026-12-15'
-status: ready-for-dev
-baseline_revision: ''
+status: in-progress
+baseline_revision: '4788b28771e37b74e1de4f2aac1494e10fcc6ec1'
 route: full
 route_source: auto
 risk: low
