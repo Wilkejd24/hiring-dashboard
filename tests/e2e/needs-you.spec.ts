@@ -2,9 +2,11 @@ import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
-import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 
 /** Story 7.6 (E07-REQ-76..82): the Needs you home for a manager, and /roles for an interviewer. */
+
+const HM_EMAIL = "nora.needs.e2e@example.org";
 
 type Captured = { to: string; text: string };
 
@@ -34,9 +36,20 @@ async function signIn(page: Page, email: string) {
 
 test("a manager lands on Needs you with a new candidate and its action; the nav starts with Needs you", async ({ browser }) => {
   test.setTimeout(240_000);
+  // A hiring manager added straight to the database, so this spec leaves the admin's sign-in limit to the others.
+  const seed = new Pool({ connectionString: E2E_DATABASE_URL });
+  try {
+    await seed.query(
+      `INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, 'Nora Needs Manager', $2, true, 'hiring_manager', true)
+       ON CONFLICT (email) DO NOTHING`,
+      [uuidv7(), HM_EMAIL],
+    );
+  } finally {
+    await seed.end();
+  }
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const admin = await context.newPage();
-  await signIn(admin, E2E_ADMIN_EMAIL);
+  await signIn(admin, HM_EMAIL);
 
   // A role with one new candidate (New: first stage, no rating, no note).
   await admin.goto("/roles");
