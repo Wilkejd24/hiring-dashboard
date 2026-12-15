@@ -2,7 +2,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import * as schema from "@/src/core/schema";
-import { fieldErrors, isUniqueViolation } from "@/src/core/errors";
+import { fieldErrors, isUniqueViolation, NotPermittedError } from "@/src/core/errors";
 import type { Db, Tx } from "@/src/platform/db";
 import { nameFromEmail } from "./first-admin";
 import { appRoles, type AppRole } from "./permissions";
@@ -101,6 +101,20 @@ async function lockActiveAdmins(tx: Tx): Promise<{ id: string }[]> {
     .for("update");
 }
 
+/**
+ * Story 6.1 (E01-REQ-11): refuses the change when the acting admin is not
+ * among the active admins just locked. `lockActiveAdmins` waits out an
+ * in-flight demotion or deactivation of the actor and re-checks its WHERE
+ * clause, so an admin demoted while their change waited is caught here. It
+ * runs before the change itself, so an admin's own demotion still passes.
+ * Takes no new lock: the lock order stays admins (id order), then the target.
+ */
+function assertActorStillAdmin(admins: { id: string }[], actorUserId: string) {
+  if (!admins.some((a) => a.id === actorUserId)) {
+    throw new NotPermittedError("actor_not_admin", "You do not have permission to do that.");
+  }
+}
+
 /** Refuses a change that would leave no active admin. */
 function assertKeepsAnActiveAdmin(admins: { id: string }[], targetId: string, after: { appRole: AppRole; active: boolean }) {
   const others = admins.filter((a) => a.id !== targetId).length;
@@ -147,7 +161,8 @@ export async function getUserTx(tx: Tx, id: string): Promise<UserSummary | null>
  * E01-REQ-08: adds an active user. Throws UserInputError when the email
  * already belongs to someone. `input` must already be validated.
  */
-export async function createUserTx(tx: Tx, input: CreateUserInput): Promise<UserSummary> {
+export async function createUserTx(tx: Tx, actorUserId: string, input: CreateUserInput): Promise<UserSummary> {
+  assertActorStillAdmin(await lockActiveAdmins(tx), actorUserId);
   const { email, appRole } = input;
   const name = input.name || nameFromEmail(email);
   const existing = await findUserByEmail(tx, email);
@@ -169,9 +184,10 @@ export type UpdateResult =
  * Saving the same name and app role changes nothing (`changed: false`).
  * Throws UserInputError `last_admin` when no active admin would remain.
  */
-export async function updateUserTx(tx: Tx, id: string, input: UpdateUserInput): Promise<UpdateResult | null> {
+export async function updateUserTx(tx: Tx, actorUserId: string, id: string, input: UpdateUserInput): Promise<UpdateResult | null> {
   if (!userIdSchema.safeParse(id).success) return null;
   const admins = await lockActiveAdmins(tx);
+  assertActorStillAdmin(admins, actorUserId);
   const before = await lockUser(tx, id);
   if (!before) return null;
   const from: Record<string, unknown> = {};
@@ -218,9 +234,10 @@ export type SetActiveResult =
  * Setting the state the user already has changes nothing (`changed: false`).
  * Throws UserInputError `last_admin` when no active admin would remain.
  */
-export async function setUserActiveTx(tx: Tx, id: string, active: boolean): Promise<SetActiveResult | null> {
+export async function setUserActiveTx(tx: Tx, actorUserId: string, id: string, active: boolean): Promise<SetActiveResult | null> {
   if (!userIdSchema.safeParse(id).success) return null;
   const admins = await lockActiveAdmins(tx);
+  assertActorStillAdmin(admins, actorUserId);
   const before = await lockUser(tx, id);
   if (!before) return null;
   if (before.active === active) return { changed: false, user: before };
