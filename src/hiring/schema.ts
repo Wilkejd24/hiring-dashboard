@@ -225,3 +225,28 @@ export const intakeAttempt = pgTable(
     check("intake_attempt_kind_allowed", sql`${t.kind} in ('apply', 'link_again', 'refused')`),
   ],
 );
+
+/**
+ * An applicant's personal link (E04-REQ-17..19, AD-E4-2, story 4.2). Only the
+ * token's SHA-256 (hex) is kept; the token itself is never stored. One live
+ * link per application: "Email me my link again" and a repeat application set
+ * `replaced_at` on the live one and insert the next. Applicant data (E06
+ * purges it with the application).
+ */
+export const applicantLink = pgTable(
+  "applicant_link",
+  {
+    id: uuid("id").primaryKey(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => application.id),
+    tokenHash: text("token_hash").notNull(),
+    createdAt: utc("created_at").notNull().defaultNow(),
+    replacedAt: utc("replaced_at"),
+  },
+  (t) => [
+    uniqueIndex("applicant_link_token_hash_idx").on(t.tokenHash),
+    uniqueIndex("applicant_link_one_live_idx").on(t.applicationId).where(sql`${t.replacedAt} is null`),
+    index("applicant_link_application_id_idx").on(t.applicationId),
+  ],
+);
