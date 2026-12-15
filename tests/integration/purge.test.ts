@@ -492,8 +492,8 @@ describe("the daily purge", () => {
     const { hm } = await setupStaff();
     const r = await openRole(hm);
     const stuck = await addCandidateOk(hm, r.id, { name: "Sam Stuck", email: "sam@example.org" });
-    const a = await addCandidateOk(hm, r.id, { name: "Ana Lee", email: "ana@example.org" });
-    const b = await addCandidateOk(hm, r.id, { name: "Ben Ode", email: "ben@example.org" });
+    await addCandidateOk(hm, r.id, { name: "Ana Lee", email: "ana@example.org" });
+    await addCandidateOk(hm, r.id, { name: "Ben Ode", email: "ben@example.org" });
     await endRole(hm, r.id);
     // The stuck one is due first (oldest date), and a table the purge does not know references it.
     await getDb().update(application).set({ decidedAt: new Date("2024-01-01T00:00:00Z"), origin: "imported" }).where(eq(application.id, stuck));

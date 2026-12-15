@@ -162,6 +162,13 @@
       "when": 1797338573162,
       "tag": "0025_vote_entered_after_hire",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797339453935,
+      "tag": "0026_purge",
+      "breakpoints": true
     }
   ]
 }

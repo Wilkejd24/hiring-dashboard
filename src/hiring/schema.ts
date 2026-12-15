@@ -698,14 +698,14 @@ export const purgeRun = pgTable(
  * new table it does not handle yet, a document another person's application
  * still uses. The purge leaves it alone for `PURGE_RETRY_DAYS` so it cannot
  * fill every batch, then tries again; the row goes with the application.
- * Holds no personal data: ids, a count, a time and an error code.
+ * Holds no personal data: an id, a count, a time and an error code.
  */
 export const purgeFailure = pgTable(
   "purge_failure",
   {
-    applicationId: uuid("application_id")
-      .primaryKey()
-      .references(() => application.id),
+    // No foreign key on purpose: this is the purge's own bookkeeping, not candidate data (the
+    // export guard follows foreign keys). The purge deletes the row with its application.
+    applicationId: uuid("application_id").primaryKey(),
     failures: integer("failures").notNull().default(1),
     lastFailedAt: utc("last_failed_at").notNull(),
     lastErrorCode: text("last_error_code"),
