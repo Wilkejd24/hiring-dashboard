@@ -93,7 +93,7 @@ export default async function CandidateProfilePage({
           votes: { committee: app.votes.committee, consistory: app.votes.consistory },
         },
         now,
-      )
+      ).catch(() => [])
     : [];
   const stageText = stageLabelText(app.stage);
   const candidate = { applicationId: app.id, name: app.person.name, firstName: first, stageText };
@@ -124,7 +124,7 @@ export default async function CandidateProfilePage({
   const stageIndex = app.ownStages.findIndex((st) => st.id === app.stage.stageId);
   const stageCount = app.ownStages.length;
   // E07-REQ-115 / 32: the move a waiting vote offers, opened in the same reason dialog as Move ▾.
-  const offeredStage = app.ownStages.find((st) => st.name.trim().toLowerCase() === OFFERED_STAGE_NAME && st.id !== app.stage.stageId);
+  const offeredStage = app.ownStages.find((st) => st.name.trim().toLowerCase() === OFFERED_STAGE_NAME && app.ownStages.indexOf(st) > stageIndex);
   const offer: OfferedMove | null =
     !moves || app.outcome
       ? null
@@ -140,10 +140,13 @@ export default async function CandidateProfilePage({
         ? `Committee vote: Recommended (${formatChurchDate(app.votes.committee.decidedOn)}).`
         : "";
   // E07-REQ-27..30: a section shows once the stage reaches it, or when it holds data (an ended application shows what holds data).
-  const hasCheckStatus = app.checklist ? app.checklist.items.some((i) => i.state !== SAFEGUARD_CHECKLIST.find((c) => c.item === i.item)?.states[0].state) : false;
+  const hasCheckStatus = app.checklist ? app.checklist.items.some((i) => {
+        const start = SAFEGUARD_CHECKLIST.find((c) => c.item === i.item)?.states[0].state;
+        return start !== undefined && i.state !== start;
+      }) : false;
   const showWriteup = stageIndex > 0 || app.writeup !== null;
-  const showCommittee = (stageIndex >= 0 && stageIndex >= stageCount - 4) || app.committeeFeedback.length > 0 || app.votes.entries.length > 0;
-  const showCheck = (stageIndex >= 0 && stageIndex >= stageCount - 2) || hasCheckStatus;
+  const showCommittee = (stageIndex > 0 && stageIndex >= stageCount - 4) || app.committeeFeedback.length > 0 || app.votes.entries.length > 0;
+  const showCheck = (stageIndex > 0 && stageIndex >= stageCount - 2) || hasCheckStatus;
   const tab: ProfileTab = one(search.tab) === "application" ? "application" : one(search.tab) === "activity" ? "activity" : "overview";
   const writeupCard = (
     <WriteupCard

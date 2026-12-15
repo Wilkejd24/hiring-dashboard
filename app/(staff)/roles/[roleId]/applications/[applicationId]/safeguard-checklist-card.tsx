@@ -42,6 +42,7 @@ export function SafeguardChecklistCard({
       }
       if (result?.ok) announceSaved("Checklist saved");
       else if (result) setError(result.error.message);
+      else setError("Couldn't save. Try again.");
     });
   }
 
@@ -57,6 +58,9 @@ export function SafeguardChecklistCard({
         >
           {complete ? "Complete" : "Not complete"}
           {pending ? " · Saving…" : ""}
+          <span role="status" aria-live="polite" className="sr-only">
+            {pending ? "Saving" : ""}
+          </span>
         </span>
       </div>
       <p className="mt-1 text-sm text-[#6d6a66]">
