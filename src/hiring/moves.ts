@@ -242,8 +242,8 @@ const MESSAGE_KIND_LABELS: Record<string, string> = {
   step_sent: "Step",
 };
 
-/** The way of a logged contact (Comms `contact_way`), copied here because Hiring never imports Comms. */
-const CONTACT_WAY_LABELS: Record<string, string> = {
+/** The way of a logged contact (Comms `contact_way`), copied here because Hiring never imports Comms; a test checks the keys match. */
+export const CONTACT_WAY_LABELS: Record<string, string> = {
   phone: "phone",
   outside_email: "email outside the app",
   in_person: "in person",

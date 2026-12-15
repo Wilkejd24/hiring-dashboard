@@ -96,12 +96,14 @@ test("the hiring manager sends an edited templated message; it shows Sent and in
   const patCard = hm.getByTestId("messages-card");
   await expect(patCard.getByTestId("messages-no-email")).toHaveText("Pat has no email address, so messages can't be sent.");
   await expect(patCard.getByRole("button", { name: "Send message" })).toHaveCount(0);
+  // Story 5.3: a call can still be logged for a candidate with no email address.
+  await expect(patCard.getByRole("button", { name: "Log contact" })).toBeVisible();
 
   // E05-REQ-01..03: template → server-filled draft → edit → Send.
   await hm.goto(roleUrl);
   const samUrl = await addCandidate(hm, "Sam Rivera", CANDIDATE_EMAIL);
   const card = hm.getByTestId("messages-card");
-  await expect(card).toContainText("No messages yet.");
+  await expect(card).toContainText("No messages or logged contacts yet.");
   await card.getByRole("button", { name: "Send message" }).click();
   const dialog = hm.getByTestId("send-message-dialog");
   await expect(dialog).toContainText(CANDIDATE_EMAIL);
@@ -172,6 +174,10 @@ test("an open candidate with no contact for 15 days is flagged; logging a call c
   await addUser(pool, IVY_EMAIL, IVY_NAME, "interviewer");
 
   const role = "Nursery Coordinator";
+  const todayText = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" }).format(new Date());
+  const todayIso = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const [y, m, d] = todayIso.split("-").map(Number);
+  const yesterdayIso = new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
   const hm = await (await browser.newContext()).newPage();
   await signIn(hm, HM_EMAIL);
   await hm.getByRole("button", { name: "+ New role" }).click();
@@ -188,7 +194,7 @@ test("an open candidate with no contact for 15 days is flagged; logging a call c
   const noraUrl = await addCandidate(hm, "Nora Waiting", "nora.waiting.e2e@example.org");
   const noraId = noraUrl.split("/applications/")[1].split(/[?#]/)[0];
   await hm.goto(roleUrl);
-  await addCandidate(hm, "Fred Fresh", "fred.fresh.e2e@example.org");
+  const fredUrl = await addCandidate(hm, "Fred Fresh", "fred.fresh.e2e@example.org");
   // Back-date Nora 15 calendar days in the church's time zone (test data step).
   await pool.query(
     `UPDATE application SET created_at = ((now() AT TIME ZONE 'America/Chicago') - interval '15 days') AT TIME ZONE 'America/Chicago' WHERE id = $1`,
@@ -200,6 +206,13 @@ test("an open candidate with no contact for 15 days is flagged; logging a call c
   const noraRow = hm.getByTestId("candidate-row").filter({ hasText: "Nora Waiting" });
   await expect(noraRow.getByTestId("no-contact-flag")).toHaveText("⚠ No contact 15 days");
   await expect(hm.getByTestId("candidate-row").filter({ hasText: "Fred Fresh" }).getByTestId("no-contact-flag")).toHaveCount(0);
+
+  // Sorting by Last contact puts the flagged (longest wait) first; descending puts it last.
+  await hm.goto(`${roleUrl}?sort=contact`);
+  await expect(hm.getByTestId("candidate-row").first()).toContainText("Nora Waiting");
+  await hm.goto(`${roleUrl}?sort=contact&dir=desc`);
+  await expect(hm.getByTestId("candidate-row").last()).toContainText("Nora Waiting");
+  await expect(hm.getByTestId("candidate-row").first()).toContainText("Fred Fresh");
 
   // E05-REQ-27: the count on the roles home.
   await hm.goto("/");
@@ -213,6 +226,7 @@ test("an open candidate with no contact for 15 days is flagged; logging a call c
   await card.getByRole("button", { name: "Log contact" }).click();
   const dialog = hm.getByTestId("log-contact-dialog");
   await expect(dialog.getByRole("radio", { name: "Phone" })).toBeChecked();
+  await expect(dialog.getByTestId("contact-decision-hint")).toHaveText("No decision is recorded on this application yet.");
   await dialog.getByLabel("Note (optional)").fill("Left voicemail");
   await dialog.getByRole("button", { name: "Log contact" }).click();
   await expect(dialog).toBeHidden();
@@ -223,7 +237,8 @@ test("an open candidate with no contact for 15 days is flagged; logging a call c
   await expect(contact.getByTestId("contact-note")).toHaveText("Left voicemail");
   await expect(contact).toContainText(HM_NAME);
   await expect(hm.getByTestId("no-contact-flag")).toHaveCount(0);
-  await expect(hm.getByTestId("profile-last-contact")).toContainText("Last contact");
+  await expect(hm.getByTestId("profile-last-contact")).toHaveText(`Last contact ${todayText}`);
+  await expect(contact).toContainText(todayText);
   await expect(hm.getByTestId("history-entry").first()).toContainText(`${HM_NAME} logged a contact (phone)`);
   await expect(hm.getByTestId("history-entry").first()).not.toContainText("voicemail");
 
@@ -242,6 +257,24 @@ test("an open candidate with no contact for 15 days is flagged; logging a call c
   await expect(noraRow.getByTestId("no-contact-flag")).toHaveCount(0);
   await hm.goto("/");
   await expect(roleRow.getByTestId("role-no-contact-count")).toHaveCount(0);
+
+  // E05-REQ-29: a Sent message comes before a contact logged for an earlier day, though logged after it.
+  await hm.goto(fredUrl);
+  const fredCard = hm.getByTestId("messages-card");
+  await fredCard.getByRole("button", { name: "Send message" }).click();
+  const send = hm.getByTestId("send-message-dialog");
+  await send.getByLabel("Subject").fill("Thanks for applying");
+  await send.getByLabel("Message").fill("Hi Fred, thanks for applying.");
+  await send.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(send).toBeHidden();
+  await expect(fredCard.getByTestId("message-status")).toHaveText("Sent");
+  await fredCard.getByRole("button", { name: "Log contact" }).click();
+  await dialog.getByLabel("Date").fill(yesterdayIso);
+  await dialog.getByRole("button", { name: "Log contact" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(fredCard.getByTestId("logged-contact")).toHaveCount(1);
+  await expect(fredCard.locator("li").first()).toHaveAttribute("data-testid", "message");
+  await expect(fredCard.locator("li").last()).toHaveAttribute("data-testid", "logged-contact");
 
   // D7: the interviewer sees the logged contacts but has no Log contact.
   const ivy = await (await browser.newContext()).newPage();

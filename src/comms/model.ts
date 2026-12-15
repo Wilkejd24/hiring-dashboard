@@ -77,6 +77,9 @@ export function contactWayLabel(way: ContactWay): string {
 
 export const CONTACT_NOTE_MAX_LENGTH = 1_000;
 
+/** E05-REQ-28: a logged contact is dated within the last year (365 days before today, Chicago). */
+export const CONTACT_MAX_AGE_DAYS = 365;
+
 /** D6, E05-REQ-25: an open application is flagged after this many calendar days with no contact. */
 export const NO_CONTACT_DAYS = 14;
 
@@ -94,6 +97,11 @@ const dayNumber = (isoDate: string) => {
   const [y, m, d] = isoDate.split("-").map(Number);
   return Date.UTC(y, m - 1, d) / 86_400_000;
 };
+
+/** A church date (`YYYY-MM-DD`) moved by `days` calendar days. */
+export function shiftChurchDate(isoDate: string, days: number): string {
+  return new Date((dayNumber(isoDate) + days) * 86_400_000).toISOString().slice(0, 10);
+}
 
 /**
  * Whole calendar days from `from` (an instant, or a `YYYY-MM-DD` church date)

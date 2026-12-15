@@ -122,6 +122,9 @@ Counts: medium 2, low 12, rejected 3, deferred 2, accepted deviation 1.
 - Flag style: Wheat warning chip like the no-email warning (`⚠ 15 days`) — DESIGN.md contrast rules; never colour alone (text says "No contact 15 days").
 - `daysSince` uses calendar dates in America/Chicago: date(now) − date(last contact).
 - A logged contact's `contacted_on` is a date; it counts as that day.
+- A logged contact's date is today or up to 365 days earlier (Chicago); older dates are refused with "Choose a date within the last year."
+- "This was the decision" may be ticked before the application has an outcome (the dialog shows "No decision is recorded on this application yet."); story 5.4 decides how such a contact counts as told.
+- Logged contacts can't be edited or removed (known gap).
 
 ## Verification
 

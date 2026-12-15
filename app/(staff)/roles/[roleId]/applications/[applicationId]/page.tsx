@@ -3,7 +3,6 @@ import { actorFromSession, isAccessRefused } from "@/src/access";
 import { APPLICATION_NOT_FOUND, getApplication, type ApplicationProfile } from "@/src/access/candidates";
 import { listDocuments } from "@/src/access/documents";
 import { listContacts, listMessages, listMessageTemplates } from "@/src/access/messages";
-import { churchDate } from "@/src/comms/model";
 import { stageLabelText } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
@@ -232,7 +231,7 @@ export default async function CandidateProfilePage({
             applicationId={app.id}
             messages={messages}
             contacts={contacts}
-            today={churchDate(now)}
+            hasOutcome={app.outcome !== null}
             templates={templates}
             canSend={sends}
             email={app.person.email}

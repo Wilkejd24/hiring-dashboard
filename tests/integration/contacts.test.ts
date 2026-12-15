@@ -11,6 +11,8 @@ const { getApplication } = await import("@/src/access/candidates");
 const { listContacts, logContact } = await import("@/src/access/messages");
 const { getRole, listRoles, changeRoleStatus } = await import("@/src/access/roles");
 const { daysSince, isStale } = await import("@/src/comms/contacts");
+const { contactWays } = await import("@/src/comms/model");
+const { CONTACT_WAY_LABELS } = await import("@/src/hiring/moves");
 const { loggedContact, message } = await import("@/src/comms/schema");
 const { application, applicationHistory, role } = await import("@/src/hiring/schema");
 const { getDb } = await import("@/src/platform/db");
@@ -183,6 +185,23 @@ describe("no-contact flag and Log contact", () => {
     expect(result).toMatchObject({ ok: false, error: { code: "invalid_input", fields: { contactedOn: "Choose today or an earlier date." } } });
     expect(await logContact(hm, sam, { contactedOn: "2026-12-15", way: "phone", note: "", isDecision: false }, lateEvening)).toMatchObject({ ok: true });
     expect(await getDb().select().from(loggedContact)).toHaveLength(1);
+  });
+
+  it("E05-REQ-28: a date more than 365 days before today (Chicago) is refused; exactly 365 is allowed", async () => {
+    const { hm, roleA } = await setup();
+    const sam = await candidate(hm, roleA.id, "Sam Rivera", 20);
+    for (const contactedOn of ["1900-01-01", "2025-12-14"]) {
+      expect(await logContact(hm, sam, { contactedOn, way: "phone", note: "", isDecision: false }, NOW), contactedOn).toMatchObject({
+        ok: false,
+        error: { code: "invalid_input", fields: { contactedOn: "Choose a date within the last year." } },
+      });
+    }
+    expect(await logContact(hm, sam, { contactedOn: "2025-12-15", way: "phone", note: "", isDecision: false }, NOW)).toMatchObject({ ok: true });
+    expect(await getDb().select().from(loggedContact)).toHaveLength(1);
+  });
+
+  it("the history's copy of the way labels (Hiring never imports Comms) covers exactly contactWays", () => {
+    expect(Object.keys(CONTACT_WAY_LABELS).sort()).toEqual([...contactWays].sort());
   });
 
   it("E05-REQ-28: a 1,001-character note and an unknown way are field errors", async () => {

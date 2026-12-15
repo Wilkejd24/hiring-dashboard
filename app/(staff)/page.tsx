@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { listRoles, type RoleListItem } from "@/src/access/roles";
+import { NO_CONTACT_DAYS } from "@/src/comms/model";
 import type { RoleStatus } from "@/src/hiring/model";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
@@ -136,7 +137,7 @@ function RoleTable({ rows }: { rows: RoleListItem[] }) {
                     {r.noContactCount > 0 ? (
                       <span className={NO_CONTACT_CHIP} data-testid="role-no-contact-count">
                         <span aria-hidden="true">⚠ </span>
-                        {r.noContactCount} waiting 14+ days
+                        {r.noContactCount} waiting {NO_CONTACT_DAYS}+ days
                       </span>
                     ) : null}
                   </span>

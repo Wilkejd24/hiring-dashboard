@@ -1,5 +1,7 @@
+import { CHURCH_TIME_ZONE } from "@/src/comms/model";
+
 /** Dates are stored in UTC and shown in the church's time zone (spine: Dates). */
-export const CHURCH_TIME_ZONE = "America/Chicago";
+export { CHURCH_TIME_ZONE };
 
 const dateTime = new Intl.DateTimeFormat("en-US", {
   timeZone: CHURCH_TIME_ZONE,

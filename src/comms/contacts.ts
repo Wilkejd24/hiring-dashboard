@@ -7,7 +7,7 @@ import { HiringInputError } from "@/src/hiring/errors";
 import { appendHistoryTx } from "@/src/hiring/history";
 import * as hiring from "@/src/hiring/schema";
 import type { Tx } from "@/src/platform/db";
-import { churchDate, CONTACT_NOTE_MAX_LENGTH, contactWays, daysSince, isStale, type ContactWay } from "./model";
+import { churchDate, CONTACT_MAX_AGE_DAYS, CONTACT_NOTE_MAX_LENGTH, shiftChurchDate, contactWays, daysSince, isStale, type ContactWay } from "./model";
 import * as schema from "./schema";
 
 export { daysSince, isStale, NO_CONTACT_DAYS } from "./model";
@@ -20,6 +20,7 @@ export { daysSince, isStale, NO_CONTACT_DAYS } from "./model";
  */
 
 export const FUTURE_CONTACT_DATE = "Choose today or an earlier date.";
+export const OLD_CONTACT_DATE = "Choose a date within the last year.";
 export const NOTE_TOO_LONG = "Keep the note to 1,000 characters or fewer.";
 
 /** E05-REQ-28, 30: what the Log contact dialog sends. A blank note is null. */
@@ -40,11 +41,13 @@ export type ContactLogged = { contactId: string; applicationId: string; roleId: 
  * E05-REQ-28..30: records a contact on any application (an ended one too: a
  * decision call after a decline) and appends `contact_logged` to its history,
  * with the way and no note. A date after today in the church's time zone is
- * refused. Null when the application is unknown.
+ * refused, and so is one more than 365 days before today. Null when the application is unknown.
  */
 export async function logContactTx(tx: Tx, applicationId: string, userId: string, input: ContactInput, now: Date = new Date()): Promise<ContactLogged | null> {
   if (!applicationIdSchema.safeParse(applicationId).success) return null;
-  if (input.contactedOn > churchDate(now)) throw new HiringInputError("invalid_input", FUTURE_CONTACT_DATE, { contactedOn: FUTURE_CONTACT_DATE });
+  const today = churchDate(now);
+  if (input.contactedOn > today) throw new HiringInputError("invalid_input", FUTURE_CONTACT_DATE, { contactedOn: FUTURE_CONTACT_DATE });
+  if (input.contactedOn < shiftChurchDate(today, -CONTACT_MAX_AGE_DAYS)) throw new HiringInputError("invalid_input", OLD_CONTACT_DATE, { contactedOn: OLD_CONTACT_DATE });
   const [app] = await tx
     .select({ id: hiring.application.id, roleId: hiring.application.roleId })
     .from(hiring.application)

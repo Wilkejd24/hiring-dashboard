@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { v7 as uuidv7 } from "uuid";
 import type { ContactItem, MessageItem, TemplateOption } from "@/src/access/messages";
 import {
+  CONTACT_MAX_AGE_DAYS,
   CONTACT_NOTE_MAX_LENGTH,
   contactWayLabel,
   contactWays,
@@ -11,6 +12,7 @@ import {
   messageFailureText,
   messageKindLabel,
   messageStatusLabel,
+  shiftChurchDate,
   type ContactWay,
   type MessageStatus,
   type SendableMessageKind,
@@ -69,7 +71,7 @@ export function MessagesCard({
   canSend,
   email,
   firstName,
-  today,
+  hasOutcome,
 }: {
   applicationId: string;
   messages: MessageItem[];
@@ -78,8 +80,8 @@ export function MessagesCard({
   canSend: boolean;
   email: string | null;
   firstName: string;
-  /** Today's church date (`YYYY-MM-DD`), from the server: the latest date a contact can have. */
-  today: string;
+  /** The application has an outcome (for the "This was the decision" hint). */
+  hasOutcome: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [logging, setLogging] = useState(false);
@@ -111,7 +113,7 @@ export function MessagesCard({
         </p>
       ) : null}
       {list.length === 0 ? (
-        <p className="mt-3 text-sm text-[#6d6a66]">No messages yet.</p>
+        <p className="mt-3 text-sm text-[#6d6a66]">No messages or logged contacts yet.</p>
       ) : (
         <ul className="mt-2">
           {list.map((e) =>
@@ -129,7 +131,7 @@ export function MessagesCard({
           open={logging}
           onClose={() => setLogging(false)}
           applicationId={applicationId}
-          today={today}
+          hasOutcome={hasOutcome}
         />
       ) : null}
       {canSend && email ? (
@@ -249,7 +251,20 @@ function ContactRow({ contact: c }: { contact: ContactItem }) {
 type ContactFields = { contactedOn?: string; way?: string; note?: string; isDecision?: string };
 
 /** E05-REQ-28, 30, E05-UJ-3: date (today or earlier), way, an optional note, and "This was the decision". */
-function LogContactDialog({ open, onClose, applicationId, today }: { open: boolean; onClose: () => void; applicationId: string; today: string }) {
+function LogContactDialog({
+  open,
+  onClose,
+  applicationId,
+  hasOutcome,
+}: {
+  open: boolean;
+  onClose: () => void;
+  applicationId: string;
+  hasOutcome: boolean;
+}) {
+  // Today in Chicago when the dialog opens (it mounts on open), so a page left
+  // open past midnight still allows today. The server's check is the authority.
+  const [today] = useState(() => churchDate(new Date()));
   const [contactedOn, setContactedOn] = useState(today);
   const [way, setWay] = useState<ContactWay>("phone");
   const [note, setNote] = useState("");
@@ -275,7 +290,8 @@ function LogContactDialog({ open, onClose, applicationId, today }: { open: boole
       } else {
         const f: ContactFields = result.error.fields ?? {};
         setFields(f);
-        setError(f.contactedOn || f.note ? null : (f.way ?? f.isDecision ?? result.error.message));
+        // Date, way and note show their own messages; the box holds the rest.
+        setError(f.isDecision ?? (f.contactedOn || f.way || f.note ? null : result.error.message));
       }
     });
   }
@@ -299,6 +315,7 @@ function LogContactDialog({ open, onClose, applicationId, today }: { open: boole
             type="date"
             className={inputClass}
             value={contactedOn}
+            min={shiftChurchDate(today, -CONTACT_MAX_AGE_DAYS)}
             max={today}
             required
             disabled={saving}
@@ -309,15 +326,31 @@ function LogContactDialog({ open, onClose, applicationId, today }: { open: boole
           <FieldError id="contact-date-error" message={fields.contactedOn} />
         </div>
         <fieldset>
-          <legend className="eyebrow">How</legend>
-          <div className="mt-1 flex flex-col gap-1 text-base">
+          <legend id="contact-way-label" className="eyebrow">
+            How
+          </legend>
+          <div
+            role="radiogroup"
+            aria-labelledby="contact-way-label"
+            aria-invalid={fields.way ? true : undefined}
+            aria-describedby={fields.way ? "contact-way-error" : undefined}
+            className="mt-1 flex flex-col gap-1 text-base"
+          >
             {contactWays.map((w) => (
               <label key={w} className="flex items-center gap-1.5">
-                <input type="radio" name="contact-way" value={w} checked={way === w} disabled={saving} onChange={() => setWay(w)} />
+                <input
+                  type="radio"
+                  name="contact-way"
+                  value={w}
+                  checked={way === w}
+                  disabled={saving}
+                  onChange={() => setWay(w)}
+                />
                 {contactWayLabel(w)}
               </label>
             ))}
           </div>
+          <FieldError id="contact-way-error" message={fields.way} />
         </fieldset>
         <div>
           <label htmlFor="contact-note" className="eyebrow block">
@@ -340,6 +373,11 @@ function LogContactDialog({ open, onClose, applicationId, today }: { open: boole
           <input type="checkbox" checked={isDecision} disabled={saving} onChange={(e) => setIsDecision(e.target.checked)} />
           This was the decision
         </label>
+        {hasOutcome ? null : (
+          <p className="-mt-2 text-sm text-[#6d6a66]" data-testid="contact-decision-hint">
+            No decision is recorded on this application yet.
+          </p>
+        )}
         {error ? <ErrorBox>{error}</ErrorBox> : null}
         <div className="flex justify-end gap-2">
           <button type="button" className={textButton} disabled={saving} onClick={onClose}>
