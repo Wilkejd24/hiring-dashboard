@@ -3,15 +3,15 @@ title: 'Applicant page and link hardening'
 type: bugfix
 ticket: '6'
 created: '2026-12-15'
-status: in-progress
+status: built
 baseline_revision: '0e7e511f558a444c2bccd0afd8e024b391c0fd7b'
 route: full
 route_source: pinned
 risk: high
-review: ''
-review_source: ''
-lenses_ran: []
-review_loop_iteration: 0
+review: 'full'
+review_source: 'risk'
+lenses_ran: ['blind-hunter', 'edge-case-hunter', 'verification-gap', 'intent-alignment']
+review_loop_iteration: 1
 context:
   - _bmad-output/initiative-hiring-dashboard/tickets/epic-application-and-candidate-steps/tickets/story-applicant-page-and-link-hardening.md
   - _bmad-output/initiative-hiring-dashboard/tickets/epic-application-and-candidate-steps/epic-application-and-candidate-steps-retrospective.md
@@ -109,3 +109,5 @@ Full review (personal data, public surfaces): adversarial, edge-case hunter, ver
 - `npm test` -- all pass except the two sandbox-only files (`migrations.test.ts`, `users-concurrent-demotion.test.ts`)
 - `npx drizzle-kit generate` -- no changes
 - `PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/s/165866473086/scratchpad/pw npm run e2e -- --trace off tests/e2e/apply.spec.ts tests/e2e/steps.spec.ts` -- pass
+
+**Results (after review patches, merged with origin/main 8fc49d3):** typecheck and lint clean; drizzle-kit no changes; `npm test` 791 passed, 31 skipped, 7 failed, all in the two sandbox-only files; e2e apply + steps specs 2 passed.
