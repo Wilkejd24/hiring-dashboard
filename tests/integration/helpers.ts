@@ -24,7 +24,7 @@ export function ownerDb(): Db {
 
 export async function resetDatabase() {
   await ownerDb().execute(
-    sql`TRUNCATE TABLE "document_text", "application_document", "document", "note", "application_history", "application", "role_setup_version", "role", "person", "audit_event", "session", "account", "verification", "user" CASCADE`,
+    sql`TRUNCATE TABLE "intake_attempt", "document_text", "application_document", "document", "note", "application_history", "application", "role_setup_version", "role", "person", "audit_event", "session", "account", "verification", "user" CASCADE`,
   );
 }
 

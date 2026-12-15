@@ -1,0 +1,74 @@
+import Link from "next/link";
+import { getJob, NOT_TAKING_APPLICATIONS, turnstileSiteKey } from "@/src/access/public";
+import { HIRING_PROCESS } from "@/src/hiring/model";
+import { ApplyForm } from "./apply-form";
+
+export const dynamic = "force-dynamic";
+
+export const metadata = { title: "Apply · Christ Community Church" };
+
+/**
+ * The apply page (E04-REQ-03..07, 14): the role's description, "What happens
+ * next" (INV-4), then the form with the privacy notice above Submit. A role
+ * that is unknown, Draft, not Open or offline shows only "not taking
+ * applications", with no form.
+ */
+export default async function ApplyPage({ params }: { params: Promise<{ roleId: string }> }) {
+  const { roleId } = await params;
+  const job = await getJob(roleId);
+  if (!job) {
+    return (
+      <section className="flex flex-col gap-4" data-testid="not-taking-applications">
+        <h1 className="text-3xl">Jobs</h1>
+        <p className="rounded-lg border border-alabaster bg-white p-5">{NOT_TAKING_APPLICATIONS}</p>
+        <Link href="/jobs" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+          See open positions
+        </Link>
+      </section>
+    );
+  }
+
+  return (
+    <article className="flex flex-col gap-6">
+      <div>
+        <p className="eyebrow">
+          <Link href="/jobs" className="inline-flex min-h-11 items-center underline underline-offset-4">
+            All jobs
+          </Link>
+        </p>
+        <h1 className="break-words text-3xl">{job.title}</h1>
+      </div>
+      <p className="whitespace-pre-wrap break-words" data-testid="job-description">
+        {job.publicDescription}
+      </p>
+
+      <section className="rounded-lg border border-alabaster bg-white p-5" data-testid="hiring-process" aria-labelledby="process-title">
+        <h2 id="process-title" className="text-xl">
+          What happens next
+        </h2>
+        <ol className="mt-3 flex list-none flex-col gap-3 p-0">
+          {HIRING_PROCESS.map((step, i) => (
+            <li key={step.title} className="grid grid-cols-[2rem_1fr] gap-2">
+              <span
+                aria-hidden="true"
+                className="flex size-7 items-center justify-center rounded-full bg-alabaster text-sm font-semibold tabular-nums text-espresso"
+              >
+                {i + 1}
+              </span>
+              <span>
+                <b>{step.title}.</b> {step.detail}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="rounded-lg border border-alabaster bg-white p-5" aria-labelledby="apply-title">
+        <h2 id="apply-title" className="text-xl">
+          Apply
+        </h2>
+        <ApplyForm roleId={job.id} roleTitle={job.title} siteKey={turnstileSiteKey()} />
+      </section>
+    </article>
+  );
+}

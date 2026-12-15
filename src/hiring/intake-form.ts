@@ -20,6 +20,9 @@ export const INTAKE_FIELDS = {
   turnstile: "cf-turnstile-response",
 } as const;
 
+/** AD-E4-3: the whole request, both files and the form, may weigh at most 30 MiB; checked before parsing. */
+export const MAX_INTAKE_BYTES = 31_457_280;
+
 const optionalText = (max: number, message: string) =>
   z.preprocess(
     (v) => (typeof v === "string" ? v.trim() || null : (v ?? null)),

@@ -1,18 +1,20 @@
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getRole, ROLE_NOT_FOUND, type RolePage } from "@/src/access/roles";
-import { roleStatusLabel } from "@/src/hiring/model";
+import Link from "next/link";
+import { isListed, roleStatusLabel } from "@/src/hiring/model";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { formatDay } from "../../../format";
 import { Refused } from "../../../refused";
 import { RoleStatusBadge } from "../../badges";
 import { NotAvailable, RoleHeader } from "../role-header";
+import { OnlineApplicationsForm } from "./online-applications-form";
 import { RoleDetailsForm } from "./role-details-form";
 import { StageEditor } from "./stage-editor";
 
 export const dynamic = "force-dynamic";
 
-/** The Setup tab (E02-UX-06..15, 19b): role details, status, and the stage editor. */
+/** The Setup tab (E02-UX-06..15, 19b): role details, status, the stage editor and online applications (E04-REQ-01). */
 export default async function RoleSetupPage({ params }: { params: Promise<{ roleId: string }> }) {
   const { roleId } = await params;
   const staff = await requireStaffSession();
@@ -60,6 +62,36 @@ export default async function RoleSetupPage({ params }: { params: Promise<{ role
               </span>
             )}
           </p>
+        </div>
+        <div className="rounded-lg border border-alabaster bg-white p-5 md:order-last md:col-span-2" data-testid="online-applications">
+          <h4 className="mb-1">Online applications</h4>
+          <p className="mb-3 text-sm" data-testid="listing-status">
+            {isListed(role) ? (
+              <>
+                Listed on the{" "}
+                <Link href={`/jobs/${role.id}`} className="font-semibold underline underline-offset-4">
+                  public jobs page
+                </Link>
+                . New applications come in as Applied.
+              </>
+            ) : role.takesApplications ? (
+              `Not listed: the role is ${roleStatusLabel(role.status)}. It is listed only while Open.`
+            ) : (
+              "Not listed. Turn on online applications to list the role on the public jobs page while it is Open."
+            )}
+          </p>
+          {editable ? (
+            <OnlineApplicationsForm
+              role={{ id: role.id, publicDescription: role.publicDescription, takesApplications: role.takesApplications }}
+            />
+          ) : (
+            <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-base" data-testid="online-applications-readonly">
+              <dt className="eyebrow">Take applications online</dt>
+              <dd>{role.takesApplications ? "Yes" : "No"}</dd>
+              <dt className="eyebrow">Public description</dt>
+              <dd className="whitespace-pre-wrap break-words">{role.publicDescription ?? <span className="text-[#6d6a66]">None</span>}</dd>
+            </dl>
+          )}
         </div>
         <div className="rounded-lg border border-alabaster bg-white p-5">
           <StageEditor

@@ -1,0 +1,76 @@
+import { submitApplication, type IntakeBody } from "@/src/access/public";
+import { extractDocumentText } from "@/src/access/text-extraction";
+import { errorFields } from "@/src/core/log";
+import { INTAKE_FIELDS, MAX_INTAKE_BYTES } from "@/src/hiring/intake-form";
+import { runAfterResponse } from "@/src/http/after-response";
+import { isSameOrigin } from "@/src/http/same-origin";
+
+export const dynamic = "force-dynamic";
+
+const json = (body: IntakeBody, status: number) =>
+  Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+
+const fail = (status: number, code: string, message: string) => json({ ok: false, error: { code, message } }, status);
+
+const TEXT_FIELDS = [
+  INTAKE_FIELDS.name,
+  INTAKE_FIELDS.email,
+  INTAKE_FIELDS.phone,
+  INTAKE_FIELDS.honeypot,
+  INTAKE_FIELDS.startedAt,
+  INTAKE_FIELDS.turnstile,
+] as const;
+
+const fileOf = (form: FormData, key: string): File | null => {
+  const value = form.get(key);
+  return value instanceof File ? value : null;
+};
+
+/**
+ * POST /jobs/<roleId>/apply (E04-REQ-05..13, AD-E4-3): the public application
+ * form, one multipart request. Cheapest checks first: same-origin (403), a
+ * declared length up to 30 MiB (411, 413), then the parse; the rest is
+ * `submitApplication`. Answers 200 `{ok: true}` for a new, repeat, honeypot or
+ * rate-limited submission; 400 for invalid input or a failed bot check; 404
+ * when the role isn't taking applications. Saved documents' text is read after
+ * the answer. Nothing here logs the request's content (E04-REQ-40).
+ */
+export async function POST(request: Request, { params }: { params: Promise<{ roleId: string }> }): Promise<Response> {
+  if (!isSameOrigin(request)) return fail(403, "forbidden", "Apply from the role's page.");
+  const lengthHeader = request.headers.get("content-length");
+  if (lengthHeader === null || !/^\d+$/.test(lengthHeader.trim())) return fail(411, "length_required", "Send the form with its size.");
+  if (Number(lengthHeader) > MAX_INTAKE_BYTES) return fail(413, "too_large", "Your files are too large. Each file can be up to 10 MB.");
+
+  const { roleId } = await params;
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return fail(400, "invalid_input", "Check the form and try again.");
+  }
+  const fields: Record<string, string> = {};
+  for (const key of TEXT_FIELDS) {
+    const value = form.get(key);
+    if (typeof value === "string") fields[key] = value;
+  }
+
+  try {
+    const answer = await submitApplication({
+      roleId,
+      fields,
+      resume: fileOf(form, INTAKE_FIELDS.resume),
+      coverLetter: fileOf(form, INTAKE_FIELDS.coverLetter),
+      ip: request.headers.get("cf-connecting-ip")?.trim() || null,
+    });
+    for (const documentId of answer.documentIds) runAfterResponse(() => extractDocumentText(documentId));
+    return json(answer.body, answer.status);
+  } catch (error) {
+    console.error("intake.failed", errorFields(error));
+    return fail(500, "save_failed", "We couldn't send your application. Try again in a few minutes.");
+  }
+}
+
+/** Any other method looks like no route at all. */
+export async function GET(): Promise<Response> {
+  return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
+}

@@ -44,6 +44,17 @@ function describe(h: HistoryItem, first: string): React.ReactNode {
       return h.to ? `uploaded ${h.to}` : "uploaded a document";
     case "document_removed":
       return h.from ? `removed ${h.from}` : "removed a document";
+    // Epic 4: the kinds exist from story 4.1; later stories write them.
+    case "step_sent":
+      return "sent a step";
+    case "step_submitted":
+      return "submitted a step";
+    case "step_reopened":
+      return "asked again for a step";
+    case "assessment_recorded":
+      return "recorded an assessment";
+    case "message_failed":
+      return "an email couldn't be sent";
     default:
       return h.kind;
   }
