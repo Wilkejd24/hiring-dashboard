@@ -3,14 +3,14 @@ title: 'Acknowledgment'
 type: feature
 ticket: '5'
 created: '2026-12-15'
-status: in-progress
+status: in-review
 baseline_revision: '33b8f4f9e2dcc3d09059058528e2419e067e6776'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: thorough
+review_source: pinned
+lenses_ran: [blind-hunter, edge-case-hunter, verification-gap, intent-alignment]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-hiring-dashboard/tickets/epic-application-and-candidate-steps/prd-epic-application-and-candidate-steps/prd-epic-application-and-candidate-steps.md
@@ -76,6 +76,26 @@ context:
 ## Plan Change Log
 
 ## Review Triage Log
+
+### Pass 1 (2026-12-15) — thorough: blind-hunter, edge-case-hunter, verification-gap, intent-alignment
+
+Counts: medium 3, low 6 kept (all patch); rejected 4. Diff reviewed against the merged 4.4 branch (4.4 + #52), so only 4.5's change was in scope.
+
+| # | Finding (lenses) | Verdict | Route | Evidence / action |
+|---|---|---|---|---|
+| 1 | Repeat on an application closed within 30 days gets the new-application text and "we'll email you" promises (blind, edge, intent) | medium | patch | Repeat sends whenever the link is alive. Closed → 4.2's plain link email. |
+| 2 | Queue failure leaves no trace staff can see (blind, intent) | medium | patch | Savepoint rollback logs only. Audit event + `message_failed` history entry; test with a throwing queue. |
+| 3 | Savepoint failure path and repeat "received"/own-version text untested (verification-gap) | medium | patch | Pre-verified. Tests added. |
+| 4 | Dead outer catch with a second log name; `canEmailLinks()` called twice (blind, edge, verification-gap) | low | patch | One log name; reuse the flag. |
+| 5 | Role title with a line break or >200 chars makes the subject fail (blind) | low | patch | Collapse whitespace, cap 200. |
+| 6 | `HIRING_PROCESS.slice(1)` depends on order (blind) | low | patch | Explicit selector. |
+| 7 | "Reply to this email" when `EMAIL_REPLY_TO` is unset (blind, edge, intent) | low | patch | Line only when set. |
+| 8 | `openOnApplyTx` returns unused titles (blind) | low | patch | Return a count. |
+| 9 | e2e counts emails absolutely (edge) | low | patch | Relative count. |
+| 10 | Church name hard-coded (blind) | low | reject | PRD D8: fixed text now; the editable template (Epic 5) replaces it. |
+| 11 | OKR-1 timing proven with tasks run by hand (blind, intent) | low | reject | The matrix asks for the test-run measure; e2e also waits ≤ 60 s on the real after-response path. |
+| 12 | Link-again lost its e2e coverage (edge, intent) | false | reject | Still exercised later in `apply.spec.ts` (verification-gap confirmed lines 217–221). |
+| 13 | Failed send shown only at the data layer, not the rendered card (intent) | low | reject | Epic 5 owns and tests the Messages card; this story writes the data it reads. |
 
 ## Design Notes
 
