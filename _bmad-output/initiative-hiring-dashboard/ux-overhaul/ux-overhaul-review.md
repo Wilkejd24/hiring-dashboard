@@ -3,6 +3,7 @@ title: "Hiring dashboard: UX review and overhaul proposal"
 author: Sally (UX)
 status: draft for the hiring manager
 created: "2026-12-15"
+updated: "2026-12-15 (addendum §11: Epic 6 retro items and story 6.11)"
 inputs:
   - ../prd-hiring-dashboard/prd-hiring-dashboard.md
   - ../../../docs/brand/DESIGN.md
@@ -39,7 +40,7 @@ The fix is not new features:
 - **One Settings area.**
 - **Phone-first lists.**
 
-Every proposed slice is front-end only. **None needs a migration**, and none touches the access log, append-only votes or legal holds.
+Every proposed slice is front-end or copy only. **None needs a migration**, and none touches the access log, append-only votes or legal holds.
 
 ---
 
@@ -83,7 +84,7 @@ Every proposed slice is front-end only. **None needs a migration**, and none tou
 - **Ended roles only:**
   - a close-out line ("Filled Dec 15 by … · Emailed attachments during this hire: 1 · 3 open applications declined: …")
   - a decision readout ("Decision messages: 0 of 4 told · 0 within 5 business days") with **Send decision messages**
-- **Filter chips:** Active · one chip per stage (6) · Ended · All. That is **9 chips**, 4 rows on a phone.
+- **Filter chips:** Active · one chip per stage (6) · Ended · All, plus **Archived** when the role has archived candidates (story 6.11). That is **9–10 chips**, 4 rows on a phone.
 - **Actions:** + Add candidate · Import CSV.
 - **Table, 9 sortable columns:** Name (⚠ when there is no email) · Stage · Rating · Docs · Steps ("0 of 3 steps") · Last contact ("⚠ No contact 25 days") · Votes · Source (shows the *origin* badge "Added"/"Applied", not the source) · Added.
 - **Share links card, under the table:**
@@ -114,7 +115,7 @@ The tab is 2,650 px on a laptop (3,900 px on a phone), with 50 buttons and 36 in
   - "Setup version 1 · added Dec 15"
   - Last contact / ⚠ No contact N days
   - outcome reason
-  - Move ▾ (or Reopen…)
+  - Move ▾ (or Reopen…), then Archive… (HM, admin) and Delete permanently… (admin) since story 6.11 (§11)
   - "On share links" chips
   - the rating segmented control (Top candidate · Strong · Maybe · Not a fit · Clear)
 - **Move ▾ menu:**
@@ -331,6 +332,11 @@ Counted on the seeded data. "Scroll" means more than one screen of scrolling to 
 3. **Three overlapping timelines.** Messages, Notes and History log the same events, so nobody knows which one to read. *(profile)*
 4. **The profile ignores the stage.** An hour-old applicant shows empty Writeup, Committee votes, Assessments result and Records tools: 25 buttons before anyone has read them. *(profile)*
 5. **On the iPhone the role list hides the urgent signal.** The table scrolls sideways and "No contact N days" is off-screen. The header eats about 210 px on every page. *(role page, all staff pages)*
+5a. **Archive… and Delete permanently… sit beside Move ▾ on every profile** *(added after story 6.11 landed; see §11)*.
+    - Both are rare, destructive actions, shown at the same weight as the action used every day.
+    - On an iPhone, "Delete permanently…" is the second button under Move.
+    - The confirmations are strong (typing the name), so harm is unlikely. But they add noise on every candidate, including finalists.
+    *(profile)*
 6. **Votes and stages are two models of one decision.** You record a vote, then move the stage, then record the hire, which takes about 16 clicks and 2 reasons. The role list shows both. *(profile, role list)*
 7. **Decline and "tell them" are separate trips.** The good batch screen is reachable only after the role is closed. OKR-2 (closed loop) depends on the hiring manager remembering. *(profile, decisions)*
 8. **An ended role opens empty.** A Filled or Closed role defaults to "Active 0" and says "No candidates match this filter." Import and Share links still show there. *(role page)*
@@ -348,6 +354,7 @@ Lower-harm findings, folded into the slices:
 - Import has a permanent button.
 - The access log has no paging.
 - Page eyebrows are inconsistent.
+- The five UI items the Epic 6 retrospective left to this review are covered in §11.
 
 ---
 
@@ -428,6 +435,7 @@ One list, grouped by role, each row a person and a reason, newest first. Every r
   - Setup version
   - Share links this candidate is on
   - Other applications
+  - a separated danger group: Archive… and Delete permanently… (admin only)
 - **Overview** (default). It changes with the stage:
   - *Applied / Interview:* resume preview (first document) · application answers · **latest 3 notes plus "Add note"**.
   - *From Interview onward:* the **Writeup** appears, with Draft with AI.
@@ -521,7 +529,7 @@ These are ordered so each one ships value alone. Each fits one PR.
 | 5 | **"Needs you" rules** as one read-only function in `src/access/`, plus a chip in the role list and a line on the profile header | role page, profile | no data change (read-only query over existing tables) | 1 |
 | 6 | **Needs you home**, the default landing page for `candidate.manage`, grouped by role | new `/` (Roles moves to `/roles`) | no data change | 5 |
 | 7 | **Role ⋯ menu and Committee link tab**: status, setup, import, share, decisions and public page in one menu; share links move to a tab; viewer log grouped by name | role page | no data change | 2 |
-| 8 | **Profile header actions**: Move ▾ · Message · Note (the composer opens in a sheet); rating as a dropdown; ⋯ More with records, hold, export, setup version, other applications and edit details | profile | no data change | 5 |
+| 8 | **Profile header actions**: Move ▾ · Message · Note (the composer opens in a sheet); rating as a dropdown; ⋯ More with records, hold, export, setup version, other applications and edit details. ⋯ More ends with a separated **danger group**: Archive… and Delete permanently… (admin), moved out of the header. The destructive dialog's button is Clay, not Terracotta. An archived profile shows only the tools that still work. | profile | no data change | 5 |
 | 9 | **Profile sections: Overview · Application · Activity**; Steps and Assessments results merged into one card | profile | no data change | 8 |
 | 10 | **One Activity timeline** merging History, Messages, contacts and Notes, with All / Notes / Messages / Changes filters | profile | no data change | 9 |
 | 11 | **Stage-aware Overview**: Writeup from Interview, Committee from Committee review, background check from Committee vote; "Show all sections" in ⋯ | profile | no data change | 9 |
@@ -532,6 +540,7 @@ These are ordered so each one ships value alone. Each fits one PR.
 | 16 | **Settings area**: one nav item with tabs Templates · Records and holds · Users · Access log; access log paged 50 at a time and grouped by day | settings | no data change | 3 |
 | 17 | **Applicant job page on phones**: sticky Apply, form before the collapsed process, process still on the page (INV-4); "You applied Dec 15" and a collapsed process on `/my` | jobs, /my | no data change | 1 |
 | 18 | **Interviewer view**: Roles landing, "Notes to write" list, profile without manager tools | home, profile | no data change | 6, 9 |
+| 19 | **Epic 6 deferrals (§11):**<br>• purge dates shown as the Central-time day the purge actually runs<br>• each candidate hold on Records links to the profile<br>• the background-check badge updates at once, with Saving… and a roll-back on error<br>• the stuck personal-link message reworded, with a "Send a new step email" action<br>• the stage-removal refusal names archived candidates and links the Archived filter | records, profile, setup | no data change (the refusal text lives in `src/hiring/roles.ts`; a copy change only) | 10, 11, 16 for the parts in those screens; the rest stand alone |
 
 **No slice needs a migration.** I checked one candidate:
 
@@ -571,3 +580,48 @@ These concern purpose, workflow or priority. Craft choices (layout, wording, com
 - **Share links:** no time-based expiry, name gate, revoke.
 - **"Never" list:** no scoring and no AI ranking. The rating stays a single team judgment and is not used to sort "Needs you". "Draft with AI" stays a writing aid for the writeup only.
 - **Applicant pages:** INV-4 (the process is shown before submit) and INV-8 (the applicant sees only their own application).
+
+---
+
+## 11. Addendum: Epic 6 retrospective items and story 6.11
+
+BMad HQ asked me to fold these in after the first version of this review was merged (#86).
+
+- **Sources:**
+  - [Epic 6 retrospective](../tickets/epic-records-and-safeguards/epic-records-and-safeguards-retrospective.md), F-R8 and Q5: the UI items "left to the UX review".
+  - Story 6.11 (Archive and Delete permanently), now on main.
+- **Screenshots:** `screenshots/e6-*`, taken on main after 6.11 with the same made-up data. Tyler Brooks was archived for the capture.
+
+### 11.1 Story 6.11 as built
+
+What I saw (`e6-01…07`):
+
+- **Profile header:** for a hiring manager it now reads Move ▾ · **Archive…**. For an admin it reads Move ▾ · **Archive…** · **Delete permanently…** (`e6-02-profile-header-admin-*`). On an iPhone the three wrap into two rows right under the name.
+- **Archive dialog:** clear copy ("For someone added by mistake… Nothing is deleted, and the purge date stays the same.").
+- **Delete dialog:** strong. You type the name, and it says what is deleted and that the access log keeps one entry with counts. Its confirm button is the Terracotta *primary* style, the same as "Save" everywhere else (`e6-03-delete-dialog-laptop`).
+- **Archived profile:** a banner with Unarchive. The tools that archiving pauses are hidden: Move, Message and Send step. But Upload, Write or Draft with AI, Record… vote and Add feedback still show, so the profile looks half-locked (`e6-05-archived-profile-laptop`).
+- **Role page:** a 10th filter chip, "Archived 1" (`e6-06-role-with-archived-chip-*`).
+
+**How the proposal absorbs it:**
+
+| Item | Proposal | Slice |
+|---|---|---|
+| Archive… and Delete permanently… in the header | Move both to the end of ⋯ More, as a separated danger group. Delete permanently… stays admin only. The header keeps Move ▾ · Message · Note. | 8 |
+| The destructive confirm button looks like Save | Use Clay (`--ccc-clay`) with white bold text for "Delete permanently" and keep the typed-name rule. Archive keeps the neutral primary, because nothing is lost. | 8 |
+| Archived profile half-locked | Show it read-only apart from what still works, and say so in the banner: "Archived. Read-only until you unarchive." List any tools that still work under the banner rather than scattered through the cards. | 8 |
+| Archived chip | It becomes an "Archived (1)" option in the "Showing: ▾" filter menu, at the bottom. | 4 |
+| Needs you | Archived candidates never appear in Needs you or its counts. | 5 |
+
+None of this changes what archive or delete do, who may do them, the typed-name check, the purge date, or the one access-log entry.
+
+### 11.2 The five deferred items (retro F-R8)
+
+| # | Deferred item | What the user sees today | Proposal | Slice |
+|---|---|---|---|---|
+| R1 | Purge dates shown as UTC days | The Records page and the profile's Records card show the purge day in UTC. For Central time that can read one day later than the hiring manager's calendar. | Show the **Central-time date on which the daily purge will actually run** for that record, labelled "Purge on Feb 1, 2027". The builder confirms the date against the cron's run time, because converting the day blindly could be a day off the other way. | 19 (with 16) |
+| R2 | Candidate holds on /records not linked to the profile | The "Active legal holds" list names a candidate, but you can't click through to release or review. | Each candidate hold links to the candidate's profile (to the newest application), and each role hold links to the role. | 19 (with 16) |
+| R3 | Safeguard "Complete" badge not optimistic | After you change the background check to Cleared, the "Not complete" badge waits for the save round-trip. | Update the badge at once, show "Saving…" beside the select, and roll back with the existing error box if the save fails. The hire gate stays server-side and unchanged. | 19 (with 11) |
+| R4 | Redacted-message wording at 23 hours | "Not confirmed — it may not have been sent. This message held a personal link, so it can't be sent again." reads as an error with no way out (`hm-04-profile-committee-vote-laptop`). | In the Activity timeline: "We couldn't confirm this email arrived. It held Maya's personal link, so we don't resend it." Add a button, **Send a new step email**, which runs the existing Send again step action and issues a fresh link. | 19 (with 10) |
+| R5 | 6.11's stage-removal refusal counts archived candidates | Removing a stage says `Can't remove "Applied": 2 candidates in it. Move them first.` One of the two is archived, and the list never shows archived people, so the hiring manager can't find them. | Name the split and the way out: `Can't remove "Applied": 2 candidates are in it, 1 of them archived. Move them, or unarchive and move the archived one, first.` Link "archived" to the role's Archived filter. The rule is unchanged: archived candidates still block removal. | 19 |
+
+**Open question for the hiring manager on R5** (only if they want a different rule): should archived candidates still block a stage's removal? I recommend **yes, keep blocking**, because they can be unarchived into that stage. So this is not listed as a decision in §9.
