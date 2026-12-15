@@ -52,6 +52,21 @@ describe("module direction lint rule", () => {
     },
   );
 
+  it.each([
+    ["app/(staff)/roles/[roleId]/lint-probe.tsx"],
+    ["src/access/lint-probe.ts"],
+    ["src/hiring/lint-probe.ts"],
+    ["src/platform/lint-probe.ts"],
+  ])("AD-32: only src/platform/ai.ts may import the Anthropic SDK, not %s", async (filePath) => {
+    for (const line of ['import Anthropic from "@anthropic-ai/sdk";', 'import { BetaMessage } from "@anthropic-ai/sdk/resources/beta";']) {
+      expect(await restrictedImports(filePath, `${line}\nexport const x = 1;\n`)).toHaveLength(1);
+    }
+  });
+
+  it("AD-32: src/platform/ai.ts may import the Anthropic SDK", async () => {
+    expect(await restrictedImports("src/platform/ai.ts", 'import Anthropic from "@anthropic-ai/sdk";\nexport const x = Anthropic;\n')).toEqual([]);
+  });
+
   it("src/hiring may import core and platform types", async () => {
     const code = 'import { person } from "@/src/core/schema";\nimport type { Tx } from "@/src/platform/db";\nexport const x: Tx | null = null;\nexport const y = person;\n';
     expect(await restrictedImports("src/hiring/lint-probe.ts", code)).toEqual([]);

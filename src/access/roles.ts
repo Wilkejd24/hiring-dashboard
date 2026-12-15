@@ -2,6 +2,7 @@ import { fieldErrors } from "@/src/core/errors";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import type { Permission } from "@/src/identity/permissions";
 import { lastContactByApplicationTx, staleCountByRoleTx, type LastContact } from "@/src/comms/contacts";
+import { decisionReadoutTx, type DecisionReadout } from "@/src/comms/decisions";
 import { listApplicationsTx, type ApplicationListItem } from "@/src/hiring/candidates";
 import { documentCountsTx } from "@/src/hiring/documents";
 import { HiringInputError } from "@/src/hiring/errors";
@@ -33,7 +34,7 @@ import { AccessRefusedError, assertAccess, withAccess, type Actor } from "./inde
  * Audit details hold only ids, enum values and counts (AD-15).
  */
 
-export type { RoleDetail, RoleSummary, ApplicationListItem, LastContact };
+export type { RoleDetail, RoleSummary, ApplicationListItem, LastContact, DecisionReadout };
 
 /** A role on the roles home, with E05-REQ-27's count of applications waiting 14+ days (0 unless Open or On Hold). */
 export type RoleListItem = HiringRoleListItem & { noContactCount: number };
@@ -98,6 +99,8 @@ export type RolePage = {
   stepCounts: Record<string, { completed: number; total: number }>;
   /** E05-REQ-24..26: last contact and the no-contact flag, by application id. */
   lastContact: Record<string, LastContact>;
+  /** OKR-2, E05-REQ-33: decided, told and told within 5 business days; null unless the role is Filled or Closed. */
+  decisionReadout: DecisionReadout | null;
 };
 
 /**
@@ -123,12 +126,14 @@ export async function getRole(actor: Actor | null, roleId: string, now: Date = n
       if (!role) return null;
       const applications = await listApplicationsTx(tx, roleId);
       const lastContact = await lastContactByApplicationTx(tx, applications.map((a) => a.id), now);
+      const ended = role.status === "filled" || role.status === "closed";
       return {
         role,
         applications,
         documentCounts: await documentCountsTx(tx, roleId),
         stepCounts: await stepCountsTx(tx, roleId),
         lastContact: Object.fromEntries(lastContact),
+        decisionReadout: ended ? await decisionReadoutTx(tx, roleId, now) : null,
       };
     },
   );
