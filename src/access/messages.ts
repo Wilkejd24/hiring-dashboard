@@ -35,6 +35,7 @@ import {
   type TemplateChange,
   type TemplateItem,
 } from "@/src/comms/templates";
+import { contactSchema, lastContactByApplicationTx, listContactsTx, logContactTx, type ContactItem, type ContactLogged, type LastContact } from "@/src/comms/contacts";
 import { applicationIdSchema } from "@/src/hiring/candidates";
 import { getDb } from "@/src/platform/db";
 import { APPLICATION_NOT_FOUND } from "./candidates";
@@ -48,7 +49,7 @@ import { hiringResult, permissionFirst } from "./roles";
  * only ids, enum values and counts: never addresses, subjects or bodies.
  */
 
-export type { MessageDraft, MessageItem, TemplateItem, TemplateOption };
+export type { ContactItem, LastContact, MessageDraft, MessageItem, TemplateItem, TemplateOption };
 export { DUPLICATE_TEMPLATE_NAME, TEMPLATE_CHANGED, TEMPLATE_GONE };
 
 /**
@@ -350,4 +351,58 @@ export async function restoreTemplate(actor: Actor | null, id: string, expectedU
   const refused = await permissionFirst<TemplateItem>(actor, "message.send", "message_template.restored", { type: "message_template", id });
   if (refused) return refused;
   return changeTemplate(actor, id, "message_template.restored", (tx, userId) => setTemplateRetiredTx(tx, id, userId, false, expectedUpdatedAt));
+}
+
+/*
+ * Logged contacts and the no-contact flag (story 5.3, E05-REQ-24..31, 40,
+ * INV-5, AD-28). Logging needs `message.send` (hiring manager, admin); an
+ * interviewer's attempt is refused and recorded. Reading needs
+ * `candidate.view`. Event `contact.logged` with ids, the way and
+ * `isDecision` only: never the note (INV-9).
+ */
+
+/**
+ * E05-REQ-29: the application's logged contacts, newest first, and its last
+ * contact (E05-REQ-24..26). Like messages, the read records no event of its
+ * own (`application.viewed` covers the profile).
+ */
+export async function listContacts(
+  actor: Actor | null,
+  applicationId: string,
+  now: Date = new Date(),
+): Promise<{ contacts: ContactItem[]; lastContact: LastContact | null }> {
+  await assertAccess(actor, { permission: "candidate.view", action: "application.viewed", record: { type: "application", id: applicationId } });
+  return getDb().transaction(async (tx) => ({
+    contacts: await listContactsTx(tx, applicationId),
+    lastContact: (await lastContactByApplicationTx(tx, [applicationId], now)).get(applicationId) ?? null,
+  }));
+}
+
+/**
+ * E05-REQ-28..30: logs a call, an outside email, a meeting or another
+ * contact, today or earlier, optionally as the decision. It resets the
+ * no-contact clock and adds a `contact_logged` history entry.
+ * Event `contact.logged` on the contact.
+ */
+export async function logContact(actor: Actor | null, applicationId: string, input: unknown, now: Date = new Date()): Promise<ActionResult<{ contactId: string }>> {
+  const refused = await permissionFirst<{ contactId: string }>(actor, "message.send", "contact.logged", { type: "application", id: applicationId });
+  if (refused) return refused;
+  const parsed = contactSchema.safeParse(input);
+  if (!parsed.success) return fail("invalid_input", "Check the highlighted fields.", fieldErrors(parsed.error));
+  if (!applicationIdSchema.safeParse(applicationId).success) return fail("not_found", APPLICATION_NOT_FOUND);
+  try {
+    const logged = await withAccess<ContactLogged | null>(
+      actor,
+      {
+        permission: "message.send",
+        action: "contact.logged",
+        record: { type: "logged_contact", id: (c) => c.contactId },
+        details: (c) => ({ applicationId: c.applicationId, roleId: c.roleId, way: c.way, isDecision: c.isDecision }),
+      },
+      (tx, a) => logContactTx(tx, applicationId, a.userId, parsed.data, now),
+    );
+    return logged ? ok({ contactId: logged.contactId }) : fail("not_found", APPLICATION_NOT_FOUND);
+  } catch (error) {
+    return hiringResult(error);
+  }
 }

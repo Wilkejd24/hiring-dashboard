@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { actorFromSession } from "@/src/access";
-import { draftMessage, retryMessage, sendMessage, type MessageDraft } from "@/src/access/messages";
+import { draftMessage, logContact, retryMessage, sendMessage, type MessageDraft } from "@/src/access/messages";
 import { errorFields } from "@/src/core/log";
 import { fail, type ActionResult } from "@/src/core/result";
 import type { MessageStatus } from "@/src/comms/model";
@@ -51,4 +51,17 @@ export async function retryMessageAction(messageId: string): Promise<SendResult>
   const result = await guarded(() => retryMessage(who, messageId));
   revalidatePath("/", "layout");
   return result.ok ? { ok: true, data: { status: result.data.status } } : result;
+}
+
+export type LogContactResult = ActionResult<{ contactId: string }>;
+
+/** E05-REQ-28..30: Log contact. */
+export async function logContactAction(
+  applicationId: string,
+  input: { contactedOn: string; way: string; note: string; isDecision: boolean },
+): Promise<LogContactResult> {
+  const who = await actor();
+  const result = await guarded(() => logContact(who, applicationId, input));
+  if (result.ok) revalidatePath("/", "layout");
+  return result;
 }

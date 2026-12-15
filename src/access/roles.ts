@@ -1,6 +1,7 @@
 import { fieldErrors } from "@/src/core/errors";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import type { Permission } from "@/src/identity/permissions";
+import { lastContactByApplicationTx, staleCountByRoleTx, type LastContact } from "@/src/comms/contacts";
 import { listApplicationsTx, type ApplicationListItem } from "@/src/hiring/candidates";
 import { documentCountsTx } from "@/src/hiring/documents";
 import { HiringInputError } from "@/src/hiring/errors";
@@ -17,7 +18,7 @@ import {
   updateRolePublicTx,
   updateRoleTx,
   type RoleDetail,
-  type RoleListItem,
+  type RoleListItem as HiringRoleListItem,
   type RoleStatusChange,
   type RoleSummary,
   type StagesSave,
@@ -32,7 +33,10 @@ import { AccessRefusedError, assertAccess, withAccess, type Actor } from "./inde
  * Audit details hold only ids, enum values and counts (AD-15).
  */
 
-export type { RoleDetail, RoleListItem, RoleSummary, ApplicationListItem };
+export type { RoleDetail, RoleSummary, ApplicationListItem, LastContact };
+
+/** A role on the roles home, with E05-REQ-27's count of applications waiting 14+ days (0 unless Open or On Hold). */
+export type RoleListItem = HiringRoleListItem & { noContactCount: number };
 
 /** E02-UX-104: the refusal message never mentions the record. */
 export const FORBIDDEN_MESSAGE = "Only the hiring manager can do that.";
@@ -69,12 +73,19 @@ export async function permissionFirst<T>(
 const invalid = <T>(error: Parameters<typeof fieldErrors>[0]) =>
   fail<T>("invalid_input", "Check the highlighted fields.", fieldErrors(error));
 
-/** Every role, for the roles home. Event `role.listed` with the count. */
-export async function listRoles(actor: Actor | null): Promise<RoleListItem[]> {
+/**
+ * Every role, for the roles home, each with its count of applications flagged
+ * for no contact (E05-REQ-27, AD-28: computed on read). Event `role.listed` with the count.
+ */
+export async function listRoles(actor: Actor | null, now: Date = new Date()): Promise<RoleListItem[]> {
   return withAccess(
     actor,
     { permission: "candidate.view", action: "role.listed", record: { type: "role" }, details: (r) => ({ count: r.length }) },
-    listRolesTx,
+    async (tx) => {
+      const roles = await listRolesTx(tx);
+      const stale = await staleCountByRoleTx(tx, now);
+      return roles.map((r) => ({ ...r, noContactCount: stale.get(r.id) ?? 0 }));
+    },
   );
 }
 
@@ -85,13 +96,15 @@ export type RolePage = {
   documentCounts: Record<string, number>;
   /** E04-REQ-36: completed and total steps by application id; absent means the application's version has no steps. */
   stepCounts: Record<string, { completed: number; total: number }>;
+  /** E05-REQ-24..26: last contact and the no-contact flag, by application id. */
+  lastContact: Record<string, LastContact>;
 };
 
 /**
  * One role with its current setup version and its applications, or null when
  * unknown (no event then). Event `role.viewed`.
  */
-export async function getRole(actor: Actor | null, roleId: string): Promise<RolePage | null> {
+export async function getRole(actor: Actor | null, roleId: string, now: Date = new Date()): Promise<RolePage | null> {
   return withAccess<RolePage | null>(
     actor,
     {
@@ -108,11 +121,14 @@ export async function getRole(actor: Actor | null, roleId: string): Promise<Role
     async (tx) => {
       const role = await getRoleTx(tx, roleId);
       if (!role) return null;
+      const applications = await listApplicationsTx(tx, roleId);
+      const lastContact = await lastContactByApplicationTx(tx, applications.map((a) => a.id), now);
       return {
         role,
-        applications: await listApplicationsTx(tx, roleId),
+        applications,
         documentCounts: await documentCountsTx(tx, roleId),
         stepCounts: await stepCountsTx(tx, roleId),
+        lastContact: Object.fromEntries(lastContact),
       };
     },
   );

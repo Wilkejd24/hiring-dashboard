@@ -3,7 +3,7 @@ title: 'Role steps and the questionnaire'
 type: feature
 ticket: '3'
 created: '2026-12-15'
-status: in-review
+status: built
 baseline_revision: '0751661a94d3c6eea4beeb5fcd0f6edd31e7bb23'
 route: full
 route_source: pinned
@@ -98,6 +98,8 @@ context:
 
 ## Plan Change Log
 
+- 2026-12-15 (review patches): open-on-apply steps now email the personal link at apply time (`step_sent`, system actor) because 4.5's acknowledgment is not built yet; 4.5 replaces it. Drafts are keyed by application and step, expire after 7 days and are cleared on expired, closed, no-cookie and forget pages.
+
 ## Review Triage Log
 
 ### Pass 1 (2026-12-15) — thorough: blind-hunter, edge-case-hunter, verification-gap, intent-alignment
@@ -124,6 +126,7 @@ Counts: medium 6, low 9 kept (all patch); rejected 5. Verbatim intent passed to 
 | 16 | Missing setup version at intake gives a TypeError (edge) | low | reject | The version is read in the same transaction that just used it; unreachable. |
 | 17 | Plan names `getApplicantSteps`; it lives in `getApplicantPage` (edge, intent) | false | reject | Recorded deviation in Implementation Notes (one gate call per view). |
 | 18 | No-email Send refusal and interviewer refusals reachable only by API (intent) | false | reject | The UI hides the actions; the server refusals are tested and recorded where they can happen. |
+| 20 | After patch #2: `stale_setup` compares version numbers, and a Draft role edits version 1 in place, so two people editing steps on a Draft role can still overwrite each other (implementer) | low | reject | Draft roles are set up by one hiring manager before opening; each save merges only its own keys, so stages are never lost. |
 | 19 | Open-on-apply writes no `candidate_step.sent` event (intent) | low | reject | Counted on `application.applied` (`openStepCount`); with #3 the email is also recorded by Comms. |
 
 ## Design Notes
@@ -139,3 +142,9 @@ Counts: medium 6, low 9 kept (all patch); rejected 5. Verbatim intent passed to 
 - `npm test` -- all pass (migrations.test.ts sandbox-only failure)
 - `npx drizzle-kit generate` -- no changes
 - `PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/s/165866473086/scratchpad/pw npm run e2e -- --trace off` -- all pass
+
+### Completion notes
+- Review patch run interrupted by a usage limit and a machine restart; redone from `a82c3b7`.
+- Merged origin/main (Epic 5's 0016_logged_contact and its "Last contact" column). Conflicts in the role page, `src/access/roles.ts` and test helpers resolved keeping both the Steps and Last contact columns.
+- Migration regenerated as `0017_candidate_steps.sql` (sha256 63f15e2cce3a622fe3032ad90216b99075ad75298c644de76a1f4335b2578bea); `meta/0016_snapshot.json` restored from main; snapshot chain checked; no drift. Expand only: three new tables.
+- Verification: typecheck and lint clean; `npm test` 556 passed, 31 skipped (`migrations.test.ts` sandbox-only failure); e2e 22/22.

@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 .DS_Store
 
 # secrets and local settings (names are in .dev.vars.example)

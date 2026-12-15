@@ -2,13 +2,13 @@ import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { APPLICATION_NOT_FOUND, getApplication, type ApplicationProfile } from "@/src/access/candidates";
 import { listDocuments } from "@/src/access/documents";
-import { listMessages, listMessageTemplates } from "@/src/access/messages";
+import { listContacts, listMessages, listMessageTemplates } from "@/src/access/messages";
 import { stageLabelText } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
-import { formatDay, formatMonthYear } from "../../../../format";
+import { dayCount, formatChurchDate, formatDay, formatMonthYear } from "../../../../format";
 import { Refused } from "../../../../refused";
-import { OriginBadge, OutcomeBadge, StageName } from "../../../badges";
+import { NO_CONTACT_CHIP, OriginBadge, OutcomeBadge, StageName } from "../../../badges";
 import { SavedMessage } from "../../../ui";
 import { NotAvailable } from "../../role-header";
 import { DocumentsCard } from "./documents-card";
@@ -50,9 +50,11 @@ export default async function CandidateProfilePage({
   }
   if (!app) return <NotAvailable message={APPLICATION_NOT_FOUND} />;
   const sends = can(staff.appRole, "message.send");
-  const [documents, messages, templates] = await Promise.all([
+  const now = new Date();
+  const [documents, messages, { contacts, lastContact }, templates] = await Promise.all([
     listDocuments(actorFromSession(staff), app.id),
     listMessages(actorFromSession(staff), app.id),
+    listContacts(actorFromSession(staff), app.id, now),
     sends ? listMessageTemplates(actorFromSession(staff)) : Promise.resolve([]),
   ]);
   const manages = can(staff.appRole, "candidate.manage");
@@ -140,6 +142,17 @@ export default async function CandidateProfilePage({
                 Setup version {app.setupVersion} · added {formatDay(app.createdAt)}
               </span>
             </div>
+            {lastContact ? (
+              <p className="mt-2 text-sm" data-testid="profile-last-contact">
+                {lastContact.noContact ? (
+                  <span className={NO_CONTACT_CHIP} data-testid="no-contact-flag">
+                    <span aria-hidden="true">⚠ </span>No contact for {dayCount(lastContact.daysSinceContact)}
+                  </span>
+                ) : (
+                  <span className="text-[#6d6a66]">Last contact {formatChurchDate(lastContact.lastContactOn, now)}</span>
+                )}
+              </p>
+            ) : null}
             {app.outcome && app.outcomeReason ? (
               <p className="mt-2 text-base" data-testid="profile-outcome-reason">
                 <span className="eyebrow">Reason</span>{" "}
@@ -227,6 +240,8 @@ export default async function CandidateProfilePage({
           <MessagesCard
             applicationId={app.id}
             messages={messages}
+            contacts={contacts}
+            hasOutcome={app.outcome !== null}
             templates={templates}
             canSend={sends}
             email={app.person.email}
