@@ -1,7 +1,7 @@
 ---
 type: initiative
 title: "Hiring dashboard"
-okrs: [OKR-1, OKR-2, OKR-3]
+okrs: [OKR-1, OKR-2, OKR-3, OKR-4]
 sources:
   - _bmad-output/initiative-hiring-dashboard/prd-hiring-dashboard/prd-hiring-dashboard.md
 companions:
@@ -28,6 +28,7 @@ The hiring manager, Chad, the personnel committee and the consistory run each hi
 | OKR-1 | Share of applicants acknowledged within 1 business day of applying | Unknown | 90% | 100% | 100%, within 1 hour | Email log in the tool, read at each hire's close | E04, E05 |
 | OKR-2 | Share of applicants who get a decision message within 5 business days of the hire decision | Unknown | 90% | 100% | 100%, within 2 business days | Email log in the tool, read at each hire's close | E05 |
 | OKR-3 | Applicant documents emailed as attachments during a hire | All of them | 3 or fewer | 0 | 0 | Hiring manager's count at each hire's close | E02, E03, E04 |
+| OKR-4 | Share of a new hire's checklist tasks due by the start date that are done or skipped by then (proposed 2026-12-15) | Unknown (paper) | 80% | 100% | 100%, hire's own tasks 3 days early | Onboarding readout on the profile at the start date | E08 |
 
 ## Capabilities
 
@@ -43,6 +44,8 @@ The hiring manager, Chad, the personnel committee and the consistory run each hi
 | CAP-8 | Records and export: retention, purge, legal hold, full export | E06 | — |
 | CAP-9 | Role safeguards: ministerial record, works-with-minors checklist, background-check status | E06 | — |
 | CAP-10 | Accounts and permissions: emailed-link sign-in, user accounts, permissions by app role | E01 | OKR-3 |
+| CAP-11 | Onboarding: Hired step with start date, checklist templates, welcome page, reminders | E08 | OKR-4 |
+| CAP-12 | Hiring polish: not-opened marker, who moved, note on a move, message undo window and delivery detail, suggested template | E09 | OKR-1, OKR-2 |
 
 ## Invariants
 
@@ -93,3 +96,5 @@ The hiring manager, Chad, the personnel committee and the consistory run each hi
 - Open question: Neon's free plan keeps only a short restore window, which may not meet INV-11 daily backups; and no epic owns the launch check (AD-12). Hiring manager; before the first real applicant.
 - Decision: 2026-12-13 epics adopted verbatim from the PRD Epic map, in the hiring manager's confirmed order E01 to E06.
 - Decision: 2026-12-14 synced with the parent PRD after the E02 epic PRD: CAP-2 adds rating, import of hires from earlier tools and search; the scoring non-goal allows a general rating; per-role access is Later; roles gain the On Hold status (E02-REQ-03).
+- Decision: 2026-12-15 (hiring manager, via BMad HQ): scope is hiring plus onboarding only; never payroll, benefits, time clocks, performance reviews, compensation or e-signature; basic staff records out for now. Onboarding is Epic 8 here, not a new initiative. Hiring polish is Epic 9. Both build after Epic 7. Source: _bmad-output/research-bamboohr-structure/research-bamboohr-structure.md.
+- Decision: 2026-12-15 (hiring manager): a Hired application is exempt from the applicant purge until the employment lawyer answers OQ-4.

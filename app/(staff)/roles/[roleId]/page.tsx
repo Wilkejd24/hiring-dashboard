@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getRole, ROLE_NOT_FOUND, type ApplicationListItem, type CurrentVotes, type LastContact, type NeedsYouReason, type RolePage } from "@/src/access/roles";
+import { listShareLinks } from "@/src/access/share-links";
 import { acceptsCandidates, acceptsImport, applicationRatings } from "@/src/hiring/model";
 import { stageLabelText } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
@@ -150,6 +151,15 @@ export default async function RoleCandidatesPage({
     </Link>
   ) : null;
 
+  // Story 7.15 (E07-REQ-88): managers of share links can tick open candidates on an Open or On hold role.
+  const canShare = can(staff.appRole, "share_link.manage") && acceptsCandidates(role.status);
+  const shareLinks = canShare ? await listShareLinks(actorFromSession(staff), role.id) : null;
+  const share = canShare
+    ? {
+        candidates: page.applications.filter((a) => a.outcome === null).map((a) => ({ id: a.id, name: a.name })),
+        links: (shareLinks?.links ?? []).filter((l) => l.status === "active").map((l) => ({ id: l.id, label: l.label })),
+      }
+    : null;
   const chips = chipsFor(page);
   // E07-REQ-74: a Filled or Closed role opens on All; every other role on Active.
   const defaultChip = ended ? "all" : "active";
@@ -183,7 +193,7 @@ export default async function RoleCandidatesPage({
 
   return (
     <section className="flex flex-col gap-4">
-      <RoleHeader role={role} tab="candidates" manages={manages} decisionReadout={page.decisionReadout} sends={can(staff.appRole, "message.send")} canImport={imports} canShare={can(staff.appRole, "share_link.manage") && acceptsCandidates(role.status)} waiting={page.decisionWaiting} />
+      <RoleHeader role={role} tab="candidates" manages={manages} decisionReadout={page.decisionReadout} sends={can(staff.appRole, "message.send")} canImport={imports} canShare={canShare} waiting={page.decisionWaiting} />
 
       {one(search.deleted) === "1" ? (
         <p role="status" className="rounded-md border border-l-4 border-charcoal bg-alabaster px-3 py-2.5 text-sm" data-testid="deleted-notice">
@@ -247,6 +257,7 @@ export default async function RoleCandidatesPage({
             contactOf={contactOf}
             votesOf={votesOf}
             needsOf={needsOf}
+            share={share}
           />
         </>
       )}

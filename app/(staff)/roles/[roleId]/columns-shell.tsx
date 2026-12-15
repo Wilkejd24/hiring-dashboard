@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { SelectionProvider } from "./selection";
 
 /**
  * Story 7.4 (E07-REQ-72): the candidate list's optional columns. Docs, Steps,
@@ -63,7 +64,7 @@ export function ColumnsShell({ children }: { children: React.ReactNode }) {
           ))}
         </div>
       </details>
-      {children}
+      <SelectionProvider>{children}</SelectionProvider>
     </div>
   );
 }
