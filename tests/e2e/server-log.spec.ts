@@ -42,7 +42,7 @@ async function signIn(page: Page, email: string) {
     if (response?.status() !== 429) break;
     await page.waitForTimeout(5_000);
   }
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/(roles)?$/);
 }
 
 const serverLog = () => readFile(E2E_SERVER_LOG, "utf8").catch(() => "");
@@ -58,7 +58,7 @@ test("a page error Next.js logs itself carries no search term or email address (
       WHEN (NEW.action = 'role.listed') EXECUTE FUNCTION e2e_fail_role_list()`);
     const before = (await serverLog()).length;
 
-    await page.goto("/");
+    await page.goto("/roles");
 
     // Positive control: the re-thrown error was logged, as its kind and Postgres code.
     await expect.poll(async () => (await serverLog()).slice(before), { timeout: 15_000 }).toContain("P0001");

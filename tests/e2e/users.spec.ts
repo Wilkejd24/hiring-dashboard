@@ -49,7 +49,7 @@ async function signIn(page: Page, email: string) {
     if (response?.status() !== 429) break;
     await page.waitForTimeout(5_000);
   }
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/(roles)?$/);
 }
 
 const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });

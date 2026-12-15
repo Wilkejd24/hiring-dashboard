@@ -54,7 +54,7 @@ async function signIn(page: Page, email: string) {
     if (response?.status() !== 429) break;
     await page.waitForTimeout(5_000);
   }
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/(roles)?$/);
 }
 
 /** E04-REQ-14: no horizontal scroll, and every visible control at least 44px tall. */

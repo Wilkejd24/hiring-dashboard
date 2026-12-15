@@ -43,7 +43,7 @@ async function signIn(page: Page, email: string) {
     if (response?.status() !== 429) break;
     await page.waitForTimeout(5_000);
   }
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/(roles)?$/);
 }
 
 async function addCandidate(hm: Page, roleUrl: string, name: string, email: string) {
@@ -108,7 +108,7 @@ test("hiring manager archives a candidate, finds them under Archived, and unarch
     await expect(rows.first()).toContainText("Kim Keeper");
     await hm.goto(`${roleUrl}?chip=all`);
     await expect(rows).toHaveCount(1);
-    await hm.goto("/");
+    await hm.goto("/roles");
     await expect(hm.getByTestId("role-row").filter({ hasText: ROLE }).getByTestId("role-row-count")).toContainText("1 active");
 
     // E06-REQ-29, 30: the Archived filter lists them; the profile opens with the banner.

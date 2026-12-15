@@ -43,7 +43,7 @@ async function signIn(page: Page, email: string) {
     if (response?.status() !== 429) break;
     await page.waitForTimeout(5_000);
   }
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/(roles)?$/);
 }
 
 test("hiring manager downloads a candidate's record as a ZIP from the profile; an admin downloads everything", async ({ browser }) => {

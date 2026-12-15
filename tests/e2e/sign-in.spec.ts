@@ -77,9 +77,9 @@ test("sign in from the emailed link, see name, role and banner, sign out, link r
   const laptop = await browser.newContext();
   const tab = await laptop.newPage();
   const landing = await openLink(tab, link);
-  await expect(tab).toHaveURL(/\/$/);
+  await expect(tab).toHaveURL(/\/(roles)?$/);
   expect(landing?.headers()["x-robots-tag"]).toBe("noindex, nofollow");
-  await expect(tab.getByRole("heading", { name: "Roles", level: 1 })).toBeVisible();
+  await expect(tab.getByRole("heading", { name: "Needs you", level: 1 })).toBeVisible();
   await expect(tab.getByTestId("app-role")).toHaveText("Admin");
 
   // Banner on every staff page (E01-REQ-15).

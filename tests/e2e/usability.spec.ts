@@ -46,7 +46,7 @@ async function signIn(page: Page, email: string) {
     if (response?.status() !== 429) break;
     await page.waitForTimeout(5_000);
   }
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/(roles)?$/);
 }
 
 /** The stage names in the editor, in order. */
@@ -363,7 +363,7 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
   expect(problems).toEqual([]);
 
   // REQ-05: Tab to a link and to a button shows the 3px Espresso ring, 2px offset.
-  await admin.goto("/");
+  await admin.goto("/roles");
   await expect(admin.getByRole("button", { name: "+ New role" })).toBeVisible();
   const focused: Record<string, { outline: string; offset: string }> = {};
   for (let i = 0; i < 40 && !(focused.A && focused.BUTTON); i++) {
