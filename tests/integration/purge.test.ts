@@ -230,6 +230,9 @@ describe("the daily purge", () => {
     const page = await getRecordsPage(hm, AFTER);
     expect(page.due.map((x) => x.applicationId)).toEqual([dana]);
     expect(page.keptHiredCount).toBe(1);
+    // INV-9: the Records page event carries counts only.
+    const viewed = (await auditEvents()).filter((e) => e.action === "records.viewed").at(-1)!;
+    expect(viewed.details).toEqual({ activeHoldCount: 0, dueCount: 1, keptHiredCount: 1 });
 
     const run = await runDailyPurge(AFTER);
     expect(run).toMatchObject({ applicationsPurged: 1, applicationsFailed: 0 });
