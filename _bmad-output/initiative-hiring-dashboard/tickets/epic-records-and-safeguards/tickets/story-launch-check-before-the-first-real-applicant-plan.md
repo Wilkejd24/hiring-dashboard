@@ -3,7 +3,7 @@ title: 'Launch check before the first real applicant'
 type: feature
 ticket: '3'
 created: '2026-12-14'
-status: built
+status: done
 baseline_revision: '8345a5ec719230b05acedadf8e419533186bacda'
 route: full
 route_source: auto
@@ -75,6 +75,8 @@ context: [_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/a
 - The launch-check record shall list each of the nine items with evidence, result and date, and one numbered person-step checklist.
 
 ## Implementation Notes
+
+- Closed 2026-12-15: every launch-check item is recorded as passed, waived or accepted in docs/launch-check/launch-check-record.md (PRs #35, #36, #56); launch date 2026-12-15.
 
 - 2026-12-14 (planning): the implementer does the code tasks and the README's code-facing lines (local `createrole`, app role paragraph in "Audit events are append-only", `LAUNCH_CHECK_DATE` row). The orchestrator writes `docs/runbooks/` and `docs/launch-check/` (they carry the read-only evidence gathered in planning).
 - 2026-12-14 (implementer): all code tasks done; drizzle-kit named the custom migration `0008_…`, renamed to `0009_app_role` per README and `0008_snapshot.json` restored. `DrizzleQueryError.name` is "Error", so `errorFields` falls back to the constructor name. Every `console.*` with an error in `src/`, `app/` and `worker.ts` uses `errorFields`, not only the listed sites. `send-failure.test.ts` expectation changed to the name only.
