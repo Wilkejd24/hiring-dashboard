@@ -3,14 +3,14 @@ title: 'Draft the writeup with AI'
 type: feature
 ticket: 2
 created: '2026-12-15'
-status: in-progress
+status: in-review
 baseline_revision: '1d18c72a44578b4990cdd63a2b67affe1251a135'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/tickets/story-draft-the-writeup-with-ai.md
@@ -91,6 +91,16 @@ context:
 ## Plan Change Log
 
 ## Review Triage Log
+
+**Pass 1 (quick lens, 2026-12-15).** Verdicts: high 0, medium 2, low 2, false 1. Patched 3, rejected 2.
+
+| # | Finding | Verdict | Route | Evidence / action |
+|---|---|---|---|---|
+| 1 | 60 s timeout per attempt with one retry lets a draft run ~120 s (E03-REQ-13) | medium | patch | SDK retries timed-out attempts; whole request now bounded by `AbortSignal.timeout(60s)` |
+| 2 | `messages.test.ts` reverts commit 6379e3d | false | reject | 6379e3d is on main but not yet in this branch; the diff shows main moving ahead, not a revert. Merging main before the PR brings it in |
+| 3 | A draft that returns after Cancel can replace new typing without the prompt | medium | patch | Cancel, Write and Edit disabled while drafting |
+| 4 | No UI test that the button is hidden without a key (E03-REQ-12) | low | reject | One-line condition in `page.tsx`; `aiDraftAvailable()` false and `unavailable` covered by integration tests; no component test harness in the repo |
+| 5 | README says the SDK lint ban covers every file; it covers app and src | low | patch | Wording narrowed |
 
 ## Design Notes
 
