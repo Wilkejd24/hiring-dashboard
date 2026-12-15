@@ -353,9 +353,9 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
     ["Role candidates", roleUrl],
     ["Role setup", setupUrl],
     ["Profile", profileUrl],
-    ["Users", "/users"],
-    ["Access log", "/access-log"],
-    ["Templates", "/templates"],
+    ["Users", "/settings/users"],
+    ["Access log", "/settings/access-log"],
+    ["Templates", "/settings/templates"],
   ] as const) {
     await admin.goto(url);
     problems.push(...(await sweep(admin, name)));

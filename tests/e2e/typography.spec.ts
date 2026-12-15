@@ -157,7 +157,7 @@ test("every staff page and the sign-in page use readable sans type (story 2.6)",
   const tinaContext = await browser.newContext();
   const tina = await tinaContext.newPage();
   await signIn(tina, TINA_EMAIL);
-  await tina.goto("/users");
+  await tina.goto("/settings/users");
   await expect(tina.getByText(REFUSED)).toBeVisible();
   await tinaContext.close();
 
@@ -233,11 +233,11 @@ test("every staff page and the sign-in page use readable sans type (story 2.6)",
   await expectReadableType(admin, "Search (no results)");
 
   // Users.
-  await admin.goto("/users");
+  await admin.goto("/settings/users");
   await expectReadableType(admin, "Users");
 
   // Access log. REQ-10: outcome badges in words.
-  await admin.goto("/access-log");
+  await admin.goto("/settings/access-log");
   await expectReadableType(admin, "Access log");
   const outcomes = await admin.getByTestId("access-log-outcome").allTextContents();
   expect(outcomes).toContain("Allowed");

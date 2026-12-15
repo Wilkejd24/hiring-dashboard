@@ -22,9 +22,9 @@ function summary(result: ActionResult<UserSummary>): UserFormState {
 }
 
 function revalidate(id?: string) {
-  revalidatePath("/users");
-  if (id) revalidatePath(`/users/${id}`);
-  revalidatePath("/access-log");
+  revalidatePath("/settings/users");
+  if (id) revalidatePath(`/settings/users/${id}`);
+  revalidatePath("/settings/access-log");
 }
 
 /** E01-REQ-08: add a user. */

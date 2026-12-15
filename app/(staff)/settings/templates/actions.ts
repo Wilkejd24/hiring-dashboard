@@ -25,7 +25,7 @@ async function run(call: (actor: ReturnType<typeof actorFromSession>) => Promise
     return fail("save_failed", FAILED_MESSAGE);
   }
   if (!result.ok) return result;
-  revalidatePath("/templates");
+  revalidatePath("/settings/templates");
   return { ok: true, data: { id: result.data.id } };
 }
 

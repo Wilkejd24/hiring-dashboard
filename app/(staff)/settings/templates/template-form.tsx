@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { FILL_INS, FILL_IN_MEANINGS } from "@/src/comms/fill-ins";
 import { BODY_MAX_LENGTH, messageKindLabel, SUBJECT_MAX_LENGTH, type SendableMessageKind } from "@/src/comms/model";
 import { TEMPLATE_NAME_MAX_LENGTH, templateFieldErrors } from "@/src/comms/template-schema";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../roles/ui";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../roles/ui";
 import {
   createTemplateAction,
   restoreTemplateAction,

@@ -1,7 +1,7 @@
 import { signOutAction } from "@/src/identity/actions";
 import Link from "next/link";
-import { can } from "@/src/identity/permissions";
 import { appRoleLabel, isLaunchChecked, requireStaffSession } from "@/src/identity/session";
+import { settingsTabsFor } from "./settings/tabs";
 import { HeaderMenu, type HeaderNavItem } from "./header-menu";
 import { HeaderSearch } from "./header-search";
 import { SessionKeepAlive } from "./session-keep-alive";
@@ -11,12 +11,11 @@ export const dynamic = "force-dynamic";
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
   const staff = await requireStaffSession();
 
+  // One Settings item for anyone with a tab; it opens the first tab (E07-REQ-100, 104).
+  const settingsTabs = settingsTabsFor(staff.appRole);
   const items: HeaderNavItem[] = [
     { href: "/roles", label: "Roles" },
-    ...(can(staff.appRole, "message.send") ? [{ href: "/templates", label: "Templates" }] : []),
-    ...(can(staff.appRole, "record.manage") ? [{ href: "/records", label: "Records" }] : []),
-    ...(can(staff.appRole, "user.manage") ? [{ href: "/users", label: "Users" }] : []),
-    ...(can(staff.appRole, "access_log.read") ? [{ href: "/access-log", label: "Access log" }] : []),
+    ...(settingsTabs[0] ? [{ href: settingsTabs[0].href, label: "Settings" }] : []),
   ];
 
   return (
