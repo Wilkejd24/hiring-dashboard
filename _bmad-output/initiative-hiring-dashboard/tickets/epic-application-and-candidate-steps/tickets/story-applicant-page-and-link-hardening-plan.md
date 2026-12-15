@@ -84,6 +84,24 @@ context:
 
 ## Review Triage Log
 
+Full review (personal data, public surfaces): adversarial, edge-case hunter, verification gap + intent alignment, over the diff from the baseline (743ddc1).
+
+| # | Lens | Finding | Decision |
+|---|------|---------|----------|
+| 1 | edge | A link was stamped with the request's start time, so a link issued during a long intake upload could sort after the acknowledgment link and break the ADR rule | patch: stamp at insert, test |
+| 2 | edge, adversarial | Repeat path in one transaction: an error outside the savepoint gave a 500 instead of the uniform answer | patch: catch, log, answer accepted |
+| 3 | edge | Misconfigured record for a new application had no savepoint, so its failure would roll back the application | patch: savepoint + log |
+| 4 | edge, adversarial, intent | A repeat with `BETTER_AUTH_URL` unset recorded nothing for staff | patch: record for repeats too, test |
+| 5 | edge, adversarial | Advisory locks now held for the whole save, unbounded wait | patch: `lock_timeout` 5s in the save transaction |
+| 6 | verification | In-transaction limit refusal, intake `store_failed` event and repeat address count untested | patch: tests |
+| 7 | verification, intent | Stale test comment; README rate-limit wording on repeats | patch |
+| 8 | adversarial | Concurrent bursts from one address can all store files before the in-transaction count refuses them | defer: bounded by Turnstile; pre-diff behaviour also stored on failure paths. Revisit with an in-flight cap if abuse is seen |
+| 9 | adversarial | Opening an older link no longer revokes a newer session | dismiss: the hiring manager's link rule (ADR) |
+| 10 | adversarial | Concurrent open of an older and a newer link can answer 303 with a cookie refused next request | defer: low, self-correcting (applicant lands on /my/expired and uses the newer link) |
+| 11 | adversarial | `misconfigured` stored in the error-kind field; no cap on repeated misconfigured rows | dismiss: one row per real application is the evidence staff need; the kind is a named constant |
+| 12 | adversarial | "uploaded_by null means applicant sent it" is an implicit invariant | defer: note for any future system-attached document; INV-8 test guards today's paths |
+| 13 | adversarial | `countRateTx` naming and its own transaction | dismiss: nit |
+
 ## Verification
 
 **Commands:**
