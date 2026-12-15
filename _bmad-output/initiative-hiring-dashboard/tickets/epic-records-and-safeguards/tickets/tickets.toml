@@ -47,3 +47,78 @@ risk = "low"
 references = ["retrospective — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/epic-candidate-profiles-and-notes-retrospective.md, Findings F-R1, F-R2, F-R4, F-R6; Action items A3"]
 notes = ["Decision: 2026-12-14 the hiring manager placed this story in Epic 6, not Epic 2, so Epic 2 closes cleanly; due before the next import (the real imports for both searches already ran and passed).", "Decision: 2026-12-14 the hiring manager cut the scope: imports are rare (one initial import, a handful of applicants); no migration, no sweep change, no resume path."]
 refine = true
+
+[[entry]]
+id = 5
+type = "story"
+title = "Role safeguards: ministerial duties and the minors checklist"
+description = "A ministerial role records its ministerial duties, and each application in a works-with-minors role carries a checklist with background-check status; neither role can mark anyone Hired until its safeguard is complete."
+verify = "Integration tests: Hired is refused for a minors role with an open checklist item and for a ministerial role with no duties recorded, each refusal naming what is missing; checklist and duties changes write audit events; interviewers are refused. E2E: the checklist on a profile."
+covers = ["E06-REQ-22", "E06-REQ-23", "E06-REQ-24", "E06-REQ-25", "E06-REQ-26", "E06-REQ-27"]
+hitl = false
+risk = "medium"
+references = ["design — docs/brand/DESIGN.md"]
+refine = true
+
+[[entry]]
+id = 6
+type = "story"
+title = "Retention dates and legal hold"
+description = "Each profile shows when each application will be purged, and the hiring manager can place and release a legal hold on a candidate or a role with a reason; a records page lists holds and purges due in the next 30 days. Nothing is deleted yet."
+verify = "Unit tests for the retention clock (role closed, imported, reopened, no outcome); integration tests for placing and releasing holds with audit events and refusals; e2e for the records page and the profile's purge date."
+covers = ["E06-REQ-01", "E06-REQ-02", "E06-REQ-03", "E06-REQ-04", "E06-REQ-05", "E06-REQ-06", "E06-REQ-07", "E06-REQ-08", "E06-REQ-09", "E06-REQ-10", "E06-REQ-15"]
+hitl = false
+risk = "medium"
+references = ["architecture — _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, AD-8", "design — docs/brand/DESIGN.md"]
+refine = true
+
+[[entry]]
+id = 7
+type = "story"
+title = "Daily purge"
+description = "A daily job deletes every application past its purge date that no hold covers, with everything that holds its data, then the person and their stored files once nothing is left, and records each purge with counts only."
+verify = "Integration tests seed every applicant table, run the purge and find no row left for the purged application, the held one untouched, and one record.purged event per application; a guard test fails when a new table references application, person or document without purge coverage."
+covers = ["E06-REQ-11", "E06-REQ-12", "E06-REQ-13", "E06-REQ-14", "E06-REQ-15a"]
+after = [6]
+hitl = false
+risk = "high"
+references = ["architecture — _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, AD-8"]
+notes = ["Deletes personal data: full code review; BMad HQ sends the PR to the hiring manager."]
+refine = true
+
+[[entry]]
+id = 8
+type = "story"
+title = "Export a candidate's record"
+description = "The hiring manager downloads one ZIP holding a candidate's complete record as JSON plus every document under its own name."
+verify = "Integration test: the ZIP's JSON holds every seeded table's rows for the candidate and only theirs, and every document's bytes; an interviewer is refused and recorded; one record.exported event with counts."
+covers = ["E06-REQ-16", "E06-REQ-17", "E06-REQ-19", "E06-REQ-20", "E06-REQ-21"]
+after = [6]
+hitl = false
+risk = "high"
+notes = ["Exports personal data: full code review; BMad HQ sends the PR to the hiring manager."]
+refine = true
+
+[[entry]]
+id = 9
+type = "story"
+title = "Export the whole system"
+description = "An admin downloads one ZIP holding every role and every candidate's export."
+verify = "Integration test: the ZIP holds every role and one folder per candidate matching the single-candidate export; a hiring manager without the admin permission is refused and recorded."
+covers = ["E06-REQ-18", "E06-REQ-19", "E06-REQ-20", "E06-REQ-21"]
+after = [8]
+hitl = false
+risk = "high"
+notes = ["Exports personal data: full code review; BMad HQ sends the PR to the hiring manager."]
+refine = true
+
+[[entry]]
+id = 10
+type = "story"
+title = "A stuck message can't send twice"
+description = "A message stuck Sending can be retried safely only while the email service still remembers its idempotency key; after that the hiring manager confirms before a fresh send."
+verify = "Unit and integration tests: a stale Sending message under 23 hours retries with the same key; over 23 hours plain retry is refused and the confirmed resend uses a new key and is recorded."
+hitl = false
+risk = "low"
+references = ["prd — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-messages/prd-epic-candidate-messages/prd-epic-candidate-messages.md"]
+refine = true
