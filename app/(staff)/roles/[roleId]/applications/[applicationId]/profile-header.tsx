@@ -67,6 +67,8 @@ export function ProfileActions(p: ProfileActionsProps) {
   const [edit, setEdit] = useState(p.initialOpen === "edit" && p.can.edit);
   const [panel, setPanel] = useState<"records" | "links" | "other" | null>(null);
   const [archive, setArchive] = useState(false);
+  // A decline that is still saving and sending keeps the Move dialog mounted after the application ends.
+  const [moveFlow, setMoveFlow] = useState(false);
   const [remove, setRemove] = useState(false);
   // E05-REQ-45: the outcome's template, or none (the message opens empty).
   const [prompt, setPrompt] = useState<{ template: TemplateOption | null } | null>(null);
@@ -140,14 +142,17 @@ export function ProfileActions(p: ProfileActionsProps) {
         className={`${hasActions ? "" : "max-[759px]:hidden "}fixed inset-x-0 bottom-0 z-20 flex items-start gap-2 border-t border-alabaster bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] min-[760px]:static min-[760px]:z-auto min-[760px]:border-0 min-[760px]:bg-transparent min-[760px]:p-0`}
         data-testid="profile-actions"
       >
-        {p.can.move ? (
+        {p.can.move || moveFlow ? (
           <MoveMenu
+            visible={p.can.move}
+            onFlow={setMoveFlow}
             candidate={p.candidate}
             stages={p.stages}
             currentStageId={p.currentStageId}
             setupVersion={p.setupVersion}
             currentSetupVersion={p.currentSetupVersion}
             defaultOpen={p.initialOpen === "move"}
+            tell={{ canSend: p.can.message, email: p.email, templates: p.templates }}
           />
         ) : null}
         {p.can.reopen ? <ReopenButton candidate={p.candidate} /> : null}
