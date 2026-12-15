@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { openTab } from "./profile-tabs";
 
 /**
  * Story 20 (E07-REQ-116..118): Previous and Next on the profile step through the role page's list the user came
@@ -121,7 +122,7 @@ test("Previous and Next follow the list the profile was opened from, keep the ta
     await hm.goto(`${roleUrl}?chip=stage:${interviewId}&sort=name`);
     await hm.getByRole("link", { name: "Bea Pager" }).click();
     await expect(hm.getByTestId("pager-position")).toHaveText("1 of 2");
-    await hm.getByRole("tab", { name: /^Activity/ }).click();
+    await openTab(hm, "Activity");
     await hm.getByTestId("pager-next").click();
     await expect(hm.getByRole("heading", { name: "Cy Pager", level: 1 })).toBeVisible();
     await expect(hm.getByTestId("pager-position")).toHaveText("2 of 2");
