@@ -171,6 +171,16 @@ export default async function CandidateProfilePage({
           ) : null}
           {canReopen ? <ReopenButton candidate={candidate} /> : null}
         </div>
+        {app.shareLinkLabels.length > 0 ? (
+          <p className="mt-3 flex flex-wrap items-center gap-1.5 text-sm" data-testid="profile-share-links">
+            <span className="eyebrow">On share links</span>
+            {app.shareLinkLabels.map((label, i) => (
+              <span key={i} className="rounded-sm bg-alabaster px-2 py-0.5 text-xs font-semibold" data-testid="profile-share-link">
+                {label}
+              </span>
+            ))}
+          </p>
+        ) : null}
         <div className="mt-4">
           <RatingControl applicationId={app.id} rating={app.rating} canRate={rates} />
         </div>

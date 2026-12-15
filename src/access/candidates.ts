@@ -16,6 +16,7 @@ import {
 import { listHistoryTx, type HistoryItem } from "@/src/hiring/moves";
 import { listNotesTx, type NoteItem } from "@/src/hiring/notes";
 import { roleIdSchema } from "@/src/hiring/roles";
+import { activeLinkLabelsTx } from "@/src/hiring/share-links";
 import { getWriteupTx, type WriteupView } from "@/src/hiring/writeups";
 import { withAccess, type Actor } from "./index";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
@@ -29,7 +30,13 @@ import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
 export type { ApplicationDetail, HistoryItem, NoteItem, OtherApplication, WriteupView };
 
 /** The profile: the application with its writeup, notes and history (E02-UX-31, E03-REQ-06). */
-export type ApplicationProfile = ApplicationDetail & { writeup: WriteupView | null; notes: NoteItem[]; history: HistoryItem[] };
+export type ApplicationProfile = ApplicationDetail & {
+  writeup: WriteupView | null;
+  notes: NoteItem[];
+  history: HistoryItem[];
+  /** E03-REQ-25: labels of the Active share links that include this application. */
+  shareLinkLabels: string[];
+};
 
 export const APPLICATION_NOT_FOUND = "This candidate isn't available.";
 
@@ -137,6 +144,7 @@ export async function getApplication(
         hasWriteup: a.writeup !== null,
         noteCount: a.notes.length,
         historyCount: a.history.length,
+        activeShareLinkCount: a.shareLinkLabels.length,
       }),
     },
     async (tx) => {
@@ -147,6 +155,7 @@ export async function getApplication(
         writeup: await getWriteupTx(tx, app.id),
         notes: await listNotesTx(tx, app.id),
         history: await listHistoryTx(tx, app.id),
+        shareLinkLabels: await activeLinkLabelsTx(tx, app.id),
       };
     },
   );

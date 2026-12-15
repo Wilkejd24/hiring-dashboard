@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getRole, ROLE_NOT_FOUND, type ApplicationListItem, type LastContact, type RolePage } from "@/src/access/roles";
+import { listShareLinks } from "@/src/access/share-links";
 import { acceptsCandidates, acceptsImport, applicationRatings } from "@/src/hiring/model";
 import { stageLabelText } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
@@ -8,7 +9,9 @@ import { requireStaffSession } from "@/src/identity/session";
 import { dayCount, formatChurchDate, formatDay } from "../../format";
 import { Refused } from "../../refused";
 import { NO_CONTACT_CHIP, OriginBadge, OutcomeBadge, RatingBadge, StageName } from "../badges";
+import { SavedMessage } from "../ui";
 import { AddCandidateButton } from "./add-candidate-dialog";
+import { ShareLinksCard } from "./share-links-card";
 import { NotAvailable, RoleHeader } from "./role-header";
 
 export const dynamic = "force-dynamic";
@@ -115,6 +118,20 @@ export default async function RoleCandidatesPage({
     <Link href={`/roles/${role.id}/import`} className="rounded-md border border-charcoal bg-white px-3 py-1.5 text-sm font-semibold text-charcoal no-underline hover:bg-alabaster" data-testid="import-csv">
       Import CSV
     </Link>
+  ) : null;
+
+  // E03-REQ-24, 35: every role past Draft lists its share links (interviewers read them too).
+  const shareLinks = role.status === "draft" ? null : await listShareLinks(actorFromSession(staff), role.id);
+  const shareCard = shareLinks ? (
+    <ShareLinksCard
+      roleId={role.id}
+      links={shareLinks.links}
+      openedCount={shareLinks.openedCount}
+      candidates={page.applications.filter((a) => a.outcome === null).map((a) => ({ id: a.id, name: a.name }))}
+      roleCandidates={page.applications.map((a) => ({ id: a.id, name: a.name, outcome: a.outcome }))}
+      canManage={can(staff.appRole, "share_link.manage")}
+      shareable={acceptsCandidates(role.status)}
+    />
   ) : null;
 
   const chips = chipsFor(page);
@@ -261,6 +278,8 @@ export default async function RoleCandidatesPage({
           </div>
         </>
       )}
+      {shareCard}
+      <SavedMessage />
     </section>
   );
 }
