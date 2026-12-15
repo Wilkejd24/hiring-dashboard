@@ -143,7 +143,7 @@ export function WriteupCard({
   }
 
   return (
-    <div className="order-1 rounded-lg border border-alabaster bg-white p-5" data-testid="writeup-card">
+    <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="writeup-card">
       <div className="flex items-center justify-between gap-2">
         <h4 className="m-0">Writeup</h4>
         {canWrite && writeup && !editing ? (

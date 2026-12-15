@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE, E2E_SERVER_LOG } from "../../playwright.config";
+import { openTab } from "./profile-tabs";
 
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
 const HM_EMAIL = "petra.manager@example.org";
@@ -209,8 +210,11 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   await hm.getByRole("link", { name: APPLICANT.name }).click();
   await expect(hm.getByTestId("origin-badge")).toHaveText("Applied");
   await expect(hm.getByTestId("profile-stage")).toHaveText("Applied");
+  await openTab(hm, "Application");
   await expect(hm.getByTestId("documents-card")).toContainText(RESUME_NAME);
+  await openTab(hm, "Activity");
   await expect(hm.getByTestId("history-card")).toContainText(`Theodora applied`);
+  await openTab(hm, "Application");
 
   // E04-REQ-20, INV-8 (story 4.6): a document the hiring manager uploads is not on the applicant's page.
   const staffDocs = hm.getByTestId("documents-card");

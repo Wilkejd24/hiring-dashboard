@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_BASE_URL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { openTab } from "./profile-tabs";
 
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
 const HM_EMAIL = "dora.manager@example.org";
@@ -135,6 +136,18 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   await add.getByRole("button", { name: "Add candidate" }).click();
   await expect(hm).toHaveURL(/\/applications\/[0-9a-f-]+$/);
   const samUrl = hm.url();
+  // E07-REQ-113, 114: at 1440px the Overview has a side panel and shows the PDF resume inline; below 1100px only Open.
+  await hm.setViewportSize({ width: 1440, height: 900 });
+  await expect(hm.getByTestId("side-panel")).toContainText("sam.docs@example.org");
+  await expect(hm.getByTestId("side-applied")).toContainText("0 days ago");
+  const frame = hm.getByTestId("overview-pdf-frame");
+  await expect(frame).toBeVisible();
+  expect((await frame.boundingBox())!.height).toBeGreaterThanOrEqual(640);
+  await expect(hm.getByTestId("overview-document").getByRole("button", { name: "Open" })).toBeVisible();
+  await hm.setViewportSize({ width: 1000, height: 800 });
+  await expect(frame).toBeHidden();
+  await hm.setViewportSize({ width: 1280, height: 720 });
+  await openTab(hm, "Application");
   const card = hm.getByTestId("documents-card");
   await expect(card.getByTestId("document-row")).toHaveCount(1);
   await expect(card.getByTestId("document-row").first()).toContainText("Resume.pdf");
@@ -196,7 +209,7 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   await hm.goto(roleUrl);
   const samRow = hm.getByTestId("candidate-row").filter({ hasText: "Sam Rivera" });
   await expect(samRow.getByTestId("document-count")).toHaveText("5");
-  await hm.goto(samUrl);
+  await hm.goto(`${samUrl}?tab=application`);
   await card.getByRole("button", { name: "Remove Resume copy.pdf" }).click();
   const remove = hm.getByTestId("remove-document-dialog");
   await expect(remove.getByRole("heading", { name: "Remove Resume copy.pdf?" })).toBeVisible();
@@ -205,6 +218,7 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   await expect(card.getByTestId("document-row")).toHaveCount(4);
   await expect(card.getByRole("button", { name: "Resume copy.pdf" })).toHaveCount(0);
   // E02-REQ-32 (checked by the second of 2.2 and 2.3 to merge): uploads and removals reach the profile history.
+  await openTab(hm, "Activity");
   const history = hm.getByTestId("history-card");
   await expect(history).toContainText("uploaded Resume copy.pdf");
   await expect(history).toContainText("removed Resume copy.pdf");
@@ -223,6 +237,7 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   await expect(hm.getByTestId("duplicate-notice")).toHaveText(
     "Sam Rivera already has an application for Worship Leader. The resume wasn't attached. Upload it below if you still need it.",
   );
+  await openTab(hm, "Application");
   await expect(card.getByTestId("document-row")).toHaveCount(4);
   await expect(card.getByRole("button", { name: "Resume v2.pdf" })).toHaveCount(0);
 
@@ -230,7 +245,7 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   const ianContext = await browser.newContext({ acceptDownloads: true });
   const ian = await ianContext.newPage();
   await signIn(ian, IAN_EMAIL);
-  await ian.goto(samUrl);
+  await ian.goto(`${samUrl}?tab=application`);
   const ianCard = ian.getByTestId("documents-card");
   await expect(ianCard.getByTestId("document-row")).toHaveCount(4);
   await expect(ianCard.getByRole("button", { name: "Upload" })).toHaveCount(0);

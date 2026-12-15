@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import type { NoteItem } from "@/src/access/candidates";
 import { formatDay, formatDayTime } from "../../../../format";
@@ -18,16 +19,21 @@ export function NotesCard({
   currentUserId,
   notes,
   canWrite,
+  limit,
+  allHref,
 }: {
   currentUserId: string;
   notes: NoteItem[];
   canWrite: boolean;
+  /** E07-REQ-22: the Overview shows the latest few; the rest are on the Activity tab. */
+  limit?: number;
+  allHref?: string;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
   useUnsavedGuard(editing !== null, DISCARD);
 
   return (
-    <div className="order-1 rounded-lg border border-alabaster bg-white p-5" data-testid="notes-card">
+    <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="notes-card">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="m-0">Notes on this application</h4>
         {canWrite ? (
@@ -40,7 +46,7 @@ export function NotesCard({
         <p className="mt-3 text-sm text-[#6d6a66]">No notes yet.</p>
       ) : (
         <ul className="mt-2">
-          {notes.map((n) => (
+          {(limit ? notes.slice(0, limit) : notes).map((n) => (
             <NoteRow
               key={n.id}
               note={n}
@@ -52,6 +58,13 @@ export function NotesCard({
           ))}
         </ul>
       )}
+      {limit && allHref && notes.length > limit ? (
+        <p className="mt-2 text-sm">
+          <Link href={allHref} scroll={false} className="font-semibold underline underline-offset-4" data-testid="all-notes-link">
+            All {notes.length} notes
+          </Link>
+        </p>
+      ) : null}
     </div>
   );
 }

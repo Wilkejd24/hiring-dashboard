@@ -80,7 +80,7 @@ export function CommitteeCard({
   const offerReason = saved ? `${voteBodyLabel(saved.body)} vote: ${voteOutcomeLabel(saved.outcome)} (${formatChurchDate(saved.decidedOn)}).` : "";
 
   return (
-    <div className="order-1 rounded-lg border border-alabaster bg-white p-5" data-testid="committee-card">
+    <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="committee-card">
       <h4>Committee</h4>
 
       <h5 className="eyebrow mt-3">Votes</h5>

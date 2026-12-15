@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { openTab } from "./profile-tabs";
 
 /**
  * Story 5.5, message-rule hardening (E05-REQ-42, 44, 45, 47, 48): a candidate
@@ -117,6 +118,7 @@ test("reopened then hired is untold; no Welcome aboard starts empty; unconfirmed
     const send = hm.getByTestId("send-message-dialog");
     await send.getByRole("button", { name: "Send", exact: true }).click();
     await expect(send).toBeHidden();
+    await openTab(hm, "Activity");
     await expect(hm.getByTestId("message-status")).toHaveText("Sent");
 
     // Reopened, then hired: the earlier decision message doesn't tell the hire, so the prompt shows.
@@ -181,7 +183,7 @@ test("reopened then hired is untold; no Welcome aboard starts empty; unconfirmed
     await expect(hm.getByLabel("Message", { exact: true })).toHaveValue("");
 
     // E05-REQ-47, 48: Rae's call logged on the wrong day and not ticked; corrected with a reason.
-    await hm.goto(raeUrl);
+    await hm.goto(`${raeUrl}?tab=activity`);
     await hm.getByTestId("messages-card").getByRole("button", { name: "Log contact" }).click();
     const log = hm.getByTestId("log-contact-dialog");
     const today = await log.getByLabel("Date").inputValue();
@@ -217,7 +219,7 @@ test("reopened then hired is untold; no Welcome aboard starts empty; unconfirmed
        VALUES ($1, $2, 'decision', 'rae.reopened.e2e@example.org', 'Welcome late', 'Welcome.', 'failed', 'refused', 1, $3, now(), now())`,
       [late, raeId, late],
     );
-    await hm.goto(raeUrl);
+    await hm.goto(`${raeUrl}?tab=activity`);
     const lateRow = hm.getByTestId("message").filter({ hasText: "Welcome late" });
     await expect(lateRow.getByTestId("message-retry-blocked")).toHaveText("Not sent again: this candidate was already told.");
     await expect(lateRow.getByRole("button", { name: "Try again" })).toHaveCount(0);
@@ -225,12 +227,12 @@ test("reopened then hired is untold; no Welcome aboard starts empty; unconfirmed
     // D12, E05-REQ-49: another hiring manager sees no Correct on Rhea's contact; an admin does.
     const other = await (await browser.newContext()).newPage();
     await signIn(other, OTHER_HM_EMAIL);
-    await other.goto(raeUrl);
+    await other.goto(`${raeUrl}?tab=activity`);
     await expect(other.getByTestId("logged-contact")).toBeVisible();
     await expect(other.getByTestId("logged-contact").getByRole("button", { name: /^Correct/ })).toHaveCount(0);
     const admin = await (await browser.newContext()).newPage();
     await signIn(admin, E2E_ADMIN_EMAIL);
-    await admin.goto(raeUrl);
+    await admin.goto(`${raeUrl}?tab=activity`);
     await expect(admin.getByTestId("logged-contact").getByRole("button", { name: /^Correct the phone contact of/ })).toBeVisible();
   } finally {
     await pool.query(`UPDATE message_template SET retired_at = NULL WHERE id = $1`, [WELCOME_ABOARD]);

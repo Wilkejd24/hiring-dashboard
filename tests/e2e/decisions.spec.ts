@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { openTab } from "./profile-tabs";
 
 /**
  * Story 5.4 (E05-UJ-4, E05-REQ-32..40, OKR-2): the prompt after a decline or a
@@ -130,6 +131,7 @@ test("decline prompts a decision message; after close-out the readout counts who
   await expect(send.getByRole("radio", { name: "Decision" })).toBeChecked();
   await send.getByRole("button", { name: "Send", exact: true }).click();
   await expect(send).toBeHidden();
+  await openTab(hm, "Activity");
   await expect(hm.getByTestId("message-status")).toHaveText("Sent");
 
   // No email address: no prompt.
@@ -228,7 +230,7 @@ test("decline prompts a decision message; after close-out the readout counts who
 
   // Ben (no email) and Fay are told by phone, logged as the decision: everyone told, no link.
   for (const url of [benUrl, fayUrl]) {
-    await hm.goto(url);
+    await hm.goto(`${url}?tab=activity`);
     await hm.getByTestId("messages-card").getByRole("button", { name: "Log contact" }).click();
     const log = hm.getByTestId("log-contact-dialog");
     await log.getByLabel("This was the decision").check();
@@ -245,7 +247,7 @@ test("decline prompts a decision message; after close-out the readout counts who
   await ivy.goto(roleUrl);
   await expect(ivy.getByTestId("decision-readout-text")).toHaveText("Decision messages: 5 of 5 told · 5 within 5 business days");
   await expect(ivy.getByTestId("send-decisions-link")).toHaveCount(0);
-  await ivy.goto(anaUrl);
+  await ivy.goto(`${anaUrl}?tab=activity`);
   await expect(ivy.getByTestId("messages-card")).toBeVisible();
   await expect(ivy.getByTestId("decision-prompt")).toHaveCount(0);
   await ivy.goto(`${roleUrl}/decisions`);

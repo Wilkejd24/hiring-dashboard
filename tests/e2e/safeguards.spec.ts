@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { openTab } from "./profile-tabs";
 
 /**
  * Story 6.5 (E06-REQ-24..26): the works-with-minors checklist on a profile. Hired
@@ -119,6 +120,7 @@ test("works-with-minors checklist: the background check gates Record hire", asyn
   await expect(card.getByTestId("safeguard-status")).toHaveText("Complete");
   await hm.reload();
   await expect(hm.getByTestId("safeguard-checklist").getByLabel("Background check")).toHaveValue("cleared");
+  await openTab(hm, "Activity");
   await expect(hm.getByTestId("history-card")).toContainText("set Background check to Cleared");
 
   // An interviewer reads the checklist without a control.
