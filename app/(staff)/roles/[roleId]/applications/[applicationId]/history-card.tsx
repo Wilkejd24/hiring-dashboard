@@ -58,7 +58,7 @@ function describe(h: HistoryItem, first: string): React.ReactNode {
     case "message_failed":
       return `couldn't send ${first} a message${h.to ? ` (${h.to})` : ""}`;
     case "contact_logged":
-      return "logged a contact";
+      return `logged a contact${h.to ? ` (${h.to})` : ""}`;
     // Epic 3 (AD-30): entries hold no writeup or feedback text.
     case "writeup_updated":
       return "updated the writeup";

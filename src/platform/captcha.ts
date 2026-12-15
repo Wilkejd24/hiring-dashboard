@@ -12,6 +12,20 @@ import { errorFields } from "@/src/core/log";
 export type HumanCheck = "passed" | "failed" | "skipped" | "unavailable";
 export type HumanVerifier = (token: string | null, ip: string | null) => Promise<HumanCheck>;
 
+/** The widget's `data-action` on the apply page; siteverify must echo it back. */
+export const TURNSTILE_ACTION = "apply";
+
+/** The host Turnstile must report the token was solved on: BETTER_AUTH_URL's, or null to skip that comparison. */
+function expectedHostname(): string | null {
+  const url = process.env.BETTER_AUTH_URL?.trim();
+  if (!url) return null;
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return null;
+  }
+}
+
 const SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const TIMEOUT_MS = 10_000;
 
@@ -34,8 +48,14 @@ const turnstile: HumanVerifier = async (token, ip) => {
       console.error("turnstile.unavailable", { status: response.status });
       return "unavailable";
     }
-    const result = (await response.json()) as { success?: unknown };
-    return result.success === true ? "passed" : "failed";
+    // Cloudflare's siteverify rules: success, solved on this app's host, for the apply widget's action.
+    // Never logged: the token, the hostname or the address.
+    const result = (await response.json()) as { success?: unknown; hostname?: unknown; action?: unknown };
+    if (result.success !== true) return "failed";
+    const host = expectedHostname();
+    if (host !== null && result.hostname !== host) return "failed";
+    if (result.action !== TURNSTILE_ACTION) return "failed";
+    return "passed";
   } catch (error) {
     // Never the token or the address: only the error's kind.
     console.error("turnstile.unavailable", errorFields(error));

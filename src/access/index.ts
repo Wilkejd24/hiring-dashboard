@@ -28,7 +28,7 @@ export type UserActor = {
  * no permission, so `withAccess` refuses it; its events are written by
  * `recordSystemEvent` with no user and `details.actor: "system"`.
  */
-export type SystemActor = { kind: "system"; job: "text_extraction" | "comms" | "intake_prune" };
+export type SystemActor = { kind: "system"; job: "text_extraction" | "comms" | "intake_prune" | "applicant_link" };
 
 /**
  * Someone not signed in using the public application form (AD-E4-1). It
@@ -36,6 +36,15 @@ export type SystemActor = { kind: "system"; job: "text_extraction" | "comms" | "
  * `withPublicIntake` (src/access/public.ts) with no user and `details.actor: "public"`.
  */
 export type PublicActor = { kind: "public" };
+
+/**
+ * An applicant holding a working personal link (AD-E4-1, AD-E4-2), scoped to
+ * that one application: every applicant read takes `applicationId` from here,
+ * never from the request (INV-8). It holds no permission, so `withAccess`
+ * refuses it; its events are written by `withApplicantAccess`
+ * (src/access/applicant.ts) with no user and `details.actor: "applicant"`.
+ */
+export type ApplicantActor = { kind: "applicant"; applicationId: string; linkId: string };
 
 /**
  * A share link holder (story 3.3, AD-25): someone not signed in who opened a
@@ -46,11 +55,13 @@ export type PublicActor = { kind: "public" };
 export type LinkActor = { kind: "link"; shareLinkId: string; viewerId: string };
 
 /** Who is acting. */
-export type Actor = UserActor | SystemActor | PublicActor | LinkActor;
+export type Actor = UserActor | SystemActor | PublicActor | ApplicantActor | LinkActor;
 
 export const TEXT_EXTRACTION_ACTOR: SystemActor = { kind: "system", job: "text_extraction" };
 export const INTAKE_PRUNE_ACTOR: SystemActor = { kind: "system", job: "intake_prune" };
 export const PUBLIC_ACTOR: PublicActor = { kind: "public" };
+/** Story 4.2: the personal link emails (link again, repeat application) through Comms. */
+export const APPLICANT_LINK_ACTOR: SystemActor = { kind: "system", job: "applicant_link" };
 /** E04's automatic sends through Comms (`queueSystemMessageTx`). */
 export const COMMS_ACTOR: SystemActor = { kind: "system", job: "comms" };
 

@@ -1,8 +1,8 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { user } from "@/src/core/schema";
 import { application } from "@/src/hiring/schema";
-import { messageKinds, messageStatuses } from "./model";
+import { contactWays, messageKinds, messageStatuses } from "./model";
 
 // The Comms module's tables (E05 arch-epic, AD-24). IDs are UUID v7 generated
 // in the app; times are stored in UTC. `message` is applicant data that E06
@@ -12,6 +12,7 @@ const utc = (name: string) => timestamp(name, { withTimezone: true, mode: "date"
 
 export const messageKind = pgEnum("message_kind", messageKinds);
 export const messageStatus = pgEnum("message_status", messageStatuses);
+export const contactWay = pgEnum("contact_way", contactWays);
 
 /**
  * A message template (E05-REQ-16; editing in story 5.2). Names are unique
@@ -89,5 +90,34 @@ export const message = pgTable(
     check("message_failure_allowed", sql`${t.failure} is null or ${t.failure} in ('refused', 'unreachable')`),
     check("message_subject_length", sql`char_length(${t.subject}) between 1 and 200`),
     check("message_body_length", sql`char_length(${t.body}) between 1 and 10000`),
+  ],
+);
+
+/**
+ * A contact made outside the app's messages (E05-REQ-28..30, story 5.3): a
+ * call, an outside email, a meeting. Applicant data: E06 purges it with its
+ * application. `contacted_on` is a calendar date in the church's time zone
+ * and counts as that whole day for the no-contact flag (AD-28).
+ * `is_decision`: this contact told the candidate the decision (D8).
+ */
+export const loggedContact = pgTable(
+  "logged_contact",
+  {
+    id: uuid("id").primaryKey(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => application.id),
+    contactedOn: date("contacted_on", { mode: "string" }).notNull(),
+    way: contactWay("way").notNull(),
+    note: text("note"),
+    isDecision: boolean("is_decision").notNull().default(false),
+    loggedBy: uuid("logged_by")
+      .notNull()
+      .references(() => user.id),
+    createdAt: utc("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("logged_contact_application_idx").on(t.applicationId, t.contactedOn),
+    check("logged_contact_note_length", sql`${t.note} is null or char_length(${t.note}) between 1 and 1000`),
   ],
 );

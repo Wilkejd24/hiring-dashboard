@@ -239,6 +239,31 @@ export const intakeAttempt = pgTable(
 );
 
 /**
+ * An applicant's personal link (E04-REQ-17..19, AD-E4-2, story 4.2). Only the
+ * token's SHA-256 (hex) is kept; the token itself is never stored. Issuing a
+ * link ("Email me my link again", a repeat application) ends no other link, so
+ * someone who only knows the email cannot cut the applicant off; several
+ * unopened links may coexist. Opening one sets `replaced_at` on every other
+ * link of its application. Applicant data (E06 purges it with the application).
+ */
+export const applicantLink = pgTable(
+  "applicant_link",
+  {
+    id: uuid("id").primaryKey(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => application.id),
+    tokenHash: text("token_hash").notNull(),
+    createdAt: utc("created_at").notNull().defaultNow(),
+    replacedAt: utc("replaced_at"),
+  },
+  (t) => [
+    uniqueIndex("applicant_link_token_hash_idx").on(t.tokenHash),
+    index("applicant_link_application_id_idx").on(t.applicationId),
+  ],
+);
+
+/**
  * The candidate writeup (E03-REQ-01..07, AD-29): one row per application, four
  * texts and a version that rises by one on each changed save. Text lives only
  * here, never in history or audit details (AD-30, AD-4). Each text holds at
