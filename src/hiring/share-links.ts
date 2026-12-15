@@ -9,6 +9,7 @@ import type { Tx } from "@/src/platform/db";
 import { HiringInputError } from "./errors";
 import { appendHistoryTx } from "./history";
 import { acceptsCandidates, type RoleStatus } from "./model";
+import { notArchivedSql } from "./archive";
 import * as schema from "./schema";
 
 /**
@@ -85,13 +86,15 @@ async function lockRoleShare(tx: Tx, roleId: string) {
   return row ?? null;
 }
 
-/** Refuses (whole call) any id that is not an open application of `roleId` (E03-REQ-19, T18). */
+/** Refuses (whole call) any id that is not an open, unarchived application of `roleId` (E03-REQ-19, T18, E06-REQ-28). */
 async function assertOpenApplicationsOfRole(tx: Tx, roleId: string, applicationIds: string[]) {
   if (applicationIds.length === 0) return;
   const rows = await tx
     .select({ id: schema.application.id })
     .from(schema.application)
-    .where(and(inArray(schema.application.id, applicationIds), eq(schema.application.roleId, roleId), isNull(schema.application.outcome)))
+    .where(
+      and(inArray(schema.application.id, applicationIds), eq(schema.application.roleId, roleId), isNull(schema.application.outcome), notArchivedSql),
+    )
     .for("share");
   if (rows.length !== applicationIds.length) throw new HiringInputError("application_not_shareable", APPLICATION_NOT_SHAREABLE);
 }
@@ -301,7 +304,12 @@ export async function listRoleLinksTx(tx: Tx, roleId: string): Promise<RoleShare
   const ids = links.map((l) => l.id);
   const picks = ids.length
     ? await tx
-        .select({ linkId: schema.shareLinkApplication.shareLinkId, applicationId: schema.shareLinkApplication.applicationId, outcome: schema.application.outcome })
+        .select({
+          linkId: schema.shareLinkApplication.shareLinkId,
+          applicationId: schema.shareLinkApplication.applicationId,
+          outcome: schema.application.outcome,
+          shown: notArchivedSql.mapWith(Boolean),
+        })
         .from(schema.shareLinkApplication)
         .innerJoin(schema.application, eq(schema.application.id, schema.shareLinkApplication.applicationId))
         .where(inArray(schema.shareLinkApplication.shareLinkId, ids))
@@ -332,7 +340,7 @@ export async function listRoleLinksTx(tx: Tx, roleId: string): Promise<RoleShare
         createdAt: l.createdAt,
         createdByName: l.createdByName,
         applicationIds: own.map((p) => p.applicationId),
-        candidateCount: own.filter((p) => p.outcome === null || p.outcome === "hired").length,
+        candidateCount: own.filter((p) => p.shown && (p.outcome === null || p.outcome === "hired")).length,
         viewers: viewers
           .filter((v) => v.linkId === l.id)
           .slice(0, VIEWERS_SHOWN)
@@ -468,9 +476,12 @@ export async function applicationOnLinkTx(tx: Tx, linkId: string, applicationId:
   return Boolean(row);
 }
 
-/** Declined and Withdrew applications drop off every link (E03-REQ-28). */
+/**
+ * Declined and Withdrew applications drop off every link (E03-REQ-28), and so
+ * do archived people's (E06-REQ-28) until they are unarchived.
+ */
 function shownOutcome() {
-  return sql`(${schema.application.outcome} is null or ${schema.application.outcome} not in ('declined', 'withdrew'))`;
+  return sql`((${schema.application.outcome} is null or ${schema.application.outcome} not in ('declined', 'withdrew')) and ${notArchivedSql})`;
 }
 
 /** E03-REQ-27: the list page. Exactly these keys; nothing else about a candidate. */

@@ -111,6 +111,11 @@ function describe(h: HistoryItem, first: string): React.ReactNode {
     // Story 6.5: from = the checklist item, to = its new state (never report contents).
     case "safeguard_check_updated":
       return h.from && h.to ? `set ${h.from} to ${h.to}` : "updated the works-with-minors checklist";
+    // Story 6.11: the person (all their applications) was archived or unarchived.
+    case "archived":
+      return `archived ${first}`;
+    case "unarchived":
+      return `unarchived ${first}`;
     default:
       return h.kind;
   }

@@ -25,6 +25,19 @@ import { activeLinkLabelsTx } from "@/src/hiring/share-links";
 import { getWriteupTx, type WriteupView } from "@/src/hiring/writeups";
 import { holdsCoveringApplicationTx, type ActiveHold } from "@/src/hiring/legal-holds";
 import { applicationRetentionRowsTx, retentionState, type RetentionState } from "@/src/hiring/retention";
+import {
+  archivePersonTx,
+  archiveStateTx,
+  deletePersonTx,
+  unarchivePersonTx,
+  type ArchiveChange,
+  type ArchiveState,
+  type PersonDeleted,
+} from "@/src/hiring/archive";
+import { storageDeletedTx, storageDeleteFailedTx } from "@/src/hiring/purge";
+import { errorFields } from "@/src/core/log";
+import { getDb } from "@/src/platform/db";
+import { getFileStore } from "@/src/platform/files";
 import { can } from "@/src/identity/permissions";
 import { withAccess, type Actor, type Tx } from "./index";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
@@ -35,6 +48,7 @@ import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
  * `candidate.view`. Audit details hold only ids, enum values and counts (AD-15).
  */
 
+export type { ArchiveState };
 export type { ApplicationDetail, ApplicationVotes, ChecklistView, FeedbackItem, FormAnswer, HistoryItem, NoteItem, OtherApplication, ResultView, StepView, WriteupView };
 
 /**
@@ -60,6 +74,8 @@ export type ApplicationProfile = ApplicationDetail & {
    * covering this application. Hold reasons only for `record.manage`.
    */
   records: { retention: RetentionState; holds: ActiveHold[] };
+  /** Story 6.11 (E06-REQ-30): when and by whom the person was archived; null while not archived. */
+  archived: ArchiveState;
 };
 
 export const APPLICATION_NOT_FOUND = "This candidate isn't available.";
@@ -175,6 +191,7 @@ export async function getApplication(
         activeShareLinkCount: a.shareLinkLabels.length,
         ...(a.checklist ? { safeguardOpenCount: a.checklist.open.length } : {}),
         onHold: a.records.holds.length > 0,
+        archived: a.archived !== null,
       }),
     },
     async (tx, viewer) => {
@@ -193,6 +210,7 @@ export async function getApplication(
         shareLinkLabels: await activeLinkLabelsTx(tx, app.id),
         checklist: await getChecklistTx(tx, app.id),
         records: await applicationRecordsTx(tx, app, can(viewer.appRole, "record.manage")),
+        archived: await archiveStateTx(tx, app.person.id),
       };
     },
   );
@@ -258,6 +276,115 @@ export async function updateApplicant(
   } catch (error) {
     // Another edit took the address at the same moment: ask again for the named refusal.
     if (isUniqueViolation(error) && !retried) return updateApplicant(actor, applicationId, input, true);
+    return hiringResult(error);
+  }
+}
+
+export type CandidateArchived = { personId: string; applicationCount: number };
+
+/**
+ * Story 6.11 (E06-REQ-28, 31, 33): archives or unarchives the candidate an
+ * application belongs to: the person and all their applications. Needs
+ * `candidate.archive` (hiring manager, admin); a refusal is recorded. Event
+ * `candidate.archived` / `candidate.unarchived` on the person with the
+ * application's id and the count of the person's applications only.
+ */
+async function changeArchive(
+  actor: Actor | null,
+  applicationId: string,
+  action: "candidate.archived" | "candidate.unarchived",
+): Promise<ActionResult<CandidateArchived>> {
+  const refused = await permissionFirst<CandidateArchived>(actor, "candidate.archive", action, { type: "application", id: applicationId });
+  if (refused) return refused;
+  if (!applicationIdSchema.safeParse(applicationId).success) return fail("not_found", APPLICATION_NOT_FOUND);
+  try {
+    const change = await withAccess<ArchiveChange | null>(
+      actor,
+      {
+        permission: "candidate.archive",
+        action,
+        record: { type: "person", id: (c) => c.personId },
+        details: (c) => ({ applicationId: c.applicationId, applicationCount: c.applicationIds.length }),
+      },
+      (tx, a) => (action === "candidate.archived" ? archivePersonTx : unarchivePersonTx)(tx, applicationId, a.userId),
+    );
+    return change ? ok({ personId: change.personId, applicationCount: change.applicationIds.length }) : fail("not_found", APPLICATION_NOT_FOUND);
+  } catch (error) {
+    return hiringResult(error);
+  }
+}
+
+/** E06-REQ-28: hides the candidate and all their applications from every list until unarchived. */
+export function archiveCandidate(actor: Actor | null, applicationId: string): Promise<ActionResult<CandidateArchived>> {
+  return changeArchive(actor, applicationId, "candidate.archived");
+}
+
+/** E06-REQ-31: shows the candidate everywhere again. */
+export function unarchiveCandidate(actor: Actor | null, applicationId: string): Promise<ActionResult<CandidateArchived>> {
+  return changeArchive(actor, applicationId, "candidate.unarchived");
+}
+
+export type CandidateDeleted = { applicationCount: number; filesDeleted: number; filesPending: number };
+
+const deleteSchema = z.object({ confirmName: z.string().max(500).default("") });
+
+/**
+ * Deletes queued stored files right after the delete committed; a failure
+ * stays in `storage_deletion` for the daily purge to retry (E06-REQ-15a).
+ * Logs the error's kind and code only.
+ */
+async function deleteStoredFilesNow(keys: string[]): Promise<number> {
+  let deleted = 0;
+  for (const key of keys) {
+    try {
+      await getFileStore().delete(key);
+      await getDb().transaction((tx) => storageDeletedTx(tx, key));
+      deleted += 1;
+    } catch (error) {
+      const fields = errorFields(error);
+      console.error("candidate.file_delete_failed", fields);
+      try {
+        await getDb().transaction((tx) => storageDeleteFailedTx(tx, key, fields.code ?? fields.error));
+      } catch (inner) {
+        console.error("candidate.file_delete_failed", errorFields(inner));
+      }
+    }
+  }
+  return deleted;
+}
+
+/**
+ * Story 6.11 part 2 (E06-REQ-34..37): deletes the candidate an application
+ * belongs to permanently: the person, every application with everything
+ * stored for it, their documents and stored files. Needs `candidate.delete`
+ * (admin only); others are refused and the refusal recorded. `confirmName`
+ * must be the person's name. Refused (and recorded, rule `legal_hold`) while
+ * a legal hold covers the person or any of their roles. One
+ * `candidate.deleted` event on the person with counts per table only, never
+ * the name or email; earlier events stay. Stored files are deleted right
+ * after the commit; any that fail stay queued for the daily purge.
+ */
+export async function deleteCandidate(actor: Actor | null, applicationId: string, input: unknown): Promise<ActionResult<CandidateDeleted>> {
+  const refused = await permissionFirst<CandidateDeleted>(actor, "candidate.delete", "candidate.deleted", { type: "application", id: applicationId });
+  if (refused) return refused;
+  const parsed = deleteSchema.safeParse(input ?? {});
+  if (!parsed.success) return invalid(parsed.error);
+  if (!applicationIdSchema.safeParse(applicationId).success) return fail("not_found", APPLICATION_NOT_FOUND);
+  try {
+    const deleted = await withAccess<PersonDeleted | null>(
+      actor,
+      {
+        permission: "candidate.delete",
+        action: "candidate.deleted",
+        record: { type: "person", id: (d) => d.personId },
+        details: (d) => ({ applicationCount: d.applicationCount, rows: d.rows, filesQueued: d.filesQueued }),
+      },
+      (tx) => deletePersonTx(tx, applicationId, parsed.data.confirmName),
+    );
+    if (!deleted) return fail("not_found", APPLICATION_NOT_FOUND);
+    const filesDeleted = await deleteStoredFilesNow(deleted.storageKeys);
+    return ok({ applicationCount: deleted.applicationCount, filesDeleted, filesPending: deleted.storageKeys.length - filesDeleted });
+  } catch (error) {
     return hiringResult(error);
   }
 }

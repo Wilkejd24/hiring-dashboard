@@ -1,0 +1,345 @@
+# Epic 7: UX overhaul. Table order is build order within each lane; lanes A, B and C run in parallel after story 1.
+# Lane 0 (serial first): 1. Lane A (profile): 8, 9, 11, 10, 12, 13, 14. Lane B (lists/home): 5, 4, 2, 6, 7, 15, 18. Lane C (header/settings/applicant/records): 3, 16, 19, 17.
+# next_id = 20
+
+[[entry]]
+id = 1
+type = "story"
+title = "One vocabulary and a /roles address"
+description = "Every staff and applicant page uses one set of words for the same signals, and the Roles list gets its own address so later stories can change the home page safely."
+verify = "On the preview in iPhone Safari, open /roles from the Roles link and from a role's breadcrumb; both land on the Roles list. On a role with an overdue candidate, the chip reads \"No reply in N days\" and fits on one line at phone width. On the job page the step names show without the kind in brackets."
+covers = ["E07-REQ-01", "E07-REQ-02", "E07-REQ-03", "E07-REQ-04", "E07-REQ-05", "E07-REQ-06", "E07-REQ-07", "E07-REQ-08"]
+okrs = []
+invariants = ["INV-4", "INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "_bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "docs/brand/DESIGN.md"]
+after = []
+hitl = false
+risk = "low"
+lane = "0"
+files = ["app/(staff)/roles/badges.tsx", "app/(staff)/page.tsx", "app/(staff)/roles/page.tsx (new)", "app/(staff)/roles/[roleId]/page.tsx", "app/(staff)/roles/[roleId]/role-header.tsx", "app/(staff)/roles/[roleId]/applications/[applicationId]/page.tsx (breadcrumb, chip label and wording only)", "app/(staff)/templates/page.tsx", "app/(staff)/records/page.tsx", "app/(staff)/search/page.tsx", "app/(apply)/jobs/[roleId]/page.tsx", "app/(apply)/my/page.tsx", "tests/e2e/* that assert the changed words"]
+references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "design — docs/brand/DESIGN.md"]
+refine = true
+
+[[entry]]
+id = 8
+type = "story"
+title = "Profile header with three actions and a More menu"
+description = "The profile header holds the three actions everyone uses (Move, Message, Note) and a More menu for rare tools, so records, holds, archive and delete stop competing with daily work."
+verify = "On iPhone Safari, open a finalist: the header shows the name, stage and rating, and Move, Message and Note sit in a bar at the bottom that stays put while scrolling and is not hidden by the Safari toolbar. Tap Note, write a line and save; the sheet closes and the note appears. Open ⋯ More and check Archive… and Delete permanently… sit at the end below a line. On a laptop in Safari, tab through the header and the More menu with the keyboard; focus is visible and Escape closes the menu."
+covers = ["E07-REQ-09", "E07-REQ-10", "E07-REQ-11", "E07-REQ-12", "E07-REQ-13", "E07-REQ-14", "E07-REQ-15", "E07-REQ-16", "E07-REQ-17", "E07-REQ-18", "E07-REQ-19"]
+okrs = []
+invariants = ["INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "_bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "docs/brand/DESIGN.md"]
+after = [1]
+hitl = false
+risk = "medium"
+lane = "A"
+files = ["app/(staff)/roles/[roleId]/applications/[applicationId]/page.tsx (header)", "app/(staff)/roles/[roleId]/applications/[applicationId]/profile-header.tsx (new)", "app/(staff)/roles/[roleId]/applications/[applicationId]/more-menu.tsx (new)", "app/(staff)/roles/[roleId]/applications/[applicationId]/rating-control.tsx", "app/(staff)/roles/[roleId]/applications/[applicationId]/records-card.tsx", "app/(staff)/roles/[roleId]/applications/[applicationId]/archive-controls.tsx", "app/(staff)/roles/[roleId]/applications/[applicationId]/edit-details-dialog.tsx", "app/(staff)/roles/[roleId]/applications/[applicationId]/notes-card.tsx (composer only)", "app/(staff)/roles/[roleId]/applications/[applicationId]/messages-card.tsx (send dialog trigger only)", "tests/e2e/profile.spec.ts and specs that click the moved controls"]
+references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "design — docs/brand/DESIGN.md"]
+refine = true
+
+[[entry]]
+id = 9
+type = "story"
+title = "Profile in three sections"
+description = "The profile splits into Overview, Application and Activity, so the resume, answers and notes are on the first screen and the rest is one tap away."
+verify = "On iPhone Safari, open an Applied candidate: the resume and answers show without scrolling past the first screen. Switch to Application and Activity and back with taps; the back button returns to the previous tab. Open the resume from Overview; it opens in Safari's viewer and returning brings you back to Overview."
+covers = ["E07-REQ-20", "E07-REQ-21", "E07-REQ-22", "E07-REQ-23", "E07-REQ-24", "E07-REQ-25", "E07-REQ-26"]
+okrs = []
+invariants = ["INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "_bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "docs/brand/DESIGN.md"]
+after = [8]
+hitl = false
+risk = "medium"
+lane = "A"
+files = ["app/(staff)/roles/[roleId]/applications/[applicationId]/page.tsx (body)", "app/(staff)/roles/[roleId]/applications/[applicationId]/profile-tabs.tsx (new)", "app/(staff)/roles/[roleId]/applications/[applicationId]/steps-card.tsx", "app/(staff)/roles/[roleId]/applications/[applicationId]/assessments-card.tsx", "app/(staff)/roles/[roleId]/applications/[applicationId]/documents-card.tsx", "tests/e2e/steps.spec.ts, documents.spec.ts, profile.spec.ts"]
+references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "design — docs/brand/DESIGN.md"]
+refine = true
+
+[[entry]]
+id = 11
+type = "story"
+title = "Profile follows the stage"
+description = "Early-stage profiles hide the Writeup, Committee and Background check until the candidate reaches those stages, and the header says what the candidate needs from you."
+verify = "On iPhone Safari, open an Applied candidate on a works-with-minors role: Overview shows only Resume, Answers and Notes, and the page is about one and a half screens. Open a candidate at Committee vote: Writeup, Committee and Background check appear. Change the background check to Cleared; the badge changes at once. Turn on Show all sections from ⋯ More, then open the Applied candidate again; every section is there."
+covers = ["E07-REQ-27", "E07-REQ-28", "E07-REQ-29", "E07-REQ-30", "E07-REQ-31", "E07-REQ-32", "E07-REQ-33", "E07-REQ-34"]
+okrs = []
+invariants = ["INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "_bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "docs/brand/DESIGN.md"]
+after = [9, 5]
+hitl = false
+risk = "medium"
+lane = "A"
+files = ["app/(staff)/roles/[roleId]/applications/[applicationId]/page.tsx (overview gating, needs-you line)", "app/(staff)/roles/[roleId]/applications/[applicationId]/writeup-card.tsx", "app/(staff)/roles/[roleId]/applications/[applicationId]/committee-card.tsx (visibility only)", "app/(staff)/roles/[roleId]/applications/[applicationId]/safeguard-checklist-card.tsx", "app/(staff)/roles/[roleId]/applications/[applicationId]/more-menu.tsx (Show all sections)"]
+references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "design — docs/brand/DESIGN.md"]
+refine = true
+
+[[entry]]
+id = 10
+type = "story"
+title = "One activity timeline"
+description = "Notes, messages, logged contacts and every change appear once, in one timeline with filters, replacing the separate Messages, Notes and History cards."
+verify = "On iPhone Safari, open Activity on a finalist with many events: rows are readable at phone width, filters fit on one line or scroll, and expanding a message shows it in place without zooming. Write a note from the header, then check it appears at the top of Activity once."
+covers = ["E07-REQ-35", "E07-REQ-36", "E07-REQ-37", "E07-REQ-38", "E07-REQ-39", "E07-REQ-40", "E07-REQ-41", "E07-REQ-42", "E07-REQ-43"]
+okrs = ["OKR-2"]
+invariants = ["INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "_bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "docs/brand/DESIGN.md"]
+after = [9]
+hitl = false
+risk = "medium"
+lane = "A"
+files = ["app/(staff)/roles/[roleId]/applications/[applicationId]/activity.tsx (new)", "app/(staff)/roles/[roleId]/applications/[applicationId]/history-card.tsx", "app/(staff)/roles/[roleId]/applications/[applicationId]/messages-card.tsx", "app/(staff)/roles/[roleId]/applications/[applicationId]/notes-card.tsx", "tests/e2e/messages.spec.ts, profile.spec.ts"]
+references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "design — docs/brand/DESIGN.md"]
+refine = true
+
+[[entry]]
+id = 12
+type = "story"
+title = "Record a vote and finish the step"
+description = "Recording a committee or consistory vote offers the next step in the same dialog, so a vote, the move and the hire take one dialog instead of four."
+verify = "On iPhone Safari, record a Recommended committee vote with the box ticked: the dialog fits the screen, the date picker is Safari's own, and after saving the stage shows Consistory vote. Record an Approved consistory vote on a works-with-minors role whose check is not Cleared; the hire box is disabled with the reason."
+covers = ["E07-REQ-44", "E07-REQ-45", "E07-REQ-46", "E07-REQ-47", "E07-REQ-48", "E07-REQ-49"]
+okrs = []
+invariants = ["INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "_bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "docs/brand/DESIGN.md"]
+after = [9]
+hitl = false
+risk = "high"
+lane = "A"
+files = ["app/(staff)/roles/[roleId]/applications/[applicationId]/committee-card.tsx", "app/(staff)/roles/[roleId]/applications/[applicationId]/move-menu.tsx (OfferedMoveButton reuse only)", "tests/e2e/committee.spec.ts"]
+references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "design — docs/brand/DESIGN.md"]
+refine = true
+
+[[entry]]
+id = 13
+type = "story"
+title = "Decline and tell in one dialog"
+description = "Declining a candidate mid-hire offers to send the decision message in the same dialog, so nobody is left untold."
+verify = "On iPhone Safari, decline a candidate and keep Send now: the editable message is readable without zooming, the keyboard does not cover the Confirm button, and the Activity tab shows the decline and the sent message."
+covers = ["E07-REQ-50", "E07-REQ-51", "E07-REQ-52", "E07-REQ-53", "E07-REQ-54", "E07-REQ-55"]
+okrs = ["OKR-2"]
+invariants = ["INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "_bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "docs/brand/DESIGN.md"]
+after = [12]
+hitl = false
+risk = "medium"
+lane = "A"
+files = ["app/(staff)/roles/[roleId]/applications/[applicationId]/move-menu.tsx (decline dialog)", "app/(staff)/roles/[roleId]/applications/[applicationId]/messages-card.tsx (compose helpers reused)", "tests/e2e/decisions.spec.ts, messages.spec.ts"]
+references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "design — docs/brand/DESIGN.md"]
+refine = true
+
+[[entry]]
+id = 14
+type = "story"
+title = "Forward moves without a typed reason"
+description = "Moving a candidate forward no longer needs a typed reason; declines, withdrawals, hires, reopenings and backward moves still do."
+verify = "On iPhone Safari, move a candidate forward without typing anything: one tap on Move ▾, one on the stage, one on Move. Try to move a candidate back a stage without a reason; the dialog asks for one."
+covers = ["E07-REQ-56", "E07-REQ-57", "E07-REQ-58"]
+okrs = []
+invariants = ["INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "_bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "docs/brand/DESIGN.md"]
+after = [13]
+hitl = false
+risk = "medium"
+lane = "A"
+files = ["src/hiring/moves.ts (moveStageSchema, moveStageTx)", "src/access/moves.ts", "app/(staff)/roles/[roleId]/applications/[applicationId]/move-menu.tsx", "tests/integration/moves.test.ts (or the existing moves tests)", "tests/e2e/profile.spec.ts"]
+references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "design — docs/brand/DESIGN.md"]
+refine = true
+
+[[entry]]
+id = 5
+type = "story"
+title = "Needs-you rules"
+description = "One read-only rule set says which candidates need the hiring manager and why, and the role list shows it as a column and a filter."
+verify = "On the preview, open a role on a laptop in Safari and on an iPhone: the Needs you chips show for the candidates you expect (new, overdue, returned step, vote waiting), and the Needs you filter shows only them."
+covers = ["E07-REQ-59", "E07-REQ-60", "E07-REQ-61", "E07-REQ-62", "E07-REQ-63", "E07-REQ-64", "E07-REQ-65", "E07-REQ-66", "E07-REQ-67", "E07-REQ-68"]
+okrs = ["OKR-2"]
+invariants = ["INV-5", "INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "_bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "docs/brand/DESIGN.md"]
+after = [1]
+hitl = false
+risk = "high"
+lane = "B"
+files = ["src/hiring/needs-you.ts (new, pure rules)", "src/access/needs-you.ts (new)", "src/access/roles.ts (reasons on the role page)", "app/(staff)/roles/[roleId]/page.tsx (column and filter)", "tests/integration/needs-you.test.ts (new)"]
+references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "design — docs/brand/DESIGN.md"]
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Candidate list fits an iPhone"
+description = "On a phone each candidate is a two-line row with no sideways scrolling, and on a laptop the list shows fewer, more useful columns."
+verify = "On iPhone Safari, open the Youth Pastor role: every candidate shows as two lines, the No reply chip is visible without scrolling sideways, and tapping a row opens the profile. Rotate the phone; the list still fits."
+covers = ["E07-REQ-69", "E07-REQ-70", "E07-REQ-71", "E07-REQ-72", "E07-REQ-73"]
+okrs = []
+invariants = []
+context = ["_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "_bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "docs/brand/DESIGN.md"]
+after = [5]
+hitl = false
+risk = "medium"
+lane = "B"
+files = ["app/(staff)/roles/[roleId]/page.tsx", "app/(staff)/roles/[roleId]/candidate-list.tsx (new)", "tests/e2e/roles.spec.ts, usability.spec.ts"]
+references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "design — docs/brand/DESIGN.md"]
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Ended roles open on every candidate"
+description = "A Filled or Closed role opens on all its candidates, grouped by outcome, instead of an empty Active list, and hides tools that no longer apply."
+verify = "On iPhone Safari, open a Filled role: the hired person is at the top, the declined ones follow, and there is no empty \"No candidates match this filter\" message."
+covers = ["E07-REQ-74", "E07-REQ-75"]
+okrs = []
+invariants = []
+context = ["_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "_bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "docs/brand/DESIGN.md"]
+after = [4]
+hitl = false
+risk = "low"
+lane = "B"
+files = ["app/(staff)/roles/[roleId]/page.tsx", "app/(staff)/roles/[roleId]/candidate-list.tsx"]
+references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "design — docs/brand/DESIGN.md"]
+refine = true
+
+[[entry]]
+id = 6
+type = "story"
+title = "Needs-you home"
+description = "Hiring managers and admins land on one list of the people who need them, grouped by role, with the action one tap away; interviewers keep Roles."
+verify = "On iPhone Safari, sign in as the hiring manager: Needs you is the first screen, each row fits the width, and tapping Message on an overdue candidate opens the profile with the message dialog already open."
+covers = ["E07-REQ-76", "E07-REQ-77", "E07-REQ-78", "E07-REQ-79", "E07-REQ-80", "E07-REQ-81", "E07-REQ-82"]
+okrs = ["OKR-2"]
+invariants = ["INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "_bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "docs/brand/DESIGN.md"]
+after = [5, 16]
+hitl = false
+risk = "medium"
+lane = "B"
+files = ["app/(staff)/page.tsx", "app/(staff)/needs-you/*.tsx (new components)", "app/(staff)/layout.tsx (one nav item; lane C owns the file)", "tests/e2e/needs-you.spec.ts (new)"]
+references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "design — docs/brand/DESIGN.md"]
+refine = true
+
+[[entry]]
+id = 7
+type = "story"
+title = "Role menu and committee link tab"
+description = "Rare role actions move into one ⋯ menu, and committee links get their own tab with a readable viewer list."
+verify = "On iPhone Safari, open ⋯ on a role and check every item fits and opens its page; open the Committee link tab, create a link and copy it; the copy confirmation shows."
+covers = ["E07-REQ-83", "E07-REQ-84", "E07-REQ-85", "E07-REQ-86", "E07-REQ-87"]
+okrs = ["OKR-3"]
+invariants = ["INV-1", "INV-2", "INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "_bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "docs/brand/DESIGN.md"]
+after = [2]
+hitl = false
+risk = "medium"
+lane = "B"
+files = ["app/(staff)/roles/[roleId]/role-header.tsx", "app/(staff)/roles/[roleId]/status-menu.tsx", "app/(staff)/roles/[roleId]/share-links-card.tsx", "app/(staff)/roles/[roleId]/committee/page.tsx (new)", "app/(staff)/roles/[roleId]/decisions/page.tsx", "src/access/messages.ts (listDecisionRecipients role-state gate only)", "tests/e2e/share-link.spec.ts, decisions.spec.ts"]
+references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "design — docs/brand/DESIGN.md"]
+refine = true
+
+[[entry]]
+id = 15
+type = "story"
+title = "Share selected candidates"
+description = "The hiring manager ticks candidates in the list and shares them with the committee in one step."
+verify = "On iPhone Safari, tick two candidates and share them: the selection bar stays above the Safari toolbar, the new link copies to the clipboard, and pasting it in Notes shows the /r# address."
+covers = ["E07-REQ-88", "E07-REQ-89", "E07-REQ-90", "E07-REQ-91"]
+okrs = ["OKR-3"]
+invariants = ["INV-1", "INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "_bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "docs/brand/DESIGN.md"]
+after = [7, 4]
+hitl = false
+risk = "low"
+lane = "B"
+files = ["app/(staff)/roles/[roleId]/candidate-list.tsx", "app/(staff)/roles/[roleId]/share-links-card.tsx (create dialog reuse)", "tests/e2e/share-link.spec.ts"]
+references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "design — docs/brand/DESIGN.md"]
+refine = true
+
+[[entry]]
+id = 18
+type = "story"
+title = "Interviewer notes to write"
+description = "Interviewers see on their Roles home which candidates still need their note, so Chad finds his work without opening every profile."
+verify = "On iPhone Safari, sign in as an interviewer: Notes to write sits above the roles; tapping a name opens the profile with the note composer open."
+covers = ["E07-REQ-92", "E07-REQ-93"]
+okrs = []
+invariants = ["INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "_bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "docs/brand/DESIGN.md"]
+after = [6]
+hitl = false
+risk = "low"
+lane = "B"
+files = ["app/(staff)/roles/page.tsx", "src/access/needs-you.ts (notes-to-write read)"]
+references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "design — docs/brand/DESIGN.md"]
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Compact header on iPhone"
+description = "On a phone the staff header shrinks to one row with search and menu icons, giving the page back about 150px on every screen."
+verify = "On iPhone Safari, on any staff page the header is one row; the menu opens and closes, VoiceOver reads \"Menu\" and \"Search candidates\", and the search keyboard shows a Search key that submits."
+covers = ["E07-REQ-94", "E07-REQ-95", "E07-REQ-96", "E07-REQ-97", "E07-REQ-98", "E07-REQ-99"]
+okrs = []
+invariants = []
+context = ["_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "_bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "docs/brand/DESIGN.md"]
+after = [1]
+hitl = false
+risk = "medium"
+lane = "C"
+files = ["app/(staff)/layout.tsx", "app/(staff)/header-menu.tsx (new)", "app/(staff)/header-search.tsx (new)", "app/globals.css", "tests/e2e/usability.spec.ts"]
+references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "design — docs/brand/DESIGN.md"]
+refine = true
+
+[[entry]]
+id = 16
+type = "story"
+title = "One Settings page"
+description = "Templates, Records, Users and the Access log move off the top navigation into one Settings page with tabs, as the hiring manager decided."
+verify = "On iPhone Safari, open Settings from the menu: the tabs scroll sideways if needed and each page opens. On a laptop, an old bookmark to /records lands on Records and holds."
+covers = ["E07-REQ-100", "E07-REQ-101", "E07-REQ-102", "E07-REQ-103", "E07-REQ-104"]
+okrs = []
+invariants = ["INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "_bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "docs/brand/DESIGN.md"]
+after = [3]
+hitl = false
+risk = "medium"
+lane = "C"
+files = ["app/(staff)/layout.tsx", "app/(staff)/settings/layout.tsx (new)", "app/(staff)/settings/templates/*", "app/(staff)/settings/records/*", "app/(staff)/settings/users/*", "app/(staff)/settings/access-log/*", "app/(staff)/templates/, records/, users/, access-log/ (redirects)", "tests/e2e/templates.spec.ts, records.spec.ts, users.spec.ts, safeguards.spec.ts"]
+references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "design — docs/brand/DESIGN.md"]
+refine = true
+
+[[entry]]
+id = 19
+type = "story"
+title = "Records dates, hold links and clearer refusals"
+description = "Purge dates match the church calendar, holds link to what they hold, and refusing to remove a stage names the archived candidates in it."
+verify = "On the preview in Safari, open Records and holds and tap a candidate hold; the profile opens. Compare a purge date with the church calendar; it is the day the purge runs in Central time."
+covers = ["E07-REQ-105", "E07-REQ-106", "E07-REQ-107"]
+okrs = []
+invariants = ["INV-6", "INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "_bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "docs/brand/DESIGN.md"]
+after = [16]
+hitl = false
+risk = "low"
+lane = "C"
+files = ["app/(staff)/settings/records/*", "app/(staff)/format.ts", "src/hiring/roles.ts (stage-removal message)", "app/(staff)/roles/[roleId]/setup/stage-editor.tsx", "tests/integration/roles*.test.ts"]
+references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "design — docs/brand/DESIGN.md"]
+refine = true
+
+[[entry]]
+id = 17
+type = "story"
+title = "Apply on iPhone in fewer scrolls"
+description = "On a phone the apply form comes right after the job description, with a sticky Apply button, while the hiring process stays on the page before Submit."
+verify = "On an iPhone in Safari, open a job: the Apply button floats at the bottom and jumps to the form; See all steps opens the full process. Apply with a resume from Files; the confirmation shows. Open the email's link; /my shows \"You applied …\" and the steps."
+covers = ["E07-REQ-108", "E07-REQ-109", "E07-REQ-110", "E07-REQ-111", "E07-REQ-112"]
+okrs = ["OKR-1"]
+invariants = ["INV-4", "INV-8"]
+context = ["_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "_bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "docs/brand/DESIGN.md"]
+after = [1]
+hitl = false
+risk = "low"
+lane = "C"
+files = ["app/(apply)/jobs/[roleId]/page.tsx", "app/(apply)/jobs/[roleId]/apply-form.tsx", "app/(apply)/my/page.tsx", "tests/e2e/apply.spec.ts, steps.spec.ts"]
+references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "design — docs/brand/DESIGN.md"]
+refine = true

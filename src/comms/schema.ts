@@ -102,7 +102,7 @@ export const message = pgTable(
  * `decision_marked_at`: when it was marked as the decision (logged with the
  * tick, or a correction turned it on); null when the tick is off. It counts
  * as told only for a decision made at or before that moment (E05-REQ-42).
- * A decision contact with no mark (written by code older than migration 0027
+ * A decision contact with no mark (written by code older than migration 0028
  * while it deployed) counts from `created_at`, so the check allows it.
  * The person who logged it, or an admin, may correct `contacted_on` and the
  * tick (D12, story 5.5); `way` and `note` stay as logged.

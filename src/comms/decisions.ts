@@ -99,13 +99,14 @@ export type DecisionRecipient = {
 };
 
 /**
- * E05-REQ-32, 39: the role's Declined and Hired applications with no Sent
+ * E05-REQ-32, 39: the role's Declined and Hired applications (archived people
+ * left out, E06-REQ-28) with no Sent
  * decision message and no logged decision, by name. One with a decision
  * message Sending for under 10 minutes is left out too (a send is under way);
  * one Sending for longer is listed, marked `unconfirmed` (never sent from the batch).
  */
 export async function needsDecisionTx(tx: Tx, roleId: string, now: Date = new Date()): Promise<DecisionRecipient[]> {
-  const states = await decisionStates(tx, eq(hiring.application.roleId, roleId), now);
+  const states = await decisionStates(tx, and(eq(hiring.application.roleId, roleId), isNull(person.archivedAt)), now);
   return states
     .filter((s) => s.toldOn === null && !s.sending)
     .map((s) => ({
@@ -169,10 +170,10 @@ export type DecisionReadout = {
  * `decided_at`. Told is the earlier of the first Sent decision message and the
  * first logged decision recorded for the current decision (its date counts as
  * the end of that day). A logged decision recorded after the outcome but dated
- * before it counts as told within.
+ * before it counts as told within. Archived people are left out (E06-REQ-28).
  */
 export async function decisionReadoutTx(tx: Tx, roleId: string, now: Date = new Date()): Promise<DecisionReadout> {
-  const states = await decisionStates(tx, eq(hiring.application.roleId, roleId), now);
+  const states = await decisionStates(tx, and(eq(hiring.application.roleId, roleId), isNull(person.archivedAt)), now);
   const told = states.filter((s) => s.toldOn !== null);
   return {
     decided: states.length,

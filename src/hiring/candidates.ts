@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import { person } from "@/src/core/schema";
@@ -161,7 +161,7 @@ async function lockAcceptingRole(tx: Tx, roleId: string, origin: ApplicationOrig
 
 async function personByEmail(tx: Tx, email: string, opts: { lock?: boolean } = {}) {
   const query = tx
-    .select({ id: person.id, name: person.name })
+    .select({ id: person.id, name: person.name, archived: sql<boolean>`${person.archivedAt} is not null` })
     .from(person)
     .where(eq(sql`lower(${person.email})`, email.toLowerCase()))
     .limit(1);
@@ -192,11 +192,26 @@ export async function findSamePersonTx(tx: Tx, roleId: string, email: string): P
     .innerJoin(schema.role, eq(schema.role.id, schema.application.roleId))
     .where(eq(schema.application.personId, found.id))
     .orderBy(desc(schema.application.createdAt));
+  const existingApplicationId = apps.find((a) => a.roleId === roleId)?.id ?? null;
+  // An archived person already in this role opens that (archived) profile instead.
+  if (!existingApplicationId) refuseArchived(found);
   return {
-    person: found,
-    existingApplicationId: apps.find((a) => a.roleId === roleId)?.id ?? null,
+    person: { id: found.id, name: found.name },
+    existingApplicationId,
     otherRoles: apps.filter((a) => a.roleId !== roleId).map((a) => ({ roleId: a.roleId, title: a.title })),
   };
+}
+
+/**
+ * Story 6.11: a hand add or an import never links to an archived person (the
+ * new application would be hidden with them; the import preview skips such
+ * rows first). The public form still links: archiving is per person, so a
+ * spam sender's next application stays hidden.
+ */
+function refuseArchived(found: { name: string; archived: boolean }) {
+  if (!found.archived) return;
+  const message = `That email address belongs to ${found.name}, who is archived. Unarchive them from their profile first.`;
+  throw new HiringInputError("person_archived", message, { email: message });
 }
 
 export type AddedCandidate = {
@@ -252,6 +267,7 @@ export async function addCandidateTx(
         { applicationId: inRole.id, roleId },
       );
     }
+    if (opts.origin !== "applied") refuseArchived(existing);
     if (!opts.allowSamePerson) {
       throw new HiringInputError(
         "same_person_unconfirmed",
@@ -378,8 +394,12 @@ export async function personOfApplicationTx(tx: Tx, applicationId: string): Prom
   return row?.personId ?? null;
 }
 
-/** E02-UX-20..26: every application in the role, open or ended, with its stage label. */
-export async function listApplicationsTx(tx: Tx, roleId: string): Promise<ApplicationListItem[]> {
+/**
+ * E02-UX-20..26: every application in the role, open or ended, with its stage
+ * label. Archived people's applications are left out (E06-REQ-28); with
+ * `archived`, only theirs are listed (the Archived filter, E06-REQ-29).
+ */
+export async function listApplicationsTx(tx: Tx, roleId: string, opts: { archived?: boolean } = {}): Promise<ApplicationListItem[]> {
   if (!roleIdSchema.safeParse(roleId).success) return [];
   const versions = await versionsOf(tx, [roleId]);
   if (versions.size === 0) return [];
@@ -400,7 +420,7 @@ export async function listApplicationsTx(tx: Tx, roleId: string): Promise<Applic
     })
     .from(schema.application)
     .innerJoin(person, eq(person.id, schema.application.personId))
-    .where(eq(schema.application.roleId, roleId))
+    .where(and(eq(schema.application.roleId, roleId), opts.archived ? isNotNull(person.archivedAt) : isNull(person.archivedAt)))
     .orderBy(asc(schema.application.createdAt), asc(schema.application.id));
   const position = new Map(current.definition.stages.map((s, i) => [s.id, i]));
   return rows.map((r) => {

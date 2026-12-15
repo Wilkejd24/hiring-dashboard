@@ -1,5 +1,5 @@
 {
-  "id": "0ab4637d-5463-4d33-ad1c-b5d5454dd900",
+  "id": "ee4ee45b-6315-490e-bd61-9b7e97213ac0",
   "prevId": "3ab5fc24-e8b8-4088-b883-d3a8a591b38d",
   "version": "7",
   "dialect": "postgresql",
@@ -599,6 +599,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "archived_by": {
+          "name": "archived_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -619,11 +631,30 @@
           "with": {}
         }
       },
-      "foreignKeys": {},
+      "foreignKeys": {
+        "person_archived_by_user_id_fk": {
+          "name": "person_archived_by_user_id_fk",
+          "tableFrom": "person",
+          "tableTo": "user",
+          "columnsFrom": [
+            "archived_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "person_archived_together": {
+          "name": "person_archived_together",
+          "value": "(\"person\".\"archived_at\" is null) = (\"person\".\"archived_by\" is null)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.session": {
@@ -3520,12 +3551,6 @@
           "notNull": true,
           "default": false
         },
-        "decision_marked_at": {
-          "name": "decision_marked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "logged_by": {
           "name": "logged_by",
           "type": "uuid",
@@ -3598,10 +3623,6 @@
         "logged_contact_note_length": {
           "name": "logged_contact_note_length",
           "value": "\"logged_contact\".\"note\" is null or char_length(\"logged_contact\".\"note\") between 1 and 1000"
-        },
-        "logged_contact_decision_marked": {
-          "name": "logged_contact_decision_marked",
-          "value": "\"logged_contact\".\"decision_marked_at\" is null or \"logged_contact\".\"is_decision\""
         }
       },
       "isRLSEnabled": false
@@ -3996,7 +4017,8 @@
         "vote_recorded",
         "vote_corrected",
         "safeguard_check_updated",
-        "contact_corrected"
+        "archived",
+        "unarchived"
       ]
     },
     "public.application_origin": {
