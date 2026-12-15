@@ -66,7 +66,8 @@ Local decisions are numbered **AD-E4-n** so the parallel Epics 3 and 5 cannot co
 - Epic 5 owns Message, its table (full subject and body stored, Epic 5's decision) and `src/comms/` (AD-7; BMad HQ ruling 2026-12-15). Epic 4 creates no message table and no send code of its own.
 - 4.1 sends nothing; its confirmation screen says "check your email" ahead of S5.
 - Link emails (4.2), step emails (4.3) and the acknowledgment (4.5) call Epic 5's send-and-record API. A story ready before Epic 5's 5.1 merges is based on 5.1's branch and says so in its PR. The API shape is agreed with the Epic 5 session directly, copying BMad HQ.
-- Because Epic 5 stores the body, an email carrying a personal link must not put the raw token in the stored body: the stored copy masks the link (agreed with Epic 5 in 4.2).
+- Agreed API (Epic 5, 2026-12-15): `queueSystemMessageTx(tx, actor: SystemActor, { applicationId, kind: "acknowledgment" | "applicant_link" | "step_sent", subject, body, redact?: string[] })` → `{ messageId, send() } | null` (null: no email, nothing stored). Called inside Epic 4's transaction; `send()` after commit via `runAfterResponse`. Recipient is the application's person. Plain-text body; Comms renders HTML. Every `redact` string (the token or whole link) is stored as "[personal link]"; a redacted message is never retried from storage, so Epic 4 re-issues a link instead. Reply-To from Epic 5's `EMAIL_REPLY_TO`. Status shows in Epic 5's Messages card (`listMessages`). Step emails (4.3) are sent as a system job after the staff action's own audited transaction.
+- Base: Epic 5's PR "5.1a comms foundation" (branch `claude/epic-5-comms-foundation`); until it merges, stories that send email are based on that branch.
 
 ### AD-E4-6 — Steps and form questions extend the setup definition
 - `setupDefinitionSchema` keeps `formatVersion: 1` and gains optional keys (AD-13): `formQuestions`, `formAssessments`, `candidateSteps`. Missing keys read as empty.
