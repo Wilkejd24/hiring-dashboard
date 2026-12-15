@@ -3,7 +3,7 @@ title: "Hiring dashboard"
 template: prd
 status: final
 created: "2026-12-13"
-updated: "2026-12-14"
+updated: "2026-12-15"
 sources:
   - ../../research-applicant-tracking-system-features/research-applicant-tracking-system-features.md
   - ../../../docs/brand/DESIGN.md
@@ -111,7 +111,7 @@ sources:
 
 - **INV-1 — Shared by choice:** The hiring dashboard shall show applicant information only to signed-in users with permission and to holders of a valid share link.
 - **INV-2 — Dead links stay dead:** IF a share link is revoked or expired, THEN the hiring dashboard shall refuse access behind that link.
-  [ASSUMPTION: a share link expires 30 days after creation, or when its role closes.]
+  A share link stops when revoked or when its role is Filled or Closed; there is no time-based expiry (hiring manager, 2026-12-15).
 - **INV-3 — Hidden from outsiders:** The hiring dashboard shall block search engines from indexing every applicant page and every shared page.
 - **INV-4 — Process is clear:** The hiring dashboard shall show every applicant the steps of the hiring process before the applicant submits an application.
 - **INV-5 — Nobody left hanging:** IF an open application gets no message for 14 days, THEN the hiring dashboard shall flag the applicant to the hiring manager.
@@ -133,10 +133,10 @@ sources:
 | **Application** | One applicant applying for one role | Stage (see below); outcome Hired, Declined, Withdrew | Hiring dashboard |
 | **Document** | A resume or other file attached to an application | Stored, Purged | Hiring dashboard |
 | **Note** | An interviewer's notes on an application (hiring manager or Chad) | Draft, Saved | Hiring dashboard |
-| **Candidate writeup** | The joint view of the hiring manager and Chad, plus the questions for the committee | Draft, Shared | Hiring dashboard |
-| **Committee feedback** | The committee's feedback on a candidate, saved with the profile | Saved | Hiring dashboard |
+| **Candidate writeup** | The hiring manager's view of the candidate in four sections (summary, what we like, concerns, questions), drafted with AI if wanted | Saved | Hiring dashboard |
+| **Committee feedback** | The committee's feedback on a candidate, recorded on the profile by staff (date, source, text) | Saved | Hiring dashboard |
 | **Vote** | A committee or consistory decision on a candidate | Recommended, Declined; Approved, Declined | Hiring dashboard |
-| **Share link** | A private link that opens the candidates the hiring manager picked, for reviewers | Active, Expired, Revoked | Hiring dashboard |
+| **Share link** | A private, read-only link that opens the candidates the hiring manager picked, for reviewers | Active, Revoked | Hiring dashboard |
 | **Candidate step** | A customizable item the church asks of a candidate: questionnaire, intro video or assessment [ASSUMPTION: one shared noun covers all three] | Not sent, Sent, Completed, Recorded | Hiring dashboard |
 | **Message** | An email from the church to an applicant | Queued, Sent, Failed | Hiring dashboard and the email service |
 
@@ -166,7 +166,8 @@ stateDiagram-v2
 | Church website | A link to open roles and the application form | [ASSUMPTION: church communications staff] |
 | Video hosts (YouTube, Vimeo, Loom, Google Drive) | The candidate's intro video link | The candidate |
 | Assessment providers | Results the candidate or the hiring manager uploads | [ASSUMPTION: the provider; no integration in this initiative] |
-| Email service | Messages to applicants, and share links to reviewers | [ASSUMPTION: chosen in architecture] |
+| Email service | Messages to applicants (share links are copied by the hiring manager, not emailed) | Resend |
+| Anthropic API | Applicant text sent to draft the candidate writeup (E03) | Anthropic |
 | Applicant's inbox | Acknowledgment, updates, decision | The applicant |
 
 ## Journeys
@@ -266,9 +267,10 @@ flowchart LR
 
 ## Deferred decisions and risks
 
+Closed: OQ-1 — Link expiry (hiring manager, 2026-12-15: no time-based expiry; revoked or role Filled or Closed).
+
 | ID | Decision or question | Settled by | Needed by |
 |---|---|---|---|
-| **OQ-1 — Link expiry** | How long a share link lives (30 days assumed) | Hiring manager | Before E03 |
 | **OQ-2 — Assessment result fields** | The exact result fields for Enneagram, DISC, Working Genius and StrengthsFinder | Hiring manager with Sally (UX) | Before E04 |
 | **OQ-3 — Questionnaire timing** | Whether the questionnaire is part of applying or sent afterward | Hiring manager | Before E04 |
 | **OQ-4 — Retention and state law** | Employee count (federal thresholds), state rules, retention period | Church's employment lawyer | Before E06 |
