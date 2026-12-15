@@ -116,6 +116,29 @@ context:
 
 ## Review Triage Log
 
+**Pass 1 (thorough: security, edge-cases, acceptance lenses, 2026-12-15).** Findings grouped by root cause. Verdicts: high 0, medium 4, low 13, false 0, rejected 5.
+
+| # | Finding (lenses) | Verdict | Route | Evidence / action |
+|---|---|---|---|---|
+| 1 | Raw URL/action ids written to `audit_event.record_id` without a UUID check; uppercase ids miss the opened count (all three) | medium | patch | `withLinkAccess` records `not_on_link` with the raw string; body limit 26 MB. Validate and lowercase first; invalid → not found, no event |
+| 2 | Link-holder writes not capped: dead token writes an audit row per request; unlimited name submits create viewers and events (security, edge) | medium | patch | `review.ts` open and name paths. Dead tokens counted as misses with no per-request audit; existing viewer cookie reused; 50 viewers per link |
+| 3 | Throttle runs before the token lookup, locking out valid tokens on shared networks; 429 shown as the dead page (security, edge) | medium | patch | `openShareLink`; `link-opener.tsx:37`. Live tokens never throttled; distinct 429 message |
+| 4 | Hired picks shown but not counted; ended picks cannot be removed; reopened candidates reappear with no way to opt out (edge, acceptance) | medium | patch | `share-links.ts:320/406`, card `:161`. Count = shown picks; any pick removable; profile labels only where shown |
+| 5 | File-link re-check never checks the viewer; removed documents logged as `not_on_link` (all three) | low | patch | `documents.ts:254-262` |
+| 6 | IPv4-mapped IPv6 collapses to one bucket (security) | low | patch | `client-address.ts:17` |
+| 7 | Reload after a failed open shows the dead page (edge) | low | patch | fragment cleared before the POST; now cleared on success |
+| 8 | No-valid-cookie cases (expired name form, 90 days, secret rotation) say the link is dead (edge) | low | patch | distinct "open the link from your email again" message; stale cookies cleared |
+| 9 | Prefetch could render a candidate page (edge) | low | patch | `prefetch={false}` |
+| 10 | NUL in label/name gives a misleading error; "under 60" wording (edge) | low | patch | schema refine |
+| 11 | Review page h1 is 24px on phones; form/dead titles set as h1 (acceptance) | low | patch | DESIGN.md App typography roles |
+| 12 | README describes a data wipe that doesn't exist (acceptance, edge) | low | patch | reworded as a rule for future wipes and E06 purges |
+| 13 | Missing tests: role Filled → issued file link refused and `link_dead` for cookie holders; rendered count 2; console-leak check omits label, base64 hash, address (acceptance) | low | patch | tests added |
+| 14 | IPv6 /48 multiplies throttle buckets (security) | low | reject | 256-bit tokens make guessing futile; one `throttled` event per bucket per 10 min; per-bucket bound accepted (AD-28 is defence in depth) |
+| 15 | `/r/open` sets the pending cookie even when a viewer cookie exists, unlike the plan text (acceptance) | low | reject | the viewer cookie's `Path=/review/<id>` never reaches `/r/open`; review pages prefer the viewer cookie; documented in Implementation Notes; no user-visible effect |
+| 16 | Double submit or a lost response can leave an Active link with no known address (edge) | low | reject | the link is listed as Active with no viewers and can be revoked; transition disables the button |
+| 17 | `Secure` cookies break plain-http LAN testing on a phone (edge) | low | reject | dev only; the Safari check runs on the deployed preview |
+| 18 | File errors replace the review page with plain text (edge) | low | reject | rare (5-minute link, then a removed document); the text is the Epic 2 file route's |
+
 ## Design Notes
 
 - One gate per actor kind: staff paths keep `withAccess`; link paths use `withLinkAccess`. `LinkActor` never reaches a staff access function except to be refused.
