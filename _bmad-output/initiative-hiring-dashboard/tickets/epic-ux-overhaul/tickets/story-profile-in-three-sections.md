@@ -3,7 +3,7 @@ id: 9
 type: story
 title: "Profile in three sections"
 parent: epic-ux-overhaul
-covers: [E07-REQ-20, E07-REQ-21, E07-REQ-22, E07-REQ-23, E07-REQ-24, E07-REQ-25, E07-REQ-26]
+covers: [E07-REQ-20, E07-REQ-21, E07-REQ-22, E07-REQ-23, E07-REQ-24, E07-REQ-25, E07-REQ-26, E07-REQ-113, E07-REQ-114]
 okrs: []
 invariants: [INV-9]
 context: [_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md, _bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html, docs/brand/DESIGN.md]
@@ -32,6 +32,8 @@ The profile splits into Overview, Application and Activity, so the resume, answe
 - **E07-REQ-24 — Steps and assessments:** The Steps and assessments card shall show each step's status and send action, and under the assessments step its recorded results and Record result.
 - **E07-REQ-25 — Activity:** The Activity tab shall show the profile's history with its entry count in the tab label.
 - **E07-REQ-26 — Phone tabs:** Below 760px, the tab bar shall scroll sideways when it does not fit and keep the selected tab in view.
+- **E07-REQ-113 — Two columns on a laptop:** At 1100px and wider, the Overview tab shall show two columns: the first document, answers and notes on the left, and a side panel on the right with contact details, applied date with days since, source and steps done.
+- **E07-REQ-114 — PDF shown inline:** WHEN the first document is a PDF and the screen is 1100px or wider, the Overview shall show it inline in a frame at least 640px tall, with Open; other file types and narrower screens keep the Open link.
 
 ## Invariants & Boundaries
 
@@ -56,6 +58,8 @@ The profile splits into Overview, Application and Activity, so the resume, answe
 | E07-REQ-22 | Open an Applied candidate with a resume and answers | Resume, answers and notes on Overview, no scrolling on a 1440×900 laptop | e2e |
 | E07-REQ-24 | Candidate with a sent assessments step and one recorded DISC result | One card shows the step status and the DISC result | e2e |
 | E07-REQ-21 | Pick Application, reload | Application still selected | e2e |
+| E07-REQ-113 | 1440×900, candidate with a PDF resume | Side panel with contact, applied date, source, steps done | e2e |
+| E07-REQ-114 | 1440×900, PDF resume vs a Word file | PDF in an inline frame; Word file shows Open only | e2e |
 
 Verify: On iPhone Safari, open an Applied candidate: the resume and answers show without scrolling past the first screen. Switch to Application and Activity and back with taps; the back button returns to the previous tab. Open the resume from Overview; it opens in Safari's viewer and returning brings you back to Overview.
 
@@ -71,5 +75,7 @@ On iPhone Safari, open an Applied candidate: the resume and answers show without
 - design — docs/brand/DESIGN.md, section App typography (staff app) and Interactive states
 
 ## Notes
+
+- Idea source: 2026-12-15 — BambooHR's candidate page (resume first, details in a side panel), shared by the hiring manager. The file route already serves PDFs inline with preview headers (`app/files/[token]/route.ts`), so no data change.
 
 - Decision: 2026-12-15 — Assessment results move into the assessments step (review §6); the `assessment_result` rows and Record result dialog are unchanged.
