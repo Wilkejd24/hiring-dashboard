@@ -8,6 +8,9 @@ export const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
 ];
 
+/** The applicant pages (`/my*`, AD-E4-2): private and never stored. */
+export const applicantHeaders = [{ key: "Cache-Control", value: "private, no-store" }];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   experimental: {
@@ -15,7 +18,12 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "26mb" },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // INV-3, E04-REQ-21: the applicant's own pages are never cached or shared.
+      { source: "/my", headers: applicantHeaders },
+      { source: "/my/:path*", headers: applicantHeaders },
+    ];
   },
 };
 

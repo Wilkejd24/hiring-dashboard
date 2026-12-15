@@ -1,0 +1,167 @@
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { v7 as uuidv7 } from "uuid";
+import { document, person } from "@/src/core/schema";
+import type { Tx } from "@/src/platform/db";
+import { applicantLinkAlive, APPLICANT_LINK_DAYS_AFTER_OUTCOME, type ApplicationOutcome } from "./model";
+import * as schema from "./schema";
+
+/**
+ * The applicant's personal link (E04-REQ-17..20, AD-E4-2). A token is 32
+ * random bytes in base64url; only its SHA-256 (hex) is stored. Each operation
+ * takes an open transaction and checks nothing about the caller:
+ * `src/access/applicant.ts` and `src/access/public.ts` reach them behind
+ * their gates. Nothing here logs, and no token leaves this module except to
+ * the caller that will email it.
+ */
+
+/** A token as `newToken` makes it: 32 bytes in base64url, no padding. */
+const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+
+/** 32 random bytes, base64url without padding (43 characters). */
+export function newToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  let binary = "";
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** True when `token` has the shape `newToken` makes; anything else is unknown without a query. */
+export function isTokenShaped(token: string): boolean {
+  return TOKEN_PATTERN.test(token);
+}
+
+/** The stored form of a token: SHA-256, hex. */
+export async function hashToken(token: string): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)));
+  return [...digest].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export type IssuedLink = { linkId: string; token: string };
+
+/**
+ * E04-REQ-19, AD-E4-2: ends the application's live link (if any) and issues
+ * the next. Returns the new link's id and its token: the only copy, for the
+ * caller to email. The application row is locked so two issues for one
+ * application run one after the other. Null when the application is unknown.
+ */
+export async function issueLinkTx(tx: Tx, applicationId: string, now: Date = new Date()): Promise<IssuedLink | null> {
+  const [found] = await tx.select({ id: schema.application.id }).from(schema.application).where(eq(schema.application.id, applicationId)).for("update");
+  if (!found) return null;
+  await tx
+    .update(schema.applicantLink)
+    .set({ replacedAt: now })
+    .where(and(eq(schema.applicantLink.applicationId, applicationId), isNull(schema.applicantLink.replacedAt)));
+  const token = newToken();
+  const linkId = uuidv7();
+  await tx.insert(schema.applicantLink).values({ id: linkId, applicationId, tokenHash: await hashToken(token), createdAt: now });
+  return { linkId, token };
+}
+
+/** A stored link with what decides whether it still works. */
+export type FoundLink = {
+  linkId: string;
+  applicationId: string;
+  replacedAt: Date | null;
+  outcome: ApplicationOutcome | null;
+  decidedAt: Date | null;
+};
+
+/** The link whose token hashes to `tokenHash`, with its application's outcome. Null when there is none. */
+export async function findLinkTx(tx: Tx, tokenHash: string): Promise<FoundLink | null> {
+  const [row] = await tx
+    .select({
+      linkId: schema.applicantLink.id,
+      applicationId: schema.applicantLink.applicationId,
+      replacedAt: schema.applicantLink.replacedAt,
+      outcome: schema.application.outcome,
+      decidedAt: schema.application.decidedAt,
+    })
+    .from(schema.applicantLink)
+    .innerJoin(schema.application, eq(schema.application.id, schema.applicantLink.applicationId))
+    .where(eq(schema.applicantLink.tokenHash, tokenHash));
+  return row ?? null;
+}
+
+/** Why a link does or doesn't work (E04-REQ-18); the refusal rule recorded in `applicant_link.refused`. */
+export const linkStates = ["ok", "unknown", "replaced", "expired"] as const;
+export type LinkState = (typeof linkStates)[number];
+export type LinkRefusal = Exclude<LinkState, "ok">;
+
+/**
+ * E04-REQ-18 (D3): `unknown` when there is no such link, `replaced` when a
+ * newer link took its place, `expired` when the application's outcome was
+ * decided more than 30 days ago, otherwise `ok`.
+ */
+export function linkState(link: Pick<FoundLink, "replacedAt" | "outcome" | "decidedAt"> | null, now: Date = new Date()): LinkState {
+  if (!link) return "unknown";
+  if (link.replacedAt) return "replaced";
+  return applicantLinkAlive(link, now) ? "ok" : "expired";
+}
+
+export { APPLICANT_LINK_DAYS_AFTER_OUTCOME };
+
+/** One of a person's applications whose link may still work. */
+export type LiveApplication = { applicationId: string; roleTitle: string };
+
+/**
+ * E04-REQ-19: the applications of the person with this email (case-insensitive)
+ * whose link would still work (no outcome, or decided at most 30 days ago),
+ * oldest first. Empty for an unknown email.
+ */
+export async function liveApplicationsOfEmailTx(tx: Tx, email: string, now: Date = new Date()): Promise<LiveApplication[]> {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return [];
+  const rows = await tx
+    .select({
+      applicationId: schema.application.id,
+      roleTitle: schema.role.title,
+      outcome: schema.application.outcome,
+      decidedAt: schema.application.decidedAt,
+    })
+    .from(schema.application)
+    .innerJoin(person, eq(person.id, schema.application.personId))
+    .innerJoin(schema.role, eq(schema.role.id, schema.application.roleId))
+    .where(sql`lower(${person.email}) = ${normalized}`)
+    .orderBy(asc(schema.application.createdAt), asc(schema.application.id));
+  return rows.filter((r) => applicantLinkAlive(r, now)).map((r) => ({ applicationId: r.applicationId, roleTitle: r.roleTitle }));
+}
+
+/** The application's role title and whether its link would still work, for the repeat-application email. */
+export async function linkTargetTx(tx: Tx, applicationId: string, now: Date = new Date()): Promise<{ roleTitle: string; alive: boolean } | null> {
+  const [row] = await tx
+    .select({ roleTitle: schema.role.title, outcome: schema.application.outcome, decidedAt: schema.application.decidedAt })
+    .from(schema.application)
+    .innerJoin(schema.role, eq(schema.role.id, schema.application.roleId))
+    .where(eq(schema.application.id, applicationId));
+  return row ? { roleTitle: row.roleTitle, alive: applicantLinkAlive(row, now) } : null;
+}
+
+/**
+ * What the applicant's own page shows (E04-REQ-17, 20): the role's title, when
+ * they applied, whether the application is closed (never the outcome or its
+ * reason), and the names of their own documents on this application that are
+ * not removed. Nothing else: no stage, rating, note, history or staff name.
+ */
+export type ApplicantView = {
+  roleTitle: string;
+  submittedAt: Date;
+  closed: boolean;
+  documents: { name: string }[];
+};
+
+/** E04-REQ-20: the view of one application, by the id the link gave (INV-8). Null when unknown. */
+export async function applicantViewTx(tx: Tx, applicationId: string): Promise<ApplicantView | null> {
+  const [app] = await tx
+    .select({ roleTitle: schema.role.title, submittedAt: schema.application.createdAt, outcome: schema.application.outcome })
+    .from(schema.application)
+    .innerJoin(schema.role, eq(schema.role.id, schema.application.roleId))
+    .where(eq(schema.application.id, applicationId));
+  if (!app) return null;
+  const documents = await tx
+    .select({ name: document.fileName })
+    .from(schema.applicationDocument)
+    .innerJoin(document, eq(document.id, schema.applicationDocument.documentId))
+    .where(and(eq(schema.applicationDocument.applicationId, applicationId), isNull(document.removedAt)))
+    .orderBy(asc(document.uploadedAt), asc(document.id));
+  return { roleTitle: app.roleTitle, submittedAt: app.submittedAt, closed: app.outcome !== null, documents };
+}

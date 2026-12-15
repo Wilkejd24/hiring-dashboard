@@ -88,6 +88,8 @@ context:
 
 ## Plan Change Log
 
+- 2026-12-15 (during implementation): BMad HQ added a 4.1 hardening item to this PR: Turnstile siteverify also checks `hostname` (host of `BETTER_AUTH_URL`) and `action` (`apply`, set on the widget); a mismatch is `failed`; tests for both. This reverses 4.1 review row #20 (rejected then as low) at the coordinator's request. Replayed tokens need no change (Turnstile rejects them).
+
 ## Review Triage Log
 
 ## Design Notes
