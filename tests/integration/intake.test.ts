@@ -484,7 +484,7 @@ describe("the Turnstile adapter (AD-E4-4)", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     fetchSpy.mockResolvedValueOnce(Response.json({ success: false }));
     expect(await verifyHuman(TOKEN, IP)).toBe("failed");
-    fetchSpy.mockResolvedValueOnce(Response.json({ success: true }));
+    fetchSpy.mockResolvedValueOnce(Response.json({ success: true, hostname: "localhost", action: "apply" }));
     expect(await verifyHuman(TOKEN, IP)).toBe("passed");
     fetchSpy.mockResolvedValueOnce(new Response("oops", { status: 500 }));
     expect(await verifyHuman(TOKEN, IP)).toBe("unavailable");
@@ -495,6 +495,32 @@ describe("the Turnstile adapter (AD-E4-4)", () => {
     const printed = JSON.stringify(logs.flatMap((l) => l.mock.calls));
     expect(printed).not.toContain(TOKEN);
     expect(printed).not.toContain(IP);
+  });
+
+  it("siteverify must report BETTER_AUTH_URL's host and the apply action: a mismatch of either fails, both matching passes", async () => {
+    const { TURNSTILE_ACTION, verifyHuman } = await import("@/src/platform/captcha");
+    expect(TURNSTILE_ACTION).toBe("apply");
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "secret");
+    vi.stubEnv("TURNSTILE_SITE_KEY", "site");
+    vi.stubEnv("BETTER_AUTH_URL", "https://hiring.example.org");
+    const logs = (["error", "warn", "log", "info"] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => {}));
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    fetchSpy.mockResolvedValueOnce(Response.json({ success: true, hostname: "evil.example", action: "apply" }));
+    expect(await verifyHuman(TOKEN, IP)).toBe("failed");
+    fetchSpy.mockResolvedValueOnce(Response.json({ success: true, hostname: "hiring.example.org", action: "login" }));
+    expect(await verifyHuman(TOKEN, IP)).toBe("failed");
+    fetchSpy.mockResolvedValueOnce(Response.json({ success: true, hostname: "hiring.example.org" }));
+    expect(await verifyHuman(TOKEN, IP)).toBe("failed");
+    fetchSpy.mockResolvedValueOnce(Response.json({ success: true, hostname: "hiring.example.org", action: "apply" }));
+    expect(await verifyHuman(TOKEN, IP)).toBe("passed");
+    // An unset or unparsable BETTER_AUTH_URL skips only the hostname comparison.
+    vi.stubEnv("BETTER_AUTH_URL", "not a url");
+    fetchSpy.mockResolvedValueOnce(Response.json({ success: true, hostname: "anything.example", action: "apply" }));
+    expect(await verifyHuman(TOKEN, IP)).toBe("passed");
+    fetchSpy.mockResolvedValueOnce(Response.json({ success: true, hostname: "anything.example", action: "other" }));
+    expect(await verifyHuman(TOKEN, IP)).toBe("failed");
+    const printed = JSON.stringify(logs.flatMap((l) => l.mock.calls));
+    for (const secret of [TOKEN, IP, "evil.example", "hiring.example.org"]) expect(printed).not.toContain(secret);
   });
 });
 

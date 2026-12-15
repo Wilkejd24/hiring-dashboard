@@ -34,7 +34,18 @@ function FieldError({ id, message }: { id: string; message?: string }) {
  * large file is refused before it uploads. The honeypot field is hidden from
  * people and screen readers. Every accepted submission shows the same thanks.
  */
-export function ApplyForm({ roleId, roleTitle, siteKey }: { roleId: string; roleTitle: string; siteKey: string | null }) {
+export function ApplyForm({
+  roleId,
+  roleTitle,
+  siteKey,
+  turnstileAction,
+}: {
+  roleId: string;
+  roleTitle: string;
+  siteKey: string | null;
+  /** The widget's `data-action` (TURNSTILE_ACTION); the server checks siteverify echoes it. */
+  turnstileAction: string;
+}) {
   const startedAt = useRef(0);
   const [fields, setFields] = useState<Fields>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -155,7 +166,7 @@ export function ApplyForm({ roleId, roleTitle, siteKey }: { roleId: string; role
       {siteKey ? (
         <>
           <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="afterInteractive" />
-          <div className="cf-turnstile" data-sitekey={siteKey} data-size="flexible" />
+          <div className="cf-turnstile" data-sitekey={siteKey} data-action={turnstileAction} data-size="flexible" />
         </>
       ) : null}
 

@@ -153,6 +153,37 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   await expect(applicant.getByTestId("apply-thanks")).toContainText("Thanks — check your email.");
   await expectPhoneFriendly(applicant);
 
+  // Story 4.2 (E04-REQ-17..21): no link yet, so /my offers "Email me my link again".
+  const expired = await applicant.goto("/my/expired");
+  expect(expired?.headers()["cache-control"]).toContain("no-store");
+  expect(expired?.headers()["x-robots-tag"]).toBe("noindex, nofollow");
+  await expect(applicant.getByTestId("link-expired")).toBeVisible();
+  await expectPhoneFriendly(applicant);
+  await applicant.goto("/my");
+  await expect(applicant.getByTestId("link-expired")).toBeVisible();
+  await applicant.getByLabel("Email address").fill(APPLICANT.email);
+  await applicant.getByRole("button", { name: "Email me my link again" }).click();
+  await expect(applicant.getByTestId("link-again-done")).toContainText("Check your email.");
+  await expect.poll(async () => (await emailsTo(APPLICANT.email)).some((m) => /\/my\/open\//.test(m.text))).toBe(true);
+  const personalLink = (await emailsTo(APPLICANT.email)).at(-1)!.text.match(/https?:\/\/\S+\/my\/open\/[A-Za-z0-9_-]+/)![0];
+  const token = personalLink.split("/").at(-1)!;
+  const own = await applicant.goto(personalLink);
+  await expect(applicant).toHaveURL(/\/my$/); // E04-REQ-21: the token left the address bar
+  expect(applicant.url()).not.toContain(token);
+  expect(own?.headers()["cache-control"]).toContain("private");
+  expect(own?.headers()["cache-control"]).toContain("no-store");
+  expect(own?.headers()["x-robots-tag"]).toBe("noindex, nofollow");
+  await expect(applicant.getByTestId("applicant-role")).toHaveText("Worship Leader");
+  await expect(applicant.getByTestId("applicant-documents")).toContainText(RESUME_NAME);
+  await expect(applicant.getByTestId("applicant-closed")).toHaveCount(0);
+  // E04-REQ-20: no stage, rating, note, history or staff name.
+  const ownText = await applicant.getByTestId("applicant-page").innerText();
+  for (const hidden of [HM_NAME, "Rating", "Stage", "Note", "History"]) expect(ownText).not.toContain(hidden);
+  await expectPhoneFriendly(applicant);
+  // The cookie stays on /my only.
+  const cookies = await phone.cookies();
+  expect(cookies.find((c) => c.name === "hd_applicant")).toMatchObject({ path: "/my", httpOnly: true, sameSite: "Lax" });
+
   // The hiring manager sees the Applied candidate with the resume.
   await hm.goto(`/roles/${listedId}`);
   await hm.getByRole("link", { name: APPLICANT.name }).click();
@@ -163,7 +194,7 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
 
   // E04-REQ-40: the server logged nothing about the applicant.
   const log = await readFile(E2E_SERVER_LOG, "utf8").catch(() => "");
-  for (const secret of [APPLICANT.email, "Quackenbush"]) expect(log).not.toContain(secret);
+  for (const secret of [APPLICANT.email, "Quackenbush", token]) expect(log).not.toContain(secret);
 
   await phone.close();
   await hmContext.close();

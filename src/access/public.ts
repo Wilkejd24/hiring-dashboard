@@ -25,7 +25,7 @@ import {
 } from "@/src/hiring/intake";
 import { getDb, type Db, type Tx } from "@/src/platform/db";
 import { getFileStore, type FileStore } from "@/src/platform/files";
-import { turnstileSiteKey, verifyHuman } from "@/src/platform/captcha";
+import { TURNSTILE_ACTION, turnstileSiteKey, verifyHuman } from "@/src/platform/captcha";
 import { linkTargetTx } from "@/src/hiring/applicant-links";
 import { emailLinkTx, sendAfterResponse } from "./applicant";
 import { INTAKE_PRUNE_ACTOR, PUBLIC_ACTOR, recordSystemEvent } from "./index";
@@ -40,7 +40,7 @@ import { INTAKE_PRUNE_ACTOR, PUBLIC_ACTOR, recordSystemEvent } from "./index";
  */
 
 export type { PublicRole };
-export { INTAKE_CONFIRMATION, turnstileSiteKey };
+export { INTAKE_CONFIRMATION, TURNSTILE_ACTION, turnstileSiteKey };
 
 export const NOT_TAKING_APPLICATIONS = "This role isn't taking applications right now.";
 export const HUMAN_CHECK_FAILED = "We couldn't confirm you're a person. Try again.";
