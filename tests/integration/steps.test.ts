@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { POST as applyRoute } from "@/app/(apply)/jobs/[roleId]/apply/route";
@@ -37,6 +37,7 @@ const ENUMS = new Set<string>([
   "system",
   "applicant",
   "step_sent",
+  "acknowledgment",
   "sending",
   "sent",
   "completed",
@@ -327,7 +328,7 @@ describe("story 4.3: role steps and the questionnaire", () => {
     expect(job!.steps).toEqual(steps.map((s) => ({ id: s.id, kind: s.kind, title: s.title, instructions: s.instructions })));
   });
 
-  it("E04-REQ-27: steps open on apply (any kind, story 4.4) are To do right after applying and one step email carries the link; others wait", async () => {
+  it("E04-REQ-27: steps open on apply (any kind, story 4.4) are To do right after applying and the acknowledgment marks them ready now with the link; others wait", async () => {
     const q = questionnaire({ openOnApply: true });
     const v = { ...video(), openOnApply: true };
     const a = assessments();
@@ -339,17 +340,18 @@ describe("story 4.3: role steps and the questionnaire", () => {
       [q.id, "questionnaire", "sent", null],
     ]);
     await runTasks();
+    // Story 4.5: no interim step email; the acknowledgment carries the link and marks the open steps.
     const emails = await readEmails();
     expect(emails).toHaveLength(1);
-    expect(emails[0]).toMatchObject({ to: SAM.email, subject: STEP_EMAIL_SUBJECT });
-    expect(emails[0].text).toContain("Ministry questionnaire, Intro video");
+    expect(emails[0]).toMatchObject({ to: SAM.email, subject: "We received your application for Youth Pastor" });
+    expect(emails[0].text).toContain("- Ministry questionnaire (questionnaire) — ready now\n- Intro video — ready now\n- Assessments — we'll email you when it's time");
     const token = await lastToken();
     const stored = await getDb().select().from(message).where(eq(message.applicationId, applicationId));
     expect(stored).toHaveLength(1);
-    expect(stored[0]).toMatchObject({ kind: "step_sent", redacted: true });
+    expect(stored[0]).toMatchObject({ kind: "acknowledgment", redacted: true });
     expect(stored[0].body).toContain("[personal link]");
     expect(stored[0].body).not.toContain(token);
-    expect((await auditEvents()).find((e) => e.action === "applicant_link.issued")!.details).toMatchObject({ reason: "step_sent", actor: "system", messageId: stored[0].id });
+    expect((await auditEvents()).find((e) => e.action === "applicant_link.issued")!.details).toMatchObject({ reason: "acknowledgment", actor: "public", messageId: stored[0].id });
     const page = await getApplicantPage(token, { ip: null });
     expect(page.state === "ok" && page.view.steps.map((s) => s.state)).toEqual(["to_do", "to_do", "waiting"]);
     expect((await auditEvents()).find((e) => e.action === "application.applied")!.details).toMatchObject({ openStepCount: 2 });
@@ -368,12 +370,12 @@ describe("story 4.3: role steps and the questionnaire", () => {
     expect(shown.find((h) => h.kind === "step_sent")!.to).toBe("Ministry questionnaire");
 
     await runTasks();
-    const [email] = (await readEmails()).filter((e) => e.to === SAM.email);
+    const [email] = (await readEmails()).filter((e) => e.to === SAM.email && e.subject === STEP_EMAIL_SUBJECT);
     expect(email.subject).toBe(STEP_EMAIL_SUBJECT);
     expect(email.text).toContain("Youth Pastor");
     expect(email.text).toContain("Ministry questionnaire");
     const token = await lastToken();
-    const [stored] = await getDb().select().from(message).where(eq(message.applicationId, applicationId));
+    const [stored] = await getDb().select().from(message).where(and(eq(message.applicationId, applicationId), eq(message.kind, "step_sent")));
     expect(stored).toMatchObject({ kind: "step_sent", redacted: true, status: "sent" });
     expect(stored.body).toContain("[personal link]");
     const event = (await auditEvents()).find((e) => e.action === "candidate_step.sent");
@@ -383,7 +385,7 @@ describe("story 4.3: role steps and the questionnaire", () => {
       recordId: applicationId,
       details: { applicationId, stepId: q.id, candidateStepId: row.id, kind: "questionnaire", resent: false, messageId: stored.id },
     });
-    expect((await auditEvents()).find((e) => e.action === "applicant_link.issued")!.details).toMatchObject({ reason: "step_sent", actor: "system", messageId: stored.id });
+    expect((await auditEvents()).find((e) => e.action === "applicant_link.issued" && e.details.reason === "step_sent")!.details).toMatchObject({ actor: "system", messageId: stored.id });
     // The link opens the applicant's page with the step To do.
     const page = await getApplicantPage(token, { ip: null });
     expect(page.state === "ok" && page.view.steps.map((s) => [s.title, s.state])).toEqual([

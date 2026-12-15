@@ -24,12 +24,11 @@ import {
 } from "@/src/hiring/intake";
 import { getDb, type Db, type Tx } from "@/src/platform/db";
 import { TURNSTILE_ACTION, turnstileSiteKey, verifyHuman } from "@/src/platform/captcha";
-import { linkTargetTx } from "@/src/hiring/applicant-links";
 import { answerField, checkAnswers } from "@/src/hiring/steps";
 import { assessmentFileField, assessmentKeys, checkAssessments, type AssessmentKey, type CheckedAssessment } from "@/src/hiring/assessments";
 import { asStoredFile, deleteStored, storeUploads, type CheckedUpload } from "./stored-files";
-import { canEmailLinks, emailLinkTx, sendAfterResponse, type LinkEmail } from "./applicant";
-import { STEP_EMAIL_SUBJECT, stepEmailBody } from "./steps";
+import { acknowledgeTx } from "./acknowledgment";
+import { canEmailLinks, sendAfterResponse } from "./applicant";
 import type { QueuedSystemMessage } from "./messages";
 import { INTAKE_PRUNE_ACTOR, PUBLIC_ACTOR, recordSystemEvent } from "./index";
 
@@ -233,11 +232,13 @@ const isFileField = (key: string) => key === "resume" || key === "coverLetter" |
  * E04-REQ-03, 05, 06, 08..13 (AD-E4-3): one application from the public form,
  * after the route's same-origin and size checks. In order: honeypot → role
  * listed → Turnstile → fields and files (in memory) → rate limits → store
- * files → one transaction (person, application, documents, history,
- * `application.applied`). Only submissions that pass validation count toward
+ * files → one transaction (person, application, documents, history, the
+ * acknowledgment with a fresh personal link queued (story 4.5),
+ * `application.applied`); the acknowledgment is sent after the response. Only submissions that pass validation count toward
  * the rate limits, so junk posts with someone's email cannot block them.
- * A repeat for the same email and role saves nothing new (`application.apply_repeated`)
- * and answers like a new one. Stored files are deleted whenever the
+ * A repeat for the same email and role saves nothing new (`application.apply_repeated`),
+ * gets the acknowledgment again with a fresh link while its link would still
+ * work, and answers like a new one. Stored files are deleted whenever the
  * transaction does not keep them. Unexpected failures throw.
  */
 export async function submitApplication(request: IntakeRequest, now: Date = new Date()): Promise<IntakeAnswer> {
@@ -286,8 +287,10 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
   const cleanUp = () => deleteStored(store, kept.stored.map((s) => s.storageKey));
 
   const bucket = elapsedBucket(request.fields[INTAKE_FIELDS.startedAt], now);
+  // Story 4.5: the acknowledgment is queued in the intake transaction (checked once: a missing BETTER_AUTH_URL is logged, nothing is sent).
+  const acknowledge = canEmailLinks();
   const save = () =>
-    withPublicIntake<SubmittedApplication | null>(
+    withPublicIntake<(SubmittedApplication & { acknowledgment: QueuedSystemMessage | null }) | null>(
       {
         action: "application.applied",
         record: { type: "application", id: (a) => a.applicationId },
@@ -306,11 +309,15 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
           elapsedBucket: bucket,
         }),
       },
-      (tx) => submitApplicationTx(tx, roleId, valid.input, stored, request.answers ?? {}, { results: valid.assessments, files: resultFiles }),
+      async (tx) => {
+        const submitted = await submitApplicationTx(tx, roleId, valid.input, stored, request.answers ?? {}, { results: valid.assessments, files: resultFiles });
+        if (!submitted) return null;
+        return { ...submitted, acknowledgment: acknowledge ? await acknowledgeTx(tx, submitted.applicationId, now) : null };
+      },
     );
 
   try {
-    let saved: SubmittedApplication | null;
+    let saved: Awaited<ReturnType<typeof save>>;
     try {
       saved = await save();
     } catch (error) {
@@ -323,13 +330,15 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
       await recordRefused(request, "not_listed", {}, now);
       return refused(404, "not_found", NOT_TAKING_APPLICATIONS);
     }
-    if (saved.openStepTitles.length > 0) await emailOpenedSteps(saved, job.title, now);
+    // OKR-1: sent in this request's after-response step; a failed send shows on the profile (Epic 5).
+    sendAfterResponse([saved.acknowledgment]);
     return accepted(saved.documentIds);
   } catch (error) {
     await cleanUp();
     if (isHiringInputError(error) && error.code === "duplicate_application") {
       // E04-REQ-10, 11: nothing new, and the same answer as a new application.
-      // Story 4.2: a fresh personal link is emailed for the existing application while its link would still work.
+      // Story 4.5: the acknowledgment again with a fresh personal link while the existing application's link would still work
+      // (a closed one gets 4.2's plain link email instead; see acknowledgeTx).
       const existing = error.details?.applicationId;
       await recordAuditEvent(getDb(), {
         actorUserId: null,
@@ -339,19 +348,7 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
         recordId: existing ?? null,
         details: { roleId, ...(existing ? { applicationId: existing } : {}), documentCount: 0, actor: PUBLIC_ACTOR.kind },
       });
-      let queued: QueuedSystemMessage | null = null;
-      if (existing && canEmailLinks()) {
-        try {
-          queued = await getDb().transaction(async (tx) => {
-            const target = await linkTargetTx(tx, existing, now);
-            if (!target?.alive) return null;
-            return (await emailLinkTx(tx, { applicationId: existing, roleTitle: target.roleTitle }, "repeat_application", now))?.queued ?? null;
-          });
-        } catch (linkError) {
-          // The repeat answers the same whatever happens to its link email.
-          console.error("applicant_link.repeat_failed", errorFields(linkError));
-        }
-      }
+      const queued = existing && acknowledge ? await getDb().transaction((tx) => acknowledgeTx(tx, existing, now)) : null;
       sendAfterResponse([queued]);
       return accepted();
     }
@@ -367,32 +364,6 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
     }
     throw error;
   }
-}
-
-/**
- * E04-REQ-27: steps opened on apply are To do at once, so the applicant needs
- * their personal link now: one email for all of them (kind `step_sent`, the
- * staff Send's path, system actor), after the application is saved. Story
- * 4.5's acknowledgment replaces this (it will carry the link and the steps).
- * A failure is logged and the answer stays the same.
- */
-async function emailOpenedSteps(saved: SubmittedApplication, roleTitle: string, now: Date) {
-  if (!canEmailLinks()) return;
-  let queued: QueuedSystemMessage | null = null;
-  try {
-    queued = await getDb().transaction(async (tx) => {
-      const email: LinkEmail = {
-        kind: "step_sent",
-        subject: STEP_EMAIL_SUBJECT,
-        body: (url) => stepEmailBody(roleTitle, saved.openStepTitles.join(", "), url),
-        actor: "system",
-      };
-      return (await emailLinkTx(tx, { applicationId: saved.applicationId, roleTitle }, "step_sent", now, email))?.queued ?? null;
-    });
-  } catch (error) {
-    console.error("candidate_step.open_email_failed", errorFields(error));
-  }
-  sendAfterResponse([queued]);
 }
 
 /**
