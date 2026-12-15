@@ -23,6 +23,7 @@ import { getDb } from "@/src/platform/db";
 import { asStoredFile, deleteStored, storeUploads, type CheckedUpload } from "./stored-files";
 import { canEmailLinks, emailLinkTx, LINK_PERSONAL_NOTE, sendAfterResponse, withApplicantAccess, type LinkEmail } from "./applicant";
 import { APPLICATION_NOT_FOUND } from "./candidates";
+import { assertNotArchivedTx } from "@/src/hiring/archive";
 import { withAccess, type Actor, type Tx } from "./index";
 import type { QueuedSystemMessage } from "./messages";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
@@ -154,6 +155,8 @@ async function stepAction(
       },
       async (tx, a) => {
         const now = new Date();
+        // Story 6.11: no steps are sent to an archived candidate.
+        await assertNotArchivedTx(tx, applicationId);
         const done = await change(tx, a.userId, now);
         if (!done) return null;
         const sent = await emailStepTx(tx, done);

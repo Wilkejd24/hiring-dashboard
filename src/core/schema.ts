@@ -125,8 +125,18 @@ export const person = pgTable(
     phone: text("phone"),
     createdAt: utc("created_at").notNull().defaultNow(),
     updatedAt: utc("updated_at").notNull().defaultNow(),
+    /**
+     * Story 6.11 (E06-REQ-28): set while the person is archived (added by
+     * mistake). Every staff list, count and share link leaves them out;
+     * retention and legal holds are unchanged.
+     */
+    archivedAt: utc("archived_at"),
+    archivedBy: uuid("archived_by").references(() => user.id),
   },
-  (t) => [uniqueIndex("person_email_lower_idx").on(sql`lower(${t.email})`).where(sql`${t.email} is not null`)],
+  (t) => [
+    uniqueIndex("person_email_lower_idx").on(sql`lower(${t.email})`).where(sql`${t.email} is not null`),
+    check("person_archived_together", sql`(${t.archivedAt} is null) = (${t.archivedBy} is null)`),
+  ],
 );
 
 const mediaTypeList = sql.raw(documentMediaTypes.map((t) => `'${t}'`).join(", "));

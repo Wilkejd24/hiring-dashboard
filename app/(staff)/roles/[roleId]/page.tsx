@@ -16,12 +16,23 @@ import { NotAvailable, RoleHeader } from "./role-header";
 
 export const dynamic = "force-dynamic";
 
-type Search = { chip?: string | string[]; sort?: string | string[]; dir?: string | string[] };
+type Search = { chip?: string | string[]; sort?: string | string[]; dir?: string | string[]; deleted?: string | string[] };
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-type Chip = { key: string; label: string; count: number; matches: (a: ApplicationListItem) => boolean };
+type Chip = {
+  key: string;
+  label: string;
+  count: number;
+  matches: (a: ApplicationListItem) => boolean;
+  /** Story 6.11: the Archived chip lists `archivedApplications` instead of `applications`. */
+  archived?: boolean;
+};
 
-/** E02-UX-23, 24: Active, each current stage, older stages still holding open applications, Ended, All. */
+/**
+ * E02-UX-23, 24: Active, each current stage, older stages still holding open
+ * applications, Ended, All; then Archived (E06-REQ-29) when the viewer may
+ * archive and the role has archived candidates.
+ */
 function chipsFor(page: RolePage): Chip[] {
   const apps = page.applications;
   const open = (a: ApplicationListItem) => a.outcome === null;
@@ -39,6 +50,9 @@ function chipsFor(page: RolePage): Chip[] {
     ...[...older.values()].map((a) => stageChip(a.stage.stageId, stageLabelText(a.stage))),
     { key: "ended", label: "Ended", count: apps.filter((a) => !open(a)).length, matches: (a) => !open(a) },
     { key: "all", label: "All", count: apps.length, matches: () => true },
+    ...(page.archivedApplications.length > 0
+      ? [{ key: "archived", label: "Archived", count: page.archivedApplications.length, matches: () => true, archived: true }]
+      : []),
   ];
 }
 
@@ -162,7 +176,7 @@ export default async function RoleCandidatesPage({
   const stepCount = (a: ApplicationListItem) => page.stepCounts[a.id] ?? null;
   const contactOf = (a: ApplicationListItem) => page.lastContact[a.id];
   const votesOf = (a: ApplicationListItem) => page.votes[a.id];
-  const rows = page.applications.filter(chip.matches).sort(compare(sort, docCount, stepCount, contactOf, votesOf));
+  const rows = (chip.archived ? page.archivedApplications : page.applications).filter(chip.matches).sort(compare(sort, docCount, stepCount, contactOf, votesOf));
   if (desc) rows.reverse();
   const href = (next: { chip?: string; sort?: Sort; dir?: string }) => {
     const q = new URLSearchParams();
@@ -180,6 +194,12 @@ export default async function RoleCandidatesPage({
     <section className="flex flex-col gap-4">
       <RoleHeader role={role} tab="candidates" manages={manages} decisionReadout={page.decisionReadout} sends={can(staff.appRole, "message.send")} />
 
+      {one(search.deleted) === "1" ? (
+        <p role="status" className="rounded-md border border-l-4 border-charcoal bg-alabaster px-3 py-2.5 text-sm" data-testid="deleted-notice">
+          The candidate was deleted permanently.
+        </p>
+      ) : null}
+
       {role.status === "draft" ? (
         <p className="rounded-lg border border-alabaster bg-white px-4 py-6 text-base" data-testid="draft-notice">
           Open the role to add candidates.{" "}
@@ -187,7 +207,7 @@ export default async function RoleCandidatesPage({
             Go to Setup
           </Link>
         </p>
-      ) : page.applications.length === 0 ? (
+      ) : page.applications.length === 0 && page.archivedApplications.length === 0 ? (
         <div className="rounded-lg border border-alabaster bg-white px-5 py-10 text-center" data-testid="no-candidates">
           <h2 className="text-xl">No candidates yet</h2>
           <p className="mt-1 text-sm text-[#6d6a66]">

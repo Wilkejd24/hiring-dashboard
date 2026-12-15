@@ -95,6 +95,8 @@ export type FoundLink = {
   replacedAt: Date | null;
   outcome: ApplicationOutcome | null;
   decidedAt: Date | null;
+  /** Story 6.11: the person is archived; their links don't work until unarchived and a new one is sent. */
+  archived: boolean;
 };
 
 /** The link whose token hashes to `tokenHash`, with its application's outcome. Null when there is none. */
@@ -106,25 +108,32 @@ export async function findLinkTx(tx: Tx, tokenHash: string): Promise<FoundLink |
       replacedAt: schema.applicantLink.replacedAt,
       outcome: schema.application.outcome,
       decidedAt: schema.application.decidedAt,
+      archived: sql<boolean>`${person.archivedAt} is not null`,
     })
     .from(schema.applicantLink)
     .innerJoin(schema.application, eq(schema.application.id, schema.applicantLink.applicationId))
+    .innerJoin(person, eq(person.id, schema.application.personId))
     .where(eq(schema.applicantLink.tokenHash, tokenHash));
   return row ?? null;
 }
 
 /** Why a link does or doesn't work (E04-REQ-18); the refusal rule recorded in `applicant_link.refused`. */
-export const linkStates = ["ok", "unknown", "replaced", "expired"] as const;
+export const linkStates = ["ok", "unknown", "replaced", "expired", "archived"] as const;
 export type LinkState = (typeof linkStates)[number];
 export type LinkRefusal = Exclude<LinkState, "ok">;
 
 /**
- * E04-REQ-18 (D3): `unknown` when there is no such link, `replaced` when
- * another link of the application was opened since, `expired` when the application's outcome was
+ * E04-REQ-18 (D3): `unknown` when there is no such link, `archived` while
+ * its person is archived (story 6.11), `replaced` when another link of the
+ * application was opened since, `expired` when the application's outcome was
  * decided more than 30 days ago, otherwise `ok`.
  */
-export function linkState(link: Pick<FoundLink, "replacedAt" | "outcome" | "decidedAt"> | null, now: Date = new Date()): LinkState {
+export function linkState(
+  link: (Pick<FoundLink, "replacedAt" | "outcome" | "decidedAt"> & { archived?: boolean }) | null,
+  now: Date = new Date(),
+): LinkState {
   if (!link) return "unknown";
+  if (link.archived) return "archived";
   if (link.replacedAt) return "replaced";
   return applicantLinkAlive(link, now) ? "ok" : "expired";
 }
@@ -137,7 +146,7 @@ export type LiveApplication = { applicationId: string; roleTitle: string };
 /**
  * E04-REQ-19: the applications of the person with this email (case-insensitive)
  * whose link would still work (no outcome, or decided at most 30 days ago),
- * oldest first. Empty for an unknown email.
+ * oldest first. Empty for an unknown email or an archived person (story 6.11).
  */
 export async function liveApplicationsOfEmailTx(tx: Tx, email: string, now: Date = new Date()): Promise<LiveApplication[]> {
   const normalized = email.trim().toLowerCase();
@@ -152,7 +161,7 @@ export async function liveApplicationsOfEmailTx(tx: Tx, email: string, now: Date
     .from(schema.application)
     .innerJoin(person, eq(person.id, schema.application.personId))
     .innerJoin(schema.role, eq(schema.role.id, schema.application.roleId))
-    .where(sql`lower(${person.email}) = ${normalized}`)
+    .where(and(sql`lower(${person.email}) = ${normalized}`, isNull(person.archivedAt)))
     .orderBy(asc(schema.application.createdAt), asc(schema.application.id));
   return rows.filter((r) => applicantLinkAlive(r, now)).map((r) => ({ applicationId: r.applicationId, roleTitle: r.roleTitle }));
 }

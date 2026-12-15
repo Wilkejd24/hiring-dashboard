@@ -77,6 +77,19 @@ Role safeguards (CAP-9)
 - **E06-REQ-26 — Minors gate:** IF a works-with-minors role's application has a background check that is not Cleared, THEN the hiring dashboard shall refuse to mark it Hired and name the open item.
 - **E06-REQ-27 — No report contents:** The checklist shall store the background check's status, date and who set it, never background-check report contents.
 
+Remove an applicant added by mistake (story 6.11)
+
+- **E06-REQ-28 — Archive:** WHEN a user with `candidate.archive` archives a candidate, the hiring dashboard shall record who and when, and hide the person and all their applications from the role candidate lists, the roles home counts, search, the decision lists and readouts, and share-link review pages.
+- **E06-REQ-29 — Archived filter:** WHERE a user has `candidate.archive`, the role candidate list shall offer an Archived filter that lists the role's archived applications.
+- **E06-REQ-30 — Archived profile:** WHEN staff open an archived candidate's profile by its address, the profile shall show an "Archived" banner, and an Unarchive button to users with `candidate.archive`.
+- **E06-REQ-31 — Unarchive:** WHEN a user with `candidate.archive` unarchives a candidate, the hiring dashboard shall show the person and their applications everywhere they were hidden from.
+- **E06-REQ-32 — Retention unchanged:** Archived records shall keep their purge dates, legal holds and place in the Records page's due list.
+- **E06-REQ-33 — Archive recorded:** WHEN a candidate is archived or unarchived, the hiring dashboard shall write one `candidate.archived` or `candidate.unarchived` audit event holding ids and counts only, and IF a user without `candidate.archive` tries, THEN it shall refuse and record the refusal.
+- **E06-REQ-34 — Delete permanently:** WHEN a user with `candidate.delete` confirms by typing the candidate's name, the hiring dashboard shall delete the person, their applications, notes, ratings, steps, messages, documents and stored files at once.
+- **E06-REQ-35 — Delete refused under hold:** IF a legal hold covers the candidate or any of their roles, THEN the hiring dashboard shall refuse the deletion.
+- **E06-REQ-36 — Delete recorded:** WHEN a candidate is deleted, the hiring dashboard shall write one `candidate.deleted` audit event with the counts removed per table and no name or email, and keep every earlier audit event.
+- **E06-REQ-37 — Delete refused for others:** IF a user without `candidate.delete` requests a deletion, THEN the hiring dashboard shall refuse it and record the refusal.
+
 ## Story Coverage Matrix
 
 | Story | Items |
@@ -88,6 +101,7 @@ Role safeguards (CAP-9)
 | 6.8 Export a candidate's record | E06-REQ-16, 17, 19..21; INV-7, INV-9 |
 | 6.9 Export the whole system | E06-REQ-18..21; INV-7, INV-9 |
 | 6.10 A stuck message can't send twice | Epic 5 deferred duplicate-send item; INV-9 |
+| 6.11 Remove an applicant added by mistake | E06-REQ-28..37; INV-1, INV-6, INV-9 |
 
 ## Done when
 
@@ -121,3 +135,4 @@ Role safeguards (CAP-9)
 - Open question: which hiring-manager-facing choices in the HQ question batch of 2026-12-15 are confirmed (first-purge notice, export permissions, stuck-message retry). Building on the recommendations meanwhile.
 - Decision: 2026-12-15 the hiring manager narrowed the works-with-minors checklist to the background check (Not started / Submitted / Cleared / Not cleared); complete = Cleared; the list stays easy to extend.
 - Dropped: 2026-12-15 the ministerial duties record, by the hiring manager; revisit with the church's employment lawyer if the ministerial exception matters.
+- Decision: 2026-12-15 the hiring manager added story 6.11 (relayed by BMad HQ).

@@ -19,6 +19,7 @@ import {
 } from "@/src/hiring/moves";
 import type { Tx } from "@/src/platform/db";
 import { APPLICATION_NOT_FOUND } from "./candidates";
+import { assertNotArchivedTx } from "@/src/hiring/archive";
 import { withAccess, type Actor } from "./index";
 import { hiringResult, permissionFirst } from "./roles";
 
@@ -58,6 +59,8 @@ async function gated<T, I, R extends { applicationId: string }>(
       actor,
       { permission: opts.permission, action: opts.action, record: { type: "application", id: opts.applicationId }, details: opts.details },
       async (tx, a) => {
+        // Story 6.11: an archived candidate is not moved (the rating stays settable).
+        if (opts.permission === "application.move") await assertNotArchivedTx(tx, opts.applicationId);
         const r = await opts.run(tx, parsed.data, a.userId);
         if (r && opts.unchanged?.(r)) {
           same = r;

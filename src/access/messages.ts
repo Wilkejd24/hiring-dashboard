@@ -56,6 +56,7 @@ import { applicationIdSchema } from "@/src/hiring/candidates";
 import { roleIdSchema } from "@/src/hiring/roles";
 import { getDb } from "@/src/platform/db";
 import { APPLICATION_NOT_FOUND } from "./candidates";
+import { assertNotArchivedTx } from "@/src/hiring/archive";
 import { AccessRefusedError, assertAccess, withAccess, type Actor, type Tx } from "./index";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
 
@@ -207,6 +208,8 @@ export async function sendMessage(actor: Actor | null, applicationId: string, in
       },
       async (tx, a) => {
         senderId = a.userId;
+        // Story 6.11: no messages to an archived candidate.
+        await assertNotArchivedTx(tx, applicationId);
         const result = await createMessageTx(tx, applicationId, { userId: a.userId }, parsed.data);
         if (result && "alreadyRecorded" in result) {
           // The same dialog's Send again: nothing new to record or send.
@@ -274,9 +277,12 @@ async function sendAgain(actor: Actor | null, messageId: string, confirmed: bool
           ...(m.confirmedUnreceived ? { confirmedUnreceived: true } : {}),
         }),
       },
-      (tx, a) => {
+      async (tx, a) => {
         senderId = a.userId;
-        return prepareRetryTx(tx, messageId, new Date(), { confirmedUnreceived: confirmed });
+        const prepared = await prepareRetryTx(tx, messageId, new Date(), { confirmedUnreceived: confirmed });
+        // Story 6.11: no messages to an archived candidate (rolls the retry back).
+        if (prepared) await assertNotArchivedTx(tx, prepared.applicationId);
+        return prepared;
       },
     );
     if (!prepared) return fail("not_found", MESSAGE_NOT_FOUND);

@@ -1,6 +1,6 @@
 import { fieldErrors } from "@/src/core/errors";
 import { fail, ok, type ActionResult } from "@/src/core/result";
-import type { Permission } from "@/src/identity/permissions";
+import { can, type Permission } from "@/src/identity/permissions";
 import { lastContactByApplicationTx, staleCountByRoleTx, type LastContact } from "@/src/comms/contacts";
 import { decisionReadoutTx, type DecisionReadout } from "@/src/comms/decisions";
 import { listApplicationsTx, type ApplicationListItem } from "@/src/hiring/candidates";
@@ -105,6 +105,12 @@ export type RolePage = {
   votes: Record<string, CurrentVotes>;
   /** OKR-2, E05-REQ-33: decided, told and told within 5 business days; null unless the role is Filled or Closed. */
   decisionReadout: DecisionReadout | null;
+  /**
+   * Story 6.11 (E06-REQ-29): the role's archived applications for the Archived
+   * filter; empty unless the viewer has `candidate.archive`. `applications`
+   * never holds them (E06-REQ-28).
+   */
+  archivedApplications: ApplicationListItem[];
 };
 
 /**
@@ -123,13 +129,15 @@ export async function getRole(actor: Actor | null, roleId: string, now: Date = n
         setupVersionId: r.role.currentVersion.id,
         setupVersion: r.role.currentVersion.version,
         applicationCount: r.applications.length,
+        archivedCount: r.archivedApplications.length,
       }),
     },
-    async (tx) => {
+    async (tx, viewer) => {
       const role = await getRoleTx(tx, roleId);
       if (!role) return null;
       const applications = await listApplicationsTx(tx, roleId);
-      const lastContact = await lastContactByApplicationTx(tx, applications.map((a) => a.id), now);
+      const archivedApplications = can(viewer.appRole, "candidate.archive") ? await listApplicationsTx(tx, roleId, { archived: true }) : [];
+      const lastContact = await lastContactByApplicationTx(tx, [...applications, ...archivedApplications].map((a) => a.id), now);
       const ended = role.status === "filled" || role.status === "closed";
       return {
         role,
@@ -139,6 +147,7 @@ export async function getRole(actor: Actor | null, roleId: string, now: Date = n
         lastContact: Object.fromEntries(lastContact),
         votes: Object.fromEntries(await votesByApplicationTx(tx, roleId)),
         decisionReadout: ended ? await decisionReadoutTx(tx, roleId, now) : null,
+        archivedApplications,
       };
     },
   );

@@ -1,0 +1,197 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useRef, useState, useTransition } from "react";
+import { deleteCandidateAction, setArchivedAction } from "../../../actions";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
+
+const FAILED = "Couldn't save. Check your connection and try again.";
+/** While a change is saving, Escape and Cancel do nothing (the dialog stays until it finishes). */
+const ignore = () => {};
+
+/**
+ * Story 6.11 (E06-REQ-28): "Archive…" with a confirmation. Archiving hides the
+ * person and every application they have from lists, search, counts and share
+ * links; nothing is deleted and the purge date is unchanged.
+ */
+export function ArchiveButton({ applicationId, name, applicationCount }: { applicationId: string; name: string; applicationCount: number }) {
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const button = useRef<HTMLButtonElement>(null);
+  const router = useRouter();
+
+  function close() {
+    setOpen(false);
+    setError(null);
+    button.current?.focus();
+  }
+
+  function archive() {
+    setError(null);
+    startTransition(async () => {
+      try {
+        const result = await setArchivedAction(applicationId, true);
+        if (result.ok) {
+          announceSaved(`${name} archived.`);
+          close();
+          router.refresh();
+        } else {
+          setError(result.error.message);
+        }
+      } catch {
+        setError(FAILED);
+      }
+    });
+  }
+
+  return (
+    <>
+      <button ref={button} type="button" className={secondaryButton} onClick={() => setOpen(true)} data-testid="archive-candidate">
+        Archive…
+      </button>
+      <Dialog open={open} onClose={pending ? ignore : close} title={`Archive ${name}?`} testId="archive-dialog">
+        <p className="text-base">
+          For someone added by mistake.{" "}
+          {applicationCount > 1 ? `All ${applicationCount} of their applications are` : "Their application is"} hidden from candidate lists,
+          search, the roles home and share links. Nothing is deleted, and the purge date stays the same. You can unarchive from this page or
+          the role&apos;s Archived filter.
+        </p>
+        {error ? (
+          <div className="mt-3">
+            <ErrorBox>{error}</ErrorBox>
+          </div>
+        ) : null}
+        <div className="mt-4 flex justify-end gap-2">
+          <button type="button" className={textButton} onClick={close} disabled={pending}>
+            Cancel
+          </button>
+          <button type="button" className={primaryButton} disabled={pending} onClick={archive}>
+            {pending ? "Archiving…" : "Archive"}
+          </button>
+        </div>
+      </Dialog>
+    </>
+  );
+}
+
+/** Story 6.11 (E06-REQ-31): Unarchive on the archived banner; no confirmation (nothing is lost). */
+export function UnarchiveButton({ applicationId, name }: { applicationId: string; name: string }) {
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+
+  function unarchive() {
+    setError(null);
+    startTransition(async () => {
+      try {
+        const result = await setArchivedAction(applicationId, false);
+        if (result.ok) {
+          announceSaved(`${name} unarchived.`);
+          router.refresh();
+        } else {
+          setError(result.error.message);
+        }
+      } catch {
+        setError(FAILED);
+      }
+    });
+  }
+
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <button type="button" className={secondaryButton} disabled={pending} onClick={unarchive} data-testid="unarchive-candidate">
+        {pending ? "Unarchiving…" : "Unarchive"}
+      </button>
+      {error ? <ErrorBox>{error}</ErrorBox> : null}
+    </span>
+  );
+}
+
+const sameName = (a: string, b: string) => a.trim().replace(/\s+/g, " ").toLowerCase() === b.trim().replace(/\s+/g, " ").toLowerCase();
+
+/**
+ * Story 6.11 part 2 (E06-REQ-34, 35): "Delete permanently…" (admin only). The
+ * admin types the candidate's name; Delete stays disabled until it matches
+ * (the server checks it again). On success the role page opens with a notice.
+ */
+export function DeleteButton({ applicationId, roleId, name, applicationCount }: { applicationId: string; roleId: string; name: string; applicationCount: number }) {
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [error, setError] = useState<{ message: string; field?: string } | null>(null);
+  const [pending, startTransition] = useTransition();
+  const button = useRef<HTMLButtonElement>(null);
+  const router = useRouter();
+
+  function close() {
+    setOpen(false);
+    setTyped("");
+    setError(null);
+    button.current?.focus();
+  }
+
+  function remove() {
+    setError(null);
+    startTransition(async () => {
+      try {
+        const result = await deleteCandidateAction(applicationId, typed);
+        if (result.ok) {
+          router.push(`/roles/${roleId}?deleted=1`);
+        } else {
+          setError({ message: result.error.message, field: result.error.fields?.confirmName });
+        }
+      } catch {
+        setError({ message: FAILED });
+      }
+    });
+  }
+
+  return (
+    <>
+      <button ref={button} type="button" className={secondaryButton} onClick={() => setOpen(true)} data-testid="delete-candidate">
+        Delete permanently…
+      </button>
+      <Dialog open={open} onClose={pending ? ignore : close} title={`Delete ${name} permanently?`} testId="delete-dialog">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            remove();
+          }}
+          noValidate
+        >
+          <p className="text-base">
+            For spam or the wrong person. This deletes {name},{" "}
+            {applicationCount > 1 ? `all ${applicationCount} of their applications` : "their application"}, notes, ratings, steps, messages,
+            documents and stored files right away. It can&apos;t be undone. The access log keeps one entry with counts only.
+          </p>
+          <label htmlFor="delete-confirm-name" className="mt-3 mb-1 block text-sm font-semibold">
+            Type <b>{name}</b> to confirm
+          </label>
+          <input
+            id="delete-confirm-name"
+            autoComplete="off"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            aria-invalid={error?.field ? true : undefined}
+            aria-describedby={error?.field ? "delete-confirm-name-error" : undefined}
+            className={inputClass}
+          />
+          <FieldError id="delete-confirm-name-error" message={error?.field} />
+          {error && !error.field ? (
+            <div className="mt-3">
+              <ErrorBox>{error.message}</ErrorBox>
+            </div>
+          ) : null}
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" className={textButton} onClick={close} disabled={pending}>
+              Cancel
+            </button>
+            <button type="submit" className={primaryButton} disabled={pending || !sameName(typed, name)}>
+              {pending ? "Deleting…" : "Delete permanently"}
+            </button>
+          </div>
+        </form>
+      </Dialog>
+    </>
+  );
+}

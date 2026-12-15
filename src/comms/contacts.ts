@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, isNull, max } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import { user } from "@/src/core/schema";
+import { notArchivedSql } from "@/src/hiring/archive";
 import { applicationIdSchema } from "@/src/hiring/candidates";
 import { HiringInputError } from "@/src/hiring/errors";
 import { appendHistoryTx } from "@/src/hiring/history";
@@ -163,13 +164,13 @@ export async function lastContactByApplicationTx(tx: Tx, applicationIds: string[
   return new Map([...full].map(([id, c]) => [id, { lastContactOn: c.lastContactOn, daysSinceContact: c.daysSinceContact, noContact: c.noContact }]));
 }
 
-/** E05-REQ-27: flagged applications per Open or On Hold role, by role id (absent means 0). */
+/** E05-REQ-27: flagged applications per Open or On Hold role, by role id (absent means 0); archived people are not counted (E06-REQ-28). */
 export async function staleCountByRoleTx(tx: Tx, now: Date = new Date()): Promise<Map<string, number>> {
   const rows = await tx
     .select(contactRowColumns)
     .from(hiring.application)
     .innerJoin(hiring.role, eq(hiring.role.id, hiring.application.roleId))
-    .where(and(isNull(hiring.application.outcome), inArray(hiring.role.status, ["open", "on_hold"])));
+    .where(and(isNull(hiring.application.outcome), inArray(hiring.role.status, ["open", "on_hold"]), notArchivedSql));
   const counts = new Map<string, number>();
   for (const c of (await lastContactOf(tx, rows, now)).values()) {
     if (c.noContact) counts.set(c.roleId, (counts.get(c.roleId) ?? 0) + 1);

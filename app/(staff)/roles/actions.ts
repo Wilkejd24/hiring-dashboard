@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { actorFromSession } from "@/src/access";
-import { addCandidate, updateApplicant } from "@/src/access/candidates";
+import { addCandidate, archiveCandidate, deleteCandidate, unarchiveCandidate, updateApplicant, type CandidateArchived, type CandidateDeleted } from "@/src/access/candidates";
 import { uploadDocument } from "@/src/access/documents";
 import { extractDocumentText } from "@/src/access/text-extraction";
 import { runAfterResponse } from "@/src/http/after-response";
@@ -389,6 +389,22 @@ export async function recordVoteAction(
 ): Promise<VoteResult> {
   const who = await actor();
   const result = await guarded(() => recordVote(who, applicationId, input));
+  if (result.ok) revalidateHiring();
+  return result;
+}
+
+/** Story 6.11 (E06-REQ-28, 31): archives or unarchives the candidate (the person and all their applications). */
+export async function setArchivedAction(applicationId: string, archived: boolean): Promise<ActionResult<CandidateArchived>> {
+  const who = await actor();
+  const result = await guarded(() => (archived ? archiveCandidate(who, applicationId) : unarchiveCandidate(who, applicationId)));
+  if (result.ok) revalidateHiring();
+  return result;
+}
+
+/** Story 6.11 part 2 (E06-REQ-34): deletes the candidate permanently once their name is typed (admin only). */
+export async function deleteCandidateAction(applicationId: string, confirmName: string): Promise<ActionResult<CandidateDeleted>> {
+  const who = await actor();
+  const result = await guarded(() => deleteCandidate(who, applicationId, { confirmName }));
   if (result.ok) revalidateHiring();
   return result;
 }
