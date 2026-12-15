@@ -113,7 +113,7 @@ describe("the app's database role (INV-9, AD-12 launch check)", () => {
     expect(tables.rows.map((t) => t.name)).toContain("assessment_result");
     for (const t of tables.rows) {
       expect(t.owner, t.name).not.toBe(TEST_APP_ROLE);
-      // Story 3.4 (migration 0021): votes are appended, never updated; E06 still deletes them.
+      // Story 3.4 (migration 0023): votes are appended, never updated; E06 still deletes them.
       const expected =
         t.name === "audit_event" ? ["SELECT", "INSERT"] : t.name === "application_vote" ? ["SELECT", "INSERT", "DELETE"] : ["SELECT", "INSERT", "UPDATE", "DELETE"];
       expect(t.granted, t.name).toEqual(expected);
