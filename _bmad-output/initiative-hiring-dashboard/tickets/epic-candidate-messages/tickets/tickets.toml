@@ -1,0 +1,66 @@
+# Build order is table order. Adopted from the epic PRD's Chunky story slice map.
+# S1 first (smallest useful). S2 and S3 need S1; S4 needs S1 and S3 (logged decisions).
+
+[[entry]]
+id = 1
+type = "story"
+title = "Send a message from the profile"
+description = "The hiring manager sends a templated, editable email to one candidate from the profile; it is recorded, shown on the profile, and can be retried if it fails."
+verify = "On the deployed preview, the hiring manager sends 'Application update' to a test candidate whose email is the hiring manager's own, edits the text first, receives it with Reply-To set to their address, and sees it as Sent on the profile and in the history; a candidate on another address shows Failed with Try again."
+covers = ["E05-REQ-01", "E05-REQ-02", "E05-REQ-03", "E05-REQ-04", "E05-REQ-05", "E05-REQ-06", "E05-REQ-07", "E05-REQ-08", "E05-REQ-09", "E05-REQ-10", "E05-REQ-11", "E05-REQ-12", "E05-REQ-13", "E05-REQ-14", "E05-REQ-15", "E05-REQ-16", "E05-REQ-17", "E05-REQ-40"]
+okrs = []
+invariants = ["INV-8", "INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-messages/prd-epic-candidate-messages/prd-epic-candidate-messages.md", "_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-messages/arch-epic-candidate-messages/arch-epic-candidate-messages.md", "docs/brand/DESIGN.md"]
+after = []
+hitl = false
+risk = "high"
+refine = false
+plan_checkpoint = false
+
+[[entry]]
+id = 2
+type = "story"
+title = "Edit the message templates"
+description = "The hiring manager creates, edits, retires and restores the shared message templates."
+verify = "On the deployed preview, the hiring manager edits 'Next step', adds a template, retires one, and sees only active templates in Send message; a template with {nickname} is refused."
+covers = ["E05-REQ-18", "E05-REQ-19", "E05-REQ-20", "E05-REQ-21", "E05-REQ-22", "E05-REQ-23", "E05-REQ-40"]
+okrs = []
+invariants = ["INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-messages/prd-epic-candidate-messages/prd-epic-candidate-messages.md", "_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-messages/arch-epic-candidate-messages/arch-epic-candidate-messages.md", "docs/brand/DESIGN.md"]
+after = [1]
+hitl = false
+risk = "low"
+refine = false
+plan_checkpoint = false
+
+[[entry]]
+id = 3
+type = "story"
+title = "Nobody left hanging"
+description = "Open candidates with no contact for 14 days are flagged on the candidate list, the profile and the roles home; the hiring manager logs calls and outside emails to reset the clock."
+verify = "On the deployed preview, a test candidate imported with no outcome into an open role and back-dated 15 days by a test-data step shows the flag and days; logging a phone call clears it; the roles home count drops."
+covers = ["E05-REQ-24", "E05-REQ-25", "E05-REQ-26", "E05-REQ-27", "E05-REQ-28", "E05-REQ-29", "E05-REQ-30", "E05-REQ-31", "E05-REQ-40"]
+okrs = []
+invariants = ["INV-5", "INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-messages/prd-epic-candidate-messages/prd-epic-candidate-messages.md", "_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-messages/arch-epic-candidate-messages/arch-epic-candidate-messages.md", "docs/brand/DESIGN.md"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = false
+plan_checkpoint = false
+
+[[entry]]
+id = 4
+type = "story"
+title = "Close the loop"
+description = "After a role is Filled or Closed, the role page shows how many decided candidates were told and sends one decision template to everyone still waiting; declining or hiring offers a decision message next."
+verify = "On the deployed preview, the hiring manager closes a test role with 3 open candidates, sees 'Decision messages: 0 of 3 told', sends the batch, and sees each result and the readout update."
+covers = ["E05-REQ-32", "E05-REQ-33", "E05-REQ-34", "E05-REQ-35", "E05-REQ-36", "E05-REQ-37", "E05-REQ-38", "E05-REQ-39", "E05-REQ-40"]
+okrs = ["OKR-2"]
+invariants = ["INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-messages/prd-epic-candidate-messages/prd-epic-candidate-messages.md", "_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-messages/arch-epic-candidate-messages/arch-epic-candidate-messages.md", "docs/brand/DESIGN.md"]
+after = [1, 3]
+hitl = false
+risk = "high"
+refine = false
+plan_checkpoint = false
