@@ -242,6 +242,14 @@ const MESSAGE_KIND_LABELS: Record<string, string> = {
   step_sent: "Step",
 };
 
+/** The way of a logged contact (Comms `contact_way`), copied here because Hiring never imports Comms. */
+const CONTACT_WAY_LABELS: Record<string, string> = {
+  phone: "phone",
+  outside_email: "email outside the app",
+  in_person: "in person",
+  other: "other",
+};
+
 const STAGE_KINDS: ReadonlySet<HistoryKind> = new Set(["added", "imported", "applied", "stage_changed", "declined", "withdrew", "hired"]);
 
 /** E02-REQ-32: the application's history from `application_history` (never audit events), newest first. */
@@ -293,6 +301,8 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
       from = r.fromValue;
     } else if (r.kind === "message_sent" || r.kind === "message_failed") {
       to = r.toValue ? (MESSAGE_KIND_LABELS[r.toValue] ?? null) : null;
+    } else if (r.kind === "contact_logged") {
+      to = r.toValue ? (CONTACT_WAY_LABELS[r.toValue] ?? null) : null;
     } else if (STAGE_KINDS.has(r.kind)) {
       from = stage(r.fromValue);
       to = stage(r.toValue);

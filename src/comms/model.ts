@@ -79,3 +79,35 @@ export const CONTACT_NOTE_MAX_LENGTH = 1_000;
 
 /** D6, E05-REQ-25: an open application is flagged after this many calendar days with no contact. */
 export const NO_CONTACT_DAYS = 14;
+
+/** Days are counted in the church's calendar (spine: Dates; E05 story 5.3). */
+export const CHURCH_TIME_ZONE = "America/Chicago";
+
+const churchDay = new Intl.DateTimeFormat("en-CA", { timeZone: CHURCH_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" });
+
+/** The calendar date of an instant in the church's time zone, as `YYYY-MM-DD`. */
+export function churchDate(value: Date): string {
+  return churchDay.format(value);
+}
+
+const dayNumber = (isoDate: string) => {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  return Date.UTC(y, m - 1, d) / 86_400_000;
+};
+
+/**
+ * Whole calendar days from `from` (an instant, or a `YYYY-MM-DD` church date)
+ * to `now`, in the church's time zone: date(now) − date(from). Never negative.
+ */
+export function daysSince(from: Date | string, now: Date = new Date()): number {
+  const start = typeof from === "string" ? from : churchDate(from);
+  return Math.max(0, dayNumber(churchDate(now)) - dayNumber(start));
+}
+
+/**
+ * E05-REQ-25, INV-5: an application with no outcome, in an Open or On Hold
+ * role, whose last contact is 14 or more calendar days ago.
+ */
+export function isStale(days: number, outcome: string | null, roleStatus: string): boolean {
+  return outcome === null && (roleStatus === "open" || roleStatus === "on_hold") && days >= NO_CONTACT_DAYS;
+}

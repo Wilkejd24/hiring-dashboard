@@ -2,10 +2,28 @@
 
 import { useRef, useState, useTransition } from "react";
 import { v7 as uuidv7 } from "uuid";
-import type { MessageItem, TemplateOption } from "@/src/access/messages";
-import { messageFailureText, messageKindLabel, messageStatusLabel, type MessageStatus, type SendableMessageKind } from "@/src/comms/model";
-import { formatDayTime } from "../../../../format";
-import { draftMessageAction, retryMessageAction, sendMessageAction, type SendResult } from "../../../message-actions";
+import type { ContactItem, MessageItem, TemplateOption } from "@/src/access/messages";
+import {
+  CONTACT_NOTE_MAX_LENGTH,
+  contactWayLabel,
+  contactWays,
+  churchDate,
+  messageFailureText,
+  messageKindLabel,
+  messageStatusLabel,
+  type ContactWay,
+  type MessageStatus,
+  type SendableMessageKind,
+} from "@/src/comms/model";
+import { formatChurchDate, formatDayTime } from "../../../../format";
+import {
+  draftMessageAction,
+  logContactAction,
+  retryMessageAction,
+  sendMessageAction,
+  type LogContactResult,
+  type SendResult,
+} from "../../../message-actions";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
 
 const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
@@ -17,36 +35,70 @@ const STATUS_CLASS: Record<MessageStatus, string> = {
   failed: "border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_18%,white)] text-[#7d4033]",
 };
 
+type Entry = { type: "message"; day: string; at: number; message: MessageItem } | { type: "contact"; day: string; at: number; contact: ContactItem };
+
 /**
- * E05-REQ-13, E05-UJ-1: the application's messages, newest first, with
- * kind, subject, status, sender and time; Show message opens the full text.
- * Send message only with `message.send` and an email address; otherwise one
- * line says why. Failed (or long-Sending) messages offer Try again to senders.
+ * E05-REQ-29: messages and logged contacts in one list, newest first. A
+ * message counts on the church date it was sent (or recorded); a logged
+ * contact on its own date. The same day: the later recorded first.
+ */
+function entries(messages: MessageItem[], contacts: ContactItem[]): Entry[] {
+  const all: Entry[] = [
+    ...messages.map((m): Entry => {
+      const when = m.sentAt ?? m.createdAt;
+      return { type: "message", day: churchDate(when), at: when.getTime(), message: m };
+    }),
+    ...contacts.map((c): Entry => ({ type: "contact", day: c.contactedOn, at: c.createdAt.getTime(), contact: c })),
+  ];
+  return all.sort((a, b) => (a.day === b.day ? b.at - a.at : a.day < b.day ? 1 : -1));
+}
+
+/**
+ * E05-REQ-13, 29, E05-UJ-1, 3: the application's messages and logged
+ * contacts, newest first. Messages show kind, subject, status, sender and
+ * time; Show message opens the full text. Send message only with
+ * `message.send` and an email address; otherwise one line says why. Failed
+ * (or long-Sending) messages offer Try again to senders. Log contact
+ * (`message.send`) records a call or an outside email.
  */
 export function MessagesCard({
   applicationId,
   messages,
+  contacts,
   templates,
   canSend,
   email,
   firstName,
+  today,
 }: {
   applicationId: string;
   messages: MessageItem[];
+  contacts: ContactItem[];
   templates: TemplateOption[];
   canSend: boolean;
   email: string | null;
   firstName: string;
+  /** Today's church date (`YYYY-MM-DD`), from the server: the latest date a contact can have. */
+  today: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [logging, setLogging] = useState(false);
+  const list = entries(messages, contacts);
   return (
     <div className="order-1 rounded-lg border border-alabaster bg-white p-5" data-testid="messages-card">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="m-0">Messages</h4>
-        {canSend && email ? (
-          <button type="button" className={secondaryButton} onClick={() => setOpen(true)}>
-            Send message
-          </button>
+        {canSend ? (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={secondaryButton} onClick={() => setLogging(true)}>
+              Log contact
+            </button>
+            {email ? (
+              <button type="button" className={secondaryButton} onClick={() => setOpen(true)}>
+                Send message
+              </button>
+            ) : null}
+          </div>
         ) : null}
       </div>
       {!email ? (
@@ -58,15 +110,28 @@ export function MessagesCard({
           Only hiring managers and admins send messages.
         </p>
       ) : null}
-      {messages.length === 0 ? (
+      {list.length === 0 ? (
         <p className="mt-3 text-sm text-[#6d6a66]">No messages yet.</p>
       ) : (
         <ul className="mt-2">
-          {messages.map((m) => (
-            <MessageRow key={m.id} message={m} canSend={canSend} />
-          ))}
+          {list.map((e) =>
+            e.type === "message" ? (
+              <MessageRow key={e.message.id} message={e.message} canSend={canSend} />
+            ) : (
+              <ContactRow key={e.contact.id} contact={e.contact} />
+            ),
+          )}
         </ul>
       )}
+      {canSend ? (
+        <LogContactDialog
+          key={logging ? "open" : "closed"}
+          open={logging}
+          onClose={() => setLogging(false)}
+          applicationId={applicationId}
+          today={today}
+        />
+      ) : null}
       {canSend && email ? (
         <SendMessageDialog
           key={open ? "open" : "closed"}
@@ -150,6 +215,142 @@ function MessageRow({ message: m, canSend }: { message: MessageItem; canSend: bo
         </p>
       ) : null}
     </li>
+  );
+}
+
+/** E05-REQ-29, 30: one logged contact: its way, date, who logged it, the note, and "Decision" when it told the decision. */
+function ContactRow({ contact: c }: { contact: ContactItem }) {
+  return (
+    <li className="border-t border-alabaster py-3 first:border-t-0" data-testid="logged-contact">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={`${BASE} border-alabaster bg-porcelain text-espresso`}>Logged contact</span>
+        <b className="text-base" data-testid="contact-way">
+          {contactWayLabel(c.way)}
+        </b>
+        {c.isDecision ? (
+          <span className={`${BASE} border-espresso text-espresso`} data-testid="contact-decision">
+            Decision
+          </span>
+        ) : null}
+      </div>
+      <p className="mt-1 text-[13px] font-semibold text-[#6d6a66]">
+        <span className="tabular-nums">{formatChurchDate(c.contactedOn)}</span>
+        {c.loggedByName ? ` · logged by ${c.loggedByName}` : ""}
+      </p>
+      {c.note ? (
+        <p className="mt-2 whitespace-pre-wrap break-words border-l-2 border-alabaster pl-2 text-base" data-testid="contact-note">
+          {c.note}
+        </p>
+      ) : null}
+    </li>
+  );
+}
+
+type ContactFields = { contactedOn?: string; way?: string; note?: string; isDecision?: string };
+
+/** E05-REQ-28, 30, E05-UJ-3: date (today or earlier), way, an optional note, and "This was the decision". */
+function LogContactDialog({ open, onClose, applicationId, today }: { open: boolean; onClose: () => void; applicationId: string; today: string }) {
+  const [contactedOn, setContactedOn] = useState(today);
+  const [way, setWay] = useState<ContactWay>("phone");
+  const [note, setNote] = useState("");
+  const [isDecision, setIsDecision] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fields, setFields] = useState<ContactFields>({});
+  const [saving, startSaving] = useTransition();
+
+  function save() {
+    setError(null);
+    setFields({});
+    startSaving(async () => {
+      let result: LogContactResult;
+      try {
+        result = await logContactAction(applicationId, { contactedOn, way, note, isDecision });
+      } catch {
+        setError(CONNECTION);
+        return;
+      }
+      if (result.ok) {
+        onClose();
+        announceSaved("Contact logged");
+      } else {
+        const f: ContactFields = result.error.fields ?? {};
+        setFields(f);
+        setError(f.contactedOn || f.note ? null : (f.way ?? f.isDecision ?? result.error.message));
+      }
+    });
+  }
+
+  return (
+    <Dialog open={open} onClose={() => (saving ? undefined : onClose())} title="Log contact" testId="log-contact-dialog">
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!saving && contactedOn) save();
+        }}
+      >
+        <p className="text-sm text-[#6d6a66]">A call, an email from your own inbox or a conversation. It resets the no-contact clock.</p>
+        <div>
+          <label htmlFor="contact-date" className="eyebrow block">
+            Date
+          </label>
+          <input
+            id="contact-date"
+            type="date"
+            className={inputClass}
+            value={contactedOn}
+            max={today}
+            required
+            disabled={saving}
+            onChange={(e) => setContactedOn(e.target.value)}
+            aria-invalid={fields.contactedOn ? true : undefined}
+            aria-describedby={fields.contactedOn ? "contact-date-error" : undefined}
+          />
+          <FieldError id="contact-date-error" message={fields.contactedOn} />
+        </div>
+        <fieldset>
+          <legend className="eyebrow">How</legend>
+          <div className="mt-1 flex flex-col gap-1 text-base">
+            {contactWays.map((w) => (
+              <label key={w} className="flex items-center gap-1.5">
+                <input type="radio" name="contact-way" value={w} checked={way === w} disabled={saving} onChange={() => setWay(w)} />
+                {contactWayLabel(w)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div>
+          <label htmlFor="contact-note" className="eyebrow block">
+            Note (optional)
+          </label>
+          <textarea
+            id="contact-note"
+            rows={4}
+            maxLength={CONTACT_NOTE_MAX_LENGTH}
+            className={inputClass}
+            value={note}
+            disabled={saving}
+            onChange={(e) => setNote(e.target.value)}
+            aria-invalid={fields.note ? true : undefined}
+            aria-describedby={fields.note ? "contact-note-error" : undefined}
+          />
+          <FieldError id="contact-note-error" message={fields.note} />
+        </div>
+        <label className="flex items-center gap-1.5 text-base">
+          <input type="checkbox" checked={isDecision} disabled={saving} onChange={(e) => setIsDecision(e.target.checked)} />
+          This was the decision
+        </label>
+        {error ? <ErrorBox>{error}</ErrorBox> : null}
+        <div className="flex justify-end gap-2">
+          <button type="button" className={textButton} disabled={saving} onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className={primaryButton} disabled={saving || !contactedOn}>
+            {saving ? "Saving…" : "Log contact"}
+          </button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 

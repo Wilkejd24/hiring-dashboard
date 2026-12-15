@@ -5,9 +5,9 @@ import { acceptsCandidates, acceptsImport, applicationRatings } from "@/src/hiri
 import { stageLabelText } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
-import { formatDay } from "../../format";
+import { dayCount, formatChurchDate, formatDay } from "../../format";
 import { Refused } from "../../refused";
-import { OriginBadge, OutcomeBadge, RatingBadge, StageName } from "../badges";
+import { NO_CONTACT_CHIP, OriginBadge, OutcomeBadge, RatingBadge, StageName } from "../badges";
 import { AddCandidateButton } from "./add-candidate-dialog";
 import { NotAvailable, RoleHeader } from "./role-header";
 
@@ -39,13 +39,14 @@ function chipsFor(page: RolePage): Chip[] {
   ];
 }
 
-const SORTS = ["name", "stage", "rating", "docs", "source", "added"] as const;
+const SORTS = ["name", "stage", "rating", "docs", "contact", "source", "added"] as const;
 type Sort = (typeof SORTS)[number];
 const COLUMNS: { key: Sort; label: string; narrowHidden?: boolean }[] = [
   { key: "name", label: "Name" },
   { key: "stage", label: "Stage" },
   { key: "rating", label: "Rating" },
   { key: "docs", label: "Docs" },
+  { key: "contact", label: "Last contact" },
   { key: "source", label: "Source", narrowHidden: true },
   { key: "added", label: "Added", narrowHidden: true },
 ];
@@ -53,7 +54,11 @@ const COLUMNS: { key: Sort; label: string; narrowHidden?: boolean }[] = [
 const ratingRank = (a: ApplicationListItem) => (a.rating ? applicationRatings.indexOf(a.rating) : applicationRatings.length);
 
 /** E02-UX-25, 26: every column sorts; the default is stage order, then rating. */
-function compare(sort: Sort, docs: (a: ApplicationListItem) => number): (a: ApplicationListItem, b: ApplicationListItem) => number {
+function compare(
+  sort: Sort,
+  docs: (a: ApplicationListItem) => number,
+  contactDay: (a: ApplicationListItem) => string,
+): (a: ApplicationListItem, b: ApplicationListItem) => number {
   const byName = (a: ApplicationListItem, b: ApplicationListItem) => a.name.localeCompare(b.name);
   const byStage = (a: ApplicationListItem, b: ApplicationListItem) => (a.outcome ? 1 : 0) - (b.outcome ? 1 : 0) || a.stageOrder - b.stageOrder;
   switch (sort) {
@@ -63,6 +68,9 @@ function compare(sort: Sort, docs: (a: ApplicationListItem) => number): (a: Appl
       return (a, b) => ratingRank(a) - ratingRank(b) || byStage(a, b) || byName(a, b);
     case "docs":
       return (a, b) => docs(a) - docs(b) || byName(a, b);
+    case "contact":
+      // Ascending: the longest wait first.
+      return (a, b) => contactDay(a).localeCompare(contactDay(b)) || byName(a, b);
     case "source":
       return (a, b) => a.origin.localeCompare(b.origin) || byName(a, b);
     case "added":
@@ -107,7 +115,8 @@ export default async function RoleCandidatesPage({
   const sort: Sort = SORTS.includes(sortParam as Sort) ? (sortParam as Sort) : "stage";
   const desc = one(search.dir) === "desc";
   const docCount = (a: ApplicationListItem) => page.documentCounts[a.id] ?? 0;
-  const rows = page.applications.filter(chip.matches).sort(compare(sort, docCount));
+  const contactOf = (a: ApplicationListItem) => page.lastContact[a.id];
+  const rows = page.applications.filter(chip.matches).sort(compare(sort, docCount, (a) => contactOf(a)?.lastContactOn ?? ""));
   if (desc) rows.reverse();
   const href = (next: { chip?: string; sort?: Sort; dir?: string }) => {
     const q = new URLSearchParams();
@@ -229,6 +238,9 @@ export default async function RoleCandidatesPage({
                     <td className="px-3 py-3 tabular-nums" data-testid="document-count">
                       {docCount(a)}
                     </td>
+                    <td className="px-3 py-3 tabular-nums" data-testid="last-contact">
+                      <LastContactCell contact={contactOf(a)} />
+                    </td>
                     <td className="hidden px-3 py-3 md:table-cell">
                       <OriginBadge origin={a.origin} />
                     </td>
@@ -243,4 +255,17 @@ export default async function RoleCandidatesPage({
       )}
     </section>
   );
+}
+
+/** E05-REQ-26: the flag with the days since last contact, or the date of the last contact. */
+function LastContactCell({ contact }: { contact: RolePage["lastContact"][string] | undefined }) {
+  if (!contact) return null;
+  if (contact.noContact) {
+    return (
+      <span className={NO_CONTACT_CHIP} data-testid="no-contact-flag">
+        <span aria-hidden="true">⚠ </span>No contact {dayCount(contact.daysSinceContact)}
+      </span>
+    );
+  }
+  return <span className="whitespace-nowrap">{formatChurchDate(contact.lastContactOn)}</span>;
 }
