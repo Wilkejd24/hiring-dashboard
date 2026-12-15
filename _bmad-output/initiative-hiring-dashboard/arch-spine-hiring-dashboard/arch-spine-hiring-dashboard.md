@@ -298,4 +298,4 @@ erDiagram
 
 - **Move to Google Cloud:** when, and what nonprofit credits apply. The hiring manager and Winston; revisit after launch.
 - **Google sign-in:** when to register the app with Google Workspace. The hiring manager decides; revisit with the move to Google Cloud.
-- **Email domain:** who can add email records (DNS) for the church's domain so mail sends from it? The hiring manager answers; needed before the launch check (sign-in links use a test sender while building).
+- **Email domain:** resolved 2026-12-15. Resend has the verified sending domain `mail.ccconbell.com` (verified 2026-12-08); `EMAIL_FROM` uses an address at that domain (person step in the [Epic 5 design](../tickets/epic-candidate-messages/arch-epic-candidate-messages/arch-epic-candidate-messages.md)).

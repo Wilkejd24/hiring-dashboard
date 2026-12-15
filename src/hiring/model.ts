@@ -96,6 +96,10 @@ export const historyKinds = [
   "note_edited",
   "document_added",
   "document_removed",
+  // Epic 5 (migration 0012_messages): a message sent or failed, and a logged contact (story 5.3).
+  "message_sent",
+  "message_failed",
+  "contact_logged",
   "writeup_updated",
   "writeup_drafted_ai",
   "shared",

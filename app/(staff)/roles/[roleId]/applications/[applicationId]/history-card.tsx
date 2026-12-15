@@ -44,6 +44,12 @@ function describe(h: HistoryItem, first: string): React.ReactNode {
       return h.to ? `uploaded ${h.to}` : "uploaded a document";
     case "document_removed":
       return h.from ? `removed ${h.from}` : "removed a document";
+    case "message_sent":
+      return `sent ${first} a message${h.to ? ` (${h.to})` : ""}`;
+    case "message_failed":
+      return `couldn't send ${first} a message${h.to ? ` (${h.to})` : ""}`;
+    case "contact_logged":
+      return "logged a contact";
     // Epic 3 (AD-30): entries hold no writeup or feedback text.
     case "writeup_updated":
       return "updated the writeup";
@@ -82,7 +88,7 @@ export function HistoryCard({ history, firstName }: { history: HistoryItem[]; fi
               </time>
             </span>
             <span>
-              <b>{h.actorName ?? (h.kind === "applied" ? firstName : "Someone")}</b> {describe(h, firstName)}
+              <b>{h.actorName ?? (h.kind === "applied" ? firstName : h.kind.startsWith("message_") ? "The dashboard" : "Someone")}</b> {describe(h, firstName)}
               {h.reason ? (
                 <q className="mt-0.5 block whitespace-pre-wrap break-words border-l-2 border-alabaster pl-2 text-[#5e5b58]" data-testid="history-reason">
                   {h.reason}

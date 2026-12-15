@@ -9,7 +9,7 @@ Planning documents live in `_bmad-output/`; the architecture is in `_bmad-output
 ```text
 app/(staff)/            signed-in staff pages (roles home, users, access log); the header holds the candidate search box
 app/(staff)/search/     candidate search results (`/search?q=…&role=…`)
-app/(staff)/roles/      role pages: candidates list, setup (details + stages), candidate profile (documents, notes, rating, moves, history)
+app/(staff)/roles/      role pages: candidates list, setup (details + stages), candidate profile (messages, documents, notes, rating, moves, history)
 app/applications/[applicationId]/documents/  upload route: one file per POST (same-origin, staff session)
 app/imports/[roleId]/   import route: preview and confirm of a CSV (and Drive folder ZIP) import (same-origin, staff session)
 app/files/[token]/      5-minute document links: streams one stored file
@@ -24,11 +24,12 @@ src/core/import-format.ts   import columns, CSV parser, dates, screening sorts, 
 src/core/import-zip.ts      lists the import ZIP and inflates one entry at a time (fflate)
 src/core/html-text.ts       Indeed HTML pages to their visible text (pure, no DOM)
 src/core/file-link.ts   signs and checks the 5-minute file links (HMAC-SHA256, FILE_LINK_SECRET)
+src/comms/              messages to applicants (schema, starter templates, fill-ins, branded email body, record/send/settle operations, E04's system send)
 src/hiring/             hiring domain: role, setup versions, application, history, notes, ratings, moves and application documents (schema + operations)
 src/core/audit.ts       append an audit event (no update or delete exists)
 src/core/log.ts         what a log line may say about an error (`errorFields`: kind and code only) and the log guard that applies it to every console line, Next.js's own included
 instrumentation.ts      installs the log guard under `next start` (worker.ts installs it on Cloudflare)
-src/access/             data access layer: permission check + audit (withAccess), gated users, access log, roles, candidates, notes, moves, documents, search, text extraction (system actor)
+src/access/             data access layer: permission check + audit (withAccess), gated users, access log, roles, candidates, notes, moves, documents, messages, search, text extraction (system actor)
 src/identity/           auth setup, first admin, sign-in, sessions, app roles and permissions, user operations
 src/platform/           the only code that talks to Postgres, Resend, file storage or OCR (AD-11; files.ts: R2 on Workers, disk locally, memory in tests; ocr.ts: Google Cloud Vision)
 src/http/               HTTP-to-HTTPS redirect used by the Worker entry; same-origin check; Content-Disposition
@@ -38,7 +39,7 @@ tests/integration/      Vitest against a local Postgres
 tests/e2e/              Playwright against a local production build
 ```
 
-Lint fails if code outside `src/platform/` imports `pg`, `resend` or the Drizzle Postgres driver; if anything under `app/` imports `src/platform/db`, `src/core/schema`, `src/hiring/schema` or `src/core/audit` (by alias or relative path; pages go through `src/access/` or `src/identity/`); and if `src/core/`, `src/identity/`, `src/hiring/` or `src/platform/` imports `src/access/` (dependencies point down: pages -> Access -> Hiring/Identity -> Core -> Platform).
+Lint fails if code outside `src/platform/` imports `pg`, `resend` or the Drizzle Postgres driver; if anything under `app/` imports `src/platform/db`, `src/core/schema`, `src/hiring/schema`, `src/comms/schema` or `src/core/audit` (by alias or relative path; pages go through `src/access/` or `src/identity/`); and if `src/core/`, `src/identity/`, `src/hiring/`, `src/comms/` or `src/platform/` imports `src/access/` (dependencies point down: pages -> Access -> Comms -> Hiring/Identity -> Core -> Platform).
 
 ## Users, app roles and the access log
 
@@ -85,6 +86,23 @@ Lint fails if code outside `src/platform/` imports `pg`, `resend` or the Drizzle
 - **Remove** (hiring managers and admins): hides the document from the profile and the Docs count on the role's candidate list. The row and the stored object stay for retention (E06 purges them); the history records the removal.
 - **Audit events:** `document.uploaded`, `document.removed`, `document.previewed`, `document.downloaded`, with ids, media type and size only, never file names. Listing a profile's documents records no event of its own (`application.viewed` covers it). Interviewer upload and remove attempts are refused (403) and recorded.
 
+## Messages
+
+Story 5.1 (Epic 5): the hiring manager emails one candidate from the profile (`src/comms/`, `src/access/messages.ts`, migration `0012_messages`). It ships in two PRs: 5.1a (this foundation: tables, send-and-record, the system send for Epic 4; no screen sends anything) and 5.1b (the Messages card and Send message dialog described below).
+
+- **Messages card** (profile, right column above Notes; first on narrow screens): every message on the application, newest first, with kind (Update or Decision), subject, status (Sent, Sending…, Failed), sender, time and the address it went to; **Show message** opens the full text. Everyone who can view the profile sees it (interviewers too). **Send message** appears only for `message.send` (hiring manager, admin) and only when the candidate has an email address; otherwise one line says why.
+- **Send message dialog:** choose a template (or none); the server fills its fill-ins and the dialog shows the result to edit: `{first name}` (first word of the person's name), `{full name}`, `{role title}` (the role's current title), `{sender name}` (the sending user). Matching is exact and case-sensitive. Kind (Update or Decision) comes from the template and can be changed. Subject 1–200 characters on one line, body 1–10,000. A retired template is refused at Send. A subject or body that still holds anything in braces (`{first name}`, `{First name}`) is refused, naming it. Nothing is sent without a person pressing **Send**.
+- **Starter templates** (seeded by migration `0012_messages` with fixed ids; the text lives once in `src/comms/starter-templates.ts`, and a test compares a freshly migrated database with it): Application update, Next step (updates); Not moving forward, Position filled, Welcome aboard (decisions). Editing them is story 5.2.
+- **Record, send, settle** (AD-25): the message is recorded as Sending with the recipient read from the application's own person in that transaction (INV-8) and Reply-To the sender's own address; then sent through Resend outside any transaction, with the message id as Resend's idempotency key; then a second transaction marks it Sent (provider id, time) or Failed (`refused` when Resend answers with an error, `unreachable` when the call fails) and adds `message_sent` / `message_failed` to the history (kind only, never text). The settle step is not permission-gated, so a demotion mid-send never leaves a delivered message Sending.
+- **Try again** (Failed, or Sending for 10 minutes, `message.send` only): the same row and text to the same recorded address, `attempts + 1`. A Sent, fresh Sending or redacted message is refused. `sent_by` stays the original sender and Reply-To stays the original sender's address; the history entry and the `message.retried` / `message.delivered` / `message.failed` events name the user who pressed Try again. Only the attempt that is current settles the row: a late answer to an earlier attempt changes nothing.
+- **Idempotency keys** (`message.idempotency_key`, sent as Resend's idempotency key): the message id on the first attempt. A retry after a `refused` failure gets `<id>/<attempts>` (Resend may answer the old key with its stored refusal for 24 hours); a retry after `unreachable` or a stale Sending keeps the current key, so an answer that was lost never delivers twice. Resend 4xx answers other than 409 and 429 count as `refused`; 409, 429, 5xx and network errors count as `unreachable`.
+- **One Send per dialog:** the dialog makes the message id when it opens. Sending the same id again (a second tab, a reload, a double click) records and sends nothing and returns that message's status; the same id on another application is not found.
+- **Not confirmed:** a message still Sending after 10 minutes (the Worker was cut off, its result could not be recorded, or a system message's `send()` never ran) shows "Not confirmed — it may not have been sent." Try again is offered unless it is redacted.
+- **Email:** the text part is the body exactly; the HTML part escapes it (no markup or link typed in the body is interpreted), turns blank lines into paragraphs and line breaks into `<br>`, in the sign-in email's brand frame.
+- **System sends for Epic 4** (`queueSystemMessageTx`, re-exported from `src/access/messages.ts`, system actor `COMMS_ACTOR`): kinds `acknowledgment`, `applicant_link`, `step_sent`. It runs inside the caller's transaction, records the message (no sender, Reply-To `EMAIL_REPLY_TO` or none) and `message.created` as the system actor, and returns `send()`, which the caller runs after commit; it sends and settles like a staff send. Strings passed in `redact` (a personal link) are sent but stored as `[personal link]`, with `redacted` set; a redacted message is never retried ("This message held a personal link. Send a new one instead."). No email address: nothing is stored. A subject or body out of bounds (as sent or as stored) throws `SystemMessageInputError` before any SQL runs, so the caller's transaction stays usable.
+- **Audit events:** `message.drafted`, `message.created`, `message.delivered`, `message.failed`, `message.retried` (system sends add `details.actor: "system"`). Details hold ids, kind, status, failure code, attempts and counts only, never addresses, subjects or bodies. Listing messages records nothing of its own (`application.viewed` covers the profile). Interviewer draft, send and retry attempts are refused and recorded. Send failures log `message.send_failed` with the message id and the error's kind only.
+- **Until the church's domain is set on `EMAIL_FROM`** (D10), Resend's test sender delivers only to the Resend account owner: sends to anyone else are recorded as Failed with "The email service refused this address."
+
 ## Search and document text
 
 - **Search** (`candidate.search`: hiring managers, admins and interviewers, who all get the same results and snippets): the box in every staff page's header opens `/search?q=…`. Two to 200 characters; a shorter query shows "Type at least 2 characters.", runs nothing and records nothing. Names and email addresses match anywhere (`ILIKE`, with `%`, `_` and `\` taken literally); note text and document text match by Postgres full text (`websearch_to_tsquery('english', …)`). The **In** menu limits the search to one role (an unknown role finds nothing). At most 50 applications: name or email hits first, then the best text matches, then the newest. Each result lists up to 5 lines naming where it matched ("In Resume.pdf", "In a note by Chad", "In name", "In email") with about 12 words around the highlighted word. Removed documents never match. Snippet text, OCR text included, is rendered only as plain text with `<mark>` highlights; no route serves a document's extracted text.
@@ -118,6 +136,7 @@ Names only; values live in your local `.env.local` / `.dev.vars` (both git-ignor
 | `GOOGLE_VISION_API_KEY` | Google Cloud Vision API key, restricted to the Vision API. Reads scanned PDF pages for search; sent only in the `X-Goog-Api-Key` header. Unset: scanned pages stay unread (not searchable) and everything else still works. Tests never call Vision. | yes |
 | `FILE_STORE_DIR` | Local Node only: folder for uploaded documents (default `.data/files`). Workers use the `DOCUMENTS` R2 binding. | no |
 | `LAUNCH_CHECK_DATE` | Leave unset until the launch check (AD-12) passes, then set it to the date it passed, `YYYY-MM-DD` (`docs/launch-check/launch-check-record.md`). Anything else (blank, `yes`, an impossible date such as `2026-13-40`) keeps the test-data banner on every staff page. | no |
+| `EMAIL_REPLY_TO` | Optional Reply-To for automatic (system) messages to applicants, for example the hiring inbox. Unset: no Reply-To. Messages a staff member sends always reply to that staff member's own address. | no |
 | `EMAIL_TRANSPORT`, `EMAIL_CAPTURE_FILE` | Local and test only: `EMAIL_TRANSPORT=capture` writes emails as JSON lines to the file instead of sending. Never set on a deployed environment. | no |
 
 ## Local development
@@ -166,7 +185,7 @@ Only the `migrate` job reaches Neon. The e2e suite is not in CI (it needs a Next
 ## Database migrations
 
 ```sh
-npm run db:generate                          # after changing src/core/schema.ts or src/hiring/schema.ts
+npm run db:generate                          # after changing src/core/schema.ts, src/hiring/schema.ts or src/comms/schema.ts
 DATABASE_URL='<connection string>' npm run db:migrate                 # check, apply pending, check again
 DATABASE_URL='<connection string>' npm run db:migrate -- --check-only # check and print only; pending fails
 DATABASE_URL='<fresh local database>' npm run db:migrate -- --init    # first run on an empty local database
@@ -188,6 +207,8 @@ DATABASE_URL='<fresh local database>' npm run db:migrate -- --init    # first ru
 5. Unknown row, duplicate, gap or edited file: the database history and the repo disagree. Do not edit `__drizzle_migrations` or the migration files to make it pass; stop and ask the architect, with the job log.
 
 Migration `0007_odt_documents` replaces the `document_media_type_allowed` check with the list that includes `application/vnd.oasis.opendocument.text`. Its journal index is 6 (there is no `0004`), so the next `db:generate` will propose the prefix `0007` again: rename the new SQL file, its snapshot and its journal tag to `0008_…` (and restore `meta/0007_snapshot.json` if it was overwritten).
+
+Migration `0012_messages` (story 5.1) adds the `message_kind` (all five kinds, Epic 4's included) and `message_status` enums, the `message_template` table with the five starter templates as INSERTs appended to the generated SQL, the `message` table, and the history kinds `message_sent`, `message_failed` and `contact_logged` (story 5.3 uses the last). Like `0007`, its journal index (11) is one below its number, so the next `db:generate` proposes the prefix `0012` again and overwrites `meta/0012_snapshot.json`: rename the new SQL file, its snapshot and its journal tag to `0013_…`, and restore `meta/0012_snapshot.json` with `git checkout`.
 
 Migration `0005_notes_and_close_out` adds the `note` table (with a generated `search` tsvector and its GIN index, for story 2.5) and the role close-out columns (`closed_at`, `closed_by`, `close_out_reason`, `close_out_declined_count`). Number `0004` was reserved for story 2.2, which merged second and took `0006_documents` instead, so there is no `0004` file.
 
