@@ -3,7 +3,7 @@ title: 'Minors background-check gate'
 type: feature
 ticket: '5'
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: '0ded03ddfd3df08ae8a26675182dccb955898d40'
 route: full
 route_source: pinned
@@ -71,6 +71,8 @@ deferred: []
 - INV-9: WHEN a status change commits, exactly one audit event shall be written whose details pass `nonIdDetails`.
 
 ## Implementation Notes
+
+- Preview check (hiring manager, Safari, 2026-12-15): all background-check gate checks passed on main 6aa89a5; migration 0022_role_safeguards applied by CI run 49536917143.
 
 - No subagent tool was available in this session, so implementation and the quick review ran inline in the builder's own context.
 - The branch was rebased onto `origin/main` before code changes: `claude/epic-6-records` lacked `0019_candidate_steps`, so its newest snapshot did not match the schema and `drizzle-kit generate` wanted to drop Epic 4 tables. On main, generate is clean.
