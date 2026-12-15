@@ -12,6 +12,9 @@ import { Refused } from "../../../../refused";
 import { NO_CONTACT_CHIP, OriginBadge, OutcomeBadge, StageName } from "../../../badges";
 import { SavedMessage } from "../../../ui";
 import { NotAvailable } from "../../role-header";
+import { AnswersCard } from "./answers-card";
+import { OverviewDocument } from "./overview-document";
+import { ProfileTabs, type ProfileTab } from "./profile-tabs";
 import { CommitteeCard } from "./committee-card";
 import { DocumentsCard } from "./documents-card";
 import { AddEmailButton, DetailsEditButton } from "./details-edit-button";
@@ -42,7 +45,7 @@ export default async function CandidateProfilePage({
   searchParams,
 }: {
   params: Promise<{ roleId: string; applicationId: string }>;
-  searchParams: Promise<{ notice?: string | string[]; edit?: string | string[]; resume?: string | string[]; open?: string | string[] }>;
+  searchParams: Promise<{ notice?: string | string[]; edit?: string | string[]; resume?: string | string[]; tab?: string | string[]; open?: string | string[] }>;
 }) {
   const { roleId, applicationId } = await params;
   const search = await searchParams;
@@ -94,6 +97,30 @@ export default async function CandidateProfilePage({
     phone: app.person.phone ?? "",
     source: app.source ?? "",
   };
+
+  const tab: ProfileTab = one(search.tab) === "application" ? "application" : one(search.tab) === "activity" ? "activity" : "overview";
+  const writeupCard = (
+    <WriteupCard
+      applicationId={app.id}
+      writeup={app.writeup}
+      canWrite={can(staff.appRole, "writeup.manage") && !app.archived}
+      aiAvailable={aiDraftAvailable() && can(staff.appRole, "writeup.manage") && !app.archived}
+    />
+  );
+  const committeeCard = (
+    <CommitteeCard
+      applicationId={app.id}
+      feedback={app.committeeFeedback}
+      votes={app.votes}
+      outcome={app.outcome}
+      canFeedback={can(staff.appRole, "committee_feedback.manage") && !app.archived}
+      canVote={can(staff.appRole, "vote.record") && !app.archived}
+      canMove={moves}
+      candidate={candidate}
+      stages={app.ownStages}
+      currentStageId={app.stage.stageId}
+    />
+  );
 
   return (
     <section className="flex flex-col gap-4 pb-24 min-[760px]:pb-0">
@@ -263,81 +290,108 @@ export default async function CandidateProfilePage({
         </div>
       </div>
 
-      {/* E02-UX-31: two columns; below 760px the cards stack Writeup, Committee, Messages, Notes, Documents, Details, Other applications, History. */}
-      <div className="flex flex-col gap-4 min-[760px]:grid min-[760px]:grid-cols-2 min-[760px]:items-start min-[760px]:gap-5">
-        <div className="contents min-[760px]:flex min-[760px]:flex-col min-[760px]:gap-4">
-          {app.checklist ? <SafeguardChecklistCard applicationId={app.id} checklist={app.checklist} canManage={manages && !app.outcome && !app.archived} /> : null}
-          <div className="order-3 rounded-lg border border-alabaster bg-white p-5" data-testid="details-card">
-            <div className="flex items-center justify-between gap-2">
-              <h4 className="m-0">Details</h4>
-              {manages && !app.archived ? <DetailsEditButton /> : null}
+      <ProfileTabs
+        selected={tab}
+        tabs={[
+          { id: "overview", label: "Overview" },
+          { id: "application", label: "Application" },
+          { id: "activity", label: `Activity · ${app.history.length}` },
+        ]}
+      />
+      <div id="profile-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="flex flex-col gap-4">
+        {tab === "overview" ? (
+          <div className="flex flex-col gap-4 min-[760px]:grid min-[760px]:grid-cols-2 min-[760px]:items-start min-[760px]:gap-5">
+            <div className="flex flex-col gap-4">
+              <OverviewDocument documents={documents} applicantName={app.person.name} />
+              <AnswersCard formAnswers={app.formAnswers} steps={app.steps} testId="overview-answers" />
+              {app.checklist ? (
+                <SafeguardChecklistCard applicationId={app.id} checklist={app.checklist} canManage={manages && !app.outcome && !app.archived} />
+              ) : null}
             </div>
-            <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-base">
-              <dt className="text-sm text-[#6d6a66]">Email</dt>
-              <dd data-testid="details-email">{app.person.email ?? <span className="text-[#6d6a66]">None</span>}</dd>
-              <dt className="text-sm text-[#6d6a66]">Phone</dt>
-              <dd>{app.person.phone ?? <span className="text-[#6d6a66]">None</span>}</dd>
-              <dt className="text-sm text-[#6d6a66]">Source</dt>
-              <dd>{app.source ?? <span className="text-[#6d6a66]">None</span>}</dd>
-            </dl>
+            <div className="flex flex-col gap-4">
+              <NotesCard
+                currentUserId={staff.userId}
+                notes={app.notes}
+                canWrite={can(staff.appRole, "note.write_own") && !app.archived}
+                limit={3}
+                allHref="?tab=activity"
+              />
+              {writeupCard}
+              {committeeCard}
+            </div>
           </div>
+        ) : null}
 
-          <DocumentsCard
-            applicationId={app.id}
-            applicantName={app.person.name}
-            documents={documents}
-            canManage={can(staff.appRole, "document.manage") && !app.archived}
-            resumeUploadFailed={one(search.notice) === "upload_failed"}
-          />
+        {tab === "application" ? (
+          <div className="flex flex-col gap-4 min-[760px]:grid min-[760px]:grid-cols-2 min-[760px]:items-start min-[760px]:gap-5">
+            <div className="flex flex-col gap-4">
+              <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="details-card">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="m-0">Details</h4>
+                  {manages && !app.archived ? <DetailsEditButton /> : null}
+                </div>
+                <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-base">
+                  <dt className="text-sm text-[#6d6a66]">Email</dt>
+                  <dd data-testid="details-email">{app.person.email ?? <span className="text-[#6d6a66]">None</span>}</dd>
+                  <dt className="text-sm text-[#6d6a66]">Phone</dt>
+                  <dd>{app.person.phone ?? <span className="text-[#6d6a66]">None</span>}</dd>
+                  <dt className="text-sm text-[#6d6a66]">Source</dt>
+                  <dd>{app.source ?? <span className="text-[#6d6a66]">None</span>}</dd>
+                </dl>
+              </div>
+              <DocumentsCard
+                applicationId={app.id}
+                applicantName={app.person.name}
+                documents={documents}
+                canManage={can(staff.appRole, "document.manage") && !app.archived}
+                resumeUploadFailed={one(search.notice) === "upload_failed"}
+              />
+              <AnswersCard formAnswers={app.formAnswers} testId="application-answers" />
+            </div>
+            <div className="flex flex-col gap-4">
+              {app.steps.length > 0 || app.assessments.length > 0 || can(staff.appRole, "candidate_step.manage") ? (
+                <StepsCard
+                  applicationId={app.id}
+                  steps={app.steps}
+                  assessmentsPanel={
+                    <AssessmentsCard
+                      applicationId={app.id}
+                      results={app.assessments}
+                      canManage={can(staff.appRole, "candidate_step.manage") && !app.archived}
+                      firstName={first}
+                    />
+                  }
+                  canManage={can(staff.appRole, "candidate_step.manage") && !app.archived}
+                  hasEmail={Boolean(app.person.email)}
+                  closed={app.outcome !== null}
+                  firstName={first}
+                />
+              ) : null}
+            </div>
+          </div>
+        ) : null}
 
-        </div>
-        <div className="contents min-[760px]:flex min-[760px]:flex-col min-[760px]:gap-4">
-          <WriteupCard
-            applicationId={app.id}
-            writeup={app.writeup}
-            canWrite={can(staff.appRole, "writeup.manage") && !app.archived}
-            aiAvailable={aiDraftAvailable() && can(staff.appRole, "writeup.manage") && !app.archived}
-          />
-          <CommitteeCard
-            applicationId={app.id}
-            feedback={app.committeeFeedback}
-            votes={app.votes}
-            outcome={app.outcome}
-            canFeedback={can(staff.appRole, "committee_feedback.manage") && !app.archived}
-            canVote={can(staff.appRole, "vote.record") && !app.archived}
-            canMove={moves}
-            candidate={candidate}
-            stages={app.ownStages}
-            currentStageId={app.stage.stageId}
-          />
-          <StepsCard
-            applicationId={app.id}
-            steps={app.steps}
-            formAnswers={app.formAnswers}
-            canManage={can(staff.appRole, "candidate_step.manage") && !app.archived}
-            hasEmail={Boolean(app.person.email)}
-            closed={app.outcome !== null}
-            firstName={first}
-          />
-          <AssessmentsCard applicationId={app.id} results={app.assessments} canManage={can(staff.appRole, "candidate_step.manage") && !app.archived} firstName={first} />
-          <MessagesCard
-            applicationId={app.id}
-            messages={messages}
-            contacts={contacts}
-            hasOutcome={app.outcome !== null}
-            currentUserId={staff.userId}
-            isAdmin={staff.appRole === "admin"}
-            canSend={sends}
-            email={app.person.email}
-            firstName={first}
-          />
-          <NotesCard
-            currentUserId={staff.userId}
-            notes={app.notes}
-            canWrite={can(staff.appRole, "note.write_own") && !app.archived}
-          />
-          <HistoryCard history={app.history} firstName={first} applied={app.origin === "applied"} />
-        </div>
+        {tab === "activity" ? (
+          <div className="flex flex-col gap-4 min-[760px]:grid min-[760px]:grid-cols-2 min-[760px]:items-start min-[760px]:gap-5">
+            <div className="flex flex-col gap-4">
+              <HistoryCard history={app.history} firstName={first} applied={app.origin === "applied"} />
+            </div>
+            <div className="flex flex-col gap-4">
+              <MessagesCard
+                applicationId={app.id}
+                messages={messages}
+                contacts={contacts}
+                hasOutcome={app.outcome !== null}
+                currentUserId={staff.userId}
+                isAdmin={staff.appRole === "admin"}
+                canSend={sends}
+                email={app.person.email}
+                firstName={first}
+              />
+              <NotesCard currentUserId={staff.userId} notes={app.notes} canWrite={can(staff.appRole, "note.write_own") && !app.archived} />
+            </div>
+          </div>
+        ) : null}
       </div>
       <SavedMessage />
     </section>

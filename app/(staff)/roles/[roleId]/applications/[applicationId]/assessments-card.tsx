@@ -181,9 +181,9 @@ export function AssessmentsCard({
   const groups = groupsOf(results);
   if (groups.length === 0 && !canManage) return null;
   return (
-    <div className="order-1 rounded-lg border border-alabaster bg-white p-5" data-testid="assessments-card">
+    <div data-testid="assessments-card">
       <div className="flex items-center justify-between gap-2">
-        <h4 className="m-0">Assessments</h4>
+        <h4 className="m-0 text-[15px]">Assessment results</h4>
         {canManage ? (
           <button type="button" className={secondaryButton} onClick={() => setEditing({ assessment: null, defaults: {}, correcting: false, corrects: null })}>
             Record result

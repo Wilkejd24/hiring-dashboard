@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { openTab } from "./profile-tabs";
 
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
 // Its own hiring manager, so roles.spec.ts can count its hiring manager's events.
@@ -135,13 +136,17 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   await expect(chad.getByTestId("note-dialog")).not.toBeVisible();
   const chadNote = chad.getByTestId("note").filter({ hasText: "Warm, clear" });
   await expect(chadNote.getByTestId("note-author")).toHaveText("You");
+  await openTab(chad, "Activity");
   await expect(history(chad).first()).toContainText(`${CHAD_NAME} wrote a note`);
+  await openTab(chad, "Overview");
   await chadNote.getByRole("button", { name: "Edit" }).click();
   await chad.getByLabel("Edit your note").fill("Warm, clear, asked good questions\nabout family ministry");
   await chad.getByTestId("note").getByRole("button", { name: "Save", exact: true }).click();
   await expect(chad.getByTestId("note-body")).toHaveText("Warm, clear, asked good questions\nabout family ministry");
   await expect(chad.getByTestId("note-edited")).toBeVisible();
+  await openTab(chad, "Activity");
   await expect(history(chad).first()).toContainText(`${CHAD_NAME} edited a note`);
+  await openTab(chad, "Overview");
 
   // E02-UX-56: cancelling the note dialog with unsaved text asks first.
   await chad.getByRole("button", { name: "Note", exact: true }).click();
@@ -197,11 +202,13 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   await hm.getByTestId("rating-select").selectOption({ label: "Top candidate" });
   await expect(hm.getByTestId("saved-message")).toHaveText("Rating set");
   await expect(hm.getByTestId("rating-select")).toHaveValue("top_candidate");
+  await openTab(hm, "Activity");
   await expect(history(hm).first()).toContainText(`${HM_NAME} rated Top candidate`);
   await hm.goto(eliUrl);
   await hm.getByTestId("rating-select").selectOption({ label: "Maybe" });
   await expect(hm.getByTestId("rating-select")).toHaveValue("maybe");
   await hm.getByTestId("rating-select").selectOption({ label: "No rating" });
+  await openTab(hm, "Activity");
   await expect(history(hm).first()).toContainText(`${HM_NAME} cleared rating (was Maybe)`);
   await hm.getByTestId("rating-select").selectOption({ label: "Strong" });
   await expect(hm.getByTestId("rating-select")).toHaveValue("strong");
@@ -216,6 +223,7 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   await move(hm, { menu: "Interview" }, "Strong theology, ready for the committee", "Move");
   await expect(hm.getByTestId("saved-message")).toHaveText("Moved to Interview");
   await expect(hm.getByTestId("profile-stage")).toHaveText("Interview");
+  await openTab(hm, "Activity");
   await expect(history(hm).first()).toContainText(`${HM_NAME} moved to Interview`);
   await expect(history(hm).first().getByTestId("history-reason")).toHaveText("Strong theology, ready for the committee");
   await hm.getByRole("button", { name: "Move ▾" }).click();
@@ -233,6 +241,7 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   await move(hm, { reopen: true }, "Declined by mistake", "Reopen");
   await expect(hm.getByTestId("profile-stage")).toHaveText("Applied");
   await expect(hm.getByRole("button", { name: "Reopen…" })).toHaveCount(0);
+  await openTab(hm, "Activity");
   await expect(history(hm).first()).toContainText(`${HM_NAME} reopened the application (was Declined)`);
 
   // E02-REQ-31, 56: a withdrawal keeps the candidate's reason.
@@ -249,7 +258,7 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   await expect(hm.getByRole("button", { name: "Reopen…" })).toHaveCount(0);
 
   // E02-REQ-32: Chad reads the full history with who and when, newest first.
-  await chad.goto(danaUrl);
+  await chad.goto(`${danaUrl}?tab=activity`);
   const entries = history(chad);
   await expect(entries.nth(0)).toContainText(`${HM_NAME} recorded the hire at Interview`);
   await expect(entries.nth(0).getByTestId("history-reason")).toHaveText("Consistory vote");

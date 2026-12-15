@@ -181,7 +181,7 @@ test("reopened then hired is untold; no Welcome aboard starts empty; unconfirmed
     await expect(hm.getByLabel("Message", { exact: true })).toHaveValue("");
 
     // E05-REQ-47, 48: Rae's call logged on the wrong day and not ticked; corrected with a reason.
-    await hm.goto(raeUrl);
+    await hm.goto(`${raeUrl}?tab=activity`);
     await hm.getByTestId("messages-card").getByRole("button", { name: "Log contact" }).click();
     const log = hm.getByTestId("log-contact-dialog");
     const today = await log.getByLabel("Date").inputValue();

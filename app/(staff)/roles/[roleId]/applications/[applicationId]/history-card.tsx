@@ -139,7 +139,7 @@ export function HistoryCard({ history, firstName, applied = false }: { history: 
   const [all, setAll] = useState(false);
   const shown = all ? history : history.slice(0, FIRST_PAGE);
   return (
-    <div className="order-5 rounded-lg border border-alabaster bg-white p-5" data-testid="history-card">
+    <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="history-card">
       <h4>History</h4>
       <ol className="m-0 list-none p-0">
         {shown.map((h) => (

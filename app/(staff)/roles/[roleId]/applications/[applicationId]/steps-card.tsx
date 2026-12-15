@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import type { FormAnswer, StepView } from "@/src/access/candidates";
+import { useState, useTransition, type ReactNode } from "react";
+import type { StepView } from "@/src/access/candidates";
 import { assessmentSummary, assessmentTitle } from "@/src/hiring/assessments";
 import { stepKindLabel } from "@/src/hiring/setup-definition";
 import { formatDay } from "../../../../format";
@@ -16,7 +16,7 @@ const STATE_STYLES = {
 } as const;
 
 /** Answers as plain text, each under the question text copied at submission (E04-REQ-36). */
-function Answers({ answers, testId }: { answers: { questionId: string; label: string; answer: string }[]; testId: string }) {
+export function Answers({ answers, testId }: { answers: { questionId: string; label: string; answer: string }[]; testId: string }) {
   return (
     <dl className="mt-2 flex flex-col gap-2.5" data-testid={testId}>
       {answers.map((a) => (
@@ -62,7 +62,7 @@ function Submission({ s, testId }: { s: StepView["submissions"][number]; testId:
               </dd>
             </div>
           ))}
-          <p className="text-sm text-[#6d6a66]">Notes and files are on the Assessments card.</p>
+          <p className="text-sm text-[#6d6a66]">Notes and files are under the assessments step.</p>
         </dl>
       ) : null}
     </>
@@ -116,7 +116,7 @@ function StepButton({ applicationId, view, firstName }: { applicationId: string;
 export function StepsCard({
   applicationId,
   steps,
-  formAnswers,
+  assessmentsPanel,
   canManage,
   hasEmail,
   closed,
@@ -124,27 +124,22 @@ export function StepsCard({
 }: {
   applicationId: string;
   steps: StepView[];
-  formAnswers: FormAnswer[] | null;
+  /** E07-REQ-24: the recorded results and Record result, shown under the assessments step. */
+  assessmentsPanel: ReactNode;
   canManage: boolean;
   hasEmail: boolean;
   closed: boolean;
   firstName: string;
 }) {
-  if (steps.length === 0 && !formAnswers) return null;
+  const assessmentsAt = steps.findIndex((v) => v.step.kind === "assessments");
   return (
-    <div className="order-1 rounded-lg border border-alabaster bg-white p-5" data-testid="steps-card">
-      <h4>Steps</h4>
-      {formAnswers && formAnswers.length > 0 ? (
-        <div className="mt-2 border-b border-alabaster pb-3" data-testid="form-answers">
-          <p className="text-sm font-semibold">On the application form</p>
-          <Answers answers={formAnswers} testId="form-answer-list" />
-        </div>
-      ) : null}
+    <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="steps-card">
+      <h4>Steps and assessments</h4>
       {canManage && !hasEmail && steps.length > 0 ? (
         <p className="mt-2 text-sm text-[#6d6a66]">Add an email address to send steps.</p>
       ) : null}
       <ol className="m-0 list-none p-0">
-        {steps.map((v) => {
+        {steps.map((v, index) => {
           const live = v.submissions.find((s) => s.supersededAt === null) ?? null;
           const earlier = v.submissions.filter((s) => s.supersededAt !== null);
           return (
@@ -176,10 +171,12 @@ export function StepsCard({
                 </details>
               ) : null}
               {canManage && hasEmail && !closed ? <StepButton applicationId={applicationId} view={v} firstName={firstName} /> : null}
+              {index === assessmentsAt ? <div className="mt-3 border-t border-alabaster pt-3">{assessmentsPanel}</div> : null}
             </li>
           );
         })}
       </ol>
+      {assessmentsAt === -1 ? assessmentsPanel : null}
     </div>
   );
 }

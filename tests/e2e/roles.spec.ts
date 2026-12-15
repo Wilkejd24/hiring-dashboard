@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { openTab } from "./profile-tabs";
 
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
 const HM_EMAIL = "hana.manager@example.org";
@@ -134,6 +135,7 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   await hm.getByRole("button", { name: "More", exact: true }).click();
   await expect(hm.getByTestId("profile-version")).toContainText("Setup version 1");
   await hm.keyboard.press("Escape");
+  await openTab(hm, "Application");
   await expect(hm.getByTestId("details-card")).toContainText("Referral");
 
   // E02-REQ-15: a candidate with no email gets the warning and the list marker.

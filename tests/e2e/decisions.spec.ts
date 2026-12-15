@@ -222,7 +222,7 @@ test("decline prompts a decision message; after close-out the readout counts who
 
   // Ben (no email) and Fay are told by phone, logged as the decision: everyone told, no link.
   for (const url of [benUrl, fayUrl]) {
-    await hm.goto(url);
+    await hm.goto(`${url}?tab=activity`);
     await hm.getByTestId("messages-card").getByRole("button", { name: "Log contact" }).click();
     const log = hm.getByTestId("log-contact-dialog");
     await log.getByLabel("This was the decision").check();
@@ -239,7 +239,7 @@ test("decline prompts a decision message; after close-out the readout counts who
   await ivy.goto(roleUrl);
   await expect(ivy.getByTestId("decision-readout-text")).toHaveText("Decision messages: 5 of 5 told · 5 within 5 business days");
   await expect(ivy.getByTestId("send-decisions-link")).toHaveCount(0);
-  await ivy.goto(anaUrl);
+  await ivy.goto(`${anaUrl}?tab=activity`);
   await expect(ivy.getByTestId("messages-card")).toBeVisible();
   await expect(ivy.getByTestId("decision-prompt")).toHaveCount(0);
   await ivy.goto(`${roleUrl}/decisions`);

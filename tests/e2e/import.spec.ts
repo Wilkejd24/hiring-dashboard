@@ -4,6 +4,7 @@ import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 import { DRIVE_CSV_NAME, DRIVE_ZIP_NAME, driveCsv, driveZip } from "../fixtures/drive-folder";
+import { openTab } from "./profile-tabs";
 
 /**
  * Story 2.4: bring hires under way into a role from the Assist AI export and
@@ -200,6 +201,7 @@ test("import hires under way: match stages and outcomes, review ratings, dates a
 
   // Victoria's profile holds her résumé and her Indeed page as text.
   await hm.getByRole("link", { name: "Victoria Perri-Buechner" }).click();
+  await openTab(hm, "Application");
   await expect(hm.getByTestId("document-row")).toHaveCount(2);
   await expect(hm.getByTestId("documents-card")).toContainText("Perri-Buechner, Victoria - Resume.pdf");
   await expect(hm.getByTestId("documents-card")).toContainText("victoria-buechner-original-application (Indeed application).txt");
@@ -211,6 +213,7 @@ test("import hires under way: match stages and outcomes, review ratings, dates a
     `select p.name from document d join person p on p.id = d.person_id where d.media_type = 'application/vnd.oasis.opendocument.text' limit 1`,
   );
   await hm.getByRole("link", { name: odtOwner.rows[0].name }).click();
+  await openTab(hm, "Application");
   const odtRow = hm.getByTestId("document-row").filter({ hasText: ".odt" });
   await expect(odtRow.getByTestId("not-searchable")).toBeVisible();
   await odtRow.getByTestId("not-searchable").focus();
