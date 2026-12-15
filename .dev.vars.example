@@ -9,6 +9,8 @@ FILE_LINK_SECRET=
 # Google Cloud Vision API key (restricted to the Vision API) for reading scanned PDF pages.
 # Leave empty locally: scanned pages stay unread and every other document is still searchable.
 GOOGLE_VISION_API_KEY=
+# Anthropic API key for Draft with AI (story 3.2). Leave empty locally: the button is hidden.
+ANTHROPIC_API_KEY=
 EMAIL_FROM=Hiring dashboard <onboarding@resend.dev>
 FIRST_ADMIN_EMAIL=
 # Leave unset until the launch check passes (shows the test-data banner).
@@ -18,6 +20,8 @@ LAUNCH_CHECK_DATE=
 # EMAIL_CAPTURE_FILE=.data/emails.jsonl
 # Local Node only: where uploaded documents are kept (default .data/files). Workers use the DOCUMENTS R2 binding.
 # FILE_STORE_DIR=.data/files
+# Local only: Draft with AI answers with fixed texts instead of calling the API. Never set when deployed.
+# AI_DRAFT_TRANSPORT=fake
 # Cloudflare Turnstile for the public apply form. Leave empty locally: the bot check is skipped.
 TURNSTILE_SECRET_KEY=
 TURNSTILE_SITE_KEY=

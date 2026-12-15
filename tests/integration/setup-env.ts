@@ -12,3 +12,6 @@ delete process.env.FIRST_ADMIN_EMAIL;
 delete process.env.LAUNCH_CHECK_DATE;
 // Tests never call Vision: they use a fake OCR adapter and a recorded response.
 delete process.env.GOOGLE_VISION_API_KEY;
+// Tests never call the Claude API: they use a fake draft adapter (story 3.2).
+delete process.env.ANTHROPIC_API_KEY;
+delete process.env.AI_DRAFT_TRANSPORT;

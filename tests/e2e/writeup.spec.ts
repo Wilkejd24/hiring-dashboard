@@ -8,6 +8,8 @@ import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwri
  * Story 3.1 (E03-REQ-01..06): the hiring manager writes the four-part writeup;
  * a second tab with a stale copy is refused and shown the newer text; an
  * interviewer reads the writeup with no Edit; history lists each change.
+ * Story 3.2 (E03-REQ-08..13): Draft with AI through the fake adapter
+ * (`AI_DRAFT_TRANSPORT=fake` in playwright.config.ts; the API is never called).
  */
 
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
@@ -169,6 +171,119 @@ test("hiring manager writes the writeup; a stale tab is refused with the newer t
     await expect(chadCard.getByTestId("writeup-questions")).toHaveText(newerQuestion);
     await expect(chadCard.getByTestId("writeup-last-changed")).toContainText(`Last changed by ${HM_NAME}`);
     await expect(chadCard.getByRole("button")).toHaveCount(0);
+
+    await chadContext.close();
+    await hmContext.close();
+  } finally {
+    await pool.end();
+  }
+});
+
+/** The fake adapter's fixed texts (`FAKE_DRAFT` in src/platform/ai.ts). */
+const AI_TEXTS = {
+  "Summary of the candidate": "AI draft: an experienced ministry leader with several years in the role's area.",
+  "What we like about them": "AI draft: warm with volunteers; organised.",
+  "Concerns we still have": "AI draft: the documents say little about budgets.",
+  "Specific questions we still need answered": "AI draft: how would they build the volunteer team in the first year?",
+} as const;
+const REPLACE = "Replace what you've typed with an AI draft?";
+const DRAFT_FAILED = "The draft didn't work. Try again, or write it yourself.";
+
+test("hiring manager drafts the writeup with AI, edits and saves it; history says drafted with AI; a failed draft keeps the text", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const pool = new Pool({ connectionString: E2E_DATABASE_URL });
+  try {
+    // Idempotent: creates the admin if this test runs alone, then the two staff users.
+    const setup = await browser.newPage();
+    await setup.goto("/sign-in");
+    await setup.getByLabel("Church email address").fill(E2E_ADMIN_EMAIL);
+    await setup.getByRole("button", { name: "Email me a sign-in link" }).click();
+    await expect(setup.getByRole("status")).toContainText(CONFIRMATION);
+    await setup.close();
+    await expect.poll(async () => (await pool.query(`SELECT 1 FROM "user" WHERE email = $1`, [E2E_ADMIN_EMAIL])).rowCount).toBe(1);
+    await addUser(pool, HM_EMAIL, HM_NAME, "hiring_manager");
+    await addUser(pool, CHAD_EMAIL, CHAD_NAME, "interviewer");
+
+    const hmContext = await browser.newContext();
+    const hm = await hmContext.newPage();
+    await signIn(hm, HM_EMAIL);
+    await hm.getByRole("button", { name: "+ New role" }).click();
+    await hm.getByTestId("new-role-dialog").getByLabel("Title").fill("Worship Leader");
+    await hm.getByTestId("new-role-dialog").getByRole("button", { name: "Create draft" }).click();
+    await expect(hm).toHaveURL(/\/setup$/);
+    const roleUrl = hm.url().replace(/\/setup$/, "");
+    await hm.getByRole("button", { name: "Role status ▾" }).click();
+    await hm.getByRole("menuitem", { name: "Open role…" }).click();
+    await hm.getByTestId("status-dialog").getByRole("button", { name: "Open role" }).click();
+    await expect(hm.getByTestId("role-status").first()).toHaveText("Open");
+
+    async function addCandidate(name: string) {
+      await hm.goto(roleUrl);
+      await hm.getByRole("button", { name: "+ Add candidate" }).click();
+      await hm.getByTestId("add-candidate-dialog").getByLabel("Name").fill(name);
+      await hm.getByTestId("add-candidate-dialog").getByRole("button", { name: "Add candidate" }).click();
+      await expect(hm.getByRole("heading", { name, level: 1 })).toBeVisible();
+      return hm.url();
+    }
+
+    // E03-REQ-08: "No writeup yet" offers Draft with AI, which opens the editor filled with the draft.
+    const profileUrl = await addCandidate("Dana Draft");
+    const card = hm.getByTestId("writeup-card");
+    await expect(card.getByTestId("writeup-empty")).toHaveText("No writeup yet.");
+    await card.getByRole("button", { name: "Draft with AI" }).click();
+    for (const [label, text] of Object.entries(AI_TEXTS)) await expect(card.getByLabel(label)).toHaveValue(text);
+    await expect(card.getByTestId("writeup-ai-note")).toHaveText("AI draft — check every line before saving.");
+
+    // E03-REQ-10: nothing is stored until Save.
+    expect((await pool.query(`SELECT 1 FROM candidate_writeup w JOIN application a ON a.id = w.application_id JOIN person p ON p.id = a.person_id WHERE p.name = 'Dana Draft'`)).rowCount).toBe(0);
+
+    // Replacing text in the editor asks first; Cancel keeps it.
+    const edited = "Dana has led worship for eight years (checked against the resume).";
+    await card.getByLabel("Summary of the candidate").fill(edited);
+    let asked = "";
+    hm.once("dialog", (d) => {
+      asked = d.message();
+      void d.dismiss();
+    });
+    await card.getByRole("button", { name: "Draft with AI" }).click();
+    await expect.poll(() => asked).toBe(REPLACE);
+    await expect(card.getByLabel("Summary of the candidate")).toHaveValue(edited);
+
+    // E03-REQ-11, acceptance: edit and save; the saved texts show, and the history says drafted with AI.
+    await card.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(hm.getByTestId("saved-message")).toHaveText("Writeup saved");
+    await expect(card.getByTestId("writeup-summary")).toHaveText(edited);
+    await expect(card.getByTestId("writeup-concerns")).toHaveText(AI_TEXTS["Concerns we still have"]);
+    await expect(hm.getByTestId("history-entry").first()).toContainText(`${HM_NAME} saved the writeup (drafted with AI)`);
+
+    // A plain edit afterwards is an ordinary update, and the AI note is gone.
+    await card.getByRole("button", { name: "Edit" }).click();
+    await expect(card.getByTestId("writeup-ai-note")).toHaveCount(0);
+    await card.getByLabel("Concerns we still have").fill("Budget experience to confirm.");
+    await card.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(card.getByTestId("writeup-concerns")).toHaveText("Budget experience to confirm.");
+    await hm.reload();
+    await expect(hm.getByTestId("history-entry").first()).toContainText(`${HM_NAME} updated the writeup`);
+    await expect(hm.getByTestId("history-entry").filter({ hasText: "saved the writeup (drafted with AI)" })).toHaveCount(1);
+
+    // E03-REQ-13: a failed draft shows the message and keeps the editor's text.
+    await addCandidate("Fay AI-FAIL Stone");
+    await card.getByRole("button", { name: "Write" }).click();
+    await card.getByLabel("Summary of the candidate").fill("My own words.");
+    hm.once("dialog", (d) => void d.accept());
+    await card.getByRole("button", { name: "Draft with AI" }).click();
+    await expect(card.getByRole("alert")).toContainText(DRAFT_FAILED);
+    await expect(card.getByLabel("Summary of the candidate")).toHaveValue("My own words.");
+    await expect(card.getByTestId("writeup-ai-note")).toHaveCount(0);
+    await expect(card.getByRole("button", { name: "Draft with AI" })).toBeEnabled();
+
+    // E03-REQ-53: an interviewer sees no Draft with AI (nor Edit).
+    const chadContext = await browser.newContext();
+    const chad = await chadContext.newPage();
+    await signIn(chad, CHAD_EMAIL);
+    await chad.goto(profileUrl);
+    await expect(chad.getByTestId("writeup-summary")).toHaveText(edited);
+    await expect(chad.getByTestId("writeup-card").getByRole("button")).toHaveCount(0);
 
     await chadContext.close();
     await hmContext.close();
