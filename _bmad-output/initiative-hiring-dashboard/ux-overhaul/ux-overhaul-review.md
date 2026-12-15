@@ -1,7 +1,7 @@
 ---
 title: "Hiring dashboard: UX review and overhaul proposal"
 author: Sally (UX)
-status: draft for the hiring manager
+status: approved (D0–D7 decided by the hiring manager, 2026-12-15)
 created: "2026-12-15"
 updated: "2026-12-15 (addendum §11: Epic 6 retro items and story 6.11)"
 inputs:
@@ -558,18 +558,26 @@ One later idea would need a migration, and I have **left it out**:
 
 ## 9. Decisions for the hiring manager
 
+All decided on 2026-12-15. The hiring manager accepted D1–D7 as recommended and decided D0. They named their top four pains:
+- the profile is too long
+- there's no to-do list
+- deciding takes too many clicks
+- it's hard to use on an iPhone
+
+Epic 7 orders the slices to hit those first.
+
 These concern purpose, workflow or priority. Craft choices (layout, wording, components) are made above.
 
-| # | Decision | My recommendation |
+| # | Decision | Recommendation and outcome |
 |---|---|---|
 | D0 | **Should Access log, Users and Records move off the top nav into one Settings page?** | **Decided: yes** (hiring manager, 2026-12-15). Templates move there too. Slice 16 builds it. |
-| D1 | **Should "Needs you" replace Roles as the home page?** | **Yes**, for hiring managers and admins. Roles stays one click away. Interviewers keep Roles as home. |
-| D2 | **Are these the right "Needs you" reasons?** New · No reply 14+ days · Step returned · Vote recorded, next step waiting · Not told · Background check pending. | **Yes, these six.** Add or remove before slice 5. |
-| D3 | **Should a forward stage move still require a typed reason?** | **No.** Make it optional for forward moves. Keep it required for decline, withdrew, hire, reopen and any backward move. History still records who moved whom and when. |
-| D4 | **When you record a vote, should the app also move the stage or record the hire in the same step?** | **Yes, offered and ticked by default**, so one dialog finishes the step. You can untick it. Both actions stay separately recorded. |
-| D5 | **When you decline someone mid-hire, should the dialog offer to send the decision message right away?** | **Yes, with "Send now" as the default.** "Add to the decision batch" is the alternative. This protects OKR-2. |
-| D6 | **Which tasks must work well on the iPhone?** | **Needs you, the role list, the profile (read, note, move, decline, message) and the committee link.** Setup, import, templates and settings stay laptop-first. They work on a phone but are not optimised. |
-| D7 | **Should early-stage profiles hide the Writeup, Committee and Assessments sections until the candidate reaches those stages?** | **Yes**, with "Show all sections" in ⋯ for the rare exception. |
+| D1 | **Should "Needs you" replace Roles as the home page?** | **Yes**, for hiring managers and admins. Roles stays one click away. Interviewers keep Roles as home. **Accepted** by the hiring manager, 2026-12-15. |
+| D2 | **Are these the right "Needs you" reasons?** New · No reply 14+ days · Step returned · Vote recorded, next step waiting · Not told · Background check pending. | **Yes, these six.** Add or remove before slice 5. **Accepted** by the hiring manager, 2026-12-15. |
+| D3 | **Should a forward stage move still require a typed reason?** | **No.** Make it optional for forward moves. Keep it required for decline, withdrew, hire, reopen and any backward move. History still records who moved whom and when. **Accepted** by the hiring manager, 2026-12-15. |
+| D4 | **When you record a vote, should the app also move the stage or record the hire in the same step?** | **Yes, offered and ticked by default**, so one dialog finishes the step. You can untick it. Both actions stay separately recorded. **Accepted** by the hiring manager, 2026-12-15. |
+| D5 | **When you decline someone mid-hire, should the dialog offer to send the decision message right away?** | **Yes, with "Send now" as the default.** "Add to the decision batch" is the alternative. This protects OKR-2. **Accepted** by the hiring manager, 2026-12-15. |
+| D6 | **Which tasks must work well on the iPhone?** | **Needs you, the role list, the profile (read, note, move, decline, message) and the committee link.** Setup, import, templates and settings stay laptop-first. They work on a phone but are not optimised. **Accepted** by the hiring manager, 2026-12-15. |
+| D7 | **Should early-stage profiles hide the Writeup, Committee and Assessments sections until the candidate reaches those stages?** | **Yes**, with "Show all sections" in ⋯ for the rare exception. **Accepted** by the hiring manager, 2026-12-15. |
 
 ---
 
