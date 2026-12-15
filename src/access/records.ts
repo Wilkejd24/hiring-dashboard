@@ -13,6 +13,7 @@ import {
 } from "@/src/hiring/legal-holds";
 import {
   dueApplicationsTx,
+  keptHiredCountTx,
   PURGE_NOTICE_DAYS,
   PURGE_STARTS_ON,
   RETENTION_PERIOD_CONFIRMED,
@@ -85,6 +86,8 @@ export type RecordsPage = {
   noticeDays: number;
   holds: ActiveHold[];
   due: DueApplication[];
+  /** Story 8.2 (E08-REQ-11): Hired applications the exemption keeps, a count only; 0 when the exemption is off. */
+  keptHiredCount: number;
   /** Story 6.7: the last purge run (counts only) and the stored files still waiting to be deleted. */
   purge: { lastRun: LastPurgeRun | null; filesPending: number; retryDays: number };
 };
@@ -97,7 +100,7 @@ export async function getRecordsPage(actor: Actor | null, now: Date = new Date()
       permission: "record.manage",
       action: "records.viewed",
       record: { type: "records" },
-      details: (p) => ({ activeHoldCount: p.holds.length, dueCount: p.due.length }),
+      details: (p) => ({ activeHoldCount: p.holds.length, dueCount: p.due.length, keptHiredCount: p.keptHiredCount }),
     },
     async (tx) => ({
       period: { label: RETENTION_PERIOD_LABEL, confirmed: RETENTION_PERIOD_CONFIRMED, pendingNote: RETENTION_PERIOD_PENDING_NOTE },
@@ -105,6 +108,7 @@ export async function getRecordsPage(actor: Actor | null, now: Date = new Date()
       noticeDays: PURGE_NOTICE_DAYS,
       holds: await listActiveHoldsTx(tx),
       due: await dueApplicationsTx(tx, now),
+      keptHiredCount: await keptHiredCountTx(tx),
       purge: await lastPurgeRunTx(tx),
     }),
   );

@@ -214,6 +214,38 @@ describe("the daily purge", () => {
     expect(await purgedEvents()).toHaveLength(1);
   });
 
+  it("E08-REQ-10, 13 (story 8.2): a purge run leaves a Hired application, its person and documents; a declined one in the same Filled role is purged", async () => {
+    const { hm } = await setupStaff();
+    const r = await openRole(hm, "Organist");
+    const hal = await addCandidateOk(hm, r.id, { name: "Hal Hired", email: "hal@example.org" });
+    const dana = await addCandidateOk(hm, r.id, { name: "Dana Declined", email: "dana@example.org" });
+    const halSeed = await seedEverything(hm, r.id, hal);
+    await seedEverything(hm, r.id, dana);
+    // Filled two years before the run: the hire, and the other candidate declined at close-out.
+    await endRole(hm, r.id, DECIDED);
+    await getDb().update(role).set({ status: "filled", attachmentCount: 1 }).where(eq(role.id, r.id));
+    await getDb().update(application).set({ outcome: "hired", outcomeReason: "Great", decidedAt: DECIDED }).where(eq(application.id, hal));
+    const filesBefore = store.keys().length;
+
+    const page = await getRecordsPage(hm, AFTER);
+    expect(page.due.map((x) => x.applicationId)).toEqual([dana]);
+    expect(page.keptHiredCount).toBe(1);
+    // INV-9: the Records page event carries counts only.
+    const viewed = (await auditEvents()).filter((e) => e.action === "records.viewed").at(-1)!;
+    expect(viewed.details).toEqual({ activeHoldCount: 0, dueCount: 1, keptHiredCount: 1 });
+
+    const run = await runDailyPurge(AFTER);
+    expect(run).toMatchObject({ applicationsPurged: 1, applicationsFailed: 0 });
+    const kept = await rowsHolding([hal, halSeed.personId, ...halSeed.documentIds]);
+    expect(kept).toMatchObject({ "application.id": 1, "person.id": 1, "document.id": 2, "note.application_id": 1, "message.application_id": 1, "application_vote.application_id": 1, "candidate_step.application_id": 1, "document_text.document_id": 2 });
+    expect(await rowsHolding([dana])).toEqual({});
+    expect(store.keys().length).toBe(filesBefore - 2); // only Dana's two files went
+    for (const id of halSeed.documentIds) expect(store.keys()).toContain(`documents/${id}`);
+    // Nothing more to do on the next run, and the role's share links stay while the hire remains.
+    expect(await runDailyPurge(AFTER)).toMatchObject({ applicationsPurged: 0 });
+    expect(await getDb().select({ id: shareLink.id }).from(shareLink)).toHaveLength(2);
+  });
+
   it("E06-REQ-11: nothing before PURGE_STARTS_ON, not even a run record", async () => {
     const { hm } = await setupStaff();
     const r = await openRole(hm);

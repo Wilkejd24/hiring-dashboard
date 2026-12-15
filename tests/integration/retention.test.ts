@@ -10,6 +10,9 @@ import {
   heldApplicationIdsTx,
   PURGE_STARTS_ON,
   purgeDate,
+  HIRED_EXEMPT_FROM_PURGE,
+  keptHiredCountTx,
+  KEPT_HIRED_LABEL,
   RETENTION_PERIOD,
   RETENTION_PERIOD_CONFIRMED,
   RETENTION_PERIOD_LABEL,
@@ -36,7 +39,7 @@ describe("retention clock (unit)", () => {
   it("E06-REQ-03: role Closed or Filled → clock starts at the role's close date", () => {
     expect(retentionStart(base)).toEqual(d("2027-03-10T16:30:00Z"));
     expect(purgeDate(base)).toEqual(d("2028-03-10T16:30:00Z"));
-    expect(effectivePurgeDate({ ...base, roleStatus: "filled", outcome: "hired" })).toEqual(d("2028-03-10T16:30:00Z"));
+    expect(effectivePurgeDate({ ...base, roleStatus: "filled", outcome: "withdrew" })).toEqual(d("2028-03-10T16:30:00Z"));
     expect(retentionState(base)).toEqual({ kind: "dated", purgeOn: d("2028-03-10T16:30:00Z") });
   });
 
@@ -98,8 +101,8 @@ describe("retention clock (SQL agrees with TS)", () => {
     // Open role (as if reopened): Dee decided (no date), Eve imported recent decision, Fay no outcome.
     await decide(ids.Dee, d("2026-11-01T10:00:00Z"));
     await decide(ids.Eve, d("2026-06-01T12:00:00Z"), "imported");
-    // Filled role closed on Feb 29: Gus hired.
-    await db.update(application).set({ outcome: "hired", outcomeReason: "Great", decidedAt: d("2028-02-28T00:00:00Z") }).where(eq(application.id, ids.Gus));
+    // Filled role closed on Feb 29: Gus declined (a Hired one has no purge date: see "Hired records kept" below).
+    await db.update(application).set({ outcome: "declined", outcomeReason: "Not a fit", decidedAt: d("2028-02-28T00:00:00Z") }).where(eq(application.id, ids.Gus));
     await db.update(role).set({ status: "filled", closedAt: d("2028-02-29T23:30:00Z"), attachmentCount: 1 }).where(eq(role.id, leapRole.id));
     return { hm, ids, closedRole, openRoleRow };
   }
@@ -160,5 +163,61 @@ describe("retention clock (SQL agrees with TS)", () => {
 
     await db.update(legalHold).set({ releasedAt: new Date(), releasedBy: hm.userId }).where(inArray(legalHold.id, [roleHold]));
     expect(await dueIds()).toEqual([ids.Eve, ids.Ann]);
+  });
+});
+
+/**
+ * Epic 8 story 8.2 (E08-REQ-10..13, INV-6): a Hired application leaves the purge while the
+ * exemption stands; every other application keeps its clock.
+ */
+describe("Hired records kept", () => {
+  const closedAt = d("2025-01-10T12:00:00Z"); // years ago: anything not exempt is due long since
+  const hired: RetentionInput = { origin: "added", outcome: "hired", decidedAt: closedAt, roleStatus: "filled", roleClosedAt: closedAt };
+
+  it("E08-REQ-12: one named setting, true until the lawyer answers, with the label the pages show", () => {
+    expect(HIRED_EXEMPT_FROM_PURGE).toBe(true);
+    expect(KEPT_HIRED_LABEL).toBe("Kept: hired (pending the employment lawyer)");
+  });
+
+  it("E08-REQ-10, 11: a Hired application has no clock start, no purge date and the kept_hired state, whatever its role or origin", () => {
+    for (const app of [hired, { ...hired, roleStatus: "closed" as const }, { ...hired, origin: "imported" as const }, { ...hired, roleStatus: "open" as const, roleClosedAt: null }]) {
+      expect(retentionStart(app)).toBeNull();
+      expect(purgeDate(app)).toBeNull();
+      expect(effectivePurgeDate(app)).toBeNull();
+      expect(retentionState(app)).toEqual({ kind: "kept_hired" });
+    }
+  });
+
+  it("E08-REQ-13: declined and withdrew applications keep the clock; no outcome stays 'no decision'", () => {
+    for (const outcome of ["declined", "withdrew"] as const) {
+      expect(retentionState({ ...hired, outcome })).toEqual({ kind: "dated", purgeOn: PURGE_STARTS_ON });
+    }
+    expect(effectivePurgeDate({ ...hired, outcome: "declined", roleClosedAt: d("2028-03-10T16:30:00Z") })).toEqual(d("2029-03-10T16:30:00Z"));
+    expect(retentionState({ ...hired, outcome: null })).toEqual({ kind: "no_decision" });
+  });
+
+  describe("in SQL", () => {
+    beforeEach(resetDatabase);
+
+    it("E08-REQ-10, 13: SQL agrees with the TS clock; a Hired application is never due, a declined one in the same role still is", async () => {
+      const hm = actorFor(await addUser({ email: "hm@example.org", name: "Hana Manager", appRole: "hiring_manager" }));
+      const filled = await openRole(hm, "Organist");
+      const hiredId = await addCandidateOk(hm, filled.id, { name: "Hal Hired", email: "hal@example.org" });
+      const declinedId = await addCandidateOk(hm, filled.id, { name: "Dana Declined", email: "dana@example.org" });
+      const db = getDb();
+      await db.update(application).set({ outcome: "hired", outcomeReason: "Great", decidedAt: closedAt }).where(eq(application.id, hiredId));
+      await db.update(application).set({ outcome: "declined", outcomeReason: "Not a fit", decidedAt: closedAt }).where(eq(application.id, declinedId));
+      await db.update(role).set({ status: "filled", closedAt, attachmentCount: 1 }).where(eq(role.id, filled.id));
+
+      const rows = await db.transaction((tx) => applicationRetentionRowsTx(tx));
+      for (const row of rows) expect(row.purgeOn, row.id).toEqual(effectivePurgeDate(row));
+      const byId = new Map(rows.map((r) => [r.id, r.purgeOn]));
+      expect(byId.get(hiredId)).toBeNull();
+      expect(byId.get(declinedId)).toEqual(PURGE_STARTS_ON);
+
+      const due = (await db.transaction((tx) => dueApplicationsTx(tx, d("2027-03-01T00:00:00Z")))).map((x) => x.applicationId);
+      expect(due).toEqual([declinedId]);
+      expect(await db.transaction((tx) => keptHiredCountTx(tx))).toBe(1);
+    });
   });
 });
