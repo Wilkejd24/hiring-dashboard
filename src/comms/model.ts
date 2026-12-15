@@ -60,3 +60,22 @@ export const STALE_SENDING_MS = 10 * 60 * 1000;
 
 export const SUBJECT_MAX_LENGTH = 200;
 export const BODY_MAX_LENGTH = 10_000;
+
+/** E05-REQ-28: how a logged contact happened (a call, an email outside the app, in person, other). */
+export const contactWays = ["phone", "outside_email", "in_person", "other"] as const;
+export type ContactWay = (typeof contactWays)[number];
+
+const WAY_LABELS: Record<ContactWay, string> = {
+  phone: "Phone",
+  outside_email: "Email outside the app",
+  in_person: "In person",
+  other: "Other",
+};
+export function contactWayLabel(way: ContactWay): string {
+  return WAY_LABELS[way];
+}
+
+export const CONTACT_NOTE_MAX_LENGTH = 1_000;
+
+/** D6, E05-REQ-25: an open application is flagged after this many calendar days with no contact. */
+export const NO_CONTACT_DAYS = 14;
