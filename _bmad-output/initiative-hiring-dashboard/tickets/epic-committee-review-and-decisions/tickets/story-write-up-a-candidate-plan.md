@@ -3,7 +3,7 @@ title: 'Write up a candidate'
 type: feature
 ticket: 1
 created: '2026-12-15'
-status: in-review
+status: built
 baseline_revision: '0fe60500e562bda3eb652347e671bf0c5de5b8f7'
 route: full
 route_source: auto
@@ -75,18 +75,24 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/hiring/model.ts`, `src/hiring/schema.ts`, migration `0011` -- schema and kinds -- AD-29, AD-30
-- [ ] `src/hiring/writeups.ts`, `src/access/writeups.ts`, `src/identity/permissions.ts`, `src/access/candidates.ts` -- domain and gate -- E03-REQ-01..07, 51, 52, 53
-- [ ] `app/(staff)/roles/actions.ts`, `writeup-card.tsx`, `page.tsx`, `history-card.tsx`, `stage-editor.tsx` -- UI -- E03-REQ-02, 05, 06
-- [ ] `tests/integration/writeups.test.ts` (new), `helpers.ts`, `permissions.test.ts` if it enumerates the table -- every matrix row, audit details id-only
-- [ ] `tests/e2e/writeup.spec.ts` (new) -- HM writes, interviewer edits, stale tab refused with newer text, history lists both
-- [ ] `README.md` -- "Roles and candidates" gains one paragraph on the writeup and migration 0011
+- [x] `src/hiring/model.ts`, `src/hiring/schema.ts`, migration `0011` -- schema and kinds -- AD-29, AD-30
+- [x] `src/hiring/writeups.ts`, `src/access/writeups.ts`, `src/identity/permissions.ts`, `src/access/candidates.ts` -- domain and gate -- E03-REQ-01..07, 51, 52, 53
+- [x] `app/(staff)/roles/actions.ts`, `writeup-card.tsx`, `page.tsx`, `history-card.tsx`, `stage-editor.tsx` -- UI -- E03-REQ-02, 05, 06
+- [x] `tests/integration/writeups.test.ts` (new), `helpers.ts`, `permissions.test.ts` if it enumerates the table -- every matrix row, audit details id-only
+- [x] `tests/e2e/writeup.spec.ts` (new) -- HM writes, interviewer edits, stale tab refused with newer text, history lists both
+- [x] `README.md` -- "Roles and candidates" gains one paragraph on the writeup and migration 0011
 
 **Acceptance Criteria:**
 - E03-REQ-06: WHEN a user opens a profile with a writeup, the hiring dashboard shall show the four texts with "Last changed by <name>" and the time.
 - WHEN a profile has no writeup and the user may write one, the hiring dashboard shall show "No writeup yet" and a Write button.
 
 ## Implementation Notes
+
+- Built by a coding subagent from this plan, then merged with origin/main twice (main added 0011_wipe_applicant_data and 0012_messages): the migration is `db/migrations/0013_candidate_writeup.sql` (sha256 36036beaa85c4a9d3adde4ea71e881cd55129fee55bcef69e5487c44968bf725); `drizzle-kit generate` shows no drift; enum values follow Epic 5's.
+- Permission is the existing `writeup.manage` (hiring manager decision Q1); no permission table change.
+- A first save with all four texts empty is refused; later saves may clear texts.
+- A retried save whose texts equal the stored ones returns the stored version unchanged instead of a conflict (review #2).
+- Checks: typecheck, lint clean; `npm test` 37 files, 488 tests; Playwright 17/17 including `writeup.spec.ts`.
 
 ## Plan Change Log
 
