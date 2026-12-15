@@ -8,11 +8,14 @@ import { requireStaffSession } from "@/src/identity/session";
 import { formatDay } from "../../../format";
 import { Refused } from "../../../refused";
 import { RoleStatusBadge } from "../../badges";
+import { SavedMessage } from "../../ui";
 import { NotAvailable, RoleHeader } from "../role-header";
 import { OnlineApplicationsForm } from "./online-applications-form";
 import { RoleDetailsForm } from "./role-details-form";
 import { StageEditor } from "./stage-editor";
 import { StepsEditor } from "./steps-editor";
+import { getRoleHold } from "@/src/access/records";
+import { PlaceHoldButton, ReleaseHoldButton } from "../../../records/hold-controls";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +34,8 @@ export default async function RoleSetupPage({ params }: { params: Promise<{ role
   const { role } = page;
   const manages = can(staff.appRole, "role.manage");
   const editable = manages && role.status !== "filled";
+  // Story 6.6: the role's legal hold, for `record.manage` only (E06-REQ-07, 09).
+  const roleHold = can(staff.appRole, "record.manage") ? await getRoleHold(actorFromSession(staff), role.id) : null;
 
   return (
     <section className="flex flex-col gap-4">
@@ -96,6 +101,41 @@ export default async function RoleSetupPage({ params }: { params: Promise<{ role
             </dl>
           )}
         </div>
+        {roleHold ? (
+          <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="role-records">
+            <h4 className="mb-1">Records</h4>
+            {roleHold.hold ? (
+              <>
+                <p className="text-base" data-testid="role-hold-status">
+                  <b>On legal hold</b>
+                  <span className="text-sm text-[#6d6a66]">
+                    {" "}
+                    · placed {formatDay(roleHold.hold.placedAt)} by {roleHold.hold.placedByName}
+                  </span>
+                </p>
+                <p className="mt-1 whitespace-pre-wrap break-words text-sm" data-testid="role-hold-reason">
+                  {roleHold.hold.reason}
+                </p>
+                <p className="mt-1 text-sm text-[#6d6a66]">No application in this role is purged while the hold is on.</p>
+                <div className="mt-3">
+                  <ReleaseHoldButton holdId={roleHold.hold.id} label="Release role hold…" />
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-[#6d6a66]">
+                  A legal hold on the role keeps every application in it from being purged, until it is released.
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <PlaceHoldButton scope="role" targetId={role.id} targetName={role.title} />
+                  <Link href="/records" className="text-sm font-semibold underline underline-offset-4">
+                    All records
+                  </Link>
+                </div>
+              </>
+            )}
+          </div>
+        ) : null}
         </div>
         <div className="flex flex-col gap-5">
           <div className="rounded-lg border border-alabaster bg-white p-5">
@@ -122,6 +162,7 @@ export default async function RoleSetupPage({ params }: { params: Promise<{ role
           </div>
         </div>
       </div>
+      <SavedMessage />
     </section>
   );
 }

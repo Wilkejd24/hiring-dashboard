@@ -106,17 +106,37 @@ async function countSince(tx: Tx, kind: schema.IntakeAttemptKind, keyHash: strin
   return Number(row?.n ?? 0);
 }
 
-/**
- * E04-REQ-13: refuses the 11th application from one address in an hour and
- * the 4th for one email and role in a day. An allowed attempt is counted
- * (one row per key) before the caller saves anything; a refused one is not.
- * Concurrent checks of one key wait on a transaction-scoped advisory lock.
- */
-export async function checkRateTx(tx: Tx, keys: { address: string | null; emailRole: string | null }, now: Date = new Date()): Promise<RateCheck> {
-  const present = [keys.address, keys.emailRole].filter((k): k is string => Boolean(k)).sort();
-  for (const k of present) await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${k}, 0))`);
+async function applyRate(tx: Tx, keys: { address: string | null; emailRole: string | null }, now: Date): Promise<RateCheck> {
   if (keys.address && (await countSince(tx, "apply", keys.address, new Date(now.getTime() - HOUR_MS))) >= APPLY_PER_ADDRESS_PER_HOUR) return "rate_ip";
   if (keys.emailRole && (await countSince(tx, "apply", keys.emailRole, new Date(now.getTime() - DAY_MS))) >= APPLY_PER_EMAIL_ROLE_PER_DAY) return "rate_email";
+  return "ok";
+}
+
+/**
+ * E04-REQ-13, read only: whether an application with these keys would be
+ * refused now (the 11th from one address in an hour, the 4th for one email
+ * and role in a day). Counts nothing, so the caller can refuse a limited
+ * submission before storing its files; the attempt itself is counted by
+ * `recordAttemptTx` in the save transaction.
+ */
+export async function countRateTx(tx: Tx, keys: { address: string | null; emailRole: string | null }, now: Date = new Date()): Promise<RateCheck> {
+  return applyRate(tx, keys, now);
+}
+
+/**
+ * E04-REQ-13: in the transaction that saves the application (or records a
+ * repeat), checks the limits again and counts the attempt (one row per key)
+ * when allowed; a refused one is not counted. Because the row is written in
+ * that transaction, a save that fails or is refused later (storage, a
+ * changed form, a role that stopped taking applications) rolls the attempt
+ * back with it and uses no slot. Concurrent checks of one key wait on a
+ * transaction-scoped advisory lock, held until the save commits.
+ */
+export async function recordAttemptTx(tx: Tx, keys: { address: string | null; emailRole: string | null }, now: Date = new Date()): Promise<RateCheck> {
+  const present = [keys.address, keys.emailRole].filter((k): k is string => Boolean(k)).sort();
+  for (const k of present) await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${k}, 0))`);
+  const rate = await applyRate(tx, keys, now);
+  if (rate !== "ok") return rate;
   if (present.length > 0) {
     await tx.insert(schema.intakeAttempt).values(present.map((keyHash) => ({ id: uuidv7(), kind: "apply" as const, keyHash, createdAt: now })));
   }

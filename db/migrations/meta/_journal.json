@@ -141,6 +141,27 @@
       "when": 1797335912702,
       "tag": "0022_role_safeguards",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797336781821,
+      "tag": "0023_committee_feedback_and_votes",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797337006678,
+      "tag": "0024_legal_hold",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797338573162,
+      "tag": "0025_vote_entered_after_hire",
+      "breakpoints": true
     }
   ]
 }
