@@ -201,8 +201,9 @@ test("the hiring manager sends an edited templated message; it shows Sent and in
   await declineDialog.getByRole("button", { name: "Decline", exact: true }).click();
   await expect(hm.getByTestId("send-failed")).toContainText("Tess Decline is declined. The decision message was not sent.");
   await hm.unroute("**/*");
-  await hm.getByTestId("move-dialog").getByRole("button", { name: "Retry" }).click();
-  await expect(hm.getByTestId("move-dialog")).toBeHidden();
+  const openMove = hm.locator("[data-testid=move-dialog][open]");
+  await openMove.getByRole("button", { name: "Retry" }).click();
+  await expect(openMove).toHaveCount(0);
   await expect(hm.getByTestId("profile-outcome")).toHaveText("Declined");
   await expect.poll(async () => (await emailsTo("tess.decline@example.org")).length).toBe(1);
 
