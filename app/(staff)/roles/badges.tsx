@@ -21,6 +21,13 @@ const STATUS_CLASS: Record<RoleStatus, string> = {
   closed: "border-charcoal text-charcoal",
 };
 
+/**
+ * E05-REQ-26, 27 (INV-5): the Wheat warning chip for applications with no
+ * contact for 14+ days. Charcoal text on a light Wheat fill; the words carry
+ * the meaning, never the colour alone.
+ */
+export const NO_CONTACT_CHIP = `${BASE} border-[#a88f5c] bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,white)] text-charcoal`;
+
 export function RoleStatusBadge({ status }: { status: RoleStatus }) {
   return (
     <span className={`${BASE} ${STATUS_CLASS[status]}`} data-testid="role-status">

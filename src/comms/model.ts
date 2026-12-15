@@ -60,3 +60,62 @@ export const STALE_SENDING_MS = 10 * 60 * 1000;
 
 export const SUBJECT_MAX_LENGTH = 200;
 export const BODY_MAX_LENGTH = 10_000;
+
+/** E05-REQ-28: how a logged contact happened (a call, an email outside the app, in person, other). */
+export const contactWays = ["phone", "outside_email", "in_person", "other"] as const;
+export type ContactWay = (typeof contactWays)[number];
+
+const WAY_LABELS: Record<ContactWay, string> = {
+  phone: "Phone",
+  outside_email: "Email outside the app",
+  in_person: "In person",
+  other: "Other",
+};
+export function contactWayLabel(way: ContactWay): string {
+  return WAY_LABELS[way];
+}
+
+export const CONTACT_NOTE_MAX_LENGTH = 1_000;
+
+/** E05-REQ-28: a logged contact is dated within the last year (365 days before today, Chicago). */
+export const CONTACT_MAX_AGE_DAYS = 365;
+
+/** D6, E05-REQ-25: an open application is flagged after this many calendar days with no contact. */
+export const NO_CONTACT_DAYS = 14;
+
+/** Days are counted in the church's calendar (spine: Dates; E05 story 5.3). */
+export const CHURCH_TIME_ZONE = "America/Chicago";
+
+const churchDay = new Intl.DateTimeFormat("en-CA", { timeZone: CHURCH_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" });
+
+/** The calendar date of an instant in the church's time zone, as `YYYY-MM-DD`. */
+export function churchDate(value: Date): string {
+  return churchDay.format(value);
+}
+
+const dayNumber = (isoDate: string) => {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  return Date.UTC(y, m - 1, d) / 86_400_000;
+};
+
+/** A church date (`YYYY-MM-DD`) moved by `days` calendar days. */
+export function shiftChurchDate(isoDate: string, days: number): string {
+  return new Date((dayNumber(isoDate) + days) * 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
+ * Whole calendar days from `from` (an instant, or a `YYYY-MM-DD` church date)
+ * to `now`, in the church's time zone: date(now) − date(from). Never negative.
+ */
+export function daysSince(from: Date | string, now: Date = new Date()): number {
+  const start = typeof from === "string" ? from : churchDate(from);
+  return Math.max(0, dayNumber(churchDate(now)) - dayNumber(start));
+}
+
+/**
+ * E05-REQ-25, INV-5: an application with no outcome, in an Open or On Hold
+ * role, whose last contact is 14 or more calendar days ago.
+ */
+export function isStale(days: number, outcome: string | null, roleStatus: string): boolean {
+  return outcome === null && (roleStatus === "open" || roleStatus === "on_hold") && days >= NO_CONTACT_DAYS;
+}

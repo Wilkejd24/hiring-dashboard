@@ -8,3 +8,9 @@
 - source_plan: `_bmad-output/initiative-hiring-dashboard/tickets/epic-application-and-candidate-steps/tickets/story-the-applicants-own-page-plan.md`
   summary: Prune replaced `applicant_link` rows and purge them with their application (Epic 6 retention; any future wipe must delete `applicant_link` first).
   evidence: Story 4.2 review #16 — rows are never deleted; `applicant_link.application_id` has no cascade; growth is bounded by the link-again rate limit.
+- source_plan: `_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-messages/tickets/story-nobody-left-hanging-plan.md`
+  summary: Logged contacts can't be edited or removed, so a wrong date or a wrongly ticked "This was the decision" stays and feeds the no-contact clock and story 5.4's told count.
+  evidence: Story 5.3 review; no edit path exists. Needs a product decision (who may correct, with history and audit).
+- source_plan: `_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-messages/tickets/story-nobody-left-hanging-plan.md`
+  summary: Epic 6's purge must delete `logged_contact` (and `message`) rows before their application, since the foreign keys are ON DELETE no action.
+  evidence: Story 5.3 review (intent alignment); migration 0016.

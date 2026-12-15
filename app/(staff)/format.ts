@@ -1,5 +1,7 @@
+import { CHURCH_TIME_ZONE } from "@/src/comms/model";
+
 /** Dates are stored in UTC and shown in the church's time zone (spine: Dates). */
-export const CHURCH_TIME_ZONE = "America/Chicago";
+export { CHURCH_TIME_ZONE };
 
 const dateTime = new Intl.DateTimeFormat("en-US", {
   timeZone: CHURCH_TIME_ZONE,
@@ -36,4 +38,15 @@ export function formatTime(value: Date): string {
 /** "Dec 9, 4:12 PM", with the year when it isn't the current year (EXPERIENCE.md: Voice and microcopy). */
 export function formatDayTime(value: Date, now: Date = new Date()): string {
   return `${formatDay(value, now)}, ${formatTime(value)}`;
+}
+
+/** A church calendar date (`YYYY-MM-DD`) as "Dec 2", with the year when it isn't the current year. */
+export function formatChurchDate(isoDate: string, now: Date = new Date()): string {
+  // Noon UTC falls on the same calendar date in the church's time zone.
+  return formatDay(new Date(`${isoDate}T12:00:00Z`), now);
+}
+
+/** "1 day", "15 days". */
+export function dayCount(n: number): string {
+  return `${n} ${n === 1 ? "day" : "days"}`;
 }
