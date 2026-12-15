@@ -91,6 +91,7 @@ Provenance: **Seam** = the cross-story reviewer (re-checked by this run where no
 | F-P4 | **WIP commits by the coordinator** while an implementer worked (forced by the stop hook) left noisy history on story branches; the PRs merged with it. | Branch logs (e.g. `6d6189c`, `bbd4433`) | **Accept.** | — |
 | F-P5 | **Local checks need a non-default role setting.** `migrations.test.ts` needs `createrole_self_grant`, and lock-wait tests that poll `pg_stat_activity` fail for the non-superuser `hd` (5.2 switched to `pg_locks`; Epic 6's 6.1 test still polls `pg_stat_activity`). | 5.1/5.2 Implementation Notes; this run's `npm test` | **Fix now** (A6). | — |
 | F-P6 | **The 5.4 merge's CI run was cancelled** (`49525508945`); a later main run deployed the same code. | GitHub Actions runs | **Accept.** | — |
+| F-P8 | **The e2e suite on main is red in 2 specs after later merges**, one of them Epic 5's `messages.spec.ts` as edited by story 6.10, the other a shared-data collision. CI does not run Playwright (README "In CI"), so nobody saw it. | This run's e2e; `git log -- tests/e2e/messages.spec.ts` | **Fix now** (A9). | Run `npm run e2e` before merging any PR that edits another epic's spec; give each spec unique role titles. |
 | F-P7 | A usage limit stopped the 5.4 build mid-way; its partial work was saved as WIP and the same agent resumed. | `b78c172`; this session | **Accept.** | — |
 
 ## Behavior verification
@@ -98,7 +99,10 @@ Provenance: **Seam** = the cross-story reviewer (re-checked by this run where no
 Re-run on `claude/epic-5-retro` (= main `6aa89a5`, which includes Epics 3, 4 and 6 work since), against local Postgres 16:
 - `npm run typecheck`, `npm run lint`: clean.
 - `npm test`: 51 files; **739 passed, 7 failed**. All 7 failures are in Epic 6's `tests/integration/users-concurrent-demotion.test.ts` ("the change never waited on the lock"): it polls `pg_stat_activity`, which the local non-superuser `hd` role cannot see for other roles. CI's runs on the same code passed. Not Epic 5 code (F-P5).
-- `npm run e2e -- --trace off`: E2E_RESULT
+- `npm run e2e -- --trace off`: 26 tests, **24 passed, 2 failed** (both re-run once, same result):
+  - `tests/e2e/messages.spec.ts:155` expects "Not confirmed: this message may have reached the candidate."; the card showed "Not confirmed — it may not have been sent." Story 6.10 (`4a3cebc`, `94da98e`) changed this Epic 5 spec; the card shows the first text only when the row is `resendable` (23-hour rule from creation), so the spec's fixture and the rule disagree on this run (F-P8).
+  - `tests/e2e/typography.spec.ts:194`: two roles named "Children's Ministry Director" in the shared e2e database (strict-mode violation) — a data collision between specs, not Epic 5 code (F-P8).
+  At Epic 5's last merge (#51, `208e05e`) the full suite passed 22/22 (5.4 plan Verification).
 - Per-story merges: CI runs `49450309886` (5.1a), `49451094489` (5.1b), `49454806395` (5.2), `49459413440` (5.3) succeeded, including the migrate job applying `0012_messages` and `0016_logged_contact`; 5.4's run was cancelled (F-P6).
 
 The deployed preview was **not exercised by this run**, and no message has gone through real Resend in any test. The hiring manager's Safari checks for #38, #44, #49 and #51 are listed in their PRs; none is recorded in a plan yet.
@@ -130,6 +134,7 @@ All **proposed**; the hiring manager decides.
 | A5 | Spec reconciliation: list E05-REQ-01..40 in the epic file; map OKR-2 to E05-REQ-33 and record OKR-1 as Epic 4's. | PO | At epic close | F-S1, F-S2 |
 | A6 | Make local checks pass without hand-set role options: document `createrole_self_grant` in the README's Local development, and switch Epic 6's 6.1 lock-wait test to `pg_locks`. | Dev | Next test-touching PR | F-P5 |
 | A7 | Record the hiring manager's preview checks for 5.1–5.4 in each plan (Epic 1 A13 practice). | HM, BMad HQ | After the checks | Behavior verification |
+| A9 | Fix the two failing e2e specs on main: `messages.spec.ts:155` (6.10's unconfirmed-row expectation vs the 23-hour rule) and `typography.spec.ts:194` (unique role titles per spec); consider a Playwright job in CI. | Dev (Epic 6 owner for 6.10's change) | Next PR | F-P8 |
 | A8 | Split `messages-card.tsx` dialogs into their own files when the card next changes. | Dev | With A1 | Size growth |
 
 ## Decision records
