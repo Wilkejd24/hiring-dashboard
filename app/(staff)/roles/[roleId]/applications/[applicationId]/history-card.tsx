@@ -46,11 +46,11 @@ function describe(h: HistoryItem, first: string): React.ReactNode {
       return h.from ? `removed ${h.from}` : "removed a document";
     // Epic 4: the kinds exist from story 4.1; later stories write them.
     case "step_sent":
-      return "sent a step";
+      return h.to ? `sent the step “${h.to}”` : "sent a step";
     case "step_submitted":
-      return "submitted a step";
+      return h.to ? `sent “${h.to}”` : "sent a step";
     case "step_reopened":
-      return "asked again for a step";
+      return h.to ? `asked again for “${h.to}”` : "asked again for a step";
     case "assessment_recorded":
       return "recorded an assessment";
     case "message_sent":
@@ -80,13 +80,13 @@ function describe(h: HistoryItem, first: string): React.ReactNode {
 }
 
 /**
- * Who an entry names. A null actor is the applicant for their own application
- * and its files from the public form (origin Applied); "System" for a failed
+ * Who an entry names. A null actor is the applicant for their own application,
+ * its files from the public form (origin Applied) and a step they sent; "The dashboard" for a failed
  * email; otherwise "Someone".
  */
 function actorOf(h: HistoryItem, firstName: string, applied: boolean): string {
   if (h.actorName) return h.actorName;
-  if (h.kind === "applied" || (applied && h.kind === "document_added")) return firstName;
+  if (h.kind === "applied" || h.kind === "step_submitted" || (applied && h.kind === "document_added")) return firstName;
   if (h.kind.startsWith("message_")) return "The dashboard";
   return "Someone";
 }

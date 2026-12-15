@@ -16,6 +16,8 @@ import {
 import { listHistoryTx, type HistoryItem } from "@/src/hiring/moves";
 import { listNotesTx, type NoteItem } from "@/src/hiring/notes";
 import { roleIdSchema } from "@/src/hiring/roles";
+import type { FormAnswer } from "@/src/hiring/schema";
+import { formAnswersTx, stepsOfApplicationTx, type StepView } from "@/src/hiring/steps";
 import { getWriteupTx, type WriteupView } from "@/src/hiring/writeups";
 import { withAccess, type Actor } from "./index";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
@@ -26,10 +28,19 @@ import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
  * `candidate.view`. Audit details hold only ids, enum values and counts (AD-15).
  */
 
-export type { ApplicationDetail, HistoryItem, NoteItem, OtherApplication, WriteupView };
+export type { ApplicationDetail, FormAnswer, HistoryItem, NoteItem, OtherApplication, StepView, WriteupView };
 
-/** The profile: the application with its writeup, notes and history (E02-UX-31, E03-REQ-06). */
-export type ApplicationProfile = ApplicationDetail & { writeup: WriteupView | null; notes: NoteItem[]; history: HistoryItem[] };
+/**
+ * The profile: the application with its writeup, notes and history (E02-UX-31,
+ * E03-REQ-06), its candidate steps and the form answers it came with (E04-REQ-24, 36).
+ */
+export type ApplicationProfile = ApplicationDetail & {
+  writeup: WriteupView | null;
+  notes: NoteItem[];
+  history: HistoryItem[];
+  steps: StepView[];
+  formAnswers: FormAnswer[] | null;
+};
 
 export const APPLICATION_NOT_FOUND = "This candidate isn't available.";
 
@@ -137,6 +148,7 @@ export async function getApplication(
         hasWriteup: a.writeup !== null,
         noteCount: a.notes.length,
         historyCount: a.history.length,
+        stepCount: a.steps.length,
       }),
     },
     async (tx) => {
@@ -147,6 +159,8 @@ export async function getApplication(
         writeup: await getWriteupTx(tx, app.id),
         notes: await listNotesTx(tx, app.id),
         history: await listHistoryTx(tx, app.id),
+        steps: await stepsOfApplicationTx(tx, app.id),
+        formAnswers: await formAnswersTx(tx, app.id),
       };
     },
   );

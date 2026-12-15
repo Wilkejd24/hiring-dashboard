@@ -20,6 +20,7 @@ import {
   publicRoleTx,
   submitApplicationTx,
   type PublicRole,
+  type PublicRoleDetail,
   type StoredIntakeFile,
   type SubmittedApplication,
 } from "@/src/hiring/intake";
@@ -27,6 +28,7 @@ import { getDb, type Db, type Tx } from "@/src/platform/db";
 import { getFileStore, type FileStore } from "@/src/platform/files";
 import { TURNSTILE_ACTION, turnstileSiteKey, verifyHuman } from "@/src/platform/captcha";
 import { linkTargetTx } from "@/src/hiring/applicant-links";
+import { checkAnswers } from "@/src/hiring/steps";
 import { canEmailLinks, emailLinkTx, sendAfterResponse } from "./applicant";
 import type { QueuedSystemMessage } from "./messages";
 import { INTAKE_PRUNE_ACTOR, PUBLIC_ACTOR, recordSystemEvent } from "./index";
@@ -40,7 +42,7 @@ import { INTAKE_PRUNE_ACTOR, PUBLIC_ACTOR, recordSystemEvent } from "./index";
  * network address or token. Nothing here logs applicant data (E04-REQ-40).
  */
 
-export type { PublicRole };
+export type { PublicRole, PublicRoleDetail };
 export { INTAKE_CONFIRMATION, TURNSTILE_ACTION, turnstileSiteKey };
 
 export const NOT_TAKING_APPLICATIONS = "This role isn't taking applications right now.";
@@ -112,8 +114,8 @@ export async function listJobs(): Promise<PublicRole[]> {
   return getDb().transaction((tx) => listedRolesTx(tx));
 }
 
-/** E04-REQ-03: one listed role, or null (unknown, Draft, closed or offline all look the same). No event. */
-export async function getJob(roleId: string): Promise<PublicRole | null> {
+/** E04-REQ-03, 04, 24: one listed role with its steps and form questions, or null (unknown, Draft, closed or offline all look the same). No event. */
+export async function getJob(roleId: string): Promise<PublicRoleDetail | null> {
   return getDb().transaction((tx) => publicRoleTx(tx, roleId));
 }
 
@@ -132,6 +134,8 @@ export type IntakeRequest = {
   fields: Record<string, string>;
   resume: File | null;
   coverLetter: File | null;
+  /** E04-REQ-24: the answers to the role's form questions, by field name (`q_<questionId>`). */
+  answers?: Record<string, string>;
   /** The network address (`cf-connecting-ip`), or null when there is none. */
   ip: string | null;
 };
@@ -152,8 +156,11 @@ const toHex = (bytes: ArrayBuffer) => [...new Uint8Array(bytes)].map((b) => b.to
 
 type CheckedFile = { field: "resume" | "coverLetter"; fileName: string; mediaType: StoredIntakeFile["mediaType"]; bytes: Uint8Array };
 
-/** Name, email and phone, then each file (E04-REQ-05, 06). All field messages at once. */
-async function validate(request: IntakeRequest): Promise<{ input: z.infer<typeof intakeFormSchema>; files: CheckedFile[] } | { fields: Record<string, string> }> {
+/** Name, email and phone, the role's form questions, then each file (E04-REQ-05, 06, 24). All field messages at once. */
+async function validate(
+  request: IntakeRequest,
+  job: PublicRoleDetail,
+): Promise<{ input: z.infer<typeof intakeFormSchema>; files: CheckedFile[] } | { fields: Record<string, string> }> {
   const fields: Record<string, string> = {};
   const parsed = intakeFormSchema.safeParse({
     name: request.fields[INTAKE_FIELDS.name] ?? "",
@@ -163,6 +170,8 @@ async function validate(request: IntakeRequest): Promise<{ input: z.infer<typeof
   if (!parsed.success) {
     for (const issue of parsed.error.issues) fields[String(issue.path[0] ?? "form")] ??= issue.message;
   }
+  const answers = checkAnswers(job.formQuestions, request.answers ?? {});
+  if (!answers.ok) Object.assign(fields, answers.fields);
   const files: CheckedFile[] = [];
   for (const field of ["resume", "coverLetter"] as const) {
     const file = request[field];
@@ -206,7 +215,8 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
     await recordRefused(request, "honeypot", {}, now);
     return accepted();
   }
-  if (!(await getJob(roleId))) {
+  const job = await getJob(roleId);
+  if (!job) {
     await recordRefused(request, "not_listed", {}, now);
     return refused(404, "not_found", NOT_TAKING_APPLICATIONS);
   }
@@ -220,7 +230,7 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
     return refused(400, "human_check_failed", HUMAN_CHECK_FAILED);
   }
 
-  const valid = await validate(request);
+  const valid = await validate(request, job);
   if ("fields" in valid) {
     const fileProblem = "resume" in valid.fields || "coverLetter" in valid.fields;
     await recordRefused(request, fileProblem ? "file" : "invalid_input", { fields: Object.keys(valid.fields).sort() }, now);
@@ -270,10 +280,12 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
           stageId: a.stageId,
           samePerson: a.samePerson,
           documentCount: a.documentIds.length,
+          formQuestionCount: a.formQuestionCount,
+          openStepCount: a.openStepCount,
           elapsedBucket: bucket,
         }),
       },
-      (tx) => submitApplicationTx(tx, roleId, valid.input, stored),
+      (tx) => submitApplicationTx(tx, roleId, valid.input, stored, request.answers ?? {}),
     );
 
   try {
@@ -320,6 +332,11 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
       }
       sendAfterResponse([queued]);
       return accepted();
+    }
+    if (isHiringInputError(error) && error.code === "invalid_input") {
+      // The role's form questions changed between the check and the save: ask again with the new ones.
+      await recordRefused(request, "invalid_input", { fields: Object.keys(error.fields ?? {}).sort() }, now);
+      return refused(400, "invalid_input", error.message, error.fields);
     }
     if (isHiringInputError(error) && error.code === "role_not_accepting") {
       await recordRefused(request, "not_listed", {}, now);

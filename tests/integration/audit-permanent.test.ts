@@ -105,6 +105,8 @@ describe("the app's database role (INV-9, AD-12 launch check)", () => {
     expect(tables.rows.map((t) => t.name)).toContain("intake_attempt");
     // Story 4.2's table too.
     expect(tables.rows.map((t) => t.name)).toContain("applicant_link");
+    // Story 4.3's tables too.
+    for (const name of ["candidate_step", "step_submission", "application_form_answer"]) expect(tables.rows.map((t) => t.name)).toContain(name);
     for (const t of tables.rows) {
       expect(t.owner, t.name).not.toBe(TEST_APP_ROLE);
       expect(t.granted, t.name).toEqual(t.name === "audit_event" ? ["SELECT", "INSERT"] : ["SELECT", "INSERT", "UPDATE", "DELETE"]);

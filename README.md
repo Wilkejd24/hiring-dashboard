@@ -54,7 +54,7 @@ Lint fails if code outside `src/platform/` imports `pg`, `resend` or the Drizzle
   | Permission | Admin | Hiring manager | Interviewer |
   |---|---|---|---|
   | `user.manage`, `access_log.read` | yes | | |
-  | `role.manage`, `candidate.manage`, `application.move`, `rating.set`, `candidate.import`, `document.manage`, `writeup.manage`, `share_link.manage`, `message.send`, `record.manage` | yes | yes | |
+  | `role.manage`, `candidate.manage`, `application.move`, `rating.set`, `candidate.import`, `document.manage`, `writeup.manage`, `share_link.manage`, `message.send`, `record.manage`, `candidate_step.manage` | yes | yes | |
   | `candidate.view`, `note.write_own` | yes | yes | yes |
 
 - **Data access layer:** every read or change of protected data goes through `withAccess(actor, { permission, action, record }, run)` in `src/access/`. It checks the permission, records a refusal (and throws `AccessRefusedError`), or runs the work in a transaction and records the allowed event in the same transaction. Inside that transaction it reads the actor's user row again before the work, so an actor demoted or deactivated since the request began is refused the same way. A domain operation that refuses the actor for a record-level rule throws `NotPermittedError(rule, message)` from `src/core/errors.ts` (AD-20); `withAccess` rolls back, records a `refused` event with `{permission, rule}`, and throws `AccessRefusedError` carrying that message. Event names are `noun.verb` (`user.created`, `user.viewed`, `access_log.viewed`, `sign_in.succeeded`, `sign_in.refused`, ...).

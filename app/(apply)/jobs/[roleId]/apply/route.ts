@@ -2,6 +2,7 @@ import { submitApplication, type IntakeBody } from "@/src/access/public";
 import { extractDocumentText } from "@/src/access/text-extraction";
 import { errorFields } from "@/src/core/log";
 import { INTAKE_FIELDS, MAX_INTAKE_BYTES } from "@/src/hiring/intake-form";
+import { MAX_FORM_QUESTIONS } from "@/src/hiring/setup-definition";
 import { runAfterResponse } from "@/src/http/after-response";
 import { isSameOrigin } from "@/src/http/same-origin";
 
@@ -20,6 +21,9 @@ const TEXT_FIELDS = [
   INTAKE_FIELDS.startedAt,
   INTAKE_FIELDS.turnstile,
 ] as const;
+
+/** E04-REQ-24: form answers are posted as `q_<questionId>`; a role has at most 10, so more than 20 such fields are ignored. */
+const MAX_ANSWER_FIELDS = 2 * MAX_FORM_QUESTIONS;
 
 const fileOf = (form: FormData, key: string): File | null => {
   const value = form.get(key);
@@ -55,6 +59,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ rol
     const value = form.get(key);
     if (typeof value === "string") fields[key] = value;
   }
+  const answers: Record<string, string> = {};
+  for (const [key, value] of form.entries()) {
+    if (Object.keys(answers).length >= MAX_ANSWER_FIELDS) break;
+    if (key.startsWith("q_") && typeof value === "string" && !(key in answers)) answers[key] = value;
+  }
 
   try {
     const answer = await submitApplication({
@@ -62,6 +71,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ rol
       fields,
       resume: fileOf(form, INTAKE_FIELDS.resume),
       coverLetter: fileOf(form, INTAKE_FIELDS.coverLetter),
+      answers,
       ip: request.headers.get("cf-connecting-ip")?.trim() || null,
     });
     for (const documentId of answer.documentIds) runAfterResponse(() => extractDocumentText(documentId));

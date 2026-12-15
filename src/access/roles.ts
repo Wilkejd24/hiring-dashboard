@@ -23,6 +23,7 @@ import {
   type StagesSave,
 } from "@/src/hiring/roles";
 import { setupDefinitionSchema } from "@/src/hiring/setup-definition";
+import { stepCountsTx } from "@/src/hiring/steps";
 import { AccessRefusedError, assertAccess, withAccess, type Actor } from "./index";
 
 /**
@@ -82,6 +83,8 @@ export type RolePage = {
   applications: ApplicationListItem[];
   /** E02-REQ-61: documents not removed, by application id; absent means 0. */
   documentCounts: Record<string, number>;
+  /** E04-REQ-36: completed and total steps by application id; absent means the application's version has no steps. */
+  stepCounts: Record<string, { completed: number; total: number }>;
 };
 
 /**
@@ -105,7 +108,12 @@ export async function getRole(actor: Actor | null, roleId: string): Promise<Role
     async (tx) => {
       const role = await getRoleTx(tx, roleId);
       if (!role) return null;
-      return { role, applications: await listApplicationsTx(tx, roleId), documentCounts: await documentCountsTx(tx, roleId) };
+      return {
+        role,
+        applications: await listApplicationsTx(tx, roleId),
+        documentCounts: await documentCountsTx(tx, roleId),
+        stepCounts: await stepCountsTx(tx, roleId),
+      };
     },
   );
 }

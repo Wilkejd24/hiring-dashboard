@@ -1,6 +1,7 @@
 import { and, eq, gte, sql } from "drizzle-orm";
 import * as z from "zod";
 import { recordAuditEvent } from "@/src/core/audit";
+import { NotPermittedError } from "@/src/core/errors";
 import { auditEvent } from "@/src/core/schema";
 import {
   applicantViewTx,
@@ -16,6 +17,7 @@ import {
   type FoundLink,
   type LinkRefusal,
 } from "@/src/hiring/applicant-links";
+import { applicantStepsTx, type ApplicantStep } from "@/src/hiring/steps";
 import { applyKeys, checkLinkAgainRateTx, countRefusalTx, linkAgainKeys, RECORDED_REFUSALS_PER_ADDRESS_PER_HOUR } from "@/src/hiring/intake";
 import { runAfterResponse } from "@/src/http/after-response";
 import { getDb, type Db, type Tx } from "@/src/platform/db";
@@ -32,7 +34,7 @@ import { queueSystemMessageTx, type QueuedSystemMessage } from "./messages";
  * The raw token is never stored, logged, audited or kept in a message.
  */
 
-export type { ApplicantView, LinkRefusal };
+export type { ApplicantStep, ApplicantView, LinkRefusal };
 
 /** The cookie that carries the token on `/my` (AD-E4-2). */
 export const APPLICANT_COOKIE = "hd_applicant";
@@ -46,7 +48,14 @@ export const LINK_AGAIN_CONFIRMATION = "If that email has an application with us
 export const LINK_AGAIN_INVALID_EMAIL = "Enter the email address you applied with.";
 
 /** Why an issued link was sent (`applicant_link.issued` details.reason). */
-export type LinkIssueReason = "link_again" | "repeat_application";
+export type LinkIssueReason = "link_again" | "repeat_application" | "step_sent";
+
+/**
+ * Which email carries a new link: the plain link email (default), or a step
+ * email (story 4.3, kind `step_sent`). `actor` is who `applicant_link.issued`
+ * names: the public for link again and repeats, the system for staff sends.
+ */
+export type LinkEmail = { kind: "applicant_link" | "step_sent"; subject: string; body: (url: string) => string; actor: "public" | "system" };
 
 /** The app's public URL (`BETTER_AUTH_URL`, no trailing slash), or null when unset or not a URL. */
 function linkBaseUrl(): string | null {
@@ -103,15 +112,16 @@ export async function emailLinkTx(
   target: { applicationId: string; roleTitle: string },
   reason: LinkIssueReason,
   now: Date = new Date(),
+  email?: LinkEmail,
 ): Promise<{ linkId: string; queued: QueuedSystemMessage } | null> {
   const issued = await issueLinkTx(tx, target.applicationId, now);
   if (!issued) return null;
   const url = applicantLinkUrl(issued.token);
   const queued = await queueSystemMessageTx(tx, APPLICANT_LINK_ACTOR, {
     applicationId: target.applicationId,
-    kind: "applicant_link",
-    subject: LINK_EMAIL_SUBJECT,
-    body: linkEmailBody(target.roleTitle, url),
+    kind: email?.kind ?? "applicant_link",
+    subject: email?.subject ?? LINK_EMAIL_SUBJECT,
+    body: email ? email.body(url) : linkEmailBody(target.roleTitle, url),
     redact: [issued.token],
   });
   if (!queued) {
@@ -124,7 +134,7 @@ export async function emailLinkTx(
     outcome: "allowed",
     recordType: "application",
     recordId: target.applicationId,
-    details: { applicationId: target.applicationId, linkId: issued.linkId, reason, messageId: queued.messageId, actor: PUBLIC_ACTOR.kind },
+    details: { applicationId: target.applicationId, linkId: issued.linkId, reason, messageId: queued.messageId, actor: email?.actor ?? PUBLIC_ACTOR.kind },
   });
   return { linkId: issued.linkId, queued };
 }
@@ -161,7 +171,11 @@ async function recordCappedRefusal(
   });
 }
 
-export type ApplicantAccess<T> = { ok: true; value: T; actor: ApplicantActor } | { ok: false; rule: LinkRefusal };
+export type ApplicantAccess<T> =
+  | { ok: true; value: T; actor: ApplicantActor }
+  | { ok: false; rule: LinkRefusal; denied?: undefined }
+  /** A working link, refused by a domain rule (AD-20): `run` threw NotPermittedError; recorded with `rule`. */
+  | { ok: false; rule: string; denied: { message: string } };
 
 export type ApplicantRequest<T> = {
   /** Audit event name, `noun.verb`. */
@@ -204,7 +218,9 @@ type Context = { ip: string | null; now?: Date };
  * or `expired`, capped per address; `run` never runs) or runs `run` with an
  * actor scoped to that one application and records `action` in the same
  * transaction (no user, `details.actor: "applicant"`, the application and
- * link ids). `run` returning null or undefined records nothing.
+ * link ids). `run` returning null or undefined records nothing. `run`
+ * throwing NotPermittedError (AD-20) rolls back and records `action` as
+ * refused with the rule; other errors are thrown.
  */
 export async function withApplicantAccess<T>(
   token: string,
@@ -214,25 +230,46 @@ export async function withApplicantAccess<T>(
   db: Db = getDb(),
 ): Promise<ApplicantAccess<T>> {
   const now = context.now ?? new Date();
-  const outcome = await db.transaction(async (tx): Promise<ApplicantAccess<T> | { ok: false; rule: LinkRefusal; link: FoundLink | null }> => {
-    const link = isTokenShaped(token) ? await findLinkTx(tx, await hashToken(token)) : null;
-    const state = linkState(link, now);
-    if (state !== "ok" || !link) return { ok: false, rule: state === "ok" ? "unknown" : state, link };
-    const actor: ApplicantActor = { kind: "applicant", applicationId: link.applicationId, linkId: link.linkId };
-    const value = await run(tx, actor);
-    const skip = request.oncePerHourPerLink && (await recordedWithinHourTx(tx, request.action, actor, now));
-    if (value !== null && value !== undefined && !skip) {
-      await recordAuditEvent(tx, {
-        actorUserId: null,
+  let seen: ApplicantActor | null = null;
+  let outcome: { ok: true; value: T; actor: ApplicantActor } | { ok: false; rule: LinkRefusal; link: FoundLink | null };
+  try {
+    outcome = await db.transaction(async (tx): Promise<{ ok: true; value: T; actor: ApplicantActor } | { ok: false; rule: LinkRefusal; link: FoundLink | null }> => {
+      const link = isTokenShaped(token) ? await findLinkTx(tx, await hashToken(token)) : null;
+      const state = linkState(link, now);
+      if (state !== "ok" || !link) return { ok: false, rule: state === "ok" ? "unknown" : state, link };
+      const actor: ApplicantActor = { kind: "applicant", applicationId: link.applicationId, linkId: link.linkId };
+      seen = actor;
+      const value = await run(tx, actor);
+      const skip = request.oncePerHourPerLink && (await recordedWithinHourTx(tx, request.action, actor, now));
+      if (value !== null && value !== undefined && !skip) {
+        await recordAuditEvent(tx, {
+          actorUserId: null,
+          action: request.action,
+          outcome: "allowed",
+          recordType: "application",
+          recordId: actor.applicationId,
+          details: { ...(request.details?.(value) ?? {}), applicationId: actor.applicationId, linkId: actor.linkId, actor: "applicant" },
+        });
+      }
+      return { ok: true, value, actor };
+    });
+  } catch (error) {
+    const actor = seen as ApplicantActor | null;
+    if (!(error instanceof NotPermittedError) || !actor) throw error;
+    // AD-20: rolled back; the refusal is recorded with its rule (capped per address like other applicant refusals).
+    await recordCappedRefusal(
+      context.ip,
+      {
         action: request.action,
-        outcome: "allowed",
         recordType: "application",
         recordId: actor.applicationId,
-        details: { ...(request.details?.(value) ?? {}), applicationId: actor.applicationId, linkId: actor.linkId, actor: "applicant" },
-      });
-    }
-    return { ok: true, value, actor };
-  });
+        details: { rule: error.rule, applicationId: actor.applicationId, linkId: actor.linkId, actor: "applicant" },
+      },
+      now,
+      db,
+    );
+    return { ok: false, rule: error.rule, denied: { message: error.message } };
+  }
   if (outcome.ok) return outcome;
   const { rule } = outcome;
   const link = "link" in outcome ? outcome.link : null;
@@ -269,7 +306,10 @@ export async function openApplicantLink(token: string, context: Context): Promis
   return result.ok;
 }
 
-export type ApplicantPage = { state: "ok"; view: ApplicantView } | { state: "none" } | { state: "refused"; rule: LinkRefusal };
+/** The applicant's page: their application's view and its steps (story 4.3). */
+export type ApplicantPageView = ApplicantView & { steps: ApplicantStep[] };
+
+export type ApplicantPage = { state: "ok"; view: ApplicantPageView } | { state: "none" } | { state: "refused"; rule: LinkRefusal };
 
 /**
  * E04-REQ-17, 20: the applicant's own page from the cookie's token. No token:
@@ -278,13 +318,20 @@ export type ApplicantPage = { state: "ok"; view: ApplicantView } | { state: "non
  */
 export async function getApplicantPage(token: string | null | undefined, context: Context): Promise<ApplicantPage> {
   if (!token) return { state: "none" };
-  const result = await withApplicantAccess<ApplicantView | null>(
+  const result = await withApplicantAccess<ApplicantPageView | null>(
     token,
-    { action: "applicant_page.viewed", details: (v) => ({ documentCount: v.documents.length, closed: v.closed }), oncePerHourPerLink: true },
-    (tx, actor) => applicantViewTx(tx, actor.applicationId),
+    {
+      action: "applicant_page.viewed",
+      details: (v) => ({ documentCount: v.documents.length, closed: v.closed, stepCount: v.steps.length }),
+      oncePerHourPerLink: true,
+    },
+    async (tx, actor) => {
+      const view = await applicantViewTx(tx, actor.applicationId);
+      return view ? { ...view, steps: await applicantStepsTx(tx, actor.applicationId) } : null;
+    },
     context,
   );
-  if (!result.ok) return { state: "refused", rule: result.rule };
+  if (!result.ok) return { state: "refused", rule: result.denied ? "unknown" : result.rule };
   if (!result.value) {
     await recordCappedRefusal(
       context.ip,

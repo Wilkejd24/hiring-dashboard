@@ -15,7 +15,7 @@ import {
   type RoleStatus,
 } from "./model";
 import * as schema from "./schema";
-import { defaultSetupDefinition, sameStages, setupDefinitionSchema, type SetupDefinition } from "./setup-definition";
+import { defaultSetupDefinition, normalizeDefinition, sameDefinition, setupDefinitionSchema, type SetupDefinition } from "./setup-definition";
 
 /**
  * Role operations (E02-REQ-01..09, 41, 46). Each takes an open transaction and
@@ -247,35 +247,46 @@ export type StagesSave = {
   stageCount: number;
 };
 
+/** What a setup save did (AD-5, AD-E4-6): the version saved into or created, and the definition now current. */
+export type SetupSave = {
+  changed: boolean;
+  version: { id: string; version: number };
+  previousVersion: number;
+  definition: SetupDefinition;
+};
+
 function candidates(n: number) {
   return n === 1 ? "1 candidate is" : `${n} candidates are`;
 }
 
 /**
- * E02-REQ-05, 08, 09: saves a role's stages. Draft: edits the unlocked version 1
- * in place. Past Draft: inserts version n+1, already locked. Refuses removing a
- * stage that holds open applications on the current version; ended ones and
- * older versions do not block. Saving identical stages changes nothing.
+ * AD-5, AD-13, AD-E4-6: saves the role's setup definition built by `merge`
+ * from the current version, so each editor (stages, steps) changes only its
+ * own keys and never drops the other's. Draft: edits the unlocked version 1
+ * in place. Past Draft: inserts version n+1, already locked; applications
+ * keep their own version. A deep-equal definition changes nothing. Refuses
+ * removing a stage that holds open applications on the current version.
+ * Null when the role is unknown.
  */
-export async function saveStagesTx(
+export async function saveSetupTx(
   tx: Tx,
   roleId: string,
   actorUserId: string,
-  definition: SetupDefinition,
-): Promise<StagesSave | null> {
+  merge: (current: SetupDefinition) => SetupDefinition,
+): Promise<SetupSave | null> {
   const role = await lockRole(tx, roleId);
   if (!role) return null;
   if (role.status === "filled") throw new HiringInputError("role_filled", FILLED_MESSAGE);
-  const parsed = setupDefinitionSchema.parse(definition);
   const current = await currentVersionTx(tx, roleId, { lock: true });
-  const result = { previousVersion: current.version, stageCount: parsed.stages.length };
-  if (sameStages(current.definition, parsed)) {
-    return { changed: false, version: { id: current.id, version: current.version }, ...result };
+  const parsed = normalizeDefinition(setupDefinitionSchema.parse(merge(current.definition)));
+  const base = { previousVersion: current.version, definition: parsed };
+  if (sameDefinition(current.definition, parsed)) {
+    return { changed: false, version: { id: current.id, version: current.version }, ...base, definition: current.definition };
   }
 
   if (role.status === "draft" && current.lockedAt === null) {
     await tx.update(schema.roleSetupVersion).set({ definition: parsed }).where(eq(schema.roleSetupVersion.id, current.id));
-    return { changed: true, version: { id: current.id, version: current.version }, ...result };
+    return { changed: true, version: { id: current.id, version: current.version }, ...base };
   }
 
   const kept = new Set(parsed.stages.map((s) => s.id));
@@ -312,7 +323,24 @@ export async function saveStagesTx(
     createdAt: now,
   });
   await tx.update(schema.role).set({ updatedAt: now }).where(eq(schema.role.id, roleId));
-  return { changed: true, version: { id, version: current.version + 1 }, ...result };
+  return { changed: true, version: { id, version: current.version + 1 }, ...base };
+}
+
+/**
+ * E02-REQ-05, 08, 09: saves a role's stages. Only `stages` is taken from the
+ * posted definition: the steps and form questions come from the current
+ * version (AD-E4-6). See `saveSetupTx` for versioning.
+ */
+export async function saveStagesTx(
+  tx: Tx,
+  roleId: string,
+  actorUserId: string,
+  definition: SetupDefinition,
+): Promise<StagesSave | null> {
+  const stages = setupDefinitionSchema.parse(definition).stages;
+  const save = await saveSetupTx(tx, roleId, actorUserId, (current) => ({ ...current, stages }));
+  if (!save) return null;
+  return { changed: save.changed, version: save.version, previousVersion: save.previousVersion, stageCount: save.definition.stages.length };
 }
 
 export type RoleStatusChange = {
