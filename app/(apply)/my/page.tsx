@@ -6,6 +6,7 @@ import { formatDay } from "../../(staff)/format";
 import { ExpiredContent } from "./expired-content";
 import { ClearDrafts } from "./clear-drafts";
 import { QuestionnaireForm } from "./questionnaire-form";
+import { AssessmentsStepForm, VideoForm } from "./step-forms";
 
 /** E04-UJ-2: how each step reads for the applicant. */
 const STATE_LABELS = { waiting: "Waiting for the church", to_do: "To do", sent: "Sent" } as const;
@@ -23,7 +24,8 @@ export const metadata = { title: "Your application · Christ Community Church", 
  * The applicant's own page (E04-REQ-17, 20, 21): the one application the
  * `hd_applicant` cookie's link opens (INV-8): its role, the hiring process,
  * when it was sent, its steps (story 4.3: state, the questionnaire while To do,
- * the answers sent) and the names of the applicant's own documents. Never a
+ * the answers sent; story 4.4: the intro video and assessments forms and what
+ * was sent) and the names of the applicant's own documents. Never a
  * stage, rating, note, history entry or staff name. A closed application says
  * so with no reason. With no cookie it shows the "link again" form; a cookie
  * whose link no longer works goes through `/my/forget` (cleared) to `/my/expired`.
@@ -76,6 +78,10 @@ export default async function MyPage() {
                 {step.state === "to_do" && step.kind === "questionnaire" && !view.closed ? (
                   <QuestionnaireForm applicationId={view.applicationId} stepId={step.id} questions={step.questions} />
                 ) : null}
+                {step.state === "to_do" && step.kind === "intro_video" && !view.closed ? <VideoForm applicationId={view.applicationId} stepId={step.id} /> : null}
+                {step.state === "to_do" && step.kind === "assessments" && !view.closed ? (
+                  <AssessmentsStepForm applicationId={view.applicationId} stepId={step.id} />
+                ) : null}
                 {step.state === "sent" ? (
                   <div className="mt-2" data-testid="applicant-step-answers">
                     {step.completedAt ? (
@@ -88,6 +94,34 @@ export default async function MyPage() {
                         <div key={a.questionId}>
                           <dt className="text-sm font-semibold">{a.label}</dt>
                           <dd className="whitespace-pre-wrap break-words">{a.answer || <span className="text-[#6d6a66]">No answer</span>}</dd>
+                        </div>
+                      ))}
+                      {step.video ? (
+                        <>
+                          <div>
+                            <dt className="text-sm font-semibold">Video link</dt>
+                            <dd className="break-all">
+                              <a href={step.video.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4">
+                                {step.video.url}
+                              </a>
+                            </dd>
+                          </div>
+                          {step.video.note ? (
+                            <div>
+                              <dt className="text-sm font-semibold">Note</dt>
+                              <dd className="whitespace-pre-wrap break-words">{step.video.note}</dd>
+                            </div>
+                          ) : null}
+                        </>
+                      ) : null}
+                      {step.results.map((r, i) => (
+                        <div key={i}>
+                          <dt className="text-sm font-semibold">{r.title}</dt>
+                          <dd className="whitespace-pre-wrap break-words">
+                            {r.summary || (r.notes ? null : <span className="text-[#6d6a66]">{r.hasFile ? "File sent" : "—"}</span>)}
+                            {r.notes ? <span className="block">{r.notes}</span> : null}
+                            {r.hasFile && (r.summary || r.notes) ? <span className="block text-sm text-[#6d6a66]">File sent</span> : null}
+                          </dd>
                         </div>
                       ))}
                     </dl>

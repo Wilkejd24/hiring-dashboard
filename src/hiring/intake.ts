@@ -1,14 +1,15 @@
 import { and, asc, count, eq, gte, lt, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
-import type { DocumentMediaType } from "@/src/core/document-types";
 import type { Tx } from "@/src/platform/db";
 import { addCandidateTx, type AddedCandidate } from "./candidates";
-import { attachDocumentTx } from "./documents";
+import { attachDocumentTx, type StoredFile } from "./documents";
 import type { IntakeFormInput } from "./intake-form";
 import { isListed } from "./model";
 import { currentVersionTx, roleIdSchema } from "./roles";
 import { formQuestionsOf, type FormQuestion } from "./setup-definition";
-import { openOnApplyTx, publicStepsOf, saveFormAnswersTx, type PublicStep } from "./steps";
+import { recordResultsTx } from "./assessment-results";
+import type { CheckedAssessment } from "./assessments";
+import { attachResultFilesTx, openOnApplyTx, publicStepsOf, saveFormAnswersTx, type PublicStep, type StoredResultFile } from "./steps";
 import * as schema from "./schema";
 
 export * from "./intake-form";
@@ -182,14 +183,7 @@ export async function pruneAttemptsTx(tx: Tx, now: Date = new Date()): Promise<n
 }
 
 /** A file already checked and stored under `storageKey`, to attach in the intake transaction. */
-export type StoredIntakeFile = {
-  documentId: string;
-  storageKey: string;
-  fileName: string;
-  mediaType: DocumentMediaType;
-  sizeBytes: number;
-  sha256: string;
-};
+export type StoredIntakeFile = StoredFile;
 
 export type SubmittedApplication = AddedCandidate & {
   documentIds: string[];
@@ -197,16 +191,21 @@ export type SubmittedApplication = AddedCandidate & {
   formQuestionCount: number;
   /** E04-REQ-27: how many steps opened on apply. */
   openStepCount: number;
-  /** The titles of the steps opened on apply, in order (for the one step email). */
-  openStepTitles: string[];
+  /** E04-REQ-34 (story 4.4): assessment results recorded from the form, and result files attached. */
+  assessmentCount: number;
+  resultFileCount: number;
 };
+
+/** E04-REQ-25, 34: the form's checked assessments and their stored result files. */
+export type IntakeAssessments = { results: CheckedAssessment[]; files: StoredResultFile[] };
 
 /**
  * E04-REQ-08, 09: creates (or links, never updates) the person and an
  * Applied application in the role's first stage on its current setup
  * version, attaches the stored files as documents (no uploader), stores the
- * answers to the version's form questions and opens its "open right after
- * applying" steps (story 4.3). Null
+ * answers to the version's form questions, opens its "open right after
+ * applying" steps (story 4.3) and records the form's assessments with their
+ * result files (story 4.4). Null
  * when the role is unknown. Throws HiringInputError `role_not_accepting`
  * when the role is not listed and `duplicate_application` for a repeat.
  */
@@ -216,6 +215,7 @@ export async function submitApplicationTx(
   input: IntakeFormInput,
   files: StoredIntakeFile[],
   answers: Record<string, string> = {},
+  assessments: IntakeAssessments = { results: [], files: [] },
 ): Promise<SubmittedApplication | null> {
   const added = await addCandidateTx(
     tx,
@@ -237,6 +237,24 @@ export async function submitApplicationTx(
     .where(eq(schema.roleSetupVersion.id, added.setupVersionId));
   const now = new Date();
   const formQuestionCount = await saveFormAnswersTx(tx, added.applicationId, version.definition, answers, now);
-  const openStepTitles = await openOnApplyTx(tx, added.applicationId, version.definition, now);
-  return { ...added, documentIds, formQuestionCount, openStepCount: openStepTitles.length, openStepTitles };
+  const openStepCount = await openOnApplyTx(tx, added.applicationId, version.definition, now);
+  // Story 4.4: the assessments filled in on the form (source `form`), each result file attached as a document.
+  const resultDocuments = await attachResultFilesTx(tx, added.applicationId, assessments.files);
+  documentIds.push(...resultDocuments.values());
+  const recorded = await recordResultsTx(
+    tx,
+    added.applicationId,
+    assessments.results.map((r) => ({ ...r, documentId: resultDocuments.get(r.assessment) ?? null })),
+    "form",
+    null,
+    now,
+  );
+  return {
+    ...added,
+    documentIds,
+    formQuestionCount,
+    openStepCount,
+    assessmentCount: recorded.length,
+    resultFileCount: resultDocuments.size,
+  };
 }
