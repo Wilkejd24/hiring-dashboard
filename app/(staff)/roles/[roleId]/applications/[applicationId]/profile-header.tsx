@@ -14,6 +14,7 @@ import { MoreMenu, PanelDialog, type MoreItem } from "./more-menu";
 import { MoveMenu, ReopenButton, type Candidate } from "./move-menu";
 import { NoteDialog } from "./note-dialog";
 import { onOpenProfileDialog } from "./profile-dialogs";
+import { useShowAllSections } from "./show-all-sections";
 
 export type ProfileActionsProps = {
   applicationId: string;
@@ -116,6 +117,7 @@ export function ProfileActions(p: ProfileActionsProps) {
     return () => window.removeEventListener(DECISION_EVENT, onDecision);
   }, []);
 
+  const [showAll, setShowAll] = useShowAllSections();
   const hasEmail = Boolean(p.email);
   const items: MoreItem[] = [];
   if (p.can.edit) items.push({ kind: "action", id: "edit", label: "Edit details", onSelect: () => setEdit(true), testId: "more-edit" });
@@ -125,6 +127,7 @@ export function ProfileActions(p: ProfileActionsProps) {
   }
   if (p.linksPanel) items.push({ kind: "action", id: "links", label: "Committee links", onSelect: () => setPanel("links"), testId: "more-links" });
   if (p.otherPanel) items.push({ kind: "action", id: "other", label: "Other applications", onSelect: () => setPanel("other"), testId: "more-other" });
+  items.push({ kind: "toggle", id: "show-all", label: "Show all sections", checked: showAll, onSelect: () => setShowAll(!showAll), testId: "more-show-all" });
   const danger: MoreItem[] = [];
   if (p.can.archive) danger.push({ kind: "action", id: "archive", label: "Archive…", onSelect: () => setArchive(true), testId: "archive-candidate" });
   if (p.can.delete) danger.push({ kind: "action", id: "delete", label: "Delete permanently…", onSelect: () => setRemove(true), testId: "delete-candidate" });

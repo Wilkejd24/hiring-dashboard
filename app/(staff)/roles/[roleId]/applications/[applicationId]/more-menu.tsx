@@ -5,7 +5,8 @@ import { Dialog, secondaryButton } from "../../../ui";
 
 export type MoreItem =
   | { kind: "action"; id: string; label: string; onSelect: () => void; testId?: string }
-  | { kind: "link"; id: string; label: string; href: string; testId?: string };
+  | { kind: "link"; id: string; label: string; href: string; testId?: string }
+  | { kind: "toggle"; id: string; label: string; checked: boolean; onSelect: () => void; testId?: string };
 
 /**
  * E07-REQ-13, 14: ⋯ More. Rare tools in a menu; the danger group (Archive…,
@@ -32,7 +33,7 @@ export function MoreMenu({
 
   useEffect(() => {
     if (!open) return;
-    menu.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
+    menu.current?.querySelector<HTMLElement>("[role=menuitem],[role=menuitemcheckbox]")?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setOpen(false);
@@ -52,7 +53,23 @@ export function MoreMenu({
 
   const itemClass = "block w-full px-3.5 py-2 text-left text-sm text-charcoal no-underline hover:bg-porcelain focus:bg-porcelain";
   const render = (item: MoreItem) =>
-    item.kind === "link" ? (
+    item.kind === "toggle" ? (
+      <button
+        key={item.id}
+        type="button"
+        role="menuitemcheckbox"
+        aria-checked={item.checked}
+        className={`${itemClass} flex items-center justify-between gap-2`}
+        data-testid={item.testId}
+        onClick={() => {
+          setOpen(false);
+          item.onSelect();
+        }}
+      >
+        {item.label}
+        <span aria-hidden="true">{item.checked ? "✓" : ""}</span>
+      </button>
+    ) : item.kind === "link" ? (
       <a key={item.id} role="menuitem" href={item.href} className={itemClass} data-testid={item.testId} onClick={() => setOpen(false)}>
         {item.label}
       </a>
@@ -102,7 +119,7 @@ export function MoreMenu({
           className="absolute top-11 right-0 z-30 max-h-[70vh] w-72 overflow-y-auto rounded-lg border border-[#cfc4ad] bg-white py-1.5 shadow-[0_8px_24px_rgba(48,47,46,0.15)]"
           onKeyDown={(e) => {
             if (e.key === "Tab") setOpen(false);
-            const all = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[role=menuitem]"));
+            const all = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[role=menuitem],[role=menuitemcheckbox]"));
             const i = all.indexOf(document.activeElement as HTMLElement);
             if (e.key === "ArrowDown") {
               e.preventDefault();
