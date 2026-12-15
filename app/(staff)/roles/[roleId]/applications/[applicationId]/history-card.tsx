@@ -54,7 +54,7 @@ function describe(h: HistoryItem, first: string): React.ReactNode {
     case "writeup_updated":
       return "updated the writeup";
     case "writeup_drafted_ai":
-      return "drafted the writeup with AI";
+      return "saved the writeup (drafted with AI)";
     case "shared":
       return `shared ${first} on a link`;
     case "unshared":
