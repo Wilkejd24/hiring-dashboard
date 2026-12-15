@@ -24,6 +24,7 @@ import { RatingControl } from "./rating-control";
 import { SafeguardChecklistCard } from "./safeguard-checklist-card";
 import { StepsCard } from "./steps-card";
 import { AssessmentsCard } from "./assessments-card";
+import { ArchiveButton, UnarchiveButton } from "./archive-controls";
 import { WriteupCard } from "./writeup-card";
 
 export const dynamic = "force-dynamic";
@@ -64,6 +65,7 @@ export default async function CandidateProfilePage({
   ]);
   const manages = can(staff.appRole, "candidate.manage");
   const moves = can(staff.appRole, "application.move");
+  const archives = can(staff.appRole, "candidate.archive");
   const rates = can(staff.appRole, "rating.set");
   const first = firstName(app.person.name);
   const stageText = stageLabelText(app.stage);
@@ -92,6 +94,21 @@ export default async function CandidateProfilePage({
         </Link>{" "}
         ›
       </p>
+
+      {app.archived ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-l-4 border-charcoal bg-alabaster px-3 py-2.5 text-sm"
+          data-testid="archived-banner"
+        >
+          <span>
+            <b>Archived.</b> {app.person.name} and every application of theirs are hidden from candidate lists, search, the roles home and
+            share links. Archived {formatDay(app.archived.at)}
+            {app.archived.byName ? ` by ${app.archived.byName}` : ""}. The purge date is unchanged.
+          </span>
+          {archives ? <UnarchiveButton applicationId={app.id} name={app.person.name} /> : null}
+        </div>
+      ) : null}
 
       {one(search.notice) === "duplicate" ? (
         <div role="status" className="rounded-md border border-l-4 border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_12%,white)] px-3 py-2.5 text-sm" data-testid="duplicate-notice">
@@ -165,16 +182,21 @@ export default async function CandidateProfilePage({
               </p>
             ) : null}
           </div>
-          {moves && !app.outcome ? (
-            <MoveMenu
-              candidate={candidate}
-              stages={app.ownStages}
-              currentStageId={app.stage.stageId}
-              setupVersion={app.setupVersion}
-              currentSetupVersion={app.currentSetupVersion}
-            />
-          ) : null}
-          {canReopen ? <ReopenButton candidate={candidate} /> : null}
+          <div className="flex flex-wrap items-start gap-2">
+            {moves && !app.outcome ? (
+              <MoveMenu
+                candidate={candidate}
+                stages={app.ownStages}
+                currentStageId={app.stage.stageId}
+                setupVersion={app.setupVersion}
+                currentSetupVersion={app.currentSetupVersion}
+              />
+            ) : null}
+            {canReopen ? <ReopenButton candidate={candidate} /> : null}
+            {archives && !app.archived ? (
+              <ArchiveButton applicationId={app.id} name={app.person.name} applicationCount={app.otherApplications.length + 1} />
+            ) : null}
+          </div>
         </div>
         {app.shareLinkLabels.length > 0 ? (
           <p className="mt-3 flex flex-wrap items-center gap-1.5 text-sm" data-testid="profile-share-links">

@@ -141,6 +141,9 @@ export const historyKinds = [
   "vote_corrected",
   // Epic 6 (story 6.5, migration 0022_role_safeguards): a works-with-minors checklist item changed.
   "safeguard_check_updated",
+  // Story 6.11 (migration 0026_archive): the person was archived or unarchived (one entry per application).
+  "archived",
+  "unarchived",
 ] as const;
 export type HistoryKind = (typeof historyKinds)[number];
 

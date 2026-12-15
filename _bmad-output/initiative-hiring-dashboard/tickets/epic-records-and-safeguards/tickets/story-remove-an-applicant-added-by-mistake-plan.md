@@ -1,0 +1,134 @@
+---
+title: 'Remove an applicant added by mistake'
+type: feature
+ticket: '11'
+created: '2026-12-15'
+status: built
+baseline_revision: '599b978091bfb9fcde7239e180e7ec042232aa7b'
+route: full
+route_source: pinned
+risk: high
+review: quick
+review_source: pinned
+lenses_ran: [quick]
+review_loop_iteration: 0
+followup_review_recommended: true
+context: [_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, docs/brand/DESIGN.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-records-and-safeguards/tickets/story-retention-dates-and-legal-hold-plan.md]
+warnings: [oversized]
+deferred:
+  - summary: >-
+      An import or public application from an archived person's email joins that person and stays hidden.
+    evidence: |-
+      By decision archive is per person (spam stays hidden); the import preview does not say the match is archived. Revisit if the hiring manager wants a notice.
+    location: >-
+      src/hiring/import.ts:207, src/hiring/intake.ts
+    severity: low
+  - summary: >-
+      Removing a stage that only archived open candidates sit in is refused with a count the visible list does not show.
+    evidence: |-
+      saveSetupTx counts every open application on the version; archived ones appear only under the Archived chip, where they can be moved.
+    location: >-
+      src/hiring/roles.ts saveSetupTx
+    severity: low
+---
+
+<intent-contract>
+
+## Intent
+
+**Traces:** E06-REQ-28, E06-REQ-29, E06-REQ-30, E06-REQ-31, E06-REQ-32, E06-REQ-33 (part 1); E06-REQ-34, E06-REQ-35, E06-REQ-36, E06-REQ-37 (part 2, after story 6.7); INV-1, INV-6, INV-9
+
+**Problem:** An applicant added by mistake (spam, wrong person, duplicate) stays in every list, search and share link until the yearly purge.
+
+**Approach:** Part 1: `archived_at` / `archived_by` on `person`; archive and unarchive through `withAccess` with `candidate.archive`; every staff list, count and share-link read leaves archived people out; an Archived chip on the role candidate list; a banner and Unarchive on the profile. Part 2 (later): admin-only permanent delete built on 6.7's deletion routine.
+
+## Boundaries & Constraints
+
+**Always:** INV-1 (through `src/access/`, `withAccess`, `permissionFirst` so refusals are recorded), INV-6 (archive changes no purge date; archived stay in `dueApplicationsTx` and hold logic), INV-9 (events `candidate.archived` / `candidate.unarchived` on record type `person`, details `{ applicationCount }` only; no names in logs or events).
+
+**Never:** delete any row or file in part 1 (deletion is part 2, built on story 6.7's purge code); change retention, legal holds or the purge due list; change existing event names.
+
+## I/O & Edge-Case Matrix
+
+| ID | Scenario | Input / State | Expected Output / Behavior | Error Handling |
+|----|----------|--------------|---------------------------|----------------|
+| E06-REQ-28 | Archive | person with apps in two roles, on a share link | absent from both role lists, search, review list/page, home active and no-contact counts, decision batch and readout | — |
+| E06-REQ-29 | Archived chip | HM opens role `?chip=archived` | lists archived rows; Active/All do not | interviewer: no chip, no archived rows |
+| E06-REQ-30 | Profile by URL | archived app id | profile loads with `archived: {at, byName}` | — |
+| E06-REQ-31 | Unarchive | archived person | back in every list; columns null | not archived → `not_archived` refusal, nothing written |
+| E06-REQ-32 | Retention | archived, past purge date | still in /records due list | — |
+| E06-REQ-33 | Interviewer | archive or unarchive | `forbidden`; one refused event | — |
+| E06-REQ-33 | Twice | archive an archived person | `already_archived`, no second event | — |
+| E06-REQ-28 | Hand add same email | email of archived person | refused `person_archived` naming field email | nothing saved |
+
+</intent-contract>
+
+## Code Map
+
+- `src/core/schema.ts` `person` -- add `archivedAt` (utc, nullable), `archivedBy` (uuid → user.id, nullable), check both null together.
+- `src/hiring/model.ts` `historyKinds` -- add `archived`, `unarchived` (pg enum value; history card labels).
+- `src/hiring/archive.ts` (new) -- `notArchivedSql` (`not exists (select 1 from person ap where ap.id = application.person_id and ap.archived_at is not null)`), `archivePersonTx`, `unarchivePersonTx` (lock person `FOR UPDATE`, set columns, one history entry per application), `archiveOfApplicationTx`.
+- Queries that now exclude archived: `src/hiring/candidates.ts` `listApplicationsTx` (option `archived`), `src/hiring/roles.ts` `listRolesTx.activeCount`, `src/comms/contacts.ts` `staleCountByRoleTx`, `src/comms/decisions.ts` `needsDecisionTx`, `decisionReadoutTx`, `src/hiring/search.ts` `rankApplications`, `src/hiring/share-links.ts` `shownOutcome` (→ review list, review candidate, review documents, profile link labels), `assertOpenApplicationsOfRole`, `listRoleLinksTx.candidateCount`.
+- Kept inclusive on purpose: `getRoleTx` counts (close-out declines archived open applications too, so the status menu's decline-reason prompt and the setup editors count them), `/records` due list and holds (E06-REQ-32), per-application reads (profile, messages, documents, steps), close-out decline, stage-removal check, the applicant's own `/my` page, imports and public intake (a new application of an archived person stays hidden: archive is per person).
+- `src/access/candidates.ts` -- `archiveCandidate`, `unarchiveCandidate` (by application id → person); profile gets `archived`.
+- `src/access/roles.ts` `getRole` -- `archivedApplications` only for `candidate.archive` holders.
+- `src/identity/permissions.ts` + test -- `candidate.archive` (HM, admin), `candidate.delete` (admin).
+- UI: role page Archived chip; profile banner + Archive…/Unarchive buttons (`archive-controls.tsx`, actions in `app/(staff)/roles/actions.ts`); history card labels.
+- `db/migrations/0026_archive.sql` -- generated, renamed; `when` later than all; snapshot `0026_snapshot.json`.
+
+## Tasks & Acceptance
+
+**Execution:**
+- [x] schema, model, migration 0026 -- columns, enum values; no drift.
+- [x] `src/hiring/archive.ts` + the listed query filters.
+- [x] `src/access/candidates.ts`, `src/access/roles.ts`, permissions + test.
+- [x] UI: chip, banner, buttons, actions, history labels; README.
+- [x] `tests/integration/archive.test.ts` -- matrix rows; `tests/e2e/archive.spec.ts` -- archive, Archived chip, unarchive.
+
+**Acceptance Criteria:**
+- E06-REQ-28: WHEN a hiring manager archives a candidate, the role list, search, share-link review pages and home counts shall omit them.
+- E06-REQ-29/31: WHEN the hiring manager picks Archived, the list shall show them; after Unarchive the default list shall show them again.
+
+## Implementation Notes
+
+- No subagent tool in this headless session: implementation and the quick review lens ran in the orchestrating agent (inspection of the full diff), as in story 6.6; a workflow deviation.
+- Migration generated as 0023_*, renamed to `0026_archive.sql`; drizzle overwrote `meta/0023_snapshot.json`, which was restored from git, and the new snapshot moved to `meta/0026_snapshot.json` (prevId = 0024's id). Re-generate reports no changes.
+- Story filed by the builder as Sofia: tickets.toml entry 11, E06-REQ-28..37 in the epic with the coverage row and Decision line, story file beside this plan.
+
+## Plan Change Log
+
+- 2026-12-15 (review, in-session): `getRoleTx` counts stay inclusive. Excluding archived made the status menu's `openCount` 0 while close-out still declines archived open applications, so the decline-reason field would not show and closing would fail. KEEP: every other filter in the Code Map.
+
+## Review Triage Log
+
+### 2026-12-15 — Review pass
+- verdicts: 5 findings — high 0, medium 2, low 3, false 0, maybe-false 0
+- findings:
+  - `[medium]` `[patch]` Archive locked the person, then inserted history rows (key-share on applications); `updateApplicantTx` locks the application then the person: a deadlock. — `lockPersonOfApplication` now takes `FOR KEY SHARE` on the person's applications before `FOR UPDATE` on the person, and re-reads the list under the person lock.
+  - `[medium]` `[patch]` `getRoleTx.openCount` excluding archived hid the decline-reason prompt at close-out while the server still required it. — counts reverted to inclusive; test asserts it.
+  - `[low]` `[defer]` Import / public intake of an archived person's email stays hidden. — by decision; deferred for a possible notice.
+  - `[low]` `[defer]` Stage removal refused by archived open candidates. — they are reachable under the Archived chip.
+  - `[low]` `[reject]` A crafted decision-batch request could include an archived application id. — needs a hand-made request by a `message.send` user; the profile can message them anyway.
+
+## Design Notes
+
+- Archive is a person flag, not per application: the hiring manager decided "the person and ALL their applications". One SQL helper (`notArchivedSql`) is used where `person` is not joined; `isNull(person.archivedAt)` where it is.
+- Hand add of an archived person's email is refused ("unarchive first") rather than silently creating a hidden application.
+
+## Verification
+
+**Commands:**
+- `TEST_DATABASE_URL=postgres://hd:hd@localhost:5432/hd_test_611 npx vitest run` -- all pass
+- `npx tsc --noEmit`, `npm run lint` -- clean
+- `npx drizzle-kit generate` -- no changes
+- `E2E_DATABASE_URL=… flock … npx playwright test tests/e2e/archive.spec.ts --trace off` -- pass
+
+## Auto Run Result
+
+Status: built
+
+- Summary: part 1 (archive). `person.archived_at/archived_by` (migration 0026_archive, plus history kinds `archived`/`unarchived`); `archiveCandidate`/`unarchiveCandidate` through `withAccess` with `candidate.archive`; events `candidate.archived`/`candidate.unarchived` (application id, count); role list, roles home active and no-contact counts, search, decision batch and readout, share links exclude archived people; Archived chip, profile banner, Archive…/Unarchive; `candidate.archive` and `candidate.delete` permissions.
+- Review: 2 medium patched, 2 low deferred, 1 low rejected.
+- Follow-up review recommended: true — two medium findings were patched (lock order, close-out counts); a reviewer should re-check lock ordering against other person-locking paths.
+- Verification: full vitest, tsc, lint, drizzle-kit generate (no changes), e2e archive + roles/profile/share-link/search/records/decisions specs passed.
+- Residual risks: part 2 (delete permanently) not built yet.

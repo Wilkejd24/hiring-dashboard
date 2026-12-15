@@ -71,7 +71,10 @@ const idList = (ids: string[]): SQL => sql.join(ids.map((id) => sql`${id}::uuid`
 type RankedRow = { application_id: string; name_hit: boolean; rank: number };
 type TextHitRow = { application_id: string; label: string; rank: number; snippet: string };
 
-/** Step 1 (AD-18): application ids, name or email hits first, then total text rank, then newest; at most 50. */
+/**
+ * Step 1 (AD-18): application ids, name or email hits first, then total text rank, then newest; at most 50.
+ * Archived people are left out (E06-REQ-28).
+ */
 async function rankApplications(tx: Tx, q: string, roleId: string | null): Promise<string[]> {
   const pattern = likePattern(q);
   const roleFilter = roleId ? sql`and a.role_id = ${roleId}::uuid` : sql``;
@@ -94,6 +97,7 @@ async function rankApplications(tx: Tx, q: string, roleId: string | null): Promi
     )
     select h.application_id, bool_or(h.name_hit) as name_hit, sum(h.rank)::float8 as rank
       from hits h join application a on a.id = h.application_id
+      join person ap on ap.id = a.person_id and ap.archived_at is null
      where true ${roleFilter}
      group by h.application_id, a.created_at
      order by bool_or(h.name_hit) desc, sum(h.rank) desc, a.created_at desc, h.application_id desc

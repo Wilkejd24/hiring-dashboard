@@ -25,6 +25,7 @@ import { activeLinkLabelsTx } from "@/src/hiring/share-links";
 import { getWriteupTx, type WriteupView } from "@/src/hiring/writeups";
 import { holdsCoveringApplicationTx, type ActiveHold } from "@/src/hiring/legal-holds";
 import { applicationRetentionRowsTx, retentionState, type RetentionState } from "@/src/hiring/retention";
+import { archivePersonTx, archiveStateTx, unarchivePersonTx, type ArchiveChange, type ArchiveState } from "@/src/hiring/archive";
 import { can } from "@/src/identity/permissions";
 import { withAccess, type Actor, type Tx } from "./index";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
@@ -35,6 +36,7 @@ import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
  * `candidate.view`. Audit details hold only ids, enum values and counts (AD-15).
  */
 
+export type { ArchiveState };
 export type { ApplicationDetail, ApplicationVotes, ChecklistView, FeedbackItem, FormAnswer, HistoryItem, NoteItem, OtherApplication, ResultView, StepView, WriteupView };
 
 /**
@@ -60,6 +62,8 @@ export type ApplicationProfile = ApplicationDetail & {
    * covering this application. Hold reasons only for `record.manage`.
    */
   records: { retention: RetentionState; holds: ActiveHold[] };
+  /** Story 6.11 (E06-REQ-30): when and by whom the person was archived; null while not archived. */
+  archived: ArchiveState;
 };
 
 export const APPLICATION_NOT_FOUND = "This candidate isn't available.";
@@ -175,6 +179,7 @@ export async function getApplication(
         activeShareLinkCount: a.shareLinkLabels.length,
         ...(a.checklist ? { safeguardOpenCount: a.checklist.open.length } : {}),
         onHold: a.records.holds.length > 0,
+        archived: a.archived !== null,
       }),
     },
     async (tx, viewer) => {
@@ -193,6 +198,7 @@ export async function getApplication(
         shareLinkLabels: await activeLinkLabelsTx(tx, app.id),
         checklist: await getChecklistTx(tx, app.id),
         records: await applicationRecordsTx(tx, app, can(viewer.appRole, "record.manage")),
+        archived: await archiveStateTx(tx, app.person.id),
       };
     },
   );
@@ -260,4 +266,48 @@ export async function updateApplicant(
     if (isUniqueViolation(error) && !retried) return updateApplicant(actor, applicationId, input, true);
     return hiringResult(error);
   }
+}
+
+export type CandidateArchived = { personId: string; applicationCount: number };
+
+/**
+ * Story 6.11 (E06-REQ-28, 31, 33): archives or unarchives the candidate an
+ * application belongs to: the person and all their applications. Needs
+ * `candidate.archive` (hiring manager, admin); a refusal is recorded. Event
+ * `candidate.archived` / `candidate.unarchived` on the person with the
+ * application's id and the count of the person's applications only.
+ */
+async function changeArchive(
+  actor: Actor | null,
+  applicationId: string,
+  action: "candidate.archived" | "candidate.unarchived",
+): Promise<ActionResult<CandidateArchived>> {
+  const refused = await permissionFirst<CandidateArchived>(actor, "candidate.archive", action, { type: "application", id: applicationId });
+  if (refused) return refused;
+  if (!applicationIdSchema.safeParse(applicationId).success) return fail("not_found", APPLICATION_NOT_FOUND);
+  try {
+    const change = await withAccess<ArchiveChange | null>(
+      actor,
+      {
+        permission: "candidate.archive",
+        action,
+        record: { type: "person", id: (c) => c.personId },
+        details: (c) => ({ applicationId: c.applicationId, applicationCount: c.applicationIds.length }),
+      },
+      (tx, a) => (action === "candidate.archived" ? archivePersonTx : unarchivePersonTx)(tx, applicationId, a.userId),
+    );
+    return change ? ok({ personId: change.personId, applicationCount: change.applicationIds.length }) : fail("not_found", APPLICATION_NOT_FOUND);
+  } catch (error) {
+    return hiringResult(error);
+  }
+}
+
+/** E06-REQ-28: hides the candidate and all their applications from every list until unarchived. */
+export function archiveCandidate(actor: Actor | null, applicationId: string): Promise<ActionResult<CandidateArchived>> {
+  return changeArchive(actor, applicationId, "candidate.archived");
+}
+
+/** E06-REQ-31: shows the candidate everywhere again. */
+export function unarchiveCandidate(actor: Actor | null, applicationId: string): Promise<ActionResult<CandidateArchived>> {
+  return changeArchive(actor, applicationId, "candidate.unarchived");
 }

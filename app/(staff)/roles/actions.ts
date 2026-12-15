@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { actorFromSession } from "@/src/access";
-import { addCandidate, updateApplicant } from "@/src/access/candidates";
+import { addCandidate, archiveCandidate, unarchiveCandidate, updateApplicant, type CandidateArchived } from "@/src/access/candidates";
 import { uploadDocument } from "@/src/access/documents";
 import { extractDocumentText } from "@/src/access/text-extraction";
 import { runAfterResponse } from "@/src/http/after-response";
@@ -389,6 +389,14 @@ export async function recordVoteAction(
 ): Promise<VoteResult> {
   const who = await actor();
   const result = await guarded(() => recordVote(who, applicationId, input));
+  if (result.ok) revalidateHiring();
+  return result;
+}
+
+/** Story 6.11 (E06-REQ-28, 31): archives or unarchives the candidate (the person and all their applications). */
+export async function setArchivedAction(applicationId: string, archived: boolean): Promise<ActionResult<CandidateArchived>> {
+  const who = await actor();
+  const result = await guarded(() => (archived ? archiveCandidate(who, applicationId) : unarchiveCandidate(who, applicationId)));
   if (result.ok) revalidateHiring();
   return result;
 }

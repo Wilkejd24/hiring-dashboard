@@ -14,6 +14,7 @@ import {
   roleStatuses,
   type RoleStatus,
 } from "./model";
+import { notArchivedSql } from "./archive";
 import * as schema from "./schema";
 import { revokeRoleLinksTx } from "./share-links";
 import { defaultSetupDefinition, normalizeDefinition, sameDefinition, setupDefinitionSchema, type SetupDefinition } from "./setup-definition";
@@ -447,19 +448,27 @@ export async function changeRoleStatusTx(
 
 const STATUS_ORDER = sql`case ${schema.role.status} when 'open' then 0 when 'on_hold' then 1 when 'draft' then 2 when 'filled' then 3 else 4 end`;
 
-/** Every role with its active (open) application count: Open, On Hold, Draft, then Filled and Closed. */
+/**
+ * Every role with its active (open) application count: Open, On Hold, Draft,
+ * then Filled and Closed. Archived people are not counted (E06-REQ-28).
+ */
 export async function listRolesTx(tx: Tx): Promise<RoleListItem[]> {
   return tx
     .select({
       ...summaryColumns,
-      activeCount: sql<number>`(select count(*)::int from ${schema.application} where ${schema.application.roleId} = ${schema.role.id} and ${schema.application.outcome} is null)`,
+      activeCount: sql<number>`(select count(*)::int from ${schema.application} where ${schema.application.roleId} = ${schema.role.id} and ${schema.application.outcome} is null and ${notArchivedSql})`,
     })
     .from(schema.role)
     .leftJoin(v1, and(eq(v1.roleId, schema.role.id), eq(v1.version, 1)))
     .orderBy(STATUS_ORDER, asc(schema.role.title), asc(schema.role.id));
 }
 
-/** One role with its current setup version and counts, or null when unknown. */
+/**
+ * One role with its current setup version and counts, or null when unknown.
+ * The counts include archived people (story 6.11): close-out declines their
+ * open applications too and they keep their setup version, so the status
+ * menu's decline-reason prompt and the setup editors must count them.
+ */
 export async function getRoleTx(tx: Tx, roleId: string): Promise<RoleDetail | null> {
   if (!roleIdSchema.safeParse(roleId).success) return null;
   const [role] = await roleWithOpened(tx).where(eq(schema.role.id, roleId));
