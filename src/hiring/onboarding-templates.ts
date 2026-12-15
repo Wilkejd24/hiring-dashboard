@@ -317,7 +317,8 @@ export async function removeTaskTx(tx: Tx, taskId: string, userId: string): Prom
 async function releaseFileIfUnusedTx(tx: Tx, fileId: string | null): Promise<void> {
   if (!fileId) return;
   const [{ uses }] = await tx.select({ uses: count() }).from(schema.onboardingTemplateTask).where(eq(schema.onboardingTemplateTask.companyFileId, fileId));
-  if (uses === 0) await tx.update(schema.companyFile).set({ removedAt: new Date() }).where(and(eq(schema.companyFile.id, fileId), isNull(schema.companyFile.removedAt)));
+  const [{ copies }] = await tx.select({ copies: count() }).from(schema.onboardingTask).where(eq(schema.onboardingTask.companyFileId, fileId));
+  if (uses === 0 && copies === 0) await tx.update(schema.companyFile).set({ removedAt: new Date() }).where(and(eq(schema.companyFile.id, fileId), isNull(schema.companyFile.removedAt)));
 }
 
 /**

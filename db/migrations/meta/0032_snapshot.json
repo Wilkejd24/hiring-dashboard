@@ -1,5 +1,5 @@
 {
-  "id": "66d370b7-4880-4256-8462-3a58c641541b",
+  "id": "c0e58746-7315-4f3a-a3ec-d8e3d1f1cb6a",
   "prevId": "03cb5190-d2df-4516-8f15-120f7f9b0b9e",
   "version": "7",
   "dialect": "postgresql",
@@ -2629,6 +2629,30 @@
           "notNull": true,
           "default": "'not_started'"
         },
+        "template_id": {
+          "name": "template_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancelled_at": {
+          "name": "cancelled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancelled_by": {
+          "name": "cancelled_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancel_reason": {
+          "name": "cancel_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_by": {
           "name": "created_by",
           "type": "uuid",
@@ -2665,6 +2689,32 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
+        "onboarding_template_id_onboarding_template_id_fk": {
+          "name": "onboarding_template_id_onboarding_template_id_fk",
+          "tableFrom": "onboarding",
+          "tableTo": "onboarding_template",
+          "columnsFrom": [
+            "template_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "onboarding_cancelled_by_user_id_fk": {
+          "name": "onboarding_cancelled_by_user_id_fk",
+          "tableFrom": "onboarding",
+          "tableTo": "user",
+          "columnsFrom": [
+            "cancelled_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
         "onboarding_created_by_user_id_fk": {
           "name": "onboarding_created_by_user_id_fk",
           "tableFrom": "onboarding",
@@ -2694,6 +2744,292 @@
         "onboarding_status_known": {
           "name": "onboarding_status_known",
           "value": "\"onboarding\".\"status\" in ('not_started', 'active', 'cancelled')"
+        },
+        "onboarding_cancelled_together": {
+          "name": "onboarding_cancelled_together",
+          "value": "(\"onboarding\".\"status\" = 'cancelled') = (\"onboarding\".\"cancelled_at\" is not null and \"onboarding\".\"cancelled_by\" is not null and \"onboarding\".\"cancel_reason\" is not null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.onboarding_task": {
+      "name": "onboarding_task",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "onboarding_id": {
+          "name": "onboarding_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "copied_from": {
+          "name": "copied_from",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "details": {
+          "name": "details",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "assignee_kind": {
+          "name": "assignee_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "assignee_user_id": {
+          "name": "assignee_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hire_task_kind": {
+          "name": "hire_task_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "company_file_id": {
+          "name": "company_file_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "due_date": {
+          "name": "due_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'open'"
+        },
+        "done_at": {
+          "name": "done_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "done_by": {
+          "name": "done_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "done_note": {
+          "name": "done_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "skip_reason": {
+          "name": "skip_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "skipped_at": {
+          "name": "skipped_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "skipped_by": {
+          "name": "skipped_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "onboarding_task_onboarding_idx": {
+          "name": "onboarding_task_onboarding_idx",
+          "columns": [
+            {
+              "expression": "onboarding_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "due_date",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "position",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "onboarding_task_open_due_idx": {
+          "name": "onboarding_task_open_due_idx",
+          "columns": [
+            {
+              "expression": "state",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "due_date",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"onboarding_task\".\"state\" = 'open'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "onboarding_task_onboarding_id_onboarding_id_fk": {
+          "name": "onboarding_task_onboarding_id_onboarding_id_fk",
+          "tableFrom": "onboarding_task",
+          "tableTo": "onboarding",
+          "columnsFrom": [
+            "onboarding_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "onboarding_task_copied_from_onboarding_template_task_id_fk": {
+          "name": "onboarding_task_copied_from_onboarding_template_task_id_fk",
+          "tableFrom": "onboarding_task",
+          "tableTo": "onboarding_template_task",
+          "columnsFrom": [
+            "copied_from"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "onboarding_task_assignee_user_id_user_id_fk": {
+          "name": "onboarding_task_assignee_user_id_user_id_fk",
+          "tableFrom": "onboarding_task",
+          "tableTo": "user",
+          "columnsFrom": [
+            "assignee_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "onboarding_task_company_file_id_company_file_id_fk": {
+          "name": "onboarding_task_company_file_id_company_file_id_fk",
+          "tableFrom": "onboarding_task",
+          "tableTo": "company_file",
+          "columnsFrom": [
+            "company_file_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "onboarding_task_done_by_user_id_fk": {
+          "name": "onboarding_task_done_by_user_id_fk",
+          "tableFrom": "onboarding_task",
+          "tableTo": "user",
+          "columnsFrom": [
+            "done_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "onboarding_task_skipped_by_user_id_fk": {
+          "name": "onboarding_task_skipped_by_user_id_fk",
+          "tableFrom": "onboarding_task",
+          "tableTo": "user",
+          "columnsFrom": [
+            "skipped_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "onboarding_task_state_known": {
+          "name": "onboarding_task_state_known",
+          "value": "\"onboarding_task\".\"state\" in ('open', 'done', 'skipped')"
+        },
+        "onboarding_task_skipped_reason": {
+          "name": "onboarding_task_skipped_reason",
+          "value": "(\"onboarding_task\".\"state\" = 'skipped') = (\"onboarding_task\".\"skip_reason\" is not null)"
+        },
+        "onboarding_task_done_at": {
+          "name": "onboarding_task_done_at",
+          "value": "(\"onboarding_task\".\"state\" = 'done') = (\"onboarding_task\".\"done_at\" is not null)"
+        },
+        "onboarding_task_title_length": {
+          "name": "onboarding_task_title_length",
+          "value": "char_length(\"onboarding_task\".\"title\") between 1 and 120"
         }
       },
       "isRLSEnabled": false
@@ -4264,30 +4600,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "send_after": {
-          "name": "send_after",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "batch_id": {
-          "name": "batch_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cancelled_by": {
-          "name": "cancelled_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cancel_reason": {
-          "name": "cancel_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -4308,38 +4620,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "message_send_after_idx": {
-          "name": "message_send_after_idx",
-          "columns": [
-            {
-              "expression": "send_after",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"message\".\"send_after\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "message_batch_idx": {
-          "name": "message_batch_idx",
-          "columns": [
-            {
-              "expression": "batch_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"message\".\"batch_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -4384,37 +4664,12 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "message_cancelled_by_user_id_fk": {
-          "name": "message_cancelled_by_user_id_fk",
-          "tableFrom": "message",
-          "tableTo": "user",
-          "columnsFrom": [
-            "cancelled_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "message_send_after_when_scheduled": {
-          "name": "message_send_after_when_scheduled",
-          "value": "(\"message\".\"status\"::text = 'scheduled') = (\"message\".\"send_after\" is not null)"
-        },
-        "message_cancel_when_cancelled": {
-          "name": "message_cancel_when_cancelled",
-          "value": "(\"message\".\"status\"::text = 'cancelled') = (\"message\".\"cancel_reason\" is not null)"
-        },
-        "message_cancel_reason_allowed": {
-          "name": "message_cancel_reason_allowed",
-          "value": "\"message\".\"cancel_reason\" is null or \"message\".\"cancel_reason\" in ('sender', 'archived', 'no_decision', 'decision_changed')"
-        },
         "message_sent_at_when_sent": {
           "name": "message_sent_at_when_sent",
           "value": "(\"message\".\"status\" = 'sent') = (\"message\".\"sent_at\" is not null)"
@@ -4621,7 +4876,11 @@
         "unarchived",
         "contact_corrected",
         "start_date_set",
-        "start_date_changed"
+        "start_date_changed",
+        "onboarding_started",
+        "onboarding_task_done",
+        "onboarding_task_skipped",
+        "onboarding_cancelled"
       ]
     },
     "public.application_origin": {
@@ -4707,9 +4966,7 @@
       "values": [
         "sending",
         "sent",
-        "failed",
-        "scheduled",
-        "cancelled"
+        "failed"
       ]
     }
   },

@@ -64,6 +64,8 @@ const APPLICATION_ROWS: ReadonlyArray<readonly [PgTable, Column]> = [
  */
 export const PURGE_HANDLED_TABLES: readonly string[] = [
   ...APPLICATION_ROWS.map(([table]) => getTableName(table)),
+  // Epic 8 (AD-E8-5): rows keyed by the onboarding, not the application; deleted before `onboarding` (see `purgeApplicationTx`).
+  getTableName(schema.onboardingTask),
   getTableName(schema.application),
   getTableName(documentText),
   getTableName(document),
@@ -185,6 +187,12 @@ export async function deleteApplicationDataTx(
     .where(and(eq(schema.assessmentResult.applicationId, applicationId), isNotNull(schema.assessmentResult.documentId)));
   const usedDocumentIds = [...new Set([...linked, ...reported].map((d) => d.id).filter((id): id is string => id !== null))];
 
+  // Children of onboarding go first (AD-E8-5); `onboarding` itself is in APPLICATION_ROWS.
+  result.rows[getTableName(schema.onboardingTask)] = await deleteWhere(
+    tx,
+    schema.onboardingTask,
+    inArray(schema.onboardingTask.onboardingId, tx.select({ id: schema.onboarding.id }).from(schema.onboarding).where(eq(schema.onboarding.applicationId, applicationId))),
+  );
   for (const [table, column] of APPLICATION_ROWS) result.rows[getTableName(table)] = await deleteWhere(tx, table, eq(column, applicationId));
   result.rows[getTableName(schema.application)] = await deleteWhere(tx, schema.application, eq(schema.application.id, applicationId));
 
