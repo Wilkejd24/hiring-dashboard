@@ -3,8 +3,8 @@ title: 'Close the loop'
 type: feature
 ticket: '4'
 created: '2026-12-15'
-status: ready-for-dev
-baseline_revision: ''
+status: in-progress
+baseline_revision: 'dff5bdbbcb739ad714a11b7cbba1c8dd1515e6bf'
 route: full
 route_source: auto
 risk: high
@@ -88,6 +88,10 @@ context:
 
 - Batch sends run one after another in the request (2–3 hires a year, tens of candidates; Resend free plan allows ~2 requests a second): a 300 ms pause between sends. The page shows each result when the action returns.
 - "Told" time = the first Sent decision message's `sent_at`, or the logged decision's `contacted_on` (end of that day, Chicago) — the earlier of the two.
+
+- "This was the decision" ticked before the outcome (5.3 allows it): the logged decision counts as told for an application that has an outcome now; its told time is its `contacted_on` date, and a told time before `decided_at` counts as within 5 business days.
+- Batch recipients need the same per-recipient record → send → settle as 5.1 (`createMessageTx` takes a client message id since the 5.1 review: give each recipient its own server-made UUID v7; the batch request carries one client-made batch id so a double submit is refused by checking an existing `message.batch_sent` audit row is not needed — instead, refuse when any recipient already has a Sending/Sent decision message created in the last 10 minutes).
+- Readout and recipients come from the 5.3 `logged_contact` table (`is_decision`) and 5.1 `message` (kind decision, status sent).
 
 ## Verification
 
