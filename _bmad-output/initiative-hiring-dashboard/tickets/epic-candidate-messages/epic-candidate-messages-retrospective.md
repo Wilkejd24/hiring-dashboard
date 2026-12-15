@@ -127,14 +127,14 @@ All **proposed**; the hiring manager decides.
 
 | # | Action | Owner | When | Source |
 | --- | --- | --- | --- | --- |
-| A1 | **Message-rule hardening story (Epic 5 follow-up):** last contact ignores `applicant_link` (F-R1); "told" counts only evidence on or after the current decision, on the readout, batch and card (F-R2); retry refuses a decision message once told or outcome changed (F-R3); unconfirmed decision rows can't be ticked in the batch (F-R4); default-template fallback starts empty (F-R5); imported decided candidates are left out of the readout and batch (F-R6). Full review (sends email). | PO tickets; Dev builds | Before the first real role closes | F-R1–F-R6 |
-| A2 | Hiring manager confirms PRD D11 (one decision batch per outcome). | HM | Before #51's flow is used | F-S4, Q1 |
+| A1 | **Ticketed as story 5.5, Message-rule hardening (HM, 2026-12-15), with the contact correction (Q2).** last contact ignores `applicant_link` (F-R1); "told" counts only evidence on or after the current decision, on the readout, batch and card (F-R2); retry refuses a decision message once told or outcome changed (F-R3); unconfirmed decision rows can't be ticked in the batch (F-R4); default-template fallback starts empty (F-R5); imported decided candidates are left out of the readout and batch (F-R6). Full review (sends email). | PO tickets; Dev builds | Before the first real role closes | F-R1–F-R6 |
+| A2 | **Done:** confirmed 2026-12-15. Was: hiring manager confirms PRD D11 (one decision batch per outcome). | HM | Before #51's flow is used | F-S4, Q1 |
 | A3 | Epic 4: record step emails with the staff sender (`sent_by`, Reply-To, history actor) and name the system job in audit details. | Epic 4 owner | Next Epic 4 change | F-R7 |
-| A4 | Epic 6 purge: delete `message` and `logged_contact` before `application`; decide `logged_by` on user removal. | Epic 6 owner | With the purge story | F-R8 |
+| A4 | **With Epic 6** (BMad HQ). Epic 6 purge: delete `message` and `logged_contact` before `application`; decide `logged_by` on user removal. | Epic 6 owner | With the purge story | F-R8 |
 | A5 | Spec reconciliation: list E05-REQ-01..40 in the epic file; map OKR-2 to E05-REQ-33 and record OKR-1 as Epic 4's. | PO | At epic close | F-S1, F-S2 |
-| A6 | Make local checks pass without hand-set role options: document `createrole_self_grant` in the README's Local development, and switch Epic 6's 6.1 lock-wait test to `pg_locks`. | Dev | Next test-touching PR | F-P5 |
+| A6 | **Deferred (HM, 2026-12-15):** sandbox-only; passes in CI. In `_bmad-output/deferred-work.md`. Was: make local checks pass without hand-set role options: document `createrole_self_grant` in the README's Local development, and switch Epic 6's 6.1 lock-wait test to `pg_locks`. | Dev | Next test-touching PR | F-P5 |
 | A7 | Record the hiring manager's preview checks for 5.1–5.4 in each plan (Epic 1 A13 practice). | HM, BMad HQ | After the checks | Behavior verification |
-| A9 | Fix the two failing e2e specs on main: `messages.spec.ts:155` (6.10's unconfirmed-row expectation vs the 23-hour rule) and `typography.spec.ts:194` (unique role titles per spec); consider a Playwright job in CI. | Dev (Epic 6 owner for 6.10's change) | Next PR | F-P8 |
+| A9 | **Dropped (HM, 2026-12-15):** already fixed on main by #67. Was: fix the two failing e2e specs on main: `messages.spec.ts:155` (6.10's unconfirmed-row expectation vs the 23-hour rule) and `typography.spec.ts:194` (unique role titles per spec); consider a Playwright job in CI. | Dev (Epic 6 owner for 6.10's change) | Next PR | F-P8 |
 | A8 | Split `messages-card.tsx` dialogs into their own files when the card next changes. | Dev | With A1 | Size growth |
 
 ## Decision records
@@ -157,6 +157,20 @@ No ticket is unfinished. The open items (A1–A8) don't block using messages on 
 
 ## Open questions
 
-- **Q1:** Confirm one decision batch per outcome, starting from "Not moving forward" / "Welcome aboard" (PRD D11)?
-- **Q2:** Who may correct a logged contact (wrong date or decision tick), and with what record? (F-R9)
-- **Q3:** Should A1 be ticketed now as an Epic 5 story (5.5), or folded into Epic 6?
+Asked of the hiring manager through BMad HQ, all answered on 2026-12-15:
+- **Q1 (one batch per outcome):** keep it. PRD D11 is confirmed: Declined starts from "Not moving forward", Hired from "Welcome aboard".
+- **Q2 (correcting a logged contact):** the person who logged it, or an admin, can correct the date or the decision tick. A reason is required, and History keeps the old and new values. Admins are included so a mistake can be fixed after that person leaves (PRD D12, E05-REQ-47..49).
+- **Q3 (where A1 goes):** Epic 5 story 5.5, built now, with Q2's correction; full review; the hiring manager merges the PR; Safari checks included.
+
+The verdict, accepted-with-open-items, is accepted by the hiring manager (2026-12-15).
+
+## Closure
+
+On 2026-12-15, after the hiring manager accepted this retrospective, Sofia (`bmad-agent-po`):
+- marked stories 5.2, 5.3 and 5.4 done (5.1 was already done);
+- added story 5.5, Message-rule hardening ([ticket](tickets/story-message-rule-hardening.md)), covering E05-REQ-41..49 from A1 and Q2;
+- reconciled the epic file (A5): requirement ids listed, OKR-2 mapped to E05-REQ-33, OKR-1 recorded as Epic 4's; 5.5 in the Story Coverage Matrix;
+- recorded D11 as confirmed and D12 in the PRD;
+- moved A6 to `_bmad-output/deferred-work.md` and dropped A9 (fixed on main by #67).
+
+The epic stays open until 5.5 is done.

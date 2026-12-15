@@ -49,7 +49,8 @@ Lean PRD (John, headless). Decisions marked **HM-Qn** were decided by the hiring
 | D3 | The full subject and body of each message is kept on the application; E06 purges it with the application. | HM-Q3, AD-7 |
 | D4 | One shared template set, editable by hiring managers and admins. Fill-ins: `{first name}`, `{full name}`, `{role title}`, `{sender name}`. Five starters: Application update, Next step, Not moving forward, Position filled, Welcome aboard. | HM-Q4 |
 | D5 | After a role is Filled or Closed, one screen sends a decision message to every candidate who still needs one, each listed, one template, editable. | HM-Q5 |
-| D11 | The decision batch runs one outcome at a time (Declined or Hired), starting from "Not moving forward" or "Welcome aboard"; the profile prompt after a decline or hire starts from the same templates. Decided 2026-12-15 by the builder after story 5.4's review found a hire could get the rejection text; confirm with the hiring manager. | 5.4 review |
+| D11 | The decision batch runs one outcome at a time (Declined or Hired), starting from "Not moving forward" or "Welcome aboard"; the profile prompt after a decline or hire starts from the same templates. Confirmed by the hiring manager 2026-12-15 (retro Q1). | 5.4 review; HM |
+| D12 | The person who logged a contact, or an admin, can correct its date or its decision tick, with a required reason; History keeps the old and new values. Admins are included so a mistake can be fixed after that person leaves. | HM, 2026-12-15 (retro Q2) |
 | D6 | No-contact flag: an open application with no contact for 14 calendar days, counted from the later of applying (created) and its last contact. A "Log contact" records a call or an outside email and resets the clock. | HM-Q6, PRD OQ-7 |
 | D7 | Interviewers see messages and logged contacts on a profile; only `message.send` (hiring manager, admin) sends, logs contact or edits templates. | HM-Q7 |
 | D8 | A logged contact can be marked "This was the decision"; it counts as told for OKR-2. | HM-Q8 |
@@ -116,6 +117,18 @@ Lean PRD (John, headless). Decisions marked **HM-Qn** were decided by the hiring
 - **E05-REQ-38 — Prompt on decline:** WHEN the hiring manager declines or hires a candidate who has an email address, the hiring dashboard shall offer to send a decision message next.
 - **E05-REQ-39 — No double send:** IF an application already has a Sent decision message, THEN the hiring dashboard shall leave it out of a batch.
 
+**Follow-up after the retrospective (S5)**
+
+- **E05-REQ-41 — Applicant requests aren't contact:** The hiring dashboard shall not count a message of kind applicant link as contact.
+- **E05-REQ-42 — Told for this decision:** The hiring dashboard shall count a decision message or logged decision as told only when it was recorded on or after the application's current decision.
+- **E05-REQ-43 — No late decision retry:** IF a person retries a decision message after the application was told or its outcome changed, THEN the hiring dashboard shall refuse the retry.
+- **E05-REQ-44 — Unconfirmed stays out of the batch:** IF a candidate has an unconfirmed decision message, THEN the hiring dashboard shall not send them a decision message from the batch and shall point to their profile.
+- **E05-REQ-45 — No wrong default:** IF the outcome's default decision template is missing, THEN the hiring dashboard shall start the decision message with no template and an empty draft.
+- **E05-REQ-46 — Imported decisions:** The hiring dashboard shall leave out of the decision readout and the batch every imported application decided before its import.
+- **E05-REQ-47 — Correct a logged contact:** The hiring dashboard shall let the person who logged a contact, or an admin, correct its date or its decision tick with a reason of 1–1,000 characters.
+- **E05-REQ-48 — Corrections kept:** WHEN a logged contact is corrected, the hiring dashboard shall add a history entry with the old value, the new value and the reason.
+- **E05-REQ-49 — Others refused:** IF any other user tries to correct a logged contact, THEN the hiring dashboard shall refuse it and record the refusal.
+
 **Across**
 
 - **E05-REQ-40 — Access and audit:** The hiring dashboard shall read and change messages, templates and logged contacts only through the data access layer, with audit details holding only ids, enum values and counts.
@@ -166,6 +179,7 @@ Lean PRD (John, headless). Decisions marked **HM-Qn** were decided by the hiring
 | **S1 — Send a message from the profile** | The hiring manager sends a templated, editable email to one candidate; it is recorded, shown on the profile and retried if it fails | E05-UJ-1 |
 | **S2 — Edit the templates** | The hiring manager keeps the shared templates | E05-UJ-2 |
 | **S3 — Nobody left hanging** | Flag at 14 days, counts on the roles home, Log contact | E05-UJ-3 |
+| **S5 — Message-rule hardening** | Retro A1: contact and told rules hold across stories and epics; logged contacts can be corrected | E05-UJ-3, E05-UJ-4 |
 | **S4 — Close the loop** | Decision readout, batch send after close, prompt after decline or hire | E05-UJ-4 |
 
 Build order: S1 first (smallest useful: one message out, recorded). S2, S3 and S4 each need S1; they are independent of each other. S4 counts logged decisions from S3, so S4 builds after S3.
@@ -176,6 +190,7 @@ Build order: S1 first (smallest useful: one message out, recorded). S2, S3 and S
 | S2 | E05-REQ-18 to 23, 40 |
 | S3 | E05-REQ-24 to 31, 40; INV-5 |
 | S4 | E05-REQ-32 to 39, 40; OKR-2 |
+| S5 | E05-REQ-41 to 49, 40 |
 | All | INV-8 through E05-REQ-06; INV-9 through E05-REQ-40 |
 
 ## Open questions

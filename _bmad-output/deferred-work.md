@@ -34,3 +34,6 @@
 - source_plan: `_bmad-output/initiative-hiring-dashboard/tickets/epic-application-and-candidate-steps/tickets/story-applicant-page-and-link-hardening-plan.md`
   summary: The applicant's page treats `document.uploaded_by IS NULL` as "the applicant sent it". Any future system-attached document (import, conversion, generated report) with a null uploader would show on /my. Add an explicit source column, or a test that every null-actor attach is applicant-originated, before adding such a path.
   evidence: Story 4.6 review triage #12 (adversarial). Today only intake and step uploads attach with a null uploader; INV-8 tests guard those.
+- source_plan: `_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-messages/epic-candidate-messages-retrospective.md`
+  summary: Local integration checks need hand-set database options — `createrole_self_grant` on the `hd` role for migrations.test.ts, and lock-wait tests that poll `pg_stat_activity` fail for a non-superuser (use `pg_locks`).
+  evidence: Epic 5 retrospective F-P5 / A6; sandbox-only, passes in CI (hiring manager, 2026-12-15).
