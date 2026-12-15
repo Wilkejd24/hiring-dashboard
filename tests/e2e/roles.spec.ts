@@ -41,7 +41,9 @@ async function signIn(page: Page, email: string) {
     if (response?.status() !== 429) break;
     await page.waitForTimeout(5_000);
   }
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/(roles)?$/);
+  // Managers land on Needs you (story 7.6); these specs start from the Roles list.
+  await page.goto("/roles");
 }
 
 /**
@@ -221,7 +223,7 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
     new RegExp(`^Filled [A-Z][a-z]{2} \\d{1,2}(, \\d{4})? by ${HM_NAME} · Emailed attachments during this hire: 2 · 2 open applications declined: “Position filled\\.”$`),
   );
   await expect(hm.getByRole("button", { name: "Role status ▾" })).toHaveCount(0);
-  await hm.goto("/");
+  await hm.goto("/roles");
   // Other specs (decisions.spec.ts) may fill roles of their own first: the count matches the group's rows.
   const endedSummary = hm.getByText(/^Filled and closed · \d+$/);
   const endedCount = Number((await endedSummary.textContent())!.match(/\d+$/)![0]);

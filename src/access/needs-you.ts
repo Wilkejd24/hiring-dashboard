@@ -1,9 +1,12 @@
+import { lastContactByApplicationTx, type LastContact } from "@/src/comms/contacts";
 import { needsDecisionTx } from "@/src/comms/decisions";
-import type { LastContact } from "@/src/comms/contacts";
-import type { ApplicationListItem } from "@/src/hiring/candidates";
+import { listApplicationsTx, type ApplicationListItem } from "@/src/hiring/candidates";
+import { votesByApplicationTx } from "@/src/hiring/committee";
 import type { CurrentVotes } from "@/src/hiring/model";
 import { needsYouFactsTx, needsYouReasons, type NeedsYouReason } from "@/src/hiring/needs-you";
+import { listRolesTx } from "@/src/hiring/roles";
 import type { Tx } from "@/src/platform/db";
+import { withAccess, type Actor } from "./index";
 
 /**
  * Needs you through the data access layer (story 7.5, E07-REQ-67). The role
@@ -39,4 +42,85 @@ export async function needsYouReasonsTx(
     if (reasons.length > 0) result.set(a.id, reasons);
   }
   return result;
+}
+
+/** One person who needs the hiring manager, with their reasons (never ordered by rating, E07-REQ-66). */
+export type NeedsYouRow = {
+  applicationId: string;
+  name: string;
+  reasons: NeedsYouReason[];
+  /** The first reason's action and its words (E07-REQ-78). */
+  action: { kind: NeedsYouReason["action"]; label: string };
+};
+
+export type NeedsYouGroup = {
+  roleId: string;
+  title: string;
+  status: string;
+  activeCount: number;
+  /** People who need the user; for a Filled or Closed role, the number not told. */
+  needCount: number;
+  /** An open role's people, newest added first. Empty for a Filled or Closed role. */
+  rows: NeedsYouRow[];
+  /** E07-REQ-80: a Filled or Closed role's one "N not told" row. */
+  notTold: number;
+};
+
+export type NeedsYouScreen = { groups: NeedsYouGroup[]; openRoles: { id: string; title: string }[]; total: number };
+
+const ACTION_LABEL: Record<NeedsYouReason["action"], string> = {
+  profile: "Open profile",
+  message: "Send message",
+  overview: "Open answers",
+  move: "Move",
+  batch: "Send decision message",
+};
+
+/**
+ * Story 7.6 (E07-REQ-76..82): every role with people who need the hiring
+ * manager. Needs `candidate.manage`. Event `needs_you.listed` with counts only.
+ */
+export async function listNeedsYou(actor: Actor | null, now: Date = new Date()): Promise<NeedsYouScreen> {
+  return withAccess(
+    actor,
+    {
+      permission: "candidate.manage",
+      action: "needs_you.listed",
+      record: { type: "role" },
+      details: (r) => ({ roleCount: r.groups.length, count: r.total }),
+    },
+    async (tx) => {
+      const roles = (await listRolesTx(tx)).filter((r) => r.status !== "draft");
+      const groups: NeedsYouGroup[] = [];
+      for (const role of roles) {
+        const applications = await listApplicationsTx(tx, role.id);
+        const lastContact = await lastContactByApplicationTx(tx, applications.map((a) => a.id), now);
+        const votes = await votesByApplicationTx(tx, role.id);
+        const reasons = await needsYouReasonsTx(tx, role.id, applications, lastContact, votes, now);
+        const ended = role.status === "filled" || role.status === "closed";
+        const withReasons = applications.filter((a) => reasons.has(a.id));
+        if (ended) {
+          const notTold = withReasons.filter((a) => reasons.get(a.id)!.some((r) => r.key === "not_told")).length;
+          if (notTold > 0) groups.push({ roleId: role.id, title: role.title, status: role.status, activeCount: role.activeCount, needCount: notTold, rows: [], notTold });
+          continue;
+        }
+        if (withReasons.length === 0) continue;
+        const rows = withReasons
+          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+          .map((a) => {
+            const rs = reasons.get(a.id)!;
+            const first = rs[0];
+            const label =
+              first.key === "vote_waiting" ? (votes.get(a.id)?.consistory?.outcome === "approved" ? "Record hire" : "Move to Consistory vote") : ACTION_LABEL[first.action];
+            return { applicationId: a.id, name: a.name, reasons: rs, action: { kind: first.action, label } };
+          });
+        groups.push({ roleId: role.id, title: role.title, status: role.status, activeCount: role.activeCount, needCount: rows.length, rows, notTold: 0 });
+      }
+      return {
+        groups,
+        openRoles: roles.filter((r) => r.status === "open" || r.status === "on_hold").map((r) => ({ id: r.id, title: r.title })),
+        total: groups.reduce((n, g) => n + g.needCount, 0),
+      };
+    },
+  );
 }

@@ -43,7 +43,9 @@ async function signIn(page: Page, email: string) {
     if (response?.status() !== 429) break;
     await page.waitForTimeout(5_000);
   }
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/(roles)?$/);
+  // Managers land on Needs you (story 7.6); these specs start from the Roles list.
+  await page.goto("/roles");
 }
 
 async function addUser(pool: Pool, email: string, name: string, appRole: string) {
@@ -239,7 +241,7 @@ test("an open candidate with no contact for 15 days is flagged; logging a call c
   await expect(hm.getByTestId("candidate-row").first()).toContainText("Fred Fresh");
 
   // E05-REQ-27: the count on the roles home.
-  await hm.goto("/");
+  await hm.goto("/roles");
   const roleRow = hm.getByTestId("role-row").filter({ hasText: role });
   await expect(roleRow.getByTestId("role-no-contact-count")).toHaveText("⚠ 1 with no reply in 14+ days");
 
@@ -279,7 +281,7 @@ test("an open candidate with no contact for 15 days is flagged; logging a call c
   // The flag clears on the list and the roles home.
   await hm.goto(roleUrl);
   await expect(noraRow.getByTestId("no-contact-flag")).toHaveCount(0);
-  await hm.goto("/");
+  await hm.goto("/roles");
   await expect(roleRow.getByTestId("role-no-contact-count")).toHaveCount(0);
 
   // E05-REQ-29: a Sent message comes before a contact logged for an earlier day, though logged after it.
