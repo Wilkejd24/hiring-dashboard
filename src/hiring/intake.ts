@@ -1,0 +1,160 @@
+import { and, asc, count, eq, gte, lt, sql } from "drizzle-orm";
+import { v7 as uuidv7 } from "uuid";
+import type { DocumentMediaType } from "@/src/core/document-types";
+import type { Tx } from "@/src/platform/db";
+import { addCandidateTx, type AddedCandidate } from "./candidates";
+import { attachDocumentTx } from "./documents";
+import type { IntakeFormInput } from "./intake-form";
+import { isListed } from "./model";
+import { roleIdSchema } from "./roles";
+import * as schema from "./schema";
+
+export * from "./intake-form";
+
+/**
+ * Public application intake (E04-REQ-02, 03, 08..13, AD-E4-3, AD-E4-4). Each
+ * operation takes an open transaction and checks nothing about the caller:
+ * `src/access/public.ts` runs them behind the public gate. The intake never
+ * updates an existing person (D5): `addCandidateTx` links by email only.
+ */
+
+/** E04-REQ-13: per network address, applications an hour. */
+export const APPLY_PER_ADDRESS_PER_HOUR = 10;
+/** E04-REQ-13: per email and role, applications a day. */
+export const APPLY_PER_EMAIL_ROLE_PER_DAY = 3;
+/** Attempt rows older than this are deleted by the cron tick. */
+export const ATTEMPT_RETENTION_MS = 2 * 24 * 60 * 60 * 1000;
+
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+
+export type PublicRole = { id: string; title: string; publicDescription: string };
+
+const publicColumns = {
+  id: schema.role.id,
+  title: schema.role.title,
+  publicDescription: schema.role.publicDescription,
+  status: schema.role.status,
+  takesApplications: schema.role.takesApplications,
+};
+
+function toPublic(r: { id: string; title: string; publicDescription: string | null }): PublicRole {
+  return { id: r.id, title: r.title, publicDescription: r.publicDescription ?? "" };
+}
+
+/** E04-REQ-02: roles that are Open with "Take applications online" on, by title. */
+export async function listedRolesTx(tx: Tx): Promise<PublicRole[]> {
+  const rows = await tx
+    .select(publicColumns)
+    .from(schema.role)
+    .where(and(eq(schema.role.status, "open"), eq(schema.role.takesApplications, true)))
+    .orderBy(asc(schema.role.title), asc(schema.role.id));
+  return rows.map(toPublic);
+}
+
+/** E04-REQ-03: one role's public page, or null when unknown or not listed (the page says it isn't taking applications). */
+export async function publicRoleTx(tx: Tx, roleId: string): Promise<PublicRole | null> {
+  if (!roleIdSchema.safeParse(roleId).success) return null;
+  const [row] = await tx.select(publicColumns).from(schema.role).where(eq(schema.role.id, roleId));
+  return row && isListed(row) ? toPublic(row) : null;
+}
+
+const encoder = new TextEncoder();
+const MIN_SECRET_LENGTH = 32;
+
+/**
+ * AD-E4-4: the rate-limit key, HMAC-SHA256 with `FILE_LINK_SECRET` over
+ * `intake:<value>`, hex. No address or email is stored in clear. A missing
+ * or short secret fails closed (throws).
+ */
+export async function intakeKeyHash(value: string, secret: string | undefined = process.env.FILE_LINK_SECRET): Promise<string> {
+  if (!secret || secret.length < MIN_SECRET_LENGTH) throw new Error("FILE_LINK_SECRET is not set (at least 32 characters).");
+  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(`intake:${value}`)));
+  return [...mac].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** The keys one application counts against: its network address, and its email with the role. */
+export async function applyKeys(ip: string | null, email: string | null, roleId: string) {
+  return {
+    address: ip ? await intakeKeyHash(`ip:${ip}`) : null,
+    emailRole: email ? await intakeKeyHash(`email-role:${email.trim().toLowerCase()}:${roleId}`) : null,
+  };
+}
+
+export type RateCheck = "ok" | "rate_ip" | "rate_email";
+
+async function countSince(tx: Tx, keyHash: string, since: Date): Promise<number> {
+  const [row] = await tx
+    .select({ n: count() })
+    .from(schema.intakeAttempt)
+    .where(and(eq(schema.intakeAttempt.kind, "apply"), eq(schema.intakeAttempt.keyHash, keyHash), gte(schema.intakeAttempt.createdAt, since)));
+  return Number(row?.n ?? 0);
+}
+
+/**
+ * E04-REQ-13: refuses the 11th application from one address in an hour and
+ * the 4th for one email and role in a day. An allowed attempt is counted
+ * (one row per key) before the caller saves anything; a refused one is not.
+ * Concurrent checks of one key wait on a transaction-scoped advisory lock.
+ */
+export async function checkRateTx(tx: Tx, keys: { address: string | null; emailRole: string | null }, now: Date = new Date()): Promise<RateCheck> {
+  const present = [keys.address, keys.emailRole].filter((k): k is string => Boolean(k)).sort();
+  for (const k of present) await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${k}, 0))`);
+  if (keys.address && (await countSince(tx, keys.address, new Date(now.getTime() - HOUR_MS))) >= APPLY_PER_ADDRESS_PER_HOUR) return "rate_ip";
+  if (keys.emailRole && (await countSince(tx, keys.emailRole, new Date(now.getTime() - DAY_MS))) >= APPLY_PER_EMAIL_ROLE_PER_DAY) return "rate_email";
+  if (present.length > 0) {
+    await tx.insert(schema.intakeAttempt).values(present.map((keyHash) => ({ id: uuidv7(), kind: "apply" as const, keyHash, createdAt: now })));
+  }
+  return "ok";
+}
+
+/** Deletes attempt rows older than 2 days (the cron tick). Returns how many. */
+export async function pruneAttemptsTx(tx: Tx, now: Date = new Date()): Promise<number> {
+  const deleted = await tx
+    .delete(schema.intakeAttempt)
+    .where(lt(schema.intakeAttempt.createdAt, new Date(now.getTime() - ATTEMPT_RETENTION_MS)))
+    .returning({ id: schema.intakeAttempt.id });
+  return deleted.length;
+}
+
+/** A file already checked and stored under `storageKey`, to attach in the intake transaction. */
+export type StoredIntakeFile = {
+  documentId: string;
+  storageKey: string;
+  fileName: string;
+  mediaType: DocumentMediaType;
+  sizeBytes: number;
+  sha256: string;
+};
+
+export type SubmittedApplication = AddedCandidate & { documentIds: string[] };
+
+/**
+ * E04-REQ-08, 09: creates (or links, never updates) the person and an
+ * Applied application in the role's first stage on its current setup
+ * version, and attaches the stored files as documents (no uploader). Null
+ * when the role is unknown. Throws HiringInputError `role_not_accepting`
+ * when the role is not listed and `duplicate_application` for a repeat.
+ */
+export async function submitApplicationTx(
+  tx: Tx,
+  roleId: string,
+  input: IntakeFormInput,
+  files: StoredIntakeFile[],
+): Promise<SubmittedApplication | null> {
+  const added = await addCandidateTx(
+    tx,
+    roleId,
+    { name: input.name, email: input.email, phone: input.phone, source: null },
+    { origin: "applied", actorUserId: null, allowSamePerson: true },
+  );
+  if (!added) return null;
+  const documentIds: string[] = [];
+  for (const file of files) {
+    const attached = await attachDocumentTx(tx, { ...file, applicationId: added.applicationId, actorUserId: null });
+    if (!attached) throw new Error("intake: the new application vanished");
+    documentIds.push(attached.documentId);
+  }
+  return { ...added, documentIds };
+}
