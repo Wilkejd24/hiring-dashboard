@@ -87,7 +87,7 @@ Lint fails if code outside `src/platform/` imports `pg`, `resend` or the Drizzle
 
 ## Messages
 
-Story 5.1 (Epic 5): the hiring manager emails one candidate from the profile (`src/comms/`, `src/access/messages.ts`, migration `0012_messages`).
+Story 5.1 (Epic 5): the hiring manager emails one candidate from the profile (`src/comms/`, `src/access/messages.ts`, migration `0012_messages`). It ships in two PRs: 5.1a (this foundation: tables, send-and-record, the system send for Epic 4; no screen sends anything) and 5.1b (the Messages card and Send message dialog described below).
 
 - **Messages card** (profile, right column above Notes; first on narrow screens): every message on the application, newest first, with kind (Update or Decision), subject, status (Sent, Sending…, Failed), sender, time and the address it went to; **Show message** opens the full text. Everyone who can view the profile sees it (interviewers too). **Send message** appears only for `message.send` (hiring manager, admin) and only when the candidate has an email address; otherwise one line says why.
 - **Send message dialog:** choose a template (or none); the server fills its fill-ins and the dialog shows the result to edit: `{first name}` (first word of the person's name), `{full name}`, `{role title}` (the role's current title), `{sender name}` (the sending user). Matching is exact and case-sensitive. Kind (Update or Decision) comes from the template and can be changed. Subject 1–200 characters on one line, body 1–10,000. A retired template is refused at Send. A subject or body that still holds anything in braces (`{first name}`, `{First name}`) is refused, naming it. Nothing is sent without a person pressing **Send**.

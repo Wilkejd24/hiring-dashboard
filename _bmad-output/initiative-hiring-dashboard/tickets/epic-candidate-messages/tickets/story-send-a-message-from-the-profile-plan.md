@@ -3,7 +3,7 @@ title: 'Send a message from the profile'
 type: feature
 ticket: '1'
 created: '2026-12-15'
-status: in-review
+status: built
 baseline_revision: '67e06ec'
 route: full
 route_source: auto
@@ -89,6 +89,14 @@ context:
 - INV-9: WHEN any message action runs, the system shall record its audit event with no address, subject or body in details.
 
 ## Implementation Notes
+
+- 2026-12-15: implemented by a coding subagent from this plan; review fixes by the same agent (Review Triage Log pass 1).
+- Coordinator additions outside the frozen intent (BMad HQ, agreed with the Epic 4 builder): `queueSystemMessageTx` in the caller's transaction with `send()` after commit; kinds `applicant_link` and `step_sent`; `redacted` column and AD-30; `EMAIL_REPLY_TO`; `SystemMessageInputError` thrown before any SQL; system actor job `comms`.
+- Migration renumbered to `0012_messages` after merging main (`0011_wipe_applicant_data`, PR #33). `drizzle-kit generate`: no schema changes.
+- Split for BMad HQ: PR 5.1a = foundation (schema, migration, `src/comms`, `src/access/messages.ts`, email adapter, history text, integration tests, README); PR 5.1b = Messages card, Send dialog, server actions, profile page, e2e.
+- `tests/integration/migrations.test.ts` needs `createrole_self_grant='set, inherit'` on the local `hd` role (not a superuser here); set for the run and reset after. Not a code change.
+- Verification (2026-12-15, on the merged tree): typecheck and lint clean; `npm test` 36 files, 473 passed; `npm run e2e -- --trace off` 17 passed (Chromium 1243 via a scratch `PLAYWRIGHT_BROWSERS_PATH` symlink). The 5.1a branch alone: `npm test` 473 passed.
+- Not yet checked against real Resend: the deployed-preview check is the hiring manager's (story Verify line).
 
 ## Plan Change Log
 
