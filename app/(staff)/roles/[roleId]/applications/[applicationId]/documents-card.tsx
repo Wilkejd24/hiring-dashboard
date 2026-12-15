@@ -168,7 +168,7 @@ export function DocumentsCard({
 
   return (
     <div
-      className={`order-2 rounded-lg border bg-white p-5 ${dragging ? "border-terracotta" : "border-alabaster"}`}
+      className={`rounded-lg border bg-white p-5 ${dragging ? "border-terracotta" : "border-alabaster"}`}
       data-testid="documents-card"
       {...dropProps}
     >

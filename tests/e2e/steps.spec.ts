@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE, E2E_SERVER_LOG } from "../../playwright.config";
+import { openTab } from "./profile-tabs";
 
 /**
  * Story 4.3 (E04-UJ-3, E04-UJ-4): set up steps → apply → send → answer on /my at 360px → the profile shows the answers.
@@ -203,9 +204,10 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await hm.goto(`/roles/${roleId}`);
   await expect(hm.getByTestId("step-count").first()).toHaveText("0 of 3 done");
   await hm.getByRole("link", { name: APPLICANT.name }).click();
+  await openTab(hm, "Application");
   const card = hm.getByTestId("steps-card");
-  await expect(card.getByTestId("form-answers")).toContainText(FORM_Q);
-  await expect(card.getByTestId("form-answers")).toContainText("North campus");
+  await expect(hm.getByTestId("form-answers")).toContainText(FORM_Q);
+  await expect(hm.getByTestId("form-answers")).toContainText("North campus");
   await expect(card.getByTestId("step-state")).toHaveText(["Not sent", "Not sent", "Not sent"]);
   // Story 4.4: the form's Enneagram result is on the profile.
   const assessmentsCard = hm.getByTestId("assessments-card");
@@ -218,7 +220,9 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await card.getByTestId("step-row").first().getByRole("button", { name: "Send" }).click();
   await expect(hm.getByTestId("saved-message")).toHaveText("Sent to Ignatius.");
   await expect(card.getByTestId("step-state").first()).toHaveText("To do");
+  await openTab(hm, "Activity");
   await expect(hm.getByTestId("history-card")).toContainText("sent the step “About you”");
+  await openTab(hm, "Application");
   await expect.poll(async () => (await emailsTo(APPLICANT.email)).length).toBeGreaterThan(before);
   const email = (await emailsTo(APPLICANT.email)).at(-1)!;
   expect(email.subject).toBe("A next step for your application");
@@ -261,6 +265,7 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await expect(answers).toContainText("I have led family ministry for six years.");
   await expect(answers).toContainText(ANSWER_2);
   await expect(card.getByTestId("step-row").first().getByRole("button", { name: "Ask again" })).toBeVisible();
+  await openTab(hm, "Activity");
   await expect(hm.getByTestId("history-card")).toContainText("Ignatius sent “About you”");
   await hm.goto(`/roles/${roleId}`);
   await expect(hm.getByTestId("step-count").first()).toHaveText("1 of 3 done");
@@ -273,6 +278,7 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
 
   // E04-REQ-32 and storage blocked: Ask again, then answer on a device whose localStorage throws; the form still sends.
   await hm.getByRole("link", { name: APPLICANT.name }).click();
+  await openTab(hm, "Application");
   const beforeAsk = (await emailsTo(APPLICANT.email)).length;
   await card.getByTestId("step-row").first().getByRole("button", { name: "Ask again" }).click();
   await expect(hm.getByTestId("saved-message")).toHaveText("Asked Ignatius again.");
@@ -377,6 +383,7 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await expect(discRow.getByTestId("assessment-current")).toContainText("I / S");
   await expect(discRow.getByTestId("assessment-current")).toContainText(`Recorded by ${HM_NAME}`);
   await expect(discRow.getByTestId("assessment-earlier")).toContainText("Earlier (1)");
+  await openTab(hm, "Activity");
   await expect(hm.getByTestId("history-card")).toContainText("recorded an assessment result: DISC");
   await hm.goto(`/roles/${roleId}`);
   await expect(hm.getByTestId("step-count").first()).toHaveText("3 of 3 done");

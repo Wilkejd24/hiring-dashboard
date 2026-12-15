@@ -46,7 +46,7 @@ export function SafeguardChecklistCard({
   }
 
   return (
-    <div className="order-3 rounded-lg border border-alabaster bg-white p-5" data-testid="safeguard-checklist">
+    <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="safeguard-checklist">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="m-0">Works-with-minors checklist</h4>
         <span

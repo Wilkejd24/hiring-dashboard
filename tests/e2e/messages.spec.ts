@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { openTab } from "./profile-tabs";
 
 /** Story 5.1 (E05-UJ-1): send a message from the profile, through the capture transport. */
 
@@ -93,6 +94,7 @@ test("the hiring manager sends an edited templated message; it shows Sent and in
   // E05-REQ-07: no email address, no Send message, one line why.
   await hm.goto(roleUrl);
   await addCandidate(hm, "Pat Noemail");
+  await openTab(hm, "Activity");
   const patCard = hm.getByTestId("messages-card");
   await expect(patCard.getByTestId("messages-no-email")).toHaveText("Pat has no email address, so messages can't be sent.");
   await expect(hm.getByRole("button", { name: "Message", exact: true })).toHaveCount(0);
@@ -102,6 +104,7 @@ test("the hiring manager sends an edited templated message; it shows Sent and in
   // E05-REQ-01..03: template → server-filled draft → edit → Send.
   await hm.goto(roleUrl);
   const samUrl = await addCandidate(hm, "Sam Rivera", CANDIDATE_EMAIL);
+  await openTab(hm, "Activity");
   const card = hm.getByTestId("messages-card");
   await expect(card).toContainText("No messages or logged contacts yet.");
   await hm.getByRole("button", { name: "Message", exact: true }).click();
@@ -125,6 +128,7 @@ test("the hiring manager sends an edited templated message; it shows Sent and in
   await expect(dialog).toBeHidden();
   await expect(hm.getByTestId("saved-message")).toHaveText("Message sent");
 
+  await openTab(hm, "Activity");
   // E05-REQ-13: on the card with kind, subject, status, sender; full text on request.
   const row = card.getByTestId("message");
   await expect(row).toHaveCount(1);
@@ -168,7 +172,7 @@ test("the hiring manager sends an edited templated message; it shows Sent and in
   // D7: the interviewer sees the message but has no Send message.
   const ivy = await (await browser.newContext()).newPage();
   await signIn(ivy, IVY_EMAIL);
-  await ivy.goto(samUrl);
+  await ivy.goto(`${samUrl}?tab=activity`);
   const ivyCard = ivy.getByTestId("messages-card");
   await expect(ivyCard.getByTestId("message-subject")).toHaveText("A quick update");
   await expect(ivy.getByRole("button", { name: "Message", exact: true })).toHaveCount(0);
@@ -240,7 +244,7 @@ test("an open candidate with no contact for 15 days is flagged; logging a call c
   await expect(roleRow.getByTestId("role-no-contact-count")).toHaveText("⚠ 1 with no reply in 14+ days");
 
   // E05-REQ-26 on the profile; E05-REQ-28, 29: log a phone call today.
-  await hm.goto(noraUrl);
+  await hm.goto(`${noraUrl}?tab=activity`);
   await expect(hm.getByTestId("profile-last-contact")).toHaveText("⚠ No reply in 15 days");
   const card = hm.getByTestId("messages-card");
   await card.getByRole("button", { name: "Log contact" }).click();
@@ -279,7 +283,7 @@ test("an open candidate with no contact for 15 days is flagged; logging a call c
   await expect(roleRow.getByTestId("role-no-contact-count")).toHaveCount(0);
 
   // E05-REQ-29: a Sent message comes before a contact logged for an earlier day, though logged after it.
-  await hm.goto(fredUrl);
+  await hm.goto(`${fredUrl}?tab=activity`);
   const fredCard = hm.getByTestId("messages-card");
   await hm.getByRole("button", { name: "Message", exact: true }).click();
   const send = hm.getByTestId("send-message-dialog");
@@ -299,7 +303,7 @@ test("an open candidate with no contact for 15 days is flagged; logging a call c
   // D7: the interviewer sees the logged contacts but has no Log contact.
   const ivy = await (await browser.newContext()).newPage();
   await signIn(ivy, IVY_EMAIL);
-  await ivy.goto(noraUrl);
+  await ivy.goto(`${noraUrl}?tab=activity`);
   const ivyCard = ivy.getByTestId("messages-card");
   await expect(ivyCard.getByTestId("logged-contact")).toHaveCount(2);
   await expect(ivyCard.getByRole("button", { name: "Log contact" })).toHaveCount(0);

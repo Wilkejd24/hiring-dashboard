@@ -104,7 +104,7 @@ export function MessagesCard({
   const [logging, setLogging] = useState(false);
   const list = entries(messages, contacts);
   return (
-    <div className="order-1 rounded-lg border border-alabaster bg-white p-5" data-testid="messages-card">
+    <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="messages-card">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="m-0">Messages</h4>
         {canSend ? (

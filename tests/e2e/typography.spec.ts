@@ -213,7 +213,7 @@ test("every staff page and the sign-in page use readable sans type (story 2.6)",
   await admin.keyboard.press("Escape");
 
   // The reopened profile. REQ-05: the reason is upright with a left rule.
-  await admin.goto(ruthUrl);
+  await admin.goto(`${ruthUrl}?tab=activity`);
   await expectReadableType(admin, "Profile (reopened)");
   const reason = admin.getByTestId("history-reason").filter({ hasText: "Not enough experience with volunteers" });
   await expect(reason).toHaveCSS("font-style", "normal");
