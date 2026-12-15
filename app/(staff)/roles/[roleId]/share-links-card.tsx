@@ -1,0 +1,332 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import type { ShareLinkItem } from "@/src/access/share-links";
+import { formatDay, formatDayTime } from "../../format";
+import { createShareLinkAction, revokeShareLinkAction, setShareLinkCandidatesAction } from "../share-link-actions";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../ui";
+
+export type PickableCandidate = { id: string; name: string };
+
+type Problem = { message: string; fields?: Record<string, string> } | null;
+
+function CandidatePicks({ candidates, picked, onChange }: { candidates: PickableCandidate[]; picked: Set<string>; onChange: (next: Set<string>) => void }) {
+  if (candidates.length === 0) return <p className="text-sm text-[#6d6a66]">No open candidates to share.</p>;
+  return (
+    <fieldset className="max-h-64 overflow-y-auto rounded-md border border-alabaster px-3 py-2">
+      <legend className="eyebrow px-1">Candidates</legend>
+      {candidates.map((c) => (
+        <label key={c.id} className="flex min-h-9 items-center gap-2 text-base">
+          <input
+            type="checkbox"
+            checked={picked.has(c.id)}
+            onChange={(e) => {
+              const next = new Set(picked);
+              if (e.target.checked) next.add(c.id);
+              else next.delete(c.id);
+              onChange(next);
+            }}
+          />
+          {c.name}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+/** E03-REQ-15, 16: label and picks; then the address once, with Copy. */
+function CreateDialog({ roleId, candidates, onClose }: { roleId: string; candidates: PickableCandidate[]; onClose: () => void }) {
+  const router = useRouter();
+  const [label, setLabel] = useState("");
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [problem, setProblem] = useState<Problem>(null);
+  const [address, setAddress] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [pending, start] = useTransition();
+
+  function create() {
+    setProblem(null);
+    start(async () => {
+      try {
+        const result = await createShareLinkAction(roleId, { label, applicationIds: [...picked] });
+        if (!result.ok) {
+          setProblem({ message: result.error.message, fields: result.error.fields });
+          return;
+        }
+        setAddress(result.data.address);
+      } catch {
+        setProblem({ message: "Couldn't save. Check your connection and try again." });
+      }
+    });
+  }
+
+  async function copy() {
+    if (!address) return;
+    try {
+      await navigator.clipboard.writeText(address);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  function done() {
+    setAddress(null);
+    onClose();
+    router.refresh();
+  }
+
+  return (
+    <Dialog open onClose={address ? done : onClose} title={address ? "Link created" : "Share candidates"} testId="share-link-dialog">
+      {address ? (
+        <div className="flex flex-col gap-3">
+          <p className="text-base">
+            Copy the address now and send it to the committee. <b>It is shown only this once.</b>
+          </p>
+          <label htmlFor="share-address" className="eyebrow">
+            Link address
+          </label>
+          <input id="share-address" readOnly value={address} className={inputClass} onFocus={(e) => e.currentTarget.select()} data-testid="share-address" />
+          <div className="flex items-center justify-end gap-2">
+            {copied ? (
+              <span role="status" className="text-sm font-semibold">
+                Copied
+              </span>
+            ) : null}
+            <button type="button" className={secondaryButton} onClick={() => void copy()}>
+              Copy
+            </button>
+            <button type="button" className={primaryButton} onClick={done}>
+              Done
+            </button>
+          </div>
+        </div>
+      ) : (
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            create();
+          }}
+        >
+          <p className="text-sm text-[#5e5b58]">
+            The link shows only the candidates you pick: name, writeup and documents. Anyone with the link can open it until you revoke it or
+            the role is Filled or Closed.
+          </p>
+          <div>
+            <label htmlFor="share-label" className="eyebrow mb-1 block">
+              Label
+            </label>
+            <input
+              id="share-label"
+              value={label}
+              maxLength={60}
+              onChange={(e) => setLabel(e.target.value)}
+              placeholder="Personnel committee"
+              className={inputClass}
+              aria-invalid={problem?.fields?.label ? true : undefined}
+            />
+            <FieldError id="share-label-error" message={problem?.fields?.label} />
+          </div>
+          <CandidatePicks candidates={candidates} picked={picked} onChange={setPicked} />
+          <FieldError id="share-picks-error" message={problem?.fields?.applicationIds} />
+          {problem && !problem.fields ? <ErrorBox>{problem.message}</ErrorBox> : null}
+          <div className="flex justify-end gap-2">
+            <button type="button" className={textButton} onClick={onClose}>
+              Cancel
+            </button>
+            <button type="submit" className={primaryButton} disabled={pending}>
+              {pending ? "Create link…" : "Create link"}
+            </button>
+          </div>
+        </form>
+      )}
+    </Dialog>
+  );
+}
+
+/** E03-REQ-18: add and remove picks on an Active link. */
+function EditDialog({ link, candidates, onClose }: { link: ShareLinkItem; candidates: PickableCandidate[]; onClose: () => void }) {
+  const router = useRouter();
+  const start0 = new Set(link.applicationIds);
+  const [picked, setPicked] = useState<Set<string>>(start0);
+  const [problem, setProblem] = useState<Problem>(null);
+  const [pending, start] = useTransition();
+  const open = new Set(candidates.map((c) => c.id));
+
+  function save() {
+    const add = [...picked].filter((id) => !start0.has(id));
+    // Only open candidates are listed; picks of ended applications stay as they are.
+    const remove = [...start0].filter((id) => open.has(id) && !picked.has(id));
+    setProblem(null);
+    start(async () => {
+      try {
+        const result = await setShareLinkCandidatesAction(link.id, { add, remove });
+        if (!result.ok) {
+          setProblem({ message: result.error.message });
+          return;
+        }
+        onClose();
+        announceSaved("Link updated");
+        router.refresh();
+      } catch {
+        setProblem({ message: "Couldn't save. Check your connection and try again." });
+      }
+    });
+  }
+
+  return (
+    <Dialog open onClose={onClose} title={`Candidates on “${link.label}”`} testId="share-link-edit-dialog">
+      <div className="flex flex-col gap-3">
+        <CandidatePicks candidates={candidates} picked={picked} onChange={setPicked} />
+        {problem ? <ErrorBox>{problem.message}</ErrorBox> : null}
+        <div className="flex justify-end gap-2">
+          <button type="button" className={textButton} onClick={onClose}>
+            Cancel
+          </button>
+          <button type="button" className={primaryButton} disabled={pending} onClick={save}>
+            {pending ? "Save…" : "Save"}
+          </button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
+/** E03-REQ-21: revoke, after a confirmation. */
+function RevokeDialog({ link, onClose }: { link: ShareLinkItem; onClose: () => void }) {
+  const router = useRouter();
+  const [problem, setProblem] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  function revoke() {
+    setProblem(null);
+    start(async () => {
+      try {
+        const result = await revokeShareLinkAction(link.id);
+        if (!result.ok) {
+          setProblem(result.error.message);
+          return;
+        }
+        onClose();
+        announceSaved("Link revoked");
+        router.refresh();
+      } catch {
+        setProblem("Couldn't save. Check your connection and try again.");
+      }
+    });
+  }
+  return (
+    <Dialog open onClose={onClose} title={`Revoke “${link.label}”?`} testId="share-link-revoke-dialog">
+      <p className="text-base">The link stops working at once, for everyone who has it. It can&apos;t be turned back on; create a new link instead.</p>
+      {problem ? (
+        <div className="mt-3">
+          <ErrorBox>{problem}</ErrorBox>
+        </div>
+      ) : null}
+      <div className="mt-4 flex justify-end gap-2">
+        <button type="button" className={textButton} onClick={onClose}>
+          Cancel
+        </button>
+        <button type="button" className={primaryButton} disabled={pending} onClick={revoke}>
+          {pending ? "Revoke link…" : "Revoke link"}
+        </button>
+      </div>
+    </Dialog>
+  );
+}
+
+type Open = { kind: "create" } | { kind: "edit"; link: ShareLinkItem } | { kind: "revoke"; link: ShareLinkItem } | null;
+
+/**
+ * The role page's Share links card (E03-REQ-15..24, 35). Everyone who sees
+ * the role reads the list; `canManage` (`share_link.manage`) shows Share
+ * candidates, Edit candidates and Revoke. `shareable`: the role is Open or On hold.
+ */
+export function ShareLinksCard({
+  roleId,
+  links,
+  openedCount,
+  candidates,
+  canManage,
+  shareable,
+}: {
+  roleId: string;
+  links: ShareLinkItem[];
+  openedCount: number;
+  candidates: PickableCandidate[];
+  canManage: boolean;
+  shareable: boolean;
+}) {
+  const [open, setOpen] = useState<Open>(null);
+  return (
+    <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="share-links-card">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="m-0">Share links</h4>
+        {canManage && shareable ? (
+          <button type="button" className={secondaryButton} onClick={() => setOpen({ kind: "create" })}>
+            Share candidates
+          </button>
+        ) : null}
+      </div>
+      <p className="mt-1 text-sm text-[#5e5b58] tabular-nums" data-testid="link-opened-count">
+        Opened through a link: {openedCount}
+      </p>
+      {links.length === 0 ? (
+        <p className="mt-2 text-sm text-[#6d6a66]">No share links yet.</p>
+      ) : (
+        <ul className="mt-2">
+          {links.map((l) => (
+            <li key={l.id} className="border-t border-alabaster py-3" data-testid="share-link-row">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="flex flex-wrap items-center gap-2">
+                  <b data-testid="share-link-label">{l.label}</b>
+                  <span
+                    className={`rounded-sm px-2 py-0.5 text-xs font-semibold ${l.status === "active" ? "bg-[color-mix(in_srgb,var(--ccc-sage)_20%,white)]" : "border border-clay bg-white"}`}
+                    data-testid="share-link-status"
+                  >
+                    {l.status === "active" ? "Active" : l.revokeReason === "role_ended" ? "Revoked (role ended)" : "Revoked"}
+                  </span>
+                  <span className="text-sm tabular-nums" data-testid="share-link-count">
+                    {l.candidateCount} {l.candidateCount === 1 ? "candidate" : "candidates"}
+                  </span>
+                </span>
+                {canManage && l.status === "active" ? (
+                  <span className="flex gap-2">
+                    <button type="button" className={secondaryButton} onClick={() => setOpen({ kind: "edit", link: l })}>
+                      Edit candidates
+                    </button>
+                    <button type="button" className={secondaryButton} onClick={() => setOpen({ kind: "revoke", link: l })}>
+                      Revoke
+                    </button>
+                  </span>
+                ) : null}
+              </div>
+              <p className="mt-1 text-[13px] font-semibold text-[#6d6a66]">
+                Created by {l.createdByName} · {formatDay(l.createdAt)}
+                {l.revokedAt ? ` · revoked ${formatDay(l.revokedAt)}` : ""}
+              </p>
+              {l.viewers.length > 0 ? (
+                <ul className="mt-1 text-sm" data-testid="share-link-viewers">
+                  {l.viewers.map((v) => (
+                    <li key={v.id} data-testid="share-link-viewer">
+                      <span className="font-semibold">{v.name}</span>{" "}
+                      <span className="text-[#6d6a66] tabular-nums">
+                        first opened {formatDayTime(v.firstSeenAt)} · last {formatDayTime(v.lastSeenAt)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-1 text-sm text-[#6d6a66]">Not opened yet.</p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {open?.kind === "create" ? <CreateDialog roleId={roleId} candidates={candidates} onClose={() => setOpen(null)} /> : null}
+      {open?.kind === "edit" ? <EditDialog link={open.link} candidates={candidates} onClose={() => setOpen(null)} /> : null}
+      {open?.kind === "revoke" ? <RevokeDialog link={open.link} onClose={() => setOpen(null)} /> : null}
+    </div>
+  );
+}

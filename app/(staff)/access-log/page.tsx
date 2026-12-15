@@ -107,6 +107,8 @@ export default async function AccessLogPage({
                       <span>System</span>
                     ) : e.details.actor === "public" ? (
                       <span>Public form</span>
+                    ) : e.details.actor === "link" ? (
+                      <span>Share link</span>
                     ) : (
                       <span>Not signed in</span>
                     )}
