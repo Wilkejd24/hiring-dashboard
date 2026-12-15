@@ -24,7 +24,7 @@ context:
 
 ## Intent
 
-**Traces:** E03-REQ-01, E03-REQ-02, E03-REQ-03, E03-REQ-04, E03-REQ-05, E03-REQ-06, E03-REQ-07, E03-REQ-47, E03-REQ-49, E03-REQ-50; INV-1, INV-9
+**Traces:** E03-REQ-01, E03-REQ-02, E03-REQ-03, E03-REQ-04, E03-REQ-05, E03-REQ-06, E03-REQ-07, E03-REQ-51, E03-REQ-52, E03-REQ-53; INV-1, INV-9
 
 **Problem:** The hiring manager and Chad write the candidate writeup outside the app (a document emailed to the committee); the profile has nowhere to keep it.
 
@@ -49,8 +49,8 @@ context:
 | E03-REQ-05 | Stale save | base 1, stored 2 | `conflict` with stored texts, version and editor | nothing written |
 | E03-REQ-07 | Too long | 10,001 characters in either text | `invalid_input` with field message | nothing written |
 | Empty | all four blank | first save | `invalid_input` "Write something first." | nothing written |
-| E03-REQ-49 | No permission | interviewer, null actor or deactivated user | `forbidden`; `refused` event `writeup.updated` | — |
-| E03-REQ-50 | Admin | admin saves | allowed | — |
+| E03-REQ-53 | No permission | interviewer, null actor or deactivated user | `forbidden`; `refused` event `writeup.updated` | — |
+| E03-REQ-52 | Admin | admin saves | allowed | — |
 | Unknown | bad or unknown application id | any | `not_found` | no allowed event |
 
 </frozen-after-approval>
@@ -76,7 +76,7 @@ context:
 
 **Execution:**
 - [ ] `src/hiring/model.ts`, `src/hiring/schema.ts`, migration `0011` -- schema and kinds -- AD-29, AD-30
-- [ ] `src/hiring/writeups.ts`, `src/access/writeups.ts`, `src/identity/permissions.ts`, `src/access/candidates.ts` -- domain and gate -- E03-REQ-01..07, 47, 49, 50
+- [ ] `src/hiring/writeups.ts`, `src/access/writeups.ts`, `src/identity/permissions.ts`, `src/access/candidates.ts` -- domain and gate -- E03-REQ-01..07, 51, 52, 53
 - [ ] `app/(staff)/roles/actions.ts`, `writeup-card.tsx`, `page.tsx`, `history-card.tsx`, `stage-editor.tsx` -- UI -- E03-REQ-02, 05, 06
 - [ ] `tests/integration/writeups.test.ts` (new), `helpers.ts`, `permissions.test.ts` if it enumerates the table -- every matrix row, audit details id-only
 - [ ] `tests/e2e/writeup.spec.ts` (new) -- HM writes, interviewer edits, stale tab refused with newer text, history lists both
