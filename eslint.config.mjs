@@ -59,7 +59,7 @@ const config = [
     rules: { "no-restricted-imports": ["error", pagesThroughAccess] },
   },
   {
-    files: ["src/core/**", "src/identity/**", "src/hiring/**", "src/comms/**"],
+    files: ["src/core/**", "src/identity/**", "src/hiring/**", "src/comms/**", "src/records/**"],
     rules: { "no-restricted-imports": ["error", { ...platformOnly, patterns: [...platformOnly.patterns, ...notAccess] }] },
   },
   {
