@@ -24,11 +24,11 @@ export type UserActor = {
 
 /**
  * A job with no signed-in user (AD-17): text extraction, E04's automatic
- * sends through Comms (E05 AD-25), E06's purge later. It holds
+ * sends through Comms (E05 AD-25), E06's daily purge (story 6.7). It holds
  * no permission, so `withAccess` refuses it; its events are written by
  * `recordSystemEvent` with no user and `details.actor: "system"`.
  */
-export type SystemActor = { kind: "system"; job: "text_extraction" | "comms" | "intake_prune" | "applicant_link" };
+export type SystemActor = { kind: "system"; job: "text_extraction" | "comms" | "intake_prune" | "applicant_link" | "purge" };
 
 /**
  * Someone not signed in using the public application form (AD-E4-1). It
@@ -64,6 +64,8 @@ export const PUBLIC_ACTOR: PublicActor = { kind: "public" };
 export const APPLICANT_LINK_ACTOR: SystemActor = { kind: "system", job: "applicant_link" };
 /** E04's automatic sends through Comms (`queueSystemMessageTx`). */
 export const COMMS_ACTOR: SystemActor = { kind: "system", job: "comms" };
+/** Story 6.7: the daily purge (E06-REQ-11..15a). */
+export const RETENTION_JOB_ACTOR: SystemActor = { kind: "system", job: "purge" };
 
 export type { DbOrTx, Tx };
 

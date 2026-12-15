@@ -3,7 +3,7 @@ import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getRecordsPage, type RecordsPage } from "@/src/access/records";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
-import { formatDay, formatUtcDay } from "../format";
+import { formatDay, formatDayTime, formatUtcDay } from "../format";
 import { Refused } from "../refused";
 import { SavedMessage } from "../roles/ui";
 import { ExportSystemLink } from "./export-link";
@@ -11,12 +11,15 @@ import { ReleaseHoldButton } from "./hold-controls";
 
 export const dynamic = "force-dynamic";
 
+const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+
 const th = "px-4 py-2 text-[13px] font-semibold text-espresso";
 
 /**
  * Records (story 6.6, E06-REQ-01, 02, 07, 15): the retention period, when the
  * purge starts, the active legal holds, and the applications whose purge date
- * is within the notice window or already past. `record.manage` only.
+ * is within the notice window or already past, and the last daily purge run
+ * (story 6.7, counts only). `record.manage` only.
  */
 export default async function RecordsPageView() {
   const staff = await requireStaffSession();
@@ -47,6 +50,28 @@ export default async function RecordsPageView() {
           </dd>
           <dt className="eyebrow self-center">Purge starts</dt>
           <dd data-testid="purge-starts-on">{formatUtcDay(page.purgeStartsOn)}</dd>
+          <dt className="eyebrow self-center">Last purge</dt>
+          <dd data-testid="last-purge">
+            {page.purge.lastRun ? (
+              <>
+                {formatDayTime(page.purge.lastRun.finishedAt, now)} — {plural(page.purge.lastRun.applicationsPurged, "application")} purged
+                {page.purge.lastRun.applicationsFailed > 0 ? (
+                  <span className="block" data-testid="purge-failed">
+                    {page.purge.lastRun.applicationsFailed} couldn&apos;t be purged; they&apos;ll be tried again in {page.purge.retryDays} days.
+                  </span>
+                ) : null}
+                {page.purge.lastRun.applicationsSkipped > 0 ? (
+                  <span className="block" data-testid="purge-skipped">
+                    {page.purge.lastRun.applicationsSkipped} left alone because a legal hold or a change came in during the run.
+                  </span>
+                ) : null}
+              </>
+            ) : (
+              "Not run yet. The purge runs once a day."
+            )}
+          </dd>
+          <dt className="eyebrow self-center">Files waiting to be deleted</dt>
+          <dd data-testid="files-pending">{page.purge.filesPending}</dd>
         </dl>
         <p className="mt-3 text-sm text-[#6d6a66]">
           The clock starts when a role is marked Filled or Closed (imported applications: their decision date). Reopening a role
