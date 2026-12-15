@@ -3,7 +3,7 @@ title: 'Committee feedback and both votes'
 type: feature
 ticket: 4
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: '59dcc76'
 route: full
 route_source: auto
@@ -80,6 +80,8 @@ context:
 - WHEN the hiring manager records Recommended then Approved, the hiring dashboard shall show both votes with dates on the profile and the candidate list and offer to record the hire.
 
 ## Implementation Notes
+
+- Preview check (hiring manager, Safari, 2026-12-15): all 7 vote and count checks passed on the deployed preview (main 42f5f97, with #73 and migration 0025_vote_entered_after_hire).
 
 - Migration is `0023_committee_feedback_and_votes` (built as `0017`, renumbered through `0019` and `0020` as main took those numbers, then `0023` after main's `0022`, since `0021` would sort below it; shipped in #55). drizzle-kit first proposed `0016_…` and overwrote `0016_snapshot.json`; renamed and restored per README). It ends with `REVOKE UPDATE ON "application_vote" FROM hiring_app;`; `audit-permanent.test.ts` now expects SELECT, INSERT, DELETE on that table.
 - The church date helper reused is `churchDate`, moved to `src/core/church-date.ts` by review fix 1; `src/comms/model.ts` re-exports it.
