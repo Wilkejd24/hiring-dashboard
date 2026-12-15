@@ -1,0 +1,320 @@
+import { asc, eq, getTableColumns, getTableName, inArray, or } from "drizzle-orm";
+import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
+import { loggedContact, message } from "@/src/comms/schema";
+import { document, documentText, person, user } from "@/src/core/schema";
+import { safeZipName, type ZipInput } from "@/src/core/zip-stream";
+import { currentByRole, versionsOf } from "@/src/hiring/candidates";
+import { RETENTION_PERIOD_LABEL } from "@/src/hiring/retention";
+import {
+  applicantLink,
+  application,
+  applicationDocument,
+  applicationFormAnswer,
+  applicationHistory,
+  assessmentResult,
+  candidateStep,
+  candidateWriteup,
+  legalHold,
+  note,
+  role,
+  safeguardCheck,
+  shareLink,
+  shareLinkApplication,
+  stepSubmission,
+} from "@/src/hiring/schema";
+import { stageLabel, stageLabelText } from "@/src/hiring/setup-definition";
+import type { Tx } from "@/src/platform/db";
+
+/**
+ * One candidate's complete record (story 6.8, E06-REQ-16, 17, 19, INV-7):
+ * every row of every table that holds the candidate's data, read in one
+ * transaction, and the ZIP entries that carry it. Story 6.9 reuses both for
+ * each candidate folder of the whole-system export.
+ *
+ * Rows go out whole (every column), dates as ISO UTC, so a new column is
+ * exported without a change here. Left out: generated search vectors and
+ * token hashes (credentials, not the candidate's data). Each column that
+ * references a staff user gains that user's name beside it. Audit events are
+ * never exported.
+ */
+
+/**
+ * Every table read for a candidate. The guard test checks that each table
+ * whose foreign keys reach `application` or `person` is listed here.
+ */
+export const CANDIDATE_EXPORT_TABLES: readonly PgTable[] = [
+  person,
+  document,
+  documentText,
+  application,
+  applicationHistory,
+  note,
+  applicationDocument,
+  applicantLink,
+  candidateWriteup,
+  applicationFormAnswer,
+  candidateStep,
+  stepSubmission,
+  assessmentResult,
+  shareLinkApplication,
+  legalHold,
+  safeguardCheck,
+  message,
+  loggedContact,
+];
+
+export const CANDIDATE_EXPORT_TABLE_NAMES: readonly string[] = CANDIDATE_EXPORT_TABLES.map((t) => getTableName(t));
+
+/** Columns never exported: generated search vectors and token hashes. */
+const OMITTED = new Set(["search", "tokenHash"]);
+
+type Row = Record<string, unknown>;
+type Json = Record<string, unknown>;
+
+const staffColumnCache = new Map<PgTable, string[]>();
+
+/** The property names of `table`'s columns that reference `user`. */
+function staffColumns(table: PgTable): string[] {
+  const cached = staffColumnCache.get(table);
+  if (cached) return cached;
+  const columns = Object.entries(getTableColumns(table));
+  const keys: string[] = [];
+  for (const fk of getTableConfig(table).foreignKeys) {
+    const ref = fk.reference();
+    if (getTableName(ref.foreignTable) !== getTableName(user)) continue;
+    for (const column of ref.columns) {
+      const key = columns.find(([, c]) => c === column)?.[0];
+      if (key) keys.push(key);
+    }
+  }
+  staffColumnCache.set(table, keys);
+  return keys;
+}
+
+/** `createdBy` → `createdByName`; `actorUserId` → `actorUserName`. */
+const nameKey = (key: string) => (key.endsWith("Id") ? `${key.slice(0, -2)}Name` : `${key}Name`);
+
+function collectStaff(table: PgTable, rows: Row[], into: Set<string>) {
+  const keys = staffColumns(table);
+  for (const row of rows) for (const key of keys) if (typeof row[key] === "string") into.add(row[key] as string);
+}
+
+function serialize(table: PgTable, row: Row, staff: Map<string, string>, omit: readonly string[] = []): Json {
+  const out: Json = {};
+  const staffKeys = staffColumns(table);
+  for (const [key, value] of Object.entries(row)) {
+    if (OMITTED.has(key) || omit.includes(key)) continue;
+    if (value instanceof Uint8Array) continue;
+    out[key] = value instanceof Date ? value.toISOString() : value;
+    if (staffKeys.includes(key)) out[nameKey(key)] = typeof value === "string" ? (staff.get(value) ?? null) : null;
+  }
+  return out;
+}
+
+/** Where a document sits in the ZIP. */
+export function documentPath(documentId: string, fileName: string): string {
+  return `documents/${documentId}-${safeZipName(fileName)}`;
+}
+
+export type CandidateFile = { documentId: string; storageKey: string; path: string; entry: Json };
+
+/** A candidate's record, ready to write. `data` becomes `record.json`. */
+export type CandidateRecord = {
+  personId: string;
+  applicationCount: number;
+  documentCount: number;
+  files: CandidateFile[];
+  data: Json;
+};
+
+const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map((r) => [r.id, r]));
+
+/** Reads everything of one candidate in `tx`. Null when the person does not exist. */
+export async function candidateRecordTx(tx: Tx, personId: string): Promise<CandidateRecord | null> {
+  const [p] = await tx.select().from(person).where(eq(person.id, personId));
+  if (!p) return null;
+  const apps = await tx.select().from(application).where(eq(application.personId, personId)).orderBy(asc(application.createdAt), asc(application.id));
+  const appIds = apps.map((a) => a.id);
+  const roleIds = [...new Set(apps.map((a) => a.roleId))];
+  const none = <T>() => Promise.resolve([] as T[]);
+  const forApps = appIds.length > 0;
+
+  const docs = await tx.select().from(document).where(eq(document.personId, personId)).orderBy(asc(document.uploadedAt), asc(document.id));
+  const docIds = docs.map((d) => d.id);
+  // One query at a time: a transaction is one connection.
+  const texts = docIds.length ? await tx.select().from(documentText).where(inArray(documentText.documentId, docIds)) : [];
+  const appDocs = docIds.length ? await tx.select().from(applicationDocument).where(inArray(applicationDocument.documentId, docIds)) : [];
+
+  const roles = await (roleIds.length ? tx.select({ id: role.id, title: role.title, status: role.status }).from(role).where(inArray(role.id, roleIds)) : none<{ id: string; title: string; status: string }>());
+  const history = await (forApps ? tx.select().from(applicationHistory).where(inArray(applicationHistory.applicationId, appIds)).orderBy(asc(applicationHistory.occurredAt), asc(applicationHistory.id)) : none<typeof applicationHistory.$inferSelect>());
+  const notes = await (forApps ? tx.select().from(note).where(inArray(note.applicationId, appIds)).orderBy(asc(note.createdAt), asc(note.id)) : none<typeof note.$inferSelect>());
+  const writeups = await (forApps ? tx.select().from(candidateWriteup).where(inArray(candidateWriteup.applicationId, appIds)) : none<typeof candidateWriteup.$inferSelect>());
+  const formAnswers = await (forApps ? tx.select().from(applicationFormAnswer).where(inArray(applicationFormAnswer.applicationId, appIds)) : none<typeof applicationFormAnswer.$inferSelect>());
+  const steps = await (forApps ? tx.select().from(candidateStep).where(inArray(candidateStep.applicationId, appIds)).orderBy(asc(candidateStep.sentAt), asc(candidateStep.id)) : none<typeof candidateStep.$inferSelect>());
+  const submissions = await (forApps ? tx.select().from(stepSubmission).where(inArray(stepSubmission.applicationId, appIds)).orderBy(asc(stepSubmission.submittedAt), asc(stepSubmission.id)) : none<typeof stepSubmission.$inferSelect>());
+  const assessments = await (forApps ? tx.select().from(assessmentResult).where(inArray(assessmentResult.applicationId, appIds)).orderBy(asc(assessmentResult.recordedAt), asc(assessmentResult.id)) : none<typeof assessmentResult.$inferSelect>());
+  const picks = await (forApps
+    ? tx
+        .select({ pick: shareLinkApplication, label: shareLink.label })
+        .from(shareLinkApplication)
+        .innerJoin(shareLink, eq(shareLink.id, shareLinkApplication.shareLinkId))
+        .where(inArray(shareLinkApplication.applicationId, appIds))
+        .orderBy(asc(shareLinkApplication.addedAt))
+    : none<{ pick: typeof shareLinkApplication.$inferSelect; label: string }>());
+  const checks = await (forApps ? tx.select().from(safeguardCheck).where(inArray(safeguardCheck.applicationId, appIds)).orderBy(asc(safeguardCheck.item)) : none<typeof safeguardCheck.$inferSelect>());
+  const messages = await (forApps ? tx.select().from(message).where(inArray(message.applicationId, appIds)).orderBy(asc(message.createdAt), asc(message.id)) : none<typeof message.$inferSelect>());
+  const contacts = await (forApps ? tx.select().from(loggedContact).where(inArray(loggedContact.applicationId, appIds)).orderBy(asc(loggedContact.contactedOn), asc(loggedContact.id)) : none<typeof loggedContact.$inferSelect>());
+  const links = await (forApps ? tx.select().from(applicantLink).where(inArray(applicantLink.applicationId, appIds)).orderBy(asc(applicantLink.createdAt), asc(applicantLink.id)) : none<typeof applicantLink.$inferSelect>());
+  const holds = await tx
+    .select()
+    .from(legalHold)
+    .where(roleIds.length ? or(eq(legalHold.personId, personId), inArray(legalHold.roleId, roleIds)) : eq(legalHold.personId, personId))
+    .orderBy(asc(legalHold.placedAt), asc(legalHold.id));
+  const versions = await versionsOf(tx, roleIds);
+  const current = currentByRole(versions);
+
+  // Every staff user the record names, then their names in one read.
+  const staffIds = new Set<string>();
+  const sets: [PgTable, Row[]][] = [
+    [person, [p]],
+    [document, docs],
+    [documentText, texts],
+    [application, apps],
+    [applicationHistory, history],
+    [note, notes],
+    [candidateWriteup, writeups],
+    [candidateStep, steps],
+    [assessmentResult, assessments],
+    [shareLinkApplication, picks.map((r) => r.pick)],
+    [safeguardCheck, checks],
+    [message, messages],
+    [loggedContact, contacts],
+    [legalHold, holds],
+  ];
+  for (const [table, rows] of sets) collectStaff(table, rows, staffIds);
+  const staffRows = staffIds.size ? await tx.select({ id: user.id, name: user.name }).from(user).where(inArray(user.id, [...staffIds])) : [];
+  const staff = new Map(staffRows.map((u) => [u.id, u.name]));
+  const ser = (table: PgTable, row: Row, omit?: readonly string[]) => serialize(table, row, staff, omit);
+
+  const roleById = byId(roles);
+  const textByDoc = new Map(texts.map((t) => [t.documentId, t]));
+  const appOfDoc = new Map(appDocs.map((d) => [d.documentId, d.applicationId]));
+  const of = <T extends { applicationId: string }>(rows: T[], applicationId: string) => rows.filter((r) => r.applicationId === applicationId);
+
+  const files: CandidateFile[] = [];
+  const documents = docs.map((d) => {
+    const text = textByDoc.get(d.id);
+    const path = documentPath(d.id, d.fileName);
+    const entry: Json = {
+      ...ser(document, d),
+      removed: d.removedAt !== null,
+      applicationId: appOfDoc.get(d.id) ?? null,
+      file: path,
+      text: text ? ser(documentText, text, ["documentId"]) : null,
+    };
+    files.push({ documentId: d.id, storageKey: d.storageKey, path, entry });
+    return entry;
+  });
+
+  const applications = apps.map((a) => {
+    const own = versions.get(a.setupVersionId);
+    const newest = current.get(a.roleId);
+    const r = roleById.get(a.roleId);
+    return {
+      ...ser(application, a),
+      role: r ? { id: r.id, title: r.title, status: r.status } : null,
+      stage: own && newest ? { id: a.stageId, name: stageLabelText(stageLabel(a.stageId, own, newest)) } : { id: a.stageId, name: null },
+      setupVersion: own?.version ?? null,
+      history: of(history, a.id).map((h) => ser(applicationHistory, h, ["applicationId"])),
+      notes: of(notes, a.id).map((n) => ser(note, n, ["applicationId"])),
+      writeup: writeups.find((w) => w.applicationId === a.id) ? ser(candidateWriteup, writeups.find((w) => w.applicationId === a.id)!, ["applicationId"]) : null,
+      formAnswers: formAnswers.find((f) => f.applicationId === a.id) ? ser(applicationFormAnswer, formAnswers.find((f) => f.applicationId === a.id)!, ["applicationId"]) : null,
+      candidateSteps: of(steps, a.id).map((s) => ({
+        ...ser(candidateStep, s, ["applicationId"]),
+        submissions: submissions.filter((x) => x.candidateStepId === s.id).map((x) => ser(stepSubmission, x, ["applicationId", "candidateStepId"])),
+      })),
+      assessmentResults: of(assessments, a.id).map((x) => ser(assessmentResult, x, ["applicationId"])),
+      safeguardChecks: of(checks, a.id).map((x) => ser(safeguardCheck, x, ["applicationId"])),
+      messages: of(messages, a.id).map((x) => ser(message, x, ["applicationId"])),
+      loggedContacts: of(contacts, a.id).map((x) => ser(loggedContact, x, ["applicationId"])),
+      shareLinks: picks.filter((x) => x.pick.applicationId === a.id).map((x) => ({ ...ser(shareLinkApplication, x.pick, ["applicationId"]), label: x.label })),
+      personalLinks: of(links, a.id).map((x) => ser(applicantLink, x, ["applicationId"])),
+      documentIds: appDocs.filter((d) => d.applicationId === a.id).map((d) => d.documentId),
+    };
+  });
+
+  const legalHolds = holds.map((h) => ({ scope: h.personId ? "person" : "role", ...ser(legalHold, h) }));
+
+  return {
+    personId: p.id,
+    applicationCount: apps.length,
+    documentCount: docs.length,
+    files,
+    data: { person: ser(person, p), applications, documents, legalHolds },
+  };
+}
+
+/** Who exported, and when (README and record.json). */
+export type ExportMeta = { exportedAt: Date; exportedBy: { id: string; name: string } };
+
+/** Opens a stored file's bytes, or null when the file store has no such object. */
+export type OpenStoredFile = (storageKey: string) => Promise<ReadableStream<Uint8Array> | null>;
+
+export function candidateReadme(record: CandidateRecord, meta: ExportMeta): string {
+  return [
+    "Candidate record export — hiring dashboard",
+    "",
+    "This ZIP holds one candidate's complete record as it stood when it was exported:",
+    "  record.json  the candidate, every application (all roles) with its history, notes,",
+    "               writeup, messages, logged contacts, steps, form answers, assessment",
+    "               results, safeguard checks, share links, legal holds and documents.",
+    "               Dates are ISO 8601 in UTC.",
+    "  documents/   every document of the candidate, removed ones included, under",
+    "               <document id>-<original file name>, exactly as uploaded.",
+    "",
+    `Exported: ${meta.exportedAt.toISOString()}`,
+    `Exported by: ${meta.exportedBy.name}`,
+    `Candidate id: ${record.personId}`,
+    `Applications: ${record.applicationCount}`,
+    `Documents: ${record.documentCount}`,
+    "",
+    `Retention: the hiring dashboard keeps applicant records for ${RETENTION_PERIOD_LABEL} after the`,
+    "role's decision, then purges them unless a legal hold covers them. This copy is outside",
+    "the dashboard: it is not purged with the record. Keep it private, and delete it when the",
+    "church no longer needs it.",
+    "",
+  ].join("\n");
+}
+
+/**
+ * The ZIP entries of one candidate under `prefix` (empty for the single
+ * export, `candidates/<id>/` in the whole-system export): README.txt, each
+ * document's bytes one at a time, then record.json (last, so a missing stored
+ * file is flagged `fileMissing`).
+ */
+export async function* candidateZipEntries(record: CandidateRecord, meta: ExportMeta, open: OpenStoredFile, prefix = ""): AsyncGenerator<ZipInput> {
+  yield { name: `${prefix}README.txt`, text: candidateReadme(record, meta) };
+  for (const file of record.files) {
+    const body = await open(file.storageKey);
+    if (!body) {
+      file.entry.file = null;
+      file.entry.fileMissing = true;
+      continue;
+    }
+    file.entry.fileMissing = false;
+    yield { name: `${prefix}${file.path}`, bytes: async () => body };
+  }
+  const json = {
+    format: "hiring-dashboard/candidate-record",
+    formatVersion: 1,
+    exportedAt: meta.exportedAt.toISOString(),
+    exportedBy: meta.exportedBy,
+    ...record.data,
+  };
+  yield { name: `${prefix}record.json`, text: `${JSON.stringify(json, null, 2)}\n` };
+}
+
+/** `candidate-<last 8 of the id>-<YYYY-MM-DD>.zip` (UTC date). */
+export function candidateZipName(personId: string, at: Date): string {
+  return `candidate-${personId.replace(/-/g, "").slice(-8)}-${at.toISOString().slice(0, 10)}.zip`;
+}

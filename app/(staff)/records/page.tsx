@@ -52,6 +52,16 @@ export default async function RecordsPageView() {
         </p>
       </div>
 
+      <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="export-help">
+        <h4>Export</h4>
+        <p className="mt-2 text-base">
+          To take a candidate&apos;s record out of the dashboard, open their profile and choose <b>Download record (ZIP)</b> in the
+          Records card. The ZIP holds every application of the candidate, across all roles, with its history, notes, writeup,
+          messages, steps, assessments, checklist and legal holds in <code>record.json</code>, and every document under its own
+          name. Each export is recorded in the access log.
+        </p>
+      </div>
+
       <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="active-holds">
         <h4>Active legal holds</h4>
         {page.holds.length === 0 ? (

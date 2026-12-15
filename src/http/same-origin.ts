@@ -24,3 +24,14 @@ export function isSameOrigin(request: Request, appUrl: string | undefined = proc
     return false;
   }
 }
+
+/**
+ * True for a GET the browser did not mark as coming from another site: a
+ * link clicked on a page of this app (`same-origin`), an address typed or
+ * bookmarked (`none`), or a client that sends no `Sec-Fetch-Site`. Used by
+ * download routes (exports), which a link starts, so there is no `Origin`.
+ */
+export function isSameSiteNavigation(request: Request): boolean {
+  const site = request.headers.get("sec-fetch-site");
+  return site === null || site === "same-origin" || site === "none";
+}
