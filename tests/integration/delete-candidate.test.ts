@@ -250,4 +250,14 @@ describe("delete an applicant permanently (story 6.11 part 2)", () => {
     expect((await events("candidate.deleted")).filter((e) => e.outcome === "allowed")).toEqual([]);
     expect(await ownerDb().execute(sql`select 1`)).toBeTruthy();
   });
+
+  it("full review 4: a stored file this delete queued is deleted right away even when its document row named another person", async () => {
+    const { admin, spam, kim } = await setup();
+    const kimPerson = await personOf(kim);
+    // A document filed under Kim but linked only to Spam's application: the delete removes it, so its file goes now.
+    const stray = await addDocument(spam, kimPerson);
+    expect(await deleteCandidate(admin, spam, { confirmName: "Spam Sender" })).toMatchObject({ ok: true, data: { filesPending: 0 } });
+    expect(store.keys()).not.toContain(stray.storageKey);
+    expect(await keyRows()).toEqual([]);
+  });
 });

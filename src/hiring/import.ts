@@ -99,6 +99,8 @@ const CAUSE = {
   date: (d: string) => `decision date ${quoteLabel(d)} can't be read`,
   sort: (s: string) => `screening sort ${quoteLabel(s)} not known`,
   duplicate: "already in this role",
+  // Story 6.11: like a hand add, an import never joins an archived person.
+  archived: "matches an archived candidate. Unarchive them first",
 };
 
 const FIELD_CAUSE: Record<string, (row: ImportFile["rows"][number]) => string> = {
@@ -200,10 +202,10 @@ export async function previewImportTx(
 
   // Everyone the file's email addresses belong to, with their applications.
   const emails = [...new Set(file.rows.map((r) => r.email.trim().toLowerCase()).filter(Boolean))];
-  const people = new Map<string, { id: string; name: string; inRole: boolean; otherRoles: string[] }>();
+  const people = new Map<string, { id: string; name: string; inRole: boolean; archived: boolean; otherRoles: string[] }>();
   if (emails.length) {
     const found = await tx
-      .select({ id: person.id, name: person.name, email: person.email })
+      .select({ id: person.id, name: person.name, email: person.email, archivedAt: person.archivedAt })
       .from(person)
       .where(inArray(sql`lower(${person.email})`, emails));
     const apps = found.length
@@ -220,6 +222,7 @@ export async function previewImportTx(
         id: p.id,
         name: p.name,
         inRole: own.some((a) => a.roleId === roleId),
+        archived: p.archivedAt !== null,
         otherRoles: own.filter((a) => a.roleId !== roleId).map((a) => a.title),
       });
     }
@@ -271,6 +274,7 @@ export async function previewImportTx(
     if (base.email) {
       const existing = people.get(base.email);
       if (existing?.inRole || claimed.has(base.email)) return skip(CAUSE.duplicate);
+      if (existing?.archived) return skip(CAUSE.archived);
       claimed.add(base.email);
       if (existing) {
         return { ...base, status: "linked", linkedPerson: { id: existing.id, name: existing.name, otherRoles: existing.otherRoles } };

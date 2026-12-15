@@ -28,6 +28,23 @@ export const NOT_ARCHIVED = "This candidate isn't archived.";
 export const notArchivedSql: SQL<boolean> = sql<boolean>`not exists (select 1 from person ap
   where ap.id = ${schema.application.personId} and ap.archived_at is not null)`;
 
+export const ARCHIVED_READ_ONLY = "This candidate is archived. Unarchive them to make changes.";
+
+/**
+ * Story 6.11: an archived candidate's profile is read only for messages,
+ * steps and moves. Throws `NotPermittedError` (rule `archived`, recorded as a
+ * refusal by `withAccess`) when the application's person is archived.
+ */
+export async function assertNotArchivedTx(tx: Tx, applicationId: string): Promise<void> {
+  if (!applicationIdSchema.safeParse(applicationId).success) return;
+  const [row] = await tx
+    .select({ archivedAt: person.archivedAt })
+    .from(schema.application)
+    .innerJoin(person, eq(person.id, schema.application.personId))
+    .where(eq(schema.application.id, applicationId));
+  if (row?.archivedAt) throw new NotPermittedError("archived", ARCHIVED_READ_ONLY);
+}
+
 /** When and by whom the person was archived; null while not archived. */
 export type ArchiveState = { at: Date; byName: string | null } | null;
 
@@ -68,7 +85,8 @@ async function lockPersonOfApplication(tx: Tx, applicationId: string) {
 
 /**
  * E06-REQ-28: archives the person the application belongs to, recording who
- * and when, with an `archived` history entry on each of their applications.
+ * and when, with an `archived` history entry on each of their applications,
+ * and ends their personal applicant links (`replaced_at`).
  * Null when the application is unknown; refused when already archived.
  */
 export async function archivePersonTx(tx: Tx, applicationId: string, actorUserId: string): Promise<ArchiveChange | null> {
@@ -77,6 +95,13 @@ export async function archivePersonTx(tx: Tx, applicationId: string, actorUserId
   if (found.person.archivedAt) throw new HiringInputError("already_archived", ALREADY_ARCHIVED);
   const now = new Date();
   await tx.update(person).set({ archivedAt: now, archivedBy: actorUserId, updatedAt: now }).where(eq(person.id, found.person.id));
+  // The applicant's personal links end now; unarchiving does not revive them (staff send a new one).
+  if (found.applicationIds.length > 0) {
+    await tx
+      .update(schema.applicantLink)
+      .set({ replacedAt: now })
+      .where(and(inArray(schema.applicantLink.applicationId, found.applicationIds), isNull(schema.applicantLink.replacedAt)));
+  }
   for (const id of found.applicationIds) await appendHistoryTx(tx, { applicationId: id, actorUserId, kind: "archived" });
   return { personId: found.person.id, applicationId, applicationIds: found.applicationIds };
 }
@@ -159,6 +184,13 @@ export async function deletePersonTx(tx: Tx, applicationId: string, confirmName:
   // Read again under the locks: a hand add locks the person before inserting an application.
   const apps = await tx.select({ id: schema.application.id, roleId: schema.application.roleId }).from(schema.application).where(eq(schema.application.personId, found.id));
   const allRoleIds = [...new Set([...roleIds, ...apps.map((a) => a.roleId)])];
+  // A role the person joined after our first read: lock it too before the hold check, so a hold
+  // placed on it waits for us or is seen. (Out of the usual order; Postgres aborts a deadlock
+  // with a rollback, so nothing is half deleted.)
+  const extraRoleIds = allRoleIds.filter((id) => !roleIds.includes(id));
+  if (extraRoleIds.length > 0) {
+    await tx.select({ id: schema.role.id }).from(schema.role).where(inArray(schema.role.id, extraRoleIds)).orderBy(asc(schema.role.id)).for("update");
+  }
   const [held] = await tx
     .select({ id: schema.legalHold.id })
     .from(schema.legalHold)
@@ -171,7 +203,25 @@ export async function deletePersonTx(tx: Tx, applicationId: string, confirmName:
     .limit(1);
   if (held) throw new NotPermittedError("legal_hold", DELETE_ON_HOLD);
 
-  const storageKeys = (await tx.select({ key: document.storageKey }).from(document).where(eq(document.personId, found.id))).map((d) => d.key);
+  // Every document this delete may remove: the person's own and any the applications link or report.
+  const appIds = apps.map((a) => a.id);
+  const candidateDocs = await tx
+    .select({ id: document.id, key: document.storageKey })
+    .from(document)
+    .where(
+      or(
+        eq(document.personId, found.id),
+        appIds.length > 0
+          ? sql`${document.id} in (select document_id from application_document where application_id in (${sql.join(
+              appIds.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )}) union select document_id from assessment_result where document_id is not null and application_id in (${sql.join(
+              appIds.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )}))`
+          : undefined,
+      ),
+    );
   const total: Omit<PersonDeleted, "personId" | "applicationCount" | "storageKeys"> = { rows: {}, filesQueued: 0 };
   const add = (part: DeletedRows) => {
     for (const [table, n] of Object.entries(part.rows)) total.rows[table] = (total.rows[table] ?? 0) + n;
@@ -185,5 +235,10 @@ export async function deletePersonTx(tx: Tx, applicationId: string, confirmName:
   // Fail safe: the person must be gone with everything of theirs, or nothing is.
   if (!personResult.deleted) throw new Error("person not deleted");
   add(personResult);
+  // The stored files this transaction queued: those of the candidate documents now gone.
+  const left = candidateDocs.length
+    ? new Set((await tx.select({ id: document.id }).from(document).where(inArray(document.id, candidateDocs.map((d) => d.id)))).map((d) => d.id))
+    : new Set<string>();
+  const storageKeys = candidateDocs.filter((d) => !left.has(d.id)).map((d) => d.key);
   return { personId: found.id, applicationCount: apps.length, ...total, storageKeys };
 }

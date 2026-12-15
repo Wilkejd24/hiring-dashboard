@@ -55,7 +55,8 @@ export default async function CandidateProfilePage({
     throw error;
   }
   if (!app) return <NotAvailable message={APPLICATION_NOT_FOUND} />;
-  const sends = can(staff.appRole, "message.send");
+  // Story 6.11: an archived candidate's profile stays readable; messages, steps and moves wait for Unarchive.
+  const sends = can(staff.appRole, "message.send") && !app.archived;
   const now = new Date();
   const [documents, messages, { contacts, lastContact }, templates] = await Promise.all([
     listDocuments(actorFromSession(staff), app.id),
@@ -64,7 +65,7 @@ export default async function CandidateProfilePage({
     sends ? listMessageTemplates(actorFromSession(staff)) : Promise.resolve([]),
   ]);
   const manages = can(staff.appRole, "candidate.manage");
-  const moves = can(staff.appRole, "application.move");
+  const moves = can(staff.appRole, "application.move") && !app.archived;
   const archives = can(staff.appRole, "candidate.archive");
   const rates = can(staff.appRole, "rating.set");
   const first = firstName(app.person.name);
@@ -104,7 +105,8 @@ export default async function CandidateProfilePage({
           <span>
             <b>Archived.</b> {app.person.name} and every application of theirs are hidden from candidate lists, search, the roles home and
             share links. Archived {formatDay(app.archived.at)}
-            {app.archived.byName ? ` by ${app.archived.byName}` : ""}. The purge date is unchanged.
+            {app.archived.byName ? ` by ${app.archived.byName}` : ""}. The purge date is unchanged. Unarchive to make changes: messages,
+            steps and stage moves are paused.
           </span>
           {archives ? <UnarchiveButton applicationId={app.id} name={app.person.name} /> : null}
         </div>
@@ -297,7 +299,7 @@ export default async function CandidateProfilePage({
             applicationId={app.id}
             steps={app.steps}
             formAnswers={app.formAnswers}
-            canManage={can(staff.appRole, "candidate_step.manage")}
+            canManage={can(staff.appRole, "candidate_step.manage") && !app.archived}
             hasEmail={Boolean(app.person.email)}
             closed={app.outcome !== null}
             firstName={first}

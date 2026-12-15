@@ -97,6 +97,9 @@ test("hiring manager archives a candidate, finds them under Archived, and unarch
     await expect(hm.getByTestId("archived-banner")).toContainText("Archived.");
     await expect(hm.getByTestId("archived-banner")).toContainText("by Hana Archive");
     await expect(hm.getByRole("button", { name: "Archive…" })).toHaveCount(0);
+    // Full review 7: moves and messages wait for Unarchive.
+    await expect(hm.getByTestId("archived-banner")).toContainText("Unarchive to make changes");
+    await expect(hm.getByRole("button", { name: "Move ▾", exact: true })).toHaveCount(0);
 
     // Gone from the role list (Active and All) and the roles home count.
     await hm.goto(roleUrl);
@@ -123,6 +126,7 @@ test("hiring manager archives a candidate, finds them under Archived, and unarch
     await hm.getByTestId("archived-banner").getByRole("button", { name: "Unarchive" }).click();
     await expect(hm.getByTestId("saved-message")).toHaveText("Spam Sender unarchived.");
     await expect(hm.getByTestId("archived-banner")).toHaveCount(0);
+    await expect(hm.getByRole("button", { name: "Move ▾", exact: true })).toBeVisible();
     await hm.goto(roleUrl);
     await expect(rows).toHaveCount(2);
     await expect(hm.getByTestId("stage-chip").filter({ hasText: "Archived" })).toHaveCount(0);

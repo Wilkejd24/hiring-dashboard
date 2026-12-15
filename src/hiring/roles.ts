@@ -303,17 +303,24 @@ export async function saveSetupTx(
   const removed = current.definition.stages.filter((s) => !kept.has(s.id));
   if (removed.length > 0) {
     const rows = await tx
-      .select({ stageId: schema.application.stageId, count: sql<number>`count(*)::int` })
+      .select({
+        stageId: schema.application.stageId,
+        count: sql<number>`count(*)::int`,
+        archived: sql<number>`(count(*) filter (where not ${notArchivedSql}))::int`,
+      })
       .from(schema.application)
       .where(and(eq(schema.application.setupVersionId, current.id), isNull(schema.application.outcome)))
       .groupBy(schema.application.stageId);
-    const open = new Map(rows.map((r) => [r.stageId, r.count]));
+    const open = new Map(rows.map((r) => [r.stageId, r]));
     for (const stage of removed) {
-      const n = open.get(stage.id) ?? 0;
+      const n = open.get(stage.id)?.count ?? 0;
+      const archived = open.get(stage.id)?.archived ?? 0;
       if (n > 0) {
+        // Story 6.11: archived candidates count too (Archived filter); they move once unarchived.
+        const note = archived > 0 ? ` (includes ${archived} archived; unarchive them to move them)` : "";
         throw new HiringInputError(
           "stage_in_use",
-          `Can't remove "${stage.name}": ${candidates(n)} in it. Move them first.`,
+          `Can't remove "${stage.name}": ${candidates(n)} in it${note}. Move them first.`,
           undefined,
           { stageId: stage.id, count: String(n) },
         );

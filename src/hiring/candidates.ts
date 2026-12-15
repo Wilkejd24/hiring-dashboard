@@ -203,9 +203,10 @@ export async function findSamePersonTx(tx: Tx, roleId: string, email: string): P
 }
 
 /**
- * Story 6.11: a hand add never links to an archived person (the new
- * application would be hidden with them). Imports and the public form still
- * link: archiving is per person, so a spam sender's next application stays hidden.
+ * Story 6.11: a hand add or an import never links to an archived person (the
+ * new application would be hidden with them; the import preview skips such
+ * rows first). The public form still links: archiving is per person, so a
+ * spam sender's next application stays hidden.
  */
 function refuseArchived(found: { name: string; archived: boolean }) {
   if (!found.archived) return;
@@ -266,7 +267,7 @@ export async function addCandidateTx(
         { applicationId: inRole.id, roleId },
       );
     }
-    if (opts.origin === "added") refuseArchived(existing);
+    if (opts.origin !== "applied") refuseArchived(existing);
     if (!opts.allowSamePerson) {
       throw new HiringInputError(
         "same_person_unconfirmed",

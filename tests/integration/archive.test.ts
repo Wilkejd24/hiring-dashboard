@@ -1,5 +1,14 @@
 import { eq } from "drizzle-orm";
+import { v7 as uuidv7 } from "uuid";
 import { beforeEach, describe, expect, it } from "vitest";
+import { getApplicantPage, openApplicantLink, requestLinkAgain } from "@/src/access/applicant";
+import { confirmImport, previewImport } from "@/src/access/import";
+import { declineApplication, moveStage, recordHire, reopenApplication, setRating } from "@/src/access/moves";
+import { sendMessage } from "@/src/access/messages";
+import { saveStages } from "@/src/access/roles";
+import { sendStep } from "@/src/access/steps";
+import { STARTER_TEMPLATES } from "@/src/comms/starter-templates";
+import { issueLinkTx } from "@/src/hiring/applicant-links";
 import type { LinkActor } from "@/src/access";
 import { addCandidate, archiveCandidate, getApplication, unarchiveCandidate } from "@/src/access/candidates";
 import { listDecisionRecipients } from "@/src/access/messages";
@@ -9,7 +18,7 @@ import { changeRoleStatus, getRole, listRoles } from "@/src/access/roles";
 import { searchCandidates } from "@/src/access/search";
 import { createShareLink, listShareLinks } from "@/src/access/share-links";
 import { person } from "@/src/core/schema";
-import { application, applicationHistory } from "@/src/hiring/schema";
+import { applicantLink, application, applicationHistory } from "@/src/hiring/schema";
 import { getDb } from "@/src/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, ownerDb, resetDatabase } from "./helpers";
 
@@ -210,5 +219,82 @@ describe("archive an applicant (story 6.11)", () => {
     expect(await archiveCandidate(hm, "nope")).toMatchObject({ ok: false, error: { code: "not_found" } });
     expect(await archiveCandidate(hm, "0193f1e2-0000-7000-8000-000000000000")).toMatchObject({ ok: false, error: { code: "not_found" } });
     expect((await events("candidate.archived")).filter((e) => e.outcome === "allowed")).toEqual([]);
+  });
+
+  it("full review 1: archive ends the applicant's links; an archived person gets no link again; unarchive doesn't revive old links, a new one works", async () => {
+    const { hm, sam, samB } = await setup();
+    const issued = await getDb().transaction((tx) => issueLinkTx(tx, sam));
+    const issuedB = await getDb().transaction((tx) => issueLinkTx(tx, samB));
+    expect(await openApplicantLink(issued!.token, { ip: null })).toBe(true);
+
+    await archiveCandidate(hm, sam);
+    const links = await getDb().select().from(applicantLink);
+    expect(links.every((l) => l.replacedAt !== null)).toBe(true);
+    expect(await openApplicantLink(issuedB!.token, { ip: null })).toBe(false);
+    expect(await getApplicantPage(issued!.token, { ip: null })).toMatchObject({ state: "refused" });
+
+    // A link issued while archived (e.g. by the public form) is refused as archived.
+    const fresh = await getDb().transaction((tx) => issueLinkTx(tx, sam));
+    expect(await getApplicantPage(fresh!.token, { ip: null })).toEqual({ state: "refused", rule: "archived" });
+    const refused = (await events("applicant_link.refused")).at(-1)!;
+    expect(refused.details).toMatchObject({ rule: "archived" });
+
+    // "Email me my link again" sends nothing for an archived person.
+    const before = (await getDb().select().from(applicantLink)).length;
+    expect(await requestLinkAgain({ email: "sam@example.org", honeypot: "", ip: null })).toMatchObject({ status: 200 });
+    expect(await getDb().select().from(applicantLink)).toHaveLength(before);
+
+    await unarchiveCandidate(hm, sam);
+    expect(await getApplicantPage(issued!.token, { ip: null })).toMatchObject({ state: "refused", rule: "replaced" });
+    const resent = await getDb().transaction((tx) => issueLinkTx(tx, sam));
+    expect(await getApplicantPage(resent!.token, { ip: null })).toMatchObject({ state: "ok" });
+  });
+
+  it("full review 2: an import row matching an archived person is marked in the preview and not imported", async () => {
+    const { hm, sam } = await setup();
+    const roleC = await openRole(hm, "Organist");
+    await archiveCandidate(hm, sam);
+    const csv = { text: "name,email address\nSam Spam,SAM@example.org\nNew Person,new@example.org\n", name: "export.csv" };
+    const preview = await previewImport(hm, roleC.id, { csv, choices: "{}", entries: "[]" });
+    if (!preview.ok) throw new Error(JSON.stringify(preview));
+    expect(preview.data.rows.map((r) => [r.status, r.cause])).toEqual([
+      ["skipped", "matches an archived candidate. Unarchive them first"],
+      ["create", null],
+    ]);
+    const done = await confirmImport(hm, roleC.id, { csv, choices: "{}", assignments: "{}", zip: null });
+    expect(done).toMatchObject({ ok: true, data: { imported: 1, skippedRows: 1 } });
+    const inRole = await getDb().select({ personId: application.personId }).from(application).where(eq(application.roleId, roleC.id));
+    expect(inRole).toHaveLength(1);
+  });
+
+  it("full review 7: messages, steps and moves are refused for an archived candidate and the refusals are recorded; rating still works", async () => {
+    const { hm, sam } = await setup();
+    await archiveCandidate(hm, sam);
+    const ARCHIVED = { ok: false, error: { code: "forbidden", message: "This candidate is archived. Unarchive them to make changes." } };
+    const message = { messageId: uuidv7(), templateId: STARTER_TEMPLATES[0].id, kind: "update", subject: "Hello", body: "Hi" };
+    expect(await sendMessage(hm, sam, message)).toMatchObject(ARCHIVED);
+    expect(await sendStep(hm, sam, uuidv7())).toMatchObject(ARCHIVED);
+    expect(await moveStage(hm, sam, { stageId: uuidv7(), reason: "x" })).toMatchObject(ARCHIVED);
+    expect(await declineApplication(hm, sam, { reason: "x" })).toMatchObject(ARCHIVED);
+    expect(await recordHire(hm, sam, { reason: "x" })).toMatchObject(ARCHIVED);
+    expect(await reopenApplication(hm, sam, { reason: "x" })).toMatchObject(ARCHIVED);
+    const refusals = (await auditEvents()).filter((e) => e.outcome === "refused" && (e.details as { rule?: string }).rule === "archived");
+    expect(refusals.map((e) => e.action).sort()).toEqual(
+      ["application.declined", "application.hired", "application.reopened", "application.stage_changed", "candidate_step.sent", "message.created"].sort(),
+    );
+    const [app] = await getDb().select().from(application).where(eq(application.id, sam));
+    expect(app.outcome).toBeNull();
+    expect(await setRating(hm, sam, { rating: "maybe" })).toMatchObject({ ok: true });
+    await unarchiveCandidate(hm, sam);
+    expect(await declineApplication(hm, sam, { reason: "Not a fit" })).toMatchObject({ ok: true });
+  });
+
+  it("full review 5: removing a stage held only by archived candidates names them", async () => {
+    const { hm, roleB, samB } = await setup();
+    await archiveCandidate(hm, samB);
+    const page = (await getRole(hm, roleB.id, NOW))!;
+    const stages = page.role.currentVersion.definition.stages;
+    const result = await saveStages(hm, roleB.id, { ...page.role.currentVersion.definition, stages: stages.slice(1) });
+    expect(result).toMatchObject({ ok: false, error: { code: "stage_in_use", message: expect.stringContaining("(includes 1 archived; unarchive them to move them)") } });
   });
 });

@@ -6,6 +6,8 @@ import { deleteCandidateAction, setArchivedAction } from "../../../actions";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
 
 const FAILED = "Couldn't save. Check your connection and try again.";
+/** While a change is saving, Escape and Cancel do nothing (the dialog stays until it finishes). */
+const ignore = () => {};
 
 /**
  * Story 6.11 (E06-REQ-28): "Archive…" with a confirmation. Archiving hides the
@@ -48,7 +50,7 @@ export function ArchiveButton({ applicationId, name, applicationCount }: { appli
       <button ref={button} type="button" className={secondaryButton} onClick={() => setOpen(true)} data-testid="archive-candidate">
         Archive…
       </button>
-      <Dialog open={open} onClose={close} title={`Archive ${name}?`} testId="archive-dialog">
+      <Dialog open={open} onClose={pending ? ignore : close} title={`Archive ${name}?`} testId="archive-dialog">
         <p className="text-base">
           For someone added by mistake.{" "}
           {applicationCount > 1 ? `All ${applicationCount} of their applications are` : "Their application is"} hidden from candidate lists,
@@ -61,7 +63,7 @@ export function ArchiveButton({ applicationId, name, applicationCount }: { appli
           </div>
         ) : null}
         <div className="mt-4 flex justify-end gap-2">
-          <button type="button" className={textButton} onClick={close}>
+          <button type="button" className={textButton} onClick={close} disabled={pending}>
             Cancel
           </button>
           <button type="button" className={primaryButton} disabled={pending} onClick={archive}>
@@ -149,7 +151,7 @@ export function DeleteButton({ applicationId, roleId, name, applicationCount }: 
       <button ref={button} type="button" className={secondaryButton} onClick={() => setOpen(true)} data-testid="delete-candidate">
         Delete permanently…
       </button>
-      <Dialog open={open} onClose={close} title={`Delete ${name} permanently?`} testId="delete-dialog">
+      <Dialog open={open} onClose={pending ? ignore : close} title={`Delete ${name} permanently?`} testId="delete-dialog">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -181,7 +183,7 @@ export function DeleteButton({ applicationId, roleId, name, applicationCount }: 
             </div>
           ) : null}
           <div className="mt-4 flex justify-end gap-2">
-            <button type="button" className={textButton} onClick={close}>
+            <button type="button" className={textButton} onClick={close} disabled={pending}>
               Cancel
             </button>
             <button type="submit" className={primaryButton} disabled={pending || !sameName(typed, name)}>

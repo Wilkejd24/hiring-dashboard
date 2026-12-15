@@ -120,6 +120,18 @@ deferred:
   - `[false]` `[reject]` A hold placed during the delete could be missed. — `placeHoldTx` locks its person or role `FOR UPDATE`; delete holds both locks before it reads holds, so the hold either waits or is seen.
   - `[false]` `[reject]` 6.7's `deleteEndedRoleShareLinksTx` skips role holds. — delete never calls it.
 
+### 2026-12-15 — Full review (orchestrator)
+- verdicts: 7 findings — high 0, medium 2, low 5, false 0, maybe-false 0
+- findings:
+  - `[medium]` `[patch]` An archived applicant kept their /my link and could get new ones (wrong-email case leaks role and document names). — archive sets `replaced_at` on the person's applicant links; `findLinkTx` returns `archived` and `linkState` refuses it (rule `archived`, dead-link page) in `/my`, `/my/open` and step submits; `liveApplicationsOfEmailTx` leaves archived people out; unarchive revives nothing. Tests in `archive.test.ts`.
+  - `[medium]` `[patch]` Imports joined an archived person silently. — preview skips the row with "matches an archived candidate. Unarchive them first"; `addCandidateTx` refuses `imported` as well as `added` (backstop). Test in `archive.test.ts`.
+  - `[low]` `[patch]` A role joined after delete's first read was not locked before the hold check. — extra roles are locked `FOR UPDATE` before the hold check (out of order; a deadlock aborts cleanly).
+  - `[low]` `[patch]` Delete drained only files of documents whose `person_id` matched. — it now drains every document it removed (the person's plus those its applications linked or reported). Test in `delete-candidate.test.ts`.
+  - `[low]` `[patch]` Stage-removal refusal didn't mention archived candidates. — "(includes N archived; unarchive them to move them)". Test.
+  - `[low]` `[patch]` Cancel and Escape worked while Archiving…/Deleting… — disabled while pending.
+  - `[low]` `[patch]` Archived profile allowed messages, steps and moves. — hidden on the profile with "Unarchive to make changes"; `sendMessage`, retry/resend, `sendStep`/`reopenStep` and every `application.move` action refuse with `NotPermittedError` rule `archived` (recorded). Rating stays. Test and e2e assertion.
+- Merged origin/main (#76, #77) and 6.7 at 8ce69e1; migration stays `0027_archive.sql`, prevId = 0026's snapshot, no drift. Full vitest 60 files / 883 tests, tsc, lint, e2e archive, delete-candidate, import, apply passed.
+
 ## Design Notes
 
 - Archive is a person flag, not per application: the hiring manager decided "the person and ALL their applications". One SQL helper (`notArchivedSql`) is used where `person` is not joined; `isNull(person.archivedAt)` where it is.
