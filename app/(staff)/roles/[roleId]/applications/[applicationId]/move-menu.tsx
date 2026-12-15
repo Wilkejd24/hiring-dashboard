@@ -64,6 +64,8 @@ export function MoveMenu({
   currentSetupVersion,
   defaultOpen = false,
   tell,
+  visible = true,
+  onFlow,
 }: {
   candidate: Candidate;
   stages: Stage[];
@@ -74,6 +76,10 @@ export function MoveMenu({
   defaultOpen?: boolean;
   /** Story 13: lets Decline tell the candidate in the same dialog. */
   tell?: TellInfo;
+  /** False once the application has ended: only a decline-and-tell still in progress keeps the dialog alive. */
+  visible?: boolean;
+  /** True while a decline is being saved and its message sent, so the parent keeps this mounted. */
+  onFlow?: (active: boolean) => void;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const [move, setMove] = useState<Move | null>(null);
@@ -115,6 +121,7 @@ export function MoveMenu({
       <button
         ref={button}
         type="button"
+        hidden={!visible}
         className={`${primaryButton} max-[759px]:min-h-11 max-[759px]:w-full`}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -128,7 +135,7 @@ export function MoveMenu({
       >
         Move ▾
       </button>
-      {open ? (
+      {open && visible ? (
         <div
           ref={menu}
           role="menu"
@@ -189,8 +196,10 @@ export function MoveMenu({
         move={move}
         candidate={candidate}
         tell={tell}
+        onFlow={onFlow}
         onClose={() => {
           setMove(null);
+          onFlow?.(false);
           button.current?.focus();
         }}
       />
@@ -276,6 +285,7 @@ function ReasonDialog({
   onClose,
   initialReason = "",
   tell,
+  onFlow,
 }: {
   move: Move | null;
   candidate: Candidate;
@@ -283,6 +293,7 @@ function ReasonDialog({
   /** E03-REQ-47: a reason prefilled from the vote that offered this move. */
   initialReason?: string;
   tell?: TellInfo;
+  onFlow?: (active: boolean) => void;
 }) {
   const [reason, setReason] = useState(initialReason);
   const [error, setError] = useState<{ message: string; field?: string } | null>(null);
@@ -299,6 +310,7 @@ function ReasonDialog({
   // The decline is recorded; the message was not sent (E07-REQ-53). `recorded`: the message row exists, so Retry resends it.
   const [sendFailed, setSendFailed] = useState<{ error: string; recorded: boolean } | null>(null);
   const writing = mayTell && choice === "now";
+  const sentNote = useRef("Declined and message sent");
 
   // E07-REQ-51: the Not moving forward template, filled for the candidate by the server, once when the dialog opens.
   const drafted = useRef(false);
@@ -324,6 +336,7 @@ function ReasonDialog({
         : await sendMessageAction(candidate.applicationId, { messageId, templateId, kind: "decision", subject, body });
       if (!result.ok) return { error: result.error.message, recorded };
       if (result.data.status === "failed") return { error: "The message couldn't be sent.", recorded: true };
+      sentNote.current = result.data.status === "sent" ? "Declined and message sent" : "Declined. The message is recorded; sending isn't confirmed yet.";
       return null;
     } catch {
       return { error: CONNECTION, recorded };
@@ -333,6 +346,7 @@ function ReasonDialog({
   function submit() {
     if (!move) return;
     setError(null);
+    if (writing) onFlow?.(true);
     startTransition(async () => {
       let result: FormState;
       try {
@@ -349,7 +363,7 @@ function ReasonDialog({
             setSendFailed(failed);
             return;
           }
-          announceSaved("Declined and message sent");
+          announceSaved(sentNote.current);
           onClose();
           return;
         }
@@ -399,7 +413,7 @@ function ReasonDialog({
 
   const messageReady = !writing || (subject.trim() !== "" && body.trim() !== "" && !drafting);
   return (
-    <Dialog open={move !== null} onClose={onClose} title={move?.title ?? ""} testId="move-dialog">
+    <Dialog open={move !== null} onClose={() => (pending ? undefined : onClose())} title={move?.title ?? ""} testId="move-dialog">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -462,6 +476,11 @@ function ReasonDialog({
                   </label>
                   <textarea id="decline-body" rows={6} className={inputClass} value={body} disabled={pending || drafting} onChange={(e) => setBody(e.target.value)} />
                 </div>
+                {!drafting && (subject.trim() === "" || body.trim() === "") ? (
+                  <p className="text-sm text-[#6d6a66]" data-testid="decline-write-hint">
+                    Write the subject and message, or choose the decision batch.
+                  </p>
+                ) : null}
               </div>
             ) : (
               <p className="mt-1 text-sm text-[#6d6a66]">Nothing is sent now. {candidate.firstName} stays in the Not told list until the batch is sent.</p>
