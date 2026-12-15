@@ -41,6 +41,8 @@ export const stepsInputSchema = z
   .strictObject({
     formQuestions: formQuestionsSchema.default([]),
     candidateSteps: candidateStepsSchema.default([]),
+    /** The setup version the editor loaded: a save is refused (`stale_setup`) once another save made a newer one. */
+    version: z.number().int().min(1).optional(),
   })
   .superRefine((input, ctx) => uniqueStepIds(input, ctx));
 export type StepsInput = z.infer<typeof stepsInputSchema>;
@@ -57,7 +59,7 @@ export async function saveStepsTx(tx: Tx, roleId: string, actorUserId: string, i
     ...current,
     formQuestions: input.formQuestions,
     candidateSteps: input.candidateSteps,
-  }));
+  }), { expectedVersion: input.version });
   if (!save) return null;
   return { ...save, stepCount: stepsOf(save.definition).length, formQuestionCount: formQuestionsOf(save.definition).length };
 }
@@ -93,16 +95,16 @@ async function stepRowTx(tx: Tx, applicationId: string, stepId: string) {
 
 /**
  * E04-REQ-27 (D1): in the intake transaction, every "open right after
- * applying" step the applicant can answer now gets a `sent` row (no email:
- * the acknowledgment carries the link, story 4.5). Returns how many.
+ * applying" step the applicant can answer now gets a `sent` row. Returns the
+ * titles of the steps opened, in order (the caller emails the link once).
  */
-export async function openOnApplyTx(tx: Tx, applicationId: string, definition: SetupDefinition, now: Date = new Date()): Promise<number> {
+export async function openOnApplyTx(tx: Tx, applicationId: string, definition: SetupDefinition, now: Date = new Date()): Promise<string[]> {
   const open = stepsOf(definition).filter((s) => s.openOnApply && isAnswerable(s.kind));
-  if (open.length === 0) return 0;
+  if (open.length === 0) return [];
   await tx.insert(schema.candidateStep).values(
     open.map((s) => ({ id: uuidv7(), applicationId, stepId: s.id, kind: s.kind, status: "sent" as const, sentAt: now, sentBy: null, completedAt: null })),
   );
-  return open.length;
+  return open.map((s) => s.title);
 }
 
 /**
@@ -221,12 +223,13 @@ export async function reopenStepTx(tx: Tx, applicationId: string, stepId: string
 export type StepSubmitted = { candidateStepId: string; stepId: string; submissionId: string; answerCount: number; questionCount: number };
 
 /** Applicant refusals (`candidate_step.submitted` refused, details.rule). */
-export const stepRefusals = ["unknown_step", "step_not_sent", "step_completed", "application_closed"] as const;
+export const stepRefusals = ["unknown_step", "step_not_answerable", "step_not_sent", "step_completed", "application_closed"] as const;
 
 /**
  * E04-REQ-29, 31 (D9, INV-8): the applicant submits a questionnaire for the
  * application their link opens. Refuses (NotPermittedError) a step not in
- * that application's version (`unknown_step`), not sent (`step_not_sent`),
+ * that application's version (`unknown_step`), of a kind not answerable here
+ * yet (`step_not_answerable`), not sent (`step_not_sent`),
  * already completed (`step_completed`) or on a closed application
  * (`application_closed`). Missing required answers or answers too long throw
  * HiringInputError with field messages. On success the step is `completed`,
@@ -243,7 +246,8 @@ export async function submitQuestionnaireTx(
   const app = await ownApplicationTx(tx, applicationId, { lock: true });
   if (!app) return null;
   const step = stepIdSchema.safeParse(stepId).success ? stepsOf(app.definition).find((s) => s.id === stepId) : undefined;
-  if (!step || step.kind !== "questionnaire") throw new NotPermittedError("unknown_step", "This step isn't part of your application.");
+  if (!step) throw new NotPermittedError("unknown_step", "This step isn't part of your application.");
+  if (step.kind !== "questionnaire") throw new NotPermittedError("step_not_answerable", "This step can't be answered here yet.");
   if (app.outcome) throw new NotPermittedError("application_closed", "This application is closed.");
   const row = await stepRowTx(tx, applicationId, stepId);
   if (!row) throw new NotPermittedError("step_not_sent", "This step isn't ready for you yet.");
@@ -328,14 +332,19 @@ export async function stepsOfApplicationTx(tx: Tx, applicationId: string): Promi
   });
 }
 
-/** E04-REQ-36: completed and total steps per application of a role ("2 of 3 steps"). */
+/**
+ * E04-REQ-36: completed and total steps per application of a role ("2 of 3
+ * steps"). Only steps an applicant can answer now count (story 4.4 adds the
+ * other kinds).
+ */
 export async function stepCountsTx(tx: Tx, roleId: string): Promise<Record<string, { completed: number; total: number }>> {
   const apps = await tx
     .select({ id: schema.application.id, definition: schema.roleSetupVersion.definition })
     .from(schema.application)
     .innerJoin(schema.roleSetupVersion, eq(schema.roleSetupVersion.id, schema.application.setupVersionId))
     .where(eq(schema.application.roleId, roleId));
-  const withSteps = apps.filter((a) => stepsOf(a.definition).length > 0);
+  const answerable = (d: SetupDefinition) => stepsOf(d).filter((s) => isAnswerable(s.kind)).length;
+  const withSteps = apps.filter((a) => answerable(a.definition) > 0);
   if (withSteps.length === 0) return {};
   const done = await tx
     .select({ applicationId: schema.candidateStep.applicationId, n: sql<number>`count(*)::int` })
@@ -343,7 +352,7 @@ export async function stepCountsTx(tx: Tx, roleId: string): Promise<Record<strin
     .where(and(inArray(schema.candidateStep.applicationId, withSteps.map((a) => a.id)), eq(schema.candidateStep.status, "completed")))
     .groupBy(schema.candidateStep.applicationId);
   const completed = new Map(done.map((d) => [d.applicationId, d.n]));
-  return Object.fromEntries(withSteps.map((a) => [a.id, { completed: completed.get(a.id) ?? 0, total: stepsOf(a.definition).length }]));
+  return Object.fromEntries(withSteps.map((a) => [a.id, { completed: completed.get(a.id) ?? 0, total: answerable(a.definition) }]));
 }
 
 /** How a step reads on the applicant's own page (E04-UJ-2). */
@@ -370,8 +379,12 @@ export type ApplicantStep = {
  */
 export async function applicantStepsTx(tx: Tx, applicationId: string): Promise<ApplicantStep[]> {
   const views = await stepsOfApplicationTx(tx, applicationId);
+  const app = await ownApplicationTx(tx, applicationId);
+  const closed = Boolean(app?.outcome);
   return views.map((v) => {
-    const state: ApplicantStepState = !isAnswerable(v.step.kind) || v.state === "not_sent" ? "waiting" : v.state === "sent" ? "to_do" : "sent";
+    // A closed application can't be answered: a sent step waits rather than showing To do.
+    const state: ApplicantStepState =
+      !isAnswerable(v.step.kind) || v.state === "not_sent" || (v.state === "sent" && closed) ? "waiting" : v.state === "sent" ? "to_do" : "sent";
     const live = v.submissions.find((s) => s.supersededAt === null);
     return {
       id: v.step.id,

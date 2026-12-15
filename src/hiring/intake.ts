@@ -197,6 +197,8 @@ export type SubmittedApplication = AddedCandidate & {
   formQuestionCount: number;
   /** E04-REQ-27: how many steps opened on apply. */
   openStepCount: number;
+  /** The titles of the steps opened on apply, in order (for the one step email). */
+  openStepTitles: string[];
 };
 
 /**
@@ -235,6 +237,6 @@ export async function submitApplicationTx(
     .where(eq(schema.roleSetupVersion.id, added.setupVersionId));
   const now = new Date();
   const formQuestionCount = await saveFormAnswersTx(tx, added.applicationId, version.definition, answers, now);
-  const openStepCount = await openOnApplyTx(tx, added.applicationId, version.definition, now);
-  return { ...added, documentIds, formQuestionCount, openStepCount };
+  const openStepTitles = await openOnApplyTx(tx, added.applicationId, version.definition, now);
+  return { ...added, documentIds, formQuestionCount, openStepCount: openStepTitles.length, openStepTitles };
 }

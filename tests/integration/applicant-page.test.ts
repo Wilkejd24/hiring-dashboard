@@ -175,7 +175,7 @@ describe("story 4.2: the applicant's own page", () => {
     const page = await getApplicantPage(token, { ip: "203.0.113.7" });
     expect(page.state).toBe("ok");
     if (page.state !== "ok") return;
-    expect(Object.keys(page.view).sort()).toEqual(["closed", "documents", "roleTitle", "steps", "submittedAt"]);
+    expect(Object.keys(page.view).sort()).toEqual(["applicationId", "closed", "documents", "roleTitle", "steps", "submittedAt"]);
     expect(page.view).toMatchObject({ roleTitle: "Youth Pastor", closed: false, documents: [{ name: RESUME_NAME }] });
 
     const [link] = await getDb().select().from(applicantLink);

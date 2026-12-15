@@ -306,8 +306,8 @@ export async function openApplicantLink(token: string, context: Context): Promis
   return result.ok;
 }
 
-/** The applicant's page: their application's view and its steps (story 4.3). */
-export type ApplicantPageView = ApplicantView & { steps: ApplicantStep[] };
+/** The applicant's page: their application's view, its id (the link's own, for the device's draft keys) and its steps (story 4.3). */
+export type ApplicantPageView = ApplicantView & { applicationId: string; steps: ApplicantStep[] };
 
 export type ApplicantPage = { state: "ok"; view: ApplicantPageView } | { state: "none" } | { state: "refused"; rule: LinkRefusal };
 
@@ -327,7 +327,7 @@ export async function getApplicantPage(token: string | null | undefined, context
     },
     async (tx, actor) => {
       const view = await applicantViewTx(tx, actor.applicationId);
-      return view ? { ...view, steps: await applicantStepsTx(tx, actor.applicationId) } : null;
+      return view ? { ...view, applicationId: actor.applicationId, steps: await applicantStepsTx(tx, actor.applicationId) } : null;
     },
     context,
   );

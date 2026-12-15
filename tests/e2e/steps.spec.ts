@@ -163,7 +163,7 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
 
   // The candidate list shows the steps; the profile shows the form answer and the steps, Not sent.
   await hm.goto(`/roles/${roleId}`);
-  await expect(hm.getByTestId("step-count").first()).toHaveText("0 of 2 steps");
+  await expect(hm.getByTestId("step-count").first()).toHaveText("0 of 1 steps"); // only steps an applicant can answer now count
   await hm.getByRole("link", { name: APPLICANT.name }).click();
   const card = hm.getByTestId("steps-card");
   await expect(card.getByTestId("form-answers")).toContainText(FORM_Q);
@@ -215,7 +215,40 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await expect(card.getByTestId("step-row").first().getByRole("button", { name: "Ask again" })).toBeVisible();
   await expect(hm.getByTestId("history-card")).toContainText("Ignatius sent “About you”");
   await hm.goto(`/roles/${roleId}`);
-  await expect(hm.getByTestId("step-count").first()).toHaveText("1 of 2 steps");
+  await expect(hm.getByTestId("step-count").first()).toHaveText("1 of 1 steps");
+
+  // Drafts never outlive the link on a shared device: /my/forget (→ /my/expired) removes every one.
+  await applicant.evaluate(() => localStorage.setItem("hd-step-draft:someone:else", JSON.stringify({ savedAt: Date.now(), answers: { q: "private" } })));
+  await applicant.goto("/my/forget");
+  await expect(applicant).toHaveURL(/\/my\/expired$/);
+  await expect.poll(() => applicant.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("hd-step-draft:")))).toEqual([]);
+
+  // E04-REQ-32 and storage blocked: Ask again, then answer on a device whose localStorage throws; the form still sends.
+  await hm.getByRole("link", { name: APPLICANT.name }).click();
+  const beforeAsk = (await emailsTo(APPLICANT.email)).length;
+  await card.getByTestId("step-row").first().getByRole("button", { name: "Ask again" }).click();
+  await expect(hm.getByTestId("saved-message")).toHaveText("Asked Ignatius again.");
+  await expect.poll(async () => (await emailsTo(APPLICANT.email)).length).toBeGreaterThan(beforeAsk);
+  const againLink = (await emailsTo(APPLICANT.email)).at(-1)!.text.match(/https?:\/\/\S+\/my\/open\/[A-Za-z0-9_-]+/)![0];
+  const blocked = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+  await blocked.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      get() {
+        throw new Error("storage blocked");
+      },
+    });
+  });
+  const blockedPage = await blocked.newPage();
+  await blockedPage.goto(againLink);
+  await expect(blockedPage).toHaveURL(/\/my$/);
+  await blockedPage.getByLabel(Q1).fill("Still called to family ministry.");
+  await blockedPage.getByRole("button", { name: "Send answers" }).click();
+  await expect(blockedPage.getByTestId("applicant-step").first().getByTestId("applicant-step-state")).toHaveText("Sent");
+  await blocked.close();
+  await hm.reload();
+  await expect(card.getByTestId("step-answers")).toContainText("Still called to family ministry.");
+  await expect(card.getByTestId("earlier-answers")).toContainText("Earlier answers (1)");
 
   // E04-REQ-40: the server logged nothing about the applicant or their answers.
   const log = await readFile(E2E_SERVER_LOG, "utf8").catch(() => "");

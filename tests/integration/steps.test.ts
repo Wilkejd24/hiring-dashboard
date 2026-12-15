@@ -278,11 +278,13 @@ describe("story 4.3: role steps and the questionnaire", () => {
     const job = await getJob(role.id);
     expect(job!.formQuestions.map((q) => q.label)).toEqual([FORM_TEXT.req, FORM_TEXT.opt]);
 
-    const missing = await apply(role.id, { [answerKey(form[1])]: "A friend" });
+    const missing = await apply(role.id, { [answerKey(form[0])]: "", [answerKey(form[1])]: "A friend" });
     expect(missing).toEqual({ status: 400, body: { ok: false, error: { code: "invalid_input", message: "Check the highlighted fields.", fields: { [answerKey(form[0])]: ANSWER_REQUIRED } } } });
     expect(await getDb().select().from(application)).toHaveLength(0);
 
-    expect((await apply(role.id, { [answerKey(form[0])]: "  North campus  " })).status).toBe(200);
+    // Junk `q_` fields (more than the old cap, posted first) don't push out the real answers.
+    const junk = Object.fromEntries(Array.from({ length: 25 }, () => [`q_${uuidv7()}`, "spam"]));
+    expect((await apply(role.id, { ...junk, q_notauuid: "spam", [answerKey(form[0])]: "  North campus  ", [answerKey(form[1])]: "" })).status).toBe(200);
     const [app] = await getDb().select().from(application);
     const [stored] = await getDb().select().from(applicationFormAnswer).where(eq(applicationFormAnswer.applicationId, app.id));
     expect(stored.content).toEqual([
@@ -325,7 +327,7 @@ describe("story 4.3: role steps and the questionnaire", () => {
     expect(job!.steps).toEqual(steps.map((s) => ({ id: s.id, kind: s.kind, title: s.title, instructions: s.instructions })));
   });
 
-  it("E04-REQ-27: a questionnaire open on apply is To do right after applying, with no email; other kinds wait", async () => {
+  it("E04-REQ-27: a questionnaire open on apply is To do right after applying and one step email carries the link; other kinds wait", async () => {
     const q = questionnaire({ openOnApply: true });
     const v = { ...video(), openOnApply: true };
     const { applicationId } = await setup({ steps: [q, v] });
@@ -333,7 +335,19 @@ describe("story 4.3: role steps and the questionnaire", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ stepId: q.id, kind: "questionnaire", status: "sent", sentBy: null, completedAt: null });
     await runTasks();
-    expect(await readEmails()).toEqual([]);
+    const emails = await readEmails();
+    expect(emails).toHaveLength(1);
+    expect(emails[0]).toMatchObject({ to: SAM.email, subject: STEP_EMAIL_SUBJECT });
+    expect(emails[0].text).toContain("Ministry questionnaire");
+    const token = await lastToken();
+    const stored = await getDb().select().from(message).where(eq(message.applicationId, applicationId));
+    expect(stored).toHaveLength(1);
+    expect(stored[0]).toMatchObject({ kind: "step_sent", redacted: true });
+    expect(stored[0].body).toContain("[personal link]");
+    expect(stored[0].body).not.toContain(token);
+    expect((await auditEvents()).find((e) => e.action === "applicant_link.issued")!.details).toMatchObject({ reason: "step_sent", actor: "system", messageId: stored[0].id });
+    const page = await getApplicantPage(token, { ip: null });
+    expect(page.state === "ok" && page.view.steps.map((s) => s.state)).toEqual(["to_do", "waiting"]);
     expect((await auditEvents()).find((e) => e.action === "application.applied")!.details).toMatchObject({ openStepCount: 1 });
   });
 
@@ -365,6 +379,7 @@ describe("story 4.3: role steps and the questionnaire", () => {
       recordId: applicationId,
       details: { applicationId, stepId: q.id, candidateStepId: row.id, kind: "questionnaire", resent: false, messageId: stored.id },
     });
+    expect((await auditEvents()).find((e) => e.action === "applicant_link.issued")!.details).toMatchObject({ reason: "step_sent", actor: "system", messageId: stored.id });
     // The link opens the applicant's page with the step To do.
     const page = await getApplicantPage(token, { ip: null });
     expect(page.state === "ok" && page.view.steps.map((s) => [s.title, s.state])).toEqual([
@@ -447,13 +462,14 @@ describe("story 4.3: role steps and the questionnaire", () => {
   });
 
   it("E04-REQ-32: Ask again keeps the earlier submission (superseded, still shown), makes the step To do, writes history and emails", async () => {
-    const { hm, steps, applicationId } = await setup();
+    const { hm, steps, applicationId } = await setup({ steps: [questionnaire(), questionnaire({ title: "Second questionnaire" })] });
     const q = steps[0] as Extract<CandidateStep, { kind: "questionnaire" }>;
     const token = await sendAndOpen(hm, applicationId, q.id);
     const answers = { [answerKey(q.questions[0])]: ANSWERS.short, [answerKey(q.questions[2])]: ANSWERS.longReq };
     expect((await submitQuestionnaire(token, q.id, answers, { ip: null })).status).toBe(200);
-    // Asking again on a step not completed is refused.
-    expect(await reopenStep(hm, applicationId, steps[1].id)).toMatchObject({ ok: false, error: { code: "step_not_sendable" } });
+    // Asking again on a questionnaire that is sent but not answered is refused.
+    expect((await sendStep(hm, applicationId, steps[1].id)).ok).toBe(true);
+    expect(await reopenStep(hm, applicationId, steps[1].id)).toMatchObject({ ok: false, error: { code: "step_not_completed" } });
     // Send on a completed step points to Ask again.
     expect(await sendStep(hm, applicationId, q.id)).toMatchObject({ ok: false, error: { code: "step_completed" } });
 
@@ -465,7 +481,15 @@ describe("story 4.3: role steps and the questionnaire", () => {
     const [old] = await getDb().select().from(stepSubmission);
     expect(old.supersededAt).toBeInstanceOf(Date);
     expect((await getDb().select().from(applicationHistory).where(eq(applicationHistory.applicationId, applicationId))).map((h) => h.kind)).toContain("step_reopened");
-    expect((await auditEvents()).find((e) => e.action === "candidate_step.reopened")!.details).toMatchObject({ supersededCount: 1, stepId: q.id });
+    const reopenedEvent = (await auditEvents()).find((e) => e.action === "candidate_step.reopened")!;
+    expect(reopenedEvent.details).toMatchObject({ supersededCount: 1, stepId: q.id });
+    expect((await auditEvents()).filter((e) => e.action === "applicant_link.issued").at(-1)!.details).toMatchObject({
+      reason: "step_sent",
+      actor: "system",
+      messageId: reopenedEvent.details.messageId,
+    });
+    const shown = await getDb().transaction((tx) => listHistoryTx(tx, applicationId));
+    expect(shown.find((h) => h.kind === "step_reopened")!.to).toBe("Ministry questionnaire");
     await runTasks();
     const newToken = await lastToken();
     const page = await getApplicantPage(newToken, { ip: null });
@@ -474,6 +498,7 @@ describe("story 4.3: role steps and the questionnaire", () => {
     expect((await submitQuestionnaire(newToken, q.id, { ...answers, [answerKey(q.questions[0])]: "Grace Fellowship" }, { ip: null })).status).toBe(200);
     const profile = await getApplication(hm, applicationId);
     const view = profile!.steps[0];
+    // (The second questionnaire is still To do.)
     expect(view.state).toBe("completed");
     expect(view.submissions.map((s) => [s.supersededAt === null, s.answers[0].answer])).toEqual([
       [true, "Grace Fellowship"],
@@ -499,7 +524,8 @@ describe("story 4.3: role steps and the questionnaire", () => {
     expect((await auditEvents()).filter((e) => e.action === "application.viewed").at(-1)!.details).toMatchObject({ stepCount: 3 });
 
     const rolePage = await getRole(hm, role.id);
-    expect(rolePage!.stepCounts[applicationId]).toEqual({ completed: 1, total: 3 });
+    // Only steps an applicant can answer now count (intro video and assessments wait for story 4.4).
+    expect(rolePage!.stepCounts[applicationId]).toEqual({ completed: 1, total: 1 });
   });
 
   it("E04-REQ-39: an interviewer is refused (and recorded) sending, asking again or editing steps, and reads steps and answers", async () => {
@@ -561,7 +587,59 @@ describe("story 4.3: role steps and the questionnaire", () => {
 
     await getDb().update(application).set({ outcome: "declined", outcomeReason: "No", decidedAt: new Date() }).where(eq(application.id, applicationId));
     expect(await submitQuestionnaire(token, q1.id, fill(q1), { ip: null })).toMatchObject({ status: 409, body: { error: { code: "application_closed" } } });
+    // A closed application shows a sent step as waiting, not To do.
+    const closedPage = await getApplicantPage(token, { ip: null });
+    expect(closedPage.state === "ok" && closedPage.view.steps[0].state).toBe("waiting");
     expect(await sendStep(hm, applicationId, q2.id)).toMatchObject({ ok: false, error: { code: "application_closed" } });
     expect(await getDb().select().from(stepSubmission)).toEqual([]);
+  });
+
+  it("step_not_answerable: a real step of another kind in the applicant's own version is refused as not answerable here", async () => {
+    const { hm, steps, applicationId } = await setup();
+    const token = await sendAndOpen(hm, applicationId, steps[0].id);
+    expect(await submitQuestionnaire(token, steps[1].id, {}, { ip: null })).toEqual({
+      status: 409,
+      body: { ok: false, error: { code: "step_not_answerable", message: "This step can't be answered here yet." } },
+    });
+    expect(await getDb().select().from(stepSubmission)).toEqual([]);
+    expect((await auditEvents()).filter((e) => e.action === "candidate_step.submitted").map((e) => [e.outcome, e.details.rule])).toEqual([["refused", "step_not_answerable"]]);
+  });
+
+  it("stale_setup: a steps save from an editor loaded before another save is refused; without the version it still saves", async () => {
+    const { hm } = await people();
+    const role = await openRole(hm, "Youth Pastor");
+    const page = await getRole(hm, role.id);
+    const loaded = page!.role.currentVersion.version;
+    expect((await saveSteps(hm, role.id, { candidateSteps: [questionnaire()], formQuestions: [], version: loaded })).ok).toBe(true);
+    const stale = await saveSteps(hm, role.id, { candidateSteps: [video()], formQuestions: [], version: loaded });
+    expect(stale).toEqual({ ok: false, error: { code: "stale_setup", message: "Someone else changed this role's setup. Reload to see their changes." } });
+    const after = await getRole(hm, role.id);
+    expect(after!.role.currentVersion.definition.candidateSteps!.map((s) => s.kind)).toEqual(["questionnaire"]);
+    // The returned definition is what was stored: trimmed, with defaults.
+    const saved = await saveSteps(hm, role.id, {
+      candidateSteps: [{ id: uuidv7(), kind: "intro_video", title: "  Video  " }],
+      formQuestions: [],
+      version: after!.role.currentVersion.version,
+    });
+    expect(saved.ok && saved.data.definition.candidateSteps).toEqual([expect.objectContaining({ title: "Video", instructions: "", openOnApply: false })]);
+  });
+
+  it("form_changed: questions changed after the page loaded answer 409 and record intake.refused", async () => {
+    const { hm } = await people();
+    const role = await openRole(hm, "Youth Pastor");
+    await updateRolePublic(hm, role.id, { publicDescription: "Lead our youth.", takesApplications: true });
+    const oldForm = formQuestions();
+    await saveSteps(hm, role.id, { candidateSteps: [], formQuestions: oldForm });
+    // The page was loaded with the old questions; the role then gets a new required one.
+    const added = { id: uuidv7(), label: FORM_TEXT.req, help: "", required: true };
+    await saveSteps(hm, role.id, { candidateSteps: [], formQuestions: [added] });
+    const answer = await apply(role.id, { [answerKey(oldForm[0])]: "North", [answerKey(oldForm[1])]: "" });
+    expect(answer).toEqual({
+      status: 409,
+      body: { ok: false, error: { code: "form_changed", message: "This form changed while you were filling it in. Reload the page to see its questions." } },
+    });
+    expect(await getDb().select().from(application)).toHaveLength(0);
+    const refusedRows = (await auditEvents()).filter((e) => e.action === "intake.refused");
+    expect(refusedRows).toEqual([expect.objectContaining({ outcome: "refused", details: expect.objectContaining({ reason: "invalid_input", fields: [answerKey(added)] }) })]);
   });
 });

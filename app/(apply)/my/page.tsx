@@ -4,6 +4,7 @@ import { APPLICANT_COOKIE, getApplicantPage } from "@/src/access/applicant";
 import { HIRING_PROCESS } from "@/src/hiring/model";
 import { formatDay } from "../../(staff)/format";
 import { ExpiredContent } from "./expired-content";
+import { ClearDrafts } from "./clear-drafts";
 import { QuestionnaireForm } from "./questionnaire-form";
 
 /** E04-UJ-2: how each step reads for the applicant. */
@@ -48,6 +49,7 @@ export default async function MyPage() {
         </p>
       </div>
 
+      {view.closed ? <ClearDrafts /> : null}
       {view.closed ? (
         <p className="rounded-lg border border-l-4 border-alabaster border-l-espresso bg-white p-5 font-semibold" data-testid="applicant-closed">
           This application is closed.
@@ -72,7 +74,7 @@ export default async function MyPage() {
                 </div>
                 {step.instructions ? <p className="mt-1 whitespace-pre-wrap break-words">{step.instructions}</p> : null}
                 {step.state === "to_do" && step.kind === "questionnaire" && !view.closed ? (
-                  <QuestionnaireForm stepId={step.id} questions={step.questions} />
+                  <QuestionnaireForm applicationId={view.applicationId} stepId={step.id} questions={step.questions} />
                 ) : null}
                 {step.state === "sent" ? (
                   <div className="mt-2" data-testid="applicant-step-answers">

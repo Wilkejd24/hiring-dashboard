@@ -57,7 +57,7 @@ const ratingRank = (a: ApplicationListItem) => (a.rating ? applicationRatings.in
 function compare(
   sort: Sort,
   docs: (a: ApplicationListItem) => number,
-  steps: (a: ApplicationListItem) => number,
+  steps: (a: ApplicationListItem) => { completed: number; total: number } | null,
 ): (a: ApplicationListItem, b: ApplicationListItem) => number {
   const byName = (a: ApplicationListItem, b: ApplicationListItem) => a.name.localeCompare(b.name);
   const byStage = (a: ApplicationListItem, b: ApplicationListItem) => (a.outcome ? 1 : 0) - (b.outcome ? 1 : 0) || a.stageOrder - b.stageOrder;
@@ -69,7 +69,9 @@ function compare(
     case "docs":
       return (a, b) => docs(a) - docs(b) || byName(a, b);
     case "steps":
-      return (a, b) => steps(a) - steps(b) || byName(a, b);
+      // Completed, then total; an application without steps first.
+      return (a, b) =>
+        (steps(a)?.completed ?? -1) - (steps(b)?.completed ?? -1) || (steps(a)?.total ?? -1) - (steps(b)?.total ?? -1) || byName(a, b);
     case "source":
       return (a, b) => a.origin.localeCompare(b.origin) || byName(a, b);
     case "added":
@@ -116,7 +118,7 @@ export default async function RoleCandidatesPage({
   const docCount = (a: ApplicationListItem) => page.documentCounts[a.id] ?? 0;
   // E04-REQ-36: "2 of 3 steps"; an application whose version has no steps sorts first.
   const stepCount = (a: ApplicationListItem) => page.stepCounts[a.id] ?? null;
-  const rows = page.applications.filter(chip.matches).sort(compare(sort, docCount, (a) => stepCount(a)?.completed ?? -1));
+  const rows = page.applications.filter(chip.matches).sort(compare(sort, docCount, stepCount));
   if (desc) rows.reverse();
   const href = (next: { chip?: string; sort?: Sort; dir?: string }) => {
     const q = new URLSearchParams();

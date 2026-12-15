@@ -31,7 +31,7 @@ const smallInput = "w-full rounded-md border border-[#cfc4ad] bg-white px-2 py-1
 const DEFAULT_TITLES: Record<StepKind, string> = { questionnaire: "Questionnaire", intro_video: "Intro video", assessments: "Assessments" };
 
 function newQuestion(): StepQuestion {
-  return { id: crypto.randomUUID(), label: "", help: "", required: false, long: true };
+  return { id: crypto.randomUUID(), label: "", help: "", required: false, long: false };
 }
 
 function newStep(kind: StepKind, taken: CandidateStep[]): CandidateStep {
@@ -191,19 +191,21 @@ export function StepsEditor({
   const dirty = snapshot(questions, steps) !== saved;
   useUnsavedGuard(dirty, DISCARD);
 
-  function touch() {
+  /** Any edit clears the status line; adding, removing or reordering also clears field messages (their keys are positions). */
+  function touch(structural = false) {
     setMessage("");
+    if (structural) setErrors({});
   }
 
-  function updateStep(index: number, next: CandidateStep) {
-    touch();
+  function updateStep(index: number, next: CandidateStep, structural = false) {
+    touch(structural);
     setSteps((all) => all.map((s, i) => (i === index ? next : s)));
   }
 
   function save() {
     setError(null);
     setErrors({});
-    const posted = { formQuestions: questions, candidateSteps: steps };
+    const posted = { formQuestions: questions, candidateSteps: steps, version: currentVersion };
     startTransition(async () => {
       let result: Awaited<ReturnType<typeof saveStepsAction>>;
       try {
@@ -213,7 +215,10 @@ export function StepsEditor({
         return;
       }
       if (result.ok) {
-        setSaved(snapshot(posted.formQuestions, posted.candidateSteps));
+        // Reset to what was stored (trimmed, defaults filled).
+        setQuestions(result.data.formQuestions);
+        setSteps(result.data.candidateSteps);
+        setSaved(snapshot(result.data.formQuestions, result.data.candidateSteps));
         setCurrentVersion(result.data.version);
         setMessage(result.data.changed ? (draft ? "Steps saved." : `Saved as setup version ${result.data.version}.`) : "No changes to save.");
       } else {
@@ -263,7 +268,7 @@ export function StepsEditor({
     const onUp = (ev: PointerEvent) => {
       if (ev.pointerId !== pointerId) return;
       stop();
-      touch();
+      touch(true);
     };
     const onCancel = (ev: PointerEvent) => {
       if (ev.pointerId !== pointerId) return;
@@ -366,11 +371,11 @@ export function StepsEditor({
                   count={steps.length}
                   disabled={disabled}
                   onMove={(by) => {
-                    touch();
+                    touch(true);
                     setSteps((all) => moveStage(all, i, i + by));
                   }}
                   onRemove={() => {
-                    touch();
+                    touch(true);
                     setSteps((all) => all.filter((s) => s.id !== step.id));
                   }}
                 />
@@ -425,8 +430,8 @@ export function StepsEditor({
                         disabled={disabled}
                         withLength
                         onChange={(next) => updateStep(i, { ...step, questions: step.questions.map((x, k) => (k === j ? next : x)) })}
-                        onMove={(by) => updateStep(i, { ...step, questions: moveStage(step.questions, j, j + by) })}
-                        onRemove={() => updateStep(i, { ...step, questions: step.questions.filter((x) => x.id !== q.id) })}
+                        onMove={(by) => updateStep(i, { ...step, questions: moveStage(step.questions, j, j + by) }, true)}
+                        onRemove={() => updateStep(i, { ...step, questions: step.questions.filter((x) => x.id !== q.id) }, true)}
                       />
                     ))}
                   </ol>
@@ -435,7 +440,7 @@ export function StepsEditor({
                     type="button"
                     className={`${secondaryButton} mt-2`}
                     disabled={disabled || step.questions.length >= MAX_STEP_QUESTIONS}
-                    onClick={() => updateStep(i, { ...step, questions: [...step.questions, newQuestion()] })}
+                    onClick={() => updateStep(i, { ...step, questions: [...step.questions, newQuestion()] }, true)}
                   >
                     + Add question
                   </button>
@@ -455,7 +460,7 @@ export function StepsEditor({
             className={secondaryButton}
             disabled={disabled || steps.length >= MAX_STEPS}
             onClick={() => {
-              touch();
+              touch(true);
               setSteps((all) => [...all, newStep(kind, all)]);
             }}
           >
@@ -483,11 +488,11 @@ export function StepsEditor({
               setQuestions((all) => all.map((x, k) => (k === j ? next : x)));
             }}
             onMove={(by) => {
-              touch();
+              touch(true);
               setQuestions((all) => moveStage(all, j, j + by));
             }}
             onRemove={() => {
-              touch();
+              touch(true);
               setQuestions((all) => all.filter((x) => x.id !== q.id));
             }}
           />
@@ -499,7 +504,7 @@ export function StepsEditor({
         className={`${secondaryButton} mt-2`}
         disabled={disabled || questions.length >= MAX_FORM_QUESTIONS}
         onClick={() => {
-          touch();
+          touch(true);
           setQuestions((all) => [...all, { id: crypto.randomUUID(), label: "", help: "", required: false }]);
         }}
       >

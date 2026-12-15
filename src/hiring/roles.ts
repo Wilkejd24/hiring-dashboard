@@ -240,6 +240,8 @@ export async function updateRolePublicTx(tx: Tx, roleId: string, input: RolePubl
   return { changed: true, role: await summary(tx, roleId), fields: [...fields] };
 }
 
+export const STALE_SETUP_MESSAGE = "Someone else changed this role's setup. Reload to see their changes.";
+
 export type StagesSave = {
   changed: boolean;
   version: { id: string; version: number };
@@ -266,18 +268,24 @@ function candidates(n: number) {
  * in place. Past Draft: inserts version n+1, already locked; applications
  * keep their own version. A deep-equal definition changes nothing. Refuses
  * removing a stage that holds open applications on the current version.
- * Null when the role is unknown.
+ * With `expectedVersion` (the version the editor loaded), refuses
+ * `stale_setup` when that is no longer the current version. Null when the
+ * role is unknown.
  */
 export async function saveSetupTx(
   tx: Tx,
   roleId: string,
   actorUserId: string,
   merge: (current: SetupDefinition) => SetupDefinition,
+  opts: { expectedVersion?: number } = {},
 ): Promise<SetupSave | null> {
   const role = await lockRole(tx, roleId);
   if (!role) return null;
   if (role.status === "filled") throw new HiringInputError("role_filled", FILLED_MESSAGE);
   const current = await currentVersionTx(tx, roleId, { lock: true });
+  if (opts.expectedVersion !== undefined && opts.expectedVersion !== current.version) {
+    throw new HiringInputError("stale_setup", STALE_SETUP_MESSAGE);
+  }
   const parsed = normalizeDefinition(setupDefinitionSchema.parse(merge(current.definition)));
   const base = { previousVersion: current.version, definition: parsed };
   if (sameDefinition(current.definition, parsed)) {

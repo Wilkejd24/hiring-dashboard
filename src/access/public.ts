@@ -28,8 +28,9 @@ import { getDb, type Db, type Tx } from "@/src/platform/db";
 import { getFileStore, type FileStore } from "@/src/platform/files";
 import { TURNSTILE_ACTION, turnstileSiteKey, verifyHuman } from "@/src/platform/captcha";
 import { linkTargetTx } from "@/src/hiring/applicant-links";
-import { checkAnswers } from "@/src/hiring/steps";
-import { canEmailLinks, emailLinkTx, sendAfterResponse } from "./applicant";
+import { answerField, checkAnswers } from "@/src/hiring/steps";
+import { canEmailLinks, emailLinkTx, sendAfterResponse, type LinkEmail } from "./applicant";
+import { STEP_EMAIL_SUBJECT, stepEmailBody } from "./steps";
 import type { QueuedSystemMessage } from "./messages";
 import { INTAKE_PRUNE_ACTOR, PUBLIC_ACTOR, recordSystemEvent } from "./index";
 
@@ -48,6 +49,7 @@ export { INTAKE_CONFIRMATION, TURNSTILE_ACTION, turnstileSiteKey };
 export const NOT_TAKING_APPLICATIONS = "This role isn't taking applications right now.";
 export const HUMAN_CHECK_FAILED = "We couldn't confirm you're a person. Try again.";
 export const HUMAN_CHECK_UNAVAILABLE = "We couldn't check the form just now. Please try again in a few minutes.";
+export const FORM_CHANGED = "This form changed while you were filling it in. Reload the page to see its questions.";
 export const INTAKE_STORAGE_FAILED = "We couldn't save your files. Nothing was sent. Try again in a few minutes.";
 
 /**
@@ -122,7 +124,7 @@ export async function getJob(roleId: string): Promise<PublicRoleDetail | null> {
 export type IntakeBody = { ok: true; message: string } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
 
 export type IntakeAnswer = {
-  status: 200 | 400 | 404 | 503;
+  status: 200 | 400 | 404 | 409 | 503;
   body: IntakeBody;
   /** Documents saved by this submission, for text extraction after the response. */
   documentIds: string[];
@@ -146,7 +148,7 @@ const accepted = (documentIds: string[] = []): IntakeAnswer => ({
   body: { ok: true, message: INTAKE_CONFIRMATION },
   documentIds,
 });
-const refused = (status: 400 | 404 | 503, code: string, message: string, fields?: Record<string, string>): IntakeAnswer => ({
+const refused = (status: 400 | 404 | 409 | 503, code: string, message: string, fields?: Record<string, string>): IntakeAnswer => ({
   status,
   body: { ok: false, error: { code, message, ...(fields ? { fields } : {}) } },
   documentIds: [],
@@ -155,6 +157,27 @@ const refused = (status: 400 | 404 | 503, code: string, message: string, fields?
 const toHex = (bytes: ArrayBuffer) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
 
 type CheckedFile = { field: "resume" | "coverLetter"; fileName: string; mediaType: StoredIntakeFile["mediaType"]; bytes: Uint8Array };
+
+/** E04-REQ-24: only the answers to the role's current questions; any other `q_` field is ignored. */
+function ownAnswers(request: IntakeRequest, job: PublicRoleDetail): Record<string, string> {
+  const posted = request.answers ?? {};
+  const out: Record<string, string> = {};
+  for (const q of job.formQuestions) {
+    const key = answerField(q.id);
+    if (Object.hasOwn(posted, key)) out[key] = posted[key];
+  }
+  return out;
+}
+
+/**
+ * True when a form-answer field message names a question the submitted form
+ * did not have (its questions changed after the page loaded): the form can't
+ * show that message, so the applicant is asked to reload.
+ */
+function formChanged(fields: Record<string, string>, request: IntakeRequest): boolean {
+  const posted = request.answers ?? {};
+  return Object.keys(fields).some((k) => k.startsWith("q_") && !Object.hasOwn(posted, k));
+}
 
 /** Name, email and phone, the role's form questions, then each file (E04-REQ-05, 06, 24). All field messages at once. */
 async function validate(
@@ -170,7 +193,7 @@ async function validate(
   if (!parsed.success) {
     for (const issue of parsed.error.issues) fields[String(issue.path[0] ?? "form")] ??= issue.message;
   }
-  const answers = checkAnswers(job.formQuestions, request.answers ?? {});
+  const answers = checkAnswers(job.formQuestions, ownAnswers(request, job));
   if (!answers.ok) Object.assign(fields, answers.fields);
   const files: CheckedFile[] = [];
   for (const field of ["resume", "coverLetter"] as const) {
@@ -234,6 +257,7 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
   if ("fields" in valid) {
     const fileProblem = "resume" in valid.fields || "coverLetter" in valid.fields;
     await recordRefused(request, fileProblem ? "file" : "invalid_input", { fields: Object.keys(valid.fields).sort() }, now);
+    if (formChanged(valid.fields, request)) return refused(409, "form_changed", FORM_CHANGED);
     return refused(400, "invalid_input", "Check the highlighted fields.", valid.fields);
   }
 
@@ -302,6 +326,7 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
       await recordRefused(request, "not_listed", {}, now);
       return refused(404, "not_found", NOT_TAKING_APPLICATIONS);
     }
+    if (saved.openStepTitles.length > 0) await emailOpenedSteps(saved, job.title, now);
     return accepted(saved.documentIds);
   } catch (error) {
     await cleanUp();
@@ -336,6 +361,7 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
     if (isHiringInputError(error) && error.code === "invalid_input") {
       // The role's form questions changed between the check and the save: ask again with the new ones.
       await recordRefused(request, "invalid_input", { fields: Object.keys(error.fields ?? {}).sort() }, now);
+      if (formChanged(error.fields ?? {}, request)) return refused(409, "form_changed", FORM_CHANGED);
       return refused(400, "invalid_input", error.message, error.fields);
     }
     if (isHiringInputError(error) && error.code === "role_not_accepting") {
@@ -344,6 +370,32 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
     }
     throw error;
   }
+}
+
+/**
+ * E04-REQ-27: steps opened on apply are To do at once, so the applicant needs
+ * their personal link now: one email for all of them (kind `step_sent`, the
+ * staff Send's path, system actor), after the application is saved. Story
+ * 4.5's acknowledgment replaces this (it will carry the link and the steps).
+ * A failure is logged and the answer stays the same.
+ */
+async function emailOpenedSteps(saved: SubmittedApplication, roleTitle: string, now: Date) {
+  if (!canEmailLinks()) return;
+  let queued: QueuedSystemMessage | null = null;
+  try {
+    queued = await getDb().transaction(async (tx) => {
+      const email: LinkEmail = {
+        kind: "step_sent",
+        subject: STEP_EMAIL_SUBJECT,
+        body: (url) => stepEmailBody(roleTitle, saved.openStepTitles.join(", "), url),
+        actor: "system",
+      };
+      return (await emailLinkTx(tx, { applicationId: saved.applicationId, roleTitle }, "step_sent", now, email))?.queued ?? null;
+    });
+  } catch (error) {
+    console.error("candidate_step.open_email_failed", errorFields(error));
+  }
+  sendAfterResponse([queued]);
 }
 
 /**

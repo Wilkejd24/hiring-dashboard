@@ -4,32 +4,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { answerField } from "@/src/hiring/answers";
 import { LONG_ANSWER_MAX, SHORT_ANSWER_MAX, type StepQuestion } from "@/src/hiring/setup-definition";
+import { readDraft, writeDraft } from "./drafts";
 
 type Answer = { ok: true } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
 
 const input = "block min-h-11 w-full rounded-md border border-[#cfc4ad] bg-white px-3 py-2 text-base text-charcoal";
-
-/** E04-REQ-30: where the unsent answers are kept on this device. */
-export const draftKey = (stepId: string) => `hd-step-draft:${stepId}`;
-
-function readDraft(stepId: string): Record<string, string> {
-  try {
-    const raw = window.localStorage.getItem(draftKey(stepId));
-    const parsed: unknown = raw ? JSON.parse(raw) : null;
-    return parsed && typeof parsed === "object" ? (parsed as Record<string, string>) : {};
-  } catch {
-    return {};
-  }
-}
-
-function writeDraft(stepId: string, values: Record<string, string> | null) {
-  try {
-    if (values) window.localStorage.setItem(draftKey(stepId), JSON.stringify(values));
-    else window.localStorage.removeItem(draftKey(stepId));
-  } catch {
-    // Storage unavailable (private mode, full): the form still works without the draft.
-  }
-}
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
@@ -42,11 +21,11 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 /**
  * E04-REQ-29..31: the questionnaire on the applicant's own page. Answers are
- * kept on the device as they are typed (localStorage, keyed by the step id)
- * and cleared once sent. Posts JSON `{answers}` to `/my/steps/<stepId>`;
+ * kept on the device as they are typed (localStorage, keyed by application
+ * and step, for at most 7 days) and cleared once sent or refused as final. Posts JSON `{answers}` to `/my/steps/<stepId>`;
  * answers are plain text. Sent is final (D9).
  */
-export function QuestionnaireForm({ stepId, questions }: { stepId: string; questions: StepQuestion[] }) {
+export function QuestionnaireForm({ applicationId, stepId, questions }: { applicationId: string; stepId: string; questions: StepQuestion[] }) {
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -55,13 +34,13 @@ export function QuestionnaireForm({ stepId, questions }: { stepId: string; quest
 
   // E04-REQ-30: restore what was typed before a reload.
   useEffect(() => {
-    const draft = readDraft(stepId);
+    const draft = readDraft(applicationId, stepId);
     for (const q of questions) {
       const key = answerField(q.id);
       const el = form.current?.elements.namedItem(key);
       if (el instanceof HTMLTextAreaElement && typeof draft[key] === "string" && el.value === "") el.value = draft[key];
     }
-  }, [stepId, questions]);
+  }, [applicationId, stepId, questions]);
 
   function values(): Record<string, string> {
     const data = new FormData(form.current ?? undefined);
@@ -84,10 +63,15 @@ export function QuestionnaireForm({ stepId, questions }: { stepId: string; quest
       });
       const answer = (await response.json().catch(() => null)) as Answer | null;
       if (answer?.ok) {
-        writeDraft(stepId, null);
+        writeDraft(applicationId, stepId, null);
         setFields({});
         router.refresh();
         return;
+      }
+      if (response.status === 409) {
+        // Already sent, or the application closed: the draft can never be sent.
+        writeDraft(applicationId, stepId, null);
+        router.refresh();
       }
       setFields(answer?.error.fields ?? {});
       setError(answer?.error.message ?? "We couldn't send your answers. Try again in a few minutes.");
@@ -99,7 +83,7 @@ export function QuestionnaireForm({ stepId, questions }: { stepId: string; quest
   }
 
   return (
-    <form ref={form} onSubmit={onSubmit} onInput={() => writeDraft(stepId, values())} noValidate className="mt-4 flex flex-col gap-4" data-testid="questionnaire-form">
+    <form ref={form} onSubmit={onSubmit} onInput={() => writeDraft(applicationId, stepId, values())} noValidate className="mt-4 flex flex-col gap-4" data-testid="questionnaire-form">
       {questions.map((q) => {
         const key = answerField(q.id);
         const id = `answer-${q.id}`;
