@@ -3,7 +3,7 @@ title: "Hiring dashboard: architecture spine"
 template: arch-spine
 status: final
 created: "2026-12-13"
-updated: "2026-12-14"
+updated: "2026-12-15"
 sources:
   - ../prd-hiring-dashboard/prd-hiring-dashboard.md
   - ../../../docs/brand/DESIGN.md
@@ -109,8 +109,8 @@ Dependencies point down only. Pages never call the database directly. Every call
 
 - **Binds:** E03
 - **Prevents:** a link that opens more than intended, or that cannot be turned off.
-- **Rule:** A share link opens only the candidates the hiring manager picked for that link, read-only, plus committee feedback. The hiring manager can add or remove candidates on a live link. The app stores only a hash of the link's random token. Each link has an expiry and can be revoked at once. A viewer gives their name on first open, so the audit log can name them.
-- **Why:** the user wants the link always available for the committee and consistory, and wants to pick which candidates each link shares (both adopted). [ASSUMPTION: a viewer's name is asked on first open.]
+- **Rule:** A share link opens only the candidates the hiring manager picked for that link, read-only. The hiring manager can add or remove candidates on a live link. The app stores only a hash of the link's random token, which travels in the URL fragment and is exchanged for a per-link signed cookie (E03 AD-26). A link stops when revoked or when its role is Filled or Closed. A viewer gives their name on first open, so the audit log can name them.
+- **Why:** the user wants the link always available for the committee and consistory, and wants to pick which candidates each link shares (both adopted). Viewer name on first open, no time-based expiry, staff-recorded committee feedback: hiring manager, 2026-12-15.
 
 ### AD-4 — One gate for applicant data
 
@@ -154,7 +154,7 @@ Dependencies point down only. Pages never call the database directly. Every call
 
 - **Binds:** all
 - **Prevents:** code that works only on Cloudflare.
-- **Rule:** Code reaches the database, file storage, email, OCR and scheduled jobs only through the adapters in `src/platform/`. Swapping hosts changes only those adapters and their config.
+- **Rule:** Code reaches the database, file storage, email, OCR, the AI draft service and scheduled jobs only through the adapters in `src/platform/`. Swapping hosts changes only those adapters and their config.
 - **Rule:** The OCR adapter (`src/platform/ocr.ts`) calls Google Cloud Vision for scanned PDF pages only. Added 2026-12-14 from the [Epic 2 design](../tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md), AD-19.
 
 ### AD-12 — No real applicants before the launch check
@@ -204,6 +204,7 @@ Versions checked on npm on 2026-12-13.
 | unpdf | 3.1.0 | PDF text for search (E02); checked on npm 2026-12-14 |
 | mammoth | 1.13.1 | Word `.docx` text for search (E02); checked on npm 2026-12-14 |
 | Google Cloud Vision API | v1 | OCR for scanned PDF pages (E02); $0 under 1,000 pages a month; keeps no synchronous input |
+| @anthropic-ai/sdk | latest at E03 S2 | Claude API for writeup drafts (E03 AD-32) |
 | Vitest / Playwright | 5.1.2 / 1.66.0 | Unit tests / end-to-end tests |
 
 ## Structural seed and operations
@@ -268,7 +269,8 @@ erDiagram
 | Role definition format (stages, steps, form questions) | Designed ([E02 design](../tickets/epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes/arch-epic-candidate-profiles-and-notes.md#story-seam-contracts), AD-13) | E02 | `src/hiring/setup-definition.ts` |
 | File storage adapter and 5-minute file link | Designed (E02 design, AD-16) | E02 | `src/platform/files.ts`, `app/files/[token]/` |
 | OCR adapter | Designed (E02 design, AD-19) | E02 | `src/platform/ocr.ts` |
-| Share link | Planned | E03 | `src/identity/` |
+| Share link | Designed ([E03 design](../tickets/epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions.md), AD-24..AD-28) | E03 | `src/access/review.ts`, `app/r/`, `app/(review)/` |
+| AI writeup draft adapter | Designed (E03 design, AD-32) | E03 | `src/platform/ai.ts` |
 | Message send and record | Planned | E05 | `src/comms/` |
 
 ## Capability map
@@ -288,7 +290,6 @@ erDiagram
 |---|---|---|
 | Table columns and screens for each epic | Each epic's design | The epic starts |
 | Assessment result fields (PRD OQ-2) | E04, with the hiring manager and Sally | Before E04 |
-| Share link lifetime (PRD OQ-1) | E03 | Before E03 |
 | Retention period and state rules (PRD OQ-4) | E06, with the church's lawyer | Before E06 |
 | Auth library (Auth.js or Better Auth) | E01 | At E01 setup |
 | Program-level architecture for the HR program | Winston, with John | The second initiative starts |
