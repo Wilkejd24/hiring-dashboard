@@ -98,7 +98,10 @@ async function lockActiveAdmins(tx: Tx): Promise<{ id: string }[]> {
     .from(schema.user)
     .where(and(eq(schema.user.appRole, "admin"), eq(schema.user.active, true)))
     .orderBy(asc(schema.user.id))
-    .for("update");
+    // NO KEY UPDATE still conflicts with another admin change (which takes the
+    // same lock) but not with the key-share locks that rows referencing a user
+    // take (audit events, documents), so unrelated open transactions never block it.
+    .for("no key update");
 }
 
 /**

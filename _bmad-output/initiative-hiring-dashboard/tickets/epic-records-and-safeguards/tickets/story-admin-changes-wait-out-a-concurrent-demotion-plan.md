@@ -3,7 +3,7 @@ title: 'Admin changes wait out a concurrent demotion'
 type: bugfix
 ticket: '1'
 created: '2026-12-15'
-status: in-review
+status: built
 baseline_revision: '5368bbd70aee8eecb19a745c37de150f37468554'
 route: oneshot
 route_source: auto
@@ -52,3 +52,8 @@ context: [_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/a
 - `npx vitest run` -- 46 files, 664 tests pass. The new file's 7 race tests fail with the fix reverted.
 
 ## Review Triage Log
+
+- Full review (one independent reviewer, thorough): no important findings. Re-checked the Postgres EvalPlanQual reasoning, deadlock risk of `createUserTx` now locking admins, and test soundness (34/34 three times).
+- Nit 1 (fixed): `lockActiveAdmins` now takes `FOR NO KEY UPDATE`, which still serializes admin changes but no longer waits on key-share locks from rows that reference a user (audit events, documents).
+- Nit 2 (fixed): `withAccess`'s comment keeps the caveat that other changes waiting on other row locks are not covered.
+- After fixes: `npx tsc --noEmit`, lint, `npx vitest run` -- 46 files, 664 tests pass.

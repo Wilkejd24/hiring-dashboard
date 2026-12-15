@@ -174,6 +174,8 @@ async function assertActorStillAllowed(tx: Tx, userId: string, permission: Permi
  *   The read takes no lock; a demotion that commits while a user change waits
  *   on the admins' lock is caught by that change itself (story 6.1,
  *   `assertActorStillAdmin` in src/identity/users.ts), as a NotPermittedError.
+ *   Other changes are not covered: an actor demoted while their change waits
+ *   on some other row lock (for example a candidate move) still commits.
  * - Allowed: runs `run` in a transaction and writes the `allowed` event in the
  *   same transaction, so a change is never kept without its record.
  * - `run` returning null or undefined means nothing was found: no event.
