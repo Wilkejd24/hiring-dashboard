@@ -16,8 +16,25 @@ export type ActivityEntry =
 
 export type ActivityFilter = "all" | "notes" | "messages" | "changes";
 
-/** History kinds shown by their own row (the note, the message, the logged contact), so not again as a change. */
-const SHOWN_AS_OWN_ROW = new Set(["note_added", "note_edited", "message_sent", "message_failed", "contact_logged"]);
+/**
+ * History kinds shown by their own row (the note, the message, the logged contact), so not again as a change.
+ * A kind is only left out while its own rows exist: a failure that never became a message row stays a change.
+ */
+function shownAsOwnRow(h: HistoryItem, own: { notes: NoteItem[]; messages: MessageItem[]; contacts: ContactItem[] }): boolean {
+  switch (h.kind) {
+    case "note_added":
+    case "note_edited":
+      return own.notes.length > 0;
+    case "message_sent":
+      return own.messages.some((m) => m.status === "sent");
+    case "message_failed":
+      return own.messages.some((m) => m.status !== "sent");
+    case "contact_logged":
+      return own.contacts.length > 0;
+    default:
+      return false;
+  }
+}
 
 /** Newest first by church date; the same day, the later recorded first (E05-REQ-29). */
 export function buildActivity(input: { notes: NoteItem[]; messages: MessageItem[]; contacts: ContactItem[]; history: HistoryItem[] }): ActivityEntry[] {
@@ -29,7 +46,7 @@ export function buildActivity(input: { notes: NoteItem[]; messages: MessageItem[
     }),
     ...input.contacts.map((contact): ActivityEntry => ({ type: "contact", day: contact.contactedOn, at: contact.createdAt.getTime(), contact })),
     ...input.history
-      .filter((h) => !SHOWN_AS_OWN_ROW.has(h.kind))
+      .filter((h) => !shownAsOwnRow(h, input))
       .map((history): ActivityEntry => ({ type: "change", day: churchDate(history.occurredAt), at: history.occurredAt.getTime(), history })),
   ];
   return all.sort((a, b) => (a.day === b.day ? b.at - a.at : a.day < b.day ? 1 : -1));

@@ -479,6 +479,7 @@ export default async function CandidateProfilePage({
             history={app.history}
             steps={app.steps}
             canSend={sends}
+            canSteps={can(staff.appRole, "candidate_step.manage") && !app.archived}
             email={app.person.email}
             canWriteNotes={can(staff.appRole, "note.write_own") && !app.archived}
             hasOutcome={app.outcome !== null}

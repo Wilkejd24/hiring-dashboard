@@ -19,13 +19,10 @@ const FILTERS: { id: ActivityFilter; label: string }[] = [
 
 /** The step a never-confirmed link message opened: the waiting step sent closest to when the message was made. */
 function stepOfLink(message: MessageItem, steps: StepView[]): string | null {
-  let best: { id: string; gap: number } | null = null;
-  for (const v of steps) {
-    if (v.state !== "sent" || !v.sentAt) continue;
-    const gap = Math.abs(v.sentAt.getTime() - message.createdAt.getTime());
-    if (!best || gap < best.gap) best = { id: v.step.id, gap };
-  }
-  return best && best.gap < 10 * 60 * 1000 ? best.id : null;
+  if (message.kind !== "step_sent") return null;
+  const near = steps.filter((v) => v.state === "sent" && v.sentAt && Math.abs(v.sentAt.getTime() - message.createdAt.getTime()) < 10 * 60 * 1000);
+  // Only when it is clear which step the link opened.
+  return near.length === 1 ? near[0].step.id : null;
 }
 
 /**
@@ -45,6 +42,7 @@ export function ActivityTimeline({
   history,
   steps,
   canSend,
+  canSteps,
   email,
   canWriteNotes,
   hasOutcome,
@@ -60,6 +58,8 @@ export function ActivityTimeline({
   history: HistoryItem[];
   steps: StepView[];
   canSend: boolean;
+  /** `candidate_step.manage`: may send a new step email. */
+  canSteps: boolean;
   email: string | null;
   canWriteNotes: boolean;
   hasOutcome: boolean;
@@ -81,6 +81,8 @@ export function ActivityTimeline({
               type="button"
               aria-pressed={filter === f.id}
               onClick={() => {
+                if (editing !== null && !window.confirm("Discard your unsaved note?")) return;
+                setEditing(null);
                 setFilter(f.id);
                 setAll(false);
               }}
@@ -98,7 +100,7 @@ export function ActivityTimeline({
           </button>
         ) : null}
       </div>
-      {!email ? (
+      {filter !== "all" && filter !== "messages" ? null : !email ? (
         <p className="mt-2 text-sm text-[#6d6a66]" data-testid="messages-no-email">
           {firstName} has no email address, so messages can&apos;t be sent.
         </p>
@@ -134,7 +136,7 @@ export function ActivityTimeline({
                     canSend={canSend}
                     firstName={firstName}
                     applicationId={applicationId}
-                    renewStepId={stepOfLink(e.message, steps)}
+                    renewStepId={canSteps && email ? stepOfLink(e.message, steps) : null}
                   />
                 );
               case "contact":
