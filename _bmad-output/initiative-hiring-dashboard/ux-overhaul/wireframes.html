@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UX overhaul wireframes</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--charcoal:#302F2E;--espresso:#5F483D;--terra:#BF6F42;--seafoam:#93A8A6;--alab:#EBE0C9;--porc:#F7F2EB;--clay:#B26757;--sage:#607962;--wheat:#CCB587;--muted:#6d6a66;
+--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 var(--sans);color:var(--charcoal);background:#fff}
+.page{max-width:1500px;margin:0 auto;padding:24px 16px 64px}
+h1{font-weight:900;text-transform:uppercase;letter-spacing:-.01em;font-size:30px;margin:0 0 4px}
+h2{font-size:22px;font-weight:700;margin:48px 0 6px}
+.lede{color:var(--muted);margin:0 0 16px;max-width:900px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.pair.phone{grid-template-columns:repeat(4,auto);justify-content:start}
+@media (max-width:900px){.pair,.pair.phone{grid-template-columns:1fr}}
+.col h3{font-size:13px;font-weight:600;color:var(--espresso);margin:0 0 6px}
+.before img{width:100%;border:1px solid var(--alab);border-radius:8px;display:block}
+.before.ph img{width:300px}
+/* wireframe primitives */
+.wf{background:var(--porc);border:1px solid var(--alab);border-radius:10px;overflow:hidden;font-size:14px}
+.wf.ph{width:300px}
+.hdr{background:#fff;border-bottom:1px solid var(--alab);padding:10px 14px;display:flex;gap:14px;align-items:center;font-size:13px;font-weight:600}
+.hdr .sp{flex:1}.hdr .cur{border-bottom:3px solid var(--terra);padding-bottom:2px}
+.srch{border:1px solid var(--alab);background:var(--porc);border-radius:6px;padding:4px 10px;color:var(--muted);font-weight:400;min-width:200px}
+.body{padding:14px}
+.wf h4{margin:0 0 6px;font-size:15px;font-weight:700}
+.wf .t{font-size:22px;font-weight:900;text-transform:uppercase;letter-spacing:-.01em;margin:0}
+.card{background:#fff;border:1px solid var(--alab);border-radius:8px;padding:10px 12px;margin:0 0 10px}
+.row{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--alab)}
+.row:last-child{border-bottom:0}
+.row .n{font-weight:600;min-width:120px}
+.mut{color:var(--muted);font-size:13px}
+.chip{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px;border:1px solid var(--alab);background:#fff;white-space:nowrap}
+.chip.need{background:color-mix(in srgb,var(--wheat) 35%,white);border-color:var(--wheat)}
+.chip.warn{background:color-mix(in srgb,var(--clay) 15%,white);border-color:var(--clay)}
+.chip.ok{background:color-mix(in srgb,var(--sage) 15%,white);border-color:var(--sage)}
+.chip.top{background:var(--terra);color:#fff;border-color:var(--terra)}
+.btn{display:inline-block;font-size:13px;font-weight:700;border-radius:6px;padding:5px 10px;border:1px solid var(--charcoal);background:#fff;white-space:nowrap}
+.btn.p{background:var(--terra);border-color:var(--terra);color:#fff}
+.btn.sm{font-size:12px;padding:3px 8px;font-weight:600}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--alab);margin:8px 0 10px;font-size:13px;font-weight:600}
+.tabs span{padding:6px 10px}.tabs .on{border-bottom:3px solid var(--terra)}
+.sp{flex:1}
+.grid2{display:grid;grid-template-columns:1.2fr 1fr;gap:10px}
+.lbl{font-size:13px;font-weight:600;color:var(--espresso);margin:6px 0 2px}
+.line{height:9px;background:#e4ded3;border-radius:4px;margin:5px 0}
+.line.s{width:60%}.line.xs{width:35%}
+.ann{font-size:12px;font-weight:600;color:var(--espresso);background:color-mix(in srgb,var(--seafoam) 25%,white);border-left:3px solid var(--seafoam);padding:4px 8px;margin:6px 0;border-radius:3px}
+.needbar{background:color-mix(in srgb,var(--wheat) 30%,white);border:1px solid var(--wheat);border-radius:6px;padding:6px 10px;font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tl{border-left:2px solid var(--alab);margin-left:6px;padding-left:10px}
+.tl .ev{margin:0 0 8px}.tl .ev b{font-weight:600}
+.dialog{background:#fff;border:1px solid var(--charcoal);border-radius:10px;padding:14px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-width:420px}
+.field{border:1px solid #cfc4ad;border-radius:6px;padding:6px 8px;background:#fff;margin:2px 0 8px;font-size:13px;color:var(--muted)}
+.check{font-size:13px;margin:6px 0}
+.sticky{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--alab);padding:10px;text-align:center}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;margin:8px 0 0}
+section{break-inside:avoid}
+</style>
+</head>
+<body><div class="page">
+<h1>UX overhaul wireframes</h1>
+<p class="lede">The left column is the app today (real screenshots, made-up data). The right column is the proposal. The wireframes are low fidelity: they set structure and weight, not final pixels. Type follows the staff-app rules in DESIGN.md. Grey bars stand for text. <span class="ann" style="display:inline">Blue notes</span> explain a choice.</p>
+
+<!-- 1 -->
+<section id="s1">
+<h2>1 · Home: "Needs you" (laptop)</h2>
+<p class="lede">Today the home page lists roles. The work waiting on the hiring manager is spread across roles and profiles. Proposed: one list of people and the reason each one needs you, with the action one tap away.</p>
+<div class="pair">
+ <div class="col before"><h3>Before: Roles home</h3><img src="screenshots/hm-01-home-laptop.jpg" alt="Roles home today"></div>
+ <div class="col"><h3>After: Needs you</h3>
+  <div class="wf">
+   <div class="hdr">Hiring <span class="cur">Needs you</span><span>Roles</span><span>Settings</span><span class="sp"></span><span class="srch">⌕ Search people, notes, documents</span><span>Hannah ▾</span></div>
+   <div class="body">
+    <p class="t">Needs you</p><p class="mut" style="margin:0 0 10px">7 people across 3 roles</p>
+    <div class="card"><div class="row" style="border:0;padding-top:0"><h4 style="margin:0">Youth Pastor</h4><span class="chip ok">Open</span><span class="mut">9 active · 5 need you</span><span class="sp"></span><span class="btn sm">Open role</span></div>
+     <div class="row"><span class="n">Maya Thompson</span><span class="chip need">Committee recommended · next step waiting</span><span class="sp"></span><span class="btn sm p">Move to Consistory vote</span></div>
+     <div class="row"><span class="n">Leah Whitman</span><span class="chip warn">No reply in 25 days</span><span class="sp"></span><span class="btn sm">Message</span></div>
+     <div class="row"><span class="n">Priya Nair</span><span class="chip warn">No reply in 20 days</span><span class="sp"></span><span class="btn sm">Message</span></div>
+     <div class="row"><span class="n">Ben Carter</span><span class="chip need">New</span><span class="sp"></span><span class="btn sm">Review</span></div>
+     <div class="row"><span class="n">Samuel Ortiz</span><span class="chip need">Questionnaire returned</span><span class="sp"></span><span class="btn sm">Read answers</span></div>
+    </div>
+    <div class="card"><div class="row" style="border:0;padding-top:0"><h4 style="margin:0">Office Administrator</h4><span class="chip">Filled</span><span class="mut">3 not told</span><span class="sp"></span><span class="btn sm p">Send decision messages</span></div></div>
+    <div class="card"><div class="row" style="border:0;padding-top:0"><h4 style="margin:0">Worship Director</h4><span class="chip ok">Open</span><span class="mut">5 active · 1 needs you</span></div>
+     <div class="row"><span class="n">Owen Fischer</span><span class="chip need">New</span><span class="sp"></span><span class="btn sm">Review</span></div></div>
+    <div class="ann">Every reason comes from data the app already has: the 14-day flag, step status, votes vs stage, outcome vs decision message. The rating never orders this list (Never list).</div>
+   </div>
+  </div>
+ </div>
+</div>
+</section>
+
+<!-- 2 -->
+<section id="s2">
+<h2>2 · Role page (laptop and iPhone)</h2>
+<p class="lede">Today: 9 filter chips and 9 columns, and on a phone the urgent "No contact" column is off-screen. Share links sit under the table. Proposed: one filter menu, six columns, two-line rows on phones, the committee link in its own tab, and rarely used actions in ⋯.</p>
+<div class="pair">
+ <div class="col before"><h3>Before: laptop</h3><img src="screenshots/hm-02-role-candidates-laptop.jpg" alt="Role page today"></div>
+ <div class="col"><h3>After: laptop</h3>
+  <div class="wf">
+   <div class="hdr">Hiring <span>Needs you</span><span class="cur">Roles</span><span>Settings</span><span class="sp"></span><span class="srch">⌕ Search</span></div>
+   <div class="body">
+    <div class="mut">Roles ›</div>
+    <div class="row" style="border:0"><p class="t">Youth Pastor</p><span class="chip ok">Open</span><span class="chip">Ministerial</span><span class="chip">Works with minors</span><span class="sp"></span><span class="btn">⋯</span></div>
+    <div class="tabs"><span class="on">Candidates · 9</span><span>Committee link</span><span>Setup</span></div>
+    <div class="row" style="border:0"><span class="btn sm">Showing: Active ▾</span><span class="chip need">Needs you · 5</span><span class="sp"></span><span class="btn sm">Columns ▾</span><span class="btn p">+ Add candidate</span></div>
+    <div class="card" style="padding:4px 12px">
+     <div class="row mut" style="font-weight:600;color:var(--espresso)"><span style="width:18px"></span><span class="n" style="color:var(--espresso)">Name</span><span style="width:130px">Stage</span><span style="width:110px">Rating</span><span style="width:200px">Needs you</span><span style="width:90px">Last contact</span><span>Added</span></div>
+     <div class="row"><span style="width:18px">☐</span><span class="n">Maya Thompson</span><span style="width:130px">Committee vote</span><span style="width:110px"><span class="chip top">Top candidate</span></span><span style="width:200px"><span class="chip need">Next step waiting</span></span><span style="width:90px" class="mut">Dec 15</span><span class="mut">Dec 15</span></div>
+     <div class="row"><span style="width:18px">☐</span><span class="n">Leah Whitman</span><span style="width:130px">Applied</span><span style="width:110px"><span class="chip">Maybe</span></span><span style="width:200px"><span class="chip warn">No reply in 25 days</span></span><span style="width:90px" class="mut">—</span><span class="mut">Nov 20</span></div>
+     <div class="row"><span style="width:18px">☐</span><span class="n">Ben Carter</span><span style="width:130px">Applied</span><span style="width:110px" class="mut">—</span><span style="width:200px"><span class="chip need">New</span></span><span style="width:90px" class="mut">—</span><span class="mut">Nov 29</span></div>
+     <div class="row"><span style="width:18px">☐</span><span class="n">Daniel Okafor</span><span style="width:130px">Committee interview</span><span style="width:110px"><span class="chip">Strong</span></span><span style="width:200px"></span><span style="width:90px" class="mut">Dec 15</span><span class="mut">Dec 15</span></div>
+    </div>
+    <div class="ann">Tick rows to "Share with committee" or "Move to…". ⋯ holds: Change status, Import candidates, Send decision messages, View public page. Ended roles open on "All", grouped Hired · Declined · Withdrew.</div>
+   </div>
+  </div>
+ </div>
+</div>
+<div class="pair phone" style="margin-top:20px">
+ <div class="col before ph"><h3>Before: iPhone</h3><img src="screenshots/hm-02-role-candidates-phone.jpg" alt="Role page on iPhone today"></div>
+ <div class="col"><h3>After: iPhone</h3>
+  <div class="wf ph">
+   <div class="hdr">Hiring<span class="sp"></span><span>⌕</span><span>☰</span></div>
+   <div class="body">
+    <div class="row" style="border:0;padding:0"><p class="t" style="font-size:20px">Youth Pastor</p><span class="sp"></span><span class="btn sm">⋯</span></div>
+    <div class="mut">Open · Ministerial · Works with minors</div>
+    <div class="tabs"><span class="on">Candidates</span><span>Committee link</span><span>Setup</span></div>
+    <div class="row" style="border:0"><span class="btn sm">Active ▾</span><span class="chip need">Needs you · 5</span></div>
+    <div class="card" style="padding:2px 10px">
+     <div class="row" style="display:block"><div><b>Maya Thompson</b> · <span class="chip top">Top candidate</span></div><div class="mut">Committee vote · <span class="chip need">Next step waiting</span></div></div>
+     <div class="row" style="display:block"><div><b>Leah Whitman</b> · <span class="chip">Maybe</span></div><div class="mut">Applied · <span class="chip warn">No reply in 25 days</span></div></div>
+     <div class="row" style="display:block"><div><b>Ben Carter</b></div><div class="mut">Applied · <span class="chip need">New</span></div></div>
+     <div class="row" style="display:block"><div><b>Daniel Okafor</b> · <span class="chip">Strong</span></div><div class="mut">Committee interview · last contact Dec 15</div></div>
+    </div>
+    <div class="sticky" style="margin:0 -14px -14px"><span class="btn p">+ Add candidate</span></div>
+   </div>
+  </div>
+ </div>
+</div>
+</section>
+
+<!-- 3 -->
+<section id="s3">
+<h2>3 · Candidate profile (laptop and iPhone)</h2>
+<p class="lede">Today: 12 cards, 32 buttons, three overlapping logs (Messages, Notes, History), and the note box second from the bottom. Proposed: a header with the three common actions and a "Needs you" line, then three sections: Overview (changes with the stage), Application, and Activity (one timeline).</p>
+<div class="pair">
+ <div class="col before"><h3>Before: laptop (3,878 px; first 1,450 shown)</h3><img src="screenshots/hm-04-profile-committee-vote-laptop.jpg" alt="Profile today" style="height:1450px;object-fit:cover;object-position:top"></div>
+ <div class="col"><h3>After: laptop, Overview</h3>
+  <div class="wf">
+   <div class="hdr">Hiring <span>Needs you</span><span class="cur">Roles</span><span>Settings</span><span class="sp"></span><span class="srch">⌕ Search</span></div>
+   <div class="body">
+    <div class="mut">Roles › Youth Pastor ›</div>
+    <div class="card">
+     <div class="row" style="border:0;padding:0"><p class="t">Maya Thompson</p><span class="sp"></span><span class="btn p">Move ▾</span><span class="btn">Message</span><span class="btn">Note</span><span class="btn">⋯</span></div>
+     <div class="mut" style="margin:4px 0 8px">Committee vote · <span class="chip top">Top candidate ▾</span> · last contact Dec 15</div>
+     <div class="needbar">⚑ <b>Committee recommended Dec 14 (5 to 1).</b> Next: <span class="btn sm p">Move to Consistory vote</span></div>
+    </div>
+    <div class="tabs"><span class="on">Overview</span><span>Application</span><span>Activity · 21</span></div>
+    <div class="grid2">
+     <div>
+      <div class="card"><h4>Writeup</h4><div class="lbl">Summary</div><div class="line"></div><div class="line s"></div><div class="lbl">What we like</div><div class="line s"></div><div class="lbl">Concerns</div><div class="line xs"></div><div class="lbl">Questions for the committee</div><div class="line"></div><div class="line s"></div><div style="text-align:right"><span class="btn sm">Edit</span></div></div>
+      <div class="card"><h4>Committee</h4>
+       <div class="row"><b>Committee vote</b><span class="chip ok">Recommended</span><span class="mut">Dec 14</span><span class="sp"></span><span class="btn sm">Correct…</span></div>
+       <div class="row"><b>Consistory vote</b><span class="mut">Not yet</span><span class="sp"></span><span class="btn sm">Record vote</span></div>
+       <div class="lbl">Feedback (1)</div><div class="line"></div><div class="line s"></div><span class="btn sm">Add feedback</span></div>
+      <div class="card"><h4>Background check</h4><div class="row" style="border:0"><span class="chip need">Submitted</span><span class="mut">needed before the hire</span><span class="sp"></span><span class="btn sm">Update</span></div></div>
+     </div>
+     <div>
+      <div class="card"><h4>Resume</h4><div class="row"><span>📄 Maya_Thompson_Resume.pdf</span><span class="sp"></span><span class="btn sm">Open</span></div><div class="mut">+1 more in Application</div></div>
+      <div class="card"><h4>Notes</h4><div class="field">Write a note for the team…</div>
+       <div class="mut"><b style="color:var(--charcoal)">Chad Morris</b> · Dec 15</div><div class="line"></div>
+       <div class="mut"><b style="color:var(--charcoal)">You</b> · Dec 15</div><div class="line"></div><div class="line s"></div>
+       <div class="mut">All notes in Activity</div></div>
+     </div>
+    </div>
+    <div class="ann">On an Applied candidate the Overview shows only Resume, Answers and Notes. The Writeup appears at Interview, Committee at Committee review, and Background check at Committee vote. ⋯ holds: Edit details · Records and legal hold · Download record (ZIP) · Setup version · Other applications · Show all sections.</div>
+   </div>
+  </div>
+ </div>
+</div>
+<div class="pair phone" style="margin-top:20px">
+ <div class="col before ph"><h3>Before: iPhone (5,673 px; top shown)</h3><img src="screenshots/hm-04-profile-committee-vote-phone.jpg" alt="Profile on iPhone today" style="height:900px;object-fit:cover;object-position:top"></div>
+ <div class="col"><h3>After: iPhone, Overview (Applied)</h3>
+  <div class="wf ph">
+   <div class="hdr">‹ Youth Pastor<span class="sp"></span><span>⋯</span></div>
+   <div class="body">
+    <p class="t" style="font-size:20px">Ben Carter</p>
+    <div class="mut">Applied Nov 29 · no rating ▾</div>
+    <div class="needbar" style="margin:8px 0">⚑ New: nobody has reviewed yet</div>
+    <div class="tabs"><span class="on">Overview</span><span>Application</span><span>Activity</span></div>
+    <div class="card"><h4>Resume</h4><div class="row" style="border:0"><span>📄 Ben_Carter_Resume.pdf</span><span class="sp"></span><span class="btn sm">Open</span></div></div>
+    <div class="card"><h4>Answers</h4><div class="lbl">Why are you interested?</div><div class="line"></div><div class="line s"></div></div>
+    <div class="card"><h4>Notes</h4><div class="mut">No notes yet.</div></div>
+    <div class="sticky" style="margin:0 -14px -14px;display:flex;gap:6px;justify-content:center"><span class="btn p">Move ▾</span><span class="btn">Message</span><span class="btn">Note</span></div>
+   </div>
+  </div>
+ </div>
+ <div class="col"><h3>After: iPhone, Activity</h3>
+  <div class="wf ph">
+   <div class="hdr">‹ Youth Pastor<span class="sp"></span><span>⋯</span></div>
+   <div class="body">
+    <p class="t" style="font-size:20px">Maya Thompson</p>
+    <div class="tabs"><span>Overview</span><span>Application</span><span class="on">Activity</span></div>
+    <div class="row" style="border:0;flex-wrap:wrap"><span class="chip top">All</span><span class="chip">Notes</span><span class="chip">Messages</span><span class="chip">Changes</span></div>
+    <div class="tl">
+     <div class="ev"><span class="mut">Dec 15</span><br><b>Hannah</b> recorded committee vote: Recommended</div>
+     <div class="ev"><span class="mut">Dec 15</span><br><b>Chad</b> wrote a note<div class="line"></div></div>
+     <div class="ev"><span class="mut">Dec 15</span><br><b>Hannah</b> sent “Your application” <span class="chip ok">Sent</span> <span class="mut">Show</span></div>
+     <div class="ev"><span class="mut">Dec 12</span><br><b>Committee feedback</b> from Tom<div class="line s"></div></div>
+     <div class="ev"><span class="mut">Dec 10</span><br><b>Hannah</b> logged a phone call</div>
+    </div>
+    <div class="ann">One timeline replaces History, Messages and Notes. Same rows, same order. Nothing is deleted.</div>
+   </div>
+  </div>
+ </div>
+</div>
+</section>
+
+<!-- 4 -->
+<section id="s4">
+<h2>4 · Record a vote and finish the step (one dialog)</h2>
+<p class="lede">Today: record the vote (Record…, 3 fields, Save), then the offered move (reason, Save), then the consistory vote, then Record hire (reason, Save). That is about 16 clicks and 2 reasons. Proposed: the vote dialog offers the next step, ticked by default. These stay two separately recorded actions, and votes stay append-only.</p>
+<div class="pair">
+ <div class="col before"><h3>Before: Committee card and Move menu</h3><img src="screenshots/hm-04b-profile-move-menu-laptop.jpg" alt="Move menu today" style="height:820px;object-fit:cover;object-position:top"></div>
+ <div class="col"><h3>After: Record vote</h3>
+  <div class="wf" style="padding:20px;background:rgba(48,47,46,.08)">
+   <div class="dialog">
+    <h4 style="font-size:18px">Record the consistory vote for Maya Thompson</h4>
+    <div class="lbl">Outcome</div>
+    <div class="row" style="border:0"><span class="btn sm p">Approved</span><span class="btn sm">Declined</span></div>
+    <div class="lbl">Date of the vote</div><div class="field">Dec 21, 2026</div>
+    <div class="lbl">Note (optional)</div><div class="field">e.g. unanimous</div>
+    <div class="check">☑ <b>Also record the hire</b><br><span class="mut">Reason: “Approved by the consistory on Dec 21.” <u>Edit</u></span></div>
+    <div class="check mut">Background check: Cleared ✓ (required for this role)</div>
+    <div class="row" style="border:0;justify-content:flex-end"><span class="btn">Cancel</span><span class="btn p">Record vote and hire</span></div>
+   </div>
+   <div class="ann" style="max-width:420px">For a committee vote the box reads "Also move to Consistory vote". For Declined it reads "Also decline, and send the decision message". If the background check isn't Cleared, the hire box is off and says why.</div>
+  </div>
+ </div>
+</div>
+</section>
+
+<!-- 5 -->
+<section id="s5">
+<h2>5 · Job page and apply (iPhone)</h2>
+<p class="lede">Today the form starts about 1,150 px down, after two lists. Proposed: a sticky Apply button, the form right after the description, and the process collapsed but still on the page before Submit (INV-4). Kind labels such as "(Questionnaire)" are dropped.</p>
+<div class="pair phone">
+ <div class="col before ph"><h3>Before</h3><img src="screenshots/applicant-02-role-apply-phone.jpg" alt="Job page today" style="height:1300px;object-fit:cover;object-position:top"></div>
+ <div class="col"><h3>After</h3>
+  <div class="wf ph" style="background:var(--porc)">
+   <div class="hdr">Christ Community Church<span class="sp"></span><span>Jobs</span></div>
+   <div class="body">
+    <div class="mut">All jobs</div>
+    <p class="t" style="font-size:22px">Youth Pastor</p>
+    <div class="line"></div><div class="line"></div><div class="line s"></div><div class="mut" style="margin:4px 0 10px">Read more</div>
+    <div class="card"><h4>How it works</h4><div class="mut">Apply (about 15 minutes) → we review → interviews → personnel committee → consistory. We tell every applicant the outcome.</div><div class="mut" style="margin-top:4px"><u>See all 5 steps and what we'll ask</u></div></div>
+    <div class="card"><h4>Apply</h4>
+     <div class="lbl">Full name</div><div class="field">&nbsp;</div>
+     <div class="lbl">Email address</div><div class="field">&nbsp;</div>
+     <div class="lbl">Phone (optional)</div><div class="field">&nbsp;</div>
+     <div class="lbl">Resume</div><div class="field">Choose file</div>
+     <div class="lbl">Why are you interested in this role?</div><div class="field" style="height:50px"></div>
+     <div class="mut">+ Assessments you've taken (optional)</div>
+     <div class="mut" style="margin-top:6px;font-size:12px">Your privacy: who sees this and how long we keep it.</div>
+    </div>
+    <div class="sticky" style="margin:0 -14px -14px"><span class="btn p" style="display:block">Submit application</span></div>
+   </div>
+  </div>
+ </div>
+ <div class="col"><h3>After: your application (/my)</h3>
+  <div class="wf ph">
+   <div class="hdr">Christ Community Church<span class="sp"></span><span>Jobs</span></div>
+   <div class="body">
+    <div class="mut">Your application</div>
+    <p class="t" style="font-size:22px">Youth Pastor</p>
+    <div class="mut">You applied Dec 15</div>
+    <div class="card" style="margin-top:8px"><h4>Your steps</h4>
+     <div class="row"><b>1. Ministry questionnaire</b><span class="sp"></span><span class="chip need">To do</span></div>
+     <div class="row"><b>2. Intro video</b><span class="sp"></span><span class="chip">Later</span></div>
+     <div class="row"><b>3. Assessments</b><span class="sp"></span><span class="chip">Later</span></div>
+    </div>
+    <div class="card"><h4>The hiring process</h4><div class="mut">5 steps · <u>Show</u></div></div>
+    <div class="ann">The questionnaire still opens inline. "Waiting for the church" becomes "Later", with "We'll email you" in the step.</div>
+   </div>
+  </div>
+ </div>
+</div>
+</section>
+</div></body></html>
