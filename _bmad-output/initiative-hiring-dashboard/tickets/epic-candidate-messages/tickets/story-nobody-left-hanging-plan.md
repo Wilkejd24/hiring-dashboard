@@ -3,7 +3,7 @@ title: 'Nobody left hanging'
 type: feature
 ticket: '3'
 created: '2026-12-15'
-status: in-review
+status: built
 baseline_revision: '34a5eb303b2ecd53568ba063ed5430ecb78511e0'
 route: full
 route_source: auto
@@ -85,6 +85,8 @@ context:
 - Access: `listContacts(actor, applicationId, now?)` returns `{ contacts, lastContact }` (`candidate.view`, records no event of its own, like `listMessages`); `logContact(actor, applicationId, input, now?)` (`message.send`, permission checked before validation). `getRole` adds `lastContact: Record<applicationId, LastContact>` (like `documentCounts`); `listRoles` rows gain `noContactCount`. Both take an optional `now` for tests.
 - History: `contact_logged` with the way in `to_value` (shown "logged a contact (phone)"); Hiring keeps its own way-label copy (Hiring never imports Comms).
 - Logging is allowed on any application (a decision call after a decline counts, D8).
+
+- Verification after review fixes (2026-12-15, builder session, merged with main at 0015): typecheck and lint clean; `drizzle-kit generate` no changes; `npm test` 41 files, 567 passed; `npm run e2e -- --trace off` 21 passed.
 
 ## Plan Change Log
 
