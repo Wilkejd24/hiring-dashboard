@@ -42,14 +42,16 @@ export type IssuedLink = { linkId: string; token: string };
  * E04-REQ-19, AD-E4-2: issues a new link for the application, beside any
  * others (issuing ends none: see `endOlderLinksTx`). Returns the new link's id
  * and its token: the only copy, for the caller to email. Null when the
- * application is unknown.
+ * application is unknown. `created_at` is the insert time; `at` exists for
+ * tests only (callers never pass a request's start time, which would make a
+ * later link look older: E04-REQ-18).
  */
-export async function issueLinkTx(tx: Tx, applicationId: string, now: Date = new Date()): Promise<IssuedLink | null> {
+export async function issueLinkTx(tx: Tx, applicationId: string, at?: Date): Promise<IssuedLink | null> {
   const [found] = await tx.select({ id: schema.application.id }).from(schema.application).where(eq(schema.application.id, applicationId));
   if (!found) return null;
   const token = newToken();
   const linkId = uuidv7();
-  await tx.insert(schema.applicantLink).values({ id: linkId, applicationId, tokenHash: await hashToken(token), createdAt: now });
+  await tx.insert(schema.applicantLink).values({ id: linkId, applicationId, tokenHash: await hashToken(token), createdAt: at ?? new Date() });
   return { linkId, token };
 }
 

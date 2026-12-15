@@ -87,9 +87,9 @@ export function acknowledgmentText(input: {
  * `acknowledgment.queue_failed` (system actor, application id and error kind)
  * and history `message_failed`, so the profile shows it; null is returned and
  * the application stands. The caller checks `canEmailLinks()` first (when it
- * is false, a new application records the same failure with error
- * `misconfigured` through `recordAcknowledgmentFailedTx`) and runs the
- * returned `send()` after commit.
+ * is false, a new or repeat application records the same failure with error
+ * `misconfigured` through `recordMisconfiguredTx`) and runs the returned
+ * `send()` after commit.
  */
 export async function acknowledgeTx(tx: Tx, applicationId: string, now: Date = new Date()): Promise<QueuedSystemMessage | null> {
   let kind: "acknowledgment" | "applicant_link" = "acknowledgment";
@@ -99,11 +99,11 @@ export async function acknowledgeTx(tx: Tx, applicationId: string, now: Date = n
       if (!target?.alive) return null;
       if (target.closed) {
         kind = "applicant_link";
-        return (await emailLinkTx(sp, { applicationId, roleTitle: target.roleTitle }, "repeat_application", now))?.queued ?? null;
+        return (await emailLinkTx(sp, { applicationId, roleTitle: target.roleTitle }, "repeat_application"))?.queued ?? null;
       }
       const steps = await applicantStepsTx(sp, applicationId);
       const replies = Boolean(process.env.EMAIL_REPLY_TO?.trim());
-      const issued = await emailLinkTx(sp, { applicationId, roleTitle: target.roleTitle }, "acknowledgment", now, {
+      const issued = await emailLinkTx(sp, { applicationId, roleTitle: target.roleTitle }, "acknowledgment", {
         kind: "acknowledgment",
         subject: acknowledgmentSubject(target.roleTitle),
         body: (link) =>
@@ -131,12 +131,36 @@ export async function acknowledgeTx(tx: Tx, applicationId: string, now: Date = n
 export const ACKNOWLEDGMENT_MISCONFIGURED = "misconfigured";
 
 /**
+ * E04-REQ-16: `BETTER_AUTH_URL` is not set, so the email `acknowledgeTx`
+ * would have queued for this application (new or repeat) cannot be sent.
+ * Records the same failure as a queue failure, with error `misconfigured`
+ * and the kind `acknowledgeTx` would have sent: `acknowledgment` while the
+ * application has no outcome, `applicant_link` when it is closed but its link
+ * still works; nothing when its link no longer works (nothing would have been
+ * sent). Runs in a savepoint: a failure to record is logged
+ * (`acknowledgment.record_failed`, the error's kind only) and never rolls
+ * back the caller's transaction, so the application always stands.
+ */
+export async function recordMisconfiguredTx(tx: Tx, applicationId: string, now: Date = new Date()): Promise<void> {
+  try {
+    await tx.transaction(async (sp) => {
+      const target = await linkTargetTx(sp, applicationId, now);
+      if (!target?.alive) return;
+      await recordAcknowledgmentFailedTx(sp, applicationId, target.closed ? "applicant_link" : "acknowledgment", { error: ACKNOWLEDGMENT_MISCONFIGURED });
+    });
+  } catch (error) {
+    console.error("acknowledgment.record_failed", errorFields(error));
+  }
+}
+
+/**
  * E04-REQ-16: records, in the caller's transaction, that an application's
  * acknowledgment (or repeat link email) was not queued: the audit event
  * `acknowledgment.queue_failed` (system actor; the application id and the
  * error's kind only) and the history entry `message_failed` (to the message
  * kind), so the profile shows it. Used by `acknowledgeTx` when queuing fails,
- * and by the intake when `BETTER_AUTH_URL` is missing (error `misconfigured`).
+ * and by `recordMisconfiguredTx` when `BETTER_AUTH_URL` is missing (error
+ * `misconfigured`).
  */
 export async function recordAcknowledgmentFailedTx(
   tx: Tx,

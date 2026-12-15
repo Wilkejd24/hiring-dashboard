@@ -111,14 +111,14 @@ export async function saveSteps(actor: Actor | null, roleId: string, input: unkn
 export type StepSent = StepChange & { messageId: string };
 
 /** In the staff action's transaction: emails a fresh personal link for the step (AD-E4-5); no email address refuses the whole change. */
-async function emailStepTx(tx: Tx, change: StepChange, now: Date): Promise<{ linkId: string; queued: QueuedSystemMessage }> {
+async function emailStepTx(tx: Tx, change: StepChange): Promise<{ linkId: string; queued: QueuedSystemMessage }> {
   const email: LinkEmail = {
     kind: "step_sent",
     subject: STEP_EMAIL_SUBJECT,
     body: (url) => stepEmailBody(change.roleTitle, change.stepTitle, url),
     actor: "system",
   };
-  const sent = await emailLinkTx(tx, { applicationId: change.applicationId, roleTitle: change.roleTitle }, "step_sent", now, email);
+  const sent = await emailLinkTx(tx, { applicationId: change.applicationId, roleTitle: change.roleTitle }, "step_sent", email);
   if (!sent) throw new HiringInputError("no_email", NO_EMAIL_FOR_STEP);
   return sent;
 }
@@ -156,7 +156,7 @@ async function stepAction(
         const now = new Date();
         const done = await change(tx, a.userId, now);
         if (!done) return null;
-        const sent = await emailStepTx(tx, done, now);
+        const sent = await emailStepTx(tx, done);
         queued = sent.queued;
         return { ...done, messageId: sent.queued.messageId };
       },

@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import * as z from "zod";
 import { recordAuditEvent } from "@/src/core/audit";
 import { checkApplicationFile, checkResultFile } from "@/src/core/document-types";
@@ -29,7 +30,7 @@ import { TURNSTILE_ACTION, turnstileSiteKey, verifyHuman } from "@/src/platform/
 import { answerField, checkAnswers } from "@/src/hiring/steps";
 import { assessmentFileField, assessmentKeys, checkAssessments, type AssessmentKey, type CheckedAssessment } from "@/src/hiring/assessments";
 import { asStoredFile, deleteStored, storeUploads, type CheckedUpload } from "./stored-files";
-import { ACKNOWLEDGMENT_MISCONFIGURED, acknowledgeTx, recordAcknowledgmentFailedTx } from "./acknowledgment";
+import { acknowledgeTx, recordMisconfiguredTx } from "./acknowledgment";
 import { canEmailLinks, sendAfterResponse } from "./applicant";
 import type { QueuedSystemMessage } from "./messages";
 import { INTAKE_PRUNE_ACTOR, PUBLIC_ACTOR, recordSystemEvent } from "./index";
@@ -333,13 +334,16 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
         }),
       },
       async (tx) => {
+        // Bounds the wait on another submission's rate-limit lock; a timeout is a save failure like any other (files deleted).
+        await tx.execute(sql`set local lock_timeout = '5s'`);
         // E04-REQ-13: counted here, so a failure or refusal below rolls the attempt back with the save.
         const limited = await recordAttemptTx(tx, keys, now);
         if (limited !== "ok") throw new IntakeRolledBack(limited);
         const submitted = await submitApplicationTx(tx, roleId, valid.input, stored, request.answers ?? {}, { results: valid.assessments, files: resultFiles });
         if (!submitted) throw new IntakeRolledBack("not_listed");
         if (!acknowledge) {
-          await recordAcknowledgmentFailedTx(tx, submitted.applicationId, "acknowledgment", { error: ACKNOWLEDGMENT_MISCONFIGURED });
+          // E04-REQ-16: recorded for staff in a savepoint; a failure to record never loses the application.
+          await recordMisconfiguredTx(tx, submitted.applicationId, now);
           return { ...submitted, acknowledgment: null };
         }
         return { ...submitted, acknowledgment: await acknowledgeTx(tx, submitted.applicationId, now) };
@@ -370,19 +374,33 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
       // (a closed one gets 4.2's plain link email instead; see acknowledgeTx).
       // E04-REQ-13: a repeat is a valid submission and counts toward the limits (its save rolled the attempt back, so it is counted here).
       const existing = error.details?.applicationId;
-      const repeat = await getDb().transaction(async (tx) => {
-        const limited = await recordAttemptTx(tx, keys, now);
-        if (limited !== "ok") return { limited, queued: null };
-        await recordAuditEvent(tx, {
-          actorUserId: null,
-          action: "application.apply_repeated",
-          outcome: "allowed",
-          recordType: "application",
-          recordId: existing ?? null,
-          details: { roleId, ...(existing ? { applicationId: existing } : {}), documentCount: 0, actor: PUBLIC_ACTOR.kind },
+      let repeat: { limited: Exclude<RateCheck, "ok"> | null; queued: QueuedSystemMessage | null };
+      try {
+        repeat = await getDb().transaction(async (tx) => {
+          await tx.execute(sql`set local lock_timeout = '5s'`);
+          const limited = await recordAttemptTx(tx, keys, now);
+          if (limited !== "ok") return { limited, queued: null };
+          await recordAuditEvent(tx, {
+            actorUserId: null,
+            action: "application.apply_repeated",
+            outcome: "allowed",
+            recordType: "application",
+            recordId: existing ?? null,
+            details: { roleId, ...(existing ? { applicationId: existing } : {}), documentCount: 0, actor: PUBLIC_ACTOR.kind },
+          });
+          if (!existing) return { limited: null, queued: null };
+          if (!acknowledge) {
+            // E04-REQ-16: the email this repeat would have got is recorded as not sent (misconfigured), in a savepoint.
+            await recordMisconfiguredTx(tx, existing, now);
+            return { limited: null, queued: null };
+          }
+          return { limited: null, queued: await acknowledgeTx(tx, existing, now) };
         });
-        return { limited: null, queued: existing && acknowledge ? await acknowledgeTx(tx, existing, now) : null };
-      });
+      } catch (repeatError) {
+        // E04-REQ-11: a repeat always gets the same answer as a new application; the failure is logged (error kind only).
+        console.error("intake.repeat_failed", errorFields(repeatError));
+        return accepted();
+      }
       if (repeat.limited) await recordRefused(request, repeat.limited, {}, now);
       sendAfterResponse([repeat.queued]);
       return accepted();

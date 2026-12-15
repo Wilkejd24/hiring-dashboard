@@ -15,6 +15,7 @@ import {
   requestLinkAgain,
 } from "@/src/access/applicant";
 import { listDocuments, uploadDocument } from "@/src/access/documents";
+import { acknowledgeTx } from "@/src/access/acknowledgment";
 import { INTAKE_CONFIRMATION } from "@/src/access/public";
 import { updateRolePublic } from "@/src/access/roles";
 import { saveSteps, sendStep } from "@/src/access/steps";
@@ -214,7 +215,7 @@ describe("story 4.2: the applicant's own page", () => {
     expect(second).not.toBe(first);
     // Asking again (anyone who knows the email can) cuts nobody off.
     expect(await getApplicantPage(first, { ip: null })).toMatchObject({ state: "ok" });
-    // Opening the newest link ends every other one.
+    // Opening the newest link ends the links issued before it.
     expect((await open(second)).location).toBe("/my");
     const refused = await open(first);
     expect(refused).toMatchObject({ status: 303, location: "/my/expired", cookie: null });
@@ -495,6 +496,24 @@ describe("story 4.2: the applicant's own page", () => {
     expect((await open(newest)).location).toBe("/my");
     expect(await getApplicantPage(newest, { ip: null })).toMatchObject({ state: "ok" });
     expect((await auditEvents()).filter((e) => e.action === "applicant_link.refused").map((e) => e.details.rule)).toEqual(["replaced"]);
+  });
+
+  it("E04-REQ-18: a link emailed later is stamped when it is issued, not at its request's start: opening it ends a link issued meanwhile", async () => {
+    const { applicationId } = await setup();
+    // The request (an intake whose upload took a minute) started before L1 was issued.
+    const requestStart = new Date(Date.now() - 60_000);
+    const l1 = await getDb().transaction((tx) => issueLinkTx(tx, applicationId, new Date()));
+    issuedTokens.push(l1!.token);
+    const queued = await getDb().transaction((tx) => acknowledgeTx(tx, applicationId, requestStart));
+    expect(queued).not.toBeNull();
+    await queued!.send();
+    const l2 = (await tokensTo(SAM.email)).at(-1)!;
+    const rows = await getDb().select().from(applicantLink).where(eq(applicantLink.applicationId, applicationId));
+    const l2Row = rows.find((r) => r.id !== l1!.linkId && r.createdAt.getTime() >= requestStart.getTime() + 60_000 - 1000);
+    expect(l2Row).toBeTruthy();
+    expect((await open(l2)).location).toBe("/my");
+    expect((await open(l1!.token)).location).toBe("/my/expired");
+    expect(await getApplicantPage(l1!.token, { ip: null })).toEqual({ state: "refused", rule: "replaced" });
   });
 
   it("endOlderLinksTx: links issued in the same instant are ordered by id; only the earlier ones end", async () => {
