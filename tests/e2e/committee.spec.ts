@@ -128,6 +128,9 @@ test("hiring manager records feedback and both votes; each vote offers the next 
     const voteDialog = hm.getByTestId("vote-dialog");
     await voteDialog.getByLabel("Recommended").check();
     await voteDialog.getByLabel("Note (optional)").fill("Unanimous.");
+    // E07-REQ-44: the move is offered in the same dialog, ticked by default; unticked here to keep the offered-move path.
+    await expect(voteDialog.getByLabel("Also move to Consistory vote")).toBeChecked();
+    await voteDialog.getByLabel("Also move to Consistory vote").uncheck();
     await voteDialog.getByRole("button", { name: "Save vote" }).click();
     await expect(hm.getByTestId("saved-message")).toHaveText("Committee vote saved");
     await expect(card.getByTestId("vote-committee-current")).toHaveText(`Recommended · ${todayShown()}`);
@@ -154,6 +157,10 @@ test("hiring manager records feedback and both votes; each vote offers the next 
     // E03-REQ-43, 47: consistory vote Approved offers Record hire; nothing is hired until confirmed.
     await card.getByTestId("vote-consistory").getByRole("button", { name: "Record…" }).click();
     await voteDialog.getByLabel("Approved").check();
+    // E07-REQ-45: "Also record the hire" is ticked by default with an editable reason; unticked here.
+    await expect(voteDialog.getByLabel("Also record the hire")).toBeChecked();
+    await expect(voteDialog.getByLabel("Reason for the hire")).toHaveValue(`Consistory vote: Approved (${todayShown()}).`);
+    await voteDialog.getByLabel("Also record the hire").uncheck();
     await voteDialog.getByRole("button", { name: "Save vote" }).click();
     await expect(card.getByTestId("vote-consistory-current")).toHaveText(`Approved · ${todayShown()}`);
     await card.getByTestId("vote-saved").getByRole("button", { name: "Record hire…" }).click();
@@ -176,6 +183,51 @@ test("hiring manager records feedback and both votes; each vote offers the next 
     const row = hm.getByTestId("candidate-row").filter({ hasText: CANDIDATE });
     await expect(row.getByTestId("votes-committee")).toHaveText(`Committee: Recommended · ${todayShown()}`);
     await expect(row.getByTestId("votes-consistory")).toHaveText(`Consistory: Approved · ${todayShown()}`);
+
+    // E07-REQ-44, 45, 47: with the boxes left ticked, one dialog per vote records the vote, then the move, then the hire.
+    await hm.goto(roleUrl);
+    await hm.getByRole("button", { name: "+ Add candidate" }).click();
+    await hm.getByTestId("add-candidate-dialog").getByLabel("Name").fill("Kit Followup");
+    await hm.getByTestId("add-candidate-dialog").getByRole("button", { name: "Add candidate" }).click();
+    await expect(hm.getByRole("heading", { name: "Kit Followup", level: 1 })).toBeVisible();
+    await hm.getByTestId("committee-card").getByTestId("vote-committee").getByRole("button", { name: "Record…" }).click();
+    await voteDialog.getByLabel("Recommended").check();
+    await voteDialog.getByRole("button", { name: "Save vote" }).click();
+    await expect(hm.getByTestId("profile-stage")).toHaveText("Consistory vote");
+    await expect(hm.getByTestId("vote-saved")).toContainText("Moved to Consistory vote.");
+    await hm.getByTestId("committee-card").getByTestId("vote-consistory").getByRole("button", { name: "Record…" }).click();
+    await voteDialog.getByLabel("Approved").check();
+    await voteDialog.getByRole("button", { name: "Save vote" }).click();
+    await expect(hm.getByTestId("profile-outcome")).toHaveText("Hired");
+    await openTab(hm, "Activity");
+    // Three separate recorded actions: two votes, a move and a hire, each its own entry.
+    await expect(hm.getByTestId("history-entry").filter({ hasText: "recorded the committee vote" })).toHaveCount(1);
+    await expect(hm.getByTestId("history-entry").filter({ hasText: "moved to Consistory vote" })).toHaveCount(1);
+    await expect(hm.getByTestId("history-entry").filter({ hasText: "recorded the consistory vote" })).toHaveCount(1);
+    await expect(hm.getByTestId("history-entry").filter({ hasText: "recorded the hire" })).toHaveCount(1);
+    await openTab(hm, "Overview");
+
+    // E07-REQ-48: the vote saves, the move fails: the dialog says so, with Try again for the move only.
+    await hm.goto(roleUrl);
+    await hm.getByRole("button", { name: "+ Add candidate" }).click();
+    await hm.getByTestId("add-candidate-dialog").getByLabel("Name").fill("Lou Followfail");
+    await hm.getByTestId("add-candidate-dialog").getByRole("button", { name: "Add candidate" }).click();
+    await expect(hm.getByRole("heading", { name: "Lou Followfail", level: 1 })).toBeVisible();
+    await hm.getByTestId("committee-card").getByTestId("vote-committee").getByRole("button", { name: "Record…" }).click();
+    await voteDialog.getByLabel("Recommended").check();
+    let actionsSeen = 0;
+    await hm.route("**/*", (route) => {
+      if (route.request().method() === "POST" && route.request().headers()["next-action"]) {
+        actionsSeen += 1;
+        if (actionsSeen >= 2) return route.abort();
+      }
+      return route.continue();
+    });
+    await voteDialog.getByRole("button", { name: "Save vote" }).click();
+    await expect(hm.getByTestId("vote-followup-failed")).toContainText("The vote was recorded.");
+    await hm.unroute("**/*");
+    await hm.getByTestId("vote-dialog").getByRole("button", { name: "Try again" }).click();
+    await expect(hm.getByTestId("profile-stage")).toHaveText("Consistory vote");
 
     // E03-REQ-38, 53: the interviewer reads feedback and votes, with no buttons.
     const chadContext = await browser.newContext();

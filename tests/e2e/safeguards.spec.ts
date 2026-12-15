@@ -110,6 +110,22 @@ test("works-with-minors checklist: the background check gates Record hire", asyn
   await expect(check).toHaveValue("not_started");
   await expect(card.getByTestId("safeguard-set")).toHaveText("Not set yet");
 
+  // E07-REQ-46: an Approved consistory vote can't also record the hire while the background check is open.
+  const committee = hm.getByTestId("committee-card");
+  const voteDialog = hm.getByTestId("vote-dialog");
+  await committee.getByTestId("vote-committee").getByRole("button", { name: "Record…" }).click();
+  await voteDialog.getByLabel("Recommended").check();
+  await voteDialog.getByLabel("Also move to Consistory vote").uncheck();
+  await voteDialog.getByRole("button", { name: "Save vote" }).click();
+  await expect(committee.getByTestId("vote-committee-current")).toContainText("Recommended");
+  await committee.getByTestId("vote-consistory").getByRole("button", { name: "Record…" }).click();
+  await voteDialog.getByLabel("Approved").check();
+  await expect(voteDialog.getByLabel("Also record the hire")).toBeDisabled();
+  await expect(voteDialog.getByLabel("Also record the hire")).not.toBeChecked();
+  await expect(voteDialog.getByTestId("also-hire-blocked")).toContainText("Background check still open");
+  await voteDialog.getByRole("button", { name: "Save vote" }).click();
+  await expect(hm.getByTestId("profile-outcome")).toHaveCount(0);
+
   // E06-REQ-26: Record hire is refused, naming the open item.
   const refused = await recordHire(hm);
   await expect(refused.getByRole("alert")).toContainText("Still open: Background check.");
