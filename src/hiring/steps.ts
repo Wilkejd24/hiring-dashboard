@@ -15,6 +15,7 @@ import {
   formQuestionsSchema,
   isAnswerable,
   stepsOf,
+  uniqueStepIds,
   type CandidateStep,
   type SetupDefinition,
   type StepKind,
@@ -36,10 +37,12 @@ export const stepIdSchema = z.uuid();
 export { ANSWER_REQUIRED, answerField, checkAnswers };
 
 /** E04-REQ-22..24: what the Steps editor posts. */
-export const stepsInputSchema = z.strictObject({
-  formQuestions: formQuestionsSchema.default([]),
-  candidateSteps: candidateStepsSchema.default([]),
-});
+export const stepsInputSchema = z
+  .strictObject({
+    formQuestions: formQuestionsSchema.default([]),
+    candidateSteps: candidateStepsSchema.default([]),
+  })
+  .superRefine((input, ctx) => uniqueStepIds(input, ctx));
 export type StepsInput = z.infer<typeof stepsInputSchema>;
 
 export type StepsSave = SetupSave & { stepCount: number; formQuestionCount: number };

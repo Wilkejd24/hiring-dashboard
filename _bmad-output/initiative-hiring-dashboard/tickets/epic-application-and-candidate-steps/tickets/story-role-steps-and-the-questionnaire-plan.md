@@ -71,15 +71,15 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/hiring/setup-definition.ts` -- schema keys and helpers (`stepsOf`, `formQuestionsOf`).
-- [ ] `src/hiring/schema.ts` -- tables `candidate_step` (`id`, `application_id`, `step_id`, `kind`, `status` sent|completed, `sent_at`, `sent_by` null, `completed_at` null; unique (application_id, step_id)), `step_submission` (`id`, `candidate_step_id`, `application_id`, `content` jsonb, `submitted_at`, `superseded_at` null), `application_form_answer` (`application_id` PK, `content` jsonb: `[{questionId, label, answer}]`, `created_at`).
-- [ ] `src/hiring/steps.ts` -- `saveStepsTx`, `sendStepTx`, `reopenStepTx`, `submitQuestionnaireTx`, `stepsOfApplicationTx`, `stepCountsTx`, content schema for questionnaire answers (≤ 10,000 chars long, ≤ 2,000 short).
-- [ ] `src/access/steps.ts` -- staff: `saveSteps` (`role.manage`), `sendStep`, `reopenStep` (`candidate_step.manage`, then `emailLinkTx` kind `step_sent` with redact, `send()` after commit); applicant: `getApplicantSteps`, `submitQuestionnaire` (through `withApplicantAccess`).
-- [ ] Intake: form answers and open-on-apply steps in `submitApplication`'s transaction.
-- [ ] Pages: steps editor; apply page steps list and form questions; `/my` steps and questionnaire (route handler `POST /my/steps/<stepId>` with same-origin and a size cap, or a server action); profile steps card with Send / Ask again; role list steps column.
-- [ ] Migration via `npm run db:generate`, renumbered at PR time.
-- [ ] Tests: `tests/integration/steps.test.ts` (every matrix row); grants in `audit-permanent`; reset in `helpers.ts`; `tests/e2e/steps.spec.ts` (setup → apply → send → answer on `/my` at 360 px → profile shows answers).
-- [ ] README: "Candidate steps" section; permission row.
+- [x] `src/hiring/setup-definition.ts` -- schema keys and helpers (`stepsOf`, `formQuestionsOf`).
+- [x] `src/hiring/schema.ts` -- tables `candidate_step` (`id`, `application_id`, `step_id`, `kind`, `status` sent|completed, `sent_at`, `sent_by` null, `completed_at` null; unique (application_id, step_id)), `step_submission` (`id`, `candidate_step_id`, `application_id`, `content` jsonb, `submitted_at`, `superseded_at` null), `application_form_answer` (`application_id` PK, `content` jsonb: `[{questionId, label, answer}]`, `created_at`).
+- [x] `src/hiring/steps.ts` -- `saveStepsTx`, `sendStepTx`, `reopenStepTx`, `submitQuestionnaireTx`, `stepsOfApplicationTx`, `stepCountsTx`, content schema for questionnaire answers (≤ 10,000 chars long, ≤ 2,000 short).
+- [x] `src/access/steps.ts` -- staff: `saveSteps` (`role.manage`), `sendStep`, `reopenStep` (`candidate_step.manage`, then `emailLinkTx` kind `step_sent` with redact, `send()` after commit); applicant: `getApplicantSteps`, `submitQuestionnaire` (through `withApplicantAccess`).
+- [x] Intake: form answers and open-on-apply steps in `submitApplication`'s transaction.
+- [x] Pages: steps editor; apply page steps list and form questions; `/my` steps and questionnaire (route handler `POST /my/steps/<stepId>` with same-origin and a size cap, or a server action); profile steps card with Send / Ask again; role list steps column.
+- [x] Migration via `npm run db:generate`, renumbered at PR time.
+- [x] Tests: `tests/integration/steps.test.ts` (every matrix row); grants in `audit-permanent`; reset in `helpers.ts`; `tests/e2e/steps.spec.ts` (setup → apply → send → answer on `/my` at 360 px → profile shows answers).
+- [x] README: "Candidate steps" section; permission row.
 
 **Acceptance Criteria:**
 - E04-REQ-14 (carried): WHILE the viewport is 360 px wide, the apply page with form questions and the `/my` questionnaire shall show no horizontal scroll and controls at least 44 px tall.
@@ -88,6 +88,13 @@ context:
 ## Implementation Notes
 
 - 2026-12-15: plan approved unattended. Based on story 4.2's branch (unmerged, PR #47). Intro video and assessment steps are configurable here; until 4.4 the applicant page lists them as "Waiting for the church" and they can't be sent (Send is offered only for questionnaire steps).
+
+- Implementation (2026-12-15, subagent from this plan): migration `0016_candidate_steps.sql` (drizzle-kit named it 0015 and overwrote `meta/0015_snapshot.json`; renamed to 0016, snapshot moved to `meta/0016_snapshot.json`, 0015's restored from HEAD; `drizzle-kit generate` reports no changes). Expand only (three new tables).
+- `saveStagesTx` now goes through `saveSetupTx(tx, roleId, userId, merge)`: each editor's keys are merged onto the current version; equality is a deep compare with empty optional keys normalised away. The stage editor still posts `{...saved, stages}`; the server takes only `stages`.
+- The step email is queued in the same transaction as the staff change (so "no email address → nothing changes" is atomic); `send()` runs after commit. `applicant_link.issued` records `reason: "step_sent"`, `actor: "system"`.
+- `getApplicantSteps` is folded into `getApplicantPage` (one gate call, one `applicant_page.viewed` with `stepCount`); `withApplicantAccess` now records a `NotPermittedError` from `run` as a refused event with its rule.
+- "Open right after applying" creates rows only for kinds answerable now (`ANSWERABLE_STEP_KINDS = ["questionnaire"]`); 4.4 widens the list. A sent step can be sent again while To do (Send again); a completed one needs Ask again.
+- Pure answer checks live in `src/hiring/answers.ts` (shared by the apply form, `/my` and the server).
 
 ## Plan Change Log
 

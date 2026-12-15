@@ -147,18 +147,25 @@ export const setupDefinitionSchema = z
       names.add(key);
       ids.add(stage.id);
     });
-    // AD-E4-6: steps, their questions and the form questions each need their own id.
-    const own = new Set<string>();
-    const claim = (value: string, path: (string | number)[]) => {
-      if (own.has(value)) ctx.addIssue({ code: "custom", path, message: "Each step and question needs its own id." });
-      own.add(value);
-    };
-    (definition.formQuestions ?? []).forEach((q, i) => claim(q.id, ["formQuestions", i, "id"]));
-    (definition.candidateSteps ?? []).forEach((step, i) => {
-      claim(step.id, ["candidateSteps", i, "id"]);
-      if (step.kind === "questionnaire") step.questions.forEach((q, j) => claim(q.id, ["candidateSteps", i, "questions", j, "id"]));
-    });
+    uniqueStepIds(definition, ctx);
   });
+
+/** AD-E4-6: steps, their questions and the form questions each need their own id. */
+export function uniqueStepIds(
+  definition: { formQuestions?: FormQuestion[]; candidateSteps?: CandidateStep[] },
+  ctx: { addIssue: (issue: { code: "custom"; path: (string | number)[]; message: string }) => void },
+): void {
+  const own = new Set<string>();
+  const claim = (value: string, path: (string | number)[]) => {
+    if (own.has(value)) ctx.addIssue({ code: "custom", path, message: "Each step and question needs its own id." });
+    own.add(value);
+  };
+  (definition.formQuestions ?? []).forEach((q, i) => claim(q.id, ["formQuestions", i, "id"]));
+  (definition.candidateSteps ?? []).forEach((step, i) => {
+    claim(step.id, ["candidateSteps", i, "id"]);
+    if (step.kind === "questionnaire") step.questions.forEach((q, j) => claim(q.id, ["candidateSteps", i, "questions", j, "id"]));
+  });
+}
 
 export type SetupDefinition = z.infer<typeof setupDefinitionSchema>;
 export type Stage = SetupDefinition["stages"][number];

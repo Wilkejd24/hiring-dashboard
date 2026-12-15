@@ -4,6 +4,15 @@ import { APPLICANT_COOKIE, getApplicantPage } from "@/src/access/applicant";
 import { HIRING_PROCESS } from "@/src/hiring/model";
 import { formatDay } from "../../(staff)/format";
 import { ExpiredContent } from "./expired-content";
+import { QuestionnaireForm } from "./questionnaire-form";
+
+/** E04-UJ-2: how each step reads for the applicant. */
+const STATE_LABELS = { waiting: "Waiting for the church", to_do: "To do", sent: "Sent" } as const;
+const STATE_STYLES = {
+  waiting: "bg-alabaster text-espresso",
+  to_do: "bg-[color-mix(in_srgb,var(--ccc-terracotta)_22%,white)] text-charcoal",
+  sent: "bg-[color-mix(in_srgb,var(--ccc-sage)_25%,white)] text-charcoal",
+} as const;
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +21,8 @@ export const metadata = { title: "Your application · Christ Community Church", 
 /**
  * The applicant's own page (E04-REQ-17, 20, 21): the one application the
  * `hd_applicant` cookie's link opens (INV-8): its role, the hiring process,
- * when it was sent and the names of the applicant's own documents. Never a
+ * when it was sent, its steps (story 4.3: state, the questionnaire while To do,
+ * the answers sent) and the names of the applicant's own documents. Never a
  * stage, rating, note, history entry or staff name. A closed application says
  * so with no reason. With no cookie it shows the "link again" form; a cookie
  * whose link no longer works goes through `/my/forget` (cleared) to `/my/expired`.
@@ -42,6 +52,49 @@ export default async function MyPage() {
         <p className="rounded-lg border border-l-4 border-alabaster border-l-espresso bg-white p-5 font-semibold" data-testid="applicant-closed">
           This application is closed.
         </p>
+      ) : null}
+
+      {view.steps.length > 0 ? (
+        <section className="rounded-lg border border-alabaster bg-white p-5" aria-labelledby="steps-title" data-testid="applicant-steps">
+          <h2 id="steps-title" className="text-xl">
+            Your steps
+          </h2>
+          <ol className="mt-3 flex list-none flex-col gap-4 p-0">
+            {view.steps.map((step, i) => (
+              <li key={step.id} className="border-t border-alabaster pt-4 first:border-t-0 first:pt-0" data-testid="applicant-step">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="min-w-0 break-words text-lg">
+                    <span className="tabular-nums text-espresso">{i + 1}.</span> {step.title}
+                  </h3>
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATE_STYLES[step.state]}`} data-testid="applicant-step-state">
+                    {STATE_LABELS[step.state]}
+                  </span>
+                </div>
+                {step.instructions ? <p className="mt-1 whitespace-pre-wrap break-words">{step.instructions}</p> : null}
+                {step.state === "to_do" && step.kind === "questionnaire" && !view.closed ? (
+                  <QuestionnaireForm stepId={step.id} questions={step.questions} />
+                ) : null}
+                {step.state === "sent" ? (
+                  <div className="mt-2" data-testid="applicant-step-answers">
+                    {step.completedAt ? (
+                      <p className="text-sm tabular-nums text-[#6d6a66]">
+                        Sent <time dateTime={step.completedAt.toISOString()}>{formatDay(step.completedAt)}</time>
+                      </p>
+                    ) : null}
+                    <dl className="mt-2 flex flex-col gap-3">
+                      {step.answers.map((a) => (
+                        <div key={a.questionId}>
+                          <dt className="text-sm font-semibold">{a.label}</dt>
+                          <dd className="whitespace-pre-wrap break-words">{a.answer || <span className="text-[#6d6a66]">No answer</span>}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        </section>
       ) : null}
 
       <section className="rounded-lg border border-alabaster bg-white p-5" aria-labelledby="documents-title" data-testid="applicant-documents">
