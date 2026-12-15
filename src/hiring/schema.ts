@@ -643,3 +643,49 @@ export const applicationVote = pgTable(
     ),
   ],
 );
+
+/**
+ * A stored file waiting to be deleted (story 6.7, E06-REQ-13, 15a). The purge
+ * queues each purged document's key in the same transaction that deletes the
+ * row; after commit the job deletes the object through the file store and
+ * removes the queue row. A failed delete stays with `attempts` raised and the
+ * error's code only, and the next run retries it. Holds no personal data: the
+ * key is `documents/<uuid>` (AD-16), enforced by the check.
+ */
+export const storageDeletion = pgTable(
+  "storage_deletion",
+  {
+    storageKey: text("storage_key").primaryKey(),
+    queuedAt: utc("queued_at").notNull().defaultNow(),
+    attempts: integer("attempts").notNull().default(0),
+    lastErrorCode: text("last_error_code"),
+  },
+  (t) => [
+    check("storage_deletion_key_shape", sql`${t.storageKey} ~ '^[a-z]+/[0-9a-f-]{36}$'`),
+    check("storage_deletion_attempts_not_negative", sql`${t.attempts} >= 0`),
+    check("storage_deletion_error_code_shape", sql`${t.lastErrorCode} is null or ${t.lastErrorCode} ~ '^[A-Za-z0-9_]{1,60}$'`),
+  ],
+);
+
+/**
+ * One run of the daily purge (story 6.7): when, and counts only. The Records
+ * page shows the latest. Holds no personal data.
+ */
+export const purgeRun = pgTable(
+  "purge_run",
+  {
+    id: uuid("id").primaryKey(),
+    startedAt: utc("started_at").notNull(),
+    finishedAt: utc("finished_at").notNull(),
+    applicationsPurged: integer("applications_purged").notNull(),
+    applicationsSkipped: integer("applications_skipped").notNull(),
+    applicationsFailed: integer("applications_failed").notNull(),
+    peoplePurged: integer("people_purged").notNull(),
+    documentsPurged: integer("documents_purged").notNull(),
+    filesDeleted: integer("files_deleted").notNull(),
+    filesPending: integer("files_pending").notNull(),
+    applicantLinksPruned: integer("applicant_links_pruned").notNull(),
+    shareLinksPurged: integer("share_links_purged").notNull(),
+  },
+  (t) => [index("purge_run_finished_at_idx").on(t.finishedAt)],
+);

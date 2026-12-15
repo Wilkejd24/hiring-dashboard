@@ -121,6 +121,9 @@ export const effectivePurgeDateSql: SQL<Date | null> = sql<Date | null>`(case wh
 /**
  * E06-REQ-08: true when an active legal hold covers `application`, through
  * its candidate (person) or its role. Story 6.7's purge skips these.
+ * Like `effectivePurgeDateSql`, it names the `application` (and `role`)
+ * tables themselves: use it only in a query over the unaliased tables, never
+ * with an alias or a `DELETE ... USING`, or it would test the wrong rows.
  */
 export const isHeldSql: SQL<boolean> = sql<boolean>`exists (select 1 from ${schema.legalHold}
   where ${schema.legalHold.releasedAt} is null
