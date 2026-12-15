@@ -103,6 +103,11 @@ export type AccessRequest<T> = {
   permission: Permission;
   /** Audit event name, `noun.verb`. */
   action: string;
+  /**
+   * The allowed event's name when it depends on the result (a vote that turns
+   * out to be a correction). Refusals always use `action`.
+   */
+  allowedAction?: (result: NonNullable<T>) => string;
   record: {
     type: string;
     /** The record id, or a function of the result (for creates). */
@@ -201,7 +206,7 @@ export async function withAccess<T>(
       const details = typeof request.details === "function" ? request.details(result) : request.details;
       await recordAuditEvent(tx, {
         actorUserId: allowed.userId,
-        action: request.action,
+        action: request.allowedAction ? request.allowedAction(result) : request.action,
         outcome: "allowed",
         recordType: request.record.type,
         recordId: typeof id === "function" ? id(result) : (id ?? null),

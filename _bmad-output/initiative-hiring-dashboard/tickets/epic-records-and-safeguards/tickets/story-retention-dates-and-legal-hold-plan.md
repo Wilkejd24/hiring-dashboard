@@ -60,7 +60,7 @@ deferred: []
 - `app/(staff)/roles/[roleId]/setup/page.tsx` -- Records card for `record.manage`.
 - `app/(staff)/layout.tsx` -- "Records" nav link for `record.manage`.
 - `app/(staff)/format.ts` -- `formatUtcDay` (purge dates are UTC calendar days).
-- `db/migrations/0023_legal_hold.sql` -- generated; default privileges from 0009 grant `hiring_app` DML.
+- `db/migrations/0024_legal_hold.sql` -- generated; default privileges from 0009 grant `hiring_app` DML.
 - `tests/integration/helpers.ts` -- add `legal_hold` to `resetDatabase()`.
 
 ## Tasks & Acceptance
@@ -131,3 +131,4 @@ No important findings: SQL and TS clock agree (UTC, leap day, NULLs, reopened ro
 - [nit] [patched] Test added: SQL dates equal the TS clock under session time zones America/Chicago and Pacific/Kiritimati.
 - [nit] [deferred] Purge dates show the UTC day (can read one day later than Central time); harmless, conservative.
 - [nit] [deferred] No concurrent-hold test (the unique partial index backstop is in place); candidate holds on /records are not linked to the profile.
+- 2026-12-15: renumbered to 0024_legal_hold after #55 took 0023 (same SQL; journal when later than 0023; snapshot chains 0023 → 0024).

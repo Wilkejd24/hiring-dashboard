@@ -12,6 +12,7 @@ import { Refused } from "../../../../refused";
 import { NO_CONTACT_CHIP, OriginBadge, OutcomeBadge, StageName } from "../../../badges";
 import { SavedMessage } from "../../../ui";
 import { NotAvailable } from "../../role-header";
+import { CommitteeCard } from "./committee-card";
 import { DocumentsCard } from "./documents-card";
 import { EditDetailsButton } from "./edit-details-dialog";
 import { HistoryCard } from "./history-card";
@@ -33,7 +34,7 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 /**
  * The candidate profile (E02-UX-31..37, 52..72): one application. The header
  * holds the rating control and Move ▾ (or Reopen…); the right column holds
- * the Writeup (story 3.1), Steps (story 4.3), Assessments (story 4.4), Messages (E05), Notes, then History. Documents (story 2.2) sit in the left column, order-2.
+ * the Writeup (story 3.1), Committee (story 3.4), Steps (story 4.3), Assessments (story 4.4), Messages (E05), Notes, then History. Documents (story 2.2) sit in the left column, order-2.
  */
 export default async function CandidateProfilePage({
   params,
@@ -190,7 +191,7 @@ export default async function CandidateProfilePage({
         </div>
       </div>
 
-      {/* E02-UX-31: two columns; below 760px the cards stack Writeup, Messages, Notes, Documents, Details, Other applications, History. */}
+      {/* E02-UX-31: two columns; below 760px the cards stack Writeup, Committee, Messages, Notes, Documents, Details, Other applications, History. */}
       <div className="flex flex-col gap-4 min-[760px]:grid min-[760px]:grid-cols-2 min-[760px]:items-start min-[760px]:gap-5">
         <div className="contents min-[760px]:flex min-[760px]:flex-col min-[760px]:gap-4">
           {app.checklist ? <SafeguardChecklistCard applicationId={app.id} checklist={app.checklist} canManage={manages && !app.outcome} /> : null}
@@ -254,6 +255,18 @@ export default async function CandidateProfilePage({
             writeup={app.writeup}
             canWrite={can(staff.appRole, "writeup.manage")}
             aiAvailable={aiDraftAvailable() && can(staff.appRole, "writeup.manage")}
+          />
+          <CommitteeCard
+            applicationId={app.id}
+            feedback={app.committeeFeedback}
+            votes={app.votes}
+            outcome={app.outcome}
+            canFeedback={can(staff.appRole, "committee_feedback.manage")}
+            canVote={can(staff.appRole, "vote.record")}
+            canMove={moves}
+            candidate={candidate}
+            stages={app.ownStages}
+            currentStageId={app.stage.stageId}
           />
           <StepsCard
             applicationId={app.id}
