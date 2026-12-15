@@ -3,8 +3,8 @@ title: 'Nobody left hanging'
 type: feature
 ticket: '3'
 created: '2026-12-15'
-status: ready-for-dev
-baseline_revision: ''
+status: in-progress
+baseline_revision: '34a5eb303b2ecd53568ba063ed5430ecb78511e0'
 route: full
 route_source: auto
 risk: medium
@@ -67,7 +67,7 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/comms/schema.ts` + `db/migrations/0012_logged_contact.sql` (generated).
+- [ ] `src/comms/schema.ts` + the next free migration (main has 0014; expect `0015_logged_contact.sql`; generate, then rename if drizzle-kit proposes a used prefix, restoring any overwritten snapshot from git).
 - [ ] `src/comms/contacts.ts` -- `contactSchema`, `logContactTx`, `listContactsTx`, `lastContactByApplicationTx`, `staleCountByRoleTx`, pure `daysSince(from, now)` and `isStale` (`NO_CONTACT_DAYS = 14`).
 - [ ] `src/access/messages.ts` -- `logContact` (`message.send`, event `contact.logged`), contacts in the profile's messages list.
 - [ ] `src/access/roles.ts` -- merge last contact into `getRole` list rows and stale counts into `listRoles`.
