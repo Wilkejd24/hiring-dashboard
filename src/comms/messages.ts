@@ -326,10 +326,10 @@ export async function settleMessageTx(
 
 /**
  * AD-25, story 6.10: a Failed message, or a Sending one untouched for 10
- * minutes (the send was cut off) and under 23 hours since its last attempt.
+ * minutes (the send was cut off) and under 23 hours old.
  */
-export function canRetry(status: MessageStatus, updatedAt: Date, now: Date = new Date()): boolean {
-  return retryRule(status, updatedAt, now) === "retry";
+export function canRetry(status: MessageStatus, updatedAt: Date, createdAt: Date, now: Date = new Date()): boolean {
+  return retryRule(status, updatedAt, createdAt, now) === "retry";
 }
 
 export type RetryPrepared = OutgoingMessage & { fromStatus: MessageStatus; confirmedUnreceived: boolean };
@@ -371,6 +371,7 @@ export async function prepareRetryTx(
       status: schema.message.status,
       attempts: schema.message.attempts,
       updatedAt: schema.message.updatedAt,
+      createdAt: schema.message.createdAt,
       redacted: schema.message.redacted,
       failure: schema.message.failure,
       idempotencyKey: schema.message.idempotencyKey,
@@ -382,7 +383,7 @@ export async function prepareRetryTx(
   if (!found) return null;
   if (found.status === "sent") throw new HiringInputError("invalid_input", ALREADY_SENT_MESSAGE);
   if (found.redacted) throw new HiringInputError("invalid_input", REDACTED_RETRY_MESSAGE);
-  const rule = retryRule(found.status, found.updatedAt, now);
+  const rule = retryRule(found.status, found.updatedAt, found.createdAt, now);
   if (rule === "none") throw new HiringInputError("invalid_input", STILL_SENDING_MESSAGE);
   if (rule === "confirm" && !confirmedUnreceived) throw new HiringInputError("invalid_input", UNCONFIRMED_RESEND_MESSAGE);
   if (rule === "retry" && confirmedUnreceived) throw new HiringInputError("invalid_input", RESEND_NOT_NEEDED_MESSAGE);
@@ -458,7 +459,7 @@ export async function listMessagesTx(tx: Tx, applicationId: string, now: Date = 
     .where(eq(schema.message.applicationId, applicationId))
     .orderBy(desc(schema.message.createdAt), desc(schema.message.id));
   return rows.map(({ updatedAt, ...r }) => {
-    const rule = retryRule(r.status, updatedAt, now);
+    const rule = retryRule(r.status, updatedAt, r.createdAt, now);
     return {
       ...r,
       failure: r.failure as MessageFailure | null,

@@ -296,7 +296,7 @@ function MessageRow({ message: m, canSend }: { message: MessageItem; canSend: bo
 }
 
 /**
- * Story 6.10: a message stuck Sending 23 hours or more may have reached the
+ * Story 6.10: a stuck Sending message 23 hours or more old may have reached the
  * candidate, and the email service may no longer recognise it as a repeat.
  * Send again only after the sender ticks that they checked it wasn't received.
  */

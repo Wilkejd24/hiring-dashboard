@@ -440,16 +440,25 @@ describe("story 6.10: a stuck message can't send twice", () => {
     vi.restoreAllMocks();
   });
 
-  /** A message delivered but never settled (the settle failed): it stays Sending, last attempt `age` ago. */
+  /** A message delivered but never settled (the settle failed): it stays Sending, created and last tried `age` ago. */
   async function stuck(hm: Awaited<ReturnType<typeof setup>>["hm"], sam: string, age: string) {
     vi.spyOn(console, "error").mockImplementation(() => {});
     history.failNext = true;
     const sent = await sendMessage(hm, sam, edited());
     if (!sent.ok || sent.data.status !== "sending") throw new Error("expected a stuck message");
-    await ownerDb().execute(sql`UPDATE message SET updated_at = now() - ${age}::interval WHERE id = ${sent.data.messageId}`);
+    await ownerDb().execute(sql`UPDATE message SET updated_at = now() - ${age}::interval, created_at = now() - ${age}::interval WHERE id = ${sent.data.messageId}`);
     await clearEmails();
     return sent.data.messageId;
   }
+
+  it("a same-key retry chain can't outrun the window: created 25 hours ago, last tried 2 hours ago, plain retry refused", async () => {
+    const { hm, sam } = await setup();
+    const id = await stuck(hm, sam, "2 hours");
+    await ownerDb().execute(sql`UPDATE message SET created_at = now() - interval '25 hours' WHERE id = ${id}`);
+    expect((await listMessages(hm, sam))[0]).toMatchObject({ retryable: false, resendable: true });
+    expect(await retryMessage(hm, id)).toMatchObject({ ok: false });
+    expect(await captured()).toHaveLength(0);
+  });
 
   it("Sending 22 hours: plain retry sends with the same key", async () => {
     const { hm, sam } = await setup();

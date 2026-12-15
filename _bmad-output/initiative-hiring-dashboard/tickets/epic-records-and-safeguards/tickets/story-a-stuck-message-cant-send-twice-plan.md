@@ -95,7 +95,7 @@ deferred:
 ### 2026-12-15 — Review pass
 - verdicts: 3 findings — high 0, medium 0, low 1, false 1, maybe-false 1
 - findings:
-  - `[maybe-false]` `[defer]` Chained same-key retries can reach past Resend's 24-hour key window (the rule counts from the last attempt, not the key's first use). To settle it: check whether Resend's 24 hours run from the key's first request. If true, it is medium. The briefed design measures from updated_at; deferred.
+  - `[medium]` `[patched after hand-back]` Chained same-key retries can reach past Resend's 24-hour key window (the rule counts from the last attempt, not the key's first use). To settle it: check whether Resend's 24 hours run from the key's first request. If true, it is medium. Patched: the window now counts from `created_at` (the earliest first use of any of the message's keys), conservative whatever Resend's rule is; new unit and integration cases cover hour 0 / retry at 22 / stuck again at 25.
   - `[false]` `[reject]` A late answer to the hung first attempt could settle the resent message. Refuted: `settleMessageTx` matches on `attempts`; the resend bumps attempts to 2, so the old attempt's settle updates nothing. The existing late-answer test covers this.
   - `[low]` `[reject]` A redacted message stuck 23 hours shows "it may not have been sent" rather than "may have reached the candidate". Real, but rare: only system sends are redacted, and their text already says they can't be sent again. Changing it adds a branch for no action the user can take.
 

@@ -53,7 +53,7 @@ export async function retryMessageAction(messageId: string): Promise<SendResult>
   return result.ok ? { ok: true, data: { status: result.data.status } } : result;
 }
 
-/** Story 6.10: Send again on a message stuck Sending 23 hours or more, once the sender confirms it wasn't received. */
+/** Story 6.10: Send again on a stuck Sending message 23 hours or more old, once the sender confirms it wasn't received. */
 export async function resendMessageAction(messageId: string, confirmed: boolean): Promise<SendResult> {
   const who = await actor();
   const result = await guarded(() => resendMessage(who, messageId, confirmed));

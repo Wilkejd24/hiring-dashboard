@@ -61,26 +61,27 @@ export const STALE_SENDING_MS = 10 * 60 * 1000;
 /**
  * Story 6.10: a stuck Sending message is retried with its stored idempotency
  * key only while the email service still remembers it. Resend keeps an
- * idempotency key for 24 hours; 23 hours leaves an hour's margin. From this
- * age (since the last attempt) the message may already have reached the
- * candidate, and it is sent again only after the sender confirms it didn't.
+ * idempotency key for 24 hours; 23 hours leaves an hour's margin. The window
+ * counts from the message's creation, the earliest moment any of its keys
+ * was first used, so a chain of same-key retries can never reach past it.
+ * From then on the message may already have reached the candidate, and it is
+ * sent again only after the sender confirms it didn't.
  */
 export const SAFE_RETRY_WINDOW_MS = 23 * 60 * 60 * 1000;
 
 /**
  * What a retry of a message may do now (AD-25, story 6.10): `retry` — a
- * Failed message, or a Sending one untouched 10 minutes to under 23 hours
- * (same key for a stuck send); `confirm` — Sending 23 hours or more since its
- * last attempt (`updatedAt`): only a confirmed resend with a new key; `none`
- * — Sent, or Sending for under 10 minutes.
+ * Failed message, or a Sending one untouched for 10 minutes (same key for a
+ * stuck send) while under 23 hours old; `confirm` — Sending, untouched 10
+ * minutes, and 23 hours or more since `createdAt`: only a confirmed resend
+ * with a new key; `none` — Sent, or Sending for under 10 minutes.
  */
 export type RetryRule = "retry" | "confirm" | "none";
-export function retryRule(status: MessageStatus, updatedAt: Date, now: Date = new Date()): RetryRule {
+export function retryRule(status: MessageStatus, updatedAt: Date, createdAt: Date, now: Date = new Date()): RetryRule {
   if (status === "failed") return "retry";
   if (status !== "sending") return "none";
-  const age = now.getTime() - updatedAt.getTime();
-  if (age >= SAFE_RETRY_WINDOW_MS) return "confirm";
-  return age >= STALE_SENDING_MS ? "retry" : "none";
+  if (now.getTime() - updatedAt.getTime() < STALE_SENDING_MS) return "none";
+  return now.getTime() - createdAt.getTime() >= SAFE_RETRY_WINDOW_MS ? "confirm" : "retry";
 }
 
 export const SUBJECT_MAX_LENGTH = 200;

@@ -22,13 +22,19 @@ describe("retryRule", () => {
     ["Sending 23 hours", 23 * HOUR, "confirm"],
     ["Sending 30 hours", 30 * HOUR, "confirm"],
   ] as const)("%s → %s", (_label, age, expected) => {
-    expect(retryRule("sending", ago(age), now)).toBe(expected);
+    expect(retryRule("sending", ago(age), ago(age), now)).toBe(expected);
   });
 
   it("a Failed message is always retried; a Sent one never", () => {
     for (const age of [0, 11 * MIN, 30 * HOUR]) {
-      expect(retryRule("failed", ago(age), now)).toBe("retry");
-      expect(retryRule("sent", ago(age), now)).toBe("none");
+      expect(retryRule("failed", ago(age), ago(age), now)).toBe("retry");
+      expect(retryRule("sent", ago(age), ago(age), now)).toBe("none");
     }
+  });
+
+  it("the window counts from creation: a recent same-key retry of a 25-hour-old message still needs confirming", () => {
+    // Sent at hour 0, retried with the same key at hour 22, stuck again: Resend may forget the key at hour 24.
+    expect(retryRule("sending", ago(2 * HOUR), ago(25 * HOUR), now)).toBe("confirm");
+    expect(retryRule("sending", ago(5 * MIN), ago(25 * HOUR), now)).toBe("none");
   });
 });
