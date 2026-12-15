@@ -31,7 +31,7 @@ Candidates apply through a public form and complete the steps each role uses: qu
 
 | ID | Measure | Passable | Good | How measured | Owning stories |
 | --- | --- | --- | --- | --- | --- |
-| OKR-1 | Applicants acknowledged within 1 business day | 90% | 100% | Message sent time minus application time (E04-REQ-15) | S1, S2 |
+| OKR-1 | Applicants acknowledged within 1 business day | 90% | 100% | Message sent time minus application time (E04-REQ-15) | S5 |
 | OKR-3 | Applicant documents emailed as attachments | 3 or fewer | 0 | Steps, resumes and results arrive in the profile (E04-REQ-08, 36) | S1, S3, S4 |
 
 ## Requirements
@@ -62,7 +62,7 @@ Full text and decisions in the [epic PRD](prd-epic-application-and-candidate-ste
 - **E04-REQ-22 — Steps per role:** The hiring dashboard shall let the hiring manager add, remove, rename, order and describe a role's steps: questionnaire, intro video, assessments.
 - **E04-REQ-23 — Questions:** The hiring dashboard shall let the hiring manager write a questionnaire's questions, each short or long, required or optional.
 - **E04-REQ-24 — Form questions:** The hiring dashboard shall let the hiring manager add up to 10 short questions to the application form.
-- **E04-REQ-25 — Form assessments:** The hiring dashboard shall let the hiring manager choose which assessments the form asks about (D2).
+- **E04-REQ-25 — Form assessments:** The hiring dashboard shall offer every applicant, on the application form, the five optional assessments of D2, the same for every role.
 - **E04-REQ-26 — Versioned:** WHEN steps, form questions or form assessments change on a role past Draft, the hiring dashboard shall save a new setup version, and existing applications keep theirs (AD-5).
 - **E04-REQ-27 — Open on apply:** WHERE a step is marked "open right after applying", the hiring dashboard shall make it To do on the personal page as soon as the application is created (D1).
 - **E04-REQ-28 — Send a step:** WHEN the hiring manager sends a step, the hiring dashboard shall make it To do on the personal page and email the applicant the link.
@@ -71,7 +71,7 @@ Full text and decisions in the [epic PRD](prd-epic-application-and-candidate-ste
 - **E04-REQ-31 — Final once sent:** IF an applicant tries to change a submitted step, THEN the hiring dashboard shall refuse it (D9).
 - **E04-REQ-32 — Ask again:** WHEN the hiring manager asks again for a submitted step, the hiring dashboard shall keep the earlier submission in the profile and make the step To do again.
 - **E04-REQ-33 — Intro video:** The hiring dashboard shall let the applicant submit one `https` link with an optional note for the intro video step (D10).
-- **E04-REQ-34 — Assessments:** The hiring dashboard shall let the applicant, on the form or in the assessments step, record each asked assessment with its fields, an optional result file (PDF, JPEG or PNG, up to 10 MB) and notes (D2).
+- **E04-REQ-34 — Assessments:** The hiring dashboard shall let the applicant, on the form or in the assessments step, record any of the five assessments with its fields, an optional result file (PDF, JPEG or PNG, up to 10 MB) and notes (D2).
 - **E04-REQ-35 — Staff record:** The hiring dashboard shall let the hiring manager record or correct an assessment result on the profile.
 - **E04-REQ-36 (OKR-3) — On the profile:** The hiring dashboard shall show each step's state, dates and submission on the profile, and each step's state on the role's candidate list.
 - **E04-REQ-37 — History:** The hiring dashboard shall add each application, step sent, step submitted and assessment recorded to the profile history.
@@ -104,14 +104,16 @@ Full text and decisions in the [epic PRD](prd-epic-application-and-candidate-ste
 
 | # | Story | Covers |
 |---|---|---|
-| 4.1 | [Apply for an open role](tickets/story-apply-for-an-open-role.md) | E04-REQ-01–16, 38–40 |
+| 4.1 | [Apply for an open role](tickets/story-apply-for-an-open-role.md) | E04-REQ-01–14, 38–40 |
 | 4.2 | [The applicant's own page](tickets/story-the-applicants-own-page.md) | E04-REQ-17–21, 38, 40 |
 | 4.3 | [Role steps and the questionnaire](tickets/story-role-steps-and-the-questionnaire.md) | E04-REQ-04, 22–24, 26–32, 36–40 |
 | 4.4 | [Intro video and assessments](tickets/story-intro-video-and-assessments.md) | E04-REQ-25, 33–40 |
+| 4.5 | [Acknowledgment](tickets/story-acknowledgment.md) | E04-REQ-15, 16, 38, 40 |
 
-All 40 requirements covered. Build order 4.1 → 4.4, each on the previous story's branch.
+All 40 requirements covered. Build order 4.1 → 4.5, each on the previous story's branch.
 
 ## Notes
 
 - 2026-12-15: refined (lean, per BMad HQ). Hiring-manager questions Q1–Q8 sent with recommendations; the build follows the recommended options until answered (epic PRD, Decisions).
 - Migrations: each story adds one, numbered at PR time after main's last; Epics 3 and 5 are adding migrations in parallel.
+- 2026-12-15: hiring manager answered Q2 (fixed set of five assessments incl. Other, all optional, no per-role choice) and Q3 (personal link confirmed). BMad HQ ruled Epic 5 owns messages: the acknowledgment moved from 4.1 to new story 4.5, built on Epic 5's comms.

@@ -17,7 +17,7 @@ risk: medium
 
 ## Description
 
-The applicant answers the intro video step with an `https` link and note, and records assessments (PRD D2) on the application form (role's `formAssessments`) or in the assessments step, each with optional result file and notes. The hiring manager records or corrects a result on the profile (supersede, not edit). Adds `assessment_result` (AD-E4-7).
+The applicant answers the intro video step with an `https` link and note, and records any of the fixed five assessments (PRD D2, hiring manager 2026-12-15: same for every role, all optional) on the application form or in the assessments step, each with optional result file and notes. The hiring manager records or corrects a result on the profile (supersede, not edit). Adds `assessment_result` (AD-E4-7).
 
 ## Requirements
 
@@ -27,7 +27,7 @@ E04-REQ-25, 33–40 (epic PRD).
 
 | Case | Input | Expected | Check |
 |---|---|---|---|
-| REQ-25, 34 | Form asks Enneagram; apply with type 4 wing 5 | Result `source: form` on profile | Integration + e2e |
+| REQ-25, 34 | Apply with Enneagram type 4 wing 5, other four left blank | One result `source: form` on profile; nothing required | Integration + e2e |
 | REQ-34 | Working Genius with 3 geniuses; CliftonStrengths with a theme not in the 34 | Refused with field message | Unit |
 | REQ-33 | `http://` link; `javascript:` link; Loom https link | First two refused; third saved and shown as a new-tab link | Integration |
 | REQ-34 files | Assessment PDF 3 MB; 12 MB PNG | First attached as document; second refused | Integration |

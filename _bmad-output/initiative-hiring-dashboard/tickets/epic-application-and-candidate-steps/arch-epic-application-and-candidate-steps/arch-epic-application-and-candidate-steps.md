@@ -31,7 +31,7 @@ Local decisions are numbered **AD-E4-n** so the parallel Epics 3 and 5 cannot co
 | Email | `src/platform/email.ts` `sendEmail` (Resend or capture) | Behind `src/comms/` (AD-E4-5) |
 | Headers | Global `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`; `robots.ts` disallows all | `/jobs` pages may be indexed (PRD D7) |
 | DB role | App runs as `hiring_app`; default privileges grant the four rights on new tables | New tables need no grant; tests run as `hiring_app` |
-| Cron | `*/15` → `/internal/text-sweep` with a job token | Same tick also retries queued messages and prunes intake attempts (AD-E4-4, AD-E4-5) |
+| Cron | `*/15` → `/internal/text-sweep` with a job token | Same tick also prunes intake attempts (AD-E4-4) |
 
 ## Decisions
 
@@ -62,18 +62,17 @@ Local decisions are numbered **AD-E4-n** so the parallel Epics 3 and 5 cannot co
 - Limits: per address 10 applies an hour; per email+role 3 a day; link again per address 10 an hour and per email 3 an hour. Rows older than 2 days are deleted by the cron tick.
 - Why Postgres, not a Cloudflare rate-limit binding: portable (AD-11), no settings change, load is tiny.
 
-### AD-E4-5 — Messages: send and record through `src/comms`
-- Epic 5 owns Message (AD-7). Until Epic 5 merges, S1 creates the minimal table and `src/comms/messages.ts`; Epic 5 adds columns and templates to it, never a second table (agreed through BMad HQ).
-- Table `message` (S1): `id`, `application_id` null, `person_id`, `kind` (text; S1–S3 use `acknowledgment`, `link_again`, `step_sent`), `to_address`, `subject`, `status` (`queued`, `sent`, `failed`), `attempts`, `error_code` null, `created_by` null, `created_at`, `sent_at` null. The body is not stored (it carries the personal link).
-- Send: the row is inserted `queued` in the same transaction as the change; after the response, `sendQueuedTx` renders the body, sends through `src/platform/email.ts`, sets `sent` or `failed`. Bodies that need a personal link issue a fresh one at send time (replacing the live one), so a retry never needs a stored token.
-- Retry: the cron tick sends `queued` rows older than 2 minutes, at most 10 per run, up to 3 attempts, then `failed` (E04-REQ-16). Events `message.sent`, `message.failed` as the `system` actor, ids and enums only.
-- Reply-to: the hiring manager's address from `REPLY_TO_EMAIL` (plain var; unset: no reply-to).
+### AD-E4-5 — Messages go through Epic 5's comms
+- Epic 5 owns Message, its table (full subject and body stored, Epic 5's decision) and `src/comms/` (AD-7; BMad HQ ruling 2026-12-15). Epic 4 creates no message table and no send code of its own.
+- 4.1 sends nothing; its confirmation screen says "check your email" ahead of S5.
+- Link emails (4.2), step emails (4.3) and the acknowledgment (4.5) call Epic 5's send-and-record API. A story ready before Epic 5's 5.1 merges is based on 5.1's branch and says so in its PR. The API shape is agreed with the Epic 5 session directly, copying BMad HQ.
+- Because Epic 5 stores the body, an email carrying a personal link must not put the raw token in the stored body: the stored copy masks the link (agreed with Epic 5 in 4.2).
 
 ### AD-E4-6 — Steps and form questions extend the setup definition
 - `setupDefinitionSchema` keeps `formatVersion: 1` and gains optional keys (AD-13): `formQuestions`, `formAssessments`, `candidateSteps`. Missing keys read as empty.
 - `formQuestions`: ≤ 10 × `{id, label ≤ 200, help ≤ 500, required}` (short text answers ≤ 2,000).
-- `formAssessments`: subset of `enneagram`, `disc`, `working_genius`, `clifton_strengths`, `other`.
-- `candidateSteps`: ≤ 10 × `{id, kind: "questionnaire"|"intro_video"|"assessments", title ≤ 80, instructions ≤ 2,000, openOnApply}`; questionnaire adds `questions` (≤ 40 × `{id, label, help, long, required}`); assessments adds `assessments` (same keys as the form).
+- No `formAssessments` key: the five assessments (PRD D2, hiring manager 2026-12-15) are fixed for every role and always offered on the form, all optional.
+- `candidateSteps`: ≤ 10 × `{id, kind: "questionnaire"|"intro_video"|"assessments", title ≤ 80, instructions ≤ 2,000, openOnApply}`; questionnaire adds `questions` (≤ 40 × `{id, label, help, long, required}`); an assessments step asks for the same fixed five.
 - `saveStagesTx` becomes `saveSetupTx(tx, roleId, definition)`: the stage editor and the step editor each send the whole definition, merged on the server from the current version so one editor never drops the other's keys. A change past Draft inserts the next version; equality is a deep compare.
 - Assessment result shapes live in one Zod module `src/hiring/assessments.ts` (PRD D2), shared by form, step page and staff dialog.
 
@@ -90,19 +89,19 @@ Local decisions are numbered **AD-E4-n** so the parallel Epics 3 and 5 cannot co
 
 ### AD-E4-9 — Permissions and audit
 - New permission `candidate_step.manage` (hiring manager, admin): send, ask again, record or correct an assessment. Step setup uses `role.manage`. Interviewers read through `candidate.view`.
-- Events: `application.applied`, `application.apply_repeated`, `intake.refused`, `applicant_link.issued`, `applicant_link.refused`, `applicant_page.viewed`, `candidate_step.sent`, `candidate_step.reopened`, `candidate_step.submitted`, `assessment.recorded`, `message.sent`, `message.failed`, `role.updated` (public fields). Details: ids, enums, counts only.
+- Events: `application.applied`, `application.apply_repeated`, `intake.refused`, `applicant_link.issued`, `applicant_link.refused`, `applicant_page.viewed`, `candidate_step.sent`, `candidate_step.reopened`, `candidate_step.submitted`, `assessment.recorded`, `role.updated` (public fields). Details: ids, enums, counts only.
 - History kinds added once in S1: `step_sent`, `step_submitted`, `step_reopened`, `assessment_recorded`, `message_failed`.
 
 ## Data and migrations
 
 | Story | Migration (number taken at PR time, after main's last) | Expand-only? |
 |---|---|---|
-| S1 | `role.public_description`, `role.takes_applications`; enum values for history; tables `message`, `intake_attempt` | Yes (add columns with defaults, add enum values, add tables) |
+| S1 | `role.public_description`, `role.takes_applications`; enum values for history; table `intake_attempt` | Yes (add columns with defaults, add enum values, add tables) |
 | S2 | table `applicant_link` | Yes |
 | S3 | tables `candidate_step`, `step_submission` | Yes |
 | S4 | table `assessment_result` | Yes |
 
-No table here is append-only by rule (supersede is an update), so none revokes `UPDATE, DELETE`. Every table holding applicant data (`message`, `applicant_link`, `candidate_step`, `step_submission`, `assessment_result`) is E06 purge scope; `intake_attempt` holds only hashes and expires in 2 days.
+No table here is append-only by rule (supersede is an update), so none revokes `UPDATE, DELETE`. Every table holding applicant data (`applicant_link`, `candidate_step`, `step_submission`, `assessment_result`) is E06 purge scope; `intake_attempt` holds only hashes and expires in 2 days.
 
 ## Threat model (public, unauthenticated surface)
 
@@ -126,7 +125,6 @@ No new dependency. Turnstile is called over `fetch`; its widget script loads fro
 ## Person steps (for BMad HQ, when S1 merges)
 
 1. Cloudflare dashboard → Turnstile → add widget for the preview host, mode "Managed". Then `npx wrangler secret put TURNSTILE_SECRET_KEY --env preview` and add `TURNSTILE_SITE_KEY` as a plain variable (Workers → Settings → Variables).
-2. Optional: `REPLY_TO_EMAIL` plain variable with the hiring manager's address.
 
 ## Deferred to bmad-build
 

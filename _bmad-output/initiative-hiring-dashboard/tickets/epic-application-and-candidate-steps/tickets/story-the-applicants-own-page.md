@@ -4,7 +4,7 @@ type: story
 title: "The applicant's own page"
 parent: epic-application-and-candidate-steps
 covers: [E04-REQ-17, E04-REQ-18, E04-REQ-19, E04-REQ-20, E04-REQ-21, E04-REQ-38, E04-REQ-40]
-okrs: [OKR-1]
+okrs: []
 invariants: [INV-3, INV-8, INV-9]
 context: [_bmad-output/initiative-hiring-dashboard/tickets/epic-application-and-candidate-steps/prd-epic-application-and-candidate-steps/prd-epic-application-and-candidate-steps.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-application-and-candidate-steps/arch-epic-application-and-candidate-steps/arch-epic-application-and-candidate-steps.md, _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, docs/brand/DESIGN.md]
 after: [1]
@@ -17,7 +17,7 @@ risk: high
 
 ## Description
 
-The acknowledgment carries a personal link (AD-E4-2). Opening it shows only that application's page: role, process, steps and their states. "Email me my link again" replaces the link. A repeat application (S1) now emails a fresh link. Personal-data surface: full review.
+Each application gets a personal link (AD-E4-2), emailed through Epic 5's comms (AD-E4-5; based on Epic 5's 5.1 branch if not yet on main). Opening it shows only that application's page: role, process, steps and their states. "Email me my link again" replaces the link. A repeat application (S1) now emails a fresh link. Personal-data surface: full review.
 
 ## Requirements
 
