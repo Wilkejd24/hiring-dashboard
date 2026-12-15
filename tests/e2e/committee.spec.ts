@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
-import { openTab } from "./profile-tabs";
+import { openTab, showAllSections } from "./profile-tabs";
 
 /**
  * Story 3.4 (E03-REQ-37..53): the hiring manager records committee feedback,
@@ -100,6 +100,7 @@ test("hiring manager records feedback and both votes; each vote offers the next 
     await hm.getByTestId("add-candidate-dialog").getByRole("button", { name: "Add candidate" }).click();
     await expect(hm.getByRole("heading", { name: CANDIDATE, level: 1 })).toBeVisible();
     const profileUrl = hm.url();
+    await showAllSections(hm);
     const stageBefore = await hm.getByTestId("profile-stage").innerText();
 
     const card = hm.getByTestId("committee-card");
@@ -144,6 +145,9 @@ test("hiring manager records feedback and both votes; each vote offers the next 
     await openTab(hm, "Activity");
     await expect(hm.getByTestId("history-entry").first()).toContainText(`${HM_NAME} recorded the committee vote: Recommended`);
     await openTab(hm, "Overview");
+    // E07-REQ-32: the header line says the next step is waiting and offers the same move.
+    await expect(hm.getByTestId("needs-you-line")).toContainText("Next step waiting");
+    await expect(hm.getByTestId("needs-you-line").getByRole("button", { name: "Move to Consistory vote…" })).toBeVisible();
 
     // E03-REQ-43, 47: consistory vote Approved offers Record hire; nothing is hired until confirmed.
     await card.getByTestId("vote-consistory").getByRole("button", { name: "Record…" }).click();
@@ -176,6 +180,7 @@ test("hiring manager records feedback and both votes; each vote offers the next 
     const chad = await chadContext.newPage();
     await signIn(chad, CHAD_EMAIL);
     await chad.goto(profileUrl);
+    await showAllSections(chad);
     const chadCard = chad.getByTestId("committee-card");
     await expect(chadCard.getByTestId("feedback-body")).toHaveText(FEEDBACK);
     await expect(chadCard.getByTestId("vote-committee-current")).toHaveText(`Recommended · ${todayShown()}`);

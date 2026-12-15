@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
-import { openTab } from "./profile-tabs";
+import { openTab, showAllSections } from "./profile-tabs";
 
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
 // Its own hiring manager, so roles.spec.ts can count its hiring manager's events.
@@ -180,6 +180,18 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   await expect(hm.getByRole("tab")).toHaveText([/^Overview$/, /^Application$/, /^Activity · \d+$/]);
   await expect(hm.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
   await expect(hm.getByTestId("notes-card")).toBeVisible();
+  // E07-REQ-27, 28, 115: an Applied candidate shows no Writeup or Committee; the strip marks stage 1 of 6.
+  await expect(hm.getByTestId("writeup-card")).toHaveCount(0);
+  await expect(hm.getByTestId("committee-card")).toHaveCount(0);
+  await expect(hm.getByTestId("stage-strip-laptop").locator('[aria-current="step"]')).toHaveText("Applied");
+  await expect(hm.getByTestId("stage-strip-laptop").getByRole("listitem")).toHaveCount(6);
+  // E07-REQ-31: Show all sections shows them (in this browser, until turned off again).
+  await showAllSections(hm);
+  await expect(hm.getByTestId("writeup-card")).toBeVisible();
+  await expect(hm.getByTestId("committee-card")).toBeVisible();
+  await hm.getByRole("button", { name: "More", exact: true }).click();
+  await hm.getByRole("menuitemcheckbox", { name: "Show all sections" }).click();
+  await expect(hm.getByTestId("writeup-card")).toHaveCount(0);
   await openTab(hm, "Application");
   await expect(hm).toHaveURL(/tab=application/);
   await hm.reload();
@@ -203,6 +215,8 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   await hm.keyboard.press("Escape");
   await expect(hm.getByTestId("note-dialog")).not.toBeVisible();
   await hm.setViewportSize({ width: 390, height: 844 });
+  await expect(hm.getByTestId("stage-strip-phone")).toHaveText("Stage 1 of 6 · Applied");
+  await expect(hm.getByTestId("stage-strip-laptop")).toBeHidden();
   const noteBox = await hm.getByRole("button", { name: "Note", exact: true }).boundingBox();
   expect(noteBox!.height).toBeGreaterThanOrEqual(44);
   expect(noteBox!.y + noteBox!.height).toBeLessThanOrEqual(844);
@@ -218,6 +232,8 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   await openTab(hm, "Activity");
   await expect(history(hm).first()).toContainText(`${HM_NAME} rated Top candidate`);
   await hm.goto(eliUrl);
+  // E07-REQ-32: the header says what needs the hiring manager: a new, unrated candidate with no note is New.
+  await expect(hm.getByTestId("needs-you-reason")).toHaveText(/New/);
   await hm.getByTestId("rating-select").selectOption({ label: "Maybe" });
   await expect(hm.getByTestId("rating-select")).toHaveValue("maybe");
   await hm.getByTestId("rating-select").selectOption({ label: "No rating" });
@@ -235,6 +251,9 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   await hm.goto(danaUrl);
   await move(hm, { menu: "Interview" }, "Strong theology, ready for the committee", "Move");
   await expect(hm.getByTestId("saved-message")).toHaveText("Moved to Interview");
+  // E07-REQ-27, 28: past the first stage the Writeup shows; Committee waits for the last four stages.
+  await expect(hm.getByTestId("writeup-card")).toBeVisible();
+  await expect(hm.getByTestId("committee-card")).toHaveCount(0);
   await expect(hm.getByTestId("profile-stage")).toHaveText("Interview");
   await openTab(hm, "Activity");
   await expect(history(hm).first()).toContainText(`${HM_NAME} moved to Interview`);

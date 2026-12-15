@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
-import { openTab } from "./profile-tabs";
+import { openTab, showAllSections } from "./profile-tabs";
 
 /**
  * Story 3.1 (E03-REQ-01..06): the hiring manager writes the four-part writeup;
@@ -102,6 +102,7 @@ test("hiring manager writes the writeup; a stale tab is refused with the newer t
     await hm.getByTestId("add-candidate-dialog").getByRole("button", { name: "Add candidate" }).click();
     await expect(hm.getByRole("heading", { name: CANDIDATE, level: 1 })).toBeVisible();
     const profileUrl = hm.url();
+    await showAllSections(hm);
 
     // No writeup yet: "No writeup yet" and Write (acceptance criterion 2).
     const card = hm.getByTestId("writeup-card");
@@ -124,6 +125,7 @@ test("hiring manager writes the writeup; a stale tab is refused with the newer t
     // A second tab opens the profile now (version 1) and is left open.
     const staleTab = await hmContext.newPage();
     await staleTab.goto(profileUrl);
+    await showAllSections(staleTab);
     await expect(staleTab.getByTestId("writeup-questions")).toHaveText(TEXTS["Specific questions we still need answered"]);
 
     // The first tab saves a change (version 2).
@@ -172,6 +174,7 @@ test("hiring manager writes the writeup; a stale tab is refused with the newer t
     const chad = await chadContext.newPage();
     await signIn(chad, CHAD_EMAIL);
     await chad.goto(profileUrl);
+    await showAllSections(chad);
     const chadCard = chad.getByTestId("writeup-card");
     await expect(chadCard.getByTestId("writeup-questions")).toHaveText(newerQuestion);
     await expect(chadCard.getByTestId("writeup-last-changed")).toContainText(`Last changed by ${HM_NAME}`);
@@ -233,6 +236,7 @@ test("hiring manager drafts the writeup with AI, edits and saves it; history say
 
     // E03-REQ-08: "No writeup yet" offers Draft with AI, which opens the editor filled with the draft.
     const profileUrl = await addCandidate("Dana Draft");
+    await showAllSections(hm);
     const card = hm.getByTestId("writeup-card");
     await expect(card.getByTestId("writeup-empty")).toHaveText("No writeup yet.");
     await card.getByRole("button", { name: "Draft with AI" }).click();
@@ -293,6 +297,7 @@ test("hiring manager drafts the writeup with AI, edits and saves it; history say
     const chad = await chadContext.newPage();
     await signIn(chad, CHAD_EMAIL);
     await chad.goto(profileUrl);
+    await showAllSections(chad);
     await expect(chad.getByTestId("writeup-summary")).toHaveText(edited);
     await expect(chad.getByTestId("writeup-card").getByRole("button")).toHaveCount(0);
 

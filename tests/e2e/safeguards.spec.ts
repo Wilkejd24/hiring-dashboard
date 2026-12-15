@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
-import { openTab } from "./profile-tabs";
+import { openTab, showAllSections } from "./profile-tabs";
 
 /**
  * Story 6.5 (E06-REQ-24..26): the works-with-minors checklist on a profile. Hired
@@ -98,6 +98,7 @@ test("works-with-minors checklist: the background check gates Record hire", asyn
   await add.getByRole("button", { name: "Add candidate" }).click();
   await expect(hm.getByRole("heading", { name: "Sam Rivera", level: 1 })).toBeVisible();
   const samUrl = hm.url();
+  await showAllSections(hm);
 
   // E06-REQ-24: the card shows the background check, not started.
   const card = hm.getByTestId("safeguard-checklist");
@@ -120,6 +121,13 @@ test("works-with-minors checklist: the background check gates Record hire", asyn
   await expect(card.getByTestId("safeguard-status")).toHaveText("Complete");
   await hm.reload();
   await expect(hm.getByTestId("safeguard-checklist").getByLabel("Background check")).toHaveValue("cleared");
+  // E07-REQ-33, 34: the badge follows a change at once; when the save fails, status and badge go back and the error box shows.
+  await hm.route("**/*", (route) => (route.request().method() === "POST" && route.request().headers()["next-action"] ? route.abort() : route.continue()));
+  await hm.getByTestId("safeguard-checklist").getByLabel("Background check").selectOption("not_cleared");
+  await expect(hm.getByTestId("safeguard-checklist").getByRole("alert")).toContainText("Couldn't save");
+  await expect(hm.getByTestId("safeguard-checklist").getByLabel("Background check")).toHaveValue("cleared");
+  await expect(hm.getByTestId("safeguard-status")).toHaveText("Complete");
+  await hm.unroute("**/*");
   await openTab(hm, "Activity");
   await expect(hm.getByTestId("history-card")).toContainText("set Background check to Cleared");
 
@@ -128,6 +136,7 @@ test("works-with-minors checklist: the background check gates Record hire", asyn
   const ivy = await ivyContext.newPage();
   await signIn(ivy, IVY_EMAIL);
   await ivy.goto(samUrl);
+  await showAllSections(ivy);
   const ivyCard = ivy.getByTestId("safeguard-checklist");
   await expect(ivyCard.getByTestId("safeguard-state")).toHaveText("Cleared");
   await expect(ivyCard.getByRole("combobox")).toHaveCount(0);
