@@ -74,6 +74,9 @@ function describe(h: HistoryItem, first: string): React.ReactNode {
       return "recorded a vote";
     case "vote_corrected":
       return "corrected a vote";
+    // Story 6.5: from = the checklist item, to = its new state (never report contents).
+    case "safeguard_check_updated":
+      return h.from && h.to ? `set ${h.from} to ${h.to}` : "updated the works-with-minors checklist";
     default:
       return h.kind;
   }

@@ -139,6 +139,8 @@ export const historyKinds = [
   "committee_feedback_added",
   "vote_recorded",
   "vote_corrected",
+  // Epic 6 (story 6.5, migration 0022_role_safeguards): a works-with-minors checklist item changed.
+  "safeguard_check_updated",
 ] as const;
 export type HistoryKind = (typeof historyKinds)[number];
 

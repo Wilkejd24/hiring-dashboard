@@ -1,0 +1,139 @@
+import { readFile } from "node:fs/promises";
+import { expect, test, type Page } from "@playwright/test";
+import { Pool } from "pg";
+import { v7 as uuidv7 } from "uuid";
+import { E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+
+/**
+ * Story 6.5 (E06-REQ-24..26): the works-with-minors checklist on a profile. Hired
+ * is refused while the background check is not Cleared; an interviewer reads
+ * the checklist without a control.
+ */
+
+const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
+const HM_EMAIL = "sasha.safeguards@example.org";
+const HM_NAME = "Sasha Safeguards";
+const IVY_EMAIL = "ines.interviewer@example.org";
+const ROLE = "Children's Ministry Director";
+
+type Captured = { to: string; text: string };
+
+async function emailsTo(address: string): Promise<Captured[]> {
+  try {
+    const raw = await readFile(E2E_EMAIL_FILE, "utf8");
+    return raw
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => JSON.parse(l) as Captured)
+      .filter((m) => m.to === address);
+  } catch {
+    return [];
+  }
+}
+
+async function signIn(page: Page, email: string) {
+  const before = (await emailsTo(email)).length;
+  await page.goto("/sign-in");
+  await page.getByLabel("Church email address").fill(email);
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await expect(page.getByRole("status")).toContainText(CONFIRMATION);
+  await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
+  const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
+  for (let attempt = 0; attempt < 15; attempt++) {
+    const response = await page.goto(link);
+    if (response?.status() !== 429) break;
+    await page.waitForTimeout(5_000);
+  }
+  await expect(page).toHaveURL(/\/$/);
+}
+
+async function addUser(email: string, name: string, appRole: string) {
+  const pool = new Pool({ connectionString: E2E_DATABASE_URL });
+  try {
+    await pool.query(
+      `INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, $2, $3, true, $4, true)
+       ON CONFLICT (email) DO NOTHING`,
+      [uuidv7(), name, email, appRole],
+    );
+  } finally {
+    await pool.end();
+  }
+}
+
+async function recordHire(page: Page) {
+  await page.getByRole("button", { name: "Move ▾" }).click();
+  await page.getByRole("menuitem", { name: "Record hire…" }).click();
+  const dialog = page.getByTestId("move-dialog");
+  await dialog.getByLabel("Reason").fill("Approved by the consistory.");
+  await dialog.getByRole("button", { name: "Record hire", exact: true }).click();
+  return dialog;
+}
+
+test("works-with-minors checklist: the background check gates Record hire", async ({ browser }) => {
+  // Sign-in link opens are rate-limited across the run: allow for the waits.
+  test.setTimeout(240_000);
+  await addUser(HM_EMAIL, HM_NAME, "hiring_manager");
+  await addUser(IVY_EMAIL, "Ines Interviewer", "interviewer");
+
+  const hmContext = await browser.newContext();
+  const hm = await hmContext.newPage();
+  await signIn(hm, HM_EMAIL);
+
+  // A works-with-minors role, opened, with one candidate.
+  await hm.getByRole("button", { name: "+ New role" }).click();
+  const newRole = hm.getByTestId("new-role-dialog");
+  await newRole.getByLabel("Title").fill(ROLE);
+  await newRole.getByLabel("Works with minors").check();
+  await newRole.getByRole("button", { name: "Create draft" }).click();
+  await expect(hm).toHaveURL(/\/roles\/[0-9a-f-]+\/setup$/);
+  await hm.getByRole("button", { name: "Role status ▾" }).click();
+  await hm.getByRole("menuitem", { name: "Open role…" }).click();
+  await hm.getByTestId("status-dialog").getByRole("button", { name: "Open role" }).click();
+  await expect(hm.getByTestId("role-status").first()).toHaveText("Open");
+  await hm.getByRole("link", { name: "Candidates" }).click();
+  await hm.getByRole("button", { name: "+ Add candidate" }).click();
+  const add = hm.getByTestId("add-candidate-dialog");
+  await add.getByLabel("Name").fill("Sam Rivera");
+  await add.getByRole("button", { name: "Add candidate" }).click();
+  await expect(hm.getByRole("heading", { name: "Sam Rivera", level: 1 })).toBeVisible();
+  const samUrl = hm.url();
+
+  // E06-REQ-24: the card shows the background check, not started.
+  const card = hm.getByTestId("safeguard-checklist");
+  await expect(card.getByRole("heading", { name: "Works-with-minors checklist" })).toBeVisible();
+  await expect(card.getByTestId("safeguard-status")).toHaveText("Not complete");
+  const check = card.getByLabel("Background check");
+  await expect(check).toHaveValue("not_started");
+  await expect(card.getByTestId("safeguard-set")).toHaveText("Not set yet");
+
+  // E06-REQ-26: Record hire is refused, naming the open item.
+  const refused = await recordHire(hm);
+  await expect(refused.getByRole("alert")).toContainText("Still open: Background check.");
+  await refused.getByRole("button", { name: "Cancel" }).click();
+  await expect(refused).toBeHidden();
+
+  // E06-REQ-25: Submitted, then Cleared; each saves at once with who and when.
+  await check.selectOption("submitted");
+  await expect(card.getByTestId("safeguard-set")).toContainText(`by ${HM_NAME}`);
+  await check.selectOption("cleared");
+  await expect(card.getByTestId("safeguard-status")).toHaveText("Complete");
+  await hm.reload();
+  await expect(hm.getByTestId("safeguard-checklist").getByLabel("Background check")).toHaveValue("cleared");
+  await expect(hm.getByTestId("history-card")).toContainText("set Background check to Cleared");
+
+  // An interviewer reads the checklist without a control.
+  const ivyContext = await browser.newContext();
+  const ivy = await ivyContext.newPage();
+  await signIn(ivy, IVY_EMAIL);
+  await ivy.goto(samUrl);
+  const ivyCard = ivy.getByTestId("safeguard-checklist");
+  await expect(ivyCard.getByTestId("safeguard-state")).toHaveText("Cleared");
+  await expect(ivyCard.getByRole("combobox")).toHaveCount(0);
+  await ivyContext.close();
+
+  // Cleared: the hire is recorded.
+  const done = await recordHire(hm);
+  await expect(done).toBeHidden();
+  await expect(hm.getByTestId("profile-outcome")).toHaveText("Hired");
+  await hmContext.close();
+});
