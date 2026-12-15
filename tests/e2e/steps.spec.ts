@@ -153,6 +153,8 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await expect(steps.nth(0)).toContainText("About you");
   await expect(steps.nth(0)).toContainText("A few questions before we talk.");
   await expect(steps.nth(1)).toContainText("Intro video");
+  // E07-REQ-110: the steps sit behind "See all steps", still on the page before Submit.
+  await applicant.getByText("See all steps").click();
   const submit = applicant.getByRole("button", { name: "Submit application" });
   expect((await applicant.getByTestId("role-steps").boundingBox())!.y).toBeLessThan((await submit.boundingBox())!.y);
   await expectPhoneFriendly(applicant);
@@ -219,6 +221,11 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   // E04-REQ-29, 30: answer on /my at 360px; a reload keeps what was typed.
   await applicant.goto(link);
   await expect(applicant).toHaveURL(/\/my$/);
+  // E07-REQ-111, 112: "You applied <date>" under the title; the hiring process is collapsed behind Show.
+  await expect(applicant.getByTestId("applicant-submitted")).toHaveText(/^You applied [A-Z][a-z]{2} \d{1,2}/);
+  await expect(applicant.getByTestId("applicant-process").getByText("Personnel committee")).toBeHidden();
+  await applicant.getByTestId("applicant-process").getByText("Show", { exact: true }).click();
+  await expect(applicant.getByTestId("applicant-process").getByText("Personnel committee")).toBeVisible();
   const mine = applicant.getByTestId("applicant-step");
   await expect(mine.nth(0).getByTestId("applicant-step-state")).toHaveText("To do");
   await expect(mine.nth(1).getByTestId("applicant-step-state")).toHaveText("Waiting for the church");

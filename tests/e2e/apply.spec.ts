@@ -129,6 +129,21 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   await expect(applicant.getByTestId("job-description")).toContainText("Part time, 20 hours a week.");
   await expectPhoneFriendly(applicant);
 
+  // E07-REQ-108..110: a short How it works, a fixed Apply button that jumps to the form, the full process one tap away.
+  await expect(applicant.getByTestId("how-it-works")).toContainText("You apply → We review");
+  const sticky = applicant.getByTestId("sticky-apply");
+  await applicant.setViewportSize({ width: 360, height: 360 }); // short, so the form starts below the fold
+  await expect(sticky).toBeVisible();
+  const allSteps = applicant.getByTestId("all-steps");
+  await expect(allSteps.getByText("Personnel committee")).toBeHidden();
+  await applicant.getByText("See all steps").click();
+  await expect(allSteps.getByText("Personnel committee")).toBeVisible();
+  await sticky.getByRole("button", { name: "Apply" }).click();
+  await expect(applicant.getByLabel("Name", { exact: false }).first()).toBeFocused();
+  await expect(applicant.getByTestId("apply-form")).toBeInViewport();
+  await expect(sticky).toBeHidden();
+  await applicant.setViewportSize({ width: 360, height: 740 });
+
   // E04-REQ-04, 07: the process and the privacy notice come before Submit.
   const submit = applicant.getByRole("button", { name: "Submit application" });
   const top = async (locator: ReturnType<Page["getByTestId"]>) => (await locator.boundingBox())!.y;

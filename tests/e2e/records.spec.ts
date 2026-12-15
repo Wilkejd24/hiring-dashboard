@@ -155,6 +155,9 @@ test("hiring manager sees purge dates, places and releases holds, and reviews /r
     await expect(hm.getByTestId("active-holds")).toContainText("Sam Records");
     await expect(hm.getByTestId("active-holds")).toContainText("Attorney letter received Dec 1.");
     await expect(hm.getByTestId("active-holds")).toContainText(ROLE);
+    // E07-REQ-106: a candidate hold links to the candidate's newest application, a role hold to the role.
+    await expect(holds.filter({ hasText: "Sam Records" }).getByRole("link", { name: "Sam Records" })).toHaveAttribute("href", /\/roles\/[0-9a-f-]+\/applications\/[0-9a-f-]+$/);
+    await expect(holds.filter({ hasText: ROLE }).getByRole("link", { name: ROLE })).toHaveAttribute("href", new RegExp(`/roles/${roleId}$`));
     // Both applications are held (role hold), so nothing of this role is due.
     await expect(hm.getByTestId("due-list")).not.toContainText("Kim Records");
 

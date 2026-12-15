@@ -161,6 +161,12 @@ test("decline prompts a decision message; after close-out the readout counts who
   await expect(hm.getByTestId("role-status").first()).toHaveText("Filled");
   expect(await emailsTo("ana.lopez.e2e@example.org")).toHaveLength(0);
 
+  // Story 7.2 (E07-REQ-74, 75): the Filled role opens on All with the hired person first, and has no Add or Import.
+  await expect(hm.getByTestId("showing-summary")).toContainText("All");
+  await expect(hm.getByTestId("candidate-row").first()).toContainText("Hired");
+  await expect(hm.getByTestId("import-csv")).toHaveCount(0);
+  await expect(hm.getByRole("button", { name: "+ Add candidate" })).toHaveCount(0);
+
   // OKR-2, E05-REQ-33: the readout on the Filled role.
   await expect(hm.getByTestId("decision-readout-text")).toHaveText("Decision messages: 1 of 5 told · 1 within 5 business days");
   await hm.getByTestId("send-decisions-link").click();

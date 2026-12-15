@@ -194,6 +194,7 @@ test("import hires under way: match stages and outcomes, review ratings, dates a
   await expect(done.getByTestId("import-done-files")).toHaveText("62 files attached · 0 skipped · 2 left out");
   await done.getByRole("link", { name: "See imported candidates" }).click();
   await expect(hm).toHaveURL(roleUrl);
+  await hm.getByTestId("showing-summary").click();
   await hm.getByTestId("stage-chip").filter({ hasText: "All" }).click();
   await expect(hm.getByTestId("candidate-row")).toHaveCount(38);
   // E07-REQ-02: the list shows the source text, not the origin badge.
@@ -253,6 +254,7 @@ test("import hires under way: match stages and outcomes, review ratings, dates a
   await hm.unroute(/\/imports\/[0-9a-f-]+\?step=confirm$/);
   await maySaved.getByRole("link", { name: "Go to the candidate list" }).click();
   await expect(hm).toHaveURL(roleUrl);
+  await hm.getByTestId("showing-summary").click();
   await hm.getByTestId("stage-chip").filter({ hasText: "All" }).click();
   await expect(hm.getByTestId("candidate-row")).toHaveCount(38);
   await hmContext.close();
