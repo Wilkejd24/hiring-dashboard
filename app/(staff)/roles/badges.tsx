@@ -28,6 +28,9 @@ const STATUS_CLASS: Record<RoleStatus, string> = {
  */
 export const NO_CONTACT_CHIP = `${BASE} border-[#a88f5c] bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,white)] text-charcoal`;
 
+/** Story 9.1 (E09-REQ-01, 03): the one shared "Not opened" marker, on the role list and the roles home. */
+export const NOT_OPENED_CHIP = `${BASE} border-[#a88f5c] bg-white text-espresso`;
+
 export function RoleStatusBadge({ status }: { status: RoleStatus }) {
   return (
     <span className={`${BASE} ${STATUS_CLASS[status]}`} data-testid="role-status">

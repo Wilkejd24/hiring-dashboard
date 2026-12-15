@@ -7,6 +7,7 @@ import {
   candidateSchema,
   findSamePersonTx,
   getApplicationTx,
+  markFirstOpenedTx,
   updateApplicantTx,
   type AddedCandidate,
   type ApplicationDetail,
@@ -76,6 +77,8 @@ export type ApplicationProfile = ApplicationDetail & {
   records: { retention: RetentionState; holds: ActiveHold[] };
   /** Story 6.11 (E06-REQ-30): when and by whom the person was archived; null while not archived. */
   archived: ArchiveState;
+  /** Story 9.1 (E09-REQ-02): true when this view was the application's first open by staff. */
+  firstOpen: boolean;
 };
 
 export const APPLICATION_NOT_FOUND = "This candidate isn't available.";
@@ -192,13 +195,17 @@ export async function getApplication(
         ...(a.checklist ? { safeguardOpenCount: a.checklist.open.length } : {}),
         onHold: a.records.holds.length > 0,
         archived: a.archived !== null,
+        firstOpen: a.firstOpen,
       }),
     },
     async (tx, viewer) => {
       const app = await getApplicationTx(tx, applicationId, roleId);
       if (!app) return null;
+      // Only this staff view counts as opening; share-link and applicant pages never come through here (E09-REQ-04).
+      const firstOpen = await markFirstOpenedTx(tx, app.id, viewer.userId);
       return {
         ...app,
+        firstOpen,
         writeup: await getWriteupTx(tx, app.id),
         committeeFeedback: await listFeedbackTx(tx, app.id),
         votes: await listVotesTx(tx, app.id),

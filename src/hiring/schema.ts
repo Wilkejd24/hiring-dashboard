@@ -139,6 +139,9 @@ export const application = pgTable(
     outcomeReason: text("outcome_reason"),
     decidedAt: utc("decided_at"),
     rating: applicationRating("rating"),
+    /** Story 9.1 (E09-REQ-02): when and by which staff user the profile was first opened; null until then. Set once. */
+    firstOpenedAt: utc("first_opened_at"),
+    firstOpenedBy: uuid("first_opened_by").references(() => user.id),
     createdBy: uuid("created_by").references(() => user.id),
     createdAt: utc("created_at").notNull().defaultNow(),
     updatedAt: utc("updated_at").notNull().defaultNow(),
