@@ -19,6 +19,7 @@ import { roleIdSchema } from "@/src/hiring/roles";
 import type { FormAnswer } from "@/src/hiring/schema";
 import { formAnswersTx, stepsOfApplicationTx, type StepView } from "@/src/hiring/steps";
 import { resultsOfApplicationTx, type ResultView } from "@/src/hiring/assessment-results";
+import { activeLinkLabelsTx } from "@/src/hiring/share-links";
 import { getWriteupTx, type WriteupView } from "@/src/hiring/writeups";
 import { withAccess, type Actor } from "./index";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
@@ -43,6 +44,8 @@ export type ApplicationProfile = ApplicationDetail & {
   steps: StepView[];
   formAnswers: FormAnswer[] | null;
   assessments: ResultView[];
+  /** E03-REQ-25: labels of the Active share links that include this application. */
+  shareLinkLabels: string[];
 };
 
 export const APPLICATION_NOT_FOUND = "This candidate isn't available.";
@@ -153,6 +156,7 @@ export async function getApplication(
         historyCount: a.history.length,
         stepCount: a.steps.length,
         assessmentCount: a.assessments.filter((r) => r.supersededAt === null).length,
+        activeShareLinkCount: a.shareLinkLabels.length,
       }),
     },
     async (tx) => {
@@ -166,6 +170,7 @@ export async function getApplication(
         steps: await stepsOfApplicationTx(tx, app.id),
         formAnswers: await formAnswersTx(tx, app.id),
         assessments: await resultsOfApplicationTx(tx, app.id),
+        shareLinkLabels: await activeLinkLabelsTx(tx, app.id),
       };
     },
   );
