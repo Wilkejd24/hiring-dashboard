@@ -141,7 +141,7 @@ export async function liveApplicationsOfEmailTx(tx: Tx, email: string, now: Date
   return rows.filter((r) => applicantLinkAlive(r, now)).map((r) => ({ applicationId: r.applicationId, roleTitle: r.roleTitle }));
 }
 
-/** The application's role title and whether its link would still work, for the repeat-application email. */
+/** The application's role title and whether its link would still work, for the acknowledgment (new and repeat applications). */
 export async function linkTargetTx(tx: Tx, applicationId: string, now: Date = new Date()): Promise<{ roleTitle: string; alive: boolean } | null> {
   const [row] = await tx
     .select({ roleTitle: schema.role.title, outcome: schema.application.outcome, decidedAt: schema.application.decidedAt })

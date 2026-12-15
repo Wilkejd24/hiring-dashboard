@@ -11,7 +11,7 @@ const APPLICANT = { name: "Theodora Quackenbush", email: "theodora.quackenbush@e
 const RESUME_NAME = "Quackenbush resume.pdf";
 const FIXTURES = ".data/e2e-fixtures";
 
-type Captured = { to: string; text: string };
+type Captured = { to: string; subject: string; text: string };
 
 async function emailsTo(address: string): Promise<Captured[]> {
   try {
@@ -153,7 +153,14 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   await expect(applicant.getByTestId("apply-thanks")).toContainText("Thanks — check your email.");
   await expectPhoneFriendly(applicant);
 
-  // Story 4.2 (E04-REQ-17..21): no link yet, so /my offers "Email me my link again".
+  // Story 4.5 (E04-REQ-15, OKR-1): the acknowledgment arrives with the personal link.
+  await expect.poll(async () => (await emailsTo(APPLICANT.email)).length, { timeout: 60_000 }).toBe(1);
+  const [ack] = await emailsTo(APPLICANT.email);
+  expect(ack.subject).toBe("We received your application for Worship Leader");
+  expect(ack.text).toContain("Thank you for applying for Worship Leader");
+  expect(ack.text).toContain("Questions? Reply to this email.");
+
+  // Story 4.2 (E04-REQ-17..21): without the link's cookie, /my offers "Email me my link again".
   const expired = await applicant.goto("/my/expired");
   expect(expired?.headers()["cache-control"]).toContain("no-store");
   expect(expired?.headers()["x-robots-tag"]).toBe("noindex, nofollow");
@@ -162,11 +169,7 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   await applicant.goto("/my");
   await expect(applicant.getByTestId("no-link")).toContainText("Open the link we emailed you, or ask for it again below.");
   await expectPhoneFriendly(applicant);
-  await applicant.getByLabel("Email address").fill(APPLICANT.email);
-  await applicant.getByRole("button", { name: "Email me my link again" }).click();
-  await expect(applicant.getByTestId("link-again-done")).toContainText("Check your email.");
-  await expect.poll(async () => (await emailsTo(APPLICANT.email)).some((m) => /\/my\/open\//.test(m.text))).toBe(true);
-  const personalLink = (await emailsTo(APPLICANT.email)).at(-1)!.text.match(/https?:\/\/\S+\/my\/open\/[A-Za-z0-9_-]+/)![0];
+  const personalLink = ack.text.match(/https?:\/\/\S+\/my\/open\/[A-Za-z0-9_-]+/)![0];
   const token = personalLink.split("/").at(-1)!;
   const own = await applicant.goto(personalLink);
   await expect(applicant).toHaveURL(/\/my$/); // E04-REQ-21: the token left the address bar
