@@ -178,6 +178,16 @@ Epic-wide rules:
 - **E07-REQ-116 (OKR-2) — Previous and next:** The profile header shall show "<n> of <total>" with Previous and Next, which open the neighbouring candidates in the role page list the user came from, with its sort and Showing filter.
 - **E07-REQ-117 — List carried:** WHEN a user opens a profile from the role page, the hiring dashboard shall carry the list's sort and filter in the profile address, and without them use the role page's default order.
 - **E07-REQ-118 — Tab kept:** WHEN a user selects Previous or Next, the hiring dashboard shall open the neighbour on the same profile tab, and on the first or last candidate shall disable that button.
+- **E07-REQ-119 — Five steps:** The role Setup tab shall show five steps in order, Details, Application, Stages, Candidate steps and Review and open, with one step shown at a time and the step kept in the address (step=).
+- **E07-REQ-120 — Step list:** At 1100px and wider, the Setup tab shall list the five steps down the left side, each with a done mark worked out from the role's saved setup, and any step opens with one click.
+- **E07-REQ-121 — Phone steps:** Below 1100px, the Setup tab shall show "Step <n> of 5 · <name>" above the step, with a menu that lists all five steps.
+- **E07-REQ-122 — Next and back:** Each step shall end with Back and Save and continue, which saves the step through its existing action and opens the next step only when the save succeeds.
+- **E07-REQ-123 — Finish later:** WHILE a role is Draft, each step shall offer Save and finish later, which saves the step and returns to the Roles list with the role still Draft.
+- **E07-REQ-124 — Application step:** The Application step shall hold Take applications online, the public description, the application form questions and a link to preview the public job page.
+- **E07-REQ-125 — Review and open:** The Review and open step shall list each step with a short summary and an Edit link, and WHILE the role is Draft offer Open the role through the existing status change.
+- **E07-REQ-126 — Open blocked:** IF a required step is not done when a user selects Open the role, THEN the hiring dashboard shall name the missing step and link to it, and leave the role Draft.
+- **E07-REQ-127 — After opening:** WHILE a role is not Draft, the steps shall act as sections: any step opens directly, Save and finish later is hidden, and setup-version rules and refusals stay as today.
+- **E07-REQ-128 — New role lands:** WHEN a user creates a role, the hiring dashboard shall open its Setup tab at the Details step.
 
 ## Story Coverage Matrix
 
@@ -203,6 +213,7 @@ Epic-wide rules:
 | **16** (Lane C) | One Settings page | E07-REQ-100–E07-REQ-104 | INV-9 | — |
 | **19** (Lane C) | Records dates, hold links and clearer refusals | E07-REQ-105–E07-REQ-107 | INV-6, INV-9 | — |
 | **17** (Lane C) | Apply on iPhone in fewer scrolls | E07-REQ-108–E07-REQ-112 | INV-4, INV-8 | OKR-1 |
+| **21** (Lane D) | Role setup in steps | E07-REQ-119–E07-REQ-128 | INV-9 | — |
 
 ## Lanes for parallel building
 
@@ -214,9 +225,11 @@ Story 1 merges first, alone, because it changes wording in files every lane owns
 | **A — candidate profile** (top pains: profile too long, too many clicks to decide) | 8 → 9 → 11 → 10 → 12 → 13 → 14 → 20 | `app/(staff)/roles/[roleId]/applications/[applicationId]/**`, `src/hiring/moves.ts`, `src/access/moves.ts` |
 | **B — lists, home and role page** (top pains: no to-do list, iPhone) | 5 → 4 → 2 → 6 → 7 → 15 → 18 | `app/(staff)/page.tsx`, `app/(staff)/roles/page.tsx`, `app/(staff)/needs-you/**`, `app/(staff)/roles/[roleId]/page.tsx`, `candidate-list.tsx`, `role-header.tsx`, `status-menu.tsx`, `share-links-card.tsx`, `committee/**`, `decisions/**`, `src/hiring/needs-you.ts`, `src/access/needs-you.ts`, `src/access/roles.ts`, `src/access/messages.ts` (decision-batch gate only) |
 | **C — header, Settings, applicant pages, records** (top pain: iPhone) | 3 → 16 → 19 → 17 | `app/(staff)/layout.tsx`, the header components, `app/globals.css`, `app/(staff)/settings/**` and the old `templates/`, `records/`, `users/` and `access-log/` folders, `app/(staff)/format.ts`, `app/(apply)/**`, `app/(staff)/roles/[roleId]/setup/**`, `src/hiring/roles.ts` |
+| **D — after A, B and C** (decision D8) | 21 | `app/(staff)/roles/[roleId]/setup/**` (taken over from lane C, which is finished), `app/(staff)/roles/new-role-dialog.tsx` (landing only) |
 
 **Cross-lane waits:**
 
+- **21 (lane D) starts after lanes A, B and C are finished** (after 20, 18 and 17), so a builder works on setup alone.
 - **11 (lane A) waits on 5 (lane B)**, because it uses the Needs-you rules for the header line.
 - **20 (lane A) adds one thing to `candidate-list.tsx` (lane B):** the profile link carries the list's query. Build it after lane B's story 15 so the two do not collide.
 - **6 (lane B) waits on 16 (lane C)**, because it adds the Needs you item to `app/(staff)/layout.tsx`, which lane C owns.
@@ -262,5 +275,6 @@ Story 1 merges first, alone, because it changes wording in files every lane owns
 - Decision: 2026-12-15 (Sofia, at BMad HQ's request) — each review slice is one story, not merged into a few chunky journeys. That is smaller than the usual slicing, but it lets two or three builders work in parallel with clear file ownership. Slice 19 (Epic 6 deferrals) is split: R3 goes into story 11, R4 into story 10, and R1, R2 and R5 stay in story 19.
 - Decision: 2026-12-15 (Sofia) — story ids keep the review's slice numbers, so the review and the tickets match. Build order is the table order in `tickets/tickets.toml`.
 - Decision: 2026-12-15 (Sally) — the stage-aware profile counts stage positions in each application's own setup version (story 11).
+- Decision: 2026-12-15 — D8, the hiring manager chose a stepped role setup, built after the rest of Epic 7 as story 21 (review §9 and §12.4).
 - Parked: bulk "Move to…" on a selection (review §5.3). Revisit after story 14.
 - Assumption: "Step returned" means a step completed after the application's newest staff history entry (story 5). The builder confirms the actor field.
