@@ -71,7 +71,7 @@ verify = "On the preview, send yourself a decline from a test profile, press Can
 covers = ["E09-REQ-11", "E09-REQ-12", "E09-REQ-13", "E09-REQ-14", "E09-REQ-15", "E09-REQ-16", "E09-REQ-17", "E09-REQ-26", "E09-REQ-27"]
 okrs = ["OKR-2"]
 invariants = ["INV-5", "INV-9"]
-context = ["docs/brand/DESIGN.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-hiring-polish/epic-hiring-polish.md", "_bmad-output/research-bamboohr-structure/research-bamboohr-structure.md"]
+context = ["docs/brand/DESIGN.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-hiring-polish/arch-epic-hiring-polish/arch-epic-hiring-polish.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-hiring-polish/epic-hiring-polish.md", "_bmad-output/research-bamboohr-structure/research-bamboohr-structure.md"]
 after = ["8.7"]
 hitl = false
 risk = "high"
@@ -79,7 +79,7 @@ lane = "C"
 size = "M"
 migration = "Yes: `message_status` gains `scheduled` and `cancelled`; `message.send_after`."
 personal_data = "No new data."
-files = ["db/migrations/<next>_message_hold.sql (new)", "src/comms/schema.ts", "src/comms/model.ts", "src/comms/messages.ts (hold and release)", "src/access/messages.ts", "app/(staff)/roles/[roleId]/applications/[applicationId]/messages-card.tsx (Scheduled, Cancel, Send now)", "app/(staff)/roles/[roleId]/decisions/** (Cancel all)", "the release mechanism (cron tick or queue; architect's call)", "tests/integration/message-hold.test.ts (new)"]
+files = ["db/migrations/<next>_message_hold.sql (new)", "src/comms/schema.ts", "src/comms/model.ts", "src/comms/messages.ts (hold and release)", "src/access/messages.ts", "app/(staff)/roles/[roleId]/applications/[applicationId]/messages-card.tsx (Scheduled, Cancel, Send now)", "app/(staff)/roles/[roleId]/decisions/** (Cancel all)", "worker.ts and wrangler.jsonc (one-minute tick, AD-E9-1)", "app/internal/message-release/route.ts (new, job token)", "tests/integration/message-hold.test.ts (new)"]
 refine = true
 
 [[entry]]

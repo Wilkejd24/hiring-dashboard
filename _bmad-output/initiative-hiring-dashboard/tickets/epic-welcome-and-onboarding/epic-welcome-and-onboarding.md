@@ -6,7 +6,7 @@ covers: [CAP-11]
 okrs: [OKR-4]
 invariants: [INV-2, INV-3, INV-6, INV-7, INV-8, INV-9]
 sources: [_bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md, _bmad-output/initiative-hiring-dashboard/prd-hiring-dashboard/prd-hiring-dashboard.md, _bmad-output/research-bamboohr-structure/research-bamboohr-structure.md]
-companions: [_bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md, docs/brand/DESIGN.md]
+companions: [_bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md, docs/brand/DESIGN.md]
 after: [epic-ux-overhaul]
 refined: true
 risk: high
@@ -34,7 +34,7 @@ On day one the new hire knows when, where and whom to ask for. Every task due by
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | OKR-4 | Share of a new hire's tasks due by the start date that are done or skipped by then | Unknown (paper) | 80% | 100% | 100%, and the hire finished their own tasks 3 days early | Onboarding readout on the profile at the start date | 4, 7 |
 
-The bands are John's proposal; E08-OQ-7 asks the hiring manager to confirm them.
+The hiring manager accepted these bands on 2026-12-15 (D16).
 
 ## Invariants
 
@@ -223,7 +223,7 @@ Epic 8 starts when Epic 7 is finished. Stories 1, 2 and 3 run in parallel, one b
 - Decision: 2026-12-15 (hiring manager, via BMad HQ): hiring plus onboarding only; plan now and build after Epic 7; offer letters stay in Word; a Hired record is exempt from the purge until OQ-4 is answered.
 - Decision: 2026-12-15 (Sofia): the split is adopted verbatim from the epic PRD's slice map. Stories 2 and 3 are split out of the Hired step, so three builders can start at once.
 - Decision: 2026-12-15 (BMad HQ): story 1 is the clean Hired step.
-- Open question: E08-OQ-1 to E08-OQ-8 are in the epic PRD. Each has a recommendation that stands as the working assumption. None blocks stories 1 to 3 except E08-OQ-6 (default tick) and E08-OQ-8 (exemption scope), and both have safe defaults.
-- Assumption: there is no UX companion for this epic. The welcome page and Onboarding section follow `DESIGN.md` and the Epic 7 patterns. Sally (UX) could do a short `ux-epic` pass on the welcome page before story 5; it is not required.
-- Assumption: there is no architecture companion yet. Winston (architect) is recommended for an `arch-epic` before lane O starts: the onboarding tables, the details storage (story 6), the third cron, and the applicant-link reuse.
+- Decision: 2026-12-15 (hiring manager, 2026-12-15, accepted as recommended): E08-OQ-1 to E08-OQ-8, recorded in the epic PRD as D10 to D17. Assignees are dashboard users, the hiring manager or the new hire. The new hire gives preferred name, mailing address and one emergency contact only. The link ends 30 days after the start. Two automatic reminders go to the hire. Staff see Needs you only. Close this role is ticked by default. The OKR-4 bands are accepted. The whole Hired record is exempt from the purge.
+- Decision: 2026-12-15 (BMad HQ): no UX pass. The builders follow `DESIGN.md` and the Epic 7 patterns.
+- Decision: 2026-12-15: Winston's [arch-epic](arch-epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding.md) (AD-E8-1 to AD-E8-8) governs the tables, the details storage, the reminder job and the applicant-link reuse. Every story's `context` includes it.
 - Parked: offboarding (same checklist, counted from the last day); a later epic if asked.

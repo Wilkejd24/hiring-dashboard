@@ -74,4 +74,4 @@ On the preview, send a test message to a known-bad address and see "Bounced: che
 ## Notes
 
 - Person step (hitl): in the email service's dashboard, add the webhook for the preview and production addresses and save its signing secret as a Worker secret.
-- Open question: E09-OQ-3 — approve adding the webhook and secret.
+- Decision: 2026-12-15 (hiring manager, 2026-12-15, accepted as recommended): E09-OQ-3 — the person step is approved.

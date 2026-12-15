@@ -6,7 +6,7 @@ parent: epic-welcome-and-onboarding
 covers: [E08-REQ-14, E08-REQ-15, E08-REQ-16, E08-REQ-17, E08-REQ-18, E08-REQ-19, E08-REQ-20, E08-REQ-21, E08-REQ-54, E08-REQ-58]
 okrs: []
 invariants: [INV-9]
-context: [docs/brand/DESIGN.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/epic-welcome-and-onboarding.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md]
+context: [docs/brand/DESIGN.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/epic-welcome-and-onboarding.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md]
 after: ["epic-ux-overhaul"]
 refined: true
 hitl: false
@@ -90,6 +90,7 @@ On the preview, open Settings → Onboarding on a laptop, edit the starter templ
 
 ## References
 
+- architecture — _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding.md
 - parent — _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/epic-welcome-and-onboarding.md, section Requirements
 - prd — _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md, sections Requirements, Data and Rules
 - research — _bmad-output/research-bamboohr-structure/research-bamboohr-structure.md, sections Recommendations A and B
@@ -97,5 +98,5 @@ On the preview, open Settings → Onboarding on a laptop, edit the starter templ
 
 ## Notes
 
-- Open question: E08-OQ-1 — who can be an assignee; working assumption: dashboard users, the hiring manager role, or the new hire.
+- Decision: 2026-12-15 (hiring manager, 2026-12-15, accepted as recommended): E08-OQ-1 — assignees are dashboard users, the hiring manager role, or the new hire (D14).
 - This is the only story in Epic 8 that changes `src/identity/permissions.ts`.
