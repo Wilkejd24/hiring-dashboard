@@ -443,6 +443,20 @@ describe("the Claude API adapter (AD-32)", () => {
     expect(calls).toHaveLength(2);
   });
 
+  it("E03-REQ-13: one 60-second bound covers the whole request; an aborted request is a `timeout` error", async () => {
+    let calls = 0;
+    const hang = (async (_url: string | URL | Request, init?: RequestInit) => {
+      calls += 1;
+      return new Promise<Response>((_resolve, reject) => {
+        const signal = init?.signal;
+        signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+      });
+    }) as typeof fetch;
+    const service = anthropicDraftService("test-only-not-a-real-key", hang, 50);
+    await expect(service.draftWriteup(INPUT)).rejects.toMatchObject({ name: "AiDraftError", code: "timeout" });
+    expect(calls).toBeGreaterThanOrEqual(1);
+  });
+
   it("an error's message never carries the input", async () => {
     const { service } = replay(() => message("not json"));
     const error: unknown = await service.draftWriteup(INPUT).then(

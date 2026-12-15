@@ -147,7 +147,7 @@ export function WriteupCard({
       <div className="flex items-center justify-between gap-2">
         <h4 className="m-0">Writeup</h4>
         {canWrite && writeup && !editing ? (
-          <button type="button" className={secondaryButton} onClick={edit}>
+          <button type="button" className={secondaryButton} onClick={edit} disabled={drafting}>
             Edit
           </button>
         ) : null}
@@ -222,7 +222,7 @@ export function WriteupCard({
                 {drafting ? "Drafting…" : "Draft with AI"}
               </button>
             ) : null}
-            <button type="button" className={textButton} onClick={cancel}>
+            <button type="button" className={textButton} onClick={cancel} disabled={drafting}>
               Cancel
             </button>
             <button type="submit" className={primaryButton} disabled={pending || drafting}>
@@ -252,11 +252,11 @@ export function WriteupCard({
           {canWrite ? (
             <span className="flex flex-wrap gap-2">
               {aiAvailable ? (
-                <button type="button" className={secondaryButton} onClick={() => draftWithAi(edit())}>
+                <button type="button" className={secondaryButton} onClick={() => draftWithAi(edit())} disabled={drafting}>
                   Draft with AI
                 </button>
               ) : null}
-              <button type="button" className={primaryButton} onClick={edit}>
+              <button type="button" className={primaryButton} onClick={edit} disabled={drafting}>
                 Write
               </button>
             </span>

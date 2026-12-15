@@ -84,7 +84,7 @@ context:
 - Document and note text is placed in tags with `<` and `>` escaped, so résumé text cannot close or open a tag; the file name labels each document.
 - No key: `draftWriteup` returns `unavailable` before building the input, so nothing is sent or recorded. An unknown application returns `not_found` with no event (as `withAccess` does for null).
 - Caps count document and note text only (trimmed; empty texts skipped); the text that crosses a cap is cut and later ones are left out; `documentCount`/`noteCount` count what was sent.
-- Lint: `@anthropic-ai/sdk` (and subpaths) is refused everywhere except `src/platform/ai.ts`, including other `src/platform/` files.
+- Lint: `@anthropic-ai/sdk` (and subpaths) is refused in app and src code except `src/platform/ai.ts`, including other `src/platform/` files.
 - `aiDraftAvailable` is re-exported from `src/access/writeups.ts`, so the page does not import `src/platform/`.
 - E2E: `AI_DRAFT_TRANSPORT=fake` (and `ANTHROPIC_API_KEY=""`) in `playwright.config.ts`; the fake fails for a candidate named with "AI-FAIL", which the e2e uses for E03-REQ-13. The no-key case (E03-REQ-12) is covered by the integration test, not e2e: the e2e server runs with one environment.
 

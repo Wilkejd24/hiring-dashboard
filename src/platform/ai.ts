@@ -136,10 +136,10 @@ function codeFor(error: unknown): string {
 }
 
 /** The Claude API. `fetchImpl` lets tests replay responses through the real adapter. */
-export function anthropicDraftService(apiKey: string, fetchImpl?: typeof fetch): AiDraftService {
+export function anthropicDraftService(apiKey: string, fetchImpl?: typeof fetch, timeoutMs: number = AI_DRAFT_TIMEOUT_MS): AiDraftService {
   const client = new Anthropic({
     apiKey,
-    timeout: AI_DRAFT_TIMEOUT_MS,
+    timeout: timeoutMs,
     maxRetries: 1,
     // The SDK's own logging is off: nothing about a request reaches the console.
     logLevel: "off",
@@ -148,8 +148,11 @@ export function anthropicDraftService(apiKey: string, fetchImpl?: typeof fetch):
   return {
     async draftWriteup(input) {
       let response: Anthropic.Beta.BetaMessage;
+      // E03-REQ-13: one bound on the whole request, retry included.
+      const signal = AbortSignal.timeout(timeoutMs);
       try {
-        response = await client.beta.messages.create({
+        response = await client.beta.messages.create(
+          {
           model: AI_DRAFT_MODEL,
           max_tokens: AI_DRAFT_MAX_TOKENS,
           betas: [AI_DRAFT_BETA],
@@ -157,9 +160,11 @@ export function anthropicDraftService(apiKey: string, fetchImpl?: typeof fetch):
           output_config: { effort: "medium", format: { type: "json_schema", schema: DRAFT_JSON_SCHEMA } },
           system: DRAFT_SYSTEM_PROMPT,
           messages: [{ role: "user", content: draftUserMessage(input) }],
-        });
+          },
+          { signal },
+        );
       } catch (error) {
-        throw new AiDraftError(codeFor(error));
+        throw new AiDraftError(signal.aborted ? "timeout" : codeFor(error));
       }
       // The whole fallback chain declined, or the answer was cut off: not a usable draft.
       if (response.stop_reason === "refusal") throw new AiDraftError("refusal");
