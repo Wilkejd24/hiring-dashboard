@@ -1,4 +1,5 @@
 import { Zip, ZipDeflate, ZipPassThrough } from "fflate";
+import { errorFields } from "./log";
 
 /**
  * Writes a ZIP as a stream with fflate (stories 6.8, 6.9, INV-7). Pull-driven:
@@ -71,6 +72,8 @@ export function zipStream(entries: AsyncIterable<ZipInput>, mtime: Date = new Da
         if (next.done) controller.close();
         else controller.enqueue(next.value);
       } catch (error) {
+        // The response has already started: log the failure (kind and code only) so a cut-off download is visible.
+        console.error("zip_stream.failed", errorFields(error));
         controller.error(error);
       }
     },

@@ -316,6 +316,11 @@ describe("candidate export", () => {
     expect(app1.personalLinks[0]).not.toHaveProperty("tokenHash");
     expect(record.legalHolds).toHaveLength(2);
     expect(record.legalHolds.find((h: { scope: string }) => h.scope === "person")).toMatchObject({ releasedByName: "Ada Admin", reason: "ALPHA hold reason" });
+    // A role hold's reason can name other people: the candidate's export says only that it exists.
+    const roleHold = record.legalHolds.find((h: { scope: string }) => h.scope === "role");
+    expect(roleHold).toBeDefined();
+    expect(roleHold).not.toHaveProperty("reason");
+    expect(JSON.stringify(record)).not.toContain("Role two dispute");
 
     // Documents: removed ones too, flagged; each file's exact bytes under its id and a safe name.
     expect(record.documents).toHaveLength(docIds.length);
