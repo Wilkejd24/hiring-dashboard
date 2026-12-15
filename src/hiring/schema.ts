@@ -612,6 +612,7 @@ export const committeeFeedback = pgTable(
  * the newest `recorded_at` (tie: the larger id). A correction carries its
  * reason. The app role may not UPDATE this table (migration 0023); DELETE
  * stays for E06's purge. A vote never changes the application's stage or outcome.
+ * A vote recorded on a Hired application has `entered_after_hire` (migration 0025).
  */
 export const applicationVote = pgTable(
   "application_vote",
@@ -629,6 +630,8 @@ export const applicationVote = pgTable(
       .notNull()
       .references(() => user.id),
     recordedAt: utc("recorded_at").notNull().defaultNow(),
+    /** Recorded while the application was already Hired (shown as "entered after the hire"). Set once at insert. */
+    enteredAfterHire: boolean("entered_after_hire").notNull().default(false),
   },
   (t) => [
     index("application_vote_application_body_recorded_idx").on(t.applicationId, t.body, t.recordedAt),

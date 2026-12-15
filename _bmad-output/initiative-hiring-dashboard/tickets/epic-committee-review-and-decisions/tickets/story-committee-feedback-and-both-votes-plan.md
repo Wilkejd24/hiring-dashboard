@@ -81,14 +81,24 @@ context:
 
 ## Implementation Notes
 
-- Migration is `0020_committee_feedback_and_votes` (drizzle-kit proposed `0016_…` and overwrote `0016_snapshot.json`; renamed and restored per README). It ends with `REVOKE UPDATE ON "application_vote" FROM hiring_app;`; `audit-permanent.test.ts` now expects SELECT, INSERT, DELETE on that table.
-- The church date helper reused is `churchDate` from `src/comms/model.ts` (pure; Hiring now imports it).
+- Migration is `0023_committee_feedback_and_votes` (built as `0017`, renumbered through `0019` and `0020` as main took those numbers, then `0023` after main's `0022`, since `0021` would sort below it; shipped in #55). drizzle-kit first proposed `0016_…` and overwrote `0016_snapshot.json`; renamed and restored per README). It ends with `REVOKE UPDATE ON "application_vote" FROM hiring_app;`; `audit-permanent.test.ts` now expects SELECT, INSERT, DELETE on that table.
+- The church date helper reused is `churchDate`, moved to `src/core/church-date.ts` by review fix 1; `src/comms/model.ts` re-exports it.
 - `withAccess` gained an optional `allowedAction(result)` so one call records `vote.recorded` or `vote.corrected` depending on whether the vote turned out to be a correction (known only inside the locked transaction). Refusals use `action` (`vote.recorded`).
 - Vote history rows carry the vote id in `subject_id`; `listHistoryTx` reads the body from `application_vote` for the text ("recorded the committee vote: Recommended", corrections add "(was …)"). `HistoryItem` has an optional `voteBody`.
 - Votes on one application are serialised by `SELECT … FOR UPDATE` on the application row, so two simultaneous first votes become one vote and one correction refused for its missing reason.
 - Hiring-rule refusals (future date, consistory first, ended application, committee → Declined with a consistory vote) are `HiringInputError`s: nothing written, no audit event (the existing convention). Interviewer attempts are recorded refusals.
 - The offered next step is client state on the Committee card after a successful save (it is not shown again after a reload). It opens `OfferedMoveButton` from `move-menu.tsx`, the same `ReasonDialog` as Move ▾, with the reason prefilled ("Committee vote: Recommended (Dec 18).").
 - A first vote's `correctionReason`, if sent, is not stored.
+- **Follow-up after the Epic 3 retrospective (hiring manager, 2026-12-15):** a vote may be recorded on a Hired application (retro Q3); it is stored with `entered_after_hire` (migration `0025_vote_entered_after_hire`) and shows "entered after the hire" on the card and in History. The role page's Share links card shows the emailed-attachment count beside "Opened through a link" at all times (retro Q2).
+
+- **Preview checklist (hiring manager, Safari, owed; story stays built until it passes):**
+  1. Add committee feedback (date, source, text); it shows on the profile. An interviewer sees it with no Add or Edit buttons.
+  2. Record a committee Recommended vote: it shows on the profile and in the candidate list's Votes column; the offer opens the move dialog with the reason filled in.
+  3. A consistory vote before any committee vote, and a vote dated in the future, are refused.
+  4. Correct a vote with a reason: both entries stay listed, and History shows the correction.
+  5. A consistory Approved vote offers Record hire; nothing changes until the dialog is confirmed.
+  6. (Q3) Record the hire on a candidate with a committee Recommended vote but no consistory vote. Then record the consistory vote: it saves, and the card and History both say "entered after the hire".
+  7. (Q2) On an open role, the Share links card shows "Opened through a link: N · Emailed attachments: entered when the role is Filled or Closed". After marking a test role Filled with a count, it shows "Emailed attachments: <that count>".
 
 ## Plan Change Log
 

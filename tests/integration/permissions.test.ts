@@ -10,6 +10,7 @@ const EXPECTED: Record<(typeof appRoles)[number], Permission[]> = {
   admin: [
     "user.manage",
     "access_log.read",
+    "record.export_all",
     "role.manage",
     "candidate.view",
     "candidate.manage",

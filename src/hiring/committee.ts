@@ -46,7 +46,6 @@ export const CORRECTION_REASON_TOO_LONG = "Keep the reason to 500 characters or 
 export const CONSISTORY_NEEDS_COMMITTEE = "Record a Recommended committee vote before the consistory vote.";
 export const CORRECT_CONSISTORY_FIRST = "Correct the consistory vote first.";
 export const VOTE_ON_ENDED = "This application has ended, so no vote can be recorded on it.";
-export const VOTE_ON_HIRED = "This application is Hired. Only a recorded vote can be corrected now.";
 
 /** E03-REQ-37, 39, 40: what the feedback form sends. Trimmed at the ends; line breaks inside are kept. */
 export const feedbackSchema = z.object({
@@ -245,6 +244,8 @@ export type VoteItem = {
   correctionReason: string | null;
   recordedByName: string;
   recordedAt: Date;
+  /** Recorded while the application was already Hired. */
+  enteredAfterHire: boolean;
 };
 
 /** E03-REQ-45, 48: the current vote per body (newest row) and every row, newest first. */
@@ -273,6 +274,7 @@ export async function listVotesTx(tx: Tx, applicationId: string): Promise<Applic
       correctionReason: schema.applicationVote.correctionReason,
       recordedBy: schema.applicationVote.recordedBy,
       recordedAt: schema.applicationVote.recordedAt,
+      enteredAfterHire: schema.applicationVote.enteredAfterHire,
     })
     .from(schema.applicationVote)
     .where(eq(schema.applicationVote.applicationId, applicationId))
@@ -335,11 +337,13 @@ export type VoteRecorded = {
  * E03-REQ-42..50: appends a vote. A body that already has a vote is a
  * correction and needs a reason (E03-REQ-45). Refused, with nothing written:
  * a date after today (church time zone); a Declined or Withdrew application;
- * a Hired one unless correcting; a consistory vote without a current
+ * a consistory vote without a current
  * Recommended committee vote (E03-REQ-44); a committee correction to Declined
  * while a consistory vote exists ("Correct the consistory vote first.").
  * History `vote_recorded` or `vote_corrected` with the outcome (and the
- * previous one). Null when the application is unknown.
+ * previous one). A vote on a Hired application is allowed, so the record can
+ * be completed after the hire (hiring manager, 2026-12-15), and is stored as
+ * `entered_after_hire`. Null when the application is unknown.
  */
 export async function recordVoteTx(
   tx: Tx,
@@ -355,7 +359,6 @@ export async function recordVoteTx(
   if (app.outcome === "declined" || app.outcome === "withdrew") throw new HiringInputError("application_ended", VOTE_ON_ENDED);
   const current = await currentVotesTx(tx, applicationId);
   const previous = current[input.body];
-  if (app.outcome === "hired" && !previous) throw new HiringInputError("application_ended", VOTE_ON_HIRED);
   if (previous && !input.correctionReason) {
     throw new HiringInputError("invalid_input", CORRECTION_REASON_REQUIRED, { correctionReason: CORRECTION_REASON_REQUIRED });
   }
@@ -378,6 +381,7 @@ export async function recordVoteTx(
     correctionReason: previous ? input.correctionReason : null,
     recordedBy: userId,
     recordedAt: now,
+    enteredAfterHire: app.outcome === "hired",
   });
   await appendHistoryTx(tx, {
     applicationId,
