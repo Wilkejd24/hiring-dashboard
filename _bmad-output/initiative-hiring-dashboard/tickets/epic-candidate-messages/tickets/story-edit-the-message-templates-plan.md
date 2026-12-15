@@ -3,14 +3,14 @@ title: 'Edit the message templates'
 type: feature
 ticket: '2'
 created: '2026-12-15'
-status: ready-for-dev
-baseline_revision: ''
+status: built
+baseline_revision: '4788b28771e37b74e1de4f2aac1494e10fcc6ec1'
 route: full
 route_source: auto
 risk: low
 review: quick
 review_source: pinned
-lenses_ran: []
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-messages/prd-epic-candidate-messages/prd-epic-candidate-messages.md
@@ -63,21 +63,44 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/comms/templates.ts` -- `templateSchema`, `listAllTemplatesTx`, `createTemplateTx`, `updateTemplateTx`, `setTemplateRetiredTx`.
-- [ ] `src/access/messages.ts` -- `listAllTemplates`, `createTemplate`, `updateTemplate`, `retireTemplate`, `restoreTemplate` (`message.send` for all, including the list; listing is church content, so it records only refusals, not an allowed event).
-- [ ] `app/(staff)/templates/page.tsx`, `template-form.tsx`, actions -- list, New, Edit (dialog), Retire/Restore.
-- [ ] `app/(staff)/layout.tsx` -- Templates link.
-- [ ] `tests/integration/templates.test.ts`, `tests/e2e/templates.spec.ts`.
-- [ ] README: Templates bullet in Messages section.
+- [x] `src/comms/templates.ts` -- `templateSchema`, `listAllTemplatesTx`, `createTemplateTx`, `updateTemplateTx`, `setTemplateRetiredTx`.
+- [x] `src/access/messages.ts` -- `listAllTemplates`, `createTemplate`, `updateTemplate`, `retireTemplate`, `restoreTemplate` (`message.send` for all, including the list; listing is church content, so it records only refusals, not an allowed event).
+- [x] `app/(staff)/templates/page.tsx`, `template-form.tsx`, actions -- list, New, Edit (dialog), Retire/Restore.
+- [x] `app/(staff)/layout.tsx` -- Templates link.
+- [x] `tests/integration/templates.test.ts`, `tests/e2e/templates.spec.ts`.
+- [x] README: Templates bullet in Messages section.
 
 **Acceptance Criteria:**
 - E05-REQ-20: WHEN a template is retired, the system shall leave it out of Send message's template list.
 
 ## Implementation Notes
 
+- 2026-12-15: implemented by a coding subagent from this plan. No migration.
+- `templateSchema` lives in `src/comms/template-schema.ts` (no database imports) and is re-exported from `src/comms/templates.ts`: the form imports it to check fields before submitting, which a module importing drizzle could not offer to a client component. `unknownFillIns` and `FILL_IN_MEANINGS` added to `src/comms/fill-ins.ts`.
+- Unknown fill-ins are refused in the subject and the body (same matching as `unfilledFillIns`). Names: 1–80, one line; duplicate check is `lower(name)` in SQL, retired templates included, the template itself excluded; the unique-index race maps to the same message (`isUniqueViolation`), covered by a test that holds an uncommitted insert of the same name.
+- Events carry `{ kind }` only. Unchanged update and retire-when-retired / restore-when-active return ok with no event (the `updateUser` pattern). Retired templates can still be edited.
+- `Dialog` in `app/(staff)/roles/ui.tsx` gained an optional `wide` prop for the editor's fill-ins panel; template dialogs mount only while open and hand focus back to their button.
+- `/templates` added to the style sweep in `tests/e2e/usability.spec.ts`.
+
+- Verification after review fixes (2026-12-15, builder session): typecheck and lint clean; `npm test` 37 files, 485 passed; `npm run e2e -- --trace off` 18 passed.
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+### Pass 1 (2026-12-15) — quick review, one reviewer
+
+Counts: medium 2, low 4, rejected low 1.
+
+| # | Finding | Verdict | Route | Evidence / action |
+|---|---|---|---|---|
+| 1 | Two editors: the later save overwrites the earlier one | medium | patch | `updateTemplateTx` wrote all fields; now refuses when `updatedAt` changed since the dialog opened. |
+| 2 | Race test sleeps 500 ms, so it can pass without reaching the unique index | medium | patch | Test now waits on `pg_locks`; rename race added. |
+| 3 | Focus falls to the page after Retire/Restore | low | patch | Focus moves to the counterpart button or heading. |
+| 4 | Kind error announced twice; radios not linked to it | low | patch | Box shows only non-field errors; `aria-describedby` added. |
+| 5 | Name one-line rule untested | low | patch | Case added. |
+| 6 | `maxLength` hides the length messages | low | reject | Same as every other staff form; the server still checks. |
+| 7 | Stale retired flag after another user's change | low | patch (with #1) | Retire/Restore also send `updatedAt`. |
 
 ## Verification
 
