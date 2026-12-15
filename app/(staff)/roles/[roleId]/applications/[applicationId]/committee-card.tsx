@@ -476,7 +476,7 @@ function FeedbackDialog({ applicationId, entry, onClose }: { applicationId: stri
         }}
         noValidate
       >
-        <p className="text-sm text-[#6d6a66]">Staff only. Never shown on a share link.</p>
+        <p className="text-sm text-[#6d6a66]">Staff only. Never shown on a committee link.</p>
         <div>
           <label htmlFor="feedback-date" className="eyebrow block">
             Received on

@@ -86,7 +86,7 @@ export default async function CandidateProfilePage({
   return (
     <section className="flex flex-col gap-4">
       <p className="eyebrow">
-        <Link href="/" className="underline underline-offset-4">
+        <Link href="/roles" className="underline underline-offset-4">
           Roles
         </Link>{" "}
         ›{" "}
@@ -104,7 +104,7 @@ export default async function CandidateProfilePage({
         >
           <span>
             <b>Archived.</b> {app.person.name} and every application of theirs are hidden from candidate lists, search, the roles home and
-            share links. Archived {formatDay(app.archived.at)}
+            committee links. Archived {formatDay(app.archived.at)}
             {app.archived.byName ? ` by ${app.archived.byName}` : ""}. The purge date is unchanged. Unarchive to make changes: messages,
             steps and stage moves are paused.
           </span>
@@ -170,7 +170,7 @@ export default async function CandidateProfilePage({
               <p className="mt-2 text-sm" data-testid="profile-last-contact">
                 {lastContact.noContact ? (
                   <span className={NO_CONTACT_CHIP} data-testid="no-contact-flag">
-                    <span aria-hidden="true">⚠ </span>No contact for {dayCount(lastContact.daysSinceContact)}
+                    <span aria-hidden="true">⚠ </span>No reply in {dayCount(lastContact.daysSinceContact)}
                   </span>
                 ) : (
                   <span className="text-[#6d6a66]">Last contact {formatChurchDate(lastContact.lastContactOn, now)}</span>
@@ -205,7 +205,7 @@ export default async function CandidateProfilePage({
         </div>
         {app.shareLinkLabels.length > 0 ? (
           <p className="mt-3 flex flex-wrap items-center gap-1.5 text-sm" data-testid="profile-share-links">
-            <span className="eyebrow">On share links</span>
+            <span className="eyebrow">On committee links</span>
             {app.shareLinkLabels.map((label, i) => (
               <span key={i} className="rounded-sm bg-alabaster px-2 py-0.5 text-xs font-semibold" data-testid="profile-share-link">
                 {label}

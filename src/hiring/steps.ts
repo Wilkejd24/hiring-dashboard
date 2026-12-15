@@ -412,8 +412,8 @@ export async function stepsOfApplicationTx(tx: Tx, applicationId: string): Promi
   });
 }
 
-/** E04-REQ-36: completed and total steps per application of a role ("2 of 3 steps"). Every kind counts (story 4.4). */
-export async function stepCountsTx(tx: Tx, roleId: string): Promise<Record<string, { completed: number; total: number }>> {
+/** E04-REQ-36: completed and total steps per application of a role ("2 of 3 done · 1 sent"). Every kind counts (story 4.4). */
+export async function stepCountsTx(tx: Tx, roleId: string): Promise<Record<string, { completed: number; total: number; sent: number }>> {
   const apps = await tx
     .select({ id: schema.application.id, definition: schema.roleSetupVersion.definition })
     .from(schema.application)
@@ -422,13 +422,15 @@ export async function stepCountsTx(tx: Tx, roleId: string): Promise<Record<strin
   const answerable = (d: SetupDefinition) => stepsOf(d).length;
   const withSteps = apps.filter((a) => answerable(a.definition) > 0);
   if (withSteps.length === 0) return {};
-  const done = await tx
-    .select({ applicationId: schema.candidateStep.applicationId, n: sql<number>`count(*)::int` })
+  const rows = await tx
+    .select({ applicationId: schema.candidateStep.applicationId, status: schema.candidateStep.status, n: sql<number>`count(*)::int` })
     .from(schema.candidateStep)
-    .where(and(inArray(schema.candidateStep.applicationId, withSteps.map((a) => a.id)), eq(schema.candidateStep.status, "completed")))
-    .groupBy(schema.candidateStep.applicationId);
-  const completed = new Map(done.map((d) => [d.applicationId, d.n]));
-  return Object.fromEntries(withSteps.map((a) => [a.id, { completed: completed.get(a.id) ?? 0, total: answerable(a.definition) }]));
+    .where(inArray(schema.candidateStep.applicationId, withSteps.map((a) => a.id)))
+    .groupBy(schema.candidateStep.applicationId, schema.candidateStep.status);
+  const count = (id: string, status: string) => rows.find((r) => r.applicationId === id && r.status === status)?.n ?? 0;
+  return Object.fromEntries(
+    withSteps.map((a) => [a.id, { completed: count(a.id, "completed"), total: answerable(a.definition), sent: count(a.id, "sent") }]),
+  );
 }
 
 /** How a step reads on the applicant's own page (E04-UJ-2). */

@@ -403,7 +403,7 @@ describe("story 4.4: intro video and assessments", () => {
     // Final once sent (D9).
     expect(await postJson(video.id, { kind: "intro_video", url: LOOM, note: "" }, token)).toMatchObject({ status: 409, body: { error: { code: "step_completed" } } });
     // The role list counts it.
-    expect((await getRole(hm, profile!.role.id))!.stepCounts[applicationId]).toEqual({ completed: 1, total: 2 });
+    expect((await getRole(hm, profile!.role.id))!.stepCounts[applicationId]).toEqual({ completed: 1, total: 2, sent: 0 });
   });
 
   it("E04-REQ-34: the assessments step: CliftonStrengths top 5 and a PDF complete it; results source step; the file is a document of the application", async () => {

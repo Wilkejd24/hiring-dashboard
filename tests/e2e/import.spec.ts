@@ -195,7 +195,8 @@ test("import hires under way: match stages and outcomes, review ratings, dates a
   await expect(hm).toHaveURL(roleUrl);
   await hm.getByTestId("stage-chip").filter({ hasText: "All" }).click();
   await expect(hm.getByTestId("candidate-row")).toHaveCount(38);
-  await expect(hm.getByTestId("origin-badge").filter({ hasText: "Imported" })).toHaveCount(38);
+  // E07-REQ-02: the list shows the source text, not the origin badge.
+  await expect(hm.getByTestId("origin-badge")).toHaveCount(0);
 
   // Victoria's profile holds her résumé and her Indeed page as text.
   await hm.getByRole("link", { name: "Victoria Perri-Buechner" }).click();

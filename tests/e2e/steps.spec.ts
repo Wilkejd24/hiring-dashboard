@@ -187,7 +187,7 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
 
   // The candidate list shows the steps; the profile shows the form answer and the steps, Not sent.
   await hm.goto(`/roles/${roleId}`);
-  await expect(hm.getByTestId("step-count").first()).toHaveText("0 of 3 steps");
+  await expect(hm.getByTestId("step-count").first()).toHaveText("0 of 3 done");
   await hm.getByRole("link", { name: APPLICANT.name }).click();
   const card = hm.getByTestId("steps-card");
   await expect(card.getByTestId("form-answers")).toContainText(FORM_Q);
@@ -244,7 +244,7 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await expect(card.getByTestId("step-row").first().getByRole("button", { name: "Ask again" })).toBeVisible();
   await expect(hm.getByTestId("history-card")).toContainText("Ignatius sent “About you”");
   await hm.goto(`/roles/${roleId}`);
-  await expect(hm.getByTestId("step-count").first()).toHaveText("1 of 3 steps");
+  await expect(hm.getByTestId("step-count").first()).toHaveText("1 of 3 done");
 
   // Drafts never outlive the link on a shared device: /my/forget (→ /my/expired) removes every one.
   await applicant.evaluate(() => localStorage.setItem("hd-step-draft:someone:else", JSON.stringify({ savedAt: Date.now(), answers: { q: "private" } })));
@@ -360,7 +360,7 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await expect(discRow.getByTestId("assessment-earlier")).toContainText("Earlier (1)");
   await expect(hm.getByTestId("history-card")).toContainText("recorded an assessment result: DISC");
   await hm.goto(`/roles/${roleId}`);
-  await expect(hm.getByTestId("step-count").first()).toHaveText("3 of 3 steps");
+  await expect(hm.getByTestId("step-count").first()).toHaveText("3 of 3 done");
 
   // E04-REQ-40: the server logged nothing about the applicant or their answers.
   const log = await readFile(E2E_SERVER_LOG, "utf8").catch(() => "");

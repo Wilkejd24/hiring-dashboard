@@ -31,7 +31,6 @@ export default async function TemplatesPage() {
     <section className="flex flex-col gap-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <p className="eyebrow">Messages</p>
           <h1 className="text-3xl">Templates</h1>
           <p className="text-base">The starting text for messages to candidates. Changing a template never changes a message already sent.</p>
         </div>

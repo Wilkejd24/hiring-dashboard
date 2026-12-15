@@ -22,7 +22,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           <nav aria-label="Main">
             <ul className="flex flex-wrap items-center gap-4 text-sm font-semibold">
               <li>
-                <Link href="/" className="underline-offset-4 hover:underline">
+                <Link href="/roles" className="underline-offset-4 hover:underline">
                   Roles
                 </Link>
               </li>

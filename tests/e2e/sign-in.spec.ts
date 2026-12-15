@@ -210,7 +210,7 @@ test("E01-REQ-06 / retro A10: client-side navigation between staff pages calls t
   await expect.poll(() => refreshes).toBe(1);
 
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Roles" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/roles$/);
   await expect.poll(() => refreshes).toBe(2);
   // Both moves were client-side navigations, not full page loads.
   expect(documents).toBe(0);

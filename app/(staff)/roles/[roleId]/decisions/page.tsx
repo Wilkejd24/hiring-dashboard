@@ -43,7 +43,7 @@ export default async function DecisionMessagesPage({ params }: { params: Promise
   return (
     <section className="flex flex-col gap-4">
       <p className="eyebrow">
-        <Link href="/" className="underline underline-offset-4">
+        <Link href="/roles" className="underline underline-offset-4">
           Roles
         </Link>{" "}
         ›{" "}
