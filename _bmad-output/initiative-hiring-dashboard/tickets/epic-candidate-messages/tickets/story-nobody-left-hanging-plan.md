@@ -3,7 +3,7 @@ title: 'Nobody left hanging'
 type: feature
 ticket: '3'
 created: '2026-12-15'
-status: done
+status: built
 baseline_revision: '34a5eb303b2ecd53568ba063ed5430ecb78511e0'
 route: full
 route_source: auto
@@ -79,6 +79,8 @@ context:
 - E05-REQ-26: WHEN the candidate list renders, the system shall show the flag and days since last contact on each flagged row.
 
 ## Implementation Notes
+
+- 2026-12-15 (BMad HQ): status set back to built. The retrospective closure marked this done, but the hiring manager's Safari preview check has not been reported yet. Mark done when it passes.
 
 - 2026-12-15: implemented by a coding subagent from this plan. Migration `0016_logged_contact` (drizzle-kit proposed `0014_`; renamed, `0014_snapshot.json` restored from git, new snapshot saved as `0015_snapshot.json`). `logged_contact.note` is nullable (blank note = null), CHECK 1–1,000 chars.
 - Last contact is a church calendar date: `churchDate(created_at)`, `churchDate(max sent_at where sent)`, `max(contacted_on)`; the latest wins. Pure helpers (`CHURCH_TIME_ZONE`, `churchDate`, `daysSince`, `isStale`, `NO_CONTACT_DAYS`) live in client-safe `src/comms/model.ts` and are re-exported from `src/comms/contacts.ts`.
