@@ -34,6 +34,8 @@ export type WriteupSaveResult = { version: number; changed: boolean };
  * page only); nothing is written and no event is recorded.
  */
 export async function saveWriteup(actor: Actor | null, applicationId: string, input: unknown): Promise<ActionResult<WriteupSaveResult>> {
+  // Checked before the permission check, so a refusal never records a malformed id.
+  if (!applicationIdSchema.safeParse(applicationId).success) return fail("not_found", APPLICATION_NOT_FOUND);
   const record = { type: "candidate_writeup", id: applicationId };
   const refused = await permissionFirst<WriteupSaveResult>(actor, "writeup.manage", "writeup.updated", record);
   if (refused) return refused;
@@ -44,7 +46,6 @@ export async function saveWriteup(actor: Actor | null, applicationId: string, in
     if (Object.keys(fields).length > 0) return fail("invalid_input", "Check the highlighted fields.", fields);
     return fail("invalid_input", baseVersion ?? draftedWithAi ?? form ?? WRITE_SOMETHING_FIRST);
   }
-  if (!applicationIdSchema.safeParse(applicationId).success) return fail("not_found", APPLICATION_NOT_FOUND);
   try {
     let unchanged: WriteupSaveResult | null = null;
     const saved = await withAccess<WriteupSaved | null>(
@@ -83,12 +84,13 @@ export async function saveWriteup(actor: Actor | null, applicationId: string, in
  * error code (E03-REQ-13, 14).
  */
 export async function draftWriteup(actor: Actor | null, applicationId: string): Promise<ActionResult<WriteupDraftTexts>> {
+  // Checked before the permission check, so a refusal never records a malformed id.
+  if (!applicationIdSchema.safeParse(applicationId).success) return fail("not_found", APPLICATION_NOT_FOUND);
   const record = { type: "candidate_writeup", id: applicationId };
   const refused = await permissionFirst<WriteupDraftTexts>(actor, "writeup.manage", "writeup.drafted", record);
   if (refused) return refused;
   const service = getAiDraftService();
   if (!service) return fail("unavailable", AI_DRAFT_UNAVAILABLE);
-  if (!applicationIdSchema.safeParse(applicationId).success) return fail("not_found", APPLICATION_NOT_FOUND);
   let built: Awaited<ReturnType<typeof draftInputTx>>;
   try {
     built = await withAccess(

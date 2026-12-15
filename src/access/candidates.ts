@@ -13,6 +13,7 @@ import {
   type OtherApplication,
   type SamePerson,
 } from "@/src/hiring/candidates";
+import { listFeedbackTx, listVotesTx, type ApplicationVotes, type FeedbackItem } from "@/src/hiring/committee";
 import { listHistoryTx, type HistoryItem } from "@/src/hiring/moves";
 import { listNotesTx, type NoteItem } from "@/src/hiring/notes";
 import { roleIdSchema } from "@/src/hiring/roles";
@@ -22,7 +23,10 @@ import { formAnswersTx, stepsOfApplicationTx, type StepView } from "@/src/hiring
 import { resultsOfApplicationTx, type ResultView } from "@/src/hiring/assessment-results";
 import { activeLinkLabelsTx } from "@/src/hiring/share-links";
 import { getWriteupTx, type WriteupView } from "@/src/hiring/writeups";
-import { withAccess, type Actor } from "./index";
+import { holdsCoveringApplicationTx, type ActiveHold } from "@/src/hiring/legal-holds";
+import { applicationRetentionRowsTx, retentionState, type RetentionState } from "@/src/hiring/retention";
+import { can } from "@/src/identity/permissions";
+import { withAccess, type Actor, type Tx } from "./index";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
 
 /**
@@ -31,15 +35,17 @@ import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
  * `candidate.view`. Audit details hold only ids, enum values and counts (AD-15).
  */
 
-export type { ApplicationDetail, ChecklistView, FormAnswer, HistoryItem, NoteItem, OtherApplication, ResultView, StepView, WriteupView };
+export type { ApplicationDetail, ApplicationVotes, ChecklistView, FeedbackItem, FormAnswer, HistoryItem, NoteItem, OtherApplication, ResultView, StepView, WriteupView };
 
 /**
- * The profile: the application with its writeup, notes and history (E02-UX-31,
- * E03-REQ-06), its candidate steps and the form answers it came with (E04-REQ-24, 36),
- * and its assessment results, live and superseded (story 4.4).
+ * The profile: the application with its writeup, committee feedback and votes
+ * (E03-REQ-06, 38, 48), notes and history (E02-UX-31), its candidate steps and the
+ * form answers it came with (E04-REQ-24, 36), and its assessment results, live and superseded (story 4.4).
  */
 export type ApplicationProfile = ApplicationDetail & {
   writeup: WriteupView | null;
+  committeeFeedback: FeedbackItem[];
+  votes: ApplicationVotes;
   notes: NoteItem[];
   history: HistoryItem[];
   steps: StepView[];
@@ -49,6 +55,11 @@ export type ApplicationProfile = ApplicationDetail & {
   shareLinkLabels: string[];
   /** E06-REQ-24: the works-with-minors checklist; null when the role does not work with minors. */
   checklist: ChecklistView | null;
+  /**
+   * Story 6.6 (E06-REQ-06, 08): the purge date state and the active holds
+   * covering this application. Hold reasons only for `record.manage`.
+   */
+  records: { retention: RetentionState; holds: ActiveHold[] };
 };
 
 export const APPLICATION_NOT_FOUND = "This candidate isn't available.";
@@ -134,8 +145,8 @@ export async function addCandidate(
 }
 
 /**
- * One application for its profile with its writeup, notes and history
- * (E02-REQ-22, 32, E03-REQ-06),
+ * One application for its profile with its writeup, committee feedback,
+ * votes, notes and history (E02-REQ-22, 32, E03-REQ-06, 38, 48),
  * or null when unknown or, given `roleId`, not in that role (no event then,
  * INV-9). One event `application.viewed` covers the whole read.
  */
@@ -155,20 +166,25 @@ export async function getApplication(
         personId: a.person.id,
         otherApplicationCount: a.otherApplications.length,
         hasWriteup: a.writeup !== null,
+        feedbackCount: a.committeeFeedback.length,
+        voteCount: a.votes.entries.length,
         noteCount: a.notes.length,
         historyCount: a.history.length,
         stepCount: a.steps.length,
         assessmentCount: a.assessments.filter((r) => r.supersededAt === null).length,
         activeShareLinkCount: a.shareLinkLabels.length,
         ...(a.checklist ? { safeguardOpenCount: a.checklist.open.length } : {}),
+        onHold: a.records.holds.length > 0,
       }),
     },
-    async (tx) => {
+    async (tx, viewer) => {
       const app = await getApplicationTx(tx, applicationId, roleId);
       if (!app) return null;
       return {
         ...app,
         writeup: await getWriteupTx(tx, app.id),
+        committeeFeedback: await listFeedbackTx(tx, app.id),
+        votes: await listVotesTx(tx, app.id),
         notes: await listNotesTx(tx, app.id),
         history: await listHistoryTx(tx, app.id),
         steps: await stepsOfApplicationTx(tx, app.id),
@@ -176,9 +192,22 @@ export async function getApplication(
         assessments: await resultsOfApplicationTx(tx, app.id),
         shareLinkLabels: await activeLinkLabelsTx(tx, app.id),
         checklist: await getChecklistTx(tx, app.id),
+        records: await applicationRecordsTx(tx, app, can(viewer.appRole, "record.manage")),
       };
     },
   );
+}
+
+async function applicationRecordsTx(
+  tx: Tx,
+  app: { id: string; role: { id: string }; person: { id: string } },
+  showReasons: boolean,
+): Promise<ApplicationProfile["records"]> {
+  const [row] = await applicationRetentionRowsTx(tx, [app.id]);
+  return {
+    retention: row ? retentionState(row) : { kind: "no_decision" },
+    holds: await holdsCoveringApplicationTx(tx, { personId: app.person.id, roleId: app.role.id }, showReasons),
+  };
 }
 
 export type ApplicantUpdated = { applicationId: string; personId: string; changed: boolean };

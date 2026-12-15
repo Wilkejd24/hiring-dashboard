@@ -7,6 +7,11 @@ import { secondaryButton } from "../../../ui";
 
 const FIRST_PAGE = 20;
 
+/** Story 3.4: "committee vote" or "consistory vote". */
+const voteOf = (h: HistoryItem) => (h.voteBody ? `${h.voteBody} vote` : "vote");
+/** A vote recorded on an application that was already Hired (hiring manager, 2026-12-15). */
+const afterHire = (h: HistoryItem) => (h.voteAfterHire ? " (entered after the hire)" : "");
+
 /** E02-UX-62, 63: what each history entry says. Notes and writeups never repeat their text; documents show the file name. */
 function describe(h: HistoryItem, first: string): React.ReactNode {
   const at = h.from ? ` at ${h.from}` : "";
@@ -32,6 +37,7 @@ function describe(h: HistoryItem, first: string): React.ReactNode {
         <>
           rated {h.to}
           {h.from ? <span className="text-[#6d6a66]"> (was {h.from})</span> : null}
+          {afterHire(h)}
         </>
       ) : (
         `cleared rating${h.from ? ` (was ${h.from})` : ""}`
@@ -69,11 +75,17 @@ function describe(h: HistoryItem, first: string): React.ReactNode {
     case "unshared":
       return `removed ${first} from a link`;
     case "committee_feedback_added":
-      return "added committee feedback";
+      return h.from === "edited" ? "edited committee feedback" : "added committee feedback";
     case "vote_recorded":
-      return "recorded a vote";
+      return `recorded the ${voteOf(h)}${h.to ? `: ${h.to}` : ""}${afterHire(h)}`;
     case "vote_corrected":
-      return "corrected a vote";
+      return (
+        <>
+          corrected the {voteOf(h)}
+          {h.to ? `: ${h.to}` : ""}
+          {h.from ? <span className="text-[#6d6a66]"> (was {h.from})</span> : null}
+        </>
+      );
     // Story 6.5: from = the checklist item, to = its new state (never report contents).
     case "safeguard_check_updated":
       return h.from && h.to ? `set ${h.from} to ${h.to}` : "updated the works-with-minors checklist";
