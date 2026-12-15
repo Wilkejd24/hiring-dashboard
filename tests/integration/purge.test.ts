@@ -8,7 +8,7 @@ import type { UserActor } from "@/src/access";
 import { loggedContact, message } from "@/src/comms/schema";
 import { signJobToken } from "@/src/core/job-token";
 import { document, documentText, person } from "@/src/core/schema";
-import { deleteApplicationDataTx, deletePersonIfEmptyTx, dueForPurgeTx, PURGE_HANDLED_TABLES } from "@/src/hiring/purge";
+import { deleteApplicationDataTx, deleteEndedRoleShareLinksTx, deletePersonIfEmptyTx, dueForPurgeTx, PURGE_HANDLED_TABLES } from "@/src/hiring/purge";
 import { PURGE_STARTS_ON } from "@/src/hiring/retention";
 import {
   applicantLink,
@@ -28,6 +28,7 @@ import {
   shareLinkApplication,
   shareLinkViewer,
   stepSubmission,
+  purgeFailure,
   storageDeletion,
 } from "@/src/hiring/schema";
 import { getDb } from "@/src/platform/db";
@@ -487,10 +488,87 @@ describe("the daily purge", () => {
     expect(store.keys()).toHaveLength(1);
   });
 
+  it("review fix: an application that fails is set aside for 7 days, so it cannot fill every batch; the others are purged in later batches of the same run", async () => {
+    const { hm } = await setupStaff();
+    const r = await openRole(hm);
+    const stuck = await addCandidateOk(hm, r.id, { name: "Sam Stuck", email: "sam@example.org" });
+    await addCandidateOk(hm, r.id, { name: "Ana Lee", email: "ana@example.org" });
+    await addCandidateOk(hm, r.id, { name: "Ben Ode", email: "ben@example.org" });
+    await endRole(hm, r.id);
+    // The stuck one is due first (oldest date), and a table the purge does not know references it.
+    await getDb().update(application).set({ decidedAt: new Date("2024-01-01T00:00:00Z"), origin: "imported" }).where(eq(application.id, stuck));
+    await ownerDb().execute(sql`create table purge_test_blocker (application_id uuid not null references application(id))`);
+    try {
+      await ownerDb().execute(sql`insert into purge_test_blocker values (${stuck}::uuid)`);
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.spyOn(console, "info").mockImplementation(() => {});
+
+      const first = await runDailyPurge(AFTER, { batchSize: 1 });
+      expect(first).toMatchObject({ applicationsPurged: 2, applicationsFailed: 1, applicationsSkipped: 0 });
+      expect(await getDb().select({ id: application.id }).from(application)).toEqual([{ id: stuck }]);
+      const [failure] = await getDb().select().from(purgeFailure);
+      expect(failure).toMatchObject({ applicationId: stuck, failures: 1, lastErrorCode: "23503" });
+      expect(error).toHaveBeenCalledWith("purge.failed", { where: "application", error: "DrizzleQueryError", code: "23503" });
+      const page = await getRecordsPage(hm, AFTER);
+      expect(page.purge.lastRun).toMatchObject({ applicationsPurged: 2, applicationsFailed: 1, applicationsSkipped: 0 });
+
+      // The next day it is left alone (not even tried); a week later it is tried again.
+      expect(await getDb().transaction((tx) => dueForPurgeTx(tx, new Date(AFTER.getTime() + 86_400_000)))).toEqual([]);
+      expect(await runDailyPurge(new Date(AFTER.getTime() + 86_400_000))).toMatchObject({ applicationsPurged: 0, applicationsFailed: 0 });
+      const weekLater = new Date(AFTER.getTime() + 8 * 86_400_000);
+      expect(await runDailyPurge(weekLater)).toMatchObject({ applicationsPurged: 0, applicationsFailed: 1 });
+      expect((await getDb().select().from(purgeFailure))[0]).toMatchObject({ failures: 2 });
+
+      // Once nothing blocks it, it goes, and its failure row with it.
+      await ownerDb().execute(sql`delete from purge_test_blocker`);
+      expect(await runDailyPurge(new Date(weekLater.getTime() + 8 * 86_400_000))).toMatchObject({ applicationsPurged: 1, applicationsFailed: 0 });
+      expect(await getDb().select().from(purgeFailure)).toEqual([]);
+      expect(await getDb().select({ id: application.id }).from(application)).toEqual([]);
+    } finally {
+      await ownerDb().execute(sql`drop table if exists purge_test_blocker`);
+    }
+  });
+
+  it("review fix: the file queue drains batch after batch in one run, fewest attempts first, each key tried once per run", async () => {
+    const keys = Array.from({ length: 4 }, () => `documents/${uuidv7()}`);
+    for (const key of keys) await store.put(key, new Uint8Array([1]), { contentType: "application/pdf", size: 1 });
+    const [bad, ...good] = keys;
+    // The bad key has failed before and is the oldest: it must not hold the head of the queue.
+    await getDb().insert(storageDeletion).values({ storageKey: bad, queuedAt: new Date("2027-01-01T00:00:00Z"), attempts: 3, lastErrorCode: "Error" });
+    for (const key of good) await getDb().insert(storageDeletion).values({ storageKey: key });
+    const deletes: string[] = [];
+    setFileStoreForTests({
+      ...store,
+      delete: async (key) => {
+        deletes.push(key);
+        if (key === bad) throw Object.assign(new Error("nope"), { code: "R2_UNAVAILABLE" });
+        await store.delete(key);
+      },
+    });
+    vi.spyOn(console, "info").mockImplementation(() => {});
+
+    expect(await runDailyPurge(AFTER, { fileBatchSize: 1 })).toMatchObject({ filesDeleted: 3, filesPending: 1 });
+    expect(deletes.slice(0, 3).sort()).toEqual([...good].sort());
+    expect(deletes).toEqual([...deletes.slice(0, 3), bad]);
+    expect(await getDb().select({ key: storageDeletion.storageKey, attempts: storageDeletion.attempts }).from(storageDeletion)).toEqual([{ key: bad, attempts: 4 }]);
+    expect(store.keys()).toEqual([bad]);
+  });
+
+  it("review fix: deleteEndedRoleShareLinksTx (shared with story 6.11) deletes nothing while a role hold is active", async () => {
+    const { hm } = await setupStaff();
+    const r = await openRole(hm);
+    const linkId = uuidv7();
+    await getDb().insert(shareLink).values({ id: linkId, roleId: r.id, label: "Elders", tokenHash: crypto.getRandomValues(new Uint8Array(32)), createdBy: hm.userId });
+    await endRole(hm, r.id);
+    await placeLegalHold(hm, { scope: "role", targetId: r.id, reason: "Dispute" });
+    expect(await getDb().transaction((tx) => deleteEndedRoleShareLinksTx(tx, r.id))).toEqual({ rows: {}, filesQueued: 0 });
+    expect(await getDb().select({ id: shareLink.id }).from(shareLink)).toEqual([{ id: linkId }]);
+  });
+
   it("the Records page shows no run before the first one", async () => {
     const { hm } = await setupStaff();
     const page = await getRecordsPage(hm, AFTER);
-    expect(page.purge).toEqual({ lastRun: null, filesPending: 0 });
+    expect(page.purge).toEqual({ lastRun: null, filesPending: 0, retryDays: 7 });
   });
 });
 

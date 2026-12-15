@@ -74,7 +74,7 @@ deferred:
 - `src/access/roles.ts` `getRole` -- `archivedApplications` only for `candidate.archive` holders.
 - `src/identity/permissions.ts` + test -- `candidate.archive` (HM, admin), `candidate.delete` (admin).
 - UI: role page Archived chip; profile banner + Archive…/Unarchive buttons (`archive-controls.tsx`, actions in `app/(staff)/roles/actions.ts`); history card labels.
-- `db/migrations/0026_archive.sql` -- generated, renamed; `when` later than all; snapshot `0026_snapshot.json`.
+- `db/migrations/0027_archive.sql` -- generated, renamed; `when` later than all; snapshot `0027_snapshot.json` (renumbered twice as main and 6.7 took 0025 and 0026).
 
 ## Tasks & Acceptance
 
@@ -143,4 +143,5 @@ Status: built
 - Verification: full vitest, tsc, lint, drizzle-kit generate (no changes), e2e archive + roles/profile/share-link/search/records/decisions specs passed.
 - Part 2: admin-only Delete permanently (type the name), refused under a person or role hold, one `candidate.deleted` event with per-table counts, files deleted after commit with the purge queue as fallback. Review: 1 medium patched (lock order), 2 rejected.
 - Verification (part 2): full vitest 57 files / 838 tests, tsc, lint, e2e archive + delete-candidate passed.
+- 2026-12-15: merged 6.7's re-push (purge now 0026 after main's 0025_vote_entered_after_hire, plus 6.8/6.9 export); archive regenerated as `0027_archive.sql`, prevId = 0026's snapshot id, 0025/0026 snapshots identical to 6.7's, `drizzle-kit generate` no changes; full vitest on a fresh database 60 files / 864 tests (migration-journal test included), e2e archive, delete-candidate, records passed.
 - Residual risks: migration numbering follows the coordinator (renumbered on each merge of 6.7); a full code review before merge (deletes personal data).

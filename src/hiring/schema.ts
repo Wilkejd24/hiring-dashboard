@@ -612,6 +612,7 @@ export const committeeFeedback = pgTable(
  * the newest `recorded_at` (tie: the larger id). A correction carries its
  * reason. The app role may not UPDATE this table (migration 0023); DELETE
  * stays for E06's purge. A vote never changes the application's stage or outcome.
+ * A vote recorded on a Hired application has `entered_after_hire` (migration 0025).
  */
 export const applicationVote = pgTable(
   "application_vote",
@@ -629,6 +630,8 @@ export const applicationVote = pgTable(
       .notNull()
       .references(() => user.id),
     recordedAt: utc("recorded_at").notNull().defaultNow(),
+    /** Recorded while the application was already Hired (shown as "entered after the hire"). Set once at insert. */
+    enteredAfterHire: boolean("entered_after_hire").notNull().default(false),
   },
   (t) => [
     index("application_vote_application_body_recorded_idx").on(t.applicationId, t.body, t.recordedAt),
@@ -688,4 +691,27 @@ export const purgeRun = pgTable(
     shareLinksPurged: integer("share_links_purged").notNull(),
   },
   (t) => [index("purge_run_finished_at_idx").on(t.finishedAt)],
+);
+
+/**
+ * An application the purge tried and could not delete (story 6.7 review): a
+ * new table it does not handle yet, a document another person's application
+ * still uses. The purge leaves it alone for `PURGE_RETRY_DAYS` so it cannot
+ * fill every batch, then tries again; the row goes with the application.
+ * Holds no personal data: an id, a count, a time and an error code.
+ */
+export const purgeFailure = pgTable(
+  "purge_failure",
+  {
+    // No foreign key on purpose: this is the purge's own bookkeeping, not candidate data (the
+    // export guard follows foreign keys). The purge deletes the row with its application.
+    applicationId: uuid("application_id").primaryKey(),
+    failures: integer("failures").notNull().default(1),
+    lastFailedAt: utc("last_failed_at").notNull(),
+    lastErrorCode: text("last_error_code"),
+  },
+  (t) => [
+    check("purge_failure_failures_positive", sql`${t.failures} >= 1`),
+    check("purge_failure_error_code_shape", sql`${t.lastErrorCode} is null or ${t.lastErrorCode} ~ '^[A-Za-z0-9_]{1,60}$'`),
+  ],
 );

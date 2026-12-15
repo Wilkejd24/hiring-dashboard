@@ -1,5 +1,15 @@
 -- Story 6.7: the daily purge. storage_deletion queues stored-file keys (documents/<uuid>, no personal
--- data) for deletion after the purge commits; purge_run keeps each run's counts for the Records page.
+-- data) for deletion after the purge commits; purge_run keeps each run's counts for the Records page;
+-- purge_failure lets the purge set aside, for a week, an application it could not delete.
+CREATE TABLE "purge_failure" (
+	"application_id" uuid PRIMARY KEY NOT NULL,
+	"failures" integer DEFAULT 1 NOT NULL,
+	"last_failed_at" timestamp with time zone NOT NULL,
+	"last_error_code" text,
+	CONSTRAINT "purge_failure_failures_positive" CHECK ("purge_failure"."failures" >= 1),
+	CONSTRAINT "purge_failure_error_code_shape" CHECK ("purge_failure"."last_error_code" is null or "purge_failure"."last_error_code" ~ '^[A-Za-z0-9_]{1,60}$')
+);
+--> statement-breakpoint
 CREATE TABLE "purge_run" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"started_at" timestamp with time zone NOT NULL,
@@ -28,4 +38,5 @@ CREATE TABLE "storage_deletion" (
 CREATE INDEX "purge_run_finished_at_idx" ON "purge_run" USING btree ("finished_at");--> statement-breakpoint
 -- The app role's rights on the new tables. The default privileges of 0009_app_role already give them; granted again here so the tables never depend on which role ran the migration.
 GRANT SELECT, INSERT, UPDATE, DELETE ON "storage_deletion" TO hiring_app;--> statement-breakpoint
-GRANT SELECT, INSERT, UPDATE, DELETE ON "purge_run" TO hiring_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "purge_run" TO hiring_app;--> statement-breakpoint
+GRANT SELECT, INSERT, UPDATE, DELETE ON "purge_failure" TO hiring_app;

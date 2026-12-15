@@ -25,6 +25,7 @@ export const permissions = [
   "committee_feedback.manage",
   "vote.record",
   "candidate_step.manage",
+  "record.export_all",
   // Story 6.11: archive (hide) an applicant added by mistake; delete one permanently (admin only).
   "candidate.archive",
   "candidate.delete",
@@ -53,13 +54,14 @@ const HIRING_MANAGER: readonly Permission[] = [
 
 /**
  * The approved permission table (Notes, 2026-12-13):
- * admin = manage users + read the access log + delete an applicant permanently
- * (story 6.11, hiring manager's decision of 2026-12-15) + every hiring manager permission;
+ * admin = manage users + read the access log + export the whole system
+ * (story 6.9, decision 2026-12-15) + delete an applicant permanently (story 6.11,
+ * hiring manager's decision of 2026-12-15) + every hiring manager permission;
  * hiring manager = all hiring work; interviewer = view candidates, search them
  * (story 2.5, E02-REQ-37, 43) + write own notes.
  */
 export const ROLE_PERMISSIONS: Readonly<Record<AppRole, readonly Permission[]>> = {
-  admin: ["user.manage", "access_log.read", "candidate.delete", ...HIRING_MANAGER],
+  admin: ["user.manage", "access_log.read", "record.export_all", "candidate.delete", ...HIRING_MANAGER],
   hiring_manager: HIRING_MANAGER,
   interviewer: ["candidate.view", "note.write_own", "candidate.search"],
 };

@@ -86,7 +86,7 @@ export type RecordsPage = {
   holds: ActiveHold[];
   due: DueApplication[];
   /** Story 6.7: the last purge run (counts only) and the stored files still waiting to be deleted. */
-  purge: { lastRun: LastPurgeRun | null; filesPending: number };
+  purge: { lastRun: LastPurgeRun | null; filesPending: number; retryDays: number };
 };
 
 /** E06-REQ-02, 15: the retention period, active holds and purges due soon. Event `records.viewed` (counts). */

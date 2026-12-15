@@ -45,6 +45,8 @@ export async function recordFeedback(
   input: unknown,
   now: Date = new Date(),
 ): Promise<ActionResult<{ feedbackId: string }>> {
+  // Checked before the permission check, so a refusal never records a malformed id.
+  if (!applicationIdSchema.safeParse(applicationId).success) return fail("not_found", APPLICATION_NOT_FOUND);
   const refused = await permissionFirst<{ feedbackId: string }>(actor, "committee_feedback.manage", "committee_feedback.recorded", {
     type: "application",
     id: applicationId,
@@ -52,7 +54,6 @@ export async function recordFeedback(
   if (refused) return refused;
   const parsed = feedbackSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
-  if (!applicationIdSchema.safeParse(applicationId).success) return fail("not_found", APPLICATION_NOT_FOUND);
   try {
     const recorded = await withAccess<FeedbackRecorded | null>(
       actor,
@@ -81,12 +82,13 @@ export async function editFeedback(
   input: unknown,
   now: Date = new Date(),
 ): Promise<ActionResult<{ changed: boolean }>> {
+  // Checked before the permission check, so a refusal never records a malformed id.
+  if (!feedbackIdSchema.safeParse(feedbackId).success) return fail("not_found", FEEDBACK_NOT_FOUND);
   const record = { type: "committee_feedback", id: feedbackId };
   const refused = await permissionFirst<{ changed: boolean }>(actor, "committee_feedback.manage", "committee_feedback.updated", record);
   if (refused) return refused;
   const parsed = feedbackSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
-  if (!feedbackIdSchema.safeParse(feedbackId).success) return fail("not_found", FEEDBACK_NOT_FOUND);
   try {
     let unchanged = false;
     const edit = await withAccess<FeedbackEdit | null>(
@@ -127,11 +129,12 @@ export async function recordVote(
   input: unknown,
   now: Date = new Date(),
 ): Promise<ActionResult<VoteSaved>> {
+  // Checked before the permission check, so a refusal never records a malformed id.
+  if (!applicationIdSchema.safeParse(applicationId).success) return fail("not_found", APPLICATION_NOT_FOUND);
   const refused = await permissionFirst<VoteSaved>(actor, "vote.record", "vote.recorded", { type: "application", id: applicationId });
   if (refused) return refused;
   const parsed = voteSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
-  if (!applicationIdSchema.safeParse(applicationId).success) return fail("not_found", APPLICATION_NOT_FOUND);
   try {
     const vote = await withAccess<VoteRecorded | null>(
       actor,

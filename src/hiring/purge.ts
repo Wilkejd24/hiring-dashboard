@@ -1,4 +1,4 @@
-import { and, asc, count, eq, getTableName, inArray, isNotNull, isNull, lt, or, sql, type Column, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, getTableName, inArray, isNotNull, isNull, lt, notInArray, or, sql, type Column, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { loggedContact, message } from "@/src/comms/schema";
 import { document, documentText, person } from "@/src/core/schema";
@@ -21,11 +21,14 @@ import * as schema from "./schema";
  * against the live foreign keys.
  */
 
-/** At most this many applications are purged per run; the rest go the next day. */
-export const PURGE_BATCH = 500;
+/** Applications selected per batch; a run takes batch after batch within its time budget. */
+export const PURGE_BATCH = 200;
 
-/** At most this many stored files are deleted per run; the rest go the next day. */
-export const STORAGE_DELETE_BATCH = 500;
+/** Stored files claimed per batch; a run takes batch after batch within its time budget. */
+export const STORAGE_DELETE_BATCH = 200;
+
+/** An application the purge could not delete is left alone this many days, then tried again. */
+export const PURGE_RETRY_DAYS = 7;
 
 /**
  * The rows holding one application's data, deleted in this order (children
@@ -34,6 +37,7 @@ export const STORAGE_DELETE_BATCH = 500;
  * `application_document` before their documents.
  */
 const APPLICATION_ROWS: ReadonlyArray<readonly [PgTable, Column]> = [
+  [schema.purgeFailure, schema.purgeFailure.applicationId],
   [schema.shareLinkApplication, schema.shareLinkApplication.applicationId],
   [schema.applicationHistory, schema.applicationHistory.applicationId],
   [schema.note, schema.note.applicationId],
@@ -85,6 +89,13 @@ async function deleteWhere(tx: Tx, table: PgTable, where: SQL | undefined): Prom
   return deleted.length;
 }
 
+/** Not set aside: no purge failure within the last `PURGE_RETRY_DAYS` before `now`. */
+const notRecentlyFailedSql = (now: Date) => {
+  const since = new Date(now.getTime() - PURGE_RETRY_DAYS * 24 * 60 * 60 * 1000);
+  return sql`not exists (select 1 from ${schema.purgeFailure} where ${schema.purgeFailure.applicationId} = ${schema.application.id}
+    and ${schema.purgeFailure.lastFailedAt} > ${since.toISOString()}::timestamptz)`;
+};
+
 const dueSql = (now: Date) => and(sql`${effectivePurgeDateSql} <= ${now.toISOString()}::timestamptz`, sql`not ${isHeldSql}`);
 
 /**
@@ -92,7 +103,9 @@ const dueSql = (now: Date) => and(sql`${effectivePurgeDateSql} <= ${now.toISOStr
  * `now` and that no active legal hold covers, oldest date first. Nothing
  * before `PURGE_STARTS_ON`. With `applicationId` and `lock` it re-checks one
  * application under `FOR UPDATE` (the purge's check inside its transaction).
- * The one query the purge selects and re-checks with.
+ * The one query the purge selects and re-checks with. Selecting a batch (no
+ * `applicationId`) also leaves out applications that failed within
+ * `PURGE_RETRY_DAYS`, so failures can never fill every batch.
  */
 export async function dueForPurgeTx(
   tx: Tx,
@@ -104,7 +117,7 @@ export async function dueForPurgeTx(
     .select({ applicationId: schema.application.id, roleId: schema.application.roleId, personId: schema.application.personId })
     .from(schema.application)
     .innerJoin(schema.role, eq(schema.role.id, schema.application.roleId))
-    .where(and(dueSql(now), opts.applicationId ? eq(schema.application.id, opts.applicationId) : undefined))
+    .where(and(dueSql(now), opts.applicationId ? eq(schema.application.id, opts.applicationId) : notRecentlyFailedSql(now)))
     .orderBy(asc(effectivePurgeDateSql), asc(schema.application.id))
     .limit(opts.limit ?? PURGE_BATCH);
   return opts.lock ? query.for("update", { of: schema.application }) : query;
@@ -223,8 +236,8 @@ export async function deletePersonIfEmptyTx(tx: Tx, personId: string): Promise<D
 
 /**
  * E06-REQ-11..13: purges one application in the caller's transaction. Locks
- * its role and person `FOR UPDATE` (as `placeHoldTx` locks its target, so a
- * hold being placed makes this wait for it), then re-checks due and not held
+ * its role, the application and its person `FOR UPDATE` (as `placeHoldTx`
+ * locks its target, so a hold being placed makes this wait for it), then re-checks due and not held
  * under lock: a hold placed meanwhile wins and the result is null. Then
  * `deleteApplicationDataTx`, `deletePersonIfEmptyTx` and
  * `deleteEndedRoleShareLinksTx`; the role and its setups stay.
@@ -235,7 +248,10 @@ export async function purgeApplicationTx(tx: Tx, applicationId: string, now: Dat
     .from(schema.application)
     .where(eq(schema.application.id, applicationId));
   if (!app) return null;
+  // Lock order role, application, person: the order moves (role, application), adding a candidate
+  // (role, person) and updateApplicantTx (application, person) already take, so none can deadlock with it.
   await tx.select({ id: schema.role.id }).from(schema.role).where(eq(schema.role.id, app.roleId)).for("update");
+  await tx.select({ id: schema.application.id }).from(schema.application).where(eq(schema.application.id, applicationId)).for("update");
   await tx.select({ id: person.id }).from(person).where(eq(person.id, app.personId)).for("update");
   const [due] = await dueForPurgeTx(tx, now, { applicationId, lock: true, limit: 1 });
   if (!due) return null;
@@ -250,14 +266,21 @@ export async function purgeApplicationTx(tx: Tx, applicationId: string, now: Dat
 }
 
 /**
- * When the role (locked by the caller) is Filled or Closed and has no
- * application left, deletes its share links and their viewers (viewer names
- * are personal data). The role itself stays.
+ * When the role is Filled or Closed, has no application left and no active
+ * legal hold, deletes its share links and their viewers (viewer names are
+ * personal data); otherwise deletes nothing. The role itself stays. The
+ * caller locks the role `FOR UPDATE` first, so a hold being placed (which
+ * locks the role too) is waited for and then seen here.
  */
 export async function deleteEndedRoleShareLinksTx(tx: Tx, roleId: string): Promise<DeletedRows> {
   const none: DeletedRows = { rows: {}, filesQueued: 0 };
   const [r] = await tx.select({ status: schema.role.status }).from(schema.role).where(eq(schema.role.id, roleId));
   if (!r || (r.status !== "filled" && r.status !== "closed")) return none;
+  const [held] = await tx
+    .select({ id: schema.legalHold.id })
+    .from(schema.legalHold)
+    .where(and(eq(schema.legalHold.roleId, roleId), isNull(schema.legalHold.releasedAt)));
+  if (held) return none;
   const [{ left }] = await tx.select({ left: count() }).from(schema.application).where(eq(schema.application.roleId, roleId));
   if (left > 0) return none;
   const links = (await tx.select({ id: schema.shareLink.id }).from(schema.shareLink).where(eq(schema.shareLink.roleId, roleId))).map((l) => l.id);
@@ -292,16 +315,11 @@ export async function endedEmptyRolesWithLinksTx(tx: Tx, now: Date): Promise<str
 
 /**
  * Deletes an ended, empty role's share links and viewers after locking the
- * role and re-checking that no active hold covers it (a hold placed meanwhile
- * wins: nothing deleted).
+ * role; `deleteEndedRoleShareLinksTx` re-checks status, applications and
+ * holds under that lock (a hold placed meanwhile wins: nothing deleted).
  */
 export async function purgeEndedRoleShareLinksTx(tx: Tx, roleId: string): Promise<DeletedRows> {
   await tx.select({ id: schema.role.id }).from(schema.role).where(eq(schema.role.id, roleId)).for("update");
-  const [held] = await tx
-    .select({ id: schema.legalHold.id })
-    .from(schema.legalHold)
-    .where(and(eq(schema.legalHold.roleId, roleId), isNull(schema.legalHold.releasedAt)));
-  if (held) return { rows: {}, filesQueued: 0 };
   return deleteEndedRoleShareLinksTx(tx, roleId);
 }
 
@@ -332,12 +350,17 @@ export async function pruneApplicantLinksTx(tx: Tx, now: Date): Promise<number> 
   return deleteWhere(tx, schema.applicantLink, inArray(schema.applicantLink.id, dead));
 }
 
-/** E06-REQ-15a: stored files waiting to be deleted, oldest first. Deleting one twice is harmless. */
-export async function claimStorageDeletionsTx(tx: Tx, limit: number = STORAGE_DELETE_BATCH): Promise<string[]> {
+/**
+ * E06-REQ-15a: stored files waiting to be deleted, fewest attempts first then
+ * oldest (a key that keeps failing never holds the head of the queue),
+ * leaving out `skip` (keys this run already tried). Deleting one twice is harmless.
+ */
+export async function claimStorageDeletionsTx(tx: Tx, limit: number = STORAGE_DELETE_BATCH, skip: string[] = []): Promise<string[]> {
   const rows = await tx
     .select({ storageKey: schema.storageDeletion.storageKey })
     .from(schema.storageDeletion)
-    .orderBy(asc(schema.storageDeletion.queuedAt), asc(schema.storageDeletion.storageKey))
+    .where(skip.length > 0 ? notInArray(schema.storageDeletion.storageKey, skip) : undefined)
+    .orderBy(asc(schema.storageDeletion.attempts), asc(schema.storageDeletion.queuedAt), asc(schema.storageDeletion.storageKey))
     .limit(limit);
   return rows.map((r) => r.storageKey);
 }
@@ -361,6 +384,24 @@ export async function storageDeleteFailedTx(tx: Tx, storageKey: string, errorCod
 export async function pendingStorageDeletionsTx(tx: Tx): Promise<number> {
   const [{ n }] = await tx.select({ n: count() }).from(schema.storageDeletion);
   return n;
+}
+
+/**
+ * Records that purging `applicationId` failed at `now` (its own transaction,
+ * after the purge's rolled back), with the error's code only. The selection
+ * leaves it alone for `PURGE_RETRY_DAYS`. Nothing when the application is gone.
+ */
+export async function recordPurgeFailureTx(tx: Tx, applicationId: string, now: Date, errorCode: string): Promise<void> {
+  const code = SAFE_ERROR_CODE.test(errorCode) ? errorCode : "unknown";
+  const [exists] = await tx.select({ id: schema.application.id }).from(schema.application).where(eq(schema.application.id, applicationId));
+  if (!exists) return;
+  await tx
+    .insert(schema.purgeFailure)
+    .values({ applicationId, failures: 1, lastFailedAt: now, lastErrorCode: code })
+    .onConflictDoUpdate({
+      target: schema.purgeFailure.applicationId,
+      set: { failures: sql`${schema.purgeFailure.failures} + 1`, lastFailedAt: now, lastErrorCode: code },
+    });
 }
 
 /** One run's counts (no personal data). */

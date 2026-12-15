@@ -1,6 +1,6 @@
 {
-  "id": "d796d170-8e6e-47c9-8a2e-158662787c1c",
-  "prevId": "9b007ae0-c526-4ac1-8408-58fbc8ec2a11",
+  "id": "3ab5fc24-e8b8-4088-b883-d3a8a591b38d",
+  "prevId": "9a034fdd-1d7c-4bce-af1a-ea895577cb87",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -599,18 +599,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "archived_at": {
-          "name": "archived_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "archived_by": {
-          "name": "archived_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -631,30 +619,11 @@
           "with": {}
         }
       },
-      "foreignKeys": {
-        "person_archived_by_user_id_fk": {
-          "name": "person_archived_by_user_id_fk",
-          "tableFrom": "person",
-          "tableTo": "user",
-          "columnsFrom": [
-            "archived_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "person_archived_together": {
-          "name": "person_archived_together",
-          "value": "(\"person\".\"archived_at\" is null) = (\"person\".\"archived_by\" is null)"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.session": {
@@ -1499,6 +1468,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "entered_after_hire": {
+          "name": "entered_after_hire",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         }
       },
       "indexes": {
@@ -2473,6 +2449,53 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.purge_failure": {
+      "name": "purge_failure",
+      "schema": "",
+      "columns": {
+        "application_id": {
+          "name": "application_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "failures": {
+          "name": "failures",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "last_failed_at": {
+          "name": "last_failed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_error_code": {
+          "name": "last_error_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "purge_failure_failures_positive": {
+          "name": "purge_failure_failures_positive",
+          "value": "\"purge_failure\".\"failures\" >= 1"
+        },
+        "purge_failure_error_code_shape": {
+          "name": "purge_failure_error_code_shape",
+          "value": "\"purge_failure\".\"last_error_code\" is null or \"purge_failure\".\"last_error_code\" ~ '^[A-Za-z0-9_]{1,60}$'"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.purge_run": {
@@ -3962,9 +3985,7 @@
         "committee_feedback_added",
         "vote_recorded",
         "vote_corrected",
-        "safeguard_check_updated",
-        "archived",
-        "unarchived"
+        "safeguard_check_updated"
       ]
     },
     "public.application_origin": {

@@ -15,10 +15,21 @@ installLogGuard();
 /** The app path the cron handler calls; only a valid job token gets past its 404. */
 export const TEXT_SWEEP_URL = "https://scheduled.internal/internal/text-sweep";
 
+/** Story 2.5's 15-minute cron (text sweep and intake prune), in wrangler.jsonc for production and preview. */
+export const TEXT_SWEEP_CRON = "*/15 * * * *";
+
 /** Story 6.7: the daily purge's cron (UTC; 2:17 AM in Chicago), in wrangler.jsonc for production and preview. */
 export const PURGE_CRON = "17 8 * * *";
 /** The app path the purge cron calls, with a `purge` job token. */
 export const PURGE_URL = "https://scheduled.internal/internal/purge";
+
+/**
+ * The job a cron string starts. Every cron in wrangler.jsonc must be one of these
+ * (tests/integration/worker-entry.test.ts reads the file); anything else runs the text sweep.
+ */
+export function jobForCron(cron: unknown): { name: "purge" | "text_sweep"; url: string } {
+  return cron === PURGE_CRON ? { name: "purge", url: PURGE_URL } : { name: "text_sweep", url: TEXT_SWEEP_URL };
+}
 
 type WaitUntil = { waitUntil(promise: Promise<unknown>): void };
 
@@ -32,7 +43,7 @@ const worker = {
   // tick (every 15 minutes) POSTs /internal/text-sweep. Each with a 60-second token for its own job.
   async scheduled(controller: unknown, env: CloudflareEnv, ctx: WaitUntil): Promise<void> {
     const cron = (controller as { cron?: unknown } | null)?.cron;
-    const job = cron === PURGE_CRON ? { name: "purge" as const, url: PURGE_URL } : { name: "text_sweep" as const, url: TEXT_SWEEP_URL };
+    const job = jobForCron(cron);
     const run = async () => {
       try {
         const token = await signJobToken(job.name, new Date(), env.FILE_LINK_SECRET);

@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getRecordsPage, type RecordsPage } from "@/src/access/records";
+import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { formatDay, formatDayTime, formatUtcDay } from "../format";
 import { Refused } from "../refused";
 import { SavedMessage } from "../roles/ui";
+import { ExportSystemLink } from "./export-link";
 import { ReleaseHoldButton } from "./hold-controls";
 
 export const dynamic = "force-dynamic";
@@ -53,6 +55,16 @@ export default async function RecordsPageView() {
             {page.purge.lastRun ? (
               <>
                 {formatDayTime(page.purge.lastRun.finishedAt, now)} — {plural(page.purge.lastRun.applicationsPurged, "application")} purged
+                {page.purge.lastRun.applicationsFailed > 0 ? (
+                  <span className="block" data-testid="purge-failed">
+                    {page.purge.lastRun.applicationsFailed} couldn&apos;t be purged; they&apos;ll be tried again in {page.purge.retryDays} days.
+                  </span>
+                ) : null}
+                {page.purge.lastRun.applicationsSkipped > 0 ? (
+                  <span className="block" data-testid="purge-skipped">
+                    {page.purge.lastRun.applicationsSkipped} left alone because a legal hold or a change came in during the run.
+                  </span>
+                ) : null}
               </>
             ) : (
               "Not run yet. The purge runs once a day."
@@ -65,6 +77,24 @@ export default async function RecordsPageView() {
           The clock starts when a role is marked Filled or Closed (imported applications: their decision date). Reopening a role
           stops it. Nothing is purged before the purge start date.
         </p>
+      </div>
+
+      <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="export-help">
+        <h4>Export</h4>
+        <p className="mt-2 text-base">
+          To take a candidate&apos;s record out of the dashboard, open their profile and choose <b>Download record (ZIP)</b> in the
+          Records card. The ZIP holds every application of the candidate, across all roles, with its history, notes, writeup,
+          committee feedback, votes, messages, steps, assessments, checklist and legal holds in <code>record.json</code>, and every document under its own
+          name. Each export is recorded in the access log.
+        </p>
+        {can(staff.appRole, "record.export_all") ? (
+          <div className="mt-3 flex flex-wrap items-center gap-3" data-testid="export-system-help">
+            <ExportSystemLink />
+            <span className="text-sm text-[#6d6a66]">
+              Admins only: every role, template and staff user, and one folder per candidate, the same as a single export.
+            </span>
+          </div>
+        ) : null}
       </div>
 
       <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="active-holds">
