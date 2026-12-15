@@ -558,7 +558,7 @@ One later idea would need a migration, and I have **left it out**:
 
 ## 9. Decisions for the hiring manager
 
-All decided on 2026-12-15. The hiring manager accepted D1–D7 as recommended and decided D0. They named their top four pains:
+All decided on 2026-12-15. The hiring manager accepted D1–D7 as recommended and decided D0 and D8. They named their top four pains:
 - the profile is too long
 - there's no to-do list
 - deciding takes too many clicks
@@ -578,6 +578,7 @@ These concern purpose, workflow or priority. Craft choices (layout, wording, com
 | D5 | **When you decline someone mid-hire, should the dialog offer to send the decision message right away?** | **Yes, with "Send now" as the default.** "Add to the decision batch" is the alternative. This protects OKR-2. **Accepted** by the hiring manager, 2026-12-15. |
 | D6 | **Which tasks must work well on the iPhone?** | **Needs you, the role list, the profile (read, note, move, decline, message) and the committee link.** Setup, import, templates and settings stay laptop-first. They work on a phone but are not optimised. **Accepted** by the hiring manager, 2026-12-15. |
 | D7 | **Should early-stage profiles hide the Writeup, Committee and Assessments sections until the candidate reaches those stages?** | **Yes**, with "Show all sections" in ⋯ for the rare exception. **Accepted** by the hiring manager, 2026-12-15. |
+| D8 | **Should role setup become steps, like BambooHR's Create job opening?** | **Decided: yes, after the rest of Epic 7** (hiring manager, 2026-12-15). Built as story 21 in lane D: Details, Application, Stages, Candidate steps, Review and open. No data change. |
 
 ---
 
@@ -668,5 +669,5 @@ On 2026-12-15 the hiring manager shared nine screenshots: BambooHR's candidate p
 
 ### 12.4 Worth considering later (not ticketed)
 
-- **Role setup as steps** (BambooHR's Create job opening: Job information → Application details → Pipeline → Emails → Job boards, with "Save & finish later"). Our Setup tab is one long page with five separately saved cards (§2.3). It is a rare, laptop-only task, so I would not reorder it now. A cheaper step would be a section list down the left side on a laptop. **Decision for the hiring manager (D8):** keep setup as one page, or ticket a stepped setup for after Epic 7?
+- **Role setup as steps** (BambooHR's Create job opening: Job information → Application details → Pipeline → Emails → Job boards, with "Save & finish later"). Our Setup tab is one long page with five separately saved cards (§2.3). It is a rare, laptop-only task, so I would not reorder it now. A cheaper step would be a section list down the left side on a laptop. **Decided (D8, 2026-12-15):** the hiring manager chose a stepped setup, built after the rest of Epic 7 as story 21 (lane D).
 - **A job summary beside the apply form on a laptop** (BambooHR: location, type and open since, in a card to the right). Story 17 is built for iPhone, so this would be a small follow-up for the laptop layout of `app/(apply)/**`.

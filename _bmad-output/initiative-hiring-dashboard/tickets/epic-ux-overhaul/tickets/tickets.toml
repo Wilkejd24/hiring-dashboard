@@ -1,6 +1,6 @@
 # Epic 7: UX overhaul. Table order is build order within each lane; lanes A, B and C run in parallel after story 1.
-# Lane 0 (serial first): 1. Lane A (profile): 8, 9, 11, 10, 12, 13, 14, 20. Lane B (lists/home): 5, 4, 2, 6, 7, 15, 18. Lane C (header/settings/applicant/records): 3, 16, 19, 17.
-# next_id = 21
+# Lane 0 (serial first): 1. Lane A (profile): 8, 9, 11, 10, 12, 13, 14, 20. Lane B (lists/home): 5, 4, 2, 6, 7, 15, 18. Lane C (header/settings/applicant/records): 3, 16, 19, 17. Lane D (after A, B and C): 21.
+# next_id = 22
 
 [[entry]]
 id = 1
@@ -360,4 +360,22 @@ risk = "low"
 lane = "C"
 files = ["app/(apply)/jobs/[roleId]/page.tsx", "app/(apply)/jobs/[roleId]/apply-form.tsx", "app/(apply)/my/page.tsx", "tests/e2e/apply.spec.ts, steps.spec.ts"]
 references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "design — docs/brand/DESIGN.md"]
+refine = true
+
+[[entry]]
+id = 21
+type = "story"
+title = "Role setup in steps"
+description = "Setting up a role becomes five short steps with a review at the end, so a new role is finished in order and nothing is missed before it opens."
+verify = "On a laptop in Safari, create a role and walk the five steps with Save and continue; each step's tick appears on the left and reload keeps the step. Choose Open the role with no stages and check it names Stages and links there. Leave mid-way with Save and finish later and check the role is still Draft on the Roles list. On iPhone Safari, open the same role's Setup: \"Step 2 of 5 · Application\" shows, the step menu lists all five, and Back and Save and continue are not hidden by the Safari toolbar."
+covers = ["E07-REQ-119", "E07-REQ-120", "E07-REQ-121", "E07-REQ-122", "E07-REQ-123", "E07-REQ-124", "E07-REQ-125", "E07-REQ-126", "E07-REQ-127", "E07-REQ-128"]
+okrs = []
+invariants = ["INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "docs/brand/DESIGN.md"]
+after = [17, 18, 20]
+hitl = false
+risk = "medium"
+lane = "D"
+files = ["app/(staff)/roles/[roleId]/setup/page.tsx", "app/(staff)/roles/[roleId]/setup/setup-steps.tsx (new)", "app/(staff)/roles/[roleId]/setup/review-step.tsx (new)", "app/(staff)/roles/[roleId]/setup/role-details-form.tsx", "app/(staff)/roles/[roleId]/setup/online-applications-form.tsx", "app/(staff)/roles/[roleId]/setup/stage-editor.tsx", "app/(staff)/roles/[roleId]/setup/steps-editor.tsx", "app/(staff)/roles/new-role-dialog.tsx (landing only)", "tests/e2e/setup.spec.ts and specs that use the setup cards"]
+references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — docs/brand/DESIGN.md"]
 refine = true
