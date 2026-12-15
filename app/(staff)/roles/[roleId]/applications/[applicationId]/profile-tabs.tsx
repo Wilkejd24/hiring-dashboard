@@ -13,7 +13,12 @@ export type ProfileTab = "overview" | "application" | "activity";
 export function ProfileTabs({ selected, tabs }: { selected: ProfileTab; tabs: { id: ProfileTab; label: string }[] }) {
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    bar.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ inline: "nearest", block: "nearest" });
+    const el = bar.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    const box = bar.current;
+    if (!el || !box) return;
+    // Scroll only the tab bar sideways (scrollIntoView would also move the page).
+    if (el.offsetLeft < box.scrollLeft) box.scrollLeft = el.offsetLeft;
+    else if (el.offsetLeft + el.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = el.offsetLeft + el.offsetWidth - box.clientWidth;
   }, [selected]);
   return (
     <div ref={bar} role="tablist" aria-label="Candidate" className="flex gap-1 overflow-x-auto border-b border-alabaster" data-testid="profile-tabs">

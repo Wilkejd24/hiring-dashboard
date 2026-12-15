@@ -290,6 +290,15 @@ export default async function CandidateProfilePage({
         </div>
       </div>
 
+      {one(search.notice) === "upload_failed" && tab !== "application" ? (
+        <div role="alert" className="rounded-md border border-l-4 border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_12%,white)] px-3 py-2.5 text-sm" data-testid="upload-failed-notice">
+          The resume wasn&apos;t attached. Upload it on the{" "}
+          <Link href="?tab=application&notice=upload_failed" scroll={false} className="font-semibold underline underline-offset-4">
+            Application tab
+          </Link>
+          .
+        </div>
+      ) : null}
       <ProfileTabs
         selected={tab}
         tabs={[
@@ -317,7 +326,7 @@ export default async function CandidateProfilePage({
                 <h4>At a glance</h4>
                 <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-base">
                   <dt className="text-sm text-[#6d6a66]">Email</dt>
-                  <dd className="break-all">{app.person.email ?? <span className="text-[#6d6a66]">None</span>}</dd>
+                  <dd className="break-all" data-testid="side-email">{app.person.email ?? <span className="text-[#6d6a66]">None</span>}</dd>
                   <dt className="text-sm text-[#6d6a66]">Phone</dt>
                   <dd>{app.person.phone ?? <span className="text-[#6d6a66]">None</span>}</dd>
                   <dt className="text-sm text-[#6d6a66]">{app.origin === "applied" ? "Applied" : "Added"}</dt>
@@ -372,7 +381,7 @@ export default async function CandidateProfilePage({
               <AnswersCard formAnswers={app.formAnswers} testId="application-answers" />
             </div>
             <div className="flex flex-col gap-4">
-              {app.steps.length > 0 || app.assessments.length > 0 || can(staff.appRole, "candidate_step.manage") ? (
+              {app.steps.length > 0 || app.assessments.length > 0 || (can(staff.appRole, "candidate_step.manage") && !app.archived) ? (
                 <StepsCard
                   applicationId={app.id}
                   steps={app.steps}

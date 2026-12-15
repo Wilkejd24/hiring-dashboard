@@ -171,12 +171,12 @@ export function StepsCard({
                 </details>
               ) : null}
               {canManage && hasEmail && !closed ? <StepButton applicationId={applicationId} view={v} firstName={firstName} /> : null}
-              {index === assessmentsAt ? <div className="mt-3 border-t border-alabaster pt-3">{assessmentsPanel}</div> : null}
+              {index === assessmentsAt ? <div className="mt-3 border-t border-alabaster pt-3 empty:hidden">{assessmentsPanel}</div> : null}
             </li>
           );
         })}
       </ol>
-      {assessmentsAt === -1 ? assessmentsPanel : null}
+      {assessmentsAt === -1 ? <div className="mt-3 border-t border-alabaster pt-3 empty:hidden">{assessmentsPanel}</div> : null}
     </div>
   );
 }
