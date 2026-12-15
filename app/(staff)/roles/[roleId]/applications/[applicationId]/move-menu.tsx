@@ -58,14 +58,17 @@ export function MoveMenu({
   currentStageId,
   setupVersion,
   currentSetupVersion,
+  defaultOpen = false,
 }: {
   candidate: Candidate;
   stages: Stage[];
   currentStageId: string;
   setupVersion: number;
   currentSetupVersion: number;
+  /** E07-REQ-17: open=move opens the menu on load. */
+  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [move, setMove] = useState<Move | null>(null);
   const wrapper = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -101,11 +104,11 @@ export function MoveMenu({
   const label = "eyebrow px-3.5 py-1";
 
   return (
-    <div ref={wrapper} className="relative">
+    <div ref={wrapper} className="relative max-[759px]:flex-1">
       <button
         ref={button}
         type="button"
-        className={primaryButton}
+        className={`${primaryButton} max-[759px]:min-h-11 max-[759px]:w-full`}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
@@ -123,7 +126,7 @@ export function MoveMenu({
           ref={menu}
           role="menu"
           aria-label="Move"
-          className="absolute top-11 right-0 z-10 w-64 rounded-lg border border-[#cfc4ad] bg-white py-1.5 shadow-[0_8px_24px_rgba(48,47,46,0.15)]"
+          className="absolute top-11 right-0 z-30 max-h-[70vh] w-64 overflow-y-auto rounded-lg max-[759px]:top-auto max-[759px]:right-auto max-[759px]:bottom-full max-[759px]:left-0 max-[759px]:mb-2 border border-[#cfc4ad] bg-white py-1.5 shadow-[0_8px_24px_rgba(48,47,46,0.15)]"
           onKeyDown={(e) => {
             const all = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[role=menuitem]:not([aria-disabled=true])"));
             const i = all.indexOf(document.activeElement as HTMLElement);
@@ -193,7 +196,12 @@ export function ReopenButton({ candidate }: { candidate: Candidate }) {
   const button = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <button ref={button} type="button" className={secondaryButton} onClick={() => setMove(moves(candidate).reopen)}>
+      <button
+        ref={button}
+        type="button"
+        className={`${secondaryButton} max-[759px]:min-h-11 max-[759px]:flex-1`}
+        onClick={() => setMove(moves(candidate).reopen)}
+      >
         Reopen…
       </button>
       <ReasonDialog

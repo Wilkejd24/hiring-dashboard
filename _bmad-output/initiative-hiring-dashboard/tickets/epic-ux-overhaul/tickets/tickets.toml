@@ -1,6 +1,6 @@
 # Epic 7: UX overhaul. Table order is build order within each lane; lanes A, B and C run in parallel after story 1.
-# Lane 0 (serial first): 1. Lane A (profile): 8, 9, 11, 10, 12, 13, 14. Lane B (lists/home): 5, 4, 2, 6, 7, 15, 18. Lane C (header/settings/applicant/records): 3, 16, 19, 17.
-# next_id = 20
+# Lane 0 (serial first): 1. Lane A (profile): 8, 9, 11, 10, 12, 13, 14, 20. Lane B (lists/home): 5, 4, 2, 6, 7, 15, 18. Lane C (header/settings/applicant/records): 3, 16, 19, 17. Lane D (after A, B and C): 21.
+# next_id = 22
 
 [[entry]]
 id = 1
@@ -44,7 +44,7 @@ type = "story"
 title = "Profile in three sections"
 description = "The profile splits into Overview, Application and Activity, so the resume, answers and notes are on the first screen and the rest is one tap away."
 verify = "On iPhone Safari, open an Applied candidate: the resume and answers show without scrolling past the first screen. Switch to Application and Activity and back with taps; the back button returns to the previous tab. Open the resume from Overview; it opens in Safari's viewer and returning brings you back to Overview."
-covers = ["E07-REQ-20", "E07-REQ-21", "E07-REQ-22", "E07-REQ-23", "E07-REQ-24", "E07-REQ-25", "E07-REQ-26"]
+covers = ["E07-REQ-20", "E07-REQ-21", "E07-REQ-22", "E07-REQ-23", "E07-REQ-24", "E07-REQ-25", "E07-REQ-26", "E07-REQ-113", "E07-REQ-114"]
 okrs = []
 invariants = ["INV-9"]
 context = ["_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "_bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "docs/brand/DESIGN.md"]
@@ -62,7 +62,7 @@ type = "story"
 title = "Profile follows the stage"
 description = "Early-stage profiles hide the Writeup, Committee and Background check until the candidate reaches those stages, and the header says what the candidate needs from you."
 verify = "On iPhone Safari, open an Applied candidate on a works-with-minors role: Overview shows only Resume, Answers and Notes, and the page is about one and a half screens. Open a candidate at Committee vote: Writeup, Committee and Background check appear. Change the background check to Cleared; the badge changes at once. Turn on Show all sections from ⋯ More, then open the Applied candidate again; every section is there."
-covers = ["E07-REQ-27", "E07-REQ-28", "E07-REQ-29", "E07-REQ-30", "E07-REQ-31", "E07-REQ-32", "E07-REQ-33", "E07-REQ-34"]
+covers = ["E07-REQ-27", "E07-REQ-28", "E07-REQ-29", "E07-REQ-30", "E07-REQ-31", "E07-REQ-32", "E07-REQ-33", "E07-REQ-34", "E07-REQ-115"]
 okrs = []
 invariants = ["INV-9"]
 context = ["_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "_bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "docs/brand/DESIGN.md"]
@@ -144,6 +144,24 @@ risk = "medium"
 lane = "A"
 files = ["src/hiring/moves.ts (moveStageSchema, moveStageTx)", "src/access/moves.ts", "app/(staff)/roles/[roleId]/applications/[applicationId]/move-menu.tsx", "tests/integration/moves.test.ts (or the existing moves tests)", "tests/e2e/profile.spec.ts"]
 references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "design — docs/brand/DESIGN.md"]
+refine = true
+
+[[entry]]
+id = 20
+type = "story"
+title = "Previous and next candidate"
+description = "The hiring manager steps through the candidates in a filtered list from the profile, without going back to the list each time."
+verify = "On iPhone Safari, open the Committee review filter on a role, sort by Added, and open the second candidate: the header says 2 of N. Tap Next and Previous; each opens the neighbour from that same filtered list on the same tab, and the buttons are at least 44px and not hidden by the Safari toolbar. On the last candidate Next is greyed out. On a laptop in Safari, tab to Previous and Next with the keyboard; focus is visible."
+covers = ["E07-REQ-116", "E07-REQ-117", "E07-REQ-118"]
+okrs = ["OKR-2"]
+invariants = ["INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "docs/brand/DESIGN.md"]
+after = [8, 15]
+hitl = false
+risk = "low"
+lane = "A"
+files = ["app/(staff)/roles/[roleId]/applications/[applicationId]/profile-pager.tsx (new)", "app/(staff)/roles/[roleId]/applications/[applicationId]/profile-header.tsx (pager slot only)", "app/(staff)/roles/[roleId]/candidate-list.tsx (profile link query only)", "tests/e2e/profile-pager.spec.ts (new)"]
+references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — docs/brand/DESIGN.md"]
 refine = true
 
 [[entry]]
@@ -342,4 +360,22 @@ risk = "low"
 lane = "C"
 files = ["app/(apply)/jobs/[roleId]/page.tsx", "app/(apply)/jobs/[roleId]/apply-form.tsx", "app/(apply)/my/page.tsx", "tests/e2e/apply.spec.ts, steps.spec.ts"]
 references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/wireframes.html", "design — docs/brand/DESIGN.md"]
+refine = true
+
+[[entry]]
+id = 21
+type = "story"
+title = "Role setup in steps"
+description = "Setting up a role becomes five short steps with a review at the end, so a new role is finished in order and nothing is missed before it opens."
+verify = "On a laptop in Safari, create a role and walk the five steps with Save and continue; each step's tick appears on the left and reload keeps the step. Choose Open the role with no stages and check it names Stages and links there. Leave mid-way with Save and finish later and check the role is still Draft on the Roles list. On iPhone Safari, open the same role's Setup: \"Step 2 of 5 · Application\" shows, the step menu lists all five, and Back and Save and continue are not hidden by the Safari toolbar."
+covers = ["E07-REQ-119", "E07-REQ-120", "E07-REQ-121", "E07-REQ-122", "E07-REQ-123", "E07-REQ-124", "E07-REQ-125", "E07-REQ-126", "E07-REQ-127", "E07-REQ-128"]
+okrs = []
+invariants = ["INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "docs/brand/DESIGN.md"]
+after = [17, 18, 20]
+hitl = false
+risk = "medium"
+lane = "D"
+files = ["app/(staff)/roles/[roleId]/setup/page.tsx", "app/(staff)/roles/[roleId]/setup/setup-steps.tsx (new)", "app/(staff)/roles/[roleId]/setup/review-step.tsx (new)", "app/(staff)/roles/[roleId]/setup/role-details-form.tsx", "app/(staff)/roles/[roleId]/setup/online-applications-form.tsx", "app/(staff)/roles/[roleId]/setup/stage-editor.tsx", "app/(staff)/roles/[roleId]/setup/steps-editor.tsx", "app/(staff)/roles/new-role-dialog.tsx (landing only)", "tests/e2e/setup.spec.ts and specs that use the setup cards"]
+references = ["design — _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md", "design — docs/brand/DESIGN.md"]
 refine = true

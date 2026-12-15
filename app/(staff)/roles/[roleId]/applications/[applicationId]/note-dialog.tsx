@@ -1,0 +1,132 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { writeNoteAction, type FormState } from "../../../actions";
+import { announceSaved, ErrorBox, FieldError, inputClass, primaryButton, textButton } from "../../../ui";
+
+const SAVE_FAILED = "Couldn't save. Check your connection and try again.";
+
+/**
+ * E07-REQ-12: the note composer in a dialog, or a bottom sheet below 760px.
+ * It saves through the existing note action; the note is never deleted.
+ */
+export function NoteDialog({ open, onClose, applicationId }: { open: boolean; onClose: () => void; applicationId: string }) {
+  // Escape asks first when there is unsaved text, and waits while a save runs.
+  const state = useRef({ dirty: false, pending: false });
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      data-testid="note-dialog"
+      onCancel={(e) => {
+        e.preventDefault();
+        if (state.current.pending) return;
+        if (state.current.dirty && !window.confirm("Discard your unsaved note?")) return;
+        onClose();
+      }}
+      className="m-auto w-[min(520px,calc(100%-2rem))] rounded-[10px] bg-white p-6 text-charcoal backdrop:bg-[rgba(48,47,46,0.55)] max-[759px]:mb-0 max-[759px]:w-full max-[759px]:max-w-none max-[759px]:rounded-b-none max-[759px]:pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+    >
+      {open ? (
+        <>
+          <h2 id={titleId} className="mb-2 text-xl">
+            Add a note
+          </h2>
+          <NoteForm applicationId={applicationId} onClose={onClose} state={state} />
+        </>
+      ) : null}
+    </dialog>
+  );
+}
+
+function NoteForm({
+  applicationId,
+  onClose,
+  state,
+}: {
+  applicationId: string;
+  onClose: () => void;
+  state: { current: { dirty: boolean; pending: boolean } };
+}) {
+  const [body, setBody] = useState("");
+  const [error, setError] = useState<{ message: string; field?: string } | null>(null);
+  const [pending, startTransition] = useTransition();
+  useEffect(() => {
+    state.current = { dirty: body.trim() !== "", pending };
+  });
+  useEffect(() => {
+    const ref = state;
+    return () => {
+      ref.current = { dirty: false, pending: false };
+    };
+  }, [state]);
+
+  function save() {
+    setError(null);
+    startTransition(async () => {
+      let result: FormState;
+      try {
+        result = await writeNoteAction(applicationId, body);
+      } catch {
+        setError({ message: SAVE_FAILED });
+        return;
+      }
+      if (result?.ok) {
+        announceSaved("Note saved");
+        onClose();
+      } else if (result) {
+        setError({ message: result.error.message, field: result.error.fields?.body });
+      }
+    });
+  }
+
+  const cancel = () => {
+    if (body.trim() && !window.confirm("Discard your unsaved note?")) return;
+    onClose();
+  };
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (body.trim()) save();
+      }}
+    >
+      <label htmlFor="note-composer" className="sr-only">
+        Write a note
+      </label>
+      <textarea
+        id="note-composer"
+        rows={5}
+        value={body}
+        autoFocus
+        onChange={(e) => setBody(e.target.value)}
+        placeholder="Write a note for the team…"
+        aria-invalid={error?.field ? true : undefined}
+        aria-describedby={error?.field ? "note-composer-error" : undefined}
+        className={inputClass}
+      />
+      <FieldError id="note-composer-error" message={error?.field} />
+      {error && !error.field ? (
+        <div className="mt-2">
+          <ErrorBox>{error.message}</ErrorBox>
+        </div>
+      ) : null}
+      <div className="mt-3 flex justify-end gap-2">
+        <button type="button" className={textButton} onClick={cancel} disabled={pending}>
+          Cancel
+        </button>
+        <button type="submit" className={primaryButton} disabled={pending || body.trim() === ""}>
+          {pending ? "Save note…" : "Save note"}
+        </button>
+      </div>
+    </form>
+  );
+}

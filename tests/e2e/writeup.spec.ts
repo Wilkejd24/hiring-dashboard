@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { openTab } from "./profile-tabs";
 
 /**
  * Story 3.1 (E03-REQ-01..06): the hiring manager writes the four-part writeup;
@@ -118,7 +119,9 @@ test("hiring manager writes the writeup; a stale tab is refused with the newer t
     await expect(card.getByTestId("writeup-concerns")).toHaveText(TEXTS["Concerns we still have"]);
     await expect(card.getByTestId("writeup-questions")).toHaveText(TEXTS["Specific questions we still need answered"]);
     await expect(card.getByTestId("writeup-last-changed")).toHaveText(new RegExp(`^Last changed by ${HM_NAME} · \\w{3} \\d{1,2}, \\d{1,2}:\\d{2}\\s[AP]M$`));
+    await openTab(hm, "Activity");
     await expect(hm.getByTestId("history-entry").first()).toContainText(`${HM_NAME} updated the writeup`);
+    await openTab(hm, "Overview");
 
     // A second tab opens the profile now (version 1) and is left open.
     const staleTab = await hmContext.newPage();
@@ -162,7 +165,9 @@ test("hiring manager writes the writeup; a stale tab is refused with the newer t
 
     // E03-REQ-04: history lists each change.
     await hm.reload();
+    await openTab(hm, "Activity");
     await expect(hm.getByTestId("history-entry").filter({ hasText: `${HM_NAME} updated the writeup` })).toHaveCount(3);
+    await openTab(hm, "Overview");
 
     // E03-REQ-03 (Q1): the interviewer reads the writeup, with no Edit or Write.
     const chadContext = await browser.newContext();
@@ -256,7 +261,9 @@ test("hiring manager drafts the writeup with AI, edits and saves it; history say
     await expect(hm.getByTestId("saved-message")).toHaveText("Writeup saved");
     await expect(card.getByTestId("writeup-summary")).toHaveText(edited);
     await expect(card.getByTestId("writeup-concerns")).toHaveText(AI_TEXTS["Concerns we still have"]);
+    await openTab(hm, "Activity");
     await expect(hm.getByTestId("history-entry").first()).toContainText(`${HM_NAME} saved the writeup (drafted with AI)`);
+    await openTab(hm, "Overview");
 
     // A plain edit afterwards is an ordinary update, and the AI note is gone.
     await card.getByRole("button", { name: "Edit" }).click();
@@ -265,8 +272,12 @@ test("hiring manager drafts the writeup with AI, edits and saves it; history say
     await card.getByRole("button", { name: "Save", exact: true }).click();
     await expect(card.getByTestId("writeup-concerns")).toHaveText("Budget experience to confirm.");
     await hm.reload();
+    await openTab(hm, "Activity");
     await expect(hm.getByTestId("history-entry").first()).toContainText(`${HM_NAME} updated the writeup`);
+    await openTab(hm, "Overview");
+    await openTab(hm, "Activity");
     await expect(hm.getByTestId("history-entry").filter({ hasText: "saved the writeup (drafted with AI)" })).toHaveCount(1);
+    await openTab(hm, "Overview");
 
     // E03-REQ-13: a failed draft shows the message and keeps the editor's text.
     await addCandidate("Fay AI-FAIL Stone");

@@ -4,6 +4,7 @@ import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 import { buildPdf } from "../fixtures/pdf";
+import { openTab } from "./profile-tabs";
 
 /**
  * Story 2.5: find a candidate. The header search box, the minimum length,
@@ -87,6 +88,7 @@ async function addCandidate(page: Page, roleUrl: string, name: string): Promise<
 }
 
 async function uploadFiles(page: Page, files: { name: string; mimeType: string; buffer: Buffer }[]) {
+  await openTab(page, "Application");
   const card = page.getByTestId("documents-card");
   const before = await card.getByTestId("document-row").count();
   await card.getByTestId("document-file-input").setInputFiles(files);
@@ -152,7 +154,7 @@ test("find a candidate: header search, minimum length, results across roles, sni
   // E02-REQ-45, E02-UX-39: after a reload the photo shows "Not searchable", with its explanation on focus.
   await expect
     .poll(async () => {
-      await hm.goto(rosaUrl);
+      await hm.goto(`${rosaUrl}?tab=application`);
       return hm.getByTestId("not-searchable").count();
     })
     .toBe(1);
@@ -168,6 +170,7 @@ test("find a candidate: header search, minimum length, results across roles, sni
   const chad = await chadContext.newPage();
   await signIn(chad, CHAD_EMAIL);
   await chad.goto(tomasUrl);
+  await chad.getByRole("button", { name: "Note", exact: true }).click();
   await chad.getByPlaceholder("Write a note for the team…").fill(`Grew up speaking ${WORD} with his grandmother in Cusco before college.`);
   await chad.getByRole("button", { name: "Save note" }).click();
   await expect(chad.getByTestId("note").first()).toContainText("grandmother");

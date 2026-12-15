@@ -91,16 +91,23 @@ test("hiring manager archives a candidate, finds them under Archived, and unarch
     const spamUrl = await addCandidate(hm, roleUrl, "Spam Sender", "spam.archive@example.org");
 
     // E06-REQ-28: archive from the profile, with a confirmation.
-    await hm.getByRole("button", { name: "Archive…" }).click();
+    await hm.getByRole("button", { name: "More", exact: true }).click();
+    await hm.getByRole("menuitem", { name: "Archive…" }).click();
     const dialog = hm.getByTestId("archive-dialog");
     await expect(dialog).toContainText("Nothing is deleted");
     await dialog.getByRole("button", { name: "Archive", exact: true }).click();
     await expect(hm.getByTestId("saved-message")).toHaveText("Spam Sender archived.");
     await expect(hm.getByTestId("archived-banner")).toContainText("Archived.");
     await expect(hm.getByTestId("archived-banner")).toContainText("by Hana Archive");
-    await expect(hm.getByRole("button", { name: "Archive…" })).toHaveCount(0);
+    // E07-REQ-16: read-only; no Archive… in More, no write controls, a plain statement of why.
+    await hm.getByRole("button", { name: "More", exact: true }).click();
+    await expect(hm.getByRole("menuitem", { name: "Archive…" })).toHaveCount(0);
+    await hm.keyboard.press("Escape");
+    await expect(hm.getByTestId("archived-banner")).toContainText("Read-only until you unarchive");
+    await expect(hm.getByRole("button", { name: "Note", exact: true })).toHaveCount(0);
+    await expect(hm.getByRole("button", { name: "Message", exact: true })).toHaveCount(0);
+    await expect(hm.getByRole("button", { name: /Upload|Write|Record vote|Add feedback/ })).toHaveCount(0);
     // Full review 7: moves and messages wait for Unarchive.
-    await expect(hm.getByTestId("archived-banner")).toContainText("Unarchive to make changes");
     await expect(hm.getByRole("button", { name: "Move ▾", exact: true })).toHaveCount(0);
 
     // Gone from the role list (Active and All) and the roles home count.

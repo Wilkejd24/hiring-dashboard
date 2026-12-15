@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { openTab } from "./profile-tabs";
 
 /**
  * Story 3.4 (E03-REQ-37..53): the hiring manager records committee feedback,
@@ -142,7 +143,9 @@ test("hiring manager records feedback and both votes; each vote offers the next 
     await moveDialog.getByRole("button", { name: "Cancel" }).click();
     await hm.reload();
     await expect(hm.getByTestId("profile-stage")).toHaveText(stageBefore);
+    await openTab(hm, "Activity");
     await expect(hm.getByTestId("history-entry").first()).toContainText(`${HM_NAME} recorded the committee vote: Recommended`);
+    await openTab(hm, "Overview");
 
     // E03-REQ-43, 47: consistory vote Approved offers Record hire; nothing is hired until confirmed.
     await card.getByTestId("vote-consistory").getByRole("button", { name: "Record…" }).click();

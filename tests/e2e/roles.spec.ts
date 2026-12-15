@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { openTab } from "./profile-tabs";
 
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
 const HM_EMAIL = "hana.manager@example.org";
@@ -133,7 +134,10 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   await expect(hm.getByRole("heading", { name: "Sam Rivera", level: 1 })).toBeVisible();
   await expect(hm.getByTestId("profile-stage")).toHaveText("Applied");
   await expect(hm.getByTestId("origin-badge")).toHaveText("Added");
+  await hm.getByRole("button", { name: "More", exact: true }).click();
   await expect(hm.getByTestId("profile-version")).toContainText("Setup version 1");
+  await hm.keyboard.press("Escape");
+  await openTab(hm, "Application");
   await expect(hm.getByTestId("details-card")).toContainText("Referral");
 
   // E02-REQ-15: a candidate with no email gets the warning and the list marker.
@@ -179,7 +183,7 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
 
   // E02-REQ-51, 52: Add email address; another applicant's address is refused by name; the warning goes.
   await hm.goto(jordanUrl);
-  await hm.getByRole("link", { name: "Add email address" }).click();
+  await hm.getByRole("button", { name: "Add email address" }).click();
   const edit = hm.getByTestId("edit-details-dialog");
   await edit.getByLabel("Email address").fill(SAM_EMAIL);
   await edit.getByRole("button", { name: "Save" }).click();
@@ -189,6 +193,7 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   await edit.getByRole("button", { name: "Save" }).click();
   await expect(edit).toBeHidden();
   await expect(hm.getByTestId("no-email-warning")).toHaveCount(0);
+  await openTab(hm, "Application");
   await expect(hm.getByTestId("details-email")).toHaveText("jordan.park@example.org");
 
   // E02-REQ-08: past Draft, a stage change waits for Save stages and makes version 2.

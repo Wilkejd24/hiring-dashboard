@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { openTab } from "./profile-tabs";
 
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
 // Its own hiring manager, so roles.spec.ts can count its hiring manager's events.
@@ -125,59 +126,107 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   await chad.goto(danaUrl);
   await expect(chad.getByRole("heading", { name: "Dana Reyes", level: 1 })).toBeVisible();
   await expect(chad.getByTestId("rating-readonly")).toContainText("No rating");
-  await expect(chad.getByRole("radiogroup")).toHaveCount(0);
+  await expect(chad.getByTestId("rating-select")).toHaveCount(0);
   await expect(chad.getByRole("button", { name: "Move ▾" })).toHaveCount(0);
+  // E07-REQ-10, 12: the header's Note opens a composer dialog that saves through the note action.
+  await chad.getByRole("button", { name: "Note", exact: true }).click();
   const save = chad.getByRole("button", { name: "Save note" });
   await expect(save).toBeDisabled();
   await chad.getByPlaceholder("Write a note for the team…").fill("Warm, clear");
   await save.click();
   await expect(chad.getByTestId("saved-message")).toHaveText("Note saved");
-  await expect(chad.getByPlaceholder("Write a note for the team…")).toHaveValue("");
+  await expect(chad.getByTestId("note-dialog")).not.toBeVisible();
   const chadNote = chad.getByTestId("note").filter({ hasText: "Warm, clear" });
   await expect(chadNote.getByTestId("note-author")).toHaveText("You");
+  await openTab(chad, "Activity");
   await expect(history(chad).first()).toContainText(`${CHAD_NAME} wrote a note`);
+  await openTab(chad, "Overview");
   await chadNote.getByRole("button", { name: "Edit" }).click();
   await chad.getByLabel("Edit your note").fill("Warm, clear, asked good questions\nabout family ministry");
   await chad.getByTestId("note").getByRole("button", { name: "Save", exact: true }).click();
   await expect(chad.getByTestId("note-body")).toHaveText("Warm, clear, asked good questions\nabout family ministry");
   await expect(chad.getByTestId("note-edited")).toBeVisible();
+  await openTab(chad, "Activity");
   await expect(history(chad).first()).toContainText(`${CHAD_NAME} edited a note`);
+  await openTab(chad, "Overview");
 
-  // E02-UX-56: leaving with an unsaved note asks first.
+  // E02-UX-56: cancelling the note dialog with unsaved text asks first.
+  await chad.getByRole("button", { name: "Note", exact: true }).click();
   await chad.getByPlaceholder("Write a note for the team…").fill("Half a thought");
   let asked = "";
   chad.once("dialog", (d) => {
     asked = d.message();
     void d.dismiss();
   });
-  await chad.getByRole("link", { name: ROLE }).click();
+  await chad.getByTestId("note-dialog").getByRole("button", { name: "Cancel" }).click();
   expect(asked).toBe("Discard your unsaved note?");
-  await expect(chad).toHaveURL(danaUrl);
-  await chad.getByPlaceholder("Write a note for the team…").fill("");
+  await expect(chad.getByTestId("note-dialog")).toBeVisible();
+  chad.once("dialog", (d) => void d.accept());
+  await chad.getByTestId("note-dialog").getByRole("button", { name: "Cancel" }).click();
+  await expect(chad.getByTestId("note-dialog")).not.toBeVisible();
 
   // E02-REQ-22, 24: the hiring manager reads Chad's note (no Edit on it) and adds one of their own.
   await hm.goto(danaUrl);
   const hmView = hm.getByTestId("note").filter({ hasText: "Warm, clear" });
   await expect(hmView.getByTestId("note-author")).toHaveText(CHAD_NAME);
   await expect(hmView.getByRole("button", { name: "Edit" })).toHaveCount(0);
+  await hm.getByRole("button", { name: "Note", exact: true }).click();
   await hm.getByPlaceholder("Write a note for the team…").fill("Strong first interview.");
   await hm.getByRole("button", { name: "Save note" }).click();
   await expect(hm.getByTestId("note")).toHaveCount(2);
   await expect(hm.getByTestId("note").first()).toContainText("Strong first interview.");
   await expect(hm.getByTestId("note").getByRole("button", { name: "Edit" })).toHaveCount(1);
 
+  // E07-REQ-20, 21, 25: three tabs, Overview first; the pick stays in the address and survives a reload; Activity counts entries.
+  await hm.goto(danaUrl);
+  await expect(hm.getByRole("tab")).toHaveText([/^Overview$/, /^Application$/, /^Activity · \d+$/]);
+  await expect(hm.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
+  await expect(hm.getByTestId("notes-card")).toBeVisible();
+  await openTab(hm, "Application");
+  await expect(hm).toHaveURL(/tab=application/);
+  await hm.reload();
+  await expect(hm.getByRole("tab", { name: "Application" })).toHaveAttribute("aria-selected", "true");
+  await expect(hm.getByTestId("details-card")).toBeVisible();
+  await hm.goBack();
+  await expect(hm.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
+
+  // E07-REQ-10, 13, 17, 18: three actions and ⋯ More; open=note opens the composer; a phone gets a fixed bottom bar.
+  await expect(hm.getByTestId("profile-actions").getByRole("button")).toHaveText(["Move ▾", "Note"]);
+  await hm.getByRole("button", { name: "More", exact: true }).click();
+  await expect(hm.getByRole("menuitem", { name: "Edit details" })).toBeVisible();
+  await hm.keyboard.press("Escape");
+  await expect(hm.getByTestId("more-menu")).toHaveCount(0);
+  await chad.getByRole("button", { name: "More", exact: true }).click();
+  await expect(chad.getByRole("menuitem")).toHaveCount(0);
+  await chad.keyboard.press("Escape");
+  await hm.goto(`${danaUrl}?open=note`);
+  await expect(hm.getByTestId("note-dialog")).toBeVisible();
+  await expect(hm).toHaveURL(danaUrl);
+  await hm.keyboard.press("Escape");
+  await expect(hm.getByTestId("note-dialog")).not.toBeVisible();
+  await hm.setViewportSize({ width: 390, height: 844 });
+  const noteBox = await hm.getByRole("button", { name: "Note", exact: true }).boundingBox();
+  expect(noteBox!.height).toBeGreaterThanOrEqual(44);
+  expect(noteBox!.y + noteBox!.height).toBeLessThanOrEqual(844);
+  await hm.mouse.wheel(0, 1500);
+  const after = await hm.getByRole("button", { name: "Note", exact: true }).boundingBox();
+  expect(after!.y).toBe(noteBox!.y);
+  await hm.setViewportSize({ width: 1280, height: 720 });
+
   // E02-REQ-25, 26: Top candidate for Dana, Strong for Eli; the list sorted by rating puts Dana first.
-  await hm.getByRole("radio", { name: "Top candidate" }).click();
+  await hm.getByTestId("rating-select").selectOption({ label: "Top candidate" });
   await expect(hm.getByTestId("saved-message")).toHaveText("Rating set");
-  await expect(hm.getByRole("radio", { name: "Top candidate" })).toHaveAttribute("aria-checked", "true");
+  await expect(hm.getByTestId("rating-select")).toHaveValue("top_candidate");
+  await openTab(hm, "Activity");
   await expect(history(hm).first()).toContainText(`${HM_NAME} rated Top candidate`);
   await hm.goto(eliUrl);
-  await hm.getByRole("radio", { name: "Maybe" }).click();
-  await expect(hm.getByRole("radio", { name: "Maybe" })).toHaveAttribute("aria-checked", "true");
-  await hm.getByRole("button", { name: "Clear" }).click();
+  await hm.getByTestId("rating-select").selectOption({ label: "Maybe" });
+  await expect(hm.getByTestId("rating-select")).toHaveValue("maybe");
+  await hm.getByTestId("rating-select").selectOption({ label: "No rating" });
+  await openTab(hm, "Activity");
   await expect(history(hm).first()).toContainText(`${HM_NAME} cleared rating (was Maybe)`);
-  await hm.getByRole("radio", { name: "Strong" }).click();
-  await expect(hm.getByRole("radio", { name: "Strong" })).toHaveAttribute("aria-checked", "true");
+  await hm.getByTestId("rating-select").selectOption({ label: "Strong" });
+  await expect(hm.getByTestId("rating-select")).toHaveValue("strong");
   await hm.goto(`${roleUrl}?sort=rating`);
   await expect(hm.getByTestId("candidate-row").first()).toContainText("Dana Reyes");
   await expect(hm.getByTestId("candidate-row").first()).toContainText("Top candidate");
@@ -189,6 +238,7 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   await move(hm, { menu: "Interview" }, "Strong theology, ready for the committee", "Move");
   await expect(hm.getByTestId("saved-message")).toHaveText("Moved to Interview");
   await expect(hm.getByTestId("profile-stage")).toHaveText("Interview");
+  await openTab(hm, "Activity");
   await expect(history(hm).first()).toContainText(`${HM_NAME} moved to Interview`);
   await expect(history(hm).first().getByTestId("history-reason")).toHaveText("Strong theology, ready for the committee");
   await hm.getByRole("button", { name: "Move ▾" }).click();
@@ -206,6 +256,7 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   await move(hm, { reopen: true }, "Declined by mistake", "Reopen");
   await expect(hm.getByTestId("profile-stage")).toHaveText("Applied");
   await expect(hm.getByRole("button", { name: "Reopen…" })).toHaveCount(0);
+  await openTab(hm, "Activity");
   await expect(history(hm).first()).toContainText(`${HM_NAME} reopened the application (was Declined)`);
 
   // E02-REQ-31, 56: a withdrawal keeps the candidate's reason.
@@ -222,7 +273,7 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   await expect(hm.getByRole("button", { name: "Reopen…" })).toHaveCount(0);
 
   // E02-REQ-32: Chad reads the full history with who and when, newest first.
-  await chad.goto(danaUrl);
+  await chad.goto(`${danaUrl}?tab=activity`);
   const entries = history(chad);
   await expect(entries.nth(0)).toContainText(`${HM_NAME} recorded the hire at Interview`);
   await expect(entries.nth(0).getByTestId("history-reason")).toHaveText("Consistory vote");
