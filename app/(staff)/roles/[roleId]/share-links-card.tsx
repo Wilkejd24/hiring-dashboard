@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import type { ShareLinkItem } from "@/src/access/share-links";
 import { formatDay, formatDayTime } from "../../format";
 import { createShareLinkAction, revokeShareLinkAction, setShareLinkCandidatesAction } from "../share-link-actions";
-import { openedThroughLinkText } from "./share-link-text";
+import { emailedAttachmentsText, openedThroughLinkText } from "./share-link-text";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../ui";
 
 export type PickableCandidate = { id: string; name: string };
@@ -282,6 +282,7 @@ export function ShareLinksCard({
   roleId,
   links,
   openedCount,
+  attachmentCount,
   candidates,
   roleCandidates,
   canManage,
@@ -290,6 +291,8 @@ export function ShareLinksCard({
   roleId: string;
   links: ShareLinkItem[];
   openedCount: number;
+  /** The role's emailed-attachment count, entered at close-out; null while the role is open. */
+  attachmentCount: number | null;
   candidates: PickableCandidate[];
   roleCandidates: RoleCandidate[];
   canManage: boolean;
@@ -306,8 +309,10 @@ export function ShareLinksCard({
           </button>
         ) : null}
       </div>
-      <p className="mt-1 text-sm text-[#5e5b58] tabular-nums" data-testid="link-opened-count">
-        {openedThroughLinkText(openedCount)}
+      <p className="mt-1 flex flex-wrap gap-x-1 text-sm text-[#5e5b58] tabular-nums">
+        <span data-testid="link-opened-count">{openedThroughLinkText(openedCount)}</span>
+        <span aria-hidden="true">·</span>
+        <span data-testid="emailed-attachment-count">{emailedAttachmentsText(attachmentCount)}</span>
       </p>
       {links.length === 0 ? (
         <p className="mt-2 text-sm text-[#6d6a66]">No share links yet.</p>

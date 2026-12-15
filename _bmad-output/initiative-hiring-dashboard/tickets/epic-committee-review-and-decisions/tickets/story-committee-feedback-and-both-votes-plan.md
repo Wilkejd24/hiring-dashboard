@@ -89,6 +89,16 @@ context:
 - Hiring-rule refusals (future date, consistory first, ended application, committee → Declined with a consistory vote) are `HiringInputError`s: nothing written, no audit event (the existing convention). Interviewer attempts are recorded refusals.
 - The offered next step is client state on the Committee card after a successful save (it is not shown again after a reload). It opens `OfferedMoveButton` from `move-menu.tsx`, the same `ReasonDialog` as Move ▾, with the reason prefilled ("Committee vote: Recommended (Dec 18).").
 - A first vote's `correctionReason`, if sent, is not stored.
+- **Follow-up after the Epic 3 retrospective (hiring manager, 2026-12-15):** a vote may be recorded on a Hired application (retro Q3); it is stored with `entered_after_hire` (migration `0025_vote_entered_after_hire`) and shows "entered after the hire" on the card and in History. The role page's Share links card shows the emailed-attachment count beside "Opened through a link" at all times (retro Q2).
+
+- **Preview checklist (hiring manager, Safari, owed; story stays built until it passes):**
+  1. Add committee feedback (date, source, text); it shows on the profile. An interviewer sees it with no Add or Edit buttons.
+  2. Record a committee Recommended vote: it shows on the profile and in the candidate list's Votes column; the offer opens the move dialog with the reason filled in.
+  3. A consistory vote before any committee vote, and a vote dated in the future, are refused.
+  4. Correct a vote with a reason: both entries stay listed, and History shows the correction.
+  5. A consistory Approved vote offers Record hire; nothing changes until the dialog is confirmed.
+  6. (Q3) Record the hire on a candidate with a committee Recommended vote but no consistory vote. Then record the consistory vote: it saves, and the card and History both say "entered after the hire".
+  7. (Q2) On an open role, the Share links card shows "Opened through a link: N · Emailed attachments: entered when the role is Filled or Closed". After marking a test role Filled with a count, it shows "Emailed attachments: <that count>".
 
 ## Plan Change Log
 

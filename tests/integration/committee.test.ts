@@ -297,7 +297,7 @@ describe("committee and consistory votes", () => {
     expect(await recordVote(hm, sam, vote("committee", "recommended", { decidedOn: TODAY }), lateEvening)).toMatchObject({ ok: true });
   });
 
-  it("E03-REQ-49: no vote on a Declined or Withdrew application; on a Hired one only a correction", async () => {
+  it("E03-REQ-49: no vote on a Declined or Withdrew application; a Hired one takes votes, marked entered after the hire", async () => {
     const { hm, role, sam } = await setup();
     const pat = await addCandidateOk(hm, role.id, { name: "Pat Lee", email: "pat@example.org" });
     const kim = await addCandidateOk(hm, role.id, { name: "Kim Park", email: "kim@example.org" });
@@ -313,8 +313,24 @@ describe("committee and consistory votes", () => {
 
     await recordVote(hm, kim, vote("committee", "recommended"), NOW);
     await recordHire(hm, kim, { reason: "Consistory approved." });
-    expect(await recordVote(hm, kim, vote("consistory", "approved"), later(1))).toMatchObject({ ok: false, error: { code: "application_ended" } });
+    // Hiring manager, 2026-12-15: the consistory vote can be entered after the hire, and is marked so.
+    expect(await recordVote(hm, kim, vote("consistory", "approved"), later(1))).toMatchObject({ ok: true, data: { corrected: false } });
     expect(await recordVote(hm, kim, vote("committee", "recommended", { decidedOn: "2026-12-17", correctionReason: "Date." }), later(2))).toMatchObject({ ok: true });
+    const profile = (await getApplication(hm, kim))!;
+    expect(profile.outcome).toBe("hired");
+    expect(profile.votes.consistory).toMatchObject({ outcome: "approved", enteredAfterHire: true });
+    expect(profile.votes.committee).toMatchObject({ outcome: "recommended", enteredAfterHire: true });
+    expect(profile.votes.entries.filter((v) => !v.enteredAfterHire)).toEqual([expect.objectContaining({ body: "committee", correctionReason: null })]);
+    const voteHistory = profile.history.filter((h) => h.kind === "vote_recorded" || h.kind === "vote_corrected");
+    expect(voteHistory.map((h) => [h.kind, h.voteBody, h.voteAfterHire]).sort()).toEqual(
+      [
+        ["vote_corrected", "committee", true],
+        ["vote_recorded", "committee", false],
+        ["vote_recorded", "consistory", true],
+      ].sort(),
+    );
+    // A vote never moves the application: still Hired.
+    expect((await getApplication(hm, kim))!.outcome).toBe("hired");
   });
 
   it("E03-REQ-50: a 2,001-character note is refused; 2,000 is allowed", async () => {

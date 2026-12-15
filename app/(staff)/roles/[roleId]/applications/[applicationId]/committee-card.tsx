@@ -66,11 +66,11 @@ export function CommitteeCard({
   const [addingFeedback, setAddingFeedback] = useState(false);
   const [editingFeedback, setEditingFeedback] = useState<FeedbackItem | null>(null);
 
-  // E03-REQ-49: no vote on a Declined or Withdrew application; on a Hired one only a correction.
+  // E03-REQ-49: no vote on a Declined or Withdrew application. A Hired one still takes votes, so the
+  // record can be completed after the hire; they show as "entered after the hire".
   const ended = outcome === "declined" || outcome === "withdrew";
   const mayVote = (body: VoteBody) => {
     if (!canVote || ended) return false;
-    if (outcome === "hired" && !votes[body]) return false;
     // E03-REQ-44: the consistory votes after a Recommended committee vote.
     if (body === "consistory" && votes.committee?.outcome !== "recommended") return false;
     return true;
@@ -237,6 +237,7 @@ function VoteRow({
         <p className="mt-0.5 text-xs font-semibold text-[#6d6a66]">
           Recorded by {current.recordedByName} {formatDay(current.recordedAt)}
           {current.correctionReason ? " · correction" : ""}
+          {current.enteredAfterHire ? <span data-testid={`vote-${body}-after-hire`}> · entered after the hire</span> : null}
         </p>
       ) : null}
       {current?.note ? (
@@ -257,6 +258,7 @@ function VoteRow({
             {earlier.map((v) => (
               <li key={v.id} className="py-1 text-[#5e5b58]" data-testid={`vote-${body}-earlier`}>
                 {voteOutcomeLabel(v.outcome)} · {formatChurchDate(v.decidedOn)} · recorded by {v.recordedByName} {formatDay(v.recordedAt)}
+                {v.enteredAfterHire ? " · entered after the hire" : ""}
               </li>
             ))}
           </ul>

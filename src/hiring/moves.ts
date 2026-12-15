@@ -242,6 +242,8 @@ export type HistoryItem = {
   reason: string | null;
   /** Vote entries (story 3.4): which body voted; null for every other kind. */
   voteBody?: VoteBody | null;
+  /** Vote entries only: the vote was recorded after the hire. */
+  voteAfterHire?: boolean;
 };
 
 /** E05: message history entries carry the message's kind in `to_value`, never its text. */
@@ -301,17 +303,18 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
     ? new Map(
         (
           await tx
-            .select({ id: schema.applicationVote.id, body: schema.applicationVote.body })
+            .select({ id: schema.applicationVote.id, body: schema.applicationVote.body, afterHire: schema.applicationVote.enteredAfterHire })
             .from(schema.applicationVote)
             .where(eq(schema.applicationVote.applicationId, applicationId))
-        ).map((v) => [v.id, v.body]),
+        ).map((v) => [v.id, { body: v.body, afterHire: v.afterHire }]),
       )
-    : new Map<string, VoteBody>();
+    : new Map<string, { body: VoteBody; afterHire: boolean }>();
 
   return rows.map((r) => {
     let from: string | null = null;
     let to: string | null = null;
     let voteBody: VoteBody | null = null;
+    let voteAfterHire = false;
     if (r.kind === "rating_changed") {
       from = rating(r.fromValue);
       to = rating(r.toValue);
@@ -341,13 +344,15 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
     } else if (r.kind === "vote_recorded" || r.kind === "vote_corrected") {
       from = voteOutcome(r.fromValue);
       to = voteOutcome(r.toValue);
-      voteBody = r.subjectId ? (voteBodies.get(r.subjectId) ?? null) : null;
+      const vote = r.subjectId ? voteBodies.get(r.subjectId) : undefined;
+      voteBody = vote?.body ?? null;
+      voteAfterHire = vote?.afterHire ?? false;
     } else if (r.kind === "committee_feedback_added") {
       from = r.fromValue === "edited" ? "edited" : null;
     } else if (STAGE_KINDS.has(r.kind)) {
       from = stage(r.fromValue);
       to = stage(r.toValue);
     }
-    return { id: r.id, occurredAt: r.occurredAt, actorUserId: r.actorUserId, actorName: r.actorName, kind: r.kind, from, to, reason: r.reason, voteBody };
+    return { id: r.id, occurredAt: r.occurredAt, actorUserId: r.actorUserId, actorName: r.actorName, kind: r.kind, from, to, reason: r.reason, voteBody, voteAfterHire };
   });
 }
