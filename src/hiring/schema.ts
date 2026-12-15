@@ -325,7 +325,7 @@ export const committeeFeedback = pgTable(
  * The committee and consistory votes (E03-REQ-42..50, AD-29): append-only.
  * Each vote and each correction is a new row; the current vote per body is
  * the newest `recorded_at` (tie: the larger id). A correction carries its
- * reason. The app role may not UPDATE this table (migration 0017); DELETE
+ * reason. The app role may not UPDATE this table (migration 0019); DELETE
  * stays for E06's purge. A vote never changes the application's stage or outcome.
  */
 export const applicationVote = pgTable(
