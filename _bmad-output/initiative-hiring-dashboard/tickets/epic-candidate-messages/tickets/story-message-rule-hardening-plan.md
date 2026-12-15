@@ -94,6 +94,35 @@ context:
 
 ## Review Triage Log
 
+### Pass 1 (2026-12-15) — lenses: blind-hunter, edge-case-hunter, verification-gap, intent-alignment
+
+Counts: medium 2, low 11, rejected 9 (2 false), accepted deviation 2. Patches sent to the implementer as one batch.
+
+| # | Finding (lens) | Verdict | Route | Evidence / action |
+|---|---|---|---|---|
+| 1 | Correcting a contact on an archived person's application is allowed server-side; the UI hides it (blind, edge) | medium | patch | `correctContact` lacked the archived check Log contact and send have (story 6.11). Refused inside the transaction; test. |
+| 2 | Correct dialog's `min` (365 days) blocks a tick-only correction of an old contact (blind, edge) | medium | patch | Server checks the date only when it changed; `min` set only when the date differs. |
+| 3 | A decision-kind message on an application that never had a decision can never be retried, and says "decision changed" (blind, edge) | low | patch | New block `no_decision`: "This application has no decision now. Send a new message instead." |
+| 4 | A fresh Sending decision message shows "Not sent again: already told" (edge) | low | patch | Block computed only for Failed or stale Sending rows. |
+| 5 | Retry after a re-decision (decided again later) untested (vgap) | low | patch | Integration test. |
+| 6 | Imported `decided_at = created_at` boundary untested (vgap) | low | patch | Test row added. |
+| 7 | Correct button visibility for another hiring manager and an admin untested (vgap, blind) | low | patch | e2e with unique user names. |
+| 8 | Retry-blocked card text never asserted (vgap) | low | patch | e2e assertion. |
+| 9 | The 0028 CHECK untested (blind) | low | patch | Integration test. |
+| 10 | Every Correct link has the same accessible name (blind) | low | patch | `aria-label` with way and date. |
+| 11 | History reads "decision no → yes" (blind) | low | patch | "marked as the decision". |
+| 12 | Stale "migration 0027" wording; README/UI strings disagree; fallback and mark rules undocumented (intent, blind, vgap) | low | patch | Corrected and documented. |
+| 13 | Possible lock-order deadlock between correction, retry and batch (blind, edge) | false | reject | A cycle needs a path that holds the application lock and waits on a message row another path locked; the batch locks the application and inserts a new message row, and settles run in their own transaction without the application lock. No cycle. |
+| 14 | SQL `NOT (…)` drops rows with null origin or `decided_at` (edge, blind) | false | reject | `application.origin` is NOT NULL and `application_decided_at_with_outcome` forces `decided_at` whenever there is an outcome. |
+| 15 | Validation failures of a correction aren't audited (edge) | low | reject | Same as every other action: refusals and changes are recorded, invalid input is not. |
+| 16 | `isToldTx` runs twice per profile (blind) | low | reject | A few small queries; 2–3 hires a year. |
+| 17 | Clock skew between a message's `created_at` and `decided_at` (blind) | low | reject | Sends and decisions are separate requests; no shared transaction. |
+| 18 | Migration CHECK scans the table (blind) | low | reject | `logged_contact` has a handful of rows. |
+| 19 | e2e hard-codes the Welcome aboard template id and leaves its data (blind) | low | reject | Seed ids are fixed by migration 0012. |
+| 20 | Stale `decisionTold` prop when the decision event fires (blind) | low | reject | The prompt fires after the move's revalidation; the prop was computed for the previous state (untold). |
+| 21 | Retry lock widened to the application row; imported filter also drops equal dates (intent) | — | accept | Both deliberate and now documented; the filter's `<=` covers imports with an outcome but no date. |
+| 22 | Card says "Not sent again: …" while the server says "This candidate was already told." (intent) | — | accept | The card names the reason; the server string is the refusal. |
+
 ## Design Notes
 
 - "Told for this decision": a Sent decision message counts when its `created_at >= application.decided_at`; a logged decision counts when its `decision_marked_at >= decided_at`. The told time stays `sent_at` or `contacted_on` (so a back-dated logged decision recorded after the decision still counts as within, AD-29).
