@@ -1,5 +1,5 @@
 {
-  "id": "30f12c2e-3f5e-40e6-a857-b32298df7885",
+  "id": "a93ca75c-d851-4c42-b2b3-ddfd81bc5a3d",
   "prevId": "7b87f99d-a40d-414f-b535-c5b3d419ee8a",
   "version": "7",
   "dialect": "postgresql",
@@ -1068,18 +1068,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "first_opened_at": {
-          "name": "first_opened_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "first_opened_by": {
-          "name": "first_opened_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_by": {
           "name": "created_by",
           "type": "uuid",
@@ -1166,19 +1154,6 @@
           "tableTo": "role_setup_version",
           "columnsFrom": [
             "setup_version_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "application_first_opened_by_user_id_fk": {
-          "name": "application_first_opened_by_user_id_fk",
-          "tableFrom": "application",
-          "tableTo": "user",
-          "columnsFrom": [
-            "first_opened_by"
           ],
           "columnsTo": [
             "id"
@@ -2141,6 +2116,99 @@
       },
       "isRLSEnabled": false
     },
+    "public.company_file": {
+      "name": "company_file",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "storage_key": {
+          "name": "storage_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "file_name": {
+          "name": "file_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "media_type": {
+          "name": "media_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "byte_size": {
+          "name": "byte_size",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "removed_at": {
+          "name": "removed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "company_file_created_by_user_id_fk": {
+          "name": "company_file_created_by_user_id_fk",
+          "tableFrom": "company_file",
+          "tableTo": "user",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "company_file_storage_key_unique": {
+          "name": "company_file_storage_key_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "storage_key"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "company_file_media_type_allowed": {
+          "name": "company_file_media_type_allowed",
+          "value": "\"company_file\".\"media_type\" in ('application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/msword', 'text/plain', 'image/jpeg', 'image/png', 'application/vnd.oasis.opendocument.text')"
+        },
+        "company_file_size_positive": {
+          "name": "company_file_size_positive",
+          "value": "\"company_file\".\"byte_size\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.intake_attempt": {
       "name": "intake_attempt",
       "schema": "",
@@ -2505,6 +2573,299 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.onboarding_template": {
+      "name": "onboarding_template",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "retired_at": {
+          "name": "retired_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "onboarding_template_name_lower_idx": {
+          "name": "onboarding_template_name_lower_idx",
+          "columns": [
+            {
+              "expression": "lower(\"name\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "onboarding_template_created_by_user_id_fk": {
+          "name": "onboarding_template_created_by_user_id_fk",
+          "tableFrom": "onboarding_template",
+          "tableTo": "user",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "onboarding_template_updated_by_user_id_fk": {
+          "name": "onboarding_template_updated_by_user_id_fk",
+          "tableFrom": "onboarding_template",
+          "tableTo": "user",
+          "columnsFrom": [
+            "updated_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "onboarding_template_name_length": {
+          "name": "onboarding_template_name_length",
+          "value": "char_length(\"onboarding_template\".\"name\") between 1 and 120"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.onboarding_template_task": {
+      "name": "onboarding_template_task",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "template_id": {
+          "name": "template_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "details": {
+          "name": "details",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "assignee_kind": {
+          "name": "assignee_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "assignee_user_id": {
+          "name": "assignee_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "due_day": {
+          "name": "due_day",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "only_if_minors": {
+          "name": "only_if_minors",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "only_if_ministerial": {
+          "name": "only_if_ministerial",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "hire_task_kind": {
+          "name": "hire_task_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "company_file_id": {
+          "name": "company_file_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "onboarding_template_task_template_idx": {
+          "name": "onboarding_template_task_template_idx",
+          "columns": [
+            {
+              "expression": "template_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "due_day",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "position",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "onboarding_template_task_template_id_onboarding_template_id_fk": {
+          "name": "onboarding_template_task_template_id_onboarding_template_id_fk",
+          "tableFrom": "onboarding_template_task",
+          "tableTo": "onboarding_template",
+          "columnsFrom": [
+            "template_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "onboarding_template_task_assignee_user_id_user_id_fk": {
+          "name": "onboarding_template_task_assignee_user_id_user_id_fk",
+          "tableFrom": "onboarding_template_task",
+          "tableTo": "user",
+          "columnsFrom": [
+            "assignee_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "onboarding_template_task_company_file_id_company_file_id_fk": {
+          "name": "onboarding_template_task_company_file_id_company_file_id_fk",
+          "tableFrom": "onboarding_template_task",
+          "tableTo": "company_file",
+          "columnsFrom": [
+            "company_file_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "onboarding_template_task_title_length": {
+          "name": "onboarding_template_task_title_length",
+          "value": "char_length(\"onboarding_template_task\".\"title\") between 1 and 120"
+        },
+        "onboarding_template_task_details_length": {
+          "name": "onboarding_template_task_details_length",
+          "value": "\"onboarding_template_task\".\"details\" is null or char_length(\"onboarding_template_task\".\"details\") between 1 and 2000"
+        },
+        "onboarding_template_task_due_day_range": {
+          "name": "onboarding_template_task_due_day_range",
+          "value": "\"onboarding_template_task\".\"due_day\" between -60 and 90"
+        },
+        "onboarding_template_task_assignee_kind": {
+          "name": "onboarding_template_task_assignee_kind",
+          "value": "\"onboarding_template_task\".\"assignee_kind\" in ('hiring_manager', 'user', 'new_hire')"
+        },
+        "onboarding_template_task_hire_kind": {
+          "name": "onboarding_template_task_hire_kind",
+          "value": "\"onboarding_template_task\".\"hire_task_kind\" is null or \"onboarding_template_task\".\"hire_task_kind\" in ('acknowledge', 'upload', 'details', 'tick')"
+        },
+        "onboarding_template_task_user_assignee": {
+          "name": "onboarding_template_task_user_assignee",
+          "value": "(\"onboarding_template_task\".\"assignee_kind\" = 'user') = (\"onboarding_template_task\".\"assignee_user_id\" is not null)"
+        },
+        "onboarding_template_task_new_hire_kind": {
+          "name": "onboarding_template_task_new_hire_kind",
+          "value": "(\"onboarding_template_task\".\"assignee_kind\" = 'new_hire') = (\"onboarding_template_task\".\"hire_task_kind\" is not null)"
+        },
+        "onboarding_template_task_file_only_acknowledge": {
+          "name": "onboarding_template_task_file_only_acknowledge",
+          "value": "\"onboarding_template_task\".\"company_file_id\" is null or \"onboarding_template_task\".\"hire_task_kind\" = 'acknowledge'"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.purge_failure": {

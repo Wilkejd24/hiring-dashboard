@@ -1,0 +1,68 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { actorFromSession } from "@/src/access";
+import {
+  addOnboardingTask,
+  createOnboardingTemplate,
+  moveOnboardingTask,
+  removeOnboardingTask,
+  renameOnboardingTemplate,
+  restoreOnboardingTemplate,
+  retireOnboardingTemplate,
+  updateOnboardingTask,
+} from "@/src/access/onboarding-templates";
+import { errorFields } from "@/src/core/log";
+import { fail, type ActionResult } from "@/src/core/result";
+import type { TemplateTaskFormInput } from "@/src/hiring/onboarding-template-model";
+import { requireStaffSession } from "@/src/identity/session";
+
+/** Server actions for Settings → Onboarding (Epic 8, story 8.3). Each goes through the data access layer. */
+
+const FAILED_MESSAGE = "Couldn't reach the dashboard. Check your connection and try again.";
+
+async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+  const actor = actorFromSession(await requireStaffSession());
+  let result: ActionResult<T>;
+  try {
+    result = await call(actor);
+  } catch (error) {
+    // An unexpected error becomes a form error, so the dialog keeps what was typed (E02-UX-99).
+    console.error("onboarding template action failed", errorFields(error));
+    return fail("save_failed", FAILED_MESSAGE);
+  }
+  if (result.ok) revalidatePath("/settings/onboarding", "layout");
+  return result;
+}
+
+export async function createTemplateAction(name: string, copyFromId: string | null) {
+  return run((actor) => createOnboardingTemplate(actor, { name, copyFromId }));
+}
+
+export async function renameTemplateAction(id: string, name: string, updatedAt: string) {
+  return run((actor) => renameOnboardingTemplate(actor, id, name, updatedAt));
+}
+
+export async function retireTemplateAction(id: string, updatedAt: string) {
+  return run((actor) => retireOnboardingTemplate(actor, id, updatedAt));
+}
+
+export async function restoreTemplateAction(id: string, updatedAt: string) {
+  return run((actor) => restoreOnboardingTemplate(actor, id, updatedAt));
+}
+
+export async function addTaskAction(templateId: string, input: TemplateTaskFormInput) {
+  return run((actor) => addOnboardingTask(actor, templateId, input));
+}
+
+export async function updateTaskAction(taskId: string, input: TemplateTaskFormInput) {
+  return run((actor) => updateOnboardingTask(actor, taskId, input));
+}
+
+export async function removeTaskAction(taskId: string) {
+  return run((actor) => removeOnboardingTask(actor, taskId));
+}
+
+export async function moveTaskAction(taskId: string, direction: "up" | "down") {
+  return run((actor) => moveOnboardingTask(actor, taskId, direction));
+}

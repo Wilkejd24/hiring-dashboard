@@ -17,6 +17,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { documentMediaTypes, type DocumentMediaType } from "@/src/core/document-types";
 import { document, person, user } from "@/src/core/schema";
 import {
   applicationOrigins,
@@ -28,6 +29,7 @@ import {
   voteOutcomes,
 } from "./model";
 import type { AssessmentFields, AssessmentKey, AssessmentSource } from "./assessments";
+import { assigneeKinds, hireTaskKinds, type AssigneeKind, type HireTaskKind } from "./onboarding-template-model";
 import type { SetupDefinition, StepKind } from "./setup-definition";
 
 // The Hiring module's tables (arch-epic, story 2.1). IDs are UUID v7 generated
@@ -716,5 +718,94 @@ export const purgeFailure = pgTable(
   (t) => [
     check("purge_failure_failures_positive", sql`${t.failures} >= 1`),
     check("purge_failure_error_code_shape", sql`${t.lastErrorCode} is null or ${t.lastErrorCode} ~ '^[A-Za-z0-9_]{1,60}$'`),
+  ],
+);
+
+/*
+ * Onboarding checklist templates (Epic 8, story 8.3, E08-REQ-14..21). Church
+ * content, not applicant data: the applicant purge never touches these tables
+ * (AD-E8-5), and none references `application`. Copies made from a template
+ * (story 8.4) are independent rows.
+ */
+
+const mediaTypeList = sql.raw(documentMediaTypes.map((t) => `'${t}'`).join(", "));
+
+/**
+ * A file the church attaches to a template task (a handbook to read and
+ * acknowledge, E08-REQ-18). Stored with the document rules of
+ * `src/core/document-types.ts`, in the private bucket under `company/<id>`
+ * (no names in keys, AD-16). Not an applicant document. `removed_at` is set
+ * when no template task uses the file any more; the object is kept.
+ */
+export const companyFile = pgTable(
+  "company_file",
+  {
+    id: uuid("id").primaryKey(),
+    storageKey: text("storage_key").notNull().unique(),
+    fileName: text("file_name").notNull(),
+    mediaType: text("media_type").$type<DocumentMediaType>().notNull(),
+    byteSize: integer("byte_size").notNull(),
+    createdBy: uuid("created_by").references(() => user.id),
+    createdAt: utc("created_at").notNull().defaultNow(),
+    removedAt: utc("removed_at"),
+  },
+  (t) => [
+    check("company_file_media_type_allowed", sql`${t.mediaType} in (${mediaTypeList})`),
+    check("company_file_size_positive", sql`${t.byteSize} > 0`),
+  ],
+);
+
+/** An onboarding checklist template (E08-REQ-15). Never deleted: retired, then restored. */
+export const onboardingTemplate = pgTable(
+  "onboarding_template",
+  {
+    id: uuid("id").primaryKey(),
+    name: text("name").notNull(),
+    retiredAt: utc("retired_at"),
+    createdBy: uuid("created_by").references(() => user.id),
+    updatedBy: uuid("updated_by").references(() => user.id),
+    createdAt: utc("created_at").notNull().defaultNow(),
+    updatedAt: utc("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("onboarding_template_name_lower_idx").on(sql`lower(${t.name})`),
+    check("onboarding_template_name_length", sql`char_length(${t.name}) between 1 and 120`),
+  ],
+);
+
+/**
+ * One task of a template (E08-REQ-16, 17). `due_day` counts days from the
+ * start date. `position` is the order the user set among tasks that share a
+ * due day (E08-REQ-19). A new hire task has a kind; only a "Read and
+ * acknowledge" one has a file, and may lack it until the user attaches it.
+ */
+export const onboardingTemplateTask = pgTable(
+  "onboarding_template_task",
+  {
+    id: uuid("id").primaryKey(),
+    templateId: uuid("template_id")
+      .notNull()
+      .references(() => onboardingTemplate.id),
+    position: integer("position").notNull(),
+    title: text("title").notNull(),
+    details: text("details"),
+    assigneeKind: text("assignee_kind").$type<AssigneeKind>().notNull(),
+    assigneeUserId: uuid("assignee_user_id").references(() => user.id),
+    dueDay: integer("due_day").notNull(),
+    onlyIfMinors: boolean("only_if_minors").notNull().default(false),
+    onlyIfMinisterial: boolean("only_if_ministerial").notNull().default(false),
+    hireTaskKind: text("hire_task_kind").$type<HireTaskKind>(),
+    companyFileId: uuid("company_file_id").references(() => companyFile.id),
+  },
+  (t) => [
+    index("onboarding_template_task_template_idx").on(t.templateId, t.dueDay, t.position),
+    check("onboarding_template_task_title_length", sql`char_length(${t.title}) between 1 and 120`),
+    check("onboarding_template_task_details_length", sql`${t.details} is null or char_length(${t.details}) between 1 and 2000`),
+    check("onboarding_template_task_due_day_range", sql`${t.dueDay} between -60 and 90`),
+    check("onboarding_template_task_assignee_kind", sql`${t.assigneeKind} in (${sql.raw(assigneeKinds.map((k) => `'${k}'`).join(", "))})`),
+    check("onboarding_template_task_hire_kind", sql`${t.hireTaskKind} is null or ${t.hireTaskKind} in (${sql.raw(hireTaskKinds.map((k) => `'${k}'`).join(", "))})`),
+    check("onboarding_template_task_user_assignee", sql`(${t.assigneeKind} = 'user') = (${t.assigneeUserId} is not null)`),
+    check("onboarding_template_task_new_hire_kind", sql`(${t.assigneeKind} = 'new_hire') = (${t.hireTaskKind} is not null)`),
+    check("onboarding_template_task_file_only_acknowledge", sql`${t.companyFileId} is null or ${t.hireTaskKind} = 'acknowledge'`),
   ],
 );
