@@ -3,7 +3,7 @@ title: 'Acknowledgment'
 type: feature
 ticket: '5'
 created: '2026-12-15'
-status: in-review
+status: built
 baseline_revision: '33b8f4f9e2dcc3d09059058528e2419e067e6776'
 route: full
 route_source: pinned
@@ -61,10 +61,10 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/access/acknowledgment.ts` (or inside `public.ts`) -- `acknowledgmentText({roleTitle, steps, openStepIds, link})` pure; `acknowledgeTx` (issue link, queue, return `send`).
-- [ ] `src/access/public.ts` -- new and repeat paths call it; remove the interim step email and the repeat link email; keep the same public answer.
-- [ ] README: acknowledgment section; remove the interim notes from 4.2/4.3 sections.
-- [ ] Tests: `tests/integration/acknowledgment.test.ts` (every matrix row); update tests that expected the interim emails; e2e `apply.spec.ts`/`steps.spec.ts` open the link from the acknowledgment instead of link-again where that was a workaround.
+- [x] `src/access/acknowledgment.ts` (or inside `public.ts`) -- `acknowledgmentText({roleTitle, steps, openStepIds, link})` pure; `acknowledgeTx` (issue link, queue, return `send`).
+- [x] `src/access/public.ts` -- new and repeat paths call it; remove the interim step email and the repeat link email; keep the same public answer.
+- [x] README: acknowledgment section; remove the interim notes from 4.2/4.3 sections.
+- [x] Tests: `tests/integration/acknowledgment.test.ts` (every matrix row); update tests that expected the interim emails; e2e `apply.spec.ts`/`steps.spec.ts` open the link from the acknowledgment instead of link-again where that was a workaround.
 
 **Acceptance Criteria:**
 - OKR-1: WHEN an application is created, the acknowledgment shall reach status sent in the same request's after-response step.
@@ -124,3 +124,9 @@ Questions? Reply to this email.
 - `npm run typecheck && npm run lint` -- clean
 - `npm test` -- all pass (migrations.test.ts sandbox-only failure)
 - `PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/s/165866473086/scratchpad/pw npm run e2e -- --trace off` -- all pass
+
+### Completion notes
+- Based on story 4.4's branch after it merged Epic 3's #52 (4.3 → #52 → 4.4 → 4.5). No migration.
+- Repeat on a closed application (link still alive) sends 4.2's plain link email, not the acknowledgment (review #1).
+- A queue failure writes `acknowledgment.queue_failed` (system actor, ids and error kind) and a `message_failed` history entry; the application stands (review #2).
+- Verification on the combined tree: typecheck and lint clean; `npm test` 629 passed, 31 skipped (`migrations.test.ts` sandbox-only failure); e2e 23/23; `drizzle-kit generate` no changes.
