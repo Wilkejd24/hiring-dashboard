@@ -301,7 +301,7 @@ S2's "Draft with AI" is the epic's only model call (AD-32).
 - **Rule:** The client address comes only from `CF-Connecting-IP` (an adapter in `src/http/`); IPv6 addresses are grouped by their /64. With no header (local), nothing is throttled.
 - **Rule:** Each unknown token writes `share_link_miss` with `HMAC(review-address-v1 key, address)`, and no audit event. 20 misses in 10 minutes refuse that address's `/r/open` requests for 10 minutes with the dead-link page.
 - **Rule:** Crossing the limit writes one `share_link.throttled` audit event (no address); requests while throttled write nothing.
-- **Rule:** The existing 15-minute cron deletes misses older than 1 day. Raw addresses are never stored.
+- **Rule:** Misses are rows of Epic 4's `intake_attempt` (kind `share_link_miss`, key `intakeKeyHash("share-ip:" + address)`), pruned after 2 days by the existing cron; raw addresses are never stored. Amended 2026-12-15 at story 3.3: reuse instead of a separate `share_link_miss` table.
 - **Why:** with 256-bit tokens the limit is defence in depth; Postgres keeps it portable.
 
 ### AD-29 — Writeup is one versioned row; votes are appended
