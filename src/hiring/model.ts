@@ -50,13 +50,16 @@ export const PUBLIC_DESCRIPTION_MAX_LENGTH = 5000;
  * E04-REQ-04 (story 4.1): the fixed hiring process shown before Submit and in
  * the acknowledgment. Story 4.3 adds the role's own candidate steps.
  */
-export const HIRING_PROCESS: readonly { title: string; detail: string }[] = [
-  { title: "You apply", detail: "We email you right away to confirm we have your application." },
-  { title: "We review", detail: "The hiring manager reads every application." },
-  { title: "Interviews", detail: "Candidates who fit the role are invited to interview." },
-  { title: "Personnel committee", detail: "Finalists meet the personnel committee." },
-  { title: "Consistory", detail: "The consistory approves the hire. We let every applicant know the outcome." },
+export const HIRING_PROCESS: readonly { key: "apply" | "review" | "interviews" | "committee" | "consistory"; title: string; detail: string }[] = [
+  { key: "apply", title: "You apply", detail: "We email you right away to confirm we have your application." },
+  { key: "review", title: "We review", detail: "The hiring manager reads every application." },
+  { key: "interviews", title: "Interviews", detail: "Candidates who fit the role are invited to interview." },
+  { key: "committee", title: "Personnel committee", detail: "Finalists meet the personnel committee." },
+  { key: "consistory", title: "Consistory", detail: "The consistory approves the hire. We let every applicant know the outcome." },
 ];
+
+/** The hiring process after the application itself (the acknowledgment's "What happens next"). */
+export const HIRING_PROCESS_AFTER_APPLYING = HIRING_PROCESS.filter((p) => p.key !== "apply");
 
 const ROLE_STATUS_LABELS: Record<RoleStatus, string> = {
   draft: "Draft",

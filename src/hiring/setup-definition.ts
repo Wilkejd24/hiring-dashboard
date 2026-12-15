@@ -49,17 +49,6 @@ export function stepKindLabel(kind: StepKind): string {
   return STEP_KIND_LABELS[kind];
 }
 
-/**
- * Story 4.3: the step kinds an applicant can answer now, so the hiring manager
- * can send them and "open right after applying" takes effect. Intro video and
- * assessments are answered from story 4.4; until then they can be set up but
- * show as "Waiting for the church".
- */
-export const ANSWERABLE_STEP_KINDS: readonly StepKind[] = ["questionnaire"];
-export function isAnswerable(kind: StepKind): boolean {
-  return ANSWERABLE_STEP_KINDS.includes(kind);
-}
-
 const id = (what: string) => z.uuid({ error: `Each ${what} needs an id.` });
 const labelText = z
   .string({ error: "Give every question a label." })
@@ -101,7 +90,7 @@ const stepFields = {
   openOnApply: z.boolean().default(false),
 };
 
-/** E04-REQ-22: one candidate step. A questionnaire carries its questions; the other kinds carry none (story 4.4 answers them). */
+/** E04-REQ-22: one candidate step. A questionnaire carries its questions; the other kinds carry none (an assessments step asks for the fixed five). */
 const candidateStepSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     ...stepFields,

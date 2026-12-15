@@ -1,10 +1,8 @@
 import * as z from "zod";
-import { v7 as uuidv7 } from "uuid";
 import { recordAuditEvent } from "@/src/core/audit";
-import { checkApplicationFile, contentTypeFor } from "@/src/core/document-types";
+import { checkApplicationFile, checkResultFile } from "@/src/core/document-types";
 import { isUniqueViolation } from "@/src/core/errors";
 import { errorFields } from "@/src/core/log";
-import { storageKeyFor } from "@/src/hiring/documents";
 import { isHiringInputError } from "@/src/hiring/errors";
 import {
   applyKeys,
@@ -25,12 +23,12 @@ import {
   type SubmittedApplication,
 } from "@/src/hiring/intake";
 import { getDb, type Db, type Tx } from "@/src/platform/db";
-import { getFileStore, type FileStore } from "@/src/platform/files";
 import { TURNSTILE_ACTION, turnstileSiteKey, verifyHuman } from "@/src/platform/captcha";
-import { linkTargetTx } from "@/src/hiring/applicant-links";
 import { answerField, checkAnswers } from "@/src/hiring/steps";
-import { canEmailLinks, emailLinkTx, sendAfterResponse, type LinkEmail } from "./applicant";
-import { STEP_EMAIL_SUBJECT, stepEmailBody } from "./steps";
+import { assessmentFileField, assessmentKeys, checkAssessments, type AssessmentKey, type CheckedAssessment } from "@/src/hiring/assessments";
+import { asStoredFile, deleteStored, storeUploads, type CheckedUpload } from "./stored-files";
+import { acknowledgeTx } from "./acknowledgment";
+import { canEmailLinks, sendAfterResponse } from "./applicant";
 import type { QueuedSystemMessage } from "./messages";
 import { INTAKE_PRUNE_ACTOR, PUBLIC_ACTOR, recordSystemEvent } from "./index";
 
@@ -138,6 +136,10 @@ export type IntakeRequest = {
   coverLetter: File | null;
   /** E04-REQ-24: the answers to the role's form questions, by field name (`q_<questionId>`). */
   answers?: Record<string, string>;
+  /** E04-REQ-25, 34: the assessment fields, by field name (`a_<key>_<field>`). */
+  assessments?: Record<string, string>;
+  /** E04-REQ-34: a result file per assessment (`a_<key>_file`). */
+  resultFiles?: Partial<Record<AssessmentKey, File>>;
   /** The network address (`cf-connecting-ip`), or null when there is none. */
   ip: string | null;
 };
@@ -154,9 +156,7 @@ const refused = (status: 400 | 404 | 409 | 503, code: string, message: string, f
   documentIds: [],
 });
 
-const toHex = (bytes: ArrayBuffer) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
-
-type CheckedFile = { field: "resume" | "coverLetter"; fileName: string; mediaType: StoredIntakeFile["mediaType"]; bytes: Uint8Array };
+type CheckedFile = CheckedUpload & { field: "resume" | "coverLetter" | AssessmentKey };
 
 /** E04-REQ-24: only the answers to the role's current questions; any other `q_` field is ignored. */
 function ownAnswers(request: IntakeRequest, job: PublicRoleDetail): Record<string, string> {
@@ -179,11 +179,11 @@ function formChanged(fields: Record<string, string>, request: IntakeRequest): bo
   return Object.keys(fields).some((k) => k.startsWith("q_") && !Object.hasOwn(posted, k));
 }
 
-/** Name, email and phone, the role's form questions, then each file (E04-REQ-05, 06, 24). All field messages at once. */
+/** Name, email and phone, the role's form questions, the assessments, then each file (E04-REQ-05, 06, 24, 25, 34). All field messages at once. */
 async function validate(
   request: IntakeRequest,
   job: PublicRoleDetail,
-): Promise<{ input: z.infer<typeof intakeFormSchema>; files: CheckedFile[] } | { fields: Record<string, string> }> {
+): Promise<{ input: z.infer<typeof intakeFormSchema>; files: CheckedFile[]; assessments: CheckedAssessment[] } | { fields: Record<string, string> }> {
   const fields: Record<string, string> = {};
   const parsed = intakeFormSchema.safeParse({
     name: request.fields[INTAKE_FIELDS.name] ?? "",
@@ -207,29 +207,38 @@ async function validate(
     if (!check.ok) fields[field] = check.message;
     else files.push({ field, fileName: check.fileName, mediaType: check.mediaType, bytes });
   }
-  if (!parsed.success || Object.keys(fields).length > 0) return { fields };
-  return { input: parsed.data, files };
+  // Story 4.4: the five optional assessments and their result files (PDF, JPEG or PNG, 10 MB).
+  const withFile = new Set<AssessmentKey>();
+  for (const key of assessmentKeys) {
+    const file = request.resultFiles?.[key];
+    // Only the browser's empty part for a file input left blank is skipped; a named empty file is refused.
+    if (!file || (file.size === 0 && file.name === "")) continue;
+    withFile.add(key);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const check = checkResultFile(file.name, bytes.byteLength, bytes);
+    if (!check.ok) fields[assessmentFileField(key)] = check.message;
+    else files.push({ field: key, fileName: check.fileName, mediaType: check.mediaType, bytes });
+  }
+  const assessments = checkAssessments(request.assessments ?? {}, withFile);
+  if (!assessments.ok) Object.assign(fields, assessments.fields);
+  if (!parsed.success || !assessments.ok || Object.keys(fields).length > 0) return { fields };
+  return { input: parsed.data, files, assessments: assessments.results };
 }
 
-async function deleteStored(store: FileStore, keys: string[]) {
-  for (const key of keys) {
-    try {
-      await store.delete(key);
-    } catch (error) {
-      console.error("intake.orphan_delete_failed", errorFields(error));
-    }
-  }
-}
+/** A field message about a file: the resume, the cover letter or a result file. */
+const isFileField = (key: string) => key === "resume" || key === "coverLetter" || key.endsWith("_file");
 
 /**
  * E04-REQ-03, 05, 06, 08..13 (AD-E4-3): one application from the public form,
  * after the route's same-origin and size checks. In order: honeypot → role
  * listed → Turnstile → fields and files (in memory) → rate limits → store
- * files → one transaction (person, application, documents, history,
- * `application.applied`). Only submissions that pass validation count toward
+ * files → one transaction (person, application, documents, history, the
+ * acknowledgment with a fresh personal link queued (story 4.5),
+ * `application.applied`); the acknowledgment is sent after the response. Only submissions that pass validation count toward
  * the rate limits, so junk posts with someone's email cannot block them.
- * A repeat for the same email and role saves nothing new (`application.apply_repeated`)
- * and answers like a new one. Stored files are deleted whenever the
+ * A repeat for the same email and role saves nothing new (`application.apply_repeated`),
+ * gets the acknowledgment again with a fresh link while its link would still
+ * work, and answers like a new one. Stored files are deleted whenever the
  * transaction does not keep them. Unexpected failures throw.
  */
 export async function submitApplication(request: IntakeRequest, now: Date = new Date()): Promise<IntakeAnswer> {
@@ -255,7 +264,7 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
 
   const valid = await validate(request, job);
   if ("fields" in valid) {
-    const fileProblem = "resume" in valid.fields || "coverLetter" in valid.fields;
+    const fileProblem = Object.keys(valid.fields).some(isFileField);
     await recordRefused(request, fileProblem ? "file" : "invalid_input", { fields: Object.keys(valid.fields).sort() }, now);
     if (formChanged(valid.fields, request)) return refused(409, "form_changed", FORM_CHANGED);
     return refused(400, "invalid_input", "Check the highlighted fields.", valid.fields);
@@ -268,31 +277,20 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
     return accepted();
   }
 
-  let store: FileStore;
-  const stored: StoredIntakeFile[] = [];
-  try {
-    store = getFileStore();
-    for (const file of valid.files) {
-      const documentId = uuidv7();
-      const storageKey = storageKeyFor(documentId);
-      const sha256 = toHex(await crypto.subtle.digest("SHA-256", file.bytes as Uint8Array<ArrayBuffer>));
-      await store.put(storageKey, file.bytes, { contentType: contentTypeFor(file.mediaType), size: file.bytes.byteLength });
-      stored.push({ documentId, storageKey, fileName: file.fileName, mediaType: file.mediaType, sizeBytes: file.bytes.byteLength, sha256 });
-    }
-  } catch (error) {
-    console.error("intake.store_failed", errorFields(error));
-    try {
-      await deleteStored(getFileStore(), stored.map((s) => s.storageKey));
-    } catch {
-      // No store at all: nothing was stored.
-    }
-    return refused(503, "storage_failed", INTAKE_STORAGE_FAILED);
-  }
-  const cleanUp = () => deleteStored(store, stored.map((s) => s.storageKey));
+  const kept = await storeUploads(valid.files);
+  if (!kept) return refused(503, "storage_failed", INTAKE_STORAGE_FAILED);
+  const { store } = kept;
+  const stored: StoredIntakeFile[] = kept.stored.filter((s) => s.upload.field === "resume" || s.upload.field === "coverLetter").map(asStoredFile);
+  const resultFiles = kept.stored
+    .filter((s) => s.upload.field !== "resume" && s.upload.field !== "coverLetter")
+    .map((s) => ({ ...asStoredFile(s), assessment: s.upload.field as AssessmentKey }));
+  const cleanUp = () => deleteStored(store, kept.stored.map((s) => s.storageKey));
 
   const bucket = elapsedBucket(request.fields[INTAKE_FIELDS.startedAt], now);
+  // Story 4.5: the acknowledgment is queued in the intake transaction (checked once: a missing BETTER_AUTH_URL is logged, nothing is sent).
+  const acknowledge = canEmailLinks();
   const save = () =>
-    withPublicIntake<SubmittedApplication | null>(
+    withPublicIntake<(SubmittedApplication & { acknowledgment: QueuedSystemMessage | null }) | null>(
       {
         action: "application.applied",
         record: { type: "application", id: (a) => a.applicationId },
@@ -306,14 +304,20 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
           documentCount: a.documentIds.length,
           formQuestionCount: a.formQuestionCount,
           openStepCount: a.openStepCount,
+          assessmentCount: a.assessmentCount,
+          resultFileCount: a.resultFileCount,
           elapsedBucket: bucket,
         }),
       },
-      (tx) => submitApplicationTx(tx, roleId, valid.input, stored, request.answers ?? {}),
+      async (tx) => {
+        const submitted = await submitApplicationTx(tx, roleId, valid.input, stored, request.answers ?? {}, { results: valid.assessments, files: resultFiles });
+        if (!submitted) return null;
+        return { ...submitted, acknowledgment: acknowledge ? await acknowledgeTx(tx, submitted.applicationId, now) : null };
+      },
     );
 
   try {
-    let saved: SubmittedApplication | null;
+    let saved: Awaited<ReturnType<typeof save>>;
     try {
       saved = await save();
     } catch (error) {
@@ -326,13 +330,15 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
       await recordRefused(request, "not_listed", {}, now);
       return refused(404, "not_found", NOT_TAKING_APPLICATIONS);
     }
-    if (saved.openStepTitles.length > 0) await emailOpenedSteps(saved, job.title, now);
+    // OKR-1: sent in this request's after-response step; a failed send shows on the profile (Epic 5).
+    sendAfterResponse([saved.acknowledgment]);
     return accepted(saved.documentIds);
   } catch (error) {
     await cleanUp();
     if (isHiringInputError(error) && error.code === "duplicate_application") {
       // E04-REQ-10, 11: nothing new, and the same answer as a new application.
-      // Story 4.2: a fresh personal link is emailed for the existing application while its link would still work.
+      // Story 4.5: the acknowledgment again with a fresh personal link while the existing application's link would still work
+      // (a closed one gets 4.2's plain link email instead; see acknowledgeTx).
       const existing = error.details?.applicationId;
       await recordAuditEvent(getDb(), {
         actorUserId: null,
@@ -342,19 +348,7 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
         recordId: existing ?? null,
         details: { roleId, ...(existing ? { applicationId: existing } : {}), documentCount: 0, actor: PUBLIC_ACTOR.kind },
       });
-      let queued: QueuedSystemMessage | null = null;
-      if (existing && canEmailLinks()) {
-        try {
-          queued = await getDb().transaction(async (tx) => {
-            const target = await linkTargetTx(tx, existing, now);
-            if (!target?.alive) return null;
-            return (await emailLinkTx(tx, { applicationId: existing, roleTitle: target.roleTitle }, "repeat_application", now))?.queued ?? null;
-          });
-        } catch (linkError) {
-          // The repeat answers the same whatever happens to its link email.
-          console.error("applicant_link.repeat_failed", errorFields(linkError));
-        }
-      }
+      const queued = existing && acknowledge ? await getDb().transaction((tx) => acknowledgeTx(tx, existing, now)) : null;
       sendAfterResponse([queued]);
       return accepted();
     }
@@ -370,32 +364,6 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
     }
     throw error;
   }
-}
-
-/**
- * E04-REQ-27: steps opened on apply are To do at once, so the applicant needs
- * their personal link now: one email for all of them (kind `step_sent`, the
- * staff Send's path, system actor), after the application is saved. Story
- * 4.5's acknowledgment replaces this (it will carry the link and the steps).
- * A failure is logged and the answer stays the same.
- */
-async function emailOpenedSteps(saved: SubmittedApplication, roleTitle: string, now: Date) {
-  if (!canEmailLinks()) return;
-  let queued: QueuedSystemMessage | null = null;
-  try {
-    queued = await getDb().transaction(async (tx) => {
-      const email: LinkEmail = {
-        kind: "step_sent",
-        subject: STEP_EMAIL_SUBJECT,
-        body: (url) => stepEmailBody(roleTitle, saved.openStepTitles.join(", "), url),
-        actor: "system",
-      };
-      return (await emailLinkTx(tx, { applicationId: saved.applicationId, roleTitle }, "step_sent", now, email))?.queued ?? null;
-    });
-  } catch (error) {
-    console.error("candidate_step.open_email_failed", errorFields(error));
-  }
-  sendAfterResponse([queued]);
 }
 
 /**

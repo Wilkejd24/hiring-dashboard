@@ -23,7 +23,7 @@ const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2
 const SAM = { name: "Samantha Quillfeather", email: "sam.quillfeather@example.org", phone: "555-0100" };
 const RESUME_NAME = "Quillfeather resume.pdf";
 
-const ENUMS = new Set<string>([...documentMediaTypes, ...intakeRefusals, ...elapsedBuckets, "public", "system", "applied", "added", "draft", "open", "on_hold", "publicDescription", "takesApplications"]);
+const ENUMS = new Set<string>([...documentMediaTypes, ...intakeRefusals, ...elapsedBuckets, "public", "system", "applied", "added", "draft", "open", "on_hold", "publicDescription", "takesApplications", "acknowledgment", "sending"]);
 
 type Part = { name: string; bytes: Uint8Array };
 
@@ -151,7 +151,7 @@ describe("story 4.1: apply for an open role", () => {
     expect(store.keys().sort()).toEqual(docs.map((d) => `documents/${d.id}`).sort());
     const history = await getDb().select().from(applicationHistory).where(eq(applicationHistory.applicationId, app.id));
     expect(history.map((h) => h.kind).sort()).toEqual(["applied", "document_added", "document_added"]);
-    expect(tasks).toHaveLength(2); // text extraction of both documents, after the answer
+    expect(tasks).toHaveLength(3); // the acknowledgment (story 4.5) and text extraction of both documents, after the answer
 
     const events = (await auditEvents()).filter((e) => e.actorUserId === null);
     const applied = events.find((e) => e.action === "application.applied")!;

@@ -1,6 +1,6 @@
 {
-  "id": "1d69eb4a-5550-4b4d-b33e-28fa79ab3cd1",
-  "prevId": "f9eba2ba-e040-44a5-991f-cbb7e1e932af",
+  "id": "1590073f-76e7-4380-a048-00f4a3cf456b",
+  "prevId": "e3d3eeba-ba9e-42e2-8f9b-bf752c079927",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1406,6 +1406,177 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.assessment_result": {
+      "name": "assessment_result",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "application_id": {
+          "name": "application_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "assessment": {
+          "name": "assessment",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "other_name": {
+          "name": "other_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fields": {
+          "name": "fields",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "document_id": {
+          "name": "document_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recorded_by": {
+          "name": "recorded_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "recorded_at": {
+          "name": "recorded_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "superseded_at": {
+          "name": "superseded_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "assessment_result_application_idx": {
+          "name": "assessment_result_application_idx",
+          "columns": [
+            {
+              "expression": "application_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "assessment_result_document_idx": {
+          "name": "assessment_result_document_idx",
+          "columns": [
+            {
+              "expression": "document_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "assessment_result_application_id_application_id_fk": {
+          "name": "assessment_result_application_id_application_id_fk",
+          "tableFrom": "assessment_result",
+          "tableTo": "application",
+          "columnsFrom": [
+            "application_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "assessment_result_document_id_document_id_fk": {
+          "name": "assessment_result_document_id_document_id_fk",
+          "tableFrom": "assessment_result",
+          "tableTo": "document",
+          "columnsFrom": [
+            "document_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "assessment_result_recorded_by_user_id_fk": {
+          "name": "assessment_result_recorded_by_user_id_fk",
+          "tableFrom": "assessment_result",
+          "tableTo": "user",
+          "columnsFrom": [
+            "recorded_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "assessment_result_other_name_when_other": {
+          "name": "assessment_result_other_name_when_other",
+          "value": "(\"assessment_result\".\"assessment\" = 'other') = (\"assessment_result\".\"other_name\" is not null)"
+        },
+        "assessment_result_assessment_allowed": {
+          "name": "assessment_result_assessment_allowed",
+          "value": "\"assessment_result\".\"assessment\" in ('enneagram', 'disc', 'working_genius', 'clifton_strengths', 'other')"
+        },
+        "assessment_result_source_allowed": {
+          "name": "assessment_result_source_allowed",
+          "value": "\"assessment_result\".\"source\" in ('form', 'step', 'staff')"
+        },
+        "assessment_result_other_name_length": {
+          "name": "assessment_result_other_name_length",
+          "value": "char_length(\"assessment_result\".\"other_name\") <= 80"
+        },
+        "assessment_result_notes_length": {
+          "name": "assessment_result_notes_length",
+          "value": "char_length(\"assessment_result\".\"notes\") <= 2000"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.candidate_step": {

@@ -2,8 +2,10 @@
 
 import Script from "next/script";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { acceptsApplicationFileByName, APPLICATION_FILE_ACCEPT, APPLICATION_FILE_HINT } from "@/src/core/document-types";
-import { INTAKE_CONFIRMATION, INTAKE_FIELDS, PRIVACY_NOTICE } from "@/src/hiring/intake-form";
+import { acceptsApplicationFileByName, acceptsResultFileByName, APPLICATION_FILE_ACCEPT, APPLICATION_FILE_HINT } from "@/src/core/document-types";
+import { assessmentFileField, assessmentKeys } from "@/src/hiring/assessments";
+import { AssessmentFields, dropEmptyFiles } from "../../assessment-fields";
+import { BODY_TOO_LARGE, filesTooLarge, INTAKE_CONFIRMATION, INTAKE_FIELDS, PRIVACY_NOTICE } from "@/src/hiring/intake-form";
 import { answerField } from "@/src/hiring/answers";
 import { SHORT_ANSWER_MAX, type FormQuestion } from "@/src/hiring/setup-definition";
 
@@ -81,9 +83,22 @@ export function ApplyForm({
       const check = acceptsApplicationFileByName(file.name, file.size);
       if (!check.ok) local[key] = check.message;
     }
+    // Story 4.4: result files, pre-checked by name and size; empty file inputs are not sent.
+    dropEmptyFiles(data);
+    for (const key of assessmentKeys) {
+      const file = data.get(assessmentFileField(key));
+      if (!(file instanceof File)) continue;
+      const check = acceptsResultFileByName(file.name, file.size);
+      if (!check.ok) local[assessmentFileField(key)] = check.message;
+    }
     if (Object.keys(local).length > 0) {
       setFields(local);
       setFormError("Check the highlighted fields.");
+      return;
+    }
+    if (filesTooLarge(data)) {
+      setFields({});
+      setFormError(BODY_TOO_LARGE);
       return;
     }
     setPending(true);
@@ -195,6 +210,17 @@ export function ApplyForm({
           </div>
         );
       })}
+
+      {/* E04-REQ-25 (D2): the five assessments, the same for every role, all optional. */}
+      <fieldset className="m-0 min-w-0 border-0 p-0" data-testid="apply-assessments" aria-describedby="assessments-help">
+        <legend className="text-lg font-semibold">
+          Assessments you&apos;ve taken <span className="text-base font-normal text-[#6d6a66]">(optional)</span>
+        </legend>
+        <p id="assessments-help" className="mb-2 mt-1 text-sm text-[#6d6a66]">
+          If you have taken any of these, add your results. Leave the rest blank.
+        </p>
+        <AssessmentFields idPrefix="apply" errors={fields} withFiles />
+      </fieldset>
 
       {siteKey ? (
         <>
