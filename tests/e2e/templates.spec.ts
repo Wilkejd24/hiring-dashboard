@@ -39,6 +39,8 @@ async function signIn(page: Page, email: string) {
     await page.waitForTimeout(5_000);
   }
   await expect(page).toHaveURL(/\/(roles)?$/);
+  // Managers land on Needs you (story 7.6); these specs start from the Roles list.
+  await page.goto("/roles");
 }
 
 async function addUser(pool: Pool, email: string, name: string, appRole: string) {

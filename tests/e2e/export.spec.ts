@@ -44,6 +44,8 @@ async function signIn(page: Page, email: string) {
     await page.waitForTimeout(5_000);
   }
   await expect(page).toHaveURL(/\/(roles)?$/);
+  // Managers land on Needs you (story 7.6); these specs start from the Roles list.
+  await page.goto("/roles");
 }
 
 test("hiring manager downloads a candidate's record as a ZIP from the profile; an admin downloads everything", async ({ browser }) => {

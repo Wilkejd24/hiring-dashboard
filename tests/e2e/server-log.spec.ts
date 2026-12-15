@@ -43,6 +43,8 @@ async function signIn(page: Page, email: string) {
     await page.waitForTimeout(5_000);
   }
   await expect(page).toHaveURL(/\/(roles)?$/);
+  // Managers land on Needs you (story 7.6); these specs start from the Roles list.
+  await page.goto("/roles");
 }
 
 const serverLog = () => readFile(E2E_SERVER_LOG, "utf8").catch(() => "");
