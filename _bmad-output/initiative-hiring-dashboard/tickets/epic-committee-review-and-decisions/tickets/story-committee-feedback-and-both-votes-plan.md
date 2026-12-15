@@ -81,7 +81,7 @@ context:
 
 ## Implementation Notes
 
-- Migration is `0019_committee_feedback_and_votes` (drizzle-kit proposed `0016_…` and overwrote `0016_snapshot.json`; renamed and restored per README). It ends with `REVOKE UPDATE ON "application_vote" FROM hiring_app;`; `audit-permanent.test.ts` now expects SELECT, INSERT, DELETE on that table.
+- Migration is `0020_committee_feedback_and_votes` (drizzle-kit proposed `0016_…` and overwrote `0016_snapshot.json`; renamed and restored per README). It ends with `REVOKE UPDATE ON "application_vote" FROM hiring_app;`; `audit-permanent.test.ts` now expects SELECT, INSERT, DELETE on that table.
 - The church date helper reused is `churchDate` from `src/comms/model.ts` (pure; Hiring now imports it).
 - `withAccess` gained an optional `allowedAction(result)` so one call records `vote.recorded` or `vote.corrected` depending on whether the vote turned out to be a correction (known only inside the locked transaction). Refusals use `action` (`vote.recorded`).
 - Vote history rows carry the vote id in `subject_id`; `listHistoryTx` reads the body from `application_vote` for the text ("recorded the committee vote: Recommended", corrections add "(was …)"). `HistoryItem` has an optional `voteBody`.
