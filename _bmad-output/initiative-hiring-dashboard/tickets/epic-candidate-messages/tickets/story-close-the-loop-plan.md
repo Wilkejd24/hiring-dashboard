@@ -84,6 +84,33 @@ context:
 
 ## Review Triage Log
 
+### Pass 1 (2026-12-15) — lenses: blind-hunter, edge-case-hunter, verification-gap, intent-alignment
+
+Counts: high 2, medium 7, low 9, rejected 4. Patches sent to the implementer as one batch.
+
+| # | Finding (lens) | Verdict | Route | Evidence / action |
+|---|---|---|---|---|
+| 1 | Hired candidates get the rejection template: batch and after-hire prompt start from "Not moving forward" (blind, edge) | high | patch | e2e itself sent the hired Cal the decline text. Coordinator decision: one batch per outcome; Declined → "Not moving forward", Hired → "Welcome aboard". |
+| 2 | 100 cap counts unticked rows, so >100 waiting can never be sent (blind, intent) | high | patch | Cap on ticked, sendable recipients only. |
+| 3 | Batch page and send work on Draft/Open/On Hold roles by URL (blind, intent) | medium | patch | Refused unless Filled or Closed. |
+| 4 | `revalidatePath("/", "layout")` re-renders the batch page and records a false `message.batch_opened` (blind) | medium | patch | Revalidate the role page and home only. |
+| 5 | 300 ms after each send can exceed Resend's ~2/s (blind) | medium | patch | 500 ms from the start of each send; timer test. |
+| 6 | No-email row forced `selected`; could send to someone never ticked if an email is added meanwhile (edge, blind) | medium | patch | Only ticked, sendable rows sent. |
+| 7 | Stale Sending decision (>10 min) re-enters the batch and may be emailed twice (blind, vgap) | medium | patch | Listed with a warning, unticked by default; test. |
+| 8 | Replayed id counted as sent; id of another application reads "No longer in this role" (blind, edge) | medium | patch | `repeated` result excluded from counts; mismatch skip. |
+| 9 | Error after the row was created reports "Not sent" (edge) | medium | patch | Reports unconfirmed Sending. |
+| 10 | Link uses decided − told; in-progress ones make it lead to "Everyone has been told" (edge) | low | patch | Based on the needs list; e2e asserts link hidden. |
+| 11 | Access layer queries the message table directly (blind) | low | patch | Moved to a comms helper. |
+| 12 | Prompt listener re-binds on template change; prompts after a logged decision (blind) | low | patch | Stable listener; no prompt when already told. |
+| 13 | h1 → h4 on the batch page (blind) | low | patch | h2. |
+| 14 | Untested: Closed-role readout, stale Sending, unticked recipient end to end, pause, DST (vgap, blind) | low | patch | Tests added. |
+| 15 | roles.spec count weakened to any number (blind, vgap) | low | patch | Count tied to the listed rows. |
+| 16 | Null `decided_at` on a decided application crashes the readout (blind) | false | reject | CHECK `application_decided_at_with_outcome` makes it impossible. |
+| 17 | CI doesn't run Playwright (vgap) | low | reject | Pre-existing; README requires `npm run e2e` before merging. |
+| 18 | e2e hard-codes a starter template id (blind) | low | reject | Seed ids are fixed by migration 0012 and compared to code in a test. |
+| 19 | Business-day tests sit in the integration suite (edge) | low | reject | Vitest runs only `tests/integration`; they are pure and fast there. |
+| 20 | Long batches may outlive the request (blind, edge) | maybe-false | accept | Workers bound CPU, not wall time spent waiting on fetch; stable ids make a re-press safe; 100 × 0.5 s ≈ 1 min. Recorded here. |
+
 ## Design Notes
 
 - Batch sends run one after another in the request (2–3 hires a year, tens of candidates; Resend free plan allows ~2 requests a second): a 300 ms pause between sends. The page shows each result when the action returns.
