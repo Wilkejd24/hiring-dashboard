@@ -4,6 +4,7 @@ import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 import { openTab, showAllSections } from "./profile-tabs";
+import { recordHireDialog } from "./hired-dialog";
 
 /**
  * Story 6.5 (E06-REQ-24..26): the works-with-minors checklist on a profile. Hired
@@ -63,13 +64,11 @@ async function addUser(email: string, name: string, appRole: string) {
   }
 }
 
-async function recordHire(page: Page) {
+/** Story 8.1: Move ▾ → Record hire… opens the Hired dialog, which shows the works-with-minors check first. */
+async function openHiredDialog(page: Page) {
   await page.getByRole("button", { name: "Move ▾" }).click();
   await page.getByRole("menuitem", { name: "Record hire…" }).click();
-  const dialog = page.locator("[data-testid=move-dialog][open]");
-  await dialog.getByLabel("Reason").fill("Approved by the consistory.");
-  await dialog.getByRole("button", { name: "Record hire", exact: true }).click();
-  return dialog;
+  return page.getByTestId("hired-dialog");
 }
 
 test("works-with-minors checklist: the background check gates Record hire", async ({ browser }) => {
@@ -126,9 +125,11 @@ test("works-with-minors checklist: the background check gates Record hire", asyn
   await voteDialog.getByRole("button", { name: "Save vote" }).click();
   await expect(hm.getByTestId("profile-outcome")).toHaveCount(0);
 
-  // E06-REQ-26: Record hire is refused, naming the open item.
-  const refused = await recordHire(hm);
-  await expect(refused.getByRole("alert")).toContainText("Still open: Background check.");
+  // E06-REQ-26, E08-REQ-03: the Hired dialog shows the check first and won't record the hire, naming the open item.
+  const refused = await openHiredDialog(hm);
+  await expect(refused.getByTestId("hired-minors")).toContainText("Background check");
+  await expect(refused.getByTestId("hired-blocked")).toContainText("Still open: Background check.");
+  await expect(refused.getByRole("button", { name: "Record hire", exact: true })).toBeDisabled();
   await refused.getByRole("button", { name: "Cancel" }).click();
   await expect(refused).toBeHidden();
 
@@ -161,8 +162,8 @@ test("works-with-minors checklist: the background check gates Record hire", asyn
   await ivyContext.close();
 
   // Cleared: the hire is recorded.
-  const done = await recordHire(hm);
+  const done = await recordHireDialog(hm, { reason: "Approved by the consistory." });
   await expect(done).toBeHidden();
-  await expect(hm.getByTestId("profile-outcome")).toHaveText("Hired");
+  await expect(hm.getByTestId("profile-outcome")).toContainText("Hired");
   await hmContext.close();
 });

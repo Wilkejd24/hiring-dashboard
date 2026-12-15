@@ -20,10 +20,11 @@ import type { Stage } from "@/src/hiring/setup-definition";
 import { formatChurchDate, formatDay } from "../../../../format";
 import { editFeedbackAction, moveAction, recordFeedbackAction, recordVoteAction, type FormState, type MoveKind, type VoteResult } from "../../../actions";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
+import { startDateRange } from "@/src/hiring/start-date";
 import { announceDecision } from "./messages-card";
 import { OfferedMoveButton, type Candidate, type OfferedMove } from "./move-menu";
 
-type MoveInput = { kind: MoveKind; stageId?: string; reason: string };
+type MoveInput = { kind: MoveKind; stageId?: string; reason: string; startDate?: string };
 type FollowPlan = { move: MoveInput; done: string; what: string };
 
 const CONNECTION = "Couldn't save. Check your connection and try again.";
@@ -330,6 +331,9 @@ function VoteDialog({
   const [alsoMove, setAlsoMove] = useState(true);
   const [alsoHire, setAlsoHire] = useState(true);
   const [hireReason, setHireReason] = useState<string | null>(null);
+  // Epic 8 story 8.1 (E08-REQ-01): a hire needs its start date.
+  const [startDate, setStartDate] = useState("");
+  const [startRange] = useState(() => startDateRange());
   const hireText = hireReason ?? `Consistory vote: Approved (${formatChurchDate(decidedOn)}).`;
   const moveWanted = !correcting && outcome === "recommended" && follow.stage !== null && alsoMove;
   const hireOffered = !correcting && outcome === "approved" && follow.canHire;
@@ -340,7 +344,7 @@ function VoteDialog({
 
   /** The move or hire this vote asked for, fixed at the moment the vote saves. */
   function planFor(saved: Saved): FollowPlan | null {
-    if (hireWanted) return { move: { kind: "hire", reason: hireText.trim() }, done: "Hire recorded.", what: "The hire" };
+    if (hireWanted) return { move: { kind: "hire", reason: hireText.trim(), startDate }, done: "Hire recorded.", what: "The hire" };
     if (moveWanted && follow.stage) {
       return {
         move: { kind: "stage", stageId: follow.stage.id, reason: `Committee vote: Recommended (${formatChurchDate(saved.decidedOn)}).` },
@@ -405,7 +409,7 @@ function VoteDialog({
     });
   }
 
-  const ready = outcome !== "" && decidedOn !== "" && (!correcting || correctionReason.trim() !== "") && !(hireWanted && hireText.trim() === "");
+  const ready = outcome !== "" && decidedOn !== "" && (!correcting || correctionReason.trim() !== "") && !(hireWanted && (hireText.trim() === "" || startDate === ""));
 
   if (pendingFollow) {
     return (
@@ -549,6 +553,10 @@ function VoteDialog({
                   Reason for the hire
                 </label>
                 <textarea id={`${id}-hire-reason`} rows={2} className={inputClass} value={hireText} disabled={saving} onChange={(e) => setHireReason(e.target.value)} />
+                <label htmlFor={`${id}-start-date`} className="eyebrow mt-2 block">
+                  Start date
+                </label>
+                <input id={`${id}-start-date`} type="date" min={startRange.min} max={startRange.max} className={`${inputClass} sm:w-56`} value={startDate} disabled={saving} onChange={(e) => setStartDate(e.target.value)} />
               </div>
             ) : null}
           </div>

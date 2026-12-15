@@ -10,6 +10,7 @@ import { user } from "@/src/core/schema";
 import { application, applicationHistory, applicationVote, committeeFeedback } from "@/src/hiring/schema";
 import { getDb } from "@/src/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, resetDatabase } from "./helpers";
+import { HIRE_START } from "./onboarding-helpers";
 
 /** Story 3.4 (E03-REQ-37..53, INV-9): committee feedback and both votes, every row of the plan's matrix. */
 
@@ -312,7 +313,7 @@ describe("committee and consistory votes", () => {
     expect(await voteRows()).toHaveLength(0);
 
     await recordVote(hm, kim, vote("committee", "recommended"), NOW);
-    await recordHire(hm, kim, { reason: "Consistory approved." });
+    await recordHire(hm, kim, { reason: "Consistory approved.", startDate: HIRE_START });
     // Hiring manager, 2026-12-15: the consistory vote can be entered after the hire, and is marked so.
     expect(await recordVote(hm, kim, vote("consistory", "approved"), later(1))).toMatchObject({ ok: true, data: { corrected: false } });
     expect(await recordVote(hm, kim, vote("committee", "recommended", { decidedOn: "2026-12-17", correctionReason: "Date." }), later(2))).toMatchObject({ ok: true });
