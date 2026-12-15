@@ -208,7 +208,7 @@ flowchart LR
 | **CAP-6 — Candidate steps** | Customizable questionnaire, intro video link, assessments and their results | E04 | OKR-3 |
 | **CAP-7 — Candidate messages** | Editable templates, update and decision messages, no-contact flag | E05 | OKR-1, OKR-2 |
 | **CAP-8 — Records and export** | Retention, purge, legal hold, full export | E06 | — |
-| **CAP-9 — Role safeguards** | Ministerial duties record, works-with-minors checklist, background-check status | E06 | — |
+| **CAP-9 — Role safeguards** | Works-with-minors checklist: background-check status gates the hire (ministerial duties record dropped 2026-12-15) | E06 | — |
 | **CAP-10 — Accounts and permissions** | Sign-in by emailed link (Google later), user accounts and permissions by role | E01 | OKR-3 |
 
 ## Epic map
@@ -259,8 +259,9 @@ flowchart LR
 ### E06: Records and safeguards
 
 - Owns CAP-8 and CAP-9.
-- Retention and purge, legal hold, full export, the ministerial duties record, and the works-with-minors checklist with background-check status.
-- Done when a role that works with minors cannot be marked hired until its checklist is complete.
+- Retention and purge, legal hold, full export, and the works-with-minors checklist: each application's background-check status (Not started, Submitted, Cleared, Not cleared).
+- Done when a role that works with minors cannot be marked hired until its background check is Cleared.
+- Dropped: 2026-12-15 the ministerial duties record, by the hiring manager; revisit with the church's employment lawyer if the ministerial exception matters.
 - Moves no OKR directly; it carries INV-6 and INV-7. Needs E02.
 - Retention (2026-12-15): the period is 1 year, a placeholder set by the hiring manager until the church's employment lawyer answers OQ-4; it is one setting in code. An application's clock starts when its role is marked Filled or Closed (closing a role decides every open application, so that is the role's hiring decision); an imported application's clock starts at its imported decision date. Reopening a Closed role clears the clock. A legal hold on a candidate or a role stops the purge.
 

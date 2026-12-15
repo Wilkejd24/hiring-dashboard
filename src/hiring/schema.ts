@@ -464,3 +464,30 @@ export const shareLinkViewer = pgTable(
     check("share_link_viewer_name_length", sql`char_length(${t.name}) between 1 and 80`),
   ],
 );
+
+/**
+ * One works-with-minors checklist item of one application (E06-REQ-24..27,
+ * story 6.5): its state, when it was set and who set it, nothing else (no
+ * report contents, no files). Items and states come from
+ * `SAFEGUARD_CHECKLIST` (safeguard-checklist.ts); a missing row is the item's
+ * starting state. Applicant data: purged with the application (E06).
+ */
+export const safeguardCheck = pgTable(
+  "safeguard_check",
+  {
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => application.id),
+    item: text("item").notNull(),
+    state: text("state").notNull(),
+    setAt: utc("set_at").notNull().defaultNow(),
+    setBy: uuid("set_by")
+      .notNull()
+      .references(() => user.id),
+  },
+  (t) => [
+    primaryKey({ name: "safeguard_check_pk", columns: [t.applicationId, t.item] }),
+    check("safeguard_check_item_key", sql`${t.item} ~ '^[a-z_]{1,40}$'`),
+    check("safeguard_check_state_key", sql`${t.state} ~ '^[a-z_]{1,40}$'`),
+  ],
+);

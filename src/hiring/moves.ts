@@ -16,6 +16,8 @@ import {
   type RoleStatus,
 } from "./model";
 import { currentVersionTx } from "./roles";
+import { safeguardItemLabel, safeguardStateLabel } from "./safeguard-checklist";
+import { assertHireSafeguardsTx } from "./safeguards";
 import * as schema from "./schema";
 import { stageLabel, stageLabelText, stepsOf, type SetupDefinition } from "./setup-definition";
 
@@ -165,6 +167,8 @@ export type OutcomeChange = { applicationId: string; roleId: string; stageId: st
 /**
  * E02-REQ-29..31, 48, 56, AD-21: ends an open application as Declined, Withdrew
  * or Hired, with a reason; `decided_at` becomes now. An ended application is refused.
+ * Hired passes the works-with-minors gate first (E06-REQ-26): the only place outside
+ * imports that marks an application Hired. Imports are historical and not gated.
  */
 export async function setOutcomeTx(
   tx: Tx,
@@ -180,6 +184,7 @@ export async function setOutcomeTx(
       outcome: app.outcome,
     });
   }
+  if (outcome === "hired") await assertHireSafeguardsTx(tx, app.roleId, applicationId);
   const now = new Date();
   await tx
     .update(schema.application)
@@ -304,6 +309,10 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
       to = r.toValue ? (stepsOf(own?.definition ?? { candidateSteps: [] }).find((s) => s.id === r.toValue)?.title ?? null) : null;
     } else if (r.kind === "message_sent" || r.kind === "message_failed") {
       to = r.toValue ? (MESSAGE_KIND_LABELS[r.toValue] ?? null) : null;
+    } else if (r.kind === "safeguard_check_updated") {
+      // E06-REQ-25: from = the item, to = its new state (keys stored, labels shown).
+      from = r.fromValue ? safeguardItemLabel(r.fromValue) : null;
+      to = r.fromValue && r.toValue ? safeguardStateLabel(r.fromValue, r.toValue) : null;
     } else if (r.kind === "contact_logged") {
       to = r.toValue ? (CONTACT_WAY_LABELS[r.toValue] ?? null) : null;
     } else if (STAGE_KINDS.has(r.kind)) {

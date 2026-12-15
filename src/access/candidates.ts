@@ -16,6 +16,7 @@ import {
 import { listHistoryTx, type HistoryItem } from "@/src/hiring/moves";
 import { listNotesTx, type NoteItem } from "@/src/hiring/notes";
 import { roleIdSchema } from "@/src/hiring/roles";
+import { getChecklistTx, type ChecklistView } from "@/src/hiring/safeguards";
 import type { FormAnswer } from "@/src/hiring/schema";
 import { formAnswersTx, stepsOfApplicationTx, type StepView } from "@/src/hiring/steps";
 import { activeLinkLabelsTx } from "@/src/hiring/share-links";
@@ -29,7 +30,7 @@ import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
  * `candidate.view`. Audit details hold only ids, enum values and counts (AD-15).
  */
 
-export type { ApplicationDetail, FormAnswer, HistoryItem, NoteItem, OtherApplication, StepView, WriteupView };
+export type { ApplicationDetail, ChecklistView, FormAnswer, HistoryItem, NoteItem, OtherApplication, StepView, WriteupView };
 
 /**
  * The profile: the application with its writeup, notes and history (E02-UX-31,
@@ -43,6 +44,8 @@ export type ApplicationProfile = ApplicationDetail & {
   formAnswers: FormAnswer[] | null;
   /** E03-REQ-25: labels of the Active share links that include this application. */
   shareLinkLabels: string[];
+  /** E06-REQ-24: the works-with-minors checklist; null when the role does not work with minors. */
+  checklist: ChecklistView | null;
 };
 
 export const APPLICATION_NOT_FOUND = "This candidate isn't available.";
@@ -153,6 +156,7 @@ export async function getApplication(
         historyCount: a.history.length,
         activeShareLinkCount: a.shareLinkLabels.length,
         stepCount: a.steps.length,
+        ...(a.checklist ? { safeguardOpenCount: a.checklist.open.length } : {}),
       }),
     },
     async (tx) => {
@@ -166,6 +170,7 @@ export async function getApplication(
         shareLinkLabels: await activeLinkLabelsTx(tx, app.id),
         steps: await stepsOfApplicationTx(tx, app.id),
         formAnswers: await formAnswersTx(tx, app.id),
+        checklist: await getChecklistTx(tx, app.id),
       };
     },
   );
