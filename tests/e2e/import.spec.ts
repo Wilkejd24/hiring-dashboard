@@ -204,7 +204,7 @@ test("import hires under way: match stages and outcomes, review ratings, dates a
   await expect(hm.getByTestId("document-row")).toHaveCount(2);
   await expect(hm.getByTestId("documents-card")).toContainText("Perri-Buechner, Victoria - Resume.pdf");
   await expect(hm.getByTestId("documents-card")).toContainText("victoria-buechner-original-application (Indeed application).txt");
-  await expect(hm.getByRole("radio", { name: "Maybe" })).toHaveAttribute("aria-checked", "true");
+  await expect(hm.getByTestId("rating-select")).toHaveValue("maybe");
 
   // An .odt is Download only and Not searchable.
   await hm.goto(roleUrl + "?chip=all");

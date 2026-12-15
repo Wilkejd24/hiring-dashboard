@@ -14,9 +14,9 @@ import { SavedMessage } from "../../../ui";
 import { NotAvailable } from "../../role-header";
 import { CommitteeCard } from "./committee-card";
 import { DocumentsCard } from "./documents-card";
-import { EditDetailsButton } from "./edit-details-dialog";
+import { AddEmailButton, DetailsEditButton } from "./details-edit-button";
 import { HistoryCard } from "./history-card";
-import { MoveMenu, ReopenButton } from "./move-menu";
+import { ProfileActions } from "./profile-header";
 import { MessagesCard } from "./messages-card";
 import { NotesCard } from "./notes-card";
 import { RecordsCard } from "./records-card";
@@ -24,7 +24,7 @@ import { RatingControl } from "./rating-control";
 import { SafeguardChecklistCard } from "./safeguard-checklist-card";
 import { StepsCard } from "./steps-card";
 import { AssessmentsCard } from "./assessments-card";
-import { ArchiveButton, DeleteButton, UnarchiveButton } from "./archive-controls";
+import { UnarchiveButton } from "./archive-controls";
 import { WriteupCard } from "./writeup-card";
 
 export const dynamic = "force-dynamic";
@@ -42,7 +42,7 @@ export default async function CandidateProfilePage({
   searchParams,
 }: {
   params: Promise<{ roleId: string; applicationId: string }>;
-  searchParams: Promise<{ notice?: string | string[]; edit?: string | string[]; resume?: string | string[] }>;
+  searchParams: Promise<{ notice?: string | string[]; edit?: string | string[]; resume?: string | string[]; open?: string | string[] }>;
 }) {
   const { roleId, applicationId } = await params;
   const search = await searchParams;
@@ -75,6 +75,18 @@ export default async function CandidateProfilePage({
   const decidedBy = app.outcome ? app.history.find((h) => h.kind === app!.outcome)?.actorName : null;
   const liveRole = app.role.status === "open" || app.role.status === "on_hold";
   const canReopen = moves && liveRole && (app.outcome === "declined" || app.outcome === "withdrew");
+  // E07-REQ-17: ?open=message|note|move (and the older ?edit=details) open that dialog on load, for a user allowed to use it.
+  const wanted = one(search.open) ?? (one(search.edit) === "details" ? "edit" : undefined);
+  const initialOpen =
+    wanted === "message" && sends && app.person.email
+      ? "message"
+      : wanted === "note" && can(staff.appRole, "note.write_own") && !app.archived
+        ? "note"
+        : wanted === "move" && moves && !app.outcome
+          ? "move"
+          : wanted === "edit" && manages && !app.archived
+            ? "edit"
+            : null;
   const details = {
     applicationId: app.id,
     name: app.person.name,
@@ -84,7 +96,7 @@ export default async function CandidateProfilePage({
   };
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex flex-col gap-4 pb-24 min-[760px]:pb-0">
       <p className="eyebrow">
         <Link href="/roles" className="underline underline-offset-4">
           Roles
@@ -103,10 +115,9 @@ export default async function CandidateProfilePage({
           data-testid="archived-banner"
         >
           <span>
-            <b>Archived.</b> {app.person.name} and every application of theirs are hidden from candidate lists, search, the roles home and
-            committee links. Archived {formatDay(app.archived.at)}
-            {app.archived.byName ? ` by ${app.archived.byName}` : ""}. The purge date is unchanged. Unarchive to make changes: messages,
-            steps and stage moves are paused.
+            <b>Archived.</b> Read-only until you unarchive. {app.person.name} and every application of theirs are hidden from candidate lists,
+            search, the roles home and committee links. Archived {formatDay(app.archived.at)}
+            {app.archived.byName ? ` by ${app.archived.byName}` : ""}. The purge date is unchanged.
           </span>
           {archives ? <UnarchiveButton applicationId={app.id} name={app.person.name} /> : null}
         </div>
@@ -129,17 +140,13 @@ export default async function CandidateProfilePage({
             <b>No email address.</b> {first} can&apos;t get messages from the dashboard, and we can&apos;t check whether {first} already
             applied for another role.
           </span>
-          {manages ? (
-            <Link href={`/roles/${app.role.id}/applications/${app.id}?edit=details`} className="font-semibold underline underline-offset-4">
-              Add email address
-            </Link>
-          ) : null}
+          {manages && !app.archived ? <AddEmailButton /> : null}
         </div>
       )}
 
       <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="profile-header">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <h1 className="text-3xl">{app.person.name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-3 text-base">
               {app.outcome ? (
@@ -162,10 +169,12 @@ export default async function CandidateProfilePage({
                 </>
               )}
               <OriginBadge origin={app.origin} />
-              <span className="text-sm text-[#6d6a66]" data-testid="profile-version">
-                Setup version {app.setupVersion} · added {formatDay(app.createdAt)}
-              </span>
             </div>
+            {app.outcome && app.outcomeReason ? (
+              <p className="mt-2 text-base" data-testid="profile-outcome-reason">
+                <span className="eyebrow">Reason</span> <q className="whitespace-pre-wrap break-words">{app.outcomeReason}</q>
+              </p>
+            ) : null}
             {lastContact ? (
               <p className="mt-2 text-sm" data-testid="profile-last-contact">
                 {lastContact.noContact ? (
@@ -177,57 +186,91 @@ export default async function CandidateProfilePage({
                 )}
               </p>
             ) : null}
-            {app.outcome && app.outcomeReason ? (
-              <p className="mt-2 text-base" data-testid="profile-outcome-reason">
-                <span className="eyebrow">Reason</span>{" "}
-                <q className="whitespace-pre-wrap break-words">{app.outcomeReason}</q>
-              </p>
-            ) : null}
           </div>
-          <div className="flex flex-wrap items-start gap-2">
-            {moves && !app.outcome ? (
-              <MoveMenu
-                candidate={candidate}
-                stages={app.ownStages}
-                currentStageId={app.stage.stageId}
-                setupVersion={app.setupVersion}
-                currentSetupVersion={app.currentSetupVersion}
-              />
-            ) : null}
-            {canReopen ? <ReopenButton candidate={candidate} /> : null}
-            {archives && !app.archived ? (
-              <ArchiveButton applicationId={app.id} name={app.person.name} applicationCount={app.otherApplications.length + 1} />
-            ) : null}
-            {can(staff.appRole, "candidate.delete") ? (
-              <DeleteButton applicationId={app.id} roleId={app.role.id} name={app.person.name} applicationCount={app.otherApplications.length + 1} />
-            ) : null}
+          <div className="flex items-start gap-2">
+            <ProfileActions
+              applicationId={app.id}
+              roleId={app.role.id}
+              personId={app.person.id}
+              name={app.person.name}
+              candidate={candidate}
+              applicationCount={app.otherApplications.length + 1}
+              can={{
+                move: moves && !app.outcome,
+                reopen: canReopen,
+                message: sends,
+                note: can(staff.appRole, "note.write_own") && !app.archived,
+                edit: manages && !app.archived,
+                records: can(staff.appRole, "record.manage"),
+                links: can(staff.appRole, "share_link.manage"),
+                archive: archives && !app.archived,
+                delete: can(staff.appRole, "candidate.delete"),
+              }}
+              email={app.person.email}
+              templates={templates}
+              told={decisionTold}
+              stages={app.ownStages}
+              currentStageId={app.stage.stageId}
+              setupVersion={app.setupVersion}
+              currentSetupVersion={app.currentSetupVersion}
+              details={details}
+              versionLine={`Setup version ${app.setupVersion} · added ${formatDay(app.createdAt)}`}
+              recordsPanel={
+                can(staff.appRole, "record.manage") ? <RecordsCard
+                  records={app.records}
+                  person={{ id: app.person.id, name: app.person.name }}
+                  roleId={app.role.id}
+                  canManage={!app.archived}
+                /> : null
+              }
+              linksPanel={
+                app.shareLinkLabels.length > 0 && can(staff.appRole, "share_link.manage") ? (
+                  <ul className="flex flex-col gap-1.5 text-base" data-testid="profile-share-links">
+                    {app.shareLinkLabels.map((label, i) => (
+                      <li key={i} data-testid="profile-share-link">
+                        {label}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null
+              }
+              otherPanel={
+                app.otherApplications.length > 0 ? (
+                  <div data-testid="other-applications-list">
+                    <ul>
+                      {app.otherApplications.map((o) => (
+                        <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-alabaster py-2 last:border-b-0">
+                          <Link href={`/roles/${o.roleId}/applications/${o.id}`} className="font-semibold text-espresso underline underline-offset-4">
+                            {o.roleTitle}
+                          </Link>
+                          <span className="flex items-center gap-2">
+                            {o.outcome ? <OutcomeBadge outcome={o.outcome} /> : <span className="text-sm">{stageLabelText(o.stage)}</span>}
+                            <span className="text-sm text-[#6d6a66]">{formatMonthYear(o.createdAt)}</span>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mt-2 text-sm text-[#6d6a66]">Details and contact info are shared. Notes, documents and history belong to each application.</p>
+                  </div>
+                ) : null
+              }
+              initialOpen={initialOpen}
+            />
           </div>
         </div>
-        {app.shareLinkLabels.length > 0 ? (
-          <p className="mt-3 flex flex-wrap items-center gap-1.5 text-sm" data-testid="profile-share-links">
-            <span className="eyebrow">On committee links</span>
-            {app.shareLinkLabels.map((label, i) => (
-              <span key={i} className="rounded-sm bg-alabaster px-2 py-0.5 text-xs font-semibold" data-testid="profile-share-link">
-                {label}
-              </span>
-            ))}
-          </p>
-        ) : null}
         <div className="mt-4">
-          <RatingControl applicationId={app.id} rating={app.rating} canRate={rates} />
+          <RatingControl applicationId={app.id} rating={app.rating} canRate={rates && !app.archived} />
         </div>
       </div>
 
       {/* E02-UX-31: two columns; below 760px the cards stack Writeup, Committee, Messages, Notes, Documents, Details, Other applications, History. */}
       <div className="flex flex-col gap-4 min-[760px]:grid min-[760px]:grid-cols-2 min-[760px]:items-start min-[760px]:gap-5">
         <div className="contents min-[760px]:flex min-[760px]:flex-col min-[760px]:gap-4">
-          {app.checklist ? <SafeguardChecklistCard applicationId={app.id} checklist={app.checklist} canManage={manages && !app.outcome} /> : null}
+          {app.checklist ? <SafeguardChecklistCard applicationId={app.id} checklist={app.checklist} canManage={manages && !app.outcome && !app.archived} /> : null}
           <div className="order-3 rounded-lg border border-alabaster bg-white p-5" data-testid="details-card">
             <div className="flex items-center justify-between gap-2">
               <h4 className="m-0">Details</h4>
-              {manages ? (
-                <EditDetailsButton key={one(search.edit) ?? "closed"} details={details} defaultOpen={one(search.edit) === "details"} />
-              ) : null}
+              {manages && !app.archived ? <DetailsEditButton /> : null}
             </div>
             <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-base">
               <dt className="text-sm text-[#6d6a66]">Email</dt>
@@ -243,53 +286,25 @@ export default async function CandidateProfilePage({
             applicationId={app.id}
             applicantName={app.person.name}
             documents={documents}
-            canManage={can(staff.appRole, "document.manage")}
+            canManage={can(staff.appRole, "document.manage") && !app.archived}
             resumeUploadFailed={one(search.notice) === "upload_failed"}
           />
 
-          {app.otherApplications.length > 0 ? (
-            <div className="order-4 rounded-lg border border-alabaster bg-white p-5" data-testid="other-applications">
-              <h4>Other applications</h4>
-              <ul className="mt-2">
-                {app.otherApplications.map((o) => (
-                  <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-alabaster py-2 last:border-b-0">
-                    <Link href={`/roles/${o.roleId}/applications/${o.id}`} className="font-semibold text-espresso underline underline-offset-4">
-                      {o.roleTitle}
-                    </Link>
-                    <span className="flex items-center gap-2">
-                      {o.outcome ? <OutcomeBadge outcome={o.outcome} /> : <span className="text-sm">{stageLabelText(o.stage)}</span>}
-                      <span className="text-sm text-[#6d6a66]">{formatMonthYear(o.createdAt)}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-2 text-sm text-[#6d6a66]">
-                Details and contact info are shared. Notes, documents and history belong to each application.
-              </p>
-            </div>
-          ) : null}
-
-          <RecordsCard
-            records={app.records}
-            person={{ id: app.person.id, name: app.person.name }}
-            roleId={app.role.id}
-            canManage={can(staff.appRole, "record.manage")}
-          />
         </div>
         <div className="contents min-[760px]:flex min-[760px]:flex-col min-[760px]:gap-4">
           <WriteupCard
             applicationId={app.id}
             writeup={app.writeup}
-            canWrite={can(staff.appRole, "writeup.manage")}
-            aiAvailable={aiDraftAvailable() && can(staff.appRole, "writeup.manage")}
+            canWrite={can(staff.appRole, "writeup.manage") && !app.archived}
+            aiAvailable={aiDraftAvailable() && can(staff.appRole, "writeup.manage") && !app.archived}
           />
           <CommitteeCard
             applicationId={app.id}
             feedback={app.committeeFeedback}
             votes={app.votes}
             outcome={app.outcome}
-            canFeedback={can(staff.appRole, "committee_feedback.manage")}
-            canVote={can(staff.appRole, "vote.record")}
+            canFeedback={can(staff.appRole, "committee_feedback.manage") && !app.archived}
+            canVote={can(staff.appRole, "vote.record") && !app.archived}
             canMove={moves}
             candidate={candidate}
             stages={app.ownStages}
@@ -304,25 +319,22 @@ export default async function CandidateProfilePage({
             closed={app.outcome !== null}
             firstName={first}
           />
-          <AssessmentsCard applicationId={app.id} results={app.assessments} canManage={can(staff.appRole, "candidate_step.manage")} firstName={first} />
+          <AssessmentsCard applicationId={app.id} results={app.assessments} canManage={can(staff.appRole, "candidate_step.manage") && !app.archived} firstName={first} />
           <MessagesCard
             applicationId={app.id}
             messages={messages}
             contacts={contacts}
             hasOutcome={app.outcome !== null}
-            decisionTold={decisionTold}
             currentUserId={staff.userId}
             isAdmin={staff.appRole === "admin"}
-            templates={templates}
             canSend={sends}
             email={app.person.email}
             firstName={first}
           />
           <NotesCard
-            applicationId={app.id}
             currentUserId={staff.userId}
             notes={app.notes}
-            canWrite={can(staff.appRole, "note.write_own")}
+            canWrite={can(staff.appRole, "note.write_own") && !app.archived}
           />
           <HistoryCard history={app.history} firstName={first} applied={app.origin === "applied"} />
         </div>

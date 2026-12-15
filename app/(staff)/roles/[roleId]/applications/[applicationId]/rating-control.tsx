@@ -7,8 +7,10 @@ import { RatingBadge } from "../../../badges";
 import { announceSaved, ErrorBox } from "../../../ui";
 
 /**
- * E02-UX-57..60: for the hiring manager and admins, a segmented radio group
- * (one click sets and saves) and Clear; for interviewers, the rating as a badge.
+ * E07-REQ-09 (was E02-UX-57..60): for the hiring manager and admins, the
+ * rating as a dropdown (choosing one sets and saves it; "No rating" clears
+ * it); for interviewers, the rating as a badge. The rating never orders or
+ * filters work.
  */
 export function RatingControl({
   applicationId,
@@ -54,55 +56,25 @@ export function RatingControl({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="eyebrow" id="rating-label">
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="eyebrow" htmlFor="rating-select">
           Rating
-        </span>
-        <div
-          role="radiogroup"
-          aria-labelledby="rating-label"
-          className="inline-flex overflow-hidden rounded-md border border-charcoal"
-          onKeyDown={(e) => {
-            if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].includes(e.key)) return;
-            e.preventDefault();
-            const all = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>("[role=radio]"));
-            const i = all.indexOf(document.activeElement as HTMLButtonElement);
-            const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1;
-            all[(i + step + all.length) % all.length]?.focus();
-          }}
+        </label>
+        <select
+          id="rating-select"
+          value={rating ?? ""}
+          disabled={pending}
+          onChange={(e) => save((e.target.value || null) as ApplicationRating | null)}
+          className="rounded-md border border-charcoal bg-white px-2.5 py-1.5 text-sm font-semibold text-charcoal disabled:cursor-wait"
+          data-testid="rating-select"
         >
-          {applicationRatings.map((r, i) => {
-            const on = rating === r;
-            return (
-              <button
-                key={r}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                tabIndex={on || (rating === null && i === 0) ? 0 : -1}
-                disabled={pending}
-                onClick={() => {
-                  if (!on) save(r);
-                }}
-                className={`border-r border-alabaster px-2.5 py-1.5 text-[13px] last:border-r-0 disabled:cursor-wait ${
-                  on ? "bg-terracotta font-bold text-white enabled:hover:bg-terracotta-hover" : "bg-white font-semibold text-charcoal enabled:hover:bg-alabaster"
-                }`}
-              >
-                {ratingLabel(r)}
-              </button>
-            );
-          })}
-        </div>
-        {rating ? (
-          <button
-            type="button"
-            className="text-[13px] font-semibold text-charcoal underline underline-offset-4 disabled:cursor-not-allowed"
-            disabled={pending}
-            onClick={() => save(null)}
-          >
-            Clear
-          </button>
-        ) : null}
+          <option value="">No rating</option>
+          {applicationRatings.map((r) => (
+            <option key={r} value={r}>
+              {ratingLabel(r)}
+            </option>
+          ))}
+        </select>
       </div>
       {error ? <ErrorBox>{error}</ErrorBox> : null}
     </div>

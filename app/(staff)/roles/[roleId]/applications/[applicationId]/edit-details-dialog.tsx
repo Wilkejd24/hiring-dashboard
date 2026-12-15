@@ -1,48 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
 import { useActionState, useState } from "react";
 import { updateApplicantAction, type FormState } from "../../../actions";
 import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton } from "../../../ui";
 
 type Details = { applicationId: string; name: string; email: string; phone: string; source: string };
 
-/** E02-UX-35, 36: Edit details. An email address of another applicant stays unsaved and names them. */
-export function EditDetailsButton({ details, defaultOpen }: { details: Details; defaultOpen: boolean }) {
-  const [open, setOpen] = useState(defaultOpen);
+/** E02-UX-35, 36: Edit details. An email address of another applicant stays unsaved and names them. Opened from the header's More menu (story 8). */
+export function EditDetailsDialog({ details, open, onClose }: { details: Details; open: boolean; onClose: () => void }) {
   const [saved, setSaved] = useState(false);
-  const router = useRouter();
-  const pathname = usePathname();
-  const close = () => {
-    setOpen(false);
-    // "Add email address" opens the dialog through ?edit=details; drop it on close.
-    if (defaultOpen) router.replace(pathname, { scroll: false });
-  };
-
   return (
     <>
-      <button
-        type="button"
-        className={textButton}
-        onClick={() => {
-          setSaved(false);
-          setOpen(true);
-        }}
-      >
-        Edit
-      </button>
       <p role="status" aria-live="polite" className="sr-only">
         {saved ? "Details saved" : ""}
       </p>
-      <Dialog open={open} onClose={close} title="Edit details" testId="edit-details-dialog">
+      <Dialog open={open} onClose={onClose} title="Edit details" testId="edit-details-dialog">
         {open ? (
           <EditDetailsForm
             details={details}
-            onCancel={close}
+            onCancel={onClose}
             onSaved={() => {
-              setSaved(true);
-              close();
+              // A second save re-announces: clear, then set on the next tick.
+              setSaved(false);
+              setTimeout(() => setSaved(true), 50);
+              onClose();
             }}
           />
         ) : null}

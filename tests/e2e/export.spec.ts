@@ -83,9 +83,9 @@ test("hiring manager downloads a candidate's record as a ZIP from the profile; a
     await add.getByRole("button", { name: "Add candidate" }).click();
     await expect(hm.getByRole("heading", { name: "Pat Export", level: 1 })).toBeVisible();
 
-    const card = hm.getByTestId("records-card");
     const downloading = hm.waitForEvent("download");
-    await card.getByRole("link", { name: "Download record (ZIP)" }).click();
+    await hm.getByRole("button", { name: "More", exact: true }).click();
+    await hm.getByRole("menuitem", { name: "Download record (ZIP)" }).click();
     const download = await downloading;
     expect(download.suggestedFilename()).toMatch(/^candidate-[0-9a-f]{8}-\d{4}-\d{2}-\d{2}\.zip$/);
     const bytes = await readFile(await download.path());

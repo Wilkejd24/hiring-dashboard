@@ -86,17 +86,34 @@ test("an admin deletes a candidate permanently after typing their name; the hiri
     await addCandidate(hm, roleUrl, "Kim Stays", "kim.delete@example.org");
     const spamUrl = await addCandidate(hm, roleUrl, "Spam Bot", "spam.delete@example.org");
     // E06-REQ-37: the hiring manager may archive but not delete.
-    await expect(hm.getByRole("button", { name: "Archive…" })).toBeVisible();
-    await expect(hm.getByRole("button", { name: "Delete permanently…" })).toHaveCount(0);
+    await hm.getByRole("button", { name: "More", exact: true }).click();
+    await expect(hm.getByRole("menuitem", { name: "Archive…" })).toBeVisible();
+    await expect(hm.getByRole("menuitem", { name: "Delete permanently…" })).toHaveCount(0);
+    await hm.keyboard.press("Escape");
     const personId = (await pool.query(`SELECT id FROM person WHERE email = $1`, ["spam.delete@example.org"])).rows[0].id as string;
 
     const admin = await (await browser.newContext()).newPage();
     await signIn(admin, E2E_ADMIN_EMAIL);
     await admin.goto(spamUrl);
-    await admin.getByRole("button", { name: "Delete permanently…" }).click();
+    await admin.getByRole("button", { name: "More", exact: true }).click();
+    // E07-REQ-14: the danger group is last, below a divider.
+    const items = admin.getByTestId("more-menu").getByRole("menuitem");
+    await expect(items.nth((await items.count()) - 2)).toHaveText("Archive…");
+    await expect(items.last()).toHaveText("Delete permanently…");
+    await expect(admin.getByTestId("more-divider")).toBeVisible();
+    // An archived profile keeps Delete permanently… for an admin (archive a mistake, then delete it).
+    await admin.getByRole("menuitem", { name: "Archive…" }).click();
+    await admin.getByTestId("archive-dialog").getByRole("button", { name: "Archive", exact: true }).click();
+    await expect(admin.getByTestId("archived-banner")).toBeVisible();
+    await admin.getByRole("button", { name: "More", exact: true }).click();
+    await expect(admin.getByRole("menuitem", { name: "Archive…" })).toHaveCount(0);
+    await admin.getByRole("menuitem", { name: "Delete permanently…" }).click();
     const dialog = admin.getByTestId("delete-dialog");
     await expect(dialog).toContainText("can't be undone");
-    const confirm = dialog.getByRole("button", { name: "Delete permanently" });
+    const confirm = dialog.getByTestId("delete-confirm");
+    // E07-REQ-15: Clay with white bold text.
+    await expect(confirm).toHaveCSS("background-color", "rgb(178, 103, 87)");
+    await expect(confirm).toHaveCSS("color", "rgb(255, 255, 255)");
     await expect(confirm).toBeDisabled();
     await dialog.getByLabel("Type Spam Bot to confirm").fill("Spam");
     await expect(confirm).toBeDisabled();
