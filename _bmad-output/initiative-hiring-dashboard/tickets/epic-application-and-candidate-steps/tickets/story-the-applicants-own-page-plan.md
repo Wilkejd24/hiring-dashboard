@@ -3,14 +3,14 @@ title: "The applicant's own page"
 type: feature
 ticket: '2'
 created: '2026-12-15'
-status: in-progress
+status: in-review
 baseline_revision: 'd293c545497610aacd6805a9239048eca5c734ed'
 route: full
 route_source: pinned
 risk: high
-review: ''
-review_source: ''
-lenses_ran: []
+review: thorough
+review_source: pinned
+lenses_ran: [blind-hunter, edge-case-hunter, verification-gap, intent-alignment]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-hiring-dashboard/tickets/epic-application-and-candidate-steps/prd-epic-application-and-candidate-steps/prd-epic-application-and-candidate-steps.md
@@ -91,6 +91,34 @@ context:
 - 2026-12-15 (during implementation): BMad HQ added a 4.1 hardening item to this PR: Turnstile siteverify also checks `hostname` (host of `BETTER_AUTH_URL`) and `action` (`apply`, set on the widget); a mismatch is `failed`; tests for both. This reverses 4.1 review row #20 (rejected then as low) at the coordinator's request. Replayed tokens need no change (Turnstile rejects them).
 
 ## Review Triage Log
+
+### Pass 1 (2026-12-15) — thorough: blind-hunter, edge-case-hunter, verification-gap, intent-alignment
+
+Counts: high 1, medium 7, low 6 kept (all patch); rejected 5; deferred 1. The verbatim intent was passed to two lenses as a file path rather than inline (same text; saves context).
+
+| # | Finding (lenses) | Verdict | Route | Evidence / action |
+|---|---|---|---|---|
+| 1 | Anyone knowing an applicant's email can kill their live link and cookie through link again or a repeat application; a failed/unqueued email leaves no working link (blind, edge) | high | patch | `issueLinkTx` sets `replaced_at` on the live link at issue time. Fix: links coexist; opening one ends the others. Keeps D3's intent (old forwarded links die once the applicant uses the new one) — reported to BMad HQ as a mechanics change. |
+| 2 | Allowed applicant events (page view per load, open per scanner hit) grow the append-only audit log without bound (blind) | medium | patch | Recorded on every request. Once per link per hour. |
+| 3 | Dead cookie never cleared; every visit re-refuses and records (blind, edge) | medium | patch | Server component can't clear cookies. `/my/forget` route. |
+| 4 | `/my` with no cookie says the link stopped working (blind) | medium | patch | Same `ExpiredContent` for `none`. Separate text. |
+| 5 | Link-again body read before size check; chars not bytes (blind, edge) | low | patch | 411 when no length; byte compare. |
+| 6 | Refused page with missing view not recorded (blind, edge) | medium | patch | `getApplicantPage` null branch. Record `unknown`. |
+| 7 | BETTER_AUTH_URL unset → 500 only for known emails, revealing who applied (edge) | medium | patch | URL built inside the known-email branch. Resolve first; same answer. |
+| 8 | Repeat branch: link email failure breaks the same answer and rolls back `apply_repeated` (edge) | medium | patch | Audit write moved into the link transaction. Separate try/catch. |
+| 9 | Cookie `Secure` decided from request.url (edge) | low | patch | Behind a proxy it can be http. Use BETTER_AUTH_URL's scheme. |
+| 10 | Database outage on open shows "link doesn't work" (edge) | low | patch | 503 page. |
+| 11 | Widget `data-action` never tested though the server requires it (verification-gap) | medium | patch | Pre-verified. Render test. |
+| 12 | Refusal cap untested for applicant events (verification-gap) | medium | patch | Pre-verified. Test added. |
+| 13 | Repeat on an expired application untested (verification-gap) | low | patch | Pre-verified. Test added. |
+| 14 | Closed page text never rendered in a test (verification-gap, intent) | low | patch | Pre-verified. e2e decline + reload. |
+| 15 | Turnstile hostname compares one host; dummy keys fail (blind, edge) | low | patch (doc) | Coordinator asked for BETTER_AUTH_URL's host; preview uses real keys. README note only. |
+| 16 | No prune or purge of `applicant_link` rows (blind) | medium | defer | Rows grow only via rate-limited link again; retention and purge belong to Epic 6 (AD-8). `_bmad-output/deferred-work.md`. |
+| 17 | Email lookup scans `person` (blind) | false | reject | `person_email_lower_idx` is a unique index on `lower(email)` (`src/core/schema.ts`). |
+| 18 | Cookie Max-Age 30 days while link may live longer (edge) | low | reject | The applicant reopens the emailed link or asks again; no data risk. |
+| 19 | `key={i}` on the document list (blind) | low | reject | Static list, no reordering. |
+| 20 | Access log shows mixed actors for link again (blind) | low | reject | Documented: public request, system send; ids tie them. |
+| 21 | Message rows hold `to_email` (intent e) | false | reject | Epic 5's table by its design and BMad HQ's ruling; E04-REQ-40 is about the token and logs. Tokens are redacted. |
 
 ## Design Notes
 
