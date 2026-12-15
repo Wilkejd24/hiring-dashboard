@@ -3,14 +3,14 @@ title: 'Share candidates by private link'
 type: feature
 ticket: 3
 created: '2026-12-15'
-status: in-progress
+status: in-review
 baseline_revision: '5087d59'
 route: full
 route_source: auto
 risk: high
-review: ''
-review_source: ''
-lenses_ran: []
+review: thorough
+review_source: pinned
+lenses_ran: [security, edge-cases, acceptance]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/tickets/story-share-candidates-by-private-link.md
