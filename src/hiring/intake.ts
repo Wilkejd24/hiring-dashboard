@@ -86,11 +86,11 @@ export async function applyKeys(ip: string | null, email: string | null, roleId:
 
 export type RateCheck = "ok" | "rate_ip" | "rate_email";
 
-async function countSince(tx: Tx, keyHash: string, since: Date): Promise<number> {
+async function countSince(tx: Tx, kind: schema.IntakeAttemptKind, keyHash: string, since: Date): Promise<number> {
   const [row] = await tx
     .select({ n: count() })
     .from(schema.intakeAttempt)
-    .where(and(eq(schema.intakeAttempt.kind, "apply"), eq(schema.intakeAttempt.keyHash, keyHash), gte(schema.intakeAttempt.createdAt, since)));
+    .where(and(eq(schema.intakeAttempt.kind, kind), eq(schema.intakeAttempt.keyHash, keyHash), gte(schema.intakeAttempt.createdAt, since)));
   return Number(row?.n ?? 0);
 }
 
@@ -103,11 +103,39 @@ async function countSince(tx: Tx, keyHash: string, since: Date): Promise<number>
 export async function checkRateTx(tx: Tx, keys: { address: string | null; emailRole: string | null }, now: Date = new Date()): Promise<RateCheck> {
   const present = [keys.address, keys.emailRole].filter((k): k is string => Boolean(k)).sort();
   for (const k of present) await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${k}, 0))`);
-  if (keys.address && (await countSince(tx, keys.address, new Date(now.getTime() - HOUR_MS))) >= APPLY_PER_ADDRESS_PER_HOUR) return "rate_ip";
-  if (keys.emailRole && (await countSince(tx, keys.emailRole, new Date(now.getTime() - DAY_MS))) >= APPLY_PER_EMAIL_ROLE_PER_DAY) return "rate_email";
+  if (keys.address && (await countSince(tx, "apply", keys.address, new Date(now.getTime() - HOUR_MS))) >= APPLY_PER_ADDRESS_PER_HOUR) return "rate_ip";
+  if (keys.emailRole && (await countSince(tx, "apply", keys.emailRole, new Date(now.getTime() - DAY_MS))) >= APPLY_PER_EMAIL_ROLE_PER_DAY) return "rate_email";
   if (present.length > 0) {
     await tx.insert(schema.intakeAttempt).values(present.map((keyHash) => ({ id: uuidv7(), kind: "apply" as const, keyHash, createdAt: now })));
   }
+  return "ok";
+}
+
+/** E04-REQ-19 (AD-E4-4): "Email me my link again" per network address an hour. */
+export const LINK_AGAIN_PER_ADDRESS_PER_HOUR = 10;
+/** E04-REQ-19 (AD-E4-4): "Email me my link again" per email an hour. */
+export const LINK_AGAIN_PER_EMAIL_PER_HOUR = 3;
+
+/** The keys one "link again" request counts against: its network address, and its email. */
+export async function linkAgainKeys(ip: string | null, email: string) {
+  return {
+    address: ip ? await intakeKeyHash(`ip:${ip}`) : null,
+    email: await intakeKeyHash(`email:${email.trim().toLowerCase()}`),
+  };
+}
+
+/**
+ * E04-REQ-19: refuses the 11th "link again" from one address in an hour and
+ * the 4th for one email in an hour (kind `link_again`). An allowed request is
+ * counted before anything is issued; a refused one is not.
+ */
+export async function checkLinkAgainRateTx(tx: Tx, keys: { address: string | null; email: string }, now: Date = new Date()): Promise<RateCheck> {
+  const present = [keys.address, keys.email].filter((k): k is string => Boolean(k)).sort();
+  for (const k of present) await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`link_again:${k}`}, 0))`);
+  const since = new Date(now.getTime() - HOUR_MS);
+  if (keys.address && (await countSince(tx, "link_again", keys.address, since)) >= LINK_AGAIN_PER_ADDRESS_PER_HOUR) return "rate_ip";
+  if ((await countSince(tx, "link_again", keys.email, since)) >= LINK_AGAIN_PER_EMAIL_PER_HOUR) return "rate_email";
+  await tx.insert(schema.intakeAttempt).values(present.map((keyHash) => ({ id: uuidv7(), kind: "link_again" as const, keyHash, createdAt: now })));
   return "ok";
 }
 

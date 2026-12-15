@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getJob, NOT_TAKING_APPLICATIONS, turnstileSiteKey } from "@/src/access/public";
+import { getJob, NOT_TAKING_APPLICATIONS, TURNSTILE_ACTION, turnstileSiteKey } from "@/src/access/public";
 import { HIRING_PROCESS } from "@/src/hiring/model";
 import { ApplyForm } from "./apply-form";
 
@@ -67,7 +67,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ roleId: 
         <h2 id="apply-title" className="text-xl">
           Apply
         </h2>
-        <ApplyForm roleId={job.id} roleTitle={job.title} siteKey={turnstileSiteKey()} />
+        <ApplyForm roleId={job.id} roleTitle={job.title} siteKey={turnstileSiteKey()} turnstileAction={TURNSTILE_ACTION} />
       </section>
     </article>
   );
