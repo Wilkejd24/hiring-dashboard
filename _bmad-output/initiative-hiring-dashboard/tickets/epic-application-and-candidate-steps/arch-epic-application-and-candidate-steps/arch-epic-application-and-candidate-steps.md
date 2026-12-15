@@ -42,11 +42,11 @@ Local decisions are numbered **AD-E4-n** so the parallel Epics 3 and 5 cannot co
 - Coordination: Epic 3 adds a share-link actor to the same union; whichever merges second rebases the union (one line).
 
 ### AD-E4-2 — Personal link: random token, hash stored, exchanged for a path-scoped cookie
-- Table `applicant_link` (S2): `id`, `application_id`, `token_hash` (hex SHA-256, unique), `created_at`, `replaced_at` null. One live link per application (partial unique index where `replaced_at is null`).
+- Table `applicant_link` (S2): `id`, `application_id`, `token_hash` (hex SHA-256, unique), `created_at`, `replaced_at` null. Several unopened links may coexist (index on `application_id`); opening one sets `replaced_at` on every other link of its application (hiring manager, 2026-12-15).
 - Token: 32 random bytes, base64url. Never stored, logged, put in an audit event or a Message row.
-- Valid when not replaced and the application has no outcome, or `decided_at` is within 30 days.
+- Valid when not replaced (no newer link of the application opened) and the application has no outcome, or `decided_at` is within 30 days.
 - The email links to `GET /my/open/<token>`. The route checks the token, sets cookie `hd_applicant` (the token; `HttpOnly; Secure; SameSite=Lax; Path=/my; Max-Age=2592000`) and redirects 303 to `/my`, so the token leaves the address bar and history (E04-REQ-21). A refused token sets no cookie and redirects to `/my/expired`.
-- "Email me my link again" (`POST /my/link-again`, email only) replaces the live link of each of that person's live applications and emails the new ones; the answer is identical whatever the email.
+- "Email me my link again" (`POST /my/link-again`, email only) issues and emails a new link for each of that person's live applications, ending nothing until a new link is opened; the answer is identical whatever the email.
 - `/my/*` responses: `Cache-Control: private, no-store`, global noindex.
 
 ### AD-E4-3 — Intake is one multipart request, checked cheapest first

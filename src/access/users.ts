@@ -76,7 +76,7 @@ export async function createUser(actor: Actor | null, input: unknown): Promise<A
         record: { type: "user", id: (u) => u.id },
         details: (u) => ({ email: u.email, name: u.name, appRole: u.appRole }),
       },
-      (tx) => createUserTx(tx, parsed.data),
+      (tx, allowed) => createUserTx(tx, allowed.userId, parsed.data),
     );
     return ok(created);
   } catch (error) {
@@ -112,8 +112,8 @@ export async function updateUser(actor: Actor | null, id: string, input: unknown
         record: { type: "user", id },
         details: (r) => ({ from: r.from, to: r.to }),
       },
-      async (tx) => {
-        const change = await updateUserTx(tx, id, parsed.data);
+      async (tx, allowed) => {
+        const change = await updateUserTx(tx, allowed.userId, id, parsed.data);
         if (!change) return null;
         if (!change.changed) {
           unchanged = change.user;
@@ -156,8 +156,8 @@ export async function setUserActive(actor: Actor | null, id: string, input: unkn
         record: { type: "user", id },
         details: (r) => ({ from: { active: r.from }, to: { active } }),
       },
-      async (tx) => {
-        const change = await setUserActiveTx(tx, id, active);
+      async (tx, allowed) => {
+        const change = await setUserActiveTx(tx, allowed.userId, id, active);
         if (!change) return null;
         if (!change.changed) {
           unchanged = change.user;

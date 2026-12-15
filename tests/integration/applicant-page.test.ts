@@ -175,7 +175,7 @@ describe("story 4.2: the applicant's own page", () => {
     const page = await getApplicantPage(token, { ip: "203.0.113.7" });
     expect(page.state).toBe("ok");
     if (page.state !== "ok") return;
-    expect(Object.keys(page.view).sort()).toEqual(["closed", "documents", "roleTitle", "submittedAt"]);
+    expect(Object.keys(page.view).sort()).toEqual(["applicationId", "closed", "documents", "roleTitle", "steps", "submittedAt"]);
     expect(page.view).toMatchObject({ roleTitle: "Youth Pastor", closed: false, documents: [{ name: RESUME_NAME }] });
 
     const [link] = await getDb().select().from(applicantLink);
@@ -185,7 +185,7 @@ describe("story 4.2: the applicant's own page", () => {
       actorUserId: null,
       outcome: "allowed",
       recordId: applicationId,
-      details: { applicationId, linkId: link.id, documentCount: 1, closed: false, actor: "applicant" },
+      details: { applicationId, linkId: link.id, documentCount: 1, closed: false, stepCount: 0, actor: "applicant" },
     });
     // Opened twice within the hour: recorded once.
     expect((await auditEvents()).filter((e) => e.action === "applicant_link.opened")).toHaveLength(1);
