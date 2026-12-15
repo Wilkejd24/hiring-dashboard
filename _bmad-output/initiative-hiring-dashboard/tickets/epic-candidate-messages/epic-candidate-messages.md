@@ -73,6 +73,6 @@ E05-REQ-01 to E05-REQ-40, in the epic PRD's Requirements.
 
 ## Notes
 
-- Decision: 2026-12-15 refined headless by John (PRD), Winston (arch) and Sofia (stories) for BMad HQ. HM-Q1..Q9 sent to BMad HQ with recommendations; the recommendations stand until answered (E05-OQ-1).
+- Decision: 2026-12-15 refined headless by John (PRD), Winston (arch) and Sofia (stories) for BMad HQ. HM-Q1..Q9 decided by the hiring manager 2026-12-15: the recommended answers.
 - Decision: 2026-12-15 migration order: 5.1 adds the first comms migration, 5.3 the second; each is renumbered after merging origin/main before its PR (Epics 3 and 4 build in parallel; retro A6).
-- Person step P1: `EMAIL_FROM` on the church's verified domain before real candidates (D10).
+- Person step P1: check or set the `EMAIL_FROM` Worker secret to `<name>@mail.ccconbell.com` (Resend domain verified 2026-12-08) before real candidates (D10).

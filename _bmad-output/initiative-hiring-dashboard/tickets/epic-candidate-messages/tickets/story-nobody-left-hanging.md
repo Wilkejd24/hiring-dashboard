@@ -60,4 +60,4 @@ Verify: On the deployed preview, a test candidate imported with no outcome into 
 
 ## Notes
 
-- Decision: 2026-12-15 adopted from the epic PRD's slice map. HM-Q1..Q9 recommendations in force until the hiring manager answers (E05-OQ-1).
+- Decision: 2026-12-15 adopted from the epic PRD's slice map. HM-Q1..Q9 decided by the hiring manager 2026-12-15: the recommended answers.

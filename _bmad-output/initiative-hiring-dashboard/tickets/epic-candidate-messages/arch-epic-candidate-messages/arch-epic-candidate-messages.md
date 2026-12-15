@@ -146,4 +146,4 @@ E04 records its acknowledgment through `createMessageTx` + the same settle step,
 
 ## Person steps
 
-- P1 (launch, D10): set `EMAIL_FROM` to an address on the church's verified domain in Resend before real candidates. Until then sends to anyone but the Resend account owner fail and are recorded as Failed.
+- P1 (D10): check or set the `EMAIL_FROM` Worker secret to `<name>@mail.ccconbell.com` (Resend domain verified 2026-12-08). While it is Resend's test sender, sends to anyone but the account owner fail and are recorded as Failed.

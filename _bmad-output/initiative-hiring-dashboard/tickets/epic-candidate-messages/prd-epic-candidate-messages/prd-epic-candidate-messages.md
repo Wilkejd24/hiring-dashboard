@@ -16,7 +16,7 @@ sources:
 
 # Candidate messages
 
-Lean PRD (John, headless). Decisions marked **[HM-Qn]** follow the recommendation sent to the hiring manager through BMad HQ on 2026-12-15; they stand until the hiring manager answers otherwise.
+Lean PRD (John, headless). Decisions marked **HM-Qn** were decided by the hiring manager on 2026-12-15 (the recommended answers, relayed by BMad HQ).
 
 ## Table of Contents
 
@@ -53,7 +53,7 @@ Lean PRD (John, headless). Decisions marked **[HM-Qn]** follow the recommendatio
 | D7 | Interviewers see messages and logged contacts on a profile; only `message.send` (hiring manager, admin) sends, logs contact or edits templates. | HM-Q7 |
 | D8 | A logged contact can be marked "This was the decision"; it counts as told for OKR-2. | HM-Q8 |
 | D9 | Withdrew applications need no decision message; they are left out of the count. | HM-Q9 |
-| D10 | Until the church's email domain is set on `EMAIL_FROM`, real candidates can't receive mail (Resend's test sender reaches only the account owner). Sends to anyone else are recorded as Failed. | Arch spine open question "Email domain" |
+| D10 | Candidate email sends from the church's verified Resend domain `mail.ccconbell.com` (verified 2026-12-08). `EMAIL_FROM` must use an address at that domain; with Resend's test sender, sends to anyone but the account owner fail and are recorded as Failed. | Arch spine open question "Email domain" (resolved 2026-12-15) |
 
 ## Journeys
 
@@ -131,7 +131,7 @@ Lean PRD (John, headless). Decisions marked **[HM-Qn]** follow the recommendatio
 | Retry after a timeout that actually delivered | The email service gets the message id as an idempotency key, so a retry within 24 hours does not deliver twice. |
 | Body contains `<b>` or a URL | Sent as text: the HTML copy escapes it; mail apps may still link bare URLs. |
 | Templates referencing the role | `{role title}` is the role's current title at send time. |
-| Test sender (D10) | Resend refuses recipients other than the account owner: the message is Failed with "The email service refused this address." |
+| Test sender (D10) | If `EMAIL_FROM` is still Resend's test sender, Resend refuses recipients other than the account owner: the message is Failed. |
 | Logged contact dated in the future | Refused. |
 
 ## Instrumentation
@@ -181,5 +181,6 @@ Build order: S1 first (smallest useful: one message out, recorded). S2, S3 and S
 
 | ID | Question | Owner | Needed by |
 |---|---|---|---|
-| E05-OQ-1 | Answers to HM-Q1 to Q9 (recommendations in force meanwhile) | Hiring manager | Before each story's PR merges |
-| E05-OQ-2 | Church email domain for `EMAIL_FROM` (D10) | Hiring manager | Launch check, before real candidates |
+| E05-OQ-2 | Person step: check or set the `EMAIL_FROM` Worker secret to `<name>@mail.ccconbell.com` (D10) | Hiring manager / BMad HQ | Before the first real candidate message |
+
+Closed: E05-OQ-1 (HM-Q1..Q9) decided 2026-12-15: the recommended answers.
