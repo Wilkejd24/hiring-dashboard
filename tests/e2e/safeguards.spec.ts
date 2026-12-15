@@ -89,7 +89,7 @@ test("works-with-minors checklist: the background check gates Record hire", asyn
   await newRole.getByLabel("Works with minors").check();
   await newRole.getByRole("button", { name: "Create draft" }).click();
   await expect(hm).toHaveURL(/\/roles\/[0-9a-f-]+\/setup$/);
-  await hm.getByRole("button", { name: "Role status ▾" }).click();
+  await hm.getByRole("button", { name: "Role menu" }).click();
   await hm.getByRole("menuitem", { name: "Open role…" }).click();
   await hm.getByTestId("status-dialog").getByRole("button", { name: "Open role" }).click();
   await expect(hm.getByTestId("role-status").first()).toHaveText("Open");

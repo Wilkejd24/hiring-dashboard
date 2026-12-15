@@ -93,7 +93,7 @@ test("hiring manager shares two candidates; a committee member reads them on a p
     await hm.getByTestId("new-role-dialog").getByRole("button", { name: "Create draft" }).click();
     await expect(hm).toHaveURL(/\/setup$/);
     const roleUrl = hm.url().replace(/\/setup$/, "");
-    await hm.getByRole("button", { name: "Role status ▾" }).click();
+    await hm.getByRole("button", { name: "Role menu" }).click();
     await hm.getByRole("menuitem", { name: "Open role…" }).click();
     await hm.getByTestId("status-dialog").getByRole("button", { name: "Open role" }).click();
     await expect(hm.getByTestId("role-status").first()).toHaveText("Open");
@@ -111,7 +111,14 @@ test("hiring manager shares two candidates; a committee member reads them on a p
     await expect(hm.getByTestId("saved-message")).toHaveText("Writeup saved");
 
     // E03-REQ-15, 16, 18: create "Personnel committee" with Sam and Kim; the address is shown once.
+    // Story 7.7 (E07-REQ-83..85): Share with committee in the ⋯ menu opens the Committee link tab with the create dialog.
     await hm.goto(roleUrl);
+    await hm.getByRole("button", { name: "Role menu" }).click();
+    await hm.getByRole("menuitem", { name: "Share with committee" }).click();
+    await expect(hm).toHaveURL(/\/committee\?new=1$/);
+    await expect(hm.getByTestId("share-link-dialog")).toBeVisible();
+    await expect(hm.getByTestId("share-links-card")).toHaveCount(1);
+    await hm.goto(`${roleUrl}/committee`);
     const card = hm.getByTestId("share-links-card");
     await expect(card.getByTestId("link-opened-count")).toHaveText("Opened through a link: 0");
     // OKR-3 (hiring manager, 2026-12-15): the emailed-attachment count sits beside it while the role is open.
@@ -170,8 +177,10 @@ test("hiring manager shares two candidates; a committee member reads them on a p
     expect((await download).suggestedFilename()).toBe("Sam resume.pdf");
 
     // E03-REQ-24, 35: the hiring manager sees the viewer and the opened count.
-    await hm.goto(roleUrl);
+    await hm.goto(`${roleUrl}/committee`);
+    await expect(card.getByTestId("share-link-viewer")).toHaveCount(1);
     await expect(card.getByTestId("share-link-viewer")).toContainText("Ruth Elder");
+    await expect(card.getByTestId("share-link-viewer")).toContainText("1 open");
     await expect(card.getByTestId("link-opened-count")).toHaveText("Opened through a link: 1");
 
     // E03-REQ-21, 22: revoke; the open page, a reload and a new open all show the dead page.

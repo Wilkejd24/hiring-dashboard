@@ -121,7 +121,7 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   await expect(hm.getByLabel("Stage 2 name")).toHaveValue("First interview");
 
   // E02-REQ-06: open the role (version 1 locks).
-  await hm.getByRole("button", { name: "Role status ▾" }).click();
+  await hm.getByRole("button", { name: "Role menu" }).click();
   await hm.getByRole("menuitem", { name: "Open role…" }).click();
   await expect(hm.getByText("Opening saves these stages as setup version 1.")).toBeVisible();
   await hm.getByTestId("status-dialog").getByRole("button", { name: "Open role" }).click();
@@ -209,7 +209,7 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
 
   // E02-REQ-41, 49, OKR-3: Mark filled needs the count and, with 2 open applications, one decline reason;
   // the summary on the role page says who and when; the count shows on the home row.
-  await hm.getByRole("button", { name: "Role status ▾" }).click();
+  await hm.getByRole("button", { name: "Role menu" }).click();
   await hm.getByRole("menuitem", { name: "Mark filled…" }).click();
   const closeOut = hm.getByTestId("status-dialog");
   await expect(closeOut.getByTestId("close-out-count")).toContainText("2 open applications will be declined with the reason below.");
@@ -224,7 +224,10 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   await expect(hm.getByTestId("close-out-summary")).toHaveText(
     new RegExp(`^Filled [A-Z][a-z]{2} \\d{1,2}(, \\d{4})? by ${HM_NAME} · Emailed attachments during this hire: 2 · 2 open applications declined: “Position filled\\.”$`),
   );
-  await expect(hm.getByRole("button", { name: "Role status ▾" })).toHaveCount(0);
+  // A Filled role has no status changes, and no Import or Share (E07-REQ-75, 83): the menu keeps only Setup.
+  await hm.getByRole("button", { name: "Role menu" }).click();
+  await expect(hm.getByRole("menuitem")).toHaveText(["Setup"]);
+  await hm.keyboard.press("Escape");
   await hm.goto("/roles");
   // Other specs (decisions.spec.ts) may fill roles of their own first: the count matches the group's rows.
   const endedSummary = hm.getByText(/^Filled and closed · \d+$/);
@@ -250,7 +253,7 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   await chad.goto(roleUrl);
   await expect(chad.getByTestId("candidate-row")).toHaveCount(2);
   await expect(chad.getByTestId("candidate-row").filter({ hasText: "Declined" })).toHaveCount(2);
-  await expect(chad.getByRole("button", { name: "Role status ▾" })).toHaveCount(0);
+  await expect(chad.getByRole("button", { name: "Role menu" })).toHaveCount(0);
   await expect(chad.getByRole("button", { name: "+ Add candidate" })).toHaveCount(0);
   await chad.goto(`${roleUrl}/setup`);
   await expect(chad.getByTestId("role-details-readonly")).toBeVisible();

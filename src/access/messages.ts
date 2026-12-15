@@ -543,12 +543,15 @@ export async function correctContact(actor: Actor | null, contactId: string, inp
 export type { DecisionRecipient };
 export { BATCH_TOO_BIG, ROLE_NOT_ENDED };
 
+/** E07-REQ-87: Open and On hold roles. */
+const isLiveRole = (status: string) => status === "open" || status === "on_hold";
+
 export type DecisionBatchScreen = DecisionBatchContext & { recipients: DecisionRecipient[] };
 
 /**
  * E05-REQ-34, 35, 39: the role, its active decision templates and every
  * application that still needs a decision message. Null when the role is
- * unknown; "not_ended" (no event) when it isn't Filled or Closed. Event
+ * unknown; "not_ended" (no event) when it isn't Filled or Closed and (for an Open or On hold role) nobody needs a decision message. Event
  * `message.batch_opened` on the role, with the count.
  */
 export async function listDecisionRecipients(actor: Actor | null, roleId: string, now: Date = new Date()): Promise<DecisionBatchScreen | "not_ended" | null> {
@@ -566,11 +569,13 @@ export async function listDecisionRecipients(actor: Actor | null, roleId: string
     async (tx, a) => {
       const context = await decisionBatchContextTx(tx, roleId, a.userId);
       if (!context) return null;
-      if (!isEndedRole(context.role.status)) {
+      const recipients = await needsDecisionTx(tx, roleId, now);
+      // E07-REQ-87: an Open or On hold role opens the batch too, whenever anyone needs a decision message.
+      if (!isEndedRole(context.role.status) && !(isLiveRole(context.role.status) && recipients.length > 0)) {
         notEnded = true;
         return null;
       }
-      return { ...context, recipients: await needsDecisionTx(tx, roleId, now) };
+      return { ...context, recipients };
     },
   );
   return notEnded ? "not_ended" : screen;
@@ -732,7 +737,7 @@ export async function sendDecisionBatch(
       async (tx, a) => {
         userId = a.userId;
         const c = await decisionBatchContextTx(tx, roleId, a.userId);
-        if (c && !isEndedRole(c.role.status)) throw new HiringInputError("invalid_input", ROLE_NOT_ENDED);
+        if (c && !isEndedRole(c.role.status) && !isLiveRole(c.role.status)) throw new HiringInputError("invalid_input", ROLE_NOT_ENDED);
         if (c && templateId && !c.templates.some((t) => t.id === templateId)) throw new HiringInputError("not_found", TEMPLATE_NOT_FOUND);
         loaded = c;
         return null;

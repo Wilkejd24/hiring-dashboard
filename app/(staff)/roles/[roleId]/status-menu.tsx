@@ -25,17 +25,29 @@ const MENU: Record<RoleStatus, Item[]> = {
   filled: [],
 };
 
+/** One link of the role menu (E07-REQ-83). */
+export type RoleMenuLink = { href: string; label: string };
+
+/**
+ * The role header's ⋯ menu (E07-REQ-83): the status changes the diagram allows
+ * from here (hiring managers only), then links to Setup, Import, Share with
+ * committee, Send decision messages and View public page, each only when it applies.
+ */
 export function RoleStatusMenu({
   roleId,
   title,
   status,
   openCount,
+  canChangeStatus = true,
+  links = [],
 }: {
   roleId: string;
   title: string;
   status: RoleStatus;
   /** Open applications a close-out would decline (E02-UX-16). */
   openCount: number;
+  canChangeStatus?: boolean;
+  links?: RoleMenuLink[];
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [dialog, setDialog] = useState<Item | null>(null);
@@ -67,8 +79,8 @@ export function RoleStatusMenu({
     };
   }, [menuOpen]);
 
-  const items = MENU[status];
-  if (items.length === 0) return null;
+  const items = canChangeStatus ? MENU[status] : [];
+  if (items.length === 0 && links.length === 0) return null;
   const menuError = state && !state.ok ? state.error.message : null;
 
   return (
@@ -87,12 +99,13 @@ export function RoleStatusMenu({
           }
         }}
       >
-        Role status ▾
+        <span aria-hidden="true">⋯</span>
+        <span className="sr-only">Role menu</span>
       </button>
       {menuOpen ? (
         <div
           role="menu"
-          aria-label="Role status"
+          aria-label="Role menu"
           className="absolute top-10 right-0 z-10 min-w-56 rounded-lg border border-[#cfc4ad] bg-white py-1.5 shadow-[0_8px_24px_rgba(48,47,46,0.15)]"
           onKeyDown={(e) => {
             const all = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[role=menuitem]"));
@@ -130,6 +143,12 @@ export function RoleStatusMenu({
               </button>
             ),
           )}
+          {items.length > 0 && links.length > 0 ? <hr className="my-1 border-alabaster" /> : null}
+          {links.map((l) => (
+            <a key={l.href} href={l.href} role="menuitem" className="block px-3.5 py-2 text-sm text-charcoal no-underline hover:bg-porcelain">
+              {l.label}
+            </a>
+          ))}
         </div>
       ) : null}
       {menuError ? <ErrorBox>{menuError}</ErrorBox> : null}

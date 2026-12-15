@@ -39,7 +39,7 @@ vi.mock("@/src/hiring/history", async (importOriginal) => {
   };
 });
 
-const { listDecisionRecipients, listMessages, retryMessage, sendDecisionBatch, BATCH_TOO_BIG, ROLE_NOT_ENDED } = await import("@/src/access/messages");
+const { listDecisionRecipients, listMessages, retryMessage, sendDecisionBatch, BATCH_TOO_BIG } = await import("@/src/access/messages");
 const { getRole } = await import("@/src/access/roles");
 const { withinBusinessDays } = await import("@/src/comms/business-days");
 const { loggedContact, message } = await import("@/src/comms/schema");
@@ -213,16 +213,18 @@ describe("close the loop", () => {
     expect((await getRole(hm, roleId))!.decisionReadout).toEqual({ decided: 2, told: 2, toldWithin: 1, waiting: 0 });
   });
 
-  it("D5: only Filled or Closed roles: an Open role's batch is refused", async () => {
+  it("E07-REQ-87 (was D5): an Open role's batch opens once anyone needs a decision message, and stays refused before that", async () => {
     const { hm, roleId } = await setup();
-    const a = await decided(hm, roleId, "Ana Lopez", "declined");
+    // Nobody decided yet: refused, nothing recorded.
     expect(await listDecisionRecipients(hm, roleId)).toBe("not_ended");
-    expect(await sendDecisionBatch(hm, roleId, batch([{ applicationId: a }]), fast)).toMatchObject({
-      ok: false,
-      error: { code: "invalid_input", message: ROLE_NOT_ENDED },
-    });
-    expect(await ownerDb().select().from(message)).toHaveLength(0);
     expect((await auditEvents()).filter((e) => e.action.startsWith("message.batch"))).toHaveLength(0);
+    // One declined and not told: the Open role's batch lists them and sends.
+    const a = await decided(hm, roleId, "Ana Lopez", "declined");
+    const screen = await listDecisionRecipients(hm, roleId);
+    expect(screen).not.toBe("not_ended");
+    expect(screen).toMatchObject({ recipients: [{ applicationId: a, personName: "Ana Lopez" }] });
+    expect(await sendDecisionBatch(hm, roleId, batch([{ applicationId: a }]), fast)).toMatchObject({ ok: true });
+    expect(await ownerDb().select().from(message)).toHaveLength(1);
   });
 
   it("E05-REQ-34..37, INV-8, INV-9: A Sent, B skipped (no email), C Failed with Try again; each filled in for its recipient", async () => {
