@@ -197,6 +197,18 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   await expect(hm.getByTestId("documents-card")).toContainText(RESUME_NAME);
   await expect(hm.getByTestId("history-card")).toContainText(`Theodora applied`);
 
+  // E04-REQ-20, INV-8 (story 4.6): a document the hiring manager uploads is not on the applicant's page.
+  const staffDocs = hm.getByTestId("documents-card");
+  await staffDocs.getByTestId("document-file-input").setInputFiles([
+    { name: "Interview notes.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% notes\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n") },
+  ]);
+  await expect(staffDocs.getByTestId("document-row")).toHaveCount(2);
+  await expect(staffDocs).toContainText("Interview notes.pdf");
+  await applicant.reload();
+  await expect(applicant.getByTestId("applicant-documents")).toContainText(RESUME_NAME);
+  await expect(applicant.getByTestId("applicant-documents")).not.toContainText("Interview notes");
+  expect(await applicant.getByTestId("applicant-page").innerText()).not.toContain("Interview notes");
+
   // E04-REQ-20: the hiring manager declines; the applicant's page says closed, with no reason.
   const DECLINE_REASON = "Needs more worship leading experience";
   await hm.getByRole("button", { name: "Move ▾" }).click();

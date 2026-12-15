@@ -1,9 +1,11 @@
 import { eq } from "drizzle-orm";
+import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { POST as applyRoute } from "@/app/(apply)/jobs/[roleId]/apply/route";
 import { POST as linkAgainRoute, GET as linkAgainGet } from "@/app/(apply)/my/link-again/route";
 import { GET as forgetRoute } from "@/app/(apply)/my/forget/route";
 import { GET as openRoute } from "@/app/(apply)/my/open/[token]/route";
+import { POST as stepRoute } from "@/app/(apply)/my/steps/[stepId]/route";
 import {
   getApplicantPage,
   LINK_AGAIN_CONFIRMATION,
@@ -12,10 +14,12 @@ import {
   LINK_PERSONAL_NOTE,
   requestLinkAgain,
 } from "@/src/access/applicant";
+import { listDocuments, uploadDocument } from "@/src/access/documents";
 import { INTAKE_CONFIRMATION } from "@/src/access/public";
 import { updateRolePublic } from "@/src/access/roles";
+import { saveSteps, sendStep } from "@/src/access/steps";
 import { message } from "@/src/comms/schema";
-import { linkStates, linkState } from "@/src/hiring/applicant-links";
+import { endOlderLinksTx, issueLinkTx, linkStates, linkState } from "@/src/hiring/applicant-links";
 import { applicantLink, application } from "@/src/hiring/schema";
 import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
 import { setHumanCheckForTests } from "@/src/platform/captcha";
@@ -28,6 +32,8 @@ import { TEST_BASE_URL } from "./test-env";
 const PDF = new TextEncoder().encode("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n");
 const SAM = { name: "Samantha Quillfeather", email: "sam.quillfeather@example.org" };
 const RESUME_NAME = "Quillfeather resume.pdf";
+const STAFF_DOC = "Interview notes.pdf";
+const RESULT_NAME = "DISC report.pdf";
 const DAY = 24 * 60 * 60 * 1000;
 const LINK = /https?:\/\/\S+\/my\/open\/([A-Za-z0-9_-]{43})/;
 
@@ -423,5 +429,81 @@ describe("story 4.2: the applicant's own page", () => {
     const events = await auditEvents();
     expect(events.filter((e) => e.action === "application.apply_repeated")).toHaveLength(1);
     expect(events.filter((e) => e.action === "applicant_link.issued").map((e) => e.details.reason)).toEqual(["acknowledgment"]);
+  });
+  it("E04-REQ-20, INV-8: /my lists the resume and the step result file the applicant sent, never a document staff uploaded", async () => {
+    const hm = actorFor(await addUser({ email: "hm@example.org", name: "Hana Manager", appRole: "hiring_manager" }));
+    const role = await openRole(hm, "Youth Pastor");
+    const assessments = { id: uuidv7(), kind: "assessments" as const, title: "Assessments", instructions: "", openOnApply: false };
+    expect((await saveSteps(hm, role.id, { candidateSteps: [assessments], formQuestions: [] })).ok).toBe(true);
+    expect((await updateRolePublic(hm, role.id, { publicDescription: "Lead our youth.", takesApplications: true })).ok).toBe(true);
+    expect(await apply(role.id)).toEqual({ status: 200, body: { ok: true, message: INTAKE_CONFIRMATION } });
+    const [{ id: applicationId }] = await getDb().select().from(application).where(eq(application.roleId, role.id));
+    await runTasks();
+    await clearEmails();
+    expect((await uploadDocument(hm, applicationId, { name: STAFF_DOC, bytes: PDF })).ok).toBe(true);
+    expect((await sendStep(hm, applicationId, assessments.id)).ok).toBe(true);
+    await runTasks();
+    const token = (await tokensTo(SAM.email)).at(-1)!;
+    const form = new FormData();
+    form.set("a_disc_primary", "D");
+    form.set("a_disc_file", new File([PDF as Uint8Array<ArrayBuffer>], RESULT_NAME));
+    const encoded = new Request("http://x/", { method: "POST", body: form });
+    const body = new Uint8Array(await encoded.arrayBuffer());
+    const posted = await stepRoute(
+      new Request(`${TEST_BASE_URL}/my/steps/${assessments.id}`, {
+        method: "POST",
+        headers: { host: "localhost:3000", origin: TEST_BASE_URL, "content-type": encoded.headers.get("content-type")!, "content-length": String(body.byteLength), cookie: `hd_applicant=${token}` },
+        body,
+      }),
+      { params: Promise.resolve({ stepId: assessments.id }) },
+    );
+    expect(posted.status).toBe(200);
+    // Staff see all three; the applicant sees only their own two.
+    expect((await listDocuments(hm, applicationId)).map((d) => d.fileName).sort()).toEqual([STAFF_DOC, RESULT_NAME, RESUME_NAME].sort());
+    const page = await getApplicantPage(token, { ip: null });
+    expect(page.state).toBe("ok");
+    if (page.state !== "ok") return;
+    expect(page.view.documents).toEqual([{ name: RESUME_NAME }, { name: RESULT_NAME }]);
+    expect(JSON.stringify(page)).not.toContain("Interview notes");
+    const viewed = (await auditEvents()).filter((e) => e.action === "applicant_page.viewed");
+    expect(viewed.at(-1)?.details.documentCount).toBe(2);
+  });
+
+  it("E04-REQ-18: opening an older link ends no newer one; opening the newest ends the older (rule replaced)", async () => {
+    await setup();
+    const l1 = await freshToken();
+    const l2 = await freshToken();
+    // L1 (older) opens and L2 (newer) still opens afterwards.
+    expect((await open(l1)).location).toBe("/my");
+    expect((await open(l2)).location).toBe("/my");
+    // Opening L2 ended L1.
+    expect((await open(l1)).location).toBe("/my/expired");
+    expect(await getApplicantPage(l1, { ip: null })).toEqual({ state: "refused", rule: "replaced" });
+    expect(await getApplicantPage(l2, { ip: null })).toMatchObject({ state: "ok" });
+    const opened = (await auditEvents()).filter((e) => e.action === "applicant_link.opened").map((e) => e.details.endedLinkCount);
+    // L1 ended only the acknowledgment's link (older); L2 ended L1.
+    expect(opened).toEqual([1, 1]);
+  });
+
+  it("E04-REQ-18: a forwarded old link opened after the applicant used the newest is refused; the newest still works", async () => {
+    await setup();
+    const old = await freshToken();
+    const newest = await freshToken();
+    expect((await open(newest)).location).toBe("/my");
+    // Someone else opens the forwarded older link.
+    expect((await open(old, "198.51.100.77")).location).toBe("/my/expired");
+    expect((await open(newest)).location).toBe("/my");
+    expect(await getApplicantPage(newest, { ip: null })).toMatchObject({ state: "ok" });
+    expect((await auditEvents()).filter((e) => e.action === "applicant_link.refused").map((e) => e.details.rule)).toEqual(["replaced"]);
+  });
+
+  it("endOlderLinksTx: links issued in the same instant are ordered by id; only the earlier ones end", async () => {
+    const { applicationId } = await setup();
+    const at = new Date();
+    const [a, b, c] = await getDb().transaction(async (tx) => [await issueLinkTx(tx, applicationId, at), await issueLinkTx(tx, applicationId, at), await issueLinkTx(tx, applicationId, at)]);
+    expect(await getDb().transaction((tx) => endOlderLinksTx(tx, applicationId, b!.linkId, at))).toBe(2); // the acknowledgment's link and a
+    const rows = await getDb().select().from(applicantLink).where(eq(applicantLink.applicationId, applicationId));
+    const ended = new Map(rows.map((r) => [r.id, r.replacedAt !== null]));
+    expect([ended.get(a!.linkId), ended.get(b!.linkId), ended.get(c!.linkId)]).toEqual([true, false, false]);
   });
 });

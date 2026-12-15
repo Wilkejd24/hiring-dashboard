@@ -6,7 +6,7 @@ import { auditEvent } from "@/src/core/schema";
 import {
   applicantViewTx,
   dropLinkTx,
-  endOtherLinksTx,
+  endOlderLinksTx,
   findLinkTx,
   hashToken,
   isTokenShaped,
@@ -289,9 +289,10 @@ export async function withApplicantAccess<T>(
 }
 
 /**
- * E04-REQ-17, 18: `GET /my/open/<token>`. True when the link works: every
- * other link of the application is ended in the same transaction (forwarded
- * and older links die once the newest is used) and `applicant_link.opened`
+ * E04-REQ-17, 18: `GET /my/open/<token>`. True when the link works: the
+ * application's links issued before this one are ended in the same
+ * transaction (forwarded and older links die once a newer one is used; a
+ * newer link keeps working when an older one is opened) and `applicant_link.opened`
  * is recorded (once an hour per link, with how many links were ended); the
  * route then sets the cookie and redirects to `/my`. False when refused
  * (recorded); the route redirects to `/my/expired`.
@@ -301,7 +302,7 @@ export async function openApplicantLink(token: string, context: Context): Promis
   const result = await withApplicantAccess<{ ended: number }>(
     token,
     { action: "applicant_link.opened", details: (r) => ({ endedLinkCount: r.ended }), oncePerHourPerLink: true },
-    async (tx, actor) => ({ ended: await endOtherLinksTx(tx, actor.applicationId, actor.linkId, now) }),
+    async (tx, actor) => ({ ended: await endOlderLinksTx(tx, actor.applicationId, actor.linkId, now) }),
     { ...context, now },
   );
   return result.ok;

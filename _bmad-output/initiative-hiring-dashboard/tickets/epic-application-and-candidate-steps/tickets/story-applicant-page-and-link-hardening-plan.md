@@ -64,12 +64,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/hiring/applicant-links.ts` -- F-R1 filter; F-R2 older-only ending.
-- [ ] `src/hiring/intake.ts`, `src/access/public.ts` -- F-R3 rate attempt inside the save.
-- [ ] `src/access/public.ts`, `src/access/acknowledgment.ts` -- F-R4 misconfigured acknowledgment recorded.
-- [ ] `src/access/stored-files.ts`, `src/access/steps.ts` -- F-R6 event name.
-- [ ] Tests: `tests/integration/applicant-page.test.ts` (F-R1, F-R2 rows), `tests/integration/intake.test.ts` (F-R3 rows), `tests/integration/acknowledgment.test.ts` (F-R4), `tests/integration/assessments.test.ts` (F-R6); e2e `apply.spec.ts`: a staff-uploaded document does not appear on `/my`.
-- [ ] README updates.
+- [x] `src/hiring/applicant-links.ts` -- F-R1 filter; F-R2 older-only ending.
+- [x] `src/hiring/intake.ts`, `src/access/public.ts` -- F-R3 rate attempt inside the save.
+- [x] `src/access/public.ts`, `src/access/acknowledgment.ts` -- F-R4 misconfigured acknowledgment recorded.
+- [x] `src/access/stored-files.ts`, `src/access/steps.ts` -- F-R6 event name.
+- [x] Tests: `tests/integration/applicant-page.test.ts` (F-R1, F-R2 rows), `tests/integration/intake.test.ts` (F-R3 rows), `tests/integration/acknowledgment.test.ts` (F-R4), `tests/integration/assessments.test.ts` (F-R6); e2e `apply.spec.ts`: a staff-uploaded document does not appear on `/my`.
+- [x] README updates.
 
 **Acceptance Criteria:**
 - INV-8: WHEN staff upload a document to an application, the applicant's page shall not list it.
@@ -78,6 +78,7 @@ context:
 ## Implementation Notes
 
 - 2026-12-15: plan approved unattended (BMad HQ ordered A1 built at once). Based on `claude/epic-4-retro` (PR #65), which holds the story ticket and the retrospective.
+- 2026-12-15 build: F-R3 took the plan's second option: `checkRateTx` split into `countRateTx` (read only, before storage) and `recordAttemptTx` (lock, count, insert) run first inside the save transaction; a limit reached there or a role no longer listed throws a private `IntakeRolledBack` so the attempt rolls back with the save. A repeat (`duplicate_application`) still counts: its attempt is recorded in the transaction that writes `application.apply_repeated` and queues the acknowledgment. `endOtherLinksTx` renamed `endOlderLinksTx`. `storeUploads` takes the caller's `{storeFailed, deleteFailed}` events and `deleteStored`'s event is required. F-R4 records only for a new application (a repeat with `BETTER_AUTH_URL` missing stays log-only). Added an F-R5 test (staff correction stays current). No migration.
 
 ## Plan Change Log
 

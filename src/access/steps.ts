@@ -266,6 +266,9 @@ export async function submitIntroVideo(
 
 export const STEP_STORAGE_FAILED = "We couldn't save your files. Nothing was sent. Try again in a few minutes.";
 
+/** The assessments step's own log events for storing and cleaning up result files (E04-REQ-38, 40: no applicant data). */
+export const STEP_FILE_EVENTS = { storeFailed: "candidate_step.store_failed", deleteFailed: "candidate_step.orphan_delete_failed" } as const;
+
 /**
  * E04-REQ-34: an assessments step: any of the five assessments
  * (`a_<key>_<field>`), each with an optional result file (PDF, JPEG or PNG,
@@ -315,10 +318,10 @@ export async function submitAssessmentsStep(
   let files: StoredResultFile[] = [];
   let cleanUp = async () => {};
   if (uploads.length > 0) {
-    const kept = await storeUploads(uploads, "candidate_step.store_failed");
+    const kept = await storeUploads(uploads, STEP_FILE_EVENTS);
     if (!kept) return { status: 503, body: { ok: false, error: { code: "storage_failed", message: STEP_STORAGE_FAILED } }, documentIds: [] };
     files = kept.stored.map((s) => ({ ...asStoredFile(s), assessment: s.upload.assessment }));
-    cleanUp = () => deleteStored(kept.store, kept.stored.map((s) => s.storageKey), "candidate_step.orphan_delete_failed");
+    cleanUp = () => deleteStored(kept.store, kept.stored.map((s) => s.storageKey), STEP_FILE_EVENTS.deleteFailed);
   }
   // The gate checks the link and the step again inside its transaction: either can change after the read above.
   try {

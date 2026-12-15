@@ -1,9 +1,11 @@
 import { asc, eq, sql } from "drizzle-orm";
+import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { POST as applyRoute, GET as applyRouteGet } from "@/app/(apply)/jobs/[roleId]/apply/route";
 import { getApplication } from "@/src/access/candidates";
 import { getJob, INTAKE_CONFIRMATION, intakeRefusals, listJobs, pruneIntakeAttempts } from "@/src/access/public";
 import { changeRoleStatus, getRole, updateRolePublic } from "@/src/access/roles";
+import { saveSteps } from "@/src/access/steps";
 import { documentMediaTypes } from "@/src/core/document-types";
 import { document, person } from "@/src/core/schema";
 import { elapsedBucket, elapsedBuckets } from "@/src/hiring/intake";
@@ -390,6 +392,82 @@ describe("story 4.1: apply for an open role", () => {
     }
     expect(await post(listed.id, {}, { "cf-connecting-ip": "198.51.100.49" })).toEqual({ status: 200, body: OK_BODY });
     expect((await counts()).applications).toBe(1);
+  });
+
+  /** Attempt rows counted toward the limits (kind `apply`). */
+  const applyAttempts = async () => (await getDb().select().from(intakeAttempt)).filter((a) => a.kind === "apply").length;
+
+  it("E04-REQ-13: storage failing on 3 valid submissions for one email and role uses no slot; the 4th valid one is saved", async () => {
+    const { listed } = await setup();
+    const put = store.put.bind(store);
+    store.put = async () => {
+      throw new Error("storage down");
+    };
+    for (let i = 0; i < 3; i++) {
+      const answer = await post(listed.id, {}, { "cf-connecting-ip": `198.51.100.${60 + i}` });
+      expect(answer.status).toBe(503);
+      expect(answer.body.error?.code).toBe("storage_failed");
+    }
+    expect(await applyAttempts()).toBe(0);
+    store.put = put;
+    expect(await post(listed.id, {}, { "cf-connecting-ip": "198.51.100.69" })).toEqual({ status: 200, body: OK_BODY });
+    expect((await counts()).applications).toBe(1);
+    expect((await auditEvents()).filter((e) => e.action === "intake.refused")).toEqual([]);
+  });
+
+  it("E04-REQ-13: a form changed or a role closed inside the save, 3 times each, uses no slot; the valid one after is saved", async () => {
+    const { hm, listed } = await setup();
+    const put = store.put.bind(store);
+    // The form gains a new required question while the files are being stored (after the check, before the save).
+    for (let i = 0; i < 3; i++) {
+      store.put = async (...args) => {
+        await saveSteps(hm, listed.id, { candidateSteps: [], formQuestions: [{ id: uuidv7(), label: `Question ${i}`, help: "", required: true }] });
+        return put(...args);
+      };
+      const answer = await post(listed.id, {}, { "cf-connecting-ip": `198.51.100.${70 + i}` });
+      expect(answer.status).toBe(409);
+      expect(answer.body.error?.code).toBe("form_changed");
+    }
+    store.put = put;
+    expect((await saveSteps(hm, listed.id, { candidateSteps: [], formQuestions: [] })).ok).toBe(true);
+    // The role stops taking applications while the files are being stored, then is turned back on.
+    for (let i = 0; i < 3; i++) {
+      store.put = async (...args) => {
+        await updateRolePublic(hm, listed.id, { publicDescription: "Lead our youth.", takesApplications: false });
+        return put(...args);
+      };
+      const answer = await post(listed.id, {}, { "cf-connecting-ip": `198.51.100.${80 + i}` });
+      expect(answer.status).toBe(404);
+      expect((await updateRolePublic(hm, listed.id, { publicDescription: "Lead our youth.", takesApplications: true })).ok).toBe(true);
+    }
+    store.put = put;
+    expect(await applyAttempts()).toBe(0);
+    expect(await counts()).toEqual({ people: 0, applications: 0, documents: 0 });
+    expect(store.keys()).toEqual([]);
+    expect(await post(listed.id, {}, { "cf-connecting-ip": "198.51.100.89" })).toEqual({ status: 200, body: OK_BODY });
+    expect((await counts()).applications).toBe(1);
+    expect((await auditEvents()).filter((e) => e.action === "intake.refused").map((e) => e.details.reason)).toEqual([
+      "invalid_input",
+      "invalid_input",
+      "invalid_input",
+      "not_listed",
+      "not_listed",
+      "not_listed",
+    ]);
+  });
+
+  it("E04-REQ-13: still limited: an application and 2 repeats for one email and role in a day, then a 4th saves nothing, answers the same, intake.refused rate_email", async () => {
+    const { listed } = await setup();
+    for (let i = 0; i < 3; i++) expect(await post(listed.id, {}, { "cf-connecting-ip": `198.51.100.${90 + i}` })).toEqual({ status: 200, body: OK_BODY });
+    // One application and two repeats: each counted once per key.
+    expect(await applyAttempts()).toBe(6);
+    expect(await post(listed.id, {}, { "cf-connecting-ip": "198.51.100.99" })).toEqual({ status: 200, body: OK_BODY });
+    expect(await applyAttempts()).toBe(6);
+    expect((await counts()).applications).toBe(1);
+    expect(store.keys()).toHaveLength(1);
+    const events = await auditEvents();
+    expect(events.filter((e) => e.action === "application.apply_repeated")).toHaveLength(2);
+    expect(events.filter((e) => e.action === "intake.refused").map((e) => e.details.reason)).toEqual(["rate_email"]);
   });
 
   it("past 20 refusals from one address in an hour, refusals still answer the same but write no more audit rows", async () => {
