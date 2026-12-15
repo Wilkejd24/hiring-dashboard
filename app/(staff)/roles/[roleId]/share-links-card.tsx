@@ -52,10 +52,21 @@ function CandidatePicks({
 }
 
 /** E03-REQ-15, 16: label and picks; then the address once, with Copy. */
-function CreateDialog({ roleId, candidates, onClose }: { roleId: string; candidates: PickableCandidate[]; onClose: () => void }) {
+export function CreateDialog({
+  roleId,
+  candidates,
+  initialPicked = [],
+  onClose,
+}: {
+  roleId: string;
+  candidates: PickableCandidate[];
+  /** Story 7.15 (E07-REQ-89): the candidates ticked in the list. */
+  initialPicked?: string[];
+  onClose: () => void;
+}) {
   const router = useRouter();
   const [label, setLabel] = useState("");
-  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [picked, setPicked] = useState<Set<string>>(new Set(initialPicked));
   const [problem, setProblem] = useState<Problem>(null);
   const [address, setAddress] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -71,6 +82,13 @@ function CreateDialog({ roleId, candidates, onClose }: { roleId: string; candida
           return;
         }
         setAddress(result.data.address);
+        // E07-REQ-91: copy the address as soon as it exists; the Copy button stays for browsers that refuse.
+        try {
+          await navigator.clipboard.writeText(result.data.address);
+          setCopied(true);
+        } catch {
+          setCopied(false);
+        }
       } catch {
         setProblem({ message: "Couldn't save. Check your connection and try again." });
       }
