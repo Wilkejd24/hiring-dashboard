@@ -38,5 +38,5 @@
   summary: Local integration checks need hand-set database options — `createrole_self_grant` on the `hd` role for migrations.test.ts, and lock-wait tests that poll `pg_stat_activity` fail for a non-superuser (use `pg_locks`).
   evidence: Epic 5 retrospective F-P5 / A6; sandbox-only, passes in CI (hiring manager, 2026-12-15).
 - source_plan: `_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-messages/tickets/story-message-rule-hardening-plan.md`
-  summary: Log contact (`logContact`) has no server-side archived check, so a call can still be logged on an archived person's application by a direct action call; the UI hides it, and send, retry and (since story 5.5) correct are refused.
+  summary: DONE in #91 (decided 2026-12-15 by BMad HQ: an archived profile is read-only). Was: Log contact (`logContact`) has no server-side archived check, so a call can still be logged on an archived person's application by a direct action call; the UI hides it, and send, retry and (since story 5.5) correct are refused.
   evidence: Story 5.5 builder report; `src/access/messages.ts`. Decide whether archived people's contacts are read-only (story 6.11 says messages and moves are); needs a one-line refusal and a test if yes.

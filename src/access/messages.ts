@@ -469,7 +469,11 @@ export async function logContact(actor: Actor | null, applicationId: string, inp
         record: { type: "logged_contact", id: (c) => c.contactId },
         details: (c) => ({ applicationId: c.applicationId, roleId: c.roleId, way: c.way, isDecision: c.isDecision }),
       },
-      (tx, a) => logContactTx(tx, applicationId, a.userId, parsed.data, now),
+      async (tx, a) => {
+        // Story 6.11: an archived candidate is read only (recorded with rule `archived`).
+        await assertNotArchivedTx(tx, applicationId);
+        return logContactTx(tx, applicationId, a.userId, parsed.data, now);
+      },
     );
     return logged ? ok({ contactId: logged.contactId }) : fail("not_found", APPLICATION_NOT_FOUND);
   } catch (error) {

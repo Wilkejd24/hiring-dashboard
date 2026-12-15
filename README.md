@@ -138,7 +138,7 @@ Story 5.1 (Epic 5): the hiring manager emails one candidate from the profile (`s
 - **Correct a logged contact** (story 5.5, D12, E05-REQ-47..49): **Correct** under a logged contact, for the person who logged it and for admins (so a mistake can be fixed after that person leaves), opens a dialog to change the date (same limits as Log contact) and **This was the decision**, with a required reason of 1–1,000 characters. The way and the note can't be changed. Anyone else with `message.send` is refused and recorded with rule `not_logger`; an interviewer is refused by permission and recorded. Saving the same values records nothing. A correction adds a `contact_corrected` history entry ("corrected a logged contact: date Dec 3 → Dec 1, marked as the decision" with the reason; the stored values are `date=2026-12-03;decision=no`), and the flag and the readout use the new values at once. Event `contact.corrected` with application and role ids, the names of the changed fields and `isDecision`, never the reason or the note. Turning the tick on marks the contact as the decision now (`decision_marked_at`, migration `0028_message_rule_hardening`); turning it off clears the mark.
   - A date-only correction of a decision contact keeps its mark, so it doesn't make the contact tell a later re-decision (tick it off and on again for that).
   - A decision contact with no mark (logged before migration 0028, or by the old code while it deployed) counts from its `created_at`; this fallback is permanent, not a migration step.
-  - An archived candidate's contacts can't be corrected (story 6.11; refused with rule `archived`).
+  - An archived candidate's contacts can't be logged or corrected (story 6.11; refused with rule `archived`, recorded).
 
 ### Close the loop
 

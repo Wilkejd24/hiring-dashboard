@@ -491,6 +491,20 @@ describe("E05-REQ-47..49: correct a logged contact", () => {
     expect(events.map((e) => [e.outcome, e.details])).toEqual([["refused", { permission: "message.send", rule: "archived" }]]);
   });
 
+  it("an archived candidate's contact can't be logged: refused (rule archived) and recorded, nothing stored", async () => {
+    const { hm, roleId } = await setup();
+    const sam = await candidate(hm, roleId, "Sam Rivera");
+    expect((await archiveCandidate(hm, sam)).ok).toBe(true);
+    expect(await logContact(hm, sam, { contactedOn: "2026-12-14", way: "phone", isDecision: false })).toEqual({
+      ok: false,
+      error: { code: "forbidden", message: "This candidate is archived. Unarchive them to make changes." },
+    });
+    expect(await ownerDb().select().from(loggedContact)).toHaveLength(0);
+    expect(await ownerDb().select().from(applicationHistory).where(eq(applicationHistory.kind, "contact_logged"))).toHaveLength(0);
+    const events = (await auditEvents()).filter((e) => e.action === "contact.logged");
+    expect(events.map((e) => [e.outcome, e.details])).toEqual([["refused", { permission: "message.send", rule: "archived" }]]);
+  });
+
   it("a contact logged over a year ago can have only its tick changed (its date isn't checked again)", async () => {
     const { hm, roleId } = await setup();
     const NOW = new Date("2026-12-15T18:00:00Z");
