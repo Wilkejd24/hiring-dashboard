@@ -3,7 +3,7 @@ title: "Export the whole system"
 type: feature
 ticket: 9
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: 'c67866081904ed0975240c5031a6c9ef4ce3cfde'
 route: full
 route_source: pinned
@@ -85,6 +85,8 @@ deferred:
 - E06-REQ-18: WHEN an admin opens /records, the page shall show "Download everything (ZIP)"; WHEN a hiring manager does, it shall not.
 
 ## Implementation Notes
+
+- Preview check (hiring manager, Safari, 2026-12-15): all export checks passed (admin whole-system ZIP completed; hiring manager sees no button); merged as #72 (1b2ed86).
 
 - No subagent tool in this session: implemented and reviewed inline (as in 6.8).
 - Files: `src/identity/permissions.ts` (+ test: `record.export_all`, admin only), `src/records/system-export.ts` (snapshot, README, entries, name), `src/records/candidate-export.ts` (exports `serialize`, `collectStaff`, `Row`, `Json`), `src/access/exports.ts` (`exportSystem`, `ExportPermissionLostError`), `src/http/export-response.ts` (shared headers; 6.8 route now uses it), `app/(staff)/records/export/system/route.ts`, `app/(staff)/records/export-link.tsx` and `page.tsx` (admin-only button), `README.md` (Export section), `tests/integration/system-export.test.ts`, `tests/e2e/export.spec.ts` (admin download, HM sees no button).

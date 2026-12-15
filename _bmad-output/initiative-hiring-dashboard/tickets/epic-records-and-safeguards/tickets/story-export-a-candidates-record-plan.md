@@ -3,7 +3,7 @@ title: "Export a candidate's record"
 type: feature
 ticket: 8
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: 'a24c6de3f636d181499195eb5dfe7ac5b2a0a9a8'
 route: full
 route_source: pinned
@@ -79,6 +79,8 @@ deferred: []
 - INV-9: WHEN an export runs, the audit details shall hold only ids, enum values and counts.
 
 ## Implementation Notes
+
+- Preview check (hiring manager, Safari, 2026-12-15): all export checks passed (candidate ZIP downloaded and opened in Finder); merged as #71 (7c789fa).
 
 - No subagent tool exists in this session: implementation and the Quick review lens ran inline (deviation from the workflow's subagent rule; recorded, not halted, because the caller required the work done headless).
 - Files: `src/core/zip-stream.ts` (pull-driven fflate Zip + `safeZipName`), `src/records/candidate-export.ts` (tables list, `candidateRecordTx`, `candidateZipEntries`, README, zip name), `src/access/exports.ts` (`exportCandidate`, `storedFileOpener`), `src/http/same-origin.ts` (`isSameSiteNavigation`), route `app/(staff)/records/export/candidates/[personId]/route.ts`, `app/(staff)/records/export-link.tsx`, Records card and Records page, `eslint.config.mjs` (`src/records/**` may not import access), tests `tests/integration/candidate-export.test.ts`, `tests/e2e/export.spec.ts`.
