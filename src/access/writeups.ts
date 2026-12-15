@@ -7,8 +7,8 @@ import { withAccess, type Actor } from "./index";
 import { hiringResult, permissionFirst } from "./roles";
 
 /**
- * The candidate writeup through the data access layer (E03-REQ-01..07, 47,
- * 49, 50, AD-4, AD-29). Saving needs the existing `writeup.manage` (hiring
+ * The candidate writeup through the data access layer (E03-REQ-01..07, 51,
+ * 52, 53, AD-4, AD-29). Saving needs the existing `writeup.manage` (hiring
  * manager and admin; hiring manager's answer Q1): an interviewer's save is
  * refused and recorded. Everyone who views the profile reads the writeup
  * with it (`getApplication`). Audit

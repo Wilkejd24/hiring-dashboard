@@ -8,7 +8,7 @@ import { applicationHistory, candidateWriteup } from "@/src/hiring/schema";
 import { getDb } from "@/src/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, resetDatabase } from "./helpers";
 
-/** Story 3.1 (E03-REQ-01..07, 47, 49, 50): the candidate writeup, every row of the plan's matrix. */
+/** Story 3.1 (E03-REQ-01..07, 51, 52, 53): the candidate writeup, every row of the plan's matrix. */
 
 async function setup() {
   const hm = actorFor(await addUser({ email: "hm@example.org", name: "Hana Manager", appRole: "hiring_manager" }));
@@ -174,7 +174,7 @@ describe("candidate writeup", () => {
     expect(await writeupRows()).toHaveLength(0);
   });
 
-  it("E03-REQ-03, 49: an interviewer, a null actor and a deactivated user are refused and recorded; nothing written", async () => {
+  it("E03-REQ-03, 53: an interviewer, a null actor and a deactivated user are refused and recorded; nothing written", async () => {
     const { hm, sam } = await setup();
     const gone = await addUser({ email: "gone@example.org", name: "Gone User", appRole: "hiring_manager" });
     const goneActor = actorFor(gone);
@@ -197,7 +197,7 @@ describe("candidate writeup", () => {
     expect(await saveWriteup(hm, sam, { ...TEXTS, baseVersion: 0 })).toMatchObject({ ok: true });
   });
 
-  it("E03-REQ-50: an admin saves", async () => {
+  it("E03-REQ-52: an admin saves", async () => {
     const { admin, sam } = await setup();
     expect(await saveWriteup(admin, sam, { ...TEXTS, baseVersion: 0 })).toEqual({ ok: true, data: { version: 1, changed: true } });
   });

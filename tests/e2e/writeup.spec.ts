@@ -13,8 +13,8 @@ import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwri
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
 const HM_EMAIL = "wendy.writer@example.org";
 const HM_NAME = "Wendy Writer";
-const CHAD_EMAIL = "ivan.interviewer@example.org";
-const CHAD_NAME = "Ivan Interviewer";
+const CHAD_EMAIL = "rhea.reader@example.org";
+const CHAD_NAME = "Rhea Reader";
 const ROLE = "Children's Director";
 const CANDIDATE = "Sam Rivera";
 
