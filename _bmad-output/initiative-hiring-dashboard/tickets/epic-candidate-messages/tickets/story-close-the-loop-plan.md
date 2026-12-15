@@ -3,14 +3,14 @@ title: 'Close the loop'
 type: feature
 ticket: '4'
 created: '2026-12-15'
-status: in-progress
+status: in-review
 baseline_revision: 'dff5bdbbcb739ad714a11b7cbba1c8dd1515e6bf'
 route: full
 route_source: auto
 risk: high
 review: thorough
 review_source: pinned
-lenses_ran: []
+lenses_ran: [blind-hunter, edge-case-hunter, verification-gap, intent-alignment]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-messages/prd-epic-candidate-messages/prd-epic-candidate-messages.md
