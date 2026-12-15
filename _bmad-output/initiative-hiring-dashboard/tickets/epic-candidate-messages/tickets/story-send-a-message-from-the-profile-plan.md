@@ -3,14 +3,14 @@ title: 'Send a message from the profile'
 type: feature
 ticket: '1'
 created: '2026-12-15'
-status: ready-for-dev
+status: in-review
 baseline_revision: '67e06ec'
 route: full
 route_source: auto
 risk: high
 review: thorough
 review_source: pinned
-lenses_ran: []
+lenses_ran: [blind-hunter, edge-case-hunter, verification-gap, intent-alignment]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-messages/prd-epic-candidate-messages/prd-epic-candidate-messages.md
