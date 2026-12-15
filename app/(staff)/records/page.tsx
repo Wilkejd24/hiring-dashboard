@@ -53,6 +53,16 @@ export default async function RecordsPageView() {
             {page.purge.lastRun ? (
               <>
                 {formatDayTime(page.purge.lastRun.finishedAt, now)} — {plural(page.purge.lastRun.applicationsPurged, "application")} purged
+                {page.purge.lastRun.applicationsFailed > 0 ? (
+                  <span className="block" data-testid="purge-failed">
+                    {page.purge.lastRun.applicationsFailed} couldn&apos;t be purged; they&apos;ll be tried again in {page.purge.retryDays} days.
+                  </span>
+                ) : null}
+                {page.purge.lastRun.applicationsSkipped > 0 ? (
+                  <span className="block" data-testid="purge-skipped">
+                    {page.purge.lastRun.applicationsSkipped} left alone because a legal hold or a change came in during the run.
+                  </span>
+                ) : null}
               </>
             ) : (
               "Not run yet. The purge runs once a day."

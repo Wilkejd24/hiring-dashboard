@@ -689,3 +689,26 @@ export const purgeRun = pgTable(
   },
   (t) => [index("purge_run_finished_at_idx").on(t.finishedAt)],
 );
+
+/**
+ * An application the purge tried and could not delete (story 6.7 review): a
+ * new table it does not handle yet, a document another person's application
+ * still uses. The purge leaves it alone for `PURGE_RETRY_DAYS` so it cannot
+ * fill every batch, then tries again; the row goes with the application.
+ * Holds no personal data: ids, a count, a time and an error code.
+ */
+export const purgeFailure = pgTable(
+  "purge_failure",
+  {
+    applicationId: uuid("application_id")
+      .primaryKey()
+      .references(() => application.id),
+    failures: integer("failures").notNull().default(1),
+    lastFailedAt: utc("last_failed_at").notNull(),
+    lastErrorCode: text("last_error_code"),
+  },
+  (t) => [
+    check("purge_failure_failures_positive", sql`${t.failures} >= 1`),
+    check("purge_failure_error_code_shape", sql`${t.lastErrorCode} is null or ${t.lastErrorCode} ~ '^[A-Za-z0-9_]{1,60}$'`),
+  ],
+);
