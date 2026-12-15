@@ -39,7 +39,9 @@ async function signIn(page: Page, email: string) {
     if (response?.status() !== 429) break;
     await page.waitForTimeout(5_000);
   }
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/(roles)?$/);
+  // Managers land on Needs you (story 7.6); this spec starts from the Roles list.
+  await page.goto("/roles");
 }
 
 test("role setup in five steps: create, walk the steps, finish later, open blocked, open, sections, phone", async ({ browser }) => {

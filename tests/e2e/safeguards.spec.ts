@@ -66,7 +66,7 @@ async function addUser(email: string, name: string, appRole: string) {
 async function recordHire(page: Page) {
   await page.getByRole("button", { name: "Move ▾" }).click();
   await page.getByRole("menuitem", { name: "Record hire…" }).click();
-  const dialog = page.getByTestId("move-dialog");
+  const dialog = page.locator("[data-testid=move-dialog][open]");
   await dialog.getByLabel("Reason").fill("Approved by the consistory.");
   await dialog.getByRole("button", { name: "Record hire", exact: true }).click();
   return dialog;

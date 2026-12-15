@@ -3,10 +3,11 @@ title: "Hiring dashboard"
 template: prd
 status: final
 created: "2026-12-13"
-updated: "2026-12-15"
+updated: "2026-12-15 (scope list, E08, E09)"
 sources:
   - ../../research-applicant-tracking-system-features/research-applicant-tracking-system-features.md
   - ../../../docs/brand/DESIGN.md
+  - ../../research-bamboohr-structure/research-bamboohr-structure.md
 ---
 
 # Hiring dashboard
@@ -37,7 +38,7 @@ sources:
 
 **The problem today.** The hiring manager emails documents and PDFs to the personnel committee for each candidate. A shared link would replace that. [ASSUMPTION: notes, questionnaires, videos, assessments and status live in separate files and inboxes, so no single place shows where a hire stands.]
 
-**What this is.** Enterprise-level HR software, starting with hiring. It is a standalone web application. The church wants it to grow into full HR management, run as a program of several initiatives. This hiring initiative is the first. Candidates apply and complete steps in it. The hiring manager runs each hire in it. Reviewers open candidates through a private link.
+**What this is.** HR software for the church, starting with hiring. It is a standalone web application. On 2026-12-15 the hiring manager set its edge: **hiring plus onboarding**, and nothing beyond that for now (see the explicit list under [Scope and non-goals](#scope-and-non-goals)). This hiring initiative is the first; onboarding follows as Epic 8. Candidates apply and complete steps in it. The hiring manager runs each hire in it. Reviewers open candidates through a private link.
 
 **Who sees applicant information.** Everyone in the hiring process can see applicant information: the hiring manager, Chad, the personnel committee and the consistory. The church trusts these teams. The risk is a forwarded link: outsiders would then see the church's decision making and the questions it has about people.
 
@@ -65,6 +66,14 @@ sources:
 | ID | Measure | Today | Passable | Good | Excellent | How measured, when read | Epics |
 |---|---|---|---|---|---|---|---|
 | **OKR-3 — No attachments** | Applicant documents emailed as attachments during a hire | All of them | 3 or fewer | 0 | 0 | Hiring manager's count at each hire's close | E02, E03, E04 |
+
+**Objective 3: every new hire starts ready (added 2026-12-15 with E08).**
+
+| ID | Measure | Today | Passable | Good | Excellent | How measured, when read | Epics |
+|---|---|---|---|---|---|---|---|
+| **OKR-4 — Ready on day one** | Share of a new hire's checklist tasks due on or before the start date that are done or skipped by the start date | Unknown (paper) | 80% | 100% | 100%, and the new hire finished their welcome tasks 3 days early | Onboarding checklist in the tool, read on each hire's start date | E08 |
+
+[ASSUMPTION: John's proposal; the hiring manager has not reacted to these bands.]
 
 **Counter-metrics.**
 
@@ -96,14 +105,28 @@ sources:
 
 - More roles and finer permissions. These come in as the software grows into full HR management.
 - Per-role access: choosing which interviewers see which role.
-- Interview scheduling, offer letters with e-signature, and posting to job boards. These come in if hiring volume grows.
-- Onboarding (hired candidate to employee). This comes in after the first hire made with the tool.
+- Interview scheduling and posting to job boards. These come in if hiring volume grows.
+- Basic staff records (a person file kept after onboarding: job history, documents, notes). Out for now (hiring manager, 2026-12-15); revisit with OQ-8.
+
+**Offer letters (decided 2026-12-15).** Offer letters stay in Word. The signed copy is uploaded to the candidate's profile with the existing document upload. The app does not generate, send or sign them.
+
+**Planned now (decided 2026-12-15)**
+
+- **Onboarding (E08):** a Hired step with a start date, a welcome page for the new hire, and a checklist copied from a template per new hire, with due dates counted from the start date and reminders. Built straight after Epic 7.
+- **Hiring polish (E09):** small borrowings from commercial tools: a not-yet-opened marker, who moved a candidate and when, an optional note on a move, an undo window and delivery detail on messages, and a suggested (never automatic) template after a stage change.
 
 **Never**
 
 - Scoring candidates against criteria or interview scorecards. A general rating that records the team's judgment is allowed.
-- Payroll, benefits or a full HR system.
-- Automated screening or AI ranking of candidates.
+- Automated screening or AI ranking of candidates, including questions that reject applicants automatically.
+- Messages sent automatically because a candidate changed stage. The app may suggest a template; a person always sends.
+- These HR modules (hiring manager, 2026-12-15; reasons in the [BambooHR structure research](../../research-bamboohr-structure/research-bamboohr-structure.md#d-what-not-to-build-and-why)):
+  - payroll and payroll taxes
+  - benefits administration
+  - time clocks and time and attendance
+  - performance reviews, goals and 360 feedback
+  - compensation bands and benchmarking
+  - e-signature built into the app
 
 ## Invariants
 
@@ -116,6 +139,7 @@ sources:
 - **INV-4 — Process is clear:** The hiring dashboard shall show every applicant the steps of the hiring process before the applicant submits an application.
 - **INV-5 — Nobody left hanging:** IF an open application gets no message for 14 days, THEN the hiring dashboard shall flag the applicant to the hiring manager.
 - **INV-6 — Kept one year:** The hiring dashboard shall keep each applicant's records for at least 1 year after the hiring decision for the role.
+  A Hired application is exempt from the applicant purge until the church's employment lawyer answers OQ-4 (hiring manager, 2026-12-15); legal holds work as before.
 - **INV-7 — Church owns the data:** The hiring dashboard shall let the hiring manager export every applicant record, with documents, at any time.
 - **INV-8 — Applicant sees own only:** The hiring dashboard shall show an applicant only that applicant's own application and candidate steps.
 - **INV-9 — Every access recorded:** The hiring dashboard shall record who viewed or changed each applicant record, and when. [ASSUMPTION: enterprise-level standard]
@@ -210,6 +234,8 @@ flowchart LR
 | **CAP-8 — Records and export** | Retention, purge, legal hold, full export | E06 | — |
 | **CAP-9 — Role safeguards** | Works-with-minors checklist: background-check status gates the hire (ministerial duties record dropped 2026-12-15) | E06 | — |
 | **CAP-10 — Accounts and permissions** | Sign-in by emailed link (Google later), user accounts and permissions by role | E01 | OKR-3 |
+| **CAP-11 — Onboarding** | Hired step with a start date; checklist templates copied per new hire with due dates from the start date; a welcome page for the new hire; reminders | E08 | OKR-4 |
+| **CAP-12 — Hiring polish** | Not-yet-opened marker, who moved a candidate, optional note on a move, undo window and delivery detail on messages, suggested template after a stage change | E09 | OKR-1, OKR-2 |
 
 ## Epic map
 
@@ -265,6 +291,25 @@ flowchart LR
 - Moves no OKR directly; it carries INV-6 and INV-7. Needs E02.
 - Retention (2026-12-15): the period is 1 year, a placeholder set by the hiring manager until the church's employment lawyer answers OQ-4; it is one setting in code. An application's clock starts when its role is marked Filled or Closed (closing a role decides every open application, so that is the role's hiring decision); an imported application's clock starts at its imported decision date. Reopening a Closed role clears the clock. A legal hold on a candidate or a role stops the purge.
 
+### E07: UX overhaul
+
+- Recorded in the [epic file](../tickets/epic-ux-overhaul/epic-ux-overhaul.md); it adds no capability.
+
+### E08: Welcome and onboarding
+
+- Owns CAP-11. Epic PRD: [prd-epic-welcome-and-onboarding](../tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md).
+- Marking someone Hired asks for a start date and offers to close the role. The hiring manager starts onboarding from a checklist template, and the new hire gets a welcome page: when and where to arrive, who to ask for, what to bring, a short first-day schedule, and a few tasks of their own.
+- Done when a hire's checklist runs from Hired to the start date in the tool, with reminders, and no paper list.
+- Moves OKR-4. Needs E02, E04 (the applicant link), E05 (messages) and E06 (retention, minors gate). Builds after E07.
+- Saved for this epic: "plan onboarding now, so it's ready to build straight after Epic 7" (hiring manager, 2026-12-15).
+
+### E09: Hiring polish
+
+- Owns CAP-12. Small borrowings from the [BambooHR structure research](../../research-bamboohr-structure/research-bamboohr-structure.md), recommendations 2 and 3.
+- Done when a new candidate is marked until someone opens them, the profile says who moved a candidate and when, a decision message can be cancelled for a few minutes after Send, a bounced message shows as bounced, and a stage change suggests its template.
+- Moves OKR-1 and OKR-2. Builds after E07, alongside E08.
+- Saved for this epic: "suggest the template only, never auto-send" (hiring manager, 2026-12-15).
+
 **First epic: E01, then E02 and E03.** The hiring manager confirmed this order. Sign-in is the base every later piece and initiative needs. E02 and E03 then remove the email attachments, which is the biggest pain today. The epic John is least sure of is E04, because questionnaires, videos and assessments vary the most.
 
 ## Deferred decisions and risks
@@ -275,10 +320,10 @@ Closed: OQ-1 — Link expiry (hiring manager, 2026-12-15: no time-based expiry; 
 |---|---|---|---|
 | **OQ-2 — Assessment result fields** | The exact result fields for Enneagram, DISC, Working Genius and StrengthsFinder | Hiring manager with Sally (UX) | Before E04 |
 | **OQ-3 — Questionnaire timing** | Whether the questionnaire is part of applying or sent afterward | Hiring manager | Before E04 |
-| **OQ-4 — Retention and state law** | Employee count (federal thresholds), state rules, retention period. Placeholder in use: 1 year (hiring manager, 2026-12-15) | Church's employment lawyer | Before real purges matter (E06 ships with the placeholder) |
+| **OQ-4 — Retention and state law** | Employee count (federal thresholds), state rules, retention period. Placeholder in use: 1 year (hiring manager, 2026-12-15). Added 2026-12-15: what a hired person's record must keep, and for how long; until answered, Hired applications are exempt from the purge | Church's employment lawyer | Before real purges matter (E06 ships with the placeholder) |
 | **OQ-6 — Hosting and stack** | Where the app runs, and how email and files are handled | Winston (architect) | Before E01 |
 | **OQ-7 — Hanging limit** | Whether 14 days is the right no-contact limit | Hiring manager | Before E05 |
-| **OQ-8 — HR program** | When to set up the HR program and its program PRD (onboarding, employee records and more) | Hiring manager with John (PM) | When the second initiative starts |
+| **OQ-8 — HR program** | Partly answered 2026-12-15: scope is hiring plus onboarding, and onboarding is an epic (E08) in this initiative, not a new initiative. Still open: whether basic staff records ever come in | Hiring manager with John (PM) | Before any work past E09 |
 
 **Risks to the whole**
 
@@ -286,5 +331,5 @@ Closed: OQ-1 — Link expiry (hiring manager, 2026-12-15: no time-based expiry; 
 |---|---|
 | A forwarded share link exposes the church's deliberations | The link stays by choice; links expire and can be revoked, pages are never indexed, and every access is recorded |
 | Sensitive data in a small self-built app | The architecture must cover storage encryption, backups and access logging |
-| Buying may cost less than building (about $1,000–$3,000 a year for a commercial tool) | The church builds for control, church-specific steps and a later HR expansion; it revisits if upkeep grows |
+| Buying may cost less than building (about $1,000–$3,000 a year for a commercial tool) | The church builds for control and church-specific steps, and keeps the edge at hiring plus onboarding; it revisits if upkeep grows |
 | One person maintains the app | Keep the stack simple and the hosting managed |

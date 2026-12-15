@@ -195,6 +195,27 @@ test("hiring manager shares two candidates; a committee member reads them on a p
     await strangerPage.goto(address);
     await expect(strangerPage.getByTestId("dead-link")).toContainText(DEAD);
 
+    // Story 7.15 (E07-REQ-88..91): tick two candidates in the list and share them; the address is copied; then add a third to that link.
+    await hm.goto(roleUrl);
+    await expect(hm.getByTestId("selection-bar")).toHaveCount(0);
+    for (const name of ["Kim Lee", "Lou Park"]) await hm.getByLabel(`Select ${name}`).check();
+    await expect(hm.getByTestId("selection-count")).toHaveText("2 selected");
+    await hm.getByTestId("selection-share").click();
+    const picked = hm.getByTestId("share-link-dialog");
+    await expect(picked.getByLabel("Kim Lee")).toBeChecked();
+    await expect(picked.getByLabel("Lou Park")).toBeChecked();
+    await expect(picked.getByLabel("Sam Rivera")).not.toBeChecked();
+    await picked.getByLabel("Label").fill("Elders");
+    await picked.getByRole("button", { name: "Create link" }).click();
+    await expect(picked.getByTestId("share-address")).toHaveValue(/\/r#/);
+    await picked.getByRole("button", { name: "Done" }).click();
+    await hm.getByLabel("Select Sam Rivera").check();
+    await hm.getByLabel("Add to an existing link").selectOption({ label: "Elders" });
+    await hm.getByTestId("selection-add").click();
+    await expect(hm.getByTestId("saved-message")).toHaveText("Link updated");
+    await hm.goto(`${roleUrl}/committee`);
+    await expect(hm.getByTestId("share-link-row").filter({ hasText: "Elders" }).getByTestId("share-link-count")).toHaveText("3 candidates");
+
     await stranger.close();
     await phoneContext.close();
     await hmContext.close();
