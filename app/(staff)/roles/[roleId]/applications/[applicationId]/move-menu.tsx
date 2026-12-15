@@ -230,7 +230,7 @@ function ReasonDialog({ move, candidate, onClose }: { move: Move | null; candida
         announceSaved(move.done);
         onClose();
         // E05-REQ-38: after a decline or a hire, the Messages card offers a decision message.
-        if (move.kind === "decline" || move.kind === "hire") announceDecision(candidate.applicationId);
+        if (move.kind === "decline" || move.kind === "hire") announceDecision(candidate.applicationId, move.kind === "hire" ? "hired" : "declined");
       } else if (result) {
         setError({ message: result.error.message, field: result.error.fields?.reason });
       }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { listDecisionRecipients, type DecisionBatchScreen } from "@/src/access/messages";
+import { listDecisionRecipients, ROLE_NOT_ENDED, type DecisionBatchScreen } from "@/src/access/messages";
 import { ROLE_NOT_FOUND } from "@/src/access/roles";
 import { requireStaffSession } from "@/src/identity/session";
 import { Refused } from "../../../refused";
@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 export default async function DecisionMessagesPage({ params }: { params: Promise<{ roleId: string }> }) {
   const { roleId } = await params;
   const staff = await requireStaffSession();
-  let screen: DecisionBatchScreen | null;
+  let screen: DecisionBatchScreen | "not_ended" | null;
   try {
     screen = await listDecisionRecipients(actorFromSession(staff), roleId);
   } catch (error) {
@@ -26,6 +26,19 @@ export default async function DecisionMessagesPage({ params }: { params: Promise
     throw error;
   }
   if (!screen) return <NotAvailable message={ROLE_NOT_FOUND} />;
+  if (screen === "not_ended") {
+    return (
+      <section className="flex flex-col gap-4" data-testid="role-not-ended">
+        <h1 className="text-3xl">Send decision messages</h1>
+        <p className="text-base">{ROLE_NOT_ENDED}</p>
+        <p>
+          <Link href={`/roles/${roleId}`} className="font-semibold underline underline-offset-4">
+            Back to the role
+          </Link>
+        </p>
+      </section>
+    );
+  }
 
   return (
     <section className="flex flex-col gap-4">
@@ -45,7 +58,13 @@ export default async function DecisionMessagesPage({ params }: { params: Promise
         roleTitle={screen.role.title}
         senderName={screen.senderName}
         templates={screen.templates}
-        recipients={screen.recipients.map((r) => ({ applicationId: r.applicationId, personName: r.personName, hasEmail: r.hasEmail, outcome: r.outcome }))}
+        recipients={screen.recipients.map((r) => ({
+          applicationId: r.applicationId,
+          personName: r.personName,
+          hasEmail: r.hasEmail,
+          outcome: r.outcome,
+          unconfirmed: r.unconfirmed,
+        }))}
       />
     </section>
   );

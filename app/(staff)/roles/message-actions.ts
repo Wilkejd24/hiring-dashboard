@@ -72,14 +72,18 @@ export type DecisionBatchActionResult = ActionResult<DecisionBatchResult>;
 export async function sendDecisionBatchAction(
   roleId: string,
   input: {
+    outcome: string;
     templateId: string | null;
     subject: string;
     body: string;
-    recipients: { applicationId: string; messageId: string; selected: boolean }[];
+    recipients: { applicationId: string; messageId: string }[];
   },
 ): Promise<DecisionBatchActionResult> {
   const who = await actor();
   const result = await guarded(() => sendDecisionBatch(who, roleId, input));
-  revalidatePath("/", "layout");
+  // Only the role page and the roles home: the batch screen shows the results returned here
+  // (re-rendering it would also record a second message.batch_opened).
+  revalidatePath(`/roles/${roleId}`);
+  revalidatePath("/");
   return result;
 }
