@@ -24,6 +24,7 @@ import { announceDecision } from "./messages-card";
 import { OfferedMoveButton, type Candidate, type OfferedMove } from "./move-menu";
 
 type MoveInput = { kind: MoveKind; stageId?: string; reason: string };
+type FollowPlan = { move: MoveInput; done: string; what: string };
 
 const CONNECTION = "Couldn't save. Check your connection and try again.";
 /** E03-REQ-47: the stage a Recommended committee vote offers to move to, when the role has it. */
@@ -328,28 +329,38 @@ function VoteDialog({
   // E07-REQ-44..47: the follow-up box is ticked by default; a hire the checklist blocks is unticked and disabled.
   const [alsoMove, setAlsoMove] = useState(true);
   const [alsoHire, setAlsoHire] = useState(true);
-  const [hireReason, setHireReason] = useState("");
-  const hireText = hireReason || `Consistory vote: Approved (${formatChurchDate(decidedOn)}).`;
+  const [hireReason, setHireReason] = useState<string | null>(null);
+  const hireText = hireReason ?? `Consistory vote: Approved (${formatChurchDate(decidedOn)}).`;
   const moveWanted = !correcting && outcome === "recommended" && follow.stage !== null && alsoMove;
   const hireOffered = !correcting && outcome === "approved" && follow.canHire;
-  const hireWanted = hireOffered && !follow.hireBlocked && alsoHire && hireText.trim() !== "";
-  // After the vote is saved but its follow-up fails: the vote stays recorded; only the follow-up is tried again.
-  const [pendingFollow, setPendingFollow] = useState<{ saved: Saved; error: string } | null>(null);
+  const hireWanted = hireOffered && !follow.hireBlocked && alsoHire;
+  // After the vote is saved but its follow-up fails: the vote stays recorded; only the follow-up (fixed when the vote
+  // saved, since the page refreshes under the dialog) is tried again.
+  const [pendingFollow, setPendingFollow] = useState<{ saved: Saved; plan: FollowPlan; error: string } | null>(null);
 
-  async function runFollowUp(saved: Saved): Promise<string | null> {
-    const move: MoveInput | null = hireWanted
-      ? { kind: "hire", reason: hireText }
-      : moveWanted && follow.stage
-        ? { kind: "stage", stageId: follow.stage.id, reason: `Committee vote: Recommended (${formatChurchDate(saved.decidedOn)}).` }
-        : null;
-    if (!move) return null;
+  /** The move or hire this vote asked for, fixed at the moment the vote saves. */
+  function planFor(saved: Saved): FollowPlan | null {
+    if (hireWanted) return { move: { kind: "hire", reason: hireText.trim() }, done: "Hire recorded.", what: "The hire" };
+    if (moveWanted && follow.stage) {
+      return {
+        move: { kind: "stage", stageId: follow.stage.id, reason: `Committee vote: Recommended (${formatChurchDate(saved.decidedOn)}).` },
+        done: `Moved to ${follow.stage.name}.`,
+        what: `The move to ${follow.stage.name}`,
+      };
+    }
+    return null;
+  }
+
+  async function runFollowUp(plan: FollowPlan | null): Promise<string | null> {
+    if (!plan) return null;
     try {
-      const result = await moveAction(applicationId, move);
+      const result = await moveAction(applicationId, plan.move);
       if (result?.ok) {
-        if (move.kind === "hire") announceDecision(applicationId, "hired");
+        if (plan.move.kind === "hire") announceDecision(applicationId, "hired");
         return null;
       }
-      return result ? result.error.message : CONNECTION;
+      if (!result) return CONNECTION;
+      return result.error.message || Object.values(result.error.fields ?? {}).join(" ") || CONNECTION;
     } catch {
       return CONNECTION;
     }
@@ -357,18 +368,14 @@ function VoteDialog({
 
   function retryFollowUp() {
     if (!pendingFollow) return;
-    const { saved } = pendingFollow;
+    const { saved, plan } = pendingFollow;
     startSaving(async () => {
-      const failed = await runFollowUp(saved);
-      if (failed) setPendingFollow({ saved, error: failed });
-      else finish(saved);
+      const failed = await runFollowUp(plan);
+      if (failed) setPendingFollow({ saved, plan, error: failed });
+      else onSaved({ ...saved, followed: plan.done });
     });
   }
 
-  function finish(saved: Saved) {
-    const followed = hireWanted ? "Hire recorded." : moveWanted && follow.stage ? `Moved to ${follow.stage.name}.` : undefined;
-    onSaved({ ...saved, followed });
-  }
   const id = `vote-${body}`;
 
   function save() {
@@ -386,9 +393,10 @@ function VoteDialog({
         announceSaved(`${label} vote saved`);
         const saved: Saved = { body: result.data.body, outcome: result.data.outcome, decidedOn: result.data.decidedOn, corrected: result.data.corrected };
         // E07-REQ-47: the vote is its own recorded action; the move or hire is a second one.
-        const failed = await runFollowUp(saved);
-        if (failed) setPendingFollow({ saved, error: failed });
-        else finish(saved);
+        const plan = planFor(saved);
+        const failed = await runFollowUp(plan);
+        if (failed && plan) setPendingFollow({ saved, plan, error: failed });
+        else onSaved({ ...saved, followed: plan?.done });
       } else {
         const f: VoteFields = result.error.fields ?? {};
         setFields(f);
@@ -397,14 +405,13 @@ function VoteDialog({
     });
   }
 
-  const ready = outcome !== "" && decidedOn !== "" && (!correcting || correctionReason.trim() !== "");
+  const ready = outcome !== "" && decidedOn !== "" && (!correcting || correctionReason.trim() !== "") && !(hireWanted && hireText.trim() === "");
 
   if (pendingFollow) {
-    const what = hireWanted ? "the hire" : `the move to ${follow.stage?.name ?? "the next stage"}`;
     return (
-      <Dialog open onClose={() => (saving ? undefined : onClose())} title={`${label} vote recorded`} testId="vote-dialog">
+      <Dialog open onClose={() => (saving ? undefined : onSaved(pendingFollow.saved))} title={`${label} vote recorded`} testId="vote-dialog">
         <p className="text-base" data-testid="vote-followup-failed">
-          The vote was recorded. {what.charAt(0).toUpperCase() + what.slice(1)} was not.
+          The vote was recorded. {pendingFollow.plan.what} was not.
         </p>
         <div className="mt-3">
           <ErrorBox>{pendingFollow.error}</ErrorBox>
