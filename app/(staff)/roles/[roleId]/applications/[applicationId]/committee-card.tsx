@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import type { ApplicationVotes, FeedbackItem } from "@/src/access/candidates";
-import { churchDate } from "@/src/comms/model";
+import { churchDate } from "@/src/core/church-date";
 import {
   FEEDBACK_BODY_MAX,
   FEEDBACK_SOURCE_MAX,
@@ -27,7 +27,7 @@ const CONNECTION = "Couldn't save. Check your connection and try again.";
 const CONSISTORY_STAGE = "consistory vote";
 
 type VoteItem = ApplicationVotes["entries"][number];
-type Saved = { body: VoteBody; outcome: VoteOutcome; decidedOn: string };
+type Saved = { body: VoteBody; outcome: VoteOutcome; decidedOn: string; corrected: boolean };
 
 /**
  * E03-REQ-37..50 (story 3.4): the Committee card, after the Writeup. Both
@@ -76,7 +76,7 @@ export function CommitteeCard({
     return true;
   };
 
-  const offer = saved && canMove && outcome === null ? offerFor(saved, stages, currentStageId) : null;
+  const offer = saved && canMove ? offerFor(saved, outcome, stages, currentStageId) : null;
   const offerReason = saved ? `${voteBodyLabel(saved.body)} vote: ${voteOutcomeLabel(saved.outcome)} (${formatChurchDate(saved.decidedOn)}).` : "";
 
   return (
@@ -182,12 +182,20 @@ export function CommitteeCard({
   );
 }
 
-/** E03-REQ-47: Recommended → move to "Consistory vote" (when the stage exists and is not current); Approved → Record hire; Declined → Decline. */
-function offerFor(saved: Saved, stages: Stage[], currentStageId: string): OfferedMove | null {
-  if (saved.outcome === "approved") return { kind: "hire" };
-  if (saved.outcome === "declined") return { kind: "decline" };
-  const stage = stages.find((s) => s.name.trim().toLowerCase() === CONSISTORY_STAGE);
-  return stage && stage.id !== currentStageId ? { kind: "stage", stage } : null;
+/**
+ * E03-REQ-47: the next step a first vote offers (a correction offers none):
+ * Recommended → move to "Consistory vote", only when the current stage comes
+ * before it in the application's own stages (never backwards); Approved →
+ * Record hire, unless already Hired; Declined → Decline, only with no outcome.
+ */
+function offerFor(saved: Saved, outcome: ApplicationOutcome | null, stages: Stage[], currentStageId: string): OfferedMove | null {
+  if (saved.corrected) return null;
+  if (saved.outcome === "approved") return outcome === null ? { kind: "hire" } : null;
+  if (saved.outcome === "declined") return outcome === null ? { kind: "decline" } : null;
+  if (outcome !== null) return null;
+  const target = stages.findIndex((s) => s.name.trim().toLowerCase() === CONSISTORY_STAGE);
+  const current = stages.findIndex((s) => s.id === currentStageId);
+  return target >= 0 && current >= 0 && current < target ? { kind: "stage", stage: stages[target] } : null;
 }
 
 function VoteRow({
@@ -300,7 +308,7 @@ function VoteDialog({
       }
       if (result.ok) {
         announceSaved(`${label} vote saved`);
-        onSaved({ body: result.data.body, outcome: result.data.outcome, decidedOn: result.data.decidedOn });
+        onSaved({ body: result.data.body, outcome: result.data.outcome, decidedOn: result.data.decidedOn, corrected: result.data.corrected });
       } else {
         const f: VoteFields = result.error.fields ?? {};
         setFields(f);

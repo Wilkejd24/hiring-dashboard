@@ -38,7 +38,7 @@ export const FEEDBACK_NOT_FOUND = "This feedback isn't available. Reload the pag
 
 const invalid = <T>(error: Parameters<typeof fieldErrors>[0]) => fail<T>("invalid_input", "Check the highlighted fields.", fieldErrors(error));
 
-/** E03-REQ-37, 39, 40: records feedback on the application. Event `committee_feedback.recorded` on the entry. */
+/** E03-REQ-37, 39, 40: records feedback on the application. Event `committee_feedback.recorded` on the application, with `feedbackId`. */
 export async function recordFeedback(
   actor: Actor | null,
   applicationId: string,
@@ -59,8 +59,9 @@ export async function recordFeedback(
       {
         permission: "committee_feedback.manage",
         action: "committee_feedback.recorded",
-        record: { type: "committee_feedback", id: (f) => f.feedbackId },
-        details: (f) => ({ applicationId: f.applicationId, roleId: f.roleId, receivedOn: f.receivedOn }),
+        // On the application, so a refusal inside the transaction still names it.
+        record: { type: "application", id: applicationId },
+        details: (f) => ({ feedbackId: f.feedbackId, applicationId: f.applicationId, roleId: f.roleId, receivedOn: f.receivedOn }),
       },
       (tx, a) => recordFeedbackTx(tx, applicationId, a.userId, parsed.data, now),
     );
@@ -117,7 +118,7 @@ export type VoteSaved = { voteId: string; body: VoteBody; outcome: VoteOutcome; 
 /**
  * E03-REQ-42..50: records a committee or consistory vote, or corrects the
  * current one with a reason. Event `vote.recorded` (or `vote.corrected`) on
- * the vote with application and role ids, `body`, `outcome` and `decidedOn`.
+ * the application with `voteId`, application and role ids, `body`, `outcome` and `decidedOn`.
  * Refusals by an interviewer are recorded as `vote.recorded`.
  */
 export async function recordVote(
@@ -138,8 +139,9 @@ export async function recordVote(
         permission: "vote.record",
         action: "vote.recorded",
         allowedAction: (v) => (v.corrected ? "vote.corrected" : "vote.recorded"),
-        record: { type: "application_vote", id: (v) => v.voteId },
-        details: (v) => ({ applicationId: v.applicationId, roleId: v.roleId, body: v.body, outcome: v.outcome, decidedOn: v.decidedOn }),
+        // On the application, so a refusal inside the transaction still names it.
+        record: { type: "application", id: applicationId },
+        details: (v) => ({ voteId: v.voteId, applicationId: v.applicationId, roleId: v.roleId, body: v.body, outcome: v.outcome, decidedOn: v.decidedOn }),
       },
       (tx, a) => recordVoteTx(tx, applicationId, a.userId, parsed.data, now),
     );

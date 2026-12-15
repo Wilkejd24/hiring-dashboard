@@ -55,8 +55,8 @@ describe("committee feedback", () => {
     expect(entry).toMatchObject({ actorUserId: hm.userId, fromValue: null, toValue: null, reason: null, subjectId: feedbackId });
 
     const [event] = await events("committee_feedback.recorded");
-    expect(event).toMatchObject({ outcome: "allowed", actorUserId: hm.userId, recordType: "committee_feedback", recordId: feedbackId });
-    expect(event.details).toEqual({ applicationId: sam, roleId: role.id, receivedOn: TODAY });
+    expect(event).toMatchObject({ outcome: "allowed", actorUserId: hm.userId, recordType: "application", recordId: sam });
+    expect(event.details).toEqual({ feedbackId, applicationId: sam, roleId: role.id, receivedOn: TODAY });
 
     const profile = (await getApplication(chad, sam))!;
     expect(profile.committeeFeedback).toEqual([
@@ -157,8 +157,8 @@ describe("committee and consistory votes", () => {
     expect(entry).toMatchObject({ actorUserId: hm.userId, fromValue: null, toValue: "recommended", reason: null, subjectId: voteId });
 
     const [event] = await events("vote.recorded");
-    expect(event).toMatchObject({ outcome: "allowed", actorUserId: hm.userId, recordType: "application_vote", recordId: voteId });
-    expect(event.details).toEqual({ applicationId: sam, roleId: role.id, body: "committee", outcome: "recommended", decidedOn: TODAY });
+    expect(event).toMatchObject({ outcome: "allowed", actorUserId: hm.userId, recordType: "application", recordId: sam });
+    expect(event.details).toEqual({ voteId, applicationId: sam, roleId: role.id, body: "committee", outcome: "recommended", decidedOn: TODAY });
 
     // Interviewers read votes (E03-REQ-53).
     const profile = (await getApplication(chad, sam))!;
@@ -240,8 +240,8 @@ describe("committee and consistory votes", () => {
     const [entry] = await historyOf(sam, "vote_corrected");
     expect(entry).toMatchObject({ actorUserId: admin.userId, fromValue: "declined", toValue: "recommended", reason: null, subjectId: voteId });
     const [event] = await events("vote.corrected");
-    expect(event).toMatchObject({ outcome: "allowed", actorUserId: admin.userId, recordType: "application_vote", recordId: voteId });
-    expect(event.details).toEqual({ applicationId: sam, roleId: role.id, body: "committee", outcome: "recommended", decidedOn: TODAY });
+    expect(event).toMatchObject({ outcome: "allowed", actorUserId: admin.userId, recordType: "application", recordId: sam });
+    expect(event.details).toEqual({ voteId, applicationId: sam, roleId: role.id, body: "committee", outcome: "recommended", decidedOn: TODAY });
 
     const profile = (await getApplication(hm, sam))!;
     expect(profile.votes.committee).toMatchObject({ id: voteId, outcome: "recommended", correctionReason: "Minutes show it passed." });
@@ -373,10 +373,9 @@ describe("committee permissions and the record (E03-REQ-51..53, INV-9)", () => {
     const refusedVotes = (await events("vote.recorded")).filter((e) => e.outcome === "refused");
     expect(refusedVotes.map((e) => e.actorUserId)).toEqual([chad.userId, null, gone.id, chad.userId]);
     for (const e of refusedVotes) expect(e.details).toMatchObject({ permission: "vote.record" });
-    // Refused on the permission alone: recorded on the application.
-    for (const e of [refusedVotes[0], refusedVotes[1], refusedVotes[3]]) expect(e).toMatchObject({ recordType: "application", recordId: sam });
-    // A deactivated user is refused inside the transaction (no vote id yet).
-    expect(refusedVotes[2]).toMatchObject({ recordType: "application_vote", recordId: null });
+    // Every refusal names the application, including the deactivated user's (refused inside the transaction).
+    for (const e of refusedVotes) expect(e).toMatchObject({ recordType: "application", recordId: sam });
+    for (const e of refusedFeedback) expect(e).toMatchObject({ recordType: "application", recordId: sam });
     expect(await feedbackRows()).toHaveLength(1);
     expect((await feedbackRows())[0].body).toBe(FEEDBACK.body);
     expect(await voteRows()).toHaveLength(0);
