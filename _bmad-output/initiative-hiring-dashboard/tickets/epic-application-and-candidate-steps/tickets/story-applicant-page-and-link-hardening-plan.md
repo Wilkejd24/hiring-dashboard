@@ -3,7 +3,7 @@ title: 'Applicant page and link hardening'
 type: bugfix
 ticket: '6'
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: '0e7e511f558a444c2bccd0afd8e024b391c0fd7b'
 route: full
 route_source: pinned
@@ -76,6 +76,8 @@ context:
 - E04-REQ-18: WHEN an applicant opens an older link, every newer link of the application shall keep working.
 
 ## Implementation Notes
+
+- Preview check (hiring manager, Safari, 2026-12-15): all 3 applicant page and link checks passed on main 4059d47 (#75).
 
 - 2026-12-15: plan approved unattended (BMad HQ ordered A1 built at once). Based on `claude/epic-4-retro` (PR #65), which holds the story ticket and the retrospective.
 - 2026-12-15 build: F-R3 took the plan's second option: `checkRateTx` split into `countRateTx` (read only, before storage) and `recordAttemptTx` (lock, count, insert) run first inside the save transaction; a limit reached there or a role no longer listed throws a private `IntakeRolledBack` so the attempt rolls back with the save. A repeat (`duplicate_application`) still counts: its attempt is recorded in the transaction that writes `application.apply_repeated` and queues the acknowledgment. `endOtherLinksTx` renamed `endOlderLinksTx`. `storeUploads` takes the caller's `{storeFailed, deleteFailed}` events and `deleteStored`'s event is required. F-R4 records only for a new application (a repeat with `BETTER_AUTH_URL` missing stays log-only). Added an F-R5 test (staff correction stays current). No migration.
