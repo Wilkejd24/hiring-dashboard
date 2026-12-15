@@ -1,0 +1,269 @@
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { TemplateOption } from "@/src/access/messages";
+
+import { defaultDecisionTemplate } from "@/src/comms/model";
+import type { Stage } from "@/src/hiring/setup-definition";
+import { Dialog, primaryButton, secondaryButton, textButton } from "../../../ui";
+import { ArchiveDialog, DeleteDialog } from "./archive-controls";
+import { EditDetailsDialog } from "./edit-details-dialog";
+import { DECISION_EVENT, SendMessageDialog, type DecisionAnnounced } from "./messages-card";
+import { MoreMenu, PanelDialog, type MoreItem } from "./more-menu";
+import { MoveMenu, ReopenButton, type Candidate } from "./move-menu";
+import { NoteDialog } from "./note-dialog";
+import { onOpenProfileDialog } from "./profile-dialogs";
+
+export type ProfileActionsProps = {
+  applicationId: string;
+  roleId: string;
+  personId: string;
+  name: string;
+  candidate: Candidate;
+  applicationCount: number;
+  /** What this user may do on this application (archived applications hide every write). */
+  can: {
+    move: boolean;
+    reopen: boolean;
+    message: boolean;
+    note: boolean;
+    edit: boolean;
+    records: boolean;
+    links: boolean;
+    archive: boolean;
+    delete: boolean;
+  };
+  email: string | null;
+  templates: TemplateOption[];
+  /** A Sent decision message or a logged decision already tells the candidate (no prompt after a decline). */
+  told: boolean;
+  stages: Stage[];
+  currentStageId: string;
+  setupVersion: number;
+  currentSetupVersion: number;
+  details: { applicationId: string; name: string; email: string; phone: string; source: string };
+  /** The "Setup version N · added <date>" line, kept in the More menu. */
+  versionLine: string;
+  recordsPanel: ReactNode | null;
+  linksPanel: ReactNode | null;
+  otherPanel: ReactNode | null;
+  /** E07-REQ-17: the dialog the address asks to open on load (already checked against permissions on the server). */
+  initialOpen: "message" | "note" | "move" | "edit" | null;
+};
+
+/**
+ * Story 8 (E07-REQ-10..18): Move ▾ (or Reopen…), Message and Note, then the
+ * ⋯ More menu. Below 760px the three actions sit in a bar fixed to the bottom
+ * (44px tall); ⋯ More stays in the header. Every dialog lives here.
+ */
+export function ProfileActions(p: ProfileActionsProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [message, setMessage] = useState(p.initialOpen === "message" && p.can.message && Boolean(p.email));
+  const [startWith, setStartWith] = useState<string | null>(null);
+  const [note, setNote] = useState(p.initialOpen === "note" && p.can.note);
+  const [edit, setEdit] = useState(p.initialOpen === "edit" && p.can.edit);
+  const [panel, setPanel] = useState<"records" | "links" | "other" | null>(null);
+  const [archive, setArchive] = useState(false);
+  const [remove, setRemove] = useState(false);
+  const [prompt, setPrompt] = useState<TemplateOption | null>(null);
+  const messageButton = useRef<HTMLButtonElement>(null);
+  const noteButton = useRef<HTMLButtonElement>(null);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const backToMore = () => moreButton.current?.focus();
+
+  // E07-REQ-17: drop ?open= and ?edit= once the dialog is up, so reload does not reopen it.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("open") || params.has("edit")) {
+      params.delete("open");
+      params.delete("edit");
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    }
+  }, [pathname, router]);
+
+  // The Notes card's Add note and the Details card's Edit ask for a dialog by name.
+  const latest = useRef(p);
+  useEffect(() => {
+    latest.current = p;
+  });
+  useEffect(
+    () =>
+      onOpenProfileDialog((which) => {
+        const now = latest.current;
+        if (which === "note" && now.can.note) setNote(true);
+        else if (which === "edit" && now.can.edit) setEdit(true);
+        else if (which === "message" && now.can.message && now.email) {
+          setStartWith(null);
+          setMessage(true);
+        }
+      }),
+    [],
+  );
+
+  // E05-REQ-38: after a decline or a hire the profile offers a decision message (the Move dialog announces it).
+  useEffect(() => {
+    const onDecision = (e: Event) => {
+      const { applicationId, outcome } = (e as CustomEvent<DecisionAnnounced>).detail;
+      const now = latest.current;
+      if (applicationId !== now.applicationId || !now.can.message || !now.email || now.told) return;
+      const template = defaultDecisionTemplate(now.templates, outcome);
+      if (template) setPrompt(template);
+    };
+    window.addEventListener(DECISION_EVENT, onDecision);
+    return () => window.removeEventListener(DECISION_EVENT, onDecision);
+  }, []);
+
+  const hasEmail = Boolean(p.email);
+  const items: MoreItem[] = [];
+  if (p.can.edit) items.push({ kind: "action", id: "edit", label: "Edit details", onSelect: () => setEdit(true), testId: "more-edit" });
+  if (p.can.records) {
+    items.push({ kind: "action", id: "records", label: "Records and legal hold", onSelect: () => setPanel("records"), testId: "more-records" });
+    items.push({ kind: "link", id: "zip", label: "Download record (ZIP)", href: `/records/export/candidates/${p.personId}`, testId: "export-candidate" });
+  }
+  if (p.linksPanel) items.push({ kind: "action", id: "links", label: "Committee links", onSelect: () => setPanel("links"), testId: "more-links" });
+  if (p.otherPanel) items.push({ kind: "action", id: "other", label: "Other applications", onSelect: () => setPanel("other"), testId: "more-other" });
+  const danger: MoreItem[] = [];
+  if (p.can.archive) danger.push({ kind: "action", id: "archive", label: "Archive…", onSelect: () => setArchive(true), testId: "archive-candidate" });
+  if (p.can.delete) danger.push({ kind: "action", id: "delete", label: "Delete permanently…", onSelect: () => setRemove(true), testId: "delete-candidate" });
+
+  const hasActions = p.can.move || p.can.reopen || (p.can.message && hasEmail) || p.can.note;
+  const bar = "min-h-9 max-[759px]:min-h-11 max-[759px]:flex-1";
+  return (
+    <>
+      <div
+        className={`${hasActions ? "" : "max-[759px]:hidden "}fixed inset-x-0 bottom-0 z-20 flex items-start gap-2 border-t border-alabaster bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] min-[760px]:static min-[760px]:z-auto min-[760px]:border-0 min-[760px]:bg-transparent min-[760px]:p-0`}
+        data-testid="profile-actions"
+      >
+        {p.can.move ? (
+          <MoveMenu
+            candidate={p.candidate}
+            stages={p.stages}
+            currentStageId={p.currentStageId}
+            setupVersion={p.setupVersion}
+            currentSetupVersion={p.currentSetupVersion}
+            defaultOpen={p.initialOpen === "move"}
+          />
+        ) : null}
+        {p.can.reopen ? <ReopenButton candidate={p.candidate} /> : null}
+        {p.can.message && hasEmail ? (
+          <button
+            ref={messageButton}
+            type="button"
+            className={`${secondaryButton} ${bar}`}
+            onClick={() => {
+              setStartWith(null);
+              setMessage(true);
+            }}
+            data-testid="action-message"
+          >
+            Message
+          </button>
+        ) : null}
+        {p.can.note ? (
+          <button ref={noteButton} type="button" className={`${secondaryButton} ${bar}`} onClick={() => setNote(true)} data-testid="action-note">
+            Note
+          </button>
+        ) : null}
+      </div>
+      <MoreMenu
+        buttonRef={moreButton}
+        items={items}
+        danger={danger}
+        header={
+          <p className="m-0 px-3.5 py-1.5 text-xs font-semibold text-[#6d6a66]" data-testid="profile-version">
+            {p.versionLine}
+          </p>
+        }
+      />
+
+      {p.can.note ? <NoteDialog open={note} onClose={() => { setNote(false); noteButton.current?.focus(); }} applicationId={p.applicationId} /> : null}
+      {p.can.message && p.email ? (
+        <SendMessageDialog
+          key={message ? `open:${startWith ?? ""}` : "closed"}
+          open={message}
+          onClose={() => {
+            setMessage(false);
+            messageButton.current?.focus();
+          }}
+          applicationId={p.applicationId}
+          templates={p.templates}
+          email={p.email}
+          initialTemplateId={startWith}
+        />
+      ) : null}
+      {p.can.message && p.email ? (
+        <Dialog open={prompt !== null} onClose={() => setPrompt(null)} title="Send a decision message?" testId="decision-prompt">
+          <p className="text-base">
+            Let {p.candidate.firstName} know the decision. The message opens with the {prompt?.name} template for you to edit.
+          </p>
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" className={textButton} onClick={() => setPrompt(null)}>
+              Not now
+            </button>
+            <button
+              type="button"
+              className={primaryButton}
+              onClick={() => {
+                setStartWith(prompt?.id ?? null);
+                setPrompt(null);
+                setMessage(true);
+              }}
+            >
+              Write decision message
+            </button>
+          </div>
+        </Dialog>
+      ) : null}
+      {p.can.edit ? (
+        <EditDetailsDialog
+          details={p.details}
+          open={edit}
+          onClose={() => {
+            setEdit(false);
+            backToMore();
+          }}
+        />
+      ) : null}
+      <PanelDialog open={panel === "records"} onClose={() => {
+          setPanel(null);
+          backToMore();
+        }} title="Records and legal hold" testId="records-dialog">
+        {p.recordsPanel}
+      </PanelDialog>
+      <PanelDialog open={panel === "links"} onClose={() => {
+          setPanel(null);
+          backToMore();
+        }} title="Committee links" testId="links-dialog">
+        {p.linksPanel}
+      </PanelDialog>
+      <PanelDialog open={panel === "other"} onClose={() => {
+          setPanel(null);
+          backToMore();
+        }} title="Other applications" testId="other-applications">
+        {p.otherPanel}
+      </PanelDialog>
+      {p.can.archive ? (
+        <ArchiveDialog open={archive} onClose={() => {
+          setArchive(false);
+          backToMore();
+        }} applicationId={p.applicationId} name={p.name} applicationCount={p.applicationCount} />
+      ) : null}
+      {p.can.delete ? (
+        <DeleteDialog
+          open={remove}
+          onClose={() => {
+            setRemove(false);
+            backToMore();
+          }}
+          applicationId={p.applicationId}
+          roleId={p.roleId}
+          name={p.name}
+          applicationCount={p.applicationCount}
+        />
+      ) : null}
+    </>
+  );
+}

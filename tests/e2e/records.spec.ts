@@ -60,6 +60,12 @@ async function addCandidate(hm: Page, roleUrl: string, name: string, email: stri
   return hm.url();
 }
 
+/** Story 8: the Records card opens from ⋯ More → Records and legal hold. */
+async function openRecords(page: Page) {
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Records and legal hold" }).click();
+}
+
 test("hiring manager sees purge dates, places and releases holds, and reviews /records; an interviewer is refused", async ({ browser }) => {
   test.setTimeout(240_000);
   const pool = new Pool({ connectionString: E2E_DATABASE_URL });
@@ -97,6 +103,7 @@ test("hiring manager sees purge dates, places and releases holds, and reviews /r
 
     const samUrl = await addCandidate(hm, roleUrl, "Sam Records", "sam.records@example.org");
     // E06-REQ-05: no outcome yet → no purge date.
+    await openRecords(hm);
     await expect(hm.getByTestId("records-status")).toHaveText("No purge date: no decision yet");
     const kimUrl = await addCandidate(hm, roleUrl, "Kim Records", "kim.records@example.org");
 
@@ -109,10 +116,12 @@ test("hiring manager sees purge dates, places and releases holds, and reviews /r
 
     // E06-REQ-06: the purge date is floored at the purge start.
     await hm.goto(kimUrl);
+    await openRecords(hm);
     await expect(hm.getByTestId("records-status")).toHaveText("Kept until Feb 1, 2027");
 
     // E06-REQ-07, 10: a candidate hold with a reason.
     await hm.goto(samUrl);
+    await openRecords(hm);
     const card = hm.getByTestId("records-card");
     await card.getByRole("button", { name: "Place legal hold…" }).click();
     const dialog = hm.getByTestId("place-hold-dialog");
@@ -170,8 +179,9 @@ test("hiring manager sees purge dates, places and releases holds, and reviews /r
     await signIn(iv, INTERVIEWER_EMAIL);
     await expect(iv.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Records" })).toHaveCount(0);
     await iv.goto(samUrl);
-    await expect(iv.getByTestId("records-status")).toHaveText("On legal hold");
-    await expect(iv.getByTestId("records-hold-reason")).toHaveCount(0);
+    // E07-REQ-13: the interviewer's More menu has no records, hold or export item.
+    await iv.getByRole("button", { name: "More", exact: true }).click();
+    await expect(iv.getByRole("menuitem", { name: /Records|legal hold|Download/ })).toHaveCount(0);
     await expect(iv.getByRole("button", { name: /legal hold|Release/ })).toHaveCount(0);
     await iv.goto("/records");
     await expect(iv.getByTestId("refused")).toBeVisible();

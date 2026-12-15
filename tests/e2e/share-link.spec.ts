@@ -129,7 +129,10 @@ test("hiring manager shares two candidates; a committee member reads them on a p
     await expect(row.getByTestId("share-link-count")).toHaveText("2 candidates");
     await expect(hm.getByText(address.split("#")[1])).toHaveCount(0);
     await hm.goto(samUrl);
+    await hm.getByRole("button", { name: "More", exact: true }).click();
+    await hm.getByRole("menuitem", { name: "Committee links" }).click();
     await expect(hm.getByTestId("profile-share-link")).toHaveText("Personnel committee");
+    await hm.getByTestId("links-dialog").getByRole("button", { name: "Close" }).click();
 
     // E03-REQ-26: a fresh phone-sized browser opens the link: name first, no candidate yet.
     const phoneContext = await browser.newContext({ viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true });

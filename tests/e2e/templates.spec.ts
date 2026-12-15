@@ -52,7 +52,7 @@ async function addUser(pool: Pool, email: string, name: string, appRole: string)
 /** The template names the Send message dialog offers on the profile at `url`. */
 async function offered(page: Page, url: string): Promise<string[]> {
   await page.goto(url);
-  await page.getByTestId("messages-card").getByRole("button", { name: "Send message" }).click();
+  await page.getByRole("button", { name: "Message", exact: true }).click();
   const dialog = page.getByTestId("send-message-dialog");
   const names = (await dialog.getByLabel("Template").locator("option").allTextContents()).filter((n) => n !== "No template");
   await dialog.getByRole("button", { name: "Cancel" }).click();
@@ -161,7 +161,7 @@ test("the hiring manager adds, edits, retires and restores templates; Send messa
   await expect(hm.getByRole("button", { name: "Retire Next step" })).toBeFocused();
   await expect(hm.getByTestId("retired-templates")).toHaveCount(0);
   await hm.goto(profileUrl);
-  await hm.getByTestId("messages-card").getByRole("button", { name: "Send message" }).click();
+  await hm.getByRole("button", { name: "Message", exact: true }).click();
   const send = hm.getByTestId("send-message-dialog");
   await send.getByLabel("Template").selectOption({ label: "Next step" });
   await expect(send.getByLabel("Message")).toHaveValue("Hi Robin,\n\nThe next step is a call with our team.\n\nTess Templates");

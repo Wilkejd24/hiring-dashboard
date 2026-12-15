@@ -166,6 +166,7 @@ test("find a candidate: header search, minimum length, results across roles, sni
   const chad = await chadContext.newPage();
   await signIn(chad, CHAD_EMAIL);
   await chad.goto(tomasUrl);
+  await chad.getByRole("button", { name: "Note", exact: true }).click();
   await chad.getByPlaceholder("Write a note for the team…").fill(`Grew up speaking ${WORD} with his grandmother in Cusco before college.`);
   await chad.getByRole("button", { name: "Save note" }).click();
   await expect(chad.getByTestId("note").first()).toContainText("grandmother");

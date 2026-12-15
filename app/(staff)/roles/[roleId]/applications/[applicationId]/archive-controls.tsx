@@ -1,10 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { deleteCandidateAction, setArchivedAction } from "../../../actions";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
 
+/** E07-REQ-15: the destructive confirm is Clay with white bold text (never Terracotta, which marks the one primary action). */
+const DESTRUCTIVE_BUTTON =
+  "rounded-md border border-clay bg-clay px-4 py-2 text-sm font-bold text-white no-underline enabled:hover:border-[#9c5748] enabled:hover:bg-[#9c5748] disabled:cursor-not-allowed disabled:opacity-50";
 const FAILED = "Couldn't save. Check your connection and try again.";
 /** While a change is saving, Escape and Cancel do nothing (the dialog stays until it finishes). */
 const ignore = () => {};
@@ -14,17 +17,26 @@ const ignore = () => {};
  * person and every application they have from lists, search, counts and share
  * links; nothing is deleted and the purge date is unchanged.
  */
-export function ArchiveButton({ applicationId, name, applicationCount }: { applicationId: string; name: string; applicationCount: number }) {
-  const [open, setOpen] = useState(false);
+export function ArchiveDialog({
+  open,
+  onClose,
+  applicationId,
+  name,
+  applicationCount,
+}: {
+  open: boolean;
+  onClose: () => void;
+  applicationId: string;
+  name: string;
+  applicationCount: number;
+}) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const button = useRef<HTMLButtonElement>(null);
   const router = useRouter();
 
   function close() {
-    setOpen(false);
     setError(null);
-    button.current?.focus();
+    onClose();
   }
 
   function archive() {
@@ -47,9 +59,6 @@ export function ArchiveButton({ applicationId, name, applicationCount }: { appli
 
   return (
     <>
-      <button ref={button} type="button" className={secondaryButton} onClick={() => setOpen(true)} data-testid="archive-candidate">
-        Archive…
-      </button>
       <Dialog open={open} onClose={pending ? ignore : close} title={`Archive ${name}?`} testId="archive-dialog">
         <p className="text-base">
           For someone added by mistake.{" "}
@@ -115,19 +124,30 @@ const sameName = (a: string, b: string) => a.trim().replace(/\s+/g, " ").toLower
  * admin types the candidate's name; Delete stays disabled until it matches
  * (the server checks it again). On success the role page opens with a notice.
  */
-export function DeleteButton({ applicationId, roleId, name, applicationCount }: { applicationId: string; roleId: string; name: string; applicationCount: number }) {
-  const [open, setOpen] = useState(false);
+export function DeleteDialog({
+  open,
+  onClose,
+  applicationId,
+  roleId,
+  name,
+  applicationCount,
+}: {
+  open: boolean;
+  onClose: () => void;
+  applicationId: string;
+  roleId: string;
+  name: string;
+  applicationCount: number;
+}) {
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<{ message: string; field?: string } | null>(null);
   const [pending, startTransition] = useTransition();
-  const button = useRef<HTMLButtonElement>(null);
   const router = useRouter();
 
   function close() {
-    setOpen(false);
     setTyped("");
     setError(null);
-    button.current?.focus();
+    onClose();
   }
 
   function remove() {
@@ -148,9 +168,6 @@ export function DeleteButton({ applicationId, roleId, name, applicationCount }: 
 
   return (
     <>
-      <button ref={button} type="button" className={secondaryButton} onClick={() => setOpen(true)} data-testid="delete-candidate">
-        Delete permanently…
-      </button>
       <Dialog open={open} onClose={pending ? ignore : close} title={`Delete ${name} permanently?`} testId="delete-dialog">
         <form
           onSubmit={(e) => {
@@ -186,7 +203,12 @@ export function DeleteButton({ applicationId, roleId, name, applicationCount }: 
             <button type="button" className={textButton} onClick={close} disabled={pending}>
               Cancel
             </button>
-            <button type="submit" className={primaryButton} disabled={pending || !sameName(typed, name)}>
+            <button
+              type="submit"
+              className={DESTRUCTIVE_BUTTON}
+              disabled={pending || !sameName(typed, name)}
+              data-testid="delete-confirm"
+            >
               {pending ? "Deleting…" : "Delete permanently"}
             </button>
           </div>

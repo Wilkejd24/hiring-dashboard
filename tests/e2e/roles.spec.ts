@@ -131,7 +131,9 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   await expect(hm.getByRole("heading", { name: "Sam Rivera", level: 1 })).toBeVisible();
   await expect(hm.getByTestId("profile-stage")).toHaveText("Applied");
   await expect(hm.getByTestId("origin-badge")).toHaveText("Added");
+  await hm.getByRole("button", { name: "More", exact: true }).click();
   await expect(hm.getByTestId("profile-version")).toContainText("Setup version 1");
+  await hm.keyboard.press("Escape");
   await expect(hm.getByTestId("details-card")).toContainText("Referral");
 
   // E02-REQ-15: a candidate with no email gets the warning and the list marker.
@@ -154,7 +156,7 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
 
   // E02-REQ-51, 52: Add email address; another applicant's address is refused by name; the warning goes.
   await hm.goto(jordanUrl);
-  await hm.getByRole("link", { name: "Add email address" }).click();
+  await hm.getByRole("button", { name: "Add email address" }).click();
   const edit = hm.getByTestId("edit-details-dialog");
   await edit.getByLabel("Email address").fill(SAM_EMAIL);
   await edit.getByRole("button", { name: "Save" }).click();

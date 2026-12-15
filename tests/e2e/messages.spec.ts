@@ -95,7 +95,7 @@ test("the hiring manager sends an edited templated message; it shows Sent and in
   await addCandidate(hm, "Pat Noemail");
   const patCard = hm.getByTestId("messages-card");
   await expect(patCard.getByTestId("messages-no-email")).toHaveText("Pat has no email address, so messages can't be sent.");
-  await expect(patCard.getByRole("button", { name: "Send message" })).toHaveCount(0);
+  await expect(hm.getByRole("button", { name: "Message", exact: true })).toHaveCount(0);
   // Story 5.3: a call can still be logged for a candidate with no email address.
   await expect(patCard.getByRole("button", { name: "Log contact" })).toBeVisible();
 
@@ -104,7 +104,7 @@ test("the hiring manager sends an edited templated message; it shows Sent and in
   const samUrl = await addCandidate(hm, "Sam Rivera", CANDIDATE_EMAIL);
   const card = hm.getByTestId("messages-card");
   await expect(card).toContainText("No messages or logged contacts yet.");
-  await card.getByRole("button", { name: "Send message" }).click();
+  await hm.getByRole("button", { name: "Message", exact: true }).click();
   const dialog = hm.getByTestId("send-message-dialog");
   await expect(dialog).toContainText(CANDIDATE_EMAIL);
   await dialog.getByLabel("Template").selectOption({ label: "Application update" });
@@ -171,7 +171,7 @@ test("the hiring manager sends an edited templated message; it shows Sent and in
   await ivy.goto(samUrl);
   const ivyCard = ivy.getByTestId("messages-card");
   await expect(ivyCard.getByTestId("message-subject")).toHaveText("A quick update");
-  await expect(ivyCard.getByRole("button", { name: "Send message" })).toHaveCount(0);
+  await expect(ivy.getByRole("button", { name: "Message", exact: true })).toHaveCount(0);
   await expect(ivyCard.getByTestId("messages-not-sender")).toBeVisible();
 
   await pool.end();
@@ -281,7 +281,7 @@ test("an open candidate with no contact for 15 days is flagged; logging a call c
   // E05-REQ-29: a Sent message comes before a contact logged for an earlier day, though logged after it.
   await hm.goto(fredUrl);
   const fredCard = hm.getByTestId("messages-card");
-  await fredCard.getByRole("button", { name: "Send message" }).click();
+  await hm.getByRole("button", { name: "Message", exact: true }).click();
   const send = hm.getByTestId("send-message-dialog");
   await send.getByLabel("Subject").fill("Thanks for applying");
   await send.getByLabel("Message").fill("Hi Fred, thanks for applying.");

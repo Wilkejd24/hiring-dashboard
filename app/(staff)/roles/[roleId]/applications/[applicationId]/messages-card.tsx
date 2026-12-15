@@ -13,7 +13,6 @@ import {
   messageKindLabel,
   messageStatusLabel,
   shiftChurchDate,
-  defaultDecisionTemplate,
   type ContactWay,
   type DecidedOutcome,
   type MessageStatus,
@@ -40,8 +39,8 @@ const STATUS_CLASS: Record<MessageStatus, string> = {
   failed: "border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_18%,white)] text-[#7d4033]",
 };
 
-const DECISION_EVENT = "hiring:decision-recorded";
-type DecisionAnnounced = { applicationId: string; outcome: DecidedOutcome };
+export const DECISION_EVENT = "hiring:decision-recorded";
+export type DecisionAnnounced = { applicationId: string; outcome: DecidedOutcome };
 
 /**
  * E05-REQ-38: tells the Messages card that this application was just declined
@@ -82,7 +81,6 @@ export function MessagesCard({
   applicationId,
   messages,
   contacts,
-  templates,
   canSend,
   email,
   firstName,
@@ -91,37 +89,13 @@ export function MessagesCard({
   applicationId: string;
   messages: MessageItem[];
   contacts: ContactItem[];
-  templates: TemplateOption[];
   canSend: boolean;
   email: string | null;
   firstName: string;
   /** The application has an outcome (for the "This was the decision" hint). */
   hasOutcome: boolean;
 }) {
-  const [open, setOpen] = useState(false);
   const [logging, setLogging] = useState(false);
-  // E05-REQ-38: the first decision template, offered right after a decline or a hire.
-  // Declined: "Not moving forward"; Hired: "Welcome aboard" (else the first decision template).
-  const [prompt, setPrompt] = useState<TemplateOption | null>(null);
-  const [startWith, setStartWith] = useState<string | null>(null);
-  // What the listener reads, kept current without re-binding it on every render.
-  const latest = useRef({ canSend, email, templates, told: false });
-  // Already told (a Sent decision message or a logged decision): no prompt.
-  const told = messages.some((m) => m.kind === "decision" && m.status === "sent") || contacts.some((c) => c.isDecision);
-  useEffect(() => {
-    latest.current = { canSend, email, templates, told };
-  });
-  useEffect(() => {
-    const onDecision = (e: Event) => {
-      const { applicationId: decided, outcome } = (e as CustomEvent<DecisionAnnounced>).detail;
-      const now = latest.current;
-      if (decided !== applicationId || !now.canSend || !now.email || now.told) return;
-      const template = defaultDecisionTemplate(now.templates, outcome);
-      if (template) setPrompt(template);
-    };
-    window.addEventListener(DECISION_EVENT, onDecision);
-    return () => window.removeEventListener(DECISION_EVENT, onDecision);
-  }, [applicationId]);
   const list = entries(messages, contacts);
   return (
     <div className="order-1 rounded-lg border border-alabaster bg-white p-5" data-testid="messages-card">
@@ -132,18 +106,6 @@ export function MessagesCard({
             <button type="button" className={secondaryButton} onClick={() => setLogging(true)}>
               Log contact
             </button>
-            {email ? (
-              <button
-                type="button"
-                className={secondaryButton}
-                onClick={() => {
-                  setStartWith(null);
-                  setOpen(true);
-                }}
-              >
-                Send message
-              </button>
-            ) : null}
           </div>
         ) : null}
       </div>
@@ -177,38 +139,6 @@ export function MessagesCard({
           applicationId={applicationId}
           hasOutcome={hasOutcome}
         />
-      ) : null}
-      {canSend && email ? (
-        <SendMessageDialog
-          key={open ? `open:${startWith ?? ""}` : "closed"}
-          open={open}
-          onClose={() => setOpen(false)}
-          applicationId={applicationId}
-          templates={templates}
-          email={email}
-          initialTemplateId={startWith}
-        />
-      ) : null}
-      {canSend && email ? (
-        <Dialog open={prompt !== null} onClose={() => setPrompt(null)} title="Send a decision message?" testId="decision-prompt">
-          <p className="text-base">Let {firstName} know the decision. The message opens with the {prompt?.name} template for you to edit.</p>
-          <div className="mt-4 flex justify-end gap-2">
-            <button type="button" className={textButton} onClick={() => setPrompt(null)}>
-              Not now
-            </button>
-            <button
-              type="button"
-              className={primaryButton}
-              onClick={() => {
-                setStartWith(prompt?.id ?? null);
-                setPrompt(null);
-                setOpen(true);
-              }}
-            >
-              Write decision message
-            </button>
-          </div>
-        </Dialog>
       ) : null}
     </div>
   );

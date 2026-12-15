@@ -3,89 +3,39 @@
 import { useState, useTransition } from "react";
 import type { NoteItem } from "@/src/access/candidates";
 import { formatDay, formatDayTime } from "../../../../format";
-import { editNoteAction, writeNoteAction, type FormState } from "../../../actions";
-import { announceSaved, ErrorBox, FieldError, inputClass, primaryButton, textButton, useUnsavedGuard } from "../../../ui";
+import { editNoteAction, type FormState } from "../../../actions";
+import { announceSaved, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../../ui";
+import { openProfileDialog } from "./profile-dialogs";
 
 const SAVE_FAILED = "Couldn't save. Check your connection and try again.";
 const DISCARD = "Discard your unsaved note?";
 
 /**
- * E02-UX-52..56: the composer, then every note newest first. Edit appears only
- * on the signed-in user's own notes; there is no delete. Leaving with text in
- * the composer or an open edit asks first.
+ * E02-UX-52..56 (story 8: the composer moved to the header's Note dialog): every note newest first. Edit appears only
+ * on the signed-in user's own notes; there is no delete. Leaving with an open edit asks first.
  */
 export function NotesCard({
-  applicationId,
   currentUserId,
   notes,
   canWrite,
 }: {
-  applicationId: string;
   currentUserId: string;
   notes: NoteItem[];
   canWrite: boolean;
 }) {
-  const [body, setBody] = useState("");
-  const [error, setError] = useState<{ message: string; field?: string } | null>(null);
-  const [pending, startTransition] = useTransition();
   const [editing, setEditing] = useState<string | null>(null);
-  useUnsavedGuard(body.trim() !== "" || editing !== null, DISCARD);
-
-  function save() {
-    setError(null);
-    startTransition(async () => {
-      let result: FormState;
-      try {
-        result = await writeNoteAction(applicationId, body);
-      } catch {
-        setError({ message: SAVE_FAILED });
-        return;
-      }
-      if (result?.ok) {
-        setBody("");
-        announceSaved("Note saved");
-      } else if (result) {
-        setError({ message: result.error.message, field: result.error.fields?.body });
-      }
-    });
-  }
+  useUnsavedGuard(editing !== null, DISCARD);
 
   return (
     <div className="order-1 rounded-lg border border-alabaster bg-white p-5" data-testid="notes-card">
-      <h4>Notes on this application</h4>
-      {canWrite ? (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (body.trim()) save();
-          }}
-        >
-          <label htmlFor="note-composer" className="sr-only">
-            Write a note
-          </label>
-          <textarea
-            id="note-composer"
-            rows={3}
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            placeholder="Write a note for the team…"
-            aria-invalid={error?.field ? true : undefined}
-            aria-describedby={error?.field ? "note-composer-error" : undefined}
-            className={inputClass}
-          />
-          <FieldError id="note-composer-error" message={error?.field} />
-          {error && !error.field ? (
-            <div className="mt-2">
-              <ErrorBox>{error.message}</ErrorBox>
-            </div>
-          ) : null}
-          <div className="mt-2 flex justify-end">
-            <button type="submit" className={primaryButton} disabled={pending || body.trim() === ""}>
-              {pending ? "Save note…" : "Save note"}
-            </button>
-          </div>
-        </form>
-      ) : null}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="m-0">Notes on this application</h4>
+        {canWrite ? (
+          <button type="button" className={secondaryButton} onClick={() => openProfileDialog("note")} data-testid="add-note">
+            Add note
+          </button>
+        ) : null}
+      </div>
       {notes.length === 0 ? (
         <p className="mt-3 text-sm text-[#6d6a66]">No notes yet.</p>
       ) : (
