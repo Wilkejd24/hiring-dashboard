@@ -159,8 +159,11 @@ export type OutgoingMessage = {
   attempts: number;
 };
 
-/** The sender of a message: a user, or null for a system send (E04's acknowledgment). */
-export type MessageSender = { userId: string } | null;
+/**
+ * The sender of a message: a user (Reply-To is their address), or a system
+ * send (E04's acknowledgment) with no user and an optional Reply-To.
+ */
+export type MessageSender = { userId: string } | { system: true; replyTo: string | null };
 
 /**
  * E05-REQ-04, 06, 07, 08, 09, INV-8, AD-25 step 1: records the message as
@@ -192,7 +195,8 @@ export async function createMessageTx(
       .where(eq(schema.messageTemplate.id, input.templateId));
     if (!found) throw new HiringInputError("not_found", TEMPLATE_NOT_FOUND);
   }
-  const replyTo = sender ? (await senderTx(tx, sender.userId)).email : null;
+  const sentBy = "userId" in sender ? sender.userId : null;
+  const replyTo = "userId" in sender ? (await senderTx(tx, sender.userId)).email : sender.replyTo;
   const now = new Date();
   const messageId = uuidv7();
   await tx.insert(schema.message).values({
@@ -206,7 +210,7 @@ export async function createMessageTx(
     body: input.body,
     status: "sending",
     attempts: 1,
-    sentBy: sender?.userId ?? null,
+    sentBy,
     createdAt: now,
     updatedAt: now,
   });
