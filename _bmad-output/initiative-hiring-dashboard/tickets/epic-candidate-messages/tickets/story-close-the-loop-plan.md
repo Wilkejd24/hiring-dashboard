@@ -3,7 +3,7 @@ title: 'Close the loop'
 type: feature
 ticket: '4'
 created: '2026-12-15'
-status: in-review
+status: built
 baseline_revision: 'dff5bdbbcb739ad714a11b7cbba1c8dd1515e6bf'
 route: full
 route_source: auto
@@ -79,6 +79,9 @@ context:
 - OKR-2: WHEN a Filled or Closed role page renders, the system shall show how many decided candidates were told and how many within 5 business days.
 
 ## Implementation Notes
+
+- Verification after review fixes (2026-12-15, builder session, merged with main): typecheck and lint clean; `drizzle-kit generate` no changes; `npm test` 42 files, 586 passed; `npm run e2e -- --trace off` 22 passed.
+- One batch per outcome (PRD D11) decided after review finding #1.
 
 ## Plan Change Log
 
