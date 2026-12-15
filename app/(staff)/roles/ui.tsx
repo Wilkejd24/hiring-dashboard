@@ -56,12 +56,15 @@ export function Dialog({
   title,
   children,
   testId,
+  wide = false,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: React.ReactNode;
   testId?: string;
+  /** A wider dialog for an editor with a side panel (the template editor). */
+  wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -81,7 +84,7 @@ export function Dialog({
         e.preventDefault();
         onClose();
       }}
-      className="m-auto w-[min(520px,calc(100%-2rem))] rounded-[10px] bg-white p-6 text-charcoal backdrop:bg-[rgba(48,47,46,0.55)]"
+      className={`m-auto ${wide ? "w-[min(860px,calc(100%-2rem))]" : "w-[min(520px,calc(100%-2rem))]"} rounded-[10px] bg-white p-6 text-charcoal backdrop:bg-[rgba(48,47,46,0.55)]`}
     >
       {open ? (
         <>

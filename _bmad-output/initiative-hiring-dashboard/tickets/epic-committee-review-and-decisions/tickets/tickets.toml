@@ -1,0 +1,67 @@
+# Build order is table order. Adopted verbatim from the epic PRD's Chunky story slice map (v1.1.0, after the hiring manager's answers 2026-12-15).
+# S1 first; then S2, S3, S4 in any order. One PR per story; renumber migrations against origin/main before each PR.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Write up a candidate"
+description = "The hiring manager writes and keeps each candidate's four-section writeup on the profile, with history and a guard against overwriting a newer save; interviewers read it."
+verify = "On the deployed preview, the hiring manager writes all four sections, a stale save from a second tab is refused with the newer text shown, the history lists the saves, and a test interviewer sees the writeup with no Edit button."
+covers = ["E03-REQ-01", "E03-REQ-02", "E03-REQ-03", "E03-REQ-04", "E03-REQ-05", "E03-REQ-06", "E03-REQ-07", "E03-REQ-51", "E03-REQ-52", "E03-REQ-53"]
+okrs = []
+invariants = ["INV-1", "INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/prd-epic-committee-review-and-decisions/prd-epic-committee-review-and-decisions.md", "_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/EXPERIENCE.md", "docs/brand/DESIGN.md"]
+references = ["prd — _bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/prd-epic-committee-review-and-decisions/prd-epic-committee-review-and-decisions.md (E03-UJ-1, Decisions)", "architecture — _bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions.md (AD-29, AD-30)", "design — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/EXPERIENCE.md (#notes-rating-and-history)", "design — docs/brand/DESIGN.md (App typography (staff app), Interactive states)"]
+after = ["epic-candidate-profiles-and-notes"]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Draft the writeup with AI"
+description = "Draft with AI fills the writeup editor from the candidate's profile, documents and notes; nothing is saved until a person saves, and the history notes the AI draft. A person adds the Anthropic API key as a Worker secret."
+verify = "On the deployed preview, the hiring manager drafts a synthetic candidate's writeup with AI, edits and saves it, and the history says drafted with AI; with the key removed the button is gone."
+covers = ["E03-REQ-08", "E03-REQ-09", "E03-REQ-10", "E03-REQ-11", "E03-REQ-12", "E03-REQ-13", "E03-REQ-14", "E03-REQ-54", "E03-REQ-55", "E03-REQ-51", "E03-REQ-52", "E03-REQ-53"]
+okrs = []
+invariants = ["INV-1", "INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/prd-epic-committee-review-and-decisions/prd-epic-committee-review-and-decisions.md", "_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/EXPERIENCE.md", "docs/brand/DESIGN.md"]
+references = ["prd — _bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/prd-epic-committee-review-and-decisions/prd-epic-committee-review-and-decisions.md (E03-UJ-1 beat 1, Decisions, Rules)", "architecture — _bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions.md (AI and probabilistic boundaries, AD-32)", "design — docs/brand/DESIGN.md"]
+after = [1]
+hitl = true
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Share candidates by private link"
+description = "The hiring manager creates, fills and revokes read-only private links for a role; committee members open one without signing in, give a name, and read the picked candidates' writeups and documents; dead links stay dead."
+verify = "On the deployed preview, a link opened in Safari on an iPhone asks a name and shows two picked candidates with writeup and PDF resume and nothing else; after revoke or marking the role Filled, the link, its pages and an open file link show 'This link no longer works'."
+covers = ["E03-REQ-15", "E03-REQ-16", "E03-REQ-17", "E03-REQ-18", "E03-REQ-19", "E03-REQ-20", "E03-REQ-21", "E03-REQ-22", "E03-REQ-23", "E03-REQ-24", "E03-REQ-25", "E03-REQ-26", "E03-REQ-27", "E03-REQ-28", "E03-REQ-29", "E03-REQ-30", "E03-REQ-31", "E03-REQ-32", "E03-REQ-33", "E03-REQ-34", "E03-REQ-35", "E03-REQ-36", "E03-REQ-51", "E03-REQ-52", "E03-REQ-53"]
+okrs = ["OKR-3"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/prd-epic-committee-review-and-decisions/prd-epic-committee-review-and-decisions.md", "_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/EXPERIENCE.md", "docs/brand/DESIGN.md"]
+references = ["prd — _bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/prd-epic-committee-review-and-decisions/prd-epic-committee-review-and-decisions.md (E03-UJ-2, E03-UJ-3, E03-UJ-4, Rules)", "architecture — _bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions.md (Threat model, AD-24 to AD-28, AD-31)", "design — docs/brand/DESIGN.md"]
+after = [1]
+hitl = false
+risk = "high"
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Committee feedback and both votes"
+description = "Staff record the committee's feedback on the profile, and the hiring manager records the committee and consistory votes with dates, corrects one with a reason, and is offered the next step."
+verify = "On the deployed preview, the hiring manager records feedback, then Recommended and Approved votes; a consistory vote before the committee vote and a future date are refused; a corrected vote keeps both entries in history; votes show on the list."
+covers = ["E03-REQ-37", "E03-REQ-38", "E03-REQ-39", "E03-REQ-40", "E03-REQ-41", "E03-REQ-42", "E03-REQ-43", "E03-REQ-44", "E03-REQ-45", "E03-REQ-46", "E03-REQ-47", "E03-REQ-48", "E03-REQ-49", "E03-REQ-50", "E03-REQ-51", "E03-REQ-52", "E03-REQ-53"]
+okrs = []
+invariants = ["INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/prd-epic-committee-review-and-decisions/prd-epic-committee-review-and-decisions.md", "_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/EXPERIENCE.md", "docs/brand/DESIGN.md"]
+references = ["prd — _bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/prd-epic-committee-review-and-decisions/prd-epic-committee-review-and-decisions.md (E03-UJ-5)", "architecture — _bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions.md (AD-29, Votes flow)", "design — docs/brand/DESIGN.md"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true

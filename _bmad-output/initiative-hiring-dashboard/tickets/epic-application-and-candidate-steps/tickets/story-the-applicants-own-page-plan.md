@@ -3,7 +3,7 @@ title: "The applicant's own page"
 type: feature
 ticket: '2'
 created: '2026-12-15'
-status: in-review
+status: built
 baseline_revision: 'd293c545497610aacd6805a9239048eca5c734ed'
 route: full
 route_source: pinned
@@ -68,14 +68,14 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/hiring/schema.ts` -- table `applicant_link` (`id`, `application_id` FK, `token_hash` unique, `created_at`, `replaced_at` null; partial unique index on `application_id` where `replaced_at is null`).
-- [ ] `src/hiring/applicant-links.ts` -- `newToken()` (32 random bytes, base64url), `hashToken`, `issueLinkTx` (replace live, insert new, return token), `findLinkTx` (by hash, with application outcome/decided_at), `linkState` (pure: ok / unknown / replaced / expired), `liveApplicationsOfEmailTx`, `applicantViewTx` (role title, created_at, outcome flag, own documents' names — nothing else).
-- [ ] `src/access/applicant.ts` -- `openApplicantLink(token)`, `withApplicantAccess(token, request, run)`, `getApplicantPage(token)`, `requestLinkAgain({email, honeypot, ip})` (honeypot, limits 10/hour/address and 3/hour/email, capped refusal logging, issue + queue per live application, `send()` after commit), `emailLinkTx` shared with the repeat branch. Email text: subject "Your application link"; body names the role, the link URL (`BETTER_AUTH_URL` + `/my/open/<token>`), and "This link is personal. Don't forward it." `redact: [token]`.
-- [ ] `src/access/public.ts` -- repeat branch calls `emailLinkTx`.
-- [ ] `app/(apply)/my/open/[token]/route.ts`, `app/(apply)/my/page.tsx`, `app/(apply)/my/expired/page.tsx`, `app/(apply)/my/link-again/route.ts` + small client form -- pages per the matrix; phone first; same DESIGN.md rules as 4.1.
-- [ ] Migration via `npm run db:generate`, renamed after main's last.
-- [ ] Tests: `tests/integration/applicant-page.test.ts` (every matrix row), grants in `audit-permanent`; `tests/e2e/apply.spec.ts` extended: link again → open emailed link at 360 px → own page, URL without token.
-- [ ] README: "Applicant page" section; access-log label for applicant actions.
+- [x] `src/hiring/schema.ts` -- table `applicant_link` (`id`, `application_id` FK, `token_hash` unique, `created_at`, `replaced_at` null; partial unique index on `application_id` where `replaced_at is null`).
+- [x] `src/hiring/applicant-links.ts` -- `newToken()` (32 random bytes, base64url), `hashToken`, `issueLinkTx` (replace live, insert new, return token), `findLinkTx` (by hash, with application outcome/decided_at), `linkState` (pure: ok / unknown / replaced / expired), `liveApplicationsOfEmailTx`, `applicantViewTx` (role title, created_at, outcome flag, own documents' names — nothing else).
+- [x] `src/access/applicant.ts` -- `openApplicantLink(token)`, `withApplicantAccess(token, request, run)`, `getApplicantPage(token)`, `requestLinkAgain({email, honeypot, ip})` (honeypot, limits 10/hour/address and 3/hour/email, capped refusal logging, issue + queue per live application, `send()` after commit), `emailLinkTx` shared with the repeat branch. Email text: subject "Your application link"; body names the role, the link URL (`BETTER_AUTH_URL` + `/my/open/<token>`), and "This link is personal. Don't forward it." `redact: [token]`.
+- [x] `src/access/public.ts` -- repeat branch calls `emailLinkTx`.
+- [x] `app/(apply)/my/open/[token]/route.ts`, `app/(apply)/my/page.tsx`, `app/(apply)/my/expired/page.tsx`, `app/(apply)/my/link-again/route.ts` + small client form -- pages per the matrix; phone first; same DESIGN.md rules as 4.1.
+- [x] Migration via `npm run db:generate`, renamed after main's last.
+- [x] Tests: `tests/integration/applicant-page.test.ts` (every matrix row), grants in `audit-permanent`; `tests/e2e/apply.spec.ts` extended: link again → open emailed link at 360 px → own page, URL without token.
+- [x] README: "Applicant page" section; access-log label for applicant actions.
 
 **Acceptance Criteria:**
 - E04-REQ-21: WHEN `/my/open/<token>` succeeds, the browser's final URL shall be `/my`.
@@ -85,6 +85,12 @@ context:
 ## Implementation Notes
 
 - 2026-12-15: plan approved unattended (BMad HQ brief: decide and record). Q3 confirmed by the hiring manager. New applications get their first link with the acknowledgment (4.5); until then only repeat applications and "link again" email links.
+- Implementation by a subagent from this plan; coordinator added the Turnstile hostname/action check mid-run (Plan Change Log).
+- Review #1 changed the link mechanics: issuing never ends another link; opening one ends the others (PRD D3's "ends the old one" now happens on open). Reported to BMad HQ.
+- Allowed applicant events (`applicant_page.viewed`, `applicant_link.opened`) recorded at most once per link per hour; refusals share 4.1's 20-per-address-per-hour cap.
+- Merged origin/main (Epic 3's 0014_candidate_writeup, Epic 5's templates). Migration regenerated as `0015_applicant_link.sql` (sha256 faf951068a74a8c8e5db4c056d72220859b88a265d1885737f6854800a40a83a); `meta/0014_snapshot.json` restored from main; no drift. Expand only (one new table). Needed `npm ci` after the merge (drizzle-kit exited silently on stale node_modules).
+- Verification: typecheck and lint clean; `npm test` 520 passed, 31 skipped (`migrations.test.ts` can't run in this sandbox, same as 4.1); e2e 20/20.
+- Untested: the open route's 503 path and a working link whose view is missing (both small branches).
 
 ## Plan Change Log
 

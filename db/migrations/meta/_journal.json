@@ -92,6 +92,20 @@
       "when": 1797303203916,
       "tag": "0013_public_intake",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797304014145,
+      "tag": "0014_candidate_writeup",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797305217581,
+      "tag": "0015_applicant_link",
+      "breakpoints": true
     }
   ]
 }
