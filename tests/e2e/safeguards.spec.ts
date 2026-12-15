@@ -14,7 +14,7 @@ const CONFIRMATION = "If that address belongs to a staff account, a sign-in link
 const HM_EMAIL = "sasha.safeguards@example.org";
 const HM_NAME = "Sasha Safeguards";
 const IVY_EMAIL = "ines.interviewer@example.org";
-const ROLE = "Children's Ministry Director";
+const ROLE = "Nursery Coordinator (safeguards e2e)";
 
 type Captured = { to: string; text: string };
 

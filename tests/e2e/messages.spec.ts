@@ -147,7 +147,7 @@ test("the hiring manager sends an edited templated message; it shows Sent and in
 
   // Story 6.10: a message stuck Sending 23 hours or more is sent again only after confirming, with a new key.
   const { rows: stuckRows } = await pool.query<{ id: string }>(
-    `UPDATE message SET status = 'sending', sent_at = NULL, provider_id = NULL, updated_at = now() - interval '30 hours'
+    `UPDATE message SET status = 'sending', sent_at = NULL, provider_id = NULL, updated_at = now() - interval '30 hours', created_at = now() - interval '30 hours'
      WHERE subject = 'A quick update' RETURNING id`,
   );
   const stuckId = stuckRows[0].id;
