@@ -84,6 +84,7 @@ deferred:
 - [x] `src/access/candidates.ts`, `src/access/roles.ts`, permissions + test.
 - [x] UI: chip, banner, buttons, actions, history labels; README.
 - [x] `tests/integration/archive.test.ts` -- matrix rows; `tests/e2e/archive.spec.ts` -- archive, Archived chip, unarchive.
+- [x] Part 2: `src/hiring/archive.ts` `deletePersonTx` (reuses 6.7's `deleteApplicationDataTx`, `deletePersonIfEmptyTx`), `src/access/candidates.ts` `deleteCandidate` (drains files after commit, queue fallback), Delete permanently… dialog, `?deleted=1` notice, README; `tests/integration/delete-candidate.test.ts`, `tests/e2e/delete-candidate.spec.ts`.
 
 **Acceptance Criteria:**
 - E06-REQ-28: WHEN a hiring manager archives a candidate, the role list, search, share-link review pages and home counts shall omit them.
@@ -94,6 +95,8 @@ deferred:
 - No subagent tool in this headless session: implementation and the quick review lens ran in the orchestrating agent (inspection of the full diff), as in story 6.6; a workflow deviation.
 - Migration generated as 0023_*, renamed to `0026_archive.sql`; drizzle overwrote `meta/0023_snapshot.json`, which was restored from git, and the new snapshot moved to `meta/0026_snapshot.json` (prevId = 0024's id). Re-generate reports no changes.
 - Story filed by the builder as Sofia: tickets.toml entry 11, E06-REQ-28..37 in the epic with the coverage row and Decision line, story file beside this plan.
+
+- Part 2 (2026-12-15, after 6.7's code was pushed): merged `claude/epic-6-story-7-purge`; the archive migration was regenerated after `0025_purge` (snapshot chain checked, no drift). Delete locks roles, then the person's applications, then the person; refuses under an active person or role hold (`NotPermittedError` rule `legal_hold`, so the refusal is recorded); does not call `deleteEndedRoleShareLinksTx` (the role's links are church records until the purge). Name check: trimmed, spaces collapsed, any case.
 
 ## Plan Change Log
 
@@ -109,6 +112,13 @@ deferred:
   - `[low]` `[defer]` Import / public intake of an archived person's email stays hidden. — by decision; deferred for a possible notice.
   - `[low]` `[defer]` Stage removal refused by archived open candidates. — they are reachable under the Archived chip.
   - `[low]` `[reject]` A crafted decision-batch request could include an archived application id. — needs a hand-made request by a `message.send` user; the profile can message them anyway.
+
+### 2026-12-15 — Review pass (part 2, in-session)
+- verdicts: 3 findings — high 0, medium 1, low 0, false 2, maybe-false 0
+- findings:
+  - `[medium]` `[patch]` Delete locked roles then the person and then deleted applications; an archive holding key-share locks on the applications while waiting for the person would deadlock with it. — delete now locks the person's applications `FOR UPDATE` before the person.
+  - `[false]` `[reject]` A hold placed during the delete could be missed. — `placeHoldTx` locks its person or role `FOR UPDATE`; delete holds both locks before it reads holds, so the hold either waits or is seen.
+  - `[false]` `[reject]` 6.7's `deleteEndedRoleShareLinksTx` skips role holds. — delete never calls it.
 
 ## Design Notes
 
@@ -131,4 +141,6 @@ Status: built
 - Review: 2 medium patched, 2 low deferred, 1 low rejected.
 - Follow-up review recommended: true — two medium findings were patched (lock order, close-out counts); a reviewer should re-check lock ordering against other person-locking paths.
 - Verification: full vitest, tsc, lint, drizzle-kit generate (no changes), e2e archive + roles/profile/share-link/search/records/decisions specs passed.
-- Residual risks: part 2 (delete permanently) not built yet.
+- Part 2: admin-only Delete permanently (type the name), refused under a person or role hold, one `candidate.deleted` event with per-table counts, files deleted after commit with the purge queue as fallback. Review: 1 medium patched (lock order), 2 rejected.
+- Verification (part 2): full vitest 57 files / 838 tests, tsc, lint, e2e archive + delete-candidate passed.
+- Residual risks: migration numbering follows the coordinator (renumbered on each merge of 6.7); a full code review before merge (deletes personal data).

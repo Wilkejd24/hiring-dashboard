@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { setArchivedAction } from "../../../actions";
-import { announceSaved, Dialog, ErrorBox, primaryButton, secondaryButton, textButton } from "../../../ui";
+import { deleteCandidateAction, setArchivedAction } from "../../../actions";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
 
 const FAILED = "Couldn't save. Check your connection and try again.";
 
@@ -103,5 +103,93 @@ export function UnarchiveButton({ applicationId, name }: { applicationId: string
       </button>
       {error ? <ErrorBox>{error}</ErrorBox> : null}
     </span>
+  );
+}
+
+const sameName = (a: string, b: string) => a.trim().replace(/\s+/g, " ").toLowerCase() === b.trim().replace(/\s+/g, " ").toLowerCase();
+
+/**
+ * Story 6.11 part 2 (E06-REQ-34, 35): "Delete permanently…" (admin only). The
+ * admin types the candidate's name; Delete stays disabled until it matches
+ * (the server checks it again). On success the role page opens with a notice.
+ */
+export function DeleteButton({ applicationId, roleId, name, applicationCount }: { applicationId: string; roleId: string; name: string; applicationCount: number }) {
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [error, setError] = useState<{ message: string; field?: string } | null>(null);
+  const [pending, startTransition] = useTransition();
+  const button = useRef<HTMLButtonElement>(null);
+  const router = useRouter();
+
+  function close() {
+    setOpen(false);
+    setTyped("");
+    setError(null);
+    button.current?.focus();
+  }
+
+  function remove() {
+    setError(null);
+    startTransition(async () => {
+      try {
+        const result = await deleteCandidateAction(applicationId, typed);
+        if (result.ok) {
+          router.push(`/roles/${roleId}?deleted=1`);
+        } else {
+          setError({ message: result.error.message, field: result.error.fields?.confirmName });
+        }
+      } catch {
+        setError({ message: FAILED });
+      }
+    });
+  }
+
+  return (
+    <>
+      <button ref={button} type="button" className={secondaryButton} onClick={() => setOpen(true)} data-testid="delete-candidate">
+        Delete permanently…
+      </button>
+      <Dialog open={open} onClose={close} title={`Delete ${name} permanently?`} testId="delete-dialog">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            remove();
+          }}
+          noValidate
+        >
+          <p className="text-base">
+            For spam or the wrong person. This deletes {name},{" "}
+            {applicationCount > 1 ? `all ${applicationCount} of their applications` : "their application"}, notes, ratings, steps, messages,
+            documents and stored files right away. It can&apos;t be undone. The access log keeps one entry with counts only.
+          </p>
+          <label htmlFor="delete-confirm-name" className="mt-3 mb-1 block text-sm font-semibold">
+            Type <b>{name}</b> to confirm
+          </label>
+          <input
+            id="delete-confirm-name"
+            autoComplete="off"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            aria-invalid={error?.field ? true : undefined}
+            aria-describedby={error?.field ? "delete-confirm-name-error" : undefined}
+            className={inputClass}
+          />
+          <FieldError id="delete-confirm-name-error" message={error?.field} />
+          {error && !error.field ? (
+            <div className="mt-3">
+              <ErrorBox>{error.message}</ErrorBox>
+            </div>
+          ) : null}
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" className={textButton} onClick={close}>
+              Cancel
+            </button>
+            <button type="submit" className={primaryButton} disabled={pending || !sameName(typed, name)}>
+              {pending ? "Deleting…" : "Delete permanently"}
+            </button>
+          </div>
+        </form>
+      </Dialog>
+    </>
   );
 }

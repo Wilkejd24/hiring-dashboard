@@ -1,9 +1,11 @@
-import { asc, eq, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import * as z from "zod";
-import { person, user } from "@/src/core/schema";
+import { NotPermittedError } from "@/src/core/errors";
+import { document, person, user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
 import { HiringInputError } from "./errors";
 import { appendHistoryTx } from "./history";
+import { deleteApplicationDataTx, deletePersonIfEmptyTx, type DeletedRows } from "./purge";
 import * as schema from "./schema";
 
 /**
@@ -98,4 +100,90 @@ export async function archiveStateTx(tx: Tx, personId: string): Promise<ArchiveS
     .leftJoin(user, eq(user.id, person.archivedBy))
     .where(eq(person.id, personId));
   return row?.at ? { at: row.at, byName: row.byName } : null;
+}
+
+// ---- Delete permanently (story 6.11 part 2, E06-REQ-34..37) ----
+
+export const DELETE_NAME_MISMATCH = "Type the candidate's name exactly as shown to delete them.";
+export const DELETE_ON_HOLD = "A legal hold covers this candidate or one of their roles, so they can't be deleted. Release the hold first.";
+
+/** Names compare trimmed, with inner spaces collapsed, ignoring case. */
+const sameName = (a: string, b: string) => a.trim().replace(/\s+/g, " ").toLowerCase() === b.trim().replace(/\s+/g, " ").toLowerCase();
+
+export type PersonDeleted = {
+  personId: string;
+  applicationCount: number;
+  /** Rows deleted, by table name (counts only, E06-REQ-36). */
+  rows: Record<string, number>;
+  /** Stored files queued in `storage_deletion`. */
+  filesQueued: number;
+  /** The queued storage keys (`documents/<id>`), to delete right after commit. */
+  storageKeys: string[];
+};
+
+/**
+ * E06-REQ-34, 35: deletes the person the application belongs to, every
+ * application of theirs with everything stored for it, their documents and
+ * their released holds, reusing the purge's deletion (story 6.7). Locks the
+ * person's roles, then their applications, then the person `FOR UPDATE`
+ * (roles first as the purge does; a hold being placed on either target
+ * waits, or this sees it). Refuses
+ * (`NotPermittedError`, rule `legal_hold`) while an active hold covers the
+ * person or any of their roles, and (input error) when `confirmName` is not
+ * the person's name. Stored files are queued; the caller deletes them after
+ * commit. Null when the application is unknown.
+ */
+export async function deletePersonTx(tx: Tx, applicationId: string, confirmName: string): Promise<PersonDeleted | null> {
+  if (!applicationIdSchema.safeParse(applicationId).success) return null;
+  const [app] = await tx
+    .select({ personId: schema.application.personId })
+    .from(schema.application)
+    .where(eq(schema.application.id, applicationId));
+  if (!app) return null;
+  const roleIds = (
+    await tx.selectDistinct({ roleId: schema.application.roleId }).from(schema.application).where(eq(schema.application.personId, app.personId))
+  ).map((r) => r.roleId);
+  await tx.select({ id: schema.role.id }).from(schema.role).where(inArray(schema.role.id, roleIds)).orderBy(asc(schema.role.id)).for("update");
+  // Applications before the person, as archive and applicant edits lock them, so none of them deadlocks with this.
+  await tx
+    .select({ id: schema.application.id })
+    .from(schema.application)
+    .where(eq(schema.application.personId, app.personId))
+    .orderBy(asc(schema.application.id))
+    .for("update");
+  const [found] = await tx.select({ id: person.id, name: person.name }).from(person).where(eq(person.id, app.personId)).for("update");
+  if (!found) return null;
+  if (!sameName(confirmName, found.name)) {
+    throw new HiringInputError("name_mismatch", DELETE_NAME_MISMATCH, { confirmName: DELETE_NAME_MISMATCH });
+  }
+  // Read again under the locks: a hand add locks the person before inserting an application.
+  const apps = await tx.select({ id: schema.application.id, roleId: schema.application.roleId }).from(schema.application).where(eq(schema.application.personId, found.id));
+  const allRoleIds = [...new Set([...roleIds, ...apps.map((a) => a.roleId)])];
+  const [held] = await tx
+    .select({ id: schema.legalHold.id })
+    .from(schema.legalHold)
+    .where(
+      and(
+        isNull(schema.legalHold.releasedAt),
+        or(eq(schema.legalHold.personId, found.id), allRoleIds.length > 0 ? inArray(schema.legalHold.roleId, allRoleIds) : undefined),
+      ),
+    )
+    .limit(1);
+  if (held) throw new NotPermittedError("legal_hold", DELETE_ON_HOLD);
+
+  const storageKeys = (await tx.select({ key: document.storageKey }).from(document).where(eq(document.personId, found.id))).map((d) => d.key);
+  const total: Omit<PersonDeleted, "personId" | "applicationCount" | "storageKeys"> = { rows: {}, filesQueued: 0 };
+  const add = (part: DeletedRows) => {
+    for (const [table, n] of Object.entries(part.rows)) total.rows[table] = (total.rows[table] ?? 0) + n;
+    total.filesQueued += part.filesQueued;
+  };
+  for (const a of apps) {
+    const deleted = await deleteApplicationDataTx(tx, a.id);
+    if (deleted) add(deleted);
+  }
+  const personResult = await deletePersonIfEmptyTx(tx, found.id);
+  // Fail safe: the person must be gone with everything of theirs, or nothing is.
+  if (!personResult.deleted) throw new Error("person not deleted");
+  add(personResult);
+  return { personId: found.id, applicationCount: apps.length, ...total, storageKeys };
 }

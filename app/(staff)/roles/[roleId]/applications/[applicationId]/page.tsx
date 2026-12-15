@@ -24,7 +24,7 @@ import { RatingControl } from "./rating-control";
 import { SafeguardChecklistCard } from "./safeguard-checklist-card";
 import { StepsCard } from "./steps-card";
 import { AssessmentsCard } from "./assessments-card";
-import { ArchiveButton, UnarchiveButton } from "./archive-controls";
+import { ArchiveButton, DeleteButton, UnarchiveButton } from "./archive-controls";
 import { WriteupCard } from "./writeup-card";
 
 export const dynamic = "force-dynamic";
@@ -195,6 +195,9 @@ export default async function CandidateProfilePage({
             {canReopen ? <ReopenButton candidate={candidate} /> : null}
             {archives && !app.archived ? (
               <ArchiveButton applicationId={app.id} name={app.person.name} applicationCount={app.otherApplications.length + 1} />
+            ) : null}
+            {can(staff.appRole, "candidate.delete") ? (
+              <DeleteButton applicationId={app.id} roleId={app.role.id} name={app.person.name} applicationCount={app.otherApplications.length + 1} />
             ) : null}
           </div>
         </div>

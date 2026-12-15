@@ -16,7 +16,7 @@ import { NotAvailable, RoleHeader } from "./role-header";
 
 export const dynamic = "force-dynamic";
 
-type Search = { chip?: string | string[]; sort?: string | string[]; dir?: string | string[] };
+type Search = { chip?: string | string[]; sort?: string | string[]; dir?: string | string[]; deleted?: string | string[] };
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 type Chip = {
@@ -192,6 +192,12 @@ export default async function RoleCandidatesPage({
   return (
     <section className="flex flex-col gap-4">
       <RoleHeader role={role} tab="candidates" manages={manages} decisionReadout={page.decisionReadout} sends={can(staff.appRole, "message.send")} />
+
+      {one(search.deleted) === "1" ? (
+        <p role="status" className="rounded-md border border-l-4 border-charcoal bg-alabaster px-3 py-2.5 text-sm" data-testid="deleted-notice">
+          The candidate was deleted permanently.
+        </p>
+      ) : null}
 
       {role.status === "draft" ? (
         <p className="rounded-lg border border-alabaster bg-white px-4 py-6 text-base" data-testid="draft-notice">
