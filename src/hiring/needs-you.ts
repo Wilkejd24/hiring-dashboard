@@ -1,0 +1,144 @@
+import { and, eq, inArray, isNotNull, max } from "drizzle-orm";
+import type { Tx } from "@/src/platform/db";
+import * as schema from "./schema";
+import type { ApplicationOutcome, ApplicationRating, CurrentVotes } from "./model";
+
+/**
+ * Needs you (story 7.5, E07-REQ-59..68): one read-only rule set that says which
+ * open or just-decided applications need the hiring manager, and why. The rules
+ * are pure (`needsYouReasons`); `needsYouFactsTx` reads the facts they use.
+ * Nothing here writes, and the rating is never used to order or choose rows
+ * (E07-REQ-66): it is read only to say whether one has been given.
+ */
+
+export const needsYouKeys = ["new", "no_reply", "step_returned", "vote_waiting", "not_told", "check_pending"] as const;
+export type NeedsYouKey = (typeof needsYouKeys)[number];
+
+/** Where a reason's one action leads (story 6 turns these into links). */
+export type NeedsYouAction = "profile" | "message" | "overview" | "move" | "batch";
+
+export type NeedsYouReason = { key: NeedsYouKey; label: string; action: NeedsYouAction };
+
+export const NEEDS_YOU: Record<NeedsYouKey, { label: string; action: NeedsYouAction }> = {
+  new: { label: "New", action: "profile" },
+  no_reply: { label: "No reply", action: "message" },
+  step_returned: { label: "Step returned", action: "overview" },
+  vote_waiting: { label: "Next step waiting", action: "move" },
+  not_told: { label: "Not told", action: "batch" },
+  check_pending: { label: "Background check pending", action: "overview" },
+};
+
+/** The stage a Recommended committee vote offers to move to (E03-REQ-47), matched by name. */
+export const OFFERED_STAGE_NAME = "consistory vote";
+
+/** What the rules read about one application. */
+export type NeedsYouFacts = {
+  outcome: ApplicationOutcome | null;
+  /** The application's stage position in its own setup version, 0 first; -1 when the stage is gone. */
+  stageIndex: number;
+  stageCount: number;
+  /** Position of the offered stage (Consistory vote) in the application's own version, or -1 when it has none. */
+  offeredIndex: number;
+  rating: ApplicationRating | null;
+  hasNote: boolean;
+  /** The 14-day no-contact flag (E05-REQ-26). */
+  noContact: boolean;
+  /** When a candidate step was last completed. */
+  lastStepCompletedAt: Date | null;
+  /** The newest history entry by a staff user, or the application's creation when there is none. */
+  lastStaffActionAt: Date;
+  votes: CurrentVotes | undefined;
+  /** E05-REQ-32: a decision message is still owed. */
+  notTold: boolean;
+  worksWithMinors: boolean;
+  /** The background check is Cleared. */
+  checkCleared: boolean;
+};
+
+/** E07-REQ-59..65: the application's reasons, in a fixed order. Archived applications are never passed in (E07-REQ-65). */
+export function needsYouReasons(f: NeedsYouFacts): NeedsYouReason[] {
+  const keys: NeedsYouKey[] = [];
+  const open = f.outcome === null;
+  if (open && f.stageIndex === 0 && f.rating === null && !f.hasNote) keys.push("new");
+  if (open && f.noContact) keys.push("no_reply");
+  if (open && f.lastStepCompletedAt && f.lastStepCompletedAt.getTime() > f.lastStaffActionAt.getTime()) keys.push("step_returned");
+  if (open) {
+    const recommendedBeforeOffer =
+      f.votes?.committee?.outcome === "recommended" && !f.votes.consistory && f.offeredIndex >= 0 && f.stageIndex >= 0 && f.stageIndex < f.offeredIndex;
+    const approvedNoOutcome = f.votes?.consistory?.outcome === "approved";
+    if (recommendedBeforeOffer || approvedNoOutcome) keys.push("vote_waiting");
+  }
+  if (f.notTold) keys.push("not_told");
+  if (open && f.worksWithMinors && f.stageCount >= 2 && f.stageIndex >= f.stageCount - 2 && !f.checkCleared) keys.push("check_pending");
+  return keys.map((key) => ({ key, ...NEEDS_YOU[key] }));
+}
+
+/** The facts that come from the hiring tables, by application id. The caller adds the contact and decision facts. */
+export type HiringFacts = Pick<
+  NeedsYouFacts,
+  "stageIndex" | "stageCount" | "offeredIndex" | "hasNote" | "lastStepCompletedAt" | "lastStaffActionAt" | "worksWithMinors" | "checkCleared"
+>;
+
+/**
+ * Reads, for the given applications of one role, the facts the rules need.
+ * "Staff" is any history entry with an actor: applicant actions are written
+ * with no actor (a step the candidate completes is not a staff action).
+ */
+export async function needsYouFactsTx(tx: Tx, roleId: string, applicationIds: string[]): Promise<Map<string, HiringFacts>> {
+  const result = new Map<string, HiringFacts>();
+  if (applicationIds.length === 0) return result;
+  const apps = await tx
+    .select({
+      id: schema.application.id,
+      stageId: schema.application.stageId,
+      createdAt: schema.application.createdAt,
+      definition: schema.roleSetupVersion.definition,
+      worksWithMinors: schema.role.worksWithMinors,
+    })
+    .from(schema.application)
+    .innerJoin(schema.roleSetupVersion, eq(schema.roleSetupVersion.id, schema.application.setupVersionId))
+    .innerJoin(schema.role, eq(schema.role.id, schema.application.roleId))
+    .where(and(eq(schema.application.roleId, roleId), inArray(schema.application.id, applicationIds)));
+  const ids = apps.map((a) => a.id);
+  if (ids.length === 0) return result;
+  // One after the other: a transaction is one connection.
+  const notes = await tx
+    .selectDistinct({ applicationId: schema.note.applicationId })
+    .from(schema.note)
+    .where(inArray(schema.note.applicationId, ids));
+  const staff = await tx
+    .select({ applicationId: schema.applicationHistory.applicationId, at: max(schema.applicationHistory.occurredAt) })
+    .from(schema.applicationHistory)
+    .where(and(inArray(schema.applicationHistory.applicationId, ids), isNotNull(schema.applicationHistory.actorUserId)))
+    .groupBy(schema.applicationHistory.applicationId);
+  const steps = await tx
+    .select({ applicationId: schema.candidateStep.applicationId, at: max(schema.candidateStep.completedAt) })
+    .from(schema.candidateStep)
+    .where(and(inArray(schema.candidateStep.applicationId, ids), eq(schema.candidateStep.status, "completed")))
+    .groupBy(schema.candidateStep.applicationId);
+  const cleared = await tx
+    .select({ applicationId: schema.safeguardCheck.applicationId })
+    .from(schema.safeguardCheck)
+    .where(
+      and(inArray(schema.safeguardCheck.applicationId, ids), eq(schema.safeguardCheck.item, "background_check"), eq(schema.safeguardCheck.state, "cleared")),
+    );
+  const hasNote = new Set(notes.map((n) => n.applicationId));
+  const staffAt = new Map(staff.map((s) => [s.applicationId, s.at]));
+  const stepAt = new Map(steps.map((s) => [s.applicationId, s.at]));
+  const isCleared = new Set(cleared.map((c) => c.applicationId));
+  for (const a of apps) {
+    const stages = a.definition.stages;
+    result.set(a.id, {
+      stageIndex: stages.findIndex((s) => s.id === a.stageId),
+      stageCount: stages.length,
+      offeredIndex: stages.findIndex((s) => s.name.trim().toLowerCase() === OFFERED_STAGE_NAME),
+      hasNote: hasNote.has(a.id),
+      lastStepCompletedAt: stepAt.get(a.id) ?? null,
+      lastStaffActionAt: staffAt.get(a.id) ?? a.createdAt,
+      worksWithMinors: a.worksWithMinors,
+      checkCleared: isCleared.has(a.id),
+    });
+  }
+  return result;
+}
+
