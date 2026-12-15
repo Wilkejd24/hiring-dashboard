@@ -55,8 +55,8 @@ Full text and decisions in the [epic PRD](prd-epic-application-and-candidate-ste
 - **E04-REQ-15 (OKR-1) — Acknowledgment:** WHEN an application is created, the hiring dashboard shall email the applicant an acknowledgment within 1 minute and record it as a Message (AD-7).
 - **E04-REQ-16 — Failed acknowledgment:** IF the acknowledgment cannot be sent, THEN the hiring dashboard shall record it as Failed and show it on the profile.
 - **E04-REQ-17 — Personal link:** The hiring dashboard shall give each application one personal link that opens only that application's page (AD-10, INV-8).
-- **E04-REQ-18 — Link lifetime:** IF a personal link is replaced, or its application ended more than 30 days ago, THEN the hiring dashboard shall refuse it and offer "Email me my link again" (D3).
-- **E04-REQ-19 — Link again:** WHEN someone asks for their link again with an email, the hiring dashboard shall email a fresh link for each of that person's live applications, end the old ones, and show the same confirmation whether or not the email is known.
+- **E04-REQ-18 — Link lifetime:** IF a newer link of the same application has been opened, or the application ended more than 30 days ago, THEN the hiring dashboard shall refuse it and offer "Email me my link again" (D3).
+- **E04-REQ-19 — Link again:** WHEN someone asks for their link again with an email, the hiring dashboard shall email a fresh link for each of that person's live applications, keep the old links working until a newer one is opened, and show the same confirmation whether or not the email is known.
 - **E04-REQ-20 — Own page only:** The hiring dashboard shall show on the personal page only the role, the steps, their states and the applicant's own submissions.
 - **E04-REQ-21 — Hidden:** The hiring dashboard shall keep personal pages out of search engines and out of the browser's address history after the first open (INV-3).
 - **E04-REQ-22 — Steps per role:** The hiring dashboard shall let the hiring manager add, remove, rename, order and describe a role's steps: questionnaire, intro video, assessments.
