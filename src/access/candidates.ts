@@ -17,6 +17,7 @@ import { listFeedbackTx, listVotesTx, type ApplicationVotes, type FeedbackItem }
 import { listHistoryTx, type HistoryItem } from "@/src/hiring/moves";
 import { listNotesTx, type NoteItem } from "@/src/hiring/notes";
 import { roleIdSchema } from "@/src/hiring/roles";
+import { getChecklistTx, type ChecklistView } from "@/src/hiring/safeguards";
 import type { FormAnswer } from "@/src/hiring/schema";
 import { formAnswersTx, stepsOfApplicationTx, type StepView } from "@/src/hiring/steps";
 import { resultsOfApplicationTx, type ResultView } from "@/src/hiring/assessment-results";
@@ -31,7 +32,7 @@ import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
  * `candidate.view`. Audit details hold only ids, enum values and counts (AD-15).
  */
 
-export type { ApplicationDetail, ApplicationVotes, FeedbackItem, FormAnswer, HistoryItem, NoteItem, OtherApplication, ResultView, StepView, WriteupView };
+export type { ApplicationDetail, ApplicationVotes, ChecklistView, FeedbackItem, FormAnswer, HistoryItem, NoteItem, OtherApplication, ResultView, StepView, WriteupView };
 
 /**
  * The profile: the application with its writeup, committee feedback and votes
@@ -49,6 +50,8 @@ export type ApplicationProfile = ApplicationDetail & {
   assessments: ResultView[];
   /** E03-REQ-25: labels of the Active share links that include this application. */
   shareLinkLabels: string[];
+  /** E06-REQ-24: the works-with-minors checklist; null when the role does not work with minors. */
+  checklist: ChecklistView | null;
 };
 
 export const APPLICATION_NOT_FOUND = "This candidate isn't available.";
@@ -162,6 +165,7 @@ export async function getApplication(
         stepCount: a.steps.length,
         assessmentCount: a.assessments.filter((r) => r.supersededAt === null).length,
         activeShareLinkCount: a.shareLinkLabels.length,
+        ...(a.checklist ? { safeguardOpenCount: a.checklist.open.length } : {}),
       }),
     },
     async (tx) => {
@@ -178,6 +182,7 @@ export async function getApplication(
         formAnswers: await formAnswersTx(tx, app.id),
         assessments: await resultsOfApplicationTx(tx, app.id),
         shareLinkLabels: await activeLinkLabelsTx(tx, app.id),
+        checklist: await getChecklistTx(tx, app.id),
       };
     },
   );

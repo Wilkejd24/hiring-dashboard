@@ -20,6 +20,7 @@ import { MoveMenu, ReopenButton } from "./move-menu";
 import { MessagesCard } from "./messages-card";
 import { NotesCard } from "./notes-card";
 import { RatingControl } from "./rating-control";
+import { SafeguardChecklistCard } from "./safeguard-checklist-card";
 import { StepsCard } from "./steps-card";
 import { AssessmentsCard } from "./assessments-card";
 import { WriteupCard } from "./writeup-card";
@@ -192,6 +193,7 @@ export default async function CandidateProfilePage({
       {/* E02-UX-31: two columns; below 760px the cards stack Writeup, Committee, Messages, Notes, Documents, Details, Other applications, History. */}
       <div className="flex flex-col gap-4 min-[760px]:grid min-[760px]:grid-cols-2 min-[760px]:items-start min-[760px]:gap-5">
         <div className="contents min-[760px]:flex min-[760px]:flex-col min-[760px]:gap-4">
+          {app.checklist ? <SafeguardChecklistCard applicationId={app.id} checklist={app.checklist} canManage={manages && !app.outcome} /> : null}
           <div className="order-3 rounded-lg border border-alabaster bg-white p-5" data-testid="details-card">
             <div className="flex items-center justify-between gap-2">
               <h4 className="m-0">Details</h4>

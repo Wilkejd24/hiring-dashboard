@@ -31,7 +31,7 @@ const RESUME_NAME = "Quillfeather resume.pdf";
 const DAY = 24 * 60 * 60 * 1000;
 const LINK = /https?:\/\/\S+\/my\/open\/([A-Za-z0-9_-]{43})/;
 
-const ENUMS = new Set<string>([...linkStates, ...linkAgainRefusals, "public", "system", "applicant", "link_again", "repeat_application", "applicant_link", "sending", "sent"]);
+const ENUMS = new Set<string>([...linkStates, ...linkAgainRefusals, "public", "system", "applicant", "link_again", "acknowledgment", "applicant_link", "sending", "sent"]);
 
 async function apply(roleId: string, fields: Record<string, string> = {}, ip = "203.0.113.7") {
   const form = new FormData();
@@ -137,6 +137,10 @@ describe("story 4.2: the applicant's own page", () => {
     expect((await updateRolePublic(hm, role.id, { publicDescription: "Lead our youth.", takesApplications: true })).ok).toBe(true);
     expect(await apply(role.id)).toEqual({ status: 200, body: { ok: true, message: INTAKE_CONFIRMATION } });
     const [app] = await getDb().select().from(application).where(eq(application.roleId, role.id));
+    // Story 4.5: the application's acknowledgment (with its own link) is sent; these tests start after it.
+    await runTasks();
+    expect(await tokensTo(SAM.email)).toHaveLength(1);
+    await clearEmails();
     return { hm, role, applicationId: app.id };
   }
 
@@ -216,7 +220,7 @@ describe("story 4.2: the applicant's own page", () => {
       ["refused", "replaced", "applicant"],
     ]);
     const opened = (await auditEvents()).filter((e) => e.action === "applicant_link.opened").map((e) => e.details.endedLinkCount);
-    expect(opened).toEqual([1]); // the second open of the same link within the hour is not recorded again
+    expect(opened).toEqual([2]); // the acknowledgment's link and the first; the second open of the same link within the hour is not recorded again
   });
 
   it("GET /my/forget removes the cookie and goes to /my/expired", async () => {
@@ -313,7 +317,7 @@ describe("story 4.2: the applicant's own page", () => {
     }
     expect(titles.sort()).toEqual(["Organist", "Youth Pastor"]);
 
-    const stored = await getDb().select().from(message);
+    const stored = (await getDb().select().from(message)).filter((m) => m.kind !== "acknowledgment");
     expect(stored.length).toBeGreaterThanOrEqual(3);
     for (const m of stored) {
       expect(m.kind).toBe("applicant_link");
@@ -324,7 +328,7 @@ describe("story 4.2: the applicant's own page", () => {
 
     const events = await auditEvents();
     expect(events.filter((e) => e.action === "applicant_link.requested").map((e) => e.details.applicationCount)).toEqual([2, 2, 0]);
-    expect(events.filter((e) => e.action === "applicant_link.issued").map((e) => e.details.reason)).toEqual(["link_again", "link_again", "link_again", "link_again"]);
+    expect(events.filter((e) => e.action === "applicant_link.issued").map((e) => e.details.reason)).toEqual(["acknowledgment", "link_again", "link_again", "link_again", "link_again"]);
     for (const e of events.filter((ev) => ev.action.startsWith("applicant_") || ev.action.startsWith("message."))) expect(nonIdDetails(e.details, ENUMS), e.action).toEqual([]);
   });
 
@@ -369,7 +373,7 @@ describe("story 4.2: the applicant's own page", () => {
     expect(known.status).toBe(200);
     await runTasks();
     expect(await readEmails()).toEqual([]);
-    expect(await getDb().select().from(applicantLink)).toEqual([]);
+    expect(await getDb().select().from(applicantLink)).toHaveLength(1); // the acknowledgment's own
   });
 
   it("E04-REQ-20: the page is the link's application only, whatever else exists", async () => {
@@ -390,18 +394,21 @@ describe("story 4.2: the applicant's own page", () => {
     expect(rules.find((r) => r.source === "/:path*")?.headers).toContainEqual({ key: "X-Robots-Tag", value: "noindex, nofollow" });
   });
 
-  it("E04-REQ-10: a repeat application answers the same and emails a fresh link (kind applicant_link) that opens the page", async () => {
+  it("E04-REQ-10: a repeat application answers the same and gets the acknowledgment again with a fresh link (story 4.5) that opens the page", async () => {
     const { role, applicationId } = await setup();
-    expect(await readEmails()).toEqual([]); // a new application sends no link yet (story 4.5)
     expect(await apply(role.id, {}, "198.51.100.3")).toEqual({ status: 200, body: { ok: true, message: INTAKE_CONFIRMATION } });
     await runTasks();
     const [token] = await tokensTo(SAM.email);
     expect(token).toBeTruthy();
     expect((await open(token)).location).toBe("/my");
-    const [stored] = await getDb().select().from(message);
-    expect(stored).toMatchObject({ applicationId, kind: "applicant_link", status: "sent", redacted: true });
+    const stored = await getDb().select().from(message);
+    expect(stored.map((m) => m.kind)).toEqual(["acknowledgment", "acknowledgment"]);
+    expect(stored[1]).toMatchObject({ applicationId, status: "sent", redacted: true });
     const issued = (await auditEvents()).filter((e) => e.action === "applicant_link.issued");
-    expect(issued.map((e) => [e.details.reason, e.details.applicationId])).toEqual([["repeat_application", applicationId]]);
+    expect(issued.map((e) => [e.details.reason, e.details.applicationId])).toEqual([
+      ["acknowledgment", applicationId],
+      ["acknowledgment", applicationId],
+    ]);
   });
 
   it("E04-REQ-10: a repeat application declined 31 days ago answers the same and emails nothing", async () => {
@@ -410,10 +417,11 @@ describe("story 4.2: the applicant's own page", () => {
     expect(await apply(role.id, {}, "198.51.100.3")).toEqual({ status: 200, body: { ok: true, message: INTAKE_CONFIRMATION } });
     await runTasks();
     expect(await readEmails()).toEqual([]);
-    expect(await getDb().select().from(message)).toEqual([]);
-    expect(await getDb().select().from(applicantLink)).toEqual([]);
+    // Only the first application's acknowledgment and its link.
+    expect(await getDb().select().from(message)).toHaveLength(1);
+    expect(await getDb().select().from(applicantLink)).toHaveLength(1);
     const events = await auditEvents();
     expect(events.filter((e) => e.action === "application.apply_repeated")).toHaveLength(1);
-    expect(events.filter((e) => e.action === "applicant_link.issued")).toEqual([]);
+    expect(events.filter((e) => e.action === "applicant_link.issued").map((e) => e.details.reason)).toEqual(["acknowledgment"]);
   });
 });

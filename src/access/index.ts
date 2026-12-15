@@ -60,7 +60,7 @@ export type Actor = UserActor | SystemActor | PublicActor | ApplicantActor | Lin
 export const TEXT_EXTRACTION_ACTOR: SystemActor = { kind: "system", job: "text_extraction" };
 export const INTAKE_PRUNE_ACTOR: SystemActor = { kind: "system", job: "intake_prune" };
 export const PUBLIC_ACTOR: PublicActor = { kind: "public" };
-/** Story 4.2: the personal link emails (link again, repeat application) through Comms. */
+/** Story 4.2: the emails that carry a personal link (link again, step sends, the acknowledgment of story 4.5) through Comms. */
 export const APPLICANT_LINK_ACTOR: SystemActor = { kind: "system", job: "applicant_link" };
 /** E04's automatic sends through Comms (`queueSystemMessageTx`). */
 export const COMMS_ACTOR: SystemActor = { kind: "system", job: "comms" };

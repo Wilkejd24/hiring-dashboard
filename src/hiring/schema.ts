@@ -510,6 +510,262 @@ export const shareLinkViewer = pgTable(
   ],
 );
 
+/**
+ * One works-with-minors checklist item of one application (E06-REQ-24..27,
+ * story 6.5): its state, when it was set and who set it, nothing else (no
+ * report contents, no files). Items and states come from
+ * `SAFEGUARD_CHECKLIST` (safeguard-checklist.ts); a missing row is the item's
+ * starting state. Applicant data: purged with the application (E06).
+ */
+export const safeguardCheck = pgTable(
+  "safeguard_check",
+  {
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => application.id),
+    item: text("item").notNull(),
+    state: text("state").notNull(),
+    setAt: utc("set_at").notNull().defaultNow(),
+    setBy: uuid("set_by")
+      .notNull()
+      .references(() => user.id),
+  },
+  (t) => [
+    primaryKey({ name: "safeguard_check_pk", columns: [t.applicationId, t.item] }),
+    check("safeguard_check_item_key", sql`${t.item} ~ '^[a-z_]{1,40}$'`),
+    check("safeguard_check_state_key", sql`${t.state} ~ '^[a-z_]{1,40}$'`),
+  ],
+);
+
+  foreignKey,
+  primaryKey,
+import type { AssessmentFields, AssessmentKey, AssessmentSource } from "./assessments";
+import type { SetupDefinition, StepKind } from "./setup-definition";
+/** Raw bytes (share link token hashes, AD-24). */
+const bytea = customType<{ data: Uint8Array; driverData: Buffer }>({
+  dataType: () => "bytea",
+  toDriver: (value) => Buffer.from(value),
+  fromDriver: (value) => new Uint8Array(value),
+});
+
+    // Story 3.3 (T18): the target of share_link_application's (application_id, role_id) foreign key.
+    unique("application_id_role_unique").on(t.id, t.roleId),
+export const intakeAttemptKinds = ["apply", "link_again", "refused", "share_link_miss", "share_link_name", "share_link_open"] as const;
+ * AD-E4-4), one unknown share link token from an address (kind
+ * `share_link_miss`, story 3.3, AD-28 as amended 2026-12-15), or one refused request (kind `refused`, keyed by the address), so
+    check("intake_attempt_kind_allowed", sql`${t.kind} in ('apply', 'link_again', 'refused', 'share_link_miss', 'share_link_name', 'share_link_open')`),
+
+/** One answered form question, with its label copied at submission (E04-REQ-24). */
+export type FormAnswer = { questionId: string; label: string; answer: string };
+
+/**
+ * The answers to a role's own form questions given with an application
+ * (E04-REQ-24, story 4.3): one row per application, part of applying, not a
+ * step. Each answer keeps its question's label as asked, so the profile reads
+ * right whatever later versions say. Applicant data (E06 purges it).
+ */
+export const applicationFormAnswer = pgTable("application_form_answer", {
+  applicationId: uuid("application_id")
+    .primaryKey()
+    .references(() => application.id),
+  content: jsonb("content").$type<FormAnswer[]>().notNull(),
+  createdAt: utc("created_at").notNull().defaultNow(),
+});
+
+/** AD-E4-7: a step sent to an applicant is To do until they submit it. */
+export const candidateStepStatuses = ["sent", "completed"] as const;
+export type CandidateStepStatus = (typeof candidateStepStatuses)[number];
+
+/**
+ * One candidate step's state for one application (E04-REQ-27..32, AD-E4-7).
+ * `step_id` is the step's id in the application's own setup version; a step
+ * with no row is "Not sent". `sent_by` is null when the step opened on apply.
+ * Applicant data (E06 purges it).
+ */
+export const candidateStep = pgTable(
+  "candidate_step",
+  {
+    id: uuid("id").primaryKey(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => application.id),
+    stepId: uuid("step_id").notNull(),
+    kind: text("kind").$type<StepKind>().notNull(),
+    status: text("status").$type<CandidateStepStatus>().notNull(),
+    sentAt: utc("sent_at").notNull(),
+    sentBy: uuid("sent_by").references(() => user.id),
+    completedAt: utc("completed_at"),
+  },
+  (t) => [
+    unique("candidate_step_application_step_unique").on(t.applicationId, t.stepId),
+    check("candidate_step_kind_allowed", sql`${t.kind} in ('questionnaire', 'intro_video', 'assessments')`),
+    check("candidate_step_status_allowed", sql`${t.status} in ('sent', 'completed')`),
+    check("candidate_step_completed_at_when_completed", sql`(${t.status} = 'completed') = (${t.completedAt} is not null)`),
+  ],
+);
+
+/** One questionnaire answer as submitted, with its question's label and length copied (AD-E4-7). */
+export type QuestionnaireAnswer = { questionId: string; label: string; long: boolean; answer: string };
+/** An intro video as submitted (E04-REQ-33): an `https` link and an optional note. */
+export type IntroVideoContent = { kind: "intro_video"; url: string; note: string };
+/** An assessments step as submitted (E04-REQ-34): the `assessment_result` rows it recorded. */
+export type AssessmentsContent = { kind: "assessments"; resultIds: string[] };
+/** What a step submission holds, by step kind. */
+export type StepSubmissionContent = { kind: "questionnaire"; answers: QuestionnaireAnswer[] } | IntroVideoContent | AssessmentsContent;
+
+/**
+ * What the applicant submitted for a step (E04-REQ-29, 32, AD-E4-7). "Ask
+ * again" sets `superseded_at` on the live submission; nothing is deleted, so
+ * the profile keeps showing earlier answers. At most one live submission per
+ * step. Applicant data (E06 purges it).
+ */
+export const stepSubmission = pgTable(
+  "step_submission",
+  {
+    id: uuid("id").primaryKey(),
+    candidateStepId: uuid("candidate_step_id")
+      .notNull()
+      .references(() => candidateStep.id),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => application.id),
+    content: jsonb("content").$type<StepSubmissionContent>().notNull(),
+    submittedAt: utc("submitted_at").notNull(),
+    supersededAt: utc("superseded_at"),
+  },
+  (t) => [
+    index("step_submission_candidate_step_idx").on(t.candidateStepId),
+    index("step_submission_application_idx").on(t.applicationId),
+    uniqueIndex("step_submission_one_live_idx").on(t.candidateStepId).where(sql`${t.supersededAt} is null`),
+  ],
+);
+
+/**
+ * One assessment result (E04-REQ-34, 35, AD-E4-7, story 4.4): from the
+ * application form (`form`), the assessments step (`step`) or recorded by
+ * staff (`staff`, `recorded_by` set). `fields` holds the shape of
+ * `src/hiring/assessments.ts`; "Other" keeps its name in `other_name`. A
+ * newer result of the same assessment (and, for "Other", the same name)
+ * sets `superseded_at` on the live one: nothing is edited or deleted.
+ * Applicant data (E06 purges it).
+ */
+export const assessmentResult = pgTable(
+  "assessment_result",
+  {
+    id: uuid("id").primaryKey(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => application.id),
+    assessment: text("assessment").$type<AssessmentKey>().notNull(),
+    otherName: text("other_name"),
+    fields: jsonb("fields").$type<AssessmentFields>().notNull(),
+    notes: text("notes"),
+    documentId: uuid("document_id").references(() => document.id),
+    source: text("source").$type<AssessmentSource>().notNull(),
+    recordedBy: uuid("recorded_by").references(() => user.id),
+    recordedAt: utc("recorded_at").notNull(),
+    supersededAt: utc("superseded_at"),
+  },
+  (t) => [
+    index("assessment_result_application_idx").on(t.applicationId),
+    index("assessment_result_document_idx").on(t.documentId),
+    check("assessment_result_other_name_when_other", sql`(${t.assessment} = 'other') = (${t.otherName} is not null)`),
+    check("assessment_result_assessment_allowed", sql`${t.assessment} in ('enneagram', 'disc', 'working_genius', 'clifton_strengths', 'other')`),
+    check("assessment_result_source_allowed", sql`${t.source} in ('form', 'step', 'staff')`),
+    check("assessment_result_other_name_length", sql`char_length(${t.otherName}) <= 80`),
+    check("assessment_result_notes_length", sql`char_length(${t.notes}) <= 2000`),
+  ],
+);
+
+/** Why a share link stopped (AD-24, E03-REQ-20, 21). */
+export const shareLinkRevokeReasons = ["revoked", "role_ended"] as const;
+export type ShareLinkRevokeReason = (typeof shareLinkRevokeReasons)[number];
+
+/**
+ * A read-only share link for one role (story 3.3, E03-REQ-15..24, AD-24).
+ * Only SHA-256 of the token is stored; the address is shown once. Revocation
+ * is stored on the link (never derived from the role), so a reopened role
+ * does not revive its links. Purged with the role's records (E06).
+ */
+export const shareLink = pgTable(
+  "share_link",
+  {
+    id: uuid("id").primaryKey(),
+    roleId: uuid("role_id")
+      .notNull()
+      .references(() => role.id),
+    label: text("label").notNull(),
+    tokenHash: bytea("token_hash").notNull(),
+    revokedAt: utc("revoked_at"),
+    revokedBy: uuid("revoked_by").references(() => user.id),
+    revokeReason: text("revoke_reason").$type<ShareLinkRevokeReason>(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => user.id),
+    createdAt: utc("created_at").notNull().defaultNow(),
+    updatedAt: utc("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    unique("share_link_token_hash_unique").on(t.tokenHash),
+    unique("share_link_id_role_unique").on(t.id, t.roleId),
+    index("share_link_role_id_idx").on(t.roleId),
+    check("share_link_token_hash_length", sql`octet_length(${t.tokenHash}) = 32`),
+    check("share_link_label_length", sql`char_length(${t.label}) between 1 and 60`),
+    check("share_link_revoked_with_reason", sql`(${t.revokedAt} is null) = (${t.revokeReason} is null)`),
+    check("share_link_revoke_reason_allowed", sql`${t.revokeReason} is null or ${t.revokeReason} in ('revoked', 'role_ended')`),
+  ],
+);
+
+/**
+ * One application picked on a share link (E03-REQ-18). `role_id` ties the
+ * pick to the link's role through both composite foreign keys (T18).
+ * Applicant data: purged with the application (E06).
+ */
+export const shareLinkApplication = pgTable(
+  "share_link_application",
+  {
+    shareLinkId: uuid("share_link_id").notNull(),
+    roleId: uuid("role_id").notNull(),
+    applicationId: uuid("application_id").notNull(),
+    addedBy: uuid("added_by")
+      .notNull()
+      .references(() => user.id),
+    addedAt: utc("added_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: "share_link_application_pk", columns: [t.shareLinkId, t.applicationId] }),
+    foreignKey({ name: "share_link_application_link_role_fk", columns: [t.shareLinkId, t.roleId], foreignColumns: [shareLink.id, shareLink.roleId] }),
+    foreignKey({
+      name: "share_link_application_application_role_fk",
+      columns: [t.applicationId, t.roleId],
+      foreignColumns: [application.id, application.roleId],
+    }),
+    index("share_link_application_application_id_idx").on(t.applicationId),
+  ],
+);
+
+/**
+ * A name typed on a share link (E03-REQ-26): one row per name step, with the
+ * first and last open (E03-REQ-24). The name identifies; it does not
+ * authenticate (T14). Purged with the role's records (E06).
+ */
+export const shareLinkViewer = pgTable(
+  "share_link_viewer",
+  {
+    id: uuid("id").primaryKey(),
+    shareLinkId: uuid("share_link_id")
+      .notNull()
+      .references(() => shareLink.id),
+    name: text("name").notNull(),
+    firstSeenAt: utc("first_seen_at").notNull().defaultNow(),
+    lastSeenAt: utc("last_seen_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("share_link_viewer_share_link_id_idx").on(t.shareLinkId),
+    check("share_link_viewer_name_length", sql`char_length(${t.name}) between 1 and 80`),
+  ],
+);
+
 export const voteBody = pgEnum("vote_body", voteBodies);
 export const voteOutcome = pgEnum("vote_outcome", voteOutcomes);
 

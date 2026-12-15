@@ -23,6 +23,7 @@ import { formatChurchDate, formatDayTime } from "../../../../format";
 import {
   draftMessageAction,
   logContactAction,
+  resendMessageAction,
   retryMessageAction,
   sendMessageAction,
   type LogContactResult,
@@ -215,6 +216,7 @@ export function MessagesCard({
 
 function MessageRow({ message: m, canSend }: { message: MessageItem; canSend: boolean }) {
   const [shown, setShown] = useState(false);
+  const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const bodyId = `message-body-${m.id}`;
@@ -251,7 +253,7 @@ function MessageRow({ message: m, canSend }: { message: MessageItem; canSend: bo
       {m.status === "failed" && m.failure ? <p className="mt-1 text-sm">{messageFailureText(m.failure)}</p> : null}
       {m.unconfirmed ? (
         <p className="mt-1 text-sm" data-testid="message-unconfirmed">
-          Not confirmed — it may not have been sent.
+          {m.resendable ? "Not confirmed: this message may have reached the candidate." : "Not confirmed — it may not have been sent."}
         </p>
       ) : null}
       {m.redacted && m.status !== "sent" ? <p className="mt-1 text-sm text-[#6d6a66]">This message held a personal link, so it can&apos;t be sent again.</p> : null}
@@ -270,7 +272,15 @@ function MessageRow({ message: m, canSend }: { message: MessageItem; canSend: bo
             {pending ? "Trying again…" : "Try again"}
           </button>
         ) : null}
+        {canSend && m.resendable ? (
+          <button type="button" className={secondaryButton} onClick={() => setResending(true)}>
+            Send again
+          </button>
+        ) : null}
       </div>
+      {canSend && m.resendable ? (
+        <ResendDialog key={resending ? "resend-open" : "resend-closed"} open={resending} onClose={() => setResending(false)} message={m} />
+      ) : null}
       {error ? (
         <div className="mt-2">
           <ErrorBox>{error}</ErrorBox>
@@ -282,6 +292,63 @@ function MessageRow({ message: m, canSend }: { message: MessageItem; canSend: bo
         </p>
       ) : null}
     </li>
+  );
+}
+
+/**
+ * Story 6.10: a stuck Sending message 23 hours or more old may have reached the
+ * candidate, and the email service may no longer recognise it as a repeat.
+ * Send again only after the sender ticks that they checked it wasn't received.
+ */
+function ResendDialog({ open, onClose, message: m }: { open: boolean; onClose: () => void; message: MessageItem }) {
+  const [checked, setChecked] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sending, startSending] = useTransition();
+
+  function resend() {
+    setError(null);
+    startSending(async () => {
+      let result: SendResult;
+      try {
+        result = await resendMessageAction(m.id, checked);
+      } catch {
+        setError(CONNECTION);
+        return;
+      }
+      if (result.ok) {
+        onClose();
+        announceSaved(STATUS_ANNOUNCEMENT[result.data.status]);
+      } else setError(result.error.message);
+    });
+  }
+
+  return (
+    <Dialog open={open} onClose={() => (sending ? undefined : onClose())} title="Send again?" testId="resend-dialog">
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!sending && checked) resend();
+        }}
+      >
+        <p className="text-base">
+          &ldquo;{m.subject}&rdquo; to {m.toEmail} was never confirmed, and it may have reached the candidate. Sending again could give them a second copy.
+        </p>
+        <label className="flex items-center gap-1.5 text-base">
+          <input type="checkbox" checked={checked} disabled={sending} onChange={(e) => setChecked(e.target.checked)} />
+          I&apos;ve checked the candidate didn&apos;t receive it
+        </label>
+        {error ? <ErrorBox>{error}</ErrorBox> : null}
+        <div className="flex justify-end gap-2">
+          <button type="button" className={textButton} disabled={sending} onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className={primaryButton} disabled={sending || !checked}>
+            {sending ? "Sending…" : "Send again"}
+          </button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 

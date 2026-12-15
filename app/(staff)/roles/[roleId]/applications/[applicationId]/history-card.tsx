@@ -83,6 +83,9 @@ function describe(h: HistoryItem, first: string): React.ReactNode {
           {h.from ? <span className="text-[#6d6a66]"> (was {h.from})</span> : null}
         </>
       );
+    // Story 6.5: from = the checklist item, to = its new state (never report contents).
+    case "safeguard_check_updated":
+      return h.from && h.to ? `set ${h.from} to ${h.to}` : "updated the works-with-minors checklist";
     default:
       return h.kind;
   }

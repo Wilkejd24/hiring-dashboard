@@ -14,6 +14,7 @@ import { messageEmail } from "./email-body";
 import { fillInValues, fillTemplate, unfilledFillIns } from "./fill-ins";
 import {
   BODY_MAX_LENGTH,
+  retryRule,
   sendableMessageKinds,
   STALE_SENDING_MS,
   SUBJECT_MAX_LENGTH,
@@ -71,6 +72,11 @@ export const ALREADY_SENT_MESSAGE = "This message was already sent.";
 export const REDACTED_RETRY_MESSAGE = "This message held a personal link. Send a new one instead.";
 export const MESSAGE_NOT_FOUND = "This message isn't available. Reload the page.";
 export const STILL_SENDING_MESSAGE = "This message is already sent or still sending. Reload the page.";
+/** Story 6.10: a plain retry of a message stuck Sending 23 hours or more. */
+export const UNCONFIRMED_RESEND_MESSAGE =
+  "This message may have reached the candidate. Check with them, then use Send again and confirm they didn't receive it.";
+/** Story 6.10: a confirmed resend of a message that doesn't need one (Failed, or stuck under 23 hours). */
+export const RESEND_NOT_NEEDED_MESSAGE = "This message doesn't need a confirmed resend. Reload the page.";
 
 const isSendable = (kind: MessageKind): kind is SendableMessageKind => (sendableMessageKinds as readonly string[]).includes(kind);
 
@@ -318,12 +324,15 @@ export async function settleMessageTx(
   };
 }
 
-/** AD-25: a Failed message, or a Sending one untouched for 10 minutes (the send was cut off). */
-export function canRetry(status: MessageStatus, updatedAt: Date, now: Date = new Date()): boolean {
-  return status === "failed" || (status === "sending" && now.getTime() - updatedAt.getTime() >= STALE_SENDING_MS);
+/**
+ * AD-25, story 6.10: a Failed message, or a Sending one untouched for 10
+ * minutes (the send was cut off) and under 23 hours old.
+ */
+export function canRetry(status: MessageStatus, updatedAt: Date, createdAt: Date, now: Date = new Date()): boolean {
+  return retryRule(status, updatedAt, createdAt, now) === "retry";
 }
 
-export type RetryPrepared = OutgoingMessage & { fromStatus: MessageStatus };
+export type RetryPrepared = OutgoingMessage & { fromStatus: MessageStatus; confirmedUnreceived: boolean };
 
 /**
  * E05-REQ-12, AD-25: puts a Failed (or stale Sending) message back to Sending
@@ -332,9 +341,21 @@ export type RetryPrepared = OutgoingMessage & { fromStatus: MessageStatus };
  * service may answer the old key with its stored refusal); after `unreachable`
  * or a stale Sending it stays, so a lost answer never delivers twice. A Sent,
  * fresh Sending or redacted message is refused.
+ *
+ * Story 6.10: a message Sending 23 hours or more since its last attempt may
+ * have been delivered and the service may have forgotten its key, so a plain
+ * retry is refused. With `confirmedUnreceived` (the sender checked the
+ * candidate didn't receive it) such a message is sent again with a new key
+ * `<id>/<attempts>`; the option is refused for any other message.
  * Null when the message is unknown.
  */
-export async function prepareRetryTx(tx: Tx, messageId: string, now: Date = new Date()): Promise<RetryPrepared | null> {
+export async function prepareRetryTx(
+  tx: Tx,
+  messageId: string,
+  now: Date = new Date(),
+  options: { confirmedUnreceived?: boolean } = {},
+): Promise<RetryPrepared | null> {
+  const confirmedUnreceived = options.confirmedUnreceived === true;
   if (!messageIdSchema.safeParse(messageId).success) return null;
   const [found] = await tx
     .select({
@@ -350,6 +371,7 @@ export async function prepareRetryTx(tx: Tx, messageId: string, now: Date = new 
       status: schema.message.status,
       attempts: schema.message.attempts,
       updatedAt: schema.message.updatedAt,
+      createdAt: schema.message.createdAt,
       redacted: schema.message.redacted,
       failure: schema.message.failure,
       idempotencyKey: schema.message.idempotencyKey,
@@ -361,9 +383,14 @@ export async function prepareRetryTx(tx: Tx, messageId: string, now: Date = new 
   if (!found) return null;
   if (found.status === "sent") throw new HiringInputError("invalid_input", ALREADY_SENT_MESSAGE);
   if (found.redacted) throw new HiringInputError("invalid_input", REDACTED_RETRY_MESSAGE);
-  if (!canRetry(found.status, found.updatedAt, now)) throw new HiringInputError("invalid_input", STILL_SENDING_MESSAGE);
+  const rule = retryRule(found.status, found.updatedAt, found.createdAt, now);
+  if (rule === "none") throw new HiringInputError("invalid_input", STILL_SENDING_MESSAGE);
+  if (rule === "confirm" && !confirmedUnreceived) throw new HiringInputError("invalid_input", UNCONFIRMED_RESEND_MESSAGE);
+  if (rule === "retry" && confirmedUnreceived) throw new HiringInputError("invalid_input", RESEND_NOT_NEEDED_MESSAGE);
   const attempts = found.attempts + 1;
-  const idempotencyKey = found.status === "failed" && found.failure === "refused" ? `${found.id}/${attempts}` : found.idempotencyKey;
+  // A new key after a refusal (the service may replay it) or a confirmed resend (the old key may be forgotten).
+  const newKey = (found.status === "failed" && found.failure === "refused") || rule === "confirm";
+  const idempotencyKey = newKey ? `${found.id}/${attempts}` : found.idempotencyKey;
   await tx
     .update(schema.message)
     .set({ status: "sending", failure: null, attempts, idempotencyKey, updatedAt: now })
@@ -381,6 +408,7 @@ export async function prepareRetryTx(tx: Tx, messageId: string, now: Date = new 
     attempts,
     idempotencyKey,
     fromStatus: found.status,
+    confirmedUnreceived,
   };
 }
 
@@ -399,8 +427,10 @@ export type MessageItem = {
   attempts: number;
   /** A system send whose stored copy hides a personal link: never retried. */
   redacted: boolean;
-  /** Failed, or Sending for 10 minutes, and not redacted: Try again is offered. */
+  /** Failed, or Sending for 10 minutes to under 23 hours, and not redacted: Try again is offered. */
   retryable: boolean;
+  /** Sending for 23 hours or more and not redacted (story 6.10): only Send again, after confirming, is offered. */
+  resendable: boolean;
   /** Sending for 10 minutes: the send was cut off or its result was not recorded; it may not have been sent. */
   unconfirmed: boolean;
 };
@@ -428,12 +458,16 @@ export async function listMessagesTx(tx: Tx, applicationId: string, now: Date = 
     .leftJoin(user, eq(user.id, schema.message.sentBy))
     .where(eq(schema.message.applicationId, applicationId))
     .orderBy(desc(schema.message.createdAt), desc(schema.message.id));
-  return rows.map(({ updatedAt, ...r }) => ({
-    ...r,
-    failure: r.failure as MessageFailure | null,
-    retryable: !r.redacted && canRetry(r.status, updatedAt, now),
-    unconfirmed: r.status === "sending" && now.getTime() - updatedAt.getTime() >= STALE_SENDING_MS,
-  }));
+  return rows.map(({ updatedAt, ...r }) => {
+    const rule = retryRule(r.status, updatedAt, r.createdAt, now);
+    return {
+      ...r,
+      failure: r.failure as MessageFailure | null,
+      retryable: !r.redacted && rule === "retry",
+      resendable: !r.redacted && rule === "confirm",
+      unconfirmed: r.status === "sending" && now.getTime() - updatedAt.getTime() >= STALE_SENDING_MS,
+    };
+  });
 }
 
 /** A system job sending without a person (structurally `SystemActor` in `src/access/`). */

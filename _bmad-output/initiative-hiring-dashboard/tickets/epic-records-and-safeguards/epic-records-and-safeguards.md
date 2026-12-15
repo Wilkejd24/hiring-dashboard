@@ -19,11 +19,11 @@ risk: high
 
 ## Description
 
-Retention and purge, legal hold, full export, the ministerial duties record, and the works-with-minors checklist with background-check status. Scope comes from the [PRD Epic map](../../prd-hiring-dashboard/prd-hiring-dashboard.md) (E06); governing decisions are AD-4 and AD-8 in the [architecture spine](../../arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md). Also carries the hardening items earlier epics handed over (stories 6.1 to 6.4, and the deferred items in Notes).
+Retention and purge, legal hold, full export, and the works-with-minors checklist: each application's background-check status, which gates the hire. Scope comes from the [PRD Epic map](../../prd-hiring-dashboard/prd-hiring-dashboard.md) (E06); governing decisions are AD-4 and AD-8 in the [architecture spine](../../arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md). Also carries the hardening items earlier epics handed over (stories 6.1 to 6.4, and the deferred items in Notes).
 
 ## Outcome
 
-The church keeps each applicant's record for the retention period and no longer, can pause that for a dispute, can take every record out of the app at any time, and cannot hire into a role that works with minors before its safety checks are done.
+The church keeps each applicant's record for the retention period and no longer, can pause that for a dispute, can take every record out of the app at any time, and cannot hire into a role that works with minors before the candidate's background check is Cleared.
 
 ## Invariants
 
@@ -70,19 +70,19 @@ Export (INV-7)
 
 Role safeguards (CAP-9)
 
-- **E06-REQ-22 — Ministerial duties record:** WHERE a role is ministerial, the role page shall let a user with `role.manage` write the role's ministerial duties, recording who and when.
-- **E06-REQ-23 — Ministerial duties before hire:** IF a ministerial role has no ministerial duties recorded, THEN the hiring dashboard shall refuse to mark an application in it Hired.
-- **E06-REQ-24 — Minors checklist:** WHERE a role works with minors, each application's profile shall show the works-with-minors checklist with its background-check status.
-- **E06-REQ-25 — Checklist changes recorded:** WHEN a user with `candidate.manage` changes a checklist item, the hiring dashboard shall record the item, its new state, who and when.
-- **E06-REQ-26 — Minors gate:** IF a works-with-minors role's application has an incomplete checklist, THEN the hiring dashboard shall refuse to mark it Hired and name the open items.
-- **E06-REQ-27 — No report contents:** The checklist shall store each item's state, date and who set it, never background-check report contents.
+- **E06-REQ-22 — Dropped:** (ministerial duties record; dropped 2026-12-15 by the hiring manager, see Notes).
+- **E06-REQ-23 — Dropped:** (ministerial duties before hire; dropped 2026-12-15 by the hiring manager, see Notes).
+- **E06-REQ-24 — Background check shown:** WHERE a role works with minors, each application's profile shall show the works-with-minors checklist: the background check with its status (Not started, Submitted, Cleared, Not cleared), the date it was set and who set it.
+- **E06-REQ-25 — Background check changes recorded:** WHEN a user with `candidate.manage` changes the background-check status, the hiring dashboard shall record the new status, who and when.
+- **E06-REQ-26 — Minors gate:** IF a works-with-minors role's application has a background check that is not Cleared, THEN the hiring dashboard shall refuse to mark it Hired and name the open item.
+- **E06-REQ-27 — No report contents:** The checklist shall store the background check's status, date and who set it, never background-check report contents.
 
 ## Story Coverage Matrix
 
 | Story | Items |
 | --- | --- |
 | 6.1 Admin changes wait out a concurrent demotion | E01-REQ-09, E01-REQ-11; INV-1, INV-9 |
-| 6.5 Role safeguards: ministerial duties and the minors checklist | E06-REQ-22..27; INV-9 |
+| 6.5 Minors background-check gate | E06-REQ-24..27 (E06-REQ-22, 23 dropped); INV-9 |
 | 6.6 Retention dates and legal hold | E06-REQ-01..10, 15; INV-6, INV-9 |
 | 6.7 Daily purge | E06-REQ-11..14, 15a; deferred applicant_link pruning; INV-6, INV-9 |
 | 6.8 Export a candidate's record | E06-REQ-16, 17, 19..21; INV-7, INV-9 |
@@ -91,7 +91,7 @@ Role safeguards (CAP-9)
 
 ## Done when
 
-- A role that works with minors cannot be marked hired until its checklist is complete (integration test and a preview check).
+- A role that works with minors cannot be marked hired until the candidate's background check is Cleared (integration test and a preview check).
 - On the preview, a test application past its purge date is gone after the daily run, one with a hold is not, and the access log shows `record.purged` with counts only.
 - An exported candidate ZIP opens on the hiring manager's Mac and holds the record and every document.
 - Automated tests show interviewers refused every hold, export and checklist change, each refusal recorded.
@@ -118,4 +118,6 @@ Role safeguards (CAP-9)
 - Decision: 2026-12-15 (builder) stories slice by journey: safeguards first (the epic's Done when), then retention dates and holds (no deletion), then the purge, then export, then the Epic 5 carry-over. Story 6.1 is independent and can go first.
 - Deferred in from Epic 5: a message stuck "Sending" and retried more than 24 hours later could send twice (the email service forgets its idempotency key after 24 hours): story 6.10.
 - Deferred in from Epic 4: old applicant_link rows are pruned by the purge (story 6.7).
-- Open question: which hiring-manager-facing choices in the HQ question batch of 2026-12-15 are confirmed (first-purge notice, export permissions, checklist items, ministerial duties gate, stuck-message retry). Building on the recommendations meanwhile.
+- Open question: which hiring-manager-facing choices in the HQ question batch of 2026-12-15 are confirmed (first-purge notice, export permissions, stuck-message retry). Building on the recommendations meanwhile.
+- Decision: 2026-12-15 the hiring manager narrowed the works-with-minors checklist to the background check (Not started / Submitted / Cleared / Not cleared); complete = Cleared; the list stays easy to extend.
+- Dropped: 2026-12-15 the ministerial duties record, by the hiring manager; revisit with the church's employment lawyer if the ministerial exception matters.

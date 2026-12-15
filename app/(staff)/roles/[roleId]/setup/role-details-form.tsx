@@ -35,7 +35,7 @@ export function RoleDetailsForm({ role }: { role: { id: string; title: string; m
           <input type="checkbox" name="worksWithMinors" defaultChecked={role.worksWithMinors} /> Works with minors
         </label>
       </fieldset>
-      <p className="mt-1 text-sm text-[#6d6a66]">Works-with-minors roles get the safeguarding checklist (Epic 6).</p>
+      <p className="mt-1 text-sm text-[#6d6a66]">Works-with-minors roles get a background-check checklist on each profile; no one is marked hired until it is cleared.</p>
       {formError ? (
         <div className="mt-3">
           <ErrorBox>{formError}</ErrorBox>

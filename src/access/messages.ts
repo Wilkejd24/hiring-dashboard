@@ -228,14 +228,35 @@ export async function sendMessage(actor: Actor | null, applicationId: string, in
 }
 
 /**
- * E05-REQ-12, AD-25: sends a Failed (or 10-minute-old Sending) message again:
- * same row, same text and address, `attempts + 1`, same idempotency key.
- * Event `message.retried`, then it settles like a send.
+ * E05-REQ-12, AD-25: sends a Failed (or Sending 10 minutes to under 23 hours)
+ * message again: same row, same text and address, `attempts + 1`, same
+ * idempotency key (a new one after `refused`). Event `message.retried`, then
+ * it settles like a send. A message Sending 23 hours or more is refused: it
+ * goes again only through `resendMessage` (story 6.10).
  */
 export async function retryMessage(actor: Actor | null, messageId: string): Promise<ActionResult<MessageSent>> {
+  return sendAgain(actor, messageId, false);
+}
+
+export const RESEND_CONFIRM_REQUIRED = "Confirm you've checked the candidate didn't receive it.";
+
+/**
+ * Story 6.10: sends again a message stuck Sending 23 hours or more since its
+ * last attempt, once the sender confirms the candidate didn't receive it
+ * (`confirmed` must be `true`). The email service may have forgotten the old
+ * idempotency key, so this attempt has a new one (`<id>/<attempts>`). Event
+ * `message.retried` with `confirmedUnreceived: true`, then it settles like a
+ * send. Any other message is refused (`invalid_input`), nothing sent.
+ */
+export async function resendMessage(actor: Actor | null, messageId: string, confirmed: unknown): Promise<ActionResult<MessageSent>> {
+  return sendAgain(actor, messageId, confirmed === true ? true : "unconfirmed");
+}
+
+async function sendAgain(actor: Actor | null, messageId: string, confirmed: boolean | "unconfirmed"): Promise<ActionResult<MessageSent>> {
   const refused = await permissionFirst<MessageSent>(actor, "message.send", "message.retried", { type: "message", id: messageId });
   if (refused) return refused;
   if (!messageIdSchema.safeParse(messageId).success) return fail("not_found", MESSAGE_NOT_FOUND);
+  if (confirmed === "unconfirmed") return fail("invalid_input", RESEND_CONFIRM_REQUIRED, { confirmed: RESEND_CONFIRM_REQUIRED });
   try {
     let senderId = "";
     const prepared = await withAccess<RetryPrepared | null>(
@@ -244,11 +265,18 @@ export async function retryMessage(actor: Actor | null, messageId: string): Prom
         permission: "message.send",
         action: "message.retried",
         record: { type: "message", id: messageId },
-        details: (m) => ({ applicationId: m.applicationId, roleId: m.roleId, kind: m.kind, fromStatus: m.fromStatus, attempts: m.attempts }),
+        details: (m) => ({
+          applicationId: m.applicationId,
+          roleId: m.roleId,
+          kind: m.kind,
+          fromStatus: m.fromStatus,
+          attempts: m.attempts,
+          ...(m.confirmedUnreceived ? { confirmedUnreceived: true } : {}),
+        }),
       },
       (tx, a) => {
         senderId = a.userId;
-        return prepareRetryTx(tx, messageId);
+        return prepareRetryTx(tx, messageId, new Date(), { confirmedUnreceived: confirmed });
       },
     );
     if (!prepared) return fail("not_found", MESSAGE_NOT_FOUND);
