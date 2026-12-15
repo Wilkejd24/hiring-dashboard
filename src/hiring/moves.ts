@@ -234,7 +234,13 @@ export type HistoryItem = {
 };
 
 /** E05: message history entries carry the message's kind in `to_value`, never its text. */
-const MESSAGE_KIND_LABELS: Record<string, string> = { update: "Update", decision: "Decision", acknowledgment: "Acknowledgment" };
+const MESSAGE_KIND_LABELS: Record<string, string> = {
+  update: "Update",
+  decision: "Decision",
+  acknowledgment: "Acknowledgment",
+  applicant_link: "Application link",
+  step_sent: "Step",
+};
 
 const STAGE_KINDS: ReadonlySet<HistoryKind> = new Set(["added", "imported", "applied", "stage_changed", "declined", "withdrew", "hired"]);
 

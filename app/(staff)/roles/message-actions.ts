@@ -1,0 +1,54 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { actorFromSession } from "@/src/access";
+import { draftMessage, retryMessage, sendMessage, type MessageDraft } from "@/src/access/messages";
+import { errorFields } from "@/src/core/log";
+import { fail, type ActionResult } from "@/src/core/result";
+import type { MessageStatus } from "@/src/comms/model";
+import { requireStaffSession } from "@/src/identity/session";
+
+/** Server actions for the profile's Messages card (E05-UJ-1). */
+
+const FAILED_MESSAGE = "Couldn't reach the dashboard. Check your connection and try again.";
+
+async function actor() {
+  return actorFromSession(await requireStaffSession());
+}
+
+/** An unexpected error becomes a form error, so the dialog keeps what was typed (E02-UX-99). */
+async function guarded<T>(call: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+  try {
+    return await call();
+  } catch (error) {
+    console.error("message action failed", errorFields(error));
+    return fail("save_failed", FAILED_MESSAGE);
+  }
+}
+
+/** E05-REQ-02, AD-26: the template filled in on the server; the client never fills fill-ins. */
+export async function draftMessageAction(applicationId: string, templateId: string): Promise<ActionResult<MessageDraft>> {
+  const who = await actor();
+  return guarded(() => draftMessage(who, applicationId, templateId));
+}
+
+export type SendResult = ActionResult<{ status: MessageStatus }>;
+
+/** E05-REQ-01..11: Send. A failed send is ok with status `failed`. */
+export async function sendMessageAction(
+  applicationId: string,
+  input: { templateId: string | null; kind: string; subject: string; body: string },
+): Promise<SendResult> {
+  const who = await actor();
+  const result = await guarded(() => sendMessage(who, applicationId, input));
+  if (result.ok) revalidatePath("/", "layout");
+  return result.ok ? { ok: true, data: { status: result.data.status } } : result;
+}
+
+/** E05-REQ-12: Try again on a Failed message. */
+export async function retryMessageAction(messageId: string): Promise<SendResult> {
+  const who = await actor();
+  const result = await guarded(() => retryMessage(who, messageId));
+  revalidatePath("/", "layout");
+  return result.ok ? { ok: true, data: { status: result.data.status } } : result;
+}

@@ -1,13 +1,14 @@
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
+import { recordAuditEvent } from "@/src/core/audit";
 import { errorFields } from "@/src/core/log";
 import { person, user } from "@/src/core/schema";
 import { applicationIdSchema } from "@/src/hiring/candidates";
 import { HiringInputError } from "@/src/hiring/errors";
 import { appendHistoryTx } from "@/src/hiring/history";
 import * as hiring from "@/src/hiring/schema";
-import type { Tx } from "@/src/platform/db";
+import { getDb, type Tx } from "@/src/platform/db";
 import { EmailRefusedError, sendEmail } from "@/src/platform/email";
 import { messageEmail } from "./email-body";
 import { fillInValues, fillTemplate, unfilledFillIns } from "./fill-ins";
@@ -16,10 +17,12 @@ import {
   sendableMessageKinds,
   STALE_SENDING_MS,
   SUBJECT_MAX_LENGTH,
+  systemMessageKinds,
   type MessageFailure,
   type MessageKind,
   type MessageStatus,
   type SendableMessageKind,
+  type SystemMessageKind,
 } from "./model";
 import * as schema from "./schema";
 
@@ -50,23 +53,14 @@ export const messageSchema = z.object({
 });
 export type MessageInput = z.infer<typeof messageSchema>;
 
-/**
- * A system send (E04's automatic acknowledgment, arch-epic "Contract offered
- * to E04"): no sender, no template, kind `acknowledgment`, Reply-To optional.
- */
-export const systemMessageSchema = z.object({
-  applicationId: z.uuid(),
-  kind: z.literal("acknowledgment"),
-  subject: messageSchema.shape.subject,
-  body: messageSchema.shape.body,
-  replyTo: z.email().nullable().default(null),
-});
-export type SystemMessageInput = z.input<typeof systemMessageSchema>;
 
 export const TEMPLATE_NOT_FOUND = "This template isn't available. Reload the page and choose another.";
 export const NO_EMAIL_MESSAGE = "This candidate has no email address, so the dashboard can't send a message.";
 export const ALREADY_SENT_MESSAGE = "This message was already sent.";
+export const REDACTED_RETRY_MESSAGE = "This message held a personal link. Send a new one instead.";
 export const STILL_SENDING_MESSAGE = "This message is already sent or still sending. Reload the page.";
+
+const isSendable = (kind: MessageKind): kind is SendableMessageKind => (sendableMessageKinds as readonly string[]).includes(kind);
 
 export type TemplateOption = { id: string; name: string; kind: SendableMessageKind };
 
@@ -77,7 +71,7 @@ export async function listTemplatesTx(tx: Tx): Promise<TemplateOption[]> {
     .from(schema.messageTemplate)
     .where(isNull(schema.messageTemplate.retiredAt))
     .orderBy(asc(schema.messageTemplate.kind), asc(schema.messageTemplate.name));
-  return rows.filter((r): r is TemplateOption => r.kind !== "acknowledgment");
+  return rows.filter((r): r is TemplateOption => isSendable(r.kind));
 }
 
 type Recipient = { applicationId: string; roleId: string; roleTitle: string; personName: string; email: string | null };
@@ -110,7 +104,7 @@ async function activeTemplateTx(tx: Tx, templateId: string) {
     .select()
     .from(schema.messageTemplate)
     .where(and(eq(schema.messageTemplate.id, templateId), isNull(schema.messageTemplate.retiredAt)));
-  return found && found.kind !== "acknowledgment" ? found : null;
+  return found && isSendable(found.kind) ? found : null;
 }
 
 export type MessageDraft = {
@@ -159,11 +153,8 @@ export type OutgoingMessage = {
   attempts: number;
 };
 
-/**
- * The sender of a message: a user (Reply-To is their address), or a system
- * send (E04's acknowledgment) with no user and an optional Reply-To.
- */
-export type MessageSender = { userId: string } | { system: true; replyTo: string | null };
+/** The staff member sending a message; Reply-To is their address (E05-REQ-08). */
+export type MessageSender = { userId: string };
 
 /**
  * E05-REQ-04, 06, 07, 08, 09, INV-8, AD-25 step 1: records the message as
@@ -176,7 +167,7 @@ export async function createMessageTx(
   tx: Tx,
   applicationId: string,
   sender: MessageSender,
-  input: MessageInput | (Omit<MessageInput, "kind"> & { kind: MessageKind }),
+  input: MessageInput,
 ): Promise<OutgoingMessage | null> {
   const recipient = await recipientTx(tx, applicationId);
   if (!recipient) return null;
@@ -195,8 +186,8 @@ export async function createMessageTx(
       .where(eq(schema.messageTemplate.id, input.templateId));
     if (!found) throw new HiringInputError("not_found", TEMPLATE_NOT_FOUND);
   }
-  const sentBy = "userId" in sender ? sender.userId : null;
-  const replyTo = "userId" in sender ? (await senderTx(tx, sender.userId)).email : sender.replyTo;
+  const sentBy = sender.userId;
+  const replyTo = (await senderTx(tx, sender.userId)).email;
   const now = new Date();
   const messageId = uuidv7();
   await tx.insert(schema.message).values({
@@ -320,6 +311,7 @@ export async function prepareRetryTx(tx: Tx, messageId: string, now: Date = new 
       status: schema.message.status,
       attempts: schema.message.attempts,
       updatedAt: schema.message.updatedAt,
+      redacted: schema.message.redacted,
     })
     .from(schema.message)
     .innerJoin(hiring.application, eq(hiring.application.id, schema.message.applicationId))
@@ -327,6 +319,7 @@ export async function prepareRetryTx(tx: Tx, messageId: string, now: Date = new 
     .for("update", { of: schema.message });
   if (!found) return null;
   if (found.status === "sent") throw new HiringInputError("invalid_input", ALREADY_SENT_MESSAGE);
+  if (found.redacted) throw new HiringInputError("invalid_input", REDACTED_RETRY_MESSAGE);
   if (!canRetry(found.status, found.updatedAt, now)) throw new HiringInputError("invalid_input", STILL_SENDING_MESSAGE);
   const attempts = found.attempts + 1;
   await tx
@@ -361,7 +354,9 @@ export type MessageItem = {
   createdAt: Date;
   sentAt: Date | null;
   attempts: number;
-  /** Failed, or Sending for 10 minutes: Try again is offered. */
+  /** A system send whose stored copy hides a personal link: never retried. */
+  redacted: boolean;
+  /** Failed, or Sending for 10 minutes, and not redacted: Try again is offered. */
   retryable: boolean;
 };
 
@@ -382,6 +377,7 @@ export async function listMessagesTx(tx: Tx, applicationId: string, now: Date = 
       updatedAt: schema.message.updatedAt,
       sentAt: schema.message.sentAt,
       attempts: schema.message.attempts,
+      redacted: schema.message.redacted,
     })
     .from(schema.message)
     .leftJoin(user, eq(user.id, schema.message.sentBy))
@@ -390,6 +386,117 @@ export async function listMessagesTx(tx: Tx, applicationId: string, now: Date = 
   return rows.map(({ updatedAt, ...r }) => ({
     ...r,
     failure: r.failure as MessageFailure | null,
-    retryable: canRetry(r.status, updatedAt, now),
+    retryable: !r.redacted && canRetry(r.status, updatedAt, now),
   }));
+}
+
+/** A system job sending without a person (structurally `SystemActor` in `src/access/`). */
+export type SystemSender = { kind: "system"; job: string };
+
+export type SystemMessageInput = {
+  applicationId: string;
+  kind: SystemMessageKind;
+  subject: string;
+  body: string;
+  /** Text (a personal link) that is sent but never stored: replaced by "[personal link]" in the stored copy. */
+  redact?: string[];
+};
+
+export const PERSONAL_LINK = "[personal link]";
+
+export type QueuedSystemMessage = { messageId: string; send: () => Promise<"sent" | "failed"> };
+
+/**
+ * The system send for E04 (arch-epic "Contract offered to E04", AD-25), in
+ * the CALLER's transaction: records the message as Sending to the
+ * application's own person's address (INV-8), with no sender, Reply-To
+ * EMAIL_REPLY_TO (or none), and `message.created` as the system actor
+ * (`details.actor: "system"`, ids and enums only). Every `redact` string is
+ * replaced by "[personal link]" in the stored subject and body (`redacted`
+ * then true). Null, storing nothing, when the person has no email address or
+ * the application is unknown.
+ *
+ * The returned `send()` holds the unredacted text. The caller calls it after
+ * its transaction commits (never inside it): it sends with the message id as
+ * the idempotency key, then settles in its own transaction (`message.delivered`
+ * or `message.failed`, history with no actor). It never throws.
+ */
+export async function queueSystemMessageTx(tx: Tx, actor: SystemSender, input: SystemMessageInput): Promise<QueuedSystemMessage | null> {
+  if (actor?.kind !== "system") throw new Error("queueSystemMessageTx needs a system actor");
+  if (!(systemMessageKinds as readonly string[]).includes(input.kind)) throw new Error("queueSystemMessageTx needs a system message kind");
+  const recipient = await recipientTx(tx, input.applicationId);
+  if (!recipient?.email) return null;
+
+  const hide = (text: string) => (input.redact ?? []).filter((r) => r !== "").reduce((t, r) => t.split(r).join(PERSONAL_LINK), text);
+  const storedSubject = hide(input.subject);
+  const storedBody = hide(input.body);
+  const redacted = storedSubject !== input.subject || storedBody !== input.body;
+  const replyTo = process.env.EMAIL_REPLY_TO?.trim() || null;
+  const now = new Date();
+  const messageId = uuidv7();
+  await tx.insert(schema.message).values({
+    id: messageId,
+    applicationId: input.applicationId,
+    kind: input.kind,
+    templateId: null,
+    toEmail: recipient.email,
+    replyTo,
+    subject: storedSubject,
+    body: storedBody,
+    status: "sending",
+    attempts: 1,
+    redacted,
+    sentBy: null,
+    createdAt: now,
+    updatedAt: now,
+  });
+  await recordAuditEvent(tx, {
+    actorUserId: null,
+    action: "message.created",
+    outcome: "allowed",
+    recordType: "message",
+    recordId: messageId,
+    details: { applicationId: input.applicationId, roleId: recipient.roleId, kind: input.kind, status: "sending", attempts: 1, redacted, actor: "system" },
+  });
+
+  const outgoing: OutgoingMessage = {
+    messageId,
+    applicationId: input.applicationId,
+    roleId: recipient.roleId,
+    templateId: null,
+    kind: input.kind,
+    toEmail: recipient.email,
+    replyTo,
+    subject: input.subject,
+    body: input.body,
+    attempts: 1,
+  };
+  const send = async (): Promise<"sent" | "failed"> => {
+    const delivery = await deliverMessage(outgoing);
+    try {
+      await getDb().transaction(async (settleTx) => {
+        const settled = await settleMessageTx(settleTx, messageId, null, delivery);
+        if (!settled) return;
+        await recordAuditEvent(settleTx, {
+          actorUserId: null,
+          action: settled.status === "sent" ? "message.delivered" : "message.failed",
+          outcome: "allowed",
+          recordType: "message",
+          recordId: messageId,
+          details: {
+            applicationId: settled.applicationId,
+            kind: settled.kind,
+            status: settled.status,
+            attempts: settled.attempts,
+            ...(settled.failure ? { failure: settled.failure } : {}),
+            actor: "system",
+          },
+        });
+      });
+    } catch (error) {
+      console.error("message.settle_failed", { messageId, ...errorFields(error) });
+    }
+    return delivery.ok ? "sent" : "failed";
+  };
+  return { messageId, send };
 }

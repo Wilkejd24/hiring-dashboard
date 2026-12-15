@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { user } from "@/src/core/schema";
 import { application } from "@/src/hiring/schema";
 import { messageKinds, messageStatuses } from "./model";
@@ -15,7 +15,7 @@ export const messageStatus = pgEnum("message_status", messageStatuses);
 
 /**
  * A message template (E05-REQ-16; editing in story 5.2). Names are unique
- * whatever their case. Never `acknowledgment`: E04 sends that without one.
+ * whatever their case. Only update or decision: E04's system kinds use none.
  * Seeds (migration 0011_messages) have no creator.
  */
 export const messageTemplate = pgTable(
@@ -34,7 +34,7 @@ export const messageTemplate = pgTable(
   },
   (t) => [
     uniqueIndex("message_template_name_lower_idx").on(sql`lower(${t.name})`),
-    check("message_template_kind_not_acknowledgment", sql`${t.kind} <> 'acknowledgment'`),
+    check("message_template_kind_sendable", sql`${t.kind} in ('update', 'decision')`),
   ],
 );
 
@@ -42,8 +42,8 @@ export const messageTemplate = pgTable(
  * One email to the applicant of one application (E05-REQ-09..12, AD-7,
  * AD-25). Recorded as `sending` before the email service sees it, then
  * settled `sent` or `failed`. `id` is also the service's idempotency key.
- * `to_email` is the address read at send time; `reply_to` and `sent_by` are
- * null only for system sends (E04).
+ * `to_email` is the address read at send time; `sent_by` is null only for
+ * system sends (E04), whose `reply_to` is EMAIL_REPLY_TO or null.
  */
 export const message = pgTable(
   "message",
@@ -62,6 +62,12 @@ export const message = pgTable(
     providerId: text("provider_id"),
     failure: text("failure"),
     attempts: integer("attempts").notNull().default(1),
+    /**
+     * True when a system send stored a copy with a personal link replaced by
+     * "[personal link]" (`queueSystemMessageTx`): the stored text is not what
+     * was sent, so such a message is never retried from the row.
+     */
+    redacted: boolean("redacted").notNull().default(false),
     sentBy: uuid("sent_by").references(() => user.id),
     createdAt: utc("created_at").notNull().defaultNow(),
     updatedAt: utc("updated_at").notNull().defaultNow(),

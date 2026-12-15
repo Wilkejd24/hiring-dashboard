@@ -12,7 +12,6 @@ import {
   messageSchema,
   prepareRetryTx,
   settleMessageTx,
-  systemMessageSchema,
   type MessageDraft,
   type MessageItem,
   type OutgoingMessage,
@@ -24,7 +23,7 @@ import type { MessageStatus } from "@/src/comms/model";
 import { applicationIdSchema } from "@/src/hiring/candidates";
 import { getDb } from "@/src/platform/db";
 import { APPLICATION_NOT_FOUND } from "./candidates";
-import { AccessRefusedError, assertAccess, recordSystemEvent, withAccess, type Actor, type SystemActor, type Tx } from "./index";
+import { assertAccess, withAccess, type Actor, type Tx } from "./index";
 import { hiringResult, permissionFirst } from "./roles";
 
 /**
@@ -35,6 +34,13 @@ import { hiringResult, permissionFirst } from "./roles";
  */
 
 export type { MessageDraft, MessageItem, TemplateOption };
+
+/**
+ * E04's system send (arch-epic "Contract offered to E04"): runs in the
+ * caller's transaction with the `comms` system actor (`COMMS_ACTOR` in
+ * `./index`); call the returned `send()` after commit. See `src/comms/messages.ts`.
+ */
+export { queueSystemMessageTx, PERSONAL_LINK, type QueuedSystemMessage, type SystemMessageInput } from "@/src/comms/messages";
 
 export const MESSAGE_NOT_FOUND = "This message isn't available. Reload the page.";
 
@@ -195,49 +201,6 @@ export async function retryMessage(actor: Actor | null, messageId: string): Prom
     );
     if (!prepared) return fail("not_found", MESSAGE_NOT_FOUND);
     return ok(await deliverAndSettle(prepared, settledByUser(senderId), senderId));
-  } catch (error) {
-    return hiringResult(error);
-  }
-}
-
-/**
- * The system send offered to E04 (arch-epic "Contract offered to E04"): its
- * automatic acknowledgment goes through the same record / send / settle steps,
- * with no sender (`sent_by` null), Reply-To optional, history actor null, and
- * events `message.created` then `message.delivered` / `message.failed`
- * written by `recordSystemEvent` (`details.actor: "system"`). Only the
- * `acknowledgment` system actor may call it.
- */
-export async function sendSystemMessage(actor: SystemActor, input: unknown): Promise<ActionResult<MessageSent>> {
-  if (actor?.kind !== "system" || actor.job !== "acknowledgment") {
-    throw new AccessRefusedError("message.send", "message.created");
-  }
-  const parsed = systemMessageSchema.safeParse(input);
-  if (!parsed.success) return fail("invalid_input", "Check the message.", fieldErrors(parsed.error));
-  const { applicationId, replyTo, ...content } = parsed.data;
-  try {
-    const created = await getDb().transaction(async (tx) => {
-      const message = await createMessageTx(tx, applicationId, { system: true, replyTo }, { ...content, templateId: null });
-      if (!message) return null;
-      await recordSystemEvent(tx, actor, {
-        action: "message.created",
-        record: { type: "message", id: message.messageId },
-        details: { applicationId: message.applicationId, roleId: message.roleId, kind: message.kind, status: "sending", attempts: message.attempts },
-      });
-      return message;
-    });
-    if (!created) return fail("not_found", APPLICATION_NOT_FOUND);
-    const sent = await deliverAndSettle(
-      created,
-      (tx, s) =>
-        recordSystemEvent(tx, actor, {
-          action: s.status === "sent" ? "message.delivered" : "message.failed",
-          record: { type: "message", id: s.messageId },
-          details: settledDetails(s),
-        }),
-      null,
-    );
-    return ok(sent);
   } catch (error) {
     return hiringResult(error);
   }

@@ -1,5 +1,5 @@
 {
-  "id": "a99f10e1-f3ee-4ef3-bd2f-e3c11b659ad9",
+  "id": "05bdb9cd-5282-48eb-8c90-34a95664fcfe",
   "prevId": "08e1b928-74cc-49d4-a828-f478c2fd04c4",
   "version": "7",
   "dialect": "postgresql",
@@ -1711,6 +1711,13 @@
           "notNull": true,
           "default": 1
         },
+        "redacted": {
+          "name": "redacted",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "sent_by": {
           "name": "sent_by",
           "type": "uuid",
@@ -1946,9 +1953,9 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "message_template_kind_not_acknowledgment": {
-          "name": "message_template_kind_not_acknowledgment",
-          "value": "\"message_template\".\"kind\" <> 'acknowledgment'"
+        "message_template_kind_sendable": {
+          "name": "message_template_kind_sendable",
+          "value": "\"message_template\".\"kind\" in ('update', 'decision')"
         }
       },
       "isRLSEnabled": false
@@ -2039,7 +2046,9 @@
       "values": [
         "update",
         "decision",
-        "acknowledgment"
+        "acknowledgment",
+        "applicant_link",
+        "step_sent"
       ]
     },
     "public.message_status": {

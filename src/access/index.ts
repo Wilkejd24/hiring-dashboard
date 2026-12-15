@@ -23,17 +23,18 @@ export type UserActor = {
 
 /**
  * A job with no signed-in user (AD-17): text extraction, E04's automatic
- * acknowledgment (sent through Comms, E05 AD-25), E06's purge later. It holds
+ * sends through Comms (E05 AD-25), E06's purge later. It holds
  * no permission, so `withAccess` refuses it; its events are written by
  * `recordSystemEvent` with no user and `details.actor: "system"`.
  */
-export type SystemActor = { kind: "system"; job: "text_extraction" | "acknowledgment" };
+export type SystemActor = { kind: "system"; job: "text_extraction" | "comms" };
 
 /** Who is acting. */
 export type Actor = UserActor | SystemActor;
 
 export const TEXT_EXTRACTION_ACTOR: SystemActor = { kind: "system", job: "text_extraction" };
-export const ACKNOWLEDGMENT_ACTOR: SystemActor = { kind: "system", job: "acknowledgment" };
+/** E04's automatic sends through Comms (`queueSystemMessageTx`). */
+export const COMMS_ACTOR: SystemActor = { kind: "system", job: "comms" };
 
 export type { DbOrTx, Tx };
 

@@ -1,4 +1,4 @@
-CREATE TYPE "public"."message_kind" AS ENUM('update', 'decision', 'acknowledgment');--> statement-breakpoint
+CREATE TYPE "public"."message_kind" AS ENUM('update', 'decision', 'acknowledgment', 'applicant_link', 'step_sent');--> statement-breakpoint
 CREATE TYPE "public"."message_status" AS ENUM('sending', 'sent', 'failed');--> statement-breakpoint
 ALTER TYPE "public"."application_history_kind" ADD VALUE 'message_sent';--> statement-breakpoint
 ALTER TYPE "public"."application_history_kind" ADD VALUE 'message_failed';--> statement-breakpoint
@@ -16,6 +16,7 @@ CREATE TABLE "message" (
 	"provider_id" text,
 	"failure" text,
 	"attempts" integer DEFAULT 1 NOT NULL,
+	"redacted" boolean DEFAULT false NOT NULL,
 	"sent_by" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -38,7 +39,7 @@ CREATE TABLE "message_template" (
 	"updated_by" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "message_template_kind_not_acknowledgment" CHECK ("message_template"."kind" <> 'acknowledgment')
+	CONSTRAINT "message_template_kind_sendable" CHECK ("message_template"."kind" in ('update', 'decision'))
 );
 --> statement-breakpoint
 ALTER TABLE "message" ADD CONSTRAINT "message_application_id_application_id_fk" FOREIGN KEY ("application_id") REFERENCES "public"."application"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint

@@ -3,9 +3,17 @@
  * of database imports so client components can use it.
  */
 
-/** E05-REQ-15: update or decision; `acknowledgment` is reserved for E04's automatic acknowledgment. */
-export const messageKinds = ["update", "decision", "acknowledgment"] as const;
+/**
+ * E05-REQ-15: update or decision, sent by a person. The system kinds are E04's
+ * automatic sends (acknowledgment, the applicant's personal link, a candidate
+ * step sent), created at once in migration 0011 so no later enum change is needed.
+ */
+export const messageKinds = ["update", "decision", "acknowledgment", "applicant_link", "step_sent"] as const;
 export type MessageKind = (typeof messageKinds)[number];
+
+/** The kinds only a system send records (`queueSystemMessageTx`). */
+export const systemMessageKinds = ["acknowledgment", "applicant_link", "step_sent"] as const;
+export type SystemMessageKind = (typeof systemMessageKinds)[number];
 
 /** The kinds a person picks when sending or keeping a template. */
 export const sendableMessageKinds = ["update", "decision"] as const;
@@ -23,7 +31,13 @@ export type MessageStatus = (typeof messageStatuses)[number];
 export const messageFailures = ["refused", "unreachable"] as const;
 export type MessageFailure = (typeof messageFailures)[number];
 
-const KIND_LABELS: Record<MessageKind, string> = { update: "Update", decision: "Decision", acknowledgment: "Acknowledgment" };
+const KIND_LABELS: Record<MessageKind, string> = {
+  update: "Update",
+  decision: "Decision",
+  acknowledgment: "Acknowledgment",
+  applicant_link: "Application link",
+  step_sent: "Step",
+};
 export function messageKindLabel(kind: MessageKind): string {
   return KIND_LABELS[kind];
 }
