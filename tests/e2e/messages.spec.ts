@@ -97,7 +97,7 @@ test("the hiring manager sends an edited templated message; it shows Sent and in
   await hm.goto(roleUrl);
   await addCandidate(hm, "Pat Noemail");
   await openTab(hm, "Activity");
-  const patCard = hm.getByTestId("messages-card");
+  const patCard = hm.getByTestId("activity");
   await expect(patCard.getByTestId("messages-no-email")).toHaveText("Pat has no email address, so messages can't be sent.");
   await expect(hm.getByRole("button", { name: "Message", exact: true })).toHaveCount(0);
   // Story 5.3: a call can still be logged for a candidate with no email address.
@@ -107,8 +107,11 @@ test("the hiring manager sends an edited templated message; it shows Sent and in
   await hm.goto(roleUrl);
   const samUrl = await addCandidate(hm, "Sam Rivera", CANDIDATE_EMAIL);
   await openTab(hm, "Activity");
-  const card = hm.getByTestId("messages-card");
-  await expect(card).toContainText("No messages or logged contacts yet.");
+  const card = hm.getByTestId("activity");
+  // E07-REQ-37: the Messages filter is empty before anything is sent.
+  await card.getByRole("button", { name: "Messages", exact: true }).click();
+  await expect(card.getByTestId("activity-empty")).toBeVisible();
+  await card.getByRole("button", { name: "All", exact: true }).click();
   await hm.getByRole("button", { name: "Message", exact: true }).click();
   const dialog = hm.getByTestId("send-message-dialog");
   await expect(dialog).toContainText(CANDIDATE_EMAIL);
@@ -142,10 +145,9 @@ test("the hiring manager sends an edited templated message; it shows Sent and in
   await row.getByRole("button", { name: "Show message" }).click();
   await expect(row.getByTestId("message-body")).toHaveText(body);
 
-  // E05-REQ-14: history entry without the text.
-  const latest = hm.getByTestId("history-entry").first();
-  await expect(latest).toContainText(`${HM_NAME} sent Sam a message (Update)`);
-  await expect(latest).not.toContainText("still reviewing");
+  // E07-REQ-36: the sent message shows once, as its own row; no change row repeats it (and none holds its text).
+  await expect(hm.getByTestId("history-entry").filter({ hasText: "sent Sam a message" })).toHaveCount(0);
+  await expect(hm.getByTestId("history-entry").filter({ hasText: "still reviewing" })).toHaveCount(0);
 
   // E05-REQ-03, 08, 09: the capture file holds exactly the edited text, Reply-To the sender.
   const [mail] = await emailsTo(CANDIDATE_EMAIL);
@@ -175,7 +177,7 @@ test("the hiring manager sends an edited templated message; it shows Sent and in
   const ivy = await (await browser.newContext()).newPage();
   await signIn(ivy, IVY_EMAIL);
   await ivy.goto(`${samUrl}?tab=activity`);
-  const ivyCard = ivy.getByTestId("messages-card");
+  const ivyCard = ivy.getByTestId("activity");
   await expect(ivyCard.getByTestId("message-subject")).toHaveText("A quick update");
   await expect(ivy.getByRole("button", { name: "Message", exact: true })).toHaveCount(0);
   await expect(ivyCard.getByTestId("messages-not-sender")).toBeVisible();
@@ -248,7 +250,7 @@ test("an open candidate with no contact for 15 days is flagged; logging a call c
   // E05-REQ-26 on the profile; E05-REQ-28, 29: log a phone call today.
   await hm.goto(`${noraUrl}?tab=activity`);
   await expect(hm.getByTestId("profile-last-contact")).toHaveText("⚠ No reply in 15 days");
-  const card = hm.getByTestId("messages-card");
+  const card = hm.getByTestId("activity");
   await card.getByRole("button", { name: "Log contact" }).click();
   const dialog = hm.getByTestId("log-contact-dialog");
   await expect(dialog.getByRole("radio", { name: "Phone" })).toBeChecked();
@@ -265,8 +267,8 @@ test("an open candidate with no contact for 15 days is flagged; logging a call c
   await expect(hm.getByTestId("no-contact-flag")).toHaveCount(0);
   await expect(hm.getByTestId("profile-last-contact")).toHaveText(`Last contact ${todayText}`);
   await expect(contact).toContainText(todayText);
-  await expect(hm.getByTestId("history-entry").first()).toContainText(`${HM_NAME} logged a contact (phone)`);
-  await expect(hm.getByTestId("history-entry").first()).not.toContainText("voicemail");
+  // E07-REQ-36: the logged contact shows once, as its own row.
+  await expect(hm.getByTestId("history-entry").filter({ hasText: "logged a contact" })).toHaveCount(0);
 
   // E05-REQ-30: a contact logged as the decision shows a Decision badge.
   await card.getByRole("button", { name: "Log contact" }).click();
@@ -286,7 +288,7 @@ test("an open candidate with no contact for 15 days is flagged; logging a call c
 
   // E05-REQ-29: a Sent message comes before a contact logged for an earlier day, though logged after it.
   await hm.goto(`${fredUrl}?tab=activity`);
-  const fredCard = hm.getByTestId("messages-card");
+  const fredCard = hm.getByTestId("activity");
   await hm.getByRole("button", { name: "Message", exact: true }).click();
   const send = hm.getByTestId("send-message-dialog");
   await send.getByLabel("Subject").fill("Thanks for applying");
@@ -306,7 +308,7 @@ test("an open candidate with no contact for 15 days is flagged; logging a call c
   const ivy = await (await browser.newContext()).newPage();
   await signIn(ivy, IVY_EMAIL);
   await ivy.goto(`${noraUrl}?tab=activity`);
-  const ivyCard = ivy.getByTestId("messages-card");
+  const ivyCard = ivy.getByTestId("activity");
   await expect(ivyCard.getByTestId("logged-contact")).toHaveCount(2);
   await expect(ivyCard.getByRole("button", { name: "Log contact" })).toHaveCount(0);
 

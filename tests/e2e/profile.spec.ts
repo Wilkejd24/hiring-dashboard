@@ -138,8 +138,11 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   await expect(chad.getByTestId("note-dialog")).not.toBeVisible();
   const chadNote = chad.getByTestId("note").filter({ hasText: "Warm, clear" });
   await expect(chadNote.getByTestId("note-author")).toHaveText("You");
+  // E07-REQ-35, 36: the note is the first row of Activity, once; no change row repeats it.
   await openTab(chad, "Activity");
-  await expect(history(chad).first()).toContainText(`${CHAD_NAME} wrote a note`);
+  await expect(chad.getByTestId("activity-list").locator("li").first()).toContainText("Warm, clear");
+  await expect(chad.getByTestId("note")).toHaveCount(1);
+  await expect(history(chad).filter({ hasText: "wrote a note" })).toHaveCount(0);
   await openTab(chad, "Overview");
   await chadNote.getByRole("button", { name: "Edit" }).click();
   await chad.getByLabel("Edit your note").fill("Warm, clear, asked good questions\nabout family ministry");
@@ -147,7 +150,8 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   await expect(chad.getByTestId("note-body")).toHaveText("Warm, clear, asked good questions\nabout family ministry");
   await expect(chad.getByTestId("note-edited")).toBeVisible();
   await openTab(chad, "Activity");
-  await expect(history(chad).first()).toContainText(`${CHAD_NAME} edited a note`);
+  await expect(chad.getByTestId("note-edited")).toBeVisible();
+  await expect(history(chad).filter({ hasText: "edited a note" })).toHaveCount(0);
   await openTab(chad, "Overview");
 
   // E02-UX-56: cancelling the note dialog with unsaved text asks first.
@@ -302,10 +306,16 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   await expect(entries.nth(0).getByTestId("history-reason")).toHaveText("Consistory vote");
   await expect(entries.nth(1)).toContainText(`${HM_NAME} moved to Interview`);
   await expect(entries.nth(2)).toContainText(`${HM_NAME} rated Top candidate`);
-  await expect(entries.nth(3)).toContainText(`${HM_NAME} wrote a note`);
-  await expect(entries.nth(4)).toContainText(`${CHAD_NAME} edited a note`);
-  await expect(entries.nth(5)).toContainText(`${CHAD_NAME} wrote a note`);
-  await expect(entries.nth(6)).toContainText(`${HM_NAME} added Dana to Applied`);
+  await expect(entries.nth(3)).toContainText(`${HM_NAME} added Dana to Applied`);
+  // E07-REQ-37: the Notes filter lists the two notes, newest first, and nothing else.
+  await chad.getByRole("button", { name: "Notes", exact: true }).click();
+  await expect(chad.getByTestId("note")).toHaveCount(2);
+  await expect(chad.getByTestId("history-entry")).toHaveCount(0);
+  await expect(chad.getByTestId("note").first()).toContainText("Strong first interview.");
+  await expect(chad.getByTestId("note").first().getByRole("button", { name: "Edit" })).toHaveCount(0);
+  await chad.getByRole("button", { name: "Changes", exact: true }).click();
+  await expect(chad.getByTestId("note")).toHaveCount(0);
+  await chad.getByRole("button", { name: "All", exact: true }).click();
   await expect(entries.nth(0).locator("time")).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}T/);
   await expect(chad.getByRole("button", { name: "Reopen…" })).toHaveCount(0);
   await expect(chad.getByTestId("rating-readonly")).toContainText("Top candidate · set by the hiring manager");

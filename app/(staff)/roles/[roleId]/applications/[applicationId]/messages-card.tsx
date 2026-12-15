@@ -19,6 +19,7 @@ import {
   type SendableMessageKind,
 } from "@/src/comms/model";
 import { formatChurchDate, formatDayTime } from "../../../../format";
+import { stepAction } from "../../../step-actions";
 import {
   draftMessageAction,
   logContactAction,
@@ -52,104 +53,6 @@ export function announceDecision(applicationId: string, outcome: DecidedOutcome)
   window.dispatchEvent(new CustomEvent<DecisionAnnounced>(DECISION_EVENT, { detail: { applicationId, outcome } }));
 }
 
-type Entry = { type: "message"; day: string; at: number; message: MessageItem } | { type: "contact"; day: string; at: number; contact: ContactItem };
-
-/**
- * E05-REQ-29: messages and logged contacts in one list, newest first. A
- * message counts on the church date it was sent (or recorded); a logged
- * contact on its own date. The same day: the later recorded first.
- */
-function entries(messages: MessageItem[], contacts: ContactItem[]): Entry[] {
-  const all: Entry[] = [
-    ...messages.map((m): Entry => {
-      const when = m.sentAt ?? m.createdAt;
-      return { type: "message", day: churchDate(when), at: when.getTime(), message: m };
-    }),
-    ...contacts.map((c): Entry => ({ type: "contact", day: c.contactedOn, at: c.createdAt.getTime(), contact: c })),
-  ];
-  return all.sort((a, b) => (a.day === b.day ? b.at - a.at : a.day < b.day ? 1 : -1));
-}
-
-/**
- * E05-REQ-13, 29, E05-UJ-1, 3: the application's messages and logged
- * contacts, newest first. Messages show kind, subject, status, sender and
- * time; Show message opens the full text. Send message only with
- * `message.send` and an email address; otherwise one line says why. Failed
- * (or long-Sending) messages offer Try again to senders. Log contact
- * (`message.send`) records a call or an outside email.
- */
-export function MessagesCard({
-  applicationId,
-  messages,
-  contacts,
-  canSend,
-  email,
-  firstName,
-  hasOutcome,
-  currentUserId,
-  isAdmin,
-}: {
-  applicationId: string;
-  messages: MessageItem[];
-  contacts: ContactItem[];
-  canSend: boolean;
-  email: string | null;
-  firstName: string;
-  /** The application has an outcome (for the "This was the decision" hint). */
-  hasOutcome: boolean;
-  /** Who is looking: the person who logged a contact, or an admin, may correct it (D12). */
-  currentUserId: string;
-  isAdmin: boolean;
-}) {
-  const [logging, setLogging] = useState(false);
-  const list = entries(messages, contacts);
-  return (
-    <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="messages-card">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="m-0">Messages</h4>
-        {canSend ? (
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={secondaryButton} onClick={() => setLogging(true)}>
-              Log contact
-            </button>
-          </div>
-        ) : null}
-      </div>
-      {!email ? (
-        <p className="mt-2 text-sm text-[#6d6a66]" data-testid="messages-no-email">
-          {firstName} has no email address, so messages can&apos;t be sent.
-        </p>
-      ) : !canSend ? (
-        <p className="mt-2 text-sm text-[#6d6a66]" data-testid="messages-not-sender">
-          Only hiring managers and admins send messages.
-        </p>
-      ) : null}
-      {list.length === 0 ? (
-        <p className="mt-3 text-sm text-[#6d6a66]">No messages or logged contacts yet.</p>
-      ) : (
-        <ul className="mt-2">
-          {list.map((e) =>
-            e.type === "message" ? (
-              <MessageRow key={e.message.id} message={e.message} canSend={canSend} />
-            ) : (
-              <ContactRow key={e.contact.id} contact={e.contact} canCorrect={canSend && (e.contact.loggedBy === currentUserId || isAdmin)} />
-            ),
-          )}
-        </ul>
-      )}
-      {canSend ? (
-        <LogContactDialog
-          key={logging ? "log-open" : "log-closed"}
-          open={logging}
-          onClose={() => setLogging(false)}
-          applicationId={applicationId}
-          hasOutcome={hasOutcome}
-        />
-      ) : null}
-    </div>
-  );
-}
-
 /** E05-REQ-43: why a Failed or stuck decision message offers no Try again. */
 const RETRY_BLOCKED_TEXT: Record<NonNullable<MessageItem["retryBlocked"]>, string> = {
   told: "Not sent again: this candidate was already told.",
@@ -157,7 +60,54 @@ const RETRY_BLOCKED_TEXT: Record<NonNullable<MessageItem["retryBlocked"]>, strin
   no_decision: "This application has no decision now. Send a new message instead.",
 };
 
-function MessageRow({ message: m, canSend }: { message: MessageItem; canSend: boolean }) {
+/**
+ * E07-REQ-41, 42: a message that held a personal link and was never confirmed is not resent. Its row says so and,
+ * when the step it carried is known, offers a new step email (the existing send-again action for that step).
+ */
+function NewStepEmail({ applicationId, stepId, firstName }: { applicationId: string; stepId: string; firstName: string }) {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        className={secondaryButton}
+        disabled={pending}
+        onClick={() => {
+          setError(null);
+          startTransition(async () => {
+            try {
+              const result = await stepAction("send", applicationId, stepId);
+              if (result.ok) announceSaved(`Sent to ${firstName}.`);
+              else setError(result.error.message);
+            } catch {
+              setError(CONNECTION);
+            }
+          });
+        }}
+      >
+        {pending ? "Sending…" : "Send a new step email"}
+      </button>
+      {error ? <ErrorBox>{error}</ErrorBox> : null}
+    </>
+  );
+}
+
+export function MessageRow({
+  message: m,
+  canSend,
+  firstName,
+  applicationId,
+  renewStepId,
+}: {
+  message: MessageItem;
+  canSend: boolean;
+  firstName: string;
+  applicationId: string;
+  /** The step this message's link opened, when it can be told (a step still waiting on the candidate). */
+  renewStepId: string | null;
+}) {
+  const stuckLink = m.unconfirmed && m.redacted && m.status !== "sent";
   const [shown, setShown] = useState(false);
   const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -194,12 +144,17 @@ function MessageRow({ message: m, canSend }: { message: MessageItem; canSend: bo
         {m.senderName ?? (m.status === "sent" ? "Sent automatically" : "Automatic message")} · <span className="tabular-nums">{formatDayTime(m.sentAt ?? m.createdAt)}</span> · to {m.toEmail}
       </p>
       {m.status === "failed" && m.failure ? <p className="mt-1 text-sm">{messageFailureText(m.failure)}</p> : null}
-      {m.unconfirmed ? (
+      {stuckLink ? (
+        <p className="mt-1 text-sm" data-testid="message-stuck-link">
+          We couldn&apos;t confirm this email arrived. It held {firstName}&apos;s personal link, so we don&apos;t resend it.
+        </p>
+      ) : null}
+      {m.unconfirmed && !stuckLink ? (
         <p className="mt-1 text-sm" data-testid="message-unconfirmed">
           {m.resendable ? "Not confirmed: this message may have reached the candidate." : "Not confirmed — it may not have been sent."}
         </p>
       ) : null}
-      {m.redacted && m.status !== "sent" ? <p className="mt-1 text-sm text-[#6d6a66]">This message held a personal link, so it can&apos;t be sent again.</p> : null}
+      {m.redacted && m.status !== "sent" && !stuckLink ? <p className="mt-1 text-sm text-[#6d6a66]">This message held a personal link, so it can&apos;t be sent again.</p> : null}
       {m.retryBlocked ? (
         <p className="mt-1 text-sm text-[#6d6a66]" data-testid="message-retry-blocked">
           {RETRY_BLOCKED_TEXT[m.retryBlocked]}
@@ -220,6 +175,7 @@ function MessageRow({ message: m, canSend }: { message: MessageItem; canSend: bo
             {pending ? "Trying again…" : "Try again"}
           </button>
         ) : null}
+        {canSend && stuckLink && renewStepId ? <NewStepEmail applicationId={applicationId} stepId={renewStepId} firstName={firstName} /> : null}
         {canSend && m.resendable ? (
           <button type="button" className={secondaryButton} onClick={() => setResending(true)}>
             Send again
@@ -301,7 +257,7 @@ function ResendDialog({ open, onClose, message: m }: { open: boolean; onClose: (
 }
 
 /** E05-REQ-29, 30: one logged contact: its way, date, who logged it, the note, and "Decision" when it told the decision. */
-function ContactRow({ contact: c, canCorrect }: { contact: ContactItem; canCorrect: boolean }) {
+export function ContactRow({ contact: c, canCorrect }: { contact: ContactItem; canCorrect: boolean }) {
   const [correcting, setCorrecting] = useState(false);
   return (
     <li className="border-t border-alabaster py-3 first:border-t-0" data-testid="logged-contact">
@@ -347,7 +303,7 @@ function ContactRow({ contact: c, canCorrect }: { contact: ContactItem; canCorre
 type ContactFields = { contactedOn?: string; way?: string; note?: string; isDecision?: string };
 
 /** E05-REQ-28, 30, E05-UJ-3: date (today or earlier), way, an optional note, and "This was the decision". */
-function LogContactDialog({
+export function LogContactDialog({
   open,
   onClose,
   applicationId,

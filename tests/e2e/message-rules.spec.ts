@@ -186,7 +186,7 @@ test("reopened then hired is untold; no Welcome aboard starts empty; unconfirmed
 
     // E05-REQ-47, 48: Rae's call logged on the wrong day and not ticked; corrected with a reason.
     await hm.goto(`${raeUrl}?tab=activity`);
-    await hm.getByTestId("messages-card").getByRole("button", { name: "Log contact" }).click();
+    await hm.getByTestId("activity").getByRole("button", { name: "Log contact" }).click();
     const log = hm.getByTestId("log-contact-dialog");
     const today = await log.getByLabel("Date").inputValue();
     await log.getByRole("button", { name: "Log contact" }).click();
@@ -221,10 +221,21 @@ test("reopened then hired is untold; no Welcome aboard starts empty; unconfirmed
        VALUES ($1, $2, 'decision', 'rae.reopened.e2e@example.org', 'Welcome late', 'Welcome.', 'failed', 'refused', 1, $3, now(), now())`,
       [late, raeId, late],
     );
+    // E07-REQ-41: a step email with a personal link that was never confirmed is not resent, and the row says so.
+    const linkId = uuidv7();
+    await pool.query(
+      `INSERT INTO message (id, application_id, kind, to_email, subject, body, status, attempts, redacted, idempotency_key, created_at, updated_at)
+       VALUES ($1, $2, 'step_sent', 'rae.reopened.e2e@example.org', 'A next step', 'Open [personal link]', 'sending', 1, true, $3, now() - interval '12 minutes', now() - interval '12 minutes')`,
+      [linkId, raeId, linkId],
+    );
     await hm.goto(`${raeUrl}?tab=activity`);
     const lateRow = hm.getByTestId("message").filter({ hasText: "Welcome late" });
     await expect(lateRow.getByTestId("message-retry-blocked")).toHaveText("Not sent again: this candidate was already told.");
     await expect(lateRow.getByRole("button", { name: "Try again" })).toHaveCount(0);
+    await expect(hm.getByTestId("message-stuck-link")).toHaveText(
+      "We couldn't confirm this email arrived. It held Rae's personal link, so we don't resend it.",
+    );
+    await expect(hm.getByRole("button", { name: "Try again" })).toHaveCount(0);
 
     // D12, E05-REQ-49: another hiring manager sees no Correct on Rhea's contact; an admin does.
     const other = await (await browser.newContext()).newPage();

@@ -131,7 +131,7 @@ test("works-with-minors checklist: the background check gates Record hire", asyn
   await expect(hm.getByTestId("safeguard-status")).toHaveText("Complete");
   await hm.unroute("**/*");
   await openTab(hm, "Activity");
-  await expect(hm.getByTestId("history-card")).toContainText("set Background check to Cleared");
+  await expect(hm.getByTestId("activity")).toContainText("set Background check to Cleared");
 
   // An interviewer reads the checklist without a control.
   const ivyContext = await browser.newContext();
