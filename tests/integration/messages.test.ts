@@ -42,7 +42,7 @@ vi.mock("@/src/hiring/history", async (importOriginal) => {
 
 const { COMMS_ACTOR, withAccess, isAccessRefused } = await import("@/src/access");
 const { getApplication, updateApplicant } = await import("@/src/access/candidates");
-const { draftMessage, listMessages, listMessageTemplates, queueSystemMessageTx, retryMessage, sendMessage, SystemMessageInputError } = await import(
+const { draftMessage, listMessages, listMessageTemplates, queueSystemMessageTx, resendMessage, retryMessage, sendMessage, SystemMessageInputError } = await import(
   "@/src/access/messages"
 );
 const { message, messageTemplate } = await import("@/src/comms/schema");
@@ -429,6 +429,106 @@ describe("messages", () => {
 
 });
 
+describe("story 6.10: a stuck message can't send twice", () => {
+  beforeEach(async () => {
+    email.override = null;
+    await resetDatabase();
+    await clearEmails();
+  });
+  afterEach(() => {
+    email.override = null;
+    vi.restoreAllMocks();
+  });
+
+  /** A message delivered but never settled (the settle failed): it stays Sending, last attempt `age` ago. */
+  async function stuck(hm: Awaited<ReturnType<typeof setup>>["hm"], sam: string, age: string) {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    history.failNext = true;
+    const sent = await sendMessage(hm, sam, edited());
+    if (!sent.ok || sent.data.status !== "sending") throw new Error("expected a stuck message");
+    await ownerDb().execute(sql`UPDATE message SET updated_at = now() - ${age}::interval WHERE id = ${sent.data.messageId}`);
+    await clearEmails();
+    return sent.data.messageId;
+  }
+
+  it("Sending 22 hours: plain retry sends with the same key", async () => {
+    const { hm, sam } = await setup();
+    const id = await stuck(hm, sam, "22 hours");
+    expect((await listMessages(hm, sam))[0]).toMatchObject({ retryable: true, resendable: false, unconfirmed: true });
+    expect(await retryMessage(hm, id)).toEqual({ ok: true, data: { messageId: id, status: "sent" } });
+    expect((await messages())[0]).toMatchObject({ status: "sent", attempts: 2, idempotencyKey: id });
+    expect((await captured())[0]).toMatchObject({ idempotencyKey: id });
+    const [retried] = (await auditEvents()).filter((e) => e.action === "message.retried");
+    expect(retried.details).not.toHaveProperty("confirmedUnreceived");
+    // A confirmed resend is not for this message.
+    expect(await resendMessage(hm, id, true)).toMatchObject({ ok: false, error: { code: "invalid_input" } });
+  });
+
+  it("Sending 23 hours: plain retry refused, nothing sent; shown as resendable", async () => {
+    const { hm, sam } = await setup();
+    const id = await stuck(hm, sam, "23 hours");
+    expect((await listMessages(hm, sam))[0]).toMatchObject({ retryable: false, resendable: true, unconfirmed: true });
+    expect(await retryMessage(hm, id)).toEqual({
+      ok: false,
+      error: { code: "invalid_input", message: expect.stringContaining("may have reached the candidate") },
+    });
+    expect((await messages())[0]).toMatchObject({ status: "sending", attempts: 1, idempotencyKey: id });
+    expect(await captured()).toHaveLength(0);
+    expect((await auditEvents()).filter((e) => e.action === "message.retried" && e.outcome === "allowed")).toHaveLength(0);
+  });
+
+  it("Sending 30 hours: the confirmed resend uses a new key and records confirmedUnreceived", async () => {
+    const { hm, sam, role } = await setup();
+    const id = await stuck(hm, sam, "30 hours");
+    // Not confirmed: refused before anything is recorded.
+    expect(await resendMessage(hm, id, false)).toMatchObject({ ok: false, error: { code: "invalid_input", fields: { confirmed: expect.any(String) } } });
+    expect(await resendMessage(hm, id, "true")).toMatchObject({ ok: false, error: { code: "invalid_input" } });
+    expect(await captured()).toHaveLength(0);
+
+    expect(await resendMessage(hm, id, true)).toEqual({ ok: true, data: { messageId: id, status: "sent" } });
+    expect((await messages())[0]).toMatchObject({ status: "sent", attempts: 2, idempotencyKey: `${id}/2` });
+    const mail = await captured();
+    expect(mail).toHaveLength(1);
+    expect(mail[0]).toMatchObject({ idempotencyKey: `${id}/2`, to: "sam@example.org" });
+    const events = (await auditEvents()).filter((e) => e.action === "message.retried");
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({ outcome: "allowed", actorUserId: hm.userId, recordId: id });
+    expect(events[0].details).toEqual({ applicationId: sam, roleId: role.id, kind: "update", fromStatus: "sending", attempts: 2, confirmedUnreceived: true });
+    expect(nonIdDetails(events[0].details, ENUMS)).toEqual([]);
+    // Sent now: neither path sends it again.
+    expect(await resendMessage(hm, id, true)).toMatchObject({ ok: false, error: { code: "invalid_input" } });
+    expect(await retryMessage(hm, id)).toMatchObject({ ok: false, error: { code: "invalid_input" } });
+  });
+
+  it("a Failed message is retried as before; a confirmed resend of it is refused", async () => {
+    const { hm, sam } = await setup();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    email.override = async () => {
+      throw new Error("down");
+    };
+    const first = await sendMessage(hm, sam, edited());
+    if (!first.ok) throw new Error("send failed");
+    email.override = null;
+    const id = first.data.messageId;
+    await ownerDb().execute(sql`UPDATE message SET updated_at = now() - interval '30 hours' WHERE id = ${id}`);
+    expect((await listMessages(hm, sam))[0]).toMatchObject({ retryable: true, resendable: false });
+    expect(await resendMessage(hm, id, true)).toMatchObject({ ok: false, error: { code: "invalid_input" } });
+    expect(await retryMessage(hm, id)).toMatchObject({ ok: true, data: { status: "sent" } });
+    expect((await messages())[0]).toMatchObject({ attempts: 2, idempotencyKey: id });
+  });
+
+  it("an interviewer is refused the resend, recorded; nothing sent", async () => {
+    const { hm, chad, sam } = await setup();
+    const id = await stuck(hm, sam, "30 hours");
+    expect(await resendMessage(chad, id, true)).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    const refused = (await auditEvents()).filter((e) => e.outcome === "refused");
+    expect(refused.map((e) => [e.action, e.actorUserId, e.details])).toEqual([["message.retried", chad.userId, { permission: "message.send" }]]);
+    expect((await listMessages(chad, sam))[0]).toMatchObject({ status: "sending", resendable: true });
+    expect((await messages())[0]).toMatchObject({ status: "sending", attempts: 1 });
+    expect(await captured()).toHaveLength(0);
+  });
+});
+
 describe("E04 contract: queueSystemMessageTx (system sends in the caller's transaction)", () => {
   const LINK = "https://hiring.example.org/a/secret-token-123";
   const input = (applicationId: string) => ({
@@ -544,6 +644,25 @@ describe("E04 contract: queueSystemMessageTx (system sends in the caller's trans
       error: { code: "invalid_input", message: "This message held a personal link. Send a new one instead." },
     });
     expect(await captured()).toHaveLength(0);
+  });
+
+  it("story 6.10: a redacted message stuck Sending 23 hours is not resendable; a resend is refused", async () => {
+    const { hm, sam } = await setup();
+    const hang = deferred<{ id: string | null }>();
+    email.override = () => hang.promise;
+    const queued = await getDb().transaction((tx) => queueSystemMessageTx(tx, COMMS_ACTOR, input(sam)));
+    const sending = queued!.send();
+    await ownerDb().execute(sql`UPDATE message SET updated_at = now() - interval '23 hours'`);
+    const [row] = await messages();
+    expect(row).toMatchObject({ status: "sending", redacted: true });
+    expect((await listMessages(hm, sam))[0]).toMatchObject({ retryable: false, resendable: false, unconfirmed: true });
+    expect(await resendMessage(hm, row.id, true)).toEqual({
+      ok: false,
+      error: { code: "invalid_input", message: "This message held a personal link. Send a new one instead." },
+    });
+    expect((await messages())[0]).toMatchObject({ attempts: 1 });
+    hang.resolve({ id: null });
+    await sending;
   });
 
   it("a subject or body out of bounds throws SystemMessageInputError before any SQL; the caller's transaction goes on", async () => {

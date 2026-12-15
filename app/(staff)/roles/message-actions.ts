@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { actorFromSession } from "@/src/access";
-import { draftMessage, logContact, retryMessage, sendDecisionBatch, sendMessage, type DecisionBatchResult, type MessageDraft } from "@/src/access/messages";
+import { draftMessage, logContact, resendMessage, retryMessage, sendDecisionBatch, sendMessage, type DecisionBatchResult, type MessageDraft } from "@/src/access/messages";
 import { errorFields } from "@/src/core/log";
 import { fail, type ActionResult } from "@/src/core/result";
 import type { MessageStatus } from "@/src/comms/model";
@@ -49,6 +49,14 @@ export async function sendMessageAction(
 export async function retryMessageAction(messageId: string): Promise<SendResult> {
   const who = await actor();
   const result = await guarded(() => retryMessage(who, messageId));
+  revalidatePath("/", "layout");
+  return result.ok ? { ok: true, data: { status: result.data.status } } : result;
+}
+
+/** Story 6.10: Send again on a message stuck Sending 23 hours or more, once the sender confirms it wasn't received. */
+export async function resendMessageAction(messageId: string, confirmed: boolean): Promise<SendResult> {
+  const who = await actor();
+  const result = await guarded(() => resendMessage(who, messageId, confirmed));
   revalidatePath("/", "layout");
   return result.ok ? { ok: true, data: { status: result.data.status } } : result;
 }
