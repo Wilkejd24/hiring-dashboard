@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { document, person } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
@@ -40,16 +40,18 @@ export type IssuedLink = { linkId: string; token: string };
 
 /**
  * E04-REQ-19, AD-E4-2: issues a new link for the application, beside any
- * others (issuing ends none: see `endOtherLinksTx`). Returns the new link's id
+ * others (issuing ends none: see `endOlderLinksTx`). Returns the new link's id
  * and its token: the only copy, for the caller to email. Null when the
- * application is unknown.
+ * application is unknown. `created_at` is the insert time; `at` exists for
+ * tests only (callers never pass a request's start time, which would make a
+ * later link look older: E04-REQ-18).
  */
-export async function issueLinkTx(tx: Tx, applicationId: string, now: Date = new Date()): Promise<IssuedLink | null> {
+export async function issueLinkTx(tx: Tx, applicationId: string, at?: Date): Promise<IssuedLink | null> {
   const [found] = await tx.select({ id: schema.application.id }).from(schema.application).where(eq(schema.application.id, applicationId));
   if (!found) return null;
   const token = newToken();
   const linkId = uuidv7();
-  await tx.insert(schema.applicantLink).values({ id: linkId, applicationId, tokenHash: await hashToken(token), createdAt: now });
+  await tx.insert(schema.applicantLink).values({ id: linkId, applicationId, tokenHash: await hashToken(token), createdAt: at ?? new Date() });
   return { linkId, token };
 }
 
@@ -59,15 +61,29 @@ export async function dropLinkTx(tx: Tx, linkId: string): Promise<void> {
 }
 
 /**
- * E04-REQ-18: when a link is opened, every other link of its application
- * still working is ended (`replaced_at`), so older and forwarded links die
- * only once the applicant uses the newest one. Returns how many were ended.
+ * E04-REQ-18 (ADR: applicant links coexist): when a link is opened, the links
+ * of its application issued before it that still work are ended
+ * (`replaced_at`), so older and forwarded links die once the applicant uses a
+ * newer one. A link issued after the opened one keeps working: opening an
+ * older link never ends a newer one. "Before" is by `created_at`, then by id
+ * (ids are time-ordered UUIDv7). Returns how many were ended.
  */
-export async function endOtherLinksTx(tx: Tx, applicationId: string, keepLinkId: string, now: Date = new Date()): Promise<number> {
+export async function endOlderLinksTx(tx: Tx, applicationId: string, openedLinkId: string, now: Date = new Date()): Promise<number> {
+  const [opened] = await tx.select({ createdAt: schema.applicantLink.createdAt }).from(schema.applicantLink).where(eq(schema.applicantLink.id, openedLinkId));
+  if (!opened) return 0;
   const ended = await tx
     .update(schema.applicantLink)
     .set({ replacedAt: now })
-    .where(and(eq(schema.applicantLink.applicationId, applicationId), isNull(schema.applicantLink.replacedAt), ne(schema.applicantLink.id, keepLinkId)))
+    .where(
+      and(
+        eq(schema.applicantLink.applicationId, applicationId),
+        isNull(schema.applicantLink.replacedAt),
+        or(
+          lt(schema.applicantLink.createdAt, opened.createdAt),
+          and(eq(schema.applicantLink.createdAt, opened.createdAt), lt(schema.applicantLink.id, openedLinkId)),
+        ),
+      ),
+    )
     .returning({ id: schema.applicantLink.id });
   return ended.length;
 }
@@ -154,8 +170,10 @@ export async function linkTargetTx(tx: Tx, applicationId: string, now: Date = ne
 /**
  * What the applicant's own page shows (E04-REQ-17, 20): the role's title, when
  * they applied, whether the application is closed (never the outcome or its
- * reason), and the names of their own documents on this application that are
- * not removed. Nothing else: no stage, rating, note, history or staff name.
+ * reason), and the names of the documents they sent on this application (the
+ * form's files and their step uploads: `uploaded_by` null) that are not
+ * removed. Never a document staff uploaded (INV-8). Nothing else: no stage,
+ * rating, note, history or staff name.
  */
 export type ApplicantView = {
   roleTitle: string;
@@ -176,7 +194,7 @@ export async function applicantViewTx(tx: Tx, applicationId: string): Promise<Ap
     .select({ name: document.fileName })
     .from(schema.applicationDocument)
     .innerJoin(document, eq(document.id, schema.applicationDocument.documentId))
-    .where(and(eq(schema.applicationDocument.applicationId, applicationId), isNull(document.removedAt)))
+    .where(and(eq(schema.applicationDocument.applicationId, applicationId), isNull(document.removedAt), isNull(document.uploadedBy)))
     .orderBy(asc(document.uploadedAt), asc(document.id));
   return { roleTitle: app.roleTitle, submittedAt: app.submittedAt, closed: app.outcome !== null, documents };
 }

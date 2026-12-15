@@ -15,6 +15,7 @@ companions:
   - docs/brand/DESIGN.md
 after: [epic-candidate-profiles-and-notes]
 refined: true
+status: done
 risk: high
 ---
 

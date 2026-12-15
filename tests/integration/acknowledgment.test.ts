@@ -57,7 +57,7 @@ const SAM = { name: "Samantha Quillfeather", email: SAM_EMAIL };
 const LINK = /https?:\/\/\S+\/my\/open\/([A-Za-z0-9_-]{43})/;
 const IP = "203.0.113.7";
 
-const ENUMS = new Set<string>(["public", "system", "applicant", "acknowledgment", "sending", "sent", "failed", "unreachable", "applied", "added", "imported", "replaced", "<5m", "unknown", "repeat_application", "applicant_link", "Error"]);
+const ENUMS = new Set<string>(["public", "system", "applicant", "acknowledgment", "sending", "sent", "failed", "unreachable", "applied", "added", "imported", "replaced", "<5m", "unknown", "repeat_application", "applicant_link", "Error", "misconfigured"]);
 
 async function apply(roleId: string, ip = IP) {
   const form = new FormData();
@@ -388,8 +388,8 @@ describe("story 4.5: acknowledgment", () => {
     expect(JSON.stringify(logs.flatMap((l) => l.mock.calls))).not.toContain("fetch failed");
   });
 
-  it("without BETTER_AUTH_URL the application is saved, answered the same and nothing is sent", async () => {
-    const { role } = await setup();
+  it("E04-REQ-16: without BETTER_AUTH_URL the application is saved, answered the same, nothing is sent, and the failure is recorded for staff (error misconfigured)", async () => {
+    const { hm, role } = await setup();
     vi.stubEnv("BETTER_AUTH_URL", "");
     const app = await applied(role.id);
     await runTasks();
@@ -397,6 +397,39 @@ describe("story 4.5: acknowledgment", () => {
     expect(await getDb().select().from(message)).toEqual([]);
     expect(await getDb().select().from(applicantLink)).toEqual([]);
     expect(logs[0]).toHaveBeenCalledWith("applicant_link.misconfigured", { missing: "BETTER_AUTH_URL" });
+    // Recorded like any other queue failure: audit (system actor, error kind only) and history, so the profile shows it.
+    const failed = (await auditEvents()).filter((e) => e.action === "acknowledgment.queue_failed");
+    expect(failed).toEqual([expect.objectContaining({ actorUserId: null, recordId: app.id, details: { applicationId: app.id, error: "misconfigured", actor: "system" } })]);
+    const history = await getDb().select().from(applicationHistory).where(eq(applicationHistory.applicationId, app.id));
+    expect(history.filter((h) => h.kind === "message_failed")).toEqual([expect.objectContaining({ actorUserId: null, toValue: "acknowledgment" })]);
+    expect((await getApplication(hm, app.id, role.id))?.history.map((h) => h.kind)).toContain("message_failed");
+    // Logged without values.
+    expect(JSON.stringify(logs.flatMap((l) => l.mock.calls))).not.toMatch(/sam\.quillfeather|Samantha|http/);
+  });
+
+  it("E04-REQ-16: without BETTER_AUTH_URL a repeat records what it would have sent as failed (misconfigured): acknowledgment while open, applicant_link once closed", async () => {
+    const { role } = await setup();
+    const app = await applied(role.id);
+    await runTasks();
+    await tokensTo();
+    vi.stubEnv("BETTER_AUTH_URL", "");
+    expect(await apply(role.id)).toEqual({ status: 200, body: { ok: true, message: INTAKE_CONFIRMATION } });
+    await getDb()
+      .update(application)
+      .set({ outcome: "declined", outcomeReason: "Not this time", decidedAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000) })
+      .where(eq(application.id, app.id));
+    expect(await apply(role.id)).toEqual({ status: 200, body: { ok: true, message: INTAKE_CONFIRMATION } });
+    await runTasks();
+    // Only the first application's acknowledgment was ever queued.
+    expect((await getDb().select().from(message)).map((m) => m.kind)).toEqual(["acknowledgment"]);
+    const failed = (await auditEvents()).filter((e) => e.action === "acknowledgment.queue_failed");
+    expect(failed.map((e) => e.details)).toEqual([
+      { applicationId: app.id, error: "misconfigured", actor: "system" },
+      { applicationId: app.id, error: "misconfigured", actor: "system" },
+    ]);
+    const history = await getDb().select().from(applicationHistory).where(eq(applicationHistory.applicationId, app.id));
+    expect(history.filter((h) => h.kind === "message_failed").map((h) => h.toValue).sort()).toEqual(["acknowledgment", "applicant_link"]);
+    expect((await auditEvents()).filter((e) => e.action === "application.apply_repeated")).toHaveLength(2);
   });
 
   it("acknowledgeTx: a person with no email (impossible from the form) gets nothing and keeps no link", async () => {
