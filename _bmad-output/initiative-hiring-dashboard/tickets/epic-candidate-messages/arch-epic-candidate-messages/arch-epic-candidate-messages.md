@@ -123,14 +123,24 @@ Seeded in the S1 migration with fixed ids: Application update, Next step (update
 
 Send failures log `message.send_failed` with `errorFields(error)` and the message id only (`src/core/log.ts`). Resend's error text can include the address, so it is reduced to `refused` / `unreachable` before storing.
 
-## Contract offered to E04
+## Contract offered to E04 (agreed with the Epic 4 builder, 2026-12-15)
 
 ```ts
-// src/comms/messages.ts
-sendSystemMessageTx(...)  // planned in S1 as createMessageTx({ sentBy: null, replyTo: null, kind: "acknowledgment" })
+// src/comms/messages.ts, re-exported by src/access/messages.ts
+queueSystemMessageTx(tx, actor: SystemActor, {
+  applicationId, kind: "acknowledgment" | "applicant_link" | "step_sent",
+  subject, body, redact?: string[],
+}): Promise<{ messageId: string; send(): Promise<"sent" | "failed"> } | null>
 ```
 
-E04 records its acknowledgment through `createMessageTx` + the same settle step, as a system actor, so OKR-1 reads from `message`.
+- Runs in the caller's transaction; null (nothing stored) when the person has no email. The caller calls `send()` after commit; it settles in its own transaction (AD-25 steps 2–3).
+- `message_kind` holds all five values from the first migration: update, decision, acknowledgment, applicant_link, step_sent.
+- Reply-To for system sends: optional setting `EMAIL_REPLY_TO`; unset means none.
+
+### AD-30 — Personal links are never stored in a message
+
+- **Rule:** every `redact` string is replaced by "[personal link]" in the stored subject and body; the sent copy keeps it. The row is marked `redacted`, and a redacted message cannot be retried from its stored copy (the caller issues a new one).
+- **Why:** a stored token would let anyone who reads the message table open an applicant's pages (INV-8, AD-10).
 
 ## Test approach
 
