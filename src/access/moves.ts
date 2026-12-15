@@ -138,7 +138,7 @@ export function recordWithdrawal(actor: Actor | null, applicationId: string, inp
   return setOutcome(actor, applicationId, "withdrew", input);
 }
 
-/** E02-REQ-48: Hired with a reason. No works-with-minors gate here (E06). Event `application.hired`. */
+/** E02-REQ-48: Hired with a reason, refused while a works-with-minors checklist is incomplete (E06-REQ-26). Event `application.hired`. */
 export function recordHire(actor: Actor | null, applicationId: string, input: unknown) {
   return setOutcome(actor, applicationId, "hired", input);
 }

@@ -52,7 +52,7 @@ function describe(h: HistoryItem, first: string): React.ReactNode {
     case "step_reopened":
       return h.to ? `asked again for “${h.to}”` : "asked again for a step";
     case "assessment_recorded":
-      return "recorded an assessment";
+      return h.to ? `recorded an assessment result: ${h.to}` : "recorded an assessment result";
     case "message_sent":
       return `sent ${first} a message${h.to ? ` (${h.to})` : ""}`;
     case "message_failed":
@@ -74,6 +74,9 @@ function describe(h: HistoryItem, first: string): React.ReactNode {
       return "recorded a vote";
     case "vote_corrected":
       return "corrected a vote";
+    // Story 6.5: from = the checklist item, to = its new state (never report contents).
+    case "safeguard_check_updated":
+      return h.from && h.to ? `set ${h.from} to ${h.to}` : "updated the works-with-minors checklist";
     default:
       return h.kind;
   }
@@ -86,7 +89,8 @@ function describe(h: HistoryItem, first: string): React.ReactNode {
  */
 function actorOf(h: HistoryItem, firstName: string, applied: boolean): string {
   if (h.actorName) return h.actorName;
-  if (h.kind === "applied" || h.kind === "step_submitted" || (applied && h.kind === "document_added")) return firstName;
+  // A file with no uploader came from the applicant: the public form or a step they sent (story 4.4).
+  if (h.kind === "applied" || h.kind === "step_submitted" || (h.kind === "document_added" && (applied || h.actorUserId === null))) return firstName;
   if (h.kind.startsWith("message_")) return "The dashboard";
   return "Someone";
 }

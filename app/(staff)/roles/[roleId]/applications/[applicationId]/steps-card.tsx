@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import type { FormAnswer, StepView } from "@/src/access/candidates";
-import { isAnswerable, stepKindLabel } from "@/src/hiring/setup-definition";
+import { assessmentSummary, assessmentTitle } from "@/src/hiring/assessments";
+import { stepKindLabel } from "@/src/hiring/setup-definition";
 import { formatDay } from "../../../../format";
 import { stepAction } from "../../../step-actions";
 import { announceSaved, ErrorBox, secondaryButton } from "../../../ui";
@@ -25,6 +26,46 @@ function Answers({ answers, testId }: { answers: { questionId: string; label: st
         </div>
       ))}
     </dl>
+  );
+}
+
+/** What a step submission holds, as plain text: answers, a video link (new tab, D10) or assessment results (E04-REQ-33, 34, 36). */
+function Submission({ s, testId }: { s: StepView["submissions"][number]; testId: string }) {
+  return (
+    <>
+      {s.answers.length > 0 ? <Answers answers={s.answers} testId={testId} /> : null}
+      {s.video ? (
+        <dl className="mt-2 flex flex-col gap-2.5" data-testid={`${testId}-video`}>
+          <div>
+            <dt className="text-sm font-semibold text-espresso">Video link</dt>
+            <dd className="break-all text-[15px]">
+              <a href={s.video.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-espresso underline underline-offset-4" data-testid="video-link">
+                {s.video.url}
+              </a>
+            </dd>
+          </div>
+          {s.video.note ? (
+            <div>
+              <dt className="text-sm font-semibold text-espresso">Note</dt>
+              <dd className="whitespace-pre-wrap break-words text-[15px]">{s.video.note}</dd>
+            </div>
+          ) : null}
+        </dl>
+      ) : null}
+      {s.results.length > 0 ? (
+        <dl className="mt-2 flex flex-col gap-2.5" data-testid={`${testId}-results`}>
+          {s.results.map((r) => (
+            <div key={r.id}>
+              <dt className="text-sm font-semibold text-espresso">{assessmentTitle(r.assessment, r.otherName)}</dt>
+              <dd className="whitespace-pre-wrap break-words text-[15px]">
+                {assessmentSummary(r.assessment, r.fields) || <span className="text-[#6d6a66]">{r.document ? "File only" : r.notes ? "Notes only" : "Result recorded"}</span>}
+              </dd>
+            </div>
+          ))}
+          <p className="text-sm text-[#6d6a66]">Notes and files are on the Assessments card.</p>
+        </dl>
+      ) : null}
+    </>
   );
 }
 
@@ -69,7 +110,8 @@ function StepButton({ applicationId, view, firstName }: { applicationId: string;
  * application came with, then each step of the application's own setup
  * version with its state, dates and answers (earlier answers kept after
  * Ask again). `canManage` (`candidate_step.manage`) shows Send, Send again
- * and Ask again on questionnaire steps; interviewers only read.
+ * and Ask again on every step; interviewers only read. A video link opens in
+ * a new tab and is never embedded (D10).
  */
 export function StepsCard({
   applicationId,
@@ -119,7 +161,7 @@ export function StepsCard({
                 {v.sentAt ? (v.sentByName ? `Sent ${formatDay(v.sentAt)} by ${v.sentByName}` : `Opened on apply ${formatDay(v.sentAt)}`) : "Not sent yet"}
                 {v.completedAt ? ` · completed ${formatDay(v.completedAt)}` : ""}
               </p>
-              {live ? <Answers answers={live.answers} testId="step-answers" /> : null}
+              {live ? <Submission s={live} testId="step-answers" /> : null}
               {earlier.length > 0 ? (
                 <details className="mt-2" data-testid="earlier-answers">
                   <summary className="text-sm font-semibold">Earlier answers ({earlier.length})</summary>
@@ -128,15 +170,12 @@ export function StepsCard({
                       <p className="text-sm tabular-nums text-[#6d6a66]">
                         Sent {formatDay(s.submittedAt)} · asked again {formatDay(s.supersededAt!)}
                       </p>
-                      <Answers answers={s.answers} testId="earlier-answer-list" />
+                      <Submission s={s} testId="earlier-answer-list" />
                     </div>
                   ))}
                 </details>
               ) : null}
-              {canManage && hasEmail && !closed && isAnswerable(v.step.kind) ? (
-                <StepButton applicationId={applicationId} view={v} firstName={firstName} />
-              ) : null}
-              {!isAnswerable(v.step.kind) ? <p className="mt-1 text-sm text-[#6d6a66]">This kind of step can&apos;t be sent yet.</p> : null}
+              {canManage && hasEmail && !closed ? <StepButton applicationId={applicationId} view={v} firstName={firstName} /> : null}
             </li>
           );
         })}

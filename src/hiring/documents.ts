@@ -38,6 +38,9 @@ export type NewDocument = {
   actorUserId: string | null;
 };
 
+/** A file already checked and stored under `storageKey`, to attach in a later transaction (public intake, a step). */
+export type StoredFile = Omit<NewDocument, "applicationId" | "actorUserId">;
+
 export type AttachedDocument = {
   documentId: string;
   applicationId: string;

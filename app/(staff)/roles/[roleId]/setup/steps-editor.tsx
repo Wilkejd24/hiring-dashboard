@@ -4,7 +4,6 @@ import { useRef, useState, useTransition, type PointerEvent as ReactPointerEvent
 import { flushSync } from "react-dom";
 import type { RoleStatus } from "@/src/hiring/model";
 import {
-  isAnswerable,
   MAX_FORM_QUESTIONS,
   MAX_STEP_QUESTIONS,
   MAX_STEPS,
@@ -411,8 +410,9 @@ export function StepsEditor({
                 <input type="checkbox" checked={step.openOnApply} disabled={disabled} onChange={(e) => updateStep(i, { ...step, openOnApply: e.target.checked })} />
                 Open right after applying
               </label>
-              {!isAnswerable(step.kind) ? (
-                <p className="mt-1 text-sm text-[#6d6a66]">Applicants can&apos;t answer this kind of step yet; it shows as waiting for the church.</p>
+              {step.kind === "intro_video" ? <p className="mt-1 text-sm text-[#6d6a66]">The applicant sends an https link to their video and a note.</p> : null}
+              {step.kind === "assessments" ? (
+                <p className="mt-1 text-sm text-[#6d6a66]">The applicant records any of Enneagram, DISC, Working Genius, CliftonStrengths or Other, the same for every role.</p>
               ) : null}
 
               {step.kind === "questionnaire" ? (

@@ -24,6 +24,7 @@ import {
   historyKinds,
   roleStatuses,
 } from "./model";
+import type { AssessmentFields, AssessmentKey, AssessmentSource } from "./assessments";
 import type { SetupDefinition, StepKind } from "./setup-definition";
 
 // The Hiring module's tables (arch-epic, story 2.1). IDs are UUID v7 generated
@@ -346,8 +347,12 @@ export const candidateStep = pgTable(
 
 /** One questionnaire answer as submitted, with its question's label and length copied (AD-E4-7). */
 export type QuestionnaireAnswer = { questionId: string; label: string; long: boolean; answer: string };
-/** What a step submission holds. Story 4.4 adds the other kinds. */
-export type StepSubmissionContent = { kind: "questionnaire"; answers: QuestionnaireAnswer[] };
+/** An intro video as submitted (E04-REQ-33): an `https` link and an optional note. */
+export type IntroVideoContent = { kind: "intro_video"; url: string; note: string };
+/** An assessments step as submitted (E04-REQ-34): the `assessment_result` rows it recorded. */
+export type AssessmentsContent = { kind: "assessments"; resultIds: string[] };
+/** What a step submission holds, by step kind. */
+export type StepSubmissionContent = { kind: "questionnaire"; answers: QuestionnaireAnswer[] } | IntroVideoContent | AssessmentsContent;
 
 /**
  * What the applicant submitted for a step (E04-REQ-29, 32, AD-E4-7). "Ask
@@ -373,6 +378,43 @@ export const stepSubmission = pgTable(
     index("step_submission_candidate_step_idx").on(t.candidateStepId),
     index("step_submission_application_idx").on(t.applicationId),
     uniqueIndex("step_submission_one_live_idx").on(t.candidateStepId).where(sql`${t.supersededAt} is null`),
+  ],
+);
+
+/**
+ * One assessment result (E04-REQ-34, 35, AD-E4-7, story 4.4): from the
+ * application form (`form`), the assessments step (`step`) or recorded by
+ * staff (`staff`, `recorded_by` set). `fields` holds the shape of
+ * `src/hiring/assessments.ts`; "Other" keeps its name in `other_name`. A
+ * newer result of the same assessment (and, for "Other", the same name)
+ * sets `superseded_at` on the live one: nothing is edited or deleted.
+ * Applicant data (E06 purges it).
+ */
+export const assessmentResult = pgTable(
+  "assessment_result",
+  {
+    id: uuid("id").primaryKey(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => application.id),
+    assessment: text("assessment").$type<AssessmentKey>().notNull(),
+    otherName: text("other_name"),
+    fields: jsonb("fields").$type<AssessmentFields>().notNull(),
+    notes: text("notes"),
+    documentId: uuid("document_id").references(() => document.id),
+    source: text("source").$type<AssessmentSource>().notNull(),
+    recordedBy: uuid("recorded_by").references(() => user.id),
+    recordedAt: utc("recorded_at").notNull(),
+    supersededAt: utc("superseded_at"),
+  },
+  (t) => [
+    index("assessment_result_application_idx").on(t.applicationId),
+    index("assessment_result_document_idx").on(t.documentId),
+    check("assessment_result_other_name_when_other", sql`(${t.assessment} = 'other') = (${t.otherName} is not null)`),
+    check("assessment_result_assessment_allowed", sql`${t.assessment} in ('enneagram', 'disc', 'working_genius', 'clifton_strengths', 'other')`),
+    check("assessment_result_source_allowed", sql`${t.source} in ('form', 'step', 'staff')`),
+    check("assessment_result_other_name_length", sql`char_length(${t.otherName}) <= 80`),
+    check("assessment_result_notes_length", sql`char_length(${t.notes}) <= 2000`),
   ],
 );
 
@@ -495,5 +537,32 @@ export const legalHold = pgTable(
     check("legal_hold_released_together", sql`(${t.releasedAt} is null) = (${t.releasedBy} is null)`),
     uniqueIndex("legal_hold_active_person_idx").on(t.personId).where(sql`${t.releasedAt} is null and ${t.personId} is not null`),
     uniqueIndex("legal_hold_active_role_idx").on(t.roleId).where(sql`${t.releasedAt} is null and ${t.roleId} is not null`),
+  ],
+);
+
+/**
+ * One works-with-minors checklist item of one application (E06-REQ-24..27,
+ * story 6.5): its state, when it was set and who set it, nothing else (no
+ * report contents, no files). Items and states come from
+ * `SAFEGUARD_CHECKLIST` (safeguard-checklist.ts); a missing row is the item's
+ * starting state. Applicant data: purged with the application (E06).
+ */
+export const safeguardCheck = pgTable(
+  "safeguard_check",
+  {
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => application.id),
+    item: text("item").notNull(),
+    state: text("state").notNull(),
+    setAt: utc("set_at").notNull().defaultNow(),
+    setBy: uuid("set_by")
+      .notNull()
+      .references(() => user.id),
+  },
+  (t) => [
+    primaryKey({ name: "safeguard_check_pk", columns: [t.applicationId, t.item] }),
+    check("safeguard_check_item_key", sql`${t.item} ~ '^[a-z_]{1,40}$'`),
+    check("safeguard_check_state_key", sql`${t.state} ~ '^[a-z_]{1,40}$'`),
   ],
 );

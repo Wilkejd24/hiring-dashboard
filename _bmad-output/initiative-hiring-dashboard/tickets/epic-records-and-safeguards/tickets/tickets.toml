@@ -51,13 +51,14 @@ refine = true
 [[entry]]
 id = 5
 type = "story"
-title = "Role safeguards: ministerial duties and the minors checklist"
-description = "A ministerial role records its ministerial duties, and each application in a works-with-minors role carries a checklist with background-check status; neither role can mark anyone Hired until its safeguard is complete."
-verify = "Integration tests: Hired is refused for a minors role with an open checklist item and for a ministerial role with no duties recorded, each refusal naming what is missing; checklist and duties changes write audit events; interviewers are refused. E2E: the checklist on a profile."
-covers = ["E06-REQ-22", "E06-REQ-23", "E06-REQ-24", "E06-REQ-25", "E06-REQ-26", "E06-REQ-27"]
+title = "Minors background-check gate"
+description = "Each application in a works-with-minors role carries a works-with-minors checklist holding the background-check status (Not started, Submitted, Cleared, Not cleared) with who set it and when; no one in such a role can be marked Hired until it is Cleared. The ministerial duties record was dropped by the hiring manager on 2026-12-15."
+verify = "Integration tests: Hired is refused for a minors role until the background check is Cleared, the refusal naming the open item; each change writes one safeguard_check.updated event; interviewers are refused and recorded; imports are not gated. E2E: the checklist on a profile gates Record hire."
+covers = ["E06-REQ-24", "E06-REQ-25", "E06-REQ-26", "E06-REQ-27"]
 hitl = false
 risk = "medium"
 references = ["design — docs/brand/DESIGN.md"]
+notes = ["Decision: 2026-12-15 the hiring manager narrowed the checklist to the background check and dropped the ministerial duties record (E06-REQ-22, 23)."]
 refine = true
 
 [[entry]]

@@ -24,6 +24,7 @@ import {
   updateRole,
   updateRolePublic,
 } from "@/src/access/roles";
+import { setSafeguardCheck } from "@/src/access/safeguards";
 import { checkDocumentFile } from "@/src/core/document-types";
 import { fieldErrors } from "@/src/core/errors";
 import { fail, type ActionResult } from "@/src/core/result";
@@ -123,6 +124,14 @@ export async function updateRolePublicAction(
       takesApplications: checked(formData, "takesApplications"),
     }),
   );
+  if (result.ok) revalidateHiring();
+  return bare(result);
+}
+
+/** E06-REQ-25: one works-with-minors checklist item on the profile; a change saves at once. */
+export async function setSafeguardCheckAction(applicationId: string, item: string, state: string): Promise<FormState> {
+  const who = await actor();
+  const result = await guarded(() => setSafeguardCheck(who, applicationId, { item, state }));
   if (result.ok) revalidateHiring();
   return bare(result);
 }
