@@ -200,7 +200,7 @@ test("the hiring manager edits the starter template, adds a minors-only task wit
   await expect(ian.getByRole("heading", { name: "Onboarding", level: 1 })).toHaveCount(0);
   const refusals = await pool.query(`SELECT count(*)::int AS n FROM audit_event WHERE outcome = 'refused' AND action = 'onboarding.template.listed'`);
   expect(refusals.rows[0].n).toBeGreaterThan(0);
-  const upload = await ian.request.post("/settings/onboarding/files", { multipart: { file: { name: "x.pdf", mimeType: "application/pdf", buffer: PDF } } });
+  const upload = await ian.request.post("/settings/onboarding/files", { headers: { origin: new URL(ian.url()).origin }, multipart: { file: { name: "x.pdf", mimeType: "application/pdf", buffer: PDF } } });
   expect(upload.status()).toBe(403);
   await pool.end();
 });

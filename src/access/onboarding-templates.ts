@@ -243,6 +243,7 @@ export async function moveOnboardingTask(actor: Actor | null, taskId: string, di
   const refused = await permissionFirst<TaskResult>(actor, PERMISSION, "onboarding.template.updated", { type: "onboarding_task", id: taskId });
   if (refused) return refused;
   if (!onboardingTaskIdSchema.safeParse(taskId).success) return fail("not_found", TASK_GONE);
+  if (direction !== "up" && direction !== "down") return fail("invalid_input", "Choose up or down.");
   return changeTask(actor, "task_moved", (tx, userId) => moveTaskTx(tx, taskId, userId, direction));
 }
 

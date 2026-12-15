@@ -223,7 +223,8 @@ function TaskDialog({ users, templateId, taskId, values, onClose }: { users: Use
         }
         const f = result.error.fields ?? {};
         setErrors(f);
-        setError(Object.keys(f).length > 0 ? null : result.error.message);
+        // A field with no input of its own (the attached file) is shown in the box.
+        setError(Object.keys(f).some((k) => k !== "companyFileId") ? null : (f.companyFileId ?? result.error.message));
       } catch {
         setError(CONNECTION);
       }

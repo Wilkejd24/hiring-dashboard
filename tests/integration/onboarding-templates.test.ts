@@ -261,6 +261,40 @@ describe("onboarding templates", () => {
     expect(row.removedAt).not.toBeNull();
   });
 
+  it("a file shared by a copy stays in use until its last task goes; a task keeps a deactivated assignee; ties in position still move", async () => {
+    const { hm, staffId } = await setup();
+    const id = await newTemplate(hm);
+    const stored = await access.addCompanyFile(hm, { name: "Policy.pdf", bytes: PDF });
+    if (!stored.ok) throw new Error("setup");
+    const added = await access.addOnboardingTask(hm, id, { ...TASK, assigneeKind: "new_hire", hireTaskKind: "acknowledge", companyFileId: stored.data.id });
+    if (!added.ok) throw new Error("setup");
+    const copy = await access.createOnboardingTemplate(hm, { name: "Copy", copyFromId: id });
+    if (!copy.ok) throw new Error("setup");
+    const copied = (await access.getOnboardingTemplate(hm, copy.data.id))!.tasks[0];
+    const removedAt = async () => (await getDb().select().from(companyFile).where(eq(companyFile.id, stored.data.id)))[0].removedAt;
+    await access.removeOnboardingTask(hm, copied.id);
+    expect(await removedAt()).toBeNull();
+    await access.removeOnboardingTask(hm, added.data.taskId);
+    expect(await removedAt()).not.toBeNull();
+    // Attaching it again makes it live again.
+    expect(await access.addOnboardingTask(hm, id, { ...TASK, assigneeKind: "new_hire", hireTaskKind: "acknowledge", companyFileId: stored.data.id })).toMatchObject({ ok: true });
+    expect(await removedAt()).toBeNull();
+
+    const named = await access.addOnboardingTask(hm, id, { ...TASK, title: "Named", assigneeKind: "user", assigneeUserId: staffId });
+    if (!named.ok) throw new Error("setup");
+    await ownerDb().execute(sql`update "user" set active = false where id = ${staffId}`);
+    expect(await access.updateOnboardingTask(hm, named.data.taskId, { ...TASK, title: "Named again", assigneeKind: "user", assigneeUserId: staffId })).toMatchObject({ ok: true });
+
+    // Equal positions (never expected) are repaired by a move, in the right direction.
+    const one = await access.addOnboardingTask(hm, id, { ...TASK, title: "T1", dueDay: 40 });
+    const two = await access.addOnboardingTask(hm, id, { ...TASK, title: "T2", dueDay: 40 });
+    if (!one.ok || !two.ok) throw new Error("setup");
+    await ownerDb().execute(sql`update onboarding_template_task set position = 500 where id in (${one.data.taskId}, ${two.data.taskId})`);
+    await access.moveOnboardingTask(hm, two.data.taskId, "up");
+    expect((await access.getOnboardingTemplate(hm, id))!.tasks.filter((t) => t.dueDay === 40).map((t) => t.title)).toEqual(["T2", "T1"]);
+    expect(await access.moveOnboardingTask(hm, two.data.taskId, "sideways" as "up")).toMatchObject({ ok: false });
+  });
+
   it("E08-REQ-19: tasks list by due day, then the order the user set; moves swap only within a due day", async () => {
     const { hm } = await setup();
     const id = await newTemplate(hm);

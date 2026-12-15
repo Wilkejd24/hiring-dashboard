@@ -251,14 +251,17 @@ async function touchTemplateTx(tx: Tx, id: string, userId: string): Promise<void
 }
 
 /** The task's references must exist: a named assignee is an active user, a file is a stored company file. */
-async function assertReferencesTx(tx: Tx, input: TemplateTaskInput): Promise<void> {
-  if (input.assigneeUserId) {
+async function assertReferencesTx(tx: Tx, input: TemplateTaskInput, current?: { assigneeUserId: string | null }): Promise<void> {
+  // A named staff member who has since left may stay on a task being edited; a new choice must be active.
+  if (input.assigneeUserId && input.assigneeUserId !== current?.assigneeUserId) {
     const [u] = await tx.select({ id: user.id }).from(user).where(and(eq(user.id, input.assigneeUserId), eq(user.active, true)));
     if (!u) throw new HiringInputError("invalid_input", ASSIGNEE_GONE, { assigneeUserId: ASSIGNEE_GONE });
   }
   if (input.companyFileId) {
     const [f] = await tx.select({ id: schema.companyFile.id }).from(schema.companyFile).where(eq(schema.companyFile.id, input.companyFileId));
     if (!f) throw new HiringInputError("invalid_input", FILE_GONE, { companyFileId: FILE_GONE });
+    // A file attached again is in use again.
+    await tx.update(schema.companyFile).set({ removedAt: null }).where(eq(schema.companyFile.id, input.companyFileId));
   }
 }
 
@@ -291,7 +294,7 @@ export async function updateTaskTx(tx: Tx, taskId: string, userId: string, input
   if (!found) return null;
   const template = await templateRowTx(tx, found.templateId, true);
   if (!template) return null;
-  await assertReferencesTx(tx, input);
+  await assertReferencesTx(tx, input, found);
   await tx.update(schema.onboardingTemplateTask).set(input).where(eq(schema.onboardingTemplateTask.id, taskId));
   await releaseFileIfUnusedTx(tx, found.companyFileId);
   await touchTemplateTx(tx, found.templateId, userId);
@@ -327,19 +330,19 @@ export async function moveTaskTx(tx: Tx, taskId: string, userId: string, directi
   if (!found) return null;
   const template = await templateRowTx(tx, found.templateId, true);
   if (!template) return null;
-  const siblings = await tx
-    .select({ id: schema.onboardingTemplateTask.id, position: schema.onboardingTemplateTask.position })
+  // Renumber the whole template 1..n in display order first, so equal or gapped positions never matter, then swap.
+  const all = await tx
+    .select({ id: schema.onboardingTemplateTask.id, position: schema.onboardingTemplateTask.position, dueDay: schema.onboardingTemplateTask.dueDay })
     .from(schema.onboardingTemplateTask)
-    .where(and(eq(schema.onboardingTemplateTask.templateId, found.templateId), eq(schema.onboardingTemplateTask.dueDay, found.dueDay)));
-  siblings.sort((a, b) => a.position - b.position || a.id.localeCompare(b.id));
-  const at = siblings.findIndex((s) => s.id === taskId);
+    .where(eq(schema.onboardingTemplateTask.templateId, found.templateId));
+  all.sort((a, b) => compareTemplateTasks(a, b) || a.id.localeCompare(b.id));
+  const at = all.findIndex((s) => s.id === taskId);
   const to = direction === "up" ? at - 1 : at + 1;
-  if (to < 0 || to >= siblings.length) return { templateId: found.templateId, taskId, moved: false };
-  // Swap the two positions; equal positions (never expected) are first made distinct.
-  const [a, b] = [siblings[at], siblings[to]];
-  const [pa, pb] = a.position === b.position ? [b.position + (direction === "up" ? 1 : -1), b.position] : [b.position, a.position];
-  await tx.update(schema.onboardingTemplateTask).set({ position: pa }).where(eq(schema.onboardingTemplateTask.id, a.id));
-  await tx.update(schema.onboardingTemplateTask).set({ position: pb }).where(eq(schema.onboardingTemplateTask.id, b.id));
+  if (to < 0 || to >= all.length || all[to].dueDay !== found.dueDay) return { templateId: found.templateId, taskId, moved: false };
+  [all[at], all[to]] = [all[to], all[at]];
+  for (const [n, row] of all.entries()) {
+    await tx.update(schema.onboardingTemplateTask).set({ position: n + 1 }).where(eq(schema.onboardingTemplateTask.id, row.id));
+  }
   await touchTemplateTx(tx, found.templateId, userId);
   return { templateId: found.templateId, taskId, moved: true };
 }

@@ -48,7 +48,7 @@ export const TASK_GONE = "This task isn't available. Reload the page.";
 export const ASSIGNEE_GONE = "Choose an active staff member.";
 export const FILE_GONE = "That file isn't available. Attach it again.";
 
-/** "14 days before the start date", "The start date", "30 days after the start date". */
+/** "14 days before the start date", "On the start date", "30 days after the start date". */
 export function dueDayLabel(day: number): string {
   if (day === 0) return "On the start date";
   const n = Math.abs(day);
