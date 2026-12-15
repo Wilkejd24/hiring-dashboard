@@ -118,4 +118,6 @@ test("a manager lands on Needs you with a new candidate and its action; the nav 
   await expect(ivy.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Needs you" })).toHaveCount(0);
   await ivyContext.close();
   await context.close();
+  // Sign-in link requests are rate limited per address and in a short window; leave the window clear for the next spec.
+  await new Promise((resolve) => setTimeout(resolve, 12_000));
 });
