@@ -182,6 +182,31 @@ test("the hiring manager sends an edited templated message; it shows Sent and in
   await expect(ivy.getByRole("button", { name: "Message", exact: true })).toHaveCount(0);
   await expect(ivyCard.getByTestId("messages-not-sender")).toBeVisible();
 
+  // Story 13 (E07-REQ-52, 53): the decline is recorded, then the message is sent; when the send fails the decline stays and Retry sends it.
+  await hm.goto(roleUrl);
+  await addCandidate(hm, "Tess Decline", "tess.decline@example.org");
+  await hm.getByRole("button", { name: "Move ▾" }).click();
+  await hm.getByRole("menuitem", { name: "Decline…", exact: true }).click();
+  const declineDialog = hm.getByTestId("move-dialog");
+  await declineDialog.getByLabel("Reason").fill("Not a fit for this role");
+  await expect(declineDialog.getByRole("button", { name: "Decline", exact: true })).toBeEnabled();
+  let actions = 0;
+  await hm.route("**/*", (route) => {
+    if (route.request().method() === "POST" && route.request().headers()["next-action"]) {
+      actions += 1;
+      if (actions >= 2) return route.abort();
+    }
+    return route.continue();
+  });
+  await declineDialog.getByRole("button", { name: "Decline", exact: true }).click();
+  await expect(hm.getByTestId("send-failed")).toContainText("Tess Decline is declined. The decision message was not sent.");
+  await hm.unroute("**/*");
+  const openMove = hm.locator("[data-testid=move-dialog][open]");
+  await openMove.getByRole("button", { name: "Retry" }).click();
+  await expect(openMove).toHaveCount(0);
+  await expect(hm.getByTestId("profile-outcome")).toHaveText("Declined");
+  await expect.poll(async () => (await emailsTo("tess.decline@example.org")).length).toBe(1);
+
   await pool.end();
 });
 
