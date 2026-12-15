@@ -222,7 +222,10 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   await expect(hm.getByTestId("close-out-summary")).toHaveText(
     new RegExp(`^Filled [A-Z][a-z]{2} \\d{1,2}(, \\d{4})? by ${HM_NAME} · Emailed attachments during this hire: 2 · 2 open applications declined: “Position filled\\.”$`),
   );
-  await expect(hm.getByRole("button", { name: "Role menu" })).toHaveCount(0);
+  // A Filled role has no status changes, and no Import or Share (E07-REQ-75, 83): the menu keeps only Setup.
+  await hm.getByRole("button", { name: "Role menu" }).click();
+  await expect(hm.getByRole("menuitem")).toHaveText(["Setup"]);
+  await hm.keyboard.press("Escape");
   await hm.goto("/roles");
   // Other specs (decisions.spec.ts) may fill roles of their own first: the count matches the group's rows.
   const endedSummary = hm.getByText(/^Filled and closed · \d+$/);
