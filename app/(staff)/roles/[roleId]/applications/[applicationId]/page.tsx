@@ -2,6 +2,7 @@ import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { APPLICATION_NOT_FOUND, getApplication, type ApplicationProfile } from "@/src/access/candidates";
 import { listDocuments } from "@/src/access/documents";
+import { aiDraftAvailable } from "@/src/access/writeups";
 import { listContacts, listMessages, listMessageTemplates } from "@/src/access/messages";
 import { stageLabelText } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
@@ -238,7 +239,12 @@ export default async function CandidateProfilePage({
           ) : null}
         </div>
         <div className="contents min-[760px]:flex min-[760px]:flex-col min-[760px]:gap-4">
-          <WriteupCard applicationId={app.id} writeup={app.writeup} canWrite={can(staff.appRole, "writeup.manage")} />
+          <WriteupCard
+            applicationId={app.id}
+            writeup={app.writeup}
+            canWrite={can(staff.appRole, "writeup.manage")}
+            aiAvailable={aiDraftAvailable() && can(staff.appRole, "writeup.manage")}
+          />
           <StepsCard
             applicationId={app.id}
             steps={app.steps}

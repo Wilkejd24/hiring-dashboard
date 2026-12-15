@@ -115,17 +115,17 @@
       "breakpoints": true
     },
     {
-      "idx": 16,
-      "version": "7",
-      "when": 1797315283093,
-      "tag": "0017_candidate_steps",
-      "breakpoints": true
-    },
-    {
       "idx": 17,
       "version": "7",
       "when": 1797315453704,
       "tag": "0018_share_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797333214335,
+      "tag": "0019_candidate_steps",
       "breakpoints": true
     }
   ]

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { Stage } from "@/src/hiring/setup-definition";
 import { moveAction, type FormState, type MoveKind } from "../../../actions";
+import { announceDecision } from "./messages-card";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
 
 type Candidate = { applicationId: string; name: string; firstName: string; stageText: string };
@@ -228,6 +229,8 @@ function ReasonDialog({ move, candidate, onClose }: { move: Move | null; candida
       if (result?.ok) {
         announceSaved(move.done);
         onClose();
+        // E05-REQ-38: after a decline or a hire, the Messages card offers a decision message.
+        if (move.kind === "decline" || move.kind === "hire") announceDecision(candidate.applicationId, move.kind === "hire" ? "hired" : "declined");
       } else if (result) {
         setError({ message: result.error.message, field: result.error.fields?.reason });
       }

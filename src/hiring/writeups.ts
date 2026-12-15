@@ -37,6 +37,8 @@ export const writeupSchema = z
     questions: writeupText("questions"),
     /** The version the editor started from; 0 when there was no writeup yet. */
     baseVersion: z.number({ error: "Reload the page and try again." }).int().min(0, { error: "Reload the page and try again." }),
+    /** Story 3.2 (E03-REQ-11): the editor started from an AI draft; the history says so. */
+    draftedWithAi: z.boolean({ error: "Reload the page and try again." }).default(false),
   })
   .refine((w) => w.baseVersion !== 0 || writeupParts.some((p) => w[p] !== ""), { error: WRITE_SOMETHING_FIRST, path: ["form"] });
 export type WriteupInput = z.infer<typeof writeupSchema>;
@@ -108,7 +110,8 @@ async function staleTx(tx: Tx, applicationId: string, roleId: string, texts: Wri
  * HiringInputError `conflict` with the stored writeup, unless the stored
  * texts already equal the submitted ones (unchanged, stored version); nothing
  * is written.
- * A changed save raises the version by one and appends `writeup_updated`.
+ * A changed save raises the version by one and appends `writeup_updated`, or
+ * `writeup_drafted_ai` when the editor started from an AI draft (E03-REQ-11).
  */
 export async function saveWriteupTx(tx: Tx, applicationId: string, userId: string, input: WriteupInput): Promise<WriteupSaved | null> {
   if (!applicationIdSchema.safeParse(applicationId).success) return null;
@@ -154,6 +157,6 @@ export async function saveWriteupTx(tx: Tx, applicationId: string, userId: strin
     version = updated.version;
   }
 
-  await appendHistoryTx(tx, { applicationId, actorUserId: userId, kind: "writeup_updated" });
+  await appendHistoryTx(tx, { applicationId, actorUserId: userId, kind: input.draftedWithAi ? "writeup_drafted_ai" : "writeup_updated" });
   return { applicationId, roleId: app.roleId, version, changed: true };
 }

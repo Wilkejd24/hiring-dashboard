@@ -1,6 +1,6 @@
 {
-  "id": "8537724b-b759-4b8d-af00-1378c5a23cd8",
-  "prevId": "4228e2ba-9a4a-4e9e-91e6-8019ee32ea37",
+  "id": "f9eba2ba-e040-44a5-991f-cbb7e1e932af",
+  "prevId": "2719f811-8951-49fb-9091-bc34947d12bd",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1153,6 +1153,14 @@
             "role_id",
             "person_id"
           ]
+        },
+        "application_id_role_unique": {
+          "name": "application_id_role_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "role_id"
+          ]
         }
       },
       "policies": {},
@@ -1708,7 +1716,7 @@
       "checkConstraints": {
         "intake_attempt_kind_allowed": {
           "name": "intake_attempt_kind_allowed",
-          "value": "\"intake_attempt\".\"kind\" in ('apply', 'link_again', 'refused')"
+          "value": "\"intake_attempt\".\"kind\" in ('apply', 'link_again', 'refused', 'share_link_miss', 'share_link_name', 'share_link_open')"
         }
       },
       "isRLSEnabled": false
@@ -2088,6 +2096,362 @@
         "role_setup_version_positive": {
           "name": "role_setup_version_positive",
           "value": "\"role_setup_version\".\"version\" >= 1"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.share_link": {
+      "name": "share_link",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "role_id": {
+          "name": "role_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoked_by": {
+          "name": "revoked_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoke_reason": {
+          "name": "revoke_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "share_link_role_id_idx": {
+          "name": "share_link_role_id_idx",
+          "columns": [
+            {
+              "expression": "role_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "share_link_role_id_role_id_fk": {
+          "name": "share_link_role_id_role_id_fk",
+          "tableFrom": "share_link",
+          "tableTo": "role",
+          "columnsFrom": [
+            "role_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "share_link_revoked_by_user_id_fk": {
+          "name": "share_link_revoked_by_user_id_fk",
+          "tableFrom": "share_link",
+          "tableTo": "user",
+          "columnsFrom": [
+            "revoked_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "share_link_created_by_user_id_fk": {
+          "name": "share_link_created_by_user_id_fk",
+          "tableFrom": "share_link",
+          "tableTo": "user",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "share_link_token_hash_unique": {
+          "name": "share_link_token_hash_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "token_hash"
+          ]
+        },
+        "share_link_id_role_unique": {
+          "name": "share_link_id_role_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "role_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "share_link_token_hash_length": {
+          "name": "share_link_token_hash_length",
+          "value": "octet_length(\"share_link\".\"token_hash\") = 32"
+        },
+        "share_link_label_length": {
+          "name": "share_link_label_length",
+          "value": "char_length(\"share_link\".\"label\") between 1 and 60"
+        },
+        "share_link_revoked_with_reason": {
+          "name": "share_link_revoked_with_reason",
+          "value": "(\"share_link\".\"revoked_at\" is null) = (\"share_link\".\"revoke_reason\" is null)"
+        },
+        "share_link_revoke_reason_allowed": {
+          "name": "share_link_revoke_reason_allowed",
+          "value": "\"share_link\".\"revoke_reason\" is null or \"share_link\".\"revoke_reason\" in ('revoked', 'role_ended')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.share_link_application": {
+      "name": "share_link_application",
+      "schema": "",
+      "columns": {
+        "share_link_id": {
+          "name": "share_link_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role_id": {
+          "name": "role_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "application_id": {
+          "name": "application_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "added_by": {
+          "name": "added_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "added_at": {
+          "name": "added_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "share_link_application_application_id_idx": {
+          "name": "share_link_application_application_id_idx",
+          "columns": [
+            {
+              "expression": "application_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "share_link_application_added_by_user_id_fk": {
+          "name": "share_link_application_added_by_user_id_fk",
+          "tableFrom": "share_link_application",
+          "tableTo": "user",
+          "columnsFrom": [
+            "added_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "share_link_application_link_role_fk": {
+          "name": "share_link_application_link_role_fk",
+          "tableFrom": "share_link_application",
+          "tableTo": "share_link",
+          "columnsFrom": [
+            "share_link_id",
+            "role_id"
+          ],
+          "columnsTo": [
+            "id",
+            "role_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "share_link_application_application_role_fk": {
+          "name": "share_link_application_application_role_fk",
+          "tableFrom": "share_link_application",
+          "tableTo": "application",
+          "columnsFrom": [
+            "application_id",
+            "role_id"
+          ],
+          "columnsTo": [
+            "id",
+            "role_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "share_link_application_pk": {
+          "name": "share_link_application_pk",
+          "columns": [
+            "share_link_id",
+            "application_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.share_link_viewer": {
+      "name": "share_link_viewer",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "share_link_id": {
+          "name": "share_link_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "first_seen_at": {
+          "name": "first_seen_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "last_seen_at": {
+          "name": "last_seen_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "share_link_viewer_share_link_id_idx": {
+          "name": "share_link_viewer_share_link_id_idx",
+          "columns": [
+            {
+              "expression": "share_link_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "share_link_viewer_share_link_id_share_link_id_fk": {
+          "name": "share_link_viewer_share_link_id_share_link_id_fk",
+          "tableFrom": "share_link_viewer",
+          "tableTo": "share_link",
+          "columnsFrom": [
+            "share_link_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "share_link_viewer_name_length": {
+          "name": "share_link_viewer_name_length",
+          "value": "char_length(\"share_link_viewer\".\"name\") between 1 and 80"
         }
       },
       "isRLSEnabled": false
