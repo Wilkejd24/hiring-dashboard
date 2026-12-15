@@ -8,6 +8,7 @@ import { stageInUseMessage } from "@/src/hiring/stage-removal";
 import { MAX_STAGES, moveStage, sameStages, type SetupDefinition, type Stage } from "@/src/hiring/setup-definition";
 import { saveStagesAction } from "../../actions";
 import { ErrorBox, primaryButton, secondaryButton, textButton } from "../../ui";
+import { useStepSaver } from "./setup-steps";
 
 const DISCARD = "Discard your stage changes?";
 
@@ -128,31 +129,42 @@ export function StageEditor({
   // A drag still running at unmount stops listening.
   useEffect(() => () => drag.current?.stop(), []);
 
-  function save(next: Stage[], after?: () => void) {
+  /** Saves `next`; resolves true when stored, false when refused or the request failed (the editor shows why). */
+  function save(next: Stage[]): Promise<boolean> {
     setError(null);
-    startTransition(async () => {
-      let result: Awaited<ReturnType<typeof saveStagesAction>>;
-      try {
-        result = await saveStagesAction(roleId, { ...saved, stages: next });
-      } catch {
-        // E02-UX-99: never show a failed save as saved. Draft reverts to the
-        // saved list; past Draft the edits stay unsaved with the banner.
-        setError("Couldn't save. Check your connection and try again.");
-        if (draft) setStages(saved.stages);
-        return;
-      }
-      if (result.ok) {
-        setSaved({ ...saved, stages: next });
-        setStages(next);
-        setCurrentVersion(result.data.version);
-        setMessage(result.data.changed ? (draft ? "Stages saved." : `Saved as setup version ${result.data.version}.`) : "No changes to save.");
-        after?.();
-      } else {
-        setError(result.error.message);
-        if (draft) setStages(saved.stages);
-      }
+    return new Promise<boolean>((resolve) => {
+      startTransition(async () => {
+        let result: Awaited<ReturnType<typeof saveStagesAction>>;
+        try {
+          result = await saveStagesAction(roleId, { ...saved, stages: next });
+        } catch {
+          // E02-UX-99: never show a failed save as saved. Draft reverts to the
+          // saved list; past Draft the edits stay unsaved with the banner.
+          setError("Couldn't save. Check your connection and try again.");
+          if (draft) setStages(saved.stages);
+          resolve(false);
+          return;
+        }
+        if (result.ok) {
+          setSaved({ ...saved, stages: next });
+          setStages(next);
+          setCurrentVersion(result.data.version);
+          setMessage(result.data.changed ? (draft ? "Stages saved." : `Saved as setup version ${result.data.version}.`) : "No changes to save.");
+          resolve(true);
+        } else {
+          setError(result.error.message);
+          if (draft) setStages(saved.stages);
+          resolve(false);
+        }
+      });
     });
   }
+
+  // E07-REQ-122: Save and continue. Draft saves each change at once, so only a rename still in the field is left; past Draft, the held changes.
+  useStepSaver("stages", async () => {
+    if (!editable || sameStages(saved, local)) return true;
+    return save(stages);
+  });
 
   /** Draft: save now. Past Draft: hold until Save stages. */
   function change(next: Stage[]) {
@@ -268,8 +280,7 @@ export function StageEditor({
 
   return (
     <div data-testid="stage-editor">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="m-0">Stages</h4>
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <span className="rounded-full border border-charcoal px-2 py-0.5 text-xs font-semibold" data-testid="setup-version">
           Setup version {currentVersion}
           {draft ? " · draft" : " · current"}

@@ -180,8 +180,10 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
   await admin.getByTestId("new-role-dialog").getByLabel("Title").fill(ROLE);
   await admin.getByTestId("new-role-dialog").getByRole("button", { name: "Create draft" }).click();
   await expect(admin).toHaveURL(/\/setup$/);
-  const setupUrl = admin.url();
-  const roleUrl = setupUrl.replace(/\/setup$/, "");
+  const roleUrl = admin.url().replace(/\/setup$/, "");
+  // Story 21: the stage editor is step 3 of the Setup tab.
+  const setupUrl = `${roleUrl}/setup?step=3`;
+  await admin.goto(setupUrl);
   await expect(admin.getByTestId("stage-row")).toHaveCount(6);
   expect(await order(admin)).toEqual(DEFAULTS);
   await expect(admin.getByTestId("stage-drag-handle")).toHaveCount(6);
