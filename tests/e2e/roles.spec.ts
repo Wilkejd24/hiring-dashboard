@@ -155,6 +155,7 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   await hm.getByTestId("showing-summary").click();
   await hm.getByTestId("stage-chip").filter({ hasText: "Committee review" }).click();
   await expect(hm.getByTestId("candidate-row")).toHaveCount(0);
+  await expect(hm.getByTestId("showing-menu")).not.toHaveAttribute("open");
   await hm.goto(roleUrl);
   await expect(hm.getByTestId("document-count").first()).toBeHidden();
   await hm.getByTestId("columns-menu").click();

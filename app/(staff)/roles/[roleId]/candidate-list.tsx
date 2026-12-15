@@ -33,34 +33,6 @@ const COLUMNS: { key: ListSort; label: string; optional?: boolean }[] = [
 /** Cells outside the phone's two lines. */
 const PHONE_HIDDEN = "max-[759px]:hidden";
 
-export type ShowingOption = { key: string; label: string; count: number };
-
-/** E07-REQ-73: one "Showing" menu replaces the filter chips. A plain details element: links, so it works before the page is interactive. */
-export function ShowingMenu({ options, current, href }: { options: ShowingOption[]; current: string; href: (key: string) => string }) {
-  const active = options.find((o) => o.key === current) ?? options[0];
-  return (
-    <details className="relative" data-testid="showing-menu">
-      <summary className="cursor-pointer list-none rounded-md border border-charcoal bg-white px-3 py-1.5 text-sm font-semibold text-charcoal hover:bg-alabaster" data-testid="showing-summary">
-        Showing: {active.label} <b className="tabular-nums">{active.count}</b> ▾
-      </summary>
-      <div className="absolute left-0 z-10 mt-1 flex min-w-56 flex-col rounded-md border border-alabaster bg-white py-1 shadow-md" role="group" aria-label="Show candidates">
-        {options.map((o) => (
-          <Link
-            key={o.key}
-            href={href(o.key)}
-            aria-current={o.key === active.key ? "true" : undefined}
-            className={`flex items-center justify-between gap-4 px-3 py-2 text-sm no-underline hover:bg-alabaster ${o.key === active.key ? "font-bold" : ""}`}
-            data-testid="stage-chip"
-          >
-            {o.label}
-            <b className="tabular-nums">{o.count}</b>
-          </Link>
-        ))}
-      </div>
-    </details>
-  );
-}
-
 export function CandidateList({
   roleId,
   roleTitle,

@@ -8,7 +8,8 @@ import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { Refused } from "../../refused";
 import { SavedMessage } from "../ui";
-import { CandidateList, ShowingMenu, type ListSort } from "./candidate-list";
+import { CandidateList, type ListSort } from "./candidate-list";
+import { ShowingMenu } from "./showing-menu";
 import { AddCandidateButton } from "./add-candidate-dialog";
 import { ShareLinksCard } from "./share-links-card";
 import { NotAvailable, RoleHeader } from "./role-header";
@@ -222,7 +223,7 @@ export default async function RoleCandidatesPage({
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <ShowingMenu options={showing} current={chip.key} href={(key) => href({ chip: key })} />
+              <ShowingMenu options={showing} current={chip.key} hrefs={Object.fromEntries(showing.map((c) => [c.key, href({ chip: c.key })]))} />
               {needsChip ? (
                 <Link
                   href={href({ chip: chip.key === "needs-you" ? "active" : "needs-you" })}
