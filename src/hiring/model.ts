@@ -139,6 +139,20 @@ export const historyKinds = [
 ] as const;
 export type HistoryKind = (typeof historyKinds)[number];
 
+/** D3 (E04-REQ-18): a personal link keeps working this long after the application's outcome. */
+export const APPLICANT_LINK_DAYS_AFTER_OUTCOME = 30;
+const APPLICANT_LINK_GRACE_MS = APPLICANT_LINK_DAYS_AFTER_OUTCOME * 24 * 60 * 60 * 1000;
+
+/**
+ * D3 (E04-REQ-18, AD-E4-2): an application's personal link works while the
+ * application has no outcome, or its outcome was decided at most 30 days ago.
+ */
+export function applicantLinkAlive(application: { outcome: ApplicationOutcome | null; decidedAt: Date | null }, now: Date = new Date()): boolean {
+  if (application.outcome === null) return true;
+  if (!application.decidedAt) return false;
+  return now.getTime() - application.decidedAt.getTime() <= APPLICANT_LINK_GRACE_MS;
+}
+
 /** E03-REQ-07: the most characters each candidate writeup text may hold (also a check on `candidate_writeup`). */
 export const WRITEUP_TEXT_MAX = 10_000;
 

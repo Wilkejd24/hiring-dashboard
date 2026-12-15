@@ -1,5 +1,5 @@
 {
-  "id": "de0b22db-5881-46b8-9d73-12b78d1aab8e",
+  "id": "cb6459af-964b-4c77-8c67-ebb0940de189",
   "prevId": "dbcddf60-0f21-4240-b04c-b9b6c2748c45",
   "version": "7",
   "dialect": "postgresql",
@@ -869,6 +869,95 @@
         }
       },
       "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.applicant_link": {
+      "name": "applicant_link",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "application_id": {
+          "name": "application_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "replaced_at": {
+          "name": "replaced_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "applicant_link_token_hash_idx": {
+          "name": "applicant_link_token_hash_idx",
+          "columns": [
+            {
+              "expression": "token_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "applicant_link_application_id_idx": {
+          "name": "applicant_link_application_id_idx",
+          "columns": [
+            {
+              "expression": "application_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "applicant_link_application_id_application_id_fk": {
+          "name": "applicant_link_application_id_application_id_fk",
+          "tableFrom": "applicant_link",
+          "tableTo": "application",
+          "columnsFrom": [
+            "application_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -1847,124 +1936,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.logged_contact": {
-      "name": "logged_contact",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "application_id": {
-          "name": "application_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "contacted_on": {
-          "name": "contacted_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "way": {
-          "name": "way",
-          "type": "contact_way",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "is_decision": {
-          "name": "is_decision",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "logged_by": {
-          "name": "logged_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "logged_contact_application_idx": {
-          "name": "logged_contact_application_idx",
-          "columns": [
-            {
-              "expression": "application_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "contacted_on",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "logged_contact_application_id_application_id_fk": {
-          "name": "logged_contact_application_id_application_id_fk",
-          "tableFrom": "logged_contact",
-          "tableTo": "application",
-          "columnsFrom": [
-            "application_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "logged_contact_logged_by_user_id_fk": {
-          "name": "logged_contact_logged_by_user_id_fk",
-          "tableFrom": "logged_contact",
-          "tableTo": "user",
-          "columnsFrom": [
-            "logged_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "logged_contact_note_length": {
-          "name": "logged_contact_note_length",
-          "value": "\"logged_contact\".\"note\" is null or char_length(\"logged_contact\".\"note\") between 1 and 1000"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.message": {
       "name": "message",
       "schema": "",
@@ -2393,16 +2364,6 @@
         "on_hold",
         "filled",
         "closed"
-      ]
-    },
-    "public.contact_way": {
-      "name": "contact_way",
-      "schema": "public",
-      "values": [
-        "phone",
-        "outside_email",
-        "in_person",
-        "other"
       ]
     },
     "public.message_kind": {

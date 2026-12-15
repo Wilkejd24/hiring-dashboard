@@ -3,7 +3,7 @@ title: 'Write up a candidate'
 type: feature
 ticket: 1
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: '0fe60500e562bda3eb652347e671bf0c5de5b8f7'
 route: full
 route_source: auto
@@ -93,6 +93,8 @@ context:
 - A first save with all four texts empty is refused; later saves may clear texts.
 - A retried save whose texts equal the stored ones returns the stored version unchanged instead of a conflict (review #2).
 - Checks: typecheck, lint clean; `npm test` 37 files, 488 tests; Playwright 17/17 including `writeup.spec.ts`.
+
+- **Preview check, 2026-12-15 (hiring manager, Safari):** all four writeup checks passed on the live app after #40 (`9ccbc53`; migration 0014_candidate_writeup applied by CI run 49452754285, whose test job passed on re-run after a teardown error in messages.test.ts): writing and saving the four sections showed "Last changed by you"; a save from a second, out-of-date tab was refused and showed the newer text; an interviewer saw the writeup with no Write or Edit button; History showed "updated the writeup".
 
 ## Plan Change Log
 

@@ -4,3 +4,7 @@
 - source_plan: `_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-messages/tickets/story-send-a-message-from-the-profile-plan.md`
   summary: A message stuck in Sending that is retried more than 24 hours after its last attempt may be delivered twice, because Resend keeps idempotency keys for 24 hours.
   evidence: Edge-case review of story 5.1; needs the Worker cut off mid-send and no retry for a day. Settle by deciding whether to refuse retries of Sending rows older than 24 hours (with an explanation) or accept the risk.
+
+- source_plan: `_bmad-output/initiative-hiring-dashboard/tickets/epic-application-and-candidate-steps/tickets/story-the-applicants-own-page-plan.md`
+  summary: Prune replaced `applicant_link` rows and purge them with their application (Epic 6 retention; any future wipe must delete `applicant_link` first).
+  evidence: Story 4.2 review #16 — rows are never deleted; `applicant_link.application_id` has no cascade; growth is bounded by the link-again rate limit.
