@@ -108,6 +108,18 @@ export function describe(h: HistoryItem, first: string): React.ReactNode {
     // Story 6.5: from = the checklist item, to = its new state (never report contents).
     case "safeguard_check_updated":
       return h.from && h.to ? `set ${h.from} to ${h.to}` : "updated the works-with-minors checklist";
+    // Epic 8 story 8.1: the start date set with Hired, and later moved (from and to are calendar dates).
+    case "start_date_set":
+      return h.to ? `set the start date to ${formatChurchDate(h.to)}` : "set the start date";
+    case "start_date_changed":
+      return h.to ? (
+        <>
+          moved the start date to {formatChurchDate(h.to)}
+          {h.from ? <span className="text-[#6d6a66]"> (was {formatChurchDate(h.from)})</span> : null}
+        </>
+      ) : (
+        "moved the start date"
+      );
     // Story 6.11: the person (all their applications) was archived or unarchived.
     case "archived":
       return `archived ${first}`;

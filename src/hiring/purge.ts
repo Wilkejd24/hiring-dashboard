@@ -53,6 +53,8 @@ const APPLICATION_ROWS: ReadonlyArray<readonly [PgTable, Column]> = [
   [schema.candidateStep, schema.candidateStep.applicationId],
   [schema.assessmentResult, schema.assessmentResult.applicationId],
   [schema.applicationDocument, schema.applicationDocument.applicationId],
+  // Epic 8 (AD-E8-5): children of onboarding go above this row as later stories add them.
+  [schema.onboarding, schema.onboarding.applicationId],
 ];
 
 /**

@@ -570,6 +570,32 @@ export const safeguardCheck = pgTable(
   ],
 );
 
+/**
+ * Epic 8 story 8.1 (AD-E8-1, AD-E8-2): one row per Hired application, created in the transaction that marks it
+ * Hired. `start_date` is a church-time calendar date (day 0). Later stories add the task, welcome and reminder
+ * columns. Applicant data: purged with the application (E06).
+ */
+export const onboarding = pgTable(
+  "onboarding",
+  {
+    id: uuid("id").primaryKey(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => application.id),
+    startDate: date("start_date", { mode: "string" }).notNull(),
+    status: text("status").notNull().default("not_started"),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => user.id),
+    createdAt: utc("created_at").notNull().defaultNow(),
+    updatedAt: utc("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    unique("onboarding_application_unique").on(t.applicationId),
+    check("onboarding_status_known", sql`${t.status} in ('not_started', 'active', 'cancelled')`),
+  ],
+);
+
 export const voteBody = pgEnum("vote_body", voteBodies);
 export const voteOutcome = pgEnum("vote_outcome", voteOutcomes);
 

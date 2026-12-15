@@ -139,6 +139,8 @@ export async function addCandidateOk(actor: UserActor, roleId: string, input: Re
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** Epic 8: a calendar date (a hire's start date) is metadata, not text a person wrote. */
+const CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * AD-15: audit details may hold only ids, enum values and counts. Returns the
@@ -149,7 +151,7 @@ export function nonIdDetails(details: Record<string, unknown>, enums: ReadonlySe
   const visit = (value: unknown) => {
     if (value === null || typeof value === "number" || typeof value === "boolean") return;
     if (typeof value === "string") {
-      if (!UUID.test(value) && !enums.has(value)) bad.push(value);
+      if (!UUID.test(value) && !CALENDAR_DATE.test(value) && !enums.has(value)) bad.push(value);
       return;
     }
     if (Array.isArray(value)) return value.forEach(visit);

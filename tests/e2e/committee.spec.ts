@@ -4,6 +4,7 @@ import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 import { openTab, showAllSections } from "./profile-tabs";
+import { startDateIn } from "./hired-dialog";
 
 /**
  * Story 3.4 (E03-REQ-37..53): the hiring manager records committee feedback,
@@ -164,9 +165,12 @@ test("hiring manager records feedback and both votes; each vote offers the next 
     await voteDialog.getByRole("button", { name: "Save vote" }).click();
     await expect(card.getByTestId("vote-consistory-current")).toHaveText(`Approved · ${todayShown()}`);
     await card.getByTestId("vote-saved").getByRole("button", { name: "Record hire…" }).click();
-    await expect(moveDialog.getByRole("heading", { name: "Record hire" })).toBeVisible();
-    await expect(moveDialog.getByLabel("Reason")).toHaveValue(`Consistory vote: Approved (${todayShown()}).`);
-    await moveDialog.getByRole("button", { name: "Cancel" }).click();
+    // Story 8.1: the offered hire opens the Hired dialog, with the reason from the vote and a start date to enter.
+    const hiredDialog = hm.getByTestId("hired-dialog");
+    await expect(hiredDialog.getByRole("heading", { name: /^Record hire/ })).toBeVisible();
+    await expect(hiredDialog.getByLabel("Reason", { exact: true })).toHaveValue(`Consistory vote: Approved (${todayShown()}).`);
+    await expect(hiredDialog.getByRole("button", { name: "Record hire", exact: true })).toBeDisabled();
+    await hiredDialog.getByRole("button", { name: "Cancel" }).click();
     await expect(hm.getByTestId("profile-outcome")).toHaveCount(0);
 
     // E03-REQ-45: a correction keeps the earlier entry.
@@ -197,8 +201,11 @@ test("hiring manager records feedback and both votes; each vote offers the next 
     await expect(hm.getByTestId("vote-saved")).toContainText("Moved to Consistory vote.");
     await hm.getByTestId("committee-card").getByTestId("vote-consistory").getByRole("button", { name: "Record…" }).click();
     await voteDialog.getByLabel("Approved").check();
+    // Story 8.1: the hire asked for in this dialog needs its start date.
+    await expect(voteDialog.getByRole("button", { name: "Save vote" })).toBeDisabled();
+    await voteDialog.getByLabel("Start date").fill(startDateIn());
     await voteDialog.getByRole("button", { name: "Save vote" }).click();
-    await expect(hm.getByTestId("profile-outcome")).toHaveText("Hired");
+    await expect(hm.getByTestId("profile-outcome")).toContainText("Hired");
     await openTab(hm, "Activity");
     // Three separate recorded actions: two votes, a move and a hire, each its own entry.
     await expect(hm.getByTestId("history-entry").filter({ hasText: "recorded the committee vote" })).toHaveCount(1);

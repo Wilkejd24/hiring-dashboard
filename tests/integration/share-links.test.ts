@@ -11,6 +11,7 @@ import { hashLinkToken } from "@/src/core/review-session";
 import { applicationHistory, shareLink, shareLinkApplication, shareLinkViewer } from "@/src/hiring/schema";
 import { getDb } from "@/src/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, ownerDb, resetDatabase } from "./helpers";
+import { HIRE_START } from "./onboarding-helpers";
 
 /** Story 3.3, staff side (E03-REQ-15..25, 35, 51..53, T18): create, pick, list, revoke, role close-out. */
 
@@ -250,7 +251,7 @@ describe("share links (staff)", () => {
   it("Hired picks stay shown and counted; Declined drop from the count and the profile labels; any pick can be removed", async () => {
     const { hm, role, sam, kim, lou } = await setup();
     const link = await created(hm, role.id, [sam, kim, lou]);
-    expect(await recordHire(hm, sam, { reason: "Consistory vote" })).toMatchObject({ ok: true });
+    expect(await recordHire(hm, sam, { reason: "Consistory vote", startDate: HIRE_START })).toMatchObject({ ok: true });
     expect(await declineApplication(hm, kim, { reason: "Not a fit" })).toMatchObject({ ok: true });
     const before = (await listShareLinks(hm, role.id))!.links[0];
     expect(before.candidateCount).toBe(2);

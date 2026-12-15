@@ -21,6 +21,7 @@ import { person } from "@/src/core/schema";
 import { applicantLink, application, applicationHistory } from "@/src/hiring/schema";
 import { getDb } from "@/src/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, ownerDb, resetDatabase } from "./helpers";
+import { HIRE_START } from "./onboarding-helpers";
 
 /** Story 6.11 part 1 (E06-REQ-28..33, INV-1, INV-6, INV-9): archive and unarchive an applicant added by mistake. */
 
@@ -276,7 +277,7 @@ describe("archive an applicant (story 6.11)", () => {
     expect(await sendStep(hm, sam, uuidv7())).toMatchObject(ARCHIVED);
     expect(await moveStage(hm, sam, { stageId: uuidv7(), reason: "x" })).toMatchObject(ARCHIVED);
     expect(await declineApplication(hm, sam, { reason: "x" })).toMatchObject(ARCHIVED);
-    expect(await recordHire(hm, sam, { reason: "x" })).toMatchObject(ARCHIVED);
+    expect(await recordHire(hm, sam, { reason: "x", startDate: HIRE_START })).toMatchObject(ARCHIVED);
     expect(await reopenApplication(hm, sam, { reason: "x" })).toMatchObject(ARCHIVED);
     const refusals = (await auditEvents()).filter((e) => e.outcome === "refused" && (e.details as { rule?: string }).rule === "archived");
     expect(refusals.map((e) => e.action).sort()).toEqual(

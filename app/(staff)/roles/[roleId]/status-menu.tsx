@@ -5,7 +5,7 @@ import type { RoleStatus } from "@/src/hiring/model";
 import { changeRoleStatusAction, type FormState } from "../actions";
 import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, submitKeepingText, textButton } from "../ui";
 
-type Item =
+export type Item =
   | { kind: "now"; label: string; to: RoleStatus }
   | { kind: "open" | "closeOut" | "reopenClosed"; label: string; to: RoleStatus };
 
@@ -169,7 +169,8 @@ export function RoleStatusMenu({
   );
 }
 
-function StatusDialog({
+/** The role status dialogs, also opened by the Hired dialog's "Close this role" (E08-REQ-04, AD-E8-8). */
+export function StatusDialog({
   item,
   roleId,
   title,

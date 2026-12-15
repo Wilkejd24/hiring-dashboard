@@ -59,8 +59,14 @@ const OUTCOME_CLASS: Record<ApplicationOutcome, string> = {
   hired: "border-sage bg-sage text-white",
 };
 
-export function OutcomeBadge({ outcome }: { outcome: ApplicationOutcome }) {
-  return <span className={`${BASE} ${OUTCOME_CLASS[outcome]}`}>{outcomeLabel(outcome)}</span>;
+/** `detail` follows the label after a "·" (story 8.1: "Hired · starts Jan 5"). */
+export function OutcomeBadge({ outcome, detail }: { outcome: ApplicationOutcome; detail?: string }) {
+  return (
+    <span className={`${BASE} ${OUTCOME_CLASS[outcome]}`}>
+      {outcomeLabel(outcome)}
+      {detail ? ` · ${detail}` : ""}
+    </span>
+  );
 }
 
 const RATING_CLASS: Record<ApplicationRating, string> = {

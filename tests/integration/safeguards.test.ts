@@ -12,6 +12,7 @@ import { application, safeguardCheck } from "@/src/hiring/schema";
 import { permissions } from "@/src/identity/permissions";
 import { getDb } from "@/src/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, ownerDb, resetDatabase } from "./helpers";
+import { HIRE_START } from "./onboarding-helpers";
 
 /** Story 6.5 (E06-REQ-24..27): the works-with-minors background check and the Hired gate. */
 
@@ -24,7 +25,7 @@ async function setup(flags: { worksWithMinors?: boolean } = { worksWithMinors: t
   return { hm, chad, admin, role, sam };
 }
 
-const HIRE = { reason: "Approved by the consistory." };
+const HIRE = { reason: "Approved by the consistory.", startDate: HIRE_START };
 const outcomeOf = async (id: string) => (await getDb().select({ o: application.outcome }).from(application).where(eq(application.id, id)))[0].o;
 const ENUMS = new Set<string>([...safeguardItems, ...safeguardStates, ...historyKinds, ...permissions, "hired", "open"]);
 
