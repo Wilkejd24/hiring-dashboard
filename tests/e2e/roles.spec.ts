@@ -147,9 +147,25 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
 
   // Story 7.5 (E07-REQ-68): both new candidates carry a New chip, and the Needs you filter lists them.
   await expect(hm.getByTestId("candidate-row").filter({ hasText: "Sam Rivera" }).getByTestId("needs-you-chip")).toHaveText("New");
-  await hm.getByTestId("stage-chip").filter({ hasText: "Needs you" }).click();
+  await hm.getByTestId("needs-you-filter").click();
   await expect(hm.getByTestId("candidate-row")).toHaveCount(2);
   await hm.goto(roleUrl);
+
+  // Story 7.4 (E07-REQ-70, 72, 73): one Showing menu; optional columns are remembered; no sideways scroll at 390px.
+  await hm.getByTestId("showing-summary").click();
+  await hm.getByTestId("stage-chip").filter({ hasText: "Committee review" }).click();
+  await expect(hm.getByTestId("candidate-row")).toHaveCount(0);
+  await hm.goto(roleUrl);
+  await expect(hm.getByTestId("document-count").first()).toBeHidden();
+  await hm.getByTestId("columns-menu").click();
+  await hm.getByLabel("Docs").check();
+  await expect(hm.getByTestId("document-count").first()).toBeVisible();
+  await hm.reload();
+  await expect(hm.getByTestId("document-count").first()).toBeVisible();
+  await hm.setViewportSize({ width: 390, height: 844 });
+  await expect(hm.getByTestId("document-count").first()).toBeHidden();
+  expect(await hm.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await hm.setViewportSize({ width: 1280, height: 800 });
 
   // E02-REQ-40: Sam again in the same role opens Sam's application with the message.
   await addCandidate(hm, { name: "Sam R.", email: "SAM.RIVERA@example.org" });

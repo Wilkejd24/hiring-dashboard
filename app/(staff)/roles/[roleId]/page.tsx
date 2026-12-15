@@ -2,14 +2,13 @@ import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getRole, ROLE_NOT_FOUND, type ApplicationListItem, type CurrentVotes, type LastContact, type NeedsYouReason, type RolePage } from "@/src/access/roles";
 import { listShareLinks } from "@/src/access/share-links";
-import { acceptsCandidates, acceptsImport, applicationRatings, voteBodies, voteBodyLabel, voteOutcomeLabel } from "@/src/hiring/model";
+import { acceptsCandidates, acceptsImport, applicationRatings } from "@/src/hiring/model";
 import { stageLabelText } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
-import { dayCount, formatChurchDate, formatDay } from "../../format";
 import { Refused } from "../../refused";
-import { NeedsYouChip, NO_CONTACT_CHIP, OutcomeBadge, RatingBadge, StageName } from "../badges";
 import { SavedMessage } from "../ui";
+import { CandidateList, ShowingMenu, type ListSort } from "./candidate-list";
 import { AddCandidateButton } from "./add-candidate-dialog";
 import { ShareLinksCard } from "./share-links-card";
 import { NotAvailable, RoleHeader } from "./role-header";
@@ -60,19 +59,7 @@ function chipsFor(page: RolePage): Chip[] {
 }
 
 const SORTS = ["name", "stage", "rating", "needs", "docs", "steps", "contact", "votes", "source", "added"] as const;
-type Sort = (typeof SORTS)[number];
-const COLUMNS: { key: Sort; label: string; narrowHidden?: boolean }[] = [
-  { key: "name", label: "Name" },
-  { key: "stage", label: "Stage" },
-  { key: "rating", label: "Rating" },
-  { key: "needs", label: "Needs you" },
-  { key: "docs", label: "Docs" },
-  { key: "steps", label: "Steps" },
-  { key: "contact", label: "Last contact" },
-  { key: "votes", label: "Votes" },
-  { key: "source", label: "Source", narrowHidden: true },
-  { key: "added", label: "Added", narrowHidden: true },
-];
+type Sort = ListSort;
 
 const ratingRank = (a: ApplicationListItem) => (a.rating ? applicationRatings.indexOf(a.rating) : applicationRatings.length);
 
@@ -176,6 +163,8 @@ export default async function RoleCandidatesPage({
 
   const chips = chipsFor(page);
   const chip = chips.find((c) => c.key === one(search.chip)) ?? chips[0];
+  const showing = chips.filter((c) => c.key !== "needs-you");
+  const needsChip = chips.find((c) => c.key === "needs-you");
   const sortParam = one(search.sort);
   const sort: Sort = SORTS.includes(sortParam as Sort) ? (sortParam as Sort) : "stage";
   const desc = one(search.dir) === "desc";
@@ -232,152 +221,44 @@ export default async function RoleCandidatesPage({
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by stage">
-              {chips.map((c) => (
+            <div className="flex flex-wrap items-center gap-2">
+              <ShowingMenu options={showing} current={chip.key} href={(key) => href({ chip: key })} />
+              {needsChip ? (
                 <Link
-                  key={c.key}
-                  href={href({ chip: c.key })}
-                  aria-current={c.key === chip.key ? "true" : undefined}
+                  href={href({ chip: chip.key === "needs-you" ? "active" : "needs-you" })}
+                  aria-pressed={chip.key === "needs-you"}
                   className={`rounded-full border px-3 py-1 text-[13px] font-semibold no-underline ${
-                    c.key === chip.key
-                      ? "border-charcoal bg-charcoal text-white hover:border-espresso hover:bg-espresso"
-                      : "border-alabaster bg-white hover:border-charcoal"
+                    chip.key === "needs-you" ? "border-charcoal bg-charcoal text-white" : "border-terracotta bg-white text-espresso hover:bg-alabaster"
                   }`}
-                  data-testid="stage-chip"
+                  data-testid="needs-you-filter"
                 >
-                  {c.label}
-                  <b className="ml-1 font-bold tabular-nums">{c.count}</b>
+                  Needs you ({needsChip.count})
                 </Link>
-              ))}
+              ) : null}
             </div>
             <div className="flex flex-wrap gap-2">
               {addsCandidates ? <AddCandidateButton roleId={role.id} roleTitle={role.title} /> : null}
               {importButton}
             </div>
           </div>
-          <div className="overflow-x-auto rounded-md border border-alabaster bg-white">
-            <table className="w-full text-left text-sm">
-              <caption className="sr-only">Candidates for {role.title}</caption>
-              <thead>
-                <tr className="border-b-2 border-alabaster">
-                  {COLUMNS.map((c) => {
-                    const sorted = c.key === sort;
-                    return (
-                      <th
-                        key={c.key}
-                        scope="col"
-                        aria-sort={sorted ? (desc ? "descending" : "ascending") : undefined}
-                        className={`px-3 py-2.5 text-[13px] font-semibold whitespace-nowrap text-espresso ${c.narrowHidden ? "hidden md:table-cell" : ""}`}
-                      >
-                        <Link href={href({ sort: c.key, dir: sorted && !desc ? "desc" : "asc" })}>
-                          {c.label}
-                          <span aria-hidden="true" className={sorted ? "text-terracotta" : "text-[#b3a98f]"}>
-                            {sorted ? (desc ? " ↑" : " ↓") : " ↕"}
-                          </span>
-                        </Link>
-                      </th>
-                    );
-                  })}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((a) => (
-                  <tr
-                    key={a.id}
-                    className={`border-b border-alabaster last:border-b-0 ${a.outcome ? "text-[#6d6a66]" : ""}`}
-                    data-testid="candidate-row"
-                  >
-                    <td className="px-3 py-3">
-                      <Link href={`/roles/${role.id}/applications/${a.id}`} className="font-bold text-espresso underline-offset-4 hover:underline">
-                        {a.name}
-                      </Link>
-                      {a.hasEmail ? null : (
-                        <span className="ml-1.5" title="No email address: can't get messages" data-testid="no-email-marker">
-                          <span aria-hidden="true">⚠</span>
-                          <span className="sr-only">No email address</span>
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-3 py-3">
-                      {a.outcome ? (
-                        <>
-                          <OutcomeBadge outcome={a.outcome} /> <span className="text-[#6d6a66]">at {stageLabelText(a.stage)}</span>
-                        </>
-                      ) : (
-                        <StageName stage={a.stage} />
-                      )}
-                    </td>
-                    <td className="px-3 py-3">
-                      <RatingBadge rating={a.rating} />
-                    </td>
-                    <td className="px-3 py-3" data-testid="needs-you">
-                      <span className="flex flex-wrap gap-1">
-                        {(needsOf(a) ?? []).map((r) => (
-                          <NeedsYouChip key={r.key} label={r.label} />
-                        ))}
-                      </span>
-                    </td>
-                    <td className="px-3 py-3 tabular-nums" data-testid="document-count">
-                      {docCount(a)}
-                    </td>
-                    <td className="px-3 py-3 whitespace-nowrap tabular-nums" data-testid="step-count">
-                      {stepCount(a) ? stepProgressText(stepCount(a)!) : <span className="text-[#6d6a66]">—</span>}
-                    </td>
-                    <td className="px-3 py-3 tabular-nums" data-testid="last-contact">
-                      <LastContactCell contact={contactOf(a)} now={now} />
-                    </td>
-                    <td className="px-3 py-3" data-testid="votes">
-                      <VotesCell votes={votesOf(a)} now={now} />
-                    </td>
-                    <td className="hidden px-3 py-3 md:table-cell" data-testid="candidate-source">
-                      {a.source ?? <span className="text-[#6d6a66]">—</span>}
-                    </td>
-                    <td className="hidden px-3 py-3 tabular-nums md:table-cell">{formatDay(a.createdAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {rows.length === 0 ? <p className="px-3 py-4 text-sm text-[#6d6a66]">No candidates match this filter.</p> : null}
-          </div>
+          <CandidateList
+            roleId={role.id}
+            roleTitle={role.title}
+            rows={rows}
+            sort={sort}
+            desc={desc}
+            sortHref={(key, dir) => href({ sort: key, dir })}
+            now={now}
+            documentCount={docCount}
+            stepCount={stepCount}
+            contactOf={contactOf}
+            votesOf={votesOf}
+            needsOf={needsOf}
+          />
         </>
       )}
       {shareCard}
       <SavedMessage />
     </section>
-  );
-}
-
-/** E07-REQ-03: "2 of 3 done", and "· 1 sent" while a sent step is not done. */
-function stepProgressText(c: { completed: number; total: number; sent: number }): string {
-  return `${c.completed} of ${c.total} done${c.sent > 0 ? ` · ${c.sent} sent` : ""}`;
-}
-
-/** E05-REQ-26: the flag with the days since last contact, or the date of the last contact. */
-function LastContactCell({ contact, now }: { contact: LastContact | undefined; now: Date }) {
-  if (!contact) return null;
-  if (contact.noContact) {
-    return (
-      <span className={NO_CONTACT_CHIP} data-testid="no-contact-flag">
-        <span aria-hidden="true">⚠ </span>No reply in {dayCount(contact.daysSinceContact)}
-      </span>
-    );
-  }
-  return <span className="whitespace-nowrap">{formatChurchDate(contact.lastContactOn, now)}</span>;
-}
-
-/** E03-REQ-48: each current vote with its outcome and date, one per line ("Committee: Recommended · Dec 18"). */
-function VotesCell({ votes, now }: { votes: CurrentVotes | undefined; now: Date }) {
-  if (!votes) return null;
-  return (
-    <>
-      {voteBodies.map((body) => {
-        const v = votes[body];
-        return v ? (
-          <span key={body} className="block whitespace-nowrap" data-testid={`votes-${body}`}>
-            {voteBodyLabel(body)}: {voteOutcomeLabel(v.outcome)} · <span className="tabular-nums">{formatChurchDate(v.decidedOn, now)}</span>
-          </span>
-        ) : null;
-      })}
-    </>
   );
 }
