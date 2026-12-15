@@ -237,10 +237,8 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   await expect(chad.getByTestId("role-row").first()).toBeVisible();
   await expect(chad.getByText("Staff home")).toHaveCount(0);
   await expect(chad.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Roles" })).toHaveAttribute("href", "/roles");
-  // Close-out declined both open applications, so the default Active chip is empty; All lists them.
+  // Close-out declined both open applications; a Filled role opens on All (E07-REQ-74), so both show.
   await chad.goto(roleUrl);
-  await expect(chad.getByTestId("candidate-row")).toHaveCount(0);
-  await chad.goto(`${roleUrl}?chip=all`);
   await expect(chad.getByTestId("candidate-row")).toHaveCount(2);
   await expect(chad.getByTestId("candidate-row").filter({ hasText: "Declined" })).toHaveCount(2);
   await expect(chad.getByRole("button", { name: "Role status ▾" })).toHaveCount(0);

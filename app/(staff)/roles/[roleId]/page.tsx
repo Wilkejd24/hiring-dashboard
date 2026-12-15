@@ -62,6 +62,9 @@ function chipsFor(page: RolePage): Chip[] {
 const SORTS = ["name", "stage", "rating", "needs", "docs", "steps", "contact", "votes", "source", "added"] as const;
 type Sort = ListSort;
 
+const OUTCOME_ORDER = ["hired", "declined", "withdrew"] as const;
+const outcomeRank = (a: ApplicationListItem) => (a.outcome ? OUTCOME_ORDER.indexOf(a.outcome) : OUTCOME_ORDER.length);
+
 const ratingRank = (a: ApplicationListItem) => (a.rating ? applicationRatings.indexOf(a.rating) : applicationRatings.length);
 
 /** E03-REQ-48: furthest along first: Approved, Recommended, then any Declined vote, then no vote. */
@@ -140,7 +143,9 @@ export default async function RoleCandidatesPage({
   const manages = can(staff.appRole, "role.manage");
   const addsCandidates = can(staff.appRole, "candidate.manage") && acceptsCandidates(role.status);
   // E02-UX-28a: Import CSV on every role past Draft, Filled and Closed included.
-  const imports = can(staff.appRole, "candidate.import") && acceptsImport(role.status);
+  // Story 7.2 (E07-REQ-75): a Filled or Closed role has no tools for adding people.
+  const ended = role.status === "filled" || role.status === "closed";
+  const imports = can(staff.appRole, "candidate.import") && acceptsImport(role.status) && !ended;
   const importButton = imports ? (
     <Link href={`/roles/${role.id}/import`} className="rounded-md border border-charcoal bg-white px-3 py-1.5 text-sm font-semibold text-charcoal no-underline hover:bg-alabaster" data-testid="import-csv">
       Import CSV
@@ -163,7 +168,9 @@ export default async function RoleCandidatesPage({
   ) : null;
 
   const chips = chipsFor(page);
-  const chip = chips.find((c) => c.key === one(search.chip)) ?? chips[0];
+  // E07-REQ-74: a Filled or Closed role opens on All; every other role on Active.
+  const defaultChip = ended ? "all" : "active";
+  const chip = chips.find((c) => c.key === one(search.chip)) ?? chips.find((c) => c.key === defaultChip) ?? chips[0];
   const showing = chips.filter((c) => c.key !== "needs-you");
   const needsChip = chips.find((c) => c.key === "needs-you");
   const sortParam = one(search.sort);
@@ -176,11 +183,13 @@ export default async function RoleCandidatesPage({
   const votesOf = (a: ApplicationListItem) => page.votes[a.id];
   const needsOf = (a: ApplicationListItem) => page.needsYou[a.id];
   const rows = (chip.archived ? page.archivedApplications : page.applications).filter(chip.matches).sort(compare(sort, docCount, stepCount, contactOf, votesOf, needsOf));
+  // E07-REQ-74: on an ended role's All list, in the default order, Hired come first, then Declined, then Withdrew.
+  if (ended && chip.key === "all" && sort === "stage") rows.sort((a, b) => outcomeRank(a) - outcomeRank(b));
   if (desc) rows.reverse();
   const href = (next: { chip?: string; sort?: Sort; dir?: string }) => {
     const q = new URLSearchParams();
     const c = next.chip ?? chip.key;
-    if (c !== "active") q.set("chip", c);
+    if (c !== defaultChip) q.set("chip", c);
     const s = next.sort ?? sort;
     if (s !== "stage") q.set("sort", s);
     const d = next.dir ?? (desc ? "desc" : "asc");
@@ -226,7 +235,7 @@ export default async function RoleCandidatesPage({
               <ShowingMenu options={showing.map(({ key, label, count }) => ({ key, label, count }))} current={chip.key} hrefs={Object.fromEntries(showing.map((c) => [c.key, href({ chip: c.key })]))} />
               {needsChip ? (
                 <Link
-                  href={href({ chip: chip.key === "needs-you" ? "active" : "needs-you" })}
+                  href={href({ chip: chip.key === "needs-you" ? defaultChip : "needs-you" })}
                   aria-pressed={chip.key === "needs-you"}
                   className={`rounded-full border px-3 py-1 text-[13px] font-semibold no-underline ${
                     chip.key === "needs-you" ? "border-charcoal bg-charcoal text-white" : "border-terracotta bg-white text-espresso hover:bg-alabaster"
