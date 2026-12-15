@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { getRole, ROLE_NOT_FOUND, type ApplicationListItem, type RolePage } from "@/src/access/roles";
+import { getRole, ROLE_NOT_FOUND, type ApplicationListItem, type LastContact, type RolePage } from "@/src/access/roles";
 import { acceptsCandidates, acceptsImport, applicationRatings } from "@/src/hiring/model";
 import { stageLabelText } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
@@ -54,10 +54,15 @@ const COLUMNS: { key: Sort; label: string; narrowHidden?: boolean }[] = [
 const ratingRank = (a: ApplicationListItem) => (a.rating ? applicationRatings.indexOf(a.rating) : applicationRatings.length);
 
 /** E02-UX-25, 26: every column sorts; the default is stage order, then rating. */
+const contactRank = (a: ApplicationListItem, contact: (a: ApplicationListItem) => LastContact | undefined) =>
+  a.outcome ? 2 : contact(a)?.noContact ? 0 : 1;
+// No entry sorts last in its group.
+const contactDay = (a: ApplicationListItem, contact: (a: ApplicationListItem) => LastContact | undefined) => contact(a)?.lastContactOn ?? "9999-12-31";
+
 function compare(
   sort: Sort,
   docs: (a: ApplicationListItem) => number,
-  contactDay: (a: ApplicationListItem) => string,
+  contact: (a: ApplicationListItem) => LastContact | undefined,
 ): (a: ApplicationListItem, b: ApplicationListItem) => number {
   const byName = (a: ApplicationListItem, b: ApplicationListItem) => a.name.localeCompare(b.name);
   const byStage = (a: ApplicationListItem, b: ApplicationListItem) => (a.outcome ? 1 : 0) - (b.outcome ? 1 : 0) || a.stageOrder - b.stageOrder;
@@ -69,8 +74,9 @@ function compare(
     case "docs":
       return (a, b) => docs(a) - docs(b) || byName(a, b);
     case "contact":
-      // Ascending: the longest wait first.
-      return (a, b) => contactDay(a).localeCompare(contactDay(b)) || byName(a, b);
+      // Ascending: flagged first (longest wait first), then other open applications
+      // by last contact, then ended ones; descending reverses it.
+      return (a, b) => contactRank(a, contact) - contactRank(b, contact) || contactDay(a, contact).localeCompare(contactDay(b, contact)) || byName(a, b);
     case "source":
       return (a, b) => a.origin.localeCompare(b.origin) || byName(a, b);
     case "added":
@@ -90,9 +96,11 @@ export default async function RoleCandidatesPage({
   const { roleId } = await params;
   const search = await searchParams;
   const staff = await requireStaffSession();
+  // One "now" for the flag and the dates shown beside it.
+  const now = new Date();
   let page: RolePage | null;
   try {
-    page = await getRole(actorFromSession(staff), roleId);
+    page = await getRole(actorFromSession(staff), roleId, now);
   } catch (error) {
     if (isAccessRefused(error)) return <Refused />;
     throw error;
@@ -116,7 +124,7 @@ export default async function RoleCandidatesPage({
   const desc = one(search.dir) === "desc";
   const docCount = (a: ApplicationListItem) => page.documentCounts[a.id] ?? 0;
   const contactOf = (a: ApplicationListItem) => page.lastContact[a.id];
-  const rows = page.applications.filter(chip.matches).sort(compare(sort, docCount, (a) => contactOf(a)?.lastContactOn ?? ""));
+  const rows = page.applications.filter(chip.matches).sort(compare(sort, docCount, contactOf));
   if (desc) rows.reverse();
   const href = (next: { chip?: string; sort?: Sort; dir?: string }) => {
     const q = new URLSearchParams();
@@ -239,7 +247,7 @@ export default async function RoleCandidatesPage({
                       {docCount(a)}
                     </td>
                     <td className="px-3 py-3 tabular-nums" data-testid="last-contact">
-                      <LastContactCell contact={contactOf(a)} />
+                      <LastContactCell contact={contactOf(a)} now={now} />
                     </td>
                     <td className="hidden px-3 py-3 md:table-cell">
                       <OriginBadge origin={a.origin} />
@@ -258,7 +266,7 @@ export default async function RoleCandidatesPage({
 }
 
 /** E05-REQ-26: the flag with the days since last contact, or the date of the last contact. */
-function LastContactCell({ contact }: { contact: RolePage["lastContact"][string] | undefined }) {
+function LastContactCell({ contact, now }: { contact: LastContact | undefined; now: Date }) {
   if (!contact) return null;
   if (contact.noContact) {
     return (
@@ -267,5 +275,5 @@ function LastContactCell({ contact }: { contact: RolePage["lastContact"][string]
       </span>
     );
   }
-  return <span className="whitespace-nowrap">{formatChurchDate(contact.lastContactOn)}</span>;
+  return <span className="whitespace-nowrap">{formatChurchDate(contact.lastContactOn, now)}</span>;
 }

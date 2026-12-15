@@ -90,6 +90,33 @@ context:
 
 ## Review Triage Log
 
+### Pass 1 (2026-12-15) — lenses: blind-hunter, edge-case-hunter, verification-gap, intent-alignment
+
+Counts: medium 2, low 12, rejected 3, deferred 2, accepted deviation 1.
+
+| # | Finding (lens) | Verdict | Route | Evidence / action |
+|---|---|---|---|---|
+| 1 | Contact sort puts ended rows and missing dates above flagged waiting candidates; untested (blind, edge, vgap) | medium | patch | Comparator sorted by date only. Flagged first, outcome last; e2e sort test. |
+| 2 | Date picker max/default from the server's `today` block logging after Chicago midnight on an open page (edge) | medium | patch | Today computed client-side when the dialog opens; server still checks. |
+| 3 | A server `way` error is hidden when a date/note error also returns (blind) | low | patch | Fieldset gets its own field error. |
+| 4 | Empty state says "No messages yet." with logged contacts possible (blind) | low | patch | Wording covers both. |
+| 5 | Any past date (1900) accepted (blind, edge) | low | patch | Refuse dates over a year back; not "before the application", since imported hires had contact before their import. |
+| 6 | "This was the decision" may be ticked before an outcome (blind) | low | patch | Hint in the dialog; 5.4 defines the count. |
+| 7 | Church time zone defined twice (blind) | low | patch | One constant. |
+| 8 | "14+" hard-coded (blind) | low | patch | `NO_CONTACT_DAYS`. |
+| 9 | Contact-way labels copied into Hiring without a guard (blind) | low | patch | Key-equality test. |
+| 10 | List date label computed without the flag's `now` (blind) | low | patch | Same `now`. |
+| 11 | Messages and contacts never checked in date order together (vgap, blind) | low | patch | e2e case. |
+| 12 | Log contact without an email untested (vgap) | low | patch | e2e assertion. |
+| 13 | Shown dates never checked (vgap) | low | patch | e2e asserts Chicago date text. |
+| 14 | Interviewer refusal only tested at the access layer (intent) | low | reject | Same pattern as every other action; the button is absent in e2e. |
+| 15 | Roles-home count loads all open ids; bind-parameter limit (blind, edge) | low | reject | 2–3 hires a year; tens of applications. |
+| 16 | Note over 1,000 only by surrounding spaces is accepted trimmed (intent) | low | reject | Stored text is within the limit. |
+| 17 | Logged contacts can't be corrected (blind) | — | defer | Product gap; deferred-work entry; README notes it. |
+| 18 | `logged_contact` FK blocks deleting an application that has contacts (intent) | — | defer | E06 purge owns deletes; deferred-work entry. |
+| 19 | Three queries per list, not AD-28's one grouped query (intent) | — | accept | Same result; simpler to read; volume is tiny. |
+| 20 | Teardown fix absent from the diff (vgap) | false | reject | Already on main (same lines), so it no longer shows in the diff. |
+
 ## Design Notes
 
 - Flag style: Wheat warning chip like the no-email warning (`⚠ 15 days`) — DESIGN.md contrast rules; never colour alone (text says "No contact 15 days").
