@@ -65,7 +65,7 @@ async function addCandidate(page: Page, name: string) {
 }
 
 /** Opens the reason dialog from the Move menu (or Reopen…), checks the reason is required, and saves. */
-async function move(page: Page, item: { menu?: string; reopen?: boolean }, reason: string, verb: string) {
+async function move(page: Page, item: { menu?: string; reopen?: boolean; forward?: boolean }, reason: string, verb: string) {
   if (item.reopen) {
     await page.getByRole("button", { name: "Reopen…" }).click();
   } else {
@@ -74,9 +74,12 @@ async function move(page: Page, item: { menu?: string; reopen?: boolean }, reaso
   }
   const dialog = page.getByTestId("move-dialog");
   const button = dialog.getByRole("button", { name: verb, exact: true });
-  await expect(button).toBeDisabled();
-  await dialog.getByLabel("Reason").fill("   ");
-  await expect(button).toBeDisabled();
+  // E07-REQ-56, 57: a move to a later stage may go without a reason; every other move still needs one.
+  if (!item.forward) {
+    await expect(button).toBeDisabled();
+    await dialog.getByLabel("Reason").fill("   ");
+    await expect(button).toBeDisabled();
+  }
   await dialog.getByLabel("Reason").fill(reason);
   await button.click();
   await expect(dialog).toBeHidden();
@@ -259,7 +262,7 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
 
   // E02-REQ-27, 28: move Dana with a reason; the stage shows on the profile and the list.
   await hm.goto(danaUrl);
-  await move(hm, { menu: "Interview" }, "Strong theology, ready for the committee", "Move");
+  await move(hm, { menu: "Interview", forward: true }, "Strong theology, ready for the committee", "Move");
   await expect(hm.getByTestId("saved-message")).toHaveText("Moved to Interview");
   // E07-REQ-27, 28: past the first stage the Writeup shows; Committee waits for the last four stages.
   await expect(hm.getByTestId("writeup-card")).toBeVisible();
@@ -270,6 +273,24 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   await expect(history(hm).first().getByTestId("history-reason")).toHaveText("Strong theology, ready for the committee");
   await hm.getByRole("button", { name: "Move ▾" }).click();
   await expect(hm.getByRole("menuitem", { name: "Interview · current" })).toHaveAttribute("aria-disabled", "true");
+  await hm.keyboard.press("Escape");
+
+  // E07-REQ-56..58: a move to a later stage needs no reason and shows no quote; a move back still needs one.
+  await hm.goto(roleUrl);
+  await addCandidate(hm, "Fay Forward");
+  await hm.getByRole("button", { name: "Move ▾" }).click();
+  await hm.getByRole("menuitem", { name: "Interview", exact: true }).click();
+  const forward = hm.locator("[data-testid=move-dialog][open]");
+  await expect(forward.getByRole("button", { name: "Move", exact: true })).toBeEnabled();
+  await forward.getByRole("button", { name: "Move", exact: true }).click();
+  await expect(hm.getByTestId("saved-message")).toHaveText("Moved to Interview");
+  await expect(hm.getByTestId("profile-stage")).toHaveText("Interview");
+  await openTab(hm, "Activity");
+  await expect(history(hm).first()).toContainText(`${HM_NAME} moved to Interview`);
+  await expect(history(hm).first().getByTestId("history-reason")).toHaveCount(0);
+  await hm.getByRole("button", { name: "Move ▾" }).click();
+  await hm.getByRole("menuitem", { name: "Applied", exact: true }).click();
+  await expect(hm.locator("[data-testid=move-dialog][open]").getByRole("button", { name: "Move", exact: true })).toBeDisabled();
   await hm.keyboard.press("Escape");
 
   // E02-REQ-29, 30, 54, 55: decline Eli; Reopen… replaces Move; reopen with a reason.

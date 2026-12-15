@@ -98,7 +98,7 @@ export function setRating(
   });
 }
 
-/** E02-REQ-27, 28, 54: moves to another stage of the application's own version, with a reason. Event `application.stage_changed`. */
+/** E02-REQ-27, 28, 54, E07-REQ-56..58: moves to another stage of the application's own version; a reason is needed for a move back, optional going forward. Event `application.stage_changed`. */
 export function moveStage(actor: Actor | null, applicationId: string, input: unknown): Promise<ActionResult<{ stageId: string }>> {
   return gated(actor, {
     permission: "application.move",
