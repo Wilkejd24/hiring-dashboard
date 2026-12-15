@@ -417,6 +417,23 @@ describe("story 4.1: apply for an open role", () => {
     expect(store.keys()).toEqual([]);
   });
 
+  it("with TURNSTILE_SITE_KEY set the apply page renders the widget with data-action TURNSTILE_ACTION", async () => {
+    const { listed } = await setup();
+    vi.stubEnv("TURNSTILE_SITE_KEY", "site-key-123");
+    try {
+      const { renderToStaticMarkup } = await import("react-dom/server");
+      const { default: ApplyPage } = await import("@/app/(apply)/jobs/[roleId]/page");
+      const { TURNSTILE_ACTION } = await import("@/src/platform/captcha");
+      const html = renderToStaticMarkup(await ApplyPage({ params: Promise.resolve({ roleId: listed.id }) }));
+      const widget = html.match(/<div[^>]*class="cf-turnstile"[^>]*>/)?.[0] ?? "";
+      expect(widget).toContain('data-sitekey="site-key-123"');
+      expect(widget).toContain(`data-action="${TURNSTILE_ACTION}"`);
+      expect(TURNSTILE_ACTION).toBe("apply");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("E04-REQ-01, 39: the hiring manager sets the public fields; an interviewer is refused and recorded", async () => {
     const { hm, interviewer, listed } = await setup();
     const refused = await updateRolePublic(interviewer, listed.id, { publicDescription: "Hacked", takesApplications: false });
@@ -484,7 +501,7 @@ describe("the Turnstile adapter (AD-E4-4)", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     fetchSpy.mockResolvedValueOnce(Response.json({ success: false }));
     expect(await verifyHuman(TOKEN, IP)).toBe("failed");
-    fetchSpy.mockResolvedValueOnce(Response.json({ success: true }));
+    fetchSpy.mockResolvedValueOnce(Response.json({ success: true, hostname: "localhost", action: "apply" }));
     expect(await verifyHuman(TOKEN, IP)).toBe("passed");
     fetchSpy.mockResolvedValueOnce(new Response("oops", { status: 500 }));
     expect(await verifyHuman(TOKEN, IP)).toBe("unavailable");
@@ -495,6 +512,32 @@ describe("the Turnstile adapter (AD-E4-4)", () => {
     const printed = JSON.stringify(logs.flatMap((l) => l.mock.calls));
     expect(printed).not.toContain(TOKEN);
     expect(printed).not.toContain(IP);
+  });
+
+  it("siteverify must report BETTER_AUTH_URL's host and the apply action: a mismatch of either fails, both matching passes", async () => {
+    const { TURNSTILE_ACTION, verifyHuman } = await import("@/src/platform/captcha");
+    expect(TURNSTILE_ACTION).toBe("apply");
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "secret");
+    vi.stubEnv("TURNSTILE_SITE_KEY", "site");
+    vi.stubEnv("BETTER_AUTH_URL", "https://hiring.example.org");
+    const logs = (["error", "warn", "log", "info"] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => {}));
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    fetchSpy.mockResolvedValueOnce(Response.json({ success: true, hostname: "evil.example", action: "apply" }));
+    expect(await verifyHuman(TOKEN, IP)).toBe("failed");
+    fetchSpy.mockResolvedValueOnce(Response.json({ success: true, hostname: "hiring.example.org", action: "login" }));
+    expect(await verifyHuman(TOKEN, IP)).toBe("failed");
+    fetchSpy.mockResolvedValueOnce(Response.json({ success: true, hostname: "hiring.example.org" }));
+    expect(await verifyHuman(TOKEN, IP)).toBe("failed");
+    fetchSpy.mockResolvedValueOnce(Response.json({ success: true, hostname: "hiring.example.org", action: "apply" }));
+    expect(await verifyHuman(TOKEN, IP)).toBe("passed");
+    // An unset or unparsable BETTER_AUTH_URL skips only the hostname comparison.
+    vi.stubEnv("BETTER_AUTH_URL", "not a url");
+    fetchSpy.mockResolvedValueOnce(Response.json({ success: true, hostname: "anything.example", action: "apply" }));
+    expect(await verifyHuman(TOKEN, IP)).toBe("passed");
+    fetchSpy.mockResolvedValueOnce(Response.json({ success: true, hostname: "anything.example", action: "other" }));
+    expect(await verifyHuman(TOKEN, IP)).toBe("failed");
+    const printed = JSON.stringify(logs.flatMap((l) => l.mock.calls));
+    for (const secret of [TOKEN, IP, "evil.example", "hiring.example.org"]) expect(printed).not.toContain(secret);
   });
 });
 

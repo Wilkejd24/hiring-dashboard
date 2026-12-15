@@ -25,7 +25,10 @@ import {
 } from "@/src/hiring/intake";
 import { getDb, type Db, type Tx } from "@/src/platform/db";
 import { getFileStore, type FileStore } from "@/src/platform/files";
-import { turnstileSiteKey, verifyHuman } from "@/src/platform/captcha";
+import { TURNSTILE_ACTION, turnstileSiteKey, verifyHuman } from "@/src/platform/captcha";
+import { linkTargetTx } from "@/src/hiring/applicant-links";
+import { canEmailLinks, emailLinkTx, sendAfterResponse } from "./applicant";
+import type { QueuedSystemMessage } from "./messages";
 import { INTAKE_PRUNE_ACTOR, PUBLIC_ACTOR, recordSystemEvent } from "./index";
 
 /**
@@ -38,7 +41,7 @@ import { INTAKE_PRUNE_ACTOR, PUBLIC_ACTOR, recordSystemEvent } from "./index";
  */
 
 export type { PublicRole };
-export { INTAKE_CONFIRMATION, turnstileSiteKey };
+export { INTAKE_CONFIRMATION, TURNSTILE_ACTION, turnstileSiteKey };
 
 export const NOT_TAKING_APPLICATIONS = "This role isn't taking applications right now.";
 export const HUMAN_CHECK_FAILED = "We couldn't confirm you're a person. Try again.";
@@ -292,6 +295,7 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
     await cleanUp();
     if (isHiringInputError(error) && error.code === "duplicate_application") {
       // E04-REQ-10, 11: nothing new, and the same answer as a new application.
+      // Story 4.2: a fresh personal link is emailed for the existing application while its link would still work.
       const existing = error.details?.applicationId;
       await recordAuditEvent(getDb(), {
         actorUserId: null,
@@ -301,6 +305,20 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
         recordId: existing ?? null,
         details: { roleId, ...(existing ? { applicationId: existing } : {}), documentCount: 0, actor: PUBLIC_ACTOR.kind },
       });
+      let queued: QueuedSystemMessage | null = null;
+      if (existing && canEmailLinks()) {
+        try {
+          queued = await getDb().transaction(async (tx) => {
+            const target = await linkTargetTx(tx, existing, now);
+            if (!target?.alive) return null;
+            return (await emailLinkTx(tx, { applicationId: existing, roleTitle: target.roleTitle }, "repeat_application", now))?.queued ?? null;
+          });
+        } catch (linkError) {
+          // The repeat answers the same whatever happens to its link email.
+          console.error("applicant_link.repeat_failed", errorFields(linkError));
+        }
+      }
+      sendAfterResponse([queued]);
       return accepted();
     }
     if (isHiringInputError(error) && error.code === "role_not_accepting") {
