@@ -1,0 +1,144 @@
+# Epic 8: Welcome and onboarding. Table order is build order within each lane.
+# Lane 0: 1. Lane R (records): 2. Lane S (settings): 3. Lanes 0, R and S run in parallel after Epic 7.
+# Lane O (onboarding, serial): 4 (after 1 and 3), 5, 6, 7.
+# next_id = 8
+
+[[entry]]
+id = 1
+type = "story"
+title = "A clean Hired step"
+description = "Marking someone Hired asks for their start date, shows the works-with-minors check first, offers to close the role through its existing close-out, and warns if the person was hired before."
+verify = "On the preview on an iPhone, mark a test candidate Hired with a start date, untick Close this role, and see \"Hired · starts …\" in the header; on a second role, leave it ticked and finish the Filled close-out."
+covers = ["E08-REQ-01", "E08-REQ-02", "E08-REQ-03", "E08-REQ-04", "E08-REQ-05", "E08-REQ-06", "E08-REQ-07", "E08-REQ-08", "E08-REQ-09", "E08-REQ-54", "E08-REQ-55", "E08-REQ-56", "E08-REQ-57", "E08-REQ-58"]
+okrs = []
+invariants = ["INV-9"]
+context = ["docs/brand/DESIGN.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/epic-welcome-and-onboarding.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md"]
+after = ["epic-ux-overhaul"]
+hitl = false
+risk = "high"
+lane = "0"
+size = "M"
+migration = "Yes: new `onboarding` table (application_id unique, start_date, status, created_by, created_at) and history kinds `start_date_set`, `start_date_changed`."
+personal_data = "Low: the start date."
+files = ["db/migrations/<next>_onboarding.sql (new)", "src/hiring/schema.ts (onboarding table, history kinds)", "src/hiring/model.ts (history kinds)", "src/hiring/onboarding.ts (new: start date rules)", "src/hiring/moves.ts (hire path only)", "src/access/moves.ts (hire path only)", "src/access/onboarding.ts (new)", "app/(staff)/roles/[roleId]/applications/[applicationId]/move-menu.tsx (Hired dialog)", "app/(staff)/roles/[roleId]/applications/[applicationId]/hired-dialog.tsx (new)", "app/(staff)/roles/[roleId]/applications/[applicationId]/profile-header.tsx (\"Hired · starts {date}\" only)", "tests/integration/onboarding-hire.test.ts (new)", "tests/e2e/onboarding.spec.ts (new)"]
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Hired records kept"
+description = "A Hired application leaves the applicant purge, with a clear \"Kept: hired\" label, until the church's employment lawyer answers."
+verify = "On the preview, open Settings → Records: hired candidates show \"Kept: hired (pending the employment lawyer)\" and no purge date; declined ones still show theirs."
+covers = ["E08-REQ-10", "E08-REQ-11", "E08-REQ-12", "E08-REQ-13", "E08-REQ-54"]
+okrs = []
+invariants = ["INV-6", "INV-7", "INV-9"]
+context = ["docs/brand/DESIGN.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/epic-welcome-and-onboarding.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md"]
+after = ["epic-ux-overhaul"]
+hitl = false
+risk = "high"
+lane = "R"
+size = "S"
+migration = "No."
+personal_data = "No new data; keeps existing applicant data of hires longer."
+files = ["src/hiring/retention.ts (exemption setting and clock)", "src/hiring/purge.ts (only if the clock change needs it)", "app/(staff)/settings/records/** (label)", "app/(staff)/roles/[roleId]/applications/[applicationId]/records-card.tsx (label)", "tests/integration/retention.test.ts and purge tests"]
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Onboarding checklist templates"
+description = "The hiring manager keeps onboarding checklist templates under Settings → Onboarding, starting from an editable \"New staff member\" template."
+verify = "On the preview, open Settings → Onboarding on a laptop, edit the starter template, add a minors-only task with a PDF, and retire and restore a copy."
+covers = ["E08-REQ-14", "E08-REQ-15", "E08-REQ-16", "E08-REQ-17", "E08-REQ-18", "E08-REQ-19", "E08-REQ-20", "E08-REQ-21", "E08-REQ-54", "E08-REQ-58"]
+okrs = []
+invariants = ["INV-9"]
+context = ["docs/brand/DESIGN.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/epic-welcome-and-onboarding.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md"]
+after = ["epic-ux-overhaul"]
+hitl = false
+risk = "medium"
+lane = "S"
+size = "M"
+migration = "Yes: `onboarding_template`, `onboarding_template_task`, and `company_file` for task attachments."
+personal_data = "No."
+files = ["db/migrations/<next>_onboarding_templates.sql (new)", "src/hiring/schema.ts (template tables, company file)", "src/hiring/onboarding-templates.ts (new)", "src/access/onboarding-templates.ts (new)", "src/identity/permissions.ts (`onboarding.manage` for hiring manager and admin)", "app/(staff)/settings/onboarding/** (new)", "app/(staff)/settings/tabs.ts (one new tab)", "tests/integration/onboarding-templates.test.ts (new)", "tests/e2e/onboarding-templates.spec.ts (new)"]
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Start onboarding"
+description = "From a Hired profile the hiring manager starts onboarding from a template, edits that person's checklist, and staff tick or skip tasks until it reads Ready."
+verify = "On the preview on an iPhone, start onboarding for a test hire, skip one task with a reason, tick the rest due before the start, and see \"Ready\"."
+covers = ["E08-REQ-22", "E08-REQ-23", "E08-REQ-24", "E08-REQ-25", "E08-REQ-26", "E08-REQ-27", "E08-REQ-28", "E08-REQ-29", "E08-REQ-30", "E08-REQ-31", "E08-REQ-32", "E08-REQ-54", "E08-REQ-55", "E08-REQ-56"]
+okrs = ["OKR-4"]
+invariants = ["INV-7", "INV-9"]
+context = ["docs/brand/DESIGN.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/epic-welcome-and-onboarding.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md"]
+after = [1, 3]
+hitl = false
+risk = "medium"
+lane = "O"
+size = "M"
+migration = "Yes: `onboarding_task` table; `onboarding` gains template_id, status, cancelled_at and reason; history kinds for onboarding."
+personal_data = "No (task titles and states)."
+files = ["db/migrations/<next>_onboarding_tasks.sql (new)", "src/hiring/schema.ts (onboarding_task)", "src/hiring/onboarding.ts (copy, due dates, Ready)", "src/access/onboarding.ts", "app/(staff)/roles/[roleId]/applications/[applicationId]/onboarding-section.tsx (new)", "app/(staff)/roles/[roleId]/applications/[applicationId]/profile-tabs.tsx (one new section on Hired profiles)", "src/records/candidate-export.ts, src/records/system-export.ts (onboarding added)", "tests/integration/onboarding.test.ts (new)", "tests/e2e/onboarding.spec.ts"]
+refine = true
+
+[[entry]]
+id = 5
+type = "story"
+title = "Welcome page"
+description = "The hiring manager fills in the welcome details and sends the new hire a private link to a phone-friendly welcome page: when, where, who to ask for, what to bring and the first-day schedule."
+verify = "On the preview, send a welcome to your own email, open it on an iPhone in Safari, and read the arrival time, place, contact, what to bring and schedule without sideways scrolling."
+covers = ["E08-REQ-33", "E08-REQ-34", "E08-REQ-35", "E08-REQ-36", "E08-REQ-37", "E08-REQ-38", "E08-REQ-39", "E08-REQ-54", "E08-REQ-58"]
+okrs = []
+invariants = ["INV-2", "INV-3", "INV-8", "INV-9"]
+context = ["docs/brand/DESIGN.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/epic-welcome-and-onboarding.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md"]
+after = [4]
+hitl = false
+risk = "medium"
+lane = "O"
+size = "M"
+migration = "Yes: welcome fields on `onboarding`; `message_kind` value `welcome`; starter template \"Welcome\"."
+personal_data = "Yes, low: the new hire's email is used to send the link; logistics only."
+files = ["db/migrations/<next>_welcome.sql (new)", "src/hiring/schema.ts (welcome fields)", "src/comms/model.ts and src/comms/starter-templates.ts (kind and template)", "src/hiring/applicant-links.ts (welcome expiry)", "src/access/applicant.ts (welcome view read)", "app/(staff)/roles/[roleId]/applications/[applicationId]/welcome-editor.tsx (new)", "app/(apply)/my/page.tsx (Welcome view)", "app/(apply)/my/welcome.tsx (new)", "tests/integration/welcome.test.ts (new)", "tests/e2e/onboarding.spec.ts"]
+refine = true
+
+[[entry]]
+id = 6
+type = "story"
+title = "The new hire's own tasks"
+description = "On the welcome page the new hire reads and acknowledges documents, uploads files, gives their address and emergency contact, and ticks simple tasks."
+verify = "On the preview, as the test new hire on an iPhone, acknowledge the handbook, upload a photo and enter an emergency contact; as the hiring manager, see them on the profile."
+covers = ["E08-REQ-40", "E08-REQ-41", "E08-REQ-42", "E08-REQ-43", "E08-REQ-44", "E08-REQ-45", "E08-REQ-46", "E08-REQ-54"]
+okrs = []
+invariants = ["INV-8", "INV-9"]
+context = ["docs/brand/DESIGN.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/epic-welcome-and-onboarding.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md"]
+after = [5]
+hitl = false
+risk = "high"
+lane = "O"
+size = "M"
+migration = "Yes: storage for the details form (typed jsonb on `onboarding_task` or its own table) and `acknowledged_at`."
+personal_data = "**Yes, sensitive:** mailing address and an emergency contact's name and phone."
+files = ["db/migrations/<next>_new_hire_details.sql (new)", "src/hiring/schema.ts", "src/hiring/onboarding.ts (submissions)", "src/access/applicant.ts (new-hire submissions)", "app/(apply)/my/welcome-tasks/** (new)", "app/(staff)/roles/[roleId]/applications/[applicationId]/onboarding-section.tsx (show submissions)", "src/records/candidate-export.ts (details)", "tests/integration/new-hire-tasks.test.ts (new)", "tests/e2e/onboarding.spec.ts"]
+refine = true
+
+[[entry]]
+id = 7
+type = "story"
+title = "Due tasks and reminders"
+description = "Staff see their onboarding tasks due this week in Needs you, the home page lists onboardings not yet Ready, and the new hire gets two reminder emails before the start."
+verify = "On the preview, set a test hire's start date 7 days out with an open hire task, run the reminder job, and see the reminder arrive in your inbox and on the profile."
+covers = ["E08-REQ-47", "E08-REQ-48", "E08-REQ-49", "E08-REQ-50", "E08-REQ-51", "E08-REQ-52", "E08-REQ-53", "E08-REQ-54", "E08-REQ-57"]
+okrs = ["OKR-4"]
+invariants = ["INV-5", "INV-9"]
+context = ["docs/brand/DESIGN.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/epic-welcome-and-onboarding.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md"]
+after = [4, 5]
+hitl = false
+risk = "medium"
+lane = "O"
+size = "M"
+migration = "Yes: `reminders_sent` on `onboarding`; `message_kind` value `welcome_reminder`; starter template."
+personal_data = "Yes, low: reminder emails to the new hire."
+files = ["db/migrations/<next>_welcome_reminders.sql (new)", "src/hiring/needs-you.ts (onboarding reason)", "src/access/needs-you.ts", "app/(staff)/needs-you/needs-you-home.tsx", "src/hiring/onboarding-reminders.ts (new)", "app/internal/onboarding-reminders/route.ts (new, job token)", "worker.ts and wrangler.jsonc (third cron)", "src/comms/starter-templates.ts (reminder template)", "tests/integration/onboarding-reminders.test.ts (new)"]
+refine = true

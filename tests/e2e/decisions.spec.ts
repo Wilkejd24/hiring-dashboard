@@ -71,11 +71,13 @@ async function addCandidate(page: Page, roleUrl: string, name: string, email?: s
   return page.url();
 }
 
-async function end(page: Page, menu: "Decline…" | "Record hire…", verb: "Decline" | "Record hire") {
+async function end(page: Page, menu: "Decline…" | "Record hire…", verb: "Decline" | "Record hire", opts: { batch?: boolean } = {}) {
   await page.getByRole("button", { name: "Move ▾" }).click();
   await page.getByRole("menuitem", { name: menu, exact: true }).click();
   const dialog = page.getByTestId("move-dialog");
   await dialog.getByLabel("Reason").fill("Decided by the consistory");
+  // Story 13: a decline offers to tell the candidate now (the default) or to leave them for the batch.
+  if (opts.batch) await dialog.getByLabel("Add to the decision batch").check();
   await dialog.getByRole("button", { name: verb, exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByTestId("profile-outcome")).toBeVisible();
@@ -120,28 +122,35 @@ test("decline prompts a decision message; after close-out the readout counts who
 
   // E05-REQ-38: declining Dee (with an email) offers a decision message, opened with "Not moving forward".
   await hm.goto(deeUrl);
-  await end(hm, "Decline…", "Decline");
-  const prompt = hm.getByTestId("decision-prompt");
-  await expect(prompt).toBeVisible();
-  await expect(prompt).toContainText("Send a decision message?");
-  await expect(prompt).toContainText("Not moving forward");
-  await prompt.getByRole("button", { name: "Write decision message" }).click();
-  const send = hm.getByTestId("send-message-dialog");
-  await expect(send.getByLabel("Template")).toHaveValue(NOT_MOVING_FORWARD);
-  await expect(send.getByLabel("Subject")).toHaveValue(`Your application for ${ROLE}`);
-  await expect(send.getByLabel("Message")).toHaveValue(/^Hi Dee,\n/);
-  await expect(send.getByRole("radio", { name: "Decision" })).toBeChecked();
-  await send.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(send).toBeHidden();
+  // Story 13 (E07-REQ-50..52): the Decline dialog offers "Send the decision message now" (the default), filled and editable;
+  // confirming records the decline, then sends the message.
+  await hm.getByRole("button", { name: "Move ▾" }).click();
+  await hm.getByRole("menuitem", { name: "Decline…", exact: true }).click();
+  const decline = hm.getByTestId("move-dialog");
+  await expect(decline.getByLabel("Send the decision message now")).toBeChecked();
+  await expect(decline.getByLabel("Subject")).toHaveValue(`Your application for ${ROLE}`);
+  await expect(decline.getByLabel("Message", { exact: true })).toHaveValue(/^Hi Dee,\n/);
+  await decline.getByLabel("Reason").fill("Decided by the consistory");
+  await decline.getByRole("button", { name: "Decline", exact: true }).click();
+  await expect(decline).toBeHidden();
+  await expect(hm.getByTestId("decision-prompt")).toBeHidden();
   await openTab(hm, "Activity");
   await expect(hm.getByTestId("message-status")).toHaveText("Sent");
+  await expect(hm.getByTestId("history-entry").filter({ hasText: "declined Dee" })).toHaveCount(1);
 
-  // No email address: no prompt.
+  // E07-REQ-54: no email address: no choice, and the line says to log a contact.
   await hm.goto(benUrl);
-  await end(hm, "Decline…", "Decline");
+  await hm.getByRole("button", { name: "Move ▾" }).click();
+  await hm.getByRole("menuitem", { name: "Decline…", exact: true }).click();
+  await expect(hm.getByTestId("move-dialog").getByTestId("decline-no-email")).toHaveText("No email address — log a contact when you tell them.");
+  await expect(hm.getByTestId("decline-tell")).toHaveCount(0);
+  await hm.getByTestId("move-dialog").getByLabel("Reason").fill("Decided by the consistory");
+  await hm.getByTestId("move-dialog").getByRole("button", { name: "Decline", exact: true }).click();
+  await expect(hm.getByTestId("profile-outcome")).toBeVisible();
   await expect(hm.getByTestId("decision-prompt")).toBeHidden();
 
   // Record hire offers it with "Welcome aboard"; Cancel sends nothing.
+  const send = hm.getByTestId("send-message-dialog");
   await hm.goto(calUrl);
   await end(hm, "Record hire…", "Record hire");
   await expect(hm.getByTestId("decision-prompt")).toBeVisible();
@@ -233,7 +242,7 @@ test("decline prompts a decision message; after close-out the readout counts who
   // Ben (no email) and Fay are told by phone, logged as the decision: everyone told, no link.
   for (const url of [benUrl, fayUrl]) {
     await hm.goto(`${url}?tab=activity`);
-    await hm.getByTestId("messages-card").getByRole("button", { name: "Log contact" }).click();
+    await hm.getByTestId("activity").getByRole("button", { name: "Log contact" }).click();
     const log = hm.getByTestId("log-contact-dialog");
     await log.getByLabel("This was the decision").check();
     await log.getByRole("button", { name: "Log contact" }).click();
@@ -258,7 +267,7 @@ test("decline prompts a decision message; after close-out the readout counts who
   await expect(ivy.getByTestId("decision-readout-text")).toHaveText("Decision messages: 5 of 5 told · 5 within 5 business days");
   await expect(ivy.getByTestId("send-decisions-link")).toHaveCount(0);
   await ivy.goto(`${anaUrl}?tab=activity`);
-  await expect(ivy.getByTestId("messages-card")).toBeVisible();
+  await expect(ivy.getByTestId("activity")).toBeVisible();
   await expect(ivy.getByTestId("decision-prompt")).toHaveCount(0);
   await ivy.goto(`${roleUrl}/decisions`);
   await expect(ivy.getByTestId("refused")).toBeVisible();

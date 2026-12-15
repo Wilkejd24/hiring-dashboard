@@ -223,7 +223,7 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await expect(hm.getByTestId("saved-message")).toHaveText("Sent to Ignatius.");
   await expect(card.getByTestId("step-state").first()).toHaveText("To do");
   await openTab(hm, "Activity");
-  await expect(hm.getByTestId("history-card")).toContainText("sent the step “About you”");
+  await expect(hm.getByTestId("activity")).toContainText("sent the step “About you”");
   await openTab(hm, "Application");
   await expect.poll(async () => (await emailsTo(APPLICANT.email)).length).toBeGreaterThan(before);
   const email = (await emailsTo(APPLICANT.email)).at(-1)!;
@@ -268,7 +268,7 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await expect(answers).toContainText(ANSWER_2);
   await expect(card.getByTestId("step-row").first().getByRole("button", { name: "Ask again" })).toBeVisible();
   await openTab(hm, "Activity");
-  await expect(hm.getByTestId("history-card")).toContainText("Ignatius sent “About you”");
+  await expect(hm.getByTestId("activity")).toContainText("Ignatius sent “About you”");
   await hm.goto(`/roles/${roleId}`);
   await expect(hm.getByTestId("step-count").first()).toHaveText("1 of 3 done");
 
@@ -386,7 +386,7 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await expect(discRow.getByTestId("assessment-current")).toContainText(`Recorded by ${HM_NAME}`);
   await expect(discRow.getByTestId("assessment-earlier")).toContainText("Earlier (1)");
   await openTab(hm, "Activity");
-  await expect(hm.getByTestId("history-card")).toContainText("recorded an assessment result: DISC");
+  await expect(hm.getByTestId("activity")).toContainText("recorded an assessment result: DISC");
   await hm.goto(`/roles/${roleId}`);
   await expect(hm.getByTestId("step-count").first()).toHaveText("3 of 3 done");
 

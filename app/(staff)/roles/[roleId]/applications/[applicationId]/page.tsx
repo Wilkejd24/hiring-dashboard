@@ -23,11 +23,11 @@ import { ProfileTabs, type ProfileTab } from "./profile-tabs";
 import { CommitteeCard } from "./committee-card";
 import { DocumentsCard } from "./documents-card";
 import { AddEmailButton, DetailsEditButton } from "./details-edit-button";
-import { HistoryCard } from "./history-card";
 import { ProfileActions } from "./profile-header";
 import { SAFEGUARD_CHECKLIST } from "@/src/hiring/safeguard-checklist";
 import type { OfferedMove } from "./move-menu";
-import { MessagesCard } from "./messages-card";
+import { ActivityTimeline } from "./activity";
+import { buildActivity } from "./activity-model";
 import { NotesCard } from "./notes-card";
 import { RecordsCard } from "./records-card";
 import { RatingControl } from "./rating-control";
@@ -168,6 +168,7 @@ export default async function CandidateProfilePage({
       candidate={candidate}
       stages={app.ownStages}
       currentStageId={app.stage.stageId}
+      checklistOpen={app.checklist ? app.checklist.open : null}
     />
   );
 
@@ -365,7 +366,7 @@ export default async function CandidateProfilePage({
         tabs={[
           { id: "overview", label: "Overview" },
           { id: "application", label: "Application" },
-          { id: "activity", label: `Activity · ${app.history.length}` },
+          { id: "activity", label: `Activity · ${buildActivity({ notes: app.notes, messages, contacts, history: app.history }).length}` },
         ]}
       />
       <div id="profile-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="flex flex-col gap-4">
@@ -467,25 +468,23 @@ export default async function CandidateProfilePage({
         ) : null}
 
         {tab === "activity" ? (
-          <div className="flex flex-col gap-4 min-[760px]:grid min-[760px]:grid-cols-2 min-[760px]:items-start min-[760px]:gap-5">
-            <div className="flex flex-col gap-4">
-              <HistoryCard history={app.history} firstName={first} applied={app.origin === "applied"} />
-            </div>
-            <div className="flex flex-col gap-4">
-              <MessagesCard
-                applicationId={app.id}
-                messages={messages}
-                contacts={contacts}
-                hasOutcome={app.outcome !== null}
-                currentUserId={staff.userId}
-                isAdmin={staff.appRole === "admin"}
-                canSend={sends}
-                email={app.person.email}
-                firstName={first}
-              />
-              <NotesCard currentUserId={staff.userId} notes={app.notes} canWrite={can(staff.appRole, "note.write_own") && !app.archived} />
-            </div>
-          </div>
+          <ActivityTimeline
+            applicationId={app.id}
+            firstName={first}
+            applied={app.origin === "applied"}
+            currentUserId={staff.userId}
+            isAdmin={staff.appRole === "admin"}
+            notes={app.notes}
+            messages={messages}
+            contacts={contacts}
+            history={app.history}
+            steps={app.steps}
+            canSend={sends}
+            canSteps={can(staff.appRole, "candidate_step.manage") && !app.archived}
+            email={app.person.email}
+            canWriteNotes={can(staff.appRole, "note.write_own") && !app.archived}
+            hasOutcome={app.outcome !== null}
+          />
         ) : null}
       </div>
       <SavedMessage />

@@ -30,7 +30,7 @@ import { stageLabel, stageLabelText, stepsOf, type SetupDefinition } from "./set
  * AD-21), and the profile history (E02-REQ-32). Each operation takes an open
  * transaction and checks no app-role permission: callers reach them through
  * `src/access/moves.ts`. Each change appends its history entry in the same
- * transaction (AD-15). Every move, outcome and reopen needs a reason.
+ * transaction (AD-15). Every outcome, reopen and backward move needs a reason; a move to a later stage may have none (story 14).
  */
 
 export const REASON_MAX_LENGTH = 1000;
@@ -45,7 +45,18 @@ export const reasonField = z
 export const ratingSchema = z.object({
   rating: z.preprocess((v) => (v === "" || v === undefined ? null : v), z.enum(applicationRatings, { error: "Choose a rating." }).nullable()),
 });
-export const moveStageSchema = z.object({ stageId: z.uuid({ error: "Choose a stage." }), reason: reasonField });
+/**
+ * Story 14 (E07-REQ-56..58): a move to a later stage of the application's own setup version needs no reason; a move
+ * back still does (checked in `moveStageTx`, which knows the direction). Empty is stored as no reason.
+ */
+export const moveStageSchema = z.object({
+  stageId: z.uuid({ error: "Choose a stage." }),
+  reason: z
+    .string()
+    .trim()
+    .max(REASON_MAX_LENGTH, { error: "Keep the reason under 1,000 characters." })
+    .optional(),
+});
 export const reasonSchema = z.object({ reason: reasonField });
 
 type LockedApplication = {
@@ -144,7 +155,7 @@ export async function moveStageTx(
   tx: Tx,
   applicationId: string,
   actorUserId: string,
-  input: { stageId: string; reason: string },
+  input: { stageId: string; reason?: string },
 ): Promise<StageMove | null> {
   const app = await lockApplication(tx, applicationId);
   if (!app) return null;
@@ -154,6 +165,12 @@ export async function moveStageTx(
     throw new HiringInputError("stage_not_available", "That stage isn't in this candidate's setup version. Reload the page and try again.");
   }
   if (target.id === app.stageId) throw new HiringInputError("same_stage", `The candidate is already in ${target.name}.`);
+  // E07-REQ-56, 57: a later stage in the application's own version may go without a reason; a move back (or from a removed stage) may not.
+  const reason = input.reason?.trim() ? input.reason.trim() : null;
+  const from = app.definition.stages.findIndex((s) => s.id === app.stageId);
+  const to = app.definition.stages.findIndex((s) => s.id === target.id);
+  const forward = from >= 0 && to > from;
+  if (!forward && reason === null) throw new HiringInputError("invalid_input", "Enter a reason.", { reason: "Enter a reason." });
   await tx.update(schema.application).set({ stageId: target.id, updatedAt: new Date() }).where(eq(schema.application.id, applicationId));
   await appendHistoryTx(tx, {
     applicationId,
@@ -161,7 +178,7 @@ export async function moveStageTx(
     kind: "stage_changed",
     fromValue: app.stageId,
     toValue: target.id,
-    reason: input.reason,
+    reason,
   });
   return { applicationId, roleId: app.roleId, fromStageId: app.stageId, toStageId: target.id };
 }

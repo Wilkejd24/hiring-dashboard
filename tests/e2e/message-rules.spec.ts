@@ -65,11 +65,13 @@ async function addCandidate(page: Page, roleUrl: string, name: string, email: st
   return page.url();
 }
 
-async function end(page: Page, menu: "Decline…" | "Record hire…", verb: "Decline" | "Record hire") {
+async function end(page: Page, menu: "Decline…" | "Record hire…", verb: "Decline" | "Record hire", opts: { batch?: boolean } = {}) {
   await page.getByRole("button", { name: "Move ▾" }).click();
   await page.getByRole("menuitem", { name: menu, exact: true }).click();
   const dialog = page.getByTestId("move-dialog");
   await dialog.getByLabel("Reason").fill("Decided by the consistory");
+  // Story 13: a decline offers to tell the candidate now (the default) or to leave them for the batch.
+  if (opts.batch) await dialog.getByLabel("Add to the decision batch").check();
   await dialog.getByRole("button", { name: verb, exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByTestId("profile-outcome")).toBeVisible();
@@ -116,10 +118,6 @@ test("reopened then hired is untold; no Welcome aboard starts empty; unconfirmed
     // Rae: declined and told.
     await hm.goto(raeUrl);
     await end(hm, "Decline…", "Decline");
-    await hm.getByTestId("decision-prompt").getByRole("button", { name: "Write decision message" }).click();
-    const send = hm.getByTestId("send-message-dialog");
-    await send.getByRole("button", { name: "Send", exact: true }).click();
-    await expect(send).toBeHidden();
     await openTab(hm, "Activity");
     await expect(hm.getByTestId("message-status")).toHaveText("Sent");
 
@@ -135,6 +133,7 @@ test("reopened then hired is untold; no Welcome aboard starts empty; unconfirmed
     await expect(prompt).toBeVisible();
     await expect(prompt).toContainText("There's no template for this decision, so the message opens empty for you to write.");
     await prompt.getByRole("button", { name: "Write decision message" }).click();
+    const send = hm.getByTestId("send-message-dialog");
     await expect(send.getByLabel("Template")).toHaveValue("");
     await expect(send.getByLabel("Subject")).toHaveValue("");
     await expect(send.getByLabel("Message")).toHaveValue("");
@@ -144,8 +143,7 @@ test("reopened then hired is untold; no Welcome aboard starts empty; unconfirmed
 
     // Sol: declined an hour ago; a decision message Sending for 11 minutes (not confirmed).
     await hm.goto(solUrl);
-    await end(hm, "Decline…", "Decline");
-    await hm.getByTestId("decision-prompt").getByRole("button", { name: "Not now" }).click();
+    await end(hm, "Decline…", "Decline", { batch: true });
     await pool.query(`UPDATE application SET decided_at = now() - interval '1 hour' WHERE id = $1`, [solId]);
     const stuck = uuidv7();
     await pool.query(
@@ -186,7 +184,7 @@ test("reopened then hired is untold; no Welcome aboard starts empty; unconfirmed
 
     // E05-REQ-47, 48: Rae's call logged on the wrong day and not ticked; corrected with a reason.
     await hm.goto(`${raeUrl}?tab=activity`);
-    await hm.getByTestId("messages-card").getByRole("button", { name: "Log contact" }).click();
+    await hm.getByTestId("activity").getByRole("button", { name: "Log contact" }).click();
     const log = hm.getByTestId("log-contact-dialog");
     const today = await log.getByLabel("Date").inputValue();
     await log.getByRole("button", { name: "Log contact" }).click();
@@ -221,10 +219,21 @@ test("reopened then hired is untold; no Welcome aboard starts empty; unconfirmed
        VALUES ($1, $2, 'decision', 'rae.reopened.e2e@example.org', 'Welcome late', 'Welcome.', 'failed', 'refused', 1, $3, now(), now())`,
       [late, raeId, late],
     );
+    // E07-REQ-41: a step email with a personal link that was never confirmed is not resent, and the row says so.
+    const linkId = uuidv7();
+    await pool.query(
+      `INSERT INTO message (id, application_id, kind, to_email, subject, body, status, attempts, redacted, idempotency_key, created_at, updated_at)
+       VALUES ($1, $2, 'step_sent', 'rae.reopened.e2e@example.org', 'A next step', 'Open [personal link]', 'sending', 1, true, $3, now() - interval '12 minutes', now() - interval '12 minutes')`,
+      [linkId, raeId, linkId],
+    );
     await hm.goto(`${raeUrl}?tab=activity`);
     const lateRow = hm.getByTestId("message").filter({ hasText: "Welcome late" });
     await expect(lateRow.getByTestId("message-retry-blocked")).toHaveText("Not sent again: this candidate was already told.");
     await expect(lateRow.getByRole("button", { name: "Try again" })).toHaveCount(0);
+    await expect(hm.getByTestId("message-stuck-link")).toHaveText(
+      "We couldn't confirm this email arrived. It held Rae's personal link, so we don't resend it.",
+    );
+    await expect(hm.getByRole("button", { name: "Try again" })).toHaveCount(0);
 
     // D12, E05-REQ-49: another hiring manager sees no Correct on Rhea's contact; an admin does.
     const other = await (await browser.newContext()).newPage();

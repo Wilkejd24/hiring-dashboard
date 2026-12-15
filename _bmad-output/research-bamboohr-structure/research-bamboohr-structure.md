@@ -8,7 +8,7 @@ status: final
 preset: 'standard'
 validation: 'normal'
 created: '2026-12-15'
-updated: '2026-12-15'
+updated: '2026-12-15 (decisions recorded)'
 ---
 
 # What BambooHR's help centre teaches us about building our own
@@ -58,7 +58,9 @@ BambooHR's help centre shows none of these, and its background checks come from 
 
 **What not to build.** Payroll, benefits enrollment, tax filing, time clocks and performance reviews. These are large, heavily regulated or both. A church of our size is better served by buying them or keeping its current provider. Our own PRD already says "never" to payroll, benefits and a full HR system.
 
-**Decisions only you can make** (details in [Decisions for the hiring manager](#decisions-for-the-hiring-manager)):
+**Decided 2026-12-15:** hiring plus onboarding only; onboarding planned now as Epic 8; offer letters stay in Word; stage emails are suggested, never sent automatically; replies keep going to the sender; a hire's record is kept out of the applicant purge until the lawyer answers. See [Decisions made](#decisions-made-hiring-manager-2026-12-15-relayed-by-bmad-hq).
+
+**The questions as they were put** (details in [Decisions for the hiring manager](#decisions-for-the-hiring-manager)):
 
 1. How far beyond hiring "in-house alternative" should go.
 2. Whether to start onboarding now or after the first real hire.
@@ -319,6 +321,19 @@ Borrow these structural ideas, not BambooHR's breadth:
 8. **Retention versus an employee file** (section B). Applicant purge (INV-6) and a hired person's file pull in opposite directions. This needs an answer before onboarding stores anything.
 
 ---
+
+## Decisions made (hiring manager, 2026-12-15, relayed by BMad HQ)
+
+| # | Question | Decision | Where it went |
+|---|---|---|---|
+| 1 | Scope of "in-house alternative" | **Hiring plus onboarding only.** Never payroll, benefits, time clocks, performance reviews, compensation or e-signature. Basic staff records are out for now. | PRD Scope (In now / Later / Never) |
+| 2 | When to start onboarding | **Plan it now**, so it is ready to build straight after Epic 7. | Epic 8, Welcome and onboarding |
+| 3 | Offer letters | **Keep them in Word.** Upload the signed copy to the candidate's profile; the existing document upload already accepts PDF and Word. | PRD Scope; no story needed |
+| 4 | Stage-change emails | **Suggest the template only. Never auto-send.** | Epic 9, Hiring polish |
+| 5 | Candidate replies | **Keep them going to the sender's inbox** (E05 D2 stands). This was the analyst's recommendation; the hiring manager was not asked. | No change |
+| 6 | Retention of a hire's file | **On the lawyer's list (OQ-4).** Until then, the hire's record is exempt from the applicant purge. | PRD OQ-4, INV-6; Epic 8 story 2 |
+
+The questions as they were put to the hiring manager follow, kept for the record.
 
 ## Decisions for the hiring manager
 

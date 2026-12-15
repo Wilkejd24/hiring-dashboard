@@ -69,7 +69,7 @@ export function NotesCard({
   );
 }
 
-function NoteRow({
+export function NoteRow({
   note,
   own,
   editing,

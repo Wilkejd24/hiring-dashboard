@@ -219,7 +219,7 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   await openTab(hm, "Application");
   await expect(hm.getByTestId("documents-card")).toContainText(RESUME_NAME);
   await openTab(hm, "Activity");
-  await expect(hm.getByTestId("history-card")).toContainText(`Theodora applied`);
+  await expect(hm.getByTestId("activity")).toContainText(`Theodora applied`);
   await openTab(hm, "Application");
 
   // E04-REQ-20, INV-8 (story 4.6): a document the hiring manager uploads is not on the applicant's page.
