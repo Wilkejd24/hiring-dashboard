@@ -145,6 +145,26 @@ test("the hiring manager sends an edited templated message; it shows Sent and in
   const [mail] = await emailsTo(CANDIDATE_EMAIL);
   expect(mail).toMatchObject({ subject: "A quick update", text: body, replyTo: HM_EMAIL });
 
+  // Story 6.10: a message stuck Sending 23 hours or more is sent again only after confirming, with a new key.
+  const { rows: stuckRows } = await pool.query<{ id: string }>(
+    `UPDATE message SET status = 'sending', sent_at = NULL, provider_id = NULL, updated_at = now() - interval '30 hours'
+     WHERE subject = 'A quick update' RETURNING id`,
+  );
+  const stuckId = stuckRows[0].id;
+  await hm.reload();
+  await expect(row.getByTestId("message-unconfirmed")).toHaveText("Not confirmed: this message may have reached the candidate.");
+  await expect(row.getByRole("button", { name: "Try again" })).toHaveCount(0);
+  await row.getByRole("button", { name: "Send again" }).click();
+  const resend = hm.getByTestId("resend-dialog");
+  const confirmResend = resend.getByRole("button", { name: "Send again" });
+  await expect(confirmResend).toBeDisabled();
+  await resend.getByLabel("I've checked the candidate didn't receive it").check();
+  await confirmResend.click();
+  await expect(resend).toBeHidden();
+  await expect(row.getByTestId("message-status")).toHaveText("Sent");
+  await expect.poll(async () => (await emailsTo(CANDIDATE_EMAIL)).length).toBe(2);
+  expect((await emailsTo(CANDIDATE_EMAIL))[1]).toMatchObject({ subject: "A quick update", idempotencyKey: `${stuckId}/2` });
+
   // D7: the interviewer sees the message but has no Send message.
   const ivy = await (await browser.newContext()).newPage();
   await signIn(ivy, IVY_EMAIL);
