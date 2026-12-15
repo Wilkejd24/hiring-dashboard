@@ -9,9 +9,9 @@ import { getApplication } from "@/src/access/candidates";
 import { issueDocumentLink, listDocuments } from "@/src/access/documents";
 import { INTAKE_CONFIRMATION } from "@/src/access/public";
 import { getRole, updateRolePublic } from "@/src/access/roles";
-import { saveSteps, sendStep } from "@/src/access/steps";
+import { reopenStep, saveSteps, sendStep } from "@/src/access/steps";
 import { message } from "@/src/comms/schema";
-import { document } from "@/src/core/schema";
+import { document, documentText } from "@/src/core/schema";
 import { checkResultFile } from "@/src/core/document-types";
 import { checkIntroVideo } from "@/src/hiring/answers";
 import {
@@ -30,7 +30,7 @@ import { stepRefusals } from "@/src/hiring/steps";
 import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
 import { setHumanCheckForTests } from "@/src/platform/captcha";
 import { getDb } from "@/src/platform/db";
-import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
+import { memoryFileStore, setFileStoreForTests, type FileStore } from "@/src/platform/files";
 import { actorFor, addUser, auditEvents, clearEmails, nonIdDetails, openRole, readEmails, resetDatabase } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
 
@@ -188,6 +188,11 @@ describe("story 4.4: the assessments module (pure)", () => {
       fields: { a_clifton_strengths_themes: "Choose from the 34 CliftonStrengths themes." },
     });
     expect(checkAssessments({ a_clifton_strengths_themes_1: "Woo", a_clifton_strengths_themes_2: "Woo" })).toMatchObject({ ok: false });
+    // Gaps would renumber ranks silently: refused.
+    expect(checkAssessments({ a_clifton_strengths_themes_1: "Achiever", a_clifton_strengths_themes_3: "Learner", a_clifton_strengths_themes_5: "Woo" })).toEqual({
+      ok: false,
+      fields: { a_clifton_strengths_themes: "Fill in the themes in order, without gaps." },
+    });
     // "Other" needs a name once it has anything; notes only and a file only count as results; nothing at all is not stored.
     expect(checkAssessments({ a_other_result: "INFJ" })).toMatchObject({ ok: false, fields: { a_other_name: "Name the assessment." } });
     expect(checkAssessments({ a_disc_notes: "Lost the report" })).toMatchObject({ ok: true, results: [{ assessment: "disc", fields: {}, notes: "Lost the report" }] });
@@ -450,8 +455,8 @@ describe("story 4.4: intro video and assessments", () => {
     expect(current).toMatchObject({ supersededAt: null, fields: { primary: "I", secondary: "S" }, source: "staff", recordedBy: hm.userId });
     const history = await getDb().select().from(applicationHistory).where(eq(applicationHistory.applicationId, applicationId));
     expect(history.filter((h) => h.kind === "assessment_recorded").map((h) => [h.actorUserId, h.toValue])).toEqual([
-      [hm.userId, "disc"],
-      [hm.userId, "disc"],
+      [hm.userId, "DISC"],
+      [hm.userId, "DISC"],
     ]);
     const shown = await getDb().transaction((tx) => listHistoryTx(tx, applicationId));
     expect(shown.filter((h) => h.kind === "assessment_recorded").map((h) => h.to)).toEqual(["DISC", "DISC"]);
@@ -556,5 +561,139 @@ describe("story 4.4: intro video and assessments", () => {
       ["intro_video", "to_do"],
       ["assessments", "to_do"],
     ]);
+  });
+
+  async function rawStepPost(stepId: string, body: Uint8Array, type: string, token: string, length = String(body.byteLength)) {
+    const response = await stepRoute(
+      new Request(`${TEST_BASE_URL}/my/steps/${stepId}`, {
+        method: "POST",
+        headers: { host: "localhost:3000", origin: TEST_BASE_URL, "content-type": type, "content-length": length, cookie: `hd_applicant=${token}` },
+        body: body as Uint8Array<ArrayBuffer>,
+      }),
+      { params: Promise.resolve({ stepId }) },
+    );
+    return { status: response.status, body: await response.json() };
+  }
+
+  it("review: an assessments step takes a 3 MB PDF; over 30 MiB is 413; a named empty file and too many fields are refused; the file's text task runs", async () => {
+    const { hm, steps, applicationId } = await setup();
+    const token = await sendAndOpen(hm, applicationId, steps[1].id);
+    expect(await postAssessments(steps[1].id, { a_disc_primary: "D" }, { a_disc_file: fileOf(new Uint8Array(0), "empty.pdf") }, token)).toMatchObject({
+      status: 400,
+      body: { error: { fields: { a_disc_file: '"empty.pdf" is empty.' } } },
+    });
+    const many = new FormData();
+    for (let i = 1; i <= 61; i++) many.set(`a_clifton_strengths_themes_${i}`, "Woo");
+    const encoded = await multipart(many);
+    expect(await rawStepPost(steps[1].id, encoded.body, encoded.type, token)).toEqual({ status: 400, body: { ok: false, error: { code: "too_many_fields", message: "Too many assessment fields." } } });
+    const tiny = await multipart(new FormData());
+    expect(await rawStepPost(steps[1].id, tiny.body, tiny.type, token, String(31_457_281))).toEqual({
+      status: 413,
+      body: { ok: false, error: { code: "too_large", message: "Your files add up to more than 30 MB. Send fewer or smaller files." } },
+    });
+    tasks.length = 0;
+    expect(await postAssessments(steps[1].id, { a_disc_primary: "D" }, { a_disc_file: fileOf(pdfOf(3 * 1024 * 1024), SECRETS.pdfName) }, token)).toEqual({ status: 200, body: { ok: true } });
+    const [result] = await getDb().select().from(assessmentResult);
+    expect(result.documentId).toEqual(expect.any(String));
+    expect(tasks.length).toBeGreaterThan(0);
+    await runTasks();
+    expect(await getDb().select().from(documentText).where(eq(documentText.documentId, result.documentId!))).toHaveLength(1);
+  });
+
+  it("review: the apply form's 413 says the files add up to more than 30 MB; too many assessment fields is a 400", async () => {
+    const { role } = await listedRole();
+    const response = await applyRoute(
+      new Request(`${TEST_BASE_URL}/jobs/${role.id}/apply`, {
+        method: "POST",
+        headers: { host: "localhost:3000", origin: TEST_BASE_URL, "content-type": "multipart/form-data; boundary=x", "content-length": String(31_457_281) },
+        body: "--x--",
+      }),
+      { params: Promise.resolve({ roleId: role.id }) },
+    );
+    expect(response.status).toBe(413);
+    expect((await response.json()).error.message).toBe("Your files add up to more than 30 MB. Send fewer or smaller files.");
+    const fields: Record<string, string> = {};
+    for (let i = 1; i <= 61; i++) fields[`a_clifton_strengths_themes_${i}`] = "Woo";
+    expect(await apply(role.id, fields)).toMatchObject({ status: 400, body: { error: { code: "too_many_fields", message: "Too many assessment fields." } } });
+    expect(await apply(role.id, { a_disc_primary: "D" }, { a_disc_file: fileOf(new Uint8Array(0), "empty.pdf") })).toMatchObject({
+      status: 400,
+      body: { error: { fields: { a_disc_file: '"empty.pdf" is empty.' } } },
+    });
+    expect(await getDb().select().from(application)).toEqual([]);
+  });
+
+  it("review: Other MBTI from the form, then staff record Other mbti: the first is superseded (supersededCount 1); history labels", async () => {
+    const { hm, applicationId } = await setup({ a_other_name: "MBTI", a_other_result: SECRETS.otherResult, a_enneagram_type: "2" });
+    expect(await recordAssessment(hm, applicationId, { assessment: "other", fields: { a_other_name: "mbti", a_other_result: "ENFP" } })).toMatchObject({ ok: true, data: { supersededCount: 1 } });
+    expect((await getDb().select().from(assessmentResult)).filter((r) => r.assessment === "other" && r.supersededAt === null).map((r) => r.otherName)).toEqual(["mbti"]);
+    expect((await recordAssessment(hm, applicationId, { assessment: "enneagram", fields: { a_enneagram_type: "3" } })).ok).toBe(true);
+    const shown = await getDb().transaction((tx) => listHistoryTx(tx, applicationId));
+    expect(shown.filter((h) => h.kind === "assessment_recorded").map((h) => h.to)).toEqual(["Enneagram", "Other (mbti)"]);
+  });
+
+  it("review: staff Correct keeps the corrected result's file; Correct of Other with an edited name supersedes it; a stale id is refused", async () => {
+    const { hm, applicationId } = await setup(
+      { a_enneagram_type: "4", a_other_name: SECRETS.otherName, a_other_result: SECRETS.otherResult },
+      { a_enneagram_file: fileOf(PDF, SECRETS.pdfName) },
+    );
+    const rows = await getDb().select().from(assessmentResult);
+    const enn = rows.find((r) => r.assessment === "enneagram")!;
+    const other = rows.find((r) => r.assessment === "other")!;
+    const corrected = await recordAssessment(hm, applicationId, { assessment: "enneagram", fields: { a_enneagram_type: "4", a_enneagram_wing: "3" }, corrects: enn.id });
+    expect(corrected).toMatchObject({ ok: true, data: { supersededCount: 1 } });
+    const [now] = await getDb().select().from(assessmentResult).where(eq(assessmentResult.id, corrected.ok ? corrected.data.resultId : ""));
+    expect(now).toMatchObject({ documentId: enn.documentId, source: "staff", fields: { type: 4, wing: 3 } });
+    expect(enn.documentId).toEqual(expect.any(String));
+    const renamed = await recordAssessment(hm, applicationId, { assessment: "other", fields: { a_other_name: "Renamed test", a_other_result: "x" }, corrects: other.id });
+    expect(renamed).toMatchObject({ ok: true, data: { supersededCount: 1 } });
+    const live = (await getDb().select().from(assessmentResult)).filter((r) => r.assessment === "other" && r.supersededAt === null);
+    expect(live.map((r) => r.otherName)).toEqual(["Renamed test"]);
+    // The old id is no longer live: refused, nothing stored.
+    expect(await recordAssessment(hm, applicationId, { assessment: "enneagram", fields: { a_enneagram_type: "5" }, corrects: enn.id })).toMatchObject({ ok: false, error: { code: "not_live" } });
+    expect(await getDb().select().from(assessmentResult)).toHaveLength(4);
+  });
+
+  it("review: a step storage failure is 503 storage_failed: no keys, no results, no submission, the step still To do", async () => {
+    const { hm, steps, applicationId } = await setup();
+    const token = await sendAndOpen(hm, applicationId, steps[1].id);
+    const failing: FileStore = { ...memoryFileStore(), put: async () => { throw new Error("storage down"); } };
+    setFileStoreForTests(failing);
+    expect(await postAssessments(steps[1].id, { a_disc_primary: "D" }, { a_disc_file: fileOf(PDF, SECRETS.pdfName) }, token)).toMatchObject({
+      status: 503,
+      body: { ok: false, error: { code: "storage_failed" } },
+    });
+    expect(store.keys()).toHaveLength(1); // the resume only
+    expect(await getDb().select().from(assessmentResult)).toEqual([]);
+    expect(await getDb().select().from(stepSubmission)).toEqual([]);
+    const [row] = await getDb().select().from(candidateStep).where(eq(candidateStep.stepId, steps[1].id));
+    expect(row.status).toBe("sent");
+  });
+
+  it("review: Ask again on an assessments step, resubmitted without DISC: the earlier DISC is superseded", async () => {
+    const { hm, steps, applicationId } = await setup();
+    const token = await sendAndOpen(hm, applicationId, steps[1].id);
+    expect((await postAssessments(steps[1].id, { a_disc_primary: "D", a_enneagram_type: "1" }, {}, token)).status).toBe(200);
+    expect((await reopenStep(hm, applicationId, steps[1].id)).ok).toBe(true);
+    await runTasks();
+    const again = await lastToken();
+    expect((await postAssessments(steps[1].id, { a_enneagram_type: "2" }, {}, again)).status).toBe(200);
+    const live = (await getDb().select().from(assessmentResult)).filter((r) => r.supersededAt === null);
+    expect(live.map((r) => [r.assessment, r.fields])).toEqual([["enneagram", { type: 2 }]]);
+  });
+
+  it("review: a multipart post to a questionnaire step is step_not_answerable (before any field check)", async () => {
+    const { hm } = await people();
+    const role = await openRole(hm, "Youth Pastor");
+    await updateRolePublic(hm, role.id, { publicDescription: "Lead our youth.", takesApplications: true });
+    const q: CandidateStep = { id: uuidv7(), kind: "questionnaire", title: "Q", instructions: "", openOnApply: false, questions: [{ id: uuidv7(), label: "Why?", help: "", required: false, long: false }] };
+    await saveSteps(hm, role.id, { candidateSteps: [q], formQuestions: [] });
+    expect((await apply(role.id)).status).toBe(200);
+    const [app] = await getDb().select().from(application).where(eq(application.roleId, role.id));
+    const token = await sendAndOpen(hm, app.id, q.id);
+    expect(await postAssessments(q.id, { a_enneagram_type: "10" }, { a_disc_file: fileOf(PDF, SECRETS.pdfName) }, token)).toMatchObject({
+      status: 409,
+      body: { error: { code: "step_not_answerable" } },
+    });
+    expect(store.keys()).toHaveLength(1);
   });
 });

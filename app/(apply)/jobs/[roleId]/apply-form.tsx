@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { acceptsApplicationFileByName, acceptsResultFileByName, APPLICATION_FILE_ACCEPT, APPLICATION_FILE_HINT } from "@/src/core/document-types";
 import { assessmentFileField, assessmentKeys } from "@/src/hiring/assessments";
 import { AssessmentFields, dropEmptyFiles } from "../../assessment-fields";
-import { INTAKE_CONFIRMATION, INTAKE_FIELDS, PRIVACY_NOTICE } from "@/src/hiring/intake-form";
+import { BODY_TOO_LARGE, filesTooLarge, INTAKE_CONFIRMATION, INTAKE_FIELDS, PRIVACY_NOTICE } from "@/src/hiring/intake-form";
 import { answerField } from "@/src/hiring/answers";
 import { SHORT_ANSWER_MAX, type FormQuestion } from "@/src/hiring/setup-definition";
 
@@ -94,6 +94,11 @@ export function ApplyForm({
     if (Object.keys(local).length > 0) {
       setFields(local);
       setFormError("Check the highlighted fields.");
+      return;
+    }
+    if (filesTooLarge(data)) {
+      setFields({});
+      setFormError(BODY_TOO_LARGE);
       return;
     }
     setPending(true);

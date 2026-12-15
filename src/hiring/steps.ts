@@ -5,7 +5,7 @@ import { NotPermittedError } from "@/src/core/errors";
 import { user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
 import { ANSWER_REQUIRED, answerField, checkAnswers, checkIntroVideo } from "./answers";
-import { recordResultsTx, resultsOfApplicationTx, type ResultView } from "./assessment-results";
+import { recordResultsTx, resultsOfApplicationTx, supersedeStepResultsTx, type ResultView } from "./assessment-results";
 import { assessmentSummary, assessmentTitle, type AssessmentKey, type CheckedAssessment } from "./assessments";
 import { attachDocumentTx, type StoredFile } from "./documents";
 import { HiringInputError } from "./errors";
@@ -287,6 +287,8 @@ export async function submitStepTx(tx: Tx, applicationId: string, stepId: string
     content = { kind: "intro_video", url: checked.url, note: checked.note };
   } else if (input.kind === "assessments") {
     if (input.results.length === 0) throw new HiringInputError("invalid_input", NOTHING_RECORDED);
+    // After Ask again, results from the earlier submission don't stay live when an assessment is left out.
+    await supersedeStepResultsTx(tx, applicationId, now);
     const documentIds = await attachResultFilesTx(tx, applicationId, input.files);
     const recorded = await recordResultsTx(
       tx,
@@ -318,6 +320,13 @@ export async function attachResultFilesTx(tx: Tx, applicationId: string, files: 
     out.set(assessment, attached.documentId);
   }
   return out;
+}
+
+/** The kind of a step in the application's own version, or null when it isn't there (a read-only pre-check). */
+export async function stepKindOfApplicationTx(tx: Tx, applicationId: string, stepId: string): Promise<StepKind | null> {
+  if (!stepIdSchema.safeParse(stepId).success) return null;
+  const app = await ownApplicationTx(tx, applicationId);
+  return app ? (stepsOf(app.definition).find((s) => s.id === stepId)?.kind ?? null) : null;
 }
 
 /** E04-REQ-29, 31: the questionnaire form's submission (story 4.3's entry point). */

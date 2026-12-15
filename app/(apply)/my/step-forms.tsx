@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { acceptsResultFileByName } from "@/src/core/document-types";
 import { VIDEO_FIELDS, VIDEO_NOTE_MAX, VIDEO_URL_MAX } from "@/src/hiring/answers";
 import { assessmentFileField, assessmentKeys } from "@/src/hiring/assessments";
+import { BODY_TOO_LARGE, filesTooLarge } from "@/src/hiring/intake-form";
 import { AssessmentFields, assessmentValues, dropEmptyFiles } from "../assessment-fields";
 import { readDraft, writeDraft } from "./drafts";
 
@@ -185,6 +186,11 @@ export function AssessmentsStepForm({ applicationId, stepId }: { applicationId: 
     if (Object.keys(local).length > 0) {
       setFields(local);
       setError("Check the highlighted fields.");
+      return;
+    }
+    if (filesTooLarge(data)) {
+      setFields({});
+      setError(BODY_TOO_LARGE);
       return;
     }
     await send({ body: data }, "We couldn't send your assessments. Try again in a few minutes.");

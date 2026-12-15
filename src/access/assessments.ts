@@ -1,5 +1,5 @@
 import { fail, ok, type ActionResult } from "@/src/core/result";
-import { recordResultsTx } from "@/src/hiring/assessment-results";
+import { correctResultTx, recordResultsTx } from "@/src/hiring/assessment-results";
 import { checkAssessments, isAssessmentKey, type AssessmentKey } from "@/src/hiring/assessments";
 import { applicationIdSchema } from "@/src/hiring/candidates";
 import { HiringInputError } from "@/src/hiring/errors";
@@ -25,15 +25,18 @@ export type RecordedAssessment = { applicationId: string; roleId: string; result
 
 /**
  * E04-REQ-35: records (or corrects) one assessment result on the profile:
- * `fields` are the dialog's `a_<key>_<field>` values. A live result of the
- * same assessment (for "Other", the same name) is superseded, never edited.
+ * `fields` are the dialog's `a_<key>_<field>` values. Record: a live result
+ * of the same assessment (for "Other", the same name) is superseded, never
+ * edited. Correct (`corrects`, the id of the live result corrected): that
+ * row is superseded, whatever the new "Other" name, and its file carries
+ * over; an id that is not a live result of this application is refused.
  * History `assessment_recorded`; event `assessment.recorded` with the
  * assessment key and counts.
  */
 export async function recordAssessment(
   actor: Actor | null,
   applicationId: string,
-  input: { assessment: unknown; fields: Record<string, string> },
+  input: { assessment: unknown; fields: Record<string, string>; corrects?: string | null },
 ): Promise<ActionResult<RecordedAssessment>> {
   const refused = await permissionFirst<RecordedAssessment>(actor, "candidate_step.manage", "assessment.recorded", { type: "application", id: applicationId });
   if (refused) return refused;
@@ -43,6 +46,8 @@ export async function recordAssessment(
   if (!checked.ok) return fail("invalid_input", "Check the highlighted fields.", checked.fields);
   const [result] = checked.results;
   if (!result) return fail("invalid_input", NOTHING_TO_RECORD);
+  const corrects = input.corrects ?? null;
+  if (corrects !== null && !applicationIdSchema.safeParse(corrects).success) return fail("not_live", "This result was changed since you opened it. Reload the page.");
   try {
     const recorded = await withAccess<RecordedAssessment | null>(
       actor,
@@ -59,7 +64,9 @@ export async function recordAssessment(
           .where(eq(schema.application.id, applicationId))
           .for("update");
         if (!app) return null;
-        const [done] = await recordResultsTx(tx, app.id, [{ ...result, documentId: null }], "staff", a.userId);
+        const [done] = corrects
+          ? [await correctResultTx(tx, app.id, corrects, result, a.userId)]
+          : await recordResultsTx(tx, app.id, [{ ...result, documentId: null }], "staff", a.userId);
         if (!done) throw new HiringInputError("invalid_input", NOTHING_TO_RECORD);
         return { applicationId: app.id, roleId: app.roleId, resultId: done.resultId, assessment: done.assessment, supersededCount: done.supersededCount };
       },

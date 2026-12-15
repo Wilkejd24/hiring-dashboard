@@ -49,16 +49,6 @@ export function stepKindLabel(kind: StepKind): string {
   return STEP_KIND_LABELS[kind];
 }
 
-/**
- * The step kinds an applicant can answer on `/my`, so the hiring manager can
- * send them and "open right after applying" takes effect. Story 4.3 answered
- * questionnaires; story 4.4 adds intro video and assessments, so every kind.
- */
-export const ANSWERABLE_STEP_KINDS: readonly StepKind[] = stepKinds;
-export function isAnswerable(kind: StepKind): boolean {
-  return ANSWERABLE_STEP_KINDS.includes(kind);
-}
-
 const id = (what: string) => z.uuid({ error: `Each ${what} needs an id.` });
 const labelText = z
   .string({ error: "Give every question a label." })

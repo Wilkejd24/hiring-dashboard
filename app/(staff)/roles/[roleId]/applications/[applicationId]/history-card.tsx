@@ -52,7 +52,7 @@ function describe(h: HistoryItem, first: string): React.ReactNode {
     case "step_reopened":
       return h.to ? `asked again for “${h.to}”` : "asked again for a step";
     case "assessment_recorded":
-      return h.to ? `recorded a ${h.to} result` : "recorded an assessment";
+      return h.to ? `recorded an assessment result: ${h.to}` : "recorded an assessment result";
     case "message_sent":
       return `sent ${first} a message${h.to ? ` (${h.to})` : ""}`;
     case "message_failed":

@@ -58,7 +58,7 @@ function Submission({ s, testId }: { s: StepView["submissions"][number]; testId:
             <div key={r.id}>
               <dt className="text-sm font-semibold text-espresso">{assessmentTitle(r.assessment, r.otherName)}</dt>
               <dd className="whitespace-pre-wrap break-words text-[15px]">
-                {assessmentSummary(r.assessment, r.fields) || <span className="text-[#6d6a66]">{r.document ? "File only" : "Notes only"}</span>}
+                {assessmentSummary(r.assessment, r.fields) || <span className="text-[#6d6a66]">{r.document ? "File only" : r.notes ? "Notes only" : "Result recorded"}</span>}
               </dd>
             </div>
           ))}

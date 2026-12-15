@@ -119,8 +119,9 @@ export const assessmentSlot = (key: AssessmentKey, list: string, n: number) => `
 export const assessmentFileField = (key: AssessmentKey) => assessmentField(key, "file");
 /** Every posted field of the assessments: text fields and files alike. */
 export const ASSESSMENT_FIELD = /^a_(enneagram|disc|working_genius|clifton_strengths|other)_[a-z]+(_[1-9][0-9]?)?$/;
-/** At most this many assessment text fields are read from one request (more is junk). */
+/** At most this many assessment text fields in one request; more is refused (400). */
 export const MAX_ASSESSMENT_FIELDS = 60;
+export const TOO_MANY_ASSESSMENT_FIELDS = "Too many assessment fields.";
 /** One result file per assessment. */
 export const MAX_RESULT_FILES = assessmentKeys.length;
 

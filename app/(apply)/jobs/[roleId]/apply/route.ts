@@ -1,8 +1,8 @@
 import { submitApplication, type IntakeBody } from "@/src/access/public";
 import { extractDocumentText } from "@/src/access/text-extraction";
 import { errorFields } from "@/src/core/log";
-import { ASSESSMENT_FIELD, assessmentFileField, assessmentKeys, MAX_ASSESSMENT_FIELDS, type AssessmentKey } from "@/src/hiring/assessments";
-import { INTAKE_FIELDS, MAX_INTAKE_BYTES, MAX_INTAKE_FILES } from "@/src/hiring/intake-form";
+import { ASSESSMENT_FIELD, assessmentFileField, assessmentKeys, MAX_ASSESSMENT_FIELDS, TOO_MANY_ASSESSMENT_FIELDS, type AssessmentKey } from "@/src/hiring/assessments";
+import { BODY_TOO_LARGE, INTAKE_FIELDS, MAX_INTAKE_BYTES, MAX_INTAKE_FILES } from "@/src/hiring/intake-form";
 import { runAfterResponse } from "@/src/http/after-response";
 import { isSameOrigin } from "@/src/http/same-origin";
 
@@ -49,7 +49,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ rol
   if (!isSameOrigin(request)) return fail(403, "forbidden", "Apply from the role's page.");
   const lengthHeader = request.headers.get("content-length");
   if (lengthHeader === null || !/^\d+$/.test(lengthHeader.trim())) return fail(411, "length_required", "Send the form with its size.");
-  if (Number(lengthHeader) > MAX_INTAKE_BYTES) return fail(413, "too_large", "Your files are too large. Each file can be up to 10 MB.");
+  if (Number(lengthHeader) > MAX_INTAKE_BYTES) return fail(413, "too_large", BODY_TOO_LARGE);
 
   const { roleId } = await params;
   let form: FormData;
@@ -72,7 +72,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ rol
   for (const [key, value] of form.entries()) {
     if (typeof value !== "string") continue;
     if (ANSWER_FIELD.test(key) && !Object.hasOwn(answers, key)) answers[key] = value;
-    else if (ASSESSMENT_FIELD.test(key) && !Object.hasOwn(assessments, key) && Object.keys(assessments).length < MAX_ASSESSMENT_FIELDS) assessments[key] = value;
+    else if (ASSESSMENT_FIELD.test(key) && !Object.hasOwn(assessments, key)) {
+      if (Object.keys(assessments).length >= MAX_ASSESSMENT_FIELDS) return fail(400, "too_many_fields", TOO_MANY_ASSESSMENT_FIELDS);
+      assessments[key] = value;
+    }
   }
   const resultFiles: Partial<Record<AssessmentKey, File>> = {};
   for (const key of assessmentKeys) {

@@ -350,7 +350,7 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await expect(discRow.getByTestId("assessment-current")).toContainText("I / S");
   await expect(discRow.getByTestId("assessment-current")).toContainText(`Recorded by ${HM_NAME}`);
   await expect(discRow.getByTestId("assessment-earlier")).toContainText("Earlier (1)");
-  await expect(hm.getByTestId("history-card")).toContainText("recorded a DISC result");
+  await expect(hm.getByTestId("history-card")).toContainText("recorded an assessment result: DISC");
   await hm.goto(`/roles/${roleId}`);
   await expect(hm.getByTestId("step-count").first()).toHaveText("3 of 3 steps");
 

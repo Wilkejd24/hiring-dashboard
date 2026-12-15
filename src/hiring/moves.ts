@@ -16,7 +16,6 @@ import {
   type RoleStatus,
 } from "./model";
 import { currentVersionTx } from "./roles";
-import { assessmentLabel, isAssessmentKey } from "./assessments";
 import * as schema from "./schema";
 import { stageLabel, stageLabelText, stepsOf, type SetupDefinition } from "./setup-definition";
 
@@ -304,8 +303,8 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
       // Story 4.3: `to_value` is the step id in the application's own version; shown by its title.
       to = r.toValue ? (stepsOf(own?.definition ?? { candidateSteps: [] }).find((s) => s.id === r.toValue)?.title ?? null) : null;
     } else if (r.kind === "assessment_recorded") {
-      // Story 4.4: `to_value` is the assessment key, never the result.
-      to = isAssessmentKey(r.toValue) ? assessmentLabel(r.toValue) : null;
+      // Story 4.4: `to_value` is the result's label ("DISC", "Other (MBTI)"), never the result itself.
+      to = r.toValue;
     } else if (r.kind === "message_sent" || r.kind === "message_failed") {
       to = r.toValue ? (MESSAGE_KIND_LABELS[r.toValue] ?? null) : null;
     } else if (r.kind === "contact_logged") {

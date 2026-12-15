@@ -8,6 +8,7 @@ import {
   saveStepsTx,
   sendStepTx,
   stepsInputSchema,
+  stepKindOfApplicationTx,
   submitStepTx,
   type StepChange,
   type StepInput,
@@ -269,9 +270,10 @@ export const STEP_STORAGE_FAILED = "We couldn't save your files. Nothing was sen
  * E04-REQ-34: an assessments step: any of the five assessments
  * (`a_<key>_<field>`), each with an optional result file (PDF, JPEG or PNG,
  * up to 10 MB) and notes; at least one must be filled in. Fields and files
- * are checked before anything is stored; files are stored only for a link
- * that works, then attached as documents in the step's transaction, and
- * deleted again whenever it does not keep them. Returns the documents saved,
+ * are checked only once a read-only check finds a working link and this
+ * application's assessments step (otherwise the gate refuses and records);
+ * files are then stored, attached as documents in the step's transaction,
+ * and deleted again whenever it does not keep them. Returns the documents saved,
  * for text extraction after the response.
  */
 export async function submitAssessmentsStep(
@@ -281,12 +283,24 @@ export async function submitAssessmentsStep(
   context: SubmitContext,
 ): Promise<StepSubmitAnswer & { documentIds: string[] }> {
   if (!token) return { ...linkRequired(), documentIds: [] };
+  const now = context.now ?? new Date();
+  // Read-only first: a dead link, or a step that isn't this application's assessments step, goes to the gate
+  // with nothing (refused and recorded there) before any field is checked or any file stored.
+  const kind = isTokenShaped(token)
+    ? await getDb().transaction(async (tx) => {
+        const link = await findLinkTx(tx, await hashToken(token));
+        return link && linkState(link, now) === "ok" ? await stepKindOfApplicationTx(tx, link.applicationId, stepId) : null;
+      })
+    : null;
+  if (kind !== "assessments") return submitStep(token, stepId, { kind: "assessments", results: [], files: [] }, { ...context, now });
+
   const fields: Record<string, string> = {};
   const uploads: (CheckedUpload & { assessment: AssessmentKey })[] = [];
   const withFile = new Set<AssessmentKey>();
   for (const key of assessmentKeys) {
     const file = posted.files[key];
-    if (!file || file.size === 0) continue;
+    // Only the browser's empty part for a file input left blank is skipped; a named empty file is refused.
+    if (!file || (file.size === 0 && file.name === "")) continue;
     withFile.add(key);
     const bytes = new Uint8Array(await file.arrayBuffer());
     const check = checkResultFile(file.name, bytes.byteLength, bytes);
@@ -298,20 +312,15 @@ export async function submitAssessmentsStep(
   if (Object.keys(fields).length > 0 || !checked.ok) return { ...inputRefused({ code: "invalid_input", message: "Check the highlighted fields.", fields }), documentIds: [] };
   if (checked.results.length === 0) return { ...inputRefused({ code: "invalid_input", message: NOTHING_RECORDED }), documentIds: [] };
 
-  // Files are stored only for a link that works now; a dead link goes to the gate with none (refused and recorded there).
-  const now = context.now ?? new Date();
-  const alive =
-    uploads.length > 0 &&
-    isTokenShaped(token) &&
-    (await getDb().transaction(async (tx) => linkState(await findLinkTx(tx, await hashToken(token)), now))) === "ok";
   let files: StoredResultFile[] = [];
   let cleanUp = async () => {};
-  if (alive) {
+  if (uploads.length > 0) {
     const kept = await storeUploads(uploads, "candidate_step.store_failed");
     if (!kept) return { status: 503, body: { ok: false, error: { code: "storage_failed", message: STEP_STORAGE_FAILED } }, documentIds: [] };
     files = kept.stored.map((s) => ({ ...asStoredFile(s), assessment: s.upload.assessment }));
     cleanUp = () => deleteStored(kept.store, kept.stored.map((s) => s.storageKey), "candidate_step.orphan_delete_failed");
   }
+  // The gate checks the link and the step again inside its transaction: either can change after the read above.
   try {
     const answer = await submitStep(token, stepId, { kind: "assessments", results: checked.results, files }, { ...context, now });
     if (answer.status !== 200) await cleanUp();

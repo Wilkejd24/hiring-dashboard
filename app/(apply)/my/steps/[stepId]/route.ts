@@ -1,8 +1,8 @@
 import { APPLICANT_COOKIE } from "@/src/access/applicant";
 import { submitAssessmentsStep, submitIntroVideo, submitQuestionnaire, type StepSubmitAnswer } from "@/src/access/steps";
 import { extractDocumentText } from "@/src/access/text-extraction";
-import { ASSESSMENT_FIELD, assessmentFileField, assessmentKeys, MAX_ASSESSMENT_FIELDS, MAX_RESULT_FILES, type AssessmentKey } from "@/src/hiring/assessments";
-import { MAX_INTAKE_BYTES } from "@/src/hiring/intake-form";
+import { ASSESSMENT_FIELD, assessmentFileField, assessmentKeys, MAX_ASSESSMENT_FIELDS, MAX_RESULT_FILES, TOO_MANY_ASSESSMENT_FIELDS, type AssessmentKey } from "@/src/hiring/assessments";
+import { BODY_TOO_LARGE, MAX_INTAKE_BYTES } from "@/src/hiring/intake-form";
 import { runAfterResponse } from "@/src/http/after-response";
 import { errorFields } from "@/src/core/log";
 import { isSameOrigin } from "@/src/http/same-origin";
@@ -28,11 +28,14 @@ function tokenOf(request: Request): string | null {
   return null;
 }
 
-/** The `a_<key>_<field>` text fields and `a_<key>_file` files of a multipart assessments step. */
+/** The `a_<key>_<field>` text fields and `a_<key>_file` files of a multipart assessments step; null past MAX_ASSESSMENT_FIELDS. */
 function assessmentsOf(form: FormData) {
   const fields: Record<string, string> = {};
   for (const [key, value] of form.entries()) {
-    if (typeof value === "string" && ASSESSMENT_FIELD.test(key) && !Object.hasOwn(fields, key) && Object.keys(fields).length < MAX_ASSESSMENT_FIELDS) fields[key] = value;
+    if (typeof value === "string" && ASSESSMENT_FIELD.test(key) && !Object.hasOwn(fields, key)) {
+      if (Object.keys(fields).length >= MAX_ASSESSMENT_FIELDS) return null;
+      fields[key] = value;
+    }
   }
   const files: Partial<Record<AssessmentKey, File>> = {};
   for (const key of assessmentKeys) {
@@ -62,7 +65,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ ste
   if (lengthHeader === null || !/^\d+$/.test(lengthHeader.trim())) return fail(411, "length_required", "Send the form with its size.");
   const multipart = (request.headers.get("content-type") ?? "").toLowerCase().startsWith("multipart/form-data");
   if (Number(lengthHeader) > (multipart ? MAX_INTAKE_BYTES : MAX_STEP_BYTES)) {
-    return fail(413, "too_large", multipart ? "Your files are too large. Each file can be up to 10 MB." : "Your answers are too long.");
+    return fail(413, "too_large", multipart ? BODY_TOO_LARGE : "Your answers are too long.");
   }
   const { stepId } = await params;
   const ip = request.headers.get("cf-connecting-ip")?.trim() || null;
@@ -77,8 +80,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ ste
     if ([...form.values()].filter((v) => v instanceof File).length > MAX_RESULT_FILES) {
       return fail(400, "too_many_files", "Send at most one file per assessment.");
     }
+    const posted = assessmentsOf(form);
+    if (!posted) return fail(400, "too_many_fields", TOO_MANY_ASSESSMENT_FIELDS);
     try {
-      const answer = await submitAssessmentsStep(tokenOf(request), stepId, assessmentsOf(form), { ip });
+      const answer = await submitAssessmentsStep(tokenOf(request), stepId, posted, { ip });
       for (const documentId of answer.documentIds) runAfterResponse(() => extractDocumentText(documentId));
       return json(answer.body, answer.status);
     } catch (error) {

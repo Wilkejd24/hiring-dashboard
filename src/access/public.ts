@@ -212,7 +212,8 @@ async function validate(
   const withFile = new Set<AssessmentKey>();
   for (const key of assessmentKeys) {
     const file = request.resultFiles?.[key];
-    if (!file || file.size === 0) continue;
+    // Only the browser's empty part for a file input left blank is skipped; a named empty file is refused.
+    if (!file || (file.size === 0 && file.name === "")) continue;
     withFile.add(key);
     const bytes = new Uint8Array(await file.arrayBuffer());
     const check = checkResultFile(file.name, bytes.byteLength, bytes);

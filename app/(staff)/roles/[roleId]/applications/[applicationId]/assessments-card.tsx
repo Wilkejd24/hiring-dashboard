@@ -82,7 +82,7 @@ function Result({ r, firstName, onError, testId }: { r: ResultView; firstName: s
   );
 }
 
-type Editing = { assessment: AssessmentKey | null; defaults: Record<string, string>; correcting: boolean };
+type Editing = { assessment: AssessmentKey | null; defaults: Record<string, string>; correcting: boolean; corrects: string | null };
 
 /** E04-REQ-35: record a new result, or correct one (the new one supersedes it). */
 function RecordDialog({ applicationId, editing, onClose, firstName }: { applicationId: string; editing: Editing; onClose: () => void; firstName: string }) {
@@ -101,7 +101,7 @@ function RecordDialog({ applicationId, editing, onClose, firstName }: { applicat
     const fields = assessmentValues(form.current);
     startTransition(async () => {
       try {
-        const result = await recordAssessmentAction(applicationId, assessment, fields);
+        const result = await recordAssessmentAction(applicationId, assessment, fields, editing.corrects);
         if (result.ok) {
           announceSaved(editing.correcting ? `Corrected ${firstName}'s ${assessmentLabel(assessment)} result.` : `Recorded ${firstName}'s ${assessmentLabel(assessment)} result.`);
           onClose();
@@ -118,7 +118,7 @@ function RecordDialog({ applicationId, editing, onClose, firstName }: { applicat
   return (
     <form ref={form} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       {editing.correcting ? (
-        <p className="text-sm text-[#6d6a66]">The corrected result replaces the current one; the current one stays under Earlier.</p>
+        <p className="text-sm text-[#6d6a66]">The corrected result replaces the current one (keeping its file); the current one stays under Earlier.</p>
       ) : (
         <div>
           <label htmlFor="record-assessment" className="mb-1 block text-sm font-semibold">
@@ -185,7 +185,7 @@ export function AssessmentsCard({
       <div className="flex items-center justify-between gap-2">
         <h4 className="m-0">Assessments</h4>
         {canManage ? (
-          <button type="button" className={secondaryButton} onClick={() => setEditing({ assessment: null, defaults: {}, correcting: false })}>
+          <button type="button" className={secondaryButton} onClick={() => setEditing({ assessment: null, defaults: {}, correcting: false, corrects: null })}>
             Record result
           </button>
         ) : null}
@@ -210,6 +210,7 @@ export function AssessmentsCard({
                         assessment: g.assessment,
                         defaults: assessmentFormValues(g.assessment, g.current!.otherName, g.current!.fields, g.current!.notes),
                         correcting: true,
+                        corrects: g.current!.id,
                       })
                     }
                   >

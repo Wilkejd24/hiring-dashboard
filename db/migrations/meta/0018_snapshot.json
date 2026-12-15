@@ -1,5 +1,5 @@
 {
-  "id": "e8c3cb44-5f99-49b0-8850-2ae34b2a2a6e",
+  "id": "34f5ff90-2093-4ede-aaf3-3969113f9348",
   "prevId": "8537724b-b759-4b8d-af00-1378c5a23cd8",
   "version": "7",
   "dialect": "postgresql",
@@ -1486,6 +1486,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "assessment_result_document_idx": {
+          "name": "assessment_result_document_idx",
+          "columns": [
+            {
+              "expression": "document_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -1533,6 +1548,10 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
+        "assessment_result_other_name_when_other": {
+          "name": "assessment_result_other_name_when_other",
+          "value": "(\"assessment_result\".\"assessment\" = 'other') = (\"assessment_result\".\"other_name\" is not null)"
+        },
         "assessment_result_assessment_allowed": {
           "name": "assessment_result_assessment_allowed",
           "value": "\"assessment_result\".\"assessment\" in ('enneagram', 'disc', 'working_genius', 'clifton_strengths', 'other')"

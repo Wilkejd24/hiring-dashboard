@@ -397,6 +397,8 @@ export const assessmentResult = pgTable(
   },
   (t) => [
     index("assessment_result_application_idx").on(t.applicationId),
+    index("assessment_result_document_idx").on(t.documentId),
+    check("assessment_result_other_name_when_other", sql`(${t.assessment} = 'other') = (${t.otherName} is not null)`),
     check("assessment_result_assessment_allowed", sql`${t.assessment} in ('enneagram', 'disc', 'working_genius', 'clifton_strengths', 'other')`),
     check("assessment_result_source_allowed", sql`${t.source} in ('form', 'step', 'staff')`),
     check("assessment_result_other_name_length", sql`char_length(${t.otherName}) <= 80`),
