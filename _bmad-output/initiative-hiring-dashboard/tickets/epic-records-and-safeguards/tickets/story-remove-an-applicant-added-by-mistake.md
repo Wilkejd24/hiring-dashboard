@@ -3,7 +3,7 @@ id: 11
 type: story
 title: "Remove an applicant added by mistake"
 parent: epic-records-and-safeguards
-covers: [E06-REQ-28, E06-REQ-29, E06-REQ-30, E06-REQ-31, E06-REQ-32, E06-REQ-33, E06-REQ-34, E06-REQ-35, E06-REQ-36, E06-REQ-37]
+covers: [E06-REQ-28, E06-REQ-29, E06-REQ-30, E06-REQ-31, E06-REQ-32, E06-REQ-33, E06-REQ-34, E06-REQ-35, E06-REQ-36, E06-REQ-37, E06-REQ-38]
 invariants: [INV-1, INV-6, INV-9]
 context: [_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, docs/brand/DESIGN.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-records-and-safeguards/tickets/story-retention-dates-and-legal-hold-plan.md]
 after: [6, 7]
@@ -32,6 +32,7 @@ Built in two parts: part 1 archives (no data is deleted); part 2 deletes permane
 - **E06-REQ-35 — Delete refused under hold (part 2):** IF a legal hold covers the candidate or any of their roles, THEN the hiring dashboard shall refuse the deletion.
 - **E06-REQ-36 — Delete recorded (part 2):** WHEN a candidate is deleted, the hiring dashboard shall write one `candidate.deleted` audit event with the counts removed per table and no name or email, and keep every earlier audit event.
 - **E06-REQ-37 — Delete refused for others (part 2):** IF a user without `candidate.delete` requests a deletion, THEN the hiring dashboard shall refuse it and record the refusal.
+- **E06-REQ-38 — New application un-archives:** WHEN someone applies through the public form with the email address of an archived person, the hiring dashboard shall unarchive that person, write an `unarchived` history entry on each of their applications that names the new application as the reason, and record `unarchived` in the application's audit event.
 
 ## Invariants & Boundaries
 

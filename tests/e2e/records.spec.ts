@@ -73,7 +73,7 @@ test("hiring manager sees purge dates, places and releases holds, and reviews /r
     await expect.poll(async () => (await pool.query(`SELECT 1 FROM "user" WHERE email = $1`, [E2E_ADMIN_EMAIL])).rowCount).toBe(1);
     for (const [name, email, appRole] of [
       ["Rhea Records", HM_EMAIL, "hiring_manager"],
-      ["Ivan Interviewer", INTERVIEWER_EMAIL, "interviewer"],
+      ["Ivan Records", INTERVIEWER_EMAIL, "interviewer"],
     ]) {
       await pool.query(
         `INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, $2, $3, true, $4, true) ON CONFLICT (email) DO NOTHING`,
