@@ -3,7 +3,7 @@ import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getRecordsPage, type RecordsPage } from "@/src/access/records";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
-import { formatDay, formatDayTime, formatUtcDay } from "../../format";
+import { formatDay, formatDayTime, formatPurgeDay } from "../../format";
 import { Refused } from "../../refused";
 import { SavedMessage } from "../../roles/ui";
 import { ExportSystemLink } from "../../records/export-link";
@@ -48,7 +48,7 @@ export default async function RecordsPageView() {
             {page.period.confirmed ? null : <> — {page.period.pendingNote}</>}
           </dd>
           <dt className="eyebrow self-center">Purge starts</dt>
-          <dd data-testid="purge-starts-on">{formatUtcDay(page.purgeStartsOn)}</dd>
+          <dd data-testid="purge-starts-on">{formatPurgeDay(page.purgeStartsOn)}</dd>
           <dt className="eyebrow self-center">Last purge</dt>
           <dd data-testid="last-purge">
             {page.purge.lastRun ? (
@@ -122,8 +122,15 @@ export default async function RecordsPageView() {
                       <span className="text-xs font-semibold text-[#6d6a66]">{h.scope === "person" ? "Candidate" : "Role"}</span>
                       <br />
                       {h.scope === "role" && h.roleId ? (
-                        <Link href={`/roles/${h.roleId}/setup`} className="font-semibold underline underline-offset-4">
+                        <Link href={`/roles/${h.roleId}`} className="font-semibold underline underline-offset-4">
                           {h.roleTitle}
+                        </Link>
+                      ) : h.newestApplication ? (
+                        <Link
+                          href={`/roles/${h.newestApplication.roleId}/applications/${h.newestApplication.applicationId}`}
+                          className="font-semibold underline underline-offset-4"
+                        >
+                          {h.personName}
                         </Link>
                       ) : (
                         <b>{h.personName}</b>
@@ -178,7 +185,7 @@ export default async function RecordsPageView() {
                     </td>
                     <td className="px-4 py-2">{d.roleTitle}</td>
                     <td className="whitespace-nowrap px-4 py-2 tabular-nums" data-testid="due-date">
-                      {formatUtcDay(d.purgeOn)}
+                      {formatPurgeDay(d.purgeOn)}
                     </td>
                   </tr>
                 ))}

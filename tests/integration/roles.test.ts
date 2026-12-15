@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { getApplication } from "@/src/access/candidates";
+import { archiveCandidate, getApplication } from "@/src/access/candidates";
 import { recordHire } from "@/src/access/moves";
 import { changeRoleStatus, createRole, getRole, listRoles, saveStages, updateRole } from "@/src/access/roles";
 import { ROLE_PERMISSIONS, permissions } from "@/src/identity/permissions";
@@ -186,6 +186,28 @@ describe("roles", () => {
     });
     await decline(two);
     expect(await saveStages(hm, r.id, without)).toMatchObject({ ok: true, data: { version: { version: 2 } } });
+  });
+
+  it("E07-REQ-107: the refusal gives the archived count when archived candidates are in the stage", async () => {
+    const { hm } = await people();
+    const r = await openRole(hm);
+    const def = await current(r.id);
+    const review = def.stages[2];
+    const one = await addCandidateOk(hm, r.id, { name: "Ana Cruz" });
+    const two = await addCandidateOk(hm, r.id, { name: "Ben Hale" });
+    await moveTo(one, review.id);
+    await moveTo(two, review.id);
+    await archiveCandidate(hm, two);
+    const refused = await saveStages(hm, r.id, withStages(def, def.stages.filter((s) => s.id !== review.id)));
+    expect(refused).toMatchObject({
+      ok: false,
+      error: {
+        code: "stage_in_use",
+        message: `Can't remove "Committee review": 2 candidates are in it, 1 of them archived. Move them, or unarchive and move the archived one, first.`,
+      },
+    });
+    const page = (await getRole(hm, r.id))!;
+    expect(page.role.archivedOnCurrentVersionByStage[review.id]).toBe(1);
   });
 
   it("newest stage name and removed stage name: v1 applications show the current name, or the old name with v1", async () => {
