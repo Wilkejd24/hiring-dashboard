@@ -295,6 +295,6 @@ describe("archive an applicant (story 6.11)", () => {
     const page = (await getRole(hm, roleB.id, NOW))!;
     const stages = page.role.currentVersion.definition.stages;
     const result = await saveStages(hm, roleB.id, { ...page.role.currentVersion.definition, stages: stages.slice(1) });
-    expect(result).toMatchObject({ ok: false, error: { code: "stage_in_use", message: expect.stringContaining("(includes 1 archived; unarchive them to move them)") } });
+    expect(result).toMatchObject({ ok: false, error: { code: "stage_in_use", message: expect.stringContaining("1 candidate is in it, 1 of them archived. Move them, or unarchive and move the archived one, first.") } });
   });
 });

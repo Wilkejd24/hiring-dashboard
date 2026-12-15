@@ -145,6 +145,7 @@ export default async function RoleSetupPage({ params }: { params: Promise<{ role
               version={role.currentVersion.version}
               definition={role.currentVersion.definition}
               openByStage={role.openOnCurrentVersionByStage}
+              archivedByStage={role.archivedOnCurrentVersionByStage}
               applicationCount={role.applicationCount}
               editable={editable}
             />

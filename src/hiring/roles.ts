@@ -15,6 +15,7 @@ import {
   type RoleStatus,
 } from "./model";
 import { notArchivedSql } from "./archive";
+import { stageInUseMessage } from "./stage-removal";
 import * as schema from "./schema";
 import { revokeRoleLinksTx } from "./share-links";
 import { defaultSetupDefinition, normalizeDefinition, sameDefinition, setupDefinitionSchema, type SetupDefinition } from "./setup-definition";
@@ -61,6 +62,8 @@ export type RoleDetail = RoleSummary & {
   openCount: number;
   /** Open applications on the current version, by stage id (E02-REQ-09). */
   openOnCurrentVersionByStage: Record<string, number>;
+  /** Of those, the ones whose candidate is archived, by stage id (E07-REQ-107). */
+  archivedOnCurrentVersionByStage: Record<string, number>;
 };
 
 export const roleIdSchema = z.uuid();
@@ -259,10 +262,6 @@ export type SetupSave = {
   definition: SetupDefinition;
 };
 
-function candidates(n: number) {
-  return n === 1 ? "1 candidate is" : `${n} candidates are`;
-}
-
 /**
  * AD-5, AD-13, AD-E4-6: saves the role's setup definition built by `merge`
  * from the current version, so each editor (stages, steps) changes only its
@@ -316,14 +315,12 @@ export async function saveSetupTx(
       const n = open.get(stage.id)?.count ?? 0;
       const archived = open.get(stage.id)?.archived ?? 0;
       if (n > 0) {
-        // Story 6.11: archived candidates count too (Archived filter); they move once unarchived.
-        const note = archived > 0 ? ` (includes ${archived} archived; unarchive them to move them)` : "";
-        throw new HiringInputError(
-          "stage_in_use",
-          `Can't remove "${stage.name}": ${candidates(n)} in it${note}. Move them first.`,
-          undefined,
-          { stageId: stage.id, count: String(n) },
-        );
+        // Story 6.11 and E07-REQ-107: archived candidates count too (Archived filter); they move once unarchived.
+        throw new HiringInputError("stage_in_use", stageInUseMessage(stage.name, n, archived), undefined, {
+          stageId: stage.id,
+          count: String(n),
+          archived: String(archived),
+        });
       }
     }
   }
@@ -489,7 +486,11 @@ export async function getRoleTx(tx: Tx, roleId: string): Promise<RoleDetail | nu
     .from(schema.application)
     .where(eq(schema.application.roleId, roleId));
   const rows = await tx
-    .select({ stageId: schema.application.stageId, count: sql<number>`count(*)::int` })
+    .select({
+      stageId: schema.application.stageId,
+      count: sql<number>`count(*)::int`,
+      archived: sql<number>`(count(*) filter (where not ${notArchivedSql}))::int`,
+    })
     .from(schema.application)
     .where(and(eq(schema.application.setupVersionId, currentVersion.id), isNull(schema.application.outcome)))
     .groupBy(schema.application.stageId);
@@ -499,5 +500,6 @@ export async function getRoleTx(tx: Tx, roleId: string): Promise<RoleDetail | nu
     applicationCount: count,
     openCount,
     openOnCurrentVersionByStage: Object.fromEntries(rows.map((r) => [r.stageId, r.count])),
+    archivedOnCurrentVersionByStage: Object.fromEntries(rows.map((r) => [r.stageId, r.archived])),
   };
 }

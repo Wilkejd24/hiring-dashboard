@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
@@ -98,6 +98,8 @@ export type ActiveHold = {
   reason: string | null;
   placedAt: Date;
   placedByName: string;
+  /** A candidate hold on the Records page: where that candidate's newest application is (E07-REQ-106). */
+  newestApplication?: { roleId: string; applicationId: string } | null;
 };
 
 const placer = alias(user, "hold_placer");
@@ -129,7 +131,18 @@ const withScope = (showReasons: boolean) => (row: Omit<ActiveHold, "scope">): Ac
 /** E06-REQ-07: every active hold, newest first (the Records page). */
 export async function listActiveHoldsTx(tx: Tx): Promise<ActiveHold[]> {
   const rows = await activeHoldsQuery(tx).where(isNull(schema.legalHold.releasedAt)).orderBy(desc(schema.legalHold.placedAt));
-  return rows.map(withScope(true));
+  const holds = rows.map(withScope(true));
+  const personIds = [...new Set(holds.flatMap((h) => (h.personId ? [h.personId] : [])))];
+  if (personIds.length === 0) return holds;
+  // Newest application per held candidate, by when it was created (ids break a tie).
+  const apps = await tx
+    .select({ id: schema.application.id, roleId: schema.application.roleId, personId: schema.application.personId })
+    .from(schema.application)
+    .where(inArray(schema.application.personId, personIds))
+    .orderBy(desc(schema.application.createdAt), desc(schema.application.id));
+  const newest = new Map<string, { roleId: string; applicationId: string }>();
+  for (const a of apps) if (!newest.has(a.personId)) newest.set(a.personId, { roleId: a.roleId, applicationId: a.id });
+  return holds.map((h) => (h.personId ? { ...h, newestApplication: newest.get(h.personId) ?? null } : h));
 }
 
 /** E06-REQ-06, 08: the active holds covering one application (its candidate's, its role's). */
