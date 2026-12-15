@@ -1,0 +1,123 @@
+# Epic 9: Hiring polish. Table order is build order within each lane.
+# Lane B: 1 (after Epic 7). Lane A: 2 (after Epic 8 story 1), 3. Lane C: 4 (after Epic 8 story 7), 5. Lane D: 6 (after 3 and 4).
+# next_id = 7
+
+[[entry]]
+id = 1
+type = "story"
+title = "Not yet opened"
+description = "New applications show \"Not opened\" on the role list and a count on the roles home until someone on staff opens them."
+verify = "On the preview, apply to a test role from your phone, see \"Not opened\" on the role list, open the profile, and see the marker gone."
+covers = ["E09-REQ-01", "E09-REQ-02", "E09-REQ-03", "E09-REQ-04", "E09-REQ-26", "E09-REQ-27"]
+okrs = ["OKR-1"]
+invariants = ["INV-9"]
+context = ["docs/brand/DESIGN.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-hiring-polish/epic-hiring-polish.md", "_bmad-output/research-bamboohr-structure/research-bamboohr-structure.md"]
+after = ["epic-ux-overhaul"]
+hitl = false
+risk = "low"
+lane = "B"
+size = "S"
+migration = "Yes: `application.first_opened_at`, `application.first_opened_by`."
+personal_data = "No."
+files = ["db/migrations/<next>_first_opened.sql (new)", "src/hiring/schema.ts (two columns)", "src/access/candidates.ts (record first open)", "app/(staff)/roles/[roleId]/candidate-list.tsx (marker)", "app/(staff)/roles/page.tsx (count)", "tests/integration/first-opened.test.ts (new)"]
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Who moved them"
+description = "The profile header says who last moved the candidate and when."
+verify = "On the preview on an iPhone, move a candidate and see \"moved by {your name}, just now\" beside the stage."
+covers = ["E09-REQ-05", "E09-REQ-06", "E09-REQ-26", "E09-REQ-27"]
+okrs = []
+invariants = ["INV-9"]
+context = ["docs/brand/DESIGN.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-hiring-polish/epic-hiring-polish.md", "_bmad-output/research-bamboohr-structure/research-bamboohr-structure.md"]
+after = ["8.1"]
+hitl = false
+risk = "low"
+lane = "A"
+size = "S"
+migration = "No."
+personal_data = "No (staff names already shown in history)."
+files = ["app/(staff)/roles/[roleId]/applications/[applicationId]/profile-header.tsx", "app/(staff)/roles/[roleId]/applications/[applicationId]/stage-strip.tsx", "src/hiring/history.ts (latest stage entry read)", "tests/integration/history.test.ts"]
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "A note on a move or rating"
+description = "When someone moves a candidate or changes the rating, they can add an optional one-line note that shows on the timeline."
+verify = "On the preview, move a candidate with the note \"strong phone call\" and see it under the move on the timeline."
+covers = ["E09-REQ-07", "E09-REQ-08", "E09-REQ-09", "E09-REQ-10", "E09-REQ-26", "E09-REQ-27"]
+okrs = []
+invariants = ["INV-9"]
+context = ["docs/brand/DESIGN.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-hiring-polish/epic-hiring-polish.md", "_bmad-output/research-bamboohr-structure/research-bamboohr-structure.md"]
+after = [2]
+hitl = false
+risk = "low"
+lane = "A"
+size = "S"
+migration = "No (history already has a reason column)."
+personal_data = "Low: free-text staff notes about a candidate, like existing notes."
+files = ["app/(staff)/roles/[roleId]/applications/[applicationId]/move-menu.tsx (note field)", "app/(staff)/roles/[roleId]/applications/[applicationId]/rating-control.tsx (note field)", "app/(staff)/roles/[roleId]/applications/[applicationId]/history-card.tsx (show note)", "src/hiring/moves.ts and src/access/moves.ts (accept note)", "src/hiring/candidates.ts (rating note)", "tests/integration/moves.test.ts"]
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Undo window on messages"
+description = "A message a person sends waits 5 minutes with Cancel and Send now, so a decline sent to the wrong person can be stopped."
+verify = "On the preview, send yourself a decline from a test profile, press Cancel within a minute, and confirm no email arrives; send another and let it go."
+covers = ["E09-REQ-11", "E09-REQ-12", "E09-REQ-13", "E09-REQ-14", "E09-REQ-15", "E09-REQ-16", "E09-REQ-17", "E09-REQ-26", "E09-REQ-27"]
+okrs = ["OKR-2"]
+invariants = ["INV-5", "INV-9"]
+context = ["docs/brand/DESIGN.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-hiring-polish/epic-hiring-polish.md", "_bmad-output/research-bamboohr-structure/research-bamboohr-structure.md"]
+after = ["8.7"]
+hitl = false
+risk = "high"
+lane = "C"
+size = "M"
+migration = "Yes: `message_status` gains `scheduled` and `cancelled`; `message.send_after`."
+personal_data = "No new data."
+files = ["db/migrations/<next>_message_hold.sql (new)", "src/comms/schema.ts", "src/comms/model.ts", "src/comms/messages.ts (hold and release)", "src/access/messages.ts", "app/(staff)/roles/[roleId]/applications/[applicationId]/messages-card.tsx (Scheduled, Cancel, Send now)", "app/(staff)/roles/[roleId]/decisions/** (Cancel all)", "the release mechanism (cron tick or queue; architect's call)", "tests/integration/message-hold.test.ts (new)"]
+refine = true
+
+[[entry]]
+id = 5
+type = "story"
+title = "Delivery detail"
+description = "Each sent message shows whether it was delivered or bounced, and a bounce shows in Needs you."
+verify = "On the preview, send a test message to a known-bad address and see \"Bounced: check the address\" on the profile and in Needs you."
+covers = ["E09-REQ-18", "E09-REQ-19", "E09-REQ-20", "E09-REQ-21", "E09-REQ-22", "E09-REQ-26", "E09-REQ-27"]
+okrs = ["OKR-1", "OKR-2"]
+invariants = ["INV-5", "INV-9"]
+context = ["docs/brand/DESIGN.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-hiring-polish/epic-hiring-polish.md", "_bmad-output/research-bamboohr-structure/research-bamboohr-structure.md"]
+after = [4]
+hitl = true
+risk = "medium"
+lane = "C"
+size = "M"
+migration = "Yes: `message.delivery` (Delivered, Bounced, Complained) and `delivery_at`."
+personal_data = "Low: events carry the address; only id, kind and time are stored."
+files = ["db/migrations/<next>_message_delivery.sql (new)", "src/comms/schema.ts", "src/comms/delivery.ts (new)", "app/internal/email-events/route.ts (new, signature check)", "src/hiring/needs-you.ts (bounce reason)", "app/(staff)/roles/[roleId]/applications/[applicationId]/messages-card.tsx (delivery label)", "tests/integration/email-events.test.ts (new)"]
+refine = true
+
+[[entry]]
+id = 6
+type = "story"
+title = "Suggest the message for the stage"
+description = "Each stage can name a suggested template, and after a move the send dialog offers it filled in; nothing ever sends on its own."
+verify = "On the preview, set the Interview stage's template to Next step, move a test candidate to Interview, and see the send dialog offered filled in; press Not now and confirm nothing was sent."
+covers = ["E09-REQ-23", "E09-REQ-24", "E09-REQ-25", "E09-REQ-26", "E09-REQ-27"]
+okrs = ["OKR-2"]
+invariants = ["INV-9"]
+context = ["docs/brand/DESIGN.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-hiring-polish/epic-hiring-polish.md", "_bmad-output/research-bamboohr-structure/research-bamboohr-structure.md"]
+after = [3, 4]
+hitl = false
+risk = "low"
+lane = "D"
+size = "M"
+migration = "No (an optional key in the setup definition)."
+personal_data = "No."
+files = ["src/hiring/setup-definition.ts (optional `suggestedTemplateId` per stage)", "app/(staff)/roles/[roleId]/setup/** (stage field)", "app/(staff)/roles/[roleId]/applications/[applicationId]/move-menu.tsx (offer after move)", "app/(staff)/roles/[roleId]/applications/[applicationId]/messages-card.tsx (open filled in)", "tests/integration/setup-definition.test.ts", "tests/e2e/messages.spec.ts"]
+refine = true
