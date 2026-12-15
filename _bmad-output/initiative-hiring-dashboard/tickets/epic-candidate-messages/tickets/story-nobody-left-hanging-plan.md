@@ -80,6 +80,12 @@ context:
 
 ## Implementation Notes
 
+- 2026-12-15: implemented by a coding subagent from this plan. Migration `0015_logged_contact` (drizzle-kit proposed `0014_`; renamed, `0014_snapshot.json` restored from git, new snapshot saved as `0015_snapshot.json`). `logged_contact.note` is nullable (blank note = null), CHECK 1–1,000 chars.
+- Last contact is a church calendar date: `churchDate(created_at)`, `churchDate(max sent_at where sent)`, `max(contacted_on)`; the latest wins. Pure helpers (`CHURCH_TIME_ZONE`, `churchDate`, `daysSince`, `isStale`, `NO_CONTACT_DAYS`) live in client-safe `src/comms/model.ts` and are re-exported from `src/comms/contacts.ts`.
+- Access: `listContacts(actor, applicationId, now?)` returns `{ contacts, lastContact }` (`candidate.view`, records no event of its own, like `listMessages`); `logContact(actor, applicationId, input, now?)` (`message.send`, permission checked before validation). `getRole` adds `lastContact: Record<applicationId, LastContact>` (like `documentCounts`); `listRoles` rows gain `noContactCount`. Both take an optional `now` for tests.
+- History: `contact_logged` with the way in `to_value` (shown "logged a contact (phone)"); Hiring keeps its own way-label copy (Hiring never imports Comms).
+- Logging is allowed on any application (a decision call after a decline counts, D8).
+
 ## Plan Change Log
 
 ## Review Triage Log

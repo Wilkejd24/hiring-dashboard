@@ -125,7 +125,7 @@ export function MessagesCard({
       )}
       {canSend ? (
         <LogContactDialog
-          key={logging ? "open" : "closed"}
+          key={logging ? "log-open" : "log-closed"}
           open={logging}
           onClose={() => setLogging(false)}
           applicationId={applicationId}

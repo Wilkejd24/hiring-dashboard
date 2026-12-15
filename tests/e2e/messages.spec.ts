@@ -154,3 +154,102 @@ test("the hiring manager sends an edited templated message; it shows Sent and in
 
   await pool.end();
 });
+
+/** Story 5.3 (E05-UJ-3): the no-contact flag on the list, the profile and the roles home; Log contact clears it. */
+test("an open candidate with no contact for 15 days is flagged; logging a call clears it; an interviewer sees it but can't log", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const pool = new Pool({ connectionString: E2E_DATABASE_URL });
+
+  // The admin exists already when the first test ran; otherwise this creates it (see roles.spec.ts).
+  const setup = await browser.newPage();
+  await setup.goto("/sign-in");
+  await setup.getByLabel("Church email address").fill(E2E_ADMIN_EMAIL);
+  await setup.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await expect(setup.getByRole("status")).toContainText(CONFIRMATION);
+  await setup.close();
+  await expect.poll(async () => (await pool.query(`SELECT 1 FROM "user" WHERE email = $1`, [E2E_ADMIN_EMAIL])).rowCount).toBe(1);
+  await addUser(pool, HM_EMAIL, HM_NAME, "hiring_manager");
+  await addUser(pool, IVY_EMAIL, IVY_NAME, "interviewer");
+
+  const role = "Nursery Coordinator";
+  const hm = await (await browser.newContext()).newPage();
+  await signIn(hm, HM_EMAIL);
+  await hm.getByRole("button", { name: "+ New role" }).click();
+  await hm.getByTestId("new-role-dialog").getByLabel("Title").fill(role);
+  await hm.getByTestId("new-role-dialog").getByRole("button", { name: "Create draft" }).click();
+  await expect(hm).toHaveURL(/\/setup$/);
+  const roleUrl = hm.url().replace(/\/setup$/, "");
+  await hm.getByRole("button", { name: "Role status ▾" }).click();
+  await hm.getByRole("menuitem", { name: "Open role…" }).click();
+  await hm.getByTestId("status-dialog").getByRole("button", { name: "Open role" }).click();
+  await expect(hm.getByTestId("role-status").first()).toHaveText("Open");
+
+  await hm.goto(roleUrl);
+  const noraUrl = await addCandidate(hm, "Nora Waiting", "nora.waiting.e2e@example.org");
+  const noraId = noraUrl.split("/applications/")[1].split(/[?#]/)[0];
+  await hm.goto(roleUrl);
+  await addCandidate(hm, "Fred Fresh", "fred.fresh.e2e@example.org");
+  // Back-date Nora 15 calendar days in the church's time zone (test data step).
+  await pool.query(
+    `UPDATE application SET created_at = ((now() AT TIME ZONE 'America/Chicago') - interval '15 days') AT TIME ZONE 'America/Chicago' WHERE id = $1`,
+    [noraId],
+  );
+
+  // E05-REQ-26: the flag and the days on the candidate list; a fresh candidate is not flagged.
+  await hm.goto(roleUrl);
+  const noraRow = hm.getByTestId("candidate-row").filter({ hasText: "Nora Waiting" });
+  await expect(noraRow.getByTestId("no-contact-flag")).toHaveText("⚠ No contact 15 days");
+  await expect(hm.getByTestId("candidate-row").filter({ hasText: "Fred Fresh" }).getByTestId("no-contact-flag")).toHaveCount(0);
+
+  // E05-REQ-27: the count on the roles home.
+  await hm.goto("/");
+  const roleRow = hm.getByTestId("role-row").filter({ hasText: role });
+  await expect(roleRow.getByTestId("role-no-contact-count")).toHaveText("⚠ 1 waiting 14+ days");
+
+  // E05-REQ-26 on the profile; E05-REQ-28, 29: log a phone call today.
+  await hm.goto(noraUrl);
+  await expect(hm.getByTestId("profile-last-contact")).toHaveText("⚠ No contact for 15 days");
+  const card = hm.getByTestId("messages-card");
+  await card.getByRole("button", { name: "Log contact" }).click();
+  const dialog = hm.getByTestId("log-contact-dialog");
+  await expect(dialog.getByRole("radio", { name: "Phone" })).toBeChecked();
+  await dialog.getByLabel("Note (optional)").fill("Left voicemail");
+  await dialog.getByRole("button", { name: "Log contact" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(hm.getByTestId("saved-message")).toHaveText("Contact logged");
+  const contact = card.getByTestId("logged-contact");
+  await expect(contact).toHaveCount(1);
+  await expect(contact.getByTestId("contact-way")).toHaveText("Phone");
+  await expect(contact.getByTestId("contact-note")).toHaveText("Left voicemail");
+  await expect(contact).toContainText(HM_NAME);
+  await expect(hm.getByTestId("no-contact-flag")).toHaveCount(0);
+  await expect(hm.getByTestId("profile-last-contact")).toContainText("Last contact");
+  await expect(hm.getByTestId("history-entry").first()).toContainText(`${HM_NAME} logged a contact (phone)`);
+  await expect(hm.getByTestId("history-entry").first()).not.toContainText("voicemail");
+
+  // E05-REQ-30: a contact logged as the decision shows a Decision badge.
+  await card.getByRole("button", { name: "Log contact" }).click();
+  await dialog.getByRole("radio", { name: "Email outside the app" }).check();
+  await dialog.getByLabel("This was the decision").check();
+  await dialog.getByRole("button", { name: "Log contact" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(card.getByTestId("logged-contact")).toHaveCount(2);
+  await expect(card.getByTestId("contact-decision")).toHaveCount(1);
+  await expect(card.getByTestId("logged-contact").first().getByTestId("contact-way")).toHaveText("Email outside the app");
+
+  // The flag clears on the list and the roles home.
+  await hm.goto(roleUrl);
+  await expect(noraRow.getByTestId("no-contact-flag")).toHaveCount(0);
+  await hm.goto("/");
+  await expect(roleRow.getByTestId("role-no-contact-count")).toHaveCount(0);
+
+  // D7: the interviewer sees the logged contacts but has no Log contact.
+  const ivy = await (await browser.newContext()).newPage();
+  await signIn(ivy, IVY_EMAIL);
+  await ivy.goto(noraUrl);
+  const ivyCard = ivy.getByTestId("messages-card");
+  await expect(ivyCard.getByTestId("logged-contact")).toHaveCount(2);
+  await expect(ivyCard.getByRole("button", { name: "Log contact" })).toHaveCount(0);
+
+  await pool.end();
+});
