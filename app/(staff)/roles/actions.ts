@@ -16,11 +16,13 @@ import {
   setRating,
 } from "@/src/access/moves";
 import { editNote, writeNote } from "@/src/access/notes";
+import { saveWriteup, type WriteupSaveResult } from "@/src/access/writeups";
 import {
   changeRoleStatus,
   createRole,
   saveStages,
   updateRole,
+  updateRolePublic,
 } from "@/src/access/roles";
 import { checkDocumentFile } from "@/src/core/document-types";
 import { fieldErrors } from "@/src/core/errors";
@@ -102,6 +104,23 @@ export async function updateRoleAction(
       title: text(formData, "title") ?? "",
       ministerial: checked(formData, "ministerial"),
       worksWithMinors: checked(formData, "worksWithMinors"),
+    }),
+  );
+  if (result.ok) revalidateHiring();
+  return bare(result);
+}
+
+/** E04-REQ-01: the Setup tab's "Online applications" card. */
+export async function updateRolePublicAction(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const roleId = text(formData, "roleId") ?? "";
+  const who = await actor();
+  const result = await guarded(() =>
+    updateRolePublic(who, roleId, {
+      publicDescription: text(formData, "publicDescription") ?? "",
+      takesApplications: checked(formData, "takesApplications"),
     }),
   );
   if (result.ok) revalidateHiring();
@@ -261,6 +280,23 @@ export async function editNoteAction(noteId: string, body: string): Promise<Form
   const result = await guarded(() => editNote(who, noteId, { body }));
   if (result.ok) revalidateHiring();
   return bare(result);
+}
+
+export type WriteupResult = ActionResult<WriteupSaveResult>;
+
+/**
+ * E03-REQ-01..05: the Writeup card's Save. Unlike the note actions it keeps
+ * the refusal's `details`: on `conflict` they carry the newer writeup.
+ */
+export async function saveWriteupAction(
+  applicationId: string,
+  input: { summary: string; strengths: string; concerns: string; questions: string; baseVersion: number },
+): Promise<WriteupResult> {
+  const who = await actor();
+  const result = await guarded(() => saveWriteup(who, applicationId, input));
+  // Also on an unchanged result: a retried save may have committed earlier, so the page reloads the stored version.
+  if (result.ok) revalidateHiring();
+  return result;
 }
 
 /** E02-REQ-25, E02-UX-57, 58: one click sets the rating; null clears it. */

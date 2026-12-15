@@ -7,6 +7,7 @@ import { HiringInputError } from "./errors";
 import {
   acceptsCandidates,
   acceptsImport,
+  isListed,
   roleStatusLabel,
   type ApplicationOrigin,
   type ApplicationOutcome,
@@ -130,16 +131,25 @@ export function currentByRole(versions: Map<string, VersionRow>): Map<string, Ve
 async function lockAcceptingRole(tx: Tx, roleId: string, origin: ApplicationOrigin = "added") {
   if (!roleIdSchema.safeParse(roleId).success) return null;
   const [role] = await tx
-    .select({ id: schema.role.id, title: schema.role.title, status: schema.role.status })
+    .select({
+      id: schema.role.id,
+      title: schema.role.title,
+      status: schema.role.status,
+      takesApplications: schema.role.takesApplications,
+    })
     .from(schema.role)
     .where(eq(schema.role.id, roleId))
     .for("update");
   if (!role) return null;
-  // E02-REQ-33: an import goes into any role past Draft; by hand only Open and On hold (E02-REQ-47).
-  const accepts = origin === "imported" ? acceptsImport(role.status) : acceptsCandidates(role.status);
+  // E02-REQ-33: an import goes into any role past Draft; by hand only Open and On hold (E02-REQ-47);
+  // the public form only while the role is listed (E04-REQ-03).
+  const accepts =
+    origin === "imported" ? acceptsImport(role.status) : origin === "applied" ? isListed(role) : acceptsCandidates(role.status);
   if (!accepts) {
     const message =
-      role.status === "draft"
+      origin === "applied"
+        ? "This role isn't taking applications."
+        : role.status === "draft"
         ? origin === "imported"
           ? "Open the role to import candidates."
           : "Open the role to add candidates."

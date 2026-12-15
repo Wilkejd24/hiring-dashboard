@@ -101,6 +101,8 @@ describe("the app's database role (INV-9, AD-12 launch check)", () => {
       FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
       WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') ORDER BY 1`);
     expect(tables.rows.length).toBeGreaterThan(10);
+    // Story 4.1's table is covered by the default privileges like every other.
+    expect(tables.rows.map((t) => t.name)).toContain("intake_attempt");
     for (const t of tables.rows) {
       expect(t.owner, t.name).not.toBe(TEST_APP_ROLE);
       expect(t.granted, t.name).toEqual(t.name === "audit_event" ? ["SELECT", "INSERT"] : ["SELECT", "INSERT", "UPDATE", "DELETE"]);

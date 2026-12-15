@@ -35,6 +35,29 @@ export function acceptsImport(status: RoleStatus): boolean {
   return status !== "draft";
 }
 
+/**
+ * E04-REQ-02, 03 (AD-E4-8): a role is listed on `/jobs` and takes online
+ * applications only while Open with "Take applications online" on.
+ */
+export function isListed(role: { status: RoleStatus; takesApplications: boolean }): boolean {
+  return role.status === "open" && role.takesApplications;
+}
+
+/** E04-REQ-01: the longest public description kept (plain text, line breaks kept). */
+export const PUBLIC_DESCRIPTION_MAX_LENGTH = 5000;
+
+/**
+ * E04-REQ-04 (story 4.1): the fixed hiring process shown before Submit and in
+ * the acknowledgment. Story 4.3 adds the role's own candidate steps.
+ */
+export const HIRING_PROCESS: readonly { title: string; detail: string }[] = [
+  { title: "You apply", detail: "We email you right away to confirm we have your application." },
+  { title: "We review", detail: "The hiring manager reads every application." },
+  { title: "Interviews", detail: "Candidates who fit the role are invited to interview." },
+  { title: "Personnel committee", detail: "Finalists meet the personnel committee." },
+  { title: "Consistory", detail: "The consistory approves the hire. We let every applicant know the outcome." },
+];
+
 const ROLE_STATUS_LABELS: Record<RoleStatus, string> = {
   draft: "Draft",
   open: "Open",
@@ -78,7 +101,10 @@ export function ratingLabel(rating: ApplicationRating): string {
   return RATING_LABELS[rating];
 }
 
-/** AD-15: the whole history kind list, created at once so stories 2.2 and 2.3 add no enum values. */
+/**
+ * AD-15: the whole history kind list, created at once so stories 2.2 and 2.3 add no enum values.
+ * AD-30: every Epic 3 kind is appended by story 3.1 (migration 0014), in this order.
+ */
 export const historyKinds = [
   "added",
   "imported",
@@ -97,5 +123,32 @@ export const historyKinds = [
   "message_sent",
   "message_failed",
   "contact_logged",
+  // Epic 4 (story 4.1 adds all five at once; 4.3 and 4.4 use the step kinds).
+  "step_sent",
+  "step_submitted",
+  "step_reopened",
+  "assessment_recorded",
+  // Epic 3 (migration 0014_candidate_writeup, AD-30): every Epic 3 kind at once.
+  "writeup_updated",
+  "writeup_drafted_ai",
+  "shared",
+  "unshared",
+  "committee_feedback_added",
+  "vote_recorded",
+  "vote_corrected",
 ] as const;
 export type HistoryKind = (typeof historyKinds)[number];
+
+/** E03-REQ-07: the most characters each candidate writeup text may hold (also a check on `candidate_writeup`). */
+export const WRITEUP_TEXT_MAX = 10_000;
+
+/** E03-REQ-02 (hiring manager's answer, 2026-12-15): the four writeup texts, in the order the profile shows them. */
+export const writeupParts = ["summary", "strengths", "concerns", "questions"] as const;
+export type WriteupPart = (typeof writeupParts)[number];
+
+export const WRITEUP_PART_LABELS: Readonly<Record<WriteupPart, string>> = {
+  summary: "Summary of the candidate",
+  strengths: "What we like about them",
+  concerns: "Concerns we still have",
+  questions: "Specific questions we still need answered",
+};

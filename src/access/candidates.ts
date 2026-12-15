@@ -16,6 +16,7 @@ import {
 import { listHistoryTx, type HistoryItem } from "@/src/hiring/moves";
 import { listNotesTx, type NoteItem } from "@/src/hiring/notes";
 import { roleIdSchema } from "@/src/hiring/roles";
+import { getWriteupTx, type WriteupView } from "@/src/hiring/writeups";
 import { withAccess, type Actor } from "./index";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
 
@@ -25,10 +26,10 @@ import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
  * `candidate.view`. Audit details hold only ids, enum values and counts (AD-15).
  */
 
-export type { ApplicationDetail, HistoryItem, NoteItem, OtherApplication };
+export type { ApplicationDetail, HistoryItem, NoteItem, OtherApplication, WriteupView };
 
-/** The profile: the application with its notes and history (E02-UX-31). */
-export type ApplicationProfile = ApplicationDetail & { notes: NoteItem[]; history: HistoryItem[] };
+/** The profile: the application with its writeup, notes and history (E02-UX-31, E03-REQ-06). */
+export type ApplicationProfile = ApplicationDetail & { writeup: WriteupView | null; notes: NoteItem[]; history: HistoryItem[] };
 
 export const APPLICATION_NOT_FOUND = "This candidate isn't available.";
 
@@ -113,7 +114,8 @@ export async function addCandidate(
 }
 
 /**
- * One application for its profile with its notes and history (E02-REQ-22, 32),
+ * One application for its profile with its writeup, notes and history
+ * (E02-REQ-22, 32, E03-REQ-06),
  * or null when unknown or, given `roleId`, not in that role (no event then,
  * INV-9). One event `application.viewed` covers the whole read.
  */
@@ -132,6 +134,7 @@ export async function getApplication(
         roleId: a.role.id,
         personId: a.person.id,
         otherApplicationCount: a.otherApplications.length,
+        hasWriteup: a.writeup !== null,
         noteCount: a.notes.length,
         historyCount: a.history.length,
       }),
@@ -139,7 +142,12 @@ export async function getApplication(
     async (tx) => {
       const app = await getApplicationTx(tx, applicationId, roleId);
       if (!app) return null;
-      return { ...app, notes: await listNotesTx(tx, app.id), history: await listHistoryTx(tx, app.id) };
+      return {
+        ...app,
+        writeup: await getWriteupTx(tx, app.id),
+        notes: await listNotesTx(tx, app.id),
+        history: await listHistoryTx(tx, app.id),
+      };
     },
   );
 }

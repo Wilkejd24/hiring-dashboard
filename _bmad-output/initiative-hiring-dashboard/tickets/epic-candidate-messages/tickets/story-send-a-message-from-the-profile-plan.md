@@ -3,7 +3,7 @@ title: 'Send a message from the profile'
 type: feature
 ticket: '1'
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: '67e06ec'
 route: full
 route_source: auto
@@ -97,6 +97,8 @@ context:
 - `tests/integration/migrations.test.ts` needs `createrole_self_grant='set, inherit'` on the local `hd` role (not a superuser here); set for the run and reset after. Not a code change.
 - Verification (2026-12-15, on the merged tree): typecheck and lint clean; `npm test` 36 files, 473 passed; `npm run e2e -- --trace off` 17 passed (Chromium 1243 via a scratch `PLAYWRIGHT_BROWSERS_PATH` symlink). The 5.1a branch alone: `npm test` 473 passed.
 - Not yet checked against real Resend: the deployed-preview check is the hiring manager's (story Verify line).
+
+- **Preview check, 2026-12-15 (hiring manager, Safari):** all three Send dialog checks passed on the live app after #37 (`99b1ef2`) and #38 (`b7267b8`) deployed: a send to their own address arrived from `jobs@mail.ccconbell.com` with the edit, and Reply went to them; switching templates asked before replacing an edit; no Send button for a candidate with no email or for an interviewer. Live settings: `EMAIL_FROM` = `jobs@mail.ccconbell.com`, `EMAIL_REPLY_TO` = `jobs@ccconbell.com` (set by BMad HQ).
 
 ## Plan Change Log
 
