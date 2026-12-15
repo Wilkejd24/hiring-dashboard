@@ -21,6 +21,7 @@ import {
   type DueApplication,
 } from "@/src/hiring/retention";
 import { withAccess, type Actor } from "./index";
+import { lastPurgeRunTx, type LastPurgeRun } from "./purge";
 import { hiringResult, permissionFirst } from "./roles";
 
 /**
@@ -30,7 +31,7 @@ import { hiringResult, permissionFirst } from "./roles";
  * Audit details hold ids, the scope and counts only, never the hold reason (AD-4).
  */
 
-export type { ActiveHold, DueApplication };
+export type { ActiveHold, DueApplication, LastPurgeRun };
 
 export const HOLD_TARGET_NOT_FOUND = "This candidate or role isn't available.";
 export const HOLD_NOT_FOUND = "This hold isn't active any more.";
@@ -77,13 +78,15 @@ export async function releaseLegalHold(actor: Actor | null, holdId: string): Pro
   }
 }
 
-/** The Records page (E06-REQ-01, 02, 07, 15). */
+/** The Records page (E06-REQ-01, 02, 07, 15; story 6.7's last purge run). */
 export type RecordsPage = {
   period: { label: string; confirmed: boolean; pendingNote: string };
   purgeStartsOn: Date;
   noticeDays: number;
   holds: ActiveHold[];
   due: DueApplication[];
+  /** Story 6.7: the last purge run (counts only) and the stored files still waiting to be deleted. */
+  purge: { lastRun: LastPurgeRun | null; filesPending: number };
 };
 
 /** E06-REQ-02, 15: the retention period, active holds and purges due soon. Event `records.viewed` (counts). */
@@ -102,6 +105,7 @@ export async function getRecordsPage(actor: Actor | null, now: Date = new Date()
       noticeDays: PURGE_NOTICE_DAYS,
       holds: await listActiveHoldsTx(tx),
       due: await dueApplicationsTx(tx, now),
+      purge: await lastPurgeRunTx(tx),
     }),
   );
 }

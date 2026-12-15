@@ -3,7 +3,7 @@ title: 'Admin changes wait out a concurrent demotion'
 type: bugfix
 ticket: '1'
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: '5368bbd70aee8eecb19a745c37de150f37468554'
 route: oneshot
 route_source: auto
@@ -57,3 +57,7 @@ context: [_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/a
 - Nit 1 (fixed): `lockActiveAdmins` now takes `FOR NO KEY UPDATE`, which still serializes admin changes but no longer waits on key-share locks from rows that reference a user (audit events, documents).
 - Nit 2 (fixed): `withAccess`'s comment keeps the caveat that other changes waiting on other row locks are not covered.
 - After fixes: `npx tsc --noEmit`, lint, `npx vitest run` -- 46 files, 664 tests pass.
+
+## Implementation Notes
+
+- Accepted 2026-12-15 without a preview check (no UI): merged as 0ded03d, deployed by CI run 49533769059 (test, migrate, deploy all passed).

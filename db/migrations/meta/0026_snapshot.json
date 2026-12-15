@@ -1,6 +1,6 @@
 {
-  "id": "8707545d-de69-47ec-8f38-6b926807a9d3",
-  "prevId": "79b5b034-a2fb-4f24-bc25-281d27f1fffe",
+  "id": "d796d170-8e6e-47c9-8a2e-158662787c1c",
+  "prevId": "9b007ae0-c526-4ac1-8408-58fbc8ec2a11",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2475,6 +2475,107 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.purge_run": {
+      "name": "purge_run",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "finished_at": {
+          "name": "finished_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "applications_purged": {
+          "name": "applications_purged",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "applications_skipped": {
+          "name": "applications_skipped",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "applications_failed": {
+          "name": "applications_failed",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "people_purged": {
+          "name": "people_purged",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "documents_purged": {
+          "name": "documents_purged",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "files_deleted": {
+          "name": "files_deleted",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "files_pending": {
+          "name": "files_pending",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "applicant_links_pruned": {
+          "name": "applicant_links_pruned",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "share_links_purged": {
+          "name": "share_links_purged",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "purge_run_finished_at_idx": {
+          "name": "purge_run_finished_at_idx",
+          "columns": [
+            {
+              "expression": "finished_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.role": {
       "name": "role",
       "schema": "",
@@ -3300,6 +3401,58 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.storage_deletion": {
+      "name": "storage_deletion",
+      "schema": "",
+      "columns": {
+        "storage_key": {
+          "name": "storage_key",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "queued_at": {
+          "name": "queued_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "attempts": {
+          "name": "attempts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "last_error_code": {
+          "name": "last_error_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "storage_deletion_key_shape": {
+          "name": "storage_deletion_key_shape",
+          "value": "\"storage_deletion\".\"storage_key\" ~ '^[a-z]+/[0-9a-f-]{36}$'"
+        },
+        "storage_deletion_attempts_not_negative": {
+          "name": "storage_deletion_attempts_not_negative",
+          "value": "\"storage_deletion\".\"attempts\" >= 0"
+        },
+        "storage_deletion_error_code_shape": {
+          "name": "storage_deletion_error_code_shape",
+          "value": "\"storage_deletion\".\"last_error_code\" is null or \"storage_deletion\".\"last_error_code\" ~ '^[A-Za-z0-9_]{1,60}$'"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.logged_contact": {

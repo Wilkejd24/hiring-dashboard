@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import openNext from "./stubs/open-next-worker";
 import { bearerToken, verifyJobToken } from "@/src/core/job-token";
-import worker, { TEXT_SWEEP_URL } from "@/worker";
+import worker, { PURGE_CRON, PURGE_URL, TEXT_SWEEP_URL } from "@/worker";
+import { readFileSync } from "node:fs";
 import { isLogGuarded } from "@/src/core/log";
 
 const env = {} as CloudflareEnv;
@@ -56,6 +57,35 @@ describe("story 2.5: the cron handler starts the text sweep through the app's ow
     const token = bearerToken(request.headers.get("authorization"));
     expect(await verifyJobToken(token, "text_sweep", new Date(), secret)).toBe(true);
     expect(await verifyJobToken(token, "text_sweep", new Date(Date.now() + 61_000), secret)).toBe(false);
+  });
+
+  it("story 6.7: the daily purge cron POSTs /internal/purge with a purge token (not a text-sweep one); the 15-minute cron still sweeps", async () => {
+    const app = vi.spyOn(openNext, "fetch");
+    const waits: Promise<unknown>[] = [];
+    const ctx = { waitUntil: (p: Promise<unknown>) => void waits.push(p) };
+    const cronEnv = { FILE_LINK_SECRET: secret } as CloudflareEnv;
+    await worker.scheduled({ cron: PURGE_CRON, scheduledTime: Date.now() }, cronEnv, ctx);
+    await worker.scheduled({ cron: "*/15 * * * *", scheduledTime: Date.now() }, cronEnv, ctx);
+    await Promise.all(waits);
+    expect(app).toHaveBeenCalledTimes(2);
+    const requests = app.mock.calls.map((c) => c[0] as Request);
+    const purge = requests.find((r) => r.url === PURGE_URL)!;
+    expect(purge).toBeDefined();
+    expect(new URL(purge.url).pathname).toBe("/internal/purge");
+    const token = bearerToken(purge.headers.get("authorization"));
+    expect(await verifyJobToken(token, "purge", new Date(), secret)).toBe(true);
+    expect(await verifyJobToken(token, "text_sweep", new Date(), secret)).toBe(false);
+    expect(requests.filter((r) => r.url === TEXT_SWEEP_URL)).toHaveLength(1);
+  });
+
+  it("story 6.7: production and preview both declare the purge cron beside the text sweep", () => {
+    const config = readFileSync("wrangler.jsonc", "utf8");
+    const crons = [...config.matchAll(/"crons":\s*\[([^\]]*)\]/g)].map((m) => m[1]);
+    expect(crons).toHaveLength(2);
+    for (const list of crons) {
+      expect(list).toContain(`"${PURGE_CRON}"`);
+      expect(list).toContain('"*/15 * * * *"');
+    }
   });
 
   it("without the secret it calls nothing and never throws", async () => {
