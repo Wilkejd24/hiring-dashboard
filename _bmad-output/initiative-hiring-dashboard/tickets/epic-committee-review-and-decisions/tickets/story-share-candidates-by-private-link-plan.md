@@ -11,7 +11,7 @@ risk: high
 review: thorough
 review_source: pinned
 lenses_ran: [security, edge-cases, acceptance]
-review_loop_iteration: 0
+review_loop_iteration: 1
 context:
   - _bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/tickets/story-share-candidates-by-private-link.md
   - _bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions/arch-epic-committee-review-and-decisions.md
@@ -138,6 +138,19 @@ context:
 | 16 | Double submit or a lost response can leave an Active link with no known address (edge) | low | reject | the link is listed as Active with no viewers and can be revoked; transition disables the button |
 | 17 | `Secure` cookies break plain-http LAN testing on a phone (edge) | low | reject | dev only; the Safari check runs on the deployed preview |
 | 18 | File errors replace the review page with plain text (edge) | low | reject | rare (5-minute link, then a removed document); the text is the Epic 2 file route's |
+
+**Pass 2 (security lens re-check of the fix commit, 2026-12-15).** Earlier findings 1–3, 5, 6 confirmed closed. New or remaining:
+
+| # | Finding | Verdict | Route | Evidence / action |
+|---|---|---|---|---|
+| 19 | 50-viewer hard cap lets one pending-cookie holder lock real members out | medium | patch | `review.ts:625`; replaced by 10 names per address per link per hour (`intake_attempt` kind `share_link_name`) and a truncated staff list |
+| 20 | Live-token opens still write `share_link.opened` without limit | low | patch | capped at 10 recorded opens per address per link per hour (kind `share_link_open`) |
+| 21 | Fragment kept in the address bar after a failed open (T4) | low | patch | cleared before the POST again; token kept in memory for Try again |
+| 22 | `ForgetLink` renders for a non-UUID `linkId`, sending a DELETE to an attacker-chosen path | low | patch | rendered only for a UUID |
+| 23 | Lookup before throttle: the throttle bounds writes, not guessing; throttled requests still cost a lookup | low | reject, design amended | 256-bit tokens make guessing futile; one indexed lookup per request is acceptable; AD-28 reworded |
+| 24 | Revoked tokens no longer write `share_link.dead` (plan Always rule) | low | accepted, contract amended | kept out of the permanent log to bound writes (I2/T16); cookie holders of dead links still get `link_dead` |
+| 25 | Throttle per /64, not /48 | low | reject (as #14) | — |
+| 26 | Revoked token does one more query than unknown | low | reject | measurable only by someone who already holds the token |
 
 ## Design Notes
 
