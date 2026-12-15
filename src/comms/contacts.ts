@@ -8,7 +8,19 @@ import { HiringInputError } from "@/src/hiring/errors";
 import { appendHistoryTx } from "@/src/hiring/history";
 import * as hiring from "@/src/hiring/schema";
 import type { Tx } from "@/src/platform/db";
-import { churchDate, CONTACT_MAX_AGE_DAYS, CONTACT_NOTE_MAX_LENGTH, shiftChurchDate, contactWays, daysSince, isStale, type ContactWay } from "./model";
+import { NotPermittedError } from "@/src/core/errors";
+import {
+  churchDate,
+  CONTACT_MAX_AGE_DAYS,
+  CONTACT_NOTE_MAX_LENGTH,
+  contactMessageKinds,
+  CORRECTION_REASON_MAX_LENGTH,
+  shiftChurchDate,
+  contactWays,
+  daysSince,
+  isStale,
+  type ContactWay,
+} from "./model";
 import * as schema from "./schema";
 
 export { daysSince, isStale, NO_CONTACT_DAYS } from "./model";
@@ -36,6 +48,13 @@ export const contactSchema = z.object({
 });
 export type ContactInput = z.infer<typeof contactSchema>;
 
+/** E05-REQ-28, 47: a contact's date is today or earlier, and within the last year (Chicago). */
+function checkContactDate(contactedOn: string, now: Date) {
+  const today = churchDate(now);
+  if (contactedOn > today) throw new HiringInputError("invalid_input", FUTURE_CONTACT_DATE, { contactedOn: FUTURE_CONTACT_DATE });
+  if (contactedOn < shiftChurchDate(today, -CONTACT_MAX_AGE_DAYS)) throw new HiringInputError("invalid_input", OLD_CONTACT_DATE, { contactedOn: OLD_CONTACT_DATE });
+}
+
 export type ContactLogged = { contactId: string; applicationId: string; roleId: string; way: ContactWay; isDecision: boolean };
 
 /**
@@ -46,9 +65,7 @@ export type ContactLogged = { contactId: string; applicationId: string; roleId: 
  */
 export async function logContactTx(tx: Tx, applicationId: string, userId: string, input: ContactInput, now: Date = new Date()): Promise<ContactLogged | null> {
   if (!applicationIdSchema.safeParse(applicationId).success) return null;
-  const today = churchDate(now);
-  if (input.contactedOn > today) throw new HiringInputError("invalid_input", FUTURE_CONTACT_DATE, { contactedOn: FUTURE_CONTACT_DATE });
-  if (input.contactedOn < shiftChurchDate(today, -CONTACT_MAX_AGE_DAYS)) throw new HiringInputError("invalid_input", OLD_CONTACT_DATE, { contactedOn: OLD_CONTACT_DATE });
+  checkContactDate(input.contactedOn, now);
   const [app] = await tx
     .select({ id: hiring.application.id, roleId: hiring.application.roleId })
     .from(hiring.application)
@@ -63,11 +80,104 @@ export async function logContactTx(tx: Tx, applicationId: string, userId: string
     way: input.way,
     note: input.note,
     isDecision: input.isDecision,
+    // E05-REQ-42: told only for a decision made by now.
+    decisionMarkedAt: input.isDecision ? now : null,
     loggedBy: userId,
     createdAt: now,
   });
   await appendHistoryTx(tx, { applicationId, actorUserId: userId, kind: "contact_logged", toValue: input.way, subjectId: contactId });
   return { contactId, applicationId, roleId: app.roleId, way: input.way, isDecision: input.isDecision };
+}
+
+export const REASON_REQUIRED = "Give a reason for the correction.";
+export const REASON_TOO_LONG = "Keep the reason to 1,000 characters or fewer.";
+export const NOT_LOGGER_MESSAGE = "Only the person who logged this contact, or an admin, can correct it.";
+export const CONTACT_NOT_FOUND = "This logged contact isn't available. Reload the page.";
+
+export const contactIdSchema = z.uuid();
+
+/** E05-REQ-47 (D12): what the Correct dialog sends. The way and the note can't be corrected. */
+export const contactCorrectionSchema = z.object({
+  contactedOn: z.iso.date({ error: "Choose the date of the contact." }),
+  isDecision: z.boolean({ error: "Choose whether this was the decision." }),
+  reason: z
+    .string({ error: REASON_REQUIRED })
+    .trim()
+    .min(1, { error: REASON_REQUIRED })
+    .max(CORRECTION_REASON_MAX_LENGTH, { error: REASON_TOO_LONG }),
+});
+export type ContactCorrectionInput = z.infer<typeof contactCorrectionSchema>;
+
+/** The fields a correction changed, by name (audit details hold these names, never values' text). */
+export type CorrectedField = "contactedOn" | "isDecision";
+
+export type ContactCorrected = {
+  contactId: string;
+  applicationId: string;
+  roleId: string;
+  changed: CorrectedField[];
+  isDecision: boolean;
+};
+
+/** The compact value a `contact_corrected` history entry holds: `date=2026-12-03;decision=no`. */
+export const correctionValue = (contactedOn: string, isDecision: boolean) => `date=${contactedOn};decision=${isDecision ? "yes" : "no"}`;
+
+/**
+ * E05-REQ-47, 48 (D12): corrects a logged contact's date and decision tick.
+ * Only the person who logged it, or an admin (`isAdmin`, read by the caller
+ * in this transaction), may: anyone else gets NotPermittedError `not_logger`.
+ * Same date and tick: `changed` is empty and nothing is written. Otherwise the
+ * row is updated (turning the tick on marks it now, `decision_marked_at`;
+ * off clears it) and a `contact_corrected` history entry holds the old and new
+ * values and the reason. The date follows the Log contact limits. Null when
+ * the contact is unknown.
+ */
+export async function correctContactTx(
+  tx: Tx,
+  contactId: string,
+  actor: { userId: string; isAdmin: boolean },
+  input: ContactCorrectionInput,
+  now: Date = new Date(),
+): Promise<ContactCorrected | null> {
+  if (!contactIdSchema.safeParse(contactId).success) return null;
+  const [found] = await tx
+    .select({
+      applicationId: schema.loggedContact.applicationId,
+      roleId: hiring.application.roleId,
+      contactedOn: schema.loggedContact.contactedOn,
+      isDecision: schema.loggedContact.isDecision,
+      loggedBy: schema.loggedContact.loggedBy,
+    })
+    .from(schema.loggedContact)
+    .innerJoin(hiring.application, eq(hiring.application.id, schema.loggedContact.applicationId))
+    .where(eq(schema.loggedContact.id, contactId))
+    .for("update");
+  if (!found) return null;
+  if (found.loggedBy !== actor.userId && !actor.isAdmin) throw new NotPermittedError("not_logger", NOT_LOGGER_MESSAGE);
+  const changed: CorrectedField[] = [];
+  if (input.contactedOn !== found.contactedOn) changed.push("contactedOn");
+  if (input.isDecision !== found.isDecision) changed.push("isDecision");
+  const result = { contactId, applicationId: found.applicationId, roleId: found.roleId, changed, isDecision: input.isDecision };
+  if (changed.length === 0) return result;
+  if (changed.includes("contactedOn")) checkContactDate(input.contactedOn, now);
+  await tx
+    .update(schema.loggedContact)
+    .set({
+      contactedOn: input.contactedOn,
+      isDecision: input.isDecision,
+      ...(changed.includes("isDecision") ? { decisionMarkedAt: input.isDecision ? now : null } : {}),
+    })
+    .where(eq(schema.loggedContact.id, contactId));
+  await appendHistoryTx(tx, {
+    applicationId: found.applicationId,
+    actorUserId: actor.userId,
+    kind: "contact_corrected",
+    fromValue: correctionValue(found.contactedOn, found.isDecision),
+    toValue: correctionValue(input.contactedOn, input.isDecision),
+    reason: input.reason,
+    subjectId: contactId,
+  });
+  return result;
 }
 
 /** One logged contact as the profile shows it (E05-REQ-29). */
@@ -77,6 +187,8 @@ export type ContactItem = {
   way: ContactWay;
   note: string | null;
   isDecision: boolean;
+  /** Who logged it: they (or an admin) may correct it (D12). */
+  loggedBy: string;
   loggedByName: string | null;
   createdAt: Date;
 };
@@ -91,6 +203,7 @@ export async function listContactsTx(tx: Tx, applicationId: string): Promise<Con
       way: schema.loggedContact.way,
       note: schema.loggedContact.note,
       isDecision: schema.loggedContact.isDecision,
+      loggedBy: schema.loggedContact.loggedBy,
       loggedByName: user.name,
       createdAt: schema.loggedContact.createdAt,
     })
@@ -114,8 +227,9 @@ type ContactRow = { id: string; roleId: string; roleStatus: string; outcome: str
 
 /**
  * AD-28: last contact = the latest of the application's creation, its newest
- * Sent message (Sending and Failed don't count, E05-REQ-31) and its newest
- * logged contact, each as a church calendar date.
+ * Sent message (Sending and Failed don't count, E05-REQ-31; an applicant's own
+ * link request doesn't either, E05-REQ-41) and its newest logged contact, each
+ * as a church calendar date.
  */
 async function lastContactOf(tx: Tx, rows: ContactRow[], now: Date): Promise<Map<string, LastContact & ContactRow>> {
   const result = new Map<string, LastContact & ContactRow>();
@@ -125,7 +239,7 @@ async function lastContactOf(tx: Tx, rows: ContactRow[], now: Date): Promise<Map
   const sent = await tx
     .select({ applicationId: schema.message.applicationId, at: max(schema.message.sentAt) })
     .from(schema.message)
-    .where(and(inArray(schema.message.applicationId, ids), eq(schema.message.status, "sent")))
+    .where(and(inArray(schema.message.applicationId, ids), eq(schema.message.status, "sent"), inArray(schema.message.kind, [...contactMessageKinds])))
     .groupBy(schema.message.applicationId);
   const logged = await tx
     .select({ applicationId: schema.loggedContact.applicationId, on: max(schema.loggedContact.contactedOn) })

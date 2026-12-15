@@ -99,6 +99,13 @@ export const message = pgTable(
  * application. `contacted_on` is a calendar date in the church's time zone
  * and counts as that whole day for the no-contact flag (AD-28).
  * `is_decision`: this contact told the candidate the decision (D8).
+ * `decision_marked_at`: when it was marked as the decision (logged with the
+ * tick, or a correction turned it on); null when the tick is off. It counts
+ * as told only for a decision made at or before that moment (E05-REQ-42).
+ * A decision contact with no mark (written by code older than migration 0028
+ * while it deployed) counts from `created_at`, so the check allows it.
+ * The person who logged it, or an admin, may correct `contacted_on` and the
+ * tick (D12, story 5.5); `way` and `note` stay as logged.
  */
 export const loggedContact = pgTable(
   "logged_contact",
@@ -111,6 +118,7 @@ export const loggedContact = pgTable(
     way: contactWay("way").notNull(),
     note: text("note"),
     isDecision: boolean("is_decision").notNull().default(false),
+    decisionMarkedAt: utc("decision_marked_at"),
     loggedBy: uuid("logged_by")
       .notNull()
       .references(() => user.id),
@@ -119,5 +127,6 @@ export const loggedContact = pgTable(
   (t) => [
     index("logged_contact_application_idx").on(t.applicationId, t.contactedOn),
     check("logged_contact_note_length", sql`${t.note} is null or char_length(${t.note}) between 1 and 1000`),
+    check("logged_contact_decision_marked", sql`${t.decisionMarkedAt} is null or ${t.isDecision}`),
   ],
 );

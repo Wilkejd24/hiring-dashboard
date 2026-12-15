@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { TemplateOption } from "@/src/access/messages";
 
-import { defaultDecisionTemplate } from "@/src/comms/model";
+import { defaultDecisionTemplate, type SendableMessageKind } from "@/src/comms/model";
 import type { Stage } from "@/src/hiring/setup-definition";
 import { Dialog, primaryButton, secondaryButton, textButton } from "../../../ui";
 import { ArchiveDialog, DeleteDialog } from "./archive-controls";
@@ -61,13 +61,14 @@ export function ProfileActions(p: ProfileActionsProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [message, setMessage] = useState(p.initialOpen === "message" && p.can.message && Boolean(p.email));
-  const [startWith, setStartWith] = useState<string | null>(null);
+  const [startWith, setStartWith] = useState<{ templateId: string | null; kind: SendableMessageKind } | null>(null);
   const [note, setNote] = useState(p.initialOpen === "note" && p.can.note);
   const [edit, setEdit] = useState(p.initialOpen === "edit" && p.can.edit);
   const [panel, setPanel] = useState<"records" | "links" | "other" | null>(null);
   const [archive, setArchive] = useState(false);
   const [remove, setRemove] = useState(false);
-  const [prompt, setPrompt] = useState<TemplateOption | null>(null);
+  // E05-REQ-45: the outcome's template, or none (the message opens empty).
+  const [prompt, setPrompt] = useState<{ template: TemplateOption | null } | null>(null);
   const messageButton = useRef<HTMLButtonElement>(null);
   const noteButton = useRef<HTMLButtonElement>(null);
   const moreButton = useRef<HTMLButtonElement>(null);
@@ -109,8 +110,7 @@ export function ProfileActions(p: ProfileActionsProps) {
       const { applicationId, outcome } = (e as CustomEvent<DecisionAnnounced>).detail;
       const now = latest.current;
       if (applicationId !== now.applicationId || !now.can.message || !now.email || now.told) return;
-      const template = defaultDecisionTemplate(now.templates, outcome);
-      if (template) setPrompt(template);
+      setPrompt({ template: defaultDecisionTemplate(now.templates, outcome) });
     };
     window.addEventListener(DECISION_EVENT, onDecision);
     return () => window.removeEventListener(DECISION_EVENT, onDecision);
@@ -182,7 +182,7 @@ export function ProfileActions(p: ProfileActionsProps) {
       {p.can.note ? <NoteDialog open={note} onClose={() => { setNote(false); noteButton.current?.focus(); }} applicationId={p.applicationId} /> : null}
       {p.can.message && p.email ? (
         <SendMessageDialog
-          key={message ? `open:${startWith ?? ""}` : "closed"}
+          key={message ? `open:${startWith ? `${startWith.kind}:${startWith.templateId ?? ""}` : ""}` : "closed"}
           open={message}
           onClose={() => {
             setMessage(false);
@@ -191,13 +191,17 @@ export function ProfileActions(p: ProfileActionsProps) {
           applicationId={p.applicationId}
           templates={p.templates}
           email={p.email}
-          initialTemplateId={startWith}
+          initialTemplateId={startWith?.templateId ?? null}
+          initialKind={startWith?.kind ?? "update"}
         />
       ) : null}
       {p.can.message && p.email ? (
         <Dialog open={prompt !== null} onClose={() => setPrompt(null)} title="Send a decision message?" testId="decision-prompt">
           <p className="text-base">
-            Let {p.candidate.firstName} know the decision. The message opens with the {prompt?.name} template for you to edit.
+            Let {p.candidate.firstName} know the decision.{" "}
+            {prompt?.template
+              ? `The message opens with the ${prompt.template.name} template for you to edit.`
+              : "There's no template for this decision, so the message opens empty for you to write."}
           </p>
           <div className="mt-4 flex justify-end gap-2">
             <button type="button" className={textButton} onClick={() => setPrompt(null)}>
@@ -207,7 +211,7 @@ export function ProfileActions(p: ProfileActionsProps) {
               type="button"
               className={primaryButton}
               onClick={() => {
-                setStartWith(prompt?.id ?? null);
+                setStartWith({ templateId: prompt?.template?.id ?? null, kind: "decision" });
                 setPrompt(null);
                 setMessage(true);
               }}

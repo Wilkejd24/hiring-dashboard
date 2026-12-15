@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeFromForm } from "@/app/(staff)/users/form-values";
+import { activeFromForm } from "@/app/(staff)/settings/users/form-values";
 
 describe("retro A10: the deactivate form's active value", () => {
   it('"true" and "false" become booleans', () => {

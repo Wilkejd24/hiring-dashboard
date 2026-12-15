@@ -61,11 +61,15 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   const adminContext = await browser.newContext();
   const admin = await adminContext.newPage();
   await signIn(admin, E2E_ADMIN_EMAIL);
-  await expect(nav(admin).getByRole("link", { name: "Users" })).toBeVisible();
-  await expect(nav(admin).getByRole("link", { name: "Access log" })).toBeVisible();
+  await expect(nav(admin).getByRole("link", { name: "Settings" })).toBeVisible();
+  await expect(nav(admin).getByRole("link", { name: "Users" })).toHaveCount(0);
+  await expect(nav(admin).getByRole("link", { name: "Access log" })).toHaveCount(0);
 
   // Adds an interviewer through the form (E01-REQ-08).
-  await nav(admin).getByRole("link", { name: "Users" }).click();
+  await nav(admin).getByRole("link", { name: "Settings" }).click();
+  await expect(admin.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Access log" })).toBeVisible();
+  await admin.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Users" }).click();
+  await expect(admin).toHaveURL(/\/settings\/users$/);
   await expect(admin.getByRole("heading", { name: "Users", level: 1 })).toBeVisible();
   await admin.getByLabel("Email address").fill(INTERVIEWER_EMAIL);
   await admin.getByLabel("Name (optional)").fill(INTERVIEWER_NAME);
@@ -77,7 +81,7 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   await expect(row).toContainText("Active");
 
   // The access log shows user.created (the first admin's own creation is a second such row, retro A9).
-  await admin.goto("/access-log");
+  await admin.goto("/settings/access-log");
   await expect(
     admin.getByTestId("access-log-row").filter({ hasText: "user.created" }).filter({ hasText: INTERVIEWER_EMAIL }),
   ).toContainText(INTERVIEWER_NAME);
@@ -88,11 +92,13 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   await signIn(ivan, INTERVIEWER_EMAIL);
   await expect(ivan.getByTestId("app-role")).toHaveText("Interviewer");
   await expect(nav(ivan).getByRole("link", { name: "Roles" })).toBeVisible();
+  // E07-REQ-104: no Settings item for an interviewer.
+  await expect(nav(ivan).getByRole("link", { name: "Settings" })).toHaveCount(0);
   await expect(nav(ivan).getByRole("link", { name: "Users" })).toHaveCount(0);
   await expect(nav(ivan).getByRole("link", { name: "Access log" })).toHaveCount(0);
 
   // ...and is refused both admin pages (E01-REQ-11/12).
-  for (const path of ["/users", "/access-log"]) {
+  for (const path of ["/settings/users", "/settings/access-log"]) {
     await ivan.goto(path);
     await expect(ivan.getByText(REFUSED)).toBeVisible();
     await expect(ivan.getByTestId("user-row")).toHaveCount(0);
@@ -100,7 +106,7 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   }
 
   // Admin filters the log by the interviewer: only their events, newest first, both refusals included.
-  await admin.goto("/access-log");
+  await admin.goto("/settings/access-log");
   await admin.getByLabel("Done by").selectOption({ label: `${INTERVIEWER_NAME} (${INTERVIEWER_EMAIL})` });
   await admin.getByRole("button", { name: "Filter" }).click();
   await expect(admin).toHaveURL(/user=/);
@@ -113,7 +119,7 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   expect([...times].sort((a, b) => b - a)).toEqual(times);
 
   // Admin changes the interviewer's role, then deactivates them (E01-REQ-09).
-  await admin.goto("/users");
+  await admin.goto("/settings/users");
   await admin.getByRole("link", { name: INTERVIEWER_NAME }).click();
   await expect(admin.getByRole("heading", { name: INTERVIEWER_NAME, level: 1 })).toBeVisible();
   await admin.getByLabel("App role").selectOption({ label: "Hiring manager" });
@@ -139,7 +145,7 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   await expect(admin.getByTestId("access-log-row").filter({ hasText: "user.updated" })).toContainText("appRole: interviewer → hiring_manager");
 
   // The sole admin cannot remove their own admin role or deactivate themself (E01-REQ-10).
-  await admin.goto("/users");
+  await admin.goto("/settings/users");
   await admin.getByRole("link", { name: "Admin", exact: true }).click();
   await expect(admin.getByRole("heading", { name: "Admin", level: 1 })).toBeVisible();
   await admin.getByLabel("App role").selectOption({ label: "Hiring manager" });
@@ -149,7 +155,27 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   await expect(admin.getByRole("alert").filter({ hasText: LAST_ADMIN })).toHaveCount(2);
   await admin.reload();
   await expect(admin.getByTestId("user-role")).toHaveText("Admin");
-  await expect(nav(admin).getByRole("link", { name: "Users" })).toBeVisible();
+  await expect(nav(admin).getByRole("link", { name: "Settings" })).toBeVisible();
+
+  // E07-REQ-102: the old addresses land on their Settings tab, keeping the access-log filters.
+  await admin.goto("/users");
+  await expect(admin).toHaveURL(/\/settings\/users$/);
+  await admin.goto("/access-log?record=abc");
+  await expect(admin).toHaveURL(/\/settings\/access-log\?record=abc$/);
+  for (const [from, to] of [["/templates", "/settings/templates"], ["/records", "/settings/records"]] as const) {
+    await admin.goto(from);
+    await expect(admin).toHaveURL(new RegExp(`${to}$`));
+  }
+
+  // E07-REQ-103: 50 events a page, grouped by day, with older pages. Every view of the log is itself an event.
+  for (let i = 0; i < 60; i++) await admin.request.get("/settings/access-log");
+  await admin.goto("/settings/access-log");
+  await expect(admin.getByTestId("access-log-row")).toHaveCount(50);
+  expect(await admin.getByTestId("access-log-day").count()).toBeGreaterThanOrEqual(1);
+  await admin.getByRole("link", { name: "Older →" }).click();
+  await expect(admin).toHaveURL(/page=2/);
+  expect(await admin.getByTestId("access-log-row").count()).toBeGreaterThan(0);
+  await expect(admin.getByRole("link", { name: "← Newer" })).toBeVisible();
 
   await ivanContext.close();
   await adminContext.close();

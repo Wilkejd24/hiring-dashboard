@@ -1,0 +1,78 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { actorFromSession, isAccessRefused } from "@/src/access";
+import { appRoleLabel } from "@/src/identity/permissions";
+import { requireStaffSession } from "@/src/identity/session";
+import { getUser, type UserSummary } from "@/src/access/users";
+import { formatDateTime } from "../../../format";
+import { Refused } from "../../../refused";
+import { StatusBadge } from "../fields";
+import { ActiveForm, EditUserForm } from "./edit-user-form";
+
+export const dynamic = "force-dynamic";
+
+export default async function UserPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const staff = await requireStaffSession();
+  let found: UserSummary | null;
+  try {
+    found = await getUser(actorFromSession(staff), id);
+  } catch (error) {
+    if (isAccessRefused(error)) return <Refused />;
+    throw error;
+  }
+  if (!found) notFound();
+  const u = found;
+
+  return (
+    <section className="flex flex-col gap-8">
+      <div className="flex flex-col gap-2">
+        <p className="eyebrow">
+          <Link href="/settings/users" className="underline underline-offset-4">
+            Users
+          </Link>
+        </p>
+        <h1 className="text-3xl">{u.name}</h1>
+        <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-base">
+          <dt className="eyebrow self-center">Email</dt>
+          <dd>{u.email}</dd>
+          <dt className="eyebrow self-center">App role</dt>
+          <dd data-testid="user-role">{appRoleLabel(u.appRole)}</dd>
+          <dt className="eyebrow self-center">Status</dt>
+          <dd>
+            <StatusBadge active={u.active} />
+          </dd>
+          <dt className="eyebrow self-center">Added</dt>
+          <dd>{formatDateTime(u.createdAt)}</dd>
+        </dl>
+        <ul className="flex flex-wrap gap-4 text-sm font-semibold">
+          <li>
+            <Link href={`/settings/access-log?record=${u.id}`} className="underline underline-offset-4">
+              Changes to this user
+            </Link>
+          </li>
+          <li>
+            <Link href={`/settings/access-log?user=${u.id}`} className="underline underline-offset-4">
+              Actions by this user
+            </Link>
+          </li>
+        </ul>
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <h2 className="text-xl">Change name or app role</h2>
+        <EditUserForm id={u.id} name={u.name} appRole={u.appRole} />
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <h2 className="text-xl">{u.active ? "Deactivate" : "Reactivate"}</h2>
+        <p className="text-base">
+          {u.active
+            ? "A deactivated user is signed out everywhere and cannot sign in. Their history stays."
+            : "A reactivated user can request a sign-in link again."}
+        </p>
+        <ActiveForm id={u.id} active={u.active} isSelf={u.id === staff.userId} />
+      </div>
+    </section>
+  );
+}

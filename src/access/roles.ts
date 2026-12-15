@@ -28,6 +28,7 @@ import {
 import type { CurrentVotes } from "@/src/hiring/model";
 import { setupDefinitionSchema } from "@/src/hiring/setup-definition";
 import { stepCountsTx } from "@/src/hiring/steps";
+import { needsYouReasonsTx, type NeedsYouReason } from "./needs-you";
 import { AccessRefusedError, assertAccess, withAccess, type Actor } from "./index";
 
 /**
@@ -36,7 +37,7 @@ import { AccessRefusedError, assertAccess, withAccess, type Actor } from "./inde
  * Audit details hold only ids, enum values and counts (AD-15).
  */
 
-export type { RoleDetail, RoleSummary, ApplicationListItem, LastContact, CurrentVotes, DecisionReadout };
+export type { RoleDetail, RoleSummary, ApplicationListItem, LastContact, CurrentVotes, DecisionReadout, NeedsYouReason };
 
 /** A role on the roles home, with E05-REQ-27's count of applications waiting 14+ days (0 unless Open or On Hold). */
 export type RoleListItem = HiringRoleListItem & { noContactCount: number };
@@ -105,6 +106,8 @@ export type RolePage = {
   votes: Record<string, CurrentVotes>;
   /** OKR-2, E05-REQ-33: decided, told and told within 5 business days; null unless the role is Filled or Closed. */
   decisionReadout: DecisionReadout | null;
+  /** Story 7.5 (E07-REQ-59..68): why each listed application needs the hiring manager, by application id; absent means no reason. */
+  needsYou: Record<string, NeedsYouReason[]>;
   /**
    * Story 6.11 (E06-REQ-29): the role's archived applications for the Archived
    * filter; empty unless the viewer has `candidate.archive`. `applications`
@@ -130,6 +133,7 @@ export async function getRole(actor: Actor | null, roleId: string, now: Date = n
         setupVersion: r.role.currentVersion.version,
         applicationCount: r.applications.length,
         archivedCount: r.archivedApplications.length,
+        needsYouCount: Object.keys(r.needsYou).length,
       }),
     },
     async (tx, viewer) => {
@@ -139,14 +143,17 @@ export async function getRole(actor: Actor | null, roleId: string, now: Date = n
       const archivedApplications = can(viewer.appRole, "candidate.archive") ? await listApplicationsTx(tx, roleId, { archived: true }) : [];
       const lastContact = await lastContactByApplicationTx(tx, [...applications, ...archivedApplications].map((a) => a.id), now);
       const ended = role.status === "filled" || role.status === "closed";
+      const votes = await votesByApplicationTx(tx, roleId);
+      const needsYou = await needsYouReasonsTx(tx, roleId, applications, lastContact, votes, now);
       return {
         role,
         applications,
         documentCounts: await documentCountsTx(tx, roleId),
         stepCounts: await stepCountsTx(tx, roleId),
         lastContact: Object.fromEntries(lastContact),
-        votes: Object.fromEntries(await votesByApplicationTx(tx, roleId)),
+        votes: Object.fromEntries(votes),
         decisionReadout: ended ? await decisionReadoutTx(tx, roleId, now) : null,
+        needsYou: Object.fromEntries(needsYou),
         archivedApplications,
       };
     },

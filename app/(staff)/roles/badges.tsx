@@ -94,3 +94,12 @@ export function StageName({ stage }: { stage: StageLabel }) {
     </span>
   );
 }
+
+/** Story 7.5 (E07-REQ-68): one Needs-you reason as a chip; the words carry the meaning. */
+export function NeedsYouChip({ label }: { label: string }) {
+  return (
+    <span className={`${BASE} border-terracotta bg-[color-mix(in_srgb,var(--ccc-terracotta)_12%,white)] text-espresso`} data-testid="needs-you-chip">
+      {label}
+    </span>
+  );
+}

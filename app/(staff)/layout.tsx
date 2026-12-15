@@ -1,7 +1,9 @@
 import { signOutAction } from "@/src/identity/actions";
 import Link from "next/link";
-import { can } from "@/src/identity/permissions";
 import { appRoleLabel, isLaunchChecked, requireStaffSession } from "@/src/identity/session";
+import { settingsTabsFor } from "./settings/tabs";
+import { HeaderMenu, type HeaderNavItem } from "./header-menu";
+import { HeaderSearch } from "./header-search";
 import { SessionKeepAlive } from "./session-keep-alive";
 
 export const dynamic = "force-dynamic";
@@ -9,86 +11,41 @@ export const dynamic = "force-dynamic";
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
   const staff = await requireStaffSession();
 
+  // One Settings item for anyone with a tab; it opens the first tab (E07-REQ-100, 104).
+  const settingsTabs = settingsTabsFor(staff.appRole);
+  const items: HeaderNavItem[] = [
+    { href: "/roles", label: "Roles" },
+    ...(settingsTabs[0] ? [{ href: settingsTabs[0].href, label: "Settings" }] : []),
+  ];
+
   return (
     <>
       {isLaunchChecked() ? null : (
-        <div role="note" data-testid="test-data-banner" className="bg-wheat px-6 py-2 text-center text-sm font-semibold text-charcoal">
-          Test data only. Do not enter real applicant information until the launch check is done.
+        <div role="note" data-testid="test-data-banner" className="bg-wheat px-4 py-2 text-center text-sm font-semibold text-charcoal min-[760px]:px-6">
+          <span className="min-[760px]:hidden">Test data only</span>
+          <span className="hidden min-[760px]:inline">Test data only. Do not enter real applicant information until the launch check is done.</span>
         </div>
       )}
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-alabaster bg-white px-6 py-4">
-        <div className="flex flex-wrap items-center gap-6">
-          <p className="eyebrow">Hiring dashboard</p>
-          <nav aria-label="Main">
+      <header className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-alabaster bg-white px-4 py-2 min-[760px]:px-6 min-[760px]:py-4">
+        <div className="flex items-center gap-6">
+          <Link href="/" className="eyebrow">
+            Hiring dashboard
+          </Link>
+          <nav aria-label="Main" className="hidden min-[760px]:block">
             <ul className="flex flex-wrap items-center gap-4 text-sm font-semibold">
-              <li>
-                <Link href="/roles" className="underline-offset-4 hover:underline">
-                  Roles
-                </Link>
-              </li>
-              {can(staff.appRole, "message.send") ? (
-                <li>
-                  <Link href="/templates" className="underline-offset-4 hover:underline">
-                    Templates
+              {items.map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href} className="underline-offset-4 hover:underline">
+                    {item.label}
                   </Link>
                 </li>
-              ) : null}
-              {can(staff.appRole, "record.manage") ? (
-                <li>
-                  <Link href="/records" className="underline-offset-4 hover:underline">
-                    Records
-                  </Link>
-                </li>
-              ) : null}
-              {can(staff.appRole, "user.manage") ? (
-                <li>
-                  <Link href="/users" className="underline-offset-4 hover:underline">
-                    Users
-                  </Link>
-                </li>
-              ) : null}
-              {can(staff.appRole, "access_log.read") ? (
-                <li>
-                  <Link href="/access-log" className="underline-offset-4 hover:underline">
-                    Access log
-                  </Link>
-                </li>
-              ) : null}
+              ))}
             </ul>
           </nav>
         </div>
-        {/* E02-UX-90: every staff page has the candidate search box; below 760px it takes a full row. */}
-        <form
-          role="search"
-          action="/search"
-          method="get"
-          className="order-last flex w-full items-center gap-1.5 rounded-md border border-alabaster bg-porcelain px-2.5 py-1.5 min-[760px]:order-none min-[760px]:w-auto min-[760px]:min-w-[280px]"
-          data-testid="header-search"
-        >
-          <span aria-hidden="true" className="text-sm text-[#6d6a66]">
-            ⌕
-          </span>
-          <input
-            type="search"
-            name="q"
-            aria-label="Search candidates"
-            placeholder="Search candidates, notes, documents…"
-            maxLength={200}
-            className="w-full min-w-0 border-0 bg-transparent p-0 text-sm text-charcoal placeholder:text-[#6d6a66]"
-          />
-        </form>
-        <div className="flex items-center gap-4">
-          <span className="text-sm">
-            {staff.name} ·{" "}
-            <span data-testid="app-role" className="text-[13px] font-semibold">
-              {appRoleLabel(staff.appRole)}
-            </span>
-          </span>
-          <form action={signOutAction}>
-            <button type="submit" className="rounded-md border border-charcoal px-3 py-1.5 text-sm font-semibold hover:bg-alabaster">
-              Sign out
-            </button>
-          </form>
+        <div className="contents">
+          <HeaderSearch />
+          <HeaderMenu items={items} name={staff.name} roleLabel={appRoleLabel(staff.appRole)} signOut={signOutAction} />
         </div>
       </header>
       <SessionKeepAlive />

@@ -97,7 +97,7 @@ test("hiring manager downloads a candidate's record as a ZIP from the profile; a
     );
     expect(events.rows.at(-1)?.details).toMatchObject({ scope: "candidate", applicationCount: 1, documentCount: 0 });
 
-    await hm.goto("/records");
+    await hm.goto("/settings/records");
     await expect(hm.getByTestId("export-help")).toContainText("Download record (ZIP)");
     // Story 6.9: the whole-system export is the admins' only.
     await expect(hm.getByTestId("export-system")).toHaveCount(0);
@@ -106,7 +106,7 @@ test("hiring manager downloads a candidate's record as a ZIP from the profile; a
     const adminContext = await browser.newContext({ acceptDownloads: true });
     const admin = await adminContext.newPage();
     await signIn(admin, E2E_ADMIN_EMAIL);
-    await admin.goto("/records");
+    await admin.goto("/settings/records");
     const systemDownload = admin.waitForEvent("download");
     await admin.getByRole("link", { name: "Download everything (ZIP)" }).click();
     expect((await systemDownload).suggestedFilename()).toMatch(/^hiring-dashboard-export-\d{4}-\d{2}-\d{2}\.zip$/);

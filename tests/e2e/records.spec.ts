@@ -142,8 +142,9 @@ test("hiring manager sees purge dates, places and releases holds, and reviews /r
     await expect(roleRecords.getByTestId("role-hold-status")).toContainText("On legal hold");
 
     // E06-REQ-02, 15: /records from the nav.
-    await hm.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Records" }).click();
-    await expect(hm).toHaveURL(/\/records$/);
+    await hm.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings" }).click();
+    await hm.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Records and holds" }).click();
+    await expect(hm).toHaveURL(/\/settings\/records$/);
     await expect(hm.getByTestId("retention-period")).toHaveText("1 year — pending confirmation by the church's employment lawyer");
     await expect(hm.getByTestId("purge-starts-on")).toHaveText("Feb 1, 2027");
     // Story 6.7: no purge has run on a fresh database, and no file is waiting to be deleted.
@@ -177,7 +178,7 @@ test("hiring manager sees purge dates, places and releases holds, and reviews /r
     const ivContext = await browser.newContext();
     const iv = await ivContext.newPage();
     await signIn(iv, INTERVIEWER_EMAIL);
-    await expect(iv.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Records" })).toHaveCount(0);
+    await expect(iv.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings" })).toHaveCount(0);
     await iv.goto(samUrl);
     // E07-REQ-13: the interviewer's More menu has no records, hold or export item.
     await iv.getByRole("button", { name: "More", exact: true }).click();

@@ -8,7 +8,7 @@ const REFUSED = "That sign-in link has expired or was already used.";
 const BANNER = "Test data only.";
 
 /** Every page in the (staff) group. Add new staff pages here. */
-const STAFF_PAGES = ["/", "/users", "/access-log"];
+const STAFF_PAGES = ["/", "/settings/users", "/settings/access-log"];
 
 type Captured = { to: string; text: string };
 
@@ -89,6 +89,7 @@ test("sign in from the emailed link, see name, role and banner, sign out, link r
   }
 
   // Sign out (E01-REQ-05), then the staff home needs sign-in again.
+  await tab.getByTestId("header-menu-button").click();
   await tab.getByRole("button", { name: "Sign out" }).click();
   await expect(tab).toHaveURL(/\/sign-in$/);
   await tab.goto("/");
@@ -205,8 +206,8 @@ test("E01-REQ-06 / retro A10: client-side navigation between staff pages calls t
     if (request.resourceType() === "document") documents += 1;
   });
 
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Users" }).click();
-  await expect(page).toHaveURL(/\/users$/);
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings" }).click();
+  await expect(page).toHaveURL(/\/settings\/templates$/);
   await expect.poll(() => refreshes).toBe(1);
 
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Roles" }).click();

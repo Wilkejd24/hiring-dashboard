@@ -144,6 +144,8 @@ export const historyKinds = [
   // Story 6.11 (migration 0026_archive): the person was archived or unarchived (one entry per application).
   "archived",
   "unarchived",
+  // Epic 5 story 5.5 (migration 0028): a logged contact's date or decision tick corrected (D12).
+  "contact_corrected",
 ] as const;
 export type HistoryKind = (typeof historyKinds)[number];
 

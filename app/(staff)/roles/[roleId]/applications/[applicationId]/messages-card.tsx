@@ -28,6 +28,7 @@ import {
   type LogContactResult,
   type SendResult,
 } from "../../../message-actions";
+import { CorrectContactDialog } from "./correct-contact-dialog";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
 
 const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
@@ -85,6 +86,8 @@ export function MessagesCard({
   email,
   firstName,
   hasOutcome,
+  currentUserId,
+  isAdmin,
 }: {
   applicationId: string;
   messages: MessageItem[];
@@ -94,6 +97,9 @@ export function MessagesCard({
   firstName: string;
   /** The application has an outcome (for the "This was the decision" hint). */
   hasOutcome: boolean;
+  /** Who is looking: the person who logged a contact, or an admin, may correct it (D12). */
+  currentUserId: string;
+  isAdmin: boolean;
 }) {
   const [logging, setLogging] = useState(false);
   const list = entries(messages, contacts);
@@ -126,7 +132,7 @@ export function MessagesCard({
             e.type === "message" ? (
               <MessageRow key={e.message.id} message={e.message} canSend={canSend} />
             ) : (
-              <ContactRow key={e.contact.id} contact={e.contact} />
+              <ContactRow key={e.contact.id} contact={e.contact} canCorrect={canSend && (e.contact.loggedBy === currentUserId || isAdmin)} />
             ),
           )}
         </ul>
@@ -143,6 +149,13 @@ export function MessagesCard({
     </div>
   );
 }
+
+/** E05-REQ-43: why a Failed or stuck decision message offers no Try again. */
+const RETRY_BLOCKED_TEXT: Record<NonNullable<MessageItem["retryBlocked"]>, string> = {
+  told: "Not sent again: this candidate was already told.",
+  decision_changed: "Not sent again: the decision changed since this message.",
+  no_decision: "This application has no decision now. Send a new message instead.",
+};
 
 function MessageRow({ message: m, canSend }: { message: MessageItem; canSend: boolean }) {
   const [shown, setShown] = useState(false);
@@ -187,6 +200,11 @@ function MessageRow({ message: m, canSend }: { message: MessageItem; canSend: bo
         </p>
       ) : null}
       {m.redacted && m.status !== "sent" ? <p className="mt-1 text-sm text-[#6d6a66]">This message held a personal link, so it can&apos;t be sent again.</p> : null}
+      {m.retryBlocked ? (
+        <p className="mt-1 text-sm text-[#6d6a66]" data-testid="message-retry-blocked">
+          {RETRY_BLOCKED_TEXT[m.retryBlocked]}
+        </p>
+      ) : null}
       <div className="mt-1 flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -283,7 +301,8 @@ function ResendDialog({ open, onClose, message: m }: { open: boolean; onClose: (
 }
 
 /** E05-REQ-29, 30: one logged contact: its way, date, who logged it, the note, and "Decision" when it told the decision. */
-function ContactRow({ contact: c }: { contact: ContactItem }) {
+function ContactRow({ contact: c, canCorrect }: { contact: ContactItem; canCorrect: boolean }) {
+  const [correcting, setCorrecting] = useState(false);
   return (
     <li className="border-t border-alabaster py-3 first:border-t-0" data-testid="logged-contact">
       <div className="flex flex-wrap items-center gap-2">
@@ -305,6 +324,21 @@ function ContactRow({ contact: c }: { contact: ContactItem }) {
         <p className="mt-2 whitespace-pre-wrap break-words border-l-2 border-alabaster pl-2 text-base" data-testid="contact-note">
           {c.note}
         </p>
+      ) : null}
+      {canCorrect ? (
+        <>
+          <div className="mt-1">
+            <button
+              type="button"
+              className="px-0 text-[13px] font-semibold text-charcoal underline underline-offset-4 hover:decoration-2"
+              aria-label={`Correct the ${contactWayLabel(c.way).toLowerCase()} contact of ${formatChurchDate(c.contactedOn)}`}
+              onClick={() => setCorrecting(true)}
+            >
+              Correct
+            </button>
+          </div>
+          <CorrectContactDialog key={correcting ? "correct-open" : "correct-closed"} open={correcting} onClose={() => setCorrecting(false)} contact={c} />
+        </>
       ) : null}
     </li>
   );
@@ -471,6 +505,7 @@ export function SendMessageDialog({
   templates,
   email,
   initialTemplateId = null,
+  initialKind = "update",
 }: {
   open: boolean;
   onClose: () => void;
@@ -479,6 +514,8 @@ export function SendMessageDialog({
   email: string;
   /** E05-REQ-38: a template drafted as the dialog opens (the decision prompt). */
   initialTemplateId?: string | null;
+  /** The kind the dialog starts with: Decision from the decision prompt, even with no template (E05-REQ-45). */
+  initialKind?: SendableMessageKind;
 }) {
   // One id per opened dialog: a second Send of it records and sends nothing new.
   const [messageId] = useState(() => uuidv7());
@@ -486,7 +523,7 @@ export function SendMessageDialog({
   const current = useRef("");
   // The subject and body as the last draft filled them: anything else is the person's own edit.
   const drafted = useRef({ subject: "", body: "" });
-  const [kind, setKind] = useState<SendableMessageKind>("update");
+  const [kind, setKind] = useState<SendableMessageKind>(initialKind);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);

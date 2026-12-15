@@ -58,14 +58,13 @@ export default async function CandidateProfilePage({
   // Story 6.11: an archived candidate's profile stays readable; messages, steps and moves wait for Unarchive.
   const sends = can(staff.appRole, "message.send") && !app.archived;
   const now = new Date();
-  const [documents, messages, { contacts, lastContact }, templates] = await Promise.all([
+  const [documents, messages, { contacts, lastContact, decisionTold }, templates] = await Promise.all([
     listDocuments(actorFromSession(staff), app.id),
     listMessages(actorFromSession(staff), app.id),
     listContacts(actorFromSession(staff), app.id, now),
     sends ? listMessageTemplates(actorFromSession(staff)) : Promise.resolve([]),
   ]);
   const manages = can(staff.appRole, "candidate.manage");
-  const told = messages.some((m) => m.kind === "decision" && m.status === "sent") || contacts.some((c) => c.isDecision);
   const moves = can(staff.appRole, "application.move") && !app.archived;
   const archives = can(staff.appRole, "candidate.archive");
   const rates = can(staff.appRole, "rating.set");
@@ -209,7 +208,7 @@ export default async function CandidateProfilePage({
               }}
               email={app.person.email}
               templates={templates}
-              told={told}
+              told={decisionTold}
               stages={app.ownStages}
               currentStageId={app.stage.stageId}
               setupVersion={app.setupVersion}
@@ -326,6 +325,8 @@ export default async function CandidateProfilePage({
             messages={messages}
             contacts={contacts}
             hasOutcome={app.outcome !== null}
+            currentUserId={staff.userId}
+            isAdmin={staff.appRole === "admin"}
             canSend={sends}
             email={app.person.email}
             firstName={first}
