@@ -417,6 +417,23 @@ describe("story 4.1: apply for an open role", () => {
     expect(store.keys()).toEqual([]);
   });
 
+  it("with TURNSTILE_SITE_KEY set the apply page renders the widget with data-action TURNSTILE_ACTION", async () => {
+    const { listed } = await setup();
+    vi.stubEnv("TURNSTILE_SITE_KEY", "site-key-123");
+    try {
+      const { renderToStaticMarkup } = await import("react-dom/server");
+      const { default: ApplyPage } = await import("@/app/(apply)/jobs/[roleId]/page");
+      const { TURNSTILE_ACTION } = await import("@/src/platform/captcha");
+      const html = renderToStaticMarkup(await ApplyPage({ params: Promise.resolve({ roleId: listed.id }) }));
+      const widget = html.match(/<div[^>]*class="cf-turnstile"[^>]*>/)?.[0] ?? "";
+      expect(widget).toContain('data-sitekey="site-key-123"');
+      expect(widget).toContain(`data-action="${TURNSTILE_ACTION}"`);
+      expect(TURNSTILE_ACTION).toBe("apply");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("E04-REQ-01, 39: the hiring manager sets the public fields; an interviewer is refused and recorded", async () => {
     const { hm, interviewer, listed } = await setup();
     const refused = await updateRolePublic(interviewer, listed.id, { publicDescription: "Hacked", takesApplications: false });

@@ -1,5 +1,5 @@
 {
-  "id": "9f494dc4-e52a-4387-be7f-6247ec4fb726",
+  "id": "c3cb6869-31bd-49d5-a7b6-d9ff2d43e6f6",
   "prevId": "2528e0f8-d53c-42a5-be43-77f58ae81bd7",
   "version": "7",
   "dialect": "postgresql",
@@ -923,22 +923,6 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "applicant_link_one_live_idx": {
-          "name": "applicant_link_one_live_idx",
-          "columns": [
-            {
-              "expression": "application_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"applicant_link\".\"replaced_at\" is null",
           "concurrently": false,
           "method": "btree",
           "with": {}

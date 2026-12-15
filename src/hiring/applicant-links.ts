@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, ne, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { document, person } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
@@ -39,22 +39,37 @@ export async function hashToken(token: string): Promise<string> {
 export type IssuedLink = { linkId: string; token: string };
 
 /**
- * E04-REQ-19, AD-E4-2: ends the application's live link (if any) and issues
- * the next. Returns the new link's id and its token: the only copy, for the
- * caller to email. The application row is locked so two issues for one
- * application run one after the other. Null when the application is unknown.
+ * E04-REQ-19, AD-E4-2: issues a new link for the application, beside any
+ * others (issuing ends none: see `endOtherLinksTx`). Returns the new link's id
+ * and its token: the only copy, for the caller to email. Null when the
+ * application is unknown.
  */
 export async function issueLinkTx(tx: Tx, applicationId: string, now: Date = new Date()): Promise<IssuedLink | null> {
-  const [found] = await tx.select({ id: schema.application.id }).from(schema.application).where(eq(schema.application.id, applicationId)).for("update");
+  const [found] = await tx.select({ id: schema.application.id }).from(schema.application).where(eq(schema.application.id, applicationId));
   if (!found) return null;
-  await tx
-    .update(schema.applicantLink)
-    .set({ replacedAt: now })
-    .where(and(eq(schema.applicantLink.applicationId, applicationId), isNull(schema.applicantLink.replacedAt)));
   const token = newToken();
   const linkId = uuidv7();
   await tx.insert(schema.applicantLink).values({ id: linkId, applicationId, tokenHash: await hashToken(token), createdAt: now });
   return { linkId, token };
+}
+
+/** Removes a link just issued whose email could not be queued (the person has no address). */
+export async function dropLinkTx(tx: Tx, linkId: string): Promise<void> {
+  await tx.delete(schema.applicantLink).where(eq(schema.applicantLink.id, linkId));
+}
+
+/**
+ * E04-REQ-18: when a link is opened, every other link of its application
+ * still working is ended (`replaced_at`), so older and forwarded links die
+ * only once the applicant uses the newest one. Returns how many were ended.
+ */
+export async function endOtherLinksTx(tx: Tx, applicationId: string, keepLinkId: string, now: Date = new Date()): Promise<number> {
+  const ended = await tx
+    .update(schema.applicantLink)
+    .set({ replacedAt: now })
+    .where(and(eq(schema.applicantLink.applicationId, applicationId), isNull(schema.applicantLink.replacedAt), ne(schema.applicantLink.id, keepLinkId)))
+    .returning({ id: schema.applicantLink.id });
+  return ended.length;
 }
 
 /** A stored link with what decides whether it still works. */
@@ -88,8 +103,8 @@ export type LinkState = (typeof linkStates)[number];
 export type LinkRefusal = Exclude<LinkState, "ok">;
 
 /**
- * E04-REQ-18 (D3): `unknown` when there is no such link, `replaced` when a
- * newer link took its place, `expired` when the application's outcome was
+ * E04-REQ-18 (D3): `unknown` when there is no such link, `replaced` when
+ * another link of the application was opened since, `expired` when the application's outcome was
  * decided more than 30 days ago, otherwise `ok`.
  */
 export function linkState(link: Pick<FoundLink, "replacedAt" | "outcome" | "decidedAt"> | null, now: Date = new Date()): LinkState {

@@ -1,4 +1,5 @@
 import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { APPLICANT_COOKIE, getApplicantPage } from "@/src/access/applicant";
 import { HIRING_PROCESS } from "@/src/hiring/model";
 import { formatDay } from "../../(staff)/format";
@@ -13,13 +14,16 @@ export const metadata = { title: "Your application · Christ Community Church", 
  * `hd_applicant` cookie's link opens (INV-8): its role, the hiring process,
  * when it was sent and the names of the applicant's own documents. Never a
  * stage, rating, note, history entry or staff name. A closed application says
- * so with no reason. Without a working link it shows the "link again" form.
+ * so with no reason. With no cookie it shows the "link again" form; a cookie
+ * whose link no longer works goes through `/my/forget` (cleared) to `/my/expired`.
  */
 export default async function MyPage() {
   const token = (await cookies()).get(APPLICANT_COOKIE)?.value;
   const ip = (await headers()).get("cf-connecting-ip")?.trim() || null;
   const page = await getApplicantPage(token, { ip });
-  if (page.state !== "ok") return <ExpiredContent />;
+  // A cookie whose link no longer works is removed, so later visits are not refused and recorded again.
+  if (page.state === "refused") redirect("/my/forget");
+  if (page.state !== "ok") return <ExpiredContent reason="none" />;
   const { view } = page;
 
   return (

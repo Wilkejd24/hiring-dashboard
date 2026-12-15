@@ -1,7 +1,11 @@
+import { and, eq, gte, sql } from "drizzle-orm";
 import * as z from "zod";
 import { recordAuditEvent } from "@/src/core/audit";
+import { auditEvent } from "@/src/core/schema";
 import {
   applicantViewTx,
+  dropLinkTx,
+  endOtherLinksTx,
   findLinkTx,
   hashToken,
   isTokenShaped,
@@ -44,11 +48,39 @@ export const LINK_AGAIN_INVALID_EMAIL = "Enter the email address you applied wit
 /** Why an issued link was sent (`applicant_link.issued` details.reason). */
 export type LinkIssueReason = "link_again" | "repeat_application";
 
-/** The address a personal link opens: `BETTER_AUTH_URL` + `/my/open/<token>`. */
-export function applicantLinkUrl(token: string): string {
+/** The app's public URL (`BETTER_AUTH_URL`, no trailing slash), or null when unset or not a URL. */
+function linkBaseUrl(): string | null {
   const base = process.env.BETTER_AUTH_URL?.trim().replace(/\/+$/, "");
+  if (!base) return null;
+  try {
+    new URL(base);
+    return base;
+  } catch {
+    return null;
+  }
+}
+
+/** The address a personal link opens: `BETTER_AUTH_URL` + `/my/open/<token>`. Throws when BETTER_AUTH_URL is unset. */
+export function applicantLinkUrl(token: string): string {
+  const base = linkBaseUrl();
   if (!base) throw new Error("BETTER_AUTH_URL is not set.");
   return `${base}/my/open/${token}`;
+}
+
+/** `Secure` when the app's configured URL is https (decided from BETTER_AUTH_URL, not the request, which can be http behind a proxy). */
+function cookieSecure(): boolean {
+  const base = linkBaseUrl();
+  return base !== null && new URL(base).protocol === "https:";
+}
+
+/** The `Set-Cookie` value that stores a working token on `/my` (AD-E4-2). */
+export function applicantCookie(token: string): string {
+  return [`${APPLICANT_COOKIE}=${token}`, "HttpOnly", ...(cookieSecure() ? ["Secure"] : []), "SameSite=Lax", "Path=/my", `Max-Age=${APPLICANT_COOKIE_MAX_AGE}`].join("; ");
+}
+
+/** The `Set-Cookie` value that removes the applicant cookie. */
+export function clearedApplicantCookie(): string {
+  return [`${APPLICANT_COOKIE}=`, "HttpOnly", ...(cookieSecure() ? ["Secure"] : []), "SameSite=Lax", "Path=/my", "Max-Age=0"].join("; ");
 }
 
 /** The link email's plain-text body: the role, the link and the personal note. */
@@ -57,19 +89,21 @@ export function linkEmailBody(roleTitle: string, url: string): string {
 }
 
 /**
- * E04-REQ-10, 19 (AD-E4-2, AD-E4-5): in the caller's transaction, replaces the
- * application's live link with a new one, queues the email through Epic 5's
- * comms (kind `applicant_link`, the token redacted in the stored copy) and
- * records `applicant_link.issued`. The caller runs the returned `send()`
- * after its transaction commits. `queued` is null when the person has no
- * email address. Null when the application is unknown.
+ * E04-REQ-10, 19 (AD-E4-2, AD-E4-5): in the caller's transaction, issues a new
+ * link for the application (ending no other: the applicant's working link
+ * keeps working until they open the new one), queues the email through
+ * Epic 5's comms (kind `applicant_link`, the token redacted in the stored
+ * copy) and records `applicant_link.issued`. The caller runs the returned
+ * `send()` after its transaction commits. When nothing could be queued (the
+ * person has no email address) the new link is removed again and null is
+ * returned, as it is for an unknown application.
  */
 export async function emailLinkTx(
   tx: Tx,
   target: { applicationId: string; roleTitle: string },
   reason: LinkIssueReason,
   now: Date = new Date(),
-): Promise<{ linkId: string; queued: QueuedSystemMessage | null } | null> {
+): Promise<{ linkId: string; queued: QueuedSystemMessage } | null> {
   const issued = await issueLinkTx(tx, target.applicationId, now);
   if (!issued) return null;
   const url = applicantLinkUrl(issued.token);
@@ -80,15 +114,26 @@ export async function emailLinkTx(
     body: linkEmailBody(target.roleTitle, url),
     redact: [issued.token],
   });
+  if (!queued) {
+    await dropLinkTx(tx, issued.linkId);
+    return null;
+  }
   await recordAuditEvent(tx, {
     actorUserId: null,
     action: "applicant_link.issued",
     outcome: "allowed",
     recordType: "application",
     recordId: target.applicationId,
-    details: { applicationId: target.applicationId, linkId: issued.linkId, reason, messageId: queued?.messageId ?? null, actor: PUBLIC_ACTOR.kind },
+    details: { applicationId: target.applicationId, linkId: issued.linkId, reason, messageId: queued.messageId, actor: PUBLIC_ACTOR.kind },
   });
   return { linkId: issued.linkId, queued };
+}
+
+/** True when BETTER_AUTH_URL is usable for link emails; otherwise logs `applicant_link.misconfigured` (no values). */
+export function canEmailLinks(): boolean {
+  if (linkBaseUrl()) return true;
+  console.error("applicant_link.misconfigured", { missing: "BETTER_AUTH_URL" });
+  return false;
 }
 
 /** Sends each queued link email after the response (AD-E4-5); a failed send shows on the staff Messages card. */
@@ -123,7 +168,33 @@ export type ApplicantRequest<T> = {
   action: string;
   /** Extra details for the allowed event: ids, enum values and counts only. */
   details?: (result: NonNullable<T>) => Record<string, unknown>;
+  /**
+   * Record the allowed event at most once an hour per link (page views and
+   * opens repeat often, email scanners open links too), so the permanent
+   * audit log cannot grow without bound.
+   */
+  oncePerHourPerLink?: boolean;
 };
+
+const HOUR_MS = 60 * 60 * 1000;
+
+/** True when `action` was already recorded as allowed for this link in the last hour. */
+async function recordedWithinHourTx(tx: Tx, action: string, actor: ApplicantActor, now: Date): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: auditEvent.id })
+    .from(auditEvent)
+    .where(
+      and(
+        eq(auditEvent.recordId, actor.applicationId),
+        eq(auditEvent.action, action),
+        eq(auditEvent.outcome, "allowed"),
+        gte(auditEvent.occurredAt, new Date(now.getTime() - HOUR_MS)),
+        sql`${auditEvent.details}->>'linkId' = ${actor.linkId}`,
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
+}
 
 type Context = { ip: string | null; now?: Date };
 
@@ -149,7 +220,8 @@ export async function withApplicantAccess<T>(
     if (state !== "ok" || !link) return { ok: false, rule: state === "ok" ? "unknown" : state, link };
     const actor: ApplicantActor = { kind: "applicant", applicationId: link.applicationId, linkId: link.linkId };
     const value = await run(tx, actor);
-    if (value !== null && value !== undefined) {
+    const skip = request.oncePerHourPerLink && (await recordedWithinHourTx(tx, request.action, actor, now));
+    if (value !== null && value !== undefined && !skip) {
       await recordAuditEvent(tx, {
         actorUserId: null,
         action: request.action,
@@ -179,12 +251,21 @@ export async function withApplicantAccess<T>(
 }
 
 /**
- * E04-REQ-17, 18: `GET /my/open/<token>`. True when the link works
- * (`applicant_link.opened`); the route then sets the cookie and redirects to
- * `/my`. False when refused (recorded); the route redirects to `/my/expired`.
+ * E04-REQ-17, 18: `GET /my/open/<token>`. True when the link works: every
+ * other link of the application is ended in the same transaction (forwarded
+ * and older links die once the newest is used) and `applicant_link.opened`
+ * is recorded (once an hour per link, with how many links were ended); the
+ * route then sets the cookie and redirects to `/my`. False when refused
+ * (recorded); the route redirects to `/my/expired`.
  */
 export async function openApplicantLink(token: string, context: Context): Promise<boolean> {
-  const result = await withApplicantAccess<true>(token, { action: "applicant_link.opened" }, async () => true, context);
+  const now = context.now ?? new Date();
+  const result = await withApplicantAccess<{ ended: number }>(
+    token,
+    { action: "applicant_link.opened", details: (r) => ({ endedLinkCount: r.ended }), oncePerHourPerLink: true },
+    async (tx, actor) => ({ ended: await endOtherLinksTx(tx, actor.applicationId, actor.linkId, now) }),
+    { ...context, now },
+  );
   return result.ok;
 }
 
@@ -199,12 +280,24 @@ export async function getApplicantPage(token: string | null | undefined, context
   if (!token) return { state: "none" };
   const result = await withApplicantAccess<ApplicantView | null>(
     token,
-    { action: "applicant_page.viewed", details: (v) => ({ documentCount: v.documents.length, closed: v.closed }) },
+    { action: "applicant_page.viewed", details: (v) => ({ documentCount: v.documents.length, closed: v.closed }), oncePerHourPerLink: true },
     (tx, actor) => applicantViewTx(tx, actor.applicationId),
     context,
   );
   if (!result.ok) return { state: "refused", rule: result.rule };
-  if (!result.value) return { state: "refused", rule: "unknown" };
+  if (!result.value) {
+    await recordCappedRefusal(
+      context.ip,
+      {
+        action: "applicant_link.refused",
+        recordType: "application",
+        recordId: result.actor.applicationId,
+        details: { rule: "unknown", applicationId: result.actor.applicationId, linkId: result.actor.linkId, actor: "applicant" },
+      },
+      context.now ?? new Date(),
+    );
+    return { state: "refused", rule: "unknown" };
+  }
   return { state: "ok", view: result.value };
 }
 
@@ -219,9 +312,10 @@ const sameAnswer = (): LinkAgainAnswer => ({ status: 200, body: { ok: true, mess
 
 /**
  * E04-REQ-19 (AD-E4-2, AD-E4-4): "Email me my link again". In order: honeypot
- * → email shape (400) → limits (10 an hour per address, 3 an hour per email)
- * → one transaction that replaces the live link of each of the person's live
- * applications and queues one email per application, recording
+ * → email shape (400) → BETTER_AUTH_URL set (otherwise the same answer, nothing
+ * sent) → limits (10 an hour per address, 3 an hour per email) → one
+ * transaction that issues a new link for each of the person's live
+ * applications (ending none) and queues one email per application, recording
  * `applicant_link.issued` each and `applicant_link.requested` with the count.
  * The emails are sent after the response. Known and unknown emails, the
  * honeypot and the limits all get the same answer; refusals are recorded
@@ -239,6 +333,8 @@ export async function requestLinkAgain(request: { email: string; honeypot: strin
     return { status: 400, body: { ok: false, error: { code: "invalid_input", message: LINK_AGAIN_INVALID_EMAIL, fields: { email: LINK_AGAIN_INVALID_EMAIL } } } };
   }
   const email = parsed.data;
+  // Checked before any lookup, so a known and an unknown email still get the same answer.
+  if (!canEmailLinks()) return sameAnswer();
   const keys = await linkAgainKeys(request.ip, email);
   const rate = await getDb().transaction((tx) => checkLinkAgainRateTx(tx, keys, now));
   if (rate !== "ok") {

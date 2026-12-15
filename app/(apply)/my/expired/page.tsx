@@ -6,5 +6,5 @@ export const metadata = { title: "Your application · Christ Community Church", 
 
 /** E04-REQ-18: where a refused personal link lands (no cookie is set). */
 export default function ExpiredPage() {
-  return <ExpiredContent />;
+  return <ExpiredContent reason="refused" />;
 }

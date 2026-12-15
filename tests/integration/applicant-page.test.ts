@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { POST as applyRoute } from "@/app/(apply)/jobs/[roleId]/apply/route";
 import { POST as linkAgainRoute, GET as linkAgainGet } from "@/app/(apply)/my/link-again/route";
+import { GET as forgetRoute } from "@/app/(apply)/my/forget/route";
 import { GET as openRoute } from "@/app/(apply)/my/open/[token]/route";
 import {
   getApplicantPage,
@@ -57,6 +58,13 @@ async function apply(roleId: string, fields: Record<string, string> = {}, ip = "
 
 async function linkAgainPost(body: unknown, headers: Record<string, string> = {}) {
   const text = JSON.stringify(body);
+  if (headers["content-length"] === "") {
+    // A request with no declared length.
+    const response = await linkAgainRoute(
+      new Request(`${TEST_BASE_URL}/my/link-again`, { method: "POST", headers: { host: "localhost:3000", origin: TEST_BASE_URL, "content-type": "application/json" }, body: text }),
+    );
+    return { status: response.status, body: await response.json(), cacheControl: response.headers.get("cache-control") };
+  }
   const response = await linkAgainRoute(
     new Request(`${TEST_BASE_URL}/my/link-again`, {
       method: "POST",
@@ -67,8 +75,8 @@ async function linkAgainPost(body: unknown, headers: Record<string, string> = {}
   return { status: response.status, body: await response.json(), cacheControl: response.headers.get("cache-control") };
 }
 
-async function open(token: string, base = TEST_BASE_URL) {
-  const response = await openRoute(new Request(`${base}/my/open/${token}`, { headers: { "cf-connecting-ip": "203.0.113.7" } }), {
+async function open(token: string, ip = "203.0.113.7") {
+  const response = await openRoute(new Request(`${TEST_BASE_URL}/my/open/${token}`, { headers: { "cf-connecting-ip": ip } }), {
     params: Promise.resolve({ token }),
   });
   return { status: response.status, location: response.headers.get("location"), cookie: response.headers.get("set-cookie"), cacheControl: response.headers.get("cache-control") };
@@ -105,6 +113,7 @@ describe("story 4.2: the applicant's own page", () => {
       expect(audit).not.toContain(secret);
     }
     for (const l of logs) l.mockRestore();
+    vi.unstubAllEnvs();
     setFileStoreForTests(null);
     setHumanCheckForTests(null);
     setAfterResponseForTests(null);
@@ -158,8 +167,10 @@ describe("story 4.2: the applicant's own page", () => {
     expect(opened.location).toBe("/my");
     expect(opened.cacheControl).toBe("private, no-store");
     expect(opened.cookie).toBe(`hd_applicant=${token}; HttpOnly; SameSite=Lax; Path=/my; Max-Age=2592000`);
-    // Secure everywhere except plain http on localhost.
-    expect((await open(token, "https://hiring.example.org")).cookie).toBe(`hd_applicant=${token}; HttpOnly; Secure; SameSite=Lax; Path=/my; Max-Age=2592000`);
+    // Secure when the app's configured URL is https, whatever the request's own scheme.
+    vi.stubEnv("BETTER_AUTH_URL", "https://hiring.example.org");
+    expect((await open(token)).cookie).toBe(`hd_applicant=${token}; HttpOnly; Secure; SameSite=Lax; Path=/my; Max-Age=2592000`);
+    vi.unstubAllEnvs();
 
     const page = await getApplicantPage(token, { ip: "203.0.113.7" });
     expect(page.state).toBe("ok");
@@ -176,7 +187,8 @@ describe("story 4.2: the applicant's own page", () => {
       recordId: applicationId,
       details: { applicationId, linkId: link.id, documentCount: 1, closed: false, actor: "applicant" },
     });
-    expect((await auditEvents()).filter((e) => e.action === "applicant_link.opened")).toHaveLength(2);
+    // Opened twice within the hour: recorded once.
+    expect((await auditEvents()).filter((e) => e.action === "applicant_link.opened")).toHaveLength(1);
     // The token itself is never stored: only its hash.
     expect(link.tokenHash).toMatch(/^[0-9a-f]{64}$/);
     expect(link.tokenHash).not.toBe(token);
@@ -185,11 +197,15 @@ describe("story 4.2: the applicant's own page", () => {
     expect(await getApplicantPage(undefined, { ip: null })).toEqual({ state: "none" });
   });
 
-  it("E04-REQ-18: a replaced link is refused (rule replaced) with no cookie, to /my/expired", async () => {
+  it("E04-REQ-18: link again does not end the old link; opening the new one does (rule replaced), with no cookie, to /my/expired", async () => {
     await setup();
     const first = await freshToken();
     const second = await freshToken();
     expect(second).not.toBe(first);
+    // Asking again (anyone who knows the email can) cuts nobody off.
+    expect(await getApplicantPage(first, { ip: null })).toMatchObject({ state: "ok" });
+    // Opening the newest link ends every other one.
+    expect((await open(second)).location).toBe("/my");
     const refused = await open(first);
     expect(refused).toMatchObject({ status: 303, location: "/my/expired", cookie: null });
     expect(await getApplicantPage(first, { ip: null })).toEqual({ state: "refused", rule: "replaced" });
@@ -199,6 +215,35 @@ describe("story 4.2: the applicant's own page", () => {
       ["refused", "replaced", "applicant"],
       ["refused", "replaced", "applicant"],
     ]);
+    const opened = (await auditEvents()).filter((e) => e.action === "applicant_link.opened").map((e) => e.details.endedLinkCount);
+    expect(opened).toEqual([1]); // the second open of the same link within the hour is not recorded again
+  });
+
+  it("GET /my/forget removes the cookie and goes to /my/expired", async () => {
+    const response = await forgetRoute();
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe("/my/expired");
+    expect(response.headers.get("set-cookie")).toBe("hd_applicant=; HttpOnly; SameSite=Lax; Path=/my; Max-Age=0");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it("two /my loads within the hour record one applicant_page.viewed", async () => {
+    await setup();
+    const token = await freshToken();
+    expect((await getApplicantPage(token, { ip: null })).state).toBe("ok");
+    expect((await getApplicantPage(token, { ip: null })).state).toBe("ok");
+    expect((await auditEvents()).filter((e) => e.action === "applicant_page.viewed")).toHaveLength(1);
+    // An hour later it is recorded again.
+    expect((await getApplicantPage(token, { ip: null, now: new Date(Date.now() + 61 * 60 * 1000) })).state).toBe("ok");
+    expect((await auditEvents()).filter((e) => e.action === "applicant_page.viewed")).toHaveLength(2);
+  });
+
+  it("21 refused opens from one address write 20 refused rows; another address is still recorded", async () => {
+    await setup();
+    for (let i = 0; i < 21; i++) expect((await open("B".repeat(43), "198.51.100.20")).location).toBe("/my/expired");
+    expect((await auditEvents()).filter((e) => e.action === "applicant_link.refused")).toHaveLength(20);
+    expect((await open("B".repeat(43), "198.51.100.21")).location).toBe("/my/expired");
+    expect((await auditEvents()).filter((e) => e.action === "applicant_link.refused")).toHaveLength(21);
   });
 
   it("E04-REQ-18: declined 31 days ago the link is refused (expired); at 29 days it still works and the page says closed", async () => {
@@ -308,8 +353,23 @@ describe("story 4.2: the applicant's own page", () => {
     expect((await linkAgainPost({ email: "not an email", website: "" })).status).toBe(400);
     expect((await linkAgainPost({ email: SAM.email, website: "" }, { origin: "https://evil.example" })).status).toBe(403);
     expect((await linkAgainGet()).status).toBe(404);
+    expect((await linkAgainPost({ email: SAM.email, website: "" }, { "content-length": "" })).status).toBe(411);
+    expect((await linkAgainPost({ email: SAM.email, website: "" }, { "content-length": "abc" })).status).toBe(411);
+    expect((await linkAgainPost({ email: `${"é".repeat(2100)}@example.org`, website: "" }, { "content-length": "100" })).status).toBe(413);
     await runTasks();
     expect(await readEmails()).toEqual([]);
+  });
+
+  it("without BETTER_AUTH_URL link again answers a known email like an unknown one and sends nothing", async () => {
+    await setup();
+    vi.stubEnv("BETTER_AUTH_URL", "");
+    const known = await requestLinkAgain({ email: SAM.email, honeypot: "", ip: null });
+    const unknown = await requestLinkAgain({ email: "nobody@example.org", honeypot: "", ip: null });
+    expect(known).toEqual(unknown);
+    expect(known.status).toBe(200);
+    await runTasks();
+    expect(await readEmails()).toEqual([]);
+    expect(await getDb().select().from(applicantLink)).toEqual([]);
   });
 
   it("E04-REQ-20: the page is the link's application only, whatever else exists", async () => {
@@ -342,5 +402,18 @@ describe("story 4.2: the applicant's own page", () => {
     expect(stored).toMatchObject({ applicationId, kind: "applicant_link", status: "sent", redacted: true });
     const issued = (await auditEvents()).filter((e) => e.action === "applicant_link.issued");
     expect(issued.map((e) => [e.details.reason, e.details.applicationId])).toEqual([["repeat_application", applicationId]]);
+  });
+
+  it("E04-REQ-10: a repeat application declined 31 days ago answers the same and emails nothing", async () => {
+    const { role, applicationId } = await setup();
+    await decide(applicationId, 31);
+    expect(await apply(role.id, {}, "198.51.100.3")).toEqual({ status: 200, body: { ok: true, message: INTAKE_CONFIRMATION } });
+    await runTasks();
+    expect(await readEmails()).toEqual([]);
+    expect(await getDb().select().from(message)).toEqual([]);
+    expect(await getDb().select().from(applicantLink)).toEqual([]);
+    const events = await auditEvents();
+    expect(events.filter((e) => e.action === "application.apply_repeated")).toHaveLength(1);
+    expect(events.filter((e) => e.action === "applicant_link.issued")).toEqual([]);
   });
 });

@@ -14,18 +14,19 @@ const fail = (status: number, code: string, message: string) => json({ ok: false
 /**
  * POST /my/link-again (E04-REQ-19, AD-E4-2): "Email me my link again", a JSON
  * body `{email, website}` (`website` is the honeypot). Same-origin only (403);
- * 413 past 4 KB. Answers 200 with the same message whether or not the email
+ * a declared length is required (411), 413 past 4 KB. Answers 200 with the same message whether or not the email
  * is known, limited or a bot's; 400 for an address that isn't one. Nothing
  * here logs the address (E04-REQ-40).
  */
 export async function POST(request: Request): Promise<Response> {
   if (!isSameOrigin(request)) return fail(403, "forbidden", "Ask from the link page.");
-  const length = Number(request.headers.get("content-length") ?? "0");
-  if (!Number.isFinite(length) || length > MAX_BYTES) return fail(413, "too_large", "Send just your email address.");
+  const lengthHeader = request.headers.get("content-length");
+  if (lengthHeader === null || !/^\d+$/.test(lengthHeader.trim())) return fail(411, "length_required", "Send the form with its size.");
+  if (Number(lengthHeader) > MAX_BYTES) return fail(413, "too_large", "Send just your email address.");
   let body: unknown;
   try {
     const text = await request.text();
-    if (text.length > MAX_BYTES) return fail(413, "too_large", "Send just your email address.");
+    if (new TextEncoder().encode(text).byteLength > MAX_BYTES) return fail(413, "too_large", "Send just your email address.");
     body = JSON.parse(text);
   } catch {
     return fail(400, "invalid_input", "Check the form and try again.");

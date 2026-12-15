@@ -160,7 +160,8 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   await expect(applicant.getByTestId("link-expired")).toBeVisible();
   await expectPhoneFriendly(applicant);
   await applicant.goto("/my");
-  await expect(applicant.getByTestId("link-expired")).toBeVisible();
+  await expect(applicant.getByTestId("no-link")).toContainText("Open the link we emailed you, or ask for it again below.");
+  await expectPhoneFriendly(applicant);
   await applicant.getByLabel("Email address").fill(APPLICANT.email);
   await applicant.getByRole("button", { name: "Email me my link again" }).click();
   await expect(applicant.getByTestId("link-again-done")).toContainText("Check your email.");
@@ -191,6 +192,42 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   await expect(hm.getByTestId("profile-stage")).toHaveText("Applied");
   await expect(hm.getByTestId("documents-card")).toContainText(RESUME_NAME);
   await expect(hm.getByTestId("history-card")).toContainText(`Theodora applied`);
+
+  // E04-REQ-20: the hiring manager declines; the applicant's page says closed, with no reason.
+  const DECLINE_REASON = "Needs more worship leading experience";
+  await hm.getByRole("button", { name: "Move ▾" }).click();
+  await hm.getByRole("menuitem", { name: "Decline…", exact: true }).click();
+  const moveDialog = hm.getByTestId("move-dialog");
+  await moveDialog.getByLabel("Reason").fill(DECLINE_REASON);
+  await moveDialog.getByRole("button", { name: "Decline", exact: true }).click();
+  await expect(moveDialog).toBeHidden();
+  await expect(hm.getByTestId("profile-outcome")).toHaveText("Declined");
+  await applicant.reload();
+  await expect(applicant.getByTestId("applicant-closed")).toHaveText("This application is closed.");
+  const closedText = await applicant.getByTestId("applicant-page").innerText();
+  expect(closedText).not.toContain(DECLINE_REASON);
+  expect(closedText).not.toContain("Declined");
+
+  // A newer link opened elsewhere ends this one: /my clears the stale cookie through /my/forget.
+  const other = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  const otherPage = await other.newPage();
+  const before = (await emailsTo(APPLICANT.email)).length;
+  await otherPage.goto("/my");
+  await otherPage.getByLabel("Email address").fill(APPLICANT.email);
+  await otherPage.getByRole("button", { name: "Email me my link again" }).click();
+  await expect(otherPage.getByTestId("link-again-done")).toBeVisible();
+  await expect.poll(async () => (await emailsTo(APPLICANT.email)).length).toBeGreaterThan(before);
+  const newer = (await emailsTo(APPLICANT.email)).at(-1)!.text.match(/https?:\/\/\S+\/my\/open\/[A-Za-z0-9_-]+/)![0];
+  await otherPage.goto(newer);
+  await expect(otherPage).toHaveURL(/\/my$/);
+  await other.close();
+  const visited: string[] = [];
+  applicant.on("request", (r) => visited.push(new URL(r.url()).pathname));
+  await applicant.goto("/my");
+  await expect(applicant).toHaveURL(/\/my\/expired$/);
+  expect(visited).toContain("/my/forget");
+  await expect(applicant.getByTestId("link-expired")).toContainText("This link doesn't work any more.");
+  expect((await phone.cookies()).find((c) => c.name === "hd_applicant")).toBeUndefined();
 
   // E04-REQ-40: the server logged nothing about the applicant.
   const log = await readFile(E2E_SERVER_LOG, "utf8").catch(() => "");
