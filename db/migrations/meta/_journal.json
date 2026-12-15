@@ -106,13 +106,6 @@
       "when": 1797305217581,
       "tag": "0015_applicant_link",
       "breakpoints": true
-    },
-    {
-      "idx": 15,
-      "version": "7",
-      "when": 1797306124040,
-      "tag": "0016_candidate_steps",
-      "breakpoints": true
     }
   ]
 }
