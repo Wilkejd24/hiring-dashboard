@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccessRefusedError, withAccess } from "@/src/access";
+import { NotPermittedError } from "@/src/core/errors";
 import { auditEvent } from "@/src/core/schema";
 import { appRoles, can, permissions, ROLE_PERMISSIONS, type Permission } from "@/src/identity/permissions";
 import { actorFor, addUser, auditEvents, resetDatabase } from "./helpers";
@@ -22,6 +23,8 @@ const EXPECTED: Record<(typeof appRoles)[number], Permission[]> = {
     "share_link.manage",
     "message.send",
     "record.manage",
+    "committee_feedback.manage",
+    "vote.record",
     "candidate_step.manage",
   ],
   hiring_manager: [
@@ -38,6 +41,8 @@ const EXPECTED: Record<(typeof appRoles)[number], Permission[]> = {
     "share_link.manage",
     "message.send",
     "record.manage",
+    "committee_feedback.manage",
+    "vote.record",
     "candidate_step.manage",
   ],
   interviewer: ["candidate.view", "note.write_own", "candidate.search"],
@@ -131,5 +136,34 @@ describe("withAccess (AD-4, INV-1, INV-9)", () => {
     const result = await withAccess(admin, { permission: "user.manage", action: "user.viewed", record: { type: "user", id: "x" } }, async () => null);
     expect(result).toBeNull();
     expect(await auditEvents()).toHaveLength(0);
+  });
+  it("allowedAction: absent, the allowed event uses `action`; present, it uses the callback's name; refusals always use `action`", async () => {
+    const admin = actorFor(await addUser({ email: "a@example.org", appRole: "admin" }));
+    const interviewer = actorFor(await addUser({ email: "i@example.org", appRole: "interviewer" }));
+    const request = (allowedAction?: (r: { corrected: boolean }) => string) => ({
+      permission: "user.manage" as const,
+      action: "thing.recorded",
+      allowedAction,
+      record: { type: "thing", id: "t1" },
+    });
+
+    await withAccess(admin, request(), async () => ({ corrected: true }));
+    await withAccess(admin, request((r) => (r.corrected ? "thing.corrected" : "thing.recorded")), async () => ({ corrected: true }));
+    await withAccess(admin, request((r) => (r.corrected ? "thing.corrected" : "thing.recorded")), async () => ({ corrected: false }));
+    // Refused on the permission, and by a domain rule inside the transaction.
+    await expect(withAccess(interviewer, request(() => "thing.corrected"), async () => ({ corrected: true }))).rejects.toBeInstanceOf(AccessRefusedError);
+    await expect(
+      withAccess(admin, request(() => "thing.corrected"), async () => {
+        throw new NotPermittedError("some_rule", "No.");
+      }),
+    ).rejects.toBeInstanceOf(AccessRefusedError);
+
+    expect((await auditEvents()).map((e) => [e.action, e.outcome])).toEqual([
+      ["thing.recorded", "allowed"],
+      ["thing.corrected", "allowed"],
+      ["thing.recorded", "allowed"],
+      ["thing.recorded", "refused"],
+      ["thing.recorded", "refused"],
+    ]);
   });
 });
