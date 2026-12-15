@@ -1,6 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
-import { E2E_ADMIN_EMAIL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { Pool } from "pg";
+import { v7 as uuidv7 } from "uuid";
+import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 
 /** Story 7.6 (E07-REQ-76..82): the Needs you home for a manager, and /roles for an interviewer. */
 
@@ -75,5 +77,32 @@ test("a manager lands on Needs you with a new candidate and its action; the nav 
   // No sideways scroll on a phone (E07-REQ-70 spirit, D6).
   await admin.setViewportSize({ width: 390, height: 844 });
   expect(await admin.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+  // Story 7.18 (E07-REQ-92, 93): an interviewer lands on Roles with Notes to write, and the row opens the note composer.
+  const pool = new Pool({ connectionString: E2E_DATABASE_URL });
+  try {
+    await pool.query(
+      `UPDATE application SET stage_id = (v.definition->'stages'->1->>'id')::uuid
+       FROM role_setup_version v WHERE v.id = application.setup_version_id AND application.role_id = $1`,
+      [roleId],
+    );
+    await pool.query(
+      `INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, 'Ivy Interviewer', $2, true, 'interviewer', true)
+       ON CONFLICT (email) DO NOTHING`,
+      [uuidv7(), "ivy.needs.e2e@example.org"],
+    );
+  } finally {
+    await pool.end();
+  }
+  const ivyContext = await browser.newContext();
+  const ivy = await ivyContext.newPage();
+  await signIn(ivy, "ivy.needs.e2e@example.org");
+  await expect(ivy).toHaveURL(/\/roles$/);
+  await expect(ivy.getByRole("heading", { name: "Roles", level: 1 })).toBeVisible();
+  const todo = ivy.getByTestId("note-to-write").filter({ hasText: "Nina Needs" });
+  await expect(todo).toHaveCount(1);
+  await expect(todo.getByRole("link")).toHaveAttribute("href", /\/applications\/[0-9a-f-]+\?open=note$/);
+  await expect(ivy.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Needs you" })).toHaveCount(0);
+  await ivyContext.close();
   await context.close();
 });
