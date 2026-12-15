@@ -119,7 +119,7 @@ test("a used link opened while still signed in shows the refused message", async
   await requestLink(page, E2E_ADMIN_EMAIL);
   const link = await latestLinkFor(E2E_ADMIN_EMAIL, before);
   await openLink(page, link);
-  await expect(page.getByRole("heading", { name: "Roles", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Needs you", level: 1 })).toBeVisible();
 
   await openLink(page, link);
   await expect(page).toHaveURL(/\/sign-in\?error=/);
@@ -194,7 +194,7 @@ test("E01-REQ-06 / retro A10: client-side navigation between staff pages calls t
     if (response?.status() !== 429) break;
     await page.waitForTimeout(5_000);
   }
-  await expect(page.getByRole("heading", { name: "Roles", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Needs you", level: 1 })).toBeVisible();
   await landingRefresh;
 
   let refreshes = 0;
