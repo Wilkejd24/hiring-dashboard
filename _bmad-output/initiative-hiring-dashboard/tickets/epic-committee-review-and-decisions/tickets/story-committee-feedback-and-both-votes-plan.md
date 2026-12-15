@@ -3,14 +3,14 @@ title: 'Committee feedback and both votes'
 type: feature
 ticket: 4
 created: '2026-12-15'
-status: in-progress
+status: in-review
 baseline_revision: '59dcc76'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/tickets/story-committee-feedback-and-both-votes.md
