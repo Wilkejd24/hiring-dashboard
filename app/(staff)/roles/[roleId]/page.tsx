@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getRole, ROLE_NOT_FOUND, type ApplicationListItem, type LastContact, type RolePage } from "@/src/access/roles";
+import { listShareLinks } from "@/src/access/share-links";
 import { acceptsCandidates, acceptsImport, applicationRatings } from "@/src/hiring/model";
 import { stageLabelText } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
@@ -8,7 +9,9 @@ import { requireStaffSession } from "@/src/identity/session";
 import { dayCount, formatChurchDate, formatDay } from "../../format";
 import { Refused } from "../../refused";
 import { NO_CONTACT_CHIP, OriginBadge, OutcomeBadge, RatingBadge, StageName } from "../badges";
+import { SavedMessage } from "../ui";
 import { AddCandidateButton } from "./add-candidate-dialog";
+import { ShareLinksCard } from "./share-links-card";
 import { NotAvailable, RoleHeader } from "./role-header";
 
 export const dynamic = "force-dynamic";
@@ -123,6 +126,20 @@ export default async function RoleCandidatesPage({
     </Link>
   ) : null;
 
+  // E03-REQ-24, 35: every role past Draft lists its share links (interviewers read them too).
+  const shareLinks = role.status === "draft" ? null : await listShareLinks(actorFromSession(staff), role.id);
+  const shareCard = shareLinks ? (
+    <ShareLinksCard
+      roleId={role.id}
+      links={shareLinks.links}
+      openedCount={shareLinks.openedCount}
+      candidates={page.applications.filter((a) => a.outcome === null).map((a) => ({ id: a.id, name: a.name }))}
+      roleCandidates={page.applications.map((a) => ({ id: a.id, name: a.name, outcome: a.outcome }))}
+      canManage={can(staff.appRole, "share_link.manage")}
+      shareable={acceptsCandidates(role.status)}
+    />
+  ) : null;
+
   const chips = chipsFor(page);
   const chip = chips.find((c) => c.key === one(search.chip)) ?? chips[0];
   const sortParam = one(search.sort);
@@ -148,7 +165,7 @@ export default async function RoleCandidatesPage({
 
   return (
     <section className="flex flex-col gap-4">
-      <RoleHeader role={role} tab="candidates" manages={manages} />
+      <RoleHeader role={role} tab="candidates" manages={manages} decisionReadout={page.decisionReadout} sends={can(staff.appRole, "message.send")} />
 
       {role.status === "draft" ? (
         <p className="rounded-lg border border-alabaster bg-white px-4 py-6 text-base" data-testid="draft-notice">
@@ -272,6 +289,8 @@ export default async function RoleCandidatesPage({
           </div>
         </>
       )}
+      {shareCard}
+      <SavedMessage />
     </section>
   );
 }

@@ -13,6 +13,7 @@ import {
   prepareRetryTx,
   settleMessageTx,
   MESSAGE_NOT_FOUND,
+  TEMPLATE_NOT_FOUND,
   type AlreadyRecorded,
   type MessageDraft,
   type MessageItem,
@@ -36,11 +37,27 @@ import {
   type TemplateItem,
 } from "@/src/comms/templates";
 import { contactSchema, lastContactByApplicationTx, listContactsTx, logContactTx, type ContactItem, type ContactLogged, type LastContact } from "@/src/comms/contacts";
+import {
+  BATCH_TOO_BIG,
+  checkDecisionTx,
+  decisionBatchContextTx,
+  decisionBatchSchema,
+  isEndedRole,
+  messageOwnerTx,
+  needsDecisionTx,
+  ROLE_NOT_ENDED,
+  type DecisionBatchContext,
+  type DecisionRecipient,
+} from "@/src/comms/decisions";
+import { fillInValues, fillTemplate, unknownFillIns } from "@/src/comms/fill-ins";
+import type { DecidedOutcome } from "@/src/comms/model";
+import { HiringInputError } from "@/src/hiring/errors";
 import { applicationIdSchema } from "@/src/hiring/candidates";
+import { roleIdSchema } from "@/src/hiring/roles";
 import { getDb } from "@/src/platform/db";
 import { APPLICATION_NOT_FOUND } from "./candidates";
-import { assertAccess, withAccess, type Actor, type Tx } from "./index";
-import { hiringResult, permissionFirst } from "./roles";
+import { AccessRefusedError, assertAccess, withAccess, type Actor, type Tx } from "./index";
+import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
 
 /**
  * Messages through the data access layer (E05-REQ-01..17, 40, AD-4, AD-25).
@@ -405,4 +422,276 @@ export async function logContact(actor: Actor | null, applicationId: string, inp
   } catch (error) {
     return hiringResult(error);
   }
+}
+
+/*
+ * Close the loop (story 5.4, E05-REQ-32..40, OKR-2). The batch screen and
+ * its Send need `message.send`; an interviewer's attempt is refused and
+ * recorded. Only Filled and Closed roles (D5). One batch per outcome: the
+ * Declined and the Hired are told different things. Each recipient gets
+ * their own message through the same record → send → settle path as a single
+ * send (AD-25), with their own fill-ins and their own person's address
+ * (INV-8), and its own events. The batch's event `message.batch_sent` holds
+ * the role id, the outcome and counts only (INV-9).
+ */
+
+export type { DecisionRecipient };
+export { BATCH_TOO_BIG, ROLE_NOT_ENDED };
+
+export type DecisionBatchScreen = DecisionBatchContext & { recipients: DecisionRecipient[] };
+
+/**
+ * E05-REQ-34, 35, 39: the role, its active decision templates and every
+ * application that still needs a decision message. Null when the role is
+ * unknown; "not_ended" (no event) when it isn't Filled or Closed. Event
+ * `message.batch_opened` on the role, with the count.
+ */
+export async function listDecisionRecipients(actor: Actor | null, roleId: string, now: Date = new Date()): Promise<DecisionBatchScreen | "not_ended" | null> {
+  await assertAccess(actor, { permission: "message.send", action: "message.batch_opened", record: { type: "role", id: roleId } });
+  if (!roleIdSchema.safeParse(roleId).success) return null;
+  let notEnded = false;
+  const screen = await withAccess<DecisionBatchScreen | null>(
+    actor,
+    {
+      permission: "message.send",
+      action: "message.batch_opened",
+      record: { type: "role", id: roleId },
+      details: (r) => ({ count: r.recipients.length }),
+    },
+    async (tx, a) => {
+      const context = await decisionBatchContextTx(tx, roleId, a.userId);
+      if (!context) return null;
+      if (!isEndedRole(context.role.status)) {
+        notEnded = true;
+        return null;
+      }
+      return { ...context, recipients: await needsDecisionTx(tx, roleId, now) };
+    },
+  );
+  return notEnded ? "not_ended" : screen;
+}
+
+/**
+ * E05-REQ-37: one recipient's result. `sent`, `failed` (Try again on the
+ * profile) or `sending` (not confirmed); otherwise skipped, with the cause.
+ * `id_mismatch`: the screen's message id was recorded for another application.
+ */
+export type DecisionResultKind =
+  | "sent"
+  | "failed"
+  | "sending"
+  | "no_email"
+  | "already_told"
+  | "in_progress"
+  | "not_in_role"
+  | "not_decided"
+  | "id_mismatch"
+  | "invalid"
+  | "error"
+  | "stopped";
+
+/** `repeated`: this screen already sent it (a second Send); the status is that message's, and nothing new was sent. */
+export type DecisionResult = { applicationId: string; result: DecisionResultKind; messageId?: string; message?: string; repeated?: boolean };
+
+export type DecisionBatchResult = { results: DecisionResult[] };
+
+/** The email service allows about 2 requests a second: each send starts at least this long after the previous one started. */
+export const DECISION_SEND_INTERVAL_MS = 500;
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+type Shared = {
+  roleId: string;
+  roleTitle: string;
+  senderName: string;
+  outcome: DecidedOutcome;
+  templateId: string | null;
+  subject: string;
+  body: string;
+};
+
+/** One recipient of a batch: checked and recorded under its application's lock, then sent and settled (AD-25). */
+async function sendOneDecision(
+  actor: Actor | null,
+  shared: Shared,
+  r: { applicationId: string; messageId: string },
+  now: () => Date,
+  beforeSend: () => Promise<void>,
+): Promise<DecisionResult> {
+  let skipped: DecisionResult | null = null;
+  let senderId = "";
+  const created = await withAccess<OutgoingMessage | null>(
+    actor,
+    {
+      permission: "message.send",
+      action: "message.created",
+      record: { type: "message", id: (m) => m.messageId },
+      details: (m) => ({
+        applicationId: m.applicationId,
+        roleId: m.roleId,
+        templateId: m.templateId,
+        kind: m.kind,
+        status: "sending",
+        attempts: m.attempts,
+      }),
+    },
+    async (tx, a) => {
+      senderId = a.userId;
+      const skip = (result: DecisionResultKind, extra: Partial<DecisionResult> = {}) => {
+        skipped = { applicationId: r.applicationId, result, ...extra };
+        return null;
+      };
+      // The same screen's Send again: report that message, send nothing.
+      const existing = await messageOwnerTx(tx, r.messageId);
+      if (existing) {
+        if (existing.applicationId !== r.applicationId) return skip("id_mismatch");
+        return skip(existing.status, { messageId: r.messageId, repeated: true });
+      }
+      const check = await checkDecisionTx(tx, shared.roleId, r.applicationId, shared.outcome, now());
+      if (!check.needs) return skip(check.reason === "sending" ? "in_progress" : check.reason);
+      if (!check.email) return skip("no_email");
+      const values = fillInValues({ personName: check.personName, roleTitle: shared.roleTitle, senderName: shared.senderName });
+      const parsed = messageSchema.safeParse({
+        messageId: r.messageId,
+        templateId: shared.templateId,
+        kind: "decision",
+        subject: fillTemplate(shared.subject, values),
+        body: fillTemplate(shared.body, values),
+      });
+      if (!parsed.success) return skip("invalid", { message: parsed.error.issues[0]?.message });
+      const result = await createMessageTx(tx, r.applicationId, { userId: a.userId }, parsed.data);
+      if (!result) return skip("not_in_role");
+      if ("alreadyRecorded" in result) return skip(result.status, { messageId: r.messageId, repeated: true });
+      return result;
+    },
+  );
+  if (skipped) return skipped;
+  if (!created) return { applicationId: r.applicationId, result: "not_in_role" };
+  // Recorded as Sending: from here on the result is never "not sent".
+  try {
+    await beforeSend();
+    const sent = await deliverAndSettle(created, settledByUser(senderId), senderId);
+    return { applicationId: r.applicationId, result: sent.status, messageId: sent.messageId };
+  } catch (error) {
+    console.error("message.batch_send_failed", { messageId: created.messageId, ...errorFields(error) });
+    return { applicationId: r.applicationId, result: "sending", messageId: created.messageId };
+  }
+}
+
+/**
+ * E05-REQ-34..39: sends one decision message to each ticked recipient with the
+ * batch's outcome, one after another (each send starts at least 500 ms after
+ * the previous one started), each filled in for that recipient. Refused
+ * before any send: a role that isn't Filled or Closed, an unknown `{…}` left
+ * in the shared subject or body, more than 100 recipients, a template that
+ * isn't an active decision template. Per recipient, one failure never stops
+ * the rest; a recipient told (or being sent a decision) since the screen
+ * loaded, or whose outcome is not the batch's, is skipped. Event
+ * `message.batch_sent` on the role, with counts (repeats of this screen's
+ * earlier Send are not counted).
+ */
+export async function sendDecisionBatch(
+  actor: Actor | null,
+  roleId: string,
+  input: unknown,
+  options: { intervalMs?: number; now?: () => Date } = {},
+): Promise<ActionResult<DecisionBatchResult>> {
+  const intervalMs = options.intervalMs ?? DECISION_SEND_INTERVAL_MS;
+  const now = options.now ?? (() => new Date());
+  const refused = await permissionFirst<DecisionBatchResult>(actor, "message.send", "message.batch_sent", { type: "role", id: roleId });
+  if (refused) return refused;
+  const parsed = decisionBatchSchema.safeParse(input);
+  if (!parsed.success) {
+    const fields = fieldErrors(parsed.error);
+    return fail("invalid_input", fields.recipients ?? fields.outcome ?? "Check the highlighted fields.", fields);
+  }
+  if (!roleIdSchema.safeParse(roleId).success) return fail("not_found", ROLE_NOT_FOUND);
+  const { outcome, templateId, subject, body, recipients } = parsed.data;
+  for (const [field, text] of [["subject", subject], ["body", body]] as const) {
+    const unknown = unknownFillIns(text);
+    if (unknown.length > 0) {
+      const message = `Replace ${unknown.join(", ")} before sending.`;
+      return fail("invalid_input", message, { [field]: message });
+    }
+  }
+  let userId = "";
+  let loaded: DecisionBatchContext | null = null;
+  try {
+    await withAccess<null>(
+      actor,
+      // Read only (run returns null, so no event): the batch's event is written at the end, with the counts.
+      { permission: "message.send", action: "message.batch_sent", record: { type: "role", id: roleId } },
+      async (tx, a) => {
+        userId = a.userId;
+        const c = await decisionBatchContextTx(tx, roleId, a.userId);
+        if (c && !isEndedRole(c.role.status)) throw new HiringInputError("invalid_input", ROLE_NOT_ENDED);
+        if (c && templateId && !c.templates.some((t) => t.id === templateId)) throw new HiringInputError("not_found", TEMPLATE_NOT_FOUND);
+        loaded = c;
+        return null;
+      },
+    );
+  } catch (error) {
+    return hiringResult(error);
+  }
+  const context = loaded as DecisionBatchContext | null;
+  if (!context) return fail("not_found", ROLE_NOT_FOUND);
+
+  const shared: Shared = { roleId, roleTitle: context.role.title, senderName: context.senderName, outcome, templateId, subject, body };
+  const results: DecisionResult[] = [];
+  let stopped = false;
+  let lastSendStart: number | null = null;
+  // The pace: wait until `intervalMs` after the previous send started.
+  const beforeSend = async () => {
+    if (lastSendStart !== null && intervalMs > 0) {
+      const wait = lastSendStart + intervalMs - Date.now();
+      if (wait > 0) await sleep(wait);
+    }
+    lastSendStart = Date.now();
+  };
+  for (const r of recipients) {
+    if (stopped) {
+      results.push({ applicationId: r.applicationId, result: "stopped" });
+      continue;
+    }
+    try {
+      results.push(await sendOneDecision(actor, shared, r, now, beforeSend));
+    } catch (error) {
+      if (error instanceof AccessRefusedError) {
+        // The sender lost `message.send` during the batch (the refusal is recorded): send nothing more.
+        stopped = true;
+        results.push({ applicationId: r.applicationId, result: "stopped" });
+      } else if (error instanceof HiringInputError) {
+        results.push({ applicationId: r.applicationId, result: "invalid", message: error.message });
+      } else {
+        console.error("message.batch_recipient_failed", { roleId, applicationId: r.applicationId, ...errorFields(error) });
+        results.push({ applicationId: r.applicationId, result: "error" });
+      }
+    }
+  }
+
+  const fresh = results.filter((x) => !x.repeated);
+  const count = (kind: DecisionResultKind) => fresh.filter((x) => x.result === kind).length;
+  try {
+    await recordAuditEvent(getDb(), {
+      actorUserId: userId,
+      action: "message.batch_sent",
+      outcome: "allowed",
+      recordType: "role",
+      recordId: roleId,
+      details: {
+        roleId,
+        outcome,
+        recipients: results.length,
+        sent: count("sent"),
+        failed: count("failed"),
+        sending: count("sending"),
+        skipped: fresh.length - count("sent") - count("failed") - count("sending"),
+        repeated: results.length - fresh.length,
+      },
+    });
+  } catch (error) {
+    // Each message already has its own events; the results still go back to the screen.
+    console.error("message.batch_event_failed", { roleId, ...errorFields(error) });
+  }
+  return ok({ results });
 }

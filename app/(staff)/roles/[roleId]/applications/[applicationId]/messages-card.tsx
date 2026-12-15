@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { v7 as uuidv7 } from "uuid";
 import type { ContactItem, MessageItem, TemplateOption } from "@/src/access/messages";
 import {
@@ -13,7 +13,9 @@ import {
   messageKindLabel,
   messageStatusLabel,
   shiftChurchDate,
+  defaultDecisionTemplate,
   type ContactWay,
+  type DecidedOutcome,
   type MessageStatus,
   type SendableMessageKind,
 } from "@/src/comms/model";
@@ -36,6 +38,18 @@ const STATUS_CLASS: Record<MessageStatus, string> = {
   sending: "border-wheat bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,white)] text-[#6e5d3a]",
   failed: "border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_18%,white)] text-[#7d4033]",
 };
+
+const DECISION_EVENT = "hiring:decision-recorded";
+type DecisionAnnounced = { applicationId: string; outcome: DecidedOutcome };
+
+/**
+ * E05-REQ-38: tells the Messages card that this application was just declined
+ * or hired (the Move menu is gone once the page shows the outcome, so the card
+ * offers the decision message).
+ */
+export function announceDecision(applicationId: string, outcome: DecidedOutcome) {
+  window.dispatchEvent(new CustomEvent<DecisionAnnounced>(DECISION_EVENT, { detail: { applicationId, outcome } }));
+}
 
 type Entry = { type: "message"; day: string; at: number; message: MessageItem } | { type: "contact"; day: string; at: number; contact: ContactItem };
 
@@ -85,6 +99,28 @@ export function MessagesCard({
 }) {
   const [open, setOpen] = useState(false);
   const [logging, setLogging] = useState(false);
+  // E05-REQ-38: the first decision template, offered right after a decline or a hire.
+  // Declined: "Not moving forward"; Hired: "Welcome aboard" (else the first decision template).
+  const [prompt, setPrompt] = useState<TemplateOption | null>(null);
+  const [startWith, setStartWith] = useState<string | null>(null);
+  // What the listener reads, kept current without re-binding it on every render.
+  const latest = useRef({ canSend, email, templates, told: false });
+  // Already told (a Sent decision message or a logged decision): no prompt.
+  const told = messages.some((m) => m.kind === "decision" && m.status === "sent") || contacts.some((c) => c.isDecision);
+  useEffect(() => {
+    latest.current = { canSend, email, templates, told };
+  });
+  useEffect(() => {
+    const onDecision = (e: Event) => {
+      const { applicationId: decided, outcome } = (e as CustomEvent<DecisionAnnounced>).detail;
+      const now = latest.current;
+      if (decided !== applicationId || !now.canSend || !now.email || now.told) return;
+      const template = defaultDecisionTemplate(now.templates, outcome);
+      if (template) setPrompt(template);
+    };
+    window.addEventListener(DECISION_EVENT, onDecision);
+    return () => window.removeEventListener(DECISION_EVENT, onDecision);
+  }, [applicationId]);
   const list = entries(messages, contacts);
   return (
     <div className="order-1 rounded-lg border border-alabaster bg-white p-5" data-testid="messages-card">
@@ -96,7 +132,14 @@ export function MessagesCard({
               Log contact
             </button>
             {email ? (
-              <button type="button" className={secondaryButton} onClick={() => setOpen(true)}>
+              <button
+                type="button"
+                className={secondaryButton}
+                onClick={() => {
+                  setStartWith(null);
+                  setOpen(true);
+                }}
+              >
                 Send message
               </button>
             ) : null}
@@ -136,13 +179,35 @@ export function MessagesCard({
       ) : null}
       {canSend && email ? (
         <SendMessageDialog
-          key={open ? "open" : "closed"}
+          key={open ? `open:${startWith ?? ""}` : "closed"}
           open={open}
           onClose={() => setOpen(false)}
           applicationId={applicationId}
           templates={templates}
           email={email}
+          initialTemplateId={startWith}
         />
+      ) : null}
+      {canSend && email ? (
+        <Dialog open={prompt !== null} onClose={() => setPrompt(null)} title="Send a decision message?" testId="decision-prompt">
+          <p className="text-base">Let {firstName} know the decision. The message opens with the {prompt?.name} template for you to edit.</p>
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" className={textButton} onClick={() => setPrompt(null)}>
+              Not now
+            </button>
+            <button
+              type="button"
+              className={primaryButton}
+              onClick={() => {
+                setStartWith(prompt?.id ?? null);
+                setPrompt(null);
+                setOpen(true);
+              }}
+            >
+              Write decision message
+            </button>
+          </div>
+        </Dialog>
       ) : null}
     </div>
   );
@@ -402,18 +467,21 @@ const STATUS_ANNOUNCEMENT: Record<MessageStatus, string> = {
 type Fields = { subject?: string; body?: string; kind?: string; templateId?: string; messageId?: string };
 
 /** E05-UJ-1: template → server-filled draft → edit → Send. Send is disabled while it runs (no double send). */
-function SendMessageDialog({
+export function SendMessageDialog({
   open,
   onClose,
   applicationId,
   templates,
   email,
+  initialTemplateId = null,
 }: {
   open: boolean;
   onClose: () => void;
   applicationId: string;
   templates: TemplateOption[];
   email: string;
+  /** E05-REQ-38: a template drafted as the dialog opens (the decision prompt). */
+  initialTemplateId?: string | null;
 }) {
   // One id per opened dialog: a second Send of it records and sends nothing new.
   const [messageId] = useState(() => uuidv7());
@@ -458,6 +526,15 @@ function SendMessageDialog({
       }
     });
   }
+
+  // Drafts the starting template once, when the dialog opens with one.
+  const started = useRef(false);
+  useEffect(() => {
+    if (!open || !initialTemplateId || started.current) return;
+    started.current = true;
+    choose(initialTemplateId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opened dialog
+  }, [open, initialTemplateId]);
 
   function send() {
     setError(null);
