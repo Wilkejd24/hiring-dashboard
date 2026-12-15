@@ -97,6 +97,11 @@ export function SafeguardChecklistCard({
           );
         })}
       </ul>
+      {pending ? (
+        <p role="status" className="mt-2 text-sm text-[#6d6a66]">
+          Saving…
+        </p>
+      ) : null}
       {error ? <ErrorBox>{error}</ErrorBox> : null}
     </div>
   );

@@ -113,3 +113,11 @@ Status: built
 - Works-with-minors checklist (background check only) on the profile, stored in `safeguard_check` (migration `0022_role_safeguards`), changed through `setSafeguardCheck` (`candidate.manage`, event `safeguard_check.updated`, history entry); `setOutcomeTx` refuses Hired until every item is complete; imports ungated.
 - Verification: `npx vitest run` 48 files / 691 tests passed; `tsc` and `lint` clean; `drizzle-kit generate` reports no changes; e2e `safeguards.spec.ts`, `profile.spec.ts`, `roles.spec.ts` passed (local Chromium path override, see Implementation Notes).
 - Residual risk: no subagents were available, so implementation and review ran in one context.
+
+### Independent quick review (orchestrator, 2026-12-15)
+
+- [important] [patched] `setSafeguardCheckTx` accepted changes after an outcome (Hired then "Not cleared"). Now refused with `application_ended`; the card is read-only on ended applications. Test added.
+- [nit] [patched] Tests added: a hire and a checklist change at the same moment (5 rounds) never both succeed; an interviewer's Hired is refused by permission and recorded.
+- [nit] [patched] The card shows "Saving…" while a change saves.
+- [nit] [rejected] DB check lists keys by pattern, not values: deliberate, so adding a checklist item needs no migration; the zod schema at the access layer is the only write path.
+- [nit] [deferred] The Complete badge updates on revalidation, not optimistically; low impact.

@@ -158,4 +158,39 @@ describe("works-with-minors checklist (story 6.5)", () => {
       .where(eq(person.name, "Cy Diaz"));
     expect(cy.outcome).toBe("hired");
   });
+
+  it("review: an ended application's checklist no longer changes (refused, unchanged)", async () => {
+    const { hm, sam } = await setup();
+    expect(await setSafeguardCheck(hm, sam, { item: "background_check", state: "cleared" })).toMatchObject({ ok: true });
+    expect(await recordHire(hm, sam, HIRE)).toMatchObject({ ok: true });
+    expect(await setSafeguardCheck(hm, sam, { item: "background_check", state: "not_cleared" })).toMatchObject({
+      ok: false,
+      error: { code: "application_ended" },
+    });
+    expect((await getDb().select().from(safeguardCheck).where(eq(safeguardCheck.applicationId, sam)))[0].state).toBe("cleared");
+  });
+
+  it("review: a hire and a checklist change at the same moment never leave Hired with an uncleared check", async () => {
+    for (let round = 0; round < 5; round++) {
+      await resetDatabase();
+      const { hm, sam } = await setup();
+      await setSafeguardCheck(hm, sam, { item: "background_check", state: "cleared" });
+      const [hire, change] = await Promise.all([
+        recordHire(hm, sam, HIRE),
+        setSafeguardCheck(hm, sam, { item: "background_check", state: "not_cleared" }),
+      ]);
+      const state = (await getDb().select().from(safeguardCheck).where(eq(safeguardCheck.applicationId, sam)))[0].state;
+      // Either the change ran first (hire refused) or the hire ran first (change refused): never both.
+      expect(hire.ok && change.ok).toBe(false);
+      if (hire.ok) expect(state).toBe("cleared");
+    }
+  });
+
+  it("review: an interviewer's Hired is refused by permission before the gate, and recorded", async () => {
+    const { chad, sam } = await setup();
+    const before = (await auditEvents()).length;
+    expect(await recordHire(chad, sam, HIRE)).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    const added = (await auditEvents()).slice(before);
+    expect(added).toEqual([expect.objectContaining({ outcome: "refused" })]);
+  });
 });

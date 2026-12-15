@@ -85,13 +85,16 @@ export async function getChecklistTx(tx: Tx, applicationId: string): Promise<Che
   return { items, open, complete: open.length === 0 };
 }
 
+export const ENDED_CHECKLIST_MESSAGE = "This application has ended, so its checklist can't change.";
+
 export type SafeguardCheckChange = { applicationId: string; roleId: string; item: SafeguardItem; state: string; changed: boolean };
 
 /**
  * E06-REQ-25, 27: sets one checklist item's state with who and when, and adds
  * a history entry (item and state keys only). Locks the role, then the
  * application, in the order the Hired gate takes them, so a change and a hire
- * never interleave. Refused when the role does not work with minors. The
+ * never interleave. Refused when the role does not work with minors or the
+ * application has an outcome (Hired, Declined, Withdrew). The
  * same state changes nothing. Null when the application is unknown.
  */
 export async function setSafeguardCheckTx(
@@ -108,10 +111,16 @@ export async function setSafeguardCheckTx(
     .from(schema.role)
     .where(eq(schema.role.id, ref.roleId))
     .for("share");
-  await tx.select({ id: schema.application.id }).from(schema.application).where(eq(schema.application.id, applicationId)).for("update");
+  const [locked] = await tx
+    .select({ outcome: schema.application.outcome })
+    .from(schema.application)
+    .where(eq(schema.application.id, applicationId))
+    .for("update");
   if (!role?.worksWithMinors) {
     throw new HiringInputError("not_works_with_minors", "This role isn't marked as working with minors, so it has no checklist.");
   }
+  // Review finding: an ended application's checklist is the record of the decision; it no longer changes.
+  if (locked?.outcome) throw new HiringInputError("application_ended", ENDED_CHECKLIST_MESSAGE);
   const base = { applicationId, roleId: ref.roleId, item: input.item, state: input.state };
   const [current] = await tx
     .select({ state: schema.safeguardCheck.state })
