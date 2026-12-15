@@ -49,6 +49,7 @@ export function CandidateList({
   votesOf,
   needsOf,
   share = null,
+  profileQuery = "",
 }: {
   roleId: string;
   roleTitle: string;
@@ -64,6 +65,8 @@ export function CandidateList({
   needsOf: (a: ApplicationListItem) => NeedsYouReason[] | undefined;
   /** Story 7.15: set for users who can share (`share_link.manage`) on an Open or On hold role. */
   share?: { candidates: PickableCandidate[]; links: ActiveLink[] } | null;
+  /** Story 20 (E07-REQ-117): the list's Showing choice and sort, carried in each profile link so Previous and Next follow this list. */
+  profileQuery?: string;
 }) {
   return (
     <ColumnsShell>
@@ -105,7 +108,7 @@ export function CandidateList({
                   <td className="flex items-center gap-1 px-3 py-3 max-[759px]:p-0">
                     {share && a.outcome === null ? <RowCheck id={a.id} name={a.name} /> : null}
                     <Link
-                      href={`/roles/${roleId}/applications/${a.id}`}
+                      href={`/roles/${roleId}/applications/${a.id}${profileQuery ? `?${profileQuery}` : ""}`}
                       className="font-bold text-espresso underline-offset-4 hover:underline max-[759px]:after:absolute max-[759px]:after:inset-0"
                     >
                       {a.name}
