@@ -3,7 +3,7 @@ title: 'Intro video and assessments'
 type: feature
 ticket: '4'
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: 'e37f51b858a9b7d31643bd80b1e5e340ebd2ece1'
 route: full
 route_source: pinned
@@ -83,6 +83,8 @@ context:
 - OKR-3: WHEN an applicant submits a video link or an assessment result file, the profile shall show it with no email attachment involved.
 
 ## Implementation Notes
+
+- Preview check (hiring manager, Safari, 2026-12-15): all assessment checks passed on main c2fce7e; migration 0020_assessment_results applied by CI run 49534301379.
 
 - 2026-12-15: plan approved unattended. Based on story 4.3's branch (unmerged, PR #50).
 - Implementation (2026-12-15, subagent from this plan): migration `0018_assessment_results.sql` (drizzle-kit named it 0017 and overwrote `meta/0017_snapshot.json`; renamed to 0018, snapshot moved to `meta/0018_snapshot.json`, 0017's restored from HEAD, journal tag fixed; `drizzle-kit generate` reports no changes). Expand only (one new table).
