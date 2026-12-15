@@ -349,7 +349,12 @@ function ReasonDialog({
         : await sendMessageAction(candidate.applicationId, { messageId, templateId, kind: "decision", subject, body });
       if (!result.ok) return { error: result.error.message, recorded };
       if (result.data.status === "failed") return { error: "The message couldn't be sent.", recorded: true };
-      sentNote.current = result.data.status === "sent" ? "Declined and message sent" : "Declined. The message is recorded; sending isn't confirmed yet.";
+      sentNote.current =
+        result.data.status === "sent"
+          ? "Declined and message sent"
+          : result.data.status === "scheduled"
+            ? "Declined. The message goes in 5 minutes unless you cancel it on the profile."
+            : "Declined. The message is recorded; sending isn't confirmed yet.";
       return null;
     } catch {
       return { error: CONNECTION, recorded };

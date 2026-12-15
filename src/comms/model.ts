@@ -29,9 +29,32 @@ export const contactMessageKinds = ["update", "decision", "step_sent", "acknowle
 export const sendableMessageKinds = ["update", "decision"] as const;
 export type SendableMessageKind = (typeof sendableMessageKinds)[number];
 
-/** E05-REQ-10. */
-export const messageStatuses = ["sending", "sent", "failed"] as const;
+/**
+ * E05-REQ-10; story 9.4 (E09-REQ-11, 12) adds `scheduled` (held for the undo window, `send_after` set) and
+ * `cancelled` (stopped during the hold, never sent). Only `sent` counts as contact or as telling the candidate (E09-REQ-14).
+ */
+export const messageStatuses = ["sending", "sent", "failed", "scheduled", "cancelled"] as const;
 export type MessageStatus = (typeof messageStatuses)[number];
+
+/** E09-REQ-11: a message a person sends waits this long as Scheduled before it goes to the email service. */
+export const MESSAGE_HOLD_MS = 5 * 60 * 1000;
+
+/**
+ * Why a Scheduled message was cancelled (`cancel_reason`): the sender or a user with message.send (`sender`), or the
+ * release found the application changed during the hold: archived, or its decision reopened or made again.
+ */
+export const messageCancelReasons = ["sender", "archived", "no_decision", "decision_changed"] as const;
+export type MessageCancelReason = (typeof messageCancelReasons)[number];
+
+const CANCEL_TEXT: Record<MessageCancelReason, string> = {
+  sender: "Cancelled",
+  archived: "Cancelled: the candidate was archived",
+  no_decision: "Cancelled: the decision was reopened",
+  decision_changed: "Cancelled: the decision changed",
+};
+export function messageCancelText(reason: MessageCancelReason | null): string {
+  return CANCEL_TEXT[reason ?? "sender"];
+}
 
 /**
  * Why a send failed (AD-25): `refused` when the email service answered with
@@ -52,7 +75,13 @@ export function messageKindLabel(kind: MessageKind): string {
   return KIND_LABELS[kind];
 }
 
-const STATUS_LABELS: Record<MessageStatus, string> = { sending: "Sending…", sent: "Sent", failed: "Failed" };
+const STATUS_LABELS: Record<MessageStatus, string> = {
+  sending: "Sending…",
+  sent: "Sent",
+  failed: "Failed",
+  scheduled: "Scheduled",
+  cancelled: "Cancelled",
+};
 export function messageStatusLabel(status: MessageStatus): string {
   return STATUS_LABELS[status];
 }
