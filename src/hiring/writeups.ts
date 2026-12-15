@@ -75,12 +75,17 @@ export type WriteupSaved = { applicationId: string; roleId: string; version: num
 /**
  * E03-REQ-05: the save started from an older version. `details` (returned to
  * the page only, never audited) carry the stored writeup as strings so the
- * editor can show the newer text.
+ * editor can show the newer text. When the stored texts already equal the
+ * submitted ones (a retried save that had committed), it is the normal
+ * unchanged result with the stored version instead: no history, no event.
  */
-async function conflictTx(tx: Tx, applicationId: string): Promise<HiringInputError> {
+async function staleTx(tx: Tx, applicationId: string, roleId: string, texts: WriteupTexts): Promise<WriteupSaved> {
   const current = await getWriteupTx(tx, applicationId);
+  if (current && writeupParts.every((p) => current[p] === texts[p])) {
+    return { applicationId, roleId, version: current.version, changed: false };
+  }
   const who = current?.updatedByName ?? "Someone";
-  return new HiringInputError(
+  throw new HiringInputError(
     "conflict",
     `${who} changed this writeup after you opened it, so your save was not made. Their text is below.`,
     undefined,
@@ -100,7 +105,9 @@ async function conflictTx(tx: Tx, applicationId: string): Promise<HiringInputErr
  * E03-REQ-01..05: saves the four texts from `baseVersion`. Null when the
  * application is unknown. The same texts at the current version change
  * nothing (`changed: false`, no history). A save from any other version throws
- * HiringInputError `conflict` with the stored writeup; nothing is written.
+ * HiringInputError `conflict` with the stored writeup, unless the stored
+ * texts already equal the submitted ones (unchanged, stored version); nothing
+ * is written.
  * A changed save raises the version by one and appends `writeup_updated`.
  */
 export async function saveWriteupTx(tx: Tx, applicationId: string, userId: string, input: WriteupInput): Promise<WriteupSaved | null> {
@@ -122,7 +129,7 @@ export async function saveWriteupTx(tx: Tx, applicationId: string, userId: strin
       .values({ applicationId, ...texts, version: 1, createdAt: now, updatedAt: now, updatedBy: userId })
       .onConflictDoNothing()
       .returning({ version: schema.candidateWriteup.version });
-    if (!inserted) throw await conflictTx(tx, applicationId);
+    if (!inserted) return staleTx(tx, applicationId, app.roleId, texts);
     version = inserted.version;
   } else {
     const [stored] = await tx
@@ -143,7 +150,7 @@ export async function saveWriteupTx(tx: Tx, applicationId: string, userId: strin
       .set({ ...texts, version: sql`${schema.candidateWriteup.version} + 1`, updatedAt: now, updatedBy: userId })
       .where(and(eq(schema.candidateWriteup.applicationId, applicationId), eq(schema.candidateWriteup.version, baseVersion)))
       .returning({ version: schema.candidateWriteup.version });
-    if (!updated) throw await conflictTx(tx, applicationId);
+    if (!updated) return staleTx(tx, applicationId, app.roleId, texts);
     version = updated.version;
   }
 

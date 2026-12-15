@@ -63,6 +63,8 @@ export function WriteupCard({ applicationId, writeup, canWrite }: { applicationI
 
   function takeNewer() {
     if (!newer) return;
+    // Replacing a typed draft asks first, as leaving the page does; Cancel keeps the draft.
+    if (!sameTexts(draft, start) && !window.confirm(DISCARD)) return;
     setDraft(newer.texts);
     setStart(newer.texts);
     setBaseVersion(newer.version);
@@ -82,6 +84,8 @@ export function WriteupCard({ applicationId, writeup, canWrite }: { applicationI
         return;
       }
       if (result.ok) {
+        // A retried save that had already committed comes back unchanged with the stored version: adopt it.
+        setBaseVersion(result.data.version);
         setEditing(false);
         announceSaved("Writeup saved");
         return;
@@ -134,9 +138,10 @@ export function WriteupCard({ applicationId, writeup, canWrite }: { applicationI
           {error && !newer && !error.fields ? <ErrorBox>{error.message}</ErrorBox> : null}
           {newer ? (
             <div data-testid="writeup-conflict">
-              <ErrorBox>
-                <p className="m-0">{error?.message}</p>
-                <p className="m-0 mt-1 text-sm text-[#5e5b58]">
+              {/* Only the refusal is announced (role="alert"); the newer text is read on demand. */}
+              <ErrorBox>{error?.message}</ErrorBox>
+              <div className="mt-2 rounded-md border border-alabaster px-3 py-2.5 text-sm">
+                <p className="m-0 text-[#5e5b58]">
                   Newer text by {newer.updatedBy}
                   {newer.updatedAt ? ` · ${formatDayTime(newer.updatedAt)}` : ""}:
                 </p>
@@ -155,7 +160,7 @@ export function WriteupCard({ applicationId, writeup, canWrite }: { applicationI
                     Use the newer text
                   </button>
                 </div>
-              </ErrorBox>
+              </div>
             </div>
           ) : null}
           <div className="flex justify-end gap-2">

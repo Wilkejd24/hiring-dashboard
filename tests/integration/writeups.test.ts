@@ -122,6 +122,23 @@ describe("candidate writeup", () => {
     expect((await writeupRows())[0].version).toBe(2);
   });
 
+  it("a retried save that already committed (same base, same texts) is unchanged with the stored version, not a conflict", async () => {
+    const { hm, sam } = await setup();
+    await saveWriteup(hm, sam, { ...TEXTS, baseVersion: 0 });
+    const edited = { ...TEXTS, concerns: "Budget experience is thin." };
+    expect(await saveWriteup(hm, sam, { ...edited, baseVersion: 1 })).toEqual({ ok: true, data: { version: 2, changed: true } });
+    const historyBefore = (await writeupHistory(sam)).length;
+    const eventsBefore = (await auditEvents()).length;
+
+    // The client never saw the answer and sends the same save again from base 1.
+    expect(await saveWriteup(hm, sam, { ...edited, baseVersion: 1 })).toEqual({ ok: true, data: { version: 2, changed: false } });
+    // The same holds for a retried first save.
+    expect(await saveWriteup(hm, sam, { ...edited, baseVersion: 0 })).toEqual({ ok: true, data: { version: 2, changed: false } });
+    expect((await writeupRows())[0].version).toBe(2);
+    expect((await writeupHistory(sam)).length).toBe(historyBefore);
+    expect((await auditEvents()).length).toBe(eventsBefore);
+  });
+
   it("concurrent saves from the same base: exactly one wins, the other is a conflict", async () => {
     const { hm, hm2, sam } = await setup();
     await saveWriteup(hm, sam, { ...TEXTS, baseVersion: 0 });

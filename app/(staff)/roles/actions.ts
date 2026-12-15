@@ -276,7 +276,8 @@ export async function saveWriteupAction(
 ): Promise<WriteupResult> {
   const who = await actor();
   const result = await guarded(() => saveWriteup(who, applicationId, input));
-  if (result.ok && result.data.changed) revalidateHiring();
+  // Also on an unchanged result: a retried save may have committed earlier, so the page reloads the stored version.
+  if (result.ok) revalidateHiring();
   return result;
 }
 

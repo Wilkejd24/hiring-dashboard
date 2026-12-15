@@ -113,7 +113,7 @@ test("hiring manager writes the writeup; a stale tab is refused with the newer t
     await expect(card.getByTestId("writeup-strengths")).toHaveText(TEXTS["What we like about them"]);
     await expect(card.getByTestId("writeup-concerns")).toHaveText(TEXTS["Concerns we still have"]);
     await expect(card.getByTestId("writeup-questions")).toHaveText(TEXTS["Specific questions we still need answered"]);
-    await expect(card.getByTestId("writeup-last-changed")).toHaveText(new RegExp(`^Last changed by ${HM_NAME} · \\w{3} \\d{1,2}, \\d{1,2}:\\d{2} [AP]M$`));
+    await expect(card.getByTestId("writeup-last-changed")).toHaveText(new RegExp(`^Last changed by ${HM_NAME} · \\w{3} \\d{1,2}, \\d{1,2}:\\d{2}\\s[AP]M$`));
     await expect(hm.getByTestId("history-entry").first()).toContainText(`${HM_NAME} updated the writeup`);
 
     // A second tab opens the profile now (version 1) and is left open.
