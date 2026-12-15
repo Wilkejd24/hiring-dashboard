@@ -136,6 +136,17 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   await add.getByRole("button", { name: "Add candidate" }).click();
   await expect(hm).toHaveURL(/\/applications\/[0-9a-f-]+$/);
   const samUrl = hm.url();
+  // E07-REQ-113, 114: at 1440px the Overview has a side panel and shows the PDF resume inline; below 1100px only Open.
+  await hm.setViewportSize({ width: 1440, height: 900 });
+  await expect(hm.getByTestId("side-panel")).toContainText("sam.docs@example.org");
+  await expect(hm.getByTestId("side-applied")).toContainText("0 days ago");
+  const frame = hm.getByTestId("overview-pdf-frame");
+  await expect(frame).toBeVisible();
+  expect((await frame.boundingBox())!.height).toBeGreaterThanOrEqual(640);
+  await expect(hm.getByTestId("overview-document").getByRole("button", { name: "Open" })).toBeVisible();
+  await hm.setViewportSize({ width: 1000, height: 800 });
+  await expect(frame).toBeHidden();
+  await hm.setViewportSize({ width: 1280, height: 720 });
   await openTab(hm, "Application");
   const card = hm.getByTestId("documents-card");
   await expect(card.getByTestId("document-row")).toHaveCount(1);

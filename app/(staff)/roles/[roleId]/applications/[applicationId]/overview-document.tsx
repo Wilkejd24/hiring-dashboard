@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { formatFileSize } from "@/src/core/document-types";
 import { secondaryButton } from "../../../ui";
 import { documentLinkAction } from "./document-actions";
@@ -11,6 +11,39 @@ import { DocumentViewer, type ViewerDocument } from "./document-viewer";
  * so a reviewer reads it from the first screen. Open uses the same viewer as
  * the Documents card; the rest of the documents are on the Application tab.
  */
+/** E07-REQ-114: a PDF shows inline from 1100px wide; the link is asked for only then. */
+function InlinePdf({ doc }: { doc: ViewerDocument }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width: 1100px)");
+    let current = true;
+    const load = () => {
+      if (!wide.matches || url) return;
+      documentLinkAction(doc.id, "inline").then(
+        (result) => {
+          if (current && result.ok) setUrl(result.data.url);
+        },
+        () => {},
+      );
+    };
+    load();
+    wide.addEventListener("change", load);
+    return () => {
+      current = false;
+      wide.removeEventListener("change", load);
+    };
+  }, [doc.id, url]);
+  if (!url) return null;
+  return (
+    <iframe
+      src={url}
+      title={doc.fileName}
+      data-testid="overview-pdf-frame"
+      className="mt-3 hidden h-[min(80vh,900px)] min-h-[640px] w-full rounded-md border border-alabaster min-[1100px]:block"
+    />
+  );
+}
+
 export function OverviewDocument({ documents, applicantName }: { documents: ViewerDocument[]; applicantName: string }) {
   const [viewing, setViewing] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +80,7 @@ export function OverviewDocument({ documents, applicantName }: { documents: View
       ) : (
         <p className="mt-2 text-sm text-[#6d6a66]">No documents yet.</p>
       )}
+      {first && first.mediaType === "application/pdf" ? <InlinePdf doc={first} /> : null}
       {error ? (
         <p role="alert" className="mt-2 border-l-4 border-clay pl-2 text-sm font-semibold">
           {error}

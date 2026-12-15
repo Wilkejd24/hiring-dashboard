@@ -300,15 +300,10 @@ export default async function CandidateProfilePage({
       />
       <div id="profile-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="flex flex-col gap-4">
         {tab === "overview" ? (
-          <div className="flex flex-col gap-4 min-[760px]:grid min-[760px]:grid-cols-2 min-[760px]:items-start min-[760px]:gap-5">
+          <div className="flex flex-col gap-4 min-[1100px]:grid min-[1100px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] min-[1100px]:items-start min-[1100px]:gap-5">
             <div className="flex flex-col gap-4">
               <OverviewDocument documents={documents} applicantName={app.person.name} />
               <AnswersCard formAnswers={app.formAnswers} steps={app.steps} testId="overview-answers" />
-              {app.checklist ? (
-                <SafeguardChecklistCard applicationId={app.id} checklist={app.checklist} canManage={manages && !app.outcome && !app.archived} />
-              ) : null}
-            </div>
-            <div className="flex flex-col gap-4">
               <NotesCard
                 currentUserId={staff.userId}
                 notes={app.notes}
@@ -316,8 +311,36 @@ export default async function CandidateProfilePage({
                 limit={3}
                 allHref="?tab=activity"
               />
+            </div>
+            <div className="flex flex-col gap-4">
+              <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="side-panel">
+                <h4>At a glance</h4>
+                <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-base">
+                  <dt className="text-sm text-[#6d6a66]">Email</dt>
+                  <dd className="break-all">{app.person.email ?? <span className="text-[#6d6a66]">None</span>}</dd>
+                  <dt className="text-sm text-[#6d6a66]">Phone</dt>
+                  <dd>{app.person.phone ?? <span className="text-[#6d6a66]">None</span>}</dd>
+                  <dt className="text-sm text-[#6d6a66]">{app.origin === "applied" ? "Applied" : "Added"}</dt>
+                  <dd data-testid="side-applied">
+                    {formatDay(app.createdAt)} <span className="text-sm text-[#6d6a66]">· {dayCount(Math.max(0, Math.floor((now.getTime() - app.createdAt.getTime()) / 86_400_000)))} ago</span>
+                  </dd>
+                  <dt className="text-sm text-[#6d6a66]">Source</dt>
+                  <dd>{app.source ?? <span className="text-[#6d6a66]">None</span>}</dd>
+                  {app.steps.length > 0 ? (
+                    <>
+                      <dt className="text-sm text-[#6d6a66]">Steps</dt>
+                      <dd data-testid="side-steps">
+                        {app.steps.filter((v) => v.state === "completed").length} of {app.steps.length} done
+                      </dd>
+                    </>
+                  ) : null}
+                </dl>
+              </div>
               {writeupCard}
               {committeeCard}
+              {app.checklist ? (
+                <SafeguardChecklistCard applicationId={app.id} checklist={app.checklist} canManage={manages && !app.outcome && !app.archived} />
+              ) : null}
             </div>
           </div>
         ) : null}
