@@ -6,7 +6,7 @@ import { getJob, INTAKE_CONFIRMATION, intakeRefusals, listJobs, pruneIntakeAttem
 import { changeRoleStatus, getRole, updateRolePublic } from "@/src/access/roles";
 import { documentMediaTypes } from "@/src/core/document-types";
 import { document, person } from "@/src/core/schema";
-import { elapsedBuckets } from "@/src/hiring/intake";
+import { elapsedBucket, elapsedBuckets } from "@/src/hiring/intake";
 import { application, applicationHistory, intakeAttempt } from "@/src/hiring/schema";
 import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
 import { setHumanCheckForTests, type HumanCheck } from "@/src/platform/captcha";
@@ -306,6 +306,115 @@ describe("story 4.1: apply for an open role", () => {
     expect(answer.status).toBe(404);
     expect(await counts()).toEqual({ people: 0, applications: 0, documents: 0 });
     expect(store.keys()).toEqual([]);
+    expect((await auditEvents()).filter((e) => e.action === "intake.refused").map((e) => e.details.reason)).toEqual(["not_listed"]);
+  });
+
+  it("a storage failure on the second file answers 503 and keeps nothing", async () => {
+    const { listed } = await setup();
+    const put = store.put.bind(store);
+    let puts = 0;
+    store.put = async (...args) => {
+      puts += 1;
+      if (puts === 2) throw new Error("storage down");
+      return put(...args);
+    };
+    const answer = await post(listed.id, { coverLetter: { name: "Cover.docx", bytes: DOCX } });
+    expect(answer.status).toBe(503);
+    expect(answer.body.error?.code).toBe("storage_failed");
+    expect(store.keys()).toEqual([]);
+    expect(await counts()).toEqual({ people: 0, applications: 0, documents: 0 });
+  });
+
+  it("two first submissions with one new email at once: one person, one application, the loser's files deleted", async () => {
+    const { listed } = await setup();
+    const [a, b] = await Promise.all([
+      post(listed.id, {}, { "cf-connecting-ip": "198.51.100.21" }),
+      post(listed.id, {}, { "cf-connecting-ip": "198.51.100.22" }),
+    ]);
+    expect(a).toEqual({ status: 200, body: OK_BODY });
+    expect(b).toEqual({ status: 200, body: OK_BODY });
+    expect(await counts()).toEqual({ people: 1, applications: 1, documents: 1 });
+    expect(store.keys()).toHaveLength(1);
+    expect((await auditEvents()).filter((e) => e.action === "application.apply_repeated")).toHaveLength(1);
+  });
+
+  it("two first submissions with one new email to two listed roles at once: one person, one application in each role", async () => {
+    const { hm, listed } = await setup();
+    const other = await openRole(hm, "Organist");
+    expect((await updateRolePublic(hm, other.id, { publicDescription: "Play.", takesApplications: true })).ok).toBe(true);
+    const [a, b] = await Promise.all([
+      post(listed.id, {}, { "cf-connecting-ip": "198.51.100.31" }),
+      post(other.id, {}, { "cf-connecting-ip": "198.51.100.32" }),
+    ]);
+    expect(a).toEqual({ status: 200, body: OK_BODY });
+    expect(b).toEqual({ status: 200, body: OK_BODY });
+    expect(await counts()).toEqual({ people: 1, applications: 2, documents: 2 });
+    const apps = await getDb().select().from(application);
+    expect(new Set(apps.map((x) => x.roleId))).toEqual(new Set([listed.id, other.id]));
+    expect(store.keys()).toHaveLength(2);
+  });
+
+  it("a missing or non-numeric content-length is 411; nothing saved", async () => {
+    const { listed } = await setup();
+    for (const length of [null, "abc", "12x"]) {
+      const headers: Record<string, string> = { host: "localhost:3000", origin: TEST_BASE_URL, "content-type": "multipart/form-data; boundary=x" };
+      if (length !== null) headers["content-length"] = length;
+      const response = await applyRoute(
+        new Request(`${TEST_BASE_URL}/jobs/${listed.id}/apply`, {
+          method: "POST",
+          headers,
+          body: new ReadableStream({ start: (c) => (c.enqueue(enc("x")), c.close()) }),
+          duplex: "half",
+        } as RequestInit),
+        { params: Promise.resolve({ roleId: listed.id }) },
+      );
+      expect(response.status, String(length)).toBe(411);
+    }
+    expect(await counts()).toEqual({ people: 0, applications: 0, documents: 0 });
+  });
+
+  it("a valid resume with a bad email records one invalid_input refusal naming the field", async () => {
+    const { listed } = await setup();
+    const answer = await post(listed.id, { fields: { email: "not-an-email" } });
+    expect(answer.status).toBe(400);
+    expect(answer.body.error?.fields).toEqual({ email: "Enter a valid email address." });
+    const refused = (await auditEvents()).filter((e) => e.action === "intake.refused");
+    expect(refused).toHaveLength(1);
+    expect(refused[0].details).toMatchObject({ reason: "invalid_input", fields: ["email"] });
+  });
+
+  it("invalid submissions don't count toward the email limit: 3 invalid ones with one email do not block a valid 4th", async () => {
+    const { listed } = await setup();
+    for (let i = 0; i < 3; i++) {
+      expect((await post(listed.id, { resume: { name: "Resume.txt", bytes: enc("x") } }, { "cf-connecting-ip": `198.51.100.${40 + i}` })).status).toBe(400);
+    }
+    expect(await post(listed.id, {}, { "cf-connecting-ip": "198.51.100.49" })).toEqual({ status: 200, body: OK_BODY });
+    expect((await counts()).applications).toBe(1);
+  });
+
+  it("past 20 refusals from one address in an hour, refusals still answer the same but write no more audit rows", async () => {
+    const { listed } = await setup();
+    for (let i = 0; i < 21; i++) {
+      expect(await post(listed.id, { fields: { website: "spam" } })).toEqual({ status: 200, body: OK_BODY });
+    }
+    expect((await auditEvents()).filter((e) => e.action === "intake.refused")).toHaveLength(20);
+    // Another address is still recorded.
+    await post(listed.id, { fields: { website: "spam" } }, { "cf-connecting-ip": "198.51.100.77" });
+    expect((await auditEvents()).filter((e) => e.action === "intake.refused")).toHaveLength(21);
+    expect(await counts()).toEqual({ people: 0, applications: 0, documents: 0 });
+  });
+
+  it("Turnstile unavailable answers 503, records nothing and saves nothing", async () => {
+    const { listed } = await setup();
+    human = "unavailable";
+    const answer = await post(listed.id, {});
+    expect(answer).toEqual({
+      status: 503,
+      body: { ok: false, error: { code: "human_check_unavailable", message: "We couldn't check the form just now. Please try again in a few minutes." } },
+    });
+    expect((await auditEvents()).filter((e) => e.action === "intake.refused")).toEqual([]);
+    expect(await counts()).toEqual({ people: 0, applications: 0, documents: 0 });
+    expect(store.keys()).toEqual([]);
   });
 
   it("E04-REQ-01, 39: the hiring manager sets the public fields; an interviewer is refused and recorded", async () => {
@@ -345,16 +454,66 @@ describe("story 4.1: apply for an open role", () => {
 });
 
 describe("the Turnstile adapter (AD-E4-4)", () => {
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
 
-  it("without a secret the check is skipped; with one, a missing token fails without calling out", async () => {
+  const TOKEN = "turnstile-token-XYZ123";
+  const IP = "192.0.2.55";
+
+  it("unless both keys are set the check is skipped without calling out", async () => {
     const { verifyHuman } = await import("@/src/platform/captcha");
-    vi.stubEnv("TURNSTILE_SECRET_KEY", "");
-    expect(await verifyHuman("anything", "203.0.113.7")).toBe("skipped");
-    vi.stubEnv("TURNSTILE_SECRET_KEY", "test-secret");
     const fetchSpy = vi.spyOn(globalThis, "fetch");
-    expect(await verifyHuman(null, null)).toBe("failed");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "");
+    vi.stubEnv("TURNSTILE_SITE_KEY", "site");
+    expect(await verifyHuman(TOKEN, IP)).toBe("skipped");
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "secret");
+    vi.stubEnv("TURNSTILE_SITE_KEY", "");
+    expect(await verifyHuman(TOKEN, IP)).toBe("skipped");
+    expect(error).toHaveBeenCalledWith("turnstile.misconfigured", { missing: "TURNSTILE_SITE_KEY" });
     expect(fetchSpy).not.toHaveBeenCalled();
-    fetchSpy.mockRestore();
+  });
+
+  it("with both keys: success false fails, success true passes, HTTP 500 or a network error is unavailable; no token or address is logged", async () => {
+    const { verifyHuman } = await import("@/src/platform/captcha");
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "secret");
+    vi.stubEnv("TURNSTILE_SITE_KEY", "site");
+    const logs = (["error", "warn", "log", "info"] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => {}));
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    fetchSpy.mockResolvedValueOnce(Response.json({ success: false }));
+    expect(await verifyHuman(TOKEN, IP)).toBe("failed");
+    fetchSpy.mockResolvedValueOnce(Response.json({ success: true }));
+    expect(await verifyHuman(TOKEN, IP)).toBe("passed");
+    fetchSpy.mockResolvedValueOnce(new Response("oops", { status: 500 }));
+    expect(await verifyHuman(TOKEN, IP)).toBe("unavailable");
+    fetchSpy.mockRejectedValueOnce(new TypeError(`fetch failed ${TOKEN} ${IP}`));
+    expect(await verifyHuman(TOKEN, IP)).toBe("unavailable");
+    expect(await verifyHuman(null, IP)).toBe("failed");
+    expect(fetchSpy).toHaveBeenCalledTimes(4);
+    const printed = JSON.stringify(logs.flatMap((l) => l.mock.calls));
+    expect(printed).not.toContain(TOKEN);
+    expect(printed).not.toContain(IP);
+  });
+});
+
+describe("elapsedBucket (counter-metric)", () => {
+  const now = new Date("2026-12-15T12:00:00Z");
+  const ago = (minutes: number) => String(now.getTime() - minutes * 60_000);
+  it.each([
+    [undefined, "unknown"],
+    ["", "unknown"],
+    ["abc", "unknown"],
+    [String(now.getTime() + 60_000), "unknown"],
+    [ago(0), "<5m"],
+    [ago(4.99), "<5m"],
+    [ago(5), "5-15m"],
+    [ago(14.99), "5-15m"],
+    [ago(15), "15-30m"],
+    [ago(29.99), "15-30m"],
+    [ago(30), ">30m"],
+  ])("%s → %s", (startedAt, bucket) => {
+    expect(elapsedBucket(startedAt, now)).toBe(bucket);
   });
 });
