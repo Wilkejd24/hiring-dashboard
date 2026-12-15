@@ -64,3 +64,16 @@ hitl = false
 risk = "high"
 refine = false
 plan_checkpoint = false
+
+[[entry]]
+id = 5
+type = "story"
+title = "Message-rule hardening"
+description = "Retro A1: an applicant's own link request no longer counts as contact; told counts only for the current decision; no late decision retry; unconfirmed decisions stay out of the batch; no wrong default template; imported decisions left out; the logger or an admin can correct a logged contact with a reason."
+verify = "On the deployed preview, the hiring manager declines, sends a decision, reopens and hires a test candidate with their own email: the role readout counts the hire as untold and the batch offers Welcome aboard; correcting a logged contact's date with a reason shows old and new values in History."
+covers = ["E05-REQ-41", "E05-REQ-42", "E05-REQ-43", "E05-REQ-44", "E05-REQ-45", "E05-REQ-46", "E05-REQ-47", "E05-REQ-48", "E05-REQ-49", "E05-REQ-40"]
+after = [1, 2, 3, 4]
+hitl = false
+risk = "high"
+references = ["prd — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-messages/prd-epic-candidate-messages/prd-epic-candidate-messages.md (D11, D12, Requirements S5)", "architecture — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-messages/arch-epic-candidate-messages/arch-epic-candidate-messages.md (AD-25, AD-28, AD-29)", "retrospective — _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-messages/epic-candidate-messages-retrospective.md (F-R1..F-R6, A1)"]
+refine = false

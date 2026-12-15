@@ -3,7 +3,7 @@ title: 'Nobody left hanging'
 type: feature
 ticket: '3'
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: '34a5eb303b2ecd53568ba063ed5430ecb78511e0'
 route: full
 route_source: auto

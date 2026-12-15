@@ -3,7 +3,7 @@ title: 'Close the loop'
 type: feature
 ticket: '4'
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: 'dff5bdbbcb739ad714a11b7cbba1c8dd1515e6bf'
 route: full
 route_source: auto
