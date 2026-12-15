@@ -3,14 +3,14 @@ title: 'Role steps and the questionnaire'
 type: feature
 ticket: '3'
 created: '2026-12-15'
-status: in-progress
+status: in-review
 baseline_revision: '0751661a94d3c6eea4beeb5fcd0f6edd31e7bb23'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: thorough
+review_source: pinned
+lenses_ran: [blind-hunter, edge-case-hunter, verification-gap, intent-alignment]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-hiring-dashboard/tickets/epic-application-and-candidate-steps/prd-epic-application-and-candidate-steps/prd-epic-application-and-candidate-steps.md
@@ -99,6 +99,32 @@ context:
 ## Plan Change Log
 
 ## Review Triage Log
+
+### Pass 1 (2026-12-15) — thorough: blind-hunter, edge-case-hunter, verification-gap, intent-alignment
+
+Counts: medium 6, low 9 kept (all patch); rejected 5. Verbatim intent passed to lenses as a file path.
+
+| # | Finding (lenses) | Verdict | Route | Evidence / action |
+|---|---|---|---|---|
+| 1 | Unsent answers kept in localStorage forever, keyed by step only: a shared device shows one applicant's draft to the next (blind, edge) | medium | patch | `questionnaire-form.tsx` `writeDraft`. Key by application and step, 7-day expiry, cleared on expired/closed/no-cookie/forget and on 409. |
+| 2 | Concurrent step edits silently overwrite each other (blind) | medium | patch | `saveStepsTx` merges onto the current version with no expected version. `stale_setup` refusal; editor resets to the saved definition. |
+| 3 | Open-on-apply steps can't reach the applicant until 4.5 (blind) | medium | patch | No email at intake. Email the link (`step_sent`) when intake opens a step; 4.5's acknowledgment replaces it. |
+| 4 | Form questions changed after page load → errors on fields the form doesn't show (blind, edge, verification-gap) | medium | patch | `public.ts` in-transaction `invalid_input`. 409 `form_changed`; test added. |
+| 5 | Junk `q_` fields push out real answers (blind, edge) | medium | patch | Route keeps the first 20 `q_*`. Filter to the job's question ids. |
+| 6 | Step total counts steps that can't be completed yet; sort ignores total (blind, edge) | low | patch | `stepCountsTx`. Answerable only; sort completed then total. |
+| 7 | Closed application shows "To do" (blind, edge, agent note) | low | patch | Show waiting/closed. |
+| 8 | Real step of another kind refused as "not part of your application" (blind, intent) | low | patch | `step_not_answerable`. |
+| 9 | Editor default `long: true` vs schema `false` (blind) | low | patch | One default. |
+| 10 | Editor keeps untrimmed text after save; index-keyed errors after reorder (blind, edge) | low | patch | Reset to saved; clear errors on change (with #2). |
+| 11 | Ask-again "not completed" test hits the wrong branch (blind, intent) | medium | patch | Test fix. |
+| 12 | `applicant_link.issued` details for step sends unchecked (verification-gap) | low | patch | Pre-verified. Assertion added. |
+| 13 | History title for `step_reopened` unchecked (verification-gap) | low | patch | Pre-verified. Assertion added. |
+| 14 | Storage-unavailable path untested (verification-gap) | low | patch | Pre-verified. e2e with throwing localStorage. |
+| 15 | `stepCountsTx` loads each application's definition (blind) | low | reject | A few hundred applications a year; the read is one query. Not worth a SQL rewrite now. |
+| 16 | Missing setup version at intake gives a TypeError (edge) | low | reject | The version is read in the same transaction that just used it; unreachable. |
+| 17 | Plan names `getApplicantSteps`; it lives in `getApplicantPage` (edge, intent) | false | reject | Recorded deviation in Implementation Notes (one gate call per view). |
+| 18 | No-email Send refusal and interviewer refusals reachable only by API (intent) | false | reject | The UI hides the actions; the server refusals are tested and recorded where they can happen. |
+| 19 | Open-on-apply writes no `candidate_step.sent` event (intent) | low | reject | Counted on `application.applied` (`openStepCount`); with #3 the email is also recorded by Comms. |
 
 ## Design Notes
 
