@@ -49,7 +49,9 @@ async function signIn(page: Page, email: string) {
     if (response?.status() !== 429) break;
     await page.waitForTimeout(5_000);
   }
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/(roles)?$/);
+  // Managers land on Needs you (story 7.6); these specs start from the Roles list.
+  await page.goto("/roles");
 }
 
 async function addUser(pool: Pool, email: string, name: string, appRole: string) {
@@ -61,7 +63,7 @@ async function addUser(pool: Pool, email: string, name: string, appRole: string)
 }
 
 async function openRole(page: Page, title: string): Promise<string> {
-  await page.goto("/");
+  await page.goto("/roles");
   await page.getByRole("button", { name: "+ New role" }).click();
   const dialog = page.getByTestId("new-role-dialog");
   await dialog.getByLabel("Title").fill(title);

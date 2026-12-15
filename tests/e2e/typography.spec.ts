@@ -45,7 +45,9 @@ async function signIn(page: Page, email: string) {
     if (response?.status() !== 429) break;
     await page.waitForTimeout(5_000);
   }
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/(roles)?$/);
+  // Managers land on Needs you (story 7.6); these specs start from the Roles list.
+  await page.goto("/roles");
 }
 
 async function addUser(pool: Pool, email: string, name: string, appRole: string) {
@@ -188,7 +190,7 @@ test("every staff page and the sign-in page use readable sans type (story 2.6)",
   await expect(admin.getByTestId("profile-outcome")).toHaveText("Declined");
 
   // Roles list. REQ-09: counts and dates use tabular figures.
-  await admin.goto("/");
+  await admin.goto("/roles");
   await expectReadableType(admin, "Roles");
   const roleRow = admin.getByTestId("role-row").filter({ hasText: ROLE });
   await expect(roleRow.getByTestId("role-row-count")).toHaveCSS("font-variant-numeric", "tabular-nums");

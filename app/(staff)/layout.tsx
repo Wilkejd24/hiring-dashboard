@@ -1,5 +1,6 @@
 import { signOutAction } from "@/src/identity/actions";
 import Link from "next/link";
+import { can } from "@/src/identity/permissions";
 import { appRoleLabel, isLaunchChecked, requireStaffSession } from "@/src/identity/session";
 import { settingsTabsFor } from "./settings/tabs";
 import { HeaderMenu, type HeaderNavItem } from "./header-menu";
@@ -14,6 +15,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   // One Settings item for anyone with a tab; it opens the first tab (E07-REQ-100, 104).
   const settingsTabs = settingsTabsFor(staff.appRole);
   const items: HeaderNavItem[] = [
+    ...(can(staff.appRole, "candidate.manage") ? [{ href: "/", label: "Needs you" }] : []),
     { href: "/roles", label: "Roles" },
     ...(settingsTabs[0] ? [{ href: settingsTabs[0].href, label: "Settings" }] : []),
   ];
