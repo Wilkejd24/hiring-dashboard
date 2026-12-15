@@ -78,6 +78,13 @@
       "when": 1797301377950,
       "tag": "0011_wipe_applicant_data",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797302260531,
+      "tag": "0012_messages",
+      "breakpoints": true
     }
   ]
 }
