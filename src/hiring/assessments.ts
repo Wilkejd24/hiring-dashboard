@@ -137,6 +137,15 @@ function slots(raw: Record<string, string>, key: AssessmentKey, list: string): s
     .filter((v) => v !== "");
 }
 
+/** True when a list's filled slots skip a number (1, 3, 5): ranks would be renumbered silently. */
+function hasGaps(raw: Record<string, string>, key: AssessmentKey, list: string): boolean {
+  const prefix = `${assessmentField(key, list)}_`;
+  const filled = Object.keys(raw)
+    .filter((k) => k.startsWith(prefix) && /^[1-9][0-9]?$/.test(k.slice(prefix.length)) && clean(raw[k]) !== "")
+    .map((k) => Number(k.slice(prefix.length)));
+  return filled.some((n) => n > filled.length);
+}
+
 /** Enneagram wings are the types either side (9 and 1 are neighbours). */
 export function isAdjacentWing(type: number, wing: number): boolean {
   const next = type === 9 ? 1 : type + 1;
@@ -210,6 +219,7 @@ function checkOne(
       if (themes.some((t) => !(CLIFTON_THEMES as readonly string[]).includes(t))) set("themes", "Choose from the 34 CliftonStrengths themes.");
       else if (themes.length > CLIFTON_TOP) set("themes", `Choose at most your top ${CLIFTON_TOP}.`);
       else if (new Set(themes).size !== themes.length) set("themes", "Choose each theme once.");
+      else if (hasGaps(raw, key, "themes")) set("themes", "Fill in the themes in order, without gaps.");
       out = themes.length > 0 ? { themes } : {};
       break;
     }
