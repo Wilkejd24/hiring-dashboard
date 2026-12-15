@@ -114,6 +114,7 @@ test("hiring manager archives a candidate, finds them under Archived, and unarch
     // E06-REQ-29, 30: the Archived filter lists them; the profile opens with the banner.
     await hm.goto(roleUrl);
     const archivedChip = hm.getByTestId("stage-chip").filter({ hasText: "Archived" });
+    await hm.getByTestId("showing-summary").click();
     await expect(archivedChip).toContainText("1");
     await archivedChip.click();
     await expect(rows).toHaveCount(1);
