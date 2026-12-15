@@ -118,7 +118,8 @@ describe("no-contact flag and Log contact", () => {
     expect(await contactOf(hm, roleA.id, open)).toMatchObject({ noContact: true });
 
     for (const status of ["on_hold", "draft", "filled", "closed"] as const) {
-      await ownerDb().update(role).set({ status }).where(eq(role.id, roleA.id));
+      const ended = status === "filled" || status === "closed";
+      await ownerDb().update(role).set({ status, attachmentCount: ended ? 0 : null }).where(eq(role.id, roleA.id));
       expect(await contactOf(hm, roleA.id, open), status).toMatchObject({ noContact: status === "on_hold" });
       const home = (await listRoles(hm, NOW)).find((r) => r.id === roleA.id)!;
       expect(home.noContactCount, status).toBe(status === "on_hold" ? 1 : 0);
