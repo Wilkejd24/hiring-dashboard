@@ -204,7 +204,7 @@ export default async function CandidateProfilePage({
                 records: can(staff.appRole, "record.manage"),
                 links: can(staff.appRole, "share_link.manage"),
                 archive: archives && !app.archived,
-                delete: can(staff.appRole, "candidate.delete") && !app.archived,
+                delete: can(staff.appRole, "candidate.delete"),
               }}
               email={app.person.email}
               templates={templates}

@@ -101,6 +101,12 @@ test("an admin deletes a candidate permanently after typing their name; the hiri
     await expect(items.nth((await items.count()) - 2)).toHaveText("Archive…");
     await expect(items.last()).toHaveText("Delete permanently…");
     await expect(admin.getByTestId("more-divider")).toBeVisible();
+    // An archived profile keeps Delete permanently… for an admin (archive a mistake, then delete it).
+    await admin.getByRole("menuitem", { name: "Archive…" }).click();
+    await admin.getByTestId("archive-dialog").getByRole("button", { name: "Archive", exact: true }).click();
+    await expect(admin.getByTestId("archived-banner")).toBeVisible();
+    await admin.getByRole("button", { name: "More", exact: true }).click();
+    await expect(admin.getByRole("menuitem", { name: "Archive…" })).toHaveCount(0);
     await admin.getByRole("menuitem", { name: "Delete permanently…" }).click();
     const dialog = admin.getByTestId("delete-dialog");
     await expect(dialog).toContainText("can't be undone");
