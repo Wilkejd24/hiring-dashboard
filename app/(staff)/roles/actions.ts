@@ -17,7 +17,7 @@ import {
 } from "@/src/access/moves";
 import { editNote, writeNote } from "@/src/access/notes";
 import { editFeedback, recordFeedback, recordVote, type VoteSaved } from "@/src/access/committee";
-import { saveWriteup, type WriteupSaveResult } from "@/src/access/writeups";
+import { AI_DRAFT_FAILED, draftWriteup, saveWriteup, type WriteupDraftTexts, type WriteupSaveResult } from "@/src/access/writeups";
 import {
   changeRoleStatus,
   createRole,
@@ -291,13 +291,29 @@ export type WriteupResult = ActionResult<WriteupSaveResult>;
  */
 export async function saveWriteupAction(
   applicationId: string,
-  input: { summary: string; strengths: string; concerns: string; questions: string; baseVersion: number },
+  input: { summary: string; strengths: string; concerns: string; questions: string; baseVersion: number; draftedWithAi?: boolean },
 ): Promise<WriteupResult> {
   const who = await actor();
   const result = await guarded(() => saveWriteup(who, applicationId, input));
   // Also on an unchanged result: a retried save may have committed earlier, so the page reloads the stored version.
   if (result.ok) revalidateHiring();
   return result;
+}
+
+export type WriteupDraftResult = ActionResult<WriteupDraftTexts>;
+
+/**
+ * E03-REQ-08..13: Draft with AI. Returns the four texts for the editor;
+ * nothing is stored or revalidated. Save then carries `draftedWithAi`.
+ */
+export async function draftWriteupAction(applicationId: string): Promise<WriteupDraftResult> {
+  const who = await actor();
+  try {
+    return await draftWriteup(who, applicationId);
+  } catch (error) {
+    console.error("writeup draft action failed", errorFields(error));
+    return fail("ai_failed", AI_DRAFT_FAILED);
+  }
 }
 
 /** E02-REQ-25, E02-UX-57, 58: one click sets the rating; null clears it. */

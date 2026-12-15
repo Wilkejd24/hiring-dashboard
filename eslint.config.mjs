@@ -1,12 +1,20 @@
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+const AI_MESSAGE = "Call the Claude API through src/platform/ai.ts (AD-32).";
+const anthropicOnly = {
+  paths: [{ name: "@anthropic-ai/sdk", message: AI_MESSAGE }],
+  patterns: [{ group: ["@anthropic-ai/sdk/*"], message: AI_MESSAGE }],
+};
+
 const platformOnly = {
   paths: [
     { name: "pg", message: "Reach the database through src/platform/db.ts (AD-11)." },
     { name: "resend", message: "Send email through src/platform/email.ts (AD-11)." },
+    ...anthropicOnly.paths,
   ],
   patterns: [
+    ...anthropicOnly.patterns,
     { group: ["drizzle-orm/node-postgres", "drizzle-orm/node-postgres/*"], message: "Reach the database through src/platform/db.ts (AD-11)." },
   ],
 };
@@ -56,6 +64,11 @@ const config = [
   },
   {
     files: ["src/platform/**"],
+    rules: { "no-restricted-imports": ["error", { paths: anthropicOnly.paths, patterns: [...anthropicOnly.patterns, ...notAccess] }] },
+  },
+  {
+    // AD-32: the one module that imports the Anthropic SDK.
+    files: ["src/platform/ai.ts"],
     rules: { "no-restricted-imports": ["error", { patterns: notAccess }] },
   },
 ];

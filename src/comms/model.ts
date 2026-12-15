@@ -114,3 +114,25 @@ export function daysSince(from: Date | string, now: Date = new Date()): number {
 export function isStale(days: number, outcome: string | null, roleStatus: string): boolean {
   return outcome === null && (roleStatus === "open" || roleStatus === "on_hold") && days >= NO_CONTACT_DAYS;
 }
+
+/** The outcomes that need a decision message (D9: not Withdrew). */
+export const decidedOutcomes = ["declined", "hired"] as const;
+export type DecidedOutcome = (typeof decidedOutcomes)[number];
+
+/** Story 5.4: the starter decision template each outcome starts from (by name; renamed or retired falls back). */
+export const DEFAULT_DECISION_TEMPLATE_NAMES: Readonly<Record<DecidedOutcome, string>> = {
+  declined: "Not moving forward",
+  hired: "Welcome aboard",
+};
+
+/**
+ * Story 5.4: the decision template an outcome starts from: the one named for
+ * it (Declined: "Not moving forward", Hired: "Welcome aboard"), else the first
+ * active decision template. `templates` are active ones; those without `kind`
+ * are taken as decision templates.
+ */
+export function defaultDecisionTemplate<T extends { name: string; kind?: string }>(templates: readonly T[], outcome: DecidedOutcome): T | undefined {
+  const decision = templates.filter((t) => t.kind === undefined || t.kind === "decision");
+  const wanted = DEFAULT_DECISION_TEMPLATE_NAMES[outcome].toLowerCase();
+  return decision.find((t) => t.name.toLowerCase() === wanted) ?? decision[0];
+}

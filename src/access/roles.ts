@@ -2,6 +2,7 @@ import { fieldErrors } from "@/src/core/errors";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import type { Permission } from "@/src/identity/permissions";
 import { lastContactByApplicationTx, staleCountByRoleTx, type LastContact } from "@/src/comms/contacts";
+import { decisionReadoutTx, type DecisionReadout } from "@/src/comms/decisions";
 import { listApplicationsTx, type ApplicationListItem } from "@/src/hiring/candidates";
 import { votesByApplicationTx } from "@/src/hiring/committee";
 import { documentCountsTx } from "@/src/hiring/documents";
@@ -34,7 +35,7 @@ import { AccessRefusedError, assertAccess, withAccess, type Actor } from "./inde
  * Audit details hold only ids, enum values and counts (AD-15).
  */
 
-export type { RoleDetail, RoleSummary, ApplicationListItem, LastContact, CurrentVotes };
+export type { RoleDetail, RoleSummary, ApplicationListItem, LastContact, CurrentVotes, DecisionReadout };
 
 /** A role on the roles home, with E05-REQ-27's count of applications waiting 14+ days (0 unless Open or On Hold). */
 export type RoleListItem = HiringRoleListItem & { noContactCount: number };
@@ -99,6 +100,8 @@ export type RolePage = {
   lastContact: Record<string, LastContact>;
   /** E03-REQ-48: the current committee and consistory votes, by application id; absent means none. */
   votes: Record<string, CurrentVotes>;
+  /** OKR-2, E05-REQ-33: decided, told and told within 5 business days; null unless the role is Filled or Closed. */
+  decisionReadout: DecisionReadout | null;
 };
 
 /**
@@ -124,12 +127,14 @@ export async function getRole(actor: Actor | null, roleId: string, now: Date = n
       if (!role) return null;
       const applications = await listApplicationsTx(tx, roleId);
       const lastContact = await lastContactByApplicationTx(tx, applications.map((a) => a.id), now);
+      const ended = role.status === "filled" || role.status === "closed";
       return {
         role,
         applications,
         documentCounts: await documentCountsTx(tx, roleId),
         lastContact: Object.fromEntries(lastContact),
         votes: Object.fromEntries(await votesByApplicationTx(tx, roleId)),
+        decisionReadout: ended ? await decisionReadoutTx(tx, roleId, now) : null,
       };
     },
   );
