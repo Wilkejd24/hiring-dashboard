@@ -3,7 +3,7 @@ title: 'Nobody left hanging'
 type: feature
 ticket: '3'
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: '34a5eb303b2ecd53568ba063ed5430ecb78511e0'
 route: full
 route_source: auto
@@ -79,6 +79,8 @@ context:
 - E05-REQ-26: WHEN the candidate list renders, the system shall show the flag and days since last contact on each flagged row.
 
 ## Implementation Notes
+
+- Preview check (hiring manager, Safari, 2026-12-15): all no-contact flag and Log contact (6 steps) checks passed.
 
 - 2026-12-15 (BMad HQ): status set back to built. The retrospective closure marked this done, but the hiring manager's Safari preview check has not been reported yet. Mark done when it passes.
 

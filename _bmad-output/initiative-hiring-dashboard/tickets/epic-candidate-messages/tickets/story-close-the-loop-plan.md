@@ -3,7 +3,7 @@ title: 'Close the loop'
 type: feature
 ticket: '4'
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: 'dff5bdbbcb739ad714a11b7cbba1c8dd1515e6bf'
 route: full
 route_source: auto
@@ -79,6 +79,8 @@ context:
 - OKR-2: WHEN a Filled or Closed role page renders, the system shall show how many decided candidates were told and how many within 5 business days.
 
 ## Implementation Notes
+
+- Preview check (hiring manager, Safari, 2026-12-15): all close the loop (6 steps) checks passed.
 
 - 2026-12-15 (BMad HQ): status set back to built. The retrospective closure marked this done, but the hiring manager's Safari preview check has not been reported yet. Mark done when it passes.
 
