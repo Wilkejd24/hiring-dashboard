@@ -3,7 +3,7 @@ title: 'Intro video and assessments'
 type: feature
 ticket: '4'
 created: '2026-12-15'
-status: in-review
+status: built
 baseline_revision: 'e37f51b858a9b7d31643bd80b1e5e340ebd2ece1'
 route: full
 route_source: pinned
@@ -141,3 +141,9 @@ Counts: medium 5, low 11 kept (all patch); rejected 7. Verbatim intent passed to
 
 ### Completion notes
 - Verification: typecheck and lint clean; `npm test` 573 passed, 31 skipped (`migrations.test.ts` sandbox-only failure); `npx drizzle-kit generate` no changes; e2e 22/22 (steps.spec.ts extended: form Enneagram result on the profile, video and assessments steps at 360 px, staff record and correct DISC).
+
+### Final verification (after review patches)
+- Based on story 4.3's branch (PR #50, unmerged); main had no newer commits at PR time.
+- Migration `0018_assessment_results.sql` regenerated in place by the review patches (other_name rule, document_id index); never applied outside local test databases. sha256 fd710fb26108c278e64f1a36ea41db0326685cccfd3b70aa0ee9699de5b5edac; no drift.
+- typecheck and lint clean; `npm test` 580 passed, 31 skipped (`migrations.test.ts` sandbox-only failure); e2e 22/22.
+- Deviation kept: `src/hiring/assessments.ts` uses hand-written shared checks, not Zod (review #15).
