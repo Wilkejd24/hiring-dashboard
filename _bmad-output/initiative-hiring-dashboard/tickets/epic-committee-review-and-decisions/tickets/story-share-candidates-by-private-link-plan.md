@@ -3,7 +3,7 @@ title: 'Share candidates by private link'
 type: feature
 ticket: 3
 created: '2026-12-15'
-status: in-review
+status: built
 baseline_revision: '5087d59'
 route: full
 route_source: auto
