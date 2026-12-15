@@ -47,7 +47,7 @@ export default async function MyPage() {
           {view.roleTitle}
         </h1>
         <p className="mt-2 tabular-nums" data-testid="applicant-submitted">
-          Sent <time dateTime={view.submittedAt.toISOString()}>{formatDay(view.submittedAt)}</time>
+          You applied <time dateTime={view.submittedAt.toISOString()}>{formatDay(view.submittedAt)}</time>
         </p>
       </div>
 
@@ -150,10 +150,17 @@ export default async function MyPage() {
         )}
       </section>
 
-      <section className="rounded-lg border border-alabaster bg-white p-5" data-testid="applicant-process" aria-labelledby="process-title">
-        <h2 id="process-title" className="text-xl">
-          The hiring process
-        </h2>
+      <section className="rounded-lg border border-alabaster bg-white p-5" data-testid="applicant-process">
+        <details className="group">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3">
+            <h2 id="process-title" className="text-xl">
+              The hiring process
+            </h2>
+            <span className="font-semibold underline underline-offset-4">
+              <span className="group-open:hidden">Show</span>
+              <span className="hidden group-open:inline">Hide</span>
+            </span>
+          </summary>
         <ol className="mt-3 flex list-none flex-col gap-3 p-0">
           {HIRING_PROCESS.map((step, i) => (
             <li key={step.title} className="grid grid-cols-[2rem_1fr] gap-2">
@@ -169,6 +176,7 @@ export default async function MyPage() {
             </li>
           ))}
         </ol>
+        </details>
       </section>
 
       <p className="text-sm text-[#6d6a66]">This page is personal. Don&apos;t share its link.</p>
