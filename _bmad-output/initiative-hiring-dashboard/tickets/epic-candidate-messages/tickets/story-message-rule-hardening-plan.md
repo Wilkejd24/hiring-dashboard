@@ -3,7 +3,7 @@ title: 'Message-rule hardening'
 type: feature
 ticket: '5'
 created: '2026-12-15'
-status: in-review
+status: built
 baseline_revision: 'f5f378cfaeff0b2da9dae5c0e746d883e986e708'
 route: full
 route_source: auto
@@ -89,6 +89,8 @@ context:
 - Retry (E05-REQ-43) refuses both Try again and story 6.10's confirmed Send again; `prepareRetryTx` now locks the application row too, so a retry and a batch send for one application wait for each other.
 - Batch: a new result kind `unconfirmed` ("Skipped: A previous decision message wasn't confirmed. Check their profile."); the row has no checkbox and links to the profile.
 - Correction: `correctContactTx` (Comms, rule `not_logger`) with the admin check read in the transaction by `correctContact` (`getActorStateTx`); the date limits apply only when the date changes. History shows only the changed parts. The dialog is its own file (`correct-contact-dialog.tsx`, retro A8).
+
+- Verification after review fixes (2026-12-15, builder session, merged with main at 0027_archive): typecheck and lint clean; `drizzle-kit generate` no changes; `npm test` 61 files, 902 passed (7 sandbox-only failures in Epic 6's `users-concurrent-demotion`); `npm run e2e -- --trace off` 32 passed. Migration `0028_message_rule_hardening` renumbered from 0027 after main took `0027_archive`.
 
 ## Plan Change Log
 
