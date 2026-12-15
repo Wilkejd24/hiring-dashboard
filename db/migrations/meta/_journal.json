@@ -99,13 +99,6 @@
       "when": 1797304014145,
       "tag": "0014_candidate_writeup",
       "breakpoints": true
-    },
-    {
-      "idx": 14,
-      "version": "7",
-      "when": 1797306759447,
-      "tag": "0015_share_links",
-      "breakpoints": true
     }
   ]
 }
