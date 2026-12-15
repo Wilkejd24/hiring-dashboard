@@ -92,6 +92,17 @@ context:
 
 ## Review Triage Log
 
+**Pass 1 (quick lens, 2026-12-15).** Verdicts: high 0, medium 2, low 4, false 0, maybe-false 0. Patched 5, rejected 1.
+
+| # | Finding | Verdict | Route | Evidence / action |
+|---|---|---|---|---|
+| 1 | "Use the newer text" discards typed edits without the discard prompt | medium | patch | `takeNewer` sets draft and start together, so the unsaved guard turns off; now asks "Discard your unsaved writeup?" first |
+| 2 | A retried save that already committed is reported as a conflict with the user's own text | medium | patch | Base version unchanged after a client-side network error; conflict path now returns the unchanged result when stored texts equal the submitted ones |
+| 3 | Whole stored writeup inside `ErrorBox` (`role="alert"`) | low | patch | `ui.tsx:41`; only the refusal message stays in the alert |
+| 4 | Zod counts UTF-16 units, Postgres `char_length` code points; "under 10,000" wording | low | reject | Only text near 10,000 characters with emoji is affected; same check and wording as the notes card (E02) |
+| 5 | README audit bullet omits writeup text from the never-logged list | low | patch | Direct correction |
+| 6 | e2e time regex uses a literal space before AM/PM | low | patch | Newer ICU emits U+202F; now `\s` |
+
 ## Design Notes
 
 - Version check in SQL, not just in code: `UPDATE … SET …, version = version + 1 WHERE application_id = $1 AND version = $base RETURNING`; zero rows → re-read and throw conflict. First save: `INSERT … ON CONFLICT DO NOTHING RETURNING`; no row → conflict. This holds under concurrent saves without a lock.
