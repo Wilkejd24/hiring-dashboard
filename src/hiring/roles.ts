@@ -15,7 +15,8 @@ import {
   type RoleStatus,
 } from "./model";
 import * as schema from "./schema";
-import { defaultSetupDefinition, normalizeDefinition, sameDefinition, setupDefinitionSchema, type SetupDefinition } from "./setup-definition";
+import { revokeRoleLinksTx } from "./share-links";
+import { defaultSetupDefinition, normalizeDefinition, sameDefinition, sameStages, setupDefinitionSchema, type SetupDefinition } from "./setup-definition";
 
 /**
  * Role operations (E02-REQ-01..09, 41, 46). Each takes an open transaction and
@@ -357,6 +358,8 @@ export type RoleStatusChange = {
   to: RoleStatus;
   /** The open applications declined at close-out (E02-REQ-49); empty otherwise. */
   declinedApplicationIds: string[];
+  /** E03-REQ-20: share links revoked because the role became Filled or Closed. */
+  revokedShareLinkIds: string[];
 };
 
 const DECLINE_REASON_MESSAGE = "Enter the reason the open applications are declined with.";
@@ -367,6 +370,8 @@ const DECLINE_REASON_MESSAGE = "Enter the reason the open applications are decli
  * when applications are still open, one decline reason: every open application
  * becomes Declined with it (history per application; Hired ones untouched) and
  * the role records who closed it and when. Leaving Closed clears all of that.
+ * E03-REQ-20: Filled and Closed also revoke every Active share link of the
+ * role (`role_ended`, one `share_link.revoked` event each) in this transaction.
  */
 export async function changeRoleStatusTx(
   tx: Tx,
@@ -436,7 +441,8 @@ export async function changeRoleStatusTx(
       updatedAt: now,
     })
     .where(eq(schema.role.id, roleId));
-  return { role: await summary(tx, roleId), from, to, declinedApplicationIds: open.map((a) => a.id) };
+  const revokedShareLinkIds = closing ? await revokeRoleLinksTx(tx, roleId, opts.actorUserId ?? null) : [];
+  return { role: await summary(tx, roleId), from, to, declinedApplicationIds: open.map((a) => a.id), revokedShareLinkIds };
 }
 
 const STATUS_ORDER = sql`case ${schema.role.status} when 'open' then 0 when 'on_hold' then 1 when 'draft' then 2 when 'filled' then 3 else 4 end`;
