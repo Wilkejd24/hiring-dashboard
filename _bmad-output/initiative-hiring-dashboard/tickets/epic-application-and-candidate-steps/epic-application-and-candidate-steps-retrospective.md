@@ -99,7 +99,7 @@ On main `6aa89a5` in this sandbox:
 
 - `npm run typecheck`, `npm run lint`: clean.
 - `npm test`: all pass except `migrations.test.ts` and `users-concurrent-demotion.test.ts`, which fail identically on plain main here (F-P4).
-- `npm run e2e -- --trace off`: E2E_RESULT_PLACEHOLDER.
+- `npm run e2e -- --trace off`: 24 passed, 2 failed, both outside Epic 4: `messages.spec.ts:155` expects "Not confirmed: this message may have reached the candidate." but the page says "Not confirmed — it may not have been sent." (Epic 5 card text, likely changed by Epic 6 story 6.10, #60); `typography.spec.ts:194` finds two roles named "Children's Ministry Director" (test data collision, likely Epic 6's safeguards spec, #62). Every Epic 4 spec (`apply`, `steps`) passed. Reported to BMad HQ.
 - Deployed evidence: the hiring manager's preview checks for 4.1 (plan, "Preview check, 2026-12-15") and 4.4 (record PR #61). 4.2, 4.3 and 4.5 have no recorded preview check yet.
 
 ## Previous-retro follow-through
