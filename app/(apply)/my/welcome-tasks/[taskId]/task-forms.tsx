@@ -175,7 +175,7 @@ const empty: NewHireDetails = {
 export function DetailsForm({ taskId, done, canCorrect, initial }: { taskId: string; done: boolean; canCorrect: boolean; initial: NewHireDetails | null }) {
   const { fields, error, pending, saved, send } = usePost(taskId);
   const [v, setV] = useState<NewHireDetails>(initial ?? empty);
-  if (done && !canCorrect) return <Done>Your details are saved. The time to change them has passed; ask the church if something needs to change.</Done>;
+  if (!canCorrect) return <Done>The time to give or change these details has passed. Ask the church if something needs to change.</Done>;
   const set = (path: string, value: string) =>
     setV((cur) => {
       const next = structuredClone(cur);

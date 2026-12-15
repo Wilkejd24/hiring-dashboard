@@ -148,7 +148,7 @@ export async function saveDetailsTx(
   requireKind(locked.task, "details");
   const correcting = locked.task.state === "done";
   if (locked.task.state === "skipped") throw new NotPermittedError("task_not_open", TASK_NOT_OPEN);
-  if (correcting && churchDate(now) > detailsDeadline(locked.startDate)) throw new NotPermittedError("details_closed", DETAILS_CLOSED);
+  if (churchDate(now) > detailsDeadline(locked.startDate)) throw new NotPermittedError("details_closed", DETAILS_CLOSED);
   const parsed = parseNewHireDetails(input);
   if (!parsed.ok) throw new HiringInputError("invalid_input", "Check the highlighted fields.", parsed.errors);
   const sealed = await sealDetails(parsed.details, locked.onboardingId);
@@ -291,7 +291,7 @@ export async function submissionsTx(tx: Tx, applicationId: string): Promise<Subm
   const tasks = await tx
     .select({ id: schema.onboardingTask.id, acknowledgedAt: schema.onboardingTask.acknowledgedAt, documentId: schema.onboardingTask.documentId, fileName: document.fileName })
     .from(schema.onboardingTask)
-    .leftJoin(document, eq(document.id, schema.onboardingTask.documentId))
+    .leftJoin(document, and(eq(document.id, schema.onboardingTask.documentId), isNull(document.removedAt)))
     .where(eq(schema.onboardingTask.onboardingId, ob.id))
     .orderBy(asc(schema.onboardingTask.position));
   return {
