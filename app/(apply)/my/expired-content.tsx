@@ -1,3 +1,4 @@
+import { ClearDrafts } from "./clear-drafts";
 import { LinkAgainForm } from "./link-again-form";
 
 /** Text for a browser with no link at all (`/my` with no cookie). */
@@ -8,11 +9,13 @@ export const EXPIRED_LINK_TEXT = "This link doesn't work any more. Links stop wo
 /**
  * E04-REQ-18, 19: what `/my/expired` shows (a refused link), and `/my` with
  * no link at all, each with "Email me my link again". Says nothing about any
- * application.
+ * application. Removes every questionnaire draft on this device (also the
+ * end of the `/my/forget` flow, which lands on `/my/expired`).
  */
 export function ExpiredContent({ reason }: { reason: "none" | "refused" }) {
   return (
     <section className="flex flex-col gap-4" data-testid={reason === "none" ? "no-link" : "link-expired"}>
+      <ClearDrafts />
       <h1 className="text-3xl">Your application</h1>
       <p className="rounded-lg border border-alabaster bg-white p-5" data-testid="link-state-text">
         {reason === "none" ? NO_LINK_TEXT : EXPIRED_LINK_TEXT}

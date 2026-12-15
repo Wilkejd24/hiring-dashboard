@@ -4,7 +4,9 @@ import * as z from "zod";
 /**
  * The setup definition (AD-13): one value per role setup version, validated by
  * this schema on the server and in the stage editor. formatVersion 1: Epic 2
- * owns `stages`; E04 adds `candidateSteps` and `formQuestions` as optional keys.
+ * owns `stages`; E04 adds `candidateSteps` and `formQuestions` as optional keys
+ * (AD-E4-6). Each editor saves only its own keys, merged on the server onto
+ * the current version, so one editor never drops the other's.
  *
  * A stage keeps its `id` across versions when renamed or reordered, so each
  * application's `stage_id` can be shown by its newest name (E02-UX-19).
@@ -22,6 +24,103 @@ const stageSchema = z.object({
     .max(MAX_STAGE_NAME, { error: `Keep stage names under ${MAX_STAGE_NAME + 1} characters.` }),
 });
 
+/** AD-E4-6: limits on the role's own form questions and candidate steps. */
+export const MAX_FORM_QUESTIONS = 10;
+export const MAX_STEPS = 10;
+export const MAX_STEP_QUESTIONS = 40;
+export const QUESTION_LABEL_MAX = 200;
+export const QUESTION_HELP_MAX = 500;
+export const STEP_TITLE_MAX = 80;
+export const STEP_INSTRUCTIONS_MAX = 2000;
+/** AD-E4-6: answer lengths (a short answer, and a questionnaire's long answer). */
+export const SHORT_ANSWER_MAX = 2000;
+export const LONG_ANSWER_MAX = 10_000;
+
+/** E04-REQ-22: the kinds of candidate step a role can have. */
+export const stepKinds = ["questionnaire", "intro_video", "assessments"] as const;
+export type StepKind = (typeof stepKinds)[number];
+
+const STEP_KIND_LABELS: Record<StepKind, string> = {
+  questionnaire: "Questionnaire",
+  intro_video: "Intro video",
+  assessments: "Assessments",
+};
+export function stepKindLabel(kind: StepKind): string {
+  return STEP_KIND_LABELS[kind];
+}
+
+/**
+ * Story 4.3: the step kinds an applicant can answer now, so the hiring manager
+ * can send them and "open right after applying" takes effect. Intro video and
+ * assessments are answered from story 4.4; until then they can be set up but
+ * show as "Waiting for the church".
+ */
+export const ANSWERABLE_STEP_KINDS: readonly StepKind[] = ["questionnaire"];
+export function isAnswerable(kind: StepKind): boolean {
+  return ANSWERABLE_STEP_KINDS.includes(kind);
+}
+
+const id = (what: string) => z.uuid({ error: `Each ${what} needs an id.` });
+const labelText = z
+  .string({ error: "Give every question a label." })
+  .trim()
+  .min(1, { error: "Give every question a label." })
+  .max(QUESTION_LABEL_MAX, { error: `Keep question labels under ${QUESTION_LABEL_MAX + 1} characters.` });
+const helpText = z
+  .string()
+  .trim()
+  .max(QUESTION_HELP_MAX, { error: `Keep help text under ${QUESTION_HELP_MAX + 1} characters.` })
+  .default("");
+
+/** E04-REQ-24: one short question on the application form. */
+const formQuestionSchema = z.strictObject({
+  id: id("question"),
+  label: labelText,
+  help: helpText,
+  required: z.boolean().default(false),
+});
+export type FormQuestion = z.infer<typeof formQuestionSchema>;
+
+/** E04-REQ-23: one questionnaire question, short or long, required or optional. */
+const stepQuestionSchema = formQuestionSchema.extend({ long: z.boolean().default(false) });
+export type StepQuestion = z.infer<typeof stepQuestionSchema>;
+
+const stepFields = {
+  id: id("step"),
+  title: z
+    .string({ error: "Give every step a title." })
+    .trim()
+    .min(1, { error: "Give every step a title." })
+    .max(STEP_TITLE_MAX, { error: `Keep step titles under ${STEP_TITLE_MAX + 1} characters.` }),
+  instructions: z
+    .string()
+    .trim()
+    .max(STEP_INSTRUCTIONS_MAX, { error: `Keep instructions under ${STEP_INSTRUCTIONS_MAX.toLocaleString("en-US")} characters.` })
+    .default(""),
+  /** E04-REQ-27 (D1): the step is To do as soon as the application is created. */
+  openOnApply: z.boolean().default(false),
+};
+
+/** E04-REQ-22: one candidate step. A questionnaire carries its questions; the other kinds carry none (story 4.4 answers them). */
+const candidateStepSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    ...stepFields,
+    kind: z.literal("questionnaire"),
+    questions: z
+      .array(stepQuestionSchema)
+      .min(1, { error: "A questionnaire needs at least one question." })
+      .max(MAX_STEP_QUESTIONS, { error: `A questionnaire can have at most ${MAX_STEP_QUESTIONS} questions.` }),
+  }),
+  z.strictObject({ ...stepFields, kind: z.literal("intro_video") }),
+  z.strictObject({ ...stepFields, kind: z.literal("assessments") }),
+]);
+export type CandidateStep = z.infer<typeof candidateStepSchema>;
+
+export const formQuestionsSchema = z
+  .array(formQuestionSchema)
+  .max(MAX_FORM_QUESTIONS, { error: `The form can have at most ${MAX_FORM_QUESTIONS} questions.` });
+export const candidateStepsSchema = z.array(candidateStepSchema).max(MAX_STEPS, { error: `A role can have at most ${MAX_STEPS} steps.` });
+
 export const setupDefinitionSchema = z
   .strictObject({
     formatVersion: z.literal(1),
@@ -29,6 +128,10 @@ export const setupDefinitionSchema = z
       .array(stageSchema)
       .min(1, { error: "A role needs at least one stage." })
       .max(MAX_STAGES, { error: `A role can have at most ${MAX_STAGES} stages.` }),
+    /** AD-E4-6: optional; missing reads as none. */
+    formQuestions: formQuestionsSchema.optional(),
+    /** AD-E4-6: optional; missing reads as none. */
+    candidateSteps: candidateStepsSchema.optional(),
   })
   .superRefine((definition, ctx) => {
     const names = new Set<string>();
@@ -44,10 +147,65 @@ export const setupDefinitionSchema = z
       names.add(key);
       ids.add(stage.id);
     });
+    uniqueStepIds(definition, ctx);
   });
+
+/** AD-E4-6: steps, their questions and the form questions each need their own id. */
+export function uniqueStepIds(
+  definition: { formQuestions?: FormQuestion[]; candidateSteps?: CandidateStep[] },
+  ctx: { addIssue: (issue: { code: "custom"; path: (string | number)[]; message: string }) => void },
+): void {
+  const own = new Set<string>();
+  const claim = (value: string, path: (string | number)[]) => {
+    if (own.has(value)) ctx.addIssue({ code: "custom", path, message: "Each step and question needs its own id." });
+    own.add(value);
+  };
+  (definition.formQuestions ?? []).forEach((q, i) => claim(q.id, ["formQuestions", i, "id"]));
+  (definition.candidateSteps ?? []).forEach((step, i) => {
+    claim(step.id, ["candidateSteps", i, "id"]);
+    if (step.kind === "questionnaire") step.questions.forEach((q, j) => claim(q.id, ["candidateSteps", i, "questions", j, "id"]));
+  });
+}
 
 export type SetupDefinition = z.infer<typeof setupDefinitionSchema>;
 export type Stage = SetupDefinition["stages"][number];
+
+/** AD-E4-6: the role's candidate steps in order; a definition without the key has none. */
+export function stepsOf(definition: Pick<SetupDefinition, "candidateSteps">): CandidateStep[] {
+  return definition.candidateSteps ?? [];
+}
+
+/** AD-E4-6: the application form's own questions; a definition without the key has none. */
+export function formQuestionsOf(definition: Pick<SetupDefinition, "formQuestions">): FormQuestion[] {
+  return definition.formQuestions ?? [];
+}
+
+/** The definition with empty optional keys dropped, so "none" is stored one way. */
+export function normalizeDefinition(definition: SetupDefinition): SetupDefinition {
+  const { formQuestions, candidateSteps, ...rest } = definition;
+  return {
+    ...rest,
+    ...(formQuestions && formQuestions.length > 0 ? { formQuestions } : {}),
+    ...(candidateSteps && candidateSteps.length > 0 ? { candidateSteps } : {}),
+  };
+}
+
+/** A stable text form: object keys sorted (Postgres jsonb reorders keys). */
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([, v]) => v !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonical(v)}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+/** AD-E4-6: deep equality of two definitions (empty optional keys equal missing ones). */
+export function sameDefinition(a: SetupDefinition, b: SetupDefinition): boolean {
+  return canonical(normalizeDefinition(a)) === canonical(normalizeDefinition(b));
+}
 
 /** The parent PRD's default stages. Hired, Declined and Withdrew are outcomes, not stages. */
 export const DEFAULT_STAGE_NAMES = [
