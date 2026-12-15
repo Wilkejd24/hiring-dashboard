@@ -12,6 +12,8 @@ import {
   messageSchema,
   prepareRetryTx,
   settleMessageTx,
+  MESSAGE_NOT_FOUND,
+  type AlreadyRecorded,
   type MessageDraft,
   type MessageItem,
   type OutgoingMessage,
@@ -40,9 +42,15 @@ export type { MessageDraft, MessageItem, TemplateOption };
  * caller's transaction with the `comms` system actor (`COMMS_ACTOR` in
  * `./index`); call the returned `send()` after commit. See `src/comms/messages.ts`.
  */
-export { queueSystemMessageTx, PERSONAL_LINK, type QueuedSystemMessage, type SystemMessageInput } from "@/src/comms/messages";
+export {
+  MESSAGE_NOT_FOUND,
+  queueSystemMessageTx,
+  PERSONAL_LINK,
+  SystemMessageInputError,
+  type QueuedSystemMessage,
+  type SystemMessageInput,
+} from "@/src/comms/messages";
 
-export const MESSAGE_NOT_FOUND = "This message isn't available. Reload the page.";
 
 export type MessageSent = { messageId: string; status: MessageStatus };
 
@@ -99,7 +107,7 @@ async function deliverAndSettle(
   const delivery = await deliverMessage(message);
   try {
     const settled = await getDb().transaction(async (tx) => {
-      const result = await settleMessageTx(tx, message.messageId, historyActorUserId, delivery);
+      const result = await settleMessageTx(tx, message, historyActorUserId, delivery);
       if (result) await record(tx, result);
       return result;
     });
@@ -138,7 +146,8 @@ function settledByUser(userId: string) {
 /**
  * E05-REQ-01..11, INV-8, AD-25: records the message (event `message.created`),
  * sends it, then settles it Sent or Failed. A failed send still returns ok,
- * with status `failed`; the card offers Try again.
+ * with status `failed`; the card offers Try again. The same `messageId` sent
+ * again returns that message's status and records and sends nothing.
  */
 export async function sendMessage(actor: Actor | null, applicationId: string, input: unknown): Promise<ActionResult<MessageSent>> {
   const refused = await permissionFirst<MessageSent>(actor, "message.send", "message.created", { type: "application", id: applicationId });
@@ -148,6 +157,7 @@ export async function sendMessage(actor: Actor | null, applicationId: string, in
   if (!applicationIdSchema.safeParse(applicationId).success) return fail("not_found", APPLICATION_NOT_FOUND);
   try {
     let senderId = "";
+    let already: AlreadyRecorded | null = null;
     const created = await withAccess<OutgoingMessage | null>(
       actor,
       {
@@ -163,11 +173,21 @@ export async function sendMessage(actor: Actor | null, applicationId: string, in
           attempts: m.attempts,
         }),
       },
-      (tx, a) => {
+      async (tx, a) => {
         senderId = a.userId;
-        return createMessageTx(tx, applicationId, { userId: a.userId }, parsed.data);
+        const result = await createMessageTx(tx, applicationId, { userId: a.userId }, parsed.data);
+        if (result && "alreadyRecorded" in result) {
+          // The same dialog's Send again: nothing new to record or send.
+          already = result;
+          return null;
+        }
+        return result;
       },
     );
+    if (already) {
+      const { messageId, status } = already as AlreadyRecorded;
+      return ok({ messageId, status });
+    }
     if (!created) return fail("not_found", APPLICATION_NOT_FOUND);
     return ok(await deliverAndSettle(created, settledByUser(senderId), senderId));
   } catch (error) {

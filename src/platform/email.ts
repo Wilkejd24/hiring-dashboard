@@ -22,9 +22,10 @@ export type EmailSent = { id: string | null };
 export type EmailTransport = (message: EmailMessage & { from: string }) => Promise<EmailSent>;
 
 /**
- * The email service answered and refused the message (for example, Resend's
- * test sender refusing an address other than the account owner's). Any other
- * error from `sendEmail` means the service could not be reached. The message
+ * The email service answered and refused the message with a 4xx (other than
+ * 409 and 429), for example Resend's test sender refusing an address other
+ * than the account owner's. Any other error from `sendEmail` means the
+ * service could not be reached or could not take the message now. The message
  * names only the error's kind: Resend's own text can hold the address.
  */
 export class EmailRefusedError extends Error {
@@ -42,7 +43,15 @@ const resendTransport: EmailTransport = async ({ idempotencyKey, replyTo, ...mes
     { ...message, ...(replyTo ? { replyTo } : {}) },
     idempotencyKey ? { idempotencyKey } : undefined,
   );
-  if (error) throw new EmailRefusedError(/^[a-z_]{1,60}$/.test(error.name) ? error.name : "refused");
+  if (error) {
+    const code = /^[a-z_]{1,60}$/.test(error.name) ? error.name : "refused";
+    // A 4xx answer refuses this message; 409 (idempotency conflict), 429 (rate
+    // limit), 5xx and no status (the SDK's own network `application_error`)
+    // mean the service could not take it now: unreachable, worth trying again.
+    const status = error.statusCode;
+    if (status !== null && status >= 400 && status < 500 && status !== 409 && status !== 429) throw new EmailRefusedError(code);
+    throw new Error(`The email service did not take the message (${code}).`);
+  }
   return { id: data?.id ?? null };
 };
 

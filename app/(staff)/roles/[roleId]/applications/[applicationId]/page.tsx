@@ -47,10 +47,12 @@ export default async function CandidateProfilePage({
     throw error;
   }
   if (!app) return <NotAvailable message={APPLICATION_NOT_FOUND} />;
-  const documents = await listDocuments(actorFromSession(staff), app.id);
-  const messages = await listMessages(actorFromSession(staff), app.id);
   const sends = can(staff.appRole, "message.send");
-  const templates = sends ? await listMessageTemplates(actorFromSession(staff)) : [];
+  const [documents, messages, templates] = await Promise.all([
+    listDocuments(actorFromSession(staff), app.id),
+    listMessages(actorFromSession(staff), app.id),
+    sends ? listMessageTemplates(actorFromSession(staff)) : Promise.resolve([]),
+  ]);
   const manages = can(staff.appRole, "candidate.manage");
   const moves = can(staff.appRole, "application.move");
   const rates = can(staff.appRole, "rating.set");

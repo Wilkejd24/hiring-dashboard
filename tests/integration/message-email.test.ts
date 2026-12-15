@@ -47,3 +47,13 @@ describe("fill-ins (E05-REQ-02, 04)", () => {
     expect(unfilledFillIns("No braces here, or {}")).toEqual([]);
   });
 });
+
+describe("E05-REQ-17: blank lines holding spaces", () => {
+  it("make one paragraph break with no stray <br>", () => {
+    const { html } = messageEmail("a@example.org", "s", "One\n  \n\t\n\nTwo\n \nThree", null);
+    expect(html.match(/<p style="font-size:16px/g)).toHaveLength(3);
+    expect(html).not.toMatch(/>\s*<br>|<br>\s*</);
+    expect(html).toContain(">One</p>");
+    expect(html).toContain(">Two</p>");
+  });
+});

@@ -2,6 +2,7 @@ import { asc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
+import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -23,9 +24,27 @@ vi.mock("@/src/platform/email", async (importOriginal) => {
   };
 });
 
+const history = vi.hoisted(() => ({ failNext: false }));
+
+vi.mock("@/src/hiring/history", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/src/hiring/history")>();
+  return {
+    ...real,
+    appendHistoryTx: vi.fn(async (...args: Parameters<typeof real.appendHistoryTx>) => {
+      if (history.failNext) {
+        history.failNext = false;
+        throw new Error("history write failed");
+      }
+      return real.appendHistoryTx(...args);
+    }),
+  };
+});
+
 const { COMMS_ACTOR, withAccess, isAccessRefused } = await import("@/src/access");
 const { getApplication, updateApplicant } = await import("@/src/access/candidates");
-const { draftMessage, listMessages, listMessageTemplates, queueSystemMessageTx, retryMessage, sendMessage } = await import("@/src/access/messages");
+const { draftMessage, listMessages, listMessageTemplates, queueSystemMessageTx, retryMessage, sendMessage, SystemMessageInputError } = await import(
+  "@/src/access/messages"
+);
 const { message, messageTemplate } = await import("@/src/comms/schema");
 const { STARTER_TEMPLATES } = await import("@/src/comms/starter-templates");
 const { EmailRefusedError } = await import("@/src/platform/email");
@@ -49,7 +68,16 @@ async function setup() {
   return { hm, hmRow, chad, role, sam };
 }
 
-const edited = { templateId: APPLICATION_UPDATE, kind: "update", subject: "Your application, Sam", body: "Hi Sam,\n\nStill reviewing.\n\nJustin" };
+const EDITED = { templateId: APPLICATION_UPDATE, kind: "update", subject: "Your application, Sam", body: "Hi Sam,\n\nStill reviewing.\n\nJustin" };
+/** One opened dialog's Send: its own message id. */
+const edited = () => ({ messageId: uuidv7(), ...EDITED });
+
+/** A promise the test settles by hand. */
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((r) => (resolve = r));
+  return { promise, resolve };
+}
 
 async function messages() {
   return getDb().select().from(message).orderBy(asc(message.createdAt));
@@ -111,7 +139,7 @@ describe("messages", () => {
 
   it("E05-REQ-03, 08, 09, 14, INV-8, INV-9: the edited text is stored and sent to the person, Reply-To the sender; history and events carry no text", async () => {
     const { hm, sam, role } = await setup();
-    const result = await sendMessage(hm, sam, edited);
+    const result = await sendMessage(hm, sam, edited());
     expect(result).toMatchObject({ ok: true, data: { status: "sent", messageId: expect.any(String) } });
     if (!result.ok) return;
     const id = result.data.messageId;
@@ -124,8 +152,8 @@ describe("messages", () => {
       templateId: APPLICATION_UPDATE,
       toEmail: "sam@example.org",
       replyTo: "justin@example.org",
-      subject: edited.subject,
-      body: edited.body,
+      subject: EDITED.subject,
+      body: EDITED.body,
       status: "sent",
       failure: null,
       attempts: 1,
@@ -135,7 +163,7 @@ describe("messages", () => {
     expect(row.sentAt).toBeInstanceOf(Date);
 
     const [mail] = await captured();
-    expect(mail).toMatchObject({ to: "sam@example.org", subject: edited.subject, text: edited.body, replyTo: "justin@example.org", idempotencyKey: id });
+    expect(mail).toMatchObject({ to: "sam@example.org", subject: EDITED.subject, text: EDITED.body, replyTo: "justin@example.org", idempotencyKey: id });
 
     const history = await historyOf(sam);
     expect(history.at(-1)).toMatchObject({ kind: "message_sent", actorUserId: hm.userId, toValue: "update", subjectId: id, reason: null, fromValue: null });
@@ -157,16 +185,16 @@ describe("messages", () => {
 
   it("E05-REQ-15: the kind is changeable before sending", async () => {
     const { hm, sam } = await setup();
-    expect(await sendMessage(hm, sam, { ...edited, kind: "decision" })).toMatchObject({ ok: true });
+    expect(await sendMessage(hm, sam, { ...edited(), kind: "decision" })).toMatchObject({ ok: true });
     expect((await messages())[0].kind).toBe("decision");
   });
 
   it("E05-REQ-04: a fill-in left in is refused by name; nothing recorded or sent", async () => {
     const { hm, sam } = await setup();
     const before = (await auditEvents()).length;
-    const result = await sendMessage(hm, sam, { ...edited, body: "Hi {first name}, thanks." });
+    const result = await sendMessage(hm, sam, { ...edited(), body: "Hi {first name}, thanks." });
     expect(result).toMatchObject({ ok: false, error: { code: "invalid_input", message: "Replace {first name} before sending.", fields: { body: expect.stringContaining("{first name}") } } });
-    const subject = await sendMessage(hm, sam, { ...edited, subject: "About {Role Title}" });
+    const subject = await sendMessage(hm, sam, { ...edited(), subject: "About {Role Title}" });
     expect(subject).toMatchObject({ ok: false, error: { fields: { subject: "Replace {Role Title} before sending." } } });
     expect(await messages()).toHaveLength(0);
     expect(await captured()).toHaveLength(0);
@@ -175,25 +203,25 @@ describe("messages", () => {
 
   it("E05-REQ-05: subject 1-200, body 1-10,000 characters", async () => {
     const { hm, sam } = await setup();
-    expect(await sendMessage(hm, sam, { ...edited, subject: "  " })).toMatchObject({ ok: false, error: { code: "invalid_input", fields: { subject: "Enter a subject." } } });
-    expect(await sendMessage(hm, sam, { ...edited, subject: "x".repeat(201) })).toMatchObject({
+    expect(await sendMessage(hm, sam, { ...edited(), subject: "  " })).toMatchObject({ ok: false, error: { code: "invalid_input", fields: { subject: "Enter a subject." } } });
+    expect(await sendMessage(hm, sam, { ...edited(), subject: "x".repeat(201) })).toMatchObject({
       ok: false,
-      error: { fields: { subject: "Keep the subject under 200 characters." } },
+      error: { fields: { subject: "Keep the subject to 200 characters or fewer." } },
     });
-    expect(await sendMessage(hm, sam, { ...edited, body: "x".repeat(10_001) })).toMatchObject({
+    expect(await sendMessage(hm, sam, { ...edited(), body: "x".repeat(10_001) })).toMatchObject({
       ok: false,
-      error: { fields: { body: "Keep the message under 10,000 characters." } },
+      error: { fields: { body: "Keep the message to 10,000 characters or fewer." } },
     });
-    expect(await sendMessage(hm, sam, { ...edited, body: "" })).toMatchObject({ ok: false, error: { fields: { body: "Write the message." } } });
+    expect(await sendMessage(hm, sam, { ...edited(), body: "" })).toMatchObject({ ok: false, error: { fields: { body: "Write the message." } } });
     expect(await messages()).toHaveLength(0);
-    expect(await sendMessage(hm, sam, { ...edited, subject: "x".repeat(200), body: "y".repeat(10_000) })).toMatchObject({ ok: true });
+    expect(await sendMessage(hm, sam, { ...edited(), subject: "x".repeat(200), body: "y".repeat(10_000) })).toMatchObject({ ok: true });
   });
 
   it("E05-REQ-06, INV-8: the address is read at send: a change after the draft goes to the new address", async () => {
     const { hm, sam } = await setup();
     expect(await draftMessage(hm, sam, APPLICATION_UPDATE)).toMatchObject({ ok: true });
     expect(await updateApplicant(hm, sam, { name: "Sam Rivera", email: "sam.new@example.org" })).toMatchObject({ ok: true });
-    await sendMessage(hm, sam, edited);
+    await sendMessage(hm, sam, edited());
     expect((await messages())[0].toEmail).toBe("sam.new@example.org");
     expect((await captured())[0].to).toBe("sam.new@example.org");
   });
@@ -201,7 +229,7 @@ describe("messages", () => {
   it("E05-REQ-07: a person with no email address: invalid_input, no row", async () => {
     const { hm, role } = await setup();
     const noEmail = await addCandidateOk(hm, role.id, { name: "Pat Noemail" });
-    const result = await sendMessage(hm, noEmail, edited);
+    const result = await sendMessage(hm, noEmail, edited());
     expect(result).toMatchObject({ ok: false, error: { code: "invalid_input", message: expect.stringContaining("has no email address") } });
     expect(await messages()).toHaveLength(0);
   });
@@ -215,7 +243,7 @@ describe("messages", () => {
     email.override = async () => {
       throw error();
     };
-    const result = await sendMessage(hm, sam, edited);
+    const result = await sendMessage(hm, sam, edited());
     expect(result).toMatchObject({ ok: true, data: { status: "failed" } });
     if (!result.ok) return;
     const [row] = await messages();
@@ -237,7 +265,7 @@ describe("messages", () => {
     email.override = async () => {
       throw new Error("down");
     };
-    const first = await sendMessage(hm, sam, edited);
+    const first = await sendMessage(hm, sam, edited());
     if (!first.ok) throw new Error("send failed");
     email.override = null;
 
@@ -246,7 +274,7 @@ describe("messages", () => {
     const rows = await messages();
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ id: first.data.messageId, status: "sent", failure: null, attempts: 2 });
-    expect((await captured())[0]).toMatchObject({ idempotencyKey: first.data.messageId, to: "sam@example.org", text: edited.body });
+    expect((await captured())[0]).toMatchObject({ idempotencyKey: first.data.messageId, to: "sam@example.org", text: EDITED.body });
 
     const events = (await auditEvents()).filter((e) => e.action.startsWith("message."));
     expect(events.map((e) => e.action)).toEqual(["message.created", "message.failed", "message.retried", "message.delivered"]);
@@ -258,31 +286,107 @@ describe("messages", () => {
     expect(await retryMessage(hm, first.data.messageId)).toMatchObject({ ok: false, error: { code: "invalid_input", message: expect.stringContaining("already sent") } });
   });
 
-  it("E05-REQ-12: a Sending message is retried only once it is 10 minutes old", async () => {
+  it("E05-REQ-12, AD-25: a Sending message is retried only once 10 minutes old (shown unconfirmed); a late answer to the first attempt changes nothing", async () => {
     const { hm, sam } = await setup();
-    // A send cut off between record and settle: the row stays Sending.
-    email.override = () => new Promise(() => {});
-    const pending = sendMessage(hm, sam, edited);
+    // The first attempt hangs in the email service: the row stays Sending.
+    const firstAttempt = deferred<{ id: string | null }>();
+    email.override = () => firstAttempt.promise;
+    const pending = sendMessage(hm, sam, edited());
     await vi.waitFor(async () => expect(await messages()).toHaveLength(1));
-    email.override = null;
     const [row] = await messages();
     expect(row.status).toBe("sending");
-    expect((await listMessages(hm, sam))[0].retryable).toBe(false);
+    expect((await listMessages(hm, sam))[0]).toMatchObject({ retryable: false, unconfirmed: false });
 
     expect(await retryMessage(hm, row.id)).toMatchObject({ ok: false, error: { code: "invalid_input", message: expect.stringContaining("already sent") } });
     await ownerDb().execute(sql`UPDATE message SET updated_at = now() - interval '11 minutes' WHERE id = ${row.id}`);
-    expect((await listMessages(hm, sam))[0].retryable).toBe(true);
+    expect((await listMessages(hm, sam))[0]).toMatchObject({ retryable: true, unconfirmed: true });
+
+    email.override = async () => ({ id: "provider-retry" });
     expect(await retryMessage(hm, row.id)).toMatchObject({ ok: true, data: { status: "sent" } });
-    expect((await messages())[0]).toMatchObject({ status: "sent", attempts: 2 });
-    void pending;
+    // A stale Sending retry keeps the key: a lost answer must not deliver twice.
+    expect((await messages())[0]).toMatchObject({ status: "sent", attempts: 2, providerId: "provider-retry", idempotencyKey: row.id });
+
+    // Now the first attempt answers late: it settles nothing.
+    firstAttempt.resolve({ id: "provider-first" });
+    expect(await pending).toMatchObject({ ok: true });
+    expect((await messages())[0]).toMatchObject({ status: "sent", attempts: 2, providerId: "provider-retry" });
+    expect((await historyOf(sam)).filter((h) => h.kind === "message_sent")).toHaveLength(1);
+    expect((await auditEvents()).filter((e) => e.action === "message.delivered")).toHaveLength(1);
+  });
+
+  it("E05-REQ-12: a retry after `refused` gets a new idempotency key; after `unreachable` it keeps the old one", async () => {
+    const { hm, sam } = await setup();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    email.override = async () => {
+      throw new EmailRefusedError("validation_error");
+    };
+    const refused = await sendMessage(hm, sam, edited());
+    if (!refused.ok) throw new Error("send failed");
+    email.override = async () => {
+      throw new Error("down");
+    };
+    expect(await retryMessage(hm, refused.data.messageId)).toMatchObject({ ok: true, data: { status: "failed" } });
+    const id = refused.data.messageId;
+    expect((await messages())[0]).toMatchObject({ attempts: 2, failure: "unreachable", idempotencyKey: `${id}/2` });
+    email.override = null;
+    expect(await retryMessage(hm, id)).toMatchObject({ ok: true, data: { status: "sent" } });
+    expect((await messages())[0]).toMatchObject({ attempts: 3, status: "sent", idempotencyKey: `${id}/2` });
+    expect((await captured())[0]).toMatchObject({ idempotencyKey: `${id}/2` });
+  });
+
+  it("the same dialog's Send twice records and sends once; its id on another application is not_found", async () => {
+    const { hm, sam, role } = await setup();
+    const once = edited();
+    const first = await sendMessage(hm, sam, once);
+    expect(first).toMatchObject({ ok: true, data: { messageId: once.messageId, status: "sent" } });
+    expect(await sendMessage(hm, sam, once)).toEqual({ ok: true, data: { messageId: once.messageId, status: "sent" } });
+    expect(await messages()).toHaveLength(1);
+    expect(await captured()).toHaveLength(1);
+    expect((await auditEvents()).filter((e) => e.action === "message.created")).toHaveLength(1);
+
+    const other = await addCandidateOk(hm, role.id, { name: "Ana Other", email: "ana@example.org" });
+    expect(await sendMessage(hm, other, once)).toMatchObject({ ok: false, error: { code: "not_found" } });
+    expect(await messages()).toHaveLength(1);
+    expect(await sendMessage(hm, sam, { ...EDITED })).toMatchObject({ ok: false, error: { code: "invalid_input", fields: { messageId: expect.any(String) } } });
+  });
+
+  it("a subject with a line break is refused; a retired template is not_found at send", async () => {
+    const { hm, sam } = await setup();
+    expect(await sendMessage(hm, sam, { ...edited(), subject: "One\nTwo" })).toMatchObject({
+      ok: false,
+      error: { fields: { subject: "Keep the subject on one line." } },
+    });
+    await ownerDb().update(messageTemplate).set({ retiredAt: new Date() }).where(eq(messageTemplate.id, APPLICATION_UPDATE));
+    expect(await sendMessage(hm, sam, edited())).toMatchObject({ ok: false, error: { code: "not_found" } });
+    expect(await messages()).toHaveLength(0);
+  });
+
+  it("an admin can send", async () => {
+    const { sam } = await setup();
+    const admin = actorFor(await addUser({ email: "ada@example.org", name: "Ada Admin", appRole: "admin" }));
+    expect(await sendMessage(admin, sam, edited())).toMatchObject({ ok: true, data: { status: "sent" } });
+    expect((await messages())[0]).toMatchObject({ sentBy: admin.userId, replyTo: "ada@example.org" });
+  });
+
+  it("AD-25: the send happened but its settle failed: ok with status sending, row stays Sending, logged with ids only", async () => {
+    const { hm, sam } = await setup();
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    history.failNext = true;
+    const result = await sendMessage(hm, sam, edited());
+    expect(result).toMatchObject({ ok: true, data: { status: "sending" } });
+    if (!result.ok) return;
+    expect((await messages())[0]).toMatchObject({ status: "sending", sentAt: null });
+    expect(await captured()).toHaveLength(1);
+    expect(log).toHaveBeenCalledWith("message.settle_failed", { messageId: result.data.messageId, error: "Error" });
+    expect(JSON.stringify(log.mock.calls)).not.toContain("example.org");
   });
 
   it("E05-REQ-40, D7: an interviewer is refused send, retry and draft (recorded) and still sees the messages", async () => {
     const { hm, chad, sam } = await setup();
-    const sent = await sendMessage(hm, sam, edited);
+    const sent = await sendMessage(hm, sam, edited());
     if (!sent.ok) throw new Error("send failed");
 
-    expect(await sendMessage(chad, sam, edited)).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    expect(await sendMessage(chad, sam, edited())).toMatchObject({ ok: false, error: { code: "forbidden" } });
     expect(await retryMessage(chad, sent.data.messageId)).toMatchObject({ ok: false, error: { code: "forbidden" } });
     expect(await draftMessage(chad, sam, APPLICATION_UPDATE)).toMatchObject({ ok: false, error: { code: "forbidden" } });
     const refused = (await auditEvents()).filter((e) => e.outcome === "refused");
@@ -295,14 +399,14 @@ describe("messages", () => {
 
     const list = await listMessages(chad, sam);
     expect(list).toEqual([
-      expect.objectContaining({ id: sent.data.messageId, kind: "update", subject: edited.subject, body: edited.body, status: "sent", senderName: "Justin Wilke", toEmail: "sam@example.org" }),
+      expect.objectContaining({ id: sent.data.messageId, kind: "update", subject: EDITED.subject, body: EDITED.body, status: "sent", senderName: "Justin Wilke", toEmail: "sam@example.org" }),
     ]);
   });
 
   it("E05-REQ-13: messages newest first with kind, subject, status, sender and time", async () => {
     const { hm, sam } = await setup();
-    await sendMessage(hm, sam, { ...edited, subject: "First" });
-    await sendMessage(hm, sam, { ...edited, subject: "Second", kind: "decision" });
+    await sendMessage(hm, sam, { ...edited(), subject: "First" });
+    await sendMessage(hm, sam, { ...edited(), subject: "Second", kind: "decision" });
     const list = await listMessages(hm, sam);
     expect(list.map((m) => [m.subject, m.kind, m.status, m.senderName])).toEqual([
       ["Second", "decision", "sent", "Justin Wilke"],
@@ -317,7 +421,7 @@ describe("messages", () => {
       await getDb().update(user).set({ appRole: "interviewer" }).where(eq(user.id, hmRow.id));
       return { id: "provider-1" };
     };
-    expect(await sendMessage(hm, sam, edited)).toMatchObject({ ok: true, data: { status: "sent" } });
+    expect(await sendMessage(hm, sam, edited())).toMatchObject({ ok: true, data: { status: "sent" } });
     expect((await messages())[0]).toMatchObject({ status: "sent", providerId: "provider-1" });
     const [delivered] = (await auditEvents()).filter((e) => e.action === "message.delivered");
     expect(delivered).toMatchObject({ actorUserId: hm.userId, outcome: "allowed" });
@@ -440,6 +544,32 @@ describe("E04 contract: queueSystemMessageTx (system sends in the caller's trans
       error: { code: "invalid_input", message: "This message held a personal link. Send a new one instead." },
     });
     expect(await captured()).toHaveLength(0);
+  });
+
+  it("a subject or body out of bounds throws SystemMessageInputError before any SQL; the caller's transaction goes on", async () => {
+    const { sam } = await setup();
+    const bad = [
+      { subject: "", body: "x" },
+      { subject: "x".repeat(201), body: "x" },
+      { subject: "Line\nbreak", body: "x" },
+      { subject: "x", body: "y".repeat(10_001) },
+      { subject: "x", body: "   " },
+    ];
+    for (const b of bad) {
+      await getDb().transaction(async (tx) => {
+        await expect(queueSystemMessageTx(tx, COMMS_ACTOR, { applicationId: sam, kind: "acknowledgment", ...b })).rejects.toBeInstanceOf(SystemMessageInputError);
+        // The transaction is not aborted: the next statement runs.
+        await tx.execute(sql`select 1`);
+      });
+    }
+    // A short link hidden as "[personal link]" can push the stored body over the limit.
+    await getDb().transaction(async (tx) => {
+      await expect(
+        queueSystemMessageTx(tx, COMMS_ACTOR, { applicationId: sam, kind: "applicant_link", subject: "x", body: `${"y".repeat(9_995)}LINK`, redact: ["LINK"] }),
+      ).rejects.toBeInstanceOf(SystemMessageInputError);
+      await tx.execute(sql`select 1`);
+    });
+    expect(await messages()).toHaveLength(0);
   });
 
   it("withAccess still refuses the comms system actor", async () => {

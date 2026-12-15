@@ -16,7 +16,7 @@ const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-seri
 export function bodyHtml(body: string): string {
   return body
     .replace(/\r\n?/g, "\n")
-    .split(/\n[ \t]*\n+/)
+    .split(/\n(?:[ \t]*\n)+/)
     .map((p) => p.replace(/^\n+|\n+$/g, ""))
     .filter((p) => p.trim() !== "")
     .map((p) => `<p style="font-size:16px;line-height:1.5;margin:0 0 16px;">${escapeHtml(p).replace(/\n/g, "<br>")}</p>`)

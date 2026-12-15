@@ -37,7 +37,7 @@ export type SendResult = ActionResult<{ status: MessageStatus }>;
 /** E05-REQ-01..11: Send. A failed send is ok with status `failed`. */
 export async function sendMessageAction(
   applicationId: string,
-  input: { templateId: string | null; kind: string; subject: string; body: string },
+  input: { messageId: string; templateId: string | null; kind: string; subject: string; body: string },
 ): Promise<SendResult> {
   const who = await actor();
   const result = await guarded(() => sendMessage(who, applicationId, input));

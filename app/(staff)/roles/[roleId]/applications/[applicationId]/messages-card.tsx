@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
+import { v7 as uuidv7 } from "uuid";
 import type { MessageItem, TemplateOption } from "@/src/access/messages";
 import { messageFailureText, messageKindLabel, messageStatusLabel, type MessageStatus, type SendableMessageKind } from "@/src/comms/model";
 import { formatDayTime } from "../../../../format";
@@ -54,7 +55,7 @@ export function MessagesCard({
         </p>
       ) : !canSend ? (
         <p className="mt-2 text-sm text-[#6d6a66]" data-testid="messages-not-sender">
-          Only the hiring manager sends messages.
+          Only hiring managers and admins send messages.
         </p>
       ) : null}
       {messages.length === 0 ? (
@@ -97,7 +98,7 @@ function MessageRow({ message: m, canSend }: { message: MessageItem; canSend: bo
         return;
       }
       if (!result.ok) setError(result.error.message);
-      else announceSaved(result.data.status === "sent" ? "Message sent" : "Message failed to send");
+      else announceSaved(STATUS_ANNOUNCEMENT[result.data.status]);
     });
   }
 
@@ -113,9 +114,14 @@ function MessageRow({ message: m, canSend }: { message: MessageItem; canSend: bo
         </span>
       </div>
       <p className="mt-1 text-[13px] font-semibold text-[#6d6a66]">
-        {m.senderName ?? "Sent automatically"} · <span className="tabular-nums">{formatDayTime(m.sentAt ?? m.createdAt)}</span> · to {m.toEmail}
+        {m.senderName ?? (m.status === "sent" ? "Sent automatically" : "Automatic message")} · <span className="tabular-nums">{formatDayTime(m.sentAt ?? m.createdAt)}</span> · to {m.toEmail}
       </p>
       {m.status === "failed" && m.failure ? <p className="mt-1 text-sm">{messageFailureText(m.failure)}</p> : null}
+      {m.unconfirmed ? (
+        <p className="mt-1 text-sm" data-testid="message-unconfirmed">
+          Not confirmed — it may not have been sent.
+        </p>
+      ) : null}
       {m.redacted && m.status !== "sent" ? <p className="mt-1 text-sm text-[#6d6a66]">This message held a personal link, so it can&apos;t be sent again.</p> : null}
       <div className="mt-1 flex flex-wrap items-center gap-2">
         <button
@@ -147,7 +153,14 @@ function MessageRow({ message: m, canSend }: { message: MessageItem; canSend: bo
   );
 }
 
-type Fields = { subject?: string; body?: string; kind?: string };
+/** What the saved message says after a send or a retry. */
+const STATUS_ANNOUNCEMENT: Record<MessageStatus, string> = {
+  sent: "Message sent",
+  failed: "Message failed to send",
+  sending: "Message recorded; sending not confirmed yet",
+};
+
+type Fields = { subject?: string; body?: string; kind?: string; templateId?: string; messageId?: string };
 
 /** E05-UJ-1: template → server-filled draft → edit → Send. Send is disabled while it runs (no double send). */
 function SendMessageDialog({
@@ -163,7 +176,12 @@ function SendMessageDialog({
   templates: TemplateOption[];
   email: string;
 }) {
+  // One id per opened dialog: a second Send of it records and sends nothing new.
+  const [messageId] = useState(() => uuidv7());
   const [templateId, setTemplateId] = useState("");
+  const current = useRef("");
+  // The subject and body as the last draft filled them: anything else is the person's own edit.
+  const drafted = useRef({ subject: "", body: "" });
   const [kind, setKind] = useState<SendableMessageKind>("update");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
@@ -173,22 +191,31 @@ function SendMessageDialog({
   const [sending, startSending] = useTransition();
 
   function choose(next: string) {
+    const edited = subject !== drafted.current.subject || body !== drafted.current.body;
+    if (next && edited && (subject.trim() || body.trim()) && !window.confirm("Replace your changes with this template?")) return;
+    current.current = next;
     setTemplateId(next);
     setError(null);
     setFields({});
     if (!next) return;
     startLoading(async () => {
+      const failed = (message: string) => {
+        if (current.current !== next) return;
+        current.current = "";
+        setTemplateId("");
+        setError(message);
+      };
       try {
         const result = await draftMessageAction(applicationId, next);
-        if (!result.ok) {
-          setError(result.error.message);
-          return;
-        }
+        // A late answer for a template no longer chosen is ignored.
+        if (current.current !== next) return;
+        if (!result.ok) return failed(result.error.message);
+        drafted.current = { subject: result.data.subject, body: result.data.body };
         setKind(result.data.kind);
         setSubject(result.data.subject);
         setBody(result.data.body);
       } catch {
-        setError(CONNECTION);
+        failed(CONNECTION);
       }
     });
   }
@@ -199,25 +226,26 @@ function SendMessageDialog({
     startSending(async () => {
       let result: SendResult;
       try {
-        result = await sendMessageAction(applicationId, { templateId: templateId || null, kind, subject, body });
+        result = await sendMessageAction(applicationId, { messageId, templateId: templateId || null, kind, subject, body });
       } catch {
         setError(CONNECTION);
         return;
       }
       if (result.ok) {
         onClose();
-        announceSaved(result.data.status === "sent" ? "Message sent" : result.data.status === "failed" ? "Message failed to send" : "Message sending");
+        announceSaved(STATUS_ANNOUNCEMENT[result.data.status]);
       } else {
-        const f = result.error.fields ?? {};
+        const f: Fields = result.error.fields ?? {};
         setFields(f);
-        setError(f.subject || f.body ? null : result.error.message);
+        // A field without its own place on the form (kind, template, id) shows its message in the box.
+        setError(f.subject || f.body ? null : (f.kind ?? f.templateId ?? f.messageId ?? result.error.message));
       }
     });
   }
 
   const busy = loading || sending;
   return (
-    <Dialog open={open} onClose={onClose} title="Send message" testId="send-message-dialog">
+    <Dialog open={open} onClose={() => (sending ? undefined : onClose())} title="Send message" testId="send-message-dialog">
       <form
         className="flex flex-col gap-3"
         onSubmit={(e) => {
@@ -275,6 +303,7 @@ function SendMessageDialog({
           <textarea
             id="message-body"
             rows={10}
+            maxLength={10000}
             className={inputClass}
             value={body}
             disabled={loading}
@@ -286,7 +315,7 @@ function SendMessageDialog({
         </div>
         {error ? <ErrorBox>{error}</ErrorBox> : null}
         <div className="flex justify-end gap-2">
-          <button type="button" className={textButton} onClick={onClose}>
+          <button type="button" className={textButton} disabled={sending} onClick={onClose}>
             Cancel
           </button>
           <button type="submit" className={primaryButton} disabled={busy || subject.trim() === "" || body.trim() === ""}>
