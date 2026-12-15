@@ -66,7 +66,7 @@ export function RecordsCard({
       ) : (
         <p className="mt-1 text-sm text-[#6d6a66]">
           {retention.kind === "dated"
-            ? "Purged after this date unless a legal hold covers it."
+            ? "Purged on or soon after this date, unless a legal hold covers it."
             : "The retention clock starts when the role is marked Filled or Closed."}
         </p>
       )}

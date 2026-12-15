@@ -1,5 +1,5 @@
 {
-  "id": "c9cd3c7f-199a-4f5e-b219-4a8fd8b9f994",
+  "id": "de1e5ded-e734-4537-9777-9c4232f2aa52",
   "prevId": "1590073f-76e7-4380-a048-00f4a3cf456b",
   "version": "7",
   "dialect": "postgresql",
@@ -1408,6 +1408,144 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.application_vote": {
+      "name": "application_vote",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "application_id": {
+          "name": "application_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "body": {
+          "name": "body",
+          "type": "vote_body",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "vote_outcome",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "decided_on": {
+          "name": "decided_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "correction_reason": {
+          "name": "correction_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "recorded_by": {
+          "name": "recorded_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recorded_at": {
+          "name": "recorded_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "application_vote_application_body_recorded_idx": {
+          "name": "application_vote_application_body_recorded_idx",
+          "columns": [
+            {
+              "expression": "application_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "body",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "recorded_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "application_vote_application_id_application_id_fk": {
+          "name": "application_vote_application_id_application_id_fk",
+          "tableFrom": "application_vote",
+          "tableTo": "application",
+          "columnsFrom": [
+            "application_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "application_vote_recorded_by_user_id_fk": {
+          "name": "application_vote_recorded_by_user_id_fk",
+          "tableFrom": "application_vote",
+          "tableTo": "user",
+          "columnsFrom": [
+            "recorded_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "application_vote_outcome_for_body": {
+          "name": "application_vote_outcome_for_body",
+          "value": "(\"application_vote\".\"body\" = 'committee' and \"application_vote\".\"outcome\" in ('recommended', 'declined')) or (\"application_vote\".\"body\" = 'consistory' and \"application_vote\".\"outcome\" in ('approved', 'declined'))"
+        },
+        "application_vote_note_length": {
+          "name": "application_vote_note_length",
+          "value": "\"application_vote\".\"note\" is null or char_length(\"application_vote\".\"note\") <= 2000"
+        },
+        "application_vote_correction_reason_length": {
+          "name": "application_vote_correction_reason_length",
+          "value": "\"application_vote\".\"correction_reason\" is null or char_length(\"application_vote\".\"correction_reason\") between 1 and 500"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.assessment_result": {
       "name": "assessment_result",
       "schema": "",
@@ -1806,6 +1944,140 @@
       },
       "isRLSEnabled": false
     },
+    "public.committee_feedback": {
+      "name": "committee_feedback",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "application_id": {
+          "name": "application_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "received_on": {
+          "name": "received_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recorded_by": {
+          "name": "recorded_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recorded_at": {
+          "name": "recorded_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "committee_feedback_application_id_idx": {
+          "name": "committee_feedback_application_id_idx",
+          "columns": [
+            {
+              "expression": "application_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "committee_feedback_application_id_application_id_fk": {
+          "name": "committee_feedback_application_id_application_id_fk",
+          "tableFrom": "committee_feedback",
+          "tableTo": "application",
+          "columnsFrom": [
+            "application_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "committee_feedback_recorded_by_user_id_fk": {
+          "name": "committee_feedback_recorded_by_user_id_fk",
+          "tableFrom": "committee_feedback",
+          "tableTo": "user",
+          "columnsFrom": [
+            "recorded_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "committee_feedback_updated_by_user_id_fk": {
+          "name": "committee_feedback_updated_by_user_id_fk",
+          "tableFrom": "committee_feedback",
+          "tableTo": "user",
+          "columnsFrom": [
+            "updated_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "committee_feedback_source_length": {
+          "name": "committee_feedback_source_length",
+          "value": "char_length(\"committee_feedback\".\"source\") between 1 and 120"
+        },
+        "committee_feedback_body_length": {
+          "name": "committee_feedback_body_length",
+          "value": "char_length(\"committee_feedback\".\"body\") between 1 and 5000"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.intake_attempt": {
       "name": "intake_attempt",
       "schema": "",
@@ -1888,167 +2160,6 @@
         "intake_attempt_kind_allowed": {
           "name": "intake_attempt_kind_allowed",
           "value": "\"intake_attempt\".\"kind\" in ('apply', 'link_again', 'refused', 'share_link_miss', 'share_link_name', 'share_link_open')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.legal_hold": {
-      "name": "legal_hold",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "person_id": {
-          "name": "person_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "role_id": {
-          "name": "role_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reason": {
-          "name": "reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "placed_by": {
-          "name": "placed_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "placed_at": {
-          "name": "placed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "released_by": {
-          "name": "released_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "released_at": {
-          "name": "released_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "legal_hold_active_person_idx": {
-          "name": "legal_hold_active_person_idx",
-          "columns": [
-            {
-              "expression": "person_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"legal_hold\".\"released_at\" is null and \"legal_hold\".\"person_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "legal_hold_active_role_idx": {
-          "name": "legal_hold_active_role_idx",
-          "columns": [
-            {
-              "expression": "role_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"legal_hold\".\"released_at\" is null and \"legal_hold\".\"role_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "legal_hold_person_id_person_id_fk": {
-          "name": "legal_hold_person_id_person_id_fk",
-          "tableFrom": "legal_hold",
-          "tableTo": "person",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "legal_hold_role_id_role_id_fk": {
-          "name": "legal_hold_role_id_role_id_fk",
-          "tableFrom": "legal_hold",
-          "tableTo": "role",
-          "columnsFrom": [
-            "role_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "legal_hold_placed_by_user_id_fk": {
-          "name": "legal_hold_placed_by_user_id_fk",
-          "tableFrom": "legal_hold",
-          "tableTo": "user",
-          "columnsFrom": [
-            "placed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "legal_hold_released_by_user_id_fk": {
-          "name": "legal_hold_released_by_user_id_fk",
-          "tableFrom": "legal_hold",
-          "tableTo": "user",
-          "columnsFrom": [
-            "released_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "legal_hold_one_scope": {
-          "name": "legal_hold_one_scope",
-          "value": "(\"legal_hold\".\"person_id\" is null) <> (\"legal_hold\".\"role_id\" is null)"
-        },
-        "legal_hold_reason_length": {
-          "name": "legal_hold_reason_length",
-          "value": "char_length(\"legal_hold\".\"reason\") between 1 and 1000"
-        },
-        "legal_hold_released_together": {
-          "name": "legal_hold_released_together",
-          "value": "(\"legal_hold\".\"released_at\" is null) = (\"legal_hold\".\"released_by\" is null)"
         }
       },
       "isRLSEnabled": false
@@ -3546,6 +3657,23 @@
         "on_hold",
         "filled",
         "closed"
+      ]
+    },
+    "public.vote_body": {
+      "name": "vote_body",
+      "schema": "public",
+      "values": [
+        "committee",
+        "consistory"
+      ]
+    },
+    "public.vote_outcome": {
+      "name": "vote_outcome",
+      "schema": "public",
+      "values": [
+        "recommended",
+        "approved",
+        "declined"
       ]
     },
     "public.contact_way": {

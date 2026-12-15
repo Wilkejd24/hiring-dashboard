@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { v7 as uuidv7 } from "uuid";
 import { application, legalHold, role } from "@/src/hiring/schema";
@@ -117,6 +117,17 @@ describe("retention clock (SQL agrees with TS)", () => {
     expect(byId.get(ids.Eve)).toEqual(d("2027-06-01T12:00:00Z"));
     expect(byId.get(ids.Fay)).toBeNull();
     expect(byId.get(ids.Gus)).toEqual(d("2029-02-28T23:30:00Z"));
+  });
+
+  it("review: the SQL dates don't depend on the session time zone", async () => {
+    await seed();
+    for (const zone of ["America/Chicago", "Pacific/Kiritimati"]) {
+      const rows = await getDb().transaction(async (tx) => {
+        await tx.execute(sql.raw(`SET LOCAL TIME ZONE '${zone}'`));
+        return applicationRetentionRowsTx(tx);
+      });
+      for (const row of rows) expect(row.purgeOn, `${zone} ${row.id}`).toEqual(effectivePurgeDate(row));
+    }
   });
 
   it("E06-REQ-15: the due list holds unheld applications due within 30 days or past, soonest first", async () => {
