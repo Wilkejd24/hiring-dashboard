@@ -5,6 +5,8 @@ import { stageLabelText } from "@/src/hiring/setup-definition";
 import { dayCount, formatChurchDate, formatDay } from "../../format";
 import { NeedsYouChip, NO_CONTACT_CHIP, OutcomeBadge, RatingBadge, StageName } from "../badges";
 import { ColumnsShell } from "./columns-shell";
+import { RowCheck, SelectionBar, type ActiveLink } from "./selection";
+import type { PickableCandidate } from "./share-links-card";
 
 /**
  * Story 7.4 (E07-REQ-69..73): the role page's candidate list. One table: below
@@ -46,6 +48,7 @@ export function CandidateList({
   contactOf,
   votesOf,
   needsOf,
+  share = null,
 }: {
   roleId: string;
   roleTitle: string;
@@ -59,6 +62,8 @@ export function CandidateList({
   contactOf: (a: ApplicationListItem) => LastContact | undefined;
   votesOf: (a: ApplicationListItem) => CurrentVotes | undefined;
   needsOf: (a: ApplicationListItem) => NeedsYouReason[] | undefined;
+  /** Story 7.15: set for users who can share (`share_link.manage`) on an Open or On hold role. */
+  share?: { candidates: PickableCandidate[]; links: ActiveLink[] } | null;
 }) {
   return (
     <ColumnsShell>
@@ -97,7 +102,8 @@ export function CandidateList({
                   className={`relative border-b border-alabaster last:border-b-0 max-[759px]:grid max-[759px]:grid-cols-[minmax(0,1fr)_auto] max-[759px]:items-center max-[759px]:gap-x-3 max-[759px]:gap-y-1 max-[759px]:px-3 max-[759px]:py-3 ${a.outcome ? "text-[#6d6a66]" : ""}`}
                   data-testid="candidate-row"
                 >
-                  <td className="px-3 py-3 max-[759px]:p-0">
+                  <td className="flex items-center gap-1 px-3 py-3 max-[759px]:p-0">
+                    {share && a.outcome === null ? <RowCheck id={a.id} name={a.name} /> : null}
                     <Link
                       href={`/roles/${roleId}/applications/${a.id}`}
                       className="font-bold text-espresso underline-offset-4 hover:underline max-[759px]:after:absolute max-[759px]:after:inset-0"
@@ -159,6 +165,7 @@ export function CandidateList({
         </table>
         {rows.length === 0 ? <p className="px-3 py-4 text-sm text-[#6d6a66]">No candidates match this filter.</p> : null}
       </div>
+      {share ? <SelectionBar roleId={roleId} candidates={share.candidates} links={share.links} /> : null}
     </ColumnsShell>
   );
 }
