@@ -22,6 +22,7 @@ import {
   createRole,
   saveStages,
   updateRole,
+  updateRolePublic,
 } from "@/src/access/roles";
 import { checkDocumentFile } from "@/src/core/document-types";
 import { fieldErrors } from "@/src/core/errors";
@@ -103,6 +104,23 @@ export async function updateRoleAction(
       title: text(formData, "title") ?? "",
       ministerial: checked(formData, "ministerial"),
       worksWithMinors: checked(formData, "worksWithMinors"),
+    }),
+  );
+  if (result.ok) revalidateHiring();
+  return bare(result);
+}
+
+/** E04-REQ-01: the Setup tab's "Online applications" card. */
+export async function updateRolePublicAction(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const roleId = text(formData, "roleId") ?? "";
+  const who = await actor();
+  const result = await guarded(() =>
+    updateRolePublic(who, roleId, {
+      publicDescription: text(formData, "publicDescription") ?? "",
+      takesApplications: checked(formData, "takesApplications"),
     }),
   );
   if (result.ok) revalidateHiring();

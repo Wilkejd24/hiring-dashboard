@@ -1,0 +1,77 @@
+# Build order is table order. Adopted from the epic PRD's story slice map. Each story builds on the previous one's branch.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Apply for an open role"
+description = "A candidate finds an open role on /jobs, applies on a phone with a resume and sees 'check your email'; the hiring manager sees the Applied candidate with the resume. Spam controls: Turnstile, honeypot, rate limits."
+verify = "On the deployed preview, in Safari on a phone, apply to a test role with a resume: the confirmation shows and the candidate is in the role as Applied with the resume; applying again with the same email creates nothing."
+covers = ["E04-REQ-01", "E04-REQ-02", "E04-REQ-03", "E04-REQ-04", "E04-REQ-05", "E04-REQ-06", "E04-REQ-07", "E04-REQ-08", "E04-REQ-09", "E04-REQ-10", "E04-REQ-11", "E04-REQ-12", "E04-REQ-13", "E04-REQ-14", "E04-REQ-38", "E04-REQ-39", "E04-REQ-40"]
+okrs = ["OKR-3"]
+invariants = ["INV-3", "INV-4", "INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-application-and-candidate-steps/prd-epic-application-and-candidate-steps/prd-epic-application-and-candidate-steps.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-application-and-candidate-steps/arch-epic-application-and-candidate-steps/arch-epic-application-and-candidate-steps.md", "_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md", "docs/brand/DESIGN.md"]
+after = []
+hitl = true
+risk = "high"
+refine = true
+plan_checkpoint = false
+
+[[entry]]
+id = 2
+type = "story"
+title = "The applicant's own page"
+description = "Each application gets a personal link to the applicant's own page (emailed through Epic 5's comms); the link can be re-sent and dies 30 days after the decision."
+verify = "On the deployed preview, open the emailed personal link: the page shows the role and steps and the address bar no longer holds the token; 'Email me my link again' sends a new link and the old one is refused."
+covers = ["E04-REQ-17", "E04-REQ-18", "E04-REQ-19", "E04-REQ-20", "E04-REQ-21", "E04-REQ-38", "E04-REQ-40"]
+okrs = []
+invariants = ["INV-3", "INV-8", "INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-application-and-candidate-steps/prd-epic-application-and-candidate-steps/prd-epic-application-and-candidate-steps.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-application-and-candidate-steps/arch-epic-application-and-candidate-steps/arch-epic-application-and-candidate-steps.md", "_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md", "docs/brand/DESIGN.md"]
+after = [1]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Role steps and the questionnaire"
+description = "The hiring manager sets a role's steps and form questions (versioned), the apply page lists the steps, the hiring manager sends the questionnaire and the applicant answers it on their page."
+verify = "On the deployed preview, add a questionnaire and two form questions to a test role, apply, send the questionnaire, answer it on the personal page, and read the answers on the profile."
+covers = ["E04-REQ-04", "E04-REQ-22", "E04-REQ-23", "E04-REQ-24", "E04-REQ-26", "E04-REQ-27", "E04-REQ-28", "E04-REQ-29", "E04-REQ-30", "E04-REQ-31", "E04-REQ-32", "E04-REQ-36", "E04-REQ-37", "E04-REQ-38", "E04-REQ-39", "E04-REQ-40"]
+okrs = ["OKR-3"]
+invariants = ["INV-4", "INV-8", "INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-application-and-candidate-steps/prd-epic-application-and-candidate-steps/prd-epic-application-and-candidate-steps.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-application-and-candidate-steps/arch-epic-application-and-candidate-steps/arch-epic-application-and-candidate-steps.md", "_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md", "docs/brand/DESIGN.md"]
+after = [2]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Intro video and assessments"
+description = "The applicant sends an intro video link and records any of the fixed five assessments (Enneagram, DISC, Working Genius, CliftonStrengths, Other; all optional) on the form or as a step; the hiring manager records or corrects results."
+verify = "On the deployed preview, a test role has video and assessment steps; apply with an Enneagram type, send both steps, submit a Loom link and CliftonStrengths top 5 with a PDF, and read all of it on the profile."
+covers = ["E04-REQ-25", "E04-REQ-33", "E04-REQ-34", "E04-REQ-35", "E04-REQ-36", "E04-REQ-37", "E04-REQ-38", "E04-REQ-39", "E04-REQ-40"]
+okrs = ["OKR-3"]
+invariants = ["INV-8", "INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-application-and-candidate-steps/prd-epic-application-and-candidate-steps/prd-epic-application-and-candidate-steps.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-application-and-candidate-steps/arch-epic-application-and-candidate-steps/arch-epic-application-and-candidate-steps.md", "_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md", "docs/brand/DESIGN.md"]
+after = [3]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 5
+type = "story"
+title = "Acknowledgment"
+description = "Every application gets an acknowledgment within a minute, with the role, what happens next and the personal link, sent and recorded through Epic 5's comms (story 5.1). A failed send shows on the profile."
+verify = "On the deployed preview, apply to a test role: the acknowledgment arrives within a minute with a working personal link; the profile shows it sent."
+covers = ["E04-REQ-15", "E04-REQ-16", "E04-REQ-38", "E04-REQ-40"]
+okrs = ["OKR-1"]
+invariants = ["INV-8", "INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-application-and-candidate-steps/prd-epic-application-and-candidate-steps/prd-epic-application-and-candidate-steps.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-application-and-candidate-steps/arch-epic-application-and-candidate-steps/arch-epic-application-and-candidate-steps.md", "_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md", "docs/brand/DESIGN.md"]
+after = [4]
+hitl = false
+risk = "medium"
+refine = true

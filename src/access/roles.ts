@@ -11,8 +11,10 @@ import {
   listRolesTx,
   roleDetailsSchema,
   roleIdSchema,
+  rolePublicSchema,
   roleStatusChangeSchema,
   saveStagesTx,
+  updateRolePublicTx,
   updateRoleTx,
   type RoleDetail,
   type RoleListItem,
@@ -156,6 +158,46 @@ export async function updateRole(actor: Actor | null, roleId: string, input: unk
       { permission: "role.manage", action: "role.updated", record: { type: "role", id: roleId }, details: (r) => ({ fields: r.fields }) },
       async (tx) => {
         const change = await updateRoleTx(tx, roleId, parsed.data);
+        if (!change) return null;
+        if (!change.changed) {
+          unchanged = change.role;
+          return null;
+        }
+        return { role: change.role, fields: change.fields };
+      },
+    );
+    if (result) return ok(result.role);
+    return unchanged ? ok(unchanged) : fail("not_found", ROLE_NOT_FOUND);
+  } catch (error) {
+    return hiringResult(error);
+  }
+}
+
+/**
+ * E04-REQ-01: the role's public description and "Take applications online"
+ * (Setup tab, "Online applications"), except on Filled roles. Needs
+ * `role.manage`: an interviewer is refused and the refusal recorded
+ * (E04-REQ-39). Event `role.updated` with the changed field names only,
+ * never the description. Saving the same values records nothing.
+ */
+export async function updateRolePublic(actor: Actor | null, roleId: string, input: unknown): Promise<ActionResult<RoleSummary>> {
+  const refused = await permissionFirst<RoleSummary>(actor, "role.manage", "role.updated", { type: "role", id: roleId });
+  if (refused) return refused;
+  const parsed = rolePublicSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  if (!roleIdSchema.safeParse(roleId).success) return fail("not_found", ROLE_NOT_FOUND);
+  try {
+    let unchanged: RoleSummary | null = null;
+    const result = await withAccess<{ role: RoleSummary; fields: string[] } | null>(
+      actor,
+      {
+        permission: "role.manage",
+        action: "role.updated",
+        record: { type: "role", id: roleId },
+        details: (r) => ({ fields: r.fields, takesApplications: r.role.takesApplications }),
+      },
+      async (tx) => {
+        const change = await updateRolePublicTx(tx, roleId, parsed.data);
         if (!change) return null;
         if (!change.changed) {
           unchanged = change.role;

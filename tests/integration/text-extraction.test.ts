@@ -476,7 +476,7 @@ describe("the text sweep route and its job token", () => {
     const response = await post(`Bearer ${await signJobToken("text_sweep", new Date())}`);
     expect(response.status).toBe(200);
     const body = await response.json();
-    expect(body).toEqual({ extracted: 1, statuses: ["searchable"] });
+    expect(body).toEqual({ extracted: 1, statuses: ["searchable"], intakeAttemptsPruned: 0 });
     expect(await textRow(id)).toMatchObject({ status: "searchable", attempts: 1 });
   });
 

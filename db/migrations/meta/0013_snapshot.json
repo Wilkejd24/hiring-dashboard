@@ -1,5 +1,5 @@
 {
-  "id": "5fc46045-2885-424f-a88b-5ff093dcf9c3",
+  "id": "2528e0f8-d53c-42a5-be43-77f58ae81bd7",
   "prevId": "57570700-2a44-43e5-b3c0-aa104856f89c",
   "version": "7",
   "dialect": "postgresql",
@@ -1265,43 +1265,25 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.candidate_writeup": {
-      "name": "candidate_writeup",
+    "public.intake_attempt": {
+      "name": "intake_attempt",
       "schema": "",
       "columns": {
-        "application_id": {
-          "name": "application_id",
+        "id": {
+          "name": "id",
           "type": "uuid",
           "primaryKey": true,
           "notNull": true
         },
-        "summary": {
-          "name": "summary",
+        "kind": {
+          "name": "kind",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "strengths": {
-          "name": "strengths",
+        "key_hash": {
+          "name": "key_hash",
           "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "concerns": {
-          "name": "concerns",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "questions": {
-          "name": "questions",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
           "primaryKey": false,
           "notNull": true
         },
@@ -1311,73 +1293,60 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_by": {
-          "name": "updated_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
         }
       },
-      "indexes": {},
-      "foreignKeys": {
-        "candidate_writeup_application_id_application_id_fk": {
-          "name": "candidate_writeup_application_id_application_id_fk",
-          "tableFrom": "candidate_writeup",
-          "tableTo": "application",
-          "columnsFrom": [
-            "application_id"
+      "indexes": {
+        "intake_attempt_kind_key_created_idx": {
+          "name": "intake_attempt_kind_key_created_idx",
+          "columns": [
+            {
+              "expression": "kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "key_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
           ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
-        "candidate_writeup_updated_by_user_id_fk": {
-          "name": "candidate_writeup_updated_by_user_id_fk",
-          "tableFrom": "candidate_writeup",
-          "tableTo": "user",
-          "columnsFrom": [
-            "updated_by"
+        "intake_attempt_created_idx": {
+          "name": "intake_attempt_created_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
           ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "candidate_writeup_version_positive": {
-          "name": "candidate_writeup_version_positive",
-          "value": "\"candidate_writeup\".\"version\" >= 1"
-        },
-        "candidate_writeup_summary_length": {
-          "name": "candidate_writeup_summary_length",
-          "value": "char_length(\"candidate_writeup\".\"summary\") <= 10000"
-        },
-        "candidate_writeup_strengths_length": {
-          "name": "candidate_writeup_strengths_length",
-          "value": "char_length(\"candidate_writeup\".\"strengths\") <= 10000"
-        },
-        "candidate_writeup_concerns_length": {
-          "name": "candidate_writeup_concerns_length",
-          "value": "char_length(\"candidate_writeup\".\"concerns\") <= 10000"
-        },
-        "candidate_writeup_questions_length": {
-          "name": "candidate_writeup_questions_length",
-          "value": "char_length(\"candidate_writeup\".\"questions\") <= 10000"
+        "intake_attempt_kind_allowed": {
+          "name": "intake_attempt_kind_allowed",
+          "value": "\"intake_attempt\".\"kind\" in ('apply', 'link_again', 'refused')"
         }
       },
       "isRLSEnabled": false
@@ -1568,6 +1537,19 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false
+        },
+        "public_description": {
+          "name": "public_description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "takes_applications": {
+          "name": "takes_applications",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "created_by": {
           "name": "created_by",
@@ -2126,13 +2108,10 @@
         "message_sent",
         "message_failed",
         "contact_logged",
-        "writeup_updated",
-        "writeup_drafted_ai",
-        "shared",
-        "unshared",
-        "committee_feedback_added",
-        "vote_recorded",
-        "vote_corrected"
+        "step_sent",
+        "step_submitted",
+        "step_reopened",
+        "assessment_recorded"
       ]
     },
     "public.application_origin": {

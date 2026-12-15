@@ -22,3 +22,6 @@ LAUNCH_CHECK_DATE=
 # FILE_STORE_DIR=.data/files
 # Local only: Draft with AI answers with fixed texts instead of calling the API. Never set when deployed.
 # AI_DRAFT_TRANSPORT=fake
+# Cloudflare Turnstile for the public apply form. Leave empty locally: the bot check is skipped.
+TURNSTILE_SECRET_KEY=
+TURNSTILE_SITE_KEY=

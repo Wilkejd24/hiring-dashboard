@@ -21,4 +21,8 @@ interface CloudflareEnv {
   GOOGLE_VISION_API_KEY?: string;
   /** Anthropic API key for Draft with AI (AD-32). Read only by src/platform/ai.ts. Unset: the button is hidden. */
   ANTHROPIC_API_KEY?: string;
+  /** Cloudflare Turnstile secret for the public apply form (AD-E4-4). Unset: the bot check is skipped. */
+  TURNSTILE_SECRET_KEY?: string;
+  /** Turnstile site key (public), shown in the apply page's widget. */
+  TURNSTILE_SITE_KEY?: string;
 }

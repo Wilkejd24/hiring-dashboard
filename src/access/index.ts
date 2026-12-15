@@ -27,12 +27,21 @@ export type UserActor = {
  * no permission, so `withAccess` refuses it; its events are written by
  * `recordSystemEvent` with no user and `details.actor: "system"`.
  */
-export type SystemActor = { kind: "system"; job: "text_extraction" | "comms" };
+export type SystemActor = { kind: "system"; job: "text_extraction" | "comms" | "intake_prune" };
+
+/**
+ * Someone not signed in using the public application form (AD-E4-1). It
+ * holds no permission, so `withAccess` refuses it; its events are written by
+ * `withPublicIntake` (src/access/public.ts) with no user and `details.actor: "public"`.
+ */
+export type PublicActor = { kind: "public" };
 
 /** Who is acting. */
-export type Actor = UserActor | SystemActor;
+export type Actor = UserActor | SystemActor | PublicActor;
 
 export const TEXT_EXTRACTION_ACTOR: SystemActor = { kind: "system", job: "text_extraction" };
+export const INTAKE_PRUNE_ACTOR: SystemActor = { kind: "system", job: "intake_prune" };
+export const PUBLIC_ACTOR: PublicActor = { kind: "public" };
 /** E04's automatic sends through Comms (`queueSystemMessageTx`). */
 export const COMMS_ACTOR: SystemActor = { kind: "system", job: "comms" };
 
@@ -93,7 +102,7 @@ async function recordRefusal(
   const id = typeof request.record.id === "string" ? request.record.id : null;
   const details: Record<string, unknown> = { permission: request.permission };
   if (rule) details.rule = rule;
-  if (actor?.kind === "system") details.actor = "system";
+  if (actor && actor.kind !== "user") details.actor = actor.kind;
   await recordAuditEvent(db, {
     actorUserId: actor?.kind === "user" ? actor.userId : null,
     action: request.action,
@@ -109,7 +118,7 @@ async function recordRefusal(
  * request (no re-read of the user row; only `withAccess` re-checks inside its
  * transaction). Refused: writes a `refused` event and throws
  * AccessRefusedError. Allowed: writes nothing (the caller's `withAccess` will).
- * Only users hold permissions: a system actor is always refused.
+ * Only users hold permissions: a system or public actor is always refused.
  */
 export async function assertAccess(
   actor: Actor | null,
@@ -131,7 +140,7 @@ async function assertActorStillAllowed(tx: Tx, userId: string, permission: Permi
 }
 
 /**
- * Runs `run` only when `actor` (a user: system actors are refused) has
+ * Runs `run` only when `actor` (a user: system and public actors are refused) has
  * `permission`. `run` receives the transaction and the allowed user.
  *
  * - Refused: writes a `refused` event, throws AccessRefusedError; `run` never runs.

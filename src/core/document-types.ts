@@ -146,3 +146,62 @@ export function formatFileSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
+
+/**
+ * E04-REQ-06 (story 4.1): what the public application form takes for a resume
+ * or cover letter: PDF, Word (`.docx`, `.doc`) or OpenDocument text, up to
+ * 10 MB (10,485,760 bytes). Checked by name and size in the browser and again
+ * by extension and first bytes (`checkDocumentFile`) on the server.
+ */
+export const APPLICATION_FILE_MAX_BYTES = 10_485_760;
+export const APPLICATION_FILE_ACCEPT = ".pdf,.docx,.doc,.odt";
+export const APPLICATION_FILE_HINT = "PDF or Word · up to 10 MB";
+
+const APPLICATION_FILE_TYPES: ReadonlySet<DocumentMediaType> = new Set([
+  "application/pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/msword",
+  "application/vnd.oasis.opendocument.text",
+]);
+
+const APPLICATION_TYPE_MESSAGE = "isn't a PDF or Word file.";
+
+/** The message for a refused application file, naming the file (shown to the applicant only, never logged). */
+function applicationRefusal(fileName: string, check: Extract<DocumentCheck, { ok: false }>): Extract<DocumentCheck, { ok: false }> {
+  const name = cleanFileName(fileName) || "The file";
+  const quoted = name === "The file" ? name : `"${name}"`;
+  switch (check.reason) {
+    case "too_large":
+      return { ...check, message: `${quoted} is larger than the 10 MB limit.` };
+    case "type":
+    case "content":
+      return { ...check, message: `${quoted} ${APPLICATION_TYPE_MESSAGE}` };
+    case "empty":
+      return { ...check, message: `${quoted} is empty.` };
+    default:
+      return check;
+  }
+}
+
+function narrowToApplication(fileName: string, size: number, check: DocumentCheck): DocumentCheck {
+  if (!check.ok) return applicationRefusal(fileName, check);
+  if (size > APPLICATION_FILE_MAX_BYTES) return applicationRefusal(fileName, { ok: false, reason: "too_large", message: "" });
+  if (!APPLICATION_FILE_TYPES.has(check.mediaType)) return applicationRefusal(fileName, { ok: false, reason: "type", message: "" });
+  return check;
+}
+
+/** The browser's pre-check for the application form: name and size only. */
+export function acceptsApplicationFileByName(name: string, size: number): DocumentCheck {
+  if (size > APPLICATION_FILE_MAX_BYTES && cleanFileName(name)) {
+    return applicationRefusal(name, { ok: false, reason: "too_large", message: "" });
+  }
+  return narrowToApplication(name, size, acceptsByName(name, size));
+}
+
+/** The server's check for the application form: the document rules, then PDF or Word only, 10 MB. */
+export function checkApplicationFile(name: string, size: number, bytes: Uint8Array): DocumentCheck {
+  if (size > APPLICATION_FILE_MAX_BYTES && cleanFileName(name)) {
+    return applicationRefusal(name, { ok: false, reason: "too_large", message: "" });
+  }
+  return narrowToApplication(name, size, checkDocumentFile(name, size, bytes));
+}
