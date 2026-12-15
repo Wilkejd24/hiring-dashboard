@@ -6,7 +6,7 @@ parent: epic-welcome-and-onboarding
 covers: [E08-REQ-47, E08-REQ-48, E08-REQ-49, E08-REQ-50, E08-REQ-51, E08-REQ-52, E08-REQ-53, E08-REQ-54, E08-REQ-57]
 okrs: [OKR-4]
 invariants: [INV-5, INV-9]
-context: [docs/brand/DESIGN.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/epic-welcome-and-onboarding.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md]
+context: [docs/brand/DESIGN.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/epic-welcome-and-onboarding.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md]
 after: [4, 5]
 refined: true
 hitl: false
@@ -72,6 +72,7 @@ On the preview, set a test hire's start date 7 days out with an open hire task, 
 
 ## References
 
+- architecture — _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding.md
 - parent — _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/epic-welcome-and-onboarding.md, section Requirements
 - prd — _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md, sections Requirements, Data and Rules
 - research — _bmad-output/research-bamboohr-structure/research-bamboohr-structure.md, sections Recommendations A and B
@@ -79,5 +80,5 @@ On the preview, set a test hire's start date 7 days out with an open hire task, 
 
 ## Notes
 
-- Open question: E08-OQ-4 — reminders are automatic; working assumption allowed (about the hire's own tasks, never a decision).
-- Open question: E08-OQ-5 — staff get Needs you only, no email.
+- Decision: 2026-12-15 (hiring manager, 2026-12-15, accepted as recommended): E08-OQ-4 — two automatic reminders to the hire (D10).
+- Decision: 2026-12-15 (hiring manager, 2026-12-15, accepted as recommended): E08-OQ-5 — staff see Needs you only (D11).

@@ -6,7 +6,7 @@ parent: epic-welcome-and-onboarding
 covers: [E08-REQ-40, E08-REQ-41, E08-REQ-42, E08-REQ-43, E08-REQ-44, E08-REQ-45, E08-REQ-46, E08-REQ-54]
 okrs: []
 invariants: [INV-8, INV-9]
-context: [docs/brand/DESIGN.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/epic-welcome-and-onboarding.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md]
+context: [docs/brand/DESIGN.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/epic-welcome-and-onboarding.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md]
 after: [5]
 refined: true
 hitl: false
@@ -44,6 +44,8 @@ On the welcome page the new hire reads and acknowledges documents, uploads files
 ### Files this story owns
 
 - `db/migrations/<next>_new_hire_details.sql (new)`
+- `src/hiring/new-hire-details.ts (new: seal and open, AD-E8-4)`
+- `src/hiring/purge.ts (APPLICATION_ROWS: new tables, AD-E8-5)`
 - `src/hiring/schema.ts`
 - `src/hiring/onboarding.ts (submissions)`
 - `src/access/applicant.ts (new-hire submissions)`
@@ -71,6 +73,7 @@ On the preview, as the test new hire on an iPhone, acknowledge the handbook, upl
 
 ## References
 
+- architecture — _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding.md
 - parent — _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/epic-welcome-and-onboarding.md, section Requirements
 - prd — _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md, sections Requirements, Data and Rules
 - research — _bmad-output/research-bamboohr-structure/research-bamboohr-structure.md, sections Recommendations A and B
@@ -78,5 +81,5 @@ On the preview, as the test new hire on an iPhone, acknowledge the handbook, upl
 
 ## Notes
 
-- Open question: E08-OQ-2 — which details to collect; working assumption preferred name, mailing address, one emergency contact.
-- Recommend Winston (architect) review the storage shape for the details before build: it is the only sensitive personal data this epic adds.
+- Decision: 2026-12-15 (hiring manager, 2026-12-15, accepted as recommended): E08-OQ-2 — preferred name, mailing address and one emergency contact; nothing else (D12).
+- Storage follows AD-E8-4 in the arch-epic: its own table, encrypted fields, never in logs, history, audit or search.

@@ -70,5 +70,5 @@ On the preview, apply to a test role from your phone, see "Not opened" on the ro
 
 ## Notes
 
-- Open question: E09-OQ-1 — shared marker or per person; working assumption shared.
+- Decision: 2026-12-15 (hiring manager, 2026-12-15, accepted as recommended): E09-OQ-1 — one shared marker.
 - It sits beside Epic 7's Needs-you "New" rule and does not change it.

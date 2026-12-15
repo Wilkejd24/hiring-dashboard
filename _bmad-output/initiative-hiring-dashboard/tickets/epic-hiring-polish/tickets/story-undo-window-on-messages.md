@@ -6,7 +6,7 @@ parent: epic-hiring-polish
 covers: [E09-REQ-11, E09-REQ-12, E09-REQ-13, E09-REQ-14, E09-REQ-15, E09-REQ-16, E09-REQ-17, E09-REQ-26, E09-REQ-27]
 okrs: [OKR-2]
 invariants: [INV-5, INV-9]
-context: [docs/brand/DESIGN.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-hiring-polish/epic-hiring-polish.md, _bmad-output/research-bamboohr-structure/research-bamboohr-structure.md, _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md]
+context: [docs/brand/DESIGN.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-hiring-polish/arch-epic-hiring-polish/arch-epic-hiring-polish.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-hiring-polish/epic-hiring-polish.md, _bmad-output/research-bamboohr-structure/research-bamboohr-structure.md, _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md]
 after: ["8.7"]
 refined: true
 hitl: false
@@ -51,7 +51,8 @@ A message a person sends waits 5 minutes with Cancel and Send now, so a decline 
 - `src/access/messages.ts`
 - `app/(staff)/roles/[roleId]/applications/[applicationId]/messages-card.tsx (Scheduled, Cancel, Send now)`
 - `app/(staff)/roles/[roleId]/decisions/** (Cancel all)`
-- `the release mechanism (cron tick or queue; architect's call)`
+- `worker.ts` and `wrangler.jsonc` (one-minute tick, AD-E9-1)
+- `app/internal/message-release/route.ts (new, job token)`
 - `tests/integration/message-hold.test.ts (new)`
 
 ## Verification
@@ -71,12 +72,13 @@ On the preview, send yourself a decline from a test profile, press Cancel within
 
 ## References
 
+- architecture — _bmad-output/initiative-hiring-dashboard/tickets/epic-hiring-polish/arch-epic-hiring-polish/arch-epic-hiring-polish.md (AD-E9-1 to AD-E9-4)
 - parent — _bmad-output/initiative-hiring-dashboard/tickets/epic-hiring-polish/epic-hiring-polish.md, section Requirements
 - research — _bmad-output/research-bamboohr-structure/research-bamboohr-structure.md, sections Recommendations A and B
 - design — docs/brand/DESIGN.md, App typography (staff app) and Interactive states
 
 ## Notes
 
-- Open question: E09-OQ-2 — 5 minutes, and every person-sent message; working assumption yes.
-- Recommend Winston (architect) pick the release mechanism: the existing cron runs every 15 minutes, too slow for a 5-minute hold.
+- Decision: 2026-12-15 (hiring manager, 2026-12-15, accepted as recommended): E09-OQ-2 — 5 minutes, every message a person sends.
+- Release mechanism: AD-E9-1 to AD-E9-4 in the arch-epic (a one-minute tick; claim with a guarded update).
 - Waits on Epic 8 story 7, which also edits src/comms.

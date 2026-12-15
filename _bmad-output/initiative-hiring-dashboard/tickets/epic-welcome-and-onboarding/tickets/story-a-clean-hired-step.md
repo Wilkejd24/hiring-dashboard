@@ -6,7 +6,7 @@ parent: epic-welcome-and-onboarding
 covers: [E08-REQ-01, E08-REQ-02, E08-REQ-03, E08-REQ-04, E08-REQ-05, E08-REQ-06, E08-REQ-07, E08-REQ-08, E08-REQ-09, E08-REQ-54, E08-REQ-55, E08-REQ-56, E08-REQ-57, E08-REQ-58]
 okrs: []
 invariants: [INV-9]
-context: [docs/brand/DESIGN.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/epic-welcome-and-onboarding.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md]
+context: [docs/brand/DESIGN.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/epic-welcome-and-onboarding.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md]
 after: ["epic-ux-overhaul"]
 refined: true
 hitl: false
@@ -53,6 +53,7 @@ Marking someone Hired asks for their start date, shows the works-with-minors che
 - `src/hiring/schema.ts (onboarding table, history kinds)`
 - `src/hiring/model.ts (history kinds)`
 - `src/hiring/onboarding.ts (new: start date rules)`
+- `src/hiring/purge.ts (APPLICATION_ROWS: add the new table, AD-E8-5; the guard test demands it)`
 - `src/hiring/moves.ts (hire path only)`
 - `src/access/moves.ts (hire path only)`
 - `src/access/onboarding.ts (new)`
@@ -80,6 +81,7 @@ On the preview on an iPhone, mark a test candidate Hired with a start date, unti
 
 ## References
 
+- architecture — _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding.md
 - parent — _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/epic-welcome-and-onboarding.md, section Requirements
 - prd — _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md, sections Requirements, Data and Rules
 - research — _bmad-output/research-bamboohr-structure/research-bamboohr-structure.md, sections Recommendations A and B
