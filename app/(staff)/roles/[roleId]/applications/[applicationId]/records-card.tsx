@@ -1,12 +1,14 @@
 import Link from "next/link";
 import type { ApplicationProfile } from "@/src/access/candidates";
 import { formatDay, formatUtcDay } from "../../../../format";
+import { ExportCandidateLink } from "../../../../records/export-link";
 import { PlaceHoldButton, ReleaseHoldButton } from "../../../../records/hold-controls";
 
 /**
  * Story 6.6 (E06-REQ-06..09): this application's purge date, or that a legal
  * hold covers it. Users with `record.manage` see hold reasons and place or
  * release the candidate's hold; a role hold is released on the role's Setup tab.
+ * Story 6.8: they also download the candidate's whole record as a ZIP.
  */
 export function RecordsCard({
   records,
@@ -75,6 +77,7 @@ export function RecordsCard({
           ) : (
             <PlaceHoldButton scope="person" targetId={person.id} targetName={person.name} />
           )}
+          <ExportCandidateLink personId={person.id} />
           <Link href="/records" className="text-sm font-semibold underline underline-offset-4">
             All records
           </Link>
