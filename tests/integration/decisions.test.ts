@@ -301,7 +301,7 @@ describe("close the loop", () => {
     expect(result).toMatchObject({ ok: true, data: { results: [{ applicationId: a, result: "sent" }] } });
   });
 
-  it("a decision Sending for 11 minutes is listed as unconfirmed and sent only when included", async () => {
+  it("E05-REQ-44: a decision Sending for 11 minutes is listed as unconfirmed and never sent from the batch", async () => {
     const { hm, roleId } = await setup();
     const a = await decided(hm, roleId, "Ana Lopez", "declined");
     const b = await decided(hm, roleId, "Ben Ortiz", "declined");
@@ -315,9 +315,10 @@ describe("close the loop", () => {
     // Left unticked (the screen's default): only B is sent.
     expect((await sendDecisionBatch(hm, roleId, batch([{ applicationId: b }]), fast)).ok).toBe(true);
     expect((await readEmails()).map((m) => m.to)).toEqual(["ben@example.org"]);
-    // Ticked by a person: sent.
+    // Sent anyway (the screen can't tick it): skipped; the profile is where it is confirmed and sent again (story 6.10).
     const ticked = await sendDecisionBatch(hm, roleId, batch([{ applicationId: a }]), fast);
-    expect(ticked.ok && ticked.data.results.map((r) => r.result)).toEqual(["sent"]);
+    expect(ticked.ok && ticked.data.results.map((r) => r.result)).toEqual(["unconfirmed"]);
+    expect((await readEmails()).map((m) => m.to)).toEqual(["ben@example.org"]);
   });
 
   it("E05-REQ-36: the shared edit goes to everyone, fill-ins still per recipient; an unknown {…} is refused before any send", async () => {

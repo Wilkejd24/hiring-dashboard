@@ -339,6 +339,10 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
       // E06-REQ-25: from = the item, to = its new state (keys stored, labels shown).
       from = r.fromValue ? safeguardItemLabel(r.fromValue) : null;
       to = r.fromValue && r.toValue ? safeguardStateLabel(r.fromValue, r.toValue) : null;
+    } else if (r.kind === "contact_corrected") {
+      // Story 5.5: the compact old and new values ("date=2026-12-03;decision=no"), formatted by the card.
+      from = r.fromValue;
+      to = r.toValue;
     } else if (r.kind === "contact_logged") {
       to = r.toValue ? (CONTACT_WAY_LABELS[r.toValue] ?? null) : null;
     } else if (r.kind === "vote_recorded" || r.kind === "vote_corrected") {
