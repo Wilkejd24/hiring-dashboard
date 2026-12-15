@@ -3,14 +3,14 @@ title: 'Message-rule hardening'
 type: feature
 ticket: '5'
 created: '2026-12-15'
-status: in-progress
+status: in-review
 baseline_revision: 'f5f378cfaeff0b2da9dae5c0e746d883e986e708'
 route: full
 route_source: auto
 risk: high
 review: thorough
 review_source: pinned
-lenses_ran: []
+lenses_ran: [blind-hunter, edge-case-hunter, verification-gap, intent-alignment]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-messages/prd-epic-candidate-messages/prd-epic-candidate-messages.md
