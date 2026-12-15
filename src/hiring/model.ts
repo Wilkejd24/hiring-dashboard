@@ -35,6 +35,29 @@ export function acceptsImport(status: RoleStatus): boolean {
   return status !== "draft";
 }
 
+/**
+ * E04-REQ-02, 03 (AD-E4-8): a role is listed on `/jobs` and takes online
+ * applications only while Open with "Take applications online" on.
+ */
+export function isListed(role: { status: RoleStatus; takesApplications: boolean }): boolean {
+  return role.status === "open" && role.takesApplications;
+}
+
+/** E04-REQ-01: the longest public description kept (plain text, line breaks kept). */
+export const PUBLIC_DESCRIPTION_MAX_LENGTH = 5000;
+
+/**
+ * E04-REQ-04 (story 4.1): the fixed hiring process shown before Submit and in
+ * the acknowledgment. Story 4.3 adds the role's own candidate steps.
+ */
+export const HIRING_PROCESS: readonly { title: string; detail: string }[] = [
+  { title: "You apply", detail: "We email you right away to confirm we have your application." },
+  { title: "We review", detail: "The hiring manager reads every application." },
+  { title: "Interviews", detail: "Candidates who fit the role are invited to interview." },
+  { title: "Personnel committee", detail: "Finalists meet the personnel committee." },
+  { title: "Consistory", detail: "The consistory approves the hire. We let every applicant know the outcome." },
+];
+
 const ROLE_STATUS_LABELS: Record<RoleStatus, string> = {
   draft: "Draft",
   open: "Open",
@@ -93,5 +116,11 @@ export const historyKinds = [
   "note_edited",
   "document_added",
   "document_removed",
+  // Epic 4 (story 4.1 adds all five at once; 4.3 and 4.4 use the step kinds).
+  "step_sent",
+  "step_submitted",
+  "step_reopened",
+  "assessment_recorded",
+  "message_failed",
 ] as const;
 export type HistoryKind = (typeof historyKinds)[number];

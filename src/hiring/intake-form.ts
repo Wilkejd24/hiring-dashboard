@@ -1,0 +1,63 @@
+import * as z from "zod";
+
+/**
+ * The public application form's fields (E04-REQ-05, D4): one schema for the
+ * apply page and the intake route. Pure: no database, safe in client components.
+ */
+
+/** The form's field names, as the apply page posts them. */
+export const INTAKE_FIELDS = {
+  name: "name",
+  email: "email",
+  phone: "phone",
+  resume: "resume",
+  coverLetter: "coverLetter",
+  /** The honeypot: hidden from people, left empty by them (E04-REQ-12). */
+  honeypot: "website",
+  /** When the page loaded (ms since epoch), for the counter-metric's time bucket. */
+  startedAt: "startedAt",
+  /** Turnstile's widget posts its token under this name. */
+  turnstile: "cf-turnstile-response",
+} as const;
+
+const optionalText = (max: number, message: string) =>
+  z.preprocess(
+    (v) => (typeof v === "string" ? v.trim() || null : (v ?? null)),
+    z.string().max(max, { error: message }).nullable(),
+  );
+
+export const intakeFormSchema = z.object({
+  name: z
+    .string({ error: "Enter your name." })
+    .trim()
+    .min(1, { error: "Enter your name." })
+    .max(120, { error: "Keep your name under 120 characters." }),
+  email: z.preprocess(
+    (v) => (typeof v === "string" ? v.trim().toLowerCase() : v),
+    z.email({ error: "Enter a valid email address." }).max(254, { error: "Enter a valid email address." }),
+  ),
+  phone: optionalText(40, "Keep the phone number under 40 characters."),
+});
+export type IntakeFormInput = z.infer<typeof intakeFormSchema>;
+
+/** Counter-metric (AD-E4-3): only the bucket of time from page load to submit is kept. */
+export const elapsedBuckets = ["<5m", "5-15m", "15-30m", ">30m", "unknown"] as const;
+export type ElapsedBucket = (typeof elapsedBuckets)[number];
+
+export function elapsedBucket(startedAt: unknown, now: Date): ElapsedBucket {
+  const started = typeof startedAt === "string" && /^\d{1,15}$/.test(startedAt) ? Number(startedAt) : Number.NaN;
+  const ms = now.getTime() - started;
+  if (!Number.isFinite(ms) || ms < 0 || ms > 7 * 24 * 60 * 60 * 1000) return "unknown";
+  const minutes = ms / 60_000;
+  if (minutes < 5) return "<5m";
+  if (minutes < 15) return "5-15m";
+  if (minutes < 30) return "15-30m";
+  return ">30m";
+}
+
+/** E04-REQ-07: who sees the application and how long it is kept. */
+export const PRIVACY_NOTICE =
+  "The hiring manager and the church staff and committees who take part in this hire (interviewers, the personnel committee and the consistory) see your application. We use it only for this hire and keep it for one year after the role is filled or closed, then delete it.";
+
+/** E04-REQ-11: the one confirmation for every accepted submission. */
+export const INTAKE_CONFIRMATION = "Thanks — check your email.";
