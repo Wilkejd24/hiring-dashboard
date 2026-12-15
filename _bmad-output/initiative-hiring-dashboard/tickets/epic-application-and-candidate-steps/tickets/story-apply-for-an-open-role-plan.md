@@ -3,7 +3,7 @@ title: 'Apply for an open role'
 type: feature
 ticket: '1'
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: '6815e1c114d49d4e5334c60b08008f97327cebbd'
 route: full
 route_source: pinned
@@ -94,6 +94,8 @@ context:
 - `src/access/index.ts`: `SystemActor` jobs `text_extraction | comms | intake_prune`; `Actor` adds `PublicActor`.
 - Verification: typecheck and lint clean; `npm test` 475 passed, 31 skipped; `tests/integration/migrations.test.ts` cannot run in this sandbox (local `hd` role cannot `SET ROLE` its probe role under Postgres 16; same on unchanged main; CI runs it as a superuser); `npm run e2e -- --trace off` 17/17 (browser path symlinked to the installed Chromium 1243).
 - Known flaky (pre-existing): `candidates.test.ts` AD-15 regex can match `555` inside a random UUID.
+
+- **Preview check, 2026-12-15 (hiring manager, iPhone Safari):** all three apply-page checks passed on the live app after #39 (`536161c`, migration 0013 applied by CI run 49451964870): an application from /jobs with a PDF resume answered the thanks page and the candidate appeared as Applied with the resume; a second application with the same email answered the same thanks and created no second candidate; with online applications off, the apply page said it was not taking applications. The live database shows one `application.applied` and one `intake.refused`. Turnstile: the site key and secret key are both set on `hiring-dashboard-preview` as encrypted settings, and the widget shows on the apply page. The hostname and action check is going into 4.2.
 
 ## Plan Change Log
 
