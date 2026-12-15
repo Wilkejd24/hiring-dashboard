@@ -80,7 +80,7 @@ export function ratingLabel(rating: ApplicationRating): string {
 
 /**
  * AD-15: the whole history kind list, created at once so stories 2.2 and 2.3 add no enum values.
- * AD-30: every Epic 3 kind is appended by story 3.1 (migration 0011), in this order.
+ * AD-30: every Epic 3 kind is appended by story 3.1 (migration 0012), in this order.
  */
 export const historyKinds = [
   "added",
