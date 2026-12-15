@@ -81,8 +81,10 @@ export function ApplyForm({ roleId, roleTitle, siteKey }: { roleId: string; role
       }
       setFields(answer?.error.fields ?? {});
       setFormError(answer?.error.message ?? "We couldn't send your application. Try again in a few minutes.");
-      if (answer && !answer.ok && answer.error.code === "human_check_failed") window.turnstile?.reset();
+      // A Turnstile token works once: every answer that is not ok needs a fresh one.
+      window.turnstile?.reset();
     } catch {
+      window.turnstile?.reset();
       setFormError("We couldn't send your application. Check your connection and try again.");
     } finally {
       setPending(false);

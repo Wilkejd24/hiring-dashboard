@@ -9,6 +9,8 @@ import { isHiringInputError } from "@/src/hiring/errors";
 import {
   applyKeys,
   checkRateTx,
+  countRefusalTx,
+  RECORDED_REFUSALS_PER_ADDRESS_PER_HOUR,
   elapsedBucket,
   INTAKE_CONFIRMATION,
   INTAKE_FIELDS,
@@ -40,6 +42,7 @@ export { INTAKE_CONFIRMATION, turnstileSiteKey };
 
 export const NOT_TAKING_APPLICATIONS = "This role isn't taking applications right now.";
 export const HUMAN_CHECK_FAILED = "We couldn't confirm you're a person. Try again.";
+export const HUMAN_CHECK_UNAVAILABLE = "We couldn't check the form just now. Please try again in a few minutes.";
 export const INTAKE_STORAGE_FAILED = "We couldn't save your files. Nothing was sent. Try again in a few minutes.";
 
 /**
@@ -78,15 +81,26 @@ export type IntakeRefusal = (typeof intakeRefusals)[number];
 
 const uuid = z.uuid();
 
-async function recordRefused(roleId: string, reason: IntakeRefusal, extra: Record<string, unknown> = {}) {
-  const id = uuid.safeParse(roleId).success ? roleId : null;
-  await recordAuditEvent(getDb(), {
-    actorUserId: null,
-    action: "intake.refused",
-    outcome: "refused",
-    recordType: "role",
-    recordId: id,
-    details: { ...extra, reason, ...(id ? { roleId: id } : {}), actor: PUBLIC_ACTOR.kind },
+/**
+ * Records `intake.refused` (INV-9), at most RECORDED_REFUSALS_PER_ADDRESS_PER_HOUR
+ * times an hour per network address: each refusal is counted in
+ * `intake_attempt` (kind `refused`, hashed address); past the cap the request
+ * is refused the same way but nothing more is written to the permanent audit
+ * log. A request with no address is always recorded.
+ */
+async function recordRefused(request: { roleId: string; ip: string | null }, reason: IntakeRefusal, extra: Record<string, unknown> = {}, now: Date = new Date()) {
+  const id = uuid.safeParse(request.roleId).success ? request.roleId : null;
+  const { address } = await applyKeys(request.ip, null, request.roleId);
+  await getDb().transaction(async (tx) => {
+    if (address && (await countRefusalTx(tx, address, now)) > RECORDED_REFUSALS_PER_ADDRESS_PER_HOUR) return;
+    await recordAuditEvent(tx, {
+      actorUserId: null,
+      action: "intake.refused",
+      outcome: "refused",
+      recordType: "role",
+      recordId: id,
+      details: { ...extra, reason, ...(id ? { roleId: id } : {}), actor: PUBLIC_ACTOR.kind },
+    });
   });
 }
 
@@ -175,8 +189,10 @@ async function deleteStored(store: FileStore, keys: string[]) {
 /**
  * E04-REQ-03, 05, 06, 08..13 (AD-E4-3): one application from the public form,
  * after the route's same-origin and size checks. In order: honeypot → role
- * listed → Turnstile → rate limits → fields and files → store files → one
- * transaction (person, application, documents, history, `application.applied`).
+ * listed → Turnstile → fields and files (in memory) → rate limits → store
+ * files → one transaction (person, application, documents, history,
+ * `application.applied`). Only submissions that pass validation count toward
+ * the rate limits, so junk posts with someone's email cannot block them.
  * A repeat for the same email and role saves nothing new (`application.apply_repeated`)
  * and answers like a new one. Stored files are deleted whenever the
  * transaction does not keep them. Unexpected failures throw.
@@ -184,31 +200,35 @@ async function deleteStored(store: FileStore, keys: string[]) {
 export async function submitApplication(request: IntakeRequest, now: Date = new Date()): Promise<IntakeAnswer> {
   const { roleId } = request;
   if ((request.fields[INTAKE_FIELDS.honeypot] ?? "").length > 0) {
-    await recordRefused(roleId, "honeypot");
+    await recordRefused(request, "honeypot", {}, now);
     return accepted();
   }
   if (!(await getJob(roleId))) {
-    await recordRefused(roleId, "not_listed");
+    await recordRefused(request, "not_listed", {}, now);
     return refused(404, "not_found", NOT_TAKING_APPLICATIONS);
   }
   const human = await verifyHuman(request.fields[INTAKE_FIELDS.turnstile] || null, request.ip);
-  if (human === "failed") {
-    await recordRefused(roleId, "turnstile");
-    return refused(400, "human_check_failed", HUMAN_CHECK_FAILED);
+  if (human === "unavailable") {
+    // Turnstile is down: not the applicant's fault, so nothing is recorded against them.
+    return refused(503, "human_check_unavailable", HUMAN_CHECK_UNAVAILABLE);
   }
-
-  const keys = await applyKeys(request.ip, request.fields[INTAKE_FIELDS.email]?.trim() || null, roleId);
-  const rate = await getDb().transaction((tx) => checkRateTx(tx, keys, now));
-  if (rate !== "ok") {
-    await recordRefused(roleId, rate);
-    return accepted();
+  if (human === "failed") {
+    await recordRefused(request, "turnstile", {}, now);
+    return refused(400, "human_check_failed", HUMAN_CHECK_FAILED);
   }
 
   const valid = await validate(request);
   if ("fields" in valid) {
     const fileProblem = "resume" in valid.fields || "coverLetter" in valid.fields;
-    await recordRefused(roleId, fileProblem ? "file" : "invalid_input", { fields: Object.keys(valid.fields).sort() });
+    await recordRefused(request, fileProblem ? "file" : "invalid_input", { fields: Object.keys(valid.fields).sort() }, now);
     return refused(400, "invalid_input", "Check the highlighted fields.", valid.fields);
+  }
+
+  const keys = await applyKeys(request.ip, valid.input.email, roleId);
+  const rate = await getDb().transaction((tx) => checkRateTx(tx, keys, now));
+  if (rate !== "ok") {
+    await recordRefused(request, rate, {}, now);
+    return accepted();
   }
 
   let store: FileStore;
@@ -264,7 +284,7 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
     }
     if (!saved) {
       await cleanUp();
-      await recordRefused(roleId, "not_listed");
+      await recordRefused(request, "not_listed", {}, now);
       return refused(404, "not_found", NOT_TAKING_APPLICATIONS);
     }
     return accepted(saved.documentIds);
@@ -284,7 +304,7 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
       return accepted();
     }
     if (isHiringInputError(error) && error.code === "role_not_accepting") {
-      await recordRefused(roleId, "not_listed");
+      await recordRefused(request, "not_listed", {}, now);
       return refused(404, "not_found", NOT_TAKING_APPLICATIONS);
     }
     throw error;

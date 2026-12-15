@@ -60,7 +60,7 @@ export function elapsedBucket(startedAt: unknown, now: Date): ElapsedBucket {
 
 /** E04-REQ-07: who sees the application and how long it is kept. */
 export const PRIVACY_NOTICE =
-  "The hiring manager and the church staff and committees who take part in this hire (interviewers, the personnel committee and the consistory) see your application. We use it only for this hire and keep it for one year after the role is filled or closed, then delete it.";
+  "The hiring manager and the church staff and committees who take part in this hire (interviewers, the personnel committee and the consistory) see your application. We use it only for this hire and keep it for at least one year after the role is filled or closed.";
 
 /** E04-REQ-11: the one confirmation for every accepted submission. */
 export const INTAKE_CONFIRMATION = "Thanks — check your email.";

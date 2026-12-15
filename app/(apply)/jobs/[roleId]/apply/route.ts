@@ -30,9 +30,11 @@ const fileOf = (form: FormData, key: string): File | null => {
  * POST /jobs/<roleId>/apply (E04-REQ-05..13, AD-E4-3): the public application
  * form, one multipart request. Cheapest checks first: same-origin (403), a
  * declared length up to 30 MiB (411, 413), then the parse; the rest is
- * `submitApplication`. Answers 200 `{ok: true}` for a new, repeat, honeypot or
+ * `submitApplication` (honeypot → role listed → Turnstile → fields and files →
+ * rate limits → store → save). Answers 200 `{ok: true}` for a new, repeat, honeypot or
  * rate-limited submission; 400 for invalid input or a failed bot check; 404
- * when the role isn't taking applications. Saved documents' text is read after
+ * when the role isn't taking applications; 503 when Turnstile or file storage
+ * is unavailable. Saved documents' text is read after
  * the answer. Nothing here logs the request's content (E04-REQ-40).
  */
 export async function POST(request: Request, { params }: { params: Promise<{ roleId: string }> }): Promise<Response> {
@@ -70,7 +72,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ rol
   }
 }
 
-/** Any other method looks like no route at all. */
+/** A GET answers 404 like no route at all; other methods get Next.js's 405. */
 export async function GET(): Promise<Response> {
   return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
 }

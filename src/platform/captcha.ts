@@ -2,20 +2,27 @@ import { errorFields } from "@/src/core/log";
 
 /**
  * The bot check adapter (AD-11, AD-E4-4): Cloudflare Turnstile. Only this
- * module calls the Turnstile service. `TURNSTILE_SECRET_KEY` unset: the check
- * is `skipped` (the honeypot and rate limits still run; the launch check
- * requires the key). Tests swap in a fake with `setHumanCheckForTests`.
+ * module calls the Turnstile service. Unless both `TURNSTILE_SECRET_KEY` and
+ * `TURNSTILE_SITE_KEY` are set, the check is `skipped` (the page shows no
+ * widget, so a check could only fail; the honeypot and rate limits still run;
+ * the launch check requires both keys). A Turnstile outage is `unavailable`,
+ * never `failed`. Tests swap in a fake with `setHumanCheckForTests`.
  */
 
-export type HumanCheck = "passed" | "failed" | "skipped";
+export type HumanCheck = "passed" | "failed" | "skipped" | "unavailable";
 export type HumanVerifier = (token: string | null, ip: string | null) => Promise<HumanCheck>;
 
 const SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const TIMEOUT_MS = 10_000;
 
 const turnstile: HumanVerifier = async (token, ip) => {
-  const secret = process.env.TURNSTILE_SECRET_KEY;
+  const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
   if (!secret) return "skipped";
+  if (!turnstileSiteKey()) {
+    // No widget is shown without the site key: refusing every submission would lock people out.
+    console.error("turnstile.misconfigured", { missing: "TURNSTILE_SITE_KEY" });
+    return "skipped";
+  }
   if (!token || token.length > 2048) return "failed";
   const body = new FormData();
   body.set("secret", secret);
@@ -25,14 +32,14 @@ const turnstile: HumanVerifier = async (token, ip) => {
     const response = await fetch(SITEVERIFY_URL, { method: "POST", body, signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (!response.ok) {
       console.error("turnstile.unavailable", { status: response.status });
-      return "failed";
+      return "unavailable";
     }
     const result = (await response.json()) as { success?: unknown };
     return result.success === true ? "passed" : "failed";
   } catch (error) {
     // Never the token or the address: only the error's kind.
     console.error("turnstile.unavailable", errorFields(error));
-    return "failed";
+    return "unavailable";
   }
 };
 
@@ -43,7 +50,7 @@ export function setHumanCheckForTests(verifier: HumanVerifier | null) {
   override = verifier;
 }
 
-/** E04-REQ-12: "passed", "failed" (a person may retry), or "skipped" when no secret is set. */
+/** E04-REQ-12: "passed", "failed" (a person may retry), "unavailable" (Turnstile is down), or "skipped" when not set up. */
 export async function verifyHuman(token: string | null, ip: string | null): Promise<HumanCheck> {
   return (override ?? turnstile)(token, ip);
 }
