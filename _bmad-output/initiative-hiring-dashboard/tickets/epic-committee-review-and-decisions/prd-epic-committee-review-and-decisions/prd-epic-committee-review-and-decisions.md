@@ -1,7 +1,7 @@
 ---
 title: "Committee review and decisions"
 template: prd-epic
-version: 1.1.0
+version: 1.2.0
 status: final
 created: "2026-12-15"
 updated: "2026-12-15"
@@ -57,6 +57,9 @@ Hiring manager, 2026-12-15, through BMad HQ.
 | Q6 Committee feedback | Not on the link; the link is read-only. Staff record the committee's feedback on the profile: date, who it came from (free text), text. Staff only |
 | Q7 Votes | Hiring manager records each vote after the meeting: committee Recommended/Declined, consistory Approved/Declined, date, optional note; consistory only after Recommended; offers the next step, never acts alone |
 | Q8 Email | None; the hiring manager copies the link |
+| Q9 Assessment results (retro Q1, 2026-12-15) | Keep as built: assessment result files (Epic 4 assessments step) are documents, so link holders see them and Draft with AI reads their text. Decided, not deferred; see `docs/decisions/adr-assessment-results-are-shared-documents.md` |
+| Q10 Attachment count (retro Q2, 2026-12-15) | The role page shows the emailed-attachment count beside "Opened through a link" at all times; while the role is open it says the count is entered at Filled or Closed |
+| Q11 Votes after the hire (retro Q3, 2026-12-15) | A vote may be recorded on a Hired application so the record is complete; it is marked "entered after the hire" on the profile and in History |
 | AI (technical, BMad HQ) | Claude API through the official Anthropic SDK, server side; key in Worker secret `ANTHROPIC_API_KEY`; draft only, never saved by itself; no prompt or response text logged; launch-check note: applicant text goes to Anthropic's API |
 
 ## Journeys and flows
@@ -197,7 +200,7 @@ stateDiagram-v2
 
 | Measure | Record | Read by |
 |---|---|---|
-| **OKR-3** | Count at close (E02-REQ-41) beside candidates opened through a link (E03-REQ-35) | Hiring manager, role page, at close |
+| **OKR-3** | Count entered at close (E02-REQ-41) beside candidates opened through a link (E03-REQ-35), shown at all times (Q10) | Hiring manager, role page |
 | INV-9 | `writeup.updated`, `writeup.drafted`, `share_link.*`, `review.*`, `committee_feedback.*`, `vote.*`, refusals | Admin, access log |
 
 ## Seams

@@ -190,6 +190,12 @@ For the hiring manager, through BMad HQ:
 
 Nothing else was left unresolved.
 
+**Answers, 2026-12-15 (hiring manager, through BMad HQ):**
+- **Q1:** (a), keep as built. Assessment results stay on share links and in Draft with AI. Recorded as a decision in `docs/decisions/adr-assessment-results-are-shared-documents.md` and as PRD decision Q9. F-R1 is accepted, not deferred, and A3 needs no code.
+- **Q2:** show the emailed-attachment count beside "Opened through a link" at all times. Built in the follow-up PR; PRD decision Q10. F-A8 is resolved.
+- **Q3:** allow a vote on a Hired application, marked "entered after the hire". Built in the follow-up PR with migration 0025; PRD decision Q11. F-R3 is resolved.
+- **3.3:** the hiring manager's Safari checks all passed on 2026-12-15, and 3.3 is marked done. 3.4 waits on its checklist, which now includes the Q2 and Q3 steps.
+
 ## Assumptions
 
 - Headless run, started by BMad HQ. The epic came from the invocation, `epic-committee-review-and-decisions`, resolved by folder to `_bmad-output/initiative-hiring-dashboard/tickets/epic-committee-review-and-decisions/`.

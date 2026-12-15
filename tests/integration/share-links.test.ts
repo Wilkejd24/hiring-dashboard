@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { v7 as uuidv7 } from "uuid";
 import { getApplication } from "@/src/access/candidates";
 import { declineApplication, recordHire } from "@/src/access/moves";
-import { openedThroughLinkText } from "@/app/(staff)/roles/[roleId]/share-link-text";
+import { emailedAttachmentsText, openedThroughLinkText } from "@/app/(staff)/roles/[roleId]/share-link-text";
 import { getReviewCandidate, nameViewer, openShareLink } from "@/src/access/review";
 import { changeRoleStatus } from "@/src/access/roles";
 import { createShareLink, listShareLinks, revokeShareLink, setShareLinkCandidates, shareAddress } from "@/src/access/share-links";
@@ -226,6 +226,10 @@ describe("share links (staff)", () => {
     expect(list.openedCount).toBe(2);
     // The exact line the role page's card renders (OKR-3): 2 of 3 opened.
     expect(openedThroughLinkText(list.openedCount)).toBe("Opened through a link: 2");
+    // Hiring manager, 2026-12-15: the emailed-attachment count shows beside it at all times.
+    expect(emailedAttachmentsText(null)).toBe("Emailed attachments: entered when the role is Filled or Closed");
+    expect(emailedAttachmentsText(0)).toBe("Emailed attachments: 0");
+    expect(emailedAttachmentsText(3)).toBe("Emailed attachments: 3");
     const [v] = list.links[0].viewers;
     expect(v).toMatchObject({ id: actor.viewerId, name: "Committee Member" });
     expect(v.lastSeenAt.getTime()).toBeGreaterThanOrEqual(v.firstSeenAt.getTime());

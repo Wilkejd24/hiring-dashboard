@@ -110,6 +110,8 @@ test("hiring manager shares two candidates; a committee member reads them on a p
     await hm.goto(roleUrl);
     const card = hm.getByTestId("share-links-card");
     await expect(card.getByTestId("link-opened-count")).toHaveText("Opened through a link: 0");
+    // OKR-3 (hiring manager, 2026-12-15): the emailed-attachment count sits beside it while the role is open.
+    await expect(card.getByTestId("emailed-attachment-count")).toHaveText("Emailed attachments: entered when the role is Filled or Closed");
     await card.getByRole("button", { name: "Share candidates" }).click();
     const dialog = hm.getByTestId("share-link-dialog");
     await dialog.getByLabel("Label").fill("Personnel committee");

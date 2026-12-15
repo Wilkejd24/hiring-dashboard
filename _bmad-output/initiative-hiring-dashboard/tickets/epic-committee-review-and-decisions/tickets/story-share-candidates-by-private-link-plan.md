@@ -3,7 +3,7 @@ title: 'Share candidates by private link'
 type: feature
 ticket: 3
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: '5087d59'
 route: full
 route_source: auto
@@ -111,6 +111,8 @@ context:
 - The /64 grouping happens in `clientAddress` (`src/http/client-address.ts`); the miss key is `intakeKeyHash("share-ip:" + address)`. Throttled `/r/open` answers 429; unknown/revoked/ended answer the same 404. After review: the token is looked up first (a live token is never throttled); unknown, revoked and role-ended tokens all write only a `share_link_miss` row (no `share_link.dead` audit event) and count toward the throttle. Review fixes also: UUID-checked, lowercased ids from URLs/actions (bad ids: not found, no event); name step keeps an existing viewer; (security re-check) no hard viewer cap: at most 10 names per address per link an hour (`intake_attempt` kind `share_link_name`) and at most 10 recorded `share_link.opened` per address per link an hour (kind `share_link_open`, the person still gets in), both added to the `intake_attempt_kind_allowed` check in migration 0018; the staff card shows the 50 most recently seen viewers and "and N more"; `/r` clears the fragment before the POST, keeps the token in memory for Try again, and a reload after a failed try shows the reopen-the-email message; ForgetLink renders only for a valid link id; no-valid-cookie pages say to reopen the emailed link and clear the cookies; file-link re-check verifies the viewer and records `removed`; Hired picks counted, any pick removable, profile labels only where shown; IPv4-mapped IPv6 maps to IPv4.
 - `withLinkAccess` also treats `run` returning null as `not_on_link` (documents off the link), and treats a viewer not on the link as dead.
 - Lock order is role then link everywhere (close-out, create, pick changes) to avoid deadlocks.
+
+- **Preview check, 2026-12-15 (hiring manager, Safari):** all share-link checks passed on the deployed preview after #52 (`1294824`): a link for two test candidates was created; on an iPhone the committee member gave a name and read the writeup and a PDF résumé; the role page listed the viewer and "Opened through a link: 1"; after revoking, the link, its pages and a document link showed "This link no longer works"; a new link died when the role was marked Filled. Story marked done.
 
 ## Plan Change Log
 
