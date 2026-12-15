@@ -72,8 +72,8 @@ export const CANDIDATE_EXPORT_TABLE_NAMES: readonly string[] = CANDIDATE_EXPORT_
 /** Columns never exported: generated search vectors and token hashes. */
 const OMITTED = new Set(["search", "tokenHash"]);
 
-type Row = Record<string, unknown>;
-type Json = Record<string, unknown>;
+export type Row = Record<string, unknown>;
+export type Json = Record<string, unknown>;
 
 const staffColumnCache = new Map<PgTable, string[]>();
 
@@ -98,12 +98,14 @@ function staffColumns(table: PgTable): string[] {
 /** `createdBy` → `createdByName`; `actorUserId` → `actorUserName`. */
 const nameKey = (key: string) => (key.endsWith("Id") ? `${key.slice(0, -2)}Name` : `${key}Name`);
 
-function collectStaff(table: PgTable, rows: Row[], into: Set<string>) {
+/** Adds every staff user id `rows` name (through columns referencing `user`) to `into`. */
+export function collectStaff(table: PgTable, rows: Row[], into: Set<string>) {
   const keys = staffColumns(table);
   for (const row of rows) for (const key of keys) if (typeof row[key] === "string") into.add(row[key] as string);
 }
 
-function serialize(table: PgTable, row: Row, staff: Map<string, string>, omit: readonly string[] = []): Json {
+/** One row as JSON: dates ISO UTC, search vectors, token hashes and bytes left out, staff names beside staff ids. */
+export function serialize(table: PgTable, row: Row, staff: Map<string, string>, omit: readonly string[] = []): Json {
   const out: Json = {};
   const staffKeys = staffColumns(table);
   for (const [key, value] of Object.entries(row)) {

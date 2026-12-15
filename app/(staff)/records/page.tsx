@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getRecordsPage, type RecordsPage } from "@/src/access/records";
+import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { formatDay, formatUtcDay } from "../format";
 import { Refused } from "../refused";
 import { SavedMessage } from "../roles/ui";
+import { ExportSystemLink } from "./export-link";
 import { ReleaseHoldButton } from "./hold-controls";
 
 export const dynamic = "force-dynamic";
@@ -60,6 +62,14 @@ export default async function RecordsPageView() {
           committee feedback, votes, messages, steps, assessments, checklist and legal holds in <code>record.json</code>, and every document under its own
           name. Each export is recorded in the access log.
         </p>
+        {can(staff.appRole, "record.export_all") ? (
+          <div className="mt-3 flex flex-wrap items-center gap-3" data-testid="export-system-help">
+            <ExportSystemLink />
+            <span className="text-sm text-[#6d6a66]">
+              Admins only: every role, template and staff user, and one folder per candidate, the same as a single export.
+            </span>
+          </div>
+        ) : null}
       </div>
 
       <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="active-holds">

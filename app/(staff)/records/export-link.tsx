@@ -17,3 +17,12 @@ export function ExportCandidateLink({ personId }: { personId: string }) {
     </a>
   );
 }
+
+/** Story 6.9 (E06-REQ-18): "Download everything (ZIP)", for admins (`record.export_all`). */
+export function ExportSystemLink() {
+  return (
+    <a href="/records/export/system" className={`${secondaryButton} inline-block hover:bg-alabaster`} data-testid="export-system">
+      Download everything (ZIP)
+    </a>
+  );
+}

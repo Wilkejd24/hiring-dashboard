@@ -7,7 +7,8 @@ import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwri
 /**
  * Story 6.8 (E06-REQ-16, 20): the hiring manager clicks "Download record
  * (ZIP)" on a candidate's profile and a ZIP download starts; the export is
- * recorded once. The Records page explains exports.
+ * recorded once. The Records page explains exports; only an admin sees and
+ * uses "Download everything (ZIP)" (story 6.9).
  */
 
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
@@ -45,7 +46,7 @@ async function signIn(page: Page, email: string) {
   await expect(page).toHaveURL(/\/$/);
 }
 
-test("hiring manager downloads a candidate's record as a ZIP from the profile", async ({ browser }) => {
+test("hiring manager downloads a candidate's record as a ZIP from the profile; an admin downloads everything", async ({ browser }) => {
   test.setTimeout(180_000);
   const pool = new Pool({ connectionString: E2E_DATABASE_URL });
   try {
@@ -98,7 +99,18 @@ test("hiring manager downloads a candidate's record as a ZIP from the profile", 
 
     await hm.goto("/records");
     await expect(hm.getByTestId("export-help")).toContainText("Download record (ZIP)");
+    // Story 6.9: the whole-system export is the admins' only.
+    await expect(hm.getByTestId("export-system")).toHaveCount(0);
     await context.close();
+
+    const adminContext = await browser.newContext({ acceptDownloads: true });
+    const admin = await adminContext.newPage();
+    await signIn(admin, E2E_ADMIN_EMAIL);
+    await admin.goto("/records");
+    const systemDownload = admin.waitForEvent("download");
+    await admin.getByRole("link", { name: "Download everything (ZIP)" }).click();
+    expect((await systemDownload).suggestedFilename()).toMatch(/^hiring-dashboard-export-\d{4}-\d{2}-\d{2}\.zip$/);
+    await adminContext.close();
   } finally {
     await pool.end();
   }
