@@ -76,11 +76,17 @@ describe("ratings", () => {
 describe("stage moves and outcomes", () => {
   beforeEach(resetDatabase);
 
-  it("E02-REQ-27, 28: a move needs a reason; with one the new stage shows on profile, list and history", async () => {
+  it("E02-REQ-27, 28, E07-REQ-56..58: a forward move may go without a reason, a move back needs one; the new stage shows on profile, list and history", async () => {
     const { hm, role, sam, stages } = await setup();
     const interview = stages[1];
-    expect(await moveStage(hm, sam, { stageId: interview.id, reason: "   " })).toMatchObject(REASON_REQUIRED);
-    expect((await row(sam)).stageId).toBe(stages[0].id);
+    // E07-REQ-56, 58: a move to a later stage needs no reason; the history reason is stored empty.
+    expect(await moveStage(hm, sam, { stageId: interview.id, reason: "   " })).toEqual({ ok: true, data: { stageId: interview.id } });
+    expect((await getApplication(hm, sam))!.history[0]).toMatchObject({ kind: "stage_changed", to: "Interview", reason: null });
+    // E07-REQ-57: a move back still needs one.
+    expect(await moveStage(hm, sam, { stageId: stages[0].id })).toMatchObject(REASON_REQUIRED);
+    expect(await moveStage(hm, sam, { stageId: stages[0].id, reason: "  " })).toMatchObject(REASON_REQUIRED);
+    expect((await row(sam)).stageId).toBe(interview.id);
+    expect(await moveStage(hm, sam, { stageId: stages[0].id, reason: "Back for a second look" })).toEqual({ ok: true, data: { stageId: stages[0].id } });
 
     expect(await moveStage(hm, sam, { stageId: interview.id, reason: "  Strong interview " })).toEqual({ ok: true, data: { stageId: interview.id } });
     const profile = (await getApplication(hm, sam))!;

@@ -13,13 +13,15 @@ import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton,
 export type Candidate = { applicationId: string; name: string; firstName: string; stageText: string };
 
 /** E02-UX-68: one reason dialog for every move. */
-type Move = { kind: MoveKind; stageId?: string; title: string; placeholder: string; verb: string; done: string };
+type Move = { kind: MoveKind; stageId?: string; title: string; placeholder: string; verb: string; done: string; optionalReason?: boolean };
 
 function moves(c: Candidate) {
   const first = c.firstName;
   return {
-    stage: (stage: Stage): Move => ({
+    // Story 14 (E07-REQ-56): a move to a later stage of the application's own version needs no reason.
+    stage: (stage: Stage, forward = false): Move => ({
       kind: "stage",
+      optionalReason: forward,
       stageId: stage.id,
       title: `Move to ${stage.name}`,
       placeholder: `Why move ${first} to ${stage.name}?`,
@@ -163,7 +165,13 @@ export function MoveMenu({
                   {s.name} · current
                 </div>
               ) : (
-                <button key={s.id} type="button" role="menuitem" className={item} onClick={() => choose(m.stage(s))}>
+                <button
+                  key={s.id}
+                  type="button"
+                  role="menuitem"
+                  className={item}
+                  onClick={() => choose(m.stage(s, stages.findIndex((x) => x.id === currentStageId) < stages.indexOf(s)))}
+                >
                   {s.name}
                 </button>
               ),
@@ -411,13 +419,14 @@ function ReasonDialog({
     );
   }
 
+  const optional = move?.optionalReason === true;
   const messageReady = !writing || (subject.trim() !== "" && body.trim() !== "" && !drafting);
   return (
     <Dialog open={move !== null} onClose={() => (pending ? undefined : onClose())} title={move?.title ?? ""} testId="move-dialog">
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (reason.trim() && messageReady) submit();
+          if ((reason.trim() || optional) && messageReady) submit();
         }}
         noValidate
       >
@@ -438,7 +447,7 @@ function ReasonDialog({
           className={inputClass}
         />
         <p id="move-reason-hint" className="mt-1 text-sm text-[#6d6a66]">
-          Required. Saved in the history.
+          {optional ? "Optional. Saved in the history." : "Required. Saved in the history."}
         </p>
         <FieldError id="move-reason-error" message={error?.field} />
         {declining && tell.canSend && tell.email === null ? (
@@ -496,7 +505,7 @@ function ReasonDialog({
           <button type="button" className={textButton} onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className={primaryButton} disabled={pending || reason.trim() === "" || !messageReady}>
+          <button type="submit" className={primaryButton} disabled={pending || (reason.trim() === "" && !optional) || !messageReady}>
             {pending ? `${move?.verb}…` : move?.verb}
           </button>
         </div>
