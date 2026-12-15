@@ -6,7 +6,7 @@ import { auditEvent } from "@/src/core/schema";
 import {
   applicantViewTx,
   dropLinkTx,
-  endOtherLinksTx,
+  endOlderLinksTx,
   findLinkTx,
   hashToken,
   isTokenShaped,
@@ -106,16 +106,17 @@ export function linkEmailBody(roleTitle: string, url: string): string {
  * copy) and records `applicant_link.issued`. The caller runs the returned
  * `send()` after its transaction commits. When nothing could be queued (the
  * person has no email address) the new link is removed again and null is
- * returned, as it is for an unknown application.
+ * returned, as it is for an unknown application. The link is stamped with
+ * the time it is inserted, never a request's start time, so a link issued
+ * later is always newer (E04-REQ-18: opening it ends the older ones).
  */
 export async function emailLinkTx(
   tx: Tx,
   target: { applicationId: string; roleTitle: string },
   reason: LinkIssueReason,
-  now: Date = new Date(),
   email?: LinkEmail,
 ): Promise<{ linkId: string; queued: QueuedSystemMessage } | null> {
-  const issued = await issueLinkTx(tx, target.applicationId, now);
+  const issued = await issueLinkTx(tx, target.applicationId);
   if (!issued) return null;
   const url = applicantLinkUrl(issued.token);
   const queued = await queueSystemMessageTx(tx, APPLICANT_LINK_ACTOR, {
@@ -289,9 +290,10 @@ export async function withApplicantAccess<T>(
 }
 
 /**
- * E04-REQ-17, 18: `GET /my/open/<token>`. True when the link works: every
- * other link of the application is ended in the same transaction (forwarded
- * and older links die once the newest is used) and `applicant_link.opened`
+ * E04-REQ-17, 18: `GET /my/open/<token>`. True when the link works: the
+ * application's links issued before this one are ended in the same
+ * transaction (forwarded and older links die once a newer one is used; a
+ * newer link keeps working when an older one is opened) and `applicant_link.opened`
  * is recorded (once an hour per link, with how many links were ended); the
  * route then sets the cookie and redirects to `/my`. False when refused
  * (recorded); the route redirects to `/my/expired`.
@@ -301,7 +303,7 @@ export async function openApplicantLink(token: string, context: Context): Promis
   const result = await withApplicantAccess<{ ended: number }>(
     token,
     { action: "applicant_link.opened", details: (r) => ({ endedLinkCount: r.ended }), oncePerHourPerLink: true },
-    async (tx, actor) => ({ ended: await endOtherLinksTx(tx, actor.applicationId, actor.linkId, now) }),
+    async (tx, actor) => ({ ended: await endOlderLinksTx(tx, actor.applicationId, actor.linkId, now) }),
     { ...context, now },
   );
   return result.ok;
@@ -393,7 +395,7 @@ export async function requestLinkAgain(request: { email: string; honeypot: strin
   const queued = await getDb().transaction(async (tx) => {
     const live = await liveApplicationsOfEmailTx(tx, email, now);
     const sent: (QueuedSystemMessage | null)[] = [];
-    for (const target of live) sent.push((await emailLinkTx(tx, target, "link_again", now))?.queued ?? null);
+    for (const target of live) sent.push((await emailLinkTx(tx, target, "link_again"))?.queued ?? null);
     await recordAuditEvent(tx, {
       actorUserId: null,
       action: "applicant_link.requested",
