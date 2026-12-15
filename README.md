@@ -50,7 +50,7 @@ Lint fails if code outside `src/platform/` imports `pg`, `resend` or the Drizzle
 
 ## Users, app roles and the access log
 
-- **Users** (`/users`, admins only): add a user by email with an app role and an optional name (left blank, the name comes from the address). Open a user to change their name or app role, or to deactivate or reactivate them. Users are never deleted. Deactivating signs the user out everywhere; their next request goes to sign-in and their link requests get no email. Role changes apply on the user's next request.
+- **Users** (Settings › Users, `/settings/users`, admins only): add a user by email with an app role and an optional name (left blank, the name comes from the address). Open a user to change their name or app role, or to deactivate or reactivate them. Users are never deleted. Deactivating signs the user out everywhere; their next request goes to sign-in and their link requests get no email. Role changes apply on the user's next request.
 - **At least one active admin:** a change that would leave no active admin (including removing your own admin role or deactivating yourself as the only admin) is refused.
 - **App roles** and what they allow live in one table, `src/identity/permissions.ts`:
 
