@@ -129,7 +129,7 @@ test("hiring manager archives a candidate, finds them under Archived, and unarch
     await expect(rows).toHaveCount(1);
     await expect(rows.first()).toContainText("Spam Sender");
     await rows.first().getByRole("link", { name: "Spam Sender" }).click();
-    await expect(hm).toHaveURL(spamUrl);
+    await expect(hm).toHaveURL(`${spamUrl}?chip=archived`);
     await expect(hm.getByTestId("archived-banner")).toBeVisible();
 
     // E06-REQ-31: Unarchive brings them back.

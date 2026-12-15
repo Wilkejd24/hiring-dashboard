@@ -17,6 +17,10 @@ import { OFFERED_STAGE_NAME } from "@/src/hiring/needs-you";
 import { NeedsYouLine } from "./needs-you-line";
 import { GatedSection } from "./show-all-sections";
 import { StageStrip } from "./stage-strip";
+import { getRole } from "@/src/access/roles";
+import { errorFields } from "@/src/core/log";
+import { listFor } from "../../list-order";
+import { ProfilePager } from "./profile-pager";
 import { AnswersCard } from "./answers-card";
 import { OverviewDocument } from "./overview-document";
 import { ProfileTabs, type ProfileTab } from "./profile-tabs";
@@ -52,7 +56,7 @@ export default async function CandidateProfilePage({
   searchParams,
 }: {
   params: Promise<{ roleId: string; applicationId: string }>;
-  searchParams: Promise<{ notice?: string | string[]; edit?: string | string[]; resume?: string | string[]; tab?: string | string[]; open?: string | string[] }>;
+  searchParams: Promise<{ notice?: string | string[]; edit?: string | string[]; resume?: string | string[]; tab?: string | string[]; chip?: string | string[]; sort?: string | string[]; dir?: string | string[]; open?: string | string[] }>;
 }) {
   const { roleId, applicationId } = await params;
   const search = await searchParams;
@@ -121,6 +125,46 @@ export default async function CandidateProfilePage({
     source: app.source ?? "",
   };
 
+  // Story 20 (E07-REQ-116..118): Previous and Next step through the list the user came from (its Showing choice and
+  // sort ride in the address); a bare address uses the role page's default order. The list is read through the same
+  // role query the role page uses, so it carries the same permission check and access event.
+  const listParams = { chip: one(search.chip), sort: one(search.sort), dir: one(search.dir) };
+  let pager: { position: number; total: number; ids: { previous: string | null; next: string | null }; carried: typeof listParams } | null = null;
+  try {
+    const rolePage = await getRole(actorFromSession(staff), app.role.id, now);
+    if (rolePage) {
+      const endedRole = rolePage.role.status === "filled" || rolePage.role.status === "closed";
+      for (const carried of [listParams, {}] as (typeof listParams)[]) {
+        const list = listFor(rolePage, endedRole, carried);
+        const rows = list.rows;
+        const at = rows.findIndex((r) => r.id === app.id);
+        if (at >= 0) {
+          // Carry what the list resolved to (an unknown choice or sort in the address falls back to the defaults).
+          const resolved = {
+            chip: list.chip.key !== list.defaultChip ? list.chip.key : undefined,
+            sort: list.sort !== "stage" ? list.sort : undefined,
+            dir: list.desc ? "desc" : undefined,
+          };
+          pager = { position: at + 1, total: rows.length, ids: { previous: rows[at - 1]?.id ?? null, next: rows[at + 1]?.id ?? null }, carried: resolved };
+          break;
+        }
+      }
+    }
+  } catch (error) {
+    if (!isAccessRefused(error)) console.error("profile pager failed", errorFields(error));
+    pager = null;
+  }
+  const pagerHref = (id: string | null) => {
+    if (!id || !pager) return null;
+    const q = new URLSearchParams();
+    if (pager.carried.chip) q.set("chip", pager.carried.chip);
+    if (pager.carried.sort) q.set("sort", pager.carried.sort);
+    if (pager.carried.dir) q.set("dir", pager.carried.dir);
+    // The neighbour opens on the tab shown here.
+    if (tab !== "overview") q.set("tab", tab);
+    const qs = q.toString();
+    return `/roles/${app.role.id}/applications/${id}${qs ? `?${qs}` : ""}`;
+  };
   const stageIndex = app.ownStages.findIndex((st) => st.id === app.stage.stageId);
   const stageCount = app.ownStages.length;
   // E07-REQ-115 / 32: the move a waiting vote offers, opened in the same reason dialog as Move ▾.
@@ -344,8 +388,11 @@ export default async function CandidateProfilePage({
             />
           </div>
         </div>
-        <div className="mt-4">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <StageStrip stages={app.ownStages} currentStageId={app.stage.stageId} />
+          {pager ? (
+            <ProfilePager position={pager.position} total={pager.total} previousHref={pagerHref(pager.ids.previous)} nextHref={pagerHref(pager.ids.next)} />
+          ) : null}
         </div>
         <div className="mt-4">
           <RatingControl applicationId={app.id} rating={app.rating} canRate={rates && !app.archived} />

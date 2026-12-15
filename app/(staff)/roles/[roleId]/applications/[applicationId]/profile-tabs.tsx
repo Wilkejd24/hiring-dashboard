@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 export type ProfileTab = "overview" | "application" | "activity";
@@ -12,6 +13,17 @@ export type ProfileTab = "overview" | "application" | "activity";
  */
 export function ProfileTabs({ selected, tabs }: { selected: ProfileTab; tabs: { id: ProfileTab; label: string }[] }) {
   const bar = useRef<HTMLDivElement>(null);
+  const params = useSearchParams();
+  // Story 20: the list the user came from (chip, sort, dir) rides along; one-time params (open, edit, notice, tab) do not.
+  const hrefFor = (id: ProfileTab) => {
+    const q = new URLSearchParams();
+    for (const key of ["chip", "sort", "dir"]) {
+      const v = params.get(key);
+      if (v) q.set(key, v);
+    }
+    q.set("tab", id);
+    return `?${q.toString()}`;
+  };
   useEffect(() => {
     const el = bar.current?.querySelector<HTMLElement>('[aria-selected="true"]');
     const box = bar.current;
@@ -27,7 +39,7 @@ export function ProfileTabs({ selected, tabs }: { selected: ProfileTab; tabs: { 
         return (
           <Link
             key={t.id}
-            href={`?tab=${t.id}`}
+            href={hrefFor(t.id)}
             replace={false}
             scroll={false}
             role="tab"
