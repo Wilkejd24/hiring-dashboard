@@ -149,7 +149,7 @@ Every item is **proposed**. Nothing here was applied by the retrospective.
 
 ## Decision records
 
-No `adr-*.md` file or decisions folder exists in the repository. Headless run: these are **proposed only**, none written. Each passed the test of being hard to reverse, surprising without context, and the result of a real trade-off.
+Headless run: these were **proposed only**. **Update 2026-12-15:** BMad HQ approved all five, and they were written to `docs/decisions/` in the hardening PR (`adr-share-link-token-in-fragment.md`, `adr-anthropic-adapter-seam.md`, `adr-votes-append-only.md`, `adr-share-link-throttle-on-intake-attempt.md`, `adr-okr3-from-audit-log.md`). A4 and A9 were applied in the same PR; A5–A7 went to `_bmad-output/deferred-work.md`. Each passed the test of being hard to reverse, surprising without context, and the result of a real trade-off.
 
 | # | Proposed record | Plan; commit | Governs |
 | --- | --- | --- | --- |

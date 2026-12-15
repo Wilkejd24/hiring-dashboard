@@ -5,6 +5,7 @@ import { getApplication } from "@/src/access/candidates";
 import { editFeedback, recordFeedback, recordVote } from "@/src/access/committee";
 import { declineApplication, recordHire, recordWithdrawal } from "@/src/access/moves";
 import { getRole } from "@/src/access/roles";
+import { draftWriteup, saveWriteup } from "@/src/access/writeups";
 import { user } from "@/src/core/schema";
 import { application, applicationHistory, applicationVote, committeeFeedback } from "@/src/hiring/schema";
 import { getDb } from "@/src/platform/db";
@@ -379,6 +380,23 @@ describe("committee permissions and the record (E03-REQ-51..53, INV-9)", () => {
     expect(await feedbackRows()).toHaveLength(1);
     expect((await feedbackRows())[0].body).toBe(FEEDBACK.body);
     expect(await voteRows()).toHaveLength(0);
+  });
+
+  it("a malformed id is not found before the permission check: no event records it", async () => {
+    const { chad, hm } = await setup();
+    const bad = "not-a-uuid-" + "x".repeat(200);
+    const before = (await auditEvents()).length;
+    for (const actor of [chad, hm]) {
+      expect(await recordFeedback(actor, bad, FEEDBACK, NOW)).toMatchObject({ ok: false, error: { code: "not_found" } });
+      expect(await editFeedback(actor, bad, FEEDBACK, NOW)).toMatchObject({ ok: false, error: { code: "not_found" } });
+      expect(await recordVote(actor, bad, vote("committee", "recommended"), NOW)).toMatchObject({ ok: false, error: { code: "not_found" } });
+      expect(await saveWriteup(actor, bad, { summary: "S", strengths: "", concerns: "", questions: "", baseVersion: 0 })).toMatchObject({
+        ok: false,
+        error: { code: "not_found" },
+      });
+      expect(await draftWriteup(actor, bad)).toMatchObject({ ok: false, error: { code: "not_found" } });
+    }
+    expect((await auditEvents()).length).toBe(before);
   });
 
   it("E03-REQ-52: an admin records feedback and votes", async () => {
