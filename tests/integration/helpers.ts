@@ -6,6 +6,8 @@ import { auditEvent, user, type AppRole } from "@/src/core/schema";
 import { handleAuthRequest } from "@/src/identity/auth-routes";
 import { messageTemplate } from "@/src/comms/schema";
 import { STARTER_TEMPLATES } from "@/src/comms/starter-templates";
+import { STARTER_TASKS, STARTER_TEMPLATE_ID, STARTER_TEMPLATE_NAME } from "@/src/hiring/onboarding-template-model";
+import { onboardingTemplate, onboardingTemplateTask } from "@/src/hiring/schema";
 import { createDb, getDb, type Db } from "@/src/platform/db";
 import { captureFile } from "@/src/platform/email";
 import { TEST_BASE_URL, TEST_DATABASE_URL } from "./test-env";
@@ -26,10 +28,26 @@ export function ownerDb(): Db {
 
 export async function resetDatabase() {
   await ownerDb().execute(
-    sql`TRUNCATE TABLE "storage_deletion", "purge_run", "legal_hold", "safeguard_check", "share_link_viewer", "share_link_application", "share_link", "assessment_result", "step_submission", "candidate_step", "application_form_answer", "applicant_link", "intake_attempt", "logged_contact", "message", "message_template", "document_text", "application_document", "document", "candidate_writeup", "committee_feedback", "application_vote", "note", "application_history", "application", "role_setup_version", "role", "person", "audit_event", "session", "account", "verification", "user" CASCADE`,
+    sql`TRUNCATE TABLE "storage_deletion", "purge_run", "legal_hold", "safeguard_check", "share_link_viewer", "share_link_application", "share_link", "assessment_result", "step_submission", "candidate_step", "application_form_answer", "applicant_link", "intake_attempt", "logged_contact", "message", "message_template", "onboarding_template_task", "onboarding_template", "company_file", "document_text", "application_document", "document", "candidate_writeup", "committee_feedback", "application_vote", "note", "application_history", "application", "role_setup_version", "role", "person", "audit_event", "session", "account", "verification", "user" CASCADE`,
   );
   // The starter templates come from migration 0012_messages; put them back as a fresh database has them.
   await ownerDb().insert(messageTemplate).values(STARTER_TEMPLATES.map((t) => ({ ...t })));
+  // Likewise the starter onboarding template (migration 0029_onboarding_templates, E08-REQ-20).
+  await ownerDb().insert(onboardingTemplate).values({ id: STARTER_TEMPLATE_ID, name: STARTER_TEMPLATE_NAME });
+  await ownerDb()
+    .insert(onboardingTemplateTask)
+    .values(
+      STARTER_TASKS.map((t, i) => ({
+        id: t.id,
+        templateId: STARTER_TEMPLATE_ID,
+        position: i + 1,
+        title: t.title,
+        assigneeKind: t.assigneeKind,
+        hireTaskKind: t.hireTaskKind,
+        dueDay: t.dueDay,
+        onlyIfMinors: t.onlyIfMinors,
+      })),
+    );
 }
 
 export async function clearEmails() {

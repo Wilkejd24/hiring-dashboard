@@ -212,9 +212,16 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   expect(cookies.find((c) => c.name === "hd_applicant")).toMatchObject({ path: "/my", httpOnly: true, sameSite: "Lax" });
 
   // The hiring manager sees the Applied candidate with the resume.
+  // Story 9.1: the new application is "Not opened" on the roles home and the role list until the profile is opened.
+  await hm.goto("/roles");
+  await expect(hm.getByTestId("role-not-opened-count")).toHaveText("1 not opened");
   await hm.goto(`/roles/${listedId}`);
+  await expect(hm.getByTestId("not-opened-marker")).toHaveText("Not opened");
   await hm.getByRole("link", { name: APPLICANT.name }).click();
   await expect(hm.getByTestId("origin-badge")).toHaveText("Applied");
+  await hm.goto(`/roles/${listedId}`);
+  await expect(hm.getByTestId("not-opened-marker")).toHaveCount(0);
+  await hm.getByRole("link", { name: APPLICANT.name }).click();
   await expect(hm.getByTestId("profile-stage")).toHaveText("Applied");
   await openTab(hm, "Application");
   await expect(hm.getByTestId("documents-card")).toContainText(RESUME_NAME);

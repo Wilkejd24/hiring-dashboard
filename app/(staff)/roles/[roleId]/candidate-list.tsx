@@ -3,7 +3,7 @@ import type { ApplicationListItem, CurrentVotes, LastContact, NeedsYouReason } f
 import { voteBodies, voteBodyLabel, voteOutcomeLabel } from "@/src/hiring/model";
 import { stageLabelText } from "@/src/hiring/setup-definition";
 import { dayCount, formatChurchDate, formatDay } from "../../format";
-import { NeedsYouChip, NO_CONTACT_CHIP, OutcomeBadge, RatingBadge, StageName } from "../badges";
+import { NeedsYouChip, NO_CONTACT_CHIP, NOT_OPENED_CHIP, OutcomeBadge, RatingBadge, StageName } from "../badges";
 import { ColumnsShell } from "./columns-shell";
 import { RowCheck, SelectionBar, type ActiveLink } from "./selection";
 import type { PickableCandidate } from "./share-links-card";
@@ -113,6 +113,11 @@ export function CandidateList({
                     >
                       {a.name}
                     </Link>
+                    {a.outcome === null && a.firstOpenedAt === null ? (
+                      <span className={`ml-1.5 ${NOT_OPENED_CHIP}`} data-testid="not-opened-marker">
+                        Not opened
+                      </span>
+                    ) : null}
                     {a.hasEmail ? null : (
                       <span className="ml-1.5" title="No email address: can't get messages" data-testid="no-email-marker">
                         <span aria-hidden="true">⚠</span>

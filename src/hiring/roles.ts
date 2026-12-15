@@ -50,7 +50,8 @@ export type RoleSummary = {
   takesApplications: boolean;
 };
 
-export type RoleListItem = RoleSummary & { activeCount: number };
+/** `notOpenedCount` (story 9.1, E09-REQ-03): active applications no staff user has opened yet. */
+export type RoleListItem = RoleSummary & { activeCount: number; notOpenedCount: number };
 
 export type SetupVersionSummary = { id: string; version: number; definition: SetupDefinition; lockedAt: Date | null };
 
@@ -461,6 +462,7 @@ export async function listRolesTx(tx: Tx): Promise<RoleListItem[]> {
     .select({
       ...summaryColumns,
       activeCount: sql<number>`(select count(*)::int from ${schema.application} where ${schema.application.roleId} = ${schema.role.id} and ${schema.application.outcome} is null and ${notArchivedSql})`,
+      notOpenedCount: sql<number>`(select count(*)::int from ${schema.application} where ${schema.application.roleId} = ${schema.role.id} and ${schema.application.outcome} is null and ${schema.application.firstOpenedAt} is null and ${notArchivedSql})`,
     })
     .from(schema.role)
     .leftJoin(v1, and(eq(v1.roleId, schema.role.id), eq(v1.version, 1)))
