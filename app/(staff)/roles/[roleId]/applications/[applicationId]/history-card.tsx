@@ -7,7 +7,7 @@ import { secondaryButton } from "../../../ui";
 
 const FIRST_PAGE = 20;
 
-/** E02-UX-62, 63: what each history entry says. Notes never repeat their text; documents show the file name. */
+/** E02-UX-62, 63: what each history entry says. Notes and writeups never repeat their text; documents show the file name. */
 function describe(h: HistoryItem, first: string): React.ReactNode {
   const at = h.from ? ` at ${h.from}` : "";
   switch (h.kind) {
@@ -44,6 +44,21 @@ function describe(h: HistoryItem, first: string): React.ReactNode {
       return h.to ? `uploaded ${h.to}` : "uploaded a document";
     case "document_removed":
       return h.from ? `removed ${h.from}` : "removed a document";
+    // Epic 3 (AD-30): entries hold no writeup or feedback text.
+    case "writeup_updated":
+      return "updated the writeup";
+    case "writeup_drafted_ai":
+      return "drafted the writeup with AI";
+    case "shared":
+      return `shared ${first} on a link`;
+    case "unshared":
+      return `removed ${first} from a link`;
+    case "committee_feedback_added":
+      return "added committee feedback";
+    case "vote_recorded":
+      return "recorded a vote";
+    case "vote_corrected":
+      return "corrected a vote";
     default:
       return h.kind;
   }

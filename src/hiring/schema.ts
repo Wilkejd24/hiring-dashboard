@@ -195,3 +195,35 @@ export const applicationDocument = pgTable(
   },
   (t) => [index("application_document_application_id_idx").on(t.applicationId)],
 );
+
+/**
+ * The candidate writeup (E03-REQ-01..07, AD-29): one row per application, four
+ * texts and a version that rises by one on each changed save. Text lives only
+ * here, never in history or audit details (AD-30, AD-4). Each text holds at
+ * most 10,000 characters (E03-REQ-07, `WRITEUP_TEXT_MAX` in model.ts).
+ */
+export const candidateWriteup = pgTable(
+  "candidate_writeup",
+  {
+    applicationId: uuid("application_id")
+      .primaryKey()
+      .references(() => application.id),
+    summary: text("summary").notNull(),
+    strengths: text("strengths").notNull(),
+    concerns: text("concerns").notNull(),
+    questions: text("questions").notNull(),
+    version: integer("version").notNull(),
+    createdAt: utc("created_at").notNull().defaultNow(),
+    updatedAt: utc("updated_at").notNull().defaultNow(),
+    updatedBy: uuid("updated_by")
+      .notNull()
+      .references(() => user.id),
+  },
+  (t) => [
+    check("candidate_writeup_version_positive", sql`${t.version} >= 1`),
+    check("candidate_writeup_summary_length", sql`char_length(${t.summary}) <= 10000`),
+    check("candidate_writeup_strengths_length", sql`char_length(${t.strengths}) <= 10000`),
+    check("candidate_writeup_concerns_length", sql`char_length(${t.concerns}) <= 10000`),
+    check("candidate_writeup_questions_length", sql`char_length(${t.questions}) <= 10000`),
+  ],
+);

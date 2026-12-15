@@ -86,9 +86,9 @@ function fixtureFolder(extraSql?: string): string {
     const journalPath = join(dir, "meta", "_journal.json");
     const journal = JSON.parse(readFileSync(journalPath, "utf8"));
     const last = journal.entries[journal.entries.length - 1];
-    journal.entries.push({ idx: last.idx + 1, version: "7", when: last.when + 1000, tag: "0011_fixture", breakpoints: true });
+    journal.entries.push({ idx: last.idx + 1, version: "7", when: last.when + 1000, tag: "0012_fixture", breakpoints: true });
     writeFileSync(journalPath, JSON.stringify(journal, null, 2));
-    writeFileSync(join(dir, "0011_fixture.sql"), extraSql);
+    writeFileSync(join(dir, "0012_fixture.sql"), extraSql);
   }
   folders.push(dir);
   return dir;
@@ -153,9 +153,10 @@ describe("migration runner against a database", () => {
     const result = await cli(["--check-only"], probeUrl);
     expect(result.code, result.output).toBe(0);
     expect(result.output).toContain(`Database: ${SCRATCH_DB} on localhost`);
-    expect(result.output).toContain(`Applied (10): 0000_init, `);
+    expect(result.output).toContain(`Applied (11): 0000_init, `);
     expect(result.output).toContain("0009_app_role");
     expect(result.output).toContain("0010_mask_sign_in_addresses");
+    expect(result.output).toContain("0011_candidate_writeup");
     expect(result.output).toContain("Pending: nothing pending");
     expect(result.output).not.toContain(PROBE_USER);
     expect(result.output).not.toContain(PROBE_PASSWORD);
@@ -165,13 +166,14 @@ describe("migration runner against a database", () => {
     expect(await state()).toEqual(before);
   });
 
-  it("Neon shape: row ids 1-7, 9, 10 and 11 pass with nothing pending", async () => {
+  it("Neon shape: row ids 1-7, 9, 10, 11 and 12 pass with nothing pending", async () => {
+    await scratch((c) => c.query("UPDATE drizzle.__drizzle_migrations SET id = 12 WHERE id = 11"));
     await scratch((c) => c.query("UPDATE drizzle.__drizzle_migrations SET id = 11 WHERE id = 10"));
     await scratch((c) => c.query("UPDATE drizzle.__drizzle_migrations SET id = 10 WHERE id = 9"));
     await scratch((c) => c.query("UPDATE drizzle.__drizzle_migrations SET id = 9 WHERE id = 8"));
     const { promise, lines } = runner(REPO_MIGRATIONS, { apply: false });
     const result = await promise;
-    expect(result.applied).toHaveLength(10);
+    expect(result.applied).toHaveLength(11);
     expect(result.appliedNow).toEqual([]);
     expect(lines).toContain("Pending: nothing pending");
   });
@@ -180,11 +182,11 @@ describe("migration runner against a database", () => {
     const folder = fixtureFolder("CREATE TABLE fixture_applied (id integer);");
     const { promise, lines } = runner(folder);
     const result = await promise;
-    expect(result.appliedNow.map((m) => m.tag)).toEqual(["0011_fixture"]);
-    expect(lines).toContain("Pending (1): 0011_fixture");
-    expect(lines).toContain("After: applied (11), nothing pending");
+    expect(result.appliedNow.map((m) => m.tag)).toEqual(["0012_fixture"]);
+    expect(lines).toContain("Pending (1): 0012_fixture");
+    expect(lines).toContain("After: applied (12), nothing pending");
     const after = await state();
-    expect(after.rows).toHaveLength(11);
+    expect(after.rows).toHaveLength(12);
     expect(after.tables).toContain("public.fixture_applied");
   });
 
@@ -193,7 +195,7 @@ describe("migration runner against a database", () => {
     const before = await state();
     const { promise, lines } = runner(folder, { apply: false });
     await expect(promise).rejects.toThrow("pending while apply is off");
-    expect(lines).toContain("Pending (1): 0011_fixture");
+    expect(lines).toContain("Pending (1): 0012_fixture");
     expect(await state()).toEqual(before);
   });
 

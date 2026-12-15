@@ -78,7 +78,10 @@ export function ratingLabel(rating: ApplicationRating): string {
   return RATING_LABELS[rating];
 }
 
-/** AD-15: the whole history kind list, created at once so stories 2.2 and 2.3 add no enum values. */
+/**
+ * AD-15: the whole history kind list, created at once so stories 2.2 and 2.3 add no enum values.
+ * AD-30: every Epic 3 kind is appended by story 3.1 (migration 0011), in this order.
+ */
 export const historyKinds = [
   "added",
   "imported",
@@ -93,5 +96,26 @@ export const historyKinds = [
   "note_edited",
   "document_added",
   "document_removed",
+  "writeup_updated",
+  "writeup_drafted_ai",
+  "shared",
+  "unshared",
+  "committee_feedback_added",
+  "vote_recorded",
+  "vote_corrected",
 ] as const;
 export type HistoryKind = (typeof historyKinds)[number];
+
+/** E03-REQ-07: the most characters each candidate writeup text may hold (also a check on `candidate_writeup`). */
+export const WRITEUP_TEXT_MAX = 10_000;
+
+/** E03-REQ-02 (hiring manager's answer, 2026-12-15): the four writeup texts, in the order the profile shows them. */
+export const writeupParts = ["summary", "strengths", "concerns", "questions"] as const;
+export type WriteupPart = (typeof writeupParts)[number];
+
+export const WRITEUP_PART_LABELS: Readonly<Record<WriteupPart, string>> = {
+  summary: "Summary of the candidate",
+  strengths: "What we like about them",
+  concerns: "Concerns we still have",
+  questions: "Specific questions we still need answered",
+};

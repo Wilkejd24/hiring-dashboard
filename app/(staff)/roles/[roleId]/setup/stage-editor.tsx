@@ -285,7 +285,7 @@ export function StageEditor({
               ) : editable ? (
                 <span aria-hidden="true" className="w-4" />
               ) : null}
-              <span className="w-5 text-xs font-semibold tabular-nums text-[#8b8885]">{i + 1}</span>
+              <span className="w-5 text-xs font-semibold tabular-nums text-[#6d6a66]">{i + 1}</span>
               {editable ? (
                 <>
                   <input
