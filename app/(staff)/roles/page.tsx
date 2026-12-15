@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
+import { listNotesToWrite } from "@/src/access/needs-you";
 import { listRoles, type RoleListItem } from "@/src/access/roles";
+import type { NoteToWrite } from "@/src/hiring/needs-you";
 import { NO_CONTACT_DAYS } from "@/src/comms/model";
 import type { RoleStatus } from "@/src/hiring/model";
 import { can } from "@/src/identity/permissions";
@@ -29,6 +31,16 @@ export default async function RolesHomePage() {
     throw error;
   }
   const manages = can(staff.appRole, "role.manage");
+  // Story 7.18 (E07-REQ-92): an interviewer's own to-do list sits above the roles.
+  let notes: NoteToWrite[] = [];
+  if (!can(staff.appRole, "candidate.manage") && can(staff.appRole, "note.write_own")) {
+    try {
+      notes = await listNotesToWrite(actorFromSession(staff));
+    } catch (error) {
+      if (isAccessRefused(error)) return <Refused />;
+      throw error;
+    }
+  }
   const ended = roles.filter((r) => r.status === "filled" || r.status === "closed");
 
   return (
@@ -39,6 +51,27 @@ export default async function RolesHomePage() {
         </div>
         {manages && roles.length > 0 ? <NewRoleButton /> : null}
       </div>
+
+      {notes.length > 0 ? (
+        <div className="rounded-md border border-alabaster bg-white" data-testid="notes-to-write">
+          <h2 className="border-b border-alabaster px-4 py-3 text-lg">Notes to write</h2>
+          <ul>
+            {notes.map((n) => (
+              <li key={n.applicationId} className="border-b border-alabaster last:border-b-0" data-testid="note-to-write">
+                <Link
+                  href={`/roles/${n.roleId}/applications/${n.applicationId}?open=note`}
+                  className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 px-4 py-2 no-underline hover:bg-alabaster"
+                >
+                  <span className="font-bold text-espresso">{n.name}</span>
+                  <span className="text-sm text-[#6d6a66]">
+                    {n.roleTitle} · {n.stageName}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       {roles.length === 0 ? (
         <div

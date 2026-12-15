@@ -11,6 +11,7 @@ const { writeNote } = await import("@/src/access/notes");
 const { getRole } = await import("@/src/access/roles");
 const { setSafeguardCheck } = await import("@/src/access/safeguards");
 const { needsYouReasons } = await import("@/src/hiring/needs-you");
+const { listNotesToWrite } = await import("@/src/access/needs-you");
 const { candidateStep, application, applicationHistory } = await import("@/src/hiring/schema");
 const { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, ownerDb, resetDatabase } = await import("./helpers");
 
@@ -145,3 +146,38 @@ describe("Needs you rules", () => {
     expect(nonIdDetails(viewed.details as Record<string, unknown>, new Set(["open", "needsYouCount"]))).toEqual([]);
   });
 });
+
+describe("Notes to write (story 7.18)", () => {
+  beforeEach(resetDatabase);
+
+  it("E07-REQ-92: open, unarchived applications past the first stage with no note by the user since the stage began", async () => {
+    const { hm, role, at } = await setup();
+    const chad = actorFor(await addUser({ email: "chad@example.org", name: "Chad Interviewer", appRole: "interviewer" }));
+    const first = await add(hm, role.id, "First Stage");
+    const noteless = await add(hm, role.id, "Moved Noteless");
+    const wrote = await add(hm, role.id, "Wrote Note");
+    const stale = await add(hm, role.id, "Stale Note");
+    const archived = await add(hm, role.id, "Archived Person");
+    for (const id of [noteless, wrote, stale, archived]) await moveStage(hm, id, { stageId: at("Interview"), reason: "Phone screen." });
+    await writeNote(chad, wrote, { body: "Good call." });
+    // Chad wrote on Stale in Interview; the application then moved on, so his note is older than the current stage.
+    await writeNote(chad, stale, { body: "Fine." });
+    await new Promise((r) => setTimeout(r, 20));
+    await moveStage(hm, stale, { stageId: at("Committee review"), reason: "Next." });
+    await archiveCandidate(hm, archived);
+    const listed = (await listNotesToWrite(chad)).map((n) => n.applicationId).sort();
+    expect(listed).toEqual([noteless, stale].sort());
+    expect(listed).not.toContain(first);
+    // Another interviewer's note does not count for Chad.
+    const ivy = actorFor(await addUser({ email: "ivy@example.org", name: "Ivy Interviewer", appRole: "interviewer" }));
+    await writeNote(ivy, noteless, { body: "Mine." });
+    expect((await listNotesToWrite(chad)).map((n) => n.applicationId)).toContain(noteless);
+    expect((await listNotesToWrite(ivy)).map((n) => n.applicationId)).not.toContain(noteless);
+    // An ended application is not listed; the event holds a count only.
+    await declineApplication(hm, noteless, { reason: "Not a fit." });
+    expect((await listNotesToWrite(chad)).map((n) => n.applicationId)).not.toContain(noteless);
+    const event = (await auditEvents()).filter((e) => e.action === "notes_to_write.listed").at(-1)!;
+    expect(event.details).toEqual({ count: 1 });
+  });
+});
+
