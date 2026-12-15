@@ -6,7 +6,7 @@ parent: epic-welcome-and-onboarding
 covers: [E08-REQ-22, E08-REQ-23, E08-REQ-24, E08-REQ-25, E08-REQ-26, E08-REQ-27, E08-REQ-28, E08-REQ-29, E08-REQ-30, E08-REQ-31, E08-REQ-32, E08-REQ-54, E08-REQ-55, E08-REQ-56]
 okrs: [OKR-4]
 invariants: [INV-7, INV-9]
-context: [docs/brand/DESIGN.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/epic-welcome-and-onboarding.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md]
+context: [docs/brand/DESIGN.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/epic-welcome-and-onboarding.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md]
 after: [1, 3]
 refined: true
 hitl: false
@@ -52,6 +52,7 @@ From a Hired profile the hiring manager starts onboarding from a template, edits
 - `db/migrations/<next>_onboarding_tasks.sql (new)`
 - `src/hiring/schema.ts (onboarding_task)`
 - `src/hiring/onboarding.ts (copy, due dates, Ready)`
+- `src/hiring/purge.ts (APPLICATION_ROWS: add the new table, AD-E8-5; the guard test demands it)`
 - `src/access/onboarding.ts`
 - `app/(staff)/roles/[roleId]/applications/[applicationId]/onboarding-section.tsx (new)`
 - `app/(staff)/roles/[roleId]/applications/[applicationId]/profile-tabs.tsx (one new section on Hired profiles)`
@@ -77,6 +78,7 @@ On the preview on an iPhone, start onboarding for a test hire, skip one task wit
 
 ## References
 
+- architecture — _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding.md
 - parent — _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/epic-welcome-and-onboarding.md, section Requirements
 - prd — _bmad-output/initiative-hiring-dashboard/tickets/epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding/prd-epic-welcome-and-onboarding.md, sections Requirements, Data and Rules
 - research — _bmad-output/research-bamboohr-structure/research-bamboohr-structure.md, sections Recommendations A and B
@@ -85,4 +87,4 @@ On the preview on an iPhone, start onboarding for a test hire, skip one task wit
 ## Notes
 
 - Story 1's start-date change now moves Open task due dates (E08-REQ-07).
-- OKR-4 readout lives here; E08-OQ-7 asks the hiring manager to confirm the bands.
+- OKR-4 readout lives here; the bands were accepted on 2026-12-15 (D16).

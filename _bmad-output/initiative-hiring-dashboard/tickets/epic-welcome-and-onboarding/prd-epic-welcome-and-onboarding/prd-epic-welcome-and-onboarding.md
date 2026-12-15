@@ -1,8 +1,8 @@
 ---
 title: "Welcome and onboarding"
 template: prd-epic
-version: 0.9.0
-status: draft
+version: 1.0.0
+status: final
 created: "2026-12-15"
 updated: "2026-12-15"
 sources:
@@ -13,11 +13,12 @@ sources:
   - ../../epic-candidate-messages/prd-epic-candidate-messages/prd-epic-candidate-messages.md
   - ../../epic-records-and-safeguards/epic-records-and-safeguards.md
   - ../../../../../docs/brand/DESIGN.md
+  - ../arch-epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding.md
 ---
 
 # Welcome and onboarding
 
-This is a lean epic PRD, written by John (PM) headless at BMad HQ's request. Decisions marked **HM** are the hiring manager's, from 2026-12-15, relayed by BMad HQ. Decisions marked **John** are proposals that stand until the hiring manager answers the questions in [Open questions](#open-questions).
+This is a lean epic PRD, written by John (PM) headless at BMad HQ's request. Decisions marked **HM** are the hiring manager's, from 2026-12-15, relayed by BMad HQ. The hiring manager accepted every recommendation in [Open questions](#open-questions) on 2026-12-15, so none remain open. Technical design: [arch-epic](../arch-epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding.md).
 
 ## Table of Contents
 
@@ -63,10 +64,14 @@ This is a lean epic PRD, written by John (PM) headless at BMad HQ's request. Dec
 | D7 | The welcome page reuses the applicant-link pattern (E04, `applicant_link`): the same private-link mechanics, with a Welcome view on the applicant's page. | BMad HQ; John |
 | D8 | A checklist template is copied onto the new hire when onboarding starts. The copy can be edited for that person without touching the template. | Research, section B |
 | D9 | Due dates are whole days counted from the start date, which is day 0. A task due on day −7 is due one week before the start. | Research, section B |
-| D10 | Messages to the new hire go through E05's send-and-record (`src/comms/`), so they are logged and counted the same way. Reminder messages are the only automatic messages in this epic. They are about the hire's own tasks, never about a hiring decision. | John; consistent with HM decision 4 in spirit (see E08-OQ-4) |
-| D11 | Staff reminders show in Needs you, not by email (fewer emails). | John (see E08-OQ-5) |
-| D12 | The new hire may give only: preferred name, mailing address, and one emergency contact (name, relationship, phone). No SSN, bank, tax or health data. | John (see E08-OQ-2) |
-| D13 | The welcome link stops working 30 days after the start date, or when onboarding is cancelled. | John (see E08-OQ-3) |
+| D10 | Messages to the new hire go through E05's send-and-record (`src/comms/`), so they are logged and counted the same way. Reminder messages are the only automatic messages in this epic. They are about the hire's own tasks, never about a hiring decision. | HM, 2026-12-15 (E08-OQ-4) |
+| D11 | Staff reminders show in Needs you, not by email (fewer emails). | HM, 2026-12-15 (E08-OQ-5) |
+| D12 | The new hire may give only: preferred name, mailing address, and one emergency contact (name, relationship, phone). No SSN, bank, tax or health data. | HM, 2026-12-15 (E08-OQ-2) |
+| D13 | The welcome link stops working 30 days after the start date, or when onboarding is cancelled. | HM, 2026-12-15 (E08-OQ-3) |
+| D14 | Task assignees are dashboard users, the hiring manager role, or the new hire. Anyone else is named in the task title and the task is assigned to the hiring manager. | HM, 2026-12-15 (E08-OQ-1) |
+| D15 | "Close this role" on the Hired dialog is ticked by default, and opens the normal Filled close-out. | HM, 2026-12-15 (E08-OQ-6) |
+| D16 | OKR-4 bands accepted: 80% passable, 100% good, 100% with the hire's own tasks done 3 days early excellent. | HM, 2026-12-15 (E08-OQ-7) |
+| D17 | The purge exemption covers the whole Hired record: documents, notes, votes, messages, steps, onboarding and the new hire's details, until the lawyer answers OQ-4. | HM, 2026-12-15 (E08-OQ-8) |
 
 ## Journeys
 
@@ -209,7 +214,7 @@ All new tables hold applicant or new-hire data, which E06 purges with the applic
 | Application history kinds `start_date_set`, `start_date_changed`, `onboarding_started`, `onboarding_task_done`, `onboarding_task_skipped`, `onboarding_cancelled` | 1, 4 | No (ids only) |
 | `onboarding_template`, `onboarding_template_task`, and a company file store for task attachments (`company_file`, not tied to an application) | 3 | No |
 | `onboarding_task`: onboarding_id, copied_from, title, details, assignee (user id, or `hiring_manager` / `new_hire`), kind, due_date, state, done_by, done_at, skip_reason, acknowledged_at | 4 | No |
-| New-hire details: preferred name, mailing address, emergency contact (name, relationship, phone), as a typed jsonb on the task or its own table | 6 | **Yes, sensitive: address and a third party's phone** |
+| New-hire details: preferred name, mailing address, emergency contact (name, relationship, phone), in their own table `new_hire_details`, sealed with AES-GCM (arch-epic AD-E8-4) | 6 | **Yes, sensitive: address and a third party's phone** |
 | Uploaded files: `document` plus `application_document` (existing) | 6 | Yes, existing rules |
 | `message_kind` values `welcome`, `welcome_reminder`; two starter templates | 5, 7 | Yes, existing rules |
 | `onboarding.manage` permission (code, no migration) | 3 | — |
@@ -285,15 +290,15 @@ All new tables hold applicant or new-hire data, which E06 purges with the applic
 
 ## Open questions
 
-Only the hiring manager can answer these. Each has a recommendation, which stands as the working assumption until it is answered.
+None. All eight (E08-OQ-1 to E08-OQ-8) were answered on 2026-12-15: the hiring manager accepted each recommendation as written. They are recorded as D14 to D17 above, and in D10 to D13.
 
-| ID | Question | Recommendation | Needed by |
-|---|---|---|---|
-| E08-OQ-1 | Who can be a task assignee? Only people with a dashboard account, or also people without one (for example the office manager or a facilities volunteer)? | Dashboard users, the hiring manager role, and the new hire. For anyone else, assign the hiring manager and put the person's name in the task title. | Story 3 |
-| E08-OQ-2 | What may the new hire give on the welcome page? | Preferred name, mailing address and one emergency contact only. No SSN, bank, tax or health forms; those stay with the payroll provider. | Story 6 |
-| E08-OQ-3 | When should the welcome link stop working? | 30 days after the start date. | Story 5 |
-| E08-OQ-4 | Reminder emails to the new hire are automatic. Is that acceptable, given "never auto-send" was decided for stage-change emails? | Yes: two reminders (7 and 2 days before the start), only about the hire's own unfinished tasks, never about a decision. | Story 7 |
-| E08-OQ-5 | Should staff get reminder emails for their overdue tasks, or only see them in Needs you? | Needs you only. | Story 7 |
-| E08-OQ-6 | "Close this role" on Hired: ticked by default? | Yes. | Story 1 |
-| E08-OQ-7 | OKR-4 bands (80% / 100% / 100% and early) | Accept as proposed. | Before story 4 |
-| E08-OQ-8 | Exempting Hired from the purge: the whole application record, or only some of it? | The whole record (documents, notes, votes, messages, onboarding) until the lawyer answers. That is simplest and safest. | Story 2 |
+| ID | Question | Answer (hiring manager, 2026-12-15) |
+|---|---|---|
+| E08-OQ-1 | Who can be a task assignee? | Dashboard users, the hiring manager role, or the new hire (D14) |
+| E08-OQ-2 | What may the new hire give? | Preferred name, mailing address, one emergency contact; nothing else (D12) |
+| E08-OQ-3 | When does the welcome link end? | 30 days after the start date (D13) |
+| E08-OQ-4 | Automatic reminders to the new hire? | Yes, two: 7 and 2 days before the start, about the hire's own tasks only (D10) |
+| E08-OQ-5 | Staff reminders? | Needs you only (D11) |
+| E08-OQ-6 | "Close this role" ticked by default? | Yes (D15) |
+| E08-OQ-7 | OKR-4 bands | Accepted (D16) |
+| E08-OQ-8 | Scope of the purge exemption | The whole Hired record (D17) |

@@ -70,4 +70,4 @@ On the preview, open Settings → Records: hired candidates show "Kept: hired (p
 ## Notes
 
 - Decision: 2026-12-15 (hiring manager): exempt until the lawyer answers OQ-4.
-- Open question: E08-OQ-8 — whole record or part; working assumption the whole record.
+- Decision: 2026-12-15 (hiring manager, 2026-12-15, accepted as recommended): E08-OQ-8 — the whole Hired record is exempt (D17).

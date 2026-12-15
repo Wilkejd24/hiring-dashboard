@@ -6,7 +6,7 @@ covers: [CAP-12]
 okrs: [OKR-1, OKR-2]
 invariants: [INV-5, INV-9]
 sources: [_bmad-output/research-bamboohr-structure/research-bamboohr-structure.md, _bmad-output/initiative-hiring-dashboard/prd-hiring-dashboard/prd-hiring-dashboard.md, _bmad-output/research-bamboohr-structure/ats-comparison.md]
-companions: [docs/brand/DESIGN.md, _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md]
+companions: [_bmad-output/initiative-hiring-dashboard/tickets/epic-hiring-polish/arch-epic-hiring-polish/arch-epic-hiring-polish.md, docs/brand/DESIGN.md, _bmad-output/initiative-hiring-dashboard/ux-overhaul/ux-overhaul-review.md]
 after: [epic-ux-overhaul]
 refined: true
 risk: medium
@@ -130,7 +130,7 @@ Epic 9 starts after Epic 7 and runs alongside Epic 8. Lane B can start at once. 
 - Decision: 2026-12-15 (hiring manager): stage-change emails are suggested, never sent automatically. Candidate replies stay with the sender (E05 D2).
 - Decision: 2026-12-15 (Sofia): there is no epic PRD. The research, the parent PRD and the hiring manager's decisions settle the behaviour, and each story is small. Requirements are written here directly.
 - Decision: 2026-12-15 (Sofia): research QW-7 (the Hired step) moved to Epic 8 story 1. QW-8 (role summary beside the apply form) stays with the UX review's §12.4 follow-ups.
-- Open question: E09-OQ-1 — is "Not opened" one shared marker, or tracked per person? Working assumption: shared.
-- Open question: E09-OQ-2 — 5 minutes, for every message a person sends (not only declines)? Working assumption: yes.
-- Open question: E09-OQ-3 — approve the person step for story 5 (add the email service's webhook and save its signing secret)? Working assumption: yes.
-- Assumption: Winston (architect) picks story 4's release mechanism. The current cron runs every 15 minutes, too slow for a 5-minute hold.
+- Decision: 2026-12-15 (hiring manager, 2026-12-15, accepted as recommended): E09-OQ-1 — "Not opened" is one shared marker.
+- Decision: 2026-12-15 (hiring manager, 2026-12-15, accepted as recommended): E09-OQ-2 — a 5-minute undo window on every message a person sends; system messages go at once.
+- Decision: 2026-12-15 (hiring manager, 2026-12-15, accepted as recommended): E09-OQ-3 — the person step for story 5 is approved.
+- Decision: 2026-12-15: story 4's release mechanism is in Winston's [arch-epic](arch-epic-hiring-polish/arch-epic-hiring-polish.md) (AD-E9-1 to AD-E9-4): a one-minute tick that also runs the 15-minute text sweep.
