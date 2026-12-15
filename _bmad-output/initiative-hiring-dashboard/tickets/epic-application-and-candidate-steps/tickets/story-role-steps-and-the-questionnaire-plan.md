@@ -3,7 +3,7 @@ title: 'Role steps and the questionnaire'
 type: feature
 ticket: '3'
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: '0751661a94d3c6eea4beeb5fcd0f6edd31e7bb23'
 route: full
 route_source: pinned
@@ -86,6 +86,8 @@ context:
 - OKR-3: WHEN an applicant submits a questionnaire, the profile shall show the answers with no file or email involved.
 
 ## Implementation Notes
+
+- Preview check (hiring manager, iPhone Safari, 2026-12-15): all role steps and questionnaire (setup + 9 steps) checks passed on main (after #75/#80).
 
 - 2026-12-15: plan approved unattended. Based on story 4.2's branch (unmerged, PR #47). Intro video and assessment steps are configurable here; until 4.4 the applicant page lists them as "Waiting for the church" and they can't be sent (Send is offered only for questionnaire steps).
 

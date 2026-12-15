@@ -3,7 +3,7 @@ title: 'Acknowledgment'
 type: feature
 ticket: '5'
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: '33b8f4f9e2dcc3d09059058528e2419e067e6776'
 route: full
 route_source: pinned
@@ -70,6 +70,8 @@ context:
 - OKR-1: WHEN an application is created, the acknowledgment shall reach status sent in the same request's after-response step.
 
 ## Implementation Notes
+
+- Preview check (hiring manager, iPhone Safari, 2026-12-15): all acknowledgment (9 steps) checks passed on main (after #75/#80).
 
 - 2026-12-15: plan approved unattended. Based on story 4.4's branch (PR #53, which is based on #50).
 
