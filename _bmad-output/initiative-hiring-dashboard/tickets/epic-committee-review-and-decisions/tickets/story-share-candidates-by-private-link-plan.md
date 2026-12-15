@@ -90,18 +90,27 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] schema + migration (generate, hand-check, Expand first) -- data
-- [ ] `src/core/review-session.ts`, `src/core/file-link.ts` -- crypto
-- [ ] `src/hiring/share-links.ts`, `roles.ts` -- domain
-- [ ] `src/access/index.ts`, `share-links.ts`, `review.ts`, `documents.ts` -- gates
-- [ ] `app/r/*`, `app/(review)/*`, staff role page and profile -- UI
-- [ ] integration tests for every matrix row; e2e; README
+- [x] schema + migration (generate, hand-check, Expand first) -- data
+- [x] `src/core/review-session.ts`, `src/core/file-link.ts` -- crypto
+- [x] `src/hiring/share-links.ts`, `roles.ts` -- domain
+- [x] `src/access/index.ts`, `share-links.ts`, `review.ts`, `documents.ts` -- gates
+- [x] `app/r/*`, `app/(review)/*`, staff role page and profile -- UI
+- [x] integration tests for every matrix row; e2e; README
 
 **Acceptance Criteria:**
 - WHEN the hiring manager shares two candidates and a committee member opens the link on a phone, the hiring dashboard shall show the two candidates' writeups and documents and nothing else.
 - WHEN the link is revoked or the role is Filled, the hiring dashboard shall show "This link no longer works" for the link, its pages and any issued file link.
 
 ## Implementation Notes
+
+- Migration `0015_share_links` (next free number in this tree; main has since taken 0015, renumber at PR time). drizzle-kit proposed `0014`: renamed SQL, snapshot and journal tag, restored `meta/0014_snapshot.json`. The `application_id_role_unique` statement was moved by hand to the top, because the composite FK needs it.
+- OKR-3 count: computed from the audit log (distinct applications of the role with an allowed `review.candidate_viewed`), no stored counter.
+- "Candidate count" in the list = picks link holders see now (open, not Declined/Withdrew); `applicationIds` holds every pick for editing.
+- The viewer cookie's `Path=/review/<linkId>` keeps it from `/r/open`, so `/r/open` always sets the pending cookie and review pages prefer a valid viewer cookie.
+- Pages cannot set cookies: the viewer cookie is re-issued by `POST /review/<linkId>/session` (fetched once by each rendered review page; no RSC refresh, so no duplicate audit events); the dead page calls `DELETE` on it to clear both cookies.
+- The /64 grouping happens in `clientAddress` (`src/http/client-address.ts`); the miss key is `intakeKeyHash("share-ip:" + address)`. Throttled `/r/open` answers 429; unknown/revoked/ended answer the same 404.
+- `withLinkAccess` also treats `run` returning null as `not_on_link` (documents off the link), and treats a viewer not on the link as dead.
+- Lock order is role then link everywhere (close-out, create, pick changes) to avoid deadlocks.
 
 ## Plan Change Log
 

@@ -146,12 +146,13 @@ describe("share link holders", () => {
     const { token } = await setup();
     const before = (await auditEvents()).length;
     const t0 = new Date();
-    const address = "2001:db8:1:2::abcd";
+    // openShareLink takes the address clientAddress gives: IPv6 already grouped by /64.
+    const address = clientAddress(new Headers({ "cf-connecting-ip": "2001:db8:1:2::abcd" }))!;
     for (let i = 0; i < 20; i++) {
       expect(await openShareLink(makeLinkToken(), address, new Date(t0.getTime() + i * 1000))).toEqual({ kind: "dead" });
     }
     // The same /64 counts as the same address; a live token is refused too while throttled.
-    expect(await openShareLink(makeLinkToken(), "2001:db8:1:2:ffff::1", new Date(t0.getTime() + 21_000))).toEqual({ kind: "throttled" });
+    expect(await openShareLink(makeLinkToken(), clientAddress(new Headers({ "cf-connecting-ip": "2001:db8:1:2:ffff::1" })), new Date(t0.getTime() + 21_000))).toEqual({ kind: "throttled" });
     expect(await openShareLink(token, address, new Date(t0.getTime() + 22_000))).toEqual({ kind: "throttled" });
     // Through the route: 429.
     const response = await openRoute(openRequest({ token }, { "cf-connecting-ip": "2001:db8:1:2::9" }));
