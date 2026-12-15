@@ -89,6 +89,7 @@ test("sign in from the emailed link, see name, role and banner, sign out, link r
   }
 
   // Sign out (E01-REQ-05), then the staff home needs sign-in again.
+  await tab.getByTestId("header-menu-button").click();
   await tab.getByRole("button", { name: "Sign out" }).click();
   await expect(tab).toHaveURL(/\/sign-in$/);
   await tab.goto("/");

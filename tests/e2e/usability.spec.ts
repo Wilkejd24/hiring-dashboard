@@ -381,3 +381,67 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
 
   await adminContext.close();
 });
+
+/**
+ * Epic 7 story 3 (E07-REQ-94..99): the staff header is one short row on a phone,
+ * with a menu and a search button; laptops keep inline navigation and a name menu.
+ */
+test("compact header: one row under 760px, menu and search buttons, Escape closes, laptop keeps inline nav", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await signIn(page, E2E_ADMIN_EMAIL);
+
+  // E07-REQ-97: the banner reads "Test data only" on one line.
+  const banner = page.getByTestId("test-data-banner");
+  if (await banner.count()) {
+    await expect(banner.locator("span:visible")).toHaveText("Test data only");
+    expect((await banner.boundingBox())!.height).toBeLessThan(40);
+  }
+
+  // E07-REQ-94: the header is one row of at most 64px.
+  const header = page.locator("header").first();
+  expect((await header.boundingBox())!.height).toBeLessThanOrEqual(64);
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
+
+  // E07-REQ-95/99: the menu holds navigation, name, app role and Sign out; Escape closes it, focus returns.
+  const menu = page.getByRole("button", { name: "Menu" });
+  await menu.click();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  const panel = page.locator("#header-menu-panel");
+  await expect(panel.getByRole("link", { name: "Roles" })).toBeVisible();
+  await expect(panel.getByTestId("app-role")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Sign out" })).toBeVisible();
+  // Focus stays inside the panel when tabbing past its last control.
+  await panel.getByRole("button", { name: "Sign out" }).focus();
+  await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => !!document.activeElement?.closest("[data-testid=header-menu]"))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(menu).toBeFocused();
+  expect((await header.boundingBox())!.height).toBeLessThanOrEqual(64);
+
+  // E07-REQ-96: the search button shows a full-width field with focus; Escape closes it.
+  const search = page.getByRole("button", { name: "Search candidates" });
+  await search.click();
+  const box = page.getByRole("searchbox", { name: "Search candidates" });
+  await expect(box).toBeFocused();
+  expect((await page.getByTestId("header-search").boundingBox())!.width).toBeGreaterThan(300);
+  await page.keyboard.press("Escape");
+  await expect(box).toBeHidden();
+  await search.click();
+  await page.getByRole("searchbox", { name: "Search candidates" }).fill("Zzzzqq");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/search\?q=Zzzzqq/);
+  await context.close();
+
+  // E07-REQ-98: on a laptop the navigation and search are inline and Sign out sits in the name menu.
+  const laptop = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const wide = await laptop.newPage();
+  await signIn(wide, E2E_ADMIN_EMAIL);
+  await expect(wide.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Roles" })).toBeVisible();
+  await expect(wide.getByRole("searchbox", { name: "Search candidates" })).toBeVisible();
+  await expect(wide.getByRole("button", { name: "Sign out" })).toBeHidden();
+  await wide.getByTestId("header-menu-button").click();
+  await expect(wide.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await laptop.close();
+});
