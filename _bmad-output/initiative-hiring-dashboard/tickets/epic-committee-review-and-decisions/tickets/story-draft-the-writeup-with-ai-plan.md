@@ -3,7 +3,7 @@ title: 'Draft the writeup with AI'
 type: feature
 ticket: 2
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: '1d18c72a44578b4990cdd63a2b67affe1251a135'
 route: full
 route_source: auto
@@ -87,6 +87,8 @@ context:
 - Lint: `@anthropic-ai/sdk` (and subpaths) is refused in app and src code except `src/platform/ai.ts`, including other `src/platform/` files.
 - `aiDraftAvailable` is re-exported from `src/access/writeups.ts`, so the page does not import `src/platform/`.
 - E2E: `AI_DRAFT_TRANSPORT=fake` (and `ANTHROPIC_API_KEY=""`) in `playwright.config.ts`; the fake fails for a candidate named with "AI-FAIL", which the e2e uses for E03-REQ-13. The no-key case (E03-REQ-12) is covered by the integration test, not e2e: the e2e server runs with one environment.
+
+- **Preview check, 2026-12-15 (hiring manager, Safari):** all four AI-draft checks passed on the live app after #48 (`e7d9cd9`, CI run 49525356733) with `ANTHROPIC_API_KEY` set: Draft with AI filled the four sections; an edited and saved draft showed "drafted with AI" in History; typed text prompted before it was replaced; an interviewer saw no Draft button. Launch-check item 10 accepted by the hiring manager (#56).
 
 ## Plan Change Log
 
