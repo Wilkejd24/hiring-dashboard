@@ -1,4 +1,5 @@
-import { and, eq, inArray, isNotNull, max } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, max } from "drizzle-orm";
+import { person } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
 import * as schema from "./schema";
 import type { ApplicationOutcome, ApplicationRating, CurrentVotes } from "./model";
@@ -142,3 +143,60 @@ export async function needsYouFactsTx(tx: Tx, roleId: string, applicationIds: st
   return result;
 }
 
+
+/** One application an interviewer still owes a note on (story 7.18). */
+export type NoteToWrite = { applicationId: string; roleId: string; roleTitle: string; name: string; stageName: string };
+
+/**
+ * Story 7.18 (E07-REQ-92): the user's notes to write. Open, unarchived
+ * applications of Open and On hold roles that are past their first stage (in
+ * their own setup version) and on which this user wrote no note since the
+ * current stage began: the newest stage change, or the application's creation.
+ * Reads existing tables only; the rating plays no part.
+ */
+export async function notesToWriteTx(tx: Tx, userId: string): Promise<NoteToWrite[]> {
+  const apps = await tx
+    .select({
+      id: schema.application.id,
+      roleId: schema.role.id,
+      roleTitle: schema.role.title,
+      name: person.name,
+      stageId: schema.application.stageId,
+      createdAt: schema.application.createdAt,
+      definition: schema.roleSetupVersion.definition,
+    })
+    .from(schema.application)
+    .innerJoin(schema.role, eq(schema.role.id, schema.application.roleId))
+    .innerJoin(person, eq(person.id, schema.application.personId))
+    .innerJoin(schema.roleSetupVersion, eq(schema.roleSetupVersion.id, schema.application.setupVersionId))
+    .where(and(isNull(schema.application.outcome), isNull(person.archivedAt), inArray(schema.role.status, ["open", "on_hold"])))
+    .orderBy(asc(schema.role.title), asc(schema.application.createdAt), asc(schema.application.id));
+  const past = apps.filter((a) => a.definition.stages.findIndex((s) => s.id === a.stageId) > 0);
+  if (past.length === 0) return [];
+  const ids = past.map((a) => a.id);
+  const began = await tx
+    .select({ applicationId: schema.applicationHistory.applicationId, at: max(schema.applicationHistory.occurredAt) })
+    .from(schema.applicationHistory)
+    .where(and(inArray(schema.applicationHistory.applicationId, ids), eq(schema.applicationHistory.kind, "stage_changed")))
+    .groupBy(schema.applicationHistory.applicationId);
+  const wrote = await tx
+    .select({ applicationId: schema.note.applicationId, at: max(schema.note.createdAt) })
+    .from(schema.note)
+    .where(and(inArray(schema.note.applicationId, ids), eq(schema.note.authorUserId, userId)))
+    .groupBy(schema.note.applicationId);
+  const beganAt = new Map(began.map((b) => [b.applicationId, b.at]));
+  const wroteAt = new Map(wrote.map((w) => [w.applicationId, w.at]));
+  return past
+    .filter((a) => {
+      const lastNote = wroteAt.get(a.id);
+      const stageStart = beganAt.get(a.id) ?? a.createdAt;
+      return !lastNote || lastNote.getTime() < stageStart.getTime();
+    })
+    .map((a) => ({
+      applicationId: a.id,
+      roleId: a.roleId,
+      roleTitle: a.roleTitle,
+      name: a.name,
+      stageName: a.definition.stages.find((s) => s.id === a.stageId)!.name,
+    }));
+}

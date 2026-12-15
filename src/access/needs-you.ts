@@ -3,7 +3,7 @@ import { needsDecisionTx } from "@/src/comms/decisions";
 import { listApplicationsTx, type ApplicationListItem } from "@/src/hiring/candidates";
 import { votesByApplicationTx } from "@/src/hiring/committee";
 import type { CurrentVotes } from "@/src/hiring/model";
-import { needsYouFactsTx, needsYouReasons, type NeedsYouReason } from "@/src/hiring/needs-you";
+import { needsYouFactsTx, needsYouReasons, notesToWriteTx, type NeedsYouReason, type NoteToWrite } from "@/src/hiring/needs-you";
 import { listRolesTx } from "@/src/hiring/roles";
 import type { Tx } from "@/src/platform/db";
 import { withAccess, type Actor } from "./index";
@@ -122,5 +122,17 @@ export async function listNeedsYou(actor: Actor | null, now: Date = new Date()):
         total: groups.reduce((n, g) => n + g.needCount, 0),
       };
     },
+  );
+}
+
+/**
+ * Story 7.18 (E07-REQ-92, 93): the applications the user still owes a note on.
+ * Needs `candidate.view`; event `notes_to_write.listed` with the count only.
+ */
+export async function listNotesToWrite(actor: Actor | null): Promise<NoteToWrite[]> {
+  return withAccess(
+    actor,
+    { permission: "candidate.view", action: "notes_to_write.listed", record: { type: "role" }, details: (r) => ({ count: r.length }) },
+    (tx, a) => notesToWriteTx(tx, a.userId),
   );
 }
