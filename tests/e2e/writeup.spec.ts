@@ -137,6 +137,16 @@ test("hiring manager writes the writeup; a stale tab is refused with the newer t
     const conflict = staleCard.getByTestId("writeup-conflict");
     await expect(conflict).toContainText(`${HM_NAME} changed this writeup after you opened it`);
     await expect(conflict.getByTestId("writeup-newer-questions")).toHaveText(newerQuestion);
+    // The typed draft is replaced only after the same question as leaving; Cancel keeps it.
+    let asked = "";
+    staleTab.once("dialog", (d) => {
+      asked = d.message();
+      void d.dismiss();
+    });
+    await conflict.getByRole("button", { name: "Use the newer text" }).click();
+    expect(asked).toBe("Discard your unsaved writeup?");
+    await expect(staleCard.getByLabel("Summary of the candidate")).toHaveValue("My older summary");
+    staleTab.once("dialog", (d) => void d.accept());
     await conflict.getByRole("button", { name: "Use the newer text" }).click();
     await expect(staleCard.getByLabel("Specific questions we still need answered")).toHaveValue(newerQuestion);
     await expect(staleCard.getByLabel("Summary of the candidate")).toHaveValue(TEXTS["Summary of the candidate"]);
