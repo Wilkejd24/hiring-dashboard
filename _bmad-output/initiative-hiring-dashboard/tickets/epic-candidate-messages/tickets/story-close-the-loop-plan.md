@@ -90,7 +90,7 @@ context:
 - "Told" time = the first Sent decision message's `sent_at`, or the logged decision's `contacted_on` (end of that day, Chicago) — the earlier of the two.
 
 - "This was the decision" ticked before the outcome (5.3 allows it): the logged decision counts as told for an application that has an outcome now; its told time is its `contacted_on` date, and a told time before `decided_at` counts as within 5 business days.
-- Batch recipients need the same per-recipient record → send → settle as 5.1 (`createMessageTx` takes a client message id since the 5.1 review: give each recipient its own server-made UUID v7; the batch request carries one client-made batch id so a double submit is refused by checking an existing `message.batch_sent` audit row is not needed — instead, refuse when any recipient already has a Sending/Sent decision message created in the last 10 minutes).
+- Batch double-submit: when the batch screen loads it makes one UUID v7 per listed recipient (client side) and sends them with the batch; each recipient goes through 5.1's idempotent `createMessageTx` with that id (an id already recorded for that application returns its existing status and sends nothing). So a double click, second tab or reload never sends a recipient twice. Also skip any recipient who gained a Sent decision or a Sending decision under 10 minutes old since the screen loaded.
 - Readout and recipients come from the 5.3 `logged_contact` table (`is_decision`) and 5.1 `message` (kind decision, status sent).
 
 ## Verification
