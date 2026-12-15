@@ -3,14 +3,14 @@ title: 'Nobody left hanging'
 type: feature
 ticket: '3'
 created: '2026-12-15'
-status: in-progress
+status: in-review
 baseline_revision: '34a5eb303b2ecd53568ba063ed5430ecb78511e0'
 route: full
 route_source: auto
 risk: medium
 review: thorough
 review_source: pinned
-lenses_ran: []
+lenses_ran: [blind-hunter, edge-case-hunter, verification-gap, intent-alignment]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-messages/prd-epic-candidate-messages/prd-epic-candidate-messages.md
