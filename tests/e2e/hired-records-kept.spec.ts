@@ -97,7 +97,7 @@ test("a hired candidate shows 'Kept: hired' with no purge date; a declined one i
 
     // The role was filled a year ago (seeded): one hired, the other declined at close-out.
     await pool.query(
-      `UPDATE application a SET outcome = CASE WHEN p.name = 'Hal Hired' THEN 'hired' ELSE 'declined' END,
+      `UPDATE application a SET outcome = (CASE WHEN p.name = 'Hal Hired' THEN 'hired' ELSE 'declined' END)::application_outcome,
          outcome_reason = 'Closed out.', decided_at = '2025-11-01T00:00:00Z'
        FROM person p WHERE a.person_id = p.id AND a.role_id = $1`,
       [roleId],
