@@ -68,16 +68,25 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `package.json`, `src/platform/ai.ts` -- adapter with fake transport and test override
-- [ ] `src/hiring/writeup-draft.ts`, `src/hiring/writeups.ts`, `src/access/writeups.ts` -- input, save flag, gate
-- [ ] `actions.ts`, `writeup-card.tsx`, `page.tsx`, `history-card.tsx` -- UI
-- [ ] `tests/integration/writeup-draft.test.ts`, `tests/e2e/writeup.spec.ts` -- every matrix row; a test that `console.*` output during a draft contains none of the input or output texts
-- [ ] `README.md`, `docs/launch-check/launch-check-record.md`, `.dev.vars.example` -- docs and person step
+- [x] `package.json`, `src/platform/ai.ts` -- adapter with fake transport and test override
+- [x] `src/hiring/writeup-draft.ts`, `src/hiring/writeups.ts`, `src/access/writeups.ts` -- input, save flag, gate
+- [x] `actions.ts`, `writeup-card.tsx`, `page.tsx`, `history-card.tsx` -- UI
+- [x] `tests/integration/writeup-draft.test.ts`, `tests/e2e/writeup.spec.ts` -- every matrix row; a test that `console.*` output during a draft contains none of the input or output texts
+- [x] `README.md`, `docs/launch-check/launch-check-record.md`, `.dev.vars.example` -- docs and person step
 
 **Acceptance Criteria:**
 - WHEN the hiring manager drafts, edits and saves, the hiring dashboard shall show the saved texts and a history entry "saved the writeup (drafted with AI)".
 
 ## Implementation Notes
+
+- SDK 1.21.0 types accept `betas: ["server-side-fallback-2026-07-01"]`, `fallbacks: "default"` and `output_config: { effort, format: json_schema }` as planned; nothing dropped. The SDK's own logging is set to `off`. This SDK version sends the key as `Authorization: Bearer`.
+- Any `stop_reason` other than `end_turn` (refusal, `max_tokens`, other) is an `AiDraftError`; codes: `refusal`, `max_tokens`, `unexpected_stop`, `bad_json`, `bad_draft`, `timeout`, `network`, `http_<status>`, `unknown`.
+- Document and note text is placed in tags with `<` and `>` escaped, so résumé text cannot close or open a tag; the file name labels each document.
+- No key: `draftWriteup` returns `unavailable` before building the input, so nothing is sent or recorded. An unknown application returns `not_found` with no event (as `withAccess` does for null).
+- Caps count document and note text only (trimmed; empty texts skipped); the text that crosses a cap is cut and later ones are left out; `documentCount`/`noteCount` count what was sent.
+- Lint: `@anthropic-ai/sdk` (and subpaths) is refused everywhere except `src/platform/ai.ts`, including other `src/platform/` files.
+- `aiDraftAvailable` is re-exported from `src/access/writeups.ts`, so the page does not import `src/platform/`.
+- E2E: `AI_DRAFT_TRANSPORT=fake` (and `ANTHROPIC_API_KEY=""`) in `playwright.config.ts`; the fake fails for a candidate named with "AI-FAIL", which the e2e uses for E03-REQ-13. The no-key case (E03-REQ-12) is covered by the integration test, not e2e: the e2e server runs with one environment.
 
 ## Plan Change Log
 

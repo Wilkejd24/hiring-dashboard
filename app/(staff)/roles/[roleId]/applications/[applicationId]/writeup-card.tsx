@@ -4,11 +4,13 @@ import { useState, useTransition } from "react";
 import type { WriteupView } from "@/src/access/candidates";
 import { WRITEUP_PART_LABELS, writeupParts, type WriteupPart } from "@/src/hiring/model";
 import { formatDayTime } from "../../../../format";
-import { saveWriteupAction, type WriteupResult } from "../../../actions";
+import { draftWriteupAction, saveWriteupAction, type WriteupDraftResult, type WriteupResult } from "../../../actions";
 import { announceSaved, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../../ui";
 
 const SAVE_FAILED = "Couldn't save. Check your connection and try again.";
 const DISCARD = "Discard your unsaved writeup?";
+const REPLACE_WITH_DRAFT = "Replace what you've typed with an AI draft?";
+const DRAFT_FAILED = "The draft didn't work. Try again, or write it yourself.";
 
 type Texts = Record<WriteupPart, string>;
 type Newer = { version: number; texts: Texts; updatedBy: string; updatedAt: Date | null };
@@ -34,8 +36,21 @@ function newerFrom(details: Record<string, string> | undefined): Newer | null {
  * Everyone who views the profile reads it; `canWrite` (`writeup.manage`,
  * hiring manager and admin) shows Write or Edit. A save from a stale copy is
  * refused and shows the newer text, with "Use the newer text" to continue from it.
+ * Story 3.2: `aiAvailable` (a key is set and the user may write) adds Draft
+ * with AI, which fills the four texts without saving; the next Save records
+ * "drafted with AI" in the history (E03-REQ-08..13).
  */
-export function WriteupCard({ applicationId, writeup, canWrite }: { applicationId: string; writeup: WriteupView | null; canWrite: boolean }) {
+export function WriteupCard({
+  applicationId,
+  writeup,
+  canWrite,
+  aiAvailable = false,
+}: {
+  applicationId: string;
+  writeup: WriteupView | null;
+  canWrite: boolean;
+  aiAvailable?: boolean;
+}) {
   const [editing, setEditing] = useState(false);
   const [start, setStart] = useState<Texts>(EMPTY);
   const [draft, setDraft] = useState<Texts>(EMPTY);
@@ -43,6 +58,9 @@ export function WriteupCard({ applicationId, writeup, canWrite }: { applicationI
   const [error, setError] = useState<{ message: string; fields?: Record<string, string> } | null>(null);
   const [newer, setNewer] = useState<Newer | null>(null);
   const [pending, startTransition] = useTransition();
+  const [drafting, startDrafting] = useTransition();
+  /** The editor's text came from an AI draft (E03-REQ-11); kept until saved or cancelled. */
+  const [draftedWithAi, setDraftedWithAi] = useState(false);
   useUnsavedGuard(editing && !sameTexts(draft, start), DISCARD);
 
   function edit() {
@@ -52,13 +70,39 @@ export function WriteupCard({ applicationId, writeup, canWrite }: { applicationI
     setBaseVersion(writeup?.version ?? 0);
     setError(null);
     setNewer(null);
+    setDraftedWithAi(false);
     setEditing(true);
+    return texts;
   }
 
   function cancel() {
     setEditing(false);
     setError(null);
     setNewer(null);
+    setDraftedWithAi(false);
+  }
+
+  /** E03-REQ-08, 13: fills the four texts with an AI draft; on failure the editor's text stays. */
+  function draftWithAi(current: Texts) {
+    // Replacing text in the editor asks first; Cancel keeps it.
+    if (writeupParts.some((p) => current[p].trim() !== "") && !window.confirm(REPLACE_WITH_DRAFT)) return;
+    setError(null);
+    setNewer(null);
+    startDrafting(async () => {
+      let result: WriteupDraftResult;
+      try {
+        result = await draftWriteupAction(applicationId);
+      } catch {
+        setError({ message: DRAFT_FAILED });
+        return;
+      }
+      if (!result.ok) {
+        setError({ message: result.error.message });
+        return;
+      }
+      setDraft(result.data);
+      setDraftedWithAi(true);
+    });
   }
 
   function takeNewer() {
@@ -70,6 +114,8 @@ export function WriteupCard({ applicationId, writeup, canWrite }: { applicationI
     setBaseVersion(newer.version);
     setNewer(null);
     setError(null);
+    // The newer text replaced the AI draft.
+    setDraftedWithAi(false);
   }
 
   function save() {
@@ -78,7 +124,7 @@ export function WriteupCard({ applicationId, writeup, canWrite }: { applicationI
     startTransition(async () => {
       let result: WriteupResult;
       try {
-        result = await saveWriteupAction(applicationId, { ...draft, baseVersion });
+        result = await saveWriteupAction(applicationId, { ...draft, baseVersion, draftedWithAi });
       } catch {
         setError({ message: SAVE_FAILED });
         return;
@@ -87,6 +133,7 @@ export function WriteupCard({ applicationId, writeup, canWrite }: { applicationI
         // A retried save that had already committed comes back unchanged with the stored version: adopt it.
         setBaseVersion(result.data.version);
         setEditing(false);
+        setDraftedWithAi(false);
         announceSaved("Writeup saved");
         return;
       }
@@ -126,6 +173,7 @@ export function WriteupCard({ applicationId, writeup, canWrite }: { applicationI
                   id={id}
                   rows={4}
                   value={draft[part]}
+                  readOnly={drafting}
                   onChange={(e) => setDraft((d) => ({ ...d, [part]: e.target.value }))}
                   aria-invalid={fieldError ? true : undefined}
                   aria-describedby={fieldError ? `${id}-error` : undefined}
@@ -135,6 +183,11 @@ export function WriteupCard({ applicationId, writeup, canWrite }: { applicationI
               </div>
             );
           })}
+          {draftedWithAi ? (
+            <p className="m-0 text-[13px] font-semibold text-espresso" data-testid="writeup-ai-note">
+              AI draft — check every line before saving.
+            </p>
+          ) : null}
           {error && !newer && !error.fields ? <ErrorBox>{error.message}</ErrorBox> : null}
           {newer ? (
             <div data-testid="writeup-conflict">
@@ -163,11 +216,16 @@ export function WriteupCard({ applicationId, writeup, canWrite }: { applicationI
               </div>
             </div>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
+            {aiAvailable ? (
+              <button type="button" className={`${secondaryButton} mr-auto`} onClick={() => draftWithAi(draft)} disabled={drafting || pending}>
+                {drafting ? "Drafting…" : "Draft with AI"}
+              </button>
+            ) : null}
             <button type="button" className={textButton} onClick={cancel}>
               Cancel
             </button>
-            <button type="submit" className={primaryButton} disabled={pending}>
+            <button type="submit" className={primaryButton} disabled={pending || drafting}>
               {pending ? "Save…" : "Save"}
             </button>
           </div>
@@ -192,9 +250,16 @@ export function WriteupCard({ applicationId, writeup, canWrite }: { applicationI
             No writeup yet.
           </p>
           {canWrite ? (
-            <button type="button" className={primaryButton} onClick={edit}>
-              Write
-            </button>
+            <span className="flex flex-wrap gap-2">
+              {aiAvailable ? (
+                <button type="button" className={secondaryButton} onClick={() => draftWithAi(edit())}>
+                  Draft with AI
+                </button>
+              ) : null}
+              <button type="button" className={primaryButton} onClick={edit}>
+                Write
+              </button>
+            </span>
           ) : null}
         </div>
       )}

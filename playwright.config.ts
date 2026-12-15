@@ -42,6 +42,9 @@ export default defineConfig({
       LAUNCH_CHECK_DATE: "",
       FILE_LINK_SECRET: "e2e-only-file-link-secret-0123456789abcdefghijklmnop",
       FILE_STORE_DIR: E2E_FILE_STORE_DIR,
+      // Story 3.2: Draft with AI answers with fixed texts; the Claude API is never called.
+      AI_DRAFT_TRANSPORT: "fake",
+      ANTHROPIC_API_KEY: "",
     },
   },
 });

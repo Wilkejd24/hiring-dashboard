@@ -19,4 +19,6 @@ interface CloudflareEnv {
    * scanned PDF pages stay unread.
    */
   GOOGLE_VISION_API_KEY?: string;
+  /** Anthropic API key for Draft with AI (AD-32). Read only by src/platform/ai.ts. Unset: the button is hidden. */
+  ANTHROPIC_API_KEY?: string;
 }
