@@ -1,0 +1,234 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { FILL_INS, FILL_IN_MEANINGS } from "@/src/comms/fill-ins";
+import { BODY_MAX_LENGTH, messageKindLabel, SUBJECT_MAX_LENGTH, type SendableMessageKind } from "@/src/comms/model";
+import { TEMPLATE_NAME_MAX_LENGTH, templateFieldErrors } from "@/src/comms/template-schema";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../roles/ui";
+import {
+  createTemplateAction,
+  restoreTemplateAction,
+  retireTemplateAction,
+  updateTemplateAction,
+  type TemplateActionResult,
+  type TemplateFields,
+} from "./actions";
+
+/** The Templates page's controls (story 5.2, E05-UJ-2): New template, Edit, Retire and Restore. */
+
+const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
+const EMPTY: TemplateFields = { name: "", kind: "update", subject: "", body: "" };
+
+export type EditableTemplate = { id: string; name: string; kind: SendableMessageKind; subject: string; body: string };
+
+export function NewTemplateButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className={primaryButton} onClick={() => setOpen(true)}>
+        + New template
+      </button>
+      <TemplateDialog key={open ? "open" : "closed"} open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+export function EditTemplateButton({ template }: { template: EditableTemplate }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className={secondaryButton} onClick={() => setOpen(true)} aria-label={`Edit ${template.name}`}>
+        Edit
+      </button>
+      <TemplateDialog key={open ? "open" : "closed"} open={open} onClose={() => setOpen(false)} template={template} />
+    </>
+  );
+}
+
+/** E05-REQ-19: Retire (no longer offered when sending) or Restore. Never delete. */
+export function RetireButton({ template, retired }: { template: { id: string; name: string }; retired: boolean }) {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const label = retired ? "Restore" : "Retire";
+
+  function act() {
+    setError(null);
+    startTransition(async () => {
+      let result: TemplateActionResult;
+      try {
+        result = retired ? await restoreTemplateAction(template.id) : await retireTemplateAction(template.id);
+      } catch {
+        setError(CONNECTION);
+        return;
+      }
+      if (!result.ok) setError(result.error.message);
+      else announceSaved(retired ? "Template restored" : "Template retired");
+    });
+  }
+
+  return (
+    <>
+      <button type="button" className={secondaryButton} disabled={pending} onClick={act} aria-label={`${label} ${template.name}`}>
+        {pending ? (retired ? "Restoring…" : "Retiring…") : label}
+      </button>
+      {error ? (
+        <div className="basis-full">
+          <ErrorBox>{error}</ErrorBox>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+type Fields = Partial<Record<keyof TemplateFields, string>>;
+
+/** E05-REQ-18, 21..23: the template editor, with the four fill-ins and what each becomes beside it. */
+function TemplateDialog({ open, onClose, template }: { open: boolean; onClose: () => void; template?: EditableTemplate }) {
+  const start: TemplateFields = template ? { name: template.name, kind: template.kind, subject: template.subject, body: template.body } : EMPTY;
+  const [values, setValues] = useState<TemplateFields>(start);
+  const [fields, setFields] = useState<Fields>({});
+  const [error, setError] = useState<string | null>(null);
+  const [saving, startSaving] = useTransition();
+  const dirty = values.name !== start.name || values.kind !== start.kind || values.subject !== start.subject || values.body !== start.body;
+
+  const set = (key: keyof TemplateFields) => (value: string) => setValues((v) => ({ ...v, [key]: value }));
+
+  function close() {
+    if (saving) return;
+    if (dirty && !window.confirm("Discard your changes to this template?")) return;
+    onClose();
+  }
+
+  function save() {
+    setError(null);
+    // The same schema the server uses: field errors show before anything is sent.
+    const local = templateFieldErrors(values);
+    if (local) {
+      setFields(local);
+      return;
+    }
+    setFields({});
+    startSaving(async () => {
+      let result: TemplateActionResult;
+      try {
+        result = template ? await updateTemplateAction(template.id, values) : await createTemplateAction(values);
+      } catch {
+        setError(CONNECTION);
+        return;
+      }
+      if (result.ok) {
+        onClose();
+        announceSaved(template ? "Template saved" : "Template added");
+        return;
+      }
+      const f: Fields = result.error.fields ?? {};
+      setFields(f);
+      setError(f.name || f.subject || f.body ? null : (f.kind ?? result.error.message));
+    });
+  }
+
+  const describe = (key: keyof TemplateFields) =>
+    fields[key] ? { "aria-invalid": true as const, "aria-describedby": `template-${key}-error` } : {};
+
+  return (
+    <Dialog open={open} onClose={close} title={template ? "Edit template" : "New template"} testId="template-dialog" wide>
+      <form
+        className="grid gap-5 md:grid-cols-[minmax(0,1fr)_230px]"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!saving) save();
+        }}
+      >
+        <div className="flex flex-col gap-3">
+          <div>
+            <label htmlFor="template-name" className="eyebrow block">
+              Name
+            </label>
+            <input
+              id="template-name"
+              className={inputClass}
+              value={values.name}
+              maxLength={TEMPLATE_NAME_MAX_LENGTH}
+              disabled={saving}
+              onChange={(e) => set("name")(e.target.value)}
+              {...describe("name")}
+            />
+            <FieldError id="template-name-error" message={fields.name} />
+          </div>
+          <fieldset>
+            <legend className="eyebrow">Kind</legend>
+            <div className="mt-1 flex gap-4 text-base">
+              {(["update", "decision"] as const).map((k) => (
+                <label key={k} className="flex items-center gap-1.5">
+                  <input type="radio" name="template-kind" value={k} checked={values.kind === k} disabled={saving} onChange={() => set("kind")(k)} />
+                  {messageKindLabel(k)}
+                </label>
+              ))}
+            </div>
+            <FieldError id="template-kind-error" message={fields.kind} />
+          </fieldset>
+          <div>
+            <label htmlFor="template-subject" className="eyebrow block">
+              Subject
+            </label>
+            <input
+              id="template-subject"
+              className={inputClass}
+              value={values.subject}
+              maxLength={SUBJECT_MAX_LENGTH}
+              disabled={saving}
+              onChange={(e) => set("subject")(e.target.value)}
+              {...describe("subject")}
+            />
+            <FieldError id="template-subject-error" message={fields.subject} />
+          </div>
+          <div>
+            <label htmlFor="template-body" className="eyebrow block">
+              Message
+            </label>
+            <textarea
+              id="template-body"
+              rows={12}
+              maxLength={BODY_MAX_LENGTH}
+              className={inputClass}
+              value={values.body}
+              disabled={saving}
+              onChange={(e) => set("body")(e.target.value)}
+              {...describe("body")}
+            />
+            <FieldError id="template-body-error" message={fields.body} />
+          </div>
+        </div>
+        <aside className="flex flex-col gap-2 rounded-md bg-porcelain p-3 text-sm" aria-labelledby="fill-ins-title" data-testid="fill-ins">
+          <h4 id="fill-ins-title" className="m-0">
+            Fill-ins
+          </h4>
+          <p className="m-0">Type these exactly. When a message is drafted, each becomes:</p>
+          <dl className="m-0 flex flex-col gap-2">
+            {FILL_INS.map((f) => (
+              <div key={f}>
+                <dt className="font-semibold">{f}</dt>
+                <dd className="m-0">{FILL_IN_MEANINGS[f]}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="m-0 text-[13px] text-[#6d6a66]">Anything else in braces is refused.</p>
+        </aside>
+        {error ? (
+          <div className="md:col-span-2">
+            <ErrorBox>{error}</ErrorBox>
+          </div>
+        ) : null}
+        <div className="flex justify-end gap-2 md:col-span-2">
+          <button type="button" className={textButton} disabled={saving} onClick={close}>
+            Cancel
+          </button>
+          <button type="submit" className={primaryButton} disabled={saving}>
+            {saving ? "Saving…" : template ? "Save template" : "Add template"}
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
