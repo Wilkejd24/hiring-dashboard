@@ -137,6 +137,9 @@ test("hiring manager sees purge dates, places and releases holds, and reviews /r
     await expect(hm).toHaveURL(/\/records$/);
     await expect(hm.getByTestId("retention-period")).toHaveText("1 year — pending confirmation by the church's employment lawyer");
     await expect(hm.getByTestId("purge-starts-on")).toHaveText("Feb 1, 2027");
+    // Story 6.7: no purge has run on a fresh database, and no file is waiting to be deleted.
+    await expect(hm.getByTestId("last-purge")).toHaveText("Not run yet. The purge runs once a day.");
+    await expect(hm.getByTestId("files-pending")).toHaveText("0");
     const holds = hm.getByTestId("hold-row");
     await expect(holds).toHaveCount(2);
     await expect(hm.getByTestId("active-holds")).toContainText("Sam Records");

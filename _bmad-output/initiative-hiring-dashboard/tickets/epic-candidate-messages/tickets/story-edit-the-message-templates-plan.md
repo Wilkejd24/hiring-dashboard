@@ -3,7 +3,7 @@ title: 'Edit the message templates'
 type: feature
 ticket: '2'
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: '4788b28771e37b74e1de4f2aac1494e10fcc6ec1'
 route: full
 route_source: auto
@@ -74,6 +74,8 @@ context:
 - E05-REQ-20: WHEN a template is retired, the system shall leave it out of Send message's template list.
 
 ## Implementation Notes
+
+- Preview check (hiring manager, Safari, 2026-12-15): all templates (6 steps) checks passed.
 
 - 2026-12-15 (BMad HQ): status set back to built. The retrospective closure marked this done, but the hiring manager's Safari preview check has not been reported yet. Mark done when it passes.
 

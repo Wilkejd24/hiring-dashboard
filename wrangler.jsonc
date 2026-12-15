@@ -21,8 +21,9 @@
   // The app reaches it only through src/platform/files.ts and serves files by 5-minute /files/<token> links.
   "r2_buckets": [{ "binding": "DOCUMENTS", "bucket_name": "hiring-dashboard-documents" }],
   // Story 2.5's text sweep (worker.ts `scheduled`). Environments do not inherit triggers, so production
-  // declares its own (Epic 2 retro F-R3); env.preview keeps its copy below.
-  "triggers": { "crons": ["*/15 * * * *"] },
+  // declares its own (Epic 2 retro F-R3); env.preview keeps its copy below. "17 8 * * *" is story 6.7's
+  // daily purge (worker.ts PURGE_CRON); keep both lists the same.
+  "triggers": { "crons": ["*/15 * * * *", "17 8 * * *"] },
   "env": {
     "preview": {
       "name": "hiring-dashboard-preview",
@@ -35,7 +36,8 @@
       ],
       "r2_buckets": [{ "binding": "DOCUMENTS", "bucket_name": "hiring-dashboard-documents-preview" }],
       // Story 2.5: the text sweep (worker.ts `scheduled`) retries text extraction and reads the backfill.
-      "triggers": { "crons": ["*/15 * * * *"] }
+      // Story 6.7: the daily purge (worker.ts PURGE_CRON).
+      "triggers": { "crons": ["*/15 * * * *", "17 8 * * *"] }
     }
   }
 }
