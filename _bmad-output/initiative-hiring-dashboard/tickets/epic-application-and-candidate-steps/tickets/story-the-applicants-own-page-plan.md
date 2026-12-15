@@ -3,7 +3,7 @@ title: "The applicant's own page"
 type: feature
 ticket: '2'
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: 'd293c545497610aacd6805a9239048eca5c734ed'
 route: full
 route_source: pinned
@@ -83,6 +83,8 @@ context:
 - E04-REQ-14 (carried): WHILE the viewport is 360 px wide, `/my` and `/my/expired` shall show no horizontal scroll and controls at least 44 px tall.
 
 ## Implementation Notes
+
+- Preview check (hiring manager, iPhone Safari, 2026-12-15): all applicant's own page (7 steps) checks passed on main (after #75/#80).
 
 - 2026-12-15: plan approved unattended (BMad HQ brief: decide and record). Q3 confirmed by the hiring manager. New applications get their first link with the acknowledgment (4.5); until then only repeat applications and "link again" email links.
 - Implementation by a subagent from this plan; coordinator added the Turnstile hostname/action check mid-run (Plan Change Log).
