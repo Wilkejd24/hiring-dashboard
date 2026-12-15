@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -174,18 +174,72 @@ describe("templates", () => {
     expect(await updateTemplate(hm, NEXT_STEP.id, nextStepInput({ name: "Next Step" }))).toMatchObject({ ok: true, data: { name: "Next Step" } });
   });
 
-  it("E05-REQ-23: a save racing another save of the same name hits the unique index and gets the same refusal", async () => {
-    const { hm } = await setup();
-    // Another save of the name, not yet committed: the check can't see it, the insert waits on the index.
-    let racing: ReturnType<typeof createTemplate> | undefined;
+  /**
+   * Runs `save` while another transaction holds an uncommitted template named
+   * `name`: the check can't see it, so the save's write waits on the unique
+   * index. Commits only once that wait shows in pg_locks (a lock not granted).
+   */
+  async function raceUncommittedName<T>(name: string, save: () => Promise<T>): Promise<T> {
+    let racing: Promise<T> | undefined;
     await ownerDb().transaction(async (tx) => {
-      await tx.insert(messageTemplate).values({ id: uuidv7(), name: "interview INVITE", kind: "update", subject: "S", body: "B" });
-      racing = createTemplate(hm, INVITE);
-      await new Promise((r) => setTimeout(r, 500));
+      await tx.insert(messageTemplate).values({ id: uuidv7(), name, kind: "update", subject: "S", body: "B" });
+      racing = save();
+      await expect
+        .poll(
+          async () => {
+            const result = await ownerDb().execute(
+              sql`SELECT count(*)::int AS waiting FROM pg_locks WHERE NOT granted`,
+            );
+            return (result.rows[0] as { waiting: number }).waiting;
+          },
+          { timeout: 10_000, interval: 20 },
+        )
+        .toBeGreaterThan(0);
     });
-    expect(await racing).toEqual({ ok: false, error: { code: "invalid_input", message: DUPLICATE, fields: { name: DUPLICATE } } });
+    return racing!;
+  }
+
+  it("E05-REQ-23: a new template racing another save of the same name waits on the unique index and gets the same refusal", async () => {
+    const { hm } = await setup();
+    expect(await raceUncommittedName("interview INVITE", () => createTemplate(hm, INVITE))).toEqual({
+      ok: false,
+      error: { code: "invalid_input", message: DUPLICATE, fields: { name: DUPLICATE } },
+    });
     expect(await getDb().select().from(messageTemplate)).toHaveLength(STARTER_TEMPLATES.length + 1);
     expect(await templateEvents()).toEqual([]);
+  });
+
+  it("E05-REQ-23: a rename racing another save of the same name waits on the unique index and gets the same refusal", async () => {
+    const { hm } = await setup();
+    expect(await raceUncommittedName("Interview Invite", () => updateTemplate(hm, NEXT_STEP.id, nextStepInput({ name: "Interview invite" })))).toEqual({
+      ok: false,
+      error: { code: "invalid_input", message: DUPLICATE, fields: { name: DUPLICATE } },
+    });
+    expect((await row(NEXT_STEP.id)).name).toBe("Next step");
+    expect(await templateEvents()).toEqual([]);
+  });
+
+  it("two editors: a save, retire or restore carrying an older updatedAt is refused; the current one is saved", async () => {
+    const { hm } = await setup();
+    const opened = (await row(NEXT_STEP.id)).updatedAt.toISOString();
+    const first = await updateTemplate(hm, NEXT_STEP.id, nextStepInput({ body: "First editor's text" }), opened);
+    expect(first).toMatchObject({ ok: true, data: { body: "First editor's text" } });
+    if (!first.ok) return;
+
+    const CHANGED = { ok: false, error: { code: "invalid_input", message: "This template changed since you opened it. Reload the page." } };
+    const second = await updateTemplate(hm, NEXT_STEP.id, nextStepInput({ body: "Second editor's text" }), opened);
+    expect(second).toEqual(CHANGED);
+    expect(await retireTemplate(hm, NEXT_STEP.id, opened)).toEqual(CHANGED);
+    expect(await restoreTemplate(hm, NEXT_STEP.id, opened)).toEqual(CHANGED);
+    expect(await row(NEXT_STEP.id)).toMatchObject({ body: "First editor's text", retiredAt: null });
+
+    const current = first.data.updatedAt.toISOString();
+    const retired = await retireTemplate(hm, NEXT_STEP.id, current);
+    expect(retired).toMatchObject({ ok: true, data: { retiredAt: expect.any(Date) } });
+    if (!retired.ok) return;
+    expect(await restoreTemplate(hm, NEXT_STEP.id, current)).toEqual(CHANGED);
+    expect(await restoreTemplate(hm, NEXT_STEP.id, retired.data.updatedAt.toISOString())).toMatchObject({ ok: true, data: { retiredAt: null } });
+    expect((await templateEvents()).map((e) => e.action)).toEqual(["message_template.updated", "message_template.retired", "message_template.restored"]);
   });
 
   it("limits: name 1-80, subject 1-200 on one line, body 1-10,000; kind update or decision", async () => {
@@ -200,7 +254,11 @@ describe("templates", () => {
       subject: "Keep the subject to 200 characters or fewer.",
       body: "Keep the message to 10,000 characters or fewer.",
     });
-    expect(await fieldsOf({ ...INVITE, subject: "Two\nlines", kind: "acknowledgment" })).toEqual({ subject: "Keep the subject on one line.", kind: "Choose update or decision." });
+    expect(await fieldsOf({ ...INVITE, name: "Two\nlines", subject: "Two\nlines", kind: "acknowledgment" })).toEqual({
+      name: "Keep the name on one line.",
+      subject: "Keep the subject on one line.",
+      kind: "Choose update or decision.",
+    });
     expect(await createTemplate(hm, { ...INVITE, name: "n".repeat(80), subject: "s".repeat(200), body: "b".repeat(10_000) })).toMatchObject({ ok: true });
   });
 

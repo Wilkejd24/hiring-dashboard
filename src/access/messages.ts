@@ -29,6 +29,7 @@ import {
   setTemplateRetiredTx,
   templateIdSchema,
   templateSchema,
+  TEMPLATE_CHANGED,
   TEMPLATE_GONE,
   updateTemplateTx,
   type TemplateChange,
@@ -48,7 +49,7 @@ import { hiringResult, permissionFirst } from "./roles";
  */
 
 export type { MessageDraft, MessageItem, TemplateItem, TemplateOption };
-export { DUPLICATE_TEMPLATE_NAME, TEMPLATE_GONE };
+export { DUPLICATE_TEMPLATE_NAME, TEMPLATE_CHANGED, TEMPLATE_GONE };
 
 /**
  * E04's system send (arch-epic "Contract offered to E04"): runs in the
@@ -325,25 +326,28 @@ async function changeTemplate(
  * E05-REQ-18, 20..23: changes name, kind, subject and body. Event
  * `message_template.updated`; the same values return ok with no event.
  * Messages already sent keep their text; the next draft uses the new text.
+ * `expectedUpdatedAt` (ISO, from when the editor opened): a template changed
+ * since then is refused with "This template changed since you opened it."
+ * Retire and restore take it too.
  */
-export async function updateTemplate(actor: Actor | null, id: string, input: unknown): Promise<ActionResult<TemplateItem>> {
+export async function updateTemplate(actor: Actor | null, id: string, input: unknown, expectedUpdatedAt?: string): Promise<ActionResult<TemplateItem>> {
   const refused = await permissionFirst<TemplateItem>(actor, "message.send", "message_template.updated", { type: "message_template", id });
   if (refused) return refused;
   const parsed = templateSchema.safeParse(input);
   if (!parsed.success) return templateInvalid(parsed.error);
-  return changeTemplate(actor, id, "message_template.updated", (tx, userId) => updateTemplateTx(tx, id, userId, parsed.data));
+  return changeTemplate(actor, id, "message_template.updated", (tx, userId) => updateTemplateTx(tx, id, userId, parsed.data, expectedUpdatedAt));
 }
 
 /** E05-REQ-19, 20: no longer offered when sending. Event `message_template.retired`; already retired: ok, no event. */
-export async function retireTemplate(actor: Actor | null, id: string): Promise<ActionResult<TemplateItem>> {
+export async function retireTemplate(actor: Actor | null, id: string, expectedUpdatedAt?: string): Promise<ActionResult<TemplateItem>> {
   const refused = await permissionFirst<TemplateItem>(actor, "message.send", "message_template.retired", { type: "message_template", id });
   if (refused) return refused;
-  return changeTemplate(actor, id, "message_template.retired", (tx, userId) => setTemplateRetiredTx(tx, id, userId, true));
+  return changeTemplate(actor, id, "message_template.retired", (tx, userId) => setTemplateRetiredTx(tx, id, userId, true, expectedUpdatedAt));
 }
 
 /** E05-REQ-19: offered again when sending. Event `message_template.restored`; already active: ok, no event. */
-export async function restoreTemplate(actor: Actor | null, id: string): Promise<ActionResult<TemplateItem>> {
+export async function restoreTemplate(actor: Actor | null, id: string, expectedUpdatedAt?: string): Promise<ActionResult<TemplateItem>> {
   const refused = await permissionFirst<TemplateItem>(actor, "message.send", "message_template.restored", { type: "message_template", id });
   if (refused) return refused;
-  return changeTemplate(actor, id, "message_template.restored", (tx, userId) => setTemplateRetiredTx(tx, id, userId, false));
+  return changeTemplate(actor, id, "message_template.restored", (tx, userId) => setTemplateRetiredTx(tx, id, userId, false, expectedUpdatedAt));
 }

@@ -13,13 +13,31 @@ import {
   type TemplateActionResult,
   type TemplateFields,
 } from "./actions";
+import { LIST_HEADING_IDS, retireButtonId } from "./ids";
 
 /** The Templates page's controls (story 5.2, E05-UJ-2): New template, Edit, Retire and Restore. */
 
 const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
 const EMPTY: TemplateFields = { name: "", kind: "update", subject: "", body: "" };
 
-export type EditableTemplate = { id: string; name: string; kind: SendableMessageKind; subject: string; body: string };
+/** `updatedAt` (ISO) goes back with every change, so a template changed since the page loaded is refused. */
+export type EditableTemplate = { id: string; name: string; kind: SendableMessageKind; subject: string; body: string; updatedAt: string };
+
+
+/**
+ * After Retire or Restore moves the row, focus its counterpart button once the
+ * page has re-rendered, or the heading of the list it moved to.
+ */
+function focusWhenShown(id: string, fallbackId: string) {
+  let frames = 0;
+  const step = () => {
+    const target = document.getElementById(id);
+    if (target) return target.focus();
+    if (++frames < 30) return void requestAnimationFrame(step);
+    document.getElementById(fallbackId)?.focus();
+  };
+  requestAnimationFrame(step);
+}
 
 /**
  * Open state for one dialog. The dialog is mounted only while open (a page of
@@ -61,7 +79,7 @@ export function EditTemplateButton({ template }: { template: EditableTemplate })
 }
 
 /** E05-REQ-19: Retire (no longer offered when sending) or Restore. Never delete. */
-export function RetireButton({ template, retired }: { template: { id: string; name: string }; retired: boolean }) {
+export function RetireButton({ template, retired }: { template: { id: string; name: string; updatedAt: string }; retired: boolean }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const label = retired ? "Restore" : "Retire";
@@ -71,19 +89,27 @@ export function RetireButton({ template, retired }: { template: { id: string; na
     startTransition(async () => {
       let result: TemplateActionResult;
       try {
-        result = retired ? await restoreTemplateAction(template.id) : await retireTemplateAction(template.id);
+        result = retired ? await restoreTemplateAction(template.id, template.updatedAt) : await retireTemplateAction(template.id, template.updatedAt);
       } catch {
         setError(CONNECTION);
         return;
       }
-      if (!result.ok) setError(result.error.message);
-      else announceSaved(retired ? "Template restored" : "Template retired");
+      if (!result.ok) return setError(result.error.message);
+      announceSaved(retired ? "Template restored" : "Template retired");
+      focusWhenShown(retireButtonId(template.id, !retired), retired ? LIST_HEADING_IDS.active : LIST_HEADING_IDS.retired);
     });
   }
 
   return (
     <>
-      <button type="button" className={secondaryButton} disabled={pending} onClick={act} aria-label={`${label} ${template.name}`}>
+      <button
+        id={retireButtonId(template.id, retired)}
+        type="button"
+        className={secondaryButton}
+        disabled={pending}
+        onClick={act}
+        aria-label={`${label} ${template.name}`}
+      >
         {pending ? (retired ? "Restoring…" : "Retiring…") : label}
       </button>
       {error ? (
@@ -126,7 +152,7 @@ function TemplateDialog({ open, onClose, template }: { open: boolean; onClose: (
     startSaving(async () => {
       let result: TemplateActionResult;
       try {
-        result = template ? await updateTemplateAction(template.id, values) : await createTemplateAction(values);
+        result = template ? await updateTemplateAction(template.id, values, template.updatedAt) : await createTemplateAction(values);
       } catch {
         setError(CONNECTION);
         return;
@@ -138,7 +164,8 @@ function TemplateDialog({ open, onClose, template }: { open: boolean; onClose: (
       }
       const f: Fields = result.error.fields ?? {};
       setFields(f);
-      setError(f.name || f.subject || f.body ? null : (f.kind ?? result.error.message));
+      // One place per error: a field's own message, or the box when no field has one.
+      setError(Object.keys(f).length > 0 ? null : result.error.message);
     });
   }
 
@@ -171,12 +198,20 @@ function TemplateDialog({ open, onClose, template }: { open: boolean; onClose: (
             />
             <FieldError id="template-name-error" message={fields.name} />
           </div>
-          <fieldset>
+          <fieldset aria-describedby={fields.kind ? "template-kind-error" : undefined}>
             <legend className="eyebrow">Kind</legend>
             <div className="mt-1 flex gap-4 text-base">
               {(["update", "decision"] as const).map((k) => (
                 <label key={k} className="flex items-center gap-1.5">
-                  <input type="radio" name="template-kind" value={k} checked={values.kind === k} disabled={saving} onChange={() => set("kind")(k)} />
+                  <input
+                    type="radio"
+                    name="template-kind"
+                    value={k}
+                    checked={values.kind === k}
+                    disabled={saving}
+                    onChange={() => set("kind")(k)}
+                    {...describe("kind")}
+                  />
                   {messageKindLabel(k)}
                 </label>
               ))}

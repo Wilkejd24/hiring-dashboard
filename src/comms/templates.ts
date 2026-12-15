@@ -27,6 +27,18 @@ export {
 export const templateIdSchema = z.uuid();
 
 export const TEMPLATE_GONE = "This template isn't available. Reload the page.";
+export const TEMPLATE_CHANGED = "This template changed since you opened it. Reload the page.";
+
+/**
+ * Two editors: a save carries the `updatedAt` (ISO) the editor opened; under
+ * the row lock, a template changed since then is refused, so a later save
+ * never silently overwrites an earlier one. Omitted: no check.
+ */
+function assertUnchangedSince(current: TemplateItem, expectedUpdatedAt: string | undefined): void {
+  if (expectedUpdatedAt !== undefined && current.updatedAt.toISOString() !== expectedUpdatedAt) {
+    throw new HiringInputError("invalid_input", TEMPLATE_CHANGED);
+  }
+}
 
 export type TemplateItem = {
   id: string;
@@ -104,10 +116,18 @@ export type TemplateChange = { template: TemplateItem; changed: boolean };
  * E05-REQ-18: changes a template's name, kind, subject and body. The same
  * values return it unchanged (`changed: false`). Null when unknown. Messages
  * already sent keep their own text (E05-REQ-20); the next draft uses the new text.
+ * `expectedUpdatedAt`: see `assertUnchangedSince`.
  */
-export async function updateTemplateTx(tx: Tx, id: string, userId: string, input: TemplateInput): Promise<TemplateChange | null> {
+export async function updateTemplateTx(
+  tx: Tx,
+  id: string,
+  userId: string,
+  input: TemplateInput,
+  expectedUpdatedAt?: string,
+): Promise<TemplateChange | null> {
   const current = await templateTx(tx, id, true);
   if (!current) return null;
+  assertUnchangedSince(current, expectedUpdatedAt);
   if (current.name === input.name && current.kind === input.kind && current.subject === input.subject && current.body === input.body) {
     return { template: current, changed: false };
   }
@@ -124,9 +144,16 @@ export async function updateTemplateTx(tx: Tx, id: string, userId: string, input
  * E05-REQ-19, 20: retires (no longer offered when sending) or restores a
  * template. Asking for the state it already has returns it unchanged. Null when unknown.
  */
-export async function setTemplateRetiredTx(tx: Tx, id: string, userId: string, retired: boolean): Promise<TemplateChange | null> {
+export async function setTemplateRetiredTx(
+  tx: Tx,
+  id: string,
+  userId: string,
+  retired: boolean,
+  expectedUpdatedAt?: string,
+): Promise<TemplateChange | null> {
   const current = await templateTx(tx, id, true);
   if (!current) return null;
+  assertUnchangedSince(current, expectedUpdatedAt);
   if ((current.retiredAt !== null) === retired) return { template: current, changed: false };
   const now = new Date();
   const [row] = await tx

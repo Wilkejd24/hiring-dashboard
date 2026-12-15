@@ -3,7 +3,7 @@ title: 'Edit the message templates'
 type: feature
 ticket: '2'
 created: '2026-12-15'
-status: in-progress
+status: built
 baseline_revision: '4788b28771e37b74e1de4f2aac1494e10fcc6ec1'
 route: full
 route_source: auto
@@ -81,6 +81,8 @@ context:
 - Events carry `{ kind }` only. Unchanged update and retire-when-retired / restore-when-active return ok with no event (the `updateUser` pattern). Retired templates can still be edited.
 - `Dialog` in `app/(staff)/roles/ui.tsx` gained an optional `wide` prop for the editor's fill-ins panel; template dialogs mount only while open and hand focus back to their button.
 - `/templates` added to the style sweep in `tests/e2e/usability.spec.ts`.
+
+- Verification after review fixes (2026-12-15, builder session): typecheck and lint clean; `npm test` 37 files, 485 passed; `npm run e2e -- --trace off` 18 passed.
 
 ## Plan Change Log
 

@@ -143,6 +143,8 @@ test("the hiring manager adds, edits, retires and restores templates; Send messa
   // E05-REQ-19: retire Next step.
   await hm.getByRole("button", { name: "Retire Next step" }).click();
   await expect(hm.getByTestId("saved-message")).toHaveText("Template retired");
+  // Focus follows the row to its counterpart button.
+  await expect(hm.getByRole("button", { name: "Restore Next step" })).toBeFocused();
   const retired = hm.getByTestId("retired-templates");
   await expect(retired.getByTestId("template-name")).toHaveText(["Next step"]);
   await expect(active.getByTestId("template-name").filter({ hasText: "Next step" })).toHaveCount(0);
@@ -156,6 +158,7 @@ test("the hiring manager adds, edits, retires and restores templates; Send messa
   await hm.goto("/templates");
   await hm.getByRole("button", { name: "Restore Next step" }).click();
   await expect(hm.getByTestId("saved-message")).toHaveText("Template restored");
+  await expect(hm.getByRole("button", { name: "Retire Next step" })).toBeFocused();
   await expect(hm.getByTestId("retired-templates")).toHaveCount(0);
   await hm.goto(profileUrl);
   await hm.getByTestId("messages-card").getByRole("button", { name: "Send message" }).click();

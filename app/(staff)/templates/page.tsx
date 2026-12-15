@@ -4,6 +4,7 @@ import { messageKindLabel } from "@/src/comms/model";
 import { requireStaffSession } from "@/src/identity/session";
 import { Refused } from "../refused";
 import { SavedMessage } from "../roles/ui";
+import { LIST_HEADING_IDS } from "./ids";
 import { EditTemplateButton, NewTemplateButton, RetireButton } from "./template-form";
 
 export const dynamic = "force-dynamic";
@@ -37,19 +38,35 @@ export default async function TemplatesPage() {
         <NewTemplateButton />
       </div>
 
-      <TemplateList title="Active" testId="active-templates" templates={active} empty="No active templates. Send message offers none until one is added or restored." />
+      <TemplateList title="Active" headingId={LIST_HEADING_IDS.active} testId="active-templates" templates={active} empty="No active templates. Send message offers none until one is added or restored." />
       {retired.length > 0 ? (
-        <TemplateList title="Retired" testId="retired-templates" templates={retired} note="Not offered when sending. Restore one to offer it again." />
+        <TemplateList title="Retired" headingId={LIST_HEADING_IDS.retired} testId="retired-templates" templates={retired} note="Not offered when sending. Restore one to offer it again." />
       ) : null}
       <SavedMessage />
     </section>
   );
 }
 
-function TemplateList({ title, testId, templates, empty, note }: { title: string; testId: string; templates: TemplateItem[]; empty?: string; note?: string }) {
+function TemplateList({
+  title,
+  headingId,
+  testId,
+  templates,
+  empty,
+  note,
+}: {
+  title: string;
+  headingId: string;
+  testId: string;
+  templates: TemplateItem[];
+  empty?: string;
+  note?: string;
+}) {
   return (
     <div className="flex flex-col gap-3" data-testid={testId}>
-      <h2 className="text-xl">{title}</h2>
+      <h2 id={headingId} tabIndex={-1} className="text-xl">
+        {title}
+      </h2>
       {note ? <p className="text-sm text-[#6d6a66]">{note}</p> : null}
       {templates.length === 0 ? (
         <p className="text-base">{empty}</p>
@@ -71,8 +88,8 @@ function TemplateList({ title, testId, templates, empty, note }: { title: string
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <EditTemplateButton template={{ id: t.id, name: t.name, kind: t.kind, subject: t.subject, body: t.body }} />
-                <RetireButton template={{ id: t.id, name: t.name }} retired={t.retiredAt !== null} />
+                <EditTemplateButton template={{ id: t.id, name: t.name, kind: t.kind, subject: t.subject, body: t.body, updatedAt: t.updatedAt.toISOString() }} />
+                <RetireButton template={{ id: t.id, name: t.name, updatedAt: t.updatedAt.toISOString() }} retired={t.retiredAt !== null} />
               </div>
             </li>
           ))}

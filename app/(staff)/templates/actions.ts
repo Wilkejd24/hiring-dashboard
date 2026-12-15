@@ -35,16 +35,16 @@ export async function createTemplateAction(input: TemplateFields): Promise<Templ
 }
 
 /** E05-REQ-18: Edit. */
-export async function updateTemplateAction(id: string, input: TemplateFields): Promise<TemplateActionResult> {
-  return run((actor) => updateTemplate(actor, id, input));
+export async function updateTemplateAction(id: string, input: TemplateFields, updatedAt: string): Promise<TemplateActionResult> {
+  return run((actor) => updateTemplate(actor, id, input, updatedAt));
 }
 
 /** E05-REQ-19: Retire. */
-export async function retireTemplateAction(id: string): Promise<TemplateActionResult> {
-  return run((actor) => retireTemplate(actor, id));
+export async function retireTemplateAction(id: string, updatedAt: string): Promise<TemplateActionResult> {
+  return run((actor) => retireTemplate(actor, id, updatedAt));
 }
 
 /** E05-REQ-19: Restore. */
-export async function restoreTemplateAction(id: string): Promise<TemplateActionResult> {
-  return run((actor) => restoreTemplate(actor, id));
+export async function restoreTemplateAction(id: string, updatedAt: string): Promise<TemplateActionResult> {
+  return run((actor) => restoreTemplate(actor, id, updatedAt));
 }
