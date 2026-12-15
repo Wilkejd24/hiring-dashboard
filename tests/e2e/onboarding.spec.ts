@@ -183,3 +183,56 @@ test("the Hired dialog fits an iPhone-sized screen", async ({ browser }) => {
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await context.close();
 });
+
+test("Start onboarding from the starter template, skip a task with a reason, finish the rest due by the start and see Ready", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const hm = await (await browser.newContext()).newPage();
+  await signIn(hm, HM_EMAIL);
+  const roleUrl = await newOpenRole(hm, "Onboarding role C");
+  await addCandidate(hm, roleUrl, "Ned Newstaff", "ned.newstaff.e2e@example.org");
+  await recordHireDialog(hm, { closeRole: false });
+  await expect(hm.getByTestId("profile-outcome")).toContainText("Hired");
+  await hm.getByTestId("decision-prompt").getByRole("button", { name: "Not now" }).click();
+
+  // E08-REQ-22, 23: the starter template copies seven tasks here (the minors-only one is left out).
+  const section = hm.getByTestId("onboarding-section");
+  await section.getByRole("button", { name: "Start onboarding…" }).click();
+  const start = hm.locator("[data-testid=onboarding-start-dialog][open]");
+  await expect(start.getByLabel("Template")).toHaveValue(/.+/);
+  await start.getByRole("button", { name: "Start onboarding" }).click();
+  await expect(section.getByTestId("onboarding-task")).toHaveCount(7);
+  await expect(section.getByTestId("onboarding-readout")).toHaveText("0 of 7 done · Not ready");
+
+  // E08-REQ-25: skip one with a reason; it stays on the list as Skipped.
+  const first = section.getByTestId("onboarding-task").filter({ hasText: "Send the welcome" });
+  await first.getByRole("button", { name: "Skip…" }).click();
+  const skip = hm.locator("[data-testid=onboarding-skip-dialog][open]");
+  await expect(skip.getByRole("button", { name: "Skip task" })).toBeDisabled();
+  await skip.getByLabel("Reason").fill("Sent by phone");
+  await skip.getByRole("button", { name: "Skip task" }).click();
+  await expect(first).toHaveAttribute("data-state", "skipped");
+  await expect(first).toContainText("Sent by phone");
+
+  // E08-REQ-27, 29: tick everything else due by the start date; a New hire task is ticked for them with a note.
+  const open = section.locator('[data-testid=onboarding-task][data-state=open]').filter({ hasNotText: "30-day check-in" });
+  for (let guard = 0; guard < 8 && (await open.count()) > 0; guard++) {
+    const task = open.first();
+    await task.getByTestId("onboarding-done").click();
+    const paper = hm.locator("[data-testid=onboarding-paper-dialog][open]");
+    if (await paper.isVisible().catch(() => false)) {
+      await paper.getByLabel("Why are you marking it done for them?").fill("Done on paper");
+      await paper.getByRole("button", { name: "Mark done" }).click();
+    }
+    await expect.poll(() => open.count()).toBeLessThan(6 - guard + 1);
+  }
+  await expect(open).toHaveCount(0);
+  await expect(section.getByTestId("onboarding-readout")).toHaveText("5 of 6 done · Ready");
+
+  // E08-REQ-30: cancel keeps the tasks.
+  await section.getByRole("button", { name: "Cancel onboarding…" }).click();
+  const cancel = hm.locator("[data-testid=onboarding-cancel-dialog][open]");
+  await cancel.getByLabel("Reason").fill("Took another job");
+  await cancel.getByRole("button", { name: "Cancel onboarding" }).click();
+  await expect(section.getByTestId("onboarding-cancelled")).toContainText("Took another job");
+  await expect(section.getByTestId("onboarding-task")).toHaveCount(7);
+});
