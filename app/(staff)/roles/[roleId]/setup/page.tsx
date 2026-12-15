@@ -128,7 +128,7 @@ export default async function RoleSetupPage({ params }: { params: Promise<{ role
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <PlaceHoldButton scope="role" targetId={role.id} targetName={role.title} />
-                  <Link href="/records" className="text-sm font-semibold underline underline-offset-4">
+                  <Link href="/settings/records" className="text-sm font-semibold underline underline-offset-4">
                     All records
                   </Link>
                 </div>
@@ -145,6 +145,7 @@ export default async function RoleSetupPage({ params }: { params: Promise<{ role
               version={role.currentVersion.version}
               definition={role.currentVersion.definition}
               openByStage={role.openOnCurrentVersionByStage}
+              archivedByStage={role.archivedOnCurrentVersionByStage}
               applicationCount={role.applicationCount}
               editable={editable}
             />

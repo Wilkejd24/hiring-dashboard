@@ -98,9 +98,10 @@ test("the hiring manager adds, edits, retires and restores templates; Send messa
   expect(await offered(hm, profileUrl)).toContain("Next step");
 
   // The header link, for message.send holders.
-  await hm.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Templates" }).click();
-  await expect(hm).toHaveURL(/\/templates$/);
-  await expect(hm.getByRole("heading", { name: "Templates", level: 1 })).toBeVisible();
+  await hm.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings" }).click();
+  await expect(hm).toHaveURL(/\/settings\/templates$/);
+  await expect(hm.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Message templates" })).toHaveAttribute("aria-current", "page");
+  await expect(hm.getByRole("heading", { name: "Message templates", level: 1 })).toBeVisible();
   const active = hm.getByTestId("active-templates");
   await expect(active.getByTestId("template-name")).toContainText(["Application update", "Next step", "Not moving forward", "Position filled", "Welcome aboard"]);
 
@@ -156,6 +157,7 @@ test("the hiring manager adds, edits, retires and restores templates; Send messa
 
   // Restore: offered again, with the edited body.
   await hm.goto("/templates");
+  await expect(hm).toHaveURL(/\/settings\/templates$/);
   await hm.getByRole("button", { name: "Restore Next step" }).click();
   await expect(hm.getByTestId("saved-message")).toHaveText("Template restored");
   await expect(hm.getByRole("button", { name: "Retire Next step" })).toBeFocused();
@@ -169,7 +171,7 @@ test("the hiring manager adds, edits, retires and restores templates; Send messa
   // E05-REQ-40: the interviewer has no link and is refused the page.
   const ian = await (await browser.newContext()).newPage();
   await signIn(ian, IAN_EMAIL);
-  await expect(ian.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Templates" })).toHaveCount(0);
+  await expect(ian.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings" })).toHaveCount(0);
   await ian.goto("/templates");
   await expect(ian.getByTestId("refused")).toBeVisible();
   await expect(ian.getByRole("button", { name: "+ New template" })).toHaveCount(0);

@@ -8,6 +8,9 @@ import { withAccess, type Actor } from "./index";
 /** The access log shows at most this many events, newest first (E01-REQ-14). */
 export const ACCESS_LOG_LIMIT = 200;
 
+/** The Access log tab shows this many events per page (E07-REQ-103). */
+export const ACCESS_LOG_PAGE_SIZE = 50;
+
 export type AccessLogFilter = {
   /** Who did it: the actor's user id. */
   userId?: string;
@@ -36,7 +39,11 @@ const recordUser = alias(schema.user, "record_user");
  * Event `access_log.viewed` records the filter used. A malformed user id
  * matches nothing rather than failing.
  */
-export async function listAccessLog(actor: Actor | null, filter: AccessLogFilter = {}): Promise<AccessLogEntry[]> {
+export async function listAccessLog(
+  actor: Actor | null,
+  filter: AccessLogFilter = {},
+  paging: { offset: number; limit: number; page?: number } = { offset: 0, limit: ACCESS_LOG_LIMIT },
+): Promise<AccessLogEntry[]> {
   const userId = filter.userId?.trim() || undefined;
   const recordId = filter.recordId?.trim() || undefined;
   const userIdValid = userId === undefined || z.uuid().safeParse(userId).success;
@@ -47,7 +54,10 @@ export async function listAccessLog(actor: Actor | null, filter: AccessLogFilter
       permission: "access_log.read",
       action: "access_log.viewed",
       record: { type: "access_log" },
-      details: { filter: { ...(userId ? { userId } : {}), ...(recordId ? { recordId } : {}) } },
+      details: {
+        filter: { ...(userId ? { userId } : {}), ...(recordId ? { recordId } : {}) },
+        ...(paging.page && paging.page > 1 ? { page: paging.page } : {}),
+      },
     },
     async (tx) => {
       if (!userIdValid) return [];
@@ -76,7 +86,8 @@ export async function listAccessLog(actor: Actor | null, filter: AccessLogFilter
         )
         .where(where.length ? and(...where) : undefined)
         .orderBy(desc(schema.auditEvent.occurredAt), desc(schema.auditEvent.id))
-        .limit(ACCESS_LOG_LIMIT);
+        .limit(paging.limit)
+        .offset(paging.offset);
       return rows.map(({ actorId, actorName, actorEmail, ...row }) => ({
         ...row,
         details: row.details ?? {},
@@ -84,4 +95,18 @@ export async function listAccessLog(actor: Actor | null, filter: AccessLogFilter
       }));
     },
   );
+}
+
+/**
+ * One page of the access log (E07-REQ-103): 50 events, newest first, and
+ * whether an older page exists. The same gate, event and filter as above.
+ */
+export async function listAccessLogPage(
+  actor: Actor | null,
+  filter: AccessLogFilter = {},
+  page = 1,
+): Promise<{ entries: AccessLogEntry[]; hasMore: boolean }> {
+  const n = Number.isInteger(page) && page > 1 ? Math.min(page, 10_000) : 1;
+  const rows = await listAccessLog(actor, filter, { offset: (n - 1) * ACCESS_LOG_PAGE_SIZE, limit: ACCESS_LOG_PAGE_SIZE + 1, page: n });
+  return { entries: rows.slice(0, ACCESS_LOG_PAGE_SIZE), hasMore: rows.length > ACCESS_LOG_PAGE_SIZE };
 }

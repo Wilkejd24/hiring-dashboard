@@ -1,16 +1,29 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition, type PointerEvent as ReactPointerEvent } from "react";
+import Link from "next/link";
 import { flushSync } from "react-dom";
 import type { RoleStatus } from "@/src/hiring/model";
+import { stageInUseMessage } from "@/src/hiring/stage-removal";
 import { MAX_STAGES, moveStage, sameStages, type SetupDefinition, type Stage } from "@/src/hiring/setup-definition";
 import { saveStagesAction } from "../../actions";
 import { ErrorBox, primaryButton, secondaryButton, textButton } from "../../ui";
 
 const DISCARD = "Discard your stage changes?";
 
-function candidates(n: number) {
-  return n === 1 ? "1 candidate is" : `${n} candidates are`;
+/** E07-REQ-107: "…, 1 of them archived. …" with "archived" linking to the role's Archived filter. */
+function withArchivedLink(message: string, roleId: string): React.ReactNode {
+  const m = /^(.*? of them )(archived)(\..*)$/.exec(message);
+  if (!m) return message;
+  return (
+    <>
+      {m[1]}
+      <Link href={`/roles/${roleId}?chip=archived`} className="underline underline-offset-4">
+        {m[2]}
+      </Link>
+      {m[3]}
+    </>
+  );
 }
 
 function newStageName(stages: Stage[]): string {
@@ -59,6 +72,7 @@ export function StageEditor({
   version,
   definition,
   openByStage,
+  archivedByStage,
   applicationCount,
   editable,
 }: {
@@ -67,6 +81,8 @@ export function StageEditor({
   version: number;
   definition: SetupDefinition;
   openByStage: Record<string, number>;
+  /** Of those open applications, how many have an archived candidate (E07-REQ-107). */
+  archivedByStage: Record<string, number>;
   applicationCount: number;
   editable: boolean;
 }) {
@@ -226,7 +242,7 @@ export function StageEditor({
   function remove(stage: Stage) {
     const inUse = saved.stages.some((s) => s.id === stage.id) ? (openByStage[stage.id] ?? 0) : 0;
     if (inUse > 0) {
-      setRemoveError({ stageId: stage.id, message: `Can't remove "${stage.name}": ${candidates(inUse)} in it. Move them first.` });
+      setRemoveError({ stageId: stage.id, message: stageInUseMessage(stage.name, inUse, archivedByStage[stage.id] ?? 0) });
       return;
     }
     change(stages.filter((s) => s.id !== stage.id));
@@ -331,7 +347,7 @@ export function StageEditor({
             </div>
             {removeError?.stageId === stage.id ? (
               <div className="mt-1.5">
-                <ErrorBox>{removeError.message}</ErrorBox>
+                <ErrorBox>{withArchivedLink(removeError.message, roleId)}</ErrorBox>
               </div>
             ) : null}
           </li>
@@ -346,7 +362,7 @@ export function StageEditor({
 
       {error ? (
         <div className="mt-3">
-          <ErrorBox>{error}</ErrorBox>
+          <ErrorBox>{withArchivedLink(error, roleId)}</ErrorBox>
         </div>
       ) : null}
 

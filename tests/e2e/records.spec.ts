@@ -133,8 +133,9 @@ test("hiring manager sees purge dates, places and releases holds, and reviews /r
     await expect(roleRecords.getByTestId("role-hold-status")).toContainText("On legal hold");
 
     // E06-REQ-02, 15: /records from the nav.
-    await hm.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Records" }).click();
-    await expect(hm).toHaveURL(/\/records$/);
+    await hm.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings" }).click();
+    await hm.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Records and holds" }).click();
+    await expect(hm).toHaveURL(/\/settings\/records$/);
     await expect(hm.getByTestId("retention-period")).toHaveText("1 year — pending confirmation by the church's employment lawyer");
     await expect(hm.getByTestId("purge-starts-on")).toHaveText("Feb 1, 2027");
     // Story 6.7: no purge has run on a fresh database, and no file is waiting to be deleted.
@@ -145,6 +146,9 @@ test("hiring manager sees purge dates, places and releases holds, and reviews /r
     await expect(hm.getByTestId("active-holds")).toContainText("Sam Records");
     await expect(hm.getByTestId("active-holds")).toContainText("Attorney letter received Dec 1.");
     await expect(hm.getByTestId("active-holds")).toContainText(ROLE);
+    // E07-REQ-106: a candidate hold links to the candidate's newest application, a role hold to the role.
+    await expect(holds.filter({ hasText: "Sam Records" }).getByRole("link", { name: "Sam Records" })).toHaveAttribute("href", /\/roles\/[0-9a-f-]+\/applications\/[0-9a-f-]+$/);
+    await expect(holds.filter({ hasText: ROLE }).getByRole("link", { name: ROLE })).toHaveAttribute("href", new RegExp(`/roles/${roleId}$`));
     // Both applications are held (role hold), so nothing of this role is due.
     await expect(hm.getByTestId("due-list")).not.toContainText("Kim Records");
 
@@ -168,7 +172,7 @@ test("hiring manager sees purge dates, places and releases holds, and reviews /r
     const ivContext = await browser.newContext();
     const iv = await ivContext.newPage();
     await signIn(iv, INTERVIEWER_EMAIL);
-    await expect(iv.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Records" })).toHaveCount(0);
+    await expect(iv.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings" })).toHaveCount(0);
     await iv.goto(samUrl);
     await expect(iv.getByTestId("records-status")).toHaveText("On legal hold");
     await expect(iv.getByTestId("records-hold-reason")).toHaveCount(0);
