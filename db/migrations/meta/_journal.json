@@ -127,6 +127,13 @@
       "when": 1797333214335,
       "tag": "0019_candidate_steps",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797334006960,
+      "tag": "0020_assessment_results",
+      "breakpoints": true
     }
   ]
 }

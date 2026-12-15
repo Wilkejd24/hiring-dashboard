@@ -4,7 +4,11 @@ import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE, E2E_SERVER_LOG } from "../../playwright.config";
 
-/** Story 4.3 (E04-UJ-3, E04-UJ-4): set up steps → apply → send → answer on /my at 360px → the profile shows the answers. */
+/**
+ * Story 4.3 (E04-UJ-3, E04-UJ-4): set up steps → apply → send → answer on /my at 360px → the profile shows the answers.
+ * Story 4.4: an Enneagram result on the form shows on the profile; the intro video and assessments steps are answered on /my at
+ * 360px; the hiring manager records and corrects a DISC result.
+ */
 
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
 const HM_EMAIL = "stella.steps@example.org";
@@ -18,6 +22,9 @@ const Q2 = "Favourite hymn";
 const FORM_Q = "Which campus would you serve at?";
 const ANSWER_1 = "I have led family ministry for six years.\nIt is my calling.";
 const ANSWER_2 = "Be Thou My Vision";
+const LOOM = "https://www.loom.com/share/fernsby-intro";
+const VIDEO_NOTE = "Recorded in our garden";
+const RESULT_NAME = "Fernsby strengths.pdf";
 
 type Captured = { to: string; subject: string; text: string };
 
@@ -101,12 +108,13 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await online.getByRole("button", { name: "Save" }).click();
   await expect(online.getByTestId("listing-status")).toContainText("Listed on the public jobs page");
 
-  // E04-REQ-22..24: a questionnaire with two questions, an intro video step, one required form question.
+  // E04-REQ-22..24: a questionnaire with two questions, an intro video step, an assessments step, one required form question.
   const editor = hm.getByTestId("steps-editor");
   await editor.getByRole("button", { name: "+ Intro video" }).click();
   await editor.getByRole("button", { name: "+ Questionnaire" }).click();
+  await editor.getByRole("button", { name: "+ Assessments" }).click();
   const cards = editor.getByTestId("step-card");
-  await expect(cards).toHaveCount(2);
+  await expect(cards).toHaveCount(3);
   // Reorder: the questionnaire first.
   await editor.getByRole("button", { name: "Move Questionnaire up" }).click();
   await expect(cards.first()).toContainText("Questionnaire");
@@ -132,7 +140,7 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await hm.getByRole("button", { name: "Save stages" }).click();
   await expect(hm.getByTestId("setup-version")).toContainText("Setup version 3");
   await hm.reload();
-  await expect(hm.getByTestId("steps-editor").getByTestId("step-card")).toHaveCount(2);
+  await expect(hm.getByTestId("steps-editor").getByTestId("step-card")).toHaveCount(3);
 
   // The applicant, on a 360px phone.
   const phone = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
@@ -140,7 +148,7 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await applicant.goto(`/jobs/${roleId}`);
   // E04-REQ-04 (INV-4): the role's steps, in order, before Submit.
   const steps = applicant.getByTestId("role-step");
-  await expect(steps).toHaveCount(2);
+  await expect(steps).toHaveCount(3);
   await expect(steps.nth(0)).toContainText("About you");
   await expect(steps.nth(0)).toContainText("A few questions before we talk.");
   await expect(steps.nth(1)).toContainText("Intro video");
@@ -153,6 +161,14 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await applicant.getByLabel("Full name").fill(APPLICANT.name);
   await applicant.getByLabel("Email address").fill(APPLICANT.email);
   await applicant.getByLabel("Resume").setInputFiles(`${FIXTURES}/${RESUME_NAME}`);
+  // E04-REQ-25, 34: the five optional assessments; Enneagram 4 wing 5, the rest left blank.
+  const formAssessments = applicant.getByTestId("apply-assessments");
+  await expect(formAssessments.locator("summary")).toHaveText(["Enneagram", "DISC", "Working Genius", "CliftonStrengths", "Other"]);
+  const enneagram = formAssessments.getByTestId("assessment-enneagram");
+  await enneagram.locator("summary").click();
+  await enneagram.getByLabel("Type").selectOption("4");
+  await enneagram.getByLabel("Wing").selectOption("5");
+  await expectPhoneFriendly(applicant);
   // E04-REQ-24: the required form question.
   await submit.click();
   await expect(applicant.getByTestId("form-question").getByText("Answer this question.")).toBeVisible();
@@ -163,12 +179,17 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
 
   // The candidate list shows the steps; the profile shows the form answer and the steps, Not sent.
   await hm.goto(`/roles/${roleId}`);
-  await expect(hm.getByTestId("step-count").first()).toHaveText("0 of 1 steps"); // only steps an applicant can answer now count
+  await expect(hm.getByTestId("step-count").first()).toHaveText("0 of 3 steps");
   await hm.getByRole("link", { name: APPLICANT.name }).click();
   const card = hm.getByTestId("steps-card");
   await expect(card.getByTestId("form-answers")).toContainText(FORM_Q);
   await expect(card.getByTestId("form-answers")).toContainText("North campus");
-  await expect(card.getByTestId("step-state")).toHaveText(["Not sent", "Not sent"]);
+  await expect(card.getByTestId("step-state")).toHaveText(["Not sent", "Not sent", "Not sent"]);
+  // Story 4.4: the form's Enneagram result is on the profile.
+  const assessmentsCard = hm.getByTestId("assessments-card");
+  await expect(assessmentsCard.getByTestId("assessment-row").first()).toContainText("Enneagram");
+  await expect(assessmentsCard.getByTestId("assessment-row").first()).toContainText("4 wing 5");
+  await expect(assessmentsCard.getByTestId("assessment-row").first()).toContainText("From the application form");
 
   // E04-REQ-28: Send the questionnaire: an email with a personal link.
   const before = (await emailsTo(APPLICANT.email)).length;
@@ -215,7 +236,7 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await expect(card.getByTestId("step-row").first().getByRole("button", { name: "Ask again" })).toBeVisible();
   await expect(hm.getByTestId("history-card")).toContainText("Ignatius sent “About you”");
   await hm.goto(`/roles/${roleId}`);
-  await expect(hm.getByTestId("step-count").first()).toHaveText("1 of 1 steps");
+  await expect(hm.getByTestId("step-count").first()).toHaveText("1 of 3 steps");
 
   // Drafts never outlive the link on a shared device: /my/forget (→ /my/expired) removes every one.
   await applicant.evaluate(() => localStorage.setItem("hd-step-draft:someone:else", JSON.stringify({ savedAt: Date.now(), answers: { q: "private" } })));
@@ -250,9 +271,92 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await expect(card.getByTestId("step-answers")).toContainText("Still called to family ministry.");
   await expect(card.getByTestId("earlier-answers")).toContainText("Earlier answers (1)");
 
+  // Story 4.4, E04-REQ-33: send the intro video step; the applicant answers it on /my at 360px.
+  const videoRow = card.getByTestId("step-row").nth(1);
+  const beforeVideo = (await emailsTo(APPLICANT.email)).length;
+  await videoRow.getByRole("button", { name: "Send" }).click();
+  await expect(videoRow.getByTestId("step-state")).toHaveText("To do");
+  await expect.poll(async () => (await emailsTo(APPLICANT.email)).length).toBeGreaterThan(beforeVideo);
+  const videoLink = (await emailsTo(APPLICANT.email)).at(-1)!.text.match(/https?:\/\/\S+\/my\/open\/[A-Za-z0-9_-]+/)![0];
+  await applicant.goto(videoLink);
+  await expect(applicant).toHaveURL(/\/my$/);
+  await expect(mine.nth(1).getByTestId("applicant-step-state")).toHaveText("To do");
+  const videoForm = applicant.getByTestId("video-form");
+  await videoForm.getByLabel("Link to your video").fill("http://www.loom.com/share/fernsby-intro");
+  await videoForm.getByRole("button", { name: "Send video link" }).click();
+  await expect(videoForm.getByText("Use a link that starts with https://.")).toBeVisible();
+  await expectPhoneFriendly(applicant);
+  await videoForm.getByLabel("Link to your video").fill(LOOM);
+  await videoForm.getByLabel("Note (optional)").fill(VIDEO_NOTE);
+  await videoForm.getByRole("button", { name: "Send video link" }).click();
+  await expect(mine.nth(1).getByTestId("applicant-step-state")).toHaveText("Sent");
+  await expect(mine.nth(1).getByTestId("applicant-step-answers")).toContainText(LOOM);
+  await expectPhoneFriendly(applicant);
+  // OKR-3: the profile shows the link (new tab, nothing embedded) and the note.
+  await hm.reload();
+  await expect(videoRow.getByTestId("step-state")).toHaveText("Completed");
+  const shownLink = videoRow.getByTestId("video-link");
+  await expect(shownLink).toHaveAttribute("href", LOOM);
+  await expect(shownLink).toHaveAttribute("target", "_blank");
+  await expect(shownLink).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(videoRow).toContainText(VIDEO_NOTE);
+  await expect(hm.locator("main iframe, main video, main embed, main object")).toHaveCount(0);
+
+  // Story 4.4, E04-REQ-34: send the assessments step; the applicant records CliftonStrengths top 5 and a PDF at 360px.
+  const assessRow = card.getByTestId("step-row").nth(2);
+  const beforeAssess = (await emailsTo(APPLICANT.email)).length;
+  await assessRow.getByRole("button", { name: "Send" }).click();
+  await expect(assessRow.getByTestId("step-state")).toHaveText("To do");
+  await expect.poll(async () => (await emailsTo(APPLICANT.email)).length).toBeGreaterThan(beforeAssess);
+  const assessLink = (await emailsTo(APPLICANT.email)).at(-1)!.text.match(/https?:\/\/\S+\/my\/open\/[A-Za-z0-9_-]+/)![0];
+  await applicant.goto(assessLink);
+  await expect(mine.nth(2).getByTestId("applicant-step-state")).toHaveText("To do");
+  const assessForm = applicant.getByTestId("assessments-form");
+  const clifton = assessForm.getByTestId("assessment-clifton_strengths");
+  await clifton.locator("summary").click();
+  const top5 = ["Achiever", "Learner", "Strategic", "Relator", "Input"];
+  for (const [i, theme] of top5.entries()) await clifton.getByLabel(`Theme ${i + 1}`, { exact: true }).selectOption(theme);
+  await writeFile(`${FIXTURES}/${RESULT_NAME}`, Buffer.from("%PDF-1.4\n% strengths\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n"));
+  await clifton.getByLabel("Result file (optional)").setInputFiles(`${FIXTURES}/${RESULT_NAME}`);
+  await expectPhoneFriendly(applicant);
+  await assessForm.getByRole("button", { name: "Send assessments" }).click();
+  await expect(mine.nth(2).getByTestId("applicant-step-state")).toHaveText("Sent");
+  await expect(mine.nth(2).getByTestId("applicant-step-answers")).toContainText("Achiever, Learner, Strategic, Relator, Input");
+  await expectPhoneFriendly(applicant);
+  // OKR-3: the profile shows the results and the file, no email attachment involved.
+  await hm.reload();
+  await expect(assessRow.getByTestId("step-state")).toHaveText("Completed");
+  const cliftonRow = assessmentsCard.getByTestId("assessment-row").filter({ hasText: "CliftonStrengths" });
+  await expect(cliftonRow).toContainText("Achiever, Learner, Strategic, Relator, Input");
+  await expect(cliftonRow).toContainText("From the assessments step");
+  await expect(cliftonRow.getByRole("button", { name: `Download ${RESULT_NAME}` })).toBeVisible();
+  await expect(hm.getByTestId("documents-card")).toContainText(RESULT_NAME);
+
+  // E04-REQ-35: the hiring manager records DISC D / I, then corrects it to I / S (the first kept under Earlier).
+  await assessmentsCard.getByRole("button", { name: "Record result" }).click();
+  const dialog = hm.getByTestId("assessment-dialog");
+  await dialog.getByLabel("Assessment").selectOption("disc");
+  await dialog.getByLabel("Primary style").selectOption("D");
+  await dialog.getByLabel("Secondary style").selectOption("I");
+  await dialog.getByRole("button", { name: "Record result" }).click();
+  await expect(hm.getByTestId("saved-message")).toHaveText("Recorded Ignatius's DISC result.");
+  const discRow = assessmentsCard.getByTestId("assessment-row").filter({ hasText: "DISC" });
+  await expect(discRow.getByTestId("assessment-current")).toContainText("D / I");
+  await discRow.getByRole("button", { name: "Correct" }).click();
+  await expect(dialog.getByLabel("Primary style")).toHaveValue("D");
+  await dialog.getByLabel("Primary style").selectOption("I");
+  await dialog.getByLabel("Secondary style").selectOption("S");
+  await dialog.getByRole("button", { name: "Save correction" }).click();
+  await expect(discRow.getByTestId("assessment-current")).toContainText("I / S");
+  await expect(discRow.getByTestId("assessment-current")).toContainText(`Recorded by ${HM_NAME}`);
+  await expect(discRow.getByTestId("assessment-earlier")).toContainText("Earlier (1)");
+  await expect(hm.getByTestId("history-card")).toContainText("recorded an assessment result: DISC");
+  await hm.goto(`/roles/${roleId}`);
+  await expect(hm.getByTestId("step-count").first()).toHaveText("3 of 3 steps");
+
   // E04-REQ-40: the server logged nothing about the applicant or their answers.
   const log = await readFile(E2E_SERVER_LOG, "utf8").catch(() => "");
-  for (const secret of [APPLICANT.email, "Fernsby", token, "Be Thou My Vision", "six years"]) expect(log).not.toContain(secret);
+  for (const secret of [APPLICANT.email, "Fernsby", token, "Be Thou My Vision", "six years", LOOM, VIDEO_NOTE, "Achiever"]) expect(log).not.toContain(secret);
 
   await phone.close();
   await hmContext.close();

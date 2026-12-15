@@ -1,10 +1,8 @@
 import * as z from "zod";
-import { v7 as uuidv7 } from "uuid";
 import { recordAuditEvent } from "@/src/core/audit";
-import { checkApplicationFile, contentTypeFor } from "@/src/core/document-types";
+import { checkApplicationFile, checkResultFile } from "@/src/core/document-types";
 import { isUniqueViolation } from "@/src/core/errors";
 import { errorFields } from "@/src/core/log";
-import { storageKeyFor } from "@/src/hiring/documents";
 import { isHiringInputError } from "@/src/hiring/errors";
 import {
   applyKeys,
@@ -25,10 +23,11 @@ import {
   type SubmittedApplication,
 } from "@/src/hiring/intake";
 import { getDb, type Db, type Tx } from "@/src/platform/db";
-import { getFileStore, type FileStore } from "@/src/platform/files";
 import { TURNSTILE_ACTION, turnstileSiteKey, verifyHuman } from "@/src/platform/captcha";
 import { linkTargetTx } from "@/src/hiring/applicant-links";
 import { answerField, checkAnswers } from "@/src/hiring/steps";
+import { assessmentFileField, assessmentKeys, checkAssessments, type AssessmentKey, type CheckedAssessment } from "@/src/hiring/assessments";
+import { asStoredFile, deleteStored, storeUploads, type CheckedUpload } from "./stored-files";
 import { canEmailLinks, emailLinkTx, sendAfterResponse, type LinkEmail } from "./applicant";
 import { STEP_EMAIL_SUBJECT, stepEmailBody } from "./steps";
 import type { QueuedSystemMessage } from "./messages";
@@ -138,6 +137,10 @@ export type IntakeRequest = {
   coverLetter: File | null;
   /** E04-REQ-24: the answers to the role's form questions, by field name (`q_<questionId>`). */
   answers?: Record<string, string>;
+  /** E04-REQ-25, 34: the assessment fields, by field name (`a_<key>_<field>`). */
+  assessments?: Record<string, string>;
+  /** E04-REQ-34: a result file per assessment (`a_<key>_file`). */
+  resultFiles?: Partial<Record<AssessmentKey, File>>;
   /** The network address (`cf-connecting-ip`), or null when there is none. */
   ip: string | null;
 };
@@ -154,9 +157,7 @@ const refused = (status: 400 | 404 | 409 | 503, code: string, message: string, f
   documentIds: [],
 });
 
-const toHex = (bytes: ArrayBuffer) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
-
-type CheckedFile = { field: "resume" | "coverLetter"; fileName: string; mediaType: StoredIntakeFile["mediaType"]; bytes: Uint8Array };
+type CheckedFile = CheckedUpload & { field: "resume" | "coverLetter" | AssessmentKey };
 
 /** E04-REQ-24: only the answers to the role's current questions; any other `q_` field is ignored. */
 function ownAnswers(request: IntakeRequest, job: PublicRoleDetail): Record<string, string> {
@@ -179,11 +180,11 @@ function formChanged(fields: Record<string, string>, request: IntakeRequest): bo
   return Object.keys(fields).some((k) => k.startsWith("q_") && !Object.hasOwn(posted, k));
 }
 
-/** Name, email and phone, the role's form questions, then each file (E04-REQ-05, 06, 24). All field messages at once. */
+/** Name, email and phone, the role's form questions, the assessments, then each file (E04-REQ-05, 06, 24, 25, 34). All field messages at once. */
 async function validate(
   request: IntakeRequest,
   job: PublicRoleDetail,
-): Promise<{ input: z.infer<typeof intakeFormSchema>; files: CheckedFile[] } | { fields: Record<string, string> }> {
+): Promise<{ input: z.infer<typeof intakeFormSchema>; files: CheckedFile[]; assessments: CheckedAssessment[] } | { fields: Record<string, string> }> {
   const fields: Record<string, string> = {};
   const parsed = intakeFormSchema.safeParse({
     name: request.fields[INTAKE_FIELDS.name] ?? "",
@@ -207,19 +208,26 @@ async function validate(
     if (!check.ok) fields[field] = check.message;
     else files.push({ field, fileName: check.fileName, mediaType: check.mediaType, bytes });
   }
-  if (!parsed.success || Object.keys(fields).length > 0) return { fields };
-  return { input: parsed.data, files };
+  // Story 4.4: the five optional assessments and their result files (PDF, JPEG or PNG, 10 MB).
+  const withFile = new Set<AssessmentKey>();
+  for (const key of assessmentKeys) {
+    const file = request.resultFiles?.[key];
+    // Only the browser's empty part for a file input left blank is skipped; a named empty file is refused.
+    if (!file || (file.size === 0 && file.name === "")) continue;
+    withFile.add(key);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const check = checkResultFile(file.name, bytes.byteLength, bytes);
+    if (!check.ok) fields[assessmentFileField(key)] = check.message;
+    else files.push({ field: key, fileName: check.fileName, mediaType: check.mediaType, bytes });
+  }
+  const assessments = checkAssessments(request.assessments ?? {}, withFile);
+  if (!assessments.ok) Object.assign(fields, assessments.fields);
+  if (!parsed.success || !assessments.ok || Object.keys(fields).length > 0) return { fields };
+  return { input: parsed.data, files, assessments: assessments.results };
 }
 
-async function deleteStored(store: FileStore, keys: string[]) {
-  for (const key of keys) {
-    try {
-      await store.delete(key);
-    } catch (error) {
-      console.error("intake.orphan_delete_failed", errorFields(error));
-    }
-  }
-}
+/** A field message about a file: the resume, the cover letter or a result file. */
+const isFileField = (key: string) => key === "resume" || key === "coverLetter" || key.endsWith("_file");
 
 /**
  * E04-REQ-03, 05, 06, 08..13 (AD-E4-3): one application from the public form,
@@ -255,7 +263,7 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
 
   const valid = await validate(request, job);
   if ("fields" in valid) {
-    const fileProblem = "resume" in valid.fields || "coverLetter" in valid.fields;
+    const fileProblem = Object.keys(valid.fields).some(isFileField);
     await recordRefused(request, fileProblem ? "file" : "invalid_input", { fields: Object.keys(valid.fields).sort() }, now);
     if (formChanged(valid.fields, request)) return refused(409, "form_changed", FORM_CHANGED);
     return refused(400, "invalid_input", "Check the highlighted fields.", valid.fields);
@@ -268,27 +276,14 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
     return accepted();
   }
 
-  let store: FileStore;
-  const stored: StoredIntakeFile[] = [];
-  try {
-    store = getFileStore();
-    for (const file of valid.files) {
-      const documentId = uuidv7();
-      const storageKey = storageKeyFor(documentId);
-      const sha256 = toHex(await crypto.subtle.digest("SHA-256", file.bytes as Uint8Array<ArrayBuffer>));
-      await store.put(storageKey, file.bytes, { contentType: contentTypeFor(file.mediaType), size: file.bytes.byteLength });
-      stored.push({ documentId, storageKey, fileName: file.fileName, mediaType: file.mediaType, sizeBytes: file.bytes.byteLength, sha256 });
-    }
-  } catch (error) {
-    console.error("intake.store_failed", errorFields(error));
-    try {
-      await deleteStored(getFileStore(), stored.map((s) => s.storageKey));
-    } catch {
-      // No store at all: nothing was stored.
-    }
-    return refused(503, "storage_failed", INTAKE_STORAGE_FAILED);
-  }
-  const cleanUp = () => deleteStored(store, stored.map((s) => s.storageKey));
+  const kept = await storeUploads(valid.files);
+  if (!kept) return refused(503, "storage_failed", INTAKE_STORAGE_FAILED);
+  const { store } = kept;
+  const stored: StoredIntakeFile[] = kept.stored.filter((s) => s.upload.field === "resume" || s.upload.field === "coverLetter").map(asStoredFile);
+  const resultFiles = kept.stored
+    .filter((s) => s.upload.field !== "resume" && s.upload.field !== "coverLetter")
+    .map((s) => ({ ...asStoredFile(s), assessment: s.upload.field as AssessmentKey }));
+  const cleanUp = () => deleteStored(store, kept.stored.map((s) => s.storageKey));
 
   const bucket = elapsedBucket(request.fields[INTAKE_FIELDS.startedAt], now);
   const save = () =>
@@ -306,10 +301,12 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
           documentCount: a.documentIds.length,
           formQuestionCount: a.formQuestionCount,
           openStepCount: a.openStepCount,
+          assessmentCount: a.assessmentCount,
+          resultFileCount: a.resultFileCount,
           elapsedBucket: bucket,
         }),
       },
-      (tx) => submitApplicationTx(tx, roleId, valid.input, stored, request.answers ?? {}),
+      (tx) => submitApplicationTx(tx, roleId, valid.input, stored, request.answers ?? {}, { results: valid.assessments, files: resultFiles }),
     );
 
   try {
