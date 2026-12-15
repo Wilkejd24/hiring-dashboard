@@ -1,5 +1,9 @@
 import { APPLICANT_COOKIE } from "@/src/access/applicant";
-import { submitQuestionnaire, type StepSubmitAnswer } from "@/src/access/steps";
+import { submitAssessmentsStep, submitIntroVideo, submitQuestionnaire, type StepSubmitAnswer } from "@/src/access/steps";
+import { extractDocumentText } from "@/src/access/text-extraction";
+import { ASSESSMENT_FIELD, assessmentFileField, assessmentKeys, MAX_ASSESSMENT_FIELDS, MAX_RESULT_FILES, type AssessmentKey } from "@/src/hiring/assessments";
+import { MAX_INTAKE_BYTES } from "@/src/hiring/intake-form";
+import { runAfterResponse } from "@/src/http/after-response";
 import { errorFields } from "@/src/core/log";
 import { isSameOrigin } from "@/src/http/same-origin";
 
@@ -24,21 +28,65 @@ function tokenOf(request: Request): string | null {
   return null;
 }
 
+/** The `a_<key>_<field>` text fields and `a_<key>_file` files of a multipart assessments step. */
+function assessmentsOf(form: FormData) {
+  const fields: Record<string, string> = {};
+  for (const [key, value] of form.entries()) {
+    if (typeof value === "string" && ASSESSMENT_FIELD.test(key) && !Object.hasOwn(fields, key) && Object.keys(fields).length < MAX_ASSESSMENT_FIELDS) fields[key] = value;
+  }
+  const files: Partial<Record<AssessmentKey, File>> = {};
+  for (const key of assessmentKeys) {
+    const value = form.get(assessmentFileField(key));
+    if (value instanceof File) files[key] = value;
+  }
+  return { fields, files };
+}
+
 /**
- * POST /my/steps/<stepId> (E04-REQ-29..31, INV-8): the applicant sends a
- * questionnaire, a JSON body `{answers: {q_<id>: text}}`. The application is
- * the one the `hd_applicant` cookie's link opens, never one named in the
- * request. Same-origin only (403); a declared length is required (411), 413
- * past 2 MiB. Answers as `submitQuestionnaire` does: 200, 400 with field
- * messages, 403 when the link no longer works, 409 when a rule refuses.
- * Nothing here logs an answer or the token (E04-REQ-40).
+ * POST /my/steps/<stepId> (E04-REQ-29..34, INV-8): the applicant sends a
+ * step. A questionnaire posts JSON `{answers: {q_<id>: text}}`; an intro
+ * video posts JSON `{kind: "intro_video", url, note}`; an assessments step
+ * posts multipart (`a_<key>_<field>` fields, `a_<key>_file` files, at most
+ * one file per assessment). The application is the one the `hd_applicant`
+ * cookie's link opens, never one named in the request. Same-origin only
+ * (403); a declared length is required (411); 413 past 2 MiB of JSON or
+ * 30 MiB of multipart. Answers as the access layer does: 200, 400 with field
+ * messages, 403 when the link no longer works, 409 when a rule refuses, 503
+ * when files can't be stored. Saved result files' text is read after the
+ * answer. Nothing here logs an answer, a link, a file name or the token
+ * (E04-REQ-40).
  */
 export async function POST(request: Request, { params }: { params: Promise<{ stepId: string }> }): Promise<Response> {
   if (!isSameOrigin(request)) return fail(403, "forbidden", "Send your answers from your application page.");
   const lengthHeader = request.headers.get("content-length");
   if (lengthHeader === null || !/^\d+$/.test(lengthHeader.trim())) return fail(411, "length_required", "Send the form with its size.");
-  if (Number(lengthHeader) > MAX_STEP_BYTES) return fail(413, "too_large", "Your answers are too long.");
+  const multipart = (request.headers.get("content-type") ?? "").toLowerCase().startsWith("multipart/form-data");
+  if (Number(lengthHeader) > (multipart ? MAX_INTAKE_BYTES : MAX_STEP_BYTES)) {
+    return fail(413, "too_large", multipart ? "Your files are too large. Each file can be up to 10 MB." : "Your answers are too long.");
+  }
   const { stepId } = await params;
+  const ip = request.headers.get("cf-connecting-ip")?.trim() || null;
+
+  if (multipart) {
+    let form: FormData;
+    try {
+      form = await request.formData();
+    } catch {
+      return fail(400, "invalid_input", "Check the form and try again.");
+    }
+    if ([...form.values()].filter((v) => v instanceof File).length > MAX_RESULT_FILES) {
+      return fail(400, "too_many_files", "Send at most one file per assessment.");
+    }
+    try {
+      const answer = await submitAssessmentsStep(tokenOf(request), stepId, assessmentsOf(form), { ip });
+      for (const documentId of answer.documentIds) runAfterResponse(() => extractDocumentText(documentId));
+      return json(answer.body, answer.status);
+    } catch (error) {
+      console.error("candidate_step.submit_failed", errorFields(error));
+      return fail(500, "failed", "We couldn't send this step. Try again in a few minutes.");
+    }
+  }
+
   let body: unknown;
   try {
     const text = await request.text();
@@ -47,10 +95,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ ste
   } catch {
     return fail(400, "invalid_input", "Check your answers and try again.");
   }
-  const raw = (body as { answers?: unknown } | null)?.answers;
-  const answers: Record<string, unknown> = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const posted = (body && typeof body === "object" && !Array.isArray(body) ? body : {}) as { kind?: unknown; answers?: unknown; url?: unknown; note?: unknown };
   try {
-    const answer = await submitQuestionnaire(tokenOf(request), stepId, answers, { ip: request.headers.get("cf-connecting-ip")?.trim() || null });
+    if (posted.kind === "intro_video") {
+      const answer = await submitIntroVideo(tokenOf(request), stepId, { url: posted.url, note: posted.note }, { ip });
+      return json(answer.body, answer.status);
+    }
+    const raw = posted.answers;
+    const answers: Record<string, unknown> = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+    const answer = await submitQuestionnaire(tokenOf(request), stepId, answers, { ip });
     return json(answer.body, answer.status);
   } catch (error) {
     console.error("candidate_step.submit_failed", errorFields(error));

@@ -1,7 +1,8 @@
 import { submitApplication, type IntakeBody } from "@/src/access/public";
 import { extractDocumentText } from "@/src/access/text-extraction";
 import { errorFields } from "@/src/core/log";
-import { INTAKE_FIELDS, MAX_INTAKE_BYTES } from "@/src/hiring/intake-form";
+import { ASSESSMENT_FIELD, assessmentFileField, assessmentKeys, MAX_ASSESSMENT_FIELDS, type AssessmentKey } from "@/src/hiring/assessments";
+import { INTAKE_FIELDS, MAX_INTAKE_BYTES, MAX_INTAKE_FILES } from "@/src/hiring/intake-form";
 import { runAfterResponse } from "@/src/http/after-response";
 import { isSameOrigin } from "@/src/http/same-origin";
 
@@ -62,9 +63,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ rol
     const value = form.get(key);
     if (typeof value === "string") fields[key] = value;
   }
+  // AD-E4-3 (story 4.4): at most 7 files: the resume, a cover letter and one result file per assessment.
+  if ([...form.values()].filter((v) => v instanceof File).length > MAX_INTAKE_FILES) {
+    return fail(400, "too_many_files", "Send at most one resume, one cover letter and one file per assessment.");
+  }
   const answers: Record<string, string> = {};
+  const assessments: Record<string, string> = {};
   for (const [key, value] of form.entries()) {
-    if (ANSWER_FIELD.test(key) && typeof value === "string" && !Object.hasOwn(answers, key)) answers[key] = value;
+    if (typeof value !== "string") continue;
+    if (ANSWER_FIELD.test(key) && !Object.hasOwn(answers, key)) answers[key] = value;
+    else if (ASSESSMENT_FIELD.test(key) && !Object.hasOwn(assessments, key) && Object.keys(assessments).length < MAX_ASSESSMENT_FIELDS) assessments[key] = value;
+  }
+  const resultFiles: Partial<Record<AssessmentKey, File>> = {};
+  for (const key of assessmentKeys) {
+    const file = fileOf(form, assessmentFileField(key));
+    if (file) resultFiles[key] = file;
   }
 
   try {
@@ -74,6 +87,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ rol
       resume: fileOf(form, INTAKE_FIELDS.resume),
       coverLetter: fileOf(form, INTAKE_FIELDS.coverLetter),
       answers,
+      assessments,
+      resultFiles,
       ip: request.headers.get("cf-connecting-ip")?.trim() || null,
     });
     for (const documentId of answer.documentIds) runAfterResponse(() => extractDocumentText(documentId));

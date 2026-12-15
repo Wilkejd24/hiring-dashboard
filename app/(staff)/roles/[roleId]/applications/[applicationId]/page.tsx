@@ -19,6 +19,7 @@ import { MessagesCard } from "./messages-card";
 import { NotesCard } from "./notes-card";
 import { RatingControl } from "./rating-control";
 import { StepsCard } from "./steps-card";
+import { AssessmentsCard } from "./assessments-card";
 import { WriteupCard } from "./writeup-card";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +30,7 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 /**
  * The candidate profile (E02-UX-31..37, 52..72): one application. The header
  * holds the rating control and Move ▾ (or Reopen…); the right column holds
- * the Writeup (story 3.1), Steps (story 4.3), Messages (E05), Notes, then History. Documents (story 2.2) sit in the left column, order-2.
+ * the Writeup (story 3.1), Steps (story 4.3), Assessments (story 4.4), Messages (E05), Notes, then History. Documents (story 2.2) sit in the left column, order-2.
  */
 export default async function CandidateProfilePage({
   params,
@@ -237,6 +238,7 @@ export default async function CandidateProfilePage({
             closed={app.outcome !== null}
             firstName={first}
           />
+          <AssessmentsCard applicationId={app.id} results={app.assessments} canManage={can(staff.appRole, "candidate_step.manage")} firstName={first} />
           <MessagesCard
             applicationId={app.id}
             messages={messages}

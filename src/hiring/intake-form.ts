@@ -20,8 +20,10 @@ export const INTAKE_FIELDS = {
   turnstile: "cf-turnstile-response",
 } as const;
 
-/** AD-E4-3: the whole request, both files and the form, may weigh at most 30 MiB; checked before parsing. */
+/** AD-E4-3: the whole request, every file and the form, may weigh at most 30 MiB; checked before parsing. */
 export const MAX_INTAKE_BYTES = 31_457_280;
+/** AD-E4-3 (story 4.4): the resume, a cover letter and one result file for each of the five assessments. */
+export const MAX_INTAKE_FILES = 7;
 
 const optionalText = (max: number, message: string) =>
   z.preprocess(

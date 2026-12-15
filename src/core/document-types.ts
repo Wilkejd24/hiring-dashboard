@@ -205,3 +205,50 @@ export function checkApplicationFile(name: string, size: number, bytes: Uint8Arr
   }
   return narrowToApplication(name, size, checkDocumentFile(name, size, bytes));
 }
+
+/**
+ * E04-REQ-34 (story 4.4): what an assessment result file may be: PDF, JPEG
+ * or PNG, up to 10 MB. Checked by name and size in the browser and again by
+ * extension and first bytes on the server. Messages name the file (shown to
+ * the applicant only, never logged).
+ */
+export const RESULT_FILE_MAX_BYTES = APPLICATION_FILE_MAX_BYTES;
+export const RESULT_FILE_ACCEPT = ".pdf,.jpg,.jpeg,.png";
+export const RESULT_FILE_HINT = "PDF, JPEG or PNG · up to 10 MB";
+
+const RESULT_FILE_TYPES: ReadonlySet<DocumentMediaType> = new Set(["application/pdf", "image/jpeg", "image/png"]);
+
+function resultRefusal(fileName: string, check: Extract<DocumentCheck, { ok: false }>): Extract<DocumentCheck, { ok: false }> {
+  const name = cleanFileName(fileName) || "The file";
+  const quoted = name === "The file" ? name : `"${name}"`;
+  switch (check.reason) {
+    case "too_large":
+      return { ...check, message: `${quoted} is larger than the 10 MB limit.` };
+    case "type":
+    case "content":
+      return { ...check, message: `${quoted} isn't a PDF, JPEG or PNG file.` };
+    case "empty":
+      return { ...check, message: `${quoted} is empty.` };
+    default:
+      return check;
+  }
+}
+
+function narrowToResult(fileName: string, size: number, check: DocumentCheck): DocumentCheck {
+  if (!check.ok) return resultRefusal(fileName, check);
+  if (size > RESULT_FILE_MAX_BYTES) return resultRefusal(fileName, { ok: false, reason: "too_large", message: "" });
+  if (!RESULT_FILE_TYPES.has(check.mediaType)) return resultRefusal(fileName, { ok: false, reason: "type", message: "" });
+  return check;
+}
+
+/** The browser's pre-check for a result file: name and size only. */
+export function acceptsResultFileByName(name: string, size: number): DocumentCheck {
+  if (size > RESULT_FILE_MAX_BYTES && cleanFileName(name)) return resultRefusal(name, { ok: false, reason: "too_large", message: "" });
+  return narrowToResult(name, size, acceptsByName(name, size));
+}
+
+/** The server's check for a result file: the document rules, then PDF, JPEG or PNG only, 10 MB. */
+export function checkResultFile(name: string, size: number, bytes: Uint8Array): DocumentCheck {
+  if (size > RESULT_FILE_MAX_BYTES && cleanFileName(name)) return resultRefusal(name, { ok: false, reason: "too_large", message: "" });
+  return narrowToResult(name, size, checkDocumentFile(name, size, bytes));
+}

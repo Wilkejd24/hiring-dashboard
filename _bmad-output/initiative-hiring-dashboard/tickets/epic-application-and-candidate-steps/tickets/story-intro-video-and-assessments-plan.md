@@ -67,16 +67,16 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/hiring/assessments.ts` -- keys, labels, the 34 CliftonStrengths themes, the six Working Genius types, field schemas (all optional, at least one field to count as a result), `otherName` ≤ 80, notes ≤ 2,000.
-- [ ] `src/hiring/schema.ts` -- table `assessment_result` (`id`, `application_id`, `assessment`, `other_name` null, `fields` jsonb, `notes` null, `document_id` null, `source` form|step|staff, `recorded_by` null, `recorded_at`, `superseded_at` null; index application_id).
-- [ ] `src/hiring/assessment-results.ts` -- `recordResultsTx` (supersedes the live result of the same assessment and other-name), `resultsOfApplicationTx`.
-- [ ] Steps: video and assessments submission; open-on-apply for all kinds; counts for all kinds.
-- [ ] Intake: assessment fields and files on the form.
-- [ ] `src/access/assessments.ts` -- `recordAssessment` (staff), applicant submissions through `withApplicantAccess`.
-- [ ] Pages: apply form section; `/my` video and assessments forms; profile Assessments card with dialog; steps card video link.
-- [ ] Migration via `npm run db:generate`.
-- [ ] Tests: `tests/integration/assessments.test.ts` (every matrix row); grants; reset; e2e extension in `steps.spec.ts` (video step and assessments step at 360 px; form result shown on profile).
-- [ ] README: "Assessments and intro video".
+- [x] `src/hiring/assessments.ts` -- keys, labels, the 34 CliftonStrengths themes, the six Working Genius types, field schemas (all optional, at least one field to count as a result), `otherName` ≤ 80, notes ≤ 2,000.
+- [x] `src/hiring/schema.ts` -- table `assessment_result` (`id`, `application_id`, `assessment`, `other_name` null, `fields` jsonb, `notes` null, `document_id` null, `source` form|step|staff, `recorded_by` null, `recorded_at`, `superseded_at` null; index application_id).
+- [x] `src/hiring/assessment-results.ts` -- `recordResultsTx` (supersedes the live result of the same assessment and other-name), `resultsOfApplicationTx`.
+- [x] Steps: video and assessments submission; open-on-apply for all kinds; counts for all kinds.
+- [x] Intake: assessment fields and files on the form.
+- [x] `src/access/assessments.ts` -- `recordAssessment` (staff), applicant submissions through `withApplicantAccess`.
+- [x] Pages: apply form section; `/my` video and assessments forms; profile Assessments card with dialog; steps card video link.
+- [x] Migration via `npm run db:generate`.
+- [x] Tests: `tests/integration/assessments.test.ts` (every matrix row); grants; reset; e2e extension in `steps.spec.ts` (video step and assessments step at 360 px; form result shown on profile).
+- [x] README: "Assessments and intro video".
 
 **Acceptance Criteria:**
 - E04-REQ-14 (carried): WHILE the viewport is 360 px wide, the apply page assessments section and the `/my` video and assessments forms shall show no horizontal scroll and controls at least 44 px tall.
@@ -85,6 +85,13 @@ context:
 ## Implementation Notes
 
 - 2026-12-15: plan approved unattended. Based on story 4.3's branch (unmerged, PR #50).
+- Implementation (2026-12-15, subagent from this plan): migration `0018_assessment_results.sql` (drizzle-kit named it 0017 and overwrote `meta/0017_snapshot.json`; renamed to 0018, snapshot moved to `meta/0018_snapshot.json`, 0017's restored from HEAD, journal tag fixed; `drizzle-kit generate` reports no changes). Expand only (one new table).
+- Form fields are `a_<key>_<field>`; list fields (Working Genius groups, CliftonStrengths themes) use numbered slots (`a_clifton_strengths_themes_1..5`) and every posted slot counts, so "3 geniuses" is a field message rather than silently dropped. Field messages are keyed by field or list name.
+- One step route (`POST /my/steps/<stepId>`): JSON `{answers}` (questionnaire), JSON `{kind: "intro_video", url, note}`, multipart for assessments (30 MiB cap, at most 5 files). `submitQuestionnaireTx` became `submitStepTx` by kind; a submission whose kind differs from the step's is `step_not_answerable` ("answered with a different form").
+- Applicant submissions live in `src/access/steps.ts` (`submitIntroVideo`, `submitAssessmentsStep`) beside `submitQuestionnaire`, all through `withApplicantAccess`; `src/access/assessments.ts` holds only the staff `recordAssessment`. Result files are stored only after a cheap read-only check that the link works, and deleted on any refusal. Shared storing/cleanup moved to `src/access/stored-files.ts` (the public intake uses it too).
+- An assessments step needs at least one result to complete. "Other" with a name and nothing else is a field message; anything else (field, notes or file) without a name asks for the name.
+- History `assessment_recorded` is written for staff records only; form and step results are covered by `applied` and `step_submitted` (their files by `document_added`, now shown with the applicant's first name when the uploader is null).
+- The staff Record/Correct dialog takes fields and notes, not a file: staff attach result files through the Documents card. A correction does not carry the earlier result's file; it stays under "Earlier".
 
 ## Plan Change Log
 
@@ -103,3 +110,6 @@ context:
 - `npm test` -- all pass (migrations.test.ts sandbox-only failure)
 - `npx drizzle-kit generate` -- no changes
 - `PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/s/165866473086/scratchpad/pw npm run e2e -- --trace off` -- all pass
+
+### Completion notes
+- Verification: typecheck and lint clean; `npm test` 573 passed, 31 skipped (`migrations.test.ts` sandbox-only failure); `npx drizzle-kit generate` no changes; e2e 22/22 (steps.spec.ts extended: form Enneagram result on the profile, video and assessments steps at 360 px, staff record and correct DISC).

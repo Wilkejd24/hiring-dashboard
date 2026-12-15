@@ -327,18 +327,22 @@ describe("story 4.3: role steps and the questionnaire", () => {
     expect(job!.steps).toEqual(steps.map((s) => ({ id: s.id, kind: s.kind, title: s.title, instructions: s.instructions })));
   });
 
-  it("E04-REQ-27: a questionnaire open on apply is To do right after applying and one step email carries the link; other kinds wait", async () => {
+  it("E04-REQ-27: steps open on apply (any kind, story 4.4) are To do right after applying and one step email carries the link; others wait", async () => {
     const q = questionnaire({ openOnApply: true });
     const v = { ...video(), openOnApply: true };
-    const { applicationId } = await setup({ steps: [q, v] });
-    const rows = await getDb().select().from(candidateStep).where(eq(candidateStep.applicationId, applicationId));
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ stepId: q.id, kind: "questionnaire", status: "sent", sentBy: null, completedAt: null });
+    const a = assessments();
+    const { applicationId } = await setup({ steps: [q, v, a] });
+    const rows = await getDb().select().from(candidateStep).where(eq(candidateStep.applicationId, applicationId)).orderBy(asc(candidateStep.kind));
+    expect(rows).toHaveLength(2);
+    expect(rows.map((r) => [r.stepId, r.kind, r.status, r.sentBy])).toEqual([
+      [v.id, "intro_video", "sent", null],
+      [q.id, "questionnaire", "sent", null],
+    ]);
     await runTasks();
     const emails = await readEmails();
     expect(emails).toHaveLength(1);
     expect(emails[0]).toMatchObject({ to: SAM.email, subject: STEP_EMAIL_SUBJECT });
-    expect(emails[0].text).toContain("Ministry questionnaire");
+    expect(emails[0].text).toContain("Ministry questionnaire, Intro video");
     const token = await lastToken();
     const stored = await getDb().select().from(message).where(eq(message.applicationId, applicationId));
     expect(stored).toHaveLength(1);
@@ -347,8 +351,8 @@ describe("story 4.3: role steps and the questionnaire", () => {
     expect(stored[0].body).not.toContain(token);
     expect((await auditEvents()).find((e) => e.action === "applicant_link.issued")!.details).toMatchObject({ reason: "step_sent", actor: "system", messageId: stored[0].id });
     const page = await getApplicantPage(token, { ip: null });
-    expect(page.state === "ok" && page.view.steps.map((s) => s.state)).toEqual(["to_do", "waiting"]);
-    expect((await auditEvents()).find((e) => e.action === "application.applied")!.details).toMatchObject({ openStepCount: 1 });
+    expect(page.state === "ok" && page.view.steps.map((s) => s.state)).toEqual(["to_do", "to_do", "waiting"]);
+    expect((await auditEvents()).find((e) => e.action === "application.applied")!.details).toMatchObject({ openStepCount: 2 });
   });
 
   it("E04-REQ-28: sending a questionnaire makes it To do, writes history, records the event and emails a fresh personal link (redacted in storage)", async () => {
@@ -390,8 +394,8 @@ describe("story 4.3: role steps and the questionnaire", () => {
     // Send again while To do: same row, new email.
     expect(await sendStep(hm, applicationId, q.id)).toMatchObject({ ok: true, data: { resent: true } });
     expect(await getDb().select().from(candidateStep)).toHaveLength(1);
-    // Intro video and assessments can't be sent yet.
-    expect(await sendStep(hm, applicationId, steps[1].id)).toMatchObject({ ok: false, error: { code: "step_not_sendable" } });
+    // Story 4.4: intro video and assessments steps can be sent too.
+    expect(await sendStep(hm, applicationId, steps[1].id)).toMatchObject({ ok: true, data: { kind: "intro_video", resent: false } });
   });
 
   it("E04-REQ-28: a candidate with no email address can't be sent a step: refused with a message, nothing changes", async () => {
@@ -441,11 +445,11 @@ describe("story 4.3: role steps and the questionnaire", () => {
       actorUserId: null,
       outcome: "allowed",
       recordId: applicationId,
-      details: { stepId: q.id, candidateStepId: row.id, submissionId: submission.id, answerCount: 2, questionCount: 3, applicationId, actor: "applicant" },
+      details: { stepId: q.id, candidateStepId: row.id, submissionId: submission.id, kind: "questionnaire", answerCount: 2, questionCount: 3, applicationId, actor: "applicant" },
     });
     // The applicant's page shows it Sent with their answers.
     const page = await getApplicantPage(token, { ip: null });
-    expect(page.state === "ok" && page.view.steps[0]).toMatchObject({ state: "sent", answers: submission.content.answers, questions: [] });
+    expect(page.state === "ok" && page.view.steps[0]).toMatchObject({ state: "sent", answers: submission.content.kind === "questionnaire" ? submission.content.answers : null, questions: [] });
   });
 
   it("E04-REQ-31: a completed step is final for the applicant: resubmitting is refused (step_completed) and recorded", async () => {
@@ -524,8 +528,8 @@ describe("story 4.3: role steps and the questionnaire", () => {
     expect((await auditEvents()).filter((e) => e.action === "application.viewed").at(-1)!.details).toMatchObject({ stepCount: 3 });
 
     const rolePage = await getRole(hm, role.id);
-    // Only steps an applicant can answer now count (intro video and assessments wait for story 4.4).
-    expect(rolePage!.stepCounts[applicationId]).toEqual({ completed: 1, total: 1 });
+    // Every kind counts (story 4.4).
+    expect(rolePage!.stepCounts[applicationId]).toEqual({ completed: 1, total: 3 });
   });
 
   it("E04-REQ-39: an interviewer is refused (and recorded) sending, asking again or editing steps, and reads steps and answers", async () => {
@@ -594,12 +598,12 @@ describe("story 4.3: role steps and the questionnaire", () => {
     expect(await getDb().select().from(stepSubmission)).toEqual([]);
   });
 
-  it("step_not_answerable: a real step of another kind in the applicant's own version is refused as not answerable here", async () => {
+  it("step_not_answerable: a real step of another kind in the applicant's own version is refused as not answerable with this form", async () => {
     const { hm, steps, applicationId } = await setup();
     const token = await sendAndOpen(hm, applicationId, steps[0].id);
     expect(await submitQuestionnaire(token, steps[1].id, {}, { ip: null })).toEqual({
       status: 409,
-      body: { ok: false, error: { code: "step_not_answerable", message: "This step can't be answered here yet." } },
+      body: { ok: false, error: { code: "step_not_answerable", message: "This step is answered with a different form. Reload the page." } },
     });
     expect(await getDb().select().from(stepSubmission)).toEqual([]);
     expect((await auditEvents()).filter((e) => e.action === "candidate_step.submitted").map((e) => [e.outcome, e.details.rule])).toEqual([["refused", "step_not_answerable"]]);
