@@ -18,6 +18,7 @@ import { NeedsYouLine } from "./needs-you-line";
 import { GatedSection } from "./show-all-sections";
 import { StageStrip } from "./stage-strip";
 import { getRole } from "@/src/access/roles";
+import { errorFields } from "@/src/core/log";
 import { listFor } from "../../list-order";
 import { ProfilePager } from "./profile-pager";
 import { AnswersCard } from "./answers-card";
@@ -150,7 +151,7 @@ export default async function CandidateProfilePage({
       }
     }
   } catch (error) {
-    if (!isAccessRefused(error)) console.error("profile pager failed", error instanceof Error ? error.name : "error");
+    if (!isAccessRefused(error)) console.error("profile pager failed", errorFields(error));
     pager = null;
   }
   const pagerHref = (id: string | null) => {
