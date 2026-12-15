@@ -16,7 +16,7 @@ import {
 } from "./model";
 import * as schema from "./schema";
 import { revokeRoleLinksTx } from "./share-links";
-import { defaultSetupDefinition, normalizeDefinition, sameDefinition, sameStages, setupDefinitionSchema, type SetupDefinition } from "./setup-definition";
+import { defaultSetupDefinition, normalizeDefinition, sameDefinition, setupDefinitionSchema, type SetupDefinition } from "./setup-definition";
 
 /**
  * Role operations (E02-REQ-01..09, 41, 46). Each takes an open transaction and
