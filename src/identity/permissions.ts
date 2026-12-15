@@ -29,6 +29,8 @@ export const permissions = [
   // Story 6.11: archive (hide) an applicant added by mistake; delete one permanently (admin only).
   "candidate.archive",
   "candidate.delete",
+  // Epic 8, story 8.3: keep the onboarding checklist templates (Settings → Onboarding). Not interviewers.
+  "onboarding.manage",
 ] as const;
 export type Permission = (typeof permissions)[number];
 
@@ -50,6 +52,7 @@ const HIRING_MANAGER: readonly Permission[] = [
   "vote.record",
   "candidate_step.manage",
   "candidate.archive",
+  "onboarding.manage",
 ];
 
 /**
