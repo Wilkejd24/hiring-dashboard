@@ -140,7 +140,7 @@ export default async function RoleCandidatesPage({
 
   return (
     <section className="flex flex-col gap-4">
-      <RoleHeader role={role} tab="candidates" manages={manages} />
+      <RoleHeader role={role} tab="candidates" manages={manages} decisionReadout={page.decisionReadout} sends={can(staff.appRole, "message.send")} />
 
       {role.status === "draft" ? (
         <p className="rounded-lg border border-alabaster bg-white px-4 py-6 text-base" data-testid="draft-notice">

@@ -194,7 +194,8 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   );
   await expect(hm.getByRole("button", { name: "Role status ▾" })).toHaveCount(0);
   await hm.goto("/");
-  await hm.getByText("Filled and closed · 1").click();
+  // Other specs (decisions.spec.ts) may fill roles of their own first.
+  await hm.getByText(/^Filled and closed · \d+$/).click();
   await expect(hm.getByTestId("role-row").filter({ hasText: "Youth Pastor" }).getByTestId("role-row-count")).toHaveText("Emailed attachments: 2");
 
   // E02-REQ-43: the interviewer reads the role, the list, Setup and the profile, with no controls.

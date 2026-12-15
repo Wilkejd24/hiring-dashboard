@@ -1,9 +1,11 @@
-import { and, asc, eq, gt, inArray, min } from "drizzle-orm";
-import { person } from "@/src/core/schema";
+import { and, asc, eq, gt, inArray, isNull, min } from "drizzle-orm";
+import * as z from "zod";
+import { person, user } from "@/src/core/schema";
 import * as hiring from "@/src/hiring/schema";
 import type { Tx } from "@/src/platform/db";
 import { withinBusinessDays } from "./business-days";
-import { CHURCH_TIME_ZONE, churchDate, STALE_SENDING_MS } from "./model";
+import { BODY_TOO_LONG, SUBJECT_ONE_LINE, SUBJECT_TOO_LONG } from "./messages";
+import { BODY_MAX_LENGTH, CHURCH_TIME_ZONE, churchDate, STALE_SENDING_MS, SUBJECT_MAX_LENGTH } from "./model";
 import * as schema from "./schema";
 
 /**
@@ -158,3 +160,55 @@ export async function decisionReadoutTx(tx: Tx, roleId: string, now: Date = new 
     toldWithin: told.filter((s) => withinBusinessDays(s.decidedAt, s.toldOn as string, DECISION_BUSINESS_DAYS, CHURCH_TIME_ZONE)).length,
   };
 }
+
+/** The batch screen's role, the sender's name (for `{sender name}`) and the active decision templates. */
+export type DecisionBatchContext = {
+  role: { id: string; title: string; status: string };
+  senderName: string;
+  templates: { id: string; name: string; subject: string; body: string }[];
+};
+
+/** Null when the role is unknown. */
+export async function decisionBatchContextTx(tx: Tx, roleId: string, senderUserId: string): Promise<DecisionBatchContext | null> {
+  const [role] = await tx
+    .select({ id: hiring.role.id, title: hiring.role.title, status: hiring.role.status })
+    .from(hiring.role)
+    .where(eq(hiring.role.id, roleId));
+  if (!role) return null;
+  const [sender] = await tx.select({ name: user.name }).from(user).where(eq(user.id, senderUserId));
+  const templates = await tx
+    .select({ id: schema.messageTemplate.id, name: schema.messageTemplate.name, subject: schema.messageTemplate.subject, body: schema.messageTemplate.body })
+    .from(schema.messageTemplate)
+    .where(and(eq(schema.messageTemplate.kind, "decision"), isNull(schema.messageTemplate.retiredAt)))
+    .orderBy(asc(schema.messageTemplate.name));
+  return { role, senderName: sender?.name ?? "", templates };
+}
+
+export const MAX_BATCH = 100;
+export const BATCH_TOO_BIG = "Send to 100 or fewer at once.";
+
+/**
+ * E05-REQ-34..36: what the batch screen sends. The subject and body are the
+ * shared edit, still holding the allowed fill-ins (filled per recipient on the
+ * server). Every listed recipient is sent, ticked or not, each with the
+ * message id the screen made for it when it loaded (a second Send of the same
+ * screen records and sends nothing new).
+ */
+export const decisionBatchSchema = z.object({
+  templateId: z.preprocess((v) => (v === "" || v === undefined ? null : v), z.uuid({ error: "Choose a template." }).nullable()),
+  subject: z
+    .string({ error: "Enter a subject." })
+    .trim()
+    .min(1, { error: "Enter a subject." })
+    .max(SUBJECT_MAX_LENGTH, { error: SUBJECT_TOO_LONG })
+    .refine((v) => !/[\r\n]/.test(v), { error: SUBJECT_ONE_LINE }),
+  body: z.string({ error: "Write the message." }).trim().min(1, { error: "Write the message." }).max(BODY_MAX_LENGTH, { error: BODY_TOO_LONG }),
+  recipients: z
+    .array(z.object({ applicationId: z.uuid(), messageId: z.uuid(), selected: z.boolean() }), { error: "Reload the page and try again." })
+    .min(1, { error: "No one is listed. Reload the page." })
+    .max(MAX_BATCH, { error: BATCH_TOO_BIG })
+    .refine((list) => new Set(list.map((r) => r.applicationId)).size === list.length && new Set(list.map((r) => r.messageId)).size === list.length, {
+      error: "Reload the page and try again.",
+    }),
+});
+export type DecisionBatchInput = z.infer<typeof decisionBatchSchema>;

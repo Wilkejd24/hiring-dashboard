@@ -32,7 +32,7 @@ export default async function RoleSetupPage({ params }: { params: Promise<{ role
 
   return (
     <section className="flex flex-col gap-4">
-      <RoleHeader role={role} tab="setup" manages={manages} />
+      <RoleHeader role={role} tab="setup" manages={manages} decisionReadout={page.decisionReadout} sends={can(staff.appRole, "message.send")} />
       <div className="mt-2 grid gap-5 md:grid-cols-2 md:items-start">
         <div className="flex flex-col gap-5">
         <div className="rounded-lg border border-alabaster bg-white p-5">
