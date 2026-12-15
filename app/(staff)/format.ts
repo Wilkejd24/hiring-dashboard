@@ -51,9 +51,33 @@ export function dayCount(n: number): string {
   return `${n} ${n === 1 ? "day" : "days"}`;
 }
 
-const utcDay = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
+/**
+ * The daily purge runs from the cron "17 8 * * *" in wrangler.jsonc: 08:17 UTC,
+ * which is 02:17 or 03:17 Central, so the run's UTC date and its Central date
+ * are the same day. Keep these in step with that cron (a test reads both).
+ */
+export const PURGE_CRON_UTC = { hour: 8, minute: 17 } as const;
 
-/** "Feb 1, 2027": a purge date, a UTC calendar day (story 6.6), always with the year. */
-export function formatUtcDay(value: Date): string {
-  return utcDay.format(value);
+/**
+ * The first purge run at or after `purgeOn`, the moment a record becomes due
+ * (E07-REQ-105). A record due at 05:00 UTC on Feb 2 is picked up by that day's
+ * 08:17 UTC run; one due at 10:00 UTC on Feb 2 waits for Feb 3's run.
+ */
+export function purgeRunAt(purgeOn: Date): Date {
+  const run = new Date(Date.UTC(purgeOn.getUTCFullYear(), purgeOn.getUTCMonth(), purgeOn.getUTCDate(), PURGE_CRON_UTC.hour, PURGE_CRON_UTC.minute));
+  if (run.getTime() < purgeOn.getTime()) run.setUTCDate(run.getUTCDate() + 1);
+  return run;
 }
+
+const purgeDay = new Intl.DateTimeFormat("en-US", { timeZone: CHURCH_TIME_ZONE, month: "short", day: "numeric", year: "numeric" });
+
+/**
+ * "Feb 1, 2027": the church-calendar (Central) date on which the daily purge
+ * will run for a record due at `purgeOn`, always with the year (E07-REQ-105).
+ */
+export function formatPurgeDay(purgeOn: Date): string {
+  return purgeDay.format(purgeRunAt(purgeOn));
+}
+
+/** Kept for existing callers: a purge date is now always shown as the day the purge runs. */
+export const formatUtcDay = formatPurgeDay;
