@@ -105,13 +105,26 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await hm.getByRole("menuitem", { name: "Open role…" }).click();
   await hm.getByTestId("status-dialog").getByRole("button", { name: "Open role" }).click();
   await expect(hm.getByTestId("role-status").first()).toHaveText("Open");
+  // Story 21: the Application step (2) holds online applications and the form questions; Candidate steps is step 4.
+  await hm.goto(`/roles/${roleId}/setup?step=2`);
   const online = hm.getByTestId("online-applications");
   await online.getByLabel("Take applications online").check();
   await online.getByLabel("Public description").fill("Care for our families.");
-  await online.getByRole("button", { name: "Save" }).click();
-  await expect(online.getByTestId("listing-status")).toContainText("Listed on the public jobs page");
+  const formEditor = hm.getByTestId("steps-editor");
+  await formEditor.getByRole("button", { name: "+ Add form question" }).click();
+  const formList = formEditor.getByRole("list", { name: "Form questions in order" });
+  await formList.getByLabel("Question 1", { exact: true }).fill(FORM_Q);
+  await formList.getByLabel("Required").check();
+  await expect(formEditor.getByTestId("steps-version-banner")).toContainText("setup version 2");
+  // Save and continue saves the description and the question, then opens step 3 (Stages).
+  await hm.getByRole("button", { name: "Save and continue" }).click();
+  await expect(hm).toHaveURL(/step=3$/);
+  await hm.goto(`/roles/${roleId}/setup?step=2`);
+  await expect(hm.getByTestId("listing-status")).toContainText("Listed on the public jobs page");
+  await expect(hm.getByRole("list", { name: "Form questions in order" }).getByLabel("Question 1", { exact: true })).toHaveValue(FORM_Q);
 
-  // E04-REQ-22..24: a questionnaire with two questions, an intro video step, an assessments step, one required form question.
+  // E04-REQ-22..24: a questionnaire with two questions, an intro video step, an assessments step.
+  await hm.goto(`/roles/${roleId}/setup?step=4`);
   const editor = hm.getByTestId("steps-editor");
   await editor.getByRole("button", { name: "+ Intro video" }).click();
   await editor.getByRole("button", { name: "+ Questionnaire" }).click();
@@ -129,21 +142,20 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await qCard.getByRole("button", { name: "+ Add question" }).click();
   await qCard.getByLabel("Question 2", { exact: true }).fill(Q2);
   await qCard.getByTestId("question-row").nth(1).getByLabel("Long answer").uncheck();
-  await editor.getByRole("button", { name: "+ Add form question" }).click();
-  const formList = editor.getByRole("list", { name: "Form questions in order" });
-  await formList.getByLabel("Question 1", { exact: true }).fill(FORM_Q);
-  await formList.getByLabel("Required").check();
-  await expect(editor.getByTestId("steps-version-banner")).toContainText("setup version 2");
+  await expect(editor.getByTestId("steps-version-banner")).toContainText("setup version 3");
   await editor.getByRole("button", { name: "Save steps" }).click();
-  await expect(editor.getByTestId("steps-status")).toHaveText("Saved as setup version 2.");
+  await expect(editor.getByTestId("steps-status")).toHaveText("Saved as setup version 3.");
   await hm.reload();
   await expect(hm.getByTestId("steps-editor").getByTestId("step-card").first().getByLabel("Title")).toHaveValue("About you");
-  // The stage editor's next save keeps the steps.
+  // The stage editor's next save keeps the steps and the form question.
+  await hm.goto(`/roles/${roleId}/setup?step=3`);
   await hm.getByRole("button", { name: "+ Add stage" }).click();
   await hm.getByRole("button", { name: "Save stages" }).click();
-  await expect(hm.getByTestId("setup-version")).toContainText("Setup version 3");
-  await hm.reload();
+  await expect(hm.getByTestId("setup-version")).toContainText("Setup version 4");
+  await hm.goto(`/roles/${roleId}/setup?step=4`);
   await expect(hm.getByTestId("steps-editor").getByTestId("step-card")).toHaveCount(3);
+  await hm.goto(`/roles/${roleId}/setup?step=2`);
+  await expect(hm.getByRole("list", { name: "Form questions in order" }).getByLabel("Question 1", { exact: true })).toHaveValue(FORM_Q);
 
   // The applicant, on a 360px phone.
   const phone = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
