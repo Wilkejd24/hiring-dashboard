@@ -148,6 +148,7 @@ export function ProfileActions(p: ProfileActionsProps) {
             setupVersion={p.setupVersion}
             currentSetupVersion={p.currentSetupVersion}
             defaultOpen={p.initialOpen === "move"}
+            tell={{ canSend: p.can.message, email: p.email, templates: p.templates }}
           />
         ) : null}
         {p.can.reopen ? <ReopenButton candidate={p.candidate} /> : null}
