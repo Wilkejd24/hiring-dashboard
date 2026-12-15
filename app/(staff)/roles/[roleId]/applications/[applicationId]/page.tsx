@@ -18,6 +18,7 @@ import { HistoryCard } from "./history-card";
 import { MoveMenu, ReopenButton } from "./move-menu";
 import { MessagesCard } from "./messages-card";
 import { NotesCard } from "./notes-card";
+import { RecordsCard } from "./records-card";
 import { RatingControl } from "./rating-control";
 import { StepsCard } from "./steps-card";
 import { WriteupCard } from "./writeup-card";
@@ -236,6 +237,13 @@ export default async function CandidateProfilePage({
               </p>
             </div>
           ) : null}
+
+          <RecordsCard
+            records={app.records}
+            person={{ id: app.person.id, name: app.person.name }}
+            roleId={app.role.id}
+            canManage={can(staff.appRole, "record.manage")}
+          />
         </div>
         <div className="contents min-[760px]:flex min-[760px]:flex-col min-[760px]:gap-4">
           <WriteupCard

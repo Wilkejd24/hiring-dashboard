@@ -20,7 +20,10 @@ import type { FormAnswer } from "@/src/hiring/schema";
 import { formAnswersTx, stepsOfApplicationTx, type StepView } from "@/src/hiring/steps";
 import { activeLinkLabelsTx } from "@/src/hiring/share-links";
 import { getWriteupTx, type WriteupView } from "@/src/hiring/writeups";
-import { withAccess, type Actor } from "./index";
+import { holdsCoveringApplicationTx, type ActiveHold } from "@/src/hiring/legal-holds";
+import { applicationRetentionRowsTx, retentionState, type RetentionState } from "@/src/hiring/retention";
+import { can } from "@/src/identity/permissions";
+import { withAccess, type Actor, type Tx } from "./index";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
 
 /**
@@ -43,6 +46,11 @@ export type ApplicationProfile = ApplicationDetail & {
   formAnswers: FormAnswer[] | null;
   /** E03-REQ-25: labels of the Active share links that include this application. */
   shareLinkLabels: string[];
+  /**
+   * Story 6.6 (E06-REQ-06, 08): the purge date state and the active holds
+   * covering this application. Hold reasons only for `record.manage`.
+   */
+  records: { retention: RetentionState; holds: ActiveHold[] };
 };
 
 export const APPLICATION_NOT_FOUND = "This candidate isn't available.";
@@ -153,9 +161,10 @@ export async function getApplication(
         historyCount: a.history.length,
         activeShareLinkCount: a.shareLinkLabels.length,
         stepCount: a.steps.length,
+        onHold: a.records.holds.length > 0,
       }),
     },
-    async (tx) => {
+    async (tx, viewer) => {
       const app = await getApplicationTx(tx, applicationId, roleId);
       if (!app) return null;
       return {
@@ -166,9 +175,22 @@ export async function getApplication(
         shareLinkLabels: await activeLinkLabelsTx(tx, app.id),
         steps: await stepsOfApplicationTx(tx, app.id),
         formAnswers: await formAnswersTx(tx, app.id),
+        records: await applicationRecordsTx(tx, app, can(viewer.appRole, "record.manage")),
       };
     },
   );
+}
+
+async function applicationRecordsTx(
+  tx: Tx,
+  app: { id: string; role: { id: string }; person: { id: string } },
+  showReasons: boolean,
+): Promise<ApplicationProfile["records"]> {
+  const [row] = await applicationRetentionRowsTx(tx, [app.id]);
+  return {
+    retention: row ? retentionState(row) : { kind: "no_decision" },
+    holds: await holdsCoveringApplicationTx(tx, { personId: app.person.id, roleId: app.role.id }, showReasons),
+  };
 }
 
 export type ApplicantUpdated = { applicationId: string; personId: string; changed: boolean };

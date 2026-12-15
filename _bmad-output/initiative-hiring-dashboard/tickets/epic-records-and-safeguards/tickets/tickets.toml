@@ -83,7 +83,7 @@ after = [6]
 hitl = false
 risk = "high"
 references = ["architecture — _bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, AD-8"]
-notes = ["Deletes personal data: full code review; BMad HQ sends the PR to the hiring manager."]
+notes = ["Deletes personal data: full code review; BMad HQ sends the PR to the hiring manager.", "From 6.6: select due applications with effectivePurgeDateSql and skip held ones with isHeldSql / heldApplicationIdsTx (src/hiring/retention.ts); no run before PURGE_STARTS_ON (2027-02-01 UTC); delete released legal_hold rows with their candidate."]
 refine = true
 
 [[entry]]

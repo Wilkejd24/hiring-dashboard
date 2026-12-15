@@ -464,3 +464,36 @@ export const shareLinkViewer = pgTable(
     check("share_link_viewer_name_length", sql`char_length(${t.name}) between 1 and 80`),
   ],
 );
+
+/** E06-REQ-10: the longest hold reason kept. */
+export const LEGAL_HOLD_REASON_MAX = 1000;
+
+/**
+ * A legal hold (story 6.6, E06-REQ-07..09, AD-8): pauses the purge for every
+ * application of one candidate (`person_id`) or one role (`role_id`); exactly
+ * one is set. The reason lives only here, never in the audit log (AD-4).
+ * Released holds keep their row (who and when); E06's purge removes them with
+ * their candidate. At most one active hold per candidate and per role.
+ */
+export const legalHold = pgTable(
+  "legal_hold",
+  {
+    id: uuid("id").primaryKey(),
+    personId: uuid("person_id").references(() => person.id),
+    roleId: uuid("role_id").references(() => role.id),
+    reason: text("reason").notNull(),
+    placedBy: uuid("placed_by")
+      .notNull()
+      .references(() => user.id),
+    placedAt: utc("placed_at").notNull().defaultNow(),
+    releasedBy: uuid("released_by").references(() => user.id),
+    releasedAt: utc("released_at"),
+  },
+  (t) => [
+    check("legal_hold_one_scope", sql`(${t.personId} is null) <> (${t.roleId} is null)`),
+    check("legal_hold_reason_length", sql`char_length(${t.reason}) between 1 and ${sql.raw(String(LEGAL_HOLD_REASON_MAX))}`),
+    check("legal_hold_released_together", sql`(${t.releasedAt} is null) = (${t.releasedBy} is null)`),
+    uniqueIndex("legal_hold_active_person_idx").on(t.personId).where(sql`${t.releasedAt} is null and ${t.personId} is not null`),
+    uniqueIndex("legal_hold_active_role_idx").on(t.roleId).where(sql`${t.releasedAt} is null and ${t.roleId} is not null`),
+  ],
+);

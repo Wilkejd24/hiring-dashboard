@@ -50,3 +50,10 @@ export function formatChurchDate(isoDate: string, now: Date = new Date()): strin
 export function dayCount(n: number): string {
   return `${n} ${n === 1 ? "day" : "days"}`;
 }
+
+const utcDay = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
+
+/** "Feb 1, 2027": a purge date, a UTC calendar day (story 6.6), always with the year. */
+export function formatUtcDay(value: Date): string {
+  return utcDay.format(value);
+}

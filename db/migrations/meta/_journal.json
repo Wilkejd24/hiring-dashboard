@@ -127,6 +127,13 @@
       "when": 1797333214335,
       "tag": "0019_candidate_steps",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797334896790,
+      "tag": "0023_legal_hold",
+      "breakpoints": true
     }
   ]
 }
