@@ -3,14 +3,14 @@ title: 'Intro video and assessments'
 type: feature
 ticket: '4'
 created: '2026-12-15'
-status: in-progress
+status: in-review
 baseline_revision: 'e37f51b858a9b7d31643bd80b1e5e340ebd2ece1'
 route: full
 route_source: pinned
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: thorough
+review_source: pinned
+lenses_ran: [blind-hunter, edge-case-hunter, verification-gap, intent-alignment]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-hiring-dashboard/tickets/epic-application-and-candidate-steps/prd-epic-application-and-candidate-steps/prd-epic-application-and-candidate-steps.md
@@ -96,6 +96,34 @@ context:
 ## Plan Change Log
 
 ## Review Triage Log
+
+### Pass 1 (2026-12-15) — thorough: blind-hunter, edge-case-hunter, verification-gap, intent-alignment
+
+Counts: medium 5, low 11 kept (all patch); rejected 7. Verbatim intent passed to lenses as a file path.
+
+| # | Finding (lenses) | Verdict | Route | Evidence / action |
+|---|---|---|---|---|
+| 1 | Staff Correct drops the result's file (blind, edge, intent) | medium | patch | `recordAssessment` stores `documentId: null`. Correct supersedes by id and carries the file forward. |
+| 2 | Correct of "Other" with an edited name leaves two live results (blind, edge) | medium | patch | Supersede matches on name. Supersede by the corrected row's id. |
+| 3 | Ask again on an assessments step leaves omitted earlier results live (blind) | medium | patch | `reopenStepTx` supersedes only the submission. Resubmission supersedes live `step` results first. |
+| 4 | 30 MiB body cap vs 5–7 files of 10 MB; misleading 413 (blind, edge) | medium | patch | Keep the cap (Worker memory); correct message and browser total check. |
+| 5 | Step multipart path untested (>2 MiB, 413), storage 503, extraction, Other case, staff file (verification-gap) | medium | patch | Pre-verified. Tests added. |
+| 6 | CliftonStrengths gaps renumber ranks (blind) | low | patch | `slots()` compacts. Refuse gaps. |
+| 7 | Multipart to a non-assessments step → wrong error; link checked twice (blind, edge) | low | patch | Validation before kind. Link and kind first. |
+| 8 | Assessment fields past 60 silently dropped (blind) | low | patch | Refuse instead. |
+| 9 | Named 0-byte result file silently skipped (edge) | low | patch | Refuse naming the file. |
+| 10 | History "a Enneagram"; Other name missing (blind) | low | patch | Reworded; label stored at write time. |
+| 11 | No DB rule for `other_name`; no index on `document_id` (blind) | low | patch | Migration not merged; regenerated in place. |
+| 12 | Dead `isAnswerable` (blind) | low | patch | Removed. |
+| 13 | `revalidatePath("/", "layout")` too broad (blind) | low | patch | Profile and role paths only. |
+| 14 | "Notes only" label for an empty result (blind) | low | patch | "Result recorded". |
+| 15 | Shapes module is not Zod (edge, intent) | false | reject | Hand-written checks shared by browser and server meet the decision's purpose (one shape module); no behaviour difference. Recorded as a deviation. |
+| 16 | Notes-only and file-only results stored, against "at least one field" (edge) | false | reject | The plan's Design Notes say a result with no field, file or notes is not stored; notes or a file alone is a result. |
+| 17 | Superseding applies to every source, not only staff corrections (intent) | false | reject | Intended: the newest result of an assessment is current whatever its source. |
+| 18 | An empty assessments step can't be completed (intent) | false | reject | "Nothing required" means no particular assessment; a sent step needs some content to count as answered. |
+| 19 | `document_added` with no uploader credited to the applicant (blind, edge) | low | reject | Only the public form and the applicant's step write null uploaders; users are never deleted and imports carry a user. |
+| 20 | Array-index keys; non-JSON proxy reply in the step form (blind, edge) | low | reject | Static lists; a proxy reply already lands in the generic error. |
+| 21 | REQ-39 and the 5-minute link proven at the access layer, not the UI (intent) | low | reject | The UI hides the action; the server refusal and the link expiry are tested where they happen. |
 
 ## Design Notes
 
