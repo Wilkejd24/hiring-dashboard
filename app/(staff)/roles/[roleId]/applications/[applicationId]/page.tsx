@@ -134,15 +134,23 @@ export default async function CandidateProfilePage({
     if (rolePage) {
       const endedRole = rolePage.role.status === "filled" || rolePage.role.status === "closed";
       for (const carried of [listParams, {}] as (typeof listParams)[]) {
-        const { rows } = listFor(rolePage, endedRole, carried);
+        const list = listFor(rolePage, endedRole, carried);
+        const rows = list.rows;
         const at = rows.findIndex((r) => r.id === app.id);
         if (at >= 0) {
-          pager = { position: at + 1, total: rows.length, ids: { previous: rows[at - 1]?.id ?? null, next: rows[at + 1]?.id ?? null }, carried };
+          // Carry what the list resolved to (an unknown choice or sort in the address falls back to the defaults).
+          const resolved = {
+            chip: list.chip.key !== list.defaultChip ? list.chip.key : undefined,
+            sort: list.sort !== "stage" ? list.sort : undefined,
+            dir: list.desc ? "desc" : undefined,
+          };
+          pager = { position: at + 1, total: rows.length, ids: { previous: rows[at - 1]?.id ?? null, next: rows[at + 1]?.id ?? null }, carried: resolved };
           break;
         }
       }
     }
-  } catch {
+  } catch (error) {
+    if (!isAccessRefused(error)) console.error("profile pager failed", error instanceof Error ? error.name : "error");
     pager = null;
   }
   const pagerHref = (id: string | null) => {
@@ -151,8 +159,8 @@ export default async function CandidateProfilePage({
     if (pager.carried.chip) q.set("chip", pager.carried.chip);
     if (pager.carried.sort) q.set("sort", pager.carried.sort);
     if (pager.carried.dir) q.set("dir", pager.carried.dir);
-    const t = one(search.tab);
-    if (t === "application" || t === "activity") q.set("tab", t);
+    // The neighbour opens on the tab shown here.
+    if (tab !== "overview") q.set("tab", tab);
     const qs = q.toString();
     return `/roles/${app.role.id}/applications/${id}${qs ? `?${qs}` : ""}`;
   };

@@ -28,7 +28,7 @@ export function ProfilePager({
           Previous
         </Link>
       ) : (
-        <span aria-disabled="true" className={off} data-testid="pager-previous">
+        <span role="link" aria-disabled="true" className={off} data-testid="pager-previous">
           Previous
         </span>
       )}
@@ -37,7 +37,7 @@ export function ProfilePager({
           Next
         </Link>
       ) : (
-        <span aria-disabled="true" className={off} data-testid="pager-next">
+        <span role="link" aria-disabled="true" className={off} data-testid="pager-next">
           Next
         </span>
       )}
