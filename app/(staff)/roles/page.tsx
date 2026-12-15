@@ -9,7 +9,7 @@ import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { formatDay } from "../format";
 import { Refused } from "../refused";
-import { FlagBadges, NO_CONTACT_CHIP, RoleStatusBadge } from "./badges";
+import { FlagBadges, NO_CONTACT_CHIP, NOT_OPENED_CHIP, RoleStatusBadge } from "./badges";
 import { NewRoleButton } from "./new-role-dialog";
 
 export const dynamic = "force-dynamic";
@@ -166,6 +166,11 @@ function RoleTable({ rows }: { rows: RoleListItem[] }) {
                 ) : (
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span>{r.activeCount} active</span>
+                    {r.notOpenedCount > 0 ? (
+                      <span className={NOT_OPENED_CHIP} data-testid="role-not-opened-count">
+                        {r.notOpenedCount} not opened
+                      </span>
+                    ) : null}
                     {r.noContactCount > 0 ? (
                       <span className={NO_CONTACT_CHIP} data-testid="role-no-contact-count">
                         <span aria-hidden="true">⚠ </span>

@@ -78,6 +78,8 @@ export type ApplicationListItem = {
   outcome: ApplicationOutcome | null;
   rating: ApplicationRating | null;
   createdAt: Date;
+  /** Story 9.1 (E09-REQ-01): null until a staff user first opens the profile. */
+  firstOpenedAt: Date | null;
 };
 
 export type ApplicationDetail = {
@@ -433,6 +435,7 @@ export async function listApplicationsTx(tx: Tx, roleId: string, opts: { archive
       outcome: schema.application.outcome,
       rating: schema.application.rating,
       createdAt: schema.application.createdAt,
+      firstOpenedAt: schema.application.firstOpenedAt,
     })
     .from(schema.application)
     .innerJoin(person, eq(person.id, schema.application.personId))
@@ -455,8 +458,23 @@ export async function listApplicationsTx(tx: Tx, roleId: string, opts: { archive
       outcome: r.outcome,
       rating: r.rating,
       createdAt: r.createdAt,
+      firstOpenedAt: r.firstOpenedAt,
     };
   });
+}
+
+/**
+ * Story 9.1 (E09-REQ-02): records the first time a staff user opens an
+ * application's profile. Only the first call changes anything; true when this
+ * call was the first.
+ */
+export async function markFirstOpenedTx(tx: Tx, applicationId: string, userId: string): Promise<boolean> {
+  const rows = await tx
+    .update(schema.application)
+    .set({ firstOpenedAt: sql`now()`, firstOpenedBy: userId })
+    .where(and(eq(schema.application.id, applicationId), isNull(schema.application.firstOpenedAt)))
+    .returning({ id: schema.application.id });
+  return rows.length > 0;
 }
 
 /** E02-UX-31..37: one application with its applicant, role, stage and the person's other applications. */
