@@ -123,3 +123,12 @@ Status: built
 - Follow-up review recommended: false (no high or medium patched).
 - Verification: `npx tsc --noEmit` clean; `npm run lint` clean; `npx vitest run` 55 files / 800 tests passed; e2e `export.spec.ts` and `records.spec.ts` passed.
 - Residual risks: the event is written when the export starts; a stream that fails afterwards (file store error) leaves the event and a broken download. fflate writes no ZIP64, so one ZIP stays under 4 GB (fine for one candidate; matters for 6.9).
+
+### Independent full review (orchestrator, 2026-12-15)
+
+Access (session first, assertAccess refuses link/applicant actors, re-check in withAccess), other-candidate isolation, secrets (no token hashes, auth rows, audit log), zip paths, streaming memory and audit details: all clean.
+
+- [important] [patched] A role-wide legal hold's free-text reason went into every candidate's record.json and could name other people (e.g. on a subject-access request). The candidate export now keeps only that a role hold exists and when; the reason stays in the admin's whole-system roles.json. Test added.
+- [nit] [patched] A failure after the download started was never logged: `zip_stream.failed` (kind and code only) is now logged before the stream errors.
+- [nit] [deferred] An R2 body opened just before a cancelled download is not cancelled; [nit] [deferred] permission checked twice (harmless); [nit] [deferred] no test proving lazy reads.
+- After fixes: `npx vitest run` 55 files, 800 tests pass; tsc and lint clean.

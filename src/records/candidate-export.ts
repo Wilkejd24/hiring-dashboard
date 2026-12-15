@@ -255,7 +255,13 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
     };
   });
 
-  const legalHolds = holds.map((h) => ({ scope: h.personId ? "person" : "role", ...ser(legalHold, h) }));
+  // Review: a role hold's reason can name other people, so a candidate's own export keeps only that the
+  // hold exists and when; the whole-system export's roles.json keeps the reason.
+  const legalHolds = holds.map((h) => {
+    const row = { scope: h.personId ? "person" : "role", ...ser(legalHold, h) };
+    if (!h.personId) delete (row as Record<string, unknown>).reason;
+    return row;
+  });
 
   return {
     personId: p.id,

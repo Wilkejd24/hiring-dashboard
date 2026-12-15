@@ -75,3 +75,18 @@ after = [4]
 hitl = false
 risk = "medium"
 refine = true
+
+[[entry]]
+id = 6
+type = "story"
+title = "Applicant page and link hardening"
+description = "Fixes from the Epic 4 retrospective (A1): the applicant page lists only files the applicant sent; opening a link ends only older links; a failed save no longer uses a rate-limit slot; a missing BETTER_AUTH_URL is recorded as a failed acknowledgment; step-file cleanup logs its own event; reusing-side tests."
+verify = "On the deployed preview, in Safari: a staff-uploaded document on a test application does not appear on the applicant's /my page; with two emailed links, opening the older one leaves the newer one working, and opening the newer one ends the older one."
+covers = ["E04-REQ-13", "E04-REQ-16", "E04-REQ-17", "E04-REQ-18", "E04-REQ-20", "E04-REQ-38", "E04-REQ-40"]
+okrs = []
+invariants = ["INV-8", "INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-application-and-candidate-steps/prd-epic-application-and-candidate-steps/prd-epic-application-and-candidate-steps.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-application-and-candidate-steps/arch-epic-application-and-candidate-steps/arch-epic-application-and-candidate-steps.md", "_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md", "docs/brand/DESIGN.md"]
+after = [5]
+hitl = false
+risk = "high"
+refine = true
