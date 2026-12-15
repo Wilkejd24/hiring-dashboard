@@ -28,7 +28,7 @@ export function RoleHeader({
   return (
     <div className="flex flex-col gap-3">
       <p className="eyebrow">
-        <Link href="/" className="underline underline-offset-4">
+        <Link href="/roles" className="underline underline-offset-4">
           Roles
         </Link>{" "}
         ›
@@ -115,7 +115,7 @@ export function NotAvailable({ message }: { message: string }) {
       <h1 className="text-3xl">Not available</h1>
       <p className="text-base">{message}</p>
       <p>
-        <Link href="/" className="font-semibold underline underline-offset-4">
+        <Link href="/roles" className="font-semibold underline underline-offset-4">
           Back to Roles
         </Link>
       </p>

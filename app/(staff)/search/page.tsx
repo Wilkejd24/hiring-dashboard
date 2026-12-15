@@ -99,7 +99,6 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="eyebrow">Search</p>
           <h1 className="text-3xl break-words">{done ? `“${done.q}”` : "Search"}</h1>
         </div>
         {done ? <RoleFilter q={done.q} roleId={done.roleId} roles={done.roles} /> : null}

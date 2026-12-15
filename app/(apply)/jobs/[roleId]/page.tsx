@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { getJob, NOT_TAKING_APPLICATIONS, TURNSTILE_ACTION, turnstileSiteKey } from "@/src/access/public";
 import { HIRING_PROCESS } from "@/src/hiring/model";
-import { stepKindLabel } from "@/src/hiring/setup-definition";
 import { ApplyForm } from "./apply-form";
 
 export const dynamic = "force-dynamic";
@@ -77,7 +76,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ roleId: 
                     {i + 1}
                   </span>
                   <span className="min-w-0 break-words">
-                    <b>{step.title}</b> <span className="text-sm text-[#6d6a66]">({stepKindLabel(step.kind)})</span>
+                    <b>{step.title}</b>
                     {step.instructions ? <span className="mt-0.5 block whitespace-pre-wrap text-[15px]">{step.instructions}</span> : null}
                   </span>
                 </li>

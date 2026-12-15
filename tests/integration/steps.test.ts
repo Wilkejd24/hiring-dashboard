@@ -531,7 +531,7 @@ describe("story 4.3: role steps and the questionnaire", () => {
 
     const rolePage = await getRole(hm, role.id);
     // Every kind counts (story 4.4).
-    expect(rolePage!.stepCounts[applicationId]).toEqual({ completed: 1, total: 3 });
+    expect(rolePage!.stepCounts[applicationId]).toMatchObject({ completed: 1, total: 3 });
   });
 
   it("E04-REQ-39: an interviewer is refused (and recorded) sending, asking again or editing steps, and reads steps and answers", async () => {

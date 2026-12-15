@@ -54,7 +54,7 @@ export function ArchiveButton({ applicationId, name, applicationCount }: { appli
         <p className="text-base">
           For someone added by mistake.{" "}
           {applicationCount > 1 ? `All ${applicationCount} of their applications are` : "Their application is"} hidden from candidate lists,
-          search, the roles home and share links. Nothing is deleted, and the purge date stays the same. You can unarchive from this page or
+          search, the roles home and committee links. Nothing is deleted, and the purge date stays the same. You can unarchive from this page or
           the role&apos;s Archived filter.
         </p>
         {error ? (

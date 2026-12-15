@@ -8,7 +8,7 @@ import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { dayCount, formatChurchDate, formatDay } from "../../format";
 import { Refused } from "../../refused";
-import { NO_CONTACT_CHIP, OriginBadge, OutcomeBadge, RatingBadge, StageName } from "../badges";
+import { NO_CONTACT_CHIP, OutcomeBadge, RatingBadge, StageName } from "../badges";
 import { SavedMessage } from "../ui";
 import { AddCandidateButton } from "./add-candidate-dialog";
 import { ShareLinksCard } from "./share-links-card";
@@ -112,7 +112,7 @@ function compare(
     case "votes":
       return (a, b) => voteRank(votes(a)) - voteRank(votes(b)) || byStage(a, b) || byName(a, b);
     case "source":
-      return (a, b) => a.origin.localeCompare(b.origin) || byName(a, b);
+      return (a, b) => (a.source ?? "").localeCompare(b.source ?? "") || byName(a, b);
     case "added":
       return (a, b) => a.createdAt.getTime() - b.createdAt.getTime() || byName(a, b);
     default:
@@ -305,7 +305,7 @@ export default async function RoleCandidatesPage({
                       {docCount(a)}
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap tabular-nums" data-testid="step-count">
-                      {stepCount(a) ? `${stepCount(a)!.completed} of ${stepCount(a)!.total} steps` : <span className="text-[#6d6a66]">—</span>}
+                      {stepCount(a) ? stepProgressText(stepCount(a)!) : <span className="text-[#6d6a66]">—</span>}
                     </td>
                     <td className="px-3 py-3 tabular-nums" data-testid="last-contact">
                       <LastContactCell contact={contactOf(a)} now={now} />
@@ -313,8 +313,8 @@ export default async function RoleCandidatesPage({
                     <td className="px-3 py-3" data-testid="votes">
                       <VotesCell votes={votesOf(a)} now={now} />
                     </td>
-                    <td className="hidden px-3 py-3 md:table-cell">
-                      <OriginBadge origin={a.origin} />
+                    <td className="hidden px-3 py-3 md:table-cell" data-testid="candidate-source">
+                      {a.source ?? <span className="text-[#6d6a66]">—</span>}
                     </td>
                     <td className="hidden px-3 py-3 tabular-nums md:table-cell">{formatDay(a.createdAt)}</td>
                   </tr>
@@ -331,13 +331,18 @@ export default async function RoleCandidatesPage({
   );
 }
 
+/** E07-REQ-03: "2 of 3 done", and "· 1 sent" while a sent step is not done. */
+function stepProgressText(c: { completed: number; total: number; sent: number }): string {
+  return `${c.completed} of ${c.total} done${c.sent > 0 ? ` · ${c.sent} sent` : ""}`;
+}
+
 /** E05-REQ-26: the flag with the days since last contact, or the date of the last contact. */
 function LastContactCell({ contact, now }: { contact: LastContact | undefined; now: Date }) {
   if (!contact) return null;
   if (contact.noContact) {
     return (
       <span className={NO_CONTACT_CHIP} data-testid="no-contact-flag">
-        <span aria-hidden="true">⚠ </span>No contact {dayCount(contact.daysSinceContact)}
+        <span aria-hidden="true">⚠ </span>No reply in {dayCount(contact.daysSinceContact)}
       </span>
     );
   }

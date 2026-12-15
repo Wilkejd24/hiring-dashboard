@@ -224,7 +224,7 @@ test("an open candidate with no contact for 15 days is flagged; logging a call c
   // E05-REQ-26: the flag and the days on the candidate list; a fresh candidate is not flagged.
   await hm.goto(roleUrl);
   const noraRow = hm.getByTestId("candidate-row").filter({ hasText: "Nora Waiting" });
-  await expect(noraRow.getByTestId("no-contact-flag")).toHaveText("⚠ No contact 15 days");
+  await expect(noraRow.getByTestId("no-contact-flag")).toHaveText("⚠ No reply in 15 days");
   await expect(hm.getByTestId("candidate-row").filter({ hasText: "Fred Fresh" }).getByTestId("no-contact-flag")).toHaveCount(0);
 
   // Sorting by Last contact puts the flagged (longest wait) first; descending puts it last.
@@ -237,11 +237,11 @@ test("an open candidate with no contact for 15 days is flagged; logging a call c
   // E05-REQ-27: the count on the roles home.
   await hm.goto("/");
   const roleRow = hm.getByTestId("role-row").filter({ hasText: role });
-  await expect(roleRow.getByTestId("role-no-contact-count")).toHaveText("⚠ 1 waiting 14+ days");
+  await expect(roleRow.getByTestId("role-no-contact-count")).toHaveText("⚠ 1 with no reply in 14+ days");
 
   // E05-REQ-26 on the profile; E05-REQ-28, 29: log a phone call today.
   await hm.goto(noraUrl);
-  await expect(hm.getByTestId("profile-last-contact")).toHaveText("⚠ No contact for 15 days");
+  await expect(hm.getByTestId("profile-last-contact")).toHaveText("⚠ No reply in 15 days");
   const card = hm.getByTestId("messages-card");
   await card.getByRole("button", { name: "Log contact" }).click();
   const dialog = hm.getByTestId("log-contact-dialog");

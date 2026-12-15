@@ -94,7 +94,7 @@ function CreateDialog({ roleId, candidates, onClose }: { roleId: string; candida
   }
 
   return (
-    <Dialog open onClose={address ? done : onClose} title={address ? "Link created" : "Share candidates"} testId="share-link-dialog">
+    <Dialog open onClose={address ? done : onClose} title={address ? "Link created" : "New committee link"} testId="share-link-dialog">
       {address ? (
         <div className="flex flex-col gap-3">
           <p className="text-base">
@@ -274,7 +274,7 @@ function RevokeDialog({ link, onClose }: { link: ShareLinkItem; onClose: () => v
 type Open = { kind: "create" } | { kind: "edit"; link: ShareLinkItem } | { kind: "revoke"; link: ShareLinkItem } | null;
 
 /**
- * The role page's Share links card (E03-REQ-15..24, 35). Everyone who sees
+ * The role page's Committee links card (E03-REQ-15..24, 35). Everyone who sees
  * the role reads the list; `canManage` (`share_link.manage`) shows Share
  * candidates, Edit candidates and Revoke. `shareable`: the role is Open or On hold.
  */
@@ -302,10 +302,10 @@ export function ShareLinksCard({
   return (
     <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="share-links-card">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="m-0">Share links</h4>
+        <h4 className="m-0">Committee links</h4>
         {canManage && shareable ? (
           <button type="button" className={secondaryButton} onClick={() => setOpen({ kind: "create" })}>
-            Share candidates
+            New committee link
           </button>
         ) : null}
       </div>
@@ -315,7 +315,7 @@ export function ShareLinksCard({
         <span data-testid="emailed-attachment-count">{emailedAttachmentsText(attachmentCount)}</span>
       </p>
       {links.length === 0 ? (
-        <p className="mt-2 text-sm text-[#6d6a66]">No share links yet.</p>
+        <p className="mt-2 text-sm text-[#6d6a66]">No committee links yet.</p>
       ) : (
         <ul className="mt-2">
           {links.map((l) => (
