@@ -48,14 +48,15 @@ export const LINK_AGAIN_CONFIRMATION = "If that email has an application with us
 export const LINK_AGAIN_INVALID_EMAIL = "Enter the email address you applied with.";
 
 /** Why an issued link was sent (`applicant_link.issued` details.reason). */
-export type LinkIssueReason = "link_again" | "repeat_application" | "step_sent";
+export type LinkIssueReason = "link_again" | "acknowledgment" | "step_sent";
 
 /**
- * Which email carries a new link: the plain link email (default), or a step
- * email (story 4.3, kind `step_sent`). `actor` is who `applicant_link.issued`
- * names: the public for link again and repeats, the system for staff sends.
+ * Which email carries a new link: the plain link email (default), a step
+ * email (story 4.3, kind `step_sent`) or the acknowledgment (story 4.5, kind
+ * `acknowledgment`). `actor` is who `applicant_link.issued` names: the public
+ * for link again and applications, the system for staff sends.
  */
-export type LinkEmail = { kind: "applicant_link" | "step_sent"; subject: string; body: (url: string) => string; actor: "public" | "system" };
+export type LinkEmail = { kind: "applicant_link" | "step_sent" | "acknowledgment"; subject: string; body: (url: string) => string; actor: "public" | "system" };
 
 /** The app's public URL (`BETTER_AUTH_URL`, no trailing slash), or null when unset or not a URL. */
 function linkBaseUrl(): string | null {

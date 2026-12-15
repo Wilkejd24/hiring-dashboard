@@ -98,7 +98,7 @@ async function stepRowTx(tx: Tx, applicationId: string, stepId: string) {
 /**
  * E04-REQ-27 (D1): in the intake transaction, every "open right after
  * applying" step (any kind, story 4.4) gets a `sent` row. Returns the
- * titles of the steps opened, in order (the caller emails the link once).
+ * titles of the steps opened, in order (the acknowledgment marks them ready now).
  */
 export async function openOnApplyTx(tx: Tx, applicationId: string, definition: SetupDefinition, now: Date = new Date()): Promise<string[]> {
   const open = stepsOf(definition).filter((s) => s.openOnApply);

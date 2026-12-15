@@ -191,8 +191,6 @@ export type SubmittedApplication = AddedCandidate & {
   formQuestionCount: number;
   /** E04-REQ-27: how many steps opened on apply. */
   openStepCount: number;
-  /** The titles of the steps opened on apply, in order (for the one step email). */
-  openStepTitles: string[];
   /** E04-REQ-34 (story 4.4): assessment results recorded from the form, and result files attached. */
   assessmentCount: number;
   resultFileCount: number;
@@ -256,7 +254,6 @@ export async function submitApplicationTx(
     documentIds,
     formQuestionCount,
     openStepCount: openStepTitles.length,
-    openStepTitles,
     assessmentCount: recorded.length,
     resultFileCount: resultDocuments.size,
   };

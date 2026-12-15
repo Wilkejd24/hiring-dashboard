@@ -63,6 +63,7 @@ const ENUMS = new Set<string>([
   "system",
   "applicant",
   "step_sent",
+  "acknowledgment",
   "candidate_step.manage",
   "role.manage",
   "<5m",
