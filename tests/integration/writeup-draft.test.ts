@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { v7 as uuidv7 } from "uuid";
 import { getApplication } from "@/src/access/candidates";
+import { recordFeedback, recordVote } from "@/src/access/committee";
 import { declineApplication, setRating } from "@/src/access/moves";
 import { writeNote } from "@/src/access/notes";
 import { AI_DRAFT_FAILED, AI_DRAFT_UNAVAILABLE, aiDraftAvailable, draftWriteup, saveWriteup } from "@/src/access/writeups";
@@ -159,6 +160,24 @@ describe("Draft with AI (story 3.2)", () => {
 
     const [drafted] = await events("writeup.drafted");
     expect(drafted.details).toEqual({ applicationId: sam, roleId: profile.role.id, documentCount: 2, noteCount: 2, truncated: false });
+  });
+
+  it("E03-REQ-09, 38: committee feedback and votes never reach the AI input", async () => {
+    const { hm, sam } = await setup();
+    await writeNote(hm, sam, { body: "First call went well." });
+    const yesterday = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+    expect((await recordFeedback(hm, sam, { receivedOn: yesterday, source: "FEEDBACK-SOURCE-SECRET", body: "FEEDBACK-BODY-SECRET" })).ok).toBe(true);
+    const voted = await recordVote(hm, sam, { body: "committee", outcome: "recommended", decidedOn: yesterday, note: "VOTE-NOTE-SECRET", correctionReason: "" });
+    expect(voted.ok).toBe(true);
+
+    expect((await draftWriteup(hm, sam)).ok).toBe(true);
+    const [input] = fake.calls;
+    expect(Object.keys(input).sort()).toEqual(["candidateName", "documents", "notes", "roleTitle", "stage"]);
+    expect(input.notes).toEqual(["First call went well."]);
+    const sent = JSON.stringify(input) + draftUserMessage(input);
+    for (const secret of ["FEEDBACK-SOURCE-SECRET", "FEEDBACK-BODY-SECRET", "VOTE-NOTE-SECRET", "Recommended"]) {
+      expect(sent).not.toContain(secret);
+    }
   });
 
   it("E03-REQ-09: caps apply (documents 60,000, notes 20,000 characters, newest first) and the event says truncated", async () => {
