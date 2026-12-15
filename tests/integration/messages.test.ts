@@ -580,7 +580,7 @@ describe("E04 contract: queueSystemMessageTx (system sends in the caller's trans
 });
 
 describe("E05-REQ-16: a freshly migrated database holds the five starter templates", () => {
-  const DB = "hiring_dashboard_messages_seed";
+  const DB = `hiring_dashboard_messages_seed_${process.pid}`;
   const url = (() => {
     const u = new URL(TEST_DATABASE_URL);
     u.pathname = `/${DB}`;
@@ -588,11 +588,16 @@ describe("E05-REQ-16: a freshly migrated database holds the five starter templat
   })();
 
   it("matches src/comms/starter-templates.ts exactly", async () => {
+    // A FORCE drop terminates any backend still attached; an idle pg client that
+    // receives that 57P01 emits 'error', which must not become an unhandled error.
+    const ignoreTerminated = () => {};
     const admin = new Pool({ connectionString: TEST_DATABASE_URL });
+    admin.on("error", ignoreTerminated);
     try {
       await admin.query(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
       await admin.query(`CREATE DATABASE ${DB}`);
       const pool = new Pool({ connectionString: url });
+      pool.on("error", ignoreTerminated);
       try {
         await migrate(drizzle({ client: pool }), { migrationsFolder: "db/migrations" });
         const { rows } = await pool.query(
