@@ -212,7 +212,7 @@ export const applicationDocument = pgTable(
 );
 
 /** What an intake attempt counted against (AD-E4-4). */
-export const intakeAttemptKinds = ["apply", "link_again", "refused", "share_link_miss"] as const;
+export const intakeAttemptKinds = ["apply", "link_again", "refused", "share_link_miss", "share_link_name", "share_link_open"] as const;
 export type IntakeAttemptKind = (typeof intakeAttemptKinds)[number];
 
 /**
@@ -234,7 +234,7 @@ export const intakeAttempt = pgTable(
   (t) => [
     index("intake_attempt_kind_key_created_idx").on(t.kind, t.keyHash, t.createdAt),
     index("intake_attempt_created_idx").on(t.createdAt),
-    check("intake_attempt_kind_allowed", sql`${t.kind} in ('apply', 'link_again', 'refused', 'share_link_miss')`),
+    check("intake_attempt_kind_allowed", sql`${t.kind} in ('apply', 'link_again', 'refused', 'share_link_miss', 'share_link_name', 'share_link_open')`),
   ],
 );
 

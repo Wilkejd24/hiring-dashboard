@@ -8,7 +8,7 @@ import { getReviewCandidate, nameViewer, openShareLink } from "@/src/access/revi
 import { changeRoleStatus } from "@/src/access/roles";
 import { createShareLink, listShareLinks, revokeShareLink, setShareLinkCandidates, shareAddress } from "@/src/access/share-links";
 import { hashLinkToken } from "@/src/core/review-session";
-import { applicationHistory, shareLink, shareLinkApplication } from "@/src/hiring/schema";
+import { applicationHistory, shareLink, shareLinkApplication, shareLinkViewer } from "@/src/hiring/schema";
 import { getDb } from "@/src/platform/db";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, ownerDb, resetDatabase } from "./helpers";
 
@@ -258,6 +258,28 @@ describe("share links (staff)", () => {
     expect((await listShareLinks(hm, role.id))!.links[0]).toMatchObject({ candidateCount: 1, applicationIds: [lou] });
     // Adding stays limited to open applications.
     expect(await setShareLinkCandidates(hm, link.id, { add: [sam] })).toMatchObject({ ok: false, error: { code: "application_not_shareable" } });
+  });
+
+  it("E03-REQ-24: the list shows the 50 most recently seen viewers and counts them all", async () => {
+    const { hm, role, sam } = await setup();
+    const link = await created(hm, role.id, [sam]);
+    const base = Date.now() - 1_000_000;
+    await getDb()
+      .insert(shareLinkViewer)
+      .values(
+        Array.from({ length: 52 }, (_, i) => ({
+          id: uuidv7(),
+          shareLinkId: link.id,
+          name: `Viewer ${i}`,
+          firstSeenAt: new Date(base),
+          lastSeenAt: new Date(base + i * 1000),
+        })),
+      );
+    const [l] = (await listShareLinks(hm, role.id))!.links;
+    expect(l.viewerCount).toBe(52);
+    expect(l.viewers).toHaveLength(50);
+    expect(l.viewers[0].name).toBe("Viewer 51");
+    expect(l.viewers.at(-1)!.name).toBe("Viewer 2");
   });
 
   it("AD-4: staff share link events hold ids, enums and counts only (no token, hash, label)", async () => {

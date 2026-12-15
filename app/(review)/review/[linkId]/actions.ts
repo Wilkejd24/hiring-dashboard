@@ -7,6 +7,7 @@ import { issueReviewDocumentLink } from "@/src/access/documents";
 import { nameViewer, reviewCredential } from "@/src/access/review";
 import { errorFields } from "@/src/core/log";
 import { pendingCookieName, reviewCookiePath, viewerCookie } from "@/src/core/review-session";
+import { clientAddress } from "@/src/http/client-address";
 import { secureFromHeaders } from "./session-cookie";
 
 export type NameState = { message: string } | null;
@@ -18,10 +19,11 @@ export type NameState = { message: string } | null;
  */
 export async function nameAction(linkId: string, _previous: NameState, formData: FormData): Promise<NameState> {
   const store = await cookies();
+  const requestHeaders = await headers();
   const credential = await reviewCredential(linkId, (n) => store.get(n)?.value);
   let viewerId: string;
   try {
-    const result = await nameViewer(credential, formData.get("name"));
+    const result = await nameViewer(credential, formData.get("name"), clientAddress(requestHeaders));
     if (!result.ok) return { message: result.message };
     viewerId = result.viewerId;
   } catch (error) {
@@ -29,7 +31,7 @@ export async function nameAction(linkId: string, _previous: NameState, formData:
     console.error("share_link.name_failed", errorFields(error));
     return { message: "Couldn't save your name. Check your connection and try again." };
   }
-  const secure = secureFromHeaders(await headers());
+  const secure = secureFromHeaders(requestHeaders);
   const cookie = await viewerCookie(linkId, viewerId, new Date(), secure);
   store.set(cookie.name, cookie.value, { path: cookie.path, maxAge: cookie.maxAge, httpOnly: true, sameSite: "lax", secure });
   store.set(pendingCookieName(linkId), "", { path: reviewCookiePath(linkId), maxAge: 0, httpOnly: true, sameSite: "lax", secure });

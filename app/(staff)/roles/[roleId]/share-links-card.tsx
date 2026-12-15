@@ -353,6 +353,11 @@ export function ShareLinksCard({
                       </span>
                     </li>
                   ))}
+                  {l.viewerCount > l.viewers.length ? (
+                    <li className="text-[#6d6a66]" data-testid="share-link-more-viewers">
+                      and {l.viewerCount - l.viewers.length} more
+                    </li>
+                  ) : null}
                 </ul>
               ) : (
                 <p className="mt-1 text-sm text-[#6d6a66]">Not opened yet.</p>

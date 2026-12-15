@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { isLinkDead } from "@/src/access";
-import { getReviewList, pendingLinkAlive, reviewCredential, type ReviewList } from "@/src/access/review";
+import { getReviewList, pendingLinkAlive, reviewCredential, reviewId, type ReviewList } from "@/src/access/review";
 import { DeadLink } from "../../review-ui";
 import { ForgetLink, KeepViewer, NameStep } from "./review-client";
 
@@ -20,10 +20,12 @@ export default async function ReviewListPage({ params }: { params: Promise<{ lin
   const { linkId } = await params;
   const store = await cookies();
   const credential = await reviewCredential(linkId, (n) => store.get(n)?.value);
+  // Only a real link id gets the cookie-clearing request (never an arbitrary URL path).
+  const validLinkId = reviewId(linkId) === linkId;
   if (credential.kind === "none") {
     return (
       <DeadLink noSession>
-        <ForgetLink linkId={linkId} />
+        {validLinkId ? <ForgetLink linkId={linkId} /> : null}
       </DeadLink>
     );
   }
@@ -31,7 +33,7 @@ export default async function ReviewListPage({ params }: { params: Promise<{ lin
     if (!(await pendingLinkAlive(linkId))) {
       return (
         <DeadLink>
-          <ForgetLink linkId={linkId} />
+          {validLinkId ? <ForgetLink linkId={linkId} /> : null}
         </DeadLink>
       );
     }
@@ -44,7 +46,7 @@ export default async function ReviewListPage({ params }: { params: Promise<{ lin
     if (!isLinkDead(error)) throw error;
     return (
       <DeadLink>
-        <ForgetLink linkId={linkId} />
+        {validLinkId ? <ForgetLink linkId={linkId} /> : null}
       </DeadLink>
     );
   }

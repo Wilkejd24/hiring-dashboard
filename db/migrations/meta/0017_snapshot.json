@@ -1560,7 +1560,7 @@
       "checkConstraints": {
         "intake_attempt_kind_allowed": {
           "name": "intake_attempt_kind_allowed",
-          "value": "\"intake_attempt\".\"kind\" in ('apply', 'link_again', 'refused', 'share_link_miss')"
+          "value": "\"intake_attempt\".\"kind\" in ('apply', 'link_again', 'refused', 'share_link_miss', 'share_link_name', 'share_link_open')"
         }
       },
       "isRLSEnabled": false

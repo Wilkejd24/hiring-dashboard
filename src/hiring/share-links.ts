@@ -64,9 +64,13 @@ export const viewerNameSchema = z
   .max(VIEWER_NAME_MAX, { error: `Keep your name to ${VIEWER_NAME_MAX} characters or fewer.` })
   .refine(noNul, { error: "Remove the unusual character from your name." });
 
-/** Names (viewers) one link accepts; further names are refused. */
-export const VIEWERS_PER_LINK_MAX = 50;
-export const VIEWER_LIMIT_MESSAGE = "This link has reached its limit of viewers. Ask the hiring manager for a new link.";
+/** Names one network address may give on one link in an hour (kind `share_link_name`). */
+export const NAMES_PER_ADDRESS_PER_HOUR = 10;
+export const NAME_LIMIT_MESSAGE = "Too many names from this network. Try again later.";
+/** `share_link.opened` events recorded per address per link in an hour (kind `share_link_open`). */
+export const OPENS_RECORDED_PER_ADDRESS_PER_HOUR = 10;
+/** The staff card shows this many viewers, most recently seen first ("and N more"). */
+export const VIEWERS_SHOWN = 50;
 
 export const shareLinkIdSchema = uuid;
 
@@ -246,7 +250,10 @@ export type ShareLinkItem = {
   applicationIds: string[];
   /** E03-REQ-24: picked candidates link holders see now (no outcome, or Hired). */
   candidateCount: number;
+  /** E03-REQ-24: the VIEWERS_SHOWN most recently seen viewers. */
   viewers: ShareLinkViewerItem[];
+  /** Every viewer of the link (the card says "and N more" past VIEWERS_SHOWN). */
+  viewerCount: number;
 };
 
 export type RoleShareLinks = {
@@ -311,7 +318,7 @@ export async function listRoleLinksTx(tx: Tx, roleId: string): Promise<RoleShare
         })
         .from(schema.shareLinkViewer)
         .where(inArray(schema.shareLinkViewer.shareLinkId, ids))
-        .orderBy(asc(schema.shareLinkViewer.firstSeenAt), asc(schema.shareLinkViewer.id))
+        .orderBy(desc(schema.shareLinkViewer.lastSeenAt), desc(schema.shareLinkViewer.id))
     : [];
   return {
     links: links.map((l) => {
@@ -326,7 +333,11 @@ export async function listRoleLinksTx(tx: Tx, roleId: string): Promise<RoleShare
         createdByName: l.createdByName,
         applicationIds: own.map((p) => p.applicationId),
         candidateCount: own.filter((p) => p.outcome === null || p.outcome === "hired").length,
-        viewers: viewers.filter((v) => v.linkId === l.id).map((v) => ({ id: v.id, name: v.name, firstSeenAt: v.firstSeenAt, lastSeenAt: v.lastSeenAt })),
+        viewers: viewers
+          .filter((v) => v.linkId === l.id)
+          .slice(0, VIEWERS_SHOWN)
+          .map((v) => ({ id: v.id, name: v.name, firstSeenAt: v.firstSeenAt, lastSeenAt: v.lastSeenAt })),
+        viewerCount: viewers.filter((v) => v.linkId === l.id).length,
       };
     }),
     openedCount: await linkOpenedCountTx(tx, roleId),
@@ -390,15 +401,33 @@ export async function viewerOnLinkTx(tx: Tx, linkId: string, viewerId: string): 
   return Boolean(row);
 }
 
-/** How many viewers the link has (the name step's cap). */
-export async function viewerCountTx(tx: Tx, linkId: string): Promise<number> {
-  const [row] = await tx.select({ n: count() }).from(schema.shareLinkViewer).where(eq(schema.shareLinkViewer.shareLinkId, linkId));
-  return Number(row?.n ?? 0);
-}
-
-/** Serializes name steps of one link for the rest of the transaction (the viewer cap). */
-export async function lockLinkNamesTx(tx: Tx, linkId: string): Promise<void> {
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`share-names:${linkId}`}, 0))`);
+/**
+ * Counts one attempt of `kind` for `keyHash` when fewer than `limit` were
+ * counted in the last hour, and returns true; returns false (nothing
+ * written) at the limit. Serialized per key by an advisory lock. Rows are
+ * pruned after 2 days by the cron tick.
+ */
+export async function countAttemptWithinHourTx(
+  tx: Tx,
+  kind: "share_link_name" | "share_link_open",
+  keyHash: string,
+  limit: number,
+  now: Date = new Date(),
+): Promise<boolean> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${kind}:${keyHash}`}, 0))`);
+  const [row] = await tx
+    .select({ n: count() })
+    .from(schema.intakeAttempt)
+    .where(
+      and(
+        eq(schema.intakeAttempt.kind, kind),
+        eq(schema.intakeAttempt.keyHash, keyHash),
+        gte(schema.intakeAttempt.createdAt, new Date(now.getTime() - 60 * 60 * 1000)),
+      ),
+    );
+  if (Number(row?.n ?? 0) >= limit) return false;
+  await tx.insert(schema.intakeAttempt).values({ id: uuidv7(), kind, keyHash, createdAt: now });
+  return true;
 }
 
 /** True when the document exists and was removed (AD-27 refusal rule `removed`). */

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { isLinkDead } from "@/src/access";
-import { getReviewCandidate, REVIEW_CANDIDATE_NOT_FOUND, reviewCredential, type ReviewCandidate } from "@/src/access/review";
+import { getReviewCandidate, REVIEW_CANDIDATE_NOT_FOUND, reviewCredential, reviewId, type ReviewCandidate } from "@/src/access/review";
 import { WRITEUP_PART_LABELS, writeupParts } from "@/src/hiring/model";
 import { DeadLink, reviewTitle } from "../../../review-ui";
 import { ForgetLink, KeepViewer, ReviewDocuments } from "../review-client";
@@ -21,11 +21,13 @@ export default async function ReviewCandidatePage({ params }: { params: Promise<
   const { linkId, applicationId } = await params;
   const store = await cookies();
   const credential = await reviewCredential(linkId, (n) => store.get(n)?.value);
+  // Only a real link id gets the cookie-clearing request (never an arbitrary URL path).
+  const validLinkId = reviewId(linkId) === linkId;
   if (credential.kind === "pending") redirect(`/review/${linkId}`);
   if (credential.kind === "none") {
     return (
       <DeadLink noSession>
-        <ForgetLink linkId={linkId} />
+        {validLinkId ? <ForgetLink linkId={linkId} /> : null}
       </DeadLink>
     );
   }
@@ -36,7 +38,7 @@ export default async function ReviewCandidatePage({ params }: { params: Promise<
     if (!isLinkDead(error)) throw error;
     return (
       <DeadLink>
-        <ForgetLink linkId={linkId} />
+        {validLinkId ? <ForgetLink linkId={linkId} /> : null}
       </DeadLink>
     );
   }

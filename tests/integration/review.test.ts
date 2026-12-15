@@ -172,7 +172,7 @@ describe("share link holders", () => {
     expect(after.map((e) => e.action)).toEqual(["share_link.throttled", "share_link.opened"]);
     expect(after[0]).toMatchObject({ outcome: "refused", actorUserId: null, recordId: null, details: { actor: "link", limit: 20, windowMinutes: 10 } });
     expect(JSON.stringify(after[0])).not.toContain("2001");
-    expect(await misses()).toHaveLength(20);
+    expect((await misses()).filter((m) => m.kind === "share_link_miss")).toHaveLength(20);
 
     // A revoked token counts as a miss and is refused while throttled too.
     await revokeShareLink(hm, linkId);
@@ -434,25 +434,45 @@ describe("share link holders", () => {
     expect((await auditEvents()).length).toBe(before);
   });
 
-  it("name step: a valid viewer cookie keeps its viewer; 50 viewers per link at most; a NUL character is refused", async () => {
-    const { token, linkId } = await setup();
+  it("name step: a valid viewer cookie keeps its viewer; 10 names per address per link an hour; a NUL character is refused", async () => {
+    const { hm, role, sam, token, linkId } = await setup();
     const actor = await named(token);
-    const again = await nameViewer({ kind: "viewer", actor }, "Ruth Again");
+    const again = await nameViewer({ kind: "viewer", actor }, "Ruth Again", "203.0.113.20");
     expect(again).toEqual({ ok: true, viewerId: actor.viewerId });
     expect(await getDb().select().from(shareLinkViewer)).toHaveLength(1);
     expect(await events("share_link.named")).toHaveLength(1);
-
     expect(await nameViewer({ kind: "pending", linkId }, "Ru\u0000th")).toEqual({ ok: false, message: "Remove the unusual character from your name." });
-    await getDb()
-      .insert(shareLinkViewer)
-      .values(Array.from({ length: 49 }, (_, i) => ({ id: uuidv7(), shareLinkId: linkId, name: `Viewer ${i}` })));
-    expect(await nameViewer({ kind: "pending", linkId }, "One too many")).toEqual({
-      ok: false,
-      message: "This link has reached its limit of viewers. Ask the hiring manager for a new link.",
-    });
-    expect(await getDb().select().from(shareLinkViewer)).toHaveLength(50);
-    // The existing viewer still gets in.
-    expect(await nameViewer({ kind: "viewer", actor }, "Ruth")).toEqual({ ok: true, viewerId: actor.viewerId });
+
+    const t0 = new Date();
+    const pending = { kind: "pending" as const, linkId };
+    for (let i = 0; i < 10; i++) expect((await nameViewer(pending, `Name ${i}`, "203.0.113.20", t0)).ok).toBe(true);
+    expect(await nameViewer(pending, "Eleventh", "203.0.113.20", t0)).toEqual({ ok: false, message: "Too many names from this network. Try again later." });
+    expect(await getDb().select().from(shareLinkViewer)).toHaveLength(11);
+    expect(await events("share_link.named")).toHaveLength(11);
+    // Another address, no address, another link, or an hour later: not limited.
+    expect((await nameViewer(pending, "Real member", "198.51.100.4", t0)).ok).toBe(true);
+    expect((await nameViewer(pending, "Local", null, t0)).ok).toBe(true);
+    const other = await createShareLink(hm, role.id, { label: "B", applicationIds: [sam] });
+    if (!other.ok) throw new Error("x");
+    expect((await nameViewer({ kind: "pending", linkId: other.data.id }, "Same net", "203.0.113.20", t0)).ok).toBe(true);
+    expect((await nameViewer(pending, "Later", "203.0.113.20", new Date(t0.getTime() + 60 * 60 * 1000 + 1))).ok).toBe(true);
+    // The existing viewer still gets in from the limited address.
+    expect(await nameViewer({ kind: "viewer", actor }, "Ruth", "203.0.113.20", t0)).toEqual({ ok: true, viewerId: actor.viewerId });
+    const keys = (await misses()).filter((m) => m.kind === "share_link_name").map((m) => m.keyHash);
+    expect(keys.join()).not.toContain("203.0.113.20");
+  });
+
+  it("AD-28: share_link.opened is recorded at most 10 times an hour per address and link; past that the person still gets in", async () => {
+    const { token, linkId } = await setup();
+    const t0 = new Date();
+    for (let i = 0; i < 12; i++) expect(await openShareLink(token, "203.0.113.30", t0)).toEqual({ kind: "open", linkId });
+    expect(await events("share_link.opened")).toHaveLength(10);
+    expect(await openShareLink(token, "198.51.100.30", t0)).toEqual({ kind: "open", linkId });
+    expect(await openShareLink(token, null, t0)).toEqual({ kind: "open", linkId });
+    expect(await events("share_link.opened")).toHaveLength(12);
+    expect(await openShareLink(token, "203.0.113.30", new Date(t0.getTime() + 60 * 60 * 1000 + 1))).toEqual({ kind: "open", linkId });
+    expect(await events("share_link.opened")).toHaveLength(13);
+    expect((await misses()).filter((m) => m.kind === "share_link_open")).toHaveLength(12);
   });
 
   it("AD-27: a file link's viewer must be on the link; a removed document is refused with rule removed", async () => {

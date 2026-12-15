@@ -12,11 +12,11 @@ import {
   addressThrottledTx,
   addViewerTx,
   linkStateTx,
-  lockLinkNamesTx,
+  countAttemptWithinHourTx,
+  NAME_LIMIT_MESSAGE,
+  NAMES_PER_ADDRESS_PER_HOUR,
+  OPENS_RECORDED_PER_ADDRESS_PER_HOUR,
   touchViewerTx,
-  viewerCountTx,
-  VIEWER_LIMIT_MESSAGE,
-  VIEWERS_PER_LINK_MAX,
   recordMissTx,
   resolveTokenTx,
   reviewCandidateTx,
@@ -62,7 +62,9 @@ export type OpenResult = { kind: "open"; linkId: string } | { kind: "dead" } | {
  * `/r/open` (AD-26, AD-28): exchanges a token for its link id. The token is
  * looked up first, so a live token is never throttled.
  *
- * - Live: an allowed `share_link.opened` event, and the link id.
+ * - Live: the link id, and an allowed `share_link.opened` event, recorded at
+ *   most 10 times an hour per address and link (kind `share_link_open`);
+ *   past that the person still gets in and nothing is written.
  * - Unknown, revoked or role-ended (or not a token): no audit event. With an
  *   address: refused (`throttled`, nothing written) while the address had 20
  *   such misses in 10 minutes; otherwise one `share_link_miss` row, and the miss
@@ -74,6 +76,10 @@ export async function openShareLink(token: unknown, address: string | null, now:
   return db.transaction(async (tx) => {
     const link = isLinkTokenShape(token) ? await resolveTokenTx(tx, token) : null;
     if (link?.alive) {
+      const openKey = address ? await intakeKeyHash(`share-open:${link.id}:${address}`) : null;
+      if (openKey && !(await countAttemptWithinHourTx(tx, "share_link_open", openKey, OPENS_RECORDED_PER_ADDRESS_PER_HOUR, now))) {
+        return { kind: "open", linkId: link.id } as const;
+      }
       await recordAuditEvent(tx, {
         actorUserId: null,
         action: "share_link.opened",
@@ -147,10 +153,17 @@ export type NameResult = { ok: true; viewerId: string } | { ok: false; message: 
  * link `FOR SHARE`, so a revoke either waits or is seen; dead → a `refused`
  * event and LinkDeadError. A request that already holds a viewer of this
  * link keeps that viewer (nothing written). Otherwise creates the viewer and
- * records `share_link.named` (link and viewer ids, never the name), up to
- * VIEWERS_PER_LINK_MAX viewers per link.
+ * records `share_link.named` (link and viewer ids, never the name). One
+ * network address may give at most 10 names a link an hour (kind
+ * `share_link_name`, keyed by link and address); with no address, no limit.
  */
-export async function nameViewer(credential: ReviewCredential, name: unknown, db: Db = getDb()): Promise<NameResult> {
+export async function nameViewer(
+  credential: ReviewCredential,
+  name: unknown,
+  address: string | null = null,
+  now: Date = new Date(),
+  db: Db = getDb(),
+): Promise<NameResult> {
   if (credential.kind === "none") throw new LinkDeadError();
   const linkId = credential.kind === "viewer" ? credential.actor.shareLinkId : credential.linkId;
   const parsed = viewerNameSchema.safeParse(name);
@@ -161,8 +174,10 @@ export async function nameViewer(credential: ReviewCredential, name: unknown, db
     if (credential.kind === "viewer" && (await touchViewerTx(tx, link.id, credential.actor.viewerId))) {
       return { ok: true, viewerId: credential.actor.viewerId };
     }
-    await lockLinkNamesTx(tx, link.id);
-    if ((await viewerCountTx(tx, link.id)) >= VIEWERS_PER_LINK_MAX) return { ok: false, message: VIEWER_LIMIT_MESSAGE };
+    const nameKey = address ? await intakeKeyHash(`share-name:${link.id}:${address}`) : null;
+    if (nameKey && !(await countAttemptWithinHourTx(tx, "share_link_name", nameKey, NAMES_PER_ADDRESS_PER_HOUR, now))) {
+      return { ok: false, message: NAME_LIMIT_MESSAGE };
+    }
     const viewerId = await addViewerTx(tx, link.id, parsed.data);
     await recordAuditEvent(tx, {
       actorUserId: null,

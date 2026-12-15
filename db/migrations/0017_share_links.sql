@@ -1,8 +1,9 @@
 -- Story 3.3 (AD-24, AD-28, T18): share links, their picks and viewers. Adds only
 -- (README "Expand first"). The (id, role_id) unique key on application comes
 -- first, moved by hand: share_link_application's composite foreign key needs it.
--- intake_attempt_kind_allowed is replaced to allow kind 'share_link_miss'
--- (AD-28 as amended 2026-12-15); the running Worker never writes it.
+-- intake_attempt_kind_allowed is replaced to allow kinds 'share_link_miss', 'share_link_name'
+-- and 'share_link_open'
+-- (AD-28 as amended 2026-12-15); the running Worker never writes them.
 ALTER TABLE "application" ADD CONSTRAINT "application_id_role_unique" UNIQUE("id","role_id");--> statement-breakpoint
 CREATE TABLE "share_link" (
 	"id" uuid PRIMARY KEY NOT NULL,
@@ -52,4 +53,4 @@ ALTER TABLE "share_link_viewer" ADD CONSTRAINT "share_link_viewer_share_link_id_
 CREATE INDEX "share_link_role_id_idx" ON "share_link" USING btree ("role_id");--> statement-breakpoint
 CREATE INDEX "share_link_application_application_id_idx" ON "share_link_application" USING btree ("application_id");--> statement-breakpoint
 CREATE INDEX "share_link_viewer_share_link_id_idx" ON "share_link_viewer" USING btree ("share_link_id");--> statement-breakpoint
-ALTER TABLE "intake_attempt" ADD CONSTRAINT "intake_attempt_kind_allowed" CHECK ("intake_attempt"."kind" in ('apply', 'link_again', 'refused', 'share_link_miss'));
+ALTER TABLE "intake_attempt" ADD CONSTRAINT "intake_attempt_kind_allowed" CHECK ("intake_attempt"."kind" in ('apply', 'link_again', 'refused', 'share_link_miss', 'share_link_name', 'share_link_open'));
