@@ -2,7 +2,7 @@ import type { SendableMessageKind } from "./model";
 
 /**
  * The five starter templates (E05-REQ-16, D4), with fixed ids. Migration
- * `0011_messages` inserts exactly these rows; `tests/integration/messages.test.ts`
+ * `0012_messages` inserts exactly these rows; `tests/integration/messages.test.ts`
  * compares a freshly migrated database with this list, and the test reset
  * re-inserts them. Change both together (story 5.2 edits them in the app).
  */

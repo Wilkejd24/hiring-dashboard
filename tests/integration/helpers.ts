@@ -28,7 +28,7 @@ export async function resetDatabase() {
   await ownerDb().execute(
     sql`TRUNCATE TABLE "message", "message_template", "document_text", "application_document", "document", "note", "application_history", "application", "role_setup_version", "role", "person", "audit_event", "session", "account", "verification", "user" CASCADE`,
   );
-  // The starter templates come from migration 0011_messages; put them back as a fresh database has them.
+  // The starter templates come from migration 0012_messages; put them back as a fresh database has them.
   await ownerDb().insert(messageTemplate).values(STARTER_TEMPLATES.map((t) => ({ ...t })));
 }
 

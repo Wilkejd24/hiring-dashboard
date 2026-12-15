@@ -150,7 +150,7 @@ queueSystemMessageTx(tx, actor: SystemActor, {
 
 ## Migrations and order
 
-- S1: `0011_messages` (enums, `message_template` + seed, `message`, history kinds). Expand only.
+- S1: `0012_messages` (enums, `message_template` + seed, `message`, history kinds). Expand only.
 - S3: `0012_logged_contact`.
 - Renumber to the next free number after merging `origin/main` before each PR (Epics 3 and 4 run in parallel).
 

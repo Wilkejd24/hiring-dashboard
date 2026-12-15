@@ -26,6 +26,8 @@ const run = promisify(execFile);
 const REPO_MIGRATIONS = "db/migrations";
 const TEMPLATE_DB = "hiring_dashboard_migrate_template";
 const SCRATCH_DB = "hiring_dashboard_migrate_scratch";
+/** How many migrations the repo holds, so these tests need no edit when one is added. */
+const REPO_COUNT: number = JSON.parse(readFileSync(join(REPO_MIGRATIONS, "meta", "_journal.json"), "utf8")).entries.length;
 // A role with a distinctive name and password, to prove the CLI never prints them.
 const PROBE_USER = "mig_probe_q7x";
 const PROBE_PASSWORD = "Pr0be-pw-Zk93";
@@ -86,9 +88,9 @@ function fixtureFolder(extraSql?: string): string {
     const journalPath = join(dir, "meta", "_journal.json");
     const journal = JSON.parse(readFileSync(journalPath, "utf8"));
     const last = journal.entries[journal.entries.length - 1];
-    journal.entries.push({ idx: last.idx + 1, version: "7", when: last.when + 1000, tag: "0012_fixture", breakpoints: true });
+    journal.entries.push({ idx: last.idx + 1, version: "7", when: last.when + 1000, tag: "9999_fixture", breakpoints: true });
     writeFileSync(journalPath, JSON.stringify(journal, null, 2));
-    writeFileSync(join(dir, "0012_fixture.sql"), extraSql);
+    writeFileSync(join(dir, "9999_fixture.sql"), extraSql);
   }
   folders.push(dir);
   return dir;
@@ -153,10 +155,9 @@ describe("migration runner against a database", () => {
     const result = await cli(["--check-only"], probeUrl);
     expect(result.code, result.output).toBe(0);
     expect(result.output).toContain(`Database: ${SCRATCH_DB} on localhost`);
-    expect(result.output).toContain(`Applied (11): 0000_init, `);
+    expect(result.output).toContain(`Applied (${REPO_COUNT}): 0000_init, `);
     expect(result.output).toContain("0009_app_role");
     expect(result.output).toContain("0010_mask_sign_in_addresses");
-    expect(result.output).toContain("0011_messages");
     expect(result.output).toContain("Pending: nothing pending");
     expect(result.output).not.toContain(PROBE_USER);
     expect(result.output).not.toContain(PROBE_PASSWORD);
@@ -166,14 +167,13 @@ describe("migration runner against a database", () => {
     expect(await state()).toEqual(before);
   });
 
-  it("Neon shape: row ids 1-7, 9, 10, 11 and 12 pass with nothing pending", async () => {
-    await scratch((c) => c.query("UPDATE drizzle.__drizzle_migrations SET id = 12 WHERE id = 11"));
-    await scratch((c) => c.query("UPDATE drizzle.__drizzle_migrations SET id = 11 WHERE id = 10"));
-    await scratch((c) => c.query("UPDATE drizzle.__drizzle_migrations SET id = 10 WHERE id = 9"));
-    await scratch((c) => c.query("UPDATE drizzle.__drizzle_migrations SET id = 9 WHERE id = 8"));
+  it("Neon shape: row ids 1-7, then 9 onward (id 8 missing) pass with nothing pending", async () => {
+    // Shift every id from 8 up by one, as on Neon after the removed duplicate row 8.
+    await scratch((c) => c.query("UPDATE drizzle.__drizzle_migrations SET id = -id WHERE id >= 8"));
+    await scratch((c) => c.query("UPDATE drizzle.__drizzle_migrations SET id = -id + 1 WHERE id < 0"));
     const { promise, lines } = runner(REPO_MIGRATIONS, { apply: false });
     const result = await promise;
-    expect(result.applied).toHaveLength(11);
+    expect(result.applied).toHaveLength(REPO_COUNT);
     expect(result.appliedNow).toEqual([]);
     expect(lines).toContain("Pending: nothing pending");
   });
@@ -182,11 +182,11 @@ describe("migration runner against a database", () => {
     const folder = fixtureFolder("CREATE TABLE fixture_applied (id integer);");
     const { promise, lines } = runner(folder);
     const result = await promise;
-    expect(result.appliedNow.map((m) => m.tag)).toEqual(["0012_fixture"]);
-    expect(lines).toContain("Pending (1): 0012_fixture");
-    expect(lines).toContain("After: applied (12), nothing pending");
+    expect(result.appliedNow.map((m) => m.tag)).toEqual(["9999_fixture"]);
+    expect(lines).toContain("Pending (1): 9999_fixture");
+    expect(lines).toContain(`After: applied (${REPO_COUNT + 1}), nothing pending`);
     const after = await state();
-    expect(after.rows).toHaveLength(12);
+    expect(after.rows).toHaveLength(REPO_COUNT + 1);
     expect(after.tables).toContain("public.fixture_applied");
   });
 
@@ -195,7 +195,7 @@ describe("migration runner against a database", () => {
     const before = await state();
     const { promise, lines } = runner(folder, { apply: false });
     await expect(promise).rejects.toThrow("pending while apply is off");
-    expect(lines).toContain("Pending (1): 0012_fixture");
+    expect(lines).toContain("Pending (1): 9999_fixture");
     expect(await state()).toEqual(before);
   });
 

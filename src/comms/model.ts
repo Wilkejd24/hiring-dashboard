@@ -6,7 +6,7 @@
 /**
  * E05-REQ-15: update or decision, sent by a person. The system kinds are E04's
  * automatic sends (acknowledgment, the applicant's personal link, a candidate
- * step sent), created at once in migration 0011 so no later enum change is needed.
+ * step sent), created at once in migration 0012 so no later enum change is needed.
  */
 export const messageKinds = ["update", "decision", "acknowledgment", "applicant_link", "step_sent"] as const;
 export type MessageKind = (typeof messageKinds)[number];

@@ -72,7 +72,7 @@ context:
 
 **Execution:**
 - [ ] `src/comms/schema.ts` -- enums `message_kind`, `message_status`; tables `message_template`, `message` per arch-epic.
-- [ ] `db/migrations/0011_messages.sql` (+ snapshot, journal) -- generated, plus seed INSERTs of 5 templates with fixed ids and the 3 history enum values.
+- [ ] `db/migrations/0012_messages.sql` (+ snapshot, journal) -- generated, plus seed INSERTs of 5 templates with fixed ids and the 3 history enum values.
 - [ ] `src/comms/fill-ins.ts` -- `FILL_INS`, `fillTemplate`, `unfilledFillIns`.
 - [ ] `src/comms/email-body.ts` -- `messageEmail(to, subject, body, replyTo)` → EmailMessage with branded escaped HTML.
 - [ ] `src/comms/messages.ts` -- `listTemplatesTx`, `draftMessageTx`, `createMessageTx`, `settleMessageTx`, `prepareRetryTx`, `listMessagesTx`; Zod `messageSchema`.

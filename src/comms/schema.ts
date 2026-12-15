@@ -16,7 +16,7 @@ export const messageStatus = pgEnum("message_status", messageStatuses);
 /**
  * A message template (E05-REQ-16; editing in story 5.2). Names are unique
  * whatever their case. Only update or decision: E04's system kinds use none.
- * Seeds (migration 0011_messages) have no creator.
+ * Seeds (migration 0012_messages) have no creator.
  */
 export const messageTemplate = pgTable(
   "message_template",
