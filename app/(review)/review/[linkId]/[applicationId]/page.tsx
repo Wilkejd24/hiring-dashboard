@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { isLinkDead } from "@/src/access";
 import { getReviewCandidate, REVIEW_CANDIDATE_NOT_FOUND, reviewCredential, type ReviewCandidate } from "@/src/access/review";
 import { WRITEUP_PART_LABELS, writeupParts } from "@/src/hiring/model";
-import { DeadLink } from "../../../review-ui";
+import { DeadLink, reviewTitle } from "../../../review-ui";
 import { ForgetLink, KeepViewer, ReviewDocuments } from "../review-client";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +22,13 @@ export default async function ReviewCandidatePage({ params }: { params: Promise<
   const store = await cookies();
   const credential = await reviewCredential(linkId, (n) => store.get(n)?.value);
   if (credential.kind === "pending") redirect(`/review/${linkId}`);
-  if (credential.kind === "none") return <DeadLink />;
+  if (credential.kind === "none") {
+    return (
+      <DeadLink noSession>
+        <ForgetLink linkId={linkId} />
+      </DeadLink>
+    );
+  }
   let candidate: ReviewCandidate | null;
   try {
     candidate = await getReviewCandidate(credential.actor, applicationId);
@@ -45,7 +51,7 @@ export default async function ReviewCandidatePage({ params }: { params: Promise<
     return (
       <section className="flex flex-col gap-3" data-testid="review-not-found">
         {back}
-        <h1 className="text-2xl sm:text-3xl">Not available</h1>
+        <h2 className={reviewTitle}>Not available</h2>
         <p>{REVIEW_CANDIDATE_NOT_FOUND}</p>
       </section>
     );
@@ -58,7 +64,7 @@ export default async function ReviewCandidatePage({ params }: { params: Promise<
         <p className="eyebrow" data-testid="review-role">
           {candidate.roleTitle}
         </p>
-        <h1 className="mt-1 text-2xl break-words sm:text-3xl" data-testid="review-name">
+        <h1 className="mt-1 text-3xl break-words" data-testid="review-name">
           {candidate.name}
         </h1>
       </div>

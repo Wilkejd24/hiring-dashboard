@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { formatFileSize } from "@/src/core/document-types";
-import { reviewPrimaryButton, reviewSecondaryButton } from "../../review-ui";
+import { reviewPrimaryButton, reviewSecondaryButton, reviewTitle } from "../../review-ui";
 import { nameAction, reviewDocumentLinkAction, type NameState } from "./actions";
 
 /** Re-issues the viewer cookie once per page view (AD-26), without re-rendering the page. */
@@ -16,7 +16,7 @@ export function KeepViewer({ linkId }: { linkId: string }) {
   return null;
 }
 
-/** On the dead-link page: clears the link's cookies (AD-25). */
+/** On the dead-link and no-session pages: clears the link's cookies (AD-25). */
 export function ForgetLink({ linkId }: { linkId: string }) {
   const sent = useRef(false);
   useEffect(() => {
@@ -32,7 +32,7 @@ export function NameStep({ linkId }: { linkId: string }) {
   const [state, action, pending] = useActionState<NameState, FormData>(nameAction.bind(null, linkId), null);
   return (
     <section className="rounded-lg border border-alabaster bg-white p-5" data-testid="name-step">
-      <h1 className="text-2xl sm:text-3xl">Before you read</h1>
+      <h2 className={reviewTitle}>Before you read</h2>
       <p className="mt-3">
         Type your name. The hiring manager sees who opened this link and when. Please don&apos;t forward the link.
       </p>

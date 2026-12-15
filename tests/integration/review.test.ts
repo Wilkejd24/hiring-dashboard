@@ -8,6 +8,8 @@ import { issueDocumentLink, issueReviewDocumentLink, openDocumentLink, removeDoc
 import { declineApplication, recordWithdrawal } from "@/src/access/moves";
 import {
   DEAD_LINK_MESSAGE,
+  NO_SESSION_MESSAGE,
+  THROTTLED_MESSAGE,
   getReviewCandidate,
   getReviewList,
   nameViewer,
@@ -35,7 +37,7 @@ import { getDb } from "@/src/platform/db";
 import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
 import { clientAddress, ipv6Prefix64 } from "@/src/http/client-address";
 import nextConfig from "@/next.config";
-import { DEAD_LINK_TEXT } from "@/app/(review)/dead-link-text";
+import { DEAD_LINK_TEXT, NO_SESSION_TEXT, THROTTLED_TEXT } from "@/app/(review)/dead-link-text";
 import { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
 
@@ -113,37 +115,43 @@ describe("share link holders", () => {
     expect(await misses()).toHaveLength(0);
   });
 
-  it("E03-REQ-22: unknown, revoked and role-ended tokens all answer the same 404; revoked writes share_link.dead with the link id, unknown only a miss row", async () => {
-    const { hm, token, linkId, role } = await setup();
+  it("E03-REQ-22, AD-28: unknown, revoked and role-ended tokens answer the same 404 and write only a miss row (no audit event)", async () => {
+    const { hm, token, linkId } = await setup();
     const before = (await auditEvents()).length;
-    const unknown = await openRoute(openRequest({ token: makeLinkToken() }, { "cf-connecting-ip": "203.0.113.7" }));
+    const ip = { "cf-connecting-ip": "203.0.113.7" };
+    const unknown = await openRoute(openRequest({ token: makeLinkToken() }, ip));
     expect(unknown.status).toBe(404);
     expect(await unknown.json()).toEqual({ ok: false });
-    expect((await auditEvents()).length).toBe(before);
     expect(await misses()).toMatchObject([{ kind: "share_link_miss" }]);
     expect((await misses())[0].keyHash).not.toContain("203.0.113.7");
     expect((await openRoute(openRequest({ token: "not a token" }))).status).toBe(404);
     expect((await openRoute(openRequest("garbage"))).status).toBe(404);
 
     await revokeShareLink(hm, linkId);
-    const revoked = await openRoute(openRequest({ token }));
-    expect(revoked.status).toBe(404);
-    expect(await revoked.json()).toEqual({ ok: false });
-    const [dead] = await events("share_link.dead");
-    expect(dead).toMatchObject({ outcome: "refused", actorUserId: null, details: { actor: "link", shareLinkId: linkId, rule: "link_dead" } });
-
+    const beforeDead = (await auditEvents()).length;
+    for (let i = 0; i < 3; i++) {
+      const revoked = await openRoute(openRequest({ token }, ip));
+      expect(revoked.status).toBe(404);
+      expect(await revoked.json()).toEqual({ ok: false });
+    }
     // Role-ended: another link on a role marked Filled.
     const other = await openRole(hm, "Organist");
     const ola = await addCandidateOk(hm, other.id, { name: "Ola" });
     const l2 = await createShareLink(hm, other.id, { label: "C", applicationIds: [ola] });
     if (!l2.ok) throw new Error("x");
     await changeRoleStatus(hm, other.id, { to: "filled", attachmentCount: 0, declineReason: "Filled" });
-    expect((await openRoute(openRequest({ token: l2.data.token }))).status).toBe(404);
-    expect(role.id).not.toBe(other.id);
+    const afterSetup = (await auditEvents()).length;
+    expect((await openRoute(openRequest({ token: l2.data.token }, ip))).status).toBe(404);
+    // Dead tokens write no audit event, only miss rows (1 unknown + 3 revoked + 1 ended).
+    expect((await auditEvents()).length).toBe(afterSetup);
+    expect((await auditEvents()).slice(beforeDead).filter((e) => e.actorUserId === null)).toEqual([]);
+    expect(await misses()).toHaveLength(5);
+    expect(await events("share_link.dead")).toEqual([]);
+    expect(before).toBeGreaterThan(0);
   });
 
-  it("E03-REQ-33, AD-28: 20 unknown tokens from one address pass; the 21st is refused; one share_link.throttled; no per-miss audit; 10 minutes later it opens again", async () => {
-    const { token } = await setup();
+  it("E03-REQ-33, AD-28: 20 misses from one address pass; the 21st is refused; one share_link.throttled; a live token still opens; 10 minutes later misses pass again", async () => {
+    const { token, hm, linkId } = await setup();
     const before = (await auditEvents()).length;
     const t0 = new Date();
     // openShareLink takes the address clientAddress gives: IPv6 already grouped by /64.
@@ -151,24 +159,29 @@ describe("share link holders", () => {
     for (let i = 0; i < 20; i++) {
       expect(await openShareLink(makeLinkToken(), address, new Date(t0.getTime() + i * 1000))).toEqual({ kind: "dead" });
     }
-    // The same /64 counts as the same address; a live token is refused too while throttled.
-    expect(await openShareLink(makeLinkToken(), clientAddress(new Headers({ "cf-connecting-ip": "2001:db8:1:2:ffff::1" })), new Date(t0.getTime() + 21_000))).toEqual({ kind: "throttled" });
-    expect(await openShareLink(token, address, new Date(t0.getTime() + 22_000))).toEqual({ kind: "throttled" });
-    // Through the route: 429.
-    const response = await openRoute(openRequest({ token }, { "cf-connecting-ip": "2001:db8:1:2::9" }));
+    // The same /64 counts as the same address.
+    const sameNet = clientAddress(new Headers({ "cf-connecting-ip": "2001:db8:1:2:ffff::1" }));
+    expect(await openShareLink(makeLinkToken(), sameNet, new Date(t0.getTime() + 21_000))).toEqual({ kind: "throttled" });
+    // A live token from the throttled address is looked up first and opens.
+    expect((await openShareLink(token, address, new Date(t0.getTime() + 22_000))).kind).toBe("open");
+    // Through the route: an unknown token is 429.
+    const response = await openRoute(openRequest({ token: makeLinkToken() }, { "cf-connecting-ip": "2001:db8:1:2::9" }));
     expect(response.status).toBe(429);
 
     const after = (await auditEvents()).slice(before);
-    expect(after.map((e) => e.action)).toEqual(["share_link.throttled"]);
+    expect(after.map((e) => e.action)).toEqual(["share_link.throttled", "share_link.opened"]);
     expect(after[0]).toMatchObject({ outcome: "refused", actorUserId: null, recordId: null, details: { actor: "link", limit: 20, windowMinutes: 10 } });
     expect(JSON.stringify(after[0])).not.toContain("2001");
     expect(await misses()).toHaveLength(20);
 
+    // A revoked token counts as a miss and is refused while throttled too.
+    await revokeShareLink(hm, linkId);
+    expect(await openShareLink(token, address, new Date(t0.getTime() + 23_000))).toEqual({ kind: "throttled" });
     // Another address is not affected; no header means no throttle.
-    expect((await openShareLink(token, "198.51.100.1")).kind).toBe("open");
-    expect((await openShareLink(token, null)).kind).toBe("open");
-    // Ten minutes after the 20th miss the address opens again.
-    expect((await openShareLink(token, address, new Date(t0.getTime() + 19_000 + 10 * 60_000 + 1))).kind).toBe("open");
+    expect(await openShareLink(makeLinkToken(), "198.51.100.1")).toEqual({ kind: "dead" });
+    expect(await openShareLink(makeLinkToken(), null)).toEqual({ kind: "dead" });
+    // Ten minutes after the 20th miss the address's misses pass again.
+    expect(await openShareLink(makeLinkToken(), address, new Date(t0.getTime() + 19_000 + 10 * 60_000 + 1))).toEqual({ kind: "dead" });
   });
 
   it("client address: CF-Connecting-IP only, IPv6 grouped by /64", () => {
@@ -176,7 +189,11 @@ describe("share link holders", () => {
     expect(clientAddress(new Headers({ "x-forwarded-for": "203.0.113.5" }))).toBeNull();
     expect(ipv6Prefix64("2001:DB8:0001:0002:aaaa:bbbb:cccc:dddd")).toBe("2001:db8:1:2::/64");
     expect(ipv6Prefix64("2001:db8::1")).toBe("2001:db8:0:0::/64");
-    expect(ipv6Prefix64("::ffff:192.0.2.1")).toBe("0:0:0:0::/64");
+    // IPv4-mapped IPv6 is its IPv4 address, not one shared bucket.
+    expect(clientAddress(new Headers({ "cf-connecting-ip": "::ffff:192.0.2.1" }))).toBe("192.0.2.1");
+    expect(clientAddress(new Headers({ "cf-connecting-ip": "::FFFF:198.51.100.7" }))).toBe("198.51.100.7");
+    expect(clientAddress(new Headers({ "cf-connecting-ip": "::ffff:c000:0202" }))).toBe("192.0.2.2");
+    expect(clientAddress(new Headers({ "cf-connecting-ip": "2001:db8:1:2::abcd" }))).toBe("2001:db8:1:2::/64");
     expect(ipv6Prefix64("1::2::3")).toBeNull();
   });
 
@@ -240,9 +257,13 @@ describe("share link holders", () => {
     expect(await getReviewCandidate(actor, sam)).toBeNull();
     expect(await getReviewCandidate(actor, lou)).toBeNull();
     expect(await getReviewCandidate(actor, uuidv7())).toBeNull();
+    const beforeBad = (await auditEvents()).length;
     expect(await getReviewCandidate(actor, "not-an-id")).toBeNull();
+    expect(await getReviewCandidate(actor, "x".repeat(100_000))).toBeNull();
+    // An id that is not a UUID: not found with no audit event.
+    expect((await auditEvents()).length).toBe(beforeBad);
     const refused = (await events("review.candidate_viewed")).filter((e) => e.outcome === "refused");
-    expect(refused).toHaveLength(4);
+    expect(refused).toHaveLength(3);
     expect(refused[0].details).toMatchObject({ actor: "link", shareLinkId: actor.shareLinkId, viewerId: actor.viewerId, rule: "not_on_link", applicationId: sam });
   });
 
@@ -386,7 +407,7 @@ describe("share link holders", () => {
     const hashB64 = Buffer.from(await hashLinkToken(token)).toString("base64");
     for (const secret of [token, hashHex, hashB64, "Personnel committee", "Ruth Elder", "203.0.113.50"]) expect(auditText).not.toContain(secret);
     const consoleText = JSON.stringify(spies.flatMap((s) => s.mock.calls));
-    for (const secret of [token, hashHex, "Ruth Elder"]) expect(consoleText).not.toContain(secret);
+    for (const secret of [token, hashHex, hashB64, "Personnel committee", "Ruth Elder", "203.0.113.50"]) expect(consoleText).not.toContain(secret);
     const linkEvents = all.filter((e) => (e.details as { actor?: string }).actor === "link");
     expect(linkEvents.map((e) => e.action)).toEqual(
       expect.arrayContaining(["share_link.opened", "share_link.named", "review.viewed", "review.candidate_viewed", "document.previewed"]),
@@ -395,6 +416,82 @@ describe("share link holders", () => {
       expect(e.actorUserId).toBeNull();
       expect((e.details as { shareLinkId?: string }).shareLinkId).toBe(linkId);
     }
+  });
+
+  it("ids from the URL: an uppercase application id is read as lowercase (and counted); a bad document id is not found with no event", async () => {
+    const { hm, token, sam, role } = await setup();
+    const actor = await named(token);
+    const c = await getReviewCandidate(actor, sam.toUpperCase());
+    expect(c?.applicationId).toBe(sam);
+    const [viewed] = await events("review.candidate_viewed");
+    expect(viewed.recordId).toBe(sam);
+    const { listShareLinks } = await import("@/src/access/share-links");
+    expect((await listShareLinks(hm, role.id))!.openedCount).toBe(1);
+
+    const before = (await auditEvents()).length;
+    expect(await issueReviewDocumentLink(actor, "not-a-document", "inline")).toMatchObject({ ok: false, error: { code: "not_found" } });
+    expect(await issueReviewDocumentLink(actor, "y".repeat(50_000), "attachment")).toMatchObject({ ok: false, error: { code: "not_found" } });
+    expect((await auditEvents()).length).toBe(before);
+  });
+
+  it("name step: a valid viewer cookie keeps its viewer; 50 viewers per link at most; a NUL character is refused", async () => {
+    const { token, linkId } = await setup();
+    const actor = await named(token);
+    const again = await nameViewer({ kind: "viewer", actor }, "Ruth Again");
+    expect(again).toEqual({ ok: true, viewerId: actor.viewerId });
+    expect(await getDb().select().from(shareLinkViewer)).toHaveLength(1);
+    expect(await events("share_link.named")).toHaveLength(1);
+
+    expect(await nameViewer({ kind: "pending", linkId }, "Ru\u0000th")).toEqual({ ok: false, message: "Remove the unusual character from your name." });
+    await getDb()
+      .insert(shareLinkViewer)
+      .values(Array.from({ length: 49 }, (_, i) => ({ id: uuidv7(), shareLinkId: linkId, name: `Viewer ${i}` })));
+    expect(await nameViewer({ kind: "pending", linkId }, "One too many")).toEqual({
+      ok: false,
+      message: "This link has reached its limit of viewers. Ask the hiring manager for a new link.",
+    });
+    expect(await getDb().select().from(shareLinkViewer)).toHaveLength(50);
+    // The existing viewer still gets in.
+    expect(await nameViewer({ kind: "viewer", actor }, "Ruth")).toEqual({ ok: true, viewerId: actor.viewerId });
+  });
+
+  it("AD-27: a file link's viewer must be on the link; a removed document is refused with rule removed", async () => {
+    const { hm, token, sam, linkId } = await setup();
+    const doc = await uploadDocument(hm, sam, { name: "Resume.pdf", bytes: PDF });
+    if (!doc.ok) throw new Error("upload");
+    const actor = await named(token);
+    const { signFileLink } = await import("@/src/core/file-link");
+    const forgedViewer = await signFileLink({ d: doc.data.documentId, disp: "inline", l: linkId, v: uuidv7() }, new Date());
+    expect(await openDocumentLink(forgedViewer.token)).toMatchObject({ ok: false, status: 410 });
+    const issued = await issueReviewDocumentLink(actor, doc.data.documentId, "inline");
+    if (!issued.ok) throw new Error("x");
+    await removeDocument(hm, doc.data.documentId);
+    expect(await openDocumentLink(issued.data.url.slice(7))).toMatchObject({ ok: false, status: 404 });
+    const refused = (await events("document.previewed")).filter((e) => e.outcome === "refused");
+    expect(refused.map((e) => (e.details as { rule: string }).rule)).toEqual(["link_dead", "removed"]);
+    expect(refused[1].details).toMatchObject({ shareLinkId: linkId, viewerId: actor.viewerId });
+  });
+
+  it("E03-REQ-20, INV-2: after the role is Filled an issued file link shows the dead text and a cookie holder's page records link_dead", async () => {
+    const { hm, token, sam, role, linkId } = await setup();
+    const doc = await uploadDocument(hm, sam, { name: "Resume.pdf", bytes: PDF });
+    if (!doc.ok) throw new Error("upload");
+    const actor = await named(token);
+    const link = await issueReviewDocumentLink(actor, doc.data.documentId, "attachment");
+    if (!link.ok) throw new Error("x");
+    expect(await changeRoleStatus(hm, role.id, { to: "filled", attachmentCount: 0, declineReason: "Filled" })).toMatchObject({ ok: true });
+    const response = await fileRoute(new Request(`${TEST_BASE_URL}${link.data.url}`), { params: Promise.resolve({ token: link.data.url.slice(7) }) });
+    expect(response.status).toBe(410);
+    expect(await response.text()).toBe(DEAD_LINK_MESSAGE);
+    await expect(getReviewList(actor)).rejects.toSatisfy(isLinkDead);
+    const dead = (await auditEvents()).filter((e) => e.outcome === "refused" && (e.details as { rule?: string }).rule === "link_dead");
+    expect(dead.map((e) => e.action).sort()).toEqual(["document.downloaded", "review.viewed"]);
+    for (const e of dead) expect(e.details).toMatchObject({ actor: "link", shareLinkId: linkId, viewerId: actor.viewerId });
+  });
+
+  it("no valid cookie: the page text says to open the emailed link again (kept equal to the access layer's)", () => {
+    expect(NO_SESSION_TEXT).toBe(NO_SESSION_MESSAGE);
+    expect(THROTTLED_TEXT).toBe(THROTTLED_MESSAGE);
   });
 
   it("E03-REQ-31, INV-3: review pages and /r carry robots noindex, nofollow; all paths get X-Robots-Tag and no-referrer", async () => {

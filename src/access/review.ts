@@ -1,3 +1,4 @@
+import * as z from "zod";
 import { recordAuditEvent } from "@/src/core/audit";
 import {
   isLinkTokenShape,
@@ -11,6 +12,11 @@ import {
   addressThrottledTx,
   addViewerTx,
   linkStateTx,
+  lockLinkNamesTx,
+  touchViewerTx,
+  viewerCountTx,
+  VIEWER_LIMIT_MESSAGE,
+  VIEWERS_PER_LINK_MAX,
   recordMissTx,
   resolveTokenTx,
   reviewCandidateTx,
@@ -35,6 +41,17 @@ import { LinkDeadError, withLinkAccess, type LinkActor } from "./index";
 
 export type { ReviewCandidate, ReviewList, LinkActor };
 
+/** Shown when the request has no valid review cookie (expired, signed out by a secret rotation, never opened here). */
+export const NO_SESSION_MESSAGE = "Open the link from the hiring manager's email again. If it still doesn't work, ask for a new one.";
+/** `/r/open` refusing an address (AD-28). */
+export const THROTTLED_MESSAGE = "Too many tries from this network. Wait 10 minutes, then open the link from your email again.";
+
+const uuid = z.uuid();
+/** An id from a URL or an action argument: a UUID, lowercased; anything else is null (not found, no event). */
+export function reviewId(value: unknown): string | null {
+  return typeof value === "string" && uuid.safeParse(value).success ? value.toLowerCase() : null;
+}
+
 /** E03-REQ-22: the one dead-link text, for unknown, revoked and ended links alike. */
 export const DEAD_LINK_MESSAGE = "This link no longer works. Ask the hiring manager for a new one.";
 export const REVIEW_CANDIDATE_NOT_FOUND = "This candidate isn't available on this link.";
@@ -42,53 +59,44 @@ export const REVIEW_CANDIDATE_NOT_FOUND = "This candidate isn't available on thi
 export type OpenResult = { kind: "open"; linkId: string } | { kind: "dead" } | { kind: "throttled" };
 
 /**
- * `/r/open` (AD-26, AD-28): exchanges a token for its link id.
+ * `/r/open` (AD-26, AD-28): exchanges a token for its link id. The token is
+ * looked up first, so a live token is never throttled.
  *
- * - Address throttled (20 unknown tokens in 10 minutes): `throttled`, nothing written.
- * - Unknown token (or not a token): one `share_link_miss` row for the
- *   address, no audit event; the miss that crosses the limit writes one
- *   `share_link.throttled` event (no address). With no address nothing is written.
- * - Revoked, or its role Filled or Closed: a `refused` `share_link.dead` event with the link id.
  * - Live: an allowed `share_link.opened` event, and the link id.
+ * - Unknown, revoked or role-ended (or not a token): no audit event. With an
+ *   address: refused (`throttled`, nothing written) while the address had 20
+ *   such misses in 10 minutes; otherwise one `share_link_miss` row, and the miss
+ *   that crosses the limit writes one `share_link.throttled` event (no
+ *   address). With no address nothing is written.
  */
 export async function openShareLink(token: unknown, address: string | null, now: Date = new Date(), db: Db = getDb()): Promise<OpenResult> {
   const addressKey = address ? await intakeKeyHash(`share-ip:${address}`) : null;
   return db.transaction(async (tx) => {
-    if (addressKey && (await addressThrottledTx(tx, addressKey, now))) return { kind: "throttled" } as const;
     const link = isLinkTokenShape(token) ? await resolveTokenTx(tx, token) : null;
-    if (!link) {
-      if (addressKey && (await recordMissTx(tx, addressKey, now))) {
-        await recordAuditEvent(tx, {
-          actorUserId: null,
-          action: "share_link.throttled",
-          outcome: "refused",
-          recordType: "share_link",
-          recordId: null,
-          details: { actor: "link", limit: SHARE_LINK_MISS_LIMIT, windowMinutes: SHARE_LINK_MISS_WINDOW_MS / 60_000 },
-        });
-      }
-      return { kind: "dead" } as const;
-    }
-    if (!link.alive) {
+    if (link?.alive) {
       await recordAuditEvent(tx, {
         actorUserId: null,
-        action: "share_link.dead",
+        action: "share_link.opened",
+        outcome: "allowed",
+        recordType: "share_link",
+        recordId: link.id,
+        details: { actor: "link", shareLinkId: link.id, roleId: link.roleId },
+      });
+      return { kind: "open", linkId: link.id } as const;
+    }
+    if (!addressKey) return { kind: "dead" } as const;
+    if (await addressThrottledTx(tx, addressKey, now)) return { kind: "throttled" } as const;
+    if (await recordMissTx(tx, addressKey, now)) {
+      await recordAuditEvent(tx, {
+        actorUserId: null,
+        action: "share_link.throttled",
         outcome: "refused",
         recordType: "share_link",
         recordId: null,
-        details: { actor: "link", shareLinkId: link.id, rule: "link_dead" },
+        details: { actor: "link", limit: SHARE_LINK_MISS_LIMIT, windowMinutes: SHARE_LINK_MISS_WINDOW_MS / 60_000 },
       });
-      return { kind: "dead" } as const;
     }
-    await recordAuditEvent(tx, {
-      actorUserId: null,
-      action: "share_link.opened",
-      outcome: "allowed",
-      recordType: "share_link",
-      recordId: link.id,
-      details: { actor: "link", shareLinkId: link.id, roleId: link.roleId },
-    });
-    return { kind: "open", linkId: link.id } as const;
+    return { kind: "dead" } as const;
   });
 }
 
@@ -137,17 +145,24 @@ export type NameResult = { ok: true; viewerId: string } | { ok: false; message: 
  * E03-REQ-26, T17: the only link-holder write. Needs a valid pending or
  * viewer cookie (checked by the caller with `reviewCredential`). Reads the
  * link `FOR SHARE`, so a revoke either waits or is seen; dead → a `refused`
- * event and LinkDeadError. Creates the viewer and records `share_link.named`
- * (link and viewer ids, never the name).
+ * event and LinkDeadError. A request that already holds a viewer of this
+ * link keeps that viewer (nothing written). Otherwise creates the viewer and
+ * records `share_link.named` (link and viewer ids, never the name), up to
+ * VIEWERS_PER_LINK_MAX viewers per link.
  */
 export async function nameViewer(credential: ReviewCredential, name: unknown, db: Db = getDb()): Promise<NameResult> {
   if (credential.kind === "none") throw new LinkDeadError();
   const linkId = credential.kind === "viewer" ? credential.actor.shareLinkId : credential.linkId;
   const parsed = viewerNameSchema.safeParse(name);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Enter your name." };
-  const result = await db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx): Promise<NameResult | null> => {
     const link = await linkStateTx(tx, linkId, { lock: true });
     if (!link?.alive) return null;
+    if (credential.kind === "viewer" && (await touchViewerTx(tx, link.id, credential.actor.viewerId))) {
+      return { ok: true, viewerId: credential.actor.viewerId };
+    }
+    await lockLinkNamesTx(tx, link.id);
+    if ((await viewerCountTx(tx, link.id)) >= VIEWERS_PER_LINK_MAX) return { ok: false, message: VIEWER_LIMIT_MESSAGE };
     const viewerId = await addViewerTx(tx, link.id, parsed.data);
     await recordAuditEvent(tx, {
       actorUserId: null,
@@ -157,9 +172,9 @@ export async function nameViewer(credential: ReviewCredential, name: unknown, db
       recordId: link.id,
       details: { actor: "link", shareLinkId: link.id, viewerId },
     });
-    return viewerId;
+    return { ok: true, viewerId };
   });
-  if (result) return { ok: true, viewerId: result };
+  if (result) return result;
   // Dead: records the refusal (rule `link_dead`) after the rollback.
   await pendingLinkAlive(linkId, db);
   throw new LinkDeadError();
@@ -185,7 +200,9 @@ export async function getReviewList(actor: LinkActor | null): Promise<ReviewList
  * documents; null (with a `not_on_link` refusal) when the application is not
  * shown on the link. Event `review.candidate_viewed` on the application.
  */
-export async function getReviewCandidate(actor: LinkActor | null, applicationId: string): Promise<ReviewCandidate | null> {
+export async function getReviewCandidate(actor: LinkActor | null, rawApplicationId: string): Promise<ReviewCandidate | null> {
+  const applicationId = reviewId(rawApplicationId);
+  if (!applicationId) return null;
   return withLinkAccess<ReviewCandidate>(
     actor,
     {

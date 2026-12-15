@@ -12,14 +12,21 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 /**
  * `/review/<linkId>` (E03-REQ-26, 27, AD-26): with a valid viewer cookie, the
  * role title and the picked candidates' names; with only a pending cookie,
- * the name step; with neither, or for a dead link, the dead-link page (which
- * never says whether the link exists, T13).
+ * the name step; with neither, "open the link from the email again" (and
+ * the link's stale cookies cleared); for a link the database says is dead,
+ * the dead-link page. Neither says whether the link exists (T13).
  */
 export default async function ReviewListPage({ params }: { params: Promise<{ linkId: string }> }) {
   const { linkId } = await params;
   const store = await cookies();
   const credential = await reviewCredential(linkId, (n) => store.get(n)?.value);
-  if (credential.kind === "none") return <DeadLink />;
+  if (credential.kind === "none") {
+    return (
+      <DeadLink noSession>
+        <ForgetLink linkId={linkId} />
+      </DeadLink>
+    );
+  }
   if (credential.kind === "pending") {
     if (!(await pendingLinkAlive(linkId))) {
       return (
@@ -46,7 +53,7 @@ export default async function ReviewListPage({ params }: { params: Promise<{ lin
       <KeepViewer linkId={linkId} />
       <div>
         <p className="eyebrow">Candidates for</p>
-        <h1 className="mt-1 text-2xl break-words sm:text-3xl" data-testid="review-role">
+        <h1 className="mt-1 text-3xl break-words" data-testid="review-role">
           {list.roleTitle}
         </h1>
       </div>
@@ -60,6 +67,7 @@ export default async function ReviewListPage({ params }: { params: Promise<{ lin
             <li key={c.applicationId} className="border-b border-alabaster last:border-b-0">
               <Link
                 href={`/review/${linkId}/${c.applicationId}`}
+                prefetch={false}
                 className="flex min-h-12 items-center justify-between gap-3 px-5 py-3 text-base font-bold text-espresso underline-offset-4"
                 data-testid="review-candidate"
               >

@@ -34,11 +34,14 @@ export const LINK_REVOKED = "This link was revoked. Create a new one.";
 export const APPLICATION_NOT_SHAREABLE = "Only this role's open candidates can be on its link.";
 export const PICK_ONE = "Pick at least one candidate.";
 
+const noNul = (text: string) => !text.includes("\u0000");
+
 const labelSchema = z
   .string({ error: "Enter a label." })
   .trim()
   .min(1, { error: "Enter a label." })
-  .max(SHARE_LINK_LABEL_MAX, { error: `Keep the label under ${SHARE_LINK_LABEL_MAX} characters.` });
+  .max(SHARE_LINK_LABEL_MAX, { error: `Keep the label to ${SHARE_LINK_LABEL_MAX} characters or fewer.` })
+  .refine(noNul, { error: "Remove the unusual character from the label." });
 
 const idList = z.array(uuid, { error: "Check the candidates." }).max(500).transform((ids) => [...new Set(ids)]);
 
@@ -58,7 +61,12 @@ export const viewerNameSchema = z
   .string({ error: "Enter your name." })
   .trim()
   .min(1, { error: "Enter your name." })
-  .max(VIEWER_NAME_MAX, { error: `Keep your name under ${VIEWER_NAME_MAX} characters.` });
+  .max(VIEWER_NAME_MAX, { error: `Keep your name to ${VIEWER_NAME_MAX} characters or fewer.` })
+  .refine(noNul, { error: "Remove the unusual character from your name." });
+
+/** Names (viewers) one link accepts; further names are refused. */
+export const VIEWERS_PER_LINK_MAX = 50;
+export const VIEWER_LIMIT_MESSAGE = "This link has reached its limit of viewers. Ask the hiring manager for a new link.";
 
 export const shareLinkIdSchema = uuid;
 
@@ -236,7 +244,7 @@ export type ShareLinkItem = {
   createdByName: string;
   /** Every picked application (for editing picks). */
   applicationIds: string[];
-  /** E03-REQ-24: picked candidates link holders see now (open applications). */
+  /** E03-REQ-24: picked candidates link holders see now (no outcome, or Hired). */
   candidateCount: number;
   viewers: ShareLinkViewerItem[];
 };
@@ -317,7 +325,7 @@ export async function listRoleLinksTx(tx: Tx, roleId: string): Promise<RoleShare
         createdAt: l.createdAt,
         createdByName: l.createdByName,
         applicationIds: own.map((p) => p.applicationId),
-        candidateCount: own.filter((p) => p.outcome === null).length,
+        candidateCount: own.filter((p) => p.outcome === null || p.outcome === "hired").length,
         viewers: viewers.filter((v) => v.linkId === l.id).map((v) => ({ id: v.id, name: v.name, firstSeenAt: v.firstSeenAt, lastSeenAt: v.lastSeenAt })),
       };
     }),
@@ -325,14 +333,15 @@ export async function listRoleLinksTx(tx: Tx, roleId: string): Promise<RoleShare
   };
 }
 
-/** E03-REQ-25: labels of the Active links that include the application, oldest first. */
+/** E03-REQ-25: labels of the Active links that show the application now (not Declined or Withdrew), oldest first. */
 export async function activeLinkLabelsTx(tx: Tx, applicationId: string): Promise<string[]> {
   if (!uuid.safeParse(applicationId).success) return [];
   const rows = await tx
     .select({ label: schema.shareLink.label })
     .from(schema.shareLinkApplication)
     .innerJoin(schema.shareLink, eq(schema.shareLink.id, schema.shareLinkApplication.shareLinkId))
-    .where(and(eq(schema.shareLinkApplication.applicationId, applicationId), isNull(schema.shareLink.revokedAt)))
+    .innerJoin(schema.application, eq(schema.application.id, schema.shareLinkApplication.applicationId))
+    .where(and(eq(schema.shareLinkApplication.applicationId, applicationId), isNull(schema.shareLink.revokedAt), shownOutcome()))
     .orderBy(asc(schema.shareLink.createdAt), asc(schema.shareLink.id));
   return rows.map((r) => r.label);
 }
@@ -369,6 +378,34 @@ export async function resolveTokenTx(tx: Tx, token: string): Promise<LinkState |
   const hash = await hashLinkToken(token);
   const [row] = await tx.select({ id: schema.shareLink.id }).from(schema.shareLink).where(eq(schema.shareLink.tokenHash, hash));
   return row ? linkStateTx(tx, row.id) : null;
+}
+
+/** True when the viewer row exists on this link (no write). */
+export async function viewerOnLinkTx(tx: Tx, linkId: string, viewerId: string): Promise<boolean> {
+  if (!uuid.safeParse(viewerId).success) return false;
+  const [row] = await tx
+    .select({ id: schema.shareLinkViewer.id })
+    .from(schema.shareLinkViewer)
+    .where(and(eq(schema.shareLinkViewer.id, viewerId), eq(schema.shareLinkViewer.shareLinkId, linkId)));
+  return Boolean(row);
+}
+
+/** How many viewers the link has (the name step's cap). */
+export async function viewerCountTx(tx: Tx, linkId: string): Promise<number> {
+  const [row] = await tx.select({ n: count() }).from(schema.shareLinkViewer).where(eq(schema.shareLinkViewer.shareLinkId, linkId));
+  return Number(row?.n ?? 0);
+}
+
+/** Serializes name steps of one link for the rest of the transaction (the viewer cap). */
+export async function lockLinkNamesTx(tx: Tx, linkId: string): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`share-names:${linkId}`}, 0))`);
+}
+
+/** True when the document exists and was removed (AD-27 refusal rule `removed`). */
+export async function documentRemovedTx(tx: Tx, documentId: string): Promise<boolean> {
+  if (!uuid.safeParse(documentId).success) return false;
+  const [row] = await tx.select({ removedAt: document.removedAt }).from(document).where(eq(document.id, documentId));
+  return Boolean(row?.removedAt);
 }
 
 /** E03-REQ-26: a new viewer on the link (the name step). */

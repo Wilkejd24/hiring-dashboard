@@ -2,7 +2,8 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { v7 as uuidv7 } from "uuid";
 import { getApplication } from "@/src/access/candidates";
-import { declineApplication } from "@/src/access/moves";
+import { declineApplication, recordHire } from "@/src/access/moves";
+import { openedThroughLinkText } from "@/app/(staff)/roles/[roleId]/share-link-text";
 import { getReviewCandidate, nameViewer, openShareLink } from "@/src/access/review";
 import { changeRoleStatus } from "@/src/access/roles";
 import { createShareLink, listShareLinks, revokeShareLink, setShareLinkCandidates, shareAddress } from "@/src/access/share-links";
@@ -96,7 +97,14 @@ describe("share links (staff)", () => {
   it("validation: a label of 1–60 characters and at least one candidate", async () => {
     const { hm, role, sam } = await setup();
     expect(await createShareLink(hm, role.id, { label: "  ", applicationIds: [sam] })).toMatchObject({ ok: false, error: { fields: { label: "Enter a label." } } });
-    expect(await createShareLink(hm, role.id, { label: "x".repeat(61), applicationIds: [sam] })).toMatchObject({ ok: false, error: { code: "invalid_input" } });
+    expect(await createShareLink(hm, role.id, { label: "x".repeat(61), applicationIds: [sam] })).toMatchObject({
+      ok: false,
+      error: { fields: { label: "Keep the label to 60 characters or fewer." } },
+    });
+    expect(await createShareLink(hm, role.id, { label: "Com\u0000mittee", applicationIds: [sam] })).toMatchObject({
+      ok: false,
+      error: { fields: { label: "Remove the unusual character from the label." } },
+    });
     expect(await createShareLink(hm, role.id, { label: "Committee", applicationIds: [] })).toMatchObject({ ok: false, error: { fields: { applicationIds: "Pick at least one candidate." } } });
     expect(await getDb().select().from(shareLink)).toHaveLength(0);
   });
@@ -216,6 +224,8 @@ describe("share links (staff)", () => {
     await getReviewCandidate(actor, kim);
     const list = (await listShareLinks(hm, role.id))!;
     expect(list.openedCount).toBe(2);
+    // The exact line the role page's card renders (OKR-3): 2 of 3 opened.
+    expect(openedThroughLinkText(list.openedCount)).toBe("Opened through a link: 2");
     const [v] = list.links[0].viewers;
     expect(v).toMatchObject({ id: actor.viewerId, name: "Committee Member" });
     expect(v.lastSeenAt.getTime()).toBeGreaterThanOrEqual(v.firstSeenAt.getTime());
@@ -231,6 +241,23 @@ describe("share links (staff)", () => {
     expect((await getApplication(hm, kim))!.shareLinkLabels).toEqual(["Consistory"]);
     await revokeShareLink(hm, a.id);
     expect((await getApplication(hm, sam))!.shareLinkLabels).toEqual(["Consistory"]);
+  });
+
+  it("Hired picks stay shown and counted; Declined drop from the count and the profile labels; any pick can be removed", async () => {
+    const { hm, role, sam, kim, lou } = await setup();
+    const link = await created(hm, role.id, [sam, kim, lou]);
+    expect(await recordHire(hm, sam, { reason: "Consistory vote" })).toMatchObject({ ok: true });
+    expect(await declineApplication(hm, kim, { reason: "Not a fit" })).toMatchObject({ ok: true });
+    const before = (await listShareLinks(hm, role.id))!.links[0];
+    expect(before.candidateCount).toBe(2);
+    expect([...before.applicationIds].sort()).toEqual([sam, kim, lou].sort());
+    expect((await getApplication(hm, sam))!.shareLinkLabels).toEqual(["Personnel committee"]);
+    expect((await getApplication(hm, kim))!.shareLinkLabels).toEqual([]);
+
+    expect(await setShareLinkCandidates(hm, link.id, { remove: [sam, kim] })).toEqual({ ok: true, data: { applicationCount: 1 } });
+    expect((await listShareLinks(hm, role.id))!.links[0]).toMatchObject({ candidateCount: 1, applicationIds: [lou] });
+    // Adding stays limited to open applications.
+    expect(await setShareLinkCandidates(hm, link.id, { add: [sam] })).toMatchObject({ ok: false, error: { code: "application_not_shareable" } });
   });
 
   it("AD-4: staff share link events hold ids, enums and counts only (no token, hash, label)", async () => {

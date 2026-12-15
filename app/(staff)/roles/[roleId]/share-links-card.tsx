@@ -5,13 +5,26 @@ import { useState, useTransition } from "react";
 import type { ShareLinkItem } from "@/src/access/share-links";
 import { formatDay, formatDayTime } from "../../format";
 import { createShareLinkAction, revokeShareLinkAction, setShareLinkCandidatesAction } from "../share-link-actions";
+import { openedThroughLinkText } from "./share-link-text";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../ui";
 
 export type PickableCandidate = { id: string; name: string };
+/** Any application of the role (for naming picks that are no longer open). */
+export type RoleCandidate = PickableCandidate & { outcome: "hired" | "declined" | "withdrew" | null };
+
+const OUTCOME_NOTE = { hired: "Hired", declined: "Declined, not shown", withdrew: "Withdrew, not shown" } as const;
 
 type Problem = { message: string; fields?: Record<string, string> } | null;
 
-function CandidatePicks({ candidates, picked, onChange }: { candidates: PickableCandidate[]; picked: Set<string>; onChange: (next: Set<string>) => void }) {
+function CandidatePicks({
+  candidates,
+  picked,
+  onChange,
+}: {
+  candidates: (PickableCandidate & { note?: string; addable?: boolean })[];
+  picked: Set<string>;
+  onChange: (next: Set<string>) => void;
+}) {
   if (candidates.length === 0) return <p className="text-sm text-[#6d6a66]">No open candidates to share.</p>;
   return (
     <fieldset className="max-h-64 overflow-y-auto rounded-md border border-alabaster px-3 py-2">
@@ -21,6 +34,8 @@ function CandidatePicks({ candidates, picked, onChange }: { candidates: Pickable
           <input
             type="checkbox"
             checked={picked.has(c.id)}
+            // Only open candidates can be added; a current pick can always be removed.
+            disabled={c.addable === false && !picked.has(c.id)}
             onChange={(e) => {
               const next = new Set(picked);
               if (e.target.checked) next.add(c.id);
@@ -29,6 +44,7 @@ function CandidatePicks({ candidates, picked, onChange }: { candidates: Pickable
             }}
           />
           {c.name}
+          {c.note ? <span className="text-sm text-[#6d6a66]">({c.note})</span> : null}
         </label>
       ))}
     </fieldset>
@@ -146,19 +162,38 @@ function CreateDialog({ roleId, candidates, onClose }: { roleId: string; candida
   );
 }
 
-/** E03-REQ-18: add and remove picks on an Active link. */
-function EditDialog({ link, candidates, onClose }: { link: ShareLinkItem; candidates: PickableCandidate[]; onClose: () => void }) {
+/**
+ * E03-REQ-18: add and remove picks on an Active link. Every current pick is
+ * listed and can be removed (Hired, Declined or Withdrew too); only open
+ * candidates can be added.
+ */
+function EditDialog({
+  link,
+  candidates,
+  roleCandidates,
+  onClose,
+}: {
+  link: ShareLinkItem;
+  candidates: PickableCandidate[];
+  roleCandidates: RoleCandidate[];
+  onClose: () => void;
+}) {
   const router = useRouter();
   const start0 = new Set(link.applicationIds);
   const [picked, setPicked] = useState<Set<string>>(start0);
   const [problem, setProblem] = useState<Problem>(null);
   const [pending, start] = useTransition();
   const open = new Set(candidates.map((c) => c.id));
+  const items = [
+    ...candidates.map((c) => ({ ...c, addable: true })),
+    ...roleCandidates
+      .filter((c) => start0.has(c.id) && !open.has(c.id))
+      .map((c) => ({ id: c.id, name: c.name, addable: false, note: c.outcome ? OUTCOME_NOTE[c.outcome] : undefined })),
+  ];
 
   function save() {
     const add = [...picked].filter((id) => !start0.has(id));
-    // Only open candidates are listed; picks of ended applications stay as they are.
-    const remove = [...start0].filter((id) => open.has(id) && !picked.has(id));
+    const remove = [...start0].filter((id) => !picked.has(id));
     setProblem(null);
     start(async () => {
       try {
@@ -179,7 +214,7 @@ function EditDialog({ link, candidates, onClose }: { link: ShareLinkItem; candid
   return (
     <Dialog open onClose={onClose} title={`Candidates on “${link.label}”`} testId="share-link-edit-dialog">
       <div className="flex flex-col gap-3">
-        <CandidatePicks candidates={candidates} picked={picked} onChange={setPicked} />
+        <CandidatePicks candidates={items} picked={picked} onChange={setPicked} />
         {problem ? <ErrorBox>{problem.message}</ErrorBox> : null}
         <div className="flex justify-end gap-2">
           <button type="button" className={textButton} onClick={onClose}>
@@ -248,6 +283,7 @@ export function ShareLinksCard({
   links,
   openedCount,
   candidates,
+  roleCandidates,
   canManage,
   shareable,
 }: {
@@ -255,6 +291,7 @@ export function ShareLinksCard({
   links: ShareLinkItem[];
   openedCount: number;
   candidates: PickableCandidate[];
+  roleCandidates: RoleCandidate[];
   canManage: boolean;
   shareable: boolean;
 }) {
@@ -270,7 +307,7 @@ export function ShareLinksCard({
         ) : null}
       </div>
       <p className="mt-1 text-sm text-[#5e5b58] tabular-nums" data-testid="link-opened-count">
-        Opened through a link: {openedCount}
+        {openedThroughLinkText(openedCount)}
       </p>
       {links.length === 0 ? (
         <p className="mt-2 text-sm text-[#6d6a66]">No share links yet.</p>
@@ -325,7 +362,7 @@ export function ShareLinksCard({
         </ul>
       )}
       {open?.kind === "create" ? <CreateDialog roleId={roleId} candidates={candidates} onClose={() => setOpen(null)} /> : null}
-      {open?.kind === "edit" ? <EditDialog link={open.link} candidates={candidates} onClose={() => setOpen(null)} /> : null}
+      {open?.kind === "edit" ? <EditDialog link={open.link} candidates={candidates} roleCandidates={roleCandidates} onClose={() => setOpen(null)} /> : null}
       {open?.kind === "revoke" ? <RevokeDialog link={open.link} onClose={() => setOpen(null)} /> : null}
     </div>
   );

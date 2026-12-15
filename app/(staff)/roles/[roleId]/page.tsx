@@ -128,6 +128,7 @@ export default async function RoleCandidatesPage({
       links={shareLinks.links}
       openedCount={shareLinks.openedCount}
       candidates={page.applications.filter((a) => a.outcome === null).map((a) => ({ id: a.id, name: a.name }))}
+      roleCandidates={page.applications.map((a) => ({ id: a.id, name: a.name, outcome: a.outcome }))}
       canManage={can(staff.appRole, "share_link.manage")}
       shareable={acceptsCandidates(role.status)}
     />

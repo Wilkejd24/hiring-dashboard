@@ -1,4 +1,4 @@
-import { DEAD_LINK_TEXT } from "./dead-link-text";
+import { DEAD_LINK_TEXT, NO_SESSION_TEXT } from "./dead-link-text";
 
 /**
  * Review pages' frame (story 3.3, AD-31): no staff header, search or session
@@ -19,12 +19,19 @@ export function ReviewFrame({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** E03-REQ-22: the one page for unknown, revoked and ended links. No applicant information. */
-export function DeadLink({ children }: { children?: React.ReactNode }) {
+/** A dialog, form or message title (DESIGN.md: h2, Bold 700, 20–22px, sentence case). */
+export const reviewTitle = "text-xl font-bold";
+
+/**
+ * E03-REQ-22: the one page for unknown, revoked and ended links. No applicant
+ * information. `noSession`: the request has no valid review cookie (expired,
+ * secret rotated), which says to open the emailed link again.
+ */
+export function DeadLink({ children, noSession = false }: { children?: React.ReactNode; noSession?: boolean }) {
   return (
-    <section className="rounded-lg border border-alabaster bg-white p-5" data-testid="dead-link">
-      <h1 className="text-2xl sm:text-3xl">Link not working</h1>
-      <p className="mt-3 text-base">{DEAD_LINK_TEXT}</p>
+    <section className="rounded-lg border border-alabaster bg-white p-5" data-testid={noSession ? "no-session" : "dead-link"}>
+      <h2 className={reviewTitle}>Link not working</h2>
+      <p className="mt-3 text-base">{noSession ? NO_SESSION_TEXT : DEAD_LINK_TEXT}</p>
       {children}
     </section>
   );

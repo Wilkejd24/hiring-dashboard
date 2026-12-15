@@ -3,7 +3,7 @@ import * as z from "zod";
 import { checkDocumentFile, contentTypeFor, type DocumentMediaType } from "@/src/core/document-types";
 import { dispositions, isReviewClaims, signFileLink, verifyFileLink, type Disposition, type ReviewFileLinkClaims } from "@/src/core/file-link";
 import { recordAuditEvent } from "@/src/core/audit";
-import { linkStateTx, reviewDocumentTx } from "@/src/hiring/share-links";
+import { documentRemovedTx, linkStateTx, reviewDocumentTx, viewerOnLinkTx } from "@/src/hiring/share-links";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { applicationIdSchema } from "@/src/hiring/candidates";
 import {
@@ -219,12 +219,15 @@ export async function issueDocumentLink(
  */
 export async function issueReviewDocumentLink(
   actor: LinkActor | null,
-  documentId: string,
+  rawDocumentId: unknown,
   disposition: unknown,
   now: Date = new Date(),
 ): Promise<ActionResult<DocumentLink>> {
   const disp = dispositionSchema.safeParse(disposition);
   if (!disp.success) return fail("invalid_input", "Choose preview or download.");
+  // An id from an action argument: a UUID (lowercased) or not found, with no event.
+  if (typeof rawDocumentId !== "string" || !documentIdSchema.safeParse(rawDocumentId).success) return fail("not_found", DOCUMENT_NOT_FOUND);
+  const documentId = rawDocumentId.toLowerCase();
   const action = disp.data === "inline" ? "document.previewed" : "document.downloaded";
   const link = await withLinkAccess<DocumentLink & { applicationId: string; mediaType: DocumentMediaType }>(
     actor,
@@ -249,14 +252,16 @@ export const REVIEW_FILE_DEAD = "This link no longer works. Ask the hiring manag
 /**
  * AD-27: re-checks a link holder's file link before streaming: the share
  * link alive, the viewer on it, the application still shown and the document
- * not removed. A refusal writes a `refused` event with the link and viewer ids.
+ * not removed. A refusal writes a `refused` event with the link and viewer ids
+ * and rule `link_dead`, `removed` or `not_on_link`.
  */
-async function reviewFileAllowed(claims: ReviewFileLinkClaims): Promise<"ok" | "dead" | "not_found"> {
+async function reviewFileAllowed(claims: ReviewFileLinkClaims): Promise<"ok" | "dead" | "removed" | "not_found"> {
   const db = getDb();
   const answer = await db.transaction(async (tx) => {
     const link = await linkStateTx(tx, claims.l);
-    if (!link?.alive) return "dead" as const;
-    return (await reviewDocumentTx(tx, link.id, claims.d)) ? ("ok" as const) : ("not_found" as const);
+    if (!link?.alive || !(await viewerOnLinkTx(tx, link.id, claims.v))) return "dead" as const;
+    if (await reviewDocumentTx(tx, link.id, claims.d)) return "ok" as const;
+    return (await documentRemovedTx(tx, claims.d)) ? ("removed" as const) : ("not_found" as const);
   });
   if (answer !== "ok") {
     await recordAuditEvent(db, {
@@ -265,7 +270,7 @@ async function reviewFileAllowed(claims: ReviewFileLinkClaims): Promise<"ok" | "
       outcome: "refused",
       recordType: "document",
       recordId: claims.d,
-      details: { actor: "link", shareLinkId: claims.l, viewerId: claims.v, rule: answer === "dead" ? "link_dead" : "not_on_link" },
+      details: { actor: "link", shareLinkId: claims.l, viewerId: claims.v, rule: answer === "dead" ? "link_dead" : answer === "removed" ? "removed" : "not_on_link" },
     });
   }
   return answer;
@@ -299,7 +304,7 @@ export async function openDocumentLink(token: string, now: Date = new Date()): P
   if (isReviewClaims(checked.claims)) {
     const allowed = await reviewFileAllowed(checked.claims);
     if (allowed === "dead") return { ok: false, status: 410, message: REVIEW_FILE_DEAD };
-    if (allowed === "not_found") return { ok: false, status: 404, message: DOCUMENT_NOT_FOUND };
+    if (allowed !== "ok") return { ok: false, status: 404, message: DOCUMENT_NOT_FOUND };
   }
   const doc = await getDb().transaction((tx) => documentForLinkTx(tx, checked.claims.d));
   if (!doc || doc.removed) return { ok: false, status: 404, message: DOCUMENT_NOT_FOUND };
