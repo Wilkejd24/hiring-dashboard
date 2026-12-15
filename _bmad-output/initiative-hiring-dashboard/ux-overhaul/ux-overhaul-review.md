@@ -371,6 +371,8 @@ Header (phone):   [Hiring]                                [⌕] [☰]
 - **Needs you** (new, the default landing page for anyone with `candidate.manage`). Interviewers land on **Roles**. Their own "Needs you" is "candidates you haven't written a note on yet in the current stage". That needs no data change: it compares note authors with the stage history.
 - **Roles:** unchanged list. The Filled and Closed group stays collapsed.
 - **Settings** (one item, with tabs filtered by permission): **Message templates · Records and holds · Users · Access log**.
+  - **Decided by the hiring manager (2026-12-15):** Access log, Users and Records leave the top nav and live under Settings, because they are settings and admin work. Message templates go there too, for the same reason.
+  - The top nav is then only the daily work: **Needs you · Roles**.
 - **Search** is an icon on phones and opens a full-width field. On laptops it stays a box.
 - **Name ▾** holds the app role and Sign out.
 - The test-data banner stays until the launch check, with shorter copy on phones: "Test data only".
@@ -454,6 +456,8 @@ One list, grouped by role, each row a person and a reason, newest first. Every r
 - **Interviewer view:** the same header without Move, Overview with notes first, Activity, and no ⋯ records items.
 
 ### 5.5 Settings, consolidated
+
+**Decided** by the hiring manager on 2026-12-15 (see §9, D0).
 
 | Tab | Contains | Who |
 |---|---|---|
@@ -564,6 +568,7 @@ These concern purpose, workflow or priority. Craft choices (layout, wording, com
 | D4 | **When you record a vote, should the app also move the stage or record the hire in the same step?** | **Yes, offered and ticked by default**, so one dialog finishes the step. You can untick it. Both actions stay separately recorded. |
 | D5 | **When you decline someone mid-hire, should the dialog offer to send the decision message right away?** | **Yes, with "Send now" as the default.** "Add to the decision batch" is the alternative. This protects OKR-2. |
 | D6 | **Which tasks must work well on the iPhone?** | **Needs you, the role list, the profile (read, note, move, decline, message) and the committee link.** Setup, import, templates and settings stay laptop-first. They work on a phone but are not optimised. |
+| D0 | **Should Access log, Users and Records move off the top nav into one Settings page?** | **Decided: yes** (hiring manager, 2026-12-15). Templates move there too. Slice 16 builds it. |
 | D7 | **Should early-stage profiles hide the Writeup, Committee and Assessments sections until the candidate reaches those stages?** | **Yes**, with "Show all sections" in ⋯ for the rare exception. |
 
 ---
