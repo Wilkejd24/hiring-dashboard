@@ -3,7 +3,7 @@ title: 'Retention dates and legal hold'
 type: feature
 ticket: '6'
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: '76a307020195ebff22df54f0bd9ab447b7f7ff7b'
 route: full
 route_source: pinned
@@ -81,6 +81,8 @@ deferred: []
 - E06-REQ-07/09: WHEN a hold is placed then released, /records shall list then drop it and the row keeps released_by/at.
 
 ## Implementation Notes
+
+- Preview check (hiring manager, Safari, 2026-12-15): all records and hold checks passed on main 95096fb; migration 0024_legal_hold applied by CI run 49538724738.
 
 - No subagent tool was available in this headless session, so the implementation and the quick review lens ran in the orchestrating agent itself (inspection of the full diff against the plan); recorded as a workflow deviation.
 - Main moved twice during the build (0019_candidate_steps, story 6.1); merged both. Migration regenerated after the merge so `meta/0023_snapshot.json` chains to `0019_snapshot.json` (prevId) and holds the step tables; journal idx 22, `when` later than every entry; `drizzle-kit generate` reports no changes.
