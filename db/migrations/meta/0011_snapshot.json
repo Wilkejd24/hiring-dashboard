@@ -1346,7 +1346,7 @@
       "checkConstraints": {
         "intake_attempt_kind_allowed": {
           "name": "intake_attempt_kind_allowed",
-          "value": "\"intake_attempt\".\"kind\" in ('apply', 'link_again')"
+          "value": "\"intake_attempt\".\"kind\" in ('apply', 'link_again', 'refused')"
         }
       },
       "isRLSEnabled": false

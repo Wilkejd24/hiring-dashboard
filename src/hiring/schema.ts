@@ -201,12 +201,13 @@ export const applicationDocument = pgTable(
 );
 
 /** What an intake attempt counted against (AD-E4-4). */
-export const intakeAttemptKinds = ["apply", "link_again"] as const;
+export const intakeAttemptKinds = ["apply", "link_again", "refused"] as const;
 export type IntakeAttemptKind = (typeof intakeAttemptKinds)[number];
 
 /**
  * One counted public intake attempt, for the rate limits (E04-REQ-13,
- * AD-E4-4). `key_hash` is an HMAC of the network address or of the email
+ * AD-E4-4), or one refused request (kind `refused`, keyed by the address), so
+ * refusals recorded in the audit log are capped per address. `key_hash` is an HMAC of the network address or of the email
  * and role: no address or email is stored in clear. Rows older than 2 days
  * are deleted by the cron tick. Holds no applicant data.
  */
@@ -221,6 +222,6 @@ export const intakeAttempt = pgTable(
   (t) => [
     index("intake_attempt_kind_key_created_idx").on(t.kind, t.keyHash, t.createdAt),
     index("intake_attempt_created_idx").on(t.createdAt),
-    check("intake_attempt_kind_allowed", sql`${t.kind} in ('apply', 'link_again')`),
+    check("intake_attempt_kind_allowed", sql`${t.kind} in ('apply', 'link_again', 'refused')`),
   ],
 );

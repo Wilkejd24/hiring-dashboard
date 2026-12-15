@@ -28,7 +28,7 @@ All text in the [epic PRD](../prd-epic-application-and-candidate-steps/prd-epic-
 
 ## Invariants & Boundaries
 
-- INV-3: only `/jobs` pages indexable; everything else unchanged (noindex).
+- INV-3: every page stays noindex, `/jobs` included, until the hiring manager confirms Q7 and the launch check passes (test data only, AD-12).
 - INV-9: every intake and refusal recorded; details ids, enums, counts only.
 - Must not change: Epic 2's add, import and upload behaviour; staff pages.
 

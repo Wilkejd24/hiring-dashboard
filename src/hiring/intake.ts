@@ -22,6 +22,8 @@ export * from "./intake-form";
 export const APPLY_PER_ADDRESS_PER_HOUR = 10;
 /** E04-REQ-13: per email and role, applications a day. */
 export const APPLY_PER_EMAIL_ROLE_PER_DAY = 3;
+/** Refusals per network address an hour that are still written to the audit log. */
+export const RECORDED_REFUSALS_PER_ADDRESS_PER_HOUR = 20;
 /** Attempt rows older than this are deleted by the cron tick. */
 export const ATTEMPT_RETENTION_MS = 2 * 24 * 60 * 60 * 1000;
 
@@ -107,6 +109,28 @@ export async function checkRateTx(tx: Tx, keys: { address: string | null; emailR
     await tx.insert(schema.intakeAttempt).values(present.map((keyHash) => ({ id: uuidv7(), kind: "apply" as const, keyHash, createdAt: now })));
   }
   return "ok";
+}
+
+/**
+ * Counts one refused request from an address (kind `refused`) and returns how
+ * many it has had in the last hour, this one included. The caller writes the
+ * `intake.refused` audit event only up to RECORDED_REFUSALS_PER_ADDRESS_PER_HOUR,
+ * so one client cannot grow the permanent audit log without bound.
+ */
+export async function countRefusalTx(tx: Tx, addressKey: string, now: Date = new Date()): Promise<number> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`refused:${addressKey}`}, 0))`);
+  await tx.insert(schema.intakeAttempt).values({ id: uuidv7(), kind: "refused", keyHash: addressKey, createdAt: now });
+  const [row] = await tx
+    .select({ n: count() })
+    .from(schema.intakeAttempt)
+    .where(
+      and(
+        eq(schema.intakeAttempt.kind, "refused"),
+        eq(schema.intakeAttempt.keyHash, addressKey),
+        gte(schema.intakeAttempt.createdAt, new Date(now.getTime() - HOUR_MS)),
+      ),
+    );
+  return Number(row?.n ?? 0);
 }
 
 /** Deletes attempt rows older than 2 days (the cron tick). Returns how many. */

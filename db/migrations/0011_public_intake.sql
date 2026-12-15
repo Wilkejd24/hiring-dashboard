@@ -8,7 +8,7 @@ CREATE TABLE "intake_attempt" (
 	"kind" text NOT NULL,
 	"key_hash" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "intake_attempt_kind_allowed" CHECK ("intake_attempt"."kind" in ('apply', 'link_again'))
+	CONSTRAINT "intake_attempt_kind_allowed" CHECK ("intake_attempt"."kind" in ('apply', 'link_again', 'refused'))
 );
 --> statement-breakpoint
 ALTER TABLE "role" ADD COLUMN "public_description" text;--> statement-breakpoint

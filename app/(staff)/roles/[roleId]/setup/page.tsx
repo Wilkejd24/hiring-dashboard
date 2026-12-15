@@ -33,7 +33,8 @@ export default async function RoleSetupPage({ params }: { params: Promise<{ role
   return (
     <section className="flex flex-col gap-4">
       <RoleHeader role={role} tab="setup" manages={manages} />
-      <div className="mt-2 grid gap-5 md:grid-cols-2">
+      <div className="mt-2 grid gap-5 md:grid-cols-2 md:items-start">
+        <div className="flex flex-col gap-5">
         <div className="rounded-lg border border-alabaster bg-white p-5">
           <h4 className="mb-2">Role details</h4>
           {editable ? (
@@ -63,7 +64,7 @@ export default async function RoleSetupPage({ params }: { params: Promise<{ role
             )}
           </p>
         </div>
-        <div className="rounded-lg border border-alabaster bg-white p-5 md:order-last md:col-span-2" data-testid="online-applications">
+        <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="online-applications">
           <h4 className="mb-1">Online applications</h4>
           <p className="mb-3 text-sm" data-testid="listing-status">
             {isListed(role) ? (
@@ -92,6 +93,7 @@ export default async function RoleSetupPage({ params }: { params: Promise<{ role
               <dd className="whitespace-pre-wrap break-words">{role.publicDescription ?? <span className="text-[#6d6a66]">None</span>}</dd>
             </dl>
           )}
+        </div>
         </div>
         <div className="rounded-lg border border-alabaster bg-white p-5">
           <StageEditor
