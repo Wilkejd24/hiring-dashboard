@@ -22,6 +22,8 @@ const EXPECTED: Record<(typeof appRoles)[number], Permission[]> = {
     "share_link.manage",
     "message.send",
     "record.manage",
+    "committee_feedback.manage",
+    "vote.record",
   ],
   hiring_manager: [
     "role.manage",
@@ -37,6 +39,8 @@ const EXPECTED: Record<(typeof appRoles)[number], Permission[]> = {
     "share_link.manage",
     "message.send",
     "record.manage",
+    "committee_feedback.manage",
+    "vote.record",
   ],
   interviewer: ["candidate.view", "note.write_own", "candidate.search"],
 };
