@@ -174,6 +174,7 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   await edit.getByRole("button", { name: "Save" }).click();
   await expect(edit).toBeHidden();
   await expect(hm.getByTestId("no-email-warning")).toHaveCount(0);
+  await openTab(hm, "Application");
   await expect(hm.getByTestId("details-email")).toHaveText("jordan.park@example.org");
 
   // E02-REQ-08: past Draft, a stage change waits for Save stages and makes version 2.

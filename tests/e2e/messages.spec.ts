@@ -104,6 +104,7 @@ test("the hiring manager sends an edited templated message; it shows Sent and in
   // E05-REQ-01..03: template → server-filled draft → edit → Send.
   await hm.goto(roleUrl);
   const samUrl = await addCandidate(hm, "Sam Rivera", CANDIDATE_EMAIL);
+  await openTab(hm, "Activity");
   const card = hm.getByTestId("messages-card");
   await expect(card).toContainText("No messages or logged contacts yet.");
   await hm.getByRole("button", { name: "Message", exact: true }).click();

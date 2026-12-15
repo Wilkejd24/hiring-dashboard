@@ -30,7 +30,7 @@ export function ProfileTabs({ selected, tabs }: { selected: ProfileTab; tabs: { 
             aria-selected={on}
             aria-controls="profile-panel"
             className={`-mb-px min-h-11 shrink-0 whitespace-nowrap border-b-2 px-4 py-2.5 text-base no-underline ${
-              on ? "border-terracotta font-bold text-charcoal" : "border-transparent font-semibold text-[#5e5b58] hover:bg-alabaster"
+              on ? "border-terracotta font-bold text-charcoal hover:bg-alabaster" : "border-transparent font-semibold text-[#5e5b58] hover:bg-alabaster"
             }`}
           >
             {t.label}

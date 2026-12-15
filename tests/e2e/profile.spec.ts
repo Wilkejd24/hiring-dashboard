@@ -175,6 +175,19 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   await expect(hm.getByTestId("note").first()).toContainText("Strong first interview.");
   await expect(hm.getByTestId("note").getByRole("button", { name: "Edit" })).toHaveCount(1);
 
+  // E07-REQ-20, 21, 25: three tabs, Overview first; the pick stays in the address and survives a reload; Activity counts entries.
+  await hm.goto(danaUrl);
+  await expect(hm.getByRole("tab")).toHaveText([/^Overview$/, /^Application$/, /^Activity · \d+$/]);
+  await expect(hm.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
+  await expect(hm.getByTestId("notes-card")).toBeVisible();
+  await openTab(hm, "Application");
+  await expect(hm).toHaveURL(/tab=application/);
+  await hm.reload();
+  await expect(hm.getByRole("tab", { name: "Application" })).toHaveAttribute("aria-selected", "true");
+  await expect(hm.getByTestId("details-card")).toBeVisible();
+  await hm.goBack();
+  await expect(hm.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
+
   // E07-REQ-10, 13, 17, 18: three actions and ⋯ More; open=note opens the composer; a phone gets a fixed bottom bar.
   await expect(hm.getByTestId("profile-actions").getByRole("button")).toHaveText(["Move ▾", "Note"]);
   await hm.getByRole("button", { name: "More", exact: true }).click();

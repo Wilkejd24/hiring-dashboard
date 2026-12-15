@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { openTab } from "./profile-tabs";
 
 /**
  * Story 5.4 (E05-UJ-4, E05-REQ-32..40, OKR-2): the prompt after a decline or a
@@ -130,6 +131,7 @@ test("decline prompts a decision message; after close-out the readout counts who
   await expect(send.getByRole("radio", { name: "Decision" })).toBeChecked();
   await send.getByRole("button", { name: "Send", exact: true }).click();
   await expect(send).toBeHidden();
+  await openTab(hm, "Activity");
   await expect(hm.getByTestId("message-status")).toHaveText("Sent");
 
   // No email address: no prompt.
