@@ -295,7 +295,7 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
   expect(changed(disabledIcon.rest, disabledIcon.hover)).toEqual([]);
 
   // (d) REQ-01, past Draft: open the role; a drag waits for Save stages and makes version 2.
-  await admin.getByRole("button", { name: "Role status ▾" }).click();
+  await admin.getByRole("button", { name: "Role menu" }).click();
   await admin.getByRole("menuitem", { name: "Open role…" }).click();
   await admin.getByTestId("status-dialog").getByRole("button", { name: "Open role" }).click();
   await expect(admin.getByTestId("role-status").first()).toHaveText("Open");
@@ -334,7 +334,7 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
   await expect(admin.getByTestId("setup-version")).toContainText("Setup version 2");
 
   // Secondary ("Role status ▾"): Alabaster background on hover.
-  const secondary = await restAndHover(admin, admin.getByRole("button", { name: "Role status ▾" }));
+  const secondary = await restAndHover(admin, admin.getByRole("button", { name: "Role menu" }));
   expect(secondary.rest.cursor).toBe("pointer");
   expect(secondary.rest["background-color"]).toBe("rgb(255, 255, 255)");
   expect(secondary.hover["background-color"]).toBe(ALABASTER);

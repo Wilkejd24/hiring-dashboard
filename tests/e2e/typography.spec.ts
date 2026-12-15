@@ -174,7 +174,7 @@ test("every staff page and the sign-in page use readable sans type (story 2.6)",
   await expect(admin).toHaveURL(/\/setup$/);
   const roleUrl = admin.url().replace(/\/setup$/, "");
   await expectReadableType(admin, "Role setup");
-  await admin.getByRole("button", { name: "Role status ▾" }).click();
+  await admin.getByRole("button", { name: "Role menu" }).click();
   await admin.getByRole("menuitem", { name: "Open role…" }).click();
   await admin.getByTestId("status-dialog").getByRole("button", { name: "Open role" }).click();
   await expect(admin.getByTestId("role-status").first()).toHaveText("Open");

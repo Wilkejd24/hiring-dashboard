@@ -287,6 +287,7 @@ export function ShareLinksCard({
   roleCandidates,
   canManage,
   shareable,
+  openNew = false,
 }: {
   roleId: string;
   links: ShareLinkItem[];
@@ -297,8 +298,10 @@ export function ShareLinksCard({
   roleCandidates: RoleCandidate[];
   canManage: boolean;
   shareable: boolean;
+  /** ?new=1 from the role menu: open the create dialog on arrival. */
+  openNew?: boolean;
 }) {
-  const [open, setOpen] = useState<Open>(null);
+  const [open, setOpen] = useState<Open>(openNew && canManage && shareable ? { kind: "create" } : null);
   return (
     <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="share-links-card">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -348,21 +351,16 @@ export function ShareLinksCard({
                 Created by {l.createdByName} · {formatDay(l.createdAt)}
                 {l.revokedAt ? ` · revoked ${formatDay(l.revokedAt)}` : ""}
               </p>
-              {l.viewers.length > 0 ? (
+              {l.viewerSummary.length > 0 ? (
                 <ul className="mt-1 text-sm" data-testid="share-link-viewers">
-                  {l.viewers.map((v) => (
-                    <li key={v.id} data-testid="share-link-viewer">
+                  {l.viewerSummary.map((v) => (
+                    <li key={v.name.toLowerCase()} data-testid="share-link-viewer">
                       <span className="font-semibold">{v.name}</span>{" "}
                       <span className="text-[#6d6a66] tabular-nums">
-                        first opened {formatDayTime(v.firstSeenAt)} · last {formatDayTime(v.lastSeenAt)}
+                        {v.opens} {v.opens === 1 ? "open" : "opens"} · first {formatDayTime(v.firstSeenAt)} · last {formatDayTime(v.lastSeenAt)}
                       </span>
                     </li>
                   ))}
-                  {l.viewerCount > l.viewers.length ? (
-                    <li className="text-[#6d6a66]" data-testid="share-link-more-viewers">
-                      and {l.viewerCount - l.viewers.length} more
-                    </li>
-                  ) : null}
                 </ul>
               ) : (
                 <p className="mt-1 text-sm text-[#6d6a66]">Not opened yet.</p>

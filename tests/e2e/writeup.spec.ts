@@ -94,7 +94,7 @@ test("hiring manager writes the writeup; a stale tab is refused with the newer t
     await hm.getByTestId("new-role-dialog").getByRole("button", { name: "Create draft" }).click();
     await expect(hm).toHaveURL(/\/setup$/);
     const roleUrl = hm.url().replace(/\/setup$/, "");
-    await hm.getByRole("button", { name: "Role status ▾" }).click();
+    await hm.getByRole("button", { name: "Role menu" }).click();
     await hm.getByRole("menuitem", { name: "Open role…" }).click();
     await hm.getByTestId("status-dialog").getByRole("button", { name: "Open role" }).click();
     await expect(hm.getByTestId("role-status").first()).toHaveText("Open");
@@ -219,7 +219,7 @@ test("hiring manager drafts the writeup with AI, edits and saves it; history say
     await hm.getByTestId("new-role-dialog").getByRole("button", { name: "Create draft" }).click();
     await expect(hm).toHaveURL(/\/setup$/);
     const roleUrl = hm.url().replace(/\/setup$/, "");
-    await hm.getByRole("button", { name: "Role status ▾" }).click();
+    await hm.getByRole("button", { name: "Role menu" }).click();
     await hm.getByRole("menuitem", { name: "Open role…" }).click();
     await hm.getByTestId("status-dialog").getByRole("button", { name: "Open role" }).click();
     await expect(hm.getByTestId("role-status").first()).toHaveText("Open");

@@ -45,7 +45,7 @@ test("a manager lands on Needs you with a new candidate and its action; the nav 
   await dialog.getByRole("button", { name: "Create draft" }).click();
   await expect(admin).toHaveURL(/\/roles\/[0-9a-f-]+\/setup$/);
   const roleId = admin.url().match(/\/roles\/([0-9a-f-]+)\/setup$/)![1];
-  await admin.getByRole("button", { name: "Role status ▾" }).click();
+  await admin.getByRole("button", { name: "Role menu" }).click();
   await admin.getByRole("menuitem", { name: "Open role…" }).click();
   await admin.getByTestId("status-dialog").getByRole("button", { name: "Open role" }).click();
   await expect(admin.getByTestId("role-status").first()).toHaveText("Open");

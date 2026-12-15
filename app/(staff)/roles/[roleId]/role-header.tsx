@@ -3,7 +3,7 @@ import type { DecisionReadout, RoleDetail } from "@/src/access/roles";
 import { roleStatusLabel } from "@/src/hiring/model";
 import { formatDay } from "../../format";
 import { FlagBadges, RoleStatusBadge } from "../badges";
-import { RoleStatusMenu } from "./status-menu";
+import { RoleStatusMenu, type RoleMenuLink } from "./status-menu";
 
 /**
  * E02-UX-06, 18: title, status badge, flag badges; the status menu for the
@@ -15,16 +15,33 @@ export function RoleHeader({
   manages,
   decisionReadout = null,
   sends = false,
+  canImport = false,
+  canShare = false,
+  waiting = 0,
 }: {
   role: RoleDetail;
-  tab: "candidates" | "setup";
+  tab: "candidates" | "committee" | "setup";
   manages: boolean;
   /** OKR-2, E05-REQ-33: shown on Filled and Closed roles. */
   decisionReadout?: DecisionReadout | null;
   /** `message.send`: the Send decision messages link. */
   sends?: boolean;
+  /** `candidate.import` and the role takes imports (not Draft, not Filled or Closed). */
+  canImport?: boolean;
+  /** `share_link.manage` on an Open or On hold role. */
+  canShare?: boolean;
+  /** Applications that still need a decision message. */
+  waiting?: number;
 }) {
   const ended = role.status === "filled" || role.status === "closed";
+  // E07-REQ-83: each item only when it applies.
+  const links: RoleMenuLink[] = [
+    ...(manages ? [{ href: `/roles/${role.id}/setup`, label: "Setup" }] : []),
+    ...(canImport ? [{ href: `/roles/${role.id}/import`, label: "Import candidates" }] : []),
+    ...(canShare ? [{ href: `/roles/${role.id}/committee?new=1`, label: "Share with committee" }] : []),
+    ...(sends && waiting > 0 && role.status !== "draft" ? [{ href: `/roles/${role.id}/decisions`, label: "Send decision messages" }] : []),
+    ...(role.takesApplications && role.status === "open" ? [{ href: `/jobs/${role.id}`, label: "View public page" }] : []),
+  ];
   return (
     <div className="flex flex-col gap-3">
       <p className="eyebrow">
@@ -39,7 +56,7 @@ export function RoleHeader({
           <RoleStatusBadge status={role.status} />
           <FlagBadges ministerial={role.ministerial} worksWithMinors={role.worksWithMinors} />
         </div>
-        {manages ? <RoleStatusMenu roleId={role.id} title={role.title} status={role.status} openCount={role.openCount} /> : null}
+        <RoleStatusMenu roleId={role.id} title={role.title} status={role.status} openCount={role.openCount} canChangeStatus={manages} links={links} />
       </div>
       {ended ? (
         <p className="rounded-lg border border-alabaster bg-white px-4 py-3 text-base" data-testid="close-out-summary">
@@ -60,6 +77,11 @@ export function RoleHeader({
         <TabLink href={`/roles/${role.id}`} current={tab === "candidates"}>
           Candidates
         </TabLink>
+        {role.status === "draft" ? null : (
+          <TabLink href={`/roles/${role.id}/committee`} current={tab === "committee"}>
+            Committee link
+          </TabLink>
+        )}
         <TabLink href={`/roles/${role.id}/setup`} current={tab === "setup"}>
           Setup
         </TabLink>
