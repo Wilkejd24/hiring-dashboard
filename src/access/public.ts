@@ -325,6 +325,7 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
           setupVersionId: a.setupVersionId,
           stageId: a.stageId,
           samePerson: a.samePerson,
+          unarchived: a.unarchived,
           documentCount: a.documentIds.length,
           formQuestionCount: a.formQuestionCount,
           openStepCount: a.openStepCount,

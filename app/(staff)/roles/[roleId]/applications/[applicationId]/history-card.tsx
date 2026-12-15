@@ -115,7 +115,7 @@ function describe(h: HistoryItem, first: string): React.ReactNode {
     case "archived":
       return `archived ${first}`;
     case "unarchived":
-      return `unarchived ${first}`;
+      return h.to === "new_application" ? `unarchived ${first} (a new application came in)` : `unarchived ${first}`;
     default:
       return h.kind;
   }
@@ -130,7 +130,7 @@ function actorOf(h: HistoryItem, firstName: string, applied: boolean): string {
   if (h.actorName) return h.actorName;
   // A file with no uploader came from the applicant: the public form or a step they sent (story 4.4).
   if (h.kind === "applied" || h.kind === "step_submitted" || (h.kind === "document_added" && (applied || h.actorUserId === null))) return firstName;
-  if (h.kind.startsWith("message_")) return "The dashboard";
+  if (h.kind.startsWith("message_") || h.kind === "unarchived") return "The dashboard";
   return "Someone";
 }
 

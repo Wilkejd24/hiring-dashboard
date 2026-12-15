@@ -293,6 +293,20 @@ npm run build:worker       # OpenNext Cloudflare build into .open-next/
 
 First Playwright run on a new machine: `npx playwright install chromium`.
 
+**Always run the full e2e suite before merging a change that touches `tests/e2e/` or a staff page.** The specs share one database and run in order, so a name or role title one spec creates can collide with a strict locator in a later one (this reached `main` three times in Epic 6). A partial run won't show it.
+
+**Playwright in a container (such as the cloud sessions) whose installed Chromium is older than the one Playwright expects** (for example Playwright 1.66 wants build 1259 and `/opt/pw-browsers` holds 1243), without installing anything or editing `playwright.config.ts`, make a folder of symlinks that carries the installed builds under the expected names, and point `PLAYWRIGHT_BROWSERS_PATH` at it:
+
+```sh
+mkdir -p /tmp/pw && cd /tmp/pw
+ln -s /opt/pw-browsers/chromium-1243 chromium-1259
+ln -s /opt/pw-browsers/chromium_headless_shell-1243 chromium_headless_shell-1259
+ln -s /opt/pw-browsers/ffmpeg-1011 ffmpeg-1011
+PLAYWRIGHT_BROWSERS_PATH=/tmp/pw npm run e2e -- --trace off
+```
+
+Those sessions have no WebKit, so Safari checks are always a person step.
+
 **In CI:** `.github/workflows/deploy-preview.yml` runs a `test` job first (typecheck, lint and `npm test` against a throwaway `postgres:16` service), then a `migrate` job (see "Migrations in CI" below), then the `deploy` job, which needs both: a failing test or migration check stops the preview deploy. The migrate and deploy jobs run in the GitHub environment `preview` and only from `main`, also when started by hand. A step in the job fails off `main`, but a branch can edit its own copy of the workflow, so GitHub's environment rule is the real control. One-time setup by a repository admin:
 1. Settings → Environments → `preview` → Deployment branches and tags: **Selected branches**, add `main` only.
 2. Move `CLOUDFLARE_API_TOKEN` from Settings → Secrets and variables → Actions → Repository secrets into the `preview` environment's secrets, then delete the repository secret.

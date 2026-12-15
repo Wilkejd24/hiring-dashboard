@@ -2,7 +2,7 @@ import { asc, eq, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { POST as applyRoute, GET as applyRouteGet } from "@/app/(apply)/jobs/[roleId]/apply/route";
-import { getApplication } from "@/src/access/candidates";
+import { archiveCandidate, getApplication } from "@/src/access/candidates";
 import { getJob, INTAKE_CONFIRMATION, intakeRefusals, listJobs, pruneIntakeAttempts } from "@/src/access/public";
 import { changeRoleStatus, getRole, updateRolePublic } from "@/src/access/roles";
 import { saveSteps } from "@/src/access/steps";
@@ -212,6 +212,38 @@ describe("story 4.1: apply for an open role", () => {
     const apps = await getDb().select().from(application).where(eq(application.roleId, listed.id));
     expect(apps.map((a) => a.personId)).toEqual([before.id]);
     expect((await auditEvents()).find((e) => e.action === "application.applied")?.details.samePerson).toBe(true);
+  });
+
+  it("Q4 (story 6.11): a new application from an archived person un-archives them; each of their applications records why; the event says so", async () => {
+    const { hm, listed } = await setup();
+    const other = await openRole(hm, "Organist");
+    const first = await addCandidateOk(hm, other.id, { name: "Sam Q", email: SAM.email, phone: "555-9999" });
+    expect((await archiveCandidate(hm, first)).ok).toBe(true);
+    expect((await getDb().select().from(person))[0].archivedAt).not.toBeNull();
+
+    expect(await post(listed.id, {})).toEqual({ status: 200, body: OK_BODY });
+
+    const [p] = await getDb().select().from(person);
+    expect(p.archivedAt).toBeNull();
+    expect(p.archivedBy).toBeNull();
+    // The earlier application records the un-archive: no staff actor, the reason as `to`.
+    const history = (await getDb().select().from(applicationHistory).where(eq(applicationHistory.applicationId, first))).filter((h) => h.kind === "unarchived");
+    expect(history).toEqual([expect.objectContaining({ actorUserId: null, toValue: "new_application" })]);
+    // The new application is visible in its role.
+    const apps = await getDb().select().from(application).where(eq(application.roleId, listed.id));
+    expect(apps).toHaveLength(1);
+    expect(await getApplication(hm, apps[0].id)).not.toBeNull();
+    expect((await auditEvents()).find((e) => e.action === "application.applied")?.details).toMatchObject({ samePerson: true, unarchived: true });
+  });
+
+  it("Q4: an application from a person who isn't archived reports unarchived: false and writes no unarchived history", async () => {
+    const { hm, listed } = await setup();
+    const other = await openRole(hm, "Organist");
+    const first = await addCandidateOk(hm, other.id, { name: "Sam Q", email: SAM.email, phone: "555-9999" });
+    expect(await post(listed.id, {})).toEqual({ status: 200, body: OK_BODY });
+    expect((await auditEvents()).find((e) => e.action === "application.applied")?.details.unarchived).toBe(false);
+    const history = (await getDb().select().from(applicationHistory).where(eq(applicationHistory.applicationId, first))).filter((h) => h.kind === "unarchived");
+    expect(history).toHaveLength(0);
   });
 
   it("E04-REQ-10, 11: the same email for the same role again saves nothing new and answers the same", async () => {

@@ -208,6 +208,9 @@ export async function findSamePersonTx(tx: Tx, roleId: string, email: string): P
  * rows first). The public form still links: archiving is per person, so a
  * spam sender's next application stays hidden.
  */
+/** History `to` value of an `unarchived` entry the public form wrote (no staff actor). */
+export const UNARCHIVED_BY_NEW_APPLICATION = "new_application";
+
 function refuseArchived(found: { name: string; archived: boolean }) {
   if (!found.archived) return;
   const message = `That email address belongs to ${found.name}, who is archived. Unarchive them from their profile first.`;
@@ -222,6 +225,8 @@ export type AddedCandidate = {
   stageId: string;
   origin: ApplicationOrigin;
   samePerson: boolean;
+  /** Q4: the person was archived and the new (public) application un-archived them. */
+  unarchived: boolean;
 };
 
 /** What an import sets on the new application beyond a hand add (E02-REQ-36, 62, 65, AD-21). */
@@ -253,6 +258,7 @@ export async function addCandidateTx(
   const now = new Date();
 
   let personId: string;
+  let unarchivedByApplication = false;
   const existing = input.email ? await personByEmail(tx, input.email, { lock: true }) : null;
   if (existing) {
     const [inRole] = await tx
@@ -268,6 +274,16 @@ export async function addCandidateTx(
       );
     }
     if (opts.origin !== "applied") refuseArchived(existing);
+    // Q4 (hiring manager's HQ, 2026-12-15): a new application from an archived person un-archives them, so staff
+    // see it; each of their applications records why.
+    if (existing.archived) {
+      await tx.update(person).set({ archivedAt: null, archivedBy: null, updatedAt: now }).where(eq(person.id, existing.id));
+      const theirs = await tx.select({ id: schema.application.id }).from(schema.application).where(eq(schema.application.personId, existing.id));
+      for (const a of theirs) {
+        await appendHistoryTx(tx, { applicationId: a.id, actorUserId: null, kind: "unarchived", toValue: UNARCHIVED_BY_NEW_APPLICATION });
+      }
+      unarchivedByApplication = true;
+    }
     if (!opts.allowSamePerson) {
       throw new HiringInputError(
         "same_person_unconfirmed",
@@ -317,7 +333,7 @@ export async function addCandidateTx(
     kind: opts.origin === "imported" ? "imported" : opts.origin === "applied" ? "applied" : "added",
     toValue: stageId,
   });
-  return { applicationId, roleId, personId, setupVersionId: version.id, stageId, origin: opts.origin, samePerson: Boolean(existing) };
+  return { applicationId, roleId, personId, setupVersionId: version.id, stageId, origin: opts.origin, samePerson: Boolean(existing), unarchived: unarchivedByApplication };
 }
 
 export type ApplicantUpdate =
