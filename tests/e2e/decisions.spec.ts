@@ -103,7 +103,7 @@ test("decline prompts a decision message; after close-out the readout counts who
   await hm.getByTestId("new-role-dialog").getByRole("button", { name: "Create draft" }).click();
   await expect(hm).toHaveURL(/\/setup$/);
   const roleUrl = hm.url().replace(/\/setup$/, "");
-  await hm.getByRole("button", { name: "Role status ▾" }).click();
+  await hm.getByRole("button", { name: "Role menu" }).click();
   await hm.getByRole("menuitem", { name: "Open role…" }).click();
   await hm.getByTestId("status-dialog").getByRole("button", { name: "Open role" }).click();
   await expect(hm.getByTestId("role-status").first()).toHaveText("Open");
@@ -154,7 +154,7 @@ test("decline prompts a decision message; after close-out the readout counts who
 
   // Close-out: Ana and Fay (still open) are declined with the role; nothing is sent automatically.
   await hm.goto(roleUrl);
-  await hm.getByRole("button", { name: "Role status ▾" }).click();
+  await hm.getByRole("button", { name: "Role menu" }).click();
   await hm.getByRole("menuitem", { name: "Mark filled…" }).click();
   const closeOut = hm.getByTestId("status-dialog");
   await closeOut.getByLabel("How many documents were emailed as attachments during this hire?").fill("0");

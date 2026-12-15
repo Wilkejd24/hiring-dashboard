@@ -108,6 +108,8 @@ export type RolePage = {
   decisionReadout: DecisionReadout | null;
   /** Story 7.5 (E07-REQ-59..68): why each listed application needs the hiring manager, by application id; absent means no reason. */
   needsYou: Record<string, NeedsYouReason[]>;
+  /** Story 7.7 (E07-REQ-83, 87): applications that still need a decision message, on any role. */
+  decisionWaiting: number;
   /**
    * Story 6.11 (E06-REQ-29): the role's archived applications for the Archived
    * filter; empty unless the viewer has `candidate.archive`. `applications`
@@ -154,6 +156,7 @@ export async function getRole(actor: Actor | null, roleId: string, now: Date = n
         votes: Object.fromEntries(votes),
         decisionReadout: ended ? await decisionReadoutTx(tx, roleId, now) : null,
         needsYou: Object.fromEntries(needsYou),
+        decisionWaiting: [...needsYou.values()].filter((rs) => rs.some((r) => r.key === "not_told")).length,
         archivedApplications,
       };
     },
