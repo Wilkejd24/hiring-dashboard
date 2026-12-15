@@ -2,6 +2,7 @@ import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { APPLICATION_NOT_FOUND, getApplication, type ApplicationProfile } from "@/src/access/candidates";
 import { listDocuments } from "@/src/access/documents";
+import { listMessages, listMessageTemplates } from "@/src/access/messages";
 import { stageLabelText } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
@@ -14,6 +15,7 @@ import { DocumentsCard } from "./documents-card";
 import { EditDetailsButton } from "./edit-details-dialog";
 import { HistoryCard } from "./history-card";
 import { MoveMenu, ReopenButton } from "./move-menu";
+import { MessagesCard } from "./messages-card";
 import { NotesCard } from "./notes-card";
 import { RatingControl } from "./rating-control";
 
@@ -25,7 +27,7 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 /**
  * The candidate profile (E02-UX-31..37, 52..72): one application. The header
  * holds the rating control and Move ▾ (or Reopen…); the right column holds
- * Notes then History. Documents (story 2.2) sit in the left column, order-2.
+ * Messages (E05), Notes, then History. Documents (story 2.2) sit in the left column, order-2.
  */
 export default async function CandidateProfilePage({
   params,
@@ -45,7 +47,12 @@ export default async function CandidateProfilePage({
     throw error;
   }
   if (!app) return <NotAvailable message={APPLICATION_NOT_FOUND} />;
-  const documents = await listDocuments(actorFromSession(staff), app.id);
+  const sends = can(staff.appRole, "message.send");
+  const [documents, messages, templates] = await Promise.all([
+    listDocuments(actorFromSession(staff), app.id),
+    listMessages(actorFromSession(staff), app.id),
+    sends ? listMessageTemplates(actorFromSession(staff)) : Promise.resolve([]),
+  ]);
   const manages = can(staff.appRole, "candidate.manage");
   const moves = can(staff.appRole, "application.move");
   const rates = can(staff.appRole, "rating.set");
@@ -154,7 +161,7 @@ export default async function CandidateProfilePage({
         </div>
       </div>
 
-      {/* E02-UX-31: two columns; below 760px the cards stack Notes, Documents, Details, Other applications, History. */}
+      {/* E02-UX-31: two columns; below 760px the cards stack Messages, Notes, Documents, Details, Other applications, History. */}
       <div className="flex flex-col gap-4 min-[760px]:grid min-[760px]:grid-cols-2 min-[760px]:items-start min-[760px]:gap-5">
         <div className="contents min-[760px]:flex min-[760px]:flex-col min-[760px]:gap-4">
           <div className="order-3 rounded-lg border border-alabaster bg-white p-5" data-testid="details-card">
@@ -205,6 +212,14 @@ export default async function CandidateProfilePage({
           ) : null}
         </div>
         <div className="contents min-[760px]:flex min-[760px]:flex-col min-[760px]:gap-4">
+          <MessagesCard
+            applicationId={app.id}
+            messages={messages}
+            templates={templates}
+            canSend={sends}
+            email={app.person.email}
+            firstName={first}
+          />
           <NotesCard
             applicationId={app.id}
             currentUserId={staff.userId}
