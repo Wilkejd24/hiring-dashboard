@@ -68,6 +68,14 @@ export const message = pgTable(
      * was sent, so such a message is never retried from the row.
      */
     redacted: boolean("redacted").notNull().default(false),
+    /**
+     * Sent to the email service as its idempotency key. The message id on the
+     * first attempt; a retry after a `refused` failure gets `<id>/<attempts>`
+     * (the service may answer the old key with the stored refusal); a retry
+     * after `unreachable` or a stale Sending keeps it, so a lost answer never
+     * delivers twice.
+     */
+    idempotencyKey: text("idempotency_key").notNull(),
     sentBy: uuid("sent_by").references(() => user.id),
     createdAt: utc("created_at").notNull().defaultNow(),
     updatedAt: utc("updated_at").notNull().defaultNow(),
@@ -77,6 +85,7 @@ export const message = pgTable(
     index("message_application_created_idx").on(t.applicationId, t.createdAt),
     check("message_sent_at_when_sent", sql`(${t.status} = 'sent') = (${t.sentAt} is not null)`),
     check("message_attempts_positive", sql`${t.attempts} >= 1`),
+    check("message_failure_when_failed", sql`(${t.status} = 'failed') = (${t.failure} is not null)`),
     check("message_failure_allowed", sql`${t.failure} is null or ${t.failure} in ('refused', 'unreachable')`),
     check("message_subject_length", sql`char_length(${t.subject}) between 1 and 200`),
     check("message_body_length", sql`char_length(${t.body}) between 1 and 10000`),

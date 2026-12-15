@@ -94,6 +94,39 @@ context:
 
 ## Review Triage Log
 
+### Pass 1 (2026-12-15) — lenses: blind-hunter, edge-case-hunter, verification-gap, intent-alignment
+
+Counts: high 2, medium 9, low 10, false 1, rejected low 3, deferred 1. Every patch was re-engaged to the implementer as one batch.
+
+| # | Finding (lens) | Verdict | Route | Evidence / action |
+|---|---|---|---|---|
+| 1 | Every Resend error stored as `refused`; SDK returns `application_error` for network failures, so `unreachable` never happens (blind, edge, vgap) | high | patch | `resend@6.44.0` `fetchRequest` returns `{error}`, never throws. Map only 4xx except 409/429 to refused. |
+| 2 | Reply-To, idempotency key and error mapping never reach a test (vgap, pre-verified) | high | patch | New `tests/integration/email-adapter.test.ts` with a mocked `resend`. |
+| 3 | Retry after a refusal reuses an idempotency key Resend may replay (blind) | medium | patch | Resend docs (read 2026-12-15) don't say whether errors are replayed. New `idempotency_key` column; refused → new key, unreachable/stale → same key. |
+| 4 | Late first attempt can settle a row a retry re-armed (edge, vgap) | medium | patch | `settleMessageTx` matched status only; now also `attempts`; race test added. |
+| 5 | Settle failure after delivery untested; row stays Sending with no explanation (vgap, edge, blind) | medium | patch | Test via mocked history writer; card shows "Not confirmed" for Sending > 10 min. |
+| 6 | System send with over-long text aborts E04's whole transaction on a CHECK (blind, edge) | medium | patch | Validate before any SQL; throw `SystemMessageInputError`. |
+| 7 | Two tabs or a reload send twice (blind) | medium | patch | Client-generated message id; a repeat returns the existing row. |
+| 8 | Template switch overwrites edits; late draft answer wins (blind) | medium | patch | Stale answers ignored; confirm before replacing edits. |
+| 9 | Cancel/Escape during Send allows a second send (edge) | medium | patch | Disabled while sending. |
+| 10 | Retired template accepted by send (blind, edge) | medium | patch | Same active check as draft; test. |
+| 11 | No CHECK ties `failure` to `status` (blind) | medium | patch | CHECK added in 0012. |
+| 12 | Subject may hold line breaks (blind, edge) | low | patch | Refused with a field message. |
+| 13 | Copy errors ("Only the hiring manager", "under 200", "Sent automatically" on failed) (blind) | low | patch | Corrected. |
+| 14 | Textarea has no maxLength (blind) | low | patch | Added. |
+| 15 | Field errors on kind/template show nothing highlighted (edge) | low | patch | Message shown. |
+| 16 | Announce text for a `sending` result (edge) | low | patch | Per-status text. |
+| 17 | Draft failure / "No template" leaves a stale template id (edge) | low | patch | Select reset on failure. |
+| 18 | Whitespace-only lines leave a stray `<br>` (edge) | low | patch | Split regex; unit test. |
+| 19 | Profile loads three lists one after another (blind) | low | patch | `Promise.all`. |
+| 20 | Leaked never-resolving promise in the stale-retry test (blind, vgap) | low | patch | Deferred resolved in-test. |
+| 21 | `senderTx` assumes the user row exists (blind) | false | reject | `withAccess` re-reads the active user row in the same transaction before `run`. |
+| 22 | Kind labels duplicated in `src/hiring/moves.ts` (blind) | low | reject | Lint forbids Hiring → Comms; the copy is five strings; a drift shows in the history card test. |
+| 23 | Braces inside a role title or name make a draft unsendable (blind, edge) | low | reject | Unlikely in church role titles; fix would add escaping complexity. |
+| 24 | Retried message names the original sender on the card and the retrier in history (blind) | low | reject | By design: `sent_by` is the author, history/audit name who acted; documented in README. |
+| 25 | Stale Sending retried after 24 h may deliver twice (edge) | maybe-false | defer | Needs the Worker cut off and no retry for a day; recorded in deferred-work. |
+| 26 | Intent alignment: system-send path, extra kinds and 5.2/5.3 schema reach past the frozen Never list (intent) | — | accept | Added on the coordinator's request for Epic 4 (arch-epic "Contract offered to E04", AD-30); not wired to any caller; nothing sends without a person in this story. |
+
 ## Design Notes
 
 - Settle step (AD-25) runs in its own transaction with `recordAuditEvent` directly (actor = sender): a demotion between create and settle must not leave a delivered message marked Sending.

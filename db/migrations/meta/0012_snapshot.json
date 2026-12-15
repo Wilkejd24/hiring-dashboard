@@ -1,5 +1,5 @@
 {
-  "id": "d96c1a63-d545-4e42-9fbe-e3f8348693d5",
+  "id": "57570700-2a44-43e5-b3c0-aa104856f89c",
   "prevId": "4b42887d-6425-4f69-9336-50dcf6e1a113",
   "version": "7",
   "dialect": "postgresql",
@@ -1718,6 +1718,12 @@
           "notNull": true,
           "default": false
         },
+        "idempotency_key": {
+          "name": "idempotency_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "sent_by": {
           "name": "sent_by",
           "type": "uuid",
@@ -1820,6 +1826,10 @@
         "message_attempts_positive": {
           "name": "message_attempts_positive",
           "value": "\"message\".\"attempts\" >= 1"
+        },
+        "message_failure_when_failed": {
+          "name": "message_failure_when_failed",
+          "value": "(\"message\".\"status\" = 'failed') = (\"message\".\"failure\" is not null)"
         },
         "message_failure_allowed": {
           "name": "message_failure_allowed",
