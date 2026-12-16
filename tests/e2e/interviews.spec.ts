@@ -173,8 +173,10 @@ test("a hiring manager books interviews on Google and by email; the card, the fa
   await expect(card).toContainText(/C[SD]T/);
 
   // Candidate, scheduler and the staff interviewer each get their own file; nobody sees another's address.
-  await expect.poll(async () => (await allEmails()).filter((m) => m.attachments?.length).length).toBe(3);
-  const withFiles = (await allEmails()).filter((m) => m.attachments?.length);
+  // Only this spec's people (other specs share the capture file and may leave calendar files in it).
+  const ours = (m: Captured) => [HM_EMAIL, PAT_EMAIL, "nora.notconnected.e2e@example.org"].includes(m.to);
+  await expect.poll(async () => (await allEmails()).filter((m) => m.attachments?.length && ours(m)).length).toBe(3);
+  const withFiles = (await allEmails()).filter((m) => m.attachments?.length && ours(m));
   expect(withFiles.map((m) => m.to).sort()).toEqual([HM_EMAIL, PAT_EMAIL, "nora.notconnected.e2e@example.org"].sort());
   const everyone = [HM_EMAIL, PAT_EMAIL, "nora.notconnected.e2e@example.org"];
   for (const mail of withFiles) {
