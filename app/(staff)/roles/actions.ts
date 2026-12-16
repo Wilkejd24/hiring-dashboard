@@ -136,6 +136,9 @@ export async function updateRolePublicAction(
     updateRolePublic(who, roleId, {
       publicDescription: text(formData, "publicDescription") ?? "",
       takesApplications: checked(formData, "takesApplications"),
+      department: text(formData, "department") ?? "",
+      location: text(formData, "location") ?? "",
+      employmentType: text(formData, "employmentType") ?? "",
     }),
   );
   if (result.ok) revalidateHiring();

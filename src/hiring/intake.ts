@@ -4,7 +4,7 @@ import type { Tx } from "@/src/platform/db";
 import { addCandidateTx, type AddedCandidate } from "./candidates";
 import { attachDocumentTx, type StoredFile } from "./documents";
 import type { IntakeFormInput } from "./intake-form";
-import { isListed } from "./model";
+import { employmentTypeLabel, isListed, type EmploymentType } from "./model";
 import { currentVersionTx, roleIdSchema } from "./roles";
 import { formQuestionsOf, type FormQuestion } from "./setup-definition";
 import { recordResultsTx } from "./assessment-results";
@@ -33,18 +33,43 @@ export const ATTEMPT_RETENTION_MS = 2 * 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
-export type PublicRole = { id: string; title: string; publicDescription: string };
+export type PublicRole = {
+  id: string;
+  title: string;
+  publicDescription: string;
+  /** E11-REQ-05: optional listing fields; null when not set. */
+  department: string | null;
+  location: string | null;
+  employmentType: EmploymentType | null;
+};
 
 const publicColumns = {
   id: schema.role.id,
   title: schema.role.title,
   publicDescription: schema.role.publicDescription,
+  department: schema.role.department,
+  location: schema.role.location,
+  employmentType: schema.role.employmentType,
   status: schema.role.status,
   takesApplications: schema.role.takesApplications,
 };
 
-function toPublic(r: { id: string; title: string; publicDescription: string | null }): PublicRole {
-  return { id: r.id, title: r.title, publicDescription: r.publicDescription ?? "" };
+function toPublic(r: {
+  id: string;
+  title: string;
+  publicDescription: string | null;
+  department: string | null;
+  location: string | null;
+  employmentType: string | null;
+}): PublicRole {
+  return {
+    id: r.id,
+    title: r.title,
+    publicDescription: r.publicDescription ?? "",
+    department: r.department,
+    location: r.location,
+    employmentType: employmentTypeLabel(r.employmentType) ? (r.employmentType as EmploymentType) : null,
+  };
 }
 
 /** E04-REQ-02: roles that are Open with "Take applications online" on, by title. */

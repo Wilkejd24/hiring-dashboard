@@ -2,7 +2,7 @@ import { actorFromSession, isAccessRefused } from "@/src/access";
 import { listMessageTemplates } from "@/src/access/messages";
 import { getRole, ROLE_NOT_FOUND, type RolePage } from "@/src/access/roles";
 import Link from "next/link";
-import { isListed, roleStatusLabel } from "@/src/hiring/model";
+import { employmentTypeLabel, isListed, roleStatusLabel } from "@/src/hiring/model";
 import { formQuestionsOf, stepsOf } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
@@ -173,12 +173,26 @@ export default async function RoleSetupPage({
                   </p>
                   {editable ? (
                     <OnlineApplicationsForm
-                      role={{ id: role.id, publicDescription: role.publicDescription, takesApplications: role.takesApplications }}
+                      role={{
+                        id: role.id,
+                        publicDescription: role.publicDescription,
+                        takesApplications: role.takesApplications,
+                        department: role.department,
+                        location: role.location,
+                        employmentType: role.employmentType,
+                      }}
+                      suggestions={page.listingSuggestions}
                     />
                   ) : (
                     <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-base" data-testid="online-applications-readonly">
                       <dt className="eyebrow">Take applications online</dt>
                       <dd>{role.takesApplications ? "Yes" : "No"}</dd>
+                      <dt className="eyebrow">Department or ministry area</dt>
+                      <dd>{role.department ?? <span className="text-text-muted">Not set</span>}</dd>
+                      <dt className="eyebrow">Location</dt>
+                      <dd>{role.location ?? <span className="text-text-muted">Not set</span>}</dd>
+                      <dt className="eyebrow">Employment type</dt>
+                      <dd>{employmentTypeLabel(role.employmentType) ?? <span className="text-text-muted">Not set</span>}</dd>
                       <dt className="eyebrow">Public description</dt>
                       <dd className="whitespace-pre-wrap break-words">{role.publicDescription ?? <span className="text-text-muted">None</span>}</dd>
                     </dl>
