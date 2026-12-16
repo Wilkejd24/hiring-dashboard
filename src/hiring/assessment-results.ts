@@ -142,7 +142,7 @@ export type ResultView = {
   supersededAt: Date | null;
   recordedByName: string | null;
   /** The result file, while it is not removed from the profile. */
-  document: { id: string; fileName: string } | null;
+  document: { id: string; fileName: string; mediaType: string; sizeBytes: number } | null;
 };
 
 /** Every result of the application, newest first (live and superseded). */
@@ -160,6 +160,8 @@ export async function resultsOfApplicationTx(tx: Tx, applicationId: string): Pro
       recordedByName: user.name,
       documentId: document.id,
       fileName: document.fileName,
+      mediaType: document.mediaType,
+      sizeBytes: document.sizeBytes,
       removedAt: document.removedAt,
     })
     .from(schema.assessmentResult)
@@ -167,9 +169,9 @@ export async function resultsOfApplicationTx(tx: Tx, applicationId: string): Pro
     .leftJoin(document, eq(document.id, schema.assessmentResult.documentId))
     .where(eq(schema.assessmentResult.applicationId, applicationId))
     .orderBy(desc(schema.assessmentResult.recordedAt), desc(schema.assessmentResult.id));
-  return rows.map(({ documentId, fileName, removedAt, ...r }) => ({
+  return rows.map(({ documentId, fileName, mediaType, sizeBytes, removedAt, ...r }) => ({
     ...r,
-    document: documentId && fileName && !removedAt ? { id: documentId, fileName } : null,
+    document: documentId && fileName && mediaType && sizeBytes !== null && !removedAt ? { id: documentId, fileName, mediaType, sizeBytes } : null,
   }));
 }
 
