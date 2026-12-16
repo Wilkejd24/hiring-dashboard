@@ -1,3 +1,4 @@
+import { phoneLine } from "@/src/comms/interview-emails";
 import { Chip } from "@/app/ui/chip";
 import { Card } from "@/app/ui/card";
 import type { InterviewsView } from "@/src/access/interviews";
@@ -65,7 +66,7 @@ function whereOf(i: InterviewItem) {
         <span>Google Meet · Meet link coming</span>
       );
     case "phone":
-      return <span>Phone: {i.place}</span>;
+      return <span>{phoneLine(i.place)}</span>;
     case "video":
       return i.place ? (
         <a href={i.place} target="_blank" rel="noopener noreferrer" className="font-semibold text-accent underline underline-offset-4">
@@ -92,7 +93,7 @@ export function InterviewsCard({ view, offerActions = null }: { view: Interviews
           return (
             <li key={i.id} className="flex flex-col gap-1 border-b border-divider pb-3 last:border-b-0 last:pb-0" data-testid="interview-row">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="m-0 text-base font-semibold">{i.typeName ? `${i.title} · ${i.typeName}` : i.title}</p>
+                <p className="m-0 text-base font-semibold">{i.typeName ? `${i.title} · ${i.typeName}, ${i.lengthMinutes} min` : `${i.title} · ${i.lengthMinutes} min`}</p>
                 <Chip variant={status.variant} data-testid="interview-status">
                   {status.label}
                 </Chip>

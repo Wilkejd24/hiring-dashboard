@@ -1,3 +1,4 @@
+import { phoneLine } from "@/src/comms/interview-emails";
 import Link from "next/link";
 import { Card } from "@/app/ui/card";
 import { churchDate } from "@/src/core/church-date";
@@ -22,7 +23,7 @@ function whereOf(i: InterviewThisWeek): string {
     case "meet":
       return "Google Meet";
     case "phone":
-      return `Phone${i.place ? `: ${i.place}` : ""}`;
+      return phoneLine(i.place) || "Phone";
     case "video":
       return "Video call";
     default:
@@ -49,7 +50,7 @@ export function InterviewsWeekCard({ rows, now }: { rows: InterviewThisWeek[]; n
                   {i.name}
                 </Link>
                 <span className="text-[13px] text-text-muted">
-                  {i.typeName && i.typeName !== i.title ? `${i.typeName} · ` : ""}{i.title} · {i.roleTitle}
+                  {i.typeName ? `${i.typeName} · ` : ""}{i.lengthMinutes} min · {i.title} · {i.roleTitle}
                 </span>
                 <span className="text-[13px] text-text-muted">{whereOf(i)}</span>
               </div>

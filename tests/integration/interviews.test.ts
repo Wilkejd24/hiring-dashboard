@@ -309,6 +309,23 @@ describe("interview types (story 14.2)", () => {
   });
 });
 
+describe("where it happens", () => {
+  it("a phone interview says we'll call the number, in the email and the Google event", async () => {
+    const { hm, sam } = await world();
+    const result = await bookInterview(hm, sam, form({ typeId: "phone", placeKind: "phone", place: "630-555-0142" }));
+    expect(result.ok, JSON.stringify(result)).toBe(true);
+    await flush();
+    expect((await emails())[0].text).toContain("We'll call you at 630-555-0142");
+    const event = (await readFakeState()).calls.find((c) => c.method === "POST" && c.path.endsWith("/events"))!;
+    expect((event.body as { location?: string }).location).toBe("We'll call you at 630-555-0142");
+  });
+
+  it("an in-person interview needs an address", async () => {
+    const { hm, sam } = await world();
+    expect(await bookInterview(hm, sam, form({ typeId: "in_person", placeKind: "in_person", place: "  " }))).toMatchObject({ ok: false, error: { fields: { place: expect.any(String) } } });
+  });
+});
+
 describe("book, `.ics` path (E14-REQ-16)", () => {
   it("not connected: the candidate and each staff interviewer get their own file; UID and SEQUENCE agree; one ATTENDEE each", async () => {
     const { hm, pat, lee, sam } = await world({ connected: false });

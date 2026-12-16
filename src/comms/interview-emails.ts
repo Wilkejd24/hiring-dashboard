@@ -28,13 +28,19 @@ export function interviewSummary(f: Pick<InterviewFacts, "title" | "candidateNam
   return oneLine(`${f.title}: ${f.candidateName} (${f.roleTitle})`);
 }
 
+/** A phone interview's place: the number as "We'll call you at <number>". Older free-text places show as typed. */
+export function phoneLine(place: string | null): string {
+  const text = (place ?? "").trim();
+  return /^[+(\d]/.test(text) ? `We'll call you at ${text}` : text;
+}
+
 /** Where the interview is, in one line. A Meet interview without its link yet says the invite carries it. */
 export function placeLine(f: Pick<InterviewFacts, "placeKind" | "place" | "meetUrl">): string {
   switch (f.placeKind) {
     case "meet":
       return f.meetUrl ? `Google Meet: ${f.meetUrl}` : "Google Meet (the link is in your calendar invite, or we'll email it to you)";
     case "phone":
-      return `Phone: ${f.place ?? ""}`.trim();
+      return phoneLine(f.place);
     case "video":
       return `Video call: ${f.place ?? ""}`.trim();
     default:
@@ -45,6 +51,7 @@ export function placeLine(f: Pick<InterviewFacts, "placeKind" | "place" | "meetU
 /** The `LOCATION` of an event or `.ics`: the Meet link, the address, the phone details or the video link. */
 export function locationText(f: Pick<InterviewFacts, "placeKind" | "place" | "meetUrl">): string | null {
   if (f.placeKind === "meet") return f.meetUrl;
+  if (f.placeKind === "phone") return phoneLine(f.place) || null;
   return f.place;
 }
 
@@ -81,7 +88,7 @@ export function candidateInterviewEmail(i: CandidateEmailInput): { subject: stri
     "",
     `Your interview for ${i.roleTitle} is booked.`,
     "",
-    ...(i.typeName ? [`Interview: ${i.typeName}`] : []),
+    ...(i.typeName ? [`Interview: ${i.typeName}, ${i.lengthMinutes} minutes`] : []),
     `When: ${formatChurchWhen(i.startsAt)} (${i.lengthMinutes} minutes)`,
     `Where: ${placeLine(i)}`,
   ];
@@ -99,6 +106,8 @@ export type OfferEmailInput = {
   firstName: string;
   roleTitle: string;
   title: string;
+  /** The interview type (Phone, Video or In person), or null. */
+  typeName?: string | null;
   lengthMinutes: number;
   placeKind: InterviewFacts["placeKind"];
   place: string | null;
@@ -121,7 +130,8 @@ export function offerInterviewEmail(i: OfferEmailInput): { subject: string; body
   } else {
     lines.push(`You'll see every open time over the next ${i.windowDays} days, in your own time zone and in Central Time.`);
   }
-  lines.push("", `Where: ${placeLine({ placeKind: i.placeKind, place: i.place, meetUrl: null })}`);
+  if (i.typeName) lines.push("", `Interview: ${i.typeName}, ${i.lengthMinutes} minutes`);
+  lines.push(i.typeName ? "" : "", `Where: ${placeLine({ placeKind: i.placeKind, place: i.place, meetUrl: null })}`);
   if (i.note) lines.push("", `A note from ${i.schedulerFirstName}:`, i.note);
   lines.push("", "Pick your time here:", "", i.url, "", "This link is personal. Don't forward it.", "", "If none of the times work, say so on that page and we'll send new ones.");
   return { subject: "Pick a time for your interview", body: lines.join("\n") };
@@ -194,7 +204,7 @@ export function staffInterviewEmail(i: StaffEmailInput): { subject: string; body
     "",
     `Candidate: ${i.candidateName}`,
     `Role: ${i.roleTitle}`,
-    ...(i.typeName ? [`Interview: ${i.typeName}`] : []),
+    ...(i.typeName ? [`Interview: ${i.typeName}, ${i.lengthMinutes} minutes`] : []),
     `When: ${formatChurchWhen(i.startsAt)} (${i.lengthMinutes} minutes)`,
     `Where: ${placeLine(i)}`,
   ];

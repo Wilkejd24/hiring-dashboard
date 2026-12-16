@@ -1,3 +1,4 @@
+import { phoneLine } from "@/src/comms/interview-emails";
 import type { ApplicantInterview } from "@/src/access/applicant";
 import { button } from "@/app/ui/styles";
 import { CHURCH_TIME_ZONE } from "../../(staff)/format";
@@ -35,7 +36,7 @@ function Where({ i }: { i: ApplicantInterview }) {
         </a>
       ) : null;
     case "phone":
-      return i.place ? <p className="m-0 whitespace-pre-wrap break-words">Phone: {i.place}</p> : null;
+      return i.place ? <p className="m-0 whitespace-pre-wrap break-words">{phoneLine(i.place)}</p> : null;
     default:
       return i.place ? (
         <p className="m-0 break-words">
@@ -72,7 +73,7 @@ export function ApplicantInterviews({ interviews }: { interviews: ApplicantInter
               ) : null}
             </div>
             <div className="mt-2 flex flex-col gap-1">
-              {i.typeName && i.typeName !== i.title ? <p className="m-0 text-sm text-text-muted">{i.typeName}</p> : null}
+              {i.typeName ? <p className="m-0 text-sm text-text-muted" data-testid="applicant-interview-type">{i.typeName} interview · {i.lengthMinutes} minutes</p> : null}
               <p className="m-0 break-words text-lg font-semibold">{i.title}</p>
               <p className={`m-0 tabular-nums ${cancelled ? "line-through" : ""}`} data-testid="applicant-interview-when">
                 <time dateTime={i.startsAt.toISOString()}>{churchTimeText(i.startsAt)}</time>

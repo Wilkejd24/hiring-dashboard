@@ -140,11 +140,11 @@ export async function offerInterview(actor: Actor | null, applicationId: string,
         await tx.insert(interviewInterviewer).values(interviewerIds.map((userId) => ({ interviewId: interviewId!, userId, createdAt: at })));
         await replaceSlotsTx(tx, interviewId, input.offerMode === "slots" ? input.slots : [], uuidv7, at);
 
-        const subject = offerInterviewEmail({ ...emailFacts(input, context.roleTitle, context.personName, scheduler?.name ?? a.name), url: "" }).subject;
+        const subject = offerInterviewEmail({ ...emailFacts(input, context.roleTitle, context.personName, scheduler?.name ?? a.name, typeName), url: "" }).subject;
         const linked = await emailLinkTx(tx, { applicationId, roleTitle: context.roleTitle }, "interview", {
           kind: "interview",
           subject,
-          body: (url) => offerInterviewEmail({ ...emailFacts(input, context.roleTitle, context.personName, scheduler?.name ?? a.name), url }).body,
+          body: (url) => offerInterviewEmail({ ...emailFacts(input, context.roleTitle, context.personName, scheduler?.name ?? a.name, typeName), url }).body,
           actor: "system",
           replyTo: scheduler?.email ?? a.email,
         });
@@ -170,8 +170,9 @@ export async function offerInterview(actor: Actor | null, applicationId: string,
   }
 }
 
-function emailFacts(input: OfferInput, roleTitle: string, personName: string, schedulerName: string) {
+function emailFacts(input: OfferInput, roleTitle: string, personName: string, schedulerName: string, typeName: string | null) {
   return {
+    typeName,
     firstName: firstWord(personName),
     roleTitle,
     title: input.title,

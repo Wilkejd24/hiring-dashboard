@@ -126,6 +126,8 @@ export type ScheduleData = {
   /** The busy blocks over the lookahead window, or null when Google couldn't be read. */
   busy: { start: string; end: string }[] | null;
   staff: { id: string; name: string }[];
+  /** The candidate's phone, to prefill a phone interview. */
+  candidatePhone: string | null;
 };
 
 /** What the Schedule interview dialog needs when it opens. Reads free/busy while the calendar is connected. */
@@ -138,6 +140,7 @@ export async function loadScheduleData(actor: Actor | null, applicationId: strin
   const calendar = await calendarStateTx(db);
   const settings = await db.transaction((tx) => readSchedulingSettingsTx(tx));
   const staff = await db.transaction((tx) => activeStaffTx(tx));
+  const context = await db.transaction((tx) => interviewContextTx(tx, applicationId));
   let busy: ScheduleData["busy"] = null;
   let reconnectNeeded = calendar.reconnectNeeded;
   let connected = calendar.connected;
@@ -164,6 +167,7 @@ export async function loadScheduleData(actor: Actor | null, applicationId: strin
     settings,
     busy,
     staff: staff.map((s) => ({ id: s.id, name: s.name })),
+    candidatePhone: context?.phone ?? null,
   });
 }
 
@@ -289,7 +293,7 @@ export async function bookInterview(actor: Actor | null, applicationId: string, 
               id: googleEventId,
               summary: interviewSummary(facts),
               description: eventDescription(facts, base),
-              location: input.placeKind === "meet" ? null : input.place,
+              location: locationText({ placeKind: input.placeKind, place: input.place, meetUrl: null }),
               start: input.startsAt,
               end: endsAt,
               attendees: [context.email, ...interviewers.filter((s) => s.id !== ownerId).map((s) => s.email)],
@@ -703,7 +707,7 @@ export async function changeInterview(actor: Actor | null, interviewId: string, 
             const patched = await patchEvent(row.googleEventId, {
               summary: interviewSummary(facts),
               description: eventDescription(facts, baseUrl),
-              location: input.placeKind === "meet" ? null : input.place,
+              location: locationText({ placeKind: input.placeKind, place: input.place, meetUrl: null }),
               start: input.startsAt,
               end: endsAt,
               attendees: [context.email, ...everyone.filter((s) => s.id !== ownerId).map((s) => s.email)].filter((e): e is string => Boolean(e)),
