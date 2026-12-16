@@ -30,6 +30,7 @@ import {
   Plus as LucidePlus,
   Search as LucideSearch,
   Settings as LucideSettings,
+  Share2 as LucideShare2,
   Star as LucideStar,
   TriangleAlert as LucideTriangleAlert,
   type LucideProps,
@@ -72,5 +73,6 @@ export const Phone = make(LucidePhone, "Phone");
 export const Plus = make(LucidePlus, "Plus");
 export const Search = make(LucideSearch, "Search");
 export const Settings = make(LucideSettings, "Settings");
+export const Share2 = make(LucideShare2, "Share2");
 export const Star = make(LucideStar, "Star");
 export const TriangleAlert = make(LucideTriangleAlert, "TriangleAlert");

@@ -73,7 +73,7 @@ export function RoleHeader({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {isListed(role) ? <PostingActions roleId={role.id} /> : null}
+          {isListed(role) ? <PostingActions roleId={role.id} title={role.title} /> : null}
           <RoleStatusMenu roleId={role.id} title={role.title} status={role.status} openCount={role.openCount} canChangeStatus={manages} links={links} />
         </div>
       </div>

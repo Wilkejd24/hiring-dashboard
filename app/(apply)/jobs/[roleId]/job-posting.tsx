@@ -7,6 +7,7 @@ import { ChevronLeft, Clock, MapPin } from "@/app/ui/icons";
 import { button } from "@/app/ui/styles";
 import { ApplyForm } from "./apply-form";
 import { ApplyLink } from "./apply-link";
+import { ShareJob } from "./share-job";
 import { StickyApply } from "./sticky-apply";
 
 /**
@@ -45,6 +46,7 @@ export function JobPosting({ job, preview = false }: { job: PublicRoleDetail; pr
         ) : null}
         <div className="mt-2 min-[760px]:hidden">
           <ApplyLink id="apply-top" targetId="apply-form" className={applyButton} />
+          {preview ? null : <ShareJob roleId={job.id} title={job.title} className="mt-2" />}
         </div>
       </div>
 
@@ -130,6 +132,7 @@ export function JobPosting({ job, preview = false }: { job: PublicRoleDetail; pr
 
         <aside aria-label="Job summary" className={`${card} hidden min-[760px]:sticky min-[760px]:top-6 min-[760px]:block`} data-testid="job-summary">
           <ApplyLink targetId="apply-form" className={applyButton} />
+          {preview ? null : <ShareJob roleId={job.id} title={job.title} className="mt-2" />}
           {job.department || job.location || type ? (
             <dl className="mt-4 grid gap-3 text-sm">
               {job.department ? (

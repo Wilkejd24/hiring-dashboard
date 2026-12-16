@@ -51,6 +51,20 @@ describe("E01-REQ-16 / INV-3 not indexed", () => {
   });
 });
 
+describe("static files (Cloudflare _headers)", () => {
+  it("noindexes every static file except the church logo", async () => {
+    const text = await readFile("public/_headers", "utf8");
+    const blocks = text.split(/\n(?=\S)/).filter((b) => !b.startsWith("#"));
+    const all = blocks.find((b) => b.startsWith("/*"))!;
+    expect(all).toContain("X-Robots-Tag: noindex, nofollow");
+    const logo = blocks.find((b) => b.startsWith("/church-logo.png"))!;
+    expect(logo.split("\n").map((l) => l.trim())).toContain("! X-Robots-Tag");
+    expect(blocks.filter((b) => b.includes("! X-Robots-Tag"))).toHaveLength(1);
+    // Cloudflare applies rules in file order: the detach must come after the rule that adds the header.
+    expect(blocks.indexOf(logo)).toBeGreaterThan(blocks.indexOf(all));
+  });
+});
+
 describe("E01-REQ-15 launch check setting", () => {
   it.each([
     ["unset", undefined, false],
