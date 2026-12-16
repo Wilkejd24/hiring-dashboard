@@ -149,7 +149,7 @@ test("the hiring manager connects, sets hours, reconnects; only the connector or
   await expect(hm.getByTestId("calendar-status")).toContainText(`Connected as ${FAKE_EMAIL} by Hannah Calendar since`);
   await expect(connection.getByRole("button", { name: "Connect Google Calendar" })).toHaveCount(0);
   await expect(connection.getByRole("button", { name: "Disconnect", exact: true })).toBeVisible();
-  const stored = await pool.query(`SELECT google_email, status, status = 'connected' AS ok, position('fake-refresh' in convert_from(refresh_token_sealed, 'LATIN1')) AS found FROM calendar_connection`);
+  const stored = await pool.query(`SELECT google_email, status, status = 'connected' AS ok, position('fake-refresh'::bytea in refresh_token_sealed) AS found FROM calendar_connection`);
   expect(stored.rows).toEqual([{ google_email: FAKE_EMAIL, status: "connected", ok: true, found: 0 }]);
   await expectNoSeriousA11yIssues(hm);
 
