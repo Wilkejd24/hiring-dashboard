@@ -65,16 +65,16 @@ export function ReviewStep({
 
   return (
     <div data-testid="review-step">
-      <ul className="flex flex-col divide-y divide-alabaster rounded-md border border-alabaster" data-testid="review-summary">
+      <ul className="flex flex-col divide-y divide-divider rounded-(--radius-lg) border border-border" data-testid="review-summary">
         {steps.map((s) => (
-          <li key={s.n} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-3 py-2.5">
+          <li key={s.n} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-4 py-3">
             <div className="min-w-0">
-              <p className="m-0 text-base font-semibold">
+              <p className="m-0 text-sm font-semibold">
                 {s.n} · {s.name}
               </p>
-              <p className="m-0 break-words text-sm text-[#6d6a66]">{s.summary}</p>
+              <p className="m-0 break-words text-sm text-text-muted">{s.summary}</p>
             </div>
-            <Link href={stepHref(roleId, s.n)} className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4" aria-label={`Edit ${s.name}`}>
+            <Link href={stepHref(roleId, s.n)} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4" aria-label={`Edit ${s.name}`}>
               Edit
             </Link>
           </li>
@@ -84,9 +84,9 @@ export function ReviewStep({
       <p className="mt-4 flex flex-wrap items-center gap-2 text-base" data-testid="review-status">
         <RoleStatusBadge status={status} />
         {openedOn ? (
-          <span className="text-sm text-[#6d6a66]">Opened {openedOn}</span>
+          <span className="text-sm text-text-muted">Opened {openedOn}</span>
         ) : (
-          <span className="text-sm text-[#6d6a66]">This role is a Draft. Opening it saves its stages as setup version 1.</span>
+          <span className="text-sm text-text-muted">This role is a Draft. Opening it saves its stages as setup version 1.</span>
         )}
       </p>
 
@@ -96,7 +96,7 @@ export function ReviewStep({
             {blocked.map((s) => (
               <p key={s.n} className="m-0">
                 <b>{s.name} isn&apos;t finished.</b> {s.missing}{" "}
-                <Link href={stepHref(roleId, s.n)} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+                <Link href={stepHref(roleId, s.n)} className="inline-flex min-h-11 items-center font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
                   Go to {s.name}
                 </Link>
               </p>

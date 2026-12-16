@@ -207,7 +207,7 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
   // Esc mid-drag returns the order at drag start; nothing is saved.
   await mouseDragTo(admin, 1, 2, 0.8);
   await expect.poll(() => order(admin)).toEqual(["Committee review", "Interview", ...afterMouse.slice(2)]);
-  await expect(admin.getByTestId("stage-row").nth(1)).toHaveClass(/bg-porcelain/);
+  await expect(admin.getByTestId("stage-row").nth(1)).toHaveClass(/bg-accent-soft/);
   await admin.keyboard.press("Escape");
   await expect.poll(() => order(admin)).toEqual(afterMouse);
   await admin.mouse.up();
@@ -293,11 +293,10 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
   await expect(ups.nth(1)).toBeEnabled();
   await expect(downs.first()).toBeEnabled();
 
-  // Icon button (stage ↑ ↓ ✕): Alabaster background and Charcoal border on hover; disabled: not-allowed, no change.
+  // Icon button (stage ↑ ↓ ✕): surface-sunken background on hover; disabled: not-allowed, no change.
   const icon = await restAndHover(admin, downs.first());
   expect(icon.rest.cursor).toBe("pointer");
-  expect(icon.hover["background-color"]).toBe(ALABASTER);
-  expect(icon.hover["border-top-color"]).toBe(CHARCOAL);
+  expect(icon.hover["background-color"]).toBe("rgb(239, 237, 234)");
   const disabledIcon = await restAndHover(admin, ups.first());
   expect(disabledIcon.rest.cursor).toBe("not-allowed");
   expect(changed(disabledIcon.rest, disabledIcon.hover)).toEqual([]);

@@ -64,7 +64,7 @@ export default async function CommitteeLinkTab({
           openNew={(Array.isArray(search.new) ? search.new[0] : search.new) === "1"}
         />
       ) : (
-        <p className="rounded-lg border border-alabaster bg-white px-4 py-6 text-base">Open the role to share candidates with the committee.</p>
+        <p className="rounded-(--radius-lg) border border-border bg-surface px-5 py-6 text-sm shadow-card">Open the role to share candidates with the committee.</p>
       )}
       <SavedMessage />
     </section>

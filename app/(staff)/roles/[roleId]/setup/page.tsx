@@ -91,13 +91,13 @@ export default async function RoleSetupPage({
   ];
 
   const holdCard = roleHold ? (
-          <div className="rounded-lg border border-alabaster p-4" data-testid="role-records">
+          <div className="rounded-(--radius-lg) border border-border bg-surface-subtle p-4" data-testid="role-records">
             <h4 className="mb-1">Records</h4>
             {roleHold.hold ? (
               <>
                 <p className="text-base" data-testid="role-hold-status">
                   <b>On legal hold</b>
-                  <span className="text-sm text-[#6d6a66]">
+                  <span className="text-sm text-text-muted">
                     {" "}
                     · placed {formatDay(roleHold.hold.placedAt)} by {roleHold.hold.placedByName}
                   </span>
@@ -105,19 +105,19 @@ export default async function RoleSetupPage({
                 <p className="mt-1 whitespace-pre-wrap break-words text-sm" data-testid="role-hold-reason">
                   {roleHold.hold.reason}
                 </p>
-                <p className="mt-1 text-sm text-[#6d6a66]">No application in this role is purged while the hold is on.</p>
+                <p className="mt-1 text-sm text-text-muted">No application in this role is purged while the hold is on.</p>
                 <div className="mt-3">
                   <ReleaseHoldButton holdId={roleHold.hold.id} label="Release role hold…" />
                 </div>
               </>
             ) : (
               <>
-                <p className="text-sm text-[#6d6a66]">
+                <p className="text-sm text-text-muted">
                   A legal hold on the role keeps every application in it from being purged, until it is released.
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <PlaceHoldButton scope="role" targetId={role.id} targetName={role.title} />
-                  <Link href="/settings/records" className="text-sm font-semibold underline underline-offset-4">
+                  <Link href="/settings/records" className="text-sm font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
                     All records
                   </Link>
                 </div>
@@ -134,7 +134,7 @@ export default async function RoleSetupPage({
       <RoleHeader role={role} tab="setup" manages={manages} decisionReadout={page.decisionReadout} sends={can(staff.appRole, "message.send")} />
       <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-4 min-[1100px]:grid-cols-[16rem_minmax(0,1fr)] min-[1100px]:items-start">
         <StepList roleId={role.id} current={step} done={done} />
-        <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="setup-step" data-step={step}>
+        <div className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card max-[759px]:p-4" data-testid="setup-step" data-step={step}>
           <h4 className="mb-3 outline-none" tabIndex={-1}>
             {current.name}
           </h4>
@@ -160,7 +160,7 @@ export default async function RoleSetupPage({
                     {isListed(role) ? (
                       <>
                         Listed on the{" "}
-                        <Link href={`/jobs/${role.id}`} className="font-semibold underline underline-offset-4">
+                        <Link href={`/jobs/${role.id}`} className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
                           public jobs page
                         </Link>
                         . New applications come in as Applied.
@@ -180,17 +180,17 @@ export default async function RoleSetupPage({
                       <dt className="eyebrow">Take applications online</dt>
                       <dd>{role.takesApplications ? "Yes" : "No"}</dd>
                       <dt className="eyebrow">Public description</dt>
-                      <dd className="whitespace-pre-wrap break-words">{role.publicDescription ?? <span className="text-[#6d6a66]">None</span>}</dd>
+                      <dd className="whitespace-pre-wrap break-words">{role.publicDescription ?? <span className="text-text-muted">None</span>}</dd>
                     </dl>
                   )}
                   <p className="mt-3 text-sm">
-                    <Link href={`/jobs/${role.id}`} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4" data-testid="preview-job-page">
+                    <Link href={`/jobs/${role.id}`} target="_blank" rel="noreferrer" className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4" data-testid="preview-job-page">
                       Preview the public job page
                     </Link>
-                    <span className="text-[#6d6a66]"> (it shows applicants the page once the role is Open and takes applications)</span>
+                    <span className="text-text-muted"> (it shows applicants the page once the role is Open and takes applications)</span>
                   </p>
                 </div>
-                <hr className="border-alabaster" />
+                <hr className="border-border" />
                 <StepsEditor
                   part="questions"
                   roleId={role.id}

@@ -30,20 +30,20 @@ export default async function ImportCandidatesPage({ params }: { params: Promise
   return (
     <section className="flex flex-col gap-4">
       <p className="eyebrow">
-        <Link href="/roles" className="underline underline-offset-4">
+        <Link href="/roles" className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
           Roles
         </Link>{" "}
         ›{" "}
-        <Link href={`/roles/${role.id}`} className="underline underline-offset-4">
+        <Link href={`/roles/${role.id}`} className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
           {role.title}
         </Link>{" "}
         ›
       </p>
       <h1 className="text-3xl">Import candidates</h1>
       {role.status === "draft" ? (
-        <p className="rounded-lg border border-alabaster bg-white px-4 py-6 text-base" data-testid="import-draft-notice">
+        <p className="rounded-(--radius-lg) border border-border bg-surface px-5 py-6 text-sm shadow-card" data-testid="import-draft-notice">
           Open the role to import candidates.{" "}
-          <Link href={`/roles/${role.id}/setup`} className="font-semibold underline underline-offset-4">
+          <Link href={`/roles/${role.id}/setup`} className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
             Go to Setup
           </Link>
         </p>

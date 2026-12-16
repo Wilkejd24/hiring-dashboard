@@ -67,7 +67,7 @@ export function OnlineApplicationsForm({
         aria-describedby={fields.publicDescription ? "role-public-description-error" : "role-public-description-hint"}
         className={inputClass}
       />
-      <p id="role-public-description-hint" className="mt-1 text-sm text-[#6d6a66]">
+      <p id="role-public-description-hint" className="mt-1 text-sm text-text-muted">
         Plain text; line breaks are kept. Anyone can read it on the jobs page.
       </p>
       <FieldError id="role-public-description-error" message={fields.publicDescription} />
