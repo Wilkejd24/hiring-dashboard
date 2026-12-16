@@ -1,6 +1,6 @@
 ---
 ticket: story-not-yet-opened
-status: in-review
+status: built
 route: oneshot
 route_source: auto
 risk: low

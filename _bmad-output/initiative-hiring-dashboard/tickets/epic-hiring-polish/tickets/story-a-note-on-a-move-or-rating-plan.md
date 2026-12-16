@@ -1,6 +1,6 @@
 ---
 ticket: story-a-note-on-a-move-or-rating
-status: in-review
+status: built
 route: oneshot
 route_source: auto
 risk: low
