@@ -37,7 +37,17 @@ export const OFFER_NO_EMAIL = "This candidate has no email address, so times can
 export const OFFER_GONE = "Those times were already picked or withdrawn. Reload the page.";
 export const OPEN_NEEDS_CALENDAR = "Any of my open times needs the connected calendar.";
 
-export type Offered = { interviewId: string; applicationId: string; offerMode: OfferMode; slotCount: number; windowDays: number | null };
+export type DeliveredBy = "email" | "staff";
+export type Offered = {
+  interviewId: string;
+  applicationId: string;
+  offerMode: OfferMode;
+  slotCount: number;
+  windowDays: number | null;
+  deliveredBy: DeliveredBy;
+  /** Only when staff deliver it themselves: the personal link and role title, returned once to the signed-in staff member. */
+  link?: { url: string; roleTitle: string };
+};
 
 /**
  * E14-REQ-40, 41, 45: offers times and emails the candidate "Pick a time for your interview" with
@@ -55,14 +65,15 @@ export async function offerInterview(actor: Actor | null, applicationId: string,
   const parsed = parseOfferInput(raw, now, settings);
   if (!parsed.ok) return fail("invalid_input", "Check the highlighted fields.", parsed.errors);
   const input = parsed.value;
+  const deliveredBy: DeliveredBy = raw && typeof raw === "object" && (raw as Record<string, unknown>).deliveredBy === "staff" ? "staff" : "email";
   try {
-    const result = await withAccess<(Offered & { queued: NonNullable<Awaited<ReturnType<typeof queueSystemMessageTx>>> }) | null>(
+    const result = await withAccess<(Offered & { queued: Awaited<ReturnType<typeof queueSystemMessageTx>> | null }) | null>(
       actor,
       {
         permission: "message.send",
         action: OFFER_ACTION,
         record: { type: "interview", id: (r) => r.interviewId },
-        details: (r) => ({ applicationId, offerMode: r.offerMode, slotCount: r.slotCount, ...(r.windowDays ? { windowDays: r.windowDays } : {}) }),
+        details: (r) => ({ applicationId, offerMode: r.offerMode, slotCount: r.slotCount, delivered_by: r.deliveredBy, ...(r.windowDays ? { windowDays: r.windowDays } : {}) }),
       },
       async (tx, a) => {
         await assertNotArchivedTx(tx, applicationId);
@@ -141,6 +152,29 @@ export async function offerInterview(actor: Actor | null, applicationId: string,
         await tx.insert(interviewInterviewer).values(interviewerIds.map((userId) => ({ interviewId: interviewId!, userId, createdAt: at })));
         await replaceSlotsTx(tx, interviewId, input.offerMode === "slots" ? input.slots : [], uuidv7, at);
 
+        const base = {
+          interviewId,
+          applicationId,
+          offerMode: input.offerMode,
+          slotCount: input.offerMode === "slots" ? input.slots.length : 0,
+          windowDays: input.offerMode === "open" ? input.windowDays : null,
+          deliveredBy,
+        };
+        if (deliveredBy === "staff") {
+          // No email: the staff member sends the link themselves. Same kind of personal link as "Copy scheduling link".
+          const issued = await issueLinkTx(tx, applicationId);
+          if (!issued) throw new HiringInputError("no_email", OFFER_NO_EMAIL);
+          await recordAuditEvent(tx, {
+            actorUserId: a.userId,
+            action: "applicant_link.issued",
+            outcome: "allowed",
+            recordType: "application",
+            recordId: applicationId,
+            details: { applicationId, linkId: issued.linkId, reason: "interview_copy", messageId: null, actor: "user" },
+          });
+          return { ...base, queued: null, link: { url: applicantLinkUrl(issued.token), roleTitle: context.roleTitle } };
+        }
+
         const offerTemplate = await automaticTemplateTx(tx, "interview_offer");
         const subject = offerInterviewEmail({ ...emailFacts(input, context.roleTitle, context.personName, scheduler?.name ?? a.name, typeName), url: "" }, offerTemplate).subject;
         const linked = await emailLinkTx(tx, { applicationId, roleTitle: context.roleTitle }, "interview", {
@@ -151,18 +185,11 @@ export async function offerInterview(actor: Actor | null, applicationId: string,
           replyTo: scheduler?.email ?? a.email,
         });
         if (!linked) throw new HiringInputError("no_email", OFFER_NO_EMAIL);
-        return {
-          interviewId,
-          applicationId,
-          offerMode: input.offerMode,
-          slotCount: input.offerMode === "slots" ? input.slots.length : 0,
-          windowDays: input.offerMode === "open" ? input.windowDays : null,
-          queued: linked.queued,
-        };
+        return { ...base, queued: linked.queued };
       },
     );
     if (!result) return fail("not_found", APPLICATION_NOT_FOUND);
-    sendAfterResponse([result.queued]);
+    if (result.queued) sendAfterResponse([result.queued]);
     const { queued: _queued, ...offered } = result;
     void _queued;
     return ok(offered);
