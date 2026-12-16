@@ -1,25 +1,26 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-
-export type HeaderNavItem = { href: string; label: string };
+import { Avatar } from "@/app/ui/avatar";
+import { button as buttonClass } from "@/app/ui/styles";
+import { ChevronDown } from "@/app/ui/icons";
 
 const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled])";
 
 /**
- * E07-REQ-95/98/99. One button, two looks: a ☰ menu below 760px (navigation,
- * name and app role, Sign out) and a "name ▾" menu from 760px up (app role and
- * Sign out; the navigation is inline in the header there). Focus stays inside
- * the open panel, Escape closes it and focus returns to the button.
+ * E07-REQ-95/98/99, E10-REQ-0201/0203. One menu, two places: the avatar in the
+ * phone top bar, and from 760px the user block pinned to the foot of the
+ * sidebar (avatar, name, app role). The panel holds name, app role and Sign
+ * out; navigation lives in the sidebar and tab bar. Focus stays inside the
+ * open panel, Escape closes it and focus returns to the button.
  */
 export function HeaderMenu({
-  items,
+  userId,
   name,
   roleLabel,
   signOut,
 }: {
-  items: HeaderNavItem[];
+  userId: string;
   name: string;
   roleLabel: string;
   signOut: () => void | Promise<void>;
@@ -65,7 +66,7 @@ export function HeaderMenu({
   }, [open]);
 
   return (
-    <div ref={wrap} className="relative" data-testid="header-menu">
+    <div ref={wrap} className="relative min-[760px]:fixed min-[760px]:bottom-0 min-[760px]:left-0 min-[760px]:z-30 min-[760px]:w-[232px] min-[760px]:border-t min-[760px]:border-border min-[760px]:bg-surface min-[760px]:p-3" data-testid="header-menu">
       <button
         ref={button}
         type="button"
@@ -73,38 +74,29 @@ export function HeaderMenu({
         aria-controls="header-menu-panel"
         data-testid="header-menu-button"
         onClick={() => setOpen((v) => !v)}
-        className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-md border border-charcoal px-3 text-sm font-semibold hover:bg-alabaster min-[760px]:h-auto min-[760px]:py-1.5"
+        className="flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-[120ms] hover:bg-surface-sunken min-[760px]:h-auto min-[760px]:w-full min-[760px]:justify-start min-[760px]:gap-2.5 min-[760px]:rounded-(--radius) min-[760px]:p-1.5 min-[760px]:text-left"
       >
         <span className="sr-only">Menu</span>
-        <span aria-hidden="true" className="text-lg leading-none min-[760px]:hidden">
-          ☰
+        <Avatar name={name} id={userId} size={28} />
+        <span aria-hidden="true" className="hidden min-w-0 flex-1 flex-col leading-tight min-[760px]:flex">
+          <span className="truncate text-sm font-semibold text-text">{name}</span>
+          <span className="truncate text-xs text-text-muted">{roleLabel}</span>
         </span>
-        <span aria-hidden="true" className="hidden min-[760px]:inline">
-          {name} ▾
-        </span>
+        <ChevronDown size={16} className="hidden text-text-faint min-[760px]:block" />
       </button>
       <div
         id="header-menu-panel"
         hidden={!open}
-        className="absolute right-0 top-full z-30 mt-2 w-[min(18rem,calc(100vw-2rem))] rounded-md border border-alabaster bg-white p-3 shadow-lg"
+        className="absolute right-0 top-full z-30 mt-2 w-[min(18rem,calc(100vw-2rem))] rounded-(--radius-lg) border border-border bg-surface p-3 shadow-pop min-[760px]:inset-x-3 min-[760px]:bottom-full min-[760px]:top-auto min-[760px]:mb-2 min-[760px]:mt-0 min-[760px]:w-auto"
       >
-        <ul className="mb-3 flex flex-col gap-1 border-b border-alabaster pb-3 min-[760px]:hidden">
-          {items.map((item) => (
-            <li key={item.href}>
-              <Link href={item.href} onClick={() => setOpen(false)} className="block rounded-md px-2 py-3 text-sm font-semibold hover:bg-alabaster">
-                {item.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <p className="mb-3 px-2 text-sm">
+        <p className="mb-3 px-2 text-sm text-text">
           {name} ·{" "}
           <span data-testid="app-role" className="text-[13px] font-semibold">
             {roleLabel}
           </span>
         </p>
         <form action={signOut}>
-          <button type="submit" className="w-full rounded-md border border-charcoal px-3 py-2.5 text-sm font-semibold hover:bg-alabaster">
+          <button type="submit" className={`${buttonClass({ variant: "secondary" })} w-full`}>
             Sign out
           </button>
         </form>
