@@ -301,3 +301,25 @@ export async function submissionsTx(tx: Tx, applicationId: string): Promise<Subm
     uploads: tasks.filter((t) => t.documentId && t.fileName).map((t) => ({ taskId: t.id, documentId: t.documentId as string, fileName: t.fileName as string })),
   };
 }
+
+/** True when `taskId` is an open Upload task of this application's active onboarding: checked before a file is stored (nothing locked, nothing written). */
+export async function uploadAllowedTx(tx: Tx, applicationId: string, taskId: string): Promise<boolean> {
+  if (!applicationIdSchema.safeParse(applicationId).success || !taskIdSchema.safeParse(taskId).success) return false;
+  const [row] = await tx
+    .select({ id: schema.onboardingTask.id })
+    .from(schema.onboardingTask)
+    .innerJoin(schema.onboarding, eq(schema.onboarding.id, schema.onboardingTask.onboardingId))
+    .innerJoin(schema.application, eq(schema.application.id, schema.onboarding.applicationId))
+    .where(
+      and(
+        eq(schema.onboardingTask.id, taskId),
+        eq(schema.onboardingTask.state, "open"),
+        eq(schema.onboardingTask.assigneeKind, "new_hire"),
+        eq(schema.onboardingTask.hireTaskKind, "upload"),
+        eq(schema.onboarding.applicationId, applicationId),
+        eq(schema.onboarding.status, "active"),
+        eq(schema.application.outcome, "hired"),
+      ),
+    );
+  return Boolean(row);
+}

@@ -1,5 +1,6 @@
 import type { Actor } from "@/src/access";
 import { getSubmissions } from "@/src/access/new-hire-tasks";
+import { errorFields } from "@/src/core/log";
 import { formatDayTime } from "../../../../format";
 
 /**
@@ -8,7 +9,13 @@ import { formatDayTime } from "../../../../format";
  * sees only that a task is Done in the Onboarding section. Details are never put in a URL, a title or an attribute.
  */
 export async function OnboardingSubmissions({ actor, applicationId }: { actor: Actor; applicationId: string }) {
-  const submissions = await getSubmissions(actor, applicationId).catch(() => null);
+  let submissions: Awaited<ReturnType<typeof getSubmissions>>;
+  try {
+    submissions = await getSubmissions(actor, applicationId);
+  } catch (error) {
+    console.error("onboarding_submissions.failed", errorFields(error));
+    return <p role="alert" className="rounded-lg border border-alabaster bg-white p-4" data-testid="onboarding-submissions-error">The new hire&apos;s submissions can&apos;t be shown right now. Reload the page to try again.</p>;
+  }
   if (!submissions || (!submissions.details && submissions.uploads.length === 0 && submissions.acknowledged.length === 0)) return null;
   const d = submissions.details?.values ?? null;
   return (

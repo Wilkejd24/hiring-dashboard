@@ -1,6 +1,7 @@
 import { checkDocumentFile } from "@/src/core/document-types";
 import { NotPermittedError } from "@/src/core/errors";
 import { errorFields } from "@/src/core/log";
+import { findLinkTx, hashToken, isTokenShaped, linkState } from "@/src/hiring/applicant-links";
 import { isHiringInputError } from "@/src/hiring/errors";
 import {
   acknowledgeTx,
@@ -11,6 +12,7 @@ import {
   submissionsTx,
   taskCompanyFileTx,
   tickTx,
+  uploadAllowedTx,
   uploadTx,
   TASK_GONE,
   type HireTaskDone,
@@ -20,6 +22,7 @@ import {
 import type { NewHireDetails } from "@/src/hiring/new-hire-details-seal";
 import { can } from "@/src/identity/permissions";
 import type { Tx } from "@/src/platform/db";
+import { getDb } from "@/src/platform/db";
 import { getFileStore } from "@/src/platform/files";
 import { assertAccess, withAccess, type Actor } from "./index";
 import { withApplicantAccess } from "./applicant";
@@ -101,6 +104,16 @@ export async function uploadTaskFile(
 ): Promise<HireTaskAnswer & { documentId: string | null }> {
   const none = (a: HireTaskAnswer) => ({ ...a, documentId: null });
   if (!token) return none(refuse(403, "link_required", LINK_STOPPED));
+  // Nothing is stored for a link that doesn't work or a task that isn't an open Upload task of this application:
+  // those go to the gate, which refuses and records them (INV-8).
+  const now = context.now ?? new Date();
+  const allowed = isTokenShaped(token)
+    ? await getDb().transaction(async (tx) => {
+        const link = await findLinkTx(tx, await hashToken(token));
+        return link && linkState(link, now) === "ok" ? uploadAllowedTx(tx, link.applicationId, taskId) : false;
+      })
+    : false;
+  if (!allowed) return { ...(await submit(token, async () => null, context)), documentId: null };
   const check = checkDocumentFile(file.name, file.bytes.byteLength, file.bytes);
   if (!check.ok) return none(refuse(400, "invalid_input", "Check the highlighted fields.", { file: check.message }));
   const kept = await storeUploads([{ fileName: check.fileName, mediaType: check.mediaType, bytes: file.bytes }], FILE_EVENTS);

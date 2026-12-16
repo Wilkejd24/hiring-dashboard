@@ -105,7 +105,10 @@ describe("the new hire's own tasks (story 8.6)", () => {
     const docs = await listDocuments(s.hm, s.sam);
     expect(docs.map((d) => d.fileName)).toContain("badge.png");
     expect((await s.rows(s.sam)).find((r) => r.id === s.uploadTask)).toMatchObject({ state: "done", documentId: good.documentId });
-    expect((await uploadTaskFile(s.tok, s.uploadTask, { name: "again.png", bytes: PNG }, CTX)).status).toBe(409);
+    expect((await uploadTaskFile(s.tok, s.uploadTask, { name: "again.png", bytes: PNG }, CTX)).status).toBe(404);
+    // A dead link or another hire's task stores nothing.
+    expect((await uploadTaskFile("x".repeat(43), s.uploadTask, { name: "x.png", bytes: PNG }, CTX)).status).toBe(403);
+    expect((await uploadTaskFile(s.otherTok, s.uploadTask, { name: "x.png", bytes: PNG }, CTX)).status).toBe(404);
   });
 
   it("E08-REQ-42, 43: details are sealed, extra fields are dropped, and they can be corrected until start + 30", async () => {

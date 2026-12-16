@@ -271,7 +271,7 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
           ? {
               ...ser(onboarding, o, ["applicationId"]),
               newHire: detailRows.some((d) => d.onboardingId === o.id)
-                ? { ...ser(newHireDetails, detailRows.find((d) => d.onboardingId === o.id)!, ["onboardingId"]), details: openedDetails.get(o.id) ?? null }
+                ? { ...ser(newHireDetails, detailRows.find((d) => d.onboardingId === o.id)!, ["onboardingId"]), details: openedDetails.get(o.id) ?? null, detailsUnreadable: !openedDetails.get(o.id) }
                 : null,
               tasks: onboardingTasks.filter((t) => t.onboardingId === o.id).map((t) => ser(onboardingTask, t, ["onboardingId"])),
             }
