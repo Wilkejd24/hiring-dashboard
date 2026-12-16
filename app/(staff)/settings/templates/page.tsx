@@ -1,5 +1,5 @@
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { listAllTemplates, type TemplateItem } from "@/src/access/messages";
+import { getWelcomeTemplateNotices, listAllTemplates, type TemplateItem } from "@/src/access/messages";
 import { messageKindLabel } from "@/src/comms/model";
 import { requireStaffSession } from "@/src/identity/session";
 import { Refused } from "../../refused";
@@ -18,8 +18,10 @@ export const dynamic = "force-dynamic";
 export default async function TemplatesPage() {
   const actor = actorFromSession(await requireStaffSession());
   let templates: TemplateItem[];
+  let notices: string[];
   try {
     templates = await listAllTemplates(actor);
+    notices = await getWelcomeTemplateNotices(actor);
   } catch (error) {
     if (isAccessRefused(error)) return <Refused />;
     throw error;
@@ -37,6 +39,14 @@ export default async function TemplatesPage() {
         <NewTemplateButton />
       </div>
 
+      {notices.length > 0 ? (
+        <div role="alert" className="flex flex-col gap-1 rounded-md border border-clay bg-porcelain px-4 py-3 text-base" data-testid="welcome-template-notice">
+          <b>New hire emails can&apos;t go out</b>
+          {notices.map((n) => (
+            <p key={n}>{n}</p>
+          ))}
+        </div>
+      ) : null}
       <TemplateList title="Active" headingId={LIST_HEADING_IDS.active} testId="active-templates" templates={active} empty="No active templates. Send message offers none until one is added or restored." />
       {retired.length > 0 ? (
         <TemplateList title="Retired" headingId={LIST_HEADING_IDS.retired} testId="retired-templates" templates={retired} note="Not offered when sending. Restore one to offer it again." />

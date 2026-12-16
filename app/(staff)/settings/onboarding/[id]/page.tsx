@@ -62,7 +62,7 @@ export default async function OnboardingTemplatePage({ params }: { params: Promi
 
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-xl">Tasks</h2>
-        <AddTaskButton templateId={template.id} users={users} />
+        {template.retiredAt ? null : <AddTaskButton templateId={template.id} users={users} />}
       </div>
 
       {template.tasks.length === 0 ? (
@@ -79,7 +79,7 @@ export default async function OnboardingTemplatePage({ params }: { params: Promi
                   canMoveUp={i > 0 && template.tasks[i - 1].dueDay === task.dueDay}
                   canMoveDown={i < template.tasks.length - 1 && template.tasks[i + 1].dueDay === task.dueDay}
                 />
-                <EditTaskButton taskId={task.id} users={users} values={toFormValues(task)} />
+                <EditTaskButton taskId={task.id} users={users} values={toFormValues(task)} templateUpdatedAt={updatedAt} />
                 <RemoveTaskButton taskId={task.id} title={task.title} />
               </div>
             </li>
@@ -129,7 +129,11 @@ function TaskSummary({ task }: { task: TemplateTaskItem }) {
       {task.details ? <p className="line-clamp-2 break-words text-sm text-[#6d6a66]">{task.details}</p> : null}
       {task.file ? (
         <p className="break-words text-sm">
-          <span className="font-semibold text-espresso">File</span> {task.file.fileName} · {formatFileSize(task.file.byteSize)}
+          <span className="font-semibold text-espresso">File</span>{" "}
+          <a href={`/settings/onboarding/files/${task.file.id}`} target="_blank" rel="noreferrer" className="underline">
+            {task.file.fileName}
+          </a>{" "}
+          · {formatFileSize(task.file.byteSize)}
         </p>
       ) : null}
       {needsFile ? (

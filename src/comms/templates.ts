@@ -2,6 +2,7 @@ import { and, asc, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import { HiringInputError } from "@/src/hiring/errors";
+import { fillInValues, fillTemplate, unfilledFillIns } from "./fill-ins";
 import type { Tx } from "@/src/platform/db";
 import { isFixedTemplateKind, type TemplateKind } from "./model";
 import * as schema from "./schema";
@@ -193,4 +194,16 @@ export const activeWelcomeReminderTemplateTx = (tx: Tx) => activeFixedTemplateTx
 export async function ensureWelcomeTemplateTx(tx: Tx): Promise<void> {
   const starters = STARTER_TEMPLATES.filter((t) => isFixedTemplateKind(t.kind));
   for (const starter of starters) await tx.insert(schema.messageTemplate).values({ ...starter }).onConflictDoNothing();
+}
+
+/**
+ * Epic 8 cleanup: why the daily reminder (or the Welcome email) can't go out from the template as it stands, in words
+ * for staff: none active (retired), no `{welcome link}`, or braces that can't be filled in. Null when it can.
+ */
+export function welcomeTemplateProblem(name: string, template: { subject: string; body: string } | null): string | null {
+  if (!template) return `There is no active ${name} template, so it can't be sent. Restore or add one.`;
+  if (!template.body.includes("{welcome link}")) return `The ${name} template has no {welcome link}, so it can't be sent. Add it.`;
+  const sample = fillInValues({ personName: "Sample Person", roleTitle: "Sample role", senderName: "Sample sender", startDate: "Monday, 1 January", welcomeLink: "https://example.org/link" });
+  const open = [...unfilledFillIns(fillTemplate(template.subject, sample)), ...unfilledFillIns(fillTemplate(template.body, sample))];
+  return open.length > 0 ? `The ${name} template has text in braces that can't be filled in (${[...new Set(open)].join(", ")}), so it can't be sent. Fix it.` : null;
 }

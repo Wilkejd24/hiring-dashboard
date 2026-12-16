@@ -38,7 +38,10 @@ import type { MessageStatus } from "@/src/comms/model";
 import {
   createTemplateTx,
   DUPLICATE_TEMPLATE_NAME,
+  activeWelcomeReminderTemplateTx,
+  activeWelcomeTemplateTx,
   ensureWelcomeTemplateTx,
+  welcomeTemplateProblem,
   listAllTemplatesTx,
   setTemplateRetiredTx,
   templateIdSchema,
@@ -527,6 +530,22 @@ export async function listAllTemplates(actor: Actor | null): Promise<TemplateIte
   return getDb().transaction(async (tx) => {
     await ensureWelcomeTemplateTx(tx);
     return listAllTemplatesTx(tx);
+  });
+}
+
+/**
+ * Epic 8 cleanup: notices for Settings → Templates when the Welcome or Welcome reminder template couldn't be sent as it
+ * stands (retired, no `{welcome link}`, braces that can't be filled). The daily reminder job can't tell anyone, so
+ * staff see it here. Same permission as the list; ids and wording only, no event.
+ */
+export async function getWelcomeTemplateNotices(actor: Actor | null): Promise<string[]> {
+  await assertAccess(actor, { permission: "message.send", action: "message_template.listed", record: { type: "message_template" } });
+  return getDb().transaction(async (tx) => {
+    const notices = [
+      welcomeTemplateProblem("Welcome", await activeWelcomeTemplateTx(tx)),
+      welcomeTemplateProblem("Welcome reminder", await activeWelcomeReminderTemplateTx(tx)),
+    ];
+    return notices.filter((n): n is string => n !== null);
   });
 }
 

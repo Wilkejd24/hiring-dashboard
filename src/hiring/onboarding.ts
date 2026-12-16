@@ -263,6 +263,7 @@ type LockedOnboarding = {
   outcome: string | null;
   worksWithMinors: boolean;
   ministerial: boolean;
+  welcomeSentAt: Date | null;
 };
 
 async function lockOnboardingWhere(tx: Tx, where: ReturnType<typeof eq>): Promise<LockedOnboarding | null> {
@@ -276,6 +277,7 @@ async function lockOnboardingWhere(tx: Tx, where: ReturnType<typeof eq>): Promis
       outcome: schema.application.outcome,
       worksWithMinors: schema.role.worksWithMinors,
       ministerial: schema.role.ministerial,
+      welcomeSentAt: schema.onboarding.welcomeSentAt,
     })
     .from(schema.onboarding)
     .innerJoin(schema.application, eq(schema.application.id, schema.onboarding.applicationId))
@@ -698,7 +700,7 @@ export async function saveWelcomeDetailsTx(tx: Tx, applicationId: string, _actor
   return { applicationId, roleId: ob.roleId, onboardingId: ob.id };
 }
 
-export type WelcomeSendContext = { onboardingId: string; roleId: string; roleTitle: string; personName: string; startDate: string; senderName: string };
+export type WelcomeSendContext = { onboardingId: string; welcomeSentAt: Date | null; roleId: string; roleTitle: string; personName: string; startDate: string; senderName: string };
 
 /** What the Welcome email is filled from. Refuses a cancelled or missing onboarding. Null for an unknown application. */
 export async function welcomeSendContextTx(tx: Tx, applicationId: string, senderUserId: string): Promise<WelcomeSendContext | null> {
@@ -711,7 +713,7 @@ export async function welcomeSendContextTx(tx: Tx, applicationId: string, sender
     .innerJoin(person, eq(person.id, schema.application.personId))
     .where(eq(schema.application.id, applicationId));
   const [sender] = await tx.select({ name: user.name }).from(user).where(eq(user.id, senderUserId));
-  return { onboardingId: ob.id, roleId: ob.roleId, roleTitle: row.roleTitle, personName: row.personName, startDate: ob.startDate, senderName: sender?.name ?? "" };
+  return { onboardingId: ob.id, welcomeSentAt: ob.welcomeSentAt, roleId: ob.roleId, roleTitle: row.roleTitle, personName: row.personName, startDate: ob.startDate, senderName: sender?.name ?? "" };
 }
 
 /** Records that the welcome went out (the message itself is recorded by comms). */
