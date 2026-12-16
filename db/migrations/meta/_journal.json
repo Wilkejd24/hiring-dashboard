@@ -218,6 +218,13 @@
       "when": 1797376648065,
       "tag": "0033_message_hold",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797379207403,
+      "tag": "0035_new_hire_details",
+      "breakpoints": true
     }
   ]
 }

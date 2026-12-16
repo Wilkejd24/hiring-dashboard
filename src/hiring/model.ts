@@ -154,6 +154,8 @@ export const historyKinds = [
   "onboarding_task_done",
   "onboarding_task_skipped",
   "onboarding_cancelled",
+  // Epic 8 story 8.6 (migration 0035_new_hire_details): the new hire corrected their details; no values, ever.
+  "onboarding_details_corrected",
 ] as const;
 export type HistoryKind = (typeof historyKinds)[number];
 
