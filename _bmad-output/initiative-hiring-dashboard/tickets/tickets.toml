@@ -78,3 +78,12 @@ description = "Small borrowings from commercial tools: a not-opened marker, who 
 covers = ["CAP-12"]
 okrs = ["OKR-1", "OKR-2"]
 after = [{ epic = 7, needs = "the profile, lists and messages layout from the UX overhaul" }, { epic = 8, needs = "8.1 (profile header, hire path) before lane A; 8.7 (src/comms) before lane C" }]
+
+[[epic]]
+id = 10
+slug = "epic-visual-redesign"
+title = "Visual redesign"
+description = "Every screen restyled to direction A (Clear sidebar): DESIGN.md Part 2 tokens, one icon set and shared components, a left sidebar and phone tab bar, on a warm-grey staff background with Porcelain public pages. Look only: no data or behaviour change."
+covers = ["CAP-1", "CAP-2", "CAP-3", "CAP-4", "CAP-5", "CAP-6", "CAP-7", "CAP-8", "CAP-10", "CAP-11", "CAP-12"]
+okrs = ["OKR-1", "OKR-2", "OKR-3"]
+after = [{ epic = 9, needs = "the hiring polish screens, so the restyle covers them" }]
