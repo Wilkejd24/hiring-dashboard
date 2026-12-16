@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { button } from "@/app/ui/styles";
 import { cancelInterviewAction } from "./interview-actions";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton } from "../../../ui";
 
 const NOTE_MAX = 1000;
+const DESTRUCTIVE_BUTTON = button({ variant: "danger" });
 
 /**
  * Epic 14, story 14.3 (E14-REQ-21): Cancel interview. An optional note to the candidate (up to 1,000 characters) goes in
@@ -117,7 +119,7 @@ function CancelForm({ interviewId, title, when, onClose }: { interviewId: string
         <button type="button" className={textButton} onClick={onClose} disabled={pending}>
           Keep interview
         </button>
-        <button type="submit" className={primaryButton} disabled={pending} data-testid="confirm-cancel-interview">
+        <button type="submit" className={DESTRUCTIVE_BUTTON} disabled={pending} data-testid="confirm-cancel-interview">
           {pending ? "Cancelling…" : "Cancel interview"}
         </button>
       </div>

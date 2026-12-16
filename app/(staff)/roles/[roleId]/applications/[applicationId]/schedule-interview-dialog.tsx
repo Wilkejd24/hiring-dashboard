@@ -473,9 +473,9 @@ function ScheduleForm({
         <div>
           <label className="flex min-h-9 items-center gap-2 text-sm max-[759px]:min-h-11">
             <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} data-testid="let-everyone-know" />
-            Let everyone know about a change to the title or note
+            Let everyone know
           </label>
-          <p className="m-0 text-xs text-text-muted">A new time, place or interviewer always tells everyone.</p>
+          <p className="m-0 text-xs text-text-muted">Tick it to share a new title or note. A new time, place or interviewer always tells everyone.</p>
         </div>
       ) : null}
 
