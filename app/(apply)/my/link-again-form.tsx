@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { EmailInput } from "@/app/ui/contact-inputs";
+import { emailError } from "@/src/core/email";
 
 type Answer = { ok: true; message: string } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
 
@@ -19,6 +21,11 @@ export function LinkAgainForm() {
     event.preventDefault();
     if (pending) return;
     const data = new FormData(event.currentTarget);
+    const invalid = emailError(String(data.get("email") ?? ""), true);
+    if (invalid) {
+      setError(invalid);
+      return;
+    }
     setPending(true);
     setError(null);
     try {
@@ -59,13 +66,11 @@ export function LinkAgainForm() {
         <label htmlFor="link-again-email" className="mb-1 block text-sm font-semibold">
           Email address
         </label>
-        <input
+        <EmailInput
           id="link-again-email"
           name="email"
-          type="email"
-          autoComplete="email"
-          inputMode="email"
           required
+          onCheck={setError}
           maxLength={254}
           className="block min-h-11 w-full rounded-(--radius) border border-border bg-surface px-3 py-2 text-base text-text placeholder:text-text-muted hover:border-border-strong focus:border-brand aria-[invalid=true]:border-danger-solid"
           aria-invalid={error ? true : undefined}

@@ -1,3 +1,4 @@
+import { normalizePhone, PHONE_ERROR } from "@/src/core/phone";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { person, user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
@@ -86,6 +87,10 @@ export function parseInterviewInput(raw: unknown, now: Date): { ok: true; value:
     errors.place = `Use ${INTERVIEW_PLACE_MAX} characters or fewer.`;
   } else if (placeKind === "video" && !isHttpsUrl(placeText)) {
     errors.place = "The video link must start with https://.";
+  } else if (placeKind === "phone") {
+    // The number to call: stored as E.164 (+15551234567).
+    place = normalizePhone(placeText);
+    if (!place) errors.place = PHONE_ERROR;
   } else place = placeText;
 
   const noteText = typeof input.note === "string" ? input.note.trim() : "";

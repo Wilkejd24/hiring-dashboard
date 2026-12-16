@@ -1,11 +1,11 @@
+import { emailSchema as emailAddressSchema } from "@/src/core/email";
 import { sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
-import * as z from "zod";
 import { recordAuditEvent } from "@/src/core/audit";
 import { user } from "@/src/core/schema";
 import type { Db } from "@/src/platform/db";
 
-const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
+const emailSchema = emailAddressSchema;
 
 /** "jane.doe@church.org" -> "Jane Doe". Admins can rename users later (story 1.2). */
 export function nameFromEmail(email: string): string {

@@ -1,3 +1,4 @@
+import { formatPhone } from "@/src/core/phone";
 import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { APPLICATION_NOT_FOUND, getApplication, type ApplicationProfile } from "@/src/access/candidates";
@@ -379,7 +380,7 @@ export default async function CandidateProfilePage({
                 {app.person.phone ? (
                   <span className="inline-flex items-center gap-1.5">
                     <Phone size={14} className="shrink-0 text-text-faint" />
-                    {app.person.phone}
+                    {formatPhone(app.person.phone)}
                   </span>
                 ) : null}
                 <span className="inline-flex items-center gap-1.5">
@@ -719,10 +720,10 @@ function PhoneLines({ person, given }: { person: string | null; given: string | 
   if (!shown) return <span className="text-text-muted">None</span>;
   return (
     <>
-      <span className="block">{shown}</span>
+      <span className="block">{formatPhone(shown)}</span>
       {person && given && given !== person ? (
         <span className="block text-sm text-text-muted" data-testid="phone-on-application">
-          On this application: {given}
+          On this application: {formatPhone(given)}
         </span>
       ) : null}
     </>

@@ -1,5 +1,7 @@
 "use client";
 
+import { PhoneInput } from "@/app/ui/contact-inputs";
+import { formatPhone } from "@/src/core/phone";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import type { ScheduleData } from "@/src/access/interviews";
 import { INTERVIEW_LENGTHS, INTERVIEW_LENGTH_DEFAULT, INTERVIEW_TYPES, type InterviewTypeId } from "@/src/hiring/scheduling-settings";
@@ -115,9 +117,10 @@ function ScheduleForm({
   const [placeKind, setPlaceKind] = useState<PlaceKind>(edit?.placeKind ?? "in_person");
   const [places, setPlaces] = useState<Record<"in_person" | "phone" | "video", string>>({
     in_person: edit?.placeKind === "in_person" ? (edit.place ?? "") : churchAddress(),
-    phone: edit?.placeKind === "phone" ? (edit.place ?? "") : "",
+    phone: edit?.placeKind === "phone" ? formatPhone(edit.place) : "",
     video: edit?.placeKind === "video" ? (edit.place ?? "") : "",
   });
+  const [phoneBlur, setPhoneBlur] = useState<string | null>(null);
   const [note, setNote] = useState(edit?.note ?? "");
   const [chosen, setChosen] = useState<Set<string>>(new Set(edit?.interviewerIds ?? []));
   const [slot, setSlot] = useState<string | null>(null);
@@ -183,7 +186,7 @@ function ScheduleForm({
           setInitialized(true);
           if (!edit) {
             setTypeId("video");
-            if (result.data.candidatePhone) setPlaces((p) => ({ ...p, phone: result.data.candidatePhone ?? "" }));
+            if (result.data.candidatePhone) setPlaces((p) => ({ ...p, phone: formatPhone(result.data.candidatePhone) }));
             setPlaceKind(kindFor("video", result.data.connected));
             setChosen(new Set([result.data.ownerId]));
             setCustom(!result.data.connected);
@@ -500,19 +503,32 @@ function ScheduleForm({
             <label htmlFor="interview-place" className="sr-only">
               {activeKind === "in_person" ? "Address" : activeKind === "phone" ? "Phone number we'll call" : "Video link"}
             </label>
-            <input
-              id="interview-place"
-              className={`${inputClass} mt-2`}
-              value={places[activeKind]}
-              maxLength={500}
-              required
-              inputMode={activeKind === "video" ? "url" : activeKind === "phone" ? "tel" : undefined}
-              placeholder={activeKind === "video" ? "https://…" : undefined}
-              onChange={(e) => setPlaces((p) => ({ ...p, [activeKind]: e.target.value }))}
-              aria-invalid={fields.place ? true : undefined}
-              aria-describedby={fields.place ? "interview-place-error" : undefined}
-            />
-            <FieldError id="interview-place-error" message={fields.place} />
+            {activeKind === "phone" ? (
+              <PhoneInput
+                id="interview-place"
+                className={`${inputClass} mt-2`}
+                value={places.phone}
+                required
+                onValueChange={(next) => setPlaces((p) => ({ ...p, phone: next }))}
+                onCheck={setPhoneBlur}
+                aria-invalid={fields.place || phoneBlur ? true : undefined}
+                aria-describedby={fields.place || phoneBlur ? "interview-place-error" : undefined}
+              />
+            ) : (
+              <input
+                id="interview-place"
+                className={`${inputClass} mt-2`}
+                value={places[activeKind]}
+                maxLength={500}
+                required
+                inputMode={activeKind === "video" ? "url" : undefined}
+                placeholder={activeKind === "video" ? "https://…" : undefined}
+                onChange={(e) => setPlaces((p) => ({ ...p, [activeKind]: e.target.value }))}
+                aria-invalid={fields.place ? true : undefined}
+                aria-describedby={fields.place ? "interview-place-error" : undefined}
+              />
+            )}
+            <FieldError id="interview-place-error" message={fields.place ?? (activeKind === "phone" ? (phoneBlur ?? undefined) : undefined)} />
           </>
         ) : null}
       </div>

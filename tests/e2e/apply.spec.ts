@@ -164,7 +164,7 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
 
   // Story 15.1: phone and mailing address are required, checked in the browser's answer and on the server.
   await submit.click();
-  await expect(applicant.getByTestId("error-summary")).toContainText("Enter your phone number.");
+  await expect(applicant.getByTestId("error-summary")).toContainText("Enter a 10-digit phone number");
   await expect(applicant.getByTestId("error-summary")).toContainText("Enter your street address.");
   await expect(applicant.getByTestId("error-summary")).toContainText("Choose your state.");
   await expect(applicant.getByLabel("Phone")).toHaveAttribute("aria-invalid", "true");

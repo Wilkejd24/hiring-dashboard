@@ -1,3 +1,4 @@
+import { emailSchema } from "@/src/core/email";
 import * as z from "zod";
 import type { ActionResult } from "@/src/core/result";
 import { getAuth, type Auth } from "./auth";
@@ -17,7 +18,7 @@ export function safeNext(next: unknown): string {
 }
 
 export const signInRequestSchema = z.object({
-  email: z.string().trim().toLowerCase().pipe(z.email({ error: "Enter a valid email address." })),
+  email: emailSchema,
 });
 
 export type { ActionResult } from "@/src/core/result";

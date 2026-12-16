@@ -163,7 +163,7 @@ describe("the new hire's own tasks (story 8.6)", () => {
     await acknowledgeTask(s.tok, s.handbook.id, true, CTX);
     await uploadTaskFile(s.tok, s.uploadTask, { name: "badge.png", bytes: PNG }, CTX);
     const mine = await getSubmissions(s.hm, s.sam);
-    expect(mine?.details?.values).toMatchObject({ emergency: { name: CONTACT, phone: PHONE } });
+    expect(mine?.details?.values).toMatchObject({ emergency: { name: CONTACT, phone: "+15550104242" } });
     expect(mine?.acknowledged).toHaveLength(1);
     expect(mine?.uploads.map((u) => u.fileName)).toEqual(["badge.png"]);
     expect(await getSubmissions(s.ivy, s.sam)).toBeNull();

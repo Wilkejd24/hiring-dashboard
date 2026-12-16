@@ -258,7 +258,7 @@ describe("import (story 2.4)", () => {
     const v1 = await stagesOf(hm, role.id);
     const saved = await saveStages(hm, role.id, { formatVersion: 1, stages: [...v1, { id: "0193b0a4-7c1e-7000-8000-0000000000aa", name: "Reference check" }] });
     expect(saved).toMatchObject({ ok: true, data: { version: { version: 2 } } });
-    const csv = csvOf("Ana Cruz,,555-0100,Indeed,Reference check,,,Advance", "Ben Hale,,,,Reference check,Declined,2025-05-01,Pass");
+    const csv = csvOf("Ana Cruz,,(616) 555-0100,Indeed,Reference check,,,Advance", "Ben Hale,,,,Reference check,Declined,2025-05-01,Pass");
     const before = new Date();
     await confirmOk(hm, role.id, csv, { stages: { "reference check": "0193b0a4-7c1e-7000-8000-0000000000aa" }, outcomes: { declined: "declined" } });
     const rows = await apps();

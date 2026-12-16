@@ -51,7 +51,7 @@ describe("import columns and CSV (E02-REQ-33, PRD import format)", () => {
       line: 2,
       name: "Sam Rivera",
       email: "Sam.Rivera@Example.net",
-      phone: "555-0101",
+      phone: "(616) 555-0101",
       source: "Referral",
       stage: "First interview",
       outcome: "",

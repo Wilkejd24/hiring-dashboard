@@ -106,7 +106,7 @@ const CAUSE = {
 const FIELD_CAUSE: Record<string, (row: ImportFile["rows"][number]) => string> = {
   name: () => "name is longer than 120 characters",
   email: (row) => `email address ${quoteLabel(row.email)} isn't valid`,
-  phone: () => "phone is longer than 40 characters",
+  phone: (row) => `phone ${quoteLabel(row.phone)} isn't a 10-digit US number`,
   source: () => "source is longer than 80 characters",
 };
 

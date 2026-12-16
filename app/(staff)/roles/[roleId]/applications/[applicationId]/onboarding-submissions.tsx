@@ -1,3 +1,4 @@
+import { formatPhone } from "@/src/core/phone";
 import type { Actor } from "@/src/access";
 import { Card } from "@/app/ui/card";
 import { getSubmissions } from "@/src/access/new-hire-tasks";
@@ -41,7 +42,7 @@ export async function OnboardingSubmissions({ actor, applicationId }: { actor: A
               </dd>
               <dt className="text-sm text-text-muted">Emergency contact</dt>
               <dd className="break-words" data-testid="submitted-contact">
-                {d.emergency.name} ({d.emergency.relationship}) · {d.emergency.phone}
+                {d.emergency.name} ({d.emergency.relationship}) · {formatPhone(d.emergency.phone)}
               </dd>
             </dl>
           ) : (
