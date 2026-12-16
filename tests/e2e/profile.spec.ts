@@ -254,6 +254,21 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   expect(end.lastBottom).toBeLessThanOrEqual(end.barTop);
   expect(end.barBottom).toBeLessThanOrEqual(end.tabTop + 1);
   await hm.setViewportSize({ width: 1280, height: 720 });
+  // Story 10.7 fix: at 1280 wide nothing scrolls under the sticky Properties panel (Writeup and Committee sit in the left column).
+  await hm.goto(danaUrl);
+  await showAllSections(hm);
+  await expect(hm.getByTestId("committee-card")).toBeVisible();
+  await hm.evaluate(() => window.scrollTo(0, 400));
+  const [panel, writeupBox, committeeBox] = await Promise.all(
+    ["side-panel", "writeup-card", "committee-card"].map((id) => hm.getByTestId(id).boundingBox()),
+  );
+  const overlaps = (a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }) =>
+    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  expect(panel).not.toBeNull();
+  expect(overlaps(panel!, writeupBox!)).toBe(false);
+  expect(overlaps(panel!, committeeBox!)).toBe(false);
+  await hm.getByRole("button", { name: "More", exact: true }).click();
+  await hm.getByRole("menuitemcheckbox", { name: "Show all sections" }).click();
 
   // E02-REQ-25, 26: Top candidate for Dana, Strong for Eli; the list sorted by rating puts Dana first.
   // Story 9.3 (E09-REQ-08, 09): an optional one-line note goes with the rating and shows under its entry.
