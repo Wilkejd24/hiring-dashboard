@@ -1,0 +1,83 @@
+# Epic 14: Interview scheduling. Build order 1 → (2 and 3 in parallel) → 4.
+# Story 4 runs after story 3 or rebases on it: both touch src/hiring/needs-you.ts and app/(apply)/my/interview.tsx.
+# Migrations: 3 in all (story 1: two, the enum value alone first; story 4: one). Numbers assigned by BMad HQ.
+# Spec: ../epic-interview-scheduling.md (PRD, E14-REQ-*, decisions D14-1..7). Research: ../research-interview-scheduling.md.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Schedule an interview"
+description = "The hiring manager schedules an interview from the candidate's profile, and the candidate, each staff interviewer and each outside guest get their own email with a calendar invite."
+verify = "On the preview, schedule a video interview with one staff interviewer and one guest, then open the three captured emails: each .ics lists only its own recipient as ATTENDEE, and the candidate's email shows in Messages as Sent and clears No reply."
+covers = ["E14-REQ-01", "E14-REQ-02", "E14-REQ-03", "E14-REQ-04", "E14-REQ-05", "E14-REQ-06", "E14-REQ-07", "E14-REQ-08", "E14-REQ-09"]
+okrs = ["OKR-1"]
+invariants = ["INV-1", "INV-5", "INV-7", "INV-8", "INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-interview-scheduling/epic-interview-scheduling.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-interview-scheduling/research-interview-scheduling.md", "_bmad-output/initiative-hiring-dashboard/initiative-hiring-dashboard.md", "docs/brand/DESIGN.md"]
+after = ["epic-website-and-job-boards"]
+hitl = true
+risk = "high"
+size = "L"
+migration = "Yes, numbers assigned by BMad HQ: (1) `message_kind` value `interview`, alone in its file as in 0037; (2) new tables `interview` and `interview_guest`."
+personal_data = "Yes: an interview is a time with a named candidate, plus the names and email addresses of outside guests (committee members without accounts). Exported with the candidate and purged with the application."
+files = ["db/migrations (2 new) + meta", "src/hiring/schema.ts (interview, interview_guest)", "src/comms/model.ts (interview kind in messageKinds, systemMessageKinds, contactMessageKinds, label)", "src/comms/schema.ts (enum follows messageKinds)", "src/comms/messages.ts (queueSystemMessageTx: optional replyTo and attachments; interview messages not retried from the row)", "src/comms/ics.ts (new)", "src/comms/interview-emails.ts (new)", "src/platform/email.ts (attachments)", "src/hiring/interviews.ts (new)", "src/access/interviews.ts (new)", "src/hiring/purge.ts (interview rows)", "src/records/candidate-export.ts (interviews in the export)", "app/(staff)/roles/[roleId]/applications/[applicationId]/interviews-card.tsx (new), schedule-interview-dialog.tsx (new), page.tsx, profile-header.tsx, more-menu.tsx, profile-dialogs.ts (entry points only)", "tests (integration ics.test.ts, interviews.test.ts, email-adapter, purge, candidate-export; e2e interviews.spec.ts)"]
+notes = ["A person checks DMARC on the sending domain, that EMAIL_FROM is a real mailbox, and opens a test invite in Gmail, Outlook and an iPhone on the preview.", "Deviation from the epic's file table: the export is built in src/records/candidate-export.ts, not src/access/exports.ts; queueSystemMessageTx in src/comms/messages.ts needs Reply-To and attachments; profile-dialogs.ts names the new dialog."]
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Reschedule and cancel"
+description = "The hiring manager changes or cancels a scheduled interview, and every calendar updates the same event; people removed from it get a cancellation."
+verify = "On the preview, move an interview by an hour and remove the guest: the candidate and staff get a REQUEST with the same UID and SEQUENCE 1, the guest gets a CANCEL; then cancel it and everyone left gets a CANCEL with SEQUENCE 2."
+covers = ["E14-REQ-10", "E14-REQ-11", "E14-REQ-12", "E14-REQ-13", "E14-REQ-14"]
+okrs = []
+invariants = ["INV-1", "INV-5", "INV-8", "INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-interview-scheduling/epic-interview-scheduling.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-interview-scheduling/research-interview-scheduling.md", "docs/brand/DESIGN.md"]
+after = [1]
+hitl = false
+risk = "medium"
+size = "M"
+migration = "None."
+personal_data = "No new data. Uses story 1's interview, guest names and emails."
+files = ["src/hiring/interviews.ts (change and cancel: append)", "src/access/interviews.ts (same)", "src/comms/interview-emails.ts (update and cancel wording)", "app/(staff)/roles/[roleId]/applications/[applicationId]/interviews-card.tsx (Change, Cancel, outcome prompt), cancel-interview-dialog.tsx (new), schedule-interview-dialog.tsx (edit mode)", "tests (integration interviews-change.test.ts, ics.test.ts cases; e2e interviews.spec.ts)"]
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Interviews in Needs you and on the candidate's page"
+description = "Staff see the week's interviews and owe a note after one they joined, and the candidate sees their interview, in their own time zone, with Add to calendar."
+verify = "On the preview, with an interview tomorrow, the hiring manager's Needs you shows it under Interviews this week, the interviewer's Roles page shows it, and the candidate's /my page shows Your interview and downloads a matching .ics."
+covers = ["E14-REQ-20", "E14-REQ-21", "E14-REQ-22"]
+okrs = []
+invariants = ["INV-1", "INV-8", "INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-interview-scheduling/epic-interview-scheduling.md", "docs/brand/DESIGN.md"]
+after = [1]
+hitl = false
+risk = "medium"
+size = "M"
+migration = "None."
+personal_data = "No new data. Shows the candidate their own interview and shows staff the interviews they may see."
+files = ["src/hiring/needs-you.ts (notesToWriteTx, interviewsThisWeekTx)", "src/access/needs-you.ts", "app/(staff)/needs-you/needs-you-home.tsx (section)", "app/(staff)/page.tsx (passes the section)", "app/(staff)/roles/page.tsx (interviewer's section)", "src/access/applicant.ts (applicant's interviews read, .ics download)", "app/(apply)/my/page.tsx, app/(apply)/my/interview.tsx (new), app/(apply)/my/interview/[interviewId]/ics/route.ts (new)", "tests (integration needs-you, applicant-page; e2e interviews.spec.ts, needs-you.spec.ts)"]
+notes = ["Deviation: interviewers never see Needs you (app/(staff)/page.tsx redirects users without candidate.manage to /roles), so an interviewer's Interviews this week sits on the Roles page beside Notes to write."]
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Let the candidate pick a time"
+description = "The hiring manager offers 2 to 6 times, the candidate picks one on their own page or says none work, and a pick sends everyone the invites."
+verify = "On the preview, offer three times, pick one as the candidate: the interview turns Scheduled and invites go out; two picks at once for clashing times leave exactly one Scheduled and show That time was just taken."
+covers = ["E14-REQ-30", "E14-REQ-31", "E14-REQ-32", "E14-REQ-33", "E14-REQ-34", "E14-REQ-35", "E14-REQ-36"]
+okrs = []
+invariants = ["INV-5", "INV-7", "INV-8", "INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-interview-scheduling/epic-interview-scheduling.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-interview-scheduling/research-interview-scheduling.md", "docs/brand/DESIGN.md"]
+after = [1, 2]
+hitl = false
+risk = "medium"
+size = "M"
+migration = "Yes, numbers assigned by BMad HQ: new table `interview_slot`; `interview` gains `offered_at`, `none_work_at` and `none_work_note`."
+personal_data = "Yes, low: offered times for a named candidate and the candidate's optional note that none work. Exported and purged with the application."
+files = ["db/migrations (1 new) + meta", "src/hiring/schema.ts (interview_slot, interview columns)", "src/hiring/interviews.ts (offer and pick: append)", "src/access/interviews.ts", "src/access/applicant.ts (pick, none work)", "src/hiring/needs-you.ts (two reasons)", "src/access/needs-you.ts (facts)", "src/hiring/purge.ts, src/records/candidate-export.ts (slots)", "src/comms/interview-emails.ts (pick wording)", "app/(staff)/roles/[roleId]/applications/[applicationId]/schedule-interview-dialog.tsx (pick mode), interviews-card.tsx (offered state)", "app/(apply)/my/interview.tsx (pick list), app/(apply)/my/pick-time-form.tsx (new), app/(apply)/my/interview/[interviewId]/pick/route.ts (new)", "tests (integration interview-pick.test.ts incl. concurrency; e2e interview-pick.spec.ts)"]
+notes = ["Story 3 touches the same src/hiring/needs-you.ts and app/(apply)/my/interview.tsx: build after story 3, or rebase on it before review (epic file ownership)."]
+refine = true
