@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Check, ExternalLink, Link as LinkIcon, Share2 } from "@/app/ui/icons";
 import { menu as menuLook, menuItem } from "@/app/ui/styles";
@@ -10,7 +11,7 @@ import { announceSaved, Dialog, secondaryButton } from "../ui";
  * takes applications online. The caller decides when to show it (`isListed`).
  * E12-REQ-14: Share, after Copy link.
  */
-export function PostingActions({ roleId, title }: { roleId: string; title: string }) {
+export function PostingActions({ roleId, title, canPostToBoards = false }: { roleId: string; title: string; canPostToBoards?: boolean }) {
   const [copied, setCopied] = useState(false);
   const [fallback, setFallback] = useState<string | null>(null);
   const timer = useRef<number | null>(null);
@@ -53,6 +54,12 @@ export function PostingActions({ roleId, title }: { roleId: string; title: strin
         {copied ? "Copied" : "Copy link"}
       </button>
       <ShareMenu roleId={roleId} title={title} />
+      {/* E13-REQ-31: Post to job boards, for `role.manage` only. */}
+      {canPostToBoards ? (
+        <Link href={`/roles/${roleId}/boards`} className={secondaryButton} data-testid="post-to-boards">
+          Post to job boards
+        </Link>
+      ) : null}
       <Dialog open={fallback !== null} onClose={() => setFallback(null)} title="Copy this link" testId="copy-link-dialog">
         <input
           ref={field}
