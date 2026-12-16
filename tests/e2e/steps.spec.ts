@@ -373,6 +373,7 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await assessmentsCard.getByRole("button", { name: "Record result" }).click();
   const dialog = hm.getByTestId("assessment-dialog");
   await dialog.getByLabel("Assessment").selectOption("disc");
+  await expect(dialog.getByLabel("Notes (optional)")).toBeVisible(); // staff keep Notes; applicants don't see it
   const discStyle = (group: string, style: string) => dialog.getByRole("group", { name: group }).getByText(style, { exact: true });
   await discStyle("Primary style", "D").click();
   await discStyle("Secondary style", "I").click();
