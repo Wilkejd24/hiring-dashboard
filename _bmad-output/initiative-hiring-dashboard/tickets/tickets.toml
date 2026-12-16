@@ -119,7 +119,7 @@ after = [{ epic = 12, needs = "12.3 JobPosting, sitemap, robots and church detai
 id = 14
 slug = "epic-interview-scheduling"
 title = "Interview scheduling"
-description = "The hiring manager schedules, reschedules and cancels interviews from the profile with emailed calendar invites (.ics), or offers times the candidate picks on their own page; Needs you shows the week's interviews and unpicked times."
+description = "The hiring manager connects their Google Calendar; scheduling suggests open times from it and books events with Meet links and Google invites (.ics email as fallback), or offers times the candidate picks on their own page; changes in the app or in Google stay in step, and Needs you shows the week's interviews."
 covers = ["CAP-14"]
 okrs = ["OKR-1"]
-after = [{ epic = 13, needs = "build order only; no file dependency beyond the profile and Needs you layout" }]
+after = [{ epic = 13, needs = "build order; 13.4 owns needs-you files first" }]

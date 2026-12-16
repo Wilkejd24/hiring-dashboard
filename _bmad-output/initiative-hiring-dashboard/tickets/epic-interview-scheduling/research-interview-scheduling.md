@@ -78,3 +78,68 @@ This was read on 2026-12-16. Items marked **Not verified** come from forums or t
 | S4 | **Google Calendar sync (B2) is cut for now**, with a trigger to revisit: invites aren't landing in calendars, or the hiring manager wants events placed on a shared church calendar. B2 is preferred over B1 if it comes back. | A, plus the hiring manager always being on the invite, already puts every interview on the hiring manager's Google Calendar. |
 | S5 | **One email per recipient, ORGANIZER = the From address,** with Reply-To set to the person scheduling. | Resend's batch endpoint refuses attachments. Matching ORGANIZER and From is the safest setting for Gmail and Outlook. |
 | S6 | **No free/busy.** The app warns only about clashes with interviews it already knows. | Free/busy needs Calendar scopes (option B). |
+
+---
+
+## Update, 2026-12-16 (later): connecting the hiring manager's Google Calendar
+
+The hiring manager answered Q1: *"I was hoping for something more like calendly that could look at my schedule and help suggest free opportunities to meet."*
+
+- The church is on **Google Workspace**.
+- The app reads **only the hiring manager's** calendar.
+
+Decisions S1, S2, S4 and S6 above are replaced for the main path. The `.ics` email path stays as the **fallback**, used when the calendar isn't connected or Google fails.
+
+### Scopes (least privilege)
+
+| Need | Method | Narrowest scope | Source |
+|---|---|---|---|
+| Show which account is connected | id_token | `openid`, `email` | <https://developers.google.com/identity/protocols/oauth2/scopes> |
+| Free/busy on the hiring manager's own calendar | `freebusy.query` | `https://www.googleapis.com/auth/calendar.freebusy` ("View your availability in your calendars"). `calendar.events.freebusy` is wider. | <https://developers.google.com/workspace/calendar/api/v3/reference/freebusy/query>, <https://developers.google.com/workspace/calendar/api/auth> |
+| Create, change, delete and read interview events on the hiring manager's primary calendar | `events.insert`, `patch`, `delete`, `get` | `https://www.googleapis.com/auth/calendar.events.owned` ("…events on Google calendars you own"). `calendar.events` reaches every calendar they can see. `calendar.app.created` covers only calendars the app creates. | <https://developers.google.com/workspace/calendar/api/v3/reference/events/insert> (and patch, delete, get) |
+
+- **Not verified:** that `calendar.events.owned` allows attendees and Meet creation. No Google page limits fields by scope.
+  - Story 1's person check runs one test event, with an outside attendee and a Meet link.
+  - If that fails, the builder swaps to `calendar.events`. That is one constant, and the hiring manager reconnects once.
+
+### No Google review: an Internal app
+
+- An app whose OAuth consent screen is **Internal**, in a project owned by the church's Workspace organization, needs **no verification**: no unverified-app screen and no 100-user cap. It "might need approval from an organization administrator." Source: <https://support.google.com/cloud/answer/13464323>.
+- **The Cloud organization is created automatically** when a Workspace user first accepts the Cloud console terms, or creates a project. Projects made earlier sit under "No organization" and must be moved. Source: <https://docs.cloud.google.com/resource-manager/docs/creating-managing-organization>.
+- **Admin console:**
+  - Security › API controls › Settings › Internal apps › **"Trust internal apps"**, or trust this client ID. This keeps the app working if Calendar is later set to Restricted. Source: <https://knowledge.workspace.google.com/admin/apps/control-which-third-party-and-internal-apps-access-google-workspace-data>.
+  - **Meet safety settings** must let outside people join. Source: <https://support.google.com/a/answer/7304109>.
+- **Google Cloud session control** applies to Cloud scopes, not Calendar. That is inferred; when it applies, the error is `invalid_grant` / `invalid_rapt`. Source: <https://knowledge.workspace.google.com/admin/security/set-session-length-for-google-cloud-services>.
+
+### Tokens
+
+- **Authorize** with `access_type=offline&prompt=consent&include_granted_scopes=true`. The refresh token comes only on that consent. Source: <https://developers.google.com/identity/protocols/oauth2/web-server>.
+- **No fixed expiry** for an Internal app in production. The 7-day expiry is for External apps in Testing.
+- **A refresh token stops working** when:
+  - the user revokes access;
+  - it goes 6 months unused;
+  - the account goes over 100 tokens per client;
+  - an admin restricts the service (`admin_policy_enforced`);
+  - session control applies.
+
+  A password change does not end it for Calendar-only scopes. Every case returns **`invalid_grant`**. Source: <https://developers.google.com/identity/protocols/oauth2>.
+- **Revoke from the app:** `POST https://oauth2.googleapis.com/revoke`, form body `token=<token>`.
+- **Access tokens** last about an hour.
+
+### Meet links and quotas
+
+- **Meet link:** `conferenceData.createRequest` with a new `requestId` and `conferenceSolutionKey.type: "hangoutsMeet"`, and `conferenceDataVersion=1`. The status goes `pending` → `success`; re-read with `events.get` while it is pending. No Workspace edition requirement is documented. Source: <https://developers.google.com/workspace/calendar/api/guides/create-events>.
+- **Cancelled events:** a deleted event reads back as `status: "cancelled"`. Source: <https://developers.google.com/workspace/calendar/api/v3/reference/events>.
+- **Quotas:** 10,000 requests a minute per project and 600 a minute per user. The Standard Tier never charges. On 403/429 `usageLimits`, retry with backoff. Source: <https://developers.google.com/workspace/calendar/api/guides/quota>.
+- **Cloudflare Workers:** plain `fetch` for the authorize, token, revoke and Calendar endpoints. No `googleapis` SDK (engineering judgement).
+
+### Decisions replacing S1, S2, S4 and S6 (John, 2026-12-16)
+
+| # | Decision |
+|---|---|
+| G1 | **One Google connection,** for the hiring manager's own account, through an Internal OAuth app in the church's Cloud project. Scopes: `openid email calendar.freebusy calendar.events.owned`. |
+| G2 | **Free/busy reads only the connected calendar.** Staff interviewers are invited, but their calendars aren't checked (hiring manager, 2026-12-16). |
+| G3 | **Interview events are created on the hiring manager's primary calendar,** with a Meet link for video, the candidate and staff interviewers as attendees, and `sendUpdates=all`, so the **invites come from Google**. |
+| G4 | **The refresh token is stored encrypted** (AES-256-GCM with Web Crypto) in Neon, under a Worker secret key `GOOGLE_TOKEN_KEY`. Access tokens are never stored; each is fetched when needed. A row lock stops two requests from refreshing at once. |
+| G5 | **On `invalid_grant` the connection is marked "Reconnect needed".** Needs you and Settings say so. New interviews fall back to the `.ics` path. Google-made interviews can't be changed from the app until the calendar is reconnected. |
+| G6 | **`.ics` email stays the fallback,** for when the calendar isn't connected or Google fails, as the first plan designed it. |
