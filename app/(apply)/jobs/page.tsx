@@ -15,6 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(await appOrigin()),
     title,
     description: LIST_DESCRIPTION,
+    alternates: { canonical: "/jobs" },
     openGraph: {
       title,
       description: LIST_DESCRIPTION,

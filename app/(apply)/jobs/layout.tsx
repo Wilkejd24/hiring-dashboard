@@ -1,5 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldMark } from "../../(staff)/sidebar";
+
+// INV-3 (narrowed, E12-REQ-10): the root layout says noindex; the careers pages are the ones search engines may index.
+// A job that is not listed overrides this in its not-found.tsx, and `/jobs/<id>/apply` is a POST route with its own header.
+export const metadata: Metadata = { robots: { index: true, follow: true } };
 
 /**
  * E11-REQ-11: the careers pages' frame, 960px wide: top bar, `main#main` (the

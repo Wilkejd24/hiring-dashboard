@@ -41,6 +41,8 @@ export type PublicRole = {
   department: string | null;
   location: string | null;
   employmentType: EmploymentType | null;
+  /** E12-REQ-11: when the role last changed, for the sitemap. */
+  updatedAt: Date;
 };
 
 const publicColumns = {
@@ -50,6 +52,7 @@ const publicColumns = {
   department: schema.role.department,
   location: schema.role.location,
   employmentType: schema.role.employmentType,
+  updatedAt: schema.role.updatedAt,
   status: schema.role.status,
   takesApplications: schema.role.takesApplications,
 };
@@ -61,6 +64,7 @@ function toPublic(r: {
   department: string | null;
   location: string | null;
   employmentType: string | null;
+  updatedAt: Date;
 }): PublicRole {
   return {
     id: r.id,
@@ -69,6 +73,7 @@ function toPublic(r: {
     department: r.department,
     location: r.location,
     employmentType: employmentTypeLabel(r.employmentType) ? (r.employmentType as EmploymentType) : null,
+    updatedAt: r.updatedAt,
   };
 }
 
@@ -87,7 +92,7 @@ export async function listedRolesTx(tx: Tx): Promise<PublicRole[]> {
  * title, kind and instructions only) and the form's own questions, both from
  * the current setup version.
  */
-export type PublicRoleDetail = PublicRole & { steps: PublicStep[]; formQuestions: FormQuestion[] };
+export type PublicRoleDetail = PublicRole & { steps: PublicStep[]; formQuestions: FormQuestion[]; openedAt: Date | null };
 
 /** E04-REQ-03, 04, 24: one role's public page, or null when unknown or not listed (the page says it isn't taking applications). */
 export async function publicRoleTx(tx: Tx, roleId: string): Promise<PublicRoleDetail | null> {
@@ -99,7 +104,12 @@ export async function publicRoleTx(tx: Tx, roleId: string): Promise<PublicRoleDe
 
 async function detailTx(tx: Tx, row: Parameters<typeof toPublic>[0]): Promise<PublicRoleDetail> {
   const { definition } = await currentVersionTx(tx, row.id);
-  return { ...toPublic(row), steps: publicStepsOf(definition), formQuestions: formQuestionsOf(definition) };
+  // E12-REQ-12: the day the role was first opened is when its first setup version was locked.
+  const [first] = await tx
+    .select({ lockedAt: schema.roleSetupVersion.lockedAt })
+    .from(schema.roleSetupVersion)
+    .where(and(eq(schema.roleSetupVersion.roleId, row.id), eq(schema.roleSetupVersion.version, 1)));
+  return { ...toPublic(row), steps: publicStepsOf(definition), formQuestions: formQuestionsOf(definition), openedAt: first?.lockedAt ?? null };
 }
 
 /**

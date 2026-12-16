@@ -8,22 +8,7 @@ import type { ReactNode } from "react";
 import Markdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
-import { limitNesting, remarkJobDescription } from "@/src/hiring/description";
-
-const ALLOWED_ELEMENTS = ["p", "br", "h3", "h4", "strong", "em", "ul", "ol", "li", "a"];
-const SAFE_LINK = new Set(["http:", "https:", "mailto:"]);
-
-function safeHref(href: string | undefined): string | null {
-  if (!href) return null;
-  try {
-    const url = new URL(href.trim());
-    if (!SAFE_LINK.has(url.protocol)) return null;
-    // mailto: keeps only the address, so a link can't pre-fill cc, bcc or body.
-    return url.protocol === "mailto:" ? `mailto:${url.pathname}` : url.href;
-  } catch {
-    return null;
-  }
-}
+import { ALLOWED_ELEMENTS, limitNesting, remarkJobDescription, safeHref } from "@/src/hiring/description";
 
 const components = {
   h3: ({ children }: { children?: ReactNode }) => <h3 className="mb-1.5 mt-[18px] text-base font-[650] first:mt-0">{children}</h3>,

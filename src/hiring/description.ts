@@ -6,10 +6,13 @@
  * so the preview, the page and the plain text all agree.
  */
 import type { Content, Parent, Root, Text } from "mdast";
+import type { Element, Root as HastRoot, RootContent } from "hast";
 import { toString as nodeText } from "mdast-util-to-string";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
+import rehypeStringify from "rehype-stringify";
 import remarkParse from "remark-parse";
+import remarkRehype from "remark-rehype";
 import { unified } from "unified";
 
 const text = (value: string): Text => ({ type: "text", value });
@@ -21,6 +24,22 @@ const paragraph = (children: Content[]): Content => ({ type: "paragraph", childr
  * Raw HTML becomes literal text. Images become their alt text. Code, quotes,
  * tables, rules and footnotes become plain paragraphs. Headings are re-levelled (design D4: the page owns h1 and h2, so `#`/`##` are h3 and deeper is h4).
  */
+/** The only elements a description may render (design D2). */
+export const ALLOWED_ELEMENTS = ["p", "br", "h3", "h4", "strong", "em", "ul", "ol", "li", "a"];
+const SAFE_LINK = new Set(["http:", "https:", "mailto:"]);
+
+/** A link target that may be shown as a link (http, https, mailto), or null. mailto keeps only the address. */
+export function safeHref(href: string | undefined): string | null {
+  if (!href) return null;
+  try {
+    const url = new URL(href.trim());
+    if (!SAFE_LINK.has(url.protocol)) return null;
+    return url.protocol === "mailto:" ? `mailto:${url.pathname}` : url.href;
+  } catch {
+    return null;
+  }
+}
+
 /** Keeps pathological nesting (thousands of nested lists or quotes) from overflowing the parser. */
 export function limitNesting(source: string): string {
   return source
@@ -122,4 +141,38 @@ export function descriptionText(markdown: string, max = 160): string {
   const space = cut.lastIndexOf(" ");
   cut = space > 0 ? cut.slice(0, space) : plain.slice(0, room);
   return `${cut.replace(/[\s.,;:!?-]+$/, "")}…`;
+}
+
+function cleanHast(nodes: RootContent[]): RootContent[] {
+  const out: RootContent[] = [];
+  for (const node of nodes) {
+    if (node.type === "text") out.push(node);
+    else if (node.type === "element") {
+      const children = cleanHast(node.children as RootContent[]);
+      if (!ALLOWED_ELEMENTS.includes(node.tagName)) out.push(...children);
+      else if (node.tagName === "a") {
+        const href = safeHref(typeof node.properties?.href === "string" ? node.properties.href : undefined);
+        if (href) out.push({ type: "element", tagName: "a", properties: { href, rel: ["nofollow", "noopener"] }, children } as Element);
+        else out.push(...children);
+      } else out.push({ type: "element", tagName: node.tagName, properties: {}, children } as Element);
+    }
+  }
+  return out;
+}
+
+/**
+ * E12-REQ-12: the description as static HTML for the JobPosting data. Same
+ * parser, plugin, element allowlist and link rules as `<JobMarkdown>`, so
+ * nothing outside the allowlist can appear; text is escaped by the serialiser.
+ */
+export function descriptionHtml(markdown: string): string {
+  const processor = unified()
+    .use(remarkParse)
+    .use(remarkGfm, { singleTilde: false })
+    .use(remarkJobDescription)
+    .use(remarkBreaks)
+    .use(remarkRehype)
+    .use(rehypeStringify);
+  const hast = processor.runSync(processor.parse(limitNesting(markdown))) as HastRoot;
+  return processor.stringify({ type: "root", children: cleanHast(hast.children) } as HastRoot).trim();
 }
