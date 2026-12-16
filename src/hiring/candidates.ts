@@ -419,12 +419,27 @@ export async function personOfApplicationTx(tx: Tx, applicationId: string): Prom
  */
 export async function listApplicationsTx(tx: Tx, roleId: string, opts: { archived?: boolean } = {}): Promise<ApplicationListItem[]> {
   if (!roleIdSchema.safeParse(roleId).success) return [];
-  const versions = await versionsOf(tx, [roleId]);
-  if (versions.size === 0) return [];
-  const current = await currentVersionTx(tx, roleId);
+  return (await listApplicationsByRoleTx(tx, [roleId], opts)).get(roleId) ?? [];
+}
+
+/**
+ * `listApplicationsTx` for several roles in two queries, by role id (every listed role has an entry, maybe empty).
+ * Needs you reads all its roles this way: each query is a round trip to the database.
+ */
+export async function listApplicationsByRoleTx(
+  tx: Tx,
+  roleIds: readonly string[],
+  opts: { archived?: boolean } = {},
+): Promise<Map<string, ApplicationListItem[]>> {
+  const ids = roleIds.filter((id) => roleIdSchema.safeParse(id).success);
+  const result = new Map<string, ApplicationListItem[]>(ids.map((id) => [id, []]));
+  const versions = await versionsOf(tx, ids);
+  if (versions.size === 0) return result;
+  const currentOf = currentByRole(versions);
   const rows = await tx
     .select({
       id: schema.application.id,
+      roleId: schema.application.roleId,
       personId: person.id,
       name: person.name,
       email: person.email,
@@ -439,19 +454,20 @@ export async function listApplicationsTx(tx: Tx, roleId: string, opts: { archive
     })
     .from(schema.application)
     .innerJoin(person, eq(person.id, schema.application.personId))
-    .where(and(eq(schema.application.roleId, roleId), opts.archived ? isNotNull(person.archivedAt) : isNull(person.archivedAt)))
+    .where(and(inArray(schema.application.roleId, [...currentOf.keys()]), opts.archived ? isNotNull(person.archivedAt) : isNull(person.archivedAt)))
     .orderBy(asc(schema.application.createdAt), asc(schema.application.id));
-  const position = new Map(current.definition.stages.map((s, i) => [s.id, i]));
-  return rows.map((r) => {
+  const positions = new Map([...currentOf].map(([roleId, current]) => [roleId, new Map(current.definition.stages.map((s, i) => [s.id, i]))]));
+  for (const r of rows) {
+    const current = currentOf.get(r.roleId)!;
     const own = versions.get(r.setupVersionId)!;
     const ownIndex = own.definition.stages.findIndex((s) => s.id === r.stageId);
-    return {
+    result.get(r.roleId)!.push({
       id: r.id,
       personId: r.personId,
       name: r.name,
       hasEmail: Boolean(r.email),
       stage: stageLabel(r.stageId, own, current),
-      stageOrder: position.get(r.stageId) ?? 1000 + own.version * 100 + Math.max(ownIndex, 0),
+      stageOrder: positions.get(r.roleId)!.get(r.stageId) ?? 1000 + own.version * 100 + Math.max(ownIndex, 0),
       setupVersion: own.version,
       origin: r.origin,
       source: r.source,
@@ -459,8 +475,9 @@ export async function listApplicationsTx(tx: Tx, roleId: string, opts: { archive
       rating: r.rating,
       createdAt: r.createdAt,
       firstOpenedAt: r.firstOpenedAt,
-    };
-  });
+    });
+  }
+  return result;
 }
 
 /**

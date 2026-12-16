@@ -1,9 +1,14 @@
-# Christ Community Church: design system
+# Christ Community Church: brand and app design system
 
-This is the design source of truth for the hiring dashboard. It is taken from the
-church's brand guide, [`CCC-Brand-Refresh.pdf`](./CCC-Brand-Refresh.pdf), which has
-22 pages. When this file and the PDF disagree, the PDF wins. Update this file to match.
+This file has two parts.
 
+- **Part 1, Church brand:** taken from the church's brand guide,
+  [`CCC-Brand-Refresh.pdf`](./CCC-Brand-Refresh.pdf) (22 pages). When Part 1 and the PDF
+  disagree, the PDF wins.
+- **Part 2, App design system:** the tokens and components of the hiring dashboard. It
+  uses the brand as an accent on a neutral base and overrides Part 1 inside the app.
+
+# Part 1: Church brand
 ## Feel
 
 The brand is warm, earthy and grounded. It pairs dark charcoal and espresso with
@@ -44,16 +49,17 @@ Every color is defined in CMYK too. See page 13 of the PDF for print use.
 
 - Body text in Charcoal on Porcelain or Alabaster passes WCAG AA comfortably.
 - Terracotta `#BF6F42` on Porcelain is about 3.4:1. Use it for large text, icons,
-  borders and button fills, not small body text. White text on a Terracotta button
-  is about 3.8:1, so make button labels bold and at least 14px (WCAG "large text").
-  Charcoal on Terracotta is no better, at about 3.5:1.
+  borders and fills, not small body text. White text on Terracotta is about 3.8:1,
+  which fails WCAG AA for normal-size text (large text means 18.66px bold or 24px).
+  Charcoal on Terracotta is no better, at about 3.5:1. In the app, button fills use the
+  darker `--accent` `#A65A31` (5.1:1 with white); see Part 2.
 - Charcoal on Porcelain is about 12:1.
 - Seafoam and the light palette colors are for fills and backgrounds, not text.
 
 ## Typography
 
-> **Staff app:** the hiring dashboard does not follow this table. See
-> [App typography (staff app)](#app-typography-staff-app) below, which overrides it.
+> **App:** the hiring dashboard does not follow this table. See
+> [Part 2](#part-2-app-design-system-hiring-dashboard), which overrides it.
 > This table stays the church brand for print, the website and other materials.
 
 | Role | Font | Style |
@@ -131,77 +137,333 @@ need to be added to `logos/`.**
 - **Texture:** digital noise and scratch overlays on dark photos. Use them for
   marketing, not data views.
 
-## Applying this to the dashboard
+# Part 2: App design system (hiring dashboard)
 
-- Background Porcelain, cards white or Alabaster, text Charcoal, accent Terracotta.
-- Type follows [App typography (staff app)](#app-typography-staff-app): the sans
-  only, no serif or Roboto Mono.
-- Chart series order: Terracotta, Seafoam, Espresso, Wheat, Sage, Clay.
+Decided by the hiring manager on 2026-12-16: direction **A, Clear sidebar**, with C's
+greeting line on Needs you and B's Properties column on wide screens. Source:
+[`ux-redesign-review.md`](../../_bmad-output/initiative-hiring-dashboard/ux-redesign/ux-redesign-review.md),
+mockup [`redesign.html?d=a`](../../_bmad-output/initiative-hiring-dashboard/ux-redesign/mockups/redesign.html).
 
-## App typography (staff app)
+**This part overrides Part 1 for the app.** Part 1 stays the church brand for print, the
+website and other materials. The earlier "App typography (staff app)" and "Interactive
+states" sections (2026-12-14) are replaced by this part; their rules that still hold
+(sans only, no italic, nothing under 12px, tabular numbers, every control looks
+clickable, visible focus) are restated here.
 
-Decided by the hiring manager on 2026-12-14 (option A, "sans only", in
-`_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-profiles-and-notes/ux-epic-candidate-profiles-and-notes/mockups/typography-options.html`).
-The thin, widely spaced Roboto Mono capitals and the Instrument Serif titles were hard
-to read in daily use. **For the staff app this section overrides the Typography table
-above.** The church brand itself is unchanged.
+## Principles
 
-### Rules
+1. **Neutral base, brand as accent.** Warm grey page, white surfaces, Charcoal text.
+   Terracotta marks the one primary action, the active place and focus. Nothing else.
+2. **Whitespace and elevation, not borders.** Cards have a hairline and a faint shadow.
+   No dark outlines on secondary buttons, chips or inputs.
+3. **One icon set.** Lucide line icons (`lucide-react`, ISC licence), 16–20px, 1.75 stroke.
+   No text glyphs as icons (`▾ ⋯ ⌕ ☰ ⚠ ↕ ↓ › +`).
+4. **People have faces.** Every candidate and user shows an initials avatar.
+5. **The row is the link.** A list row opens its record; a chevron and hover say so.
+   At most one button per row, for the row's one action.
+6. **One primary action per screen region.** Everything else is secondary or ghost.
 
-1. **One typeface.** Everything uses the system sans (`--font-sans`, SF Pro on Apple
-   devices). No Instrument Serif and no Roboto Mono anywhere in the app or its emails.
-2. **No italic.** Quotes and reasons are upright, set off by a left rule.
-3. **Sentence case.** No `text-transform: uppercase` except the page title (h1).
-   No letter spacing above `0.01em` except the h1's `-0.01em`.
-4. **Minimum sizes.** Nothing under 12px. Labels, table headers and badges 12–13px.
-   Body 15–16px.
-5. **Minimum weights.** Text under 14px is semibold (600). Nothing below 400.
-6. **Numbers** in tables and counts use `font-variant-numeric: tabular-nums`, not mono.
-7. **Colour of small text.** Labels in Espresso `#5F483D` or Charcoal. Secondary text
-   no lighter than `#6d6a66` on white.
+## Surfaces
 
-### Roles
+| Surface | Background | Used on |
+|---|---|---|
+| Staff app | `--bg` `#F5F4F2` (warm grey) | every page under `app/(staff)` |
+| Public pages | Porcelain `#F7F2EB` | sign-in, jobs, apply, `/my` (applicant and welcome), the committee review link |
 
-| Role | Style |
-|---|---|
-| Page title (h1) | Sans, Black (900), uppercase, `-0.01em`, 30px. Unchanged: the brand anchor. |
-| Dialog, empty-state and form titles (h2) | Sans, Bold (700), 20–22px, sentence case. |
-| Sub-heading (h3) | Sans, Semibold (600), 18px. |
-| Card and section titles (h4) | Sans, Bold (700), 16px, Charcoal, sentence case. |
-| Eyebrow, form label, `dt` (`.eyebrow`) | Sans, Semibold (600), 13px, Espresso, sentence case. |
-| Table column header | Sans, Semibold (600), 13px, Espresso, sentence case. |
-| Badge | Sans, Semibold (600), 12px, sentence case. |
-| Timestamps, IDs, counts | Sans, Regular, 12–14px, `tabular-nums`. |
-| Body | Sans, Regular, 15–16px. |
+The public pages keep the uppercase Black brand headline on the **jobs page titles
+only** (class `.brand-headline`). Every other title in the app is sentence case.
 
-### CSS
+## Tokens
 
-```css
-h1 { font-family: var(--font-sans); font-weight: 900; text-transform: uppercase; letter-spacing: -0.01em; }
-h2 { font-family: var(--font-sans); font-weight: 700; letter-spacing: -0.005em; }
-h3 { font-family: var(--font-sans); font-weight: 600; }
-h4 { font-family: var(--font-sans); font-weight: 700; font-size: 1rem; line-height: 1.35; }
-.eyebrow { font-family: var(--font-sans); font-weight: 600; font-size: 0.8125rem; line-height: 1.35; color: var(--ccc-espresso); }
-```
+All tokens are CSS custom properties in `app/globals.css`, exposed to Tailwind through
+`@theme inline`. Components use tokens, never a hex value in a class name.
 
-### Interactive states
+### Colour
 
-Decided 2026-12-14 (story "Staff app usability pass"). Every clickable thing looks
-clickable. Colours come from the tokens above plus one hover shade,
-`--ccc-terracotta-hover: #A5643E` (Terracotta 82% + Charcoal 18%).
+| Token | Value | Use |
+|---|---|---|
+| `--bg` | `#F5F4F2` | staff page background |
+| `--bg-public` | `#F7F2EB` (Porcelain) | public page background |
+| `--surface` | `#FFFFFF` | cards, sidebar, top bar, dialogs, inputs |
+| `--surface-subtle` | `#FAF9F7` | table header, hovered row, inset panels |
+| `--surface-sunken` | `#EFEDEA` | segmented-control track, skeletons |
+| `--border` | `#E6E3DF` | card and input hairline |
+| `--border-strong` | `#D4D0CA` | secondary button border, checkbox |
+| `--divider` | `#EEECE8` | rows and sections inside a card |
+| `--text` | `#24221F` | body and titles (15.9:1 on white) |
+| `--text-muted` | `#6B6762` | secondary text, labels, column headers (5.6:1 on white, 5.1:1 on `--bg`) |
+| `--text-faint` | `#A9A49D` | **icons and chevrons only, never text** |
+| `--brand` | `#BF6F42` (Terracotta) | logo mark, stepper fill, focus ring, active underline |
+| `--accent` | `#A65A31` | primary button fill, links (5.1:1 with white) |
+| `--accent-hover` | `#8F4D2A` | primary hover |
+| `--accent-soft` | `#FBEEE5` | active nav item, selected tab pill |
+| `--accent-soft-text` | `#9A5128` | text on `--accent-soft` (5.2:1) |
 
-| Control | Rest | Hover | Disabled |
+**Status** (chip background / text, all at least 4.9:1):
+
+| Status | Background | Text | Meaning |
 |---|---|---|---|
-| Primary (Terracotta fill) | `#BF6F42` | fill and border `#A5643E` (Terracotta 82% + Charcoal 18%) | 50% opacity, `not-allowed`, no hover |
-| Large primary (sign-in, add user, edit user: Terracotta fill, no border) | `#BF6F42` | fill `#A5643E` | 70% opacity, `not-allowed`, no hover |
-| Secondary / outlined (white) | white | background Alabaster `#EBE0C9` | same |
-| Icon button (stage ↑ ↓ ✕) | white, Alabaster border | background Alabaster, Charcoal border | 40% opacity |
-| Text button and link | underline 1px, or none | underline 2px (appears on links without one); colour unchanged | — |
-| Menu item | white | Porcelain (unchanged) | default cursor |
-| Drag handle | `⠿`, `cursor: grab` | — | while dragging `grabbing` |
+| `info` | `#EAF0F7` | `#2F5C8A` | New, Not opened |
+| `warning` | `#FBF0DC` | `#8A5A12` | No reply in N days, pending |
+| `accent` | `#F8E9DF` | `#9A5128` | Next step waiting, Top candidate |
+| `danger` | `#F8E5E1` | `#99402F` | Not told, Background check pending, Declined, errors |
+| `success` | `#E5EFE6` | `#3B6440` | Open, Recommended, Cleared, Hired |
+| `neutral` | `#F0EEEB` | `#55514C` | Draft, Filled, ratings other than Top candidate, flags |
 
-All enabled buttons, links, summaries and menu items: `cursor: pointer`. Focus: unchanged
-3px Espresso outline, 2px offset, on `:focus-visible`. No control sets `outline: none`.
-Box-styled links (a link that looks like a button or chip) carry no underline and use
-the button's hover. The rules live once in `app/globals.css` (`@layer base`) and in the
-shared button styles in `app/(staff)/roles/ui.tsx`.
+Avatar tints rotate by a stable hash of the person's id through five pairs:
+`#F6E6DB/#8A4A27`, `#E2EAE9/#3F5755`, `#E6ECE2/#44593F`, `#EFE8D8/#6B5A33`, `#EDE5E1/#5F483D`.
+
+Chart series order is unchanged: Terracotta, Seafoam, Espresso, Wheat, Sage, Clay.
+
+### Spacing
+
+A 4px scale. Use only these steps (Tailwind's defaults match):
+`4 (1)`, `8 (2)`, `12 (3)`, `16 (4)`, `20 (5)`, `24 (6)`, `32 (8)`, `40 (10)`, `48 (12)`.
+
+| Where | Value |
+|---|---|
+| Page padding | 32px laptop, 16px phone |
+| Between page title and content | 20px |
+| Between cards | 16px (lists), 20px (profile columns) |
+| Card padding | 16px × 20px header, 16px × 20px body; 14px × 16px on phone |
+| List row | 12px × 20px (16px sides on phone) |
+| Inline gaps | 6px (chip groups), 8px (buttons), 12px (avatar to text) |
+
+### Radius
+
+| Token | Value | Use |
+|---|---|---|
+| `--radius-sm` | 6px | checkboxes, keyboard hints, small inner boxes |
+| `--radius` | 8px | buttons, inputs, menu items, nav items |
+| `--radius-lg` | 12px | cards, dialogs, menus, callouts |
+| `--radius-full` | 999px | chips, avatars, counts |
+
+### Shadow
+
+| Token | Value | Use |
+|---|---|---|
+| `--shadow-card` | `0 1px 2px rgba(36,34,31,.04), 0 1px 1px rgba(36,34,31,.02)` | cards, segmented thumb |
+| `--shadow-pop` | `0 8px 24px rgba(36,34,31,.12), 0 2px 6px rgba(36,34,31,.06)` | menus, dialogs, saved message |
+
+### Type
+
+One typeface: the system sans (`--font-sans`). Five sizes, plus the welcome and
+jobs headline.
+
+| Token | Size / line height | Weight | Use |
+|---|---|---|---|
+| `--text-title` | 24px / 1.2, `-0.01em` | 700 | page title (h1), candidate name (h1) |
+| `--text-heading` | 18px / 1.35 | 650 | section and dialog titles (h2) |
+| `--text-subheading` | 15px / 1.4 | 650 | card titles (h3), role group titles |
+| `--text-body` | 14px / 1.5 | 400 (600 for names) | body, table cells, buttons, inputs on laptop |
+| `--text-small` | 12–13px / 1.4 | 500–600 | chips (12px 600), labels and column headers (13px 600 muted), timestamps |
+
+- Inputs are **16px on phones** so iOS does not zoom.
+- Stat numbers on Needs you: 24px 700, `tabular-nums`.
+- Titles are sentence case. No `text-transform: uppercase` anywhere in the staff app.
+  `.brand-headline` (900, uppercase, `-0.01em`, 30px) is allowed on the public jobs
+  page titles only.
+- No italic. No letter spacing above `0.01em`. Numbers use `tabular-nums`.
+
+### Icons
+
+`lucide-react`, imported one by one through `app/ui/icons.tsx` (the only file that
+imports the package), so the set stays small and consistent. 16px in buttons and chips,
+18px in navigation and list rows, 20px in empty states. Stroke 1.75. Colour
+`currentColor`. Decorative icons get `aria-hidden`; an icon-only button has an
+`aria-label`.
+
+| Meaning | Icon |
+|---|---|
+| Needs you | `Inbox` |
+| Roles | `BriefcaseBusiness` |
+| Settings | `Settings` |
+| Search | `Search` |
+| More | `Ellipsis` |
+| Open / next | `ChevronRight` |
+| Menu caret | `ChevronDown` |
+| Previous / next candidate | `ChevronLeft`, `ChevronRight` |
+| Move on | `ArrowRight` |
+| Message | `Mail` |
+| Note | `NotebookPen` |
+| Add | `Plus` |
+| Warning | `TriangleAlert` |
+| Phone, date, email | `Phone`, `Calendar`, `Mail` |
+| Download | `Download` |
+| Filter / columns | `ListFilter`, `Columns3` |
+| Done step | `Check` |
+| Top candidate | `Star` |
+| Link | `Link` |
+
+### Motion
+
+| What | How |
+|---|---|
+| Hover on rows, nav items, buttons | background change, 120ms ease-out |
+| Menus | fade + 4px rise, 120ms |
+| Dialogs | fade + scale from 0.98, 160ms; backdrop fade 160ms |
+| Saved message | slide up 8px + fade, 160ms |
+
+All motion is off under `prefers-reduced-motion: reduce`.
+
+### Focus
+
+`:focus-visible` gets a 2px `--brand` outline with a 2px offset on every control.
+No control sets `outline: none` without replacing it.
+
+## Components
+
+Shared pieces live in `app/ui/`. Class-string helpers (for links and buttons that must
+stay `<a>` or `<button>`) live in `app/ui/styles.ts`. `app/(staff)/roles/ui.tsx` keeps
+its behaviour helpers (`Dialog`, `SavedMessage`, `submitKeepingText`, guards) and takes
+its looks from `app/ui/styles.ts`.
+
+### Button
+
+| Variant | Rest | Hover | Use |
+|---|---|---|---|
+| `primary` | `--accent` fill, white 600 text | `--accent-hover` | one per region: Add candidate, Move to …, Save, Send |
+| `secondary` | `--surface`, 1px `--border-strong`, `--text` | `--surface-subtle` | Message, Note, Import CSV, Cancel in dialogs |
+| `ghost` | transparent, `--text` | `--surface-sunken` | Edit, Add note, Download, in-card actions |
+| `danger` | `#99402F` fill, white | `#7F3426` | Delete permanently, Decline (in its dialog) |
+| `icon` | square `secondary` or `ghost` | as variant | More (`Ellipsis`), pager arrows |
+
+Sizes: `md` 36px high, 14px text, 14px side padding (default); `sm` 30px, 13px, 10px;
+on phones every button is at least 44px high. Radius `--radius`. Icon 16px, 6px gap.
+Disabled: 50% opacity, `not-allowed`, no hover. A text link is `--accent`, 600, no
+underline at rest, underline on hover.
+
+### Input, select and textarea
+
+36px high (40px on phone, 16px text), `--surface`, 1px `--border`, `--radius`,
+12px side padding. Hover border `--border-strong`. Focus: border `--brand` plus the focus
+ring. Error: border `#99402F` and the message below in `danger` text with a
+`TriangleAlert` icon (no thick left rule). Label above: 13px 600 `--text`; hint below:
+13px `--text-muted`. A native `<select>` keeps its semantics and gets
+`appearance: none` with a `ChevronDown`. File inputs show a secondary "Choose file"
+button and the file name.
+
+### Card
+
+`--surface`, 1px `--border`, `--radius-lg`, `--shadow-card`. Optional header row
+(title `--text-subheading`, optional count chip, actions on the right as `ghost sm`
+buttons) separated from the body by `--divider`. No card inside a card: inner groups use
+`--divider` lines or `--surface-subtle` panels.
+
+### Table and list row
+
+Inside a card, full width. Header row: `--surface-subtle`, 12px 600 `--text-muted`,
+sentence case, a sort caret (`ChevronDown`) only on the sorted column. Rows 12px × 16px,
+`--divider` between, hover `--surface-subtle`. Names 600 `--text`, with an avatar
+(32px) and a second line in 12px muted where useful. Dates and counts `tabular-nums`,
+no wrapping. Checkbox 16px, `--radius-sm`. "Not opened" is a 7px `info` dot after the
+name (with a visually hidden label), not a chip. On phones a row becomes a two-line
+block: avatar + name + rating on line one, stage and reason chips on line two.
+
+### Chip (badge)
+
+22px high, `--radius-full`, 8px side padding, 12px 600, a status pair from the table
+above. Optional 12px leading icon. Never outlined. At most three per row; more become
+"+2".
+
+### Avatar
+
+Initials (first letters of the first two words), 32px in rows, 56px in the profile
+header, 28px for the signed-in user. A tint pair from the avatar list. `aria-hidden`
+when the name is next to it.
+
+### Sidebar (laptop, 760px and wider)
+
+232px, `--surface`, right hairline, full height and sticky. Top: the shield mark (28px,
+`--brand` tile, `--radius`) with "Hiring" and "Christ Community Church" under it.
+Then nav items (icon 18px + label, 8px × 10px, `--radius`, 600): Needs you (with a
+count pill in `--accent`), Roles, Settings. Active item: `--accent-soft` background,
+`--accent-soft-text`. Then "Open roles", up to five open roles with active counts as
+shortcuts. At the bottom: the user (avatar, name, app role) opening a menu with Sign out.
+
+### Top bar
+
+64px, `--surface`, bottom hairline. Laptop: search field (420px, `Search` icon, `/`
+hint) on the left, the page's primary action on the right where the page has one.
+Phone: the shield mark, a search button and the user's avatar (menu); 56px.
+
+### Bottom tab bar (phone, below 760px)
+
+Fixed, 64px plus the safe area, `--surface`, top hairline. Four items: Needs you, Roles,
+Search, Settings (icon 20px over an 11px 600 label). Active item `--accent`. It replaces
+the phone header menu's navigation. A page's own sticky action bar sits **above** it,
+and the page keeps bottom padding equal to both bars, so nothing is ever hidden.
+
+### Tabs
+
+Text tabs, 600, `--text-muted`; active `--text` with a 2px `--brand` underline; counts
+as a small `neutral` pill. A list filter (Active / Needs you / Declined / All) is a
+segmented control: `--surface-sunken` track, `--radius`, the selected segment white with
+`--shadow-card`.
+
+### Stepper (candidate stage)
+
+A horizontal row of the role's stages. Done: 20px `--brand` circle with a white `Check`
+and the label in `--text`. Current: a 20px ring (5px `--brand` border) with a 600 label.
+Later: a 1.5px `--border-strong` ring, muted label. Joined by 2px lines (`--brand` up to
+the current stage, `--divider` after). On phones only the current stage's label shows.
+It is read-only; Move stays the only way to change stage.
+
+### Callout
+
+`--radius-lg`, 1px border and a soft background in the status's colours (Needs you uses
+`#FDF7F1` / `#F1DCCB` with a `--brand` `TriangleAlert`). A 600 title, then up to three
+lines: a chip, one sentence, and an optional text-link action on the right. On phones
+the sentence wraps under the chip.
+
+### Dialog
+
+Native `<dialog>` (unchanged behaviour), `--surface`, `--radius-lg`, `--shadow-pop`,
+24px padding, 520px wide (860px wide variant). Title `--text-heading`. Actions at the
+bottom right: secondary Cancel then primary (or danger) confirm, 8px apart. Backdrop
+`rgba(36,34,31,.45)`. On phones a dialog is a bottom sheet: full width, top corners
+`--radius-lg`, actions full width.
+
+### Menu
+
+`--surface`, `--radius-lg`, `--shadow-pop`, 4px padding. Items 36px (44px on phone),
+`--radius`, hover `--surface-subtle`. A current item has a `Check`. Destructive items in
+`danger` text below a divider.
+
+### Stat tile (Needs you)
+
+A card, 14px × 16px: the number (24px 700 tabular) over a chip and a short muted label.
+Four across on a laptop, two across on a phone. A tile is a link to the filtered list.
+
+### Empty state
+
+Inside its card: a 20px muted icon, one line of `--text` saying what is missing, one
+muted line saying what to do, and at most one secondary button. No full-card grey
+sentence on its own.
+
+### Saved message
+
+Bottom centre, `--text` background, white 600 text, `--radius`, `--shadow-pop`,
+4 seconds, announced politely (unchanged behaviour). On phones it sits above the tab
+bar.
+
+## Screens (layout rules)
+
+- **Staff layout:** sidebar + top bar on laptop; top bar + bottom tab bar on phone.
+  Content max width 1160px, page padding 32px (16px on phone).
+- **Page header:** breadcrumbs (13px muted, `ChevronRight` separators) when nested,
+  title (`--text-title`) with status chips beside it, one muted line of facts under it,
+  actions on the right (primary last). Settings: one title per page; the tabs are the
+  page's sections, so no "Settings" eyebrow above them.
+- **Needs you:** greeting line (600 `--accent-soft-text`: "Good morning, Hannah"),
+  title "Needs you", a muted line "9 candidates across 3 roles", four stat tiles, then
+  one card per role: header (title, status chip, active count, "View role" link), rows
+  with avatar, name, stage, reason chips and at most one action.
+- **Candidate profile:** a header card (avatar 56px, name, rating chip, one muted line
+  "Role · Stage · moved …", contact icons line; actions right: one primary "Move to
+  <next stage>" or "Move", Message, Note, More; pager under), the stepper inside the
+  header card, the Needs-you callout under it, then the tabs. Overview: resume and notes
+  left, At a glance / Writeup / Committee right. **At 1280px and wider** the right
+  column becomes a sticky **Properties** panel (stage, rating, email, phone, applied,
+  source, background check, votes) as label/value rows, with Writeup and Committee
+  under it.
