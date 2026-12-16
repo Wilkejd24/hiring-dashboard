@@ -196,7 +196,7 @@ export function OnlineApplicationsForm({
             type="date"
             defaultValue={role.applyBy ?? ""}
             aria-invalid={fields.applyBy ? true : undefined}
-            aria-describedby={fields.applyBy ? "role-applyBy-error" : "role-apply-by-hint"}
+            aria-describedby={fields.applyBy ? "role-applyBy-error role-apply-by-hint" : "role-apply-by-hint"}
             className={inputClass}
           />
           <p id="role-apply-by-hint" className="mt-1 text-sm text-text-muted">
