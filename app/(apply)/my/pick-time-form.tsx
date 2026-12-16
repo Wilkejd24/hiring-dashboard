@@ -70,8 +70,8 @@ export function PickTimeForm({ offer }: { offer: PickOffer }) {
     try {
       const { status, answer } = await send({ action: "pick", startsAt: start });
       if (answer?.ok) {
+        // No refresh here: the page would drop this confirmation. The next visit shows the interview.
         setBooked(start);
-        router.refresh();
         return;
       }
       if (status === 409) {
@@ -160,7 +160,6 @@ export function PickTimeForm({ offer }: { offer: PickOffer }) {
                   key={d.date}
                   type="button"
                   aria-pressed={on}
-                  aria-label={d.label}
                   data-testid="pick-day"
                   onClick={() => {
                     setDayKey(d.date);

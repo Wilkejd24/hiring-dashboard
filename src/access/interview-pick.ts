@@ -22,6 +22,7 @@ import { slotWindow, touchesBusy, type BusyInterval } from "@/src/hiring/slots";
 import { getDb, type Tx } from "@/src/platform/db";
 import { sendEmail } from "@/src/platform/email";
 import { deleteEvent, freeBusy, googleErrorKind, GoogleCalendarError, insertEvent } from "@/src/platform/google-calendar";
+import { v7 as uuidv7 } from "uuid";
 import { recordCappedRefusal, sendAfterResponse, withApplicantAccess } from "./applicant";
 import { calendarStateTx, firstWord, icalUidFor, type CalendarState } from "./interviews";
 
@@ -107,8 +108,9 @@ export async function getPickTimes(token: string | null | undefined, context: Co
 
   const offers: PickOffer[] = [];
   for (const offer of bundle.offers) {
-    const unavailable = offer.offerMode === "open" && !bundle.calendar.connected;
+    let unavailable = offer.offerMode === "open" && !bundle.calendar.connected;
     let busy = bundle.dbBusy.get(offer.id) ?? [];
+    let readFailed = false;
     if (bundle.calendar.connected && !unavailable) {
       const span = offerSpan(offer, now);
       try {
@@ -116,8 +118,11 @@ export async function getPickTimes(token: string | null | undefined, context: Co
       } catch (error) {
         const kind = googleErrorKind(error);
         console.error("interview.free_busy_failed", { kind });
+        // Open times can't be vetted without the calendar; hand-picked ones were vetted by the hiring manager.
+        if (offer.offerMode === "open") readFailed = true;
       }
     }
+    if (readFailed) unavailable = true;
     offers.push({
       id: offer.id,
       title: offer.title,
@@ -210,13 +215,17 @@ export async function pickTime(token: string, interviewId: string, startsAt: Dat
             if (touchesBusy(startsAt, endsAt, busy, settings.bufferMinutes)) return refuse("taken");
           } catch (error) {
             if (!(error instanceof GoogleCalendarError)) throw error;
+            // Open times were never vetted by the hiring manager: without the calendar they can't be booked.
+            if (offer.offerMode === "open") return refuse("taken");
             googleFailed = true;
           }
         }
 
         const context2 = await interviewContextTx(tx, actor.applicationId);
         if (!context2 || context2.outcome) return refuse("not_offered");
-        const interviewers = await staffByIdsTx(tx, interviewerIds);
+        // A deactivated interviewer is not invited (the calendar owner and the person who offered stay).
+        const activeIds = new Set((await staffByIdsTx(tx, interviewerIds, { activeOnly: true })).map((s) => s.id));
+        const interviewers = (await staffByIdsTx(tx, interviewerIds)).filter((s) => activeIds.has(s.id) || s.id === ownerId || s.id === offer.scheduledBy);
         const [scheduler] = await staffByIdsTx(tx, [offer.scheduledBy]);
         const base = appBaseUrl();
         const facts: InterviewFacts = {
@@ -237,7 +246,8 @@ export async function pickTime(token: string, interviewId: string, startsAt: Dat
         let sequence = 0;
         let via: "google" | "ics" = "ics";
         if (calendar.connected && !googleFailed) {
-          const eventId = eventIdOf(interviewId);
+          // A fresh id per attempt: Google refuses to reuse the id of a deleted event.
+          const eventId = eventIdOf(uuidv7());
           made.eventId = eventId;
           try {
             const created = await insertEvent({
@@ -258,6 +268,13 @@ export async function pickTime(token: string, interviewId: string, startsAt: Dat
           } catch (error) {
             if (!(error instanceof GoogleCalendarError)) throw error;
             googleFailed = true;
+            // The answer may have been lost after Google made the event: take it back, telling nobody.
+            try {
+              await deleteEvent(eventId, "none");
+            } catch (inner) {
+              const kind = googleErrorKind(inner);
+              console.error("interview.google_delete_failed", { kind });
+            }
             made.eventId = null;
           }
         }
@@ -417,7 +434,7 @@ export async function noneWork(token: string, interviewId: string, rawNote: unkn
   const now = context.now ?? new Date();
   const parsed = parseNoneWorkNote(rawNote);
   if (!parsed.ok) return { status: 400, body: { ok: false, error: { code: "invalid_input", message: parsed.message, fields: { note: parsed.message } } } };
-  const state: { notFound: boolean; refused: boolean } = { notFound: false, refused: false };
+  const state: { notFound: boolean; refused: boolean; repeat: boolean } = { notFound: false, refused: false, repeat: false };
   const result = await withApplicantAccess<{ interviewId: string; hasNote: boolean } | null>(
     token,
     { action: "interview.none_work", details: (r) => ({ interviewId: r.interviewId, hasNote: r.hasNote }) },
@@ -431,6 +448,11 @@ export async function noneWork(token: string, interviewId: string, rawNote: unkn
         state.refused = true;
         return null;
       }
+      // The same answer again changes nothing and is not recorded again (the audit log can't grow from a repeated post).
+      if (row.noneWorkAt && (row.noneWorkNote ?? null) === parsed.note) {
+        state.repeat = true;
+        return null;
+      }
       await tx.update(interview).set({ noneWorkAt: now, noneWorkNote: parsed.note, updatedAt: now }).where(eq(interview.id, interviewId));
       return { interviewId, hasNote: parsed.note !== null };
     },
@@ -439,6 +461,7 @@ export async function noneWork(token: string, interviewId: string, rawNote: unkn
   if (!result.ok) return { status: 403, body: { ok: false, error: { code: "forbidden", message: "This link no longer works." } } };
   if (result.value) return { status: 200, body: { ok: true } };
   if (state.notFound) return { status: 404, body: { ok: false, error: { code: "not_found", message: "Not found" } } };
+  if (state.repeat) return { status: 200, body: { ok: true } };
   await recordCappedRefusal(
     context.ip,
     {

@@ -48,7 +48,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ int
       const answer = await noneWork(token, interviewId, body.note, { ip });
       return json(answer.body, answer.status);
     }
-    if (body.action !== "pick" || typeof body.startsAt !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(body.startsAt)) {
+    if (body.action !== "pick" || typeof body.startsAt !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(body.startsAt)) {
       return fail(400, "invalid_input", "Choose a time.");
     }
     const startsAt = new Date(body.startsAt);

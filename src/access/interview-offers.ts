@@ -29,6 +29,7 @@ import { getDb } from "@/src/platform/db";
  */
 
 const OFFER_ACTION = "interview.times_offered";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const APPLICATION_NOT_FOUND = "This candidate isn't available.";
 export const OFFER_CLOSED = "This application has an outcome, so an interview can't be scheduled.";
 export const OFFER_NO_EMAIL = "This candidate has no email address, so times can't be offered.";
@@ -181,6 +182,7 @@ export type OfferCancelled = { interviewId: string; applicationId: string };
 
 /** E14-REQ-46: withdraws an Offered interview. Emails only the candidate "Your interview times are withdrawn" with the note. No `.ics`, no Google call. */
 export async function cancelOffer(actor: Actor | null, interviewId: string, rawNote: unknown): Promise<ActionResult<OfferCancelled>> {
+  if (!UUID.test(interviewId)) return fail("not_found", "This interview isn't available.");
   const refused = await permissionFirst<OfferCancelled>(actor, "message.send", "interview.offer_cancelled", { type: "interview", id: interviewId });
   if (refused) return refused;
   const note = typeof rawNote === "string" ? rawNote.trim() : "";
@@ -224,6 +226,7 @@ export async function cancelOffer(actor: Actor | null, interviewId: string, rawN
  * stored). Audit `interview.link_copied` and `applicant_link.issued` with ids only.
  */
 export async function copySchedulingLink(actor: Actor | null, interviewId: string): Promise<ActionResult<{ url: string }>> {
+  if (!UUID.test(interviewId)) return fail("not_found", "This interview isn't available.");
   const refused = await permissionFirst<{ url: string }>(actor, "message.send", "interview.link_copied", { type: "interview", id: interviewId });
   if (refused) return refused;
   if (!canEmailLinks()) return fail("email_unavailable", EMAIL_NOT_CONFIGURED);
@@ -235,6 +238,7 @@ export async function copySchedulingLink(actor: Actor | null, interviewId: strin
         const [found] = await tx.select({ applicationId: interview.applicationId, status: interview.status }).from(interview).where(eq(interview.id, interviewId));
         if (!found) return null;
         if (found.status !== "offered") throw new HiringInputError("not_offered", OFFER_GONE);
+        await assertNotArchivedTx(tx, found.applicationId);
         const issued = await issueLinkTx(tx, found.applicationId);
         if (!issued) return null;
         await recordAuditEvent(tx, {

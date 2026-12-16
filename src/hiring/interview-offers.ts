@@ -62,7 +62,7 @@ export function parseOfferInput(raw: unknown, now: Date, settings: Pick<Scheduli
     const earliest = now.getTime() + settings.minNoticeHours * 3_600_000;
     let bad = false;
     for (const value of given) {
-      const at = typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value) ? new Date(value) : new Date(Number.NaN);
+      const at = typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(value) ? new Date(value) : new Date(Number.NaN);
       if (Number.isNaN(at.getTime())) {
         bad = true;
         continue;
@@ -199,7 +199,7 @@ export function pickableDays(offer: Pick<OfferedInterview, "offerMode" | "window
   }
   const days = new Map<string, Date[]>();
   for (const start of offer.slots) {
-    if (start.getTime() <= now.getTime()) continue;
+    if (start.getTime() < now.getTime() + settings.minNoticeHours * 3_600_000) continue;
     const end = new Date(start.getTime() + offer.lengthMinutes * 60_000);
     if (touchesBusy(start, end, busy, settings.bufferMinutes)) continue;
     const date = churchWallClock(start).date;

@@ -47,7 +47,7 @@ export function ScheduleInterviewDialog({
   offerAgain?: { interviewId: string };
 }) {
   return (
-    <Dialog open={open} onClose={onClose} title={offerAgain ? "Offer new times" : "Schedule interview"} testId="schedule-interview-dialog">
+    <Dialog open={open} onClose={onClose} title={offerAgain ? "Offer new times" : "Schedule interview"} testId={offerAgain ? "offer-again-dialog" : "schedule-interview-dialog"}>
       {open ? <ScheduleForm applicationId={applicationId} stageName={stageName} candidateName={candidateName} hasEmail={hasEmail} onClose={onClose} offerAgain={offerAgain} /> : null}
     </Dialog>
   );

@@ -15,7 +15,7 @@ export async function PickTime() {
   return (
     <div className="flex flex-col gap-6" data-testid="pick-time-list">
       {page.offers.map((offer) => (
-        <PickTimeForm key={offer.id} offer={offer} />
+        <PickTimeForm key={`${offer.id}-${offer.noneWorkSent}`} offer={offer} />
       ))}
     </div>
   );

@@ -258,23 +258,27 @@ test("the hiring manager lets candidates pick: open times, hand-picked times, ta
   await han.context().close();
 
   // Needs you: "Times don't work", action opens the profile; the card shows the note.
-  await hm.goto("/needs-you");
-  const row = hm.getByRole("listitem").filter({ hasText: "Han Handpicked" }).first();
-  await expect(row).toContainText("Times don't work");
+  await hm.goto("/");
+  const row = hm.getByTestId("needs-you-row").filter({ hasText: "Han Handpicked" });
+  await expect(row.getByTestId("needs-you-chip").filter({ hasText: "Times don't work" })).toBeVisible();
+  await expect(row.getByTestId("needs-you-action")).toHaveText("Open profile");
   await hm.goto(hanUrl);
   await openTab(hm, "Overview");
   await expect(hm.getByTestId("none-work-note")).toContainText("Evenings after 6 work best.");
 
   // ---- Offer new times; withdraw (the candidate is told, no calendar file).
   await hm.getByTestId("offer-new-times").click();
-  await dialog.getByLabel("Add a time: date").fill(churchDayIn(6));
-  await dialog.getByLabel("Start time").fill("11:00");
-  await dialog.getByTestId("offer-add-time").click();
-  await dialog.getByLabel("Add a time: date").fill(churchDayIn(7));
-  await dialog.getByLabel("Start time").fill("11:00");
-  await dialog.getByTestId("offer-add-time").click();
-  await dialog.getByTestId("offer-times").click();
-  await expect(dialog).toBeHidden();
+  const again = hm.getByTestId("offer-again-dialog");
+  await expect(again.getByTestId("mode-pick")).toHaveCount(0);
+  await again.getByTestId("offer-mode-slots").check();
+  await again.getByLabel("Add a time: date").fill(churchDayIn(6));
+  await again.getByLabel("Start time").fill("11:00");
+  await again.getByTestId("offer-add-time").click();
+  await again.getByLabel("Add a time: date").fill(churchDayIn(7));
+  await again.getByLabel("Start time").fill("11:00");
+  await again.getByTestId("offer-add-time").click();
+  await again.getByTestId("offer-times").click();
+  await expect(again).toBeHidden();
   await expect.poll(async () => (await emailsTo("han.handpicked.e2e@example.org")).length).toBe(2);
   await openTab(hm, "Overview");
   await expect(hm.getByTestId("none-work-note")).toHaveCount(0);
