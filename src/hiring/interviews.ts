@@ -21,7 +21,7 @@ export const INTERVIEW_INTERVIEWERS_MAX = 20;
 export const placeKinds = ["meet", "in_person", "phone", "video"] as const;
 export type PlaceKind = (typeof placeKinds)[number];
 export type InterviewVia = "google" | "ics";
-export type InterviewStatus = "scheduled" | "offered" | "cancelled";
+export type InterviewStatus = "scheduled" | "offered" | "requested" | "cancelled";
 
 export type InterviewInput = {
   title: string;
@@ -237,6 +237,23 @@ export type InterviewItem = {
   lockedInterviewerId: string;
   googleChange: "moved" | "cancelled" | null;
   cancelledByName: string | null;
+  /** Story 14.5: an Offered interview's mode, window, hand-picked times and the candidate's "none work" answer. */
+  offer: OfferItem | null;
+  /** Story 14.5: booked by email invite because Google didn't respond at the pick; not yet dismissed. */
+  fallbackAt: Date | null;
+};
+
+export type OfferItem = {
+  mode: "open" | "slots";
+  windowDays: number | null;
+  offeredAt: Date;
+  slots: { at: Date; passed: boolean }[];
+  /** Every hand-picked time has passed (E14-REQ-45 "All offered times have passed"). */
+  allPassed: boolean;
+  noneWorkAt: Date | null;
+  noneWorkNote: string | null;
+  /** `requested`: the candidate asked for this time; nothing is booked until staff confirm. */
+  requested: { startsAt: Date; at: Date; passed: boolean } | null;
 };
 
 /** E14-REQ-18: the application's interviews, soonest first, with the interviewers' names. */
@@ -256,7 +273,13 @@ export async function listInterviewsTx(tx: Tx, applicationId: string, now: Date)
     .orderBy(asc(sql`lower(${user.name})`), asc(user.id));
   const cancellerIds = [...new Set(rows.flatMap((r) => (r.cancelledBy ? [r.cancelledBy] : [])))];
   const cancellers = new Map((await staffByIdsTx(tx, cancellerIds)).map((s) => [s.id, s.name]));
+  const slotRows = await tx
+    .select({ interviewId: schema.interviewSlot.interviewId, startsAt: schema.interviewSlot.startsAt })
+    .from(schema.interviewSlot)
+    .where(inArray(schema.interviewSlot.interviewId, rows.map((r) => r.id)))
+    .orderBy(asc(schema.interviewSlot.startsAt));
   return rows.map((r) => {
+    const slots = slotRows.filter((s) => s.interviewId === r.id).map((s) => s.startsAt);
     const endsAt = r.startsAt ? new Date(r.startsAt.getTime() + r.lengthMinutes * 60_000) : null;
     return {
       id: r.id,
@@ -273,6 +296,23 @@ export async function listInterviewsTx(tx: Tx, applicationId: string, now: Date)
       meetUrl: r.meetUrl,
       via: r.via,
       interviewers: people.filter((p) => p.interviewId === r.id).map((p) => p.name),
+      offer:
+        (r.status === "offered" || r.status === "requested") && r.offerMode && r.offeredAt
+          ? {
+              mode: r.offerMode,
+              windowDays: r.windowDays,
+              offeredAt: r.offeredAt,
+              slots: slots.map((at) => ({ at, passed: at.getTime() <= now.getTime() })),
+              allPassed: r.offerMode === "slots" && slots.length > 0 && slots.every((s) => s.getTime() <= now.getTime()),
+              noneWorkAt: r.noneWorkAt,
+              noneWorkNote: r.noneWorkNote,
+              requested:
+                r.status === "requested" && r.requestedStartsAt && r.requestedAt
+                  ? { startsAt: r.requestedStartsAt, at: r.requestedAt, passed: r.requestedStartsAt.getTime() <= now.getTime() }
+                  : null,
+            }
+          : null,
+      fallbackAt: r.status === "scheduled" && r.fallbackAt && !r.fallbackDismissedAt ? r.fallbackAt : null,
       note: r.note,
       interviewerIds: people.filter((p) => p.interviewId === r.id).map((p) => p.userId),
       lockedInterviewerId: r.calendarOwnerId ?? r.scheduledBy,

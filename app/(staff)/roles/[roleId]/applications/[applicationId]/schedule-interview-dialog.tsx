@@ -6,6 +6,9 @@ import type { InterviewTypeSetting } from "@/src/hiring/scheduling-settings";
 import { CHURCH } from "@/src/core/church";
 import { formatChurchClock, overlapsBusy, suggestSlots, wallToUtc } from "@/src/hiring/slots";
 import { bookInterviewAction, changeInterviewAction, loadScheduleDataAction } from "./interview-actions";
+import { OfferTimesFields } from "./offer-times-fields";
+import { offerInterviewAction } from "./offer-actions";
+import { OFFER_SLOTS_MAX, OFFER_SLOTS_MIN, OFFER_WINDOW_DEFAULT } from "@/src/hiring/offer-model";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
 
 type PlaceKind = "meet" | "in_person" | "phone" | "video";
@@ -60,6 +63,7 @@ export function ScheduleInterviewDialog({
   stageName,
   candidateName,
   hasEmail,
+  offerAgain,
   edit,
 }: {
   open: boolean;
@@ -68,12 +72,19 @@ export function ScheduleInterviewDialog({
   stageName: string;
   candidateName: string;
   hasEmail: boolean;
+  /** Story 14.5: offer new times for this Offered interview (pick mode only). */
+  offerAgain?: { interviewId: string };
   /** Change mode (story 14.3): the interview's current values. */
   edit?: EditInterview;
 }) {
   return (
-    <Dialog open={open} onClose={onClose} title={edit ? "Change interview" : "Schedule interview"} testId={edit ? "change-interview-dialog" : "schedule-interview-dialog"}>
-      <ScheduleForm applicationId={applicationId} stageName={stageName} candidateName={candidateName} hasEmail={hasEmail} onClose={onClose} edit={edit} />
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={offerAgain ? "Offer new times" : edit ? "Change interview" : "Schedule interview"}
+      testId={offerAgain ? "offer-again-dialog" : edit ? "change-interview-dialog" : "schedule-interview-dialog"}
+    >
+      {open ? <ScheduleForm applicationId={applicationId} stageName={stageName} candidateName={candidateName} hasEmail={hasEmail} onClose={onClose} edit={edit} offerAgain={offerAgain} /> : null}
     </Dialog>
   );
 }
@@ -84,6 +95,7 @@ function ScheduleForm({
   candidateName,
   hasEmail,
   onClose,
+  offerAgain,
   edit,
 }: {
   applicationId: string;
@@ -91,6 +103,7 @@ function ScheduleForm({
   candidateName: string;
   hasEmail: boolean;
   onClose: () => void;
+  offerAgain?: { interviewId: string };
   edit?: EditInterview;
 }) {
   const [data, setData] = useState<ScheduleData | null>(null);
@@ -120,6 +133,11 @@ function ScheduleForm({
   const [pending, startTransition] = useTransition();
   const [reload, setReload] = useState(0);
   const [initialized, setInitialized] = useState(false);
+  // Story 14.5: "Let <first name> pick a time" offers times instead of booking one.
+  const [pickMode, setPickMode] = useState(Boolean(offerAgain));
+  const [offerMode, setOfferMode] = useState<"open" | "slots">("slots");
+  const [windowDays, setWindowDays] = useState<number>(OFFER_WINDOW_DEFAULT);
+  const [offerSlots, setOfferSlots] = useState<string[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -141,6 +159,7 @@ function ScheduleForm({
             setPlaceKind(kindFor(first, result.data.connected));
             setChosen(new Set([result.data.ownerId]));
             setCustom(!result.data.connected);
+            setOfferMode(result.data.connected ? "open" : "slots");
           }
         } else {
           setChosen((current) => new Set([...current, edit?.lockedInterviewerId ?? result.data.ownerId]));
@@ -179,6 +198,42 @@ function ScheduleForm({
   if (edit && !whereOptions.includes(edit.placeKind)) whereOptions.push(edit.placeKind);
   const activeKind = whereOptions.includes(placeKind) ? placeKind : whereOptions[0];
   const readyToBook = (edit ? true : hasEmail) && data !== null && start !== null && lengthOk && title.trim() !== "";
+  const firstName = candidateName.trim().split(/\s+/)[0] ?? candidateName;
+  const readyToOffer =
+    hasEmail && data !== null && lengthOk && title.trim() !== "" && (offerMode === "open" ? data.connected : offerSlots.length >= OFFER_SLOTS_MIN && offerSlots.length <= OFFER_SLOTS_MAX);
+
+  function offer() {
+    setFailure(null);
+    setFields({});
+    startTransition(async () => {
+      let result;
+      try {
+        result = await offerInterviewAction(applicationId, {
+          title,
+          typeId: typeId || null,
+          lengthMinutes,
+          placeKind: activeKind,
+          place: activeKind === "meet" ? "" : places[activeKind],
+          note,
+          interviewerIds: [...chosen],
+          offerMode,
+          windowDays,
+          slots: offerMode === "slots" ? offerSlots : [],
+          ...(offerAgain ? { interviewId: offerAgain.interviewId } : {}),
+        });
+      } catch {
+        setFailure({ kind: "other", message: "Couldn't send the times. Check your connection and try again." });
+        return;
+      }
+      if (result.ok) {
+        announceSaved("Times sent");
+        onClose();
+        return;
+      }
+      setFields(result.error.fields ?? {});
+      setFailure({ kind: "other", message: result.error.message });
+    });
+  }
 
   function book(options: { mode: "google" | "ics"; force: boolean }) {
     if (!start) return;
@@ -276,10 +331,21 @@ function ScheduleForm({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (readyToBook && !pending) book({ mode: connected ? "google" : "ics", force: force || busyThen });
+        if (pickMode) {
+          if (readyToOffer && !pending) offer();
+        } else if (readyToBook && !pending) book({ mode: connected ? "google" : "ics", force: force || busyThen });
       }}
       className="flex max-h-[calc(100dvh-8rem)] flex-col gap-3 overflow-y-auto pr-1"
     >
+      {offerAgain || edit ? null : <div role="group" aria-label="How to schedule" className="flex flex-wrap gap-2" data-testid="schedule-mode">
+        <button type="button" aria-pressed={!pickMode} onClick={() => setPickMode(false)} className={`${pickMode ? secondaryButton : primaryButton} min-h-11`} data-testid="mode-book">
+          Book a time
+        </button>
+        <button type="button" aria-pressed={pickMode} onClick={() => setPickMode(true)} className={`${pickMode ? primaryButton : secondaryButton} min-h-11`} data-testid="mode-pick">
+          Let {firstName} pick a time
+        </button>
+      </div>}
+
       {!data.connected && !edit ? (
         <p className="text-sm text-text-muted" data-testid="schedule-not-connected">
           {data.reconnectNeeded ? "The calendar needs reconnecting in Settings." : "Google Calendar isn't connected."} Invites go out by email with a calendar file.
@@ -412,7 +478,23 @@ function ScheduleForm({
         ) : null}
       </fieldset>
 
-      <fieldset>
+      {pickMode ? (
+        <OfferTimesFields
+          connected={connected}
+          reconnectNeeded={data.reconnectNeeded}
+          days={days}
+          busyFailed={Boolean(connected && busy === null)}
+          offerMode={offerMode}
+          onOfferMode={setOfferMode}
+          windowDays={windowDays}
+          onWindowDays={setWindowDays}
+          slots={offerSlots}
+          onSlots={setOfferSlots}
+          firstName={firstName}
+          errors={{ offerMode: fields.offerMode, windowDays: fields.windowDays, slots: fields.slots }}
+        />
+      ) : null}
+      <fieldset hidden={pickMode}>
         <legend className={field}>Time (Central Time)</legend>
         {connected && busy === null ? (
           <p className="mb-2 text-sm text-danger-text" role="status" data-testid="free-busy-failed">
@@ -542,8 +624,8 @@ function ScheduleForm({
         <button type="button" className={textButton} onClick={onClose} disabled={pending}>
           Cancel
         </button>
-        <button type="submit" className={primaryButton} disabled={!readyToBook || pending} data-testid="book-interview">
-          {edit ? (pending ? "Saving…" : "Save changes") : pending ? "Booking…" : failure?.kind === "busy" ? "Book anyway" : connected ? "Book interview" : "Send email invites"}
+        <button type="submit" className={primaryButton} disabled={(pickMode ? !readyToOffer : !readyToBook) || pending} data-testid={pickMode ? "offer-times" : "book-interview"}>
+          {pickMode ? (pending ? "Sending…" : `Send times to ${firstName}`) : edit ? (pending ? "Saving…" : "Save changes") : pending ? "Booking…" : failure?.kind === "busy" ? "Book anyway" : connected ? "Book interview" : "Send email invites"}
         </button>
       </div>
     </form>

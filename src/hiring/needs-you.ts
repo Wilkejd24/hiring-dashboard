@@ -15,7 +15,7 @@ import { boardByKey } from "./job-boards";
  * (E07-REQ-66): it is read only to say whether one has been given.
  */
 
-export const needsYouKeys = ["new", "no_reply", "step_returned", "vote_waiting", "not_told", "check_pending", "message_bounced"] as const;
+export const needsYouKeys = ["new", "no_reply", "step_returned", "vote_waiting", "not_told", "check_pending", "message_bounced", "time_not_picked", "times_dont_work", "time_requested"] as const;
 export type NeedsYouKey = (typeof needsYouKeys)[number];
 
 /** Where a reason's one action leads (story 6 turns these into links). */
@@ -32,6 +32,11 @@ export const NEEDS_YOU: Record<NeedsYouKey, { label: string; action: NeedsYouAct
   check_pending: { label: "Background check pending", action: "overview" },
   // Story 9.5 (E09-REQ-21): the profile shows "Bounced: check the address" on the message.
   message_bounced: { label: "Message bounced", action: "profile" },
+  // Epic 14, story 14.5 (E14-REQ-45): times were offered and the candidate has not picked, or said none work.
+  time_not_picked: { label: "Time not picked", action: "profile" },
+  times_dont_work: { label: "Times don't work", action: "profile" },
+  // A candidate asked for a time; nothing is booked until staff confirm (the hiring manager checks every calendar by hand).
+  time_requested: { label: "Confirm interview time", action: "profile" },
 };
 
 /** The stage a Recommended committee vote offers to move to (E03-REQ-47), matched by name. */
@@ -61,6 +66,12 @@ export type NeedsYouFacts = {
   checkCleared: boolean;
   /** Story 9.5 (E09-REQ-21): the newest message sent to the candidate bounced. */
   bounced?: boolean;
+  /** Story 14.5 (E14-REQ-45): an Offered interview nobody picked within 2 business days (and no "none work" answer). */
+  timeNotPicked?: boolean;
+  /** Story 14.5 (E14-REQ-45): an Offered interview the candidate said none of the times work for. */
+  timesDontWork?: boolean;
+  /** Story 14.5: a candidate requested a time and staff have not confirmed it. */
+  timeRequested?: boolean;
 };
 
 /** E07-REQ-59..65: the application's reasons, in a fixed order. Archived applications are never passed in (E07-REQ-65). */
@@ -79,6 +90,9 @@ export function needsYouReasons(f: NeedsYouFacts): NeedsYouReason[] {
   if (f.notTold) keys.push("not_told");
   if (open && f.worksWithMinors && f.stageCount >= 2 && f.stageIndex >= f.stageCount - 2 && !f.checkCleared) keys.push("check_pending");
   if (open && f.bounced) keys.push("message_bounced");
+  if (open && f.timeRequested) keys.push("time_requested");
+  if (open && f.timeNotPicked) keys.push("time_not_picked");
+  if (open && f.timesDontWork) keys.push("times_dont_work");
   return keys.map((key) => ({ key, ...NEEDS_YOU[key] }));
 }
 

@@ -58,6 +58,19 @@ export const dynamic = "force-dynamic";
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
+/** Story 14.5: what the one-click Confirm link in the "time requested" email says on the profile. */
+const REQUEST_NOTICES: Record<string, string> = {
+  confirmed: "Confirmed. The invites are sent.",
+  confirmed_busy: "Confirmed. The invites are sent. Heads up: you or an interviewer already has something at that time.",
+  request_expired: "That Confirm link has expired. Use the buttons on the interview below.",
+  request_gone: "That request was already confirmed, changed or withdrawn. Check the interview below.",
+  request_passed: "The requested time has passed. Offer other times below.",
+  request_wrong_user: "That Confirm link was sent to someone else. Use the buttons on the interview below.",
+  request_forbidden: "You can't confirm interviews. Ask the hiring manager.",
+  request_failed: "Couldn't confirm. Try the Confirm button on the interview below.",
+  request_invalid: "That Confirm link isn't valid. Use the buttons on the interview below.",
+};
+
 /**
  * The candidate profile (E02-UX-31..37, 52..72): one application. The header
  * holds the rating control and Move ▾ (or Reopen…); the right column holds
@@ -286,6 +299,16 @@ export default async function CandidateProfilePage({
         </div>
       ) : null}
 
+      {REQUEST_NOTICES[one(search.notice) ?? ""] ? (
+        <div
+          role="status"
+          className="rounded-md border border-l-4 border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_12%,white)] px-3 py-2.5 text-sm"
+          data-testid="request-notice"
+        >
+          {REQUEST_NOTICES[one(search.notice) ?? ""]}
+        </div>
+      ) : null}
+
       {one(search.notice) === "duplicate" ? (
         <div role="status" className="rounded-md border border-l-4 border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_12%,white)] px-3 py-2.5 text-sm" data-testid="duplicate-notice">
           {app.person.name} already has an application for {app.role.title}.
@@ -500,7 +523,10 @@ export default async function CandidateProfilePage({
               <OverviewAssessments results={app.assessments} applicantName={app.person.name} />
               <OverviewDocument documents={documents} applicantName={app.person.name} />
               <AnswersCard formAnswers={app.formAnswers} steps={app.steps} testId="overview-answers" />
-              <InterviewsCard view={interviews} />
+              <InterviewsCard
+                view={interviews}
+                offerActions={sends && !app.archived ? { applicationId: app.id, candidateName: app.person.name, hasEmail: Boolean(app.person.email), stageName: stageText } : null}
+              />
               <NotesCard
                 currentUserId={staff.userId}
                 notes={app.notes}

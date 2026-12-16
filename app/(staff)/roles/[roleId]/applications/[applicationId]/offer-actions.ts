@@ -1,0 +1,66 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { actorFromSession } from "@/src/access";
+import { confirmRequestedInterview, type Confirmed } from "@/src/access/interview-confirm";
+import { cancelOffer, copySchedulingLink, offerInterview, type OfferCancelled, type Offered } from "@/src/access/interview-offers";
+import { errorFields } from "@/src/core/log";
+import { fail, type ActionResult } from "@/src/core/result";
+import { requireStaffSession } from "@/src/identity/session";
+
+/**
+ * Epic 14, story 14.5: the offer calls of the profile (E14-REQ-40, 41, 45, 46). The calls are in
+ * `src/access/interview-offers.ts`; these only sign the request and refresh the page.
+ */
+
+const FAILED = "Couldn't send the times. Check your connection and try again.";
+
+/** Offers times (or new times for an Offered interview with `interviewId`) and emails the candidate. */
+export async function offerInterviewAction(applicationId: string, input: Record<string, unknown>): Promise<ActionResult<Offered>> {
+  const who = actorFromSession(await requireStaffSession());
+  try {
+    const result = await offerInterview(who, applicationId, input);
+    if (result.ok) revalidatePath("/", "layout");
+    return result;
+  } catch (error) {
+    console.error("interview.offer_failed", errorFields(error));
+    return fail("save_failed", FAILED);
+  }
+}
+
+/** Withdraws offered times; the candidate is told. */
+export async function cancelOfferAction(interviewId: string, note: string): Promise<ActionResult<OfferCancelled>> {
+  const who = actorFromSession(await requireStaffSession());
+  try {
+    const result = await cancelOffer(who, interviewId, note);
+    if (result.ok) revalidatePath("/", "layout");
+    return result;
+  } catch (error) {
+    console.error("interview.offer_cancel_failed", errorFields(error));
+    return fail("save_failed", "Couldn't withdraw the times. Try again.");
+  }
+}
+
+/** The candidate's personal scheduling link, for staff to paste into a text or an email. */
+export async function copySchedulingLinkAction(interviewId: string): Promise<ActionResult<{ url: string }>> {
+  const who = actorFromSession(await requireStaffSession());
+  try {
+    return await copySchedulingLink(who, interviewId);
+  } catch (error) {
+    console.error("interview.link_copy_failed", errorFields(error));
+    return fail("save_failed", "Couldn't make the link. Try again.");
+  }
+}
+
+/** Confirms the candidate's requested time: books it as Book does and tells the candidate. */
+export async function confirmRequestAction(interviewId: string): Promise<ActionResult<Confirmed>> {
+  const who = actorFromSession(await requireStaffSession());
+  try {
+    const result = await confirmRequestedInterview(who, interviewId, { source: "card" });
+    if (result.ok) revalidatePath("/", "layout");
+    return result;
+  } catch (error) {
+    console.error("interview.confirm_failed", errorFields(error));
+    return fail("save_failed", "Couldn't confirm. Try again.");
+  }
+}

@@ -3,14 +3,56 @@ import { Card } from "@/app/ui/card";
 import type { InterviewsView } from "@/src/access/interviews";
 import type { InterviewItem } from "@/src/hiring/interviews";
 import { formatChurchWhen } from "@/src/hiring/slots";
+import { OfferedActions, type OfferedActionsContext } from "./offered-actions";
 import { InterviewRowActions } from "./interview-row-actions";
 
 const STATUS: Record<string, { label: string; variant: "info" | "neutral" | "warning" | "success" }> = {
   scheduled: { label: "Scheduled", variant: "info" },
   held: { label: "Held", variant: "neutral" },
   offered: { label: "Times offered", variant: "warning" },
+  requested: { label: "Time requested", variant: "warning" },
   cancelled: { label: "Cancelled", variant: "neutral" },
 };
+
+function OfferedDetails({ item }: { item: InterviewItem }) {
+  const o = item.offer!;
+  return (
+    <div className="flex flex-col gap-1 text-sm" data-testid="offered-details">
+      {o.requested ? (
+        <p className="m-0 font-semibold" data-testid="requested-time">
+          {o.requested.passed ? (
+            <span className="text-warning-text" data-testid="requested-passed">
+              Requested time has passed ({formatChurchWhen(o.requested.startsAt)})
+            </span>
+          ) : (
+            <>Requested: {formatChurchWhen(o.requested.startsAt)}. Nothing is booked until you confirm.</>
+          )}
+        </p>
+      ) : null}
+      {o.requested ? null : o.mode === "open" ? (
+        <p className="m-0">Any open time over the next {o.windowDays} days. {item.lengthMinutes} minutes.</p>
+      ) : o.allPassed ? (
+        <p className="m-0 font-semibold text-warning-text" data-testid="all-offered-passed">
+          All offered times have passed
+        </p>
+      ) : (
+        <ul className="m-0 list-none p-0">
+          {o.slots.map((s) => (
+            <li key={s.at.toISOString()} className={s.passed ? "text-text-muted line-through" : undefined}>
+              {formatChurchWhen(s.at)}
+            </li>
+          ))}
+        </ul>
+      )}
+      {o.noneWorkAt ? (
+        <p className="m-0 flex flex-wrap items-center gap-2" data-testid="none-work-note">
+          <Chip variant="warning">Times don&apos;t work</Chip>
+          {o.noneWorkNote ? <span className="whitespace-pre-wrap break-words">&ldquo;{o.noneWorkNote}&rdquo;</span> : null}
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
 function whereOf(i: InterviewItem) {
   switch (i.placeKind) {
@@ -40,7 +82,7 @@ function whereOf(i: InterviewItem) {
  * (church time), where, who, how it was invited and its status. Shown to users
  * with `candidate.view` once the application has an interview.
  */
-export function InterviewsCard({ view }: { view: InterviewsView }) {
+export function InterviewsCard({ view, offerActions = null }: { view: InterviewsView; offerActions?: OfferedActionsContext | null }) {
   if (view.items.length === 0) return null;
   return (
     <Card title="Interviews" count={view.items.length} data-testid="interviews-card">
@@ -57,6 +99,8 @@ export function InterviewsCard({ view }: { view: InterviewsView }) {
                 {i.via ? <Chip variant="neutral">{i.via === "google" ? "Google Calendar" : "Email invite"}</Chip> : null}
               </div>
               {i.startsAt ? <p className="m-0 text-sm">{formatChurchWhen(i.startsAt)}</p> : null}
+              {i.offer ? <OfferedDetails item={i} /> : null}
+              {i.offer && offerActions ? <OfferedActions interviewId={i.id} title={i.title} context={offerActions} requested={i.offer.requested ? { passed: i.offer.requested.passed } : null} /> : null}
               <p className="m-0 text-sm">{whereOf(i)}</p>
               {i.interviewers.length > 0 ? <p className="m-0 text-sm text-text-muted">With {i.interviewers.join(", ")}</p> : null}
               {i.status === "cancelled" && i.googleChange === "cancelled" && !i.cancelledByName ? (

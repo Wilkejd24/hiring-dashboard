@@ -20,6 +20,7 @@ import {
   committeeFeedback,
   interview,
   interviewInterviewer,
+  interviewSlot,
   legalHold,
   note,
   newHireDetails,
@@ -221,6 +222,10 @@ async function seedApplication(opts: {
   await db.insert(interviewInterviewer).values({ interviewId, userId: hm.userId });
   add(tokens, "interview", interviewId, `${tag} interview`);
   add(tokens, "interview_interviewer", interviewId);
+  // Story 14.5: a hand-picked time offered for an interview.
+  const slotId = uuidv7();
+  await db.insert(interviewSlot).values({ id: slotId, interviewId, startsAt: new Date("2027-02-03T16:30:00Z") });
+  add(tokens, "interview_slot", slotId);
 
   const personalLinkId = uuidv7();
   const tokenHash = `${tag.toLowerCase()}`.padEnd(64, "f");

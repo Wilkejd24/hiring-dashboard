@@ -75,7 +75,7 @@ export const INTERVIEW_BUSY = "You're busy then.";
 export const GOOGLE_DIDNT_RESPOND = "Google Calendar didn't respond.";
 export const GOOGLE_NEEDS_RECONNECT = "The calendar needs reconnecting. You can send email invites instead.";
 
-type CalendarState = {
+export type CalendarState = {
   /** A connected calendar and the app's Google settings are both in place. */
   connected: boolean;
   /** The calendar was connected but Google refused its token (Settings > Calendar says Reconnect). */
@@ -87,7 +87,7 @@ type CalendarState = {
   googleEmail: string | null;
 };
 
-async function calendarStateTx(db: DbOrTx): Promise<CalendarState> {
+export async function calendarStateTx(db: DbOrTx): Promise<CalendarState> {
   const [row] = await db
     .select({
       status: calendarConnection.status,
@@ -176,7 +176,7 @@ type Prepared = Booked & { queued: QueuedSystemMessage; staffSends: StaffSend[] 
 type StaffSend = { email: string; subject: string; body: string; invite: string; method?: InviteMethod };
 
 /** `interview-<id>@<host of BETTER_AUTH_URL>` (E14-REQ-16). */
-function icalUidFor(interviewId: string): string {
+export function icalUidFor(interviewId: string): string {
   let host = "localhost";
   try {
     const base = appBaseUrl();
@@ -187,7 +187,7 @@ function icalUidFor(interviewId: string): string {
   return `interview-${interviewId}@${host}`;
 }
 
-function firstWord(name: string): string {
+export function firstWord(name: string): string {
   return name.trim().split(/\s+/)[0] ?? name;
 }
 

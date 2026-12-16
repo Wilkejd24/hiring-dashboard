@@ -32,10 +32,10 @@ export function InterviewAlertsCard({ alerts }: { alerts: InterviewAlerts }) {
         </Card>
       ) : null}
       {alerts.changes.length > 0 ? (
-        <Card title="Changed in Google Calendar" count={alerts.changes.length} bodyClassName="p-0" data-testid="interview-changes">
+        <Card title="Calendar and invites" count={alerts.changes.length} bodyClassName="p-0" data-testid="interview-changes">
           <ul className="divide-y divide-divider">
             {alerts.changes.map((c) => {
-              const what = c.change === "moved" && c.startsAt ? `Moved to ${formatChurchWhen(c.startsAt)}` : c.change === "moved" ? "Moved" : "Cancelled in Google";
+              const what = c.change === "email_fallback" ? "Booked by email invite: Google didn't respond" : c.change === "moved" && c.startsAt ? `Moved to ${formatChurchWhen(c.startsAt)}` : c.change === "moved" ? "Moved" : "Cancelled in Google";
               return (
                 <li key={c.interviewId} className="flex flex-col gap-2 px-5 py-3 max-[759px]:px-4 min-[760px]:flex-row min-[760px]:items-center min-[760px]:justify-between" data-testid="interview-change">
                   <div className="flex min-w-0 flex-col gap-0.5">
@@ -48,9 +48,11 @@ export function InterviewAlertsCard({ alerts }: { alerts: InterviewAlerts }) {
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link href={`/roles/${c.roleId}/applications/${c.applicationId}?open=message`} className={`${link} inline-flex min-h-11 items-center text-[13px]`} data-testid="interview-change-tell">
-                      Tell {firstName(c.name)}
-                    </Link>
+                    {c.change === "email_fallback" ? null : (
+                      <Link href={`/roles/${c.roleId}/applications/${c.applicationId}?open=message`} className={`${link} inline-flex min-h-11 items-center text-[13px]`} data-testid="interview-change-tell">
+                        Tell {firstName(c.name)}
+                      </Link>
+                    )}
                     <DismissAlertButton interviewId={c.interviewId} label={`for ${c.name}`} />
                   </div>
                 </li>

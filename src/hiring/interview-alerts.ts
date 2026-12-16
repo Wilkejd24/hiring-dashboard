@@ -17,7 +17,8 @@ export type InterviewAlert = {
   roleId: string;
   roleTitle: string;
   name: string;
-  change: "moved" | "cancelled";
+  /** `email_fallback` (story 14.5): a pick was booked by email invite because Google didn't respond. */
+  change: "moved" | "cancelled" | "email_fallback";
   /** The interview's start: the new time when it was moved. */
   startsAt: Date | null;
 };
@@ -42,9 +43,27 @@ export async function interviewAlertsTx(tx: Tx): Promise<InterviewAlerts> {
     .innerJoin(person, eq(person.id, schema.application.personId))
     .where(and(isNotNull(schema.interview.googleChange), isNull(schema.interview.googleChangeDismissedAt), isNull(person.archivedAt), isNull(schema.application.outcome)))
     .orderBy(asc(schema.interview.googleChangeAt), asc(schema.interview.id));
+  const fallbacks = await tx
+    .select({
+      interviewId: schema.interview.id,
+      applicationId: schema.application.id,
+      roleId: schema.role.id,
+      roleTitle: schema.role.title,
+      name: person.name,
+      startsAt: schema.interview.startsAt,
+    })
+    .from(schema.interview)
+    .innerJoin(schema.application, eq(schema.application.id, schema.interview.applicationId))
+    .innerJoin(schema.role, eq(schema.role.id, schema.application.roleId))
+    .innerJoin(person, eq(person.id, schema.application.personId))
+    .where(and(eq(schema.interview.status, "scheduled"), isNotNull(schema.interview.fallbackAt), isNull(schema.interview.fallbackDismissedAt), isNull(person.archivedAt), isNull(schema.application.outcome)))
+    .orderBy(asc(schema.interview.fallbackAt), asc(schema.interview.id));
   return {
     reconnectNeeded: connection?.status === "reconnect_needed",
-    changes: rows.flatMap((r) => (r.change ? [{ ...r, change: r.change }] : [])),
+    changes: [
+      ...rows.flatMap((r) => (r.change ? [{ ...r, change: r.change }] : [])),
+      ...fallbacks.map((r) => ({ ...r, change: "email_fallback" as const })),
+    ],
   };
 }
 
@@ -55,5 +74,12 @@ export async function dismissInterviewAlertTx(tx: Tx, interviewId: string, now: 
     .set({ googleChangeDismissedAt: now })
     .where(and(eq(schema.interview.id, interviewId), isNotNull(schema.interview.googleChange), isNull(schema.interview.googleChangeDismissedAt)))
     .returning({ applicationId: schema.interview.applicationId });
-  return row ?? null;
+  if (row) return row;
+  // Story 14.5: "Booked by email invite: Google didn't respond".
+  const [fallback] = await tx
+    .update(schema.interview)
+    .set({ fallbackDismissedAt: now })
+    .where(and(eq(schema.interview.id, interviewId), isNotNull(schema.interview.fallbackAt), isNull(schema.interview.fallbackDismissedAt)))
+    .returning({ applicationId: schema.interview.applicationId });
+  return fallback ?? null;
 }

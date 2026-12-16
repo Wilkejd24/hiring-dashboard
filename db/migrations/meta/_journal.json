@@ -323,6 +323,13 @@
       "when": 1797900500000,
       "tag": "0053_application_address",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798000000000,
+      "tag": "0054_interview_slot",
+      "breakpoints": true
     }
   ]
 }

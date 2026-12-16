@@ -9,6 +9,7 @@ import { WelcomeTaskList } from "./welcome-tasks/task-list";
 import { ClearDrafts } from "./clear-drafts";
 import { QuestionnaireForm } from "./questionnaire-form";
 import { AssessmentsStepForm, VideoForm } from "./step-forms";
+import { PickTime } from "./pick-time";
 import { ApplicantInterviews } from "./interview";
 
 /** E04-UJ-2: how each step reads for the applicant. */
@@ -73,6 +74,7 @@ export default async function MyPage() {
         </p>
       ) : null}
 
+      {view.closed ? null : <PickTime />}
       <ApplicantInterviews interviews={view.interviews} />
 
       {/* Hiring manager, 2026-12-16: no hiring steps shown to candidates. Only what the church has asked them to do
