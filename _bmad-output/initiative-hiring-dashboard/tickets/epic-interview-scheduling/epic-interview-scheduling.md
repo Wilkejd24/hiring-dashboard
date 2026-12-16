@@ -151,7 +151,7 @@ The hiring manager asked (verbatim): *"A step after that would be helpful tools 
 
   The rule is a pure function, `src/hiring/slots.ts`, with unit tests for daylight-saving days.
 - **E14-REQ-13** — **"Pick another time"** shall allow any date and start (15-minute steps). When connected, a time that overlaps a busy block warns "You're busy then"; the hiring manager can still book.
-- **E14-REQ-14** — **Book (Google path)** shall:
+- **E14-REQ-14** (OKR-1) — **Book (Google path)** shall:
   1. Re-check free/busy for the chosen time.
   2. Create the event on the connected primary calendar with:
      - summary "<Title>: <Candidate> (<Role>)";
@@ -303,3 +303,18 @@ There is no Google verification, no fee and no waiting period. The only wait is 
 - **D14-9:** Times are church time (`America/Chicago`); `/my` adds the candidate's local time; Google and `.ics` use UTC.
 - **D14-10:** Interviews are never cancelled automatically. The card prompts instead.
 - **D14-11:** Code over epic: the stories follow the code where file names differ, as Sofia noted in the first pass (export in `src/records/candidate-export.ts`; interviewers land on `/roles`).
+- **D14-12:** With the calendar fully disconnected, a Google-made interview can still be **cancelled** app-only. The candidate is emailed, and the hiring manager is told to delete the event in Google. It can't be **changed**.
+
+### Refinement notes (Sofia, accepted by John, 2026-12-16)
+
+- **Staff `.ics` emails** go through `sendEmail` directly, because `queueSystemMessageTx` sends only to the application's person.
+- **Purge:** Google events are deleted after the purge transaction commits, using event ids returned by `purgeApplicationTx` and `deletePersonTx`. Story 2 also owns `src/access/purge.ts`, `src/hiring/archive.ts` and `src/access/candidates.ts`.
+- **The "moved" email** shows a "Was: <old time>" line, because the email body is escaped and can't strike text through.
+- **The Google sync** is its own `interview_sync` job (`src/core/job-token.ts`). It runs on the tick from 07:00 to 22:00 church time, every 15 minutes.
+- **"Changed in Google" alerts and Dismiss** live in `src/hiring/interview-alerts.ts` and `src/access/interview-alerts.ts`, because Needs you itself never writes.
+- **Two numbers:**
+  - The Google event id is the interview id, so a retried insert can't make a duplicate.
+  - A Meet link still pending after 10 seconds is filled in by the sync.
+- **0047 also adds `fallback_at` and `fallback_dismissed_at`,** for the "Booked by email invite" alert.
+- **Tests:** Google calls in tests go through a fake (`GOOGLE_CALENDAR_TRANSPORT=fake`), as the email capture and AI draft fakes do.
+
