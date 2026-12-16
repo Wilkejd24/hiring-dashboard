@@ -11,6 +11,7 @@ import {
   churchDate,
   messageFailureText,
   messageDeliveryLabel,
+  messageCancelText,
   messageKindLabel,
   messageStatusLabel,
   shiftChurchDate,
@@ -20,6 +21,7 @@ import {
   type SendableMessageKind,
 } from "@/src/comms/model";
 import { formatChurchDate, formatDayTime } from "../../../../format";
+import { HeldMessageActions } from "../../../held-controls";
 import { stepAction } from "../../../step-actions";
 import {
   draftMessageAction,
@@ -40,6 +42,8 @@ const STATUS_CLASS: Record<MessageStatus, string> = {
   sent: "border-sage bg-sage text-white",
   sending: "border-wheat bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,white)] text-[#6e5d3a]",
   failed: "border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_18%,white)] text-[#7d4033]",
+  scheduled: "border-wheat bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,white)] text-[#6e5d3a]",
+  cancelled: "border-alabaster bg-porcelain text-[#6d6a66]",
 };
 
 /** Story 9.5 (E09-REQ-20): what the email service reported after a Sent message. A bounce is the one that needs a person. */
@@ -158,6 +162,13 @@ export function MessageRow({
         {m.senderName ?? (m.status === "sent" ? "Sent automatically" : "Automatic message")} · <span className="tabular-nums">{formatDayTime(m.sentAt ?? m.createdAt)}</span> · to {m.toEmail}
       </p>
       {m.status === "failed" && m.failure ? <p className="mt-1 text-sm">{messageFailureText(m.failure)}</p> : null}
+      {m.status === "scheduled" && m.sendAfter ? <HeldMessageActions messageId={m.id} sendAfter={m.sendAfter} canSend={canSend} /> : null}
+      {m.status === "cancelled" ? (
+        <p className="mt-1 text-sm" data-testid="message-cancelled">
+          {messageCancelText(m.cancelReason)}
+          {m.cancelReason === "sender" && m.cancelledByName ? ` by ${m.cancelledByName}` : ""}. It was never sent.
+        </p>
+      ) : null}
       {stuckLink ? (
         <p className="mt-1 text-sm" data-testid="message-stuck-link">
           We couldn&apos;t confirm this email arrived. It held {firstName}&apos;s personal link, so we don&apos;t resend it.
@@ -463,6 +474,8 @@ const STATUS_ANNOUNCEMENT: Record<MessageStatus, string> = {
   sent: "Message sent",
   failed: "Message failed to send",
   sending: "Message recorded; sending not confirmed yet",
+  scheduled: "Message scheduled: it goes in 5 minutes unless you cancel it",
+  cancelled: "Message cancelled",
 };
 
 type Fields = { subject?: string; body?: string; kind?: string; templateId?: string; messageId?: string };
@@ -634,6 +647,7 @@ export function SendMessageDialog({
           <FieldError id="message-body-error" message={fields.body} />
         </div>
         {error ? <ErrorBox>{error}</ErrorBox> : null}
+        <p className="text-sm text-[#6d6a66]">It goes in 5 minutes. Until then you can cancel it or send it now from the Messages list.</p>
         <div className="flex justify-end gap-2">
           <button type="button" className={textButton} disabled={sending} onClick={onClose}>
             Cancel

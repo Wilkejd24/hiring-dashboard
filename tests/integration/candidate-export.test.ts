@@ -20,6 +20,7 @@ import {
   committeeFeedback,
   legalHold,
   note,
+  newHireDetails,
   onboarding,
   onboardingTask,
   safeguardCheck,
@@ -27,6 +28,7 @@ import {
   shareLinkApplication,
   stepSubmission,
 } from "@/src/hiring/schema";
+import { sealDetails } from "@/src/hiring/new-hire-details-seal";
 import { CANDIDATE_EXPORT_TABLE_NAMES, documentPath } from "@/src/records/candidate-export";
 import { memoryFileStore, setFileStoreForTests, type FileStore } from "@/src/platform/files";
 import { getDb } from "@/src/platform/db";
@@ -156,6 +158,13 @@ async function seedApplication(opts: {
   const onboardingTaskId = uuidv7();
   await db.insert(onboardingTask).values({ id: onboardingTaskId, onboardingId, position: 0, title: `${tag} onboarding task`, assigneeKind: "hiring_manager", dueDate: "2027-02-01" });
   add(tokens, "onboarding_task", onboardingTaskId, `${tag} onboarding task`);
+  // Story 8.6: sealed details; the export opens them (INV-7).
+  const sealed = await sealDetails(
+    { preferredName: "", address: { line1: `${tag} Maple Court`, line2: "", city: "Testville", region: "TS", postalCode: "00000" }, emergency: { name: "Test Contact", relationship: "Friend", phone: "555 010 0000" } },
+    onboardingId,
+  );
+  await db.insert(newHireDetails).values({ onboardingId, sealed, submittedAt: new Date(), updatedAt: new Date() });
+  add(tokens, "new_hire_details", `${tag} Maple Court`);
 
   const feedbackId = uuidv7();
   await db.insert(committeeFeedback).values({

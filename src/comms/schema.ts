@@ -84,9 +84,22 @@ export const message = pgTable(
     /** Story 9.5 (E09-REQ-19, 22): what the email service reported after the send, and when (its event time). Nothing else of the event is kept. */
     delivery: text("delivery"),
     deliveryAt: utc("delivery_at"),
+    /** Story 9.4 (E09-REQ-11): while `scheduled`, when the hold ends; null in every other status. */
+    sendAfter: utc("send_after"),
+    /** Story 9.4 (E09-REQ-16): one decision batch's messages share this id, so Cancel all can find them. */
+    batchId: uuid("batch_id"),
+    /** Story 9.4 (E09-REQ-12): who cancelled it (null when the dashboard did) and why. */
+    cancelledBy: uuid("cancelled_by").references(() => user.id),
+    cancelReason: text("cancel_reason"),
   },
   (t) => [
     index("message_application_created_idx").on(t.applicationId, t.createdAt),
+    // Not on the enum value: a migration can't use an enum value it added in the same transaction.
+    index("message_send_after_idx").on(t.sendAfter).where(sql`${t.sendAfter} is not null`),
+    index("message_batch_idx").on(t.batchId).where(sql`${t.batchId} is not null`),
+    check("message_send_after_when_scheduled", sql`(${t.status}::text = 'scheduled') = (${t.sendAfter} is not null)`),
+    check("message_cancel_when_cancelled", sql`(${t.status}::text = 'cancelled') = (${t.cancelReason} is not null)`),
+    check("message_cancel_reason_allowed", sql`${t.cancelReason} is null or ${t.cancelReason} in ('sender', 'archived', 'no_decision', 'decision_changed')`),
     index("message_provider_id_idx").on(t.providerId).where(sql`${t.providerId} is not null`),
     check("message_delivery_allowed", sql`${t.delivery} is null or ${t.delivery} in ('delivered', 'bounced', 'complained')`),
     check("message_delivery_with_time", sql`(${t.delivery} is null) = (${t.deliveryAt} is null)`),

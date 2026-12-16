@@ -120,6 +120,8 @@ export function describe(h: HistoryItem, first: string): React.ReactNode {
       ) : (
         "moved the start date"
       );
+    case "onboarding_details_corrected":
+      return "corrected their details";
     // Story 6.11: the person (all their applications) was archived or unarchived.
     case "archived":
       return `archived ${first}`;

@@ -4,13 +4,13 @@
  * "." + `base64url(HMAC-SHA256)`, signed with `FILE_LINK_SECRET` over a
  * message with its own prefix, so a file link's signature can never pass as
  * a job token or the other way round. A token names one job (`text_sweep`, or
- * story 6.7's daily `purge`) and passes only that job's route. A missing or
+ * story 6.7's daily `purge`, story 9.4's one-minute `message_release`) and passes only that job's route. A missing or
  * short secret fails closed.
  */
 
 export const JOB_TOKEN_SECONDS = 60;
 
-export const jobs = ["text_sweep", "purge"] as const;
+export const jobs = ["text_sweep", "purge", "message_release"] as const;
 export type Job = (typeof jobs)[number];
 
 const MESSAGE_PREFIX = "hiring-dashboard.job-token.v1:";

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, lte, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import { recordAuditEvent } from "@/src/core/audit";
@@ -14,12 +14,14 @@ import { messageEmail } from "./email-body";
 import { fillInValues, fillTemplate, unfilledFillIns } from "./fill-ins";
 import {
   BODY_MAX_LENGTH,
+  MESSAGE_HOLD_MS,
   retryRule,
   sendableMessageKinds,
   STALE_SENDING_MS,
   SUBJECT_MAX_LENGTH,
   systemMessageKinds,
   type MessageDelivery,
+  type MessageCancelReason,
   type MessageFailure,
   type MessageKind,
   type MessageStatus,
@@ -68,6 +70,18 @@ export const messageSchema = z.object({
 export type MessageInput = z.infer<typeof messageSchema>;
 
 
+/**
+ * E09-REQ-11: the undo window. 5 minutes; a development or test run may shorten it with MESSAGE_HOLD_SECONDS
+ * (0 sends at once, as before story 9.4). A production build ignores the variable, so the hold cannot be turned off there.
+ */
+export function messageHoldMs(env: Record<string, string | undefined> = process.env): number {
+  if (env.NODE_ENV === "production") return MESSAGE_HOLD_MS;
+  const raw = env.MESSAGE_HOLD_SECONDS;
+  if (raw === undefined || raw.trim() === "") return MESSAGE_HOLD_MS;
+  const seconds = Number(raw);
+  return Number.isInteger(seconds) && seconds >= 0 && seconds <= 3600 ? seconds * 1000 : MESSAGE_HOLD_MS;
+}
+
 export const TEMPLATE_NOT_FOUND = "This template isn't available. Reload the page and choose another.";
 export const NO_EMAIL_MESSAGE = "This candidate has no email address, so the dashboard can't send a message.";
 export const ALREADY_SENT_MESSAGE = "This message was already sent.";
@@ -83,6 +97,13 @@ export const ALREADY_TOLD_RETRY_MESSAGE = "This candidate was already told.";
 export const DECISION_CHANGED_RETRY_MESSAGE = "The decision changed since this message.";
 /** E05-REQ-43: nor while the application has no decision (never decided, or reopened). */
 export const NO_DECISION_RETRY_MESSAGE = "This application has no decision now. Send a new message instead.";
+/** E09-REQ-12, 13: a Scheduled message that is no longer Scheduled. */
+export const CANCELLED_MESSAGE = "This message was cancelled.";
+export const WAITING_MESSAGE = "This message is waiting to be sent. Cancel it or use Send now.";
+export const SENDING_NOW_MESSAGE = "This message is already on its way.";
+/** E09-REQ-13: Send now refused because the application changed during the hold (the message is cancelled). */
+export const HELD_CHANGED_MESSAGE = "Not sent: the candidate or the decision changed since this message was written.";
+
 /** Story 6.10: a confirmed resend of a message that doesn't need one (Failed, or stuck under 23 hours). */
 export const RESEND_NOT_NEEDED_MESSAGE = "This message doesn't need a confirmed resend. Reload the page.";
 
@@ -179,6 +200,8 @@ export type OutgoingMessage = {
   attempts: number;
   /** Sent to the email service as its idempotency key (the `idempotency_key` column). */
   idempotencyKey: string;
+  /** Story 9.4 (E09-REQ-11): when the hold ends, or null when this message goes to the email service at once. */
+  sendAfter?: Date | null;
 };
 
 /** The same dialog's Send arrived again: nothing new is recorded or sent. */
@@ -202,6 +225,7 @@ export async function createMessageTx(
   applicationId: string,
   sender: MessageSender,
   input: MessageInput,
+  options: { holdMs?: number; batchId?: string | null; now?: Date } = {},
 ): Promise<OutgoingMessage | AlreadyRecorded | null> {
   const recipient = await recipientTx(tx, applicationId);
   if (!recipient) return null;
@@ -216,7 +240,10 @@ export async function createMessageTx(
   if (input.templateId && !(await activeTemplateTx(tx, input.templateId))) throw new HiringInputError("not_found", TEMPLATE_NOT_FOUND);
   const sentBy = sender.userId;
   const replyTo = (await senderTx(tx, sender.userId)).email;
-  const now = new Date();
+  const now = options.now ?? new Date();
+  // E09-REQ-11: a person's message is held as Scheduled; hold 0 (development and tests only) records it as Sending.
+  const holdMs = options.holdMs ?? messageHoldMs();
+  const sendAfter = holdMs > 0 ? new Date(now.getTime() + holdMs) : null;
   const messageId = input.messageId;
   // A concurrent Send of the same id waits here for the first to commit, then finds it below.
   const inserted = await tx
@@ -230,7 +257,9 @@ export async function createMessageTx(
     replyTo,
     subject: input.subject,
     body: input.body,
-    status: "sending",
+    status: sendAfter ? "scheduled" : "sending",
+    sendAfter,
+    batchId: options.batchId ?? null,
     attempts: 1,
     idempotencyKey: messageId,
     sentBy,
@@ -259,6 +288,7 @@ export async function createMessageTx(
     body: input.body,
     attempts: 1,
     idempotencyKey: messageId,
+    sendAfter,
   };
 }
 
@@ -330,6 +360,205 @@ export async function settleMessageTx(
     failure: delivery.ok ? null : delivery.failure,
     attempts: row.attempts,
   };
+}
+
+
+/*
+ * The undo window (story 9.4, E09-REQ-11..17, arch-epic AD-E9-2, AD-E9-3). Every change out of `scheduled` is one
+ * guarded update inside a transaction that holds the row lock, so the tick, Send now and Cancel can't both win.
+ */
+
+/** A message that left `scheduled` as Sending: handed to the caller to deliver, outside any transaction (AD-25). */
+export type ReleasedMessage = OutgoingMessage & { sentBy: string | null };
+
+export type HeldCancelled = { messageId: string; applicationId: string; roleId: string; kind: MessageKind; reason: MessageCancelReason; batchId: string | null };
+
+/** What `claimHeldTx` found for each message it looked at. */
+export type ClaimOutcome = { released: ReleasedMessage[]; cancelled: HeldCancelled[] };
+
+type HeldRow = {
+  id: string;
+  applicationId: string;
+  roleId: string;
+  templateId: string | null;
+  kind: MessageKind;
+  toEmail: string;
+  replyTo: string | null;
+  subject: string;
+  body: string;
+  attempts: number;
+  idempotencyKey: string;
+  sentBy: string | null;
+  createdAt: Date;
+  batchId: string | null;
+  decidedAt: Date | null;
+  archivedAt: Date | null;
+  reopenedSince: boolean;
+};
+
+/**
+ * Why a held message must not go out after all, or null. The candidate was archived (story 6.11: no messages to
+ * an archived candidate), or a decision message's decision changed during the hold: made again, or reopened.
+ */
+function heldBlock(row: HeldRow): Exclude<MessageCancelReason, "sender"> | null {
+  if (row.archivedAt) return "archived";
+  if (row.kind !== "decision") return null;
+  if (row.decidedAt && row.decidedAt.getTime() > row.createdAt.getTime()) return "decision_changed";
+  if (row.reopenedSince) return "no_decision";
+  return null;
+}
+
+/** The held rows matching `where`, oldest due first, locked; a row another transaction holds is skipped. */
+async function lockHeldTx(tx: Tx, where: ReturnType<typeof and>, limit: number): Promise<HeldRow[]> {
+  return tx
+    .select({
+      id: schema.message.id,
+      applicationId: schema.message.applicationId,
+      roleId: hiring.application.roleId,
+      templateId: schema.message.templateId,
+      kind: schema.message.kind,
+      toEmail: schema.message.toEmail,
+      replyTo: schema.message.replyTo,
+      subject: schema.message.subject,
+      body: schema.message.body,
+      attempts: schema.message.attempts,
+      idempotencyKey: schema.message.idempotencyKey,
+      sentBy: schema.message.sentBy,
+      createdAt: schema.message.createdAt,
+      batchId: schema.message.batchId,
+      decidedAt: hiring.application.decidedAt,
+      archivedAt: person.archivedAt,
+      reopenedSince: sql<boolean>`exists (select 1 from ${hiring.applicationHistory} h where h.application_id = ${schema.message.applicationId} and h.kind = 'reopened' and h.occurred_at > ${schema.message.createdAt})`,
+    })
+    .from(schema.message)
+    .innerJoin(hiring.application, eq(hiring.application.id, schema.message.applicationId))
+    .innerJoin(person, eq(person.id, hiring.application.personId))
+    .where(where)
+    .orderBy(asc(schema.message.sendAfter), asc(schema.message.id))
+    .limit(limit)
+    // Also the application and person rows, as archive and reopen lock them: a change in flight is waited out (skipped to the next tick), never raced.
+    .for("update", { skipLocked: true });
+}
+
+/** Moves each locked held row on: Cancelled (with the reason) when its application changed, else Sending for delivery. */
+async function settleHeldTx(tx: Tx, rows: HeldRow[], now: Date): Promise<ClaimOutcome> {
+  const released: ReleasedMessage[] = [];
+  const cancelled: HeldCancelled[] = [];
+  for (const row of rows) {
+    const block = heldBlock(row);
+    if (block) {
+      await tx
+        .update(schema.message)
+        .set({ status: "cancelled", sendAfter: null, cancelReason: block, updatedAt: now })
+        .where(and(eq(schema.message.id, row.id), eq(schema.message.status, "scheduled")));
+      cancelled.push({ messageId: row.id, applicationId: row.applicationId, roleId: row.roleId, kind: row.kind, reason: block, batchId: row.batchId });
+      continue;
+    }
+    const [claimed] = await tx
+      .update(schema.message)
+      .set({ status: "sending", sendAfter: null, updatedAt: now })
+      .where(and(eq(schema.message.id, row.id), eq(schema.message.status, "scheduled")))
+      .returning({ id: schema.message.id });
+    if (!claimed) continue;
+    released.push({
+      messageId: row.id,
+      applicationId: row.applicationId,
+      roleId: row.roleId,
+      templateId: row.templateId,
+      kind: row.kind,
+      toEmail: row.toEmail,
+      replyTo: row.replyTo,
+      subject: row.subject,
+      body: row.body,
+      attempts: row.attempts,
+      idempotencyKey: row.idempotencyKey,
+      sentBy: row.sentBy,
+    });
+  }
+  return { released, cancelled };
+}
+
+/**
+ * E09-REQ-11, 17: claims up to `limit` messages whose hold has ended (the one-minute tick). Each moves from
+ * Scheduled to Sending in this transaction; a message not Scheduled any more, or locked by a Cancel or Send now
+ * in flight, is left alone, so a second run claims nothing twice. A held message whose application changed
+ * is Cancelled instead. The caller delivers the released ones after the transaction commits.
+ */
+export async function claimDueMessagesTx(tx: Tx, now: Date, limit: number): Promise<ClaimOutcome> {
+  const rows = await lockHeldTx(tx, and(eq(schema.message.status, "scheduled"), lte(schema.message.sendAfter, now)), limit);
+  return settleHeldTx(tx, rows, now);
+}
+
+export type SendNowResult = { kind: "released"; message: ReleasedMessage } | { kind: "cancelled"; cancelled: HeldCancelled } | { kind: "gone"; status: MessageStatus | null };
+
+/**
+ * E09-REQ-13: sends a Scheduled message at once. Only the first of Send now, Cancel and the tick wins; for any
+ * other message state the answer is `gone` with the status it has (null: unknown id or locked by a competitor).
+ */
+export async function sendNowTx(tx: Tx, messageId: string, now: Date = new Date()): Promise<SendNowResult | null> {
+  if (!messageIdSchema.safeParse(messageId).success) return null;
+  const rows = await lockHeldTx(tx, and(eq(schema.message.id, messageId), eq(schema.message.status, "scheduled")), 1);
+  if (rows.length === 0) {
+    const [existing] = await tx.select({ status: schema.message.status }).from(schema.message).where(eq(schema.message.id, messageId));
+    // Still Scheduled but locked: the tick or another Send now has it and is sending it.
+    return existing ? { kind: "gone", status: existing.status === "scheduled" ? "sending" : existing.status } : null;
+  }
+  const outcome = await settleHeldTx(tx, rows, now);
+  if (outcome.cancelled[0]) return { kind: "cancelled", cancelled: outcome.cancelled[0] };
+  if (outcome.released[0]) return { kind: "released", message: outcome.released[0] };
+  return { kind: "gone", status: null };
+}
+
+export type CancelResult = { kind: "cancelled"; cancelled: HeldCancelled } | { kind: "gone"; status: MessageStatus | null };
+
+/**
+ * E09-REQ-12, 16: cancels the Scheduled messages among `ids` (a single message, or a batch's). A message
+ * that is not Scheduled any more is reported with its status, never changed. Never sends.
+ */
+export async function cancelHeldTx(tx: Tx, messageId: string, byUserId: string): Promise<CancelResult | null> {
+  if (!messageIdSchema.safeParse(messageId).success) return null;
+  const now = new Date();
+  const [row] = await tx
+    .update(schema.message)
+    .set({ status: "cancelled", sendAfter: null, cancelledBy: byUserId, cancelReason: "sender", updatedAt: now })
+    .where(and(eq(schema.message.id, messageId), eq(schema.message.status, "scheduled")))
+    .returning({ id: schema.message.id, applicationId: schema.message.applicationId, kind: schema.message.kind, batchId: schema.message.batchId });
+  if (!row) {
+    const [existing] = await tx.select({ status: schema.message.status }).from(schema.message).where(eq(schema.message.id, messageId));
+    return existing ? { kind: "gone", status: existing.status } : null;
+  }
+  const [app] = await tx.select({ roleId: hiring.application.roleId }).from(hiring.application).where(eq(hiring.application.id, row.applicationId));
+  return { kind: "cancelled", cancelled: { messageId: row.id, applicationId: row.applicationId, roleId: app.roleId, kind: row.kind, reason: "sender", batchId: row.batchId } };
+}
+
+/** E09-REQ-16: Cancel all: every still-Scheduled message of a decision batch, with the role they were sent from. */
+export async function cancelBatchTx(tx: Tx, batchId: string, byUserId: string): Promise<{ cancelled: HeldCancelled[]; remaining: number } | null> {
+  if (!z.uuid().safeParse(batchId).success) return null;
+  const ids = await tx
+    .select({ id: schema.message.id })
+    .from(schema.message)
+    .where(and(eq(schema.message.batchId, batchId), eq(schema.message.status, "scheduled")))
+    .orderBy(asc(schema.message.id));
+  const cancelled: HeldCancelled[] = [];
+  for (const { id } of ids) {
+    const result = await cancelHeldTx(tx, id, byUserId);
+    if (result?.kind === "cancelled") cancelled.push(result.cancelled);
+  }
+  return { cancelled, remaining: ids.length - cancelled.length };
+}
+
+/**
+ * Story 9.4: whether the batch exists at all (any status), and the role it belongs to; null when no message has this batch id.
+ */
+export async function batchRoleTx(tx: Tx, batchId: string): Promise<string | null> {
+  if (!z.uuid().safeParse(batchId).success) return null;
+  const [row] = await tx
+    .select({ roleId: hiring.application.roleId })
+    .from(schema.message)
+    .innerJoin(hiring.application, eq(hiring.application.id, schema.message.applicationId))
+    .where(eq(schema.message.batchId, batchId))
+    .limit(1);
+  return row?.roleId ?? null;
 }
 
 /**
@@ -419,6 +648,8 @@ export async function prepareRetryTx(
     if (block === "told") throw new HiringInputError("invalid_input", ALREADY_TOLD_RETRY_MESSAGE);
   }
   const rule = retryRule(found.status, found.updatedAt, found.createdAt, now);
+  if (found.status === "cancelled") throw new HiringInputError("invalid_input", CANCELLED_MESSAGE);
+  if (found.status === "scheduled") throw new HiringInputError("invalid_input", WAITING_MESSAGE);
   if (rule === "none") throw new HiringInputError("invalid_input", STILL_SENDING_MESSAGE);
   if (rule === "confirm" && !confirmedUnreceived) throw new HiringInputError("invalid_input", UNCONFIRMED_RESEND_MESSAGE);
   if (rule === "retry" && confirmedUnreceived) throw new HiringInputError("invalid_input", RESEND_NOT_NEEDED_MESSAGE);
@@ -476,6 +707,13 @@ export type MessageItem = {
   /** Story 9.5 (E09-REQ-19, 20): what the email service reported after a Sent message, and when; null until it reports. */
   delivery: MessageDelivery | null;
   deliveryAt: Date | null;
+  /** Story 9.4 (E09-REQ-11): while Scheduled, when the hold ends and the message goes to the email service. */
+  sendAfter: Date | null;
+  /** Story 9.4 (E09-REQ-16): the decision batch it was sent in, for Cancel all. */
+  batchId: string | null;
+  /** Story 9.4 (E09-REQ-12): while Cancelled, who cancelled it (null when the dashboard did) and why. */
+  cancelledByName: string | null;
+  cancelReason: MessageCancelReason | null;
 };
 
 /** E05-REQ-13: every message on the application, newest first, with its sender's name. */
@@ -498,6 +736,10 @@ export async function listMessagesTx(tx: Tx, applicationId: string, now: Date = 
       redacted: schema.message.redacted,
       delivery: schema.message.delivery,
       deliveryAt: schema.message.deliveryAt,
+      sendAfter: schema.message.sendAfter,
+      batchId: schema.message.batchId,
+      cancelReason: schema.message.cancelReason,
+      cancelledByName: sql<string | null>`(select u.name from "user" u where u.id = ${schema.message.cancelledBy})`,
     })
     .from(schema.message)
     .leftJoin(user, eq(user.id, schema.message.sentBy))
@@ -516,6 +758,7 @@ export async function listMessagesTx(tx: Tx, applicationId: string, now: Date = 
       ...r,
       failure: r.failure as MessageFailure | null,
       delivery: r.delivery as MessageDelivery | null,
+      cancelReason: r.cancelReason as MessageCancelReason | null,
       retryable: !r.redacted && !blocked && rule === "retry",
       resendable: !r.redacted && !blocked && rule === "confirm",
       retryBlocked: blocked,

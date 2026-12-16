@@ -4,6 +4,7 @@ import { loggedContact, message } from "@/src/comms/schema";
 import { document, documentText, person, user } from "@/src/core/schema";
 import { safeZipName, type ZipInput } from "@/src/core/zip-stream";
 import { currentByRole, versionsOf } from "@/src/hiring/candidates";
+import { openDetails } from "@/src/hiring/new-hire-details-seal";
 import { RETENTION_PERIOD_LABEL } from "@/src/hiring/retention";
 import {
   applicantLink,
@@ -19,6 +20,7 @@ import {
   legalHold,
   note,
   role,
+  newHireDetails,
   onboarding,
   onboardingTask,
   safeguardCheck,
@@ -65,6 +67,7 @@ export const CANDIDATE_EXPORT_TABLES: readonly PgTable[] = [
   safeguardCheck,
   onboarding,
   onboardingTask,
+  newHireDetails,
   committeeFeedback,
   applicationVote,
   message,
@@ -177,6 +180,10 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
   const onboardingTasks = await (onboardingIds.length
     ? tx.select().from(onboardingTask).where(inArray(onboardingTask.onboardingId, onboardingIds)).orderBy(asc(onboardingTask.dueDate), asc(onboardingTask.position))
     : none<typeof onboardingTask.$inferSelect>());
+  // Story 8.6 (AD-E8-4): the new hire's sealed details are opened for the export (INV-7); an admin or hiring manager only.
+  const detailRows = await (onboardingIds.length ? tx.select().from(newHireDetails).where(inArray(newHireDetails.onboardingId, onboardingIds)) : none<typeof newHireDetails.$inferSelect>());
+  const openedDetails = new Map<string, unknown>();
+  for (const d of detailRows) openedDetails.set(d.onboardingId, await openDetails(d.sealed, d.onboardingId));
   const messages = await (forApps ? tx.select().from(message).where(inArray(message.applicationId, appIds)).orderBy(asc(message.createdAt), asc(message.id)) : none<typeof message.$inferSelect>());
   const contacts = await (forApps ? tx.select().from(loggedContact).where(inArray(loggedContact.applicationId, appIds)).orderBy(asc(loggedContact.contactedOn), asc(loggedContact.id)) : none<typeof loggedContact.$inferSelect>());
   const links = await (forApps ? tx.select().from(applicantLink).where(inArray(applicantLink.applicationId, appIds)).orderBy(asc(applicantLink.createdAt), asc(applicantLink.id)) : none<typeof applicantLink.$inferSelect>());
@@ -206,6 +213,7 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
     [safeguardCheck, checks],
     [onboarding, onboardings],
     [onboardingTask, onboardingTasks],
+    [newHireDetails, detailRows],
     [committeeFeedback, feedback],
     [applicationVote, votes],
     [message, messages],
@@ -260,7 +268,13 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
       onboarding: (() => {
         const o = of(onboardings, a.id)[0];
         return o
-          ? { ...ser(onboarding, o, ["applicationId"]), tasks: onboardingTasks.filter((t) => t.onboardingId === o.id).map((t) => ser(onboardingTask, t, ["onboardingId"])) }
+          ? {
+              ...ser(onboarding, o, ["applicationId"]),
+              newHire: detailRows.some((d) => d.onboardingId === o.id)
+                ? { ...ser(newHireDetails, detailRows.find((d) => d.onboardingId === o.id)!, ["onboardingId"]), details: openedDetails.get(o.id) ?? null, detailsUnreadable: !openedDetails.get(o.id) }
+                : null,
+              tasks: onboardingTasks.filter((t) => t.onboardingId === o.id).map((t) => ser(onboardingTask, t, ["onboardingId"])),
+            }
           : null;
       })(),
       committeeFeedback: of(feedback, a.id).map((x) => ser(committeeFeedback, x, ["applicationId"])),

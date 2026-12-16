@@ -29,6 +29,7 @@ import { CommitteeCard } from "./committee-card";
 import { DocumentsCard } from "./documents-card";
 import { AddEmailButton, DetailsEditButton } from "./details-edit-button";
 import { OnboardingSection } from "./onboarding-section";
+import { OnboardingSubmissions } from "./onboarding-submissions";
 import { ProfileActions } from "./profile-header";
 import { SAFEGUARD_CHECKLIST } from "@/src/hiring/safeguard-checklist";
 import type { OfferedMove } from "./move-menu";
@@ -471,6 +472,7 @@ export default async function CandidateProfilePage({
                   readOnly={app.archived !== null}
                 />
               ) : null}
+              {onboardingView ? <OnboardingSubmissions actor={actorFromSession(staff)} applicationId={app.id} /> : null}
               <GatedSection show={showWriteup}>{writeupCard}</GatedSection>
               <GatedSection show={showCommittee}>{committeeCard}</GatedSection>
               {app.checklist ? (

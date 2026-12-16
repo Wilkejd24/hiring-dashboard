@@ -242,9 +242,12 @@ export const ROLE_NOT_ENDED = "Decision messages are sent after a role is filled
 export const isEndedRole = (status: string) => status === "filled" || status === "closed";
 
 /** A message id the batch screen made: which application it was recorded for, and its status; null when unused. */
-export async function messageOwnerTx(tx: Tx, messageId: string): Promise<{ applicationId: string; status: MessageStatus } | null> {
+export async function messageOwnerTx(
+  tx: Tx,
+  messageId: string,
+): Promise<{ applicationId: string; status: MessageStatus; batchId: string | null; sendAfter: Date | null } | null> {
   const [row] = await tx
-    .select({ applicationId: schema.message.applicationId, status: schema.message.status })
+    .select({ applicationId: schema.message.applicationId, status: schema.message.status, batchId: schema.message.batchId, sendAfter: schema.message.sendAfter })
     .from(schema.message)
     .where(eq(schema.message.id, messageId));
   return row ?? null;

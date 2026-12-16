@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { sendHeldNow } from "./message-hold";
 import { openTab } from "./profile-tabs";
 import { recordHireDialog } from "./hired-dialog";
 
@@ -126,7 +127,7 @@ test("reopened then hired is untold; no Welcome aboard starts empty; unconfirmed
     await hm.goto(raeUrl);
     await end(hm, "Decline…", "Decline");
     await openTab(hm, "Activity");
-    await expect(hm.getByTestId("message-status")).toHaveText("Sent");
+    await sendHeldNow(hm.getByTestId("message"));
 
     // Reopened, then hired: the earlier decision message doesn't tell the hire, so the prompt shows.
     // E05-REQ-45: "Welcome aboard" retired: the prompt and the message start with no template, empty.

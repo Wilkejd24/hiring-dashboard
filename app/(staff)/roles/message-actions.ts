@@ -2,10 +2,24 @@
 
 import { revalidatePath } from "next/cache";
 import { actorFromSession } from "@/src/access";
-import { correctContact, draftMessage, logContact, resendMessage, retryMessage, sendDecisionBatch, sendMessage, type DecisionBatchResult, type MessageDraft } from "@/src/access/messages";
+import {
+  cancelDecisionBatch,
+  cancelMessage,
+  correctContact,
+  draftMessage,
+  logContact,
+  resendMessage,
+  retryMessage,
+  sendDecisionBatch,
+  sendMessage,
+  sendMessageNow,
+  type DecisionBatchResult,
+  type MessageDraft,
+} from "@/src/access/messages";
 import { errorFields } from "@/src/core/log";
 import { fail, type ActionResult } from "@/src/core/result";
 import type { MessageStatus } from "@/src/comms/model";
+import { roleIdSchema } from "@/src/hiring/roles";
 import { requireStaffSession } from "@/src/identity/session";
 
 /** Server actions for the profile's Messages card (E05-UJ-1). */
@@ -104,4 +118,37 @@ export async function sendDecisionBatchAction(
   revalidatePath(`/roles/${roleId}`);
   revalidatePath("/");
   return result;
+}
+
+/** E09-REQ-12: Cancel on a Scheduled message. */
+export async function cancelMessageAction(messageId: string): Promise<ActionResult<{ messageId: string }>> {
+  const who = await actor();
+  const result = await guarded(() => cancelMessage(who, messageId));
+  revalidatePath("/", "layout");
+  return result;
+}
+
+/** E09-REQ-13: Send now on a Scheduled message. A failed send is ok with status `failed`. */
+export async function sendNowAction(messageId: string): Promise<SendResult> {
+  const who = await actor();
+  const result = await guarded(() => sendMessageNow(who, messageId));
+  revalidatePath("/", "layout");
+  return result.ok ? { ok: true, data: { status: result.data.status } } : result;
+}
+
+/** E09-REQ-16: Cancel all on a decision batch's still-Scheduled messages. */
+export async function cancelBatchAction(batchIds: string[], roleId: string): Promise<ActionResult<{ cancelled: number; remaining: number }>> {
+  const who = await actor();
+  let cancelled = 0;
+  let remaining = 0;
+  for (const batchId of batchIds.slice(0, 20)) {
+    const result = await guarded(() => cancelDecisionBatch(who, batchId));
+    if (!result.ok) return result;
+    cancelled += result.data.cancelled;
+    remaining += result.data.remaining;
+  }
+  // The batch screen keeps its own results; the role page and the roles home update.
+  if (roleIdSchema.safeParse(roleId).success) revalidatePath(`/roles/${roleId}`);
+  revalidatePath("/");
+  return { ok: true, data: { cancelled, remaining } };
 }
