@@ -141,6 +141,35 @@ function ScheduleForm({
   const [offerMode, setOfferMode] = useState<"open" | "slots">("slots");
   const [windowDays, setWindowDays] = useState<number>(OFFER_WINDOW_DEFAULT);
   const [offerSlots, setOfferSlots] = useState<string[]>([]);
+  const [chosenDelivery, setDeliveredBy] = useState<"email" | "staff" | null>(null);
+  const [sent, setSent] = useState<{ url: string; roleTitle: string } | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  // Remembered per staff user in this browser; the dialog only renders once opened, so storage is read on the client.
+  const deliveryKey = data ? `offer-delivery:${data.schedulerId}` : null;
+  const remembered = useMemo<"email" | "staff">(() => {
+    try {
+      return deliveryKey && window.localStorage.getItem(deliveryKey) === "staff" ? "staff" : "email";
+    } catch {
+      return "email";
+    }
+  }, [deliveryKey]);
+  const deliveredBy = chosenDelivery ?? remembered;
+  function chooseDelivery(value: "email" | "staff") {
+    setDeliveredBy(value);
+    try {
+      if (deliveryKey) window.localStorage.setItem(deliveryKey, value);
+    } catch {
+      // Not remembered; the choice still applies now.
+    }
+  }
+  async function copyText(which: string, text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(which);
+    } catch {
+      setCopied(null);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -222,6 +251,7 @@ function ScheduleForm({
           interviewerIds: [...chosen],
           offerMode,
           windowDays,
+          deliveredBy,
           slots: offerMode === "slots" ? offerSlots : [],
           ...(offerAgain ? { interviewId: offerAgain.interviewId } : {}),
         });
@@ -230,6 +260,11 @@ function ScheduleForm({
         return;
       }
       if (result.ok) {
+        if (result.data.link) {
+          announceSaved("Times saved");
+          setSent(result.data.link);
+          return;
+        }
         announceSaved("Times sent");
         onClose();
         return;
@@ -298,6 +333,35 @@ function ScheduleForm({
 
   const lockedId = edit ? edit.lockedInterviewerId : data ? (emailMode ? data.schedulerId : data.ownerId) : "";
   const ownerFirst = data?.ownerName.trim().split(/\s+/)[0] ?? "";
+
+  if (sent) {
+    const message = `Hi ${firstName}, please pick a time for your ${sent.roleTitle} interview here: ${sent.url}`;
+    return (
+      <div className="flex flex-col gap-3" data-testid="offer-link-panel">
+        <p className="text-base">The times are saved. No email was sent. Send {firstName} this link yourself.</p>
+        <input readOnly aria-label="Scheduling link" className={inputClass} value={sent.url} onFocus={(e) => e.currentTarget.select()} data-testid="offer-link" />
+        <div className="flex items-center gap-3">
+          <button type="button" className={primaryButton} onClick={() => copyText("link", sent.url)} data-testid="offer-copy-link">
+            Copy link
+          </button>
+          {copied === "link" ? <span role="status" className="text-sm font-semibold" data-testid="offer-link-copied">Copied</span> : null}
+        </div>
+        <label htmlFor="offer-message" className="text-sm font-semibold">Suggested message</label>
+        <textarea id="offer-message" readOnly rows={3} className={inputClass} value={message} />
+        <div className="flex items-center gap-3">
+          <button type="button" className={secondaryButton} onClick={() => copyText("message", message)} data-testid="offer-copy-message">
+            Copy message
+          </button>
+          {copied === "message" ? <span role="status" className="text-sm font-semibold">Copied</span> : null}
+        </div>
+        <div className="flex justify-end">
+          <button type="button" className={textButton} onClick={onClose} data-testid="offer-link-done">
+            Done
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (!edit && !hasEmail) {
     return (
@@ -520,6 +584,21 @@ function ScheduleForm({
           errors={{ offerMode: fields.offerMode, windowDays: fields.windowDays, slots: fields.slots }}
         />
       ) : null}
+      {pickMode ? (
+        <fieldset>
+          <legend className={field}>How should they get the link?</legend>
+          <div className="flex flex-col gap-1">
+            <label className="flex items-center gap-2 text-base">
+              <input type="radio" name="offer-delivery" checked={deliveredBy === "email"} onChange={() => chooseDelivery("email")} data-testid="delivery-email" />
+              Send our email
+            </label>
+            <label className="flex items-center gap-2 text-base">
+              <input type="radio" name="offer-delivery" checked={deliveredBy === "staff"} onChange={() => chooseDelivery("staff")} data-testid="delivery-staff" />
+              I&apos;ll send it myself (copy link)
+            </label>
+          </div>
+        </fieldset>
+      ) : null}
       <fieldset hidden={pickMode}>
         <legend className={field}>Time (Central Time)</legend>
         {connected && busy === null ? (
@@ -651,7 +730,7 @@ function ScheduleForm({
           Cancel
         </button>
         <button type="submit" className={primaryButton} disabled={(pickMode ? !readyToOffer : !readyToBook) || pending} data-testid={pickMode ? "offer-times" : "book-interview"}>
-          {pickMode ? (pending ? "Sending…" : `Send times to ${firstName}`) : edit ? (pending ? "Saving…" : "Save changes") : pending ? "Booking…" : failure?.kind === "busy" ? "Book anyway" : connected ? "Book interview" : "Send email invites"}
+          {pickMode ? (pending ? (deliveredBy === "staff" ? "Saving…" : "Sending…") : deliveredBy === "staff" ? "Save times and get link" : `Send times to ${firstName}`) : edit ? (pending ? "Saving…" : "Save changes") : pending ? "Booking…" : failure?.kind === "busy" ? "Book anyway" : connected ? "Book interview" : "Send email invites"}
         </button>
       </div>
     </form>
