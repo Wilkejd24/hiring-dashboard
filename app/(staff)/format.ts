@@ -40,6 +40,17 @@ export function formatDayTime(value: Date, now: Date = new Date()): string {
   return `${formatDay(value, now)}, ${formatTime(value)}`;
 }
 
+/** Story 9.2: "just now", "5 minutes ago", "1 hour ago", "3 days ago", "2 months ago" (never negative). */
+export function timeAgo(value: Date, now: Date = new Date()): string {
+  const seconds = Math.max(0, Math.floor((now.getTime() - value.getTime()) / 1000));
+  const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"} ago`;
+  if (seconds < 60) return "just now";
+  if (seconds < 3600) return plural(Math.floor(seconds / 60), "minute");
+  if (seconds < 86_400) return plural(Math.floor(seconds / 3600), "hour");
+  const days = Math.floor(seconds / 86_400);
+  return days < 60 ? plural(days, "day") : plural(Math.floor(days / 30), "month");
+}
+
 /** A church calendar date (`YYYY-MM-DD`) as "Dec 2", with the year when it isn't the current year. */
 export function formatChurchDate(isoDate: string, now: Date = new Date()): string {
   // Noon UTC falls on the same calendar date in the church's time zone.
