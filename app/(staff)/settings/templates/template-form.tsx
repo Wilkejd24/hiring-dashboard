@@ -260,7 +260,7 @@ function TemplateDialog({ open, onClose, template }: { open: boolean; onClose: (
             <FieldError id="template-body-error" message={fields.body} />
           </div>
         </div>
-        <aside className="flex flex-col gap-2 rounded-md bg-porcelain p-3 text-sm" aria-labelledby="fill-ins-title" data-testid="fill-ins">
+        <aside className="flex flex-col gap-2 rounded-(--radius) bg-surface-subtle p-3 text-sm" aria-labelledby="fill-ins-title" data-testid="fill-ins">
           <h4 id="fill-ins-title" className="m-0">
             Fill-ins
           </h4>
@@ -273,7 +273,7 @@ function TemplateDialog({ open, onClose, template }: { open: boolean; onClose: (
               </div>
             ))}
           </dl>
-          <p className="m-0 text-[13px] text-[#6d6a66]">Anything else in braces is refused.</p>
+          <p className="m-0 text-[13px] text-text-muted">Anything else in braces is refused.</p>
         </aside>
         {error ? (
           <div className="md:col-span-2">

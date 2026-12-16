@@ -80,7 +80,7 @@ export function HeaderMenu({
         <Avatar name={name} id={userId} size={28} />
         <span aria-hidden="true" className="hidden min-w-0 flex-1 flex-col leading-tight min-[760px]:flex">
           <span className="truncate text-sm font-semibold text-text">{name}</span>
-          <span className="truncate text-xs text-text-muted">{roleLabel}</span>
+          <span className="truncate text-xs font-semibold text-text-muted">{roleLabel}</span>
         </span>
         <ChevronDown size={16} className="hidden text-text-faint min-[760px]:block" />
       </button>

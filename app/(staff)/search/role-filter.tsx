@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { select } from "@/app/ui/styles";
 import type { SearchRole } from "@/src/access/search";
 import { secondaryButton } from "../roles/ui";
 
@@ -21,7 +22,7 @@ export function RoleFilter({ q, roleId, roles }: { q: string; roleId: string | n
         name="role"
         defaultValue={roleId ?? ""}
         onChange={(e) => e.currentTarget.form?.requestSubmit()}
-        className="rounded-md border border-[#cfc4ad] bg-white px-3 py-2 text-base text-charcoal"
+        className={`${select} w-auto!`}
       >
         <option value="">All roles</option>
         {roles.map((r) => (

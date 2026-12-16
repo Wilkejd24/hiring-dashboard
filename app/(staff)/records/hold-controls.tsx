@@ -60,7 +60,7 @@ export function PlaceHoldButton({ scope, targetId, targetName }: { scope: "perso
           }}
           noValidate
         >
-          <p className="text-sm text-[#6d6a66]">
+          <p className="text-sm text-text-muted">
             {targetName} ·{" "}
             {scope === "person" ? "covers every application of this candidate" : "covers every application in this role"}. Nothing
             covered is purged until the hold is released.
@@ -78,7 +78,7 @@ export function PlaceHoldButton({ scope, targetId, targetName }: { scope: "perso
             aria-describedby={error?.field ? "hold-reason-error" : "hold-reason-hint"}
             className={inputClass}
           />
-          <p id="hold-reason-hint" className="mt-1 text-sm text-[#6d6a66]">
+          <p id="hold-reason-hint" className="mt-1 text-sm text-text-muted">
             Required. Seen only by hiring managers and admins; never written to the access log.
           </p>
           <FieldError id="hold-reason-error" message={error?.field} />

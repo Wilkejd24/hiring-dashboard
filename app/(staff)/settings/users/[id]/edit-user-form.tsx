@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { button as buttonClass } from "@/app/ui/styles";
 import type { AppRole } from "@/src/identity/permissions";
 import { setUserActiveAction, updateUserAction, type UserFormState } from "../actions";
 import { FieldError, inputClass, RoleSelect } from "../fields";
@@ -15,7 +16,7 @@ export function EditUserForm({ id, name, appRole }: { id: string; name: string; 
   const error = formError(state);
 
   return (
-    <form action={formAction} className="flex flex-col gap-4 rounded-md border border-alabaster bg-white p-6" noValidate>
+    <form action={formAction} className="flex flex-col gap-4 rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card" noValidate>
       <input type="hidden" name="id" value={id} />
       <div className="flex flex-col gap-1">
         <label htmlFor="edit-name" className="eyebrow">
@@ -35,14 +36,14 @@ export function EditUserForm({ id, name, appRole }: { id: string; name: string; 
       </div>
       <RoleSelect id="edit-role" defaultValue={appRole} error={fields.appRole} />
       {error ? (
-        <p role="alert" className="border-l-4 border-clay pl-2 text-sm font-semibold text-charcoal">
+        <p role="alert" className="border-l-4 border-border-strong pl-2 text-sm font-semibold text-text">
           {error}
         </p>
       ) : null}
       <button
         type="submit"
         disabled={pending}
-        className="self-start rounded-md bg-terracotta px-5 py-2.5 text-base font-bold text-white no-underline enabled:hover:bg-terracotta-hover disabled:cursor-not-allowed disabled:opacity-70"
+        className={`${buttonClass()} self-start`}
       >
         {pending ? "Saving…" : "Save changes"}
       </button>
@@ -63,16 +64,14 @@ export function ActiveForm({ id, active, isSelf }: { id: string; active: boolean
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="active" value={active ? "false" : "true"} />
       {error ? (
-        <p role="alert" className="border-l-4 border-clay pl-2 text-sm font-semibold text-charcoal">
+        <p role="alert" className="border-l-4 border-border-strong pl-2 text-sm font-semibold text-text">
           {error}
         </p>
       ) : null}
       <button
         type="submit"
         disabled={pending}
-        className={`self-start rounded-md px-5 py-2.5 text-base font-bold disabled:cursor-not-allowed disabled:opacity-70 ${
-          active ? "border-2 border-clay bg-white text-charcoal enabled:hover:bg-alabaster" : "bg-terracotta text-white enabled:hover:bg-terracotta-hover"
-        }`}
+        className={`${buttonClass({ variant: active ? "secondary" : "primary" })} self-start`}
       >
         {pending ? "Saving…" : label}
       </button>

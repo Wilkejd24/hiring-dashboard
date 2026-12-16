@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { Avatar } from "@/app/ui/avatar";
+import { EmptyState } from "@/app/ui/empty-state";
+import { Search } from "@/app/ui/icons";
 import { actorFromSession } from "@/src/access";
 import { SEARCH_FAILED_MESSAGE, searchCandidates, TOO_SHORT_MESSAGE, type SearchOutcome, type SearchResult } from "@/src/access/search";
 import type { ActionResult } from "@/src/core/result";
@@ -10,10 +13,6 @@ import { RoleFilter } from "./role-filter";
 import { errorFields } from "@/src/core/log";
 
 export const dynamic = "force-dynamic";
-
-/** The primary "+" pattern, behind empty states only (Component patterns). */
-const CROSS_PATTERN =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M14 10v8M10 14h8' stroke='%23BF6F42' stroke-opacity='.25' stroke-width='1.5'/%3E%3C/svg%3E\")";
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
@@ -44,16 +43,18 @@ function Highlighted({ text }: { text: string }) {
 
 function ResultRow({ result }: { result: SearchResult }) {
   return (
-    <li className="border-b border-alabaster py-3.5 last:border-b-0" data-testid="search-result">
+    <li className="flex items-start gap-3 border-b border-divider py-3.5 last:border-b-0" data-testid="search-result">
+      <Avatar name={result.name} id={result.applicationId} />
+      <div className="min-w-0 flex-1">
       <p>
         <Link
           href={`/roles/${result.roleId}/applications/${result.applicationId}`}
-          className="font-bold text-espresso underline underline-offset-4"
+          className="font-semibold text-text no-underline hover:underline hover:decoration-2 hover:underline-offset-4"
           data-testid="search-result-name"
         >
           {result.name}
         </Link>{" "}
-        <span className="text-sm text-[#6d6a66]">
+        <span className="text-sm text-text-muted">
           · {result.roleTitle} · {result.outcome ? outcomeLabel(result.outcome) : stageLabelText(result.stage)}
         </span>
       </p>
@@ -71,6 +72,7 @@ function ResultRow({ result }: { result: SearchResult }) {
           ))}
         </ul>
       ) : null}
+      </div>
     </li>
   );
 }
@@ -99,12 +101,12 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl break-words">{done ? `“${done.q}”` : "Search"}</h1>
+          <h1 className="break-words">{done ? `“${done.q}”` : "Search"}</h1>
         </div>
         {done ? <RoleFilter q={done.q} roleId={done.roleId} roles={done.roles} /> : null}
       </div>
 
-      <p role="status" aria-live="polite" className="text-sm text-[#6d6a66]" data-testid="search-status">
+      <p role="status" aria-live="polite" className="text-sm text-text-muted" data-testid="search-status">
         {tooShort
           ? TOO_SHORT_MESSAGE
           : done
@@ -115,7 +117,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       {result === null || (!result.ok && result.error.code !== "forbidden") ? (
         <div
           role="alert"
-          className="rounded-md border border-l-4 border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_12%,white)] px-3 py-2.5 text-sm"
+          className="rounded-(--radius) border border-l-4 border-border-strong bg-warning-bg px-3 py-2.5 text-sm text-warning-text"
           data-testid="search-error"
         >
           {result && !result.ok && result.error.code === "invalid_input" ? result.error.message : SEARCH_FAILED_MESSAGE}
@@ -123,7 +125,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       ) : null}
 
       {done && count > 0 ? (
-        <div className="rounded-lg border border-alabaster bg-white px-5 py-1.5">
+        <div className="rounded-(--radius-lg) border border-border bg-surface px-5 py-1.5 shadow-card">
           <ul data-testid="search-results">
             {done.results.map((r) => (
               <ResultRow key={r.applicationId} result={r} />
@@ -133,16 +135,12 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       ) : null}
 
       {done && count === 0 ? (
-        <div
-          className="rounded-lg border border-alabaster bg-white px-5 py-10 text-center"
-          style={{ backgroundImage: CROSS_PATTERN }}
-          data-testid="search-empty"
-        >
-          <p className="eyebrow">No results</p>
-          <h2 className="mt-1 text-xl break-words">Nothing matched &ldquo;{done.q}&rdquo;</h2>
-          <p className="mt-2 text-base text-[#6d6a66]">
-            Search looks at names, email addresses, notes and document text. Photos and some scans can&apos;t be searched.
-          </p>
+        <div className="rounded-(--radius-lg) border border-border bg-surface shadow-card" data-testid="search-empty">
+          <EmptyState
+            icon={<Search size={20} />}
+            title={<><span className="eyebrow block">No results</span><h2 className="break-words">Nothing matched &ldquo;{done.q}&rdquo;</h2></>}
+            hint="Search looks at names, email addresses, notes and document text. Photos and some scans can't be searched."
+          />
         </div>
       ) : null}
     </section>
