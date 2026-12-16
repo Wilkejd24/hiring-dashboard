@@ -1,0 +1,1 @@
+ALTER TYPE "public"."application_history_kind" ADD VALUE 'message_cancelled';

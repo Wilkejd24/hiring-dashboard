@@ -452,6 +452,8 @@ async function settleHeldTx(tx: Tx, rows: HeldRow[], now: Date): Promise<ClaimOu
         .set({ status: "cancelled", sendAfter: null, cancelReason: block, updatedAt: now })
         .where(and(eq(schema.message.id, row.id), eq(schema.message.status, "scheduled")));
       cancelled.push({ messageId: row.id, applicationId: row.applicationId, roleId: row.roleId, kind: row.kind, reason: block, batchId: row.batchId });
+      // E09-REQ-12, AD-E9-4: the timeline says it (the dashboard cancelled it; the kind, never the text).
+      await appendHistoryTx(tx, { applicationId: row.applicationId, actorUserId: null, kind: "message_cancelled", toValue: row.kind, subjectId: row.id });
       continue;
     }
     const [claimed] = await tx
@@ -528,6 +530,7 @@ export async function cancelHeldTx(tx: Tx, messageId: string, byUserId: string):
     return existing ? { kind: "gone", status: existing.status } : null;
   }
   const [app] = await tx.select({ roleId: hiring.application.roleId }).from(hiring.application).where(eq(hiring.application.id, row.applicationId));
+  await appendHistoryTx(tx, { applicationId: row.applicationId, actorUserId: byUserId, kind: "message_cancelled", toValue: row.kind, subjectId: row.id });
   return { kind: "cancelled", cancelled: { messageId: row.id, applicationId: row.applicationId, roleId: app.roleId, kind: row.kind, reason: "sender", batchId: row.batchId } };
 }
 

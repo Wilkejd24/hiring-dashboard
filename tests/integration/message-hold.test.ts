@@ -205,6 +205,9 @@ describe("E09-REQ-12: Cancel", () => {
     const event = (await auditEvents()).find((e) => e.action === "message.cancelled")!;
     expect(event.details).toMatchObject({ reason: "sender", kind: "update" });
     expect(nonIdDetails(event.details as Record<string, unknown>, ENUMS)).toEqual([]);
+    // E09-REQ-12, AD-E9-4: the timeline says it, with the kind and who, never the text.
+    const entries = (await ownerDb().select().from(applicationHistory)).filter((h) => h.kind === "message_cancelled");
+    expect(entries).toEqual([expect.objectContaining({ applicationId: sam, actorUserId: hm.userId, toValue: "update", subjectId: messageId })]);
   });
 
   it("another user with message.send may cancel; an interviewer is refused and nothing changes", async () => {

@@ -32,6 +32,7 @@ import {
   type LogContactResult,
   type SendResult,
 } from "../../../message-actions";
+import { sendWelcomeAction } from "../../../actions";
 import { CorrectContactDialog } from "./correct-contact-dialog";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
 
@@ -116,12 +117,47 @@ function NewStepEmail({ applicationId, stepId, firstName }: { applicationId: str
   );
 }
 
+/**
+ * E08-REQ-53: a failed welcome or welcome reminder held a personal link, so Try again is not possible; this sends a
+ * new welcome from the failed row (a fresh link, the Welcome template), the same action as Send welcome.
+ */
+function NewWelcomeEmail({ applicationId, firstName }: { applicationId: string; firstName: string }) {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        className={secondaryButton}
+        disabled={pending}
+        data-testid="send-new-welcome"
+        onClick={() => {
+          setError(null);
+          startTransition(async () => {
+            try {
+              const result = await sendWelcomeAction(applicationId);
+              if (result?.ok) announceSaved(`Welcome sent to ${firstName}.`);
+              else setError(result ? result.error.message : CONNECTION);
+            } catch {
+              setError(CONNECTION);
+            }
+          });
+        }}
+      >
+        {pending ? "Sending…" : "Send a new welcome"}
+      </button>
+      {error ? <ErrorBox>{error}</ErrorBox> : null}
+    </>
+  );
+}
+
 export function MessageRow({
   message: m,
   canSend,
   firstName,
   applicationId,
   renewStepId,
+  canNewWelcome,
 }: {
   message: MessageItem;
   canSend: boolean;
@@ -129,6 +165,8 @@ export function MessageRow({
   applicationId: string;
   /** The step this message's link opened, when it can be told (a step still waiting on the candidate). */
   renewStepId: string | null;
+  /** The latest welcome or reminder, with onboarding.manage and a live onboarding (E08-REQ-53). */
+  canNewWelcome: boolean;
 }) {
   const stuckLink = m.unconfirmed && m.redacted && m.status !== "sent";
   const [shown, setShown] = useState(false);
@@ -210,6 +248,9 @@ export function MessageRow({
           <button type="button" className={secondaryButton} disabled={pending} onClick={retry}>
             {pending ? "Trying again…" : "Try again"}
           </button>
+        ) : null}
+        {canNewWelcome && m.redacted && m.status === "failed" && (m.kind === "welcome" || m.kind === "welcome_reminder") ? (
+          <NewWelcomeEmail applicationId={applicationId} firstName={firstName} />
         ) : null}
         {canSend && stuckLink && renewStepId ? <NewStepEmail applicationId={applicationId} stepId={renewStepId} firstName={firstName} /> : null}
         {canSend && m.resendable ? (

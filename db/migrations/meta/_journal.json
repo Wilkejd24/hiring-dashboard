@@ -253,6 +253,13 @@
       "when": 1797380883841,
       "tag": "0039_welcome_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797384478252,
+      "tag": "0040_message_cancelled",
+      "breakpoints": true
     }
   ]
 }

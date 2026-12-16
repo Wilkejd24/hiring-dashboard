@@ -12,6 +12,7 @@ import { deleteApplicationDataTx, deleteEndedRoleShareLinksTx, deletePersonIfEmp
 import { PURGE_STARTS_ON } from "@/src/hiring/retention";
 import {
   applicantLink,
+  onboarding,
   application,
   applicationDocument,
   applicationFormAnswer,
@@ -497,6 +498,33 @@ describe("the daily purge", () => {
     expect(left).not.toContain(oldLink);
     const [pruned] = (await auditEvents()).filter((e) => e.action === "applicant_link.pruned");
     expect(pruned.details).toEqual({ count: 2, actor: "system" });
+  });
+
+  it("cleanup: a hired person's welcome link is kept until start date + 30 days, whatever the decision date; a cancelled or past one is pruned", async () => {
+    const { hm } = await setupStaff();
+    const r = await openRole(hm);
+    const db = getDb();
+    const hire = async (name: string, startDate: string, status: string) => {
+      const id = await addCandidateOk(hm, r.id, { name, email: `${name.split(" ")[0].toLowerCase()}@example.org` });
+      await db.update(application).set({ outcome: "hired", outcomeReason: "Vote", decidedAt: new Date(AFTER.getTime() - 90 * 86_400_000) }).where(eq(application.id, id));
+      await db.insert(onboarding).values({ id: uuidv7(), applicationId: id, startDate, status, createdBy: hm.userId, ...(status === "cancelled" ? { cancelledAt: new Date(), cancelledBy: hm.userId, cancelReason: "Withdrew" } : {}) });
+      const linkId = uuidv7();
+      await db.insert(applicantLink).values({ id: linkId, applicationId: id, tokenHash: uuidv7() });
+      return linkId;
+    };
+    const today = AFTER.toISOString().slice(0, 10);
+    const day = (n: number) => new Date(AFTER.getTime() + n * 86_400_000).toISOString().slice(0, 10);
+    const upcoming = await hire("Una Upcoming", day(10), "active");
+    const lastDay = await hire("Lee Lastday", day(-30), "active");
+    const pastEnd = await hire("Pia Past", day(-31), "active");
+    const cancelled = await hire("Cal Cancelled", day(10), "cancelled");
+    expect(today).toBeTruthy();
+    await runDailyPurge(AFTER);
+    const left = (await db.select({ id: applicantLink.id }).from(applicantLink)).map((l) => l.id);
+    expect(left).toContain(upcoming);
+    expect(left).toContain(lastDay);
+    expect(left).not.toContain(pastEnd);
+    expect(left).not.toContain(cancelled);
   });
 
   it("story 6.11's building blocks: deletePersonIfEmptyTx keeps a person with an application, and never deletes an active hold (the delete fails)", async () => {
