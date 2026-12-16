@@ -297,8 +297,10 @@ export async function currentVotesTx(tx: Tx, applicationId: string): Promise<Cur
   return { committee: pick(current.committee), consistory: pick(current.consistory) };
 }
 
-/** E03-REQ-48: the current votes of every application in the role that has any, by application id. */
-export async function votesByApplicationTx(tx: Tx, roleId: string): Promise<Map<string, CurrentVotes>> {
+/** E03-REQ-48: the current votes of every application in the role (or roles) that has any, by application id. */
+export async function votesByApplicationTx(tx: Tx, roleId: string | readonly string[]): Promise<Map<string, CurrentVotes>> {
+  const roleIds = typeof roleId === "string" ? [roleId] : [...roleId];
+  if (roleIds.length === 0) return new Map();
   const rows = await tx
     .select({
       applicationId: schema.applicationVote.applicationId,
@@ -308,7 +310,7 @@ export async function votesByApplicationTx(tx: Tx, roleId: string): Promise<Map<
     })
     .from(schema.applicationVote)
     .innerJoin(schema.application, eq(schema.application.id, schema.applicationVote.applicationId))
-    .where(eq(schema.application.roleId, roleId))
+    .where(inArray(schema.application.roleId, roleIds))
     .orderBy(asc(schema.applicationVote.applicationId), ...newestFirst);
   const result = new Map<string, CurrentVotes>();
   for (const r of rows) {

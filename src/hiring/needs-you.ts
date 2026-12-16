@@ -87,13 +87,14 @@ export type HiringFacts = Pick<
 >;
 
 /**
- * Reads, for the given applications of one role, the facts the rules need.
+ * Reads, for the given applications of one role or several, the facts the rules need.
  * "Staff" is any history entry with an actor: applicant actions are written
  * with no actor (a step the candidate completes is not a staff action).
  */
-export async function needsYouFactsTx(tx: Tx, roleId: string, applicationIds: string[]): Promise<Map<string, HiringFacts>> {
+export async function needsYouFactsTx(tx: Tx, roleId: string | readonly string[], applicationIds: string[]): Promise<Map<string, HiringFacts>> {
   const result = new Map<string, HiringFacts>();
-  if (applicationIds.length === 0) return result;
+  const roleIds = typeof roleId === "string" ? [roleId] : [...roleId];
+  if (applicationIds.length === 0 || roleIds.length === 0) return result;
   const apps = await tx
     .select({
       id: schema.application.id,
@@ -105,7 +106,7 @@ export async function needsYouFactsTx(tx: Tx, roleId: string, applicationIds: st
     .from(schema.application)
     .innerJoin(schema.roleSetupVersion, eq(schema.roleSetupVersion.id, schema.application.setupVersionId))
     .innerJoin(schema.role, eq(schema.role.id, schema.application.roleId))
-    .where(and(eq(schema.application.roleId, roleId), inArray(schema.application.id, applicationIds)));
+    .where(and(inArray(schema.application.roleId, roleIds), inArray(schema.application.id, applicationIds)));
   const ids = apps.map((a) => a.id);
   if (ids.length === 0) return result;
   // One after the other: a transaction is one connection.
