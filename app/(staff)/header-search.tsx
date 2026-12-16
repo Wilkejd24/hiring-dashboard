@@ -42,7 +42,7 @@ export function HeaderSearch() {
         aria-controls="header-search-form"
         data-testid="header-search-button"
         onClick={() => setOpen((v) => !v)}
-        className={`${iconButton()} ml-auto h-11 w-11 min-[760px]:hidden`}
+        className={`${iconButton()} h-11 w-11 min-[760px]:hidden`}
       >
         <Search size={18} />
       </button>

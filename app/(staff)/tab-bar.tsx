@@ -12,7 +12,7 @@ export function TabBar({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
   const tabs = [
     ...items.filter((i) => i.key !== "settings").map((i) => ({ key: i.key as string, href: i.href, label: i.label, Icon: ICON[i.key], active: isActive(i, pathname) })),
-    { key: "search", href: "/search", label: "Search", Icon: Search, active: pathname.startsWith("/search") },
+    { key: "search", href: "/search", label: "Search", Icon: Search, active: pathname === "/search" || pathname.startsWith("/search/") },
     ...items.filter((i) => i.key === "settings").map((i) => ({ key: i.key as string, href: i.href, label: i.label, Icon: ICON[i.key], active: isActive(i, pathname) })),
   ];
   return (
