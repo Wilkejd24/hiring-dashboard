@@ -148,8 +148,13 @@ test("hiring manager shares two candidates; a committee member reads them on a p
     // E03-REQ-26: a fresh phone-sized browser opens the link: name first, no candidate yet.
     const phoneContext = await browser.newContext({ viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true });
     const phone = await phoneContext.newPage();
+    const reviewPage = phone.waitForResponse((r) => /\/review\/[0-9a-f-]{36}$/.test(r.url()) && r.request().resourceType() === "document");
     await phone.goto(address);
     await expect(phone.getByTestId("name-step")).toBeVisible();
+    // Epic 3 retro A6: review pages are never indexed and never cached.
+    const headers = (await reviewPage).headers();
+    expect(headers["x-robots-tag"]).toContain("noindex");
+    expect(headers["cache-control"]).toContain("no-store");
     expect(phone.url()).toMatch(/\/review\/[0-9a-f-]{36}$/);
     expect(phone.url()).not.toContain("#");
     await expect(phone.getByText("Sam Rivera")).toHaveCount(0);

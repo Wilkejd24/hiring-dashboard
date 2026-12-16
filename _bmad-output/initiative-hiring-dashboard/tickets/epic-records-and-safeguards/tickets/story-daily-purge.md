@@ -3,7 +3,7 @@ id: 7
 type: story
 title: "Daily purge"
 parent: epic-records-and-safeguards
-covers: [E06-REQ-11, E06-REQ-12, E06-REQ-13, E06-REQ-14, E06-REQ-15a]
+covers: [E06-REQ-11, E06-REQ-12, E06-REQ-13, E06-REQ-14, E06-REQ-39]
 invariants: [INV-6, INV-9]
 context: [_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-records-and-safeguards/tickets/story-retention-dates-and-legal-hold-plan.md]
 after: [6]
@@ -27,7 +27,7 @@ Once a day, delete every applicant record whose purge date (story 6.6's clock) h
 - **E06-REQ-13 — Other applications kept:** WHILE the candidate has another application, the purge shall keep the person and the documents of that application.
 - **Role records:** WHEN a Filled or Closed role has no application left, the purge shall delete its share links and their viewers, and keep the role and its setups.
 - **E06-REQ-14 — Purge recorded:** WHEN the purge deletes an application, it shall write one `record.purged` audit event (system actor) whose details hold only ids and per-table row counts, and never delete audit events.
-- **E06-REQ-15a — Failed file deletes retried:** IF deleting a stored file fails, THEN the purge shall keep it queued with its attempt count and error code, and retry it on the next run until it succeeds.
+- **E06-REQ-39 — Failed file deletes retried:** IF deleting a stored file fails, THEN the purge shall keep it queued with its attempt count and error code, and retry it on the next run until it succeeds.
 - **Deferred from Epic 4:** The daily run shall delete applicant links that were replaced, or whose application was decided more than `APPLICANT_LINK_DAYS_AFTER_OUTCOME` days ago, except on held applications, recording the count only.
 - **Last run shown:** WHEN a user with `record.manage` opens /records, the page shall show when the purge last ran, how many applications it purged and how many files are waiting to be deleted.
 - **Guard:** IF a table references `application`, `person`, `document` or `share_link` (directly or through another table) and the purge does not handle it, THEN the test suite shall fail.

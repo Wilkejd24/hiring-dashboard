@@ -15,14 +15,7 @@ review_loop_iteration: 0
 followup_review_recommended: false
 context: [_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-messages/arch-epic-candidate-messages/arch-epic-candidate-messages.md, docs/brand/DESIGN.md]
 warnings: []
-deferred:
-  - summary: >-
-      Chained same-key retries can reach past Resend's 24-hour key window, because the 23-hour rule counts from the last attempt, not from the key's first use.
-    evidence: |-
-      A message is first sent with key = id at t0 and sticks. A plain retry at t0+22h keeps the key and resets updated_at. If that one sticks too, a plain retry at t0+25h is allowed (3h since the last attempt) and still reuses the key that Resend first saw at t0. Resend's docs say keys expire after 24 hours; whether reuse extends that window is unverified. The briefed design measures from updated_at. A fix without a migration: for key = id, measure from created_at. A key-set timestamp column would need a migration (out of scope).
-    location: >-
-      src/comms/model.ts retryRule; src/comms/messages.ts prepareRetryTx
-    severity: medium (unverified)
+deferred: []
 ---
 
 <intent-contract>
