@@ -85,6 +85,8 @@ type Props = {
   defaults?: Record<string, string>;
   /** Offer a result file per assessment (not in the staff dialog). */
   withFiles?: boolean;
+  /** Offer the Notes field. Applicants don't see it (hiring manager, 2026-12-16); the staff dialog keeps it. */
+  withNotes?: boolean;
 };
 
 /** A starting value as text: a draft comes from localStorage and may hold anything. */
@@ -227,13 +229,15 @@ export function OneAssessment({
   errors,
   defaults = {},
   withFiles = false,
+  withNotes = true,
   onPicks,
 }: Props & { assessment: AssessmentKey; onPicks?: (summary: string | null) => void }) {
   const id = (field: string) => `${idPrefix}-${assessment}-${field}`;
   const name = (field: string) => assessmentField(assessment, field);
   const err = (field: string) => errors[name(field)];
   const errId = (field: string) => `${id(field)}-error`;
-  const [p, setP] = useState<Picks>(() => initialPicks(assessment, defaults));
+  // Without the Notes field, a drafted note is not shown or sent, so it must not count as "Added" either.
+  const [p, setP] = useState<Picks>(() => ({ ...initialPicks(assessment, defaults), ...(withNotes ? {} : { notes: "" }) }));
   const update = (patch: Partial<Picks>) => setP((prev) => ({ ...prev, ...patch }));
   const root = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -522,23 +526,25 @@ export function OneAssessment({
           <FieldError id={`${id("file")}-error`} message={fileErr} />
         </div>
       ) : null}
-      <div>
-        <label htmlFor={id("notes")} className={labelClass}>
-          Notes <span className="font-normal text-text-muted">(optional)</span>
-        </label>
-        <textarea
-          id={id("notes")}
-          name={name("notes")}
-          rows={2}
-          maxLength={ASSESSMENT_NOTES_MAX}
-          value={p.notes}
-          onChange={(e) => update({ notes: e.target.value })}
-          className={control}
-          aria-invalid={err("notes") ? true : undefined}
-          aria-describedby={err("notes") ? errId("notes") : undefined}
-        />
-        <FieldError id={errId("notes")} message={err("notes")} />
-      </div>
+      {withNotes ? (
+        <div>
+          <label htmlFor={id("notes")} className={labelClass}>
+            Notes <span className="font-normal text-text-muted">(optional)</span>
+          </label>
+          <textarea
+            id={id("notes")}
+            name={name("notes")}
+            rows={2}
+            maxLength={ASSESSMENT_NOTES_MAX}
+            value={p.notes}
+            onChange={(e) => update({ notes: e.target.value })}
+            className={control}
+            aria-invalid={err("notes") ? true : undefined}
+            aria-describedby={err("notes") ? errId("notes") : undefined}
+          />
+          <FieldError id={errId("notes")} message={err("notes")} />
+        </div>
+      ) : null}
       {filled ? (
         <div>
           <button type="button" onClick={clearAll} className="min-h-11 text-sm font-semibold text-accent underline-offset-4 hover:underline">
@@ -625,10 +631,5 @@ export function assessmentValues(form: HTMLFormElement): Record<string, string> 
   return out;
 }
 
-/** Drops empty file inputs from a FormData (a browser posts an empty file for each one left blank). */
-export function dropEmptyFiles(data: FormData): void {
-  for (const key of [...new Set(data.keys())]) {
-    const value = data.get(key);
-    if (value instanceof File && value.size === 0 && value.name === "") data.delete(key);
-  }
-}
+/** Kept here for the callers that import it with the fields. */
+export { dropEmptyFiles } from "@/src/hiring/form-files";

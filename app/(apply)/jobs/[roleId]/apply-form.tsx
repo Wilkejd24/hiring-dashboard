@@ -7,6 +7,7 @@ import { assessmentFileField, assessmentKeys } from "@/src/hiring/assessments";
 import { AssessmentFields, dropEmptyFiles } from "../../assessment-fields";
 import { readStoredSource } from "../source-capture";
 import { BODY_TOO_LARGE, filesTooLarge, INTAKE_CONFIRMATION, INTAKE_FIELDS, PRIVACY_NOTICE } from "@/src/hiring/intake-form";
+import { FILE_UNREADABLE, SEND_FAILED, unreadableFileFields } from "@/src/hiring/form-files";
 import { answerField } from "@/src/hiring/answers";
 import { SHORT_ANSWER_MAX, type FormQuestion } from "@/src/hiring/setup-definition";
 
@@ -150,6 +151,14 @@ export function ApplyForm({
     }
     setPending(true);
     setFormError(null);
+    // Safari fails the whole send when a chosen file can't be read (an iCloud placeholder): find it first.
+    const unreadable = await unreadableFileFields(data);
+    if (unreadable.length > 0) {
+      setPending(false);
+      setFields(Object.fromEntries(unreadable.map((key) => [key, FILE_UNREADABLE])));
+      setFormError("Check the highlighted fields.");
+      return;
+    }
     try {
       const response = await fetch(`/jobs/${roleId}/apply`, { method: "POST", body: data });
       const answer = (await response.json().catch(() => null)) as Answer | null;
@@ -163,7 +172,7 @@ export function ApplyForm({
       window.turnstile?.reset();
     } catch {
       window.turnstile?.reset();
-      setFormError("We couldn't send your application. Check your connection and try again.");
+      setFormError(SEND_FAILED);
     } finally {
       setPending(false);
     }
@@ -297,7 +306,7 @@ export function ApplyForm({
         <p id="assessments-help" className="mb-2 mt-1 text-sm text-text-muted">
           Taken any of these? Add your results to help us get to know you. Skip any you haven&apos;t taken.
         </p>
-        <AssessmentFields idPrefix="apply" errors={fields} withFiles />
+        <AssessmentFields idPrefix="apply" errors={fields} withFiles withNotes={false} />
       </fieldset>
 
       {siteKey && !inert ? (

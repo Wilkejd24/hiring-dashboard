@@ -6,6 +6,7 @@ import { acceptsResultFileByName } from "@/src/core/document-types";
 import { VIDEO_FIELDS, VIDEO_NOTE_MAX, VIDEO_URL_MAX } from "@/src/hiring/answers";
 import { assessmentFileField, assessmentKeys } from "@/src/hiring/assessments";
 import { BODY_TOO_LARGE, filesTooLarge } from "@/src/hiring/intake-form";
+import { FILE_UNREADABLE, unreadableFileFields } from "@/src/hiring/form-files";
 import { AssessmentFields, assessmentValues, dropEmptyFiles } from "../assessment-fields";
 import { readDraft, writeDraft } from "./drafts";
 
@@ -81,7 +82,7 @@ function useStepSubmit(applicationId: string, stepId: string) {
       setFields(answer?.error.fields ?? {});
       setError(answer?.error.message ?? failed);
     } catch {
-      setError("We couldn't send this step. Check your connection and try again. What you typed is kept on this device.");
+      setError("We couldn't send this step. If you attached a file from iCloud, save it to this device first and try again. Otherwise check your connection. What you typed is kept on this device.");
     } finally {
       setPending(false);
     }
@@ -200,6 +201,12 @@ export function AssessmentsStepForm({ applicationId, stepId }: { applicationId: 
       setError(BODY_TOO_LARGE);
       return;
     }
+    const unreadable = await unreadableFileFields(data);
+    if (unreadable.length > 0) {
+      setFields(Object.fromEntries(unreadable.map((key) => [key, FILE_UNREADABLE])));
+      setError("Check the highlighted fields.");
+      return;
+    }
     await send({ body: data }, "We couldn't send your assessments. Try again in a few minutes.");
   }
 
@@ -213,7 +220,7 @@ export function AssessmentsStepForm({ applicationId, stepId }: { applicationId: 
       data-testid="assessments-form"
     >
       <p className="text-[15px]">Fill in any assessments you have taken. Everything is optional, but send at least one.</p>
-      <AssessmentFields key={draft ? "draft" : "blank"} idPrefix={`step-${stepId}`} errors={fields} defaults={draft ?? {}} withFiles />
+      <AssessmentFields key={draft ? "draft" : "blank"} idPrefix={`step-${stepId}`} errors={fields} defaults={draft ?? {}} withFiles withNotes={false} />
       <p className="text-sm text-text-muted">What you type is kept on this device until you send it (files are not). Once sent, it can&apos;t be changed.</p>
       <FormError message={error} testId="assessments-error" />
       <button type="submit" disabled={pending} className={submitClass}>
