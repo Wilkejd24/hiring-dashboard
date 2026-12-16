@@ -1,4 +1,4 @@
-import { APPLY_CONTACT } from "./apply-contact";
+import { APPLY_CONTACT, splitName } from "./apply-contact";
 import { and, asc, eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
@@ -85,7 +85,7 @@ function formQuestions(): FormQuestion[] {
 
 async function apply(roleId: string, extra: Record<string, string> = {}, who = SAM, ip = "203.0.113.7") {
   const form = new FormData();
-  for (const [k, v] of Object.entries({ ...APPLY_CONTACT, name: who.name, email: who.email, ...extra })) form.set(k, v);
+  for (const [k, v] of Object.entries({ ...APPLY_CONTACT, ...splitName(who.name), email: who.email, ...extra })) form.set(k, v);
   form.set("resume", new File([PDF as Uint8Array<ArrayBuffer>], "resume.pdf"));
   const encoded = new Request("http://x/", { method: "POST", body: form });
   const body = new Uint8Array(await encoded.arrayBuffer());

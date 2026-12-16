@@ -29,11 +29,12 @@ declare global {
 }
 
 /** The text fields the browser checks before sending (the server checks them again). */
-const CONTACT_FIELDS = ["name", "email", "phone", "addressLine1", "addressLine2", "addressCity", "addressState", "addressPostalCode"] as const;
+const CONTACT_FIELDS = ["firstName", "lastName", "email", "phone", "addressLine1", "addressLine2", "addressCity", "addressState", "addressPostalCode"] as const;
 
 /** The id of each fixed field, for the error summary's links. */
 const FIELD_IDS: Record<string, string> = {
-  name: "apply-name",
+  firstName: "apply-first-name",
+  lastName: "apply-last-name",
   email: "apply-email",
   phone: "apply-phone",
   addressLine1: "apply-address1",
@@ -258,13 +259,24 @@ export function ApplyForm({
           Contact details
         </h2>
         <div className="flex flex-col gap-4">
-          <div>
-            <label htmlFor="apply-name" className={label}>
-              Full name
-              <Required />
-            </label>
-            <input id="apply-name" name={INTAKE_FIELDS.name} type="text" autoComplete="name" required maxLength={120} className={input} aria-invalid={fields.name ? true : undefined} aria-describedby={describedBy("name")} />
-            <FieldError id="name-error" message={fields.name} />
+          {/* Hiring manager, 2026-12-16: first and last name collected separately. */}
+          <div className="grid gap-4 min-[560px]:grid-cols-2">
+            <div>
+              <label htmlFor="apply-first-name" className={label}>
+                First name
+                <Required />
+              </label>
+              <input id="apply-first-name" name={INTAKE_FIELDS.firstName} type="text" autoComplete="given-name" required maxLength={60} className={input} aria-invalid={fields.firstName ? true : undefined} aria-describedby={describedBy("firstName")} />
+              <FieldError id="firstName-error" message={fields.firstName} />
+            </div>
+            <div>
+              <label htmlFor="apply-last-name" className={label}>
+                Last name
+                <Required />
+              </label>
+              <input id="apply-last-name" name={INTAKE_FIELDS.lastName} type="text" autoComplete="family-name" required maxLength={60} className={input} aria-invalid={fields.lastName ? true : undefined} aria-describedby={describedBy("lastName")} />
+              <FieldError id="lastName-error" message={fields.lastName} />
+            </div>
           </div>
           <div className="grid gap-4 min-[560px]:grid-cols-2">
             <div>

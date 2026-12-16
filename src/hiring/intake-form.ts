@@ -8,7 +8,9 @@ import { US_STATE_CODES } from "@/src/core/us-states";
 
 /** The form's field names, as the apply page posts them. */
 export const INTAKE_FIELDS = {
-  name: "name",
+  /** Story 15.1 (hiring manager, 2026-12-16): first and last name, collected separately. */
+  firstName: "firstName",
+  lastName: "lastName",
   email: "email",
   phone: "phone",
   /** Story 15.1: the mailing address (US), all required but the second line. */
@@ -57,11 +59,8 @@ const requiredText = (max: number, empty: string, tooLong: string) =>
   );
 
 export const intakeFormSchema = z.object({
-  name: z
-    .string({ error: "Enter your name." })
-    .trim()
-    .min(1, { error: "Enter your name." })
-    .max(120, { error: "Keep your name under 120 characters." }),
+  firstName: requiredText(60, "Enter your first name.", "Keep your first name under 60 characters."),
+  lastName: requiredText(60, "Enter your last name.", "Keep your last name under 60 characters."),
   email: z.preprocess(
     (v) => (typeof v === "string" ? v.trim().toLowerCase() : v),
     z.email({ error: "Enter a valid email address." }).max(254, { error: "Enter a valid email address." }),
@@ -89,7 +88,11 @@ export const intakeFormSchema = z.object({
   /** E13-REQ-05: never refuses; `sourceLabel` cleans it, and anything that is not text is dropped. */
   source: z.preprocess((v) => (typeof v === "string" ? v : undefined), z.string().optional()),
 });
-export type IntakeFormInput = z.infer<typeof intakeFormSchema>;
+/** The checked form, with the full name the rest of the app uses ("First Last"). */
+export type IntakeFormInput = z.infer<typeof intakeFormSchema> & { name: string };
+export function fullName(firstName: string, lastName: string): string {
+  return `${firstName} ${lastName}`.replace(/\s+/g, " ").trim();
+}
 
 /** Counter-metric (AD-E4-3): only the bucket of time from page load to submit is kept. */
 export const elapsedBuckets = ["<5m", "5-15m", "15-30m", ">30m", "unknown"] as const;

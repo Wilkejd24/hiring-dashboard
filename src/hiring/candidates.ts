@@ -399,7 +399,8 @@ export async function updateApplicantTx(tx: Tx, applicationId: string, input: Ca
   if (fields.some((f) => f !== "source")) {
     await tx
       .update(person)
-      .set({ name: input.name, email: input.email, phone: input.phone, updatedAt: now })
+      // Story 15.1: a staff edit of the full name leaves no first/last name from the public form behind that disagrees with it.
+      .set({ name: input.name, email: input.email, phone: input.phone, ...(before.name !== input.name ? { firstName: null, lastName: null } : {}), updatedAt: now })
       .where(eq(person.id, before.id));
   }
   if (fields.includes("source")) {

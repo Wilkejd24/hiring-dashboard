@@ -14,7 +14,8 @@ const json = (body: IntakeBody, status: number) =>
 const fail = (status: number, code: string, message: string) => json({ ok: false, error: { code, message } }, status);
 
 const TEXT_FIELDS = [
-  INTAKE_FIELDS.name,
+  INTAKE_FIELDS.firstName,
+  INTAKE_FIELDS.lastName,
   INTAKE_FIELDS.email,
   INTAKE_FIELDS.phone,
   INTAKE_FIELDS.addressLine1,

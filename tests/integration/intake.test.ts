@@ -1,4 +1,4 @@
-import { APPLY_CONTACT } from "./apply-contact";
+import { APPLY_CONTACT, splitName } from "./apply-contact";
 import { asc, eq, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
@@ -36,7 +36,7 @@ async function post(
   headers: Record<string, string> = {},
 ) {
   const form = new FormData();
-  const fields = { ...APPLY_CONTACT, name: SAM.name, email: SAM.email, phone: SAM.phone, startedAt: String(Date.now() - 7 * 60_000), ...parts.fields };
+  const fields = { ...APPLY_CONTACT, ...splitName(SAM.name), email: SAM.email, phone: SAM.phone, startedAt: String(Date.now() - 7 * 60_000), ...parts.fields };
   for (const [k, v] of Object.entries(fields)) form.set(k, v);
   const resume = parts.resume === undefined ? { name: RESUME_NAME, bytes: PDF } : parts.resume;
   if (resume) form.set("resume", new File([resume.bytes as Uint8Array<ArrayBuffer>], resume.name));
@@ -175,7 +175,7 @@ describe("story 4.1: apply for an open role", () => {
     expect(app.setupVersionId).toBe(role.currentVersion.id);
     expect(app.stageId).toBe(role.currentVersion.definition.stages[0].id);
     const [who] = await getDb().select().from(person).where(eq(person.id, app.personId));
-    expect(who).toMatchObject({ name: SAM.name, email: SAM.email, phone: SAM.phone });
+    expect(who).toMatchObject({ name: SAM.name, firstName: "Samantha", lastName: "Quillfeather", email: SAM.email, phone: SAM.phone });
 
     const docs = await getDb().select().from(document).orderBy(asc(document.fileName));
     expect(docs.map((d) => [d.fileName, d.uploadedBy])).toEqual([
@@ -256,14 +256,14 @@ describe("story 4.1: apply for an open role", () => {
       expect(answer.status, resume.name).toBe(400);
       expect(answer.body.error?.fields?.resume).toMatch(message);
     }
-    const missing = await post(listed.id, { resume: null, fields: { name: "", email: "nope" } });
+    const missing = await post(listed.id, { resume: null, fields: { firstName: "", lastName: " ", email: "nope" } });
     expect(missing.status).toBe(400);
-    expect(missing.body.error?.fields).toMatchObject({ resume: "Choose your resume.", name: "Enter your name.", email: "Enter a valid email address." });
+    expect(missing.body.error?.fields).toMatchObject({ resume: "Choose your resume.", firstName: "Enter your first name.", lastName: "Enter your last name.", email: "Enter a valid email address." });
     expect(await counts()).toEqual({ people: 0, applications: 0, documents: 0 });
     expect(store.keys()).toEqual([]);
     const refused = (await auditEvents()).filter((e) => e.action === "intake.refused");
     expect(refused.map((e) => e.details.reason)).toEqual(["file", "file", "file", "file"]);
-    expect(refused[3].details.fields).toEqual(["email", "name", "resume"]);
+    expect(refused[3].details.fields).toEqual(["email", "firstName", "lastName", "resume"]);
   });
 
   it("E04-REQ-09: an existing person's email links to them and leaves their details unchanged", async () => {
@@ -317,7 +317,7 @@ describe("story 4.1: apply for an open role", () => {
     expect(await post(listed.id, {})).toEqual({ status: 200, body: OK_BODY });
     const before = await counts();
     const keys = store.keys();
-    const again = await post(listed.id, { fields: { name: "Someone Else", email: SAM.email.toUpperCase() } });
+    const again = await post(listed.id, { fields: { firstName: "Someone", lastName: "Else", email: SAM.email.toUpperCase() } });
     expect(again).toEqual({ status: 200, body: OK_BODY });
     expect(await counts()).toEqual(before);
     expect(store.keys()).toEqual(keys); // the repeat's stored file was deleted

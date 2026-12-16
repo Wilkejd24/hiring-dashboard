@@ -1,4 +1,4 @@
-import { APPLY_CONTACT } from "./apply-contact";
+import { APPLY_CONTACT, splitName } from "./apply-contact";
 import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
@@ -106,7 +106,7 @@ async function multipart(form: FormData) {
 
 async function apply(roleId: string, extra: Record<string, string> = {}, files: Record<string, File> = {}, who = SAM) {
   const form = new FormData();
-  for (const [k, v] of Object.entries({ ...APPLY_CONTACT, name: who.name, email: who.email, ...extra })) form.set(k, v);
+  for (const [k, v] of Object.entries({ ...APPLY_CONTACT, ...splitName(who.name), email: who.email, ...extra })) form.set(k, v);
   form.set("resume", fileOf(PDF, "resume.pdf"));
   for (const [k, f] of Object.entries(files)) form.set(k, f);
   const { type, body } = await multipart(form);

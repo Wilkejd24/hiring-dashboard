@@ -121,6 +121,12 @@ export const person = pgTable(
   {
     id: uuid("id").primaryKey(),
     name: text("name").notNull(),
+    /**
+     * Story 15.1 (hiring manager, 2026-12-16): the first and last name as given on the public form, for people it
+     * created; null for earlier rows and staff-added people. `name` stays the full name ("First Last") everywhere.
+     */
+    firstName: text("first_name"),
+    lastName: text("last_name"),
     email: text("email"),
     phone: text("phone"),
     createdAt: utc("created_at").notNull().defaultNow(),

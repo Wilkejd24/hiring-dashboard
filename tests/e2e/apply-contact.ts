@@ -2,7 +2,9 @@ import type { Page } from "@playwright/test";
 
 /** Story 15.1: fills the application's required contact details (made-up phone and address). */
 export async function fillContact(page: Page, name: string, email: string) {
-  await page.getByLabel("Full name").fill(name);
+  const [first = "", ...rest] = name.trim().split(/\s+/);
+  await page.getByRole("textbox", { name: "First name", exact: true }).fill(first);
+  await page.getByRole("textbox", { name: "Last name", exact: true }).fill(rest.join(" "));
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("textbox", { name: "Phone", exact: true }).fill("(630) 555-0142");
   await page.getByRole("textbox", { name: "Street address", exact: true }).fill("100 Example Street");

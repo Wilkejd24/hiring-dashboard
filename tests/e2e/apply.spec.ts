@@ -171,6 +171,11 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   await expect(applicant.getByLabel("Phone")).toHaveAttribute("autocomplete", "tel");
   await expect(applicant.getByLabel("Street address")).toHaveAttribute("autocomplete", "address-line1");
   await expect(applicant.getByLabel("ZIP code")).toHaveAttribute("autocomplete", "postal-code");
+  // Hiring manager, 2026-12-16: first and last name are separate and required.
+  await expect(applicant.getByTestId("error-summary")).toContainText("Enter your first name.");
+  await expect(applicant.getByTestId("error-summary")).toContainText("Enter your last name.");
+  await expect(applicant.getByRole("textbox", { name: "First name", exact: true })).toHaveAttribute("autocomplete", "given-name");
+  await expect(applicant.getByRole("textbox", { name: "Last name", exact: true })).toHaveAttribute("autocomplete", "family-name");
 
   // E04-REQ-06: a resume of the wrong type is refused in the browser, naming the file.
   await mkdir(FIXTURES, { recursive: true });

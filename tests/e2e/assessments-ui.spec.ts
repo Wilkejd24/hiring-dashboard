@@ -192,7 +192,7 @@ test("assessment cards: pickers, Added summaries, axe at 1280 and 390, and the s
       await page.getByLabel("Resume").setInputFiles(`${FIXTURES}/placeholder.pdf`);
       await page.getByRole("button", { name: "Submit application" }).click();
       await expect(page.getByText(/We couldn't open this file\. If it's in iCloud Drive/).first()).toBeVisible();
-      await expect(page.getByLabel("Full name")).toHaveValue("Gap Sample");
+      await expect(page.getByLabel("First name")).toHaveValue("Gap");
       await expect(page.getByLabel("Resume")).toHaveAttribute("aria-invalid", "true");
       await page.getByLabel("Resume").setInputFiles(`${FIXTURES}/assess-ui-resume.pdf`);
       await clifton.getByLabel("Theme 3", { exact: true }).selectOption("Learner");
