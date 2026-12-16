@@ -162,7 +162,7 @@ export async function getRole(actor: Actor | null, roleId: string, now: Date = n
         needsYou: Object.fromEntries(needsYou),
         decisionWaiting: [...needsYou.values()].filter((rs) => rs.some((r) => r.key === "not_told")).length,
         archivedApplications,
-        listingSuggestions: await listingSuggestionsTx(tx),
+        listingSuggestions: can(viewer.appRole, "role.manage") ? await listingSuggestionsTx(tx) : { departments: [], locations: [] },
       };
     },
   );

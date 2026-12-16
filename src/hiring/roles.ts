@@ -91,8 +91,13 @@ const LISTING_MESSAGE = `Keep it under ${LISTING_FIELD_MAX_LENGTH} characters.`;
 
 /** A listing text field: one line, trimmed, blank is null (E11-REQ-05). */
 const listingText = z.preprocess(
-  (v) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() || null : (v ?? null)),
-  z.string().max(LISTING_FIELD_MAX_LENGTH, { error: LISTING_MESSAGE }).nullable(),
+  (v) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() || null : v),
+  z
+    .string()
+    .max(LISTING_FIELD_MAX_LENGTH, { error: LISTING_MESSAGE })
+    // No control or direction-override characters: the text is shown on a public page.
+    .regex(/^[^\p{Cc}\p{Cf}]*$/u, { error: "Use letters, numbers and punctuation only." })
+    .nullable(),
 );
 
 const DESCRIPTION_MESSAGE = `Keep the description under ${PUBLIC_DESCRIPTION_MAX_LENGTH.toLocaleString("en-US")} characters.`;
@@ -105,12 +110,12 @@ export const rolePublicSchema = z
       z.string().max(PUBLIC_DESCRIPTION_MAX_LENGTH, { error: DESCRIPTION_MESSAGE }).nullable(),
     ),
     takesApplications: z.boolean().default(false),
-    department: listingText.default(null),
-    location: listingText.default(null),
+    department: listingText.optional(),
+    location: listingText.optional(),
     employmentType: z.preprocess(
-      (v) => (typeof v === "string" ? v.trim() || null : (v ?? null)),
+      (v) => (typeof v === "string" ? v.trim() || null : v),
       z.enum(EMPLOYMENT_TYPES.map((t) => t.value) as [EmploymentType, ...EmploymentType[]], { error: "Choose one of the listed types." }).nullable(),
-    ).default(null),
+    ).optional(),
   })
   .superRefine((v, ctx) => {
     if (v.takesApplications && !v.publicDescription) {
@@ -261,16 +266,17 @@ export async function updateRolePublicTx(tx: Tx, roleId: string, input: RolePubl
   const before = await lockRole(tx, roleId);
   if (!before) return null;
   if (before.status === "filled") throw new HiringInputError("role_filled", FILLED_MESSAGE);
-  const fields = (["publicDescription", "takesApplications", "department", "location", "employmentType"] as const).filter((k) => before[k] !== input[k]);
+  const fields = (["publicDescription", "takesApplications", "department", "location", "employmentType"] as const).filter((k) => input[k] !== undefined && before[k] !== input[k]);
   if (fields.length === 0) return { changed: false, role: await summary(tx, roleId) };
   await tx
     .update(schema.role)
     .set({
       publicDescription: input.publicDescription,
       takesApplications: input.takesApplications,
-      department: input.department,
-      location: input.location,
-      employmentType: input.employmentType,
+      // A caller that leaves a listing field out keeps its saved value (E11-REQ-05).
+      ...(input.department !== undefined && { department: input.department }),
+      ...(input.location !== undefined && { location: input.location }),
+      ...(input.employmentType !== undefined && { employmentType: input.employmentType }),
       updatedAt: new Date(),
     })
     .where(eq(schema.role.id, roleId));

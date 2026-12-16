@@ -104,9 +104,9 @@ export function ApplyForm({
     const control =
       form.current?.querySelector<HTMLElement>(`[name="${escaped}"], [aria-describedby~="${escaped}-error"]`) ??
       (FIELD_IDS[key] ? document.getElementById(FIELD_IDS[key]) : null);
-    if (!control) return;
     event.preventDefault();
-    control.focus();
+    // A key with no control of its own (for example a form-wide check): the summary keeps focus.
+    (control ?? summary.current)?.focus();
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {

@@ -69,7 +69,22 @@ describe("E11-REQ-05 role listing fields", () => {
 
   it("collapses line breaks in a listing field and treats missing values as null", () => {
     const parsed = rolePublicSchema.parse({ ...PUBLIC, department: "Kids\n and   Youth" });
-    expect(parsed).toMatchObject({ department: "Kids and Youth", location: null, employmentType: null });
+    expect(parsed).toMatchObject({ department: "Kids and Youth" });
+    expect(parsed.location).toBeUndefined();
+  });
+
+  it("keeps saved listing fields when a caller leaves them out", async () => {
+    const { hm, role } = await setup();
+    await updateRolePublic(hm, role.id, { ...PUBLIC, department: "Worship", location: "Main", employmentType: "contract" });
+    expect((await updateRolePublic(hm, role.id, { publicDescription: "New words.", takesApplications: true })).ok).toBe(true);
+    const [row] = await listJobs();
+    expect(row).toMatchObject({ department: "Worship", location: "Main", employmentType: "contract", publicDescription: "New words." });
+  });
+
+  it("refuses control and direction-override characters in a listing field", async () => {
+    const { hm, role } = await setup();
+    const result = await updateRolePublic(hm, role.id, { ...PUBLIC, department: "Music\u202Egnidnes" });
+    expect(result.ok).toBe(false);
   });
 
   it("refuses an interviewer and changes nothing", async () => {

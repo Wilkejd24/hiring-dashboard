@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { employmentTypeLabel, EMPLOYMENT_TYPES } from "@/src/hiring/model";
 import { BriefcaseBusiness, ChevronRight, Clock, MapPin } from "@/app/ui/icons";
 import { button, input } from "@/app/ui/styles";
@@ -104,6 +104,7 @@ export function JobBoard({ jobs }: { jobs: ListedRole[] }) {
   const wide = useSyncExternalStore(subscribeWide, isWide, notWide);
   // D6: the filter form is a disclosure on phones (closed until opened) and always open from 760px.
   const [phoneOpen, setPhoneOpen] = useState(false);
+  const statusLine = useRef<HTMLParagraphElement>(null);
 
   const departments = useMemo(() => distinct(jobs.map((j) => j.department)), [jobs]);
   const locations = useMemo(() => distinct(jobs.map((j) => j.location)), [jobs]);
@@ -163,8 +164,13 @@ export function JobBoard({ jobs }: { jobs: ListedRole[] }) {
     : [{ name: "", roles: shown }];
 
   const status = active === 0 ? `Showing all ${plural(jobs.length)}` : `Showing ${shown.length} of ${plural(jobs.length)}`;
+  /** The Clear buttons unmount when the filters clear, so focus moves to the status line (WCAG 2.4.3). */
+  function clearAll() {
+    change(NO_FILTERS);
+    statusLine.current?.focus();
+  }
   const clear = (
-    <button type="button" onClick={() => change(NO_FILTERS)} className={button({ variant: "ghost" })}>
+    <button type="button" onClick={clearAll} className={button({ variant: "ghost" })}>
       Clear filters
     </button>
   );
@@ -254,7 +260,7 @@ export function JobBoard({ jobs }: { jobs: ListedRole[] }) {
             </details>
           ) : null}
 
-          <p role="status" className="px-4 pt-3 text-sm text-text-muted min-[760px]:px-5" data-testid="job-status">
+          <p ref={statusLine} tabIndex={-1} role="status" className="px-4 pt-3 text-sm text-text-muted outline-none min-[760px]:px-5" data-testid="job-status">
             {status}
           </p>
 
@@ -262,7 +268,7 @@ export function JobBoard({ jobs }: { jobs: ListedRole[] }) {
             <div className="flex flex-col items-center gap-1 px-5 py-10 text-center" data-testid="no-matches">
               <p className="text-base font-semibold">No positions match these filters.</p>
               <div className="mt-3">
-                <button type="button" onClick={() => change(NO_FILTERS)} className={button({ variant: "secondary" })}>
+                <button type="button" onClick={clearAll} className={button({ variant: "secondary" })}>
                   Clear filters
                 </button>
               </div>
@@ -270,7 +276,7 @@ export function JobBoard({ jobs }: { jobs: ListedRole[] }) {
           ) : (
             <div className="flex flex-col pb-2 pt-2" data-testid="job-list">
               {groups.map((group, index) => (
-                <section key={group.name || "all"} aria-labelledby={group.name ? `job-group-${index}` : "open-positions-title"} data-testid="job-group">
+                <section key={index} aria-labelledby={group.name ? `job-group-${index}` : "open-positions-title"} data-testid="job-group">
                   {group.name ? (
                     <h3 id={`job-group-${index}`} className="bg-surface-subtle px-4 py-2 text-sm min-[760px]:px-5">
                       {group.name} ({group.roles.length})
