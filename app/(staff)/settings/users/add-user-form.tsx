@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { button as buttonClass } from "@/app/ui/styles";
 import { addUserAction, type UserFormState } from "./actions";
 import { RoleSelect, FieldError, inputClass } from "./fields";
 
@@ -14,7 +15,7 @@ export function AddUserForm() {
     <form
       key={state?.ok ? state.data.id : "new"}
       action={formAction}
-      className="flex flex-col gap-4 rounded-md border border-alabaster bg-white p-6"
+      className="flex flex-col gap-4 rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card"
       noValidate
     >
       <div className="flex flex-col gap-1">
@@ -53,14 +54,14 @@ export function AddUserForm() {
       </div>
       <RoleSelect id="add-role" defaultValue="interviewer" error={fields.appRole} />
       {formError ? (
-        <p role="alert" className="border-l-4 border-clay pl-2 text-sm font-semibold text-charcoal">
+        <p role="alert" className="border-l-4 border-border-strong pl-2 text-sm font-semibold text-text">
           {formError}
         </p>
       ) : null}
       <button
         type="submit"
         disabled={pending}
-        className="self-start rounded-md bg-terracotta px-5 py-2.5 text-base font-bold text-white no-underline enabled:hover:bg-terracotta-hover disabled:cursor-not-allowed disabled:opacity-70"
+        className={`${buttonClass()} self-start`}
       >
         {pending ? "Adding…" : "Add user"}
       </button>

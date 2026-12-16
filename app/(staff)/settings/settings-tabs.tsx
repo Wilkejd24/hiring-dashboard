@@ -20,8 +20,8 @@ export function SettingsTabs({ tabs }: { tabs: SettingsTab[] }) {
     if (el?.parentElement) el.parentElement.scrollLeft = Math.max(0, el.offsetLeft - 16);
   }, [pathname]);
   return (
-    <nav aria-label="Settings" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-      <ul className="flex min-w-max gap-1 border-b border-alabaster text-sm font-semibold">
+    <nav aria-label="Settings" className="-mx-4 overflow-x-auto px-4 min-[760px]:mx-0 min-[760px]:px-0">
+      <ul className="flex min-w-max gap-1 border-b border-border text-sm font-semibold">
         {tabs.map((t) => {
           const active = pathname === t.href || pathname.startsWith(`${t.href}/`);
           return (
@@ -30,7 +30,7 @@ export function SettingsTabs({ tabs }: { tabs: SettingsTab[] }) {
                 ref={active ? current : undefined}
                 href={t.href}
                 aria-current={active ? "page" : undefined}
-                className={`-mb-px block whitespace-nowrap border-b-2 px-4 py-3 ${active ? "border-terracotta text-charcoal" : "border-transparent text-espresso hover:bg-alabaster/60"}`}
+                className={`-mb-px block whitespace-nowrap border-b-2 px-4 py-3 max-[759px]:min-h-11 ${active ? "border-brand text-text" : "border-transparent text-text-muted hover:text-text"}`}
               >
                 {t.label}
               </Link>

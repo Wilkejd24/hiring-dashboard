@@ -71,7 +71,7 @@ export function HeaderSearch() {
           maxLength={200}
           className="w-full min-w-0 border-0 bg-transparent p-0 text-base text-text placeholder:text-text-muted min-[760px]:text-sm"
         />
-        <kbd aria-hidden="true" className="hidden rounded-sm border border-border px-1.5 text-xs font-semibold text-text-muted min-[760px]:inline">
+        <kbd aria-hidden="true" className="hidden rounded-sm border border-border px-1.5 font-sans text-xs font-semibold text-text-muted min-[760px]:inline">
           /
         </kbd>
       </form>

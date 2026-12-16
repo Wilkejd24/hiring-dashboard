@@ -32,7 +32,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
             Users
           </Link>
         </p>
-        <h1 className="text-3xl">{u.name}</h1>
+        <h1>{u.name}</h1>
         <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-base">
           <dt className="eyebrow self-center">Email</dt>
           <dd>{u.email}</dd>
@@ -60,12 +60,12 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
       </div>
 
       <div className="flex flex-col gap-4">
-        <h2 className="text-xl">Change name or app role</h2>
+        <h2>Change name or app role</h2>
         <EditUserForm id={u.id} name={u.name} appRole={u.appRole} />
       </div>
 
       <div className="flex flex-col gap-4">
-        <h2 className="text-xl">{u.active ? "Deactivate" : "Reactivate"}</h2>
+        <h2>{u.active ? "Deactivate" : "Reactivate"}</h2>
         <p className="text-base">
           {u.active
             ? "A deactivated user is signed out everywhere and cannot sign in. Their history stays."

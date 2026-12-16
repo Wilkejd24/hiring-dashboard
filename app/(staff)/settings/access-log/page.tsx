@@ -1,4 +1,7 @@
 import { Fragment } from "react";
+import { EmptyState } from "@/app/ui/empty-state";
+import { Inbox } from "@/app/ui/icons";
+import { button as buttonClass } from "@/app/ui/styles";
 import Link from "next/link";
 import { listAccessLogPage, ACCESS_LOG_PAGE_SIZE, type AccessLogEntry } from "@/src/access/access-log";
 import { actorFromSession, isAccessRefused } from "@/src/access";
@@ -58,14 +61,14 @@ export default async function AccessLogPage({
   return (
     <section className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
-        <h1 className="text-3xl">Access log</h1>
+        <h1>Access log</h1>
         <p className="text-base">
           Every sign-in, read and change, and every refusal, newest first. {ACCESS_LOG_PAGE_SIZE} events a page. Events
           cannot be edited or deleted.
         </p>
       </div>
 
-      <form method="get" className="flex flex-wrap items-end gap-4 rounded-md border border-alabaster bg-white p-6" role="search" aria-label="Filter the access log">
+      <form method="get" className="flex flex-wrap items-end gap-4 rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card" role="search" aria-label="Filter the access log">
         <div className="flex flex-col gap-1">
           <label htmlFor="filter-user" className="eyebrow">
             Done by
@@ -85,7 +88,7 @@ export default async function AccessLogPage({
           </label>
           <input id="filter-record" name="record" type="text" defaultValue={recordId ?? ""} className={`${inputClass} w-80 max-w-full text-sm tabular-nums`} />
         </div>
-        <button type="submit" className="rounded-md bg-terracotta px-5 py-2.5 text-base font-bold text-white hover:bg-terracotta-hover">
+        <button type="submit" className={buttonClass()}>
           Filter
         </button>
         {userId || recordId ? (
@@ -96,17 +99,17 @@ export default async function AccessLogPage({
       </form>
 
       {entries.length === 0 ? (
-        <p className="text-base" data-testid="access-log-empty">
-          No events match.
-        </p>
+        <div className="rounded-(--radius-lg) border border-border bg-surface shadow-card">
+          <EmptyState icon={<Inbox size={20} />} title="No events match." data-testid="access-log-empty" />
+        </div>
       ) : (
-        <div className="overflow-x-auto rounded-md border border-alabaster bg-white">
+        <div className="overflow-x-auto rounded-(--radius-lg) border border-border bg-surface shadow-card">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Access log events, newest first</caption>
-            <thead className="bg-alabaster/50">
+            <thead className="bg-surface-subtle">
               <tr>
                 {["Time (Central)", "Who", "Action", "Outcome", "Record", "Details"].map((h) => (
-                  <th key={h} scope="col" className="px-4 py-2 text-[13px] font-semibold text-espresso">
+                  <th key={h} scope="col" className="px-4 py-2 text-[13px] font-semibold text-text-muted">
                     {h}
                   </th>
                 ))}
@@ -115,13 +118,13 @@ export default async function AccessLogPage({
             <tbody>
               {days.map((day) => (
                 <Fragment key={day.key}>
-                  <tr data-testid="access-log-day" className="border-t border-alabaster bg-porcelain">
-                    <th colSpan={6} scope="colgroup" className="px-4 py-2 text-[13px] font-semibold text-espresso">
+                  <tr data-testid="access-log-day" className="border-t border-border bg-surface-subtle">
+                    <th colSpan={6} scope="colgroup" className="px-4 py-2 text-[13px] font-semibold text-text-muted">
                       {day.label}
                     </th>
                   </tr>
                   {day.entries.map((e) => (
-                  <tr key={e.id} className="border-t border-alabaster align-top" data-testid="access-log-row">
+                  <tr key={e.id} className="border-t border-border align-top" data-testid="access-log-row">
                     <td className="whitespace-nowrap px-4 py-2 tabular-nums">
                       <time dateTime={e.occurredAt.toISOString()}>{formatTime(e.occurredAt)}</time>
                     </td>
@@ -148,7 +151,7 @@ export default async function AccessLogPage({
                     <td className="px-4 py-2">
                       <span
                         className={`inline-block rounded-sm px-2 py-0.5 text-xs font-semibold ${
-                          e.outcome === "allowed" ? "bg-alabaster text-charcoal" : "border-2 border-clay bg-white text-charcoal"
+                          e.outcome === "allowed" ? "bg-surface-sunken text-text" : "border-2 border-border-strong bg-surface text-text"
                         }`}
                         data-testid="access-log-outcome"
                       >
