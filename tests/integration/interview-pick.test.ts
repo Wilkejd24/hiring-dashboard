@@ -9,6 +9,7 @@ import { listNeedsYou } from "@/src/access/needs-you";
 import { cancelOffer, copySchedulingLink, offerInterview } from "@/src/access/interview-offers";
 import { getPickTimes, noneWork, pickTime } from "@/src/access/interview-pick";
 import { listInterviews } from "@/src/access/interviews";
+import { dismissInterviewAlert, listInterviewAlerts } from "@/src/access/interview-alerts";
 import { listContacts } from "@/src/access/messages";
 import { exportCandidate } from "@/src/access/exports";
 import { deleteCandidate } from "@/src/access/candidates";
@@ -378,6 +379,12 @@ describe("the pick (E14-REQ-43)", () => {
     expect(row.fallbackDismissedAt).toBeNull();
     expect((await listInterviews(hm, sam, new Date())).items[0].fallbackAt).toBeInstanceOf(Date);
     expect((await events("interview.time_picked"))[0].details).toMatchObject({ via: "ics", fallback: true });
+    // Needs you lists "Booked by email invite" until dismissed.
+    const alerts = await listInterviewAlerts(hm);
+    expect(alerts.changes).toMatchObject([{ interviewId, change: "email_fallback", name: "Sam Rivera" }]);
+    expect(await dismissInterviewAlert(hm, interviewId)).toMatchObject({ ok: true });
+    expect((await listInterviewAlerts(hm)).changes).toEqual([]);
+    expect((await listInterviews(hm, sam, new Date())).items[0].fallbackAt).toBeNull();
   });
 
   it("a time that went busy after the page loaded is refused 'That time was just taken'; the interview stays Offered; recorded with the rule", async () => {
