@@ -341,11 +341,13 @@ describe("story 4.3: role steps and the questionnaire", () => {
       [q.id, "questionnaire", "sent", null],
     ]);
     await runTasks();
-    // Story 4.5: no interim step email; the acknowledgment carries the link and marks the open steps.
+    // Story 4.5: no interim step email; the acknowledgment carries the link.
     const emails = await readEmails();
     expect(emails).toHaveLength(1);
     expect(emails[0]).toMatchObject({ to: SAM.email, subject: "We received your application for Youth Pastor" });
-    expect(emails[0].text).toContain("- Ministry questionnaire (questionnaire) — ready now\n- Intro video — ready now\n- Assessments — we'll email you when it's time");
+    // Hiring manager, 2026-12-16: no steps in the email; only that something is ready to do.
+    expect(emails[0].text).toContain("There is something for you to do on your application page.");
+    expect(emails[0].text).not.toContain("Ministry questionnaire");
     const token = await lastToken();
     const stored = await getDb().select().from(message).where(eq(message.applicationId, applicationId));
     expect(stored).toHaveLength(1);

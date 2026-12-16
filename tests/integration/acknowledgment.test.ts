@@ -32,7 +32,7 @@ vi.mock("@/src/comms/messages", async (importOriginal) => {
 const SAM_EMAIL = "sam.quillfeather@example.org";
 
 const { POST: applyRoute } = await import("@/app/(apply)/jobs/[roleId]/apply/send/route");
-const { acknowledgmentSubject, acknowledgmentText, ACKNOWLEDGMENT_DONE, ACKNOWLEDGMENT_LATER, ACKNOWLEDGMENT_READY } = await import("@/src/access/acknowledgment");
+const { acknowledgmentSubject, acknowledgmentText } = await import("@/src/access/acknowledgment");
 const { getApplicantPage } = await import("@/src/access/applicant");
 const { getApplication } = await import("@/src/access/candidates");
 const { confirmImport, previewImport } = await import("@/src/access/import");
@@ -41,7 +41,7 @@ const { INTAKE_CONFIRMATION } = await import("@/src/access/public");
 const { updateRolePublic } = await import("@/src/access/roles");
 const { saveSteps, submitQuestionnaire } = await import("@/src/access/steps");
 const { message } = await import("@/src/comms/schema");
-const { HIRING_PROCESS, HIRING_PROCESS_AFTER_APPLYING } = await import("@/src/hiring/model");
+const { HIRING_PROCESS } = await import("@/src/hiring/model");
 const { applicantLink, application, applicationHistory } = await import("@/src/hiring/schema");
 const { setAfterResponseForTests } = await import("@/src/http/after-response");
 const { setHumanCheckForTests } = await import("@/src/platform/captcha");
@@ -170,27 +170,20 @@ describe("story 4.5: acknowledgment", () => {
     return app;
   }
 
-  it("acknowledgmentText: role, the process after applying, each step marked, the link and the reply line", () => {
+  it("acknowledgmentText: role, no hiring steps or process (hiring manager, 2026-12-16), a to-do line when one is ready, the link and the reply line", () => {
     const steps = [
       { id: "a", kind: "questionnaire" as const, title: "About you" },
       { id: "b", kind: "intro_video" as const, title: "Intro video" },
       { id: "c", kind: "assessments" as const, title: "Assessments" },
     ];
     const text = acknowledgmentText({ roleTitle: "Youth Pastor", steps, openStepIds: ["a"], doneStepIds: ["c"], link: "https://x.example/my/open/T", replies: true });
-    // "What happens next" is the process after applying, chosen by key, not by position.
-    expect(HIRING_PROCESS_AFTER_APPLYING.map((p) => p.key)).toEqual(HIRING_PROCESS.filter((p) => p.key !== "apply").map((p) => p.key));
-    expect(HIRING_PROCESS_AFTER_APPLYING.some((p) => p.key === "apply")).toBe(false);
     expect(text).toBe(
       [
         "Thank you for applying for Youth Pastor at Christ Community Church.",
         "",
-        "What happens next:",
-        ...HIRING_PROCESS_AFTER_APPLYING.map((p, i) => `${i + 1}. ${p.title}: ${p.detail}`),
+        "We have your application and will be in touch.",
         "",
-        "Your steps for this role:",
-        "- About you (questionnaire) — ready now",
-        "- Intro video — we'll email you when it's time",
-        "- Assessments — received",
+        "There is something for you to do on your application page.",
         "",
         "Your application page (personal; please don't forward it):",
         "https://x.example/my/open/T",
@@ -198,8 +191,10 @@ describe("story 4.5: acknowledgment", () => {
         "Questions? Reply to this email.",
       ].join("\n"),
     );
-    // A role with no steps has no steps section.
-    expect(acknowledgmentText({ roleTitle: "Organist", steps: [], openStepIds: [], link: "L", replies: true })).not.toContain("Your steps");
+    // Nothing ready now: no to-do line; never a steps list or the process.
+    const none = acknowledgmentText({ roleTitle: "Organist", steps, openStepIds: [], link: "L", replies: true });
+    expect(none).not.toContain("something for you to do");
+    for (const t of ["About you", "Intro video", "What happens next", ...HIRING_PROCESS.map((p) => p.title)]) expect(none).not.toContain(t);
     // Without EMAIL_REPLY_TO replies reach nobody: no reply line, the link ends the body.
     const noReplies = acknowledgmentText({ roleTitle: "Organist", steps: [], openStepIds: [], link: "L", replies: false });
     expect(noReplies).not.toContain("Reply");
@@ -235,9 +230,9 @@ describe("story 4.5: acknowledgment", () => {
     expect(emails[0]).toMatchObject({ to: SAM.email, subject: "We received your application for Youth Pastor" });
     const text = emails[0].text;
     expect(text).toContain("Thank you for applying for Youth Pastor");
-    for (const p of HIRING_PROCESS_AFTER_APPLYING) expect(text).toContain(p.detail);
-    expect(text).toContain(`- About you (questionnaire) — ${ACKNOWLEDGMENT_READY}`);
-    expect(text).toContain(`- Intro video — ${ACKNOWLEDGMENT_LATER}`);
+    for (const p of HIRING_PROCESS) expect(text).not.toContain(p.detail);
+    expect(text).toContain("There is something for you to do on your application page.");
+    expect(text).not.toContain("Intro video");
     expect(text).toContain("Questions? Reply to this email.");
     const [token] = await tokensTo();
     expect(text).toContain(`${TEST_BASE_URL}/my/open/${token}`);
@@ -284,8 +279,9 @@ describe("story 4.5: acknowledgment", () => {
     const [second] = await tokensTo();
     expect(second).not.toBe(first);
     const [again] = await readEmails();
-    expect(again.text).toContain(`- About you (questionnaire) — ${ACKNOWLEDGMENT_DONE}`);
-    expect(again.text).toContain(`- Intro video — ${ACKNOWLEDGMENT_LATER}`);
+    // The questionnaire was already sent back and nothing else opens on apply: no to-do line, no steps.
+    expect(again.text).not.toContain("something for you to do");
+    expect(again.text).not.toContain("About you");
     expect(again.text).not.toContain("Added later");
     const stored = await getDb().select().from(message).where(eq(message.applicationId, app.id));
     expect(stored.map((m) => [m.kind, m.status])).toEqual([

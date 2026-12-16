@@ -193,12 +193,13 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   const beforeAck = (await emailsTo(APPLICANT.email)).length;
   await submit.click();
   await expect(applicant.getByTestId("apply-thanks")).toContainText("Thanks — check your email.");
-  // Story 4.5: the acknowledgment lists the role's steps from the application's own version.
+  // Hiring manager, 2026-12-16: the acknowledgment shows no steps or process; nothing is ready to do yet.
   await expect.poll(async () => (await emailsTo(APPLICANT.email)).length, { timeout: 60_000 }).toBeGreaterThan(beforeAck);
   const ack = (await emailsTo(APPLICANT.email)).at(-1)!;
   expect(ack.subject).toBe(`We received your application for ${ROLE}`);
-  expect(ack.text).toContain("- About you (questionnaire) — we'll email you when it's time");
-  expect(ack.text).toContain("- Intro video — we'll email you when it's time");
+  expect(ack.text).not.toContain("About you");
+  expect(ack.text).not.toContain("What happens next");
+  expect(ack.text).not.toContain("something for you to do");
   expect(ack.text).toMatch(/\/my\/open\/[A-Za-z0-9_-]+/);
 
   // The candidate list shows the steps; the profile shows the form answer and the steps, Not sent.
@@ -234,14 +235,15 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   // E04-REQ-29, 30: answer on /my at 360px; a reload keeps what was typed.
   await applicant.goto(link);
   await expect(applicant).toHaveURL(/\/my$/);
-  // E07-REQ-111, 112: "You applied <date>" under the title; the hiring process is collapsed behind Show.
+  // E07-REQ-111: "You applied <date>" under the title. Hiring manager, 2026-12-16: no hiring process and no
+  // steps not sent yet; only "Things to do".
   await expect(applicant.getByTestId("applicant-submitted")).toHaveText(/^You applied [A-Z][a-z]{2} \d{1,2}/);
-  await expect(applicant.getByTestId("applicant-process").getByText("Personnel committee")).toBeHidden();
-  await applicant.getByTestId("applicant-process").getByText("Show", { exact: true }).click();
-  await expect(applicant.getByTestId("applicant-process").getByText("Personnel committee")).toBeVisible();
+  await expect(applicant.getByTestId("applicant-process")).toHaveCount(0);
+  await expect(applicant.getByText("Personnel committee")).toHaveCount(0);
+  await expect(applicant.getByRole("heading", { name: "Things to do" })).toBeVisible();
   const mine = applicant.getByTestId("applicant-step");
   await expect(mine.nth(0).getByTestId("applicant-step-state")).toHaveText("To do");
-  await expect(mine.nth(1).getByTestId("applicant-step-state")).toHaveText("Waiting for the church");
+  await expect(mine).toHaveCount(1); // the intro video and assessments aren't sent yet, so they don't show
   await expectPhoneFriendly(applicant);
   await applicant.getByLabel(Q2).fill(ANSWER_2);
   await applicant.reload();

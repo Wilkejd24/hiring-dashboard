@@ -1,7 +1,6 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { APPLICANT_COOKIE, getApplicantPage } from "@/src/access/applicant";
-import { HIRING_PROCESS } from "@/src/hiring/model";
 import { formatDay } from "../../(staff)/format";
 import { ExpiredContent } from "./expired-content";
 import { getWelcomeTasks } from "@/src/access/new-hire-tasks";
@@ -54,6 +53,7 @@ export default async function MyPage() {
     );
   }
 
+  const todos = view.steps.filter((step) => step.state !== "waiting");
   return (
     <article className="flex flex-col gap-6" data-testid="applicant-page">
       <div>
@@ -75,17 +75,19 @@ export default async function MyPage() {
 
       <ApplicantInterviews interviews={view.interviews} />
 
-      {view.steps.length > 0 ? (
+      {/* Hiring manager, 2026-12-16: no hiring steps shown to candidates. Only what the church has asked them to do
+          (to do now, or already sent) is listed, as plain to-dos; steps not sent yet stay hidden. */}
+      {todos.length > 0 ? (
         <section className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card" aria-labelledby="steps-title" data-testid="applicant-steps">
           <h2 id="steps-title" className="text-xl">
-            Your steps
+            Things to do
           </h2>
-          <ol className="mt-3 flex list-none flex-col gap-4 p-0">
-            {view.steps.map((step, i) => (
+          <ul className="mt-3 flex list-none flex-col gap-4 p-0">
+            {todos.map((step) => (
               <li key={step.id} className="border-t border-border pt-4 first:border-t-0 first:pt-0" data-testid="applicant-step">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="min-w-0 break-words text-lg">
-                    <span className="tabular-nums text-text-muted">{i + 1}.</span> {step.title}
+                    {step.title}
                   </h3>
                   <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATE_STYLES[step.state]}`} data-testid="applicant-step-state">
                     {STATE_LABELS[step.state]}
@@ -146,7 +148,7 @@ export default async function MyPage() {
                 ) : null}
               </li>
             ))}
-          </ol>
+          </ul>
         </section>
       ) : null}
 
@@ -167,34 +169,6 @@ export default async function MyPage() {
         )}
       </section>
 
-      <section className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card" data-testid="applicant-process">
-        <details className="group">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3">
-            <h2 id="process-title" className="text-xl">
-              The hiring process
-            </h2>
-            <span className="font-semibold underline underline-offset-4">
-              <span className="group-open:hidden">Show</span>
-              <span className="hidden group-open:inline">Hide</span>
-            </span>
-          </summary>
-        <ol className="mt-3 flex list-none flex-col gap-3 p-0">
-          {HIRING_PROCESS.map((step, i) => (
-            <li key={step.title} className="grid grid-cols-[2rem_1fr] gap-2">
-              <span
-                aria-hidden="true"
-                className="flex size-7 items-center justify-center rounded-full bg-neutral-bg text-sm font-semibold tabular-nums text-text-muted"
-              >
-                {i + 1}
-              </span>
-              <span>
-                <b>{step.title}.</b> {step.detail}
-              </span>
-            </li>
-          ))}
-        </ol>
-        </details>
-      </section>
 
       <p className="text-sm text-text-muted">This page is personal. Don&apos;t share its link.</p>
     </article>
