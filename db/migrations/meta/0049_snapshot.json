@@ -1,6 +1,6 @@
 {
-  "id": "fba9d5de-e8a4-4f63-80c4-51351a3f8c18",
-  "prevId": "a7deb843-ebc9-470c-8ab6-f348e727bd4b",
+  "id": "f9b00371-bbf4-4a61-8005-ec071433b074",
+  "prevId": "5585f59a-2ef0-4477-993d-6b9a22344e04",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2454,6 +2454,173 @@
         "intake_attempt_kind_allowed": {
           "name": "intake_attempt_kind_allowed",
           "value": "\"intake_attempt\".\"kind\" in ('apply', 'link_again', 'refused', 'share_link_miss', 'share_link_name', 'share_link_open')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.job_board_post": {
+      "name": "job_board_post",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "role_id": {
+          "name": "role_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "board_key": {
+          "name": "board_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "board_name": {
+          "name": "board_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "board_url": {
+          "name": "board_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "posted_on": {
+          "name": "posted_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ends_on": {
+          "name": "ends_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "taken_down_on": {
+          "name": "taken_down_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "job_board_post_role_id_idx": {
+          "name": "job_board_post_role_id_idx",
+          "columns": [
+            {
+              "expression": "role_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "job_board_post_role_board_unique": {
+          "name": "job_board_post_role_board_unique",
+          "columns": [
+            {
+              "expression": "role_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "board_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"job_board_post\".\"board_key\" <> 'other' and \"job_board_post\".\"taken_down_on\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "job_board_post_role_id_role_id_fk": {
+          "name": "job_board_post_role_id_role_id_fk",
+          "tableFrom": "job_board_post",
+          "tableTo": "role",
+          "columnsFrom": [
+            "role_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "job_board_post_created_by_user_id_fk": {
+          "name": "job_board_post_created_by_user_id_fk",
+          "tableFrom": "job_board_post",
+          "tableTo": "user",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "job_board_post_ends_after_posted": {
+          "name": "job_board_post_ends_after_posted",
+          "value": "\"job_board_post\".\"ends_on\" is null or \"job_board_post\".\"ends_on\" >= \"job_board_post\".\"posted_on\""
+        },
+        "job_board_post_name_when_other": {
+          "name": "job_board_post_name_when_other",
+          "value": "(\"job_board_post\".\"board_key\" = 'other') = (\"job_board_post\".\"board_name\" is not null)"
+        },
+        "job_board_post_url_only_other": {
+          "name": "job_board_post_url_only_other",
+          "value": "\"job_board_post\".\"board_url\" is null or \"job_board_post\".\"board_key\" = 'other'"
+        },
+        "job_board_post_name_length": {
+          "name": "job_board_post_name_length",
+          "value": "\"job_board_post\".\"board_name\" is null or char_length(\"job_board_post\".\"board_name\") between 1 and 80"
+        },
+        "job_board_post_url_length": {
+          "name": "job_board_post_url_length",
+          "value": "\"job_board_post\".\"board_url\" is null or char_length(\"job_board_post\".\"board_url\") between 1 and 500"
         }
       },
       "isRLSEnabled": false

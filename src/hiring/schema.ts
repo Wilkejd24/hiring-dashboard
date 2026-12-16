@@ -940,6 +940,42 @@ export const onboardingTemplateTask = pgTable(
 );
 
 /**
+ * Story 13.4 (E13-REQ-34): where a role's job is posted by hand on a job board.
+ * `board_key` is a manual board's key (src/hiring/job-boards.ts) or `other`;
+ * only `other` carries a name and address. One live (not taken down) mark per role and board.
+ * Role data, not applicant data.
+ */
+export const jobBoardPost = pgTable(
+  "job_board_post",
+  {
+    id: uuid("id").primaryKey(),
+    roleId: uuid("role_id")
+      .notNull()
+      .references(() => role.id),
+    boardKey: text("board_key").notNull(),
+    boardName: text("board_name"),
+    boardUrl: text("board_url"),
+    postedOn: date("posted_on", { mode: "string" }).notNull(),
+    endsOn: date("ends_on", { mode: "string" }),
+    takenDownOn: date("taken_down_on", { mode: "string" }),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => user.id),
+    createdAt: utc("created_at").notNull().defaultNow(),
+    updatedAt: utc("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("job_board_post_role_id_idx").on(t.roleId),
+    uniqueIndex("job_board_post_role_board_unique").on(t.roleId, t.boardKey).where(sql`${t.boardKey} <> 'other' and ${t.takenDownOn} is null`),
+    check("job_board_post_ends_after_posted", sql`${t.endsOn} is null or ${t.endsOn} >= ${t.postedOn}`),
+    check("job_board_post_name_when_other", sql`(${t.boardKey} = 'other') = (${t.boardName} is not null)`),
+    check("job_board_post_url_only_other", sql`${t.boardUrl} is null or ${t.boardKey} = 'other'`),
+    check("job_board_post_name_length", sql`${t.boardName} is null or char_length(${t.boardName}) between 1 and 80`),
+    check("job_board_post_url_length", sql`${t.boardUrl} is null or char_length(${t.boardUrl}) between 1 and 500`),
+  ],
+);
+
+/**
  * Epic 14, story 14.1: the one Google Calendar connection (E14-REQ-01..05).
  * Church configuration, not applicant data: never purged with an application and
  * never in a candidate or system export. At most one row (`singleton` is unique

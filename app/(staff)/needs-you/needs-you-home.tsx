@@ -87,11 +87,36 @@ function OnboardingList({ rows }: { rows: NeedsYouScreen["onboarding"] }) {
   );
 }
 
+/** Story 13.4 (E13-REQ-35): job posts to take down or ending soon. Only when there are some; not part of the count. */
+function JobPostsList({ rows }: { rows: NeedsYouScreen["jobPosts"] }) {
+  if (rows.length === 0) return null;
+  return (
+    <Card title="Job posts" count={rows.length} bodyClassName="p-0" data-testid="needs-you-job-posts">
+      <ul className="divide-y divide-divider">
+        {rows.map((p) => (
+          <li key={p.postId} className="flex flex-col gap-2 px-5 py-3 max-[759px]:px-4 min-[760px]:flex-row min-[760px]:items-center min-[760px]:justify-between" data-testid="needs-you-job-post">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="font-semibold">{p.roleTitle}</span>
+              <span className="text-[13px] text-text-muted">
+                {p.boardName} · {p.kind === "take_down" ? <b className="text-danger-text">Take down</b> : `Ends ${formatChurchDate(p.endsOn!)}`}
+              </span>
+            </div>
+            <Link href={`/roles/${p.roleId}/boards`} className={`${button({ variant: "secondary", size: "sm" })} self-start`} data-testid="needs-you-job-post-action">
+              Open boards<span className="sr-only"> for {p.roleTitle}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 export function NeedsYouHome({ screen }: { screen: NeedsYouScreen }) {
-  if (screen.groups.length === 0 && screen.onboarding.length > 0) {
+  if (screen.groups.length === 0 && (screen.onboarding.length > 0 || screen.jobPosts.length > 0)) {
     return (
       <div className="flex flex-col gap-6">
         <OnboardingList rows={screen.onboarding} />
+        <JobPostsList rows={screen.jobPosts} />
       </div>
     );
   }
@@ -126,6 +151,7 @@ export function NeedsYouHome({ screen }: { screen: NeedsYouScreen }) {
         <Group key={g.roleId} group={g} />
       ))}
       <OnboardingList rows={screen.onboarding} />
+      <JobPostsList rows={screen.jobPosts} />
     </div>
   );
 }
