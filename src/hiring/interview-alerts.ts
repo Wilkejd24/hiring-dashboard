@@ -40,7 +40,7 @@ export async function interviewAlertsTx(tx: Tx): Promise<InterviewAlerts> {
     .innerJoin(schema.application, eq(schema.application.id, schema.interview.applicationId))
     .innerJoin(schema.role, eq(schema.role.id, schema.application.roleId))
     .innerJoin(person, eq(person.id, schema.application.personId))
-    .where(and(isNotNull(schema.interview.googleChange), isNull(schema.interview.googleChangeDismissedAt), isNull(person.archivedAt)))
+    .where(and(isNotNull(schema.interview.googleChange), isNull(schema.interview.googleChangeDismissedAt), isNull(person.archivedAt), isNull(schema.application.outcome)))
     .orderBy(asc(schema.interview.googleChangeAt), asc(schema.interview.id));
   return {
     reconnectNeeded: connection?.status === "reconnect_needed",

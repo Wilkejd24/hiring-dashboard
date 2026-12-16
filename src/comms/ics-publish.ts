@@ -27,7 +27,7 @@ export function buildPublishIcs(input: PublishInput): string {
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
-    `UID:${input.uid}`,
+    `UID:${input.uid.replace(/[^\w.@+-]/g, "")}`,
     `SEQUENCE:${input.sequence}`,
     `DTSTAMP:${icsTime(input.stamp)}`,
     `DTSTART:${icsTime(input.start)}`,

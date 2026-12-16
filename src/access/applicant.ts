@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import * as z from "zod";
 import { recordAuditEvent } from "@/src/core/audit";
 import { NotPermittedError } from "@/src/core/errors";
@@ -357,9 +357,11 @@ export async function applicantInterviewsTx(tx: Tx, applicationId: string, now: 
       cancelledAt: i.cancelledAt,
     })
     .from(i)
+    .innerJoin(hiringSchema.application, eq(hiringSchema.application.id, i.applicationId))
     .where(
       and(
         eq(i.applicationId, applicationId),
+        isNull(hiringSchema.application.outcome),
         isNotNull(i.startsAt),
         // Parenthesised: the `or` must stay inside the application's own filter (INV-8).
         sql`((${i.status} = 'scheduled' and ${i.startsAt} + ${i.lengthMinutes} * interval '1 minute' > ${now.toISOString()}::timestamptz)
@@ -384,7 +386,8 @@ export async function applicantInterviewsTx(tx: Tx, applicationId: string, now: 
             startsAt: r.startsAt,
             lengthMinutes: r.lengthMinutes,
             placeKind: r.placeKind,
-            place: r.place,
+            // Re-checked here: a video link must be https whatever wrote it.
+            place: r.placeKind === "video" && !(r.place ?? "").startsWith("https://") ? null : r.place,
             meetUrl: r.meetUrl,
             interviewers: people.filter((p) => p.interviewId === r.id).map((p) => p.name.trim().split(/\s+/)[0]).filter(Boolean),
             note: r.note,
@@ -465,7 +468,8 @@ export async function getInterviewIcs(token: string | null | undefined, intervie
       const [row] = await tx
         .select({ id: i.id, title: i.title, startsAt: i.startsAt, lengthMinutes: i.lengthMinutes, placeKind: i.placeKind, place: i.place, meetUrl: i.meetUrl, note: i.note, icalUid: i.icalUid, sequence: i.sequence })
         .from(i)
-        .where(and(eq(i.id, interviewId), eq(i.applicationId, actor.applicationId), eq(i.status, "scheduled")));
+        .innerJoin(hiringSchema.application, eq(hiringSchema.application.id, i.applicationId))
+        .where(and(eq(i.id, interviewId), eq(i.applicationId, actor.applicationId), eq(i.status, "scheduled"), isNull(hiringSchema.application.outcome)));
       if (!row || !row.startsAt) return null;
       const text = buildPublishIcs({
         uid: row.icalUid ?? `${row.id}@interview.invalid`,

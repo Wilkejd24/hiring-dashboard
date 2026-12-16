@@ -298,6 +298,7 @@ export async function interviewsThisWeekTx(tx: Tx, userId: string, all: boolean,
         gte(schema.interview.startsAt, now),
         lte(schema.interview.startsAt, new Date(now.getTime() + 7 * DAY_MS)),
         isNull(person.archivedAt),
+        isNull(schema.application.outcome),
         mine,
       ),
     )

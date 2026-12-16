@@ -142,12 +142,12 @@ test("interviews this week, calendar alerts and Your interview with Add to calen
     await expect(hm.getByTestId("calendar-reconnect-alert")).toContainText("Calendar needs reconnecting");
     await expect(hm.getByTestId("calendar-reconnect-alert").getByRole("link")).toHaveAttribute("href", "/settings/calendar");
 
-    // Interviews only: no candidate needs the manager (all decided), the card still shows and the empty message does not.
-    await pool.query(`UPDATE application SET outcome = 'declined', outcome_reason = 'e2e', decided_at = now() WHERE id = ANY($1)`, [[quinn, rae, sam]]);
+    // Interviews only: no candidate needs the manager (all rated), the card still shows and the empty message does not.
+    await pool.query(`UPDATE application SET rating = 'strong' WHERE id = ANY($1)`, [[quinn, rae, sam]]);
     await hm.goto("/");
     await expect(hm.getByTestId("interviews-this-week")).toBeVisible();
     await expect(hm.getByText("Nothing needs you right now")).toHaveCount(0);
-    await pool.query(`UPDATE application SET outcome = NULL, outcome_reason = NULL, decided_at = NULL WHERE id = ANY($1)`, [[quinn, rae, sam]]);
+    await pool.query(`UPDATE application SET rating = NULL WHERE id = ANY($1)`, [[quinn, rae, sam]]);
 
     // E14-REQ-30: an interviewer's Roles page shows only theirs; another interviewer sees theirs.
     const ivy = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();

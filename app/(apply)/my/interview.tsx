@@ -35,7 +35,7 @@ function Where({ i }: { i: ApplicantInterview }) {
         </a>
       ) : null;
     case "phone":
-      return <p className="m-0 whitespace-pre-wrap break-words">Phone: {i.place}</p>;
+      return i.place ? <p className="m-0 whitespace-pre-wrap break-words">Phone: {i.place}</p> : null;
     default:
       return i.place ? (
         <p className="m-0 break-words">

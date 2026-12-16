@@ -616,6 +616,16 @@ describe("story 14.4: Your interview on /my (E14-REQ-33, INV-8, INV-9)", () => {
     expect(nonIdDetails(events[0].details as Record<string, unknown>, new Set(["applicant"]))).toEqual([]);
   });
 
+  it("a decided application shows no interview and serves no .ics", async () => {
+    const { hmId, a, tokenA } = await twoApplications();
+    const id = await addInterview(a, hmId, [hmId]);
+    await ownerDb().update(application).set({ outcome: "declined", outcomeReason: "x", decidedAt: NOW }).where(eq(application.id, a));
+    const page = await getApplicantPage(tokenA, { ip: null, now: NOW });
+    if (page.state !== "ok") throw new Error("expected ok");
+    expect(page.view.interviews).toEqual([]);
+    expect((await icsGet(id, tokenA)).status).toBe(404);
+  });
+
   it(".ics: another application's interview, a cancelled one and an unknown id are 404; a dead link and no cookie are 403", async () => {
     const { hmId, a, b, tokenA, tokenB } = await twoApplications();
     const theirs = await addInterview(b, hmId, [hmId]);
