@@ -1,0 +1,40 @@
+# Epic 11: Job listings. Both stories start at once; story 1 merges first, story 2 rebases on it before merging.
+# Design: ../ux-job-listings/ux-job-listings.md. Migration 0041 (assigned by HQ) is in story 2.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Open the job listings from the app"
+description = "Staff open the public careers page from the sidebar, the phone user menu or the Roles page, and open or copy a listed role's posting from its page."
+verify = "On the preview, click View job listings in the sidebar and see /jobs in a new tab; on an open role click Copy link and paste the posting URL."
+covers = ["E11-REQ-01", "E11-REQ-02", "E11-REQ-03", "E11-REQ-04"]
+okrs = []
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-job-listings/ux-job-listings/ux-job-listings.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-job-listings/ux-job-listings/mockups/job-listings.html", "docs/brand/DESIGN.md"]
+after = []
+hitl = false
+risk = "low"
+size = "S"
+migration = "None."
+personal_data = "No."
+files = ["app/(staff)/sidebar.tsx", "app/(staff)/header-menu.tsx", "app/(staff)/roles/page.tsx", "app/(staff)/roles/[roleId]/role-header.tsx", "app/(staff)/roles/[roleId]/posting-actions.tsx (new)", "app/ui/icons.tsx (ExternalLink only)", "package.json, package-lock.json (@axe-core/playwright)", "tests/e2e/axe.ts (new)", "tests/e2e/job-links.spec.ts (new)"]
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Careers page in the BambooHR format"
+description = "Roles get optional department, location and employment type, and the public careers list and job page are rebuilt in a BambooHR-style format that meets WCAG 2.1 AA and works on a phone."
+verify = "On the preview on an iPhone, open /jobs, filter by a department, open a job and tap Apply for this job: the form opens with focus on Full name."
+covers = ["E11-REQ-05", "E11-REQ-06", "E11-REQ-07", "E11-REQ-08", "E11-REQ-09", "E11-REQ-10", "E11-REQ-11"]
+okrs = []
+invariants = ["INV-3"]
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-job-listings/ux-job-listings/ux-job-listings.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-job-listings/ux-job-listings/mockups/job-listings.html", "docs/brand/DESIGN.md", "_bmad-output/research-bamboohr-structure/digests/hiring-ats-r1-1.md"]
+after = []
+hitl = false
+risk = "medium"
+size = "M"
+migration = "Yes, 0041: role.department, role.location, role.employment_type (all nullable)."
+personal_data = "No."
+files = ["db/migrations/0041_role_listing.sql (new) + meta", "src/hiring/schema.ts", "src/hiring/model.ts", "src/hiring/roles.ts", "src/hiring/intake.ts", "src/access/public.ts, src/access/roles.ts (types only)", "app/(staff)/roles/actions.ts (updateRolePublicAction)", "app/(staff)/roles/[roleId]/setup/online-applications-form.tsx", "app/(staff)/roles/[roleId]/setup/page.tsx (Application step)", "app/(apply)/layout.tsx", "app/(apply)/jobs/**", "app/(apply)/my/layout.tsx (new)", "app/ui/icons.tsx (Clock, MapPin only)", "tests/e2e/apply.spec.ts (renamed controls)", "tests/e2e/job-listings.spec.ts (new)", "tests/integration/role-listing.test.ts (new)"]
+notes = ["Merges after story 1: rebase on main before running the axe checks, which import tests/e2e/axe.ts."]
+refine = true

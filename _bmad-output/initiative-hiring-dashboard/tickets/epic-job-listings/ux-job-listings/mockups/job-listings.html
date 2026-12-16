@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job listings mockup</title>
+<!--
+  Job listings mockups (epic-job-listings, 2026-12-16). All roles and names are made up.
+  Open with ?s=list | filtered | empty | job | job-errors | app-sidebar | app-role | app-menu
+  Tokens are DESIGN.md Part 2. Public pages on Porcelain; staff screens on warm grey.
+-->
+<style>
+:root{
+  --bg:#F5F4F2;--bg-public:#F7F2EB;--surface:#fff;--surface-subtle:#FAF9F7;--surface-sunken:#EFEDEA;
+  --border:#E6E3DF;--border-strong:#D4D0CA;--divider:#EEECE8;--text:#24221F;--muted:#6B6762;--faint:#A9A49D;
+  --brand:#BF6F42;--accent:#A65A31;--accent-hover:#8F4D2A;--accent-soft:#FBEEE5;--accent-soft-text:#9A5128;
+  --danger-bg:#F8E5E1;--danger:#99402F;--ok-bg:#E5EFE6;--ok:#3B6440;--neutral-bg:#F0EEEB;--neutral:#55514C;
+  --shadow-card:0 1px 2px rgba(36,34,31,.04),0 1px 1px rgba(36,34,31,.02);
+  --shadow-pop:0 8px 24px rgba(36,34,31,.12),0 2px 6px rgba(36,34,31,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px;line-height:1.5;color:var(--text);background:var(--bg-public)}
+body.staff{background:var(--bg)}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,p{margin:0}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.row{display:flex;align-items:center}
+.muted{color:var(--muted)}
+.tnum{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.mark{display:inline-grid;place-items:center;background:var(--brand);color:#fff;border-radius:8px;flex:none}
+.mark svg{fill:#fff}
+.focus{outline:2px solid var(--brand);outline-offset:2px}
+.chip{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}.chip.neutral{background:var(--neutral-bg);color:var(--neutral)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;font:inherit;font-weight:600;font-size:14px;border:1px solid transparent;white-space:nowrap;cursor:pointer}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.secondary{background:var(--surface);border-color:var(--border-strong);color:var(--text)}
+.btn.ghost{background:transparent;color:var(--text)}
+.btn.lg{height:44px;padding:0 20px;font-size:15px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-card)}
+.brand-headline{font-weight:900;text-transform:uppercase;letter-spacing:-.01em;font-size:30px;line-height:1.15}
+label.l{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+.select,.input{height:36px;width:100%;border:1px solid var(--border);border-radius:8px;background:#fff;padding:0 12px;font:inherit;color:var(--text);display:flex;align-items:center}
+.select{justify-content:space-between;padding-right:10px}
+.hint{font-size:13px;color:var(--muted);margin-top:4px}
+.err{font-size:13px;color:var(--danger);font-weight:600;margin-top:4px;display:flex;gap:6px;align-items:center}
+.input.bad{border-color:var(--danger)}
+
+/* ---------- public shell ---------- */
+.skip{position:absolute;left:16px;top:8px;background:var(--text);color:#fff;padding:8px 12px;border-radius:8px;font-weight:600;z-index:50}
+.pub-top{background:var(--surface);border-bottom:1px solid var(--border)}
+.wrap{max-width:960px;margin:0 auto;padding:0 32px}
+.pub-top .wrap{height:60px;display:flex;align-items:center;justify-content:space-between}
+.pub-top .brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:15px}
+.hero{padding:40px 0 28px}
+.hero .eyebrow{font-size:13px;font-weight:600;color:var(--accent-soft-text);margin-bottom:8px}
+.hero p.lead{font-size:16px;max-width:600px;margin-top:12px;color:var(--text)}
+.filters{display:grid;grid-template-columns:repeat(3,1fr) auto;gap:12px;align-items:end;padding:16px 20px;border-bottom:1px solid var(--divider)}
+.list-h{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--divider)}
+.list-h h2{font-size:18px;font-weight:650}
+.count{display:inline-grid;place-items:center;min-width:24px;height:22px;padding:0 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent-soft-text);font-size:12px;font-weight:600}
+.group h3{font-size:13px;font-weight:600;color:var(--muted);padding:14px 20px 6px;background:var(--surface-subtle);border-bottom:1px solid var(--divider);display:flex;gap:6px}
+.job{display:grid;grid-template-columns:1fr 180px 130px 20px;gap:16px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--divider)}
+.job:hover,.job.hover{background:var(--surface-subtle)}
+.job .t{font-weight:600;font-size:15px;color:var(--accent)}
+.job .meta{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}
+.job .meta svg{color:var(--faint)}
+.status-line{font-size:13px;color:var(--muted);padding:10px 20px}
+.empty{padding:40px 20px;text-align:center}
+.empty svg.i{width:20px;height:20px;color:var(--muted)}
+footer.pub{padding:32px 0 40px;font-size:13px;color:var(--muted)}
+
+/* job page */
+.back{display:inline-flex;align-items:center;gap:4px;font-weight:600;color:var(--accent);min-height:44px}
+.jobgrid{display:grid;grid-template-columns:1fr 300px;gap:32px;align-items:start;padding-bottom:48px}
+.metaline{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:12px;color:var(--muted);font-size:15px}
+.metaline span{display:inline-flex;align-items:center;gap:6px}
+.metaline svg{color:var(--faint)}
+.side{position:sticky;top:24px;padding:20px}
+.side dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:16px 0 0;font-size:14px}
+.side dt{color:var(--muted);font-weight:600;font-size:13px}
+.side dd{margin:0}
+.section{padding:20px}
+.section h2{font-size:18px;font-weight:650;margin-bottom:10px}
+.desc{white-space:pre-wrap;font-size:15px;line-height:1.6}
+.steps{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;margin-top:6px}
+.steps .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--neutral-bg);font-size:12px;font-weight:600;color:var(--muted)}
+.field{margin-top:16px}
+.file{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.summary{border:1px solid #E9C9C0;background:var(--danger-bg);border-radius:12px;padding:14px 16px;margin-top:12px}
+.summary h3{font-size:15px;font-weight:650;display:flex;gap:6px;align-items:center;color:var(--danger)}
+.summary ul{margin:8px 0 0;padding-left:20px}
+.summary a{color:var(--danger);text-decoration:underline;font-weight:600}
+.sticky-apply{display:none}
+.fdisc>summary{display:none}
+
+/* ---------- staff shell ---------- */
+.shell{display:flex;min-height:100vh}
+.sidebar{width:232px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex:none}
+.sb-brand{display:flex;gap:10px;align-items:center;padding:16px}
+.nav{padding:0 12px;display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;font-weight:600;font-size:14px}
+.nav a.on{background:var(--accent-soft);color:var(--accent-soft-text)}
+.nav .sep{height:1px;background:var(--divider);margin:10px 4px}
+.nav a .ext{margin-left:auto;color:var(--faint);width:14px;height:14px}
+.sb-user{margin-top:auto;border-top:1px solid var(--border);padding:12px;display:flex;gap:10px;align-items:center}
+.av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:600;background:#F6E6DB;color:#8A4A27;flex:none}
+.main{flex:1;min-width:0}
+.topbar{height:64px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 32px;gap:12px}
+.search{display:flex;gap:8px;align-items:center;width:420px;height:38px;border:1px solid var(--border);border-radius:8px;padding:0 12px;color:var(--muted)}
+.content{padding:28px 32px;max-width:1160px}
+.crumb{font-size:13px;font-weight:600;color:var(--muted);display:flex;gap:4px;align-items:center}
+.tabs{display:flex;gap:24px;border-bottom:1px solid var(--divider);margin-top:16px}
+.tab{padding:10px 0;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.on{color:var(--text);border-color:var(--brand)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:#fff;font-weight:600;padding:10px 16px;border-radius:8px;box-shadow:var(--shadow-pop);display:flex;gap:8px;align-items:center}
+.callout-new{position:absolute;border:2px dashed var(--brand);border-radius:10px;pointer-events:none}
+.note{position:absolute;background:#24221F;color:#fff;font-size:12px;font-weight:600;padding:4px 8px;border-radius:6px}
+.tabbar{display:none}
+.phone-top{display:none}
+.menu{position:absolute;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-pop);padding:12px;width:288px}
+.menu a,.menu .mi{display:flex;gap:10px;align-items:center;height:44px;padding:0 10px;border-radius:8px;font-weight:600}
+.roles-row{display:grid;grid-template-columns:1fr 120px 100px 20px;gap:16px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--divider)}
+
+/* ---------- phone ---------- */
+@media (max-width:759px){
+  .wrap{padding:0 16px}
+  .pub-top .wrap{height:56px}
+  .hero{padding:24px 0 20px}
+  .brand-headline{font-size:26px}
+  .hero p.lead{font-size:15px}
+  .filters{grid-template-columns:1fr;gap:10px;padding:14px 16px}
+  .select,.input{height:44px;font-size:16px}
+  .list-h{padding:14px 16px}
+  .status-line{padding:10px 16px}
+  .filters .clear-hidden{display:none}
+  .fdisc{display:block;border-bottom:1px solid var(--divider)}
+  .fdisc summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;font-weight:600}
+  .fdisc summary::-webkit-details-marker{display:none}
+  .fdisc .filters{border-bottom:0;padding-top:0}
+  .group h3{padding:12px 16px 6px}
+  .job{grid-template-columns:1fr 20px;gap:4px 12px;padding:14px 16px}
+  .job .t{grid-column:1}
+  .job .metas{grid-column:1;display:flex!important;flex-wrap:wrap;gap:4px 16px}
+  .job .chev{grid-column:2;grid-row:1 / span 2}
+  .jobgrid{grid-template-columns:1fr;gap:16px;padding-bottom:96px}
+  .side{position:static}
+  .section{padding:16px}
+  .btn{min-height:44px}
+  .sticky-apply{display:block;position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--border);padding:12px 16px;box-shadow:var(--shadow-pop)}
+  .sticky-apply .btn{width:100%}
+  .sidebar{display:none}
+  .topbar{display:none}
+  .phone-top{display:flex;height:56px;background:var(--surface);border-bottom:1px solid var(--border);align-items:center;padding:0 16px;gap:8px}
+  .content{padding:20px 16px 96px}
+  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;height:64px;background:var(--surface);border-top:1px solid var(--border)}
+  .tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:600;color:var(--muted)}
+  .tabbar a.on{color:var(--accent)}
+  .tabbar svg.i{width:20px;height:20px}
+  .roles-row{grid-template-columns:1fr 20px}
+  .toast{bottom:80px}
+  .roles-row .hide-phone{display:none}
+  .hide-phone{display:none!important}
+}
+@media (min-width:760px){.only-phone{display:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const I = {
+  shield:'<svg viewBox="0 0 24 24" width="SZ" height="SZ"><path d="M12 2.5 4.5 5.5v5.8c0 4.6 3.1 8.7 7.5 10.2 4.4-1.5 7.5-5.6 7.5-10.2V5.5L12 2.5Z"/></svg>',
+  pin:'<svg class="i" viewBox="0 0 24 24"><path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>',
+  clock:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+  chevR:'<svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>',
+  chevL:'<svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>',
+  chevD:'<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
+  brief:'<svg class="i" viewBox="0 0 24 24"><path d="M12 12h.01"/><path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M22 13a18.15 18.15 0 0 1-20 0"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg>',
+  ext:'<svg class="i" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',
+  link:'<svg class="i" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+  check:'<svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
+  inbox:'<svg class="i" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>',
+  search:'<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
+  gear:'<svg class="i" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
+  alert:'<svg class="i" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 2-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+  filter:'<svg class="i" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg>',
+  dots:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>',
+};
+const shield = (sz) => `<span class="mark" style="width:${sz}px;height:${sz}px">${I.shield.replaceAll("SZ", Math.round(sz*.6))}</span>`;
+
+// Made-up roles. Department, location and employment type are the new listing fields (migration 0041).
+const JOBS = [
+  {t:"Worship Director", d:"Worship and Arts", l:"Main campus", e:"Full-time"},
+  {t:"Production Assistant", d:"Worship and Arts", l:"Main campus", e:"Part-time"},
+  {t:"Children's Ministry Coordinator", d:"Children and Students", l:"Main campus", e:"Full-time"},
+  {t:"Student Ministry Intern", d:"Children and Students", l:"North campus", e:"Internship"},
+  {t:"Bookkeeper", d:"Operations", l:"Remote", e:"Contract"},
+  {t:"Facilities Technician", d:"Operations", l:"North campus", e:"Part-time"},
+];
+const q = new URLSearchParams(location.search);
+const S = q.get("s") || "list";
+
+function pubTop(){return `
+<a class="skip ${q.get("skip")?"":"sr"}" href="#main">Skip to main content</a>
+<header class="pub-top"><div class="wrap">
+  <a class="brand" href="#">${shield(28)}Christ Community Church</a>
+  <span class="muted" style="font-size:13px;font-weight:600">Careers</span>
+</div></header>`}
+function footer(){return `<footer class="pub"><div class="wrap">Christ Community Church · Careers</div></footer>`}
+
+function selectBox(label, value, id){return `<div><label class="l" for="${id}">${label}</label><div class="select" id="${id}"><span>${value}</span>${I.chevD}</div></div>`}
+
+function jobRow(j, hover){return `
+<a class="job ${hover?"hover":""}" href="#">
+  <span class="t">${j.t}</span>
+  <span class="metas" style="display:contents">
+    <span class="meta">${I.pin}${j.l}</span>
+    <span class="meta">${I.clock}${j.e}</span>
+  </span>
+  <span class="chev muted" style="color:var(--faint)">${I.chevR}</span>
+</a>`}
+
+function list(mode){
+  let jobs = JOBS;
+  const filtered = mode === "filtered";
+  if (filtered) jobs = JOBS.filter(j => j.d === "Children and Students");
+  if (mode === "empty") jobs = [];
+  const groups = [...new Set(jobs.map(j=>j.d))];
+  const body = jobs.length === 0 ? `
+    <div class="empty">
+      ${I.brief}
+      <p style="margin-top:8px;font-weight:600;font-size:15px">No positions are open right now.</p>
+      <p class="muted" style="margin-top:4px">New roles are posted here first. Please check back soon.</p>
+    </div>` : groups.map(g => {
+      const gj = jobs.filter(j=>j.d===g);
+      return `<section class="group" aria-labelledby="g-${g}"><h3 id="g-${g}">${g} <span class="tnum">(${gj.length})</span></h3>${gj.map((j,i)=>jobRow(j, !filtered && g==="Worship and Arts" && i===0 && q.get("hover"))).join("")}</section>`;
+    }).join("");
+  return pubTop() + `
+<main id="main">
+  <div class="wrap">
+    <div class="hero">
+      <p class="eyebrow">Christ Community Church</p>
+      <h1 class="brand-headline">Join our team</h1>
+      <p class="lead">Every role here helps our church family love God and serve our neighbours. Find a position below; applying takes about 15 minutes and works on your phone.</p>
+    </div>
+    <section class="card" aria-labelledby="open-title">
+      <div class="list-h"><h2 id="open-title">Open positions</h2><span class="count tnum">${mode==="empty"?0:JOBS.length}</span></div>
+      ${mode==="empty" ? "" : `
+      <details class="fdisc" ${q.get("open")||innerWidth>=760?"open":""}><summary>${I.filter}Filter positions${filtered?' <span class="count">1</span>':""}<span style="margin-left:auto;color:var(--faint)">${I.chevD}</span></summary>
+      <form class="filters" role="search" aria-label="Filter positions">
+        ${selectBox("Department", filtered?"Children and Students":"All departments","f-dep")}
+        ${selectBox("Location","All locations","f-loc")}
+        ${selectBox("Employment type","All types","f-type")}
+        <button type="button" class="btn ghost ${filtered?"":"clear-hidden"}" ${filtered?"":"style='visibility:hidden'"}>Clear filters</button>
+      </form></details>
+      <p class="status-line" role="status">${filtered?`Showing 2 of 6 positions`:`Showing all 6 positions`}</p>`}
+      ${body}
+    </section>
+  </div>
+</main>` + footer();
+}
+
+const DESC = `We're looking for a Worship Director to lead our Sunday gatherings and grow a team of volunteer musicians and tech volunteers.
+
+What you'll do
+• Plan and lead worship for two Sunday services each week.
+• Recruit, train and care for about 40 volunteers.
+• Work with the pastors on series planning and special services.
+
+What we're looking for
+• A growing faith and a heart for the local church.
+• Three or more years leading worship or a music team.
+• Comfortable with planning tools and basic sound and lighting.`;
+
+function job(errors){
+  return pubTop() + `
+<main id="main">
+  <div class="wrap">
+    <p style="padding-top:12px"><a class="back" href="#">${I.chevL}All jobs</a></p>
+    <div style="padding:8px 0 24px">
+      <p class="eyebrow" style="font-size:13px;font-weight:600;color:var(--accent-soft-text)">Worship and Arts</p>
+      <h1 class="brand-headline" style="margin-top:6px">Worship Director</h1>
+      <p class="metaline"><span>${I.pin}Main campus</span><span>${I.clock}Full-time</span></p>
+      <p class="only-phone" style="margin-top:16px"><a class="btn primary lg" style="width:100%" href="#apply-form">Apply for this job</a></p>
+    </div>
+    <div class="jobgrid">
+      <div style="display:flex;flex-direction:column;gap:16px">
+        ${errors ? "" : `
+        <section class="card section" aria-labelledby="about"><h2 id="about">About this role</h2><p class="desc">${DESC}</p></section>
+        <section class="card section" aria-labelledby="how"><h2 id="how">How it works</h2>
+          <p class="steps"><span class="n">1</span>Apply<span class="muted">→</span><span class="n">2</span>We review<span class="muted">→</span><span class="n">3</span>Conversations<span class="muted">→</span><span class="n">4</span>Decision</p>
+          <p class="muted" style="margin-top:8px">We email you right away to confirm we have your application.</p>
+          <p style="margin-top:8px"><a href="#" style="font-weight:600;color:var(--accent);display:inline-flex;min-height:44px;align-items:center">See all steps</a></p>
+        </section>`}
+        <section class="card section" id="apply-form" aria-labelledby="apply-title">
+          <h2 id="apply-title">Apply for this job</h2>
+          <p class="muted">Fields marked * are required.</p>
+          ${errors ? `<div class="summary focus" role="alert" tabindex="-1"><h3>${I.alert}There are 2 problems with your application</h3><ul><li><a href="#">Enter your email address</a></li><li><a href="#">Choose your resume</a></li></ul></div>` : ""}
+          <div class="field"><label class="l" for="n">Full name *</label><div class="input" id="n">Jordan Avery</div></div>
+          <div class="field"><label class="l" for="e">Email *</label><div class="input ${errors?"bad":""}" id="e"></div>${errors?`<p class="err">${I.alert}Enter your email address</p>`:""}</div>
+          <div class="field"><label class="l" for="p">Phone</label><div class="input" id="p"></div></div>
+          <div class="field"><label class="l">Resume *</label><div class="file"><span class="btn secondary">Choose file</span>${errors?"":"No file chosen"}</div>${errors?`<p class="err">${I.alert}Choose your resume</p>`:`<p class="hint">PDF or Word, up to 10 MB.</p>`}</div>
+          <div class="field"><label class="l">Cover letter</label><div class="file"><span class="btn secondary">Choose file</span>No file chosen</div></div>
+          <p class="hint" style="margin-top:16px">We use your details only to consider you for this role. See how we keep them in our privacy notice.</p>
+          <p style="margin-top:16px"><span class="btn primary lg">Submit application</span></p>
+        </section>
+      </div>
+      <aside class="card side hide-phone" aria-label="Job summary">
+        <a class="btn primary lg" style="width:100%" href="#apply-form">Apply for this job</a>
+        <dl><dt>Department</dt><dd>Worship and Arts</dd><dt>Location</dt><dd>Main campus</dd><dt>Type</dt><dd>Full-time</dd></dl>
+      </aside>
+    </div>
+  </div>
+</main>
+<div class="sticky-apply" ${errors||!q.get("scrolled")?"style='display:none'":""}><a class="btn primary lg" href="#apply-form">Apply for this job</a></div>` + (errors?"":footer());
+}
+
+/* ---------- staff ---------- */
+function sidebar(active){return `
+<aside class="sidebar">
+  <a class="sb-brand" href="#">${shield(28)}<span style="display:flex;flex-direction:column;line-height:1.2"><b style="font-size:14px">Hiring</b><span class="muted" style="font-size:12px;font-weight:600">Christ Community Church</span></span></a>
+  <nav class="nav" aria-label="Main">
+    <a href="#" class="${active==="needs"?"on":""}">${I.inbox}Needs you</a>
+    <a href="#" class="${active==="roles"?"on":""}">${I.brief}Roles</a>
+    <a href="#">${I.gear}Settings</a>
+    <div class="sep" role="presentation"></div>
+    <a href="#" id="vjl" target="_blank">${I.ext.replace('class="i"','class="i" style="color:var(--muted)"')}View job listings<span class="sr"> (opens in a new tab)</span></a>
+  </nav>
+  <div class="sb-user"><span class="av">HM</span><span style="display:flex;flex-direction:column;line-height:1.2"><b style="font-size:14px">Hannah Moore</b><span class="muted" style="font-size:12px;font-weight:600">Hiring manager</span></span></div>
+</aside>`}
+function phoneTop(){return `<div class="phone-top">${shield(28)}<span style="margin-left:auto" class="btn ghost">${I.search}</span><span class="av" id="avbtn">HM</span></div>`}
+function tabbar(active){return `<nav class="tabbar" aria-label="Sections"><a class="${active==="needs"?"on":""}">${I.inbox}Needs you</a><a class="${active==="roles"?"on":""}">${I.brief}Roles</a><a>${I.search}Search</a><a>${I.gear}Settings</a></nav>`}
+
+const ROLES = [["Worship Director","Open",5],["Children's Ministry Coordinator","Open",3],["Bookkeeper","Open",2],["Youth Pastor","Draft",0]];
+function appSidebar(){
+  return `<div class="shell">${sidebar("roles")}<div class="main">${phoneTop()}
+  <div class="topbar"><div class="search">${I.search}<span>Search candidates and roles</span></div><span style="margin-left:auto" class="btn primary">New role</span></div>
+  <div class="content">
+    <div class="row" style="justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div><h1 style="font-size:24px;font-weight:700">Roles</h1><p class="muted" style="margin-top:4px">3 open · 10 active candidates</p></div>
+      <a class="btn secondary" id="rolesbtn" href="#" target="_blank">${I.ext}View job listings<span class="sr"> (opens in a new tab)</span></a>
+    </div>
+    <div class="card" style="margin-top:20px">
+      ${ROLES.map(([t,s,n])=>`<a class="roles-row" href="#"><b>${t}</b><span class="hide-phone"><span class="chip ${s==="Open"?"ok":"neutral"}">${s}</span></span><span class="muted tnum hide-phone">${n} active</span><span style="color:var(--faint)">${I.chevR}</span></a>`).join("")}
+    </div>
+  </div></div></div>${tabbar("roles")}
+  <span class="callout-new hide-phone" style="left:8px;top:204px;width:216px;height:40px"></span>
+  <span class="callout-new" id="c2"></span>`;
+}
+
+function appRole(){
+  return `<div class="shell">${sidebar("roles")}<div class="main">${phoneTop()}
+  <div class="topbar"><div class="search">${I.search}<span>Search candidates and roles</span></div><span style="margin-left:auto" class="btn primary">Add candidate</span></div>
+  <div class="content">
+    <p class="crumb"><a href="#">Roles</a><span style="color:var(--faint)">${I.chevR}</span></p>
+    <div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-top:8px">
+      <div><div class="row" style="gap:12px;flex-wrap:wrap"><h1 style="font-size:24px;font-weight:700">Worship Director</h1><span class="chip ok">Open</span></div>
+      <p class="muted tnum" style="margin-top:4px;font-size:14px">Opened Dec 2 · 5 active · 2 need you</p>
+</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap" id="acts">
+        <a class="btn secondary" href="#" target="_blank">${I.ext}View posting<span class="sr"> (opens in a new tab)</span></a>
+        <button class="btn secondary ${q.get("copied")?"":""}" type="button">${q.get("copied")?I.check+"Copied":I.link+"Copy link"}</button>
+        <span class="btn secondary" style="width:36px;padding:0" aria-label="Role menu">${I.dots}</span>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Role"><span class="tab on">Candidates</span><span class="tab">Committee link</span><span class="tab">Setup</span></nav>
+    <div class="card" style="margin-top:20px;padding:16px 20px" class="muted"><span class="muted">Candidate list (unchanged)</span></div>
+  </div></div></div>${tabbar("roles")}
+  ${q.get("copied")?`<div class="toast" role="status">${I.check}Link copied</div>`:""}`;
+}
+
+function appMenu(){
+  return `<div class="shell">${sidebar("needs")}<div class="main">${phoneTop()}
+  <div class="content"><p style="color:var(--accent-soft-text);font-weight:600">Good morning, Hannah</p><h1 style="font-size:24px;font-weight:700;margin-top:4px">Needs you</h1><p class="muted" style="margin-top:4px">9 candidates across 3 roles</p>
+  <div class="card" style="margin-top:20px;height:260px"></div></div>
+  </div></div>${tabbar("needs")}
+  <div class="menu" style="right:12px;top:60px">
+    <p style="padding:0 10px 10px;font-size:14px">Hannah Moore · <b style="font-size:13px">Hiring manager</b></p>
+    <a href="#" target="_blank" style="background:var(--surface-subtle)">${I.ext}View job listings<span class="sr"> (opens in a new tab)</span></a>
+    <div style="height:1px;background:var(--divider);margin:8px 0"></div>
+    <span class="btn secondary" style="width:100%;height:44px">Sign out</span>
+  </div>`;
+}
+
+const screens = {list:()=>list("all"), filtered:()=>list("filtered"), empty:()=>list("empty"), job:()=>job(false), "job-errors":()=>job(true), "app-sidebar":appSidebar, "app-role":appRole, "app-menu":appMenu};
+if (S.startsWith("app")) document.body.classList.add("staff");
+document.getElementById("app").innerHTML = (screens[S]||screens.list)();
+if (S==="app-sidebar" && innerWidth<760){const c=document.getElementById("c2"),b=document.getElementById("rolesbtn").getBoundingClientRect();Object.assign(c.style,{left:b.left-4+"px",top:b.top-4+"px",width:b.width+8+"px",height:b.height+8+"px"});}
+</script>
+</body>
+</html>
