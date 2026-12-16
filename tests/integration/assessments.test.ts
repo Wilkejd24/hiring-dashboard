@@ -491,7 +491,7 @@ describe("story 4.4: intro video and assessments", () => {
     ]);
     expect(live.find((r) => r.assessment === "working_genius")!.recordedByName).toBe("Hana Manager");
     const earlier = profile!.assessments.filter((r) => r.supersededAt !== null);
-    expect(earlier).toEqual([expect.objectContaining({ assessment: "enneagram", source: "form", document: { id: expect.any(String), fileName: SECRETS.pdfName } })]);
+    expect(earlier).toEqual([expect.objectContaining({ assessment: "enneagram", source: "form", document: { id: expect.any(String), fileName: SECRETS.pdfName, mediaType: "application/pdf", sizeBytes: expect.any(Number) } })]);
     expect((await auditEvents()).filter((e) => e.action === "application.viewed").at(-1)!.details).toMatchObject({ assessmentCount: 3 });
     const link = await issueDocumentLink(hm, earlier[0].document!.id, "attachment");
     expect(link).toMatchObject({ ok: true, data: { url: expect.stringMatching(/^\/files\//) } });

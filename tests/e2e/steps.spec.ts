@@ -366,6 +366,23 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await expect(cliftonRow.getByRole("button", { name: `Download ${RESULT_NAME}` })).toBeVisible();
   await expect(hm.getByTestId("documents-card")).toContainText(RESULT_NAME);
 
+  // The Overview's Assessments card: a tile per result, read for the eye, with the report one click away.
+  await openTab(hm, "Overview");
+  const overviewAssessments = hm.getByTestId("overview-assessments");
+  const enneagramTile = overviewAssessments.locator('[data-assessment="enneagram"]');
+  await expect(enneagramTile.getByTestId("assessment-headline")).toHaveText("4 · Individualist");
+  await expect(enneagramTile).toContainText("4w5");
+  await enneagramTile.getByText("What's this?").click();
+  await expect(enneagramTile.getByTestId("assessment-whats-this")).toContainText("nine types");
+  const cliftonTile = overviewAssessments.locator('[data-assessment="clifton_strengths"]');
+  await expect(cliftonTile.getByTestId("clifton-theme")).toHaveCount(5);
+  await expect(cliftonTile.getByTestId("clifton-theme").first()).toContainText("Achiever");
+  await expect(cliftonTile.getByTestId("clifton-theme").first()).toContainText("Executing");
+  await cliftonTile.getByRole("button", { name: "View report" }).click();
+  await expect(hm.getByTestId("document-viewer")).toBeVisible();
+  await hm.keyboard.press("Escape");
+  await openTab(hm, "Application");
+
   // E04-REQ-35: the hiring manager records DISC D / I, then corrects it to I / S (the first kept under Earlier).
   await assessmentsCard.getByRole("button", { name: "Record result" }).click();
   const dialog = hm.getByTestId("assessment-dialog");
