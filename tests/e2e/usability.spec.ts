@@ -12,10 +12,10 @@ const CONFIRMATION = "If that address belongs to a staff account, a sign-in link
 const ROLE = "Worship Coordinator";
 const DEFAULTS = ["Applied", "Interview", "Committee review", "Committee interview", "Committee vote", "Consistory vote"];
 
-const ESPRESSO = "rgb(95, 72, 61)";
+const ACCENT_HOVER = "rgb(143, 77, 42)"; // --accent-hover
+const SURFACE_SUBTLE = "rgb(250, 249, 247)"; // --surface-subtle
 const ALABASTER = "rgb(235, 224, 201)";
 const CHARCOAL = "rgb(48, 47, 46)";
-const TERRACOTTA_HOVER = "rgb(165, 100, 62)";
 
 type Captured = { to: string; text: string };
 
@@ -129,8 +129,10 @@ async function restAndHover(page: Page, control: Locator): Promise<{ rest: Style
   await page.mouse.move(0, 0);
   const rest = await control.evaluate(stylesOf, STYLE_PROPS);
   await control.hover();
+  await page.waitForTimeout(200); // hover colours ease in over 120ms (DESIGN.md "Motion")
   const hover = await control.evaluate(stylesOf, STYLE_PROPS);
   await page.mouse.move(0, 0);
+  await page.waitForTimeout(200);
   return { rest, hover };
 }
 
@@ -329,8 +331,8 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
   // Primary ("Save stages"): fill and border #A5643E on hover.
   const primary = await restAndHover(admin, admin.getByRole("button", { name: "Save stages" }));
   expect(primary.rest.cursor).toBe("pointer");
-  expect(primary.hover["background-color"]).toBe(TERRACOTTA_HOVER);
-  expect(primary.hover["border-top-color"]).toBe(TERRACOTTA_HOVER);
+  expect(primary.hover["background-color"]).toBe(ACCENT_HOVER);
+  expect(primary.hover["border-top-color"]).toBe(ACCENT_HOVER);
 
   await admin.getByRole("button", { name: "Save stages" }).click();
   await expect(admin.getByText("Saved as setup version 2.")).toBeVisible();
@@ -343,7 +345,7 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
   const secondary = await restAndHover(admin, admin.getByRole("button", { name: "Role menu" }));
   expect(secondary.rest.cursor).toBe("pointer");
   expect(secondary.rest["background-color"]).toBe("rgb(255, 255, 255)");
-  expect(secondary.hover["background-color"]).toBe(ALABASTER);
+  expect(secondary.hover["background-color"]).toBe(SURFACE_SUBTLE);
 
   // A candidate, for the profile page.
   await admin.goto(roleUrl);
@@ -370,7 +372,7 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
   }
   expect(problems).toEqual([]);
 
-  // REQ-05: Tab to a link and to a button shows the 3px Espresso ring, 2px offset.
+  // REQ-05: Tab to a link and to a button shows the 2px --brand ring, 2px offset.
   await admin.goto("/roles");
   await expect(admin.getByRole("button", { name: "+ New role" })).toBeVisible();
   const focused: Record<string, { outline: string; offset: string }> = {};
@@ -384,7 +386,7 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
     });
     if (now && (now.tag === "A" || now.tag === "BUTTON") && !focused[now.tag]) focused[now.tag] = { outline: now.outline, offset: now.offset };
   }
-  const ring = { outline: `3px solid ${ESPRESSO}`, offset: "2px" };
+  const ring = { outline: "2px solid rgb(191, 111, 66)", offset: "2px" }; // --brand (DESIGN.md "Focus")
   expect(focused).toEqual({ A: ring, BUTTON: ring });
 
   await adminContext.close();

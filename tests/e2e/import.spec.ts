@@ -69,10 +69,10 @@ async function typeViolations(page: Page) {
       if (!own) continue;
       const s = getComputedStyle(el);
       const size = parseFloat(s.fontSize);
-      const inH1 = el.closest("h1") !== null;
+      const inBrand = el.closest(".brand-headline") !== null;
       const text = (el.textContent ?? "").trim().slice(0, 40);
       if (!s.fontFamily.startsWith("-apple-system")) out.push(`sans: ${text}`);
-      if (s.textTransform === "uppercase" && !inH1) out.push(`uppercase: ${text}`);
+      if (s.textTransform === "uppercase" && !inBrand) out.push(`uppercase: ${text}`);
       if (s.letterSpacing !== "normal" && parseFloat(s.letterSpacing) > 0.01 * size + 0.001) out.push(`spacing: ${text}`);
       if (s.fontStyle === "italic") out.push(`italic: ${text}`);
       if (size < 12) out.push(`size: ${text}`);
