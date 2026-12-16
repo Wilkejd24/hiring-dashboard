@@ -76,35 +76,49 @@ export default async function CandidateProfilePage({
   // Story 6.11: an archived candidate's profile stays readable; messages, steps and moves wait for Unarchive.
   const sends = can(staff.appRole, "message.send") && !app.archived;
   const now = new Date();
-  const [documents, messages, { contacts, lastContact, decisionTold }, templates] = await Promise.all([
+  const manages = can(staff.appRole, "candidate.manage");
+  // Everything below depends only on `app`, so it is read at once, in parallel (each read is its own access check and
+  // event, as before). Each database query is a round trip to Neon; reading these one after the other cost about a second.
+  // The role read feeds Previous/Next (story 20) and, for the hiring manager, this candidate's Needs-you reasons.
+  const roleRead = getRole(actorFromSession(staff), app.role.id, now).catch((error: unknown) => {
+    if (!isAccessRefused(error)) console.error("profile pager failed", errorFields(error));
+    return null;
+  });
+  const [documents, messages, { contacts, lastContact, decisionTold }, templates, onboardingView, rolePage] = await Promise.all([
     listDocuments(actorFromSession(staff), app.id),
     listMessages(actorFromSession(staff), app.id),
     listContacts(actorFromSession(staff), app.id, now),
     sends ? listMessageTemplates(actorFromSession(staff)) : Promise.resolve([]),
+    // Story 8.1 (E08-REQ-08): a Hired application's start date, for the header and ⋯ More → Change start date.
+    app.outcome === "hired" ? getOnboarding(actorFromSession(staff), app.id).catch(() => null) : Promise.resolve(null),
+    roleRead,
   ]);
-  const manages = can(staff.appRole, "candidate.manage");
   const moves = can(staff.appRole, "application.move") && !app.archived;
   const archives = can(staff.appRole, "candidate.archive");
   const rates = can(staff.appRole, "rating.set");
   const first = firstName(app.person.name);
   // E07-REQ-32: the Needs-you reasons for the header (the hiring manager's view; none for an archived application).
-  const reasons = manages
-    ? await getApplicationNeedsYou(
-        actorFromSession(staff),
-        app.id,
-        app.role.id,
-        {
-          archived: app.archived !== null,
-          outcome: app.outcome,
-          rating: app.rating,
-          noContact: lastContact?.noContact ?? false,
-          votes: { committee: app.votes.committee, consistory: app.votes.consistory },
-        },
-        now,
-      ).catch(() => [])
-    : [];
-  // Story 8.1 (E08-REQ-08): a Hired application's start date, for the header and ⋯ More → Change start date.
-  const onboardingView = app.outcome === "hired" ? await getOnboarding(actorFromSession(staff), app.id).catch(() => null) : null;
+  // The role read above already ran the same rules over the role's unarchived applications, with the same contact and
+  // vote facts; only when it could not be read are this candidate's reasons read on their own.
+  const reasons = !manages
+    ? []
+    : rolePage
+      ? app.archived !== null
+        ? []
+        : (rolePage.needsYou[app.id] ?? [])
+      : await getApplicationNeedsYou(
+          actorFromSession(staff),
+          app.id,
+          app.role.id,
+          {
+            archived: app.archived !== null,
+            outcome: app.outcome,
+            rating: app.rating,
+            noContact: lastContact?.noContact ?? false,
+            votes: { committee: app.votes.committee, consistory: app.votes.consistory },
+          },
+          now,
+        ).catch(() => []);
   const startDate = onboardingView?.startDate ?? null;
   const stageText = stageLabelText(app.stage);
   const candidate = { applicationId: app.id, name: app.person.name, firstName: first, stageText };
@@ -139,29 +153,23 @@ export default async function CandidateProfilePage({
   // role query the role page uses, so it carries the same permission check and access event.
   const listParams = { chip: one(search.chip), sort: one(search.sort), dir: one(search.dir) };
   let pager: { position: number; total: number; ids: { previous: string | null; next: string | null }; carried: typeof listParams } | null = null;
-  try {
-    const rolePage = await getRole(actorFromSession(staff), app.role.id, now);
-    if (rolePage) {
-      const endedRole = rolePage.role.status === "filled" || rolePage.role.status === "closed";
-      for (const carried of [listParams, {}] as (typeof listParams)[]) {
-        const list = listFor(rolePage, endedRole, carried);
-        const rows = list.rows;
-        const at = rows.findIndex((r) => r.id === app.id);
-        if (at >= 0) {
-          // Carry what the list resolved to (an unknown choice or sort in the address falls back to the defaults).
-          const resolved = {
-            chip: list.chip.key !== list.defaultChip ? list.chip.key : undefined,
-            sort: list.sort !== "stage" ? list.sort : undefined,
-            dir: list.desc ? "desc" : undefined,
-          };
-          pager = { position: at + 1, total: rows.length, ids: { previous: rows[at - 1]?.id ?? null, next: rows[at + 1]?.id ?? null }, carried: resolved };
-          break;
-        }
+  if (rolePage) {
+    const endedRole = rolePage.role.status === "filled" || rolePage.role.status === "closed";
+    for (const carried of [listParams, {}] as (typeof listParams)[]) {
+      const list = listFor(rolePage, endedRole, carried);
+      const rows = list.rows;
+      const at = rows.findIndex((r) => r.id === app.id);
+      if (at >= 0) {
+        // Carry what the list resolved to (an unknown choice or sort in the address falls back to the defaults).
+        const resolved = {
+          chip: list.chip.key !== list.defaultChip ? list.chip.key : undefined,
+          sort: list.sort !== "stage" ? list.sort : undefined,
+          dir: list.desc ? "desc" : undefined,
+        };
+        pager = { position: at + 1, total: rows.length, ids: { previous: rows[at - 1]?.id ?? null, next: rows[at + 1]?.id ?? null }, carried: resolved };
+        break;
       }
     }
-  } catch (error) {
-    if (!isAccessRefused(error)) console.error("profile pager failed", errorFields(error));
-    pager = null;
   }
   // A link inside the profile that stays on this candidate keeps the list the user came from (chip, sort, dir).
   const tabHref = (target: string, extra: Record<string, string> = {}) => {
