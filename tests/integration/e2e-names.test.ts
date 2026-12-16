@@ -11,8 +11,11 @@ const specs = readdirSync(dir).filter((f) => f.endsWith(".spec.ts"));
 
 function names(source: string): Set<string> {
   const found = new Set<string>();
+  // Top-level `const ROLE = "..."` style constants that name a role.
+  for (const m of source.matchAll(/^const [A-Z_]*ROLE[A-Z_]* = "([^"$]+)"/gm)) found.add(`title:${m[1]}`);
   for (const m of source.matchAll(/\w*[Rr]ole\w*\(\s*\w+\s*,\s*"([^"$]+)"/g)) found.add(`title:${m[1]}`);
-  for (const m of source.matchAll(/getByLabel\("(?:Role title|Title)"[^)]*\)\.fill\("([^"$]+)"\)/g)) found.add(`title:${m[1]}`);
+  // A new-role dialog's Title field (other "Title" fields belong to steps and tasks).
+  for (const m of source.matchAll(/[^\n]*[Rr]ole[^\n]*getByLabel\("(?:Role title|Title)"[^)]*\)\.fill\("([^"$]+)"\)/g)) found.add(`title:${m[1]}`);
   for (const m of source.matchAll(/getByLabel\("(?:Full name|Display name)"[^)]*\)\.fill\("([^"$]+)"\)/g)) found.add(`user:${m[1]}`);
   return found;
 }
@@ -20,7 +23,7 @@ function names(source: string): Set<string> {
 describe("e2e specs", () => {
   it("find role titles and user names (so the scan below is not silently empty)", () => {
     const all = specs.flatMap((f) => [...names(readFileSync(path.join(dir, f), "utf8"))]);
-    expect(all.length).toBeGreaterThan(10);
+    expect(all.length).toBeGreaterThan(25);
   });
 
   it("do not share a role title or a user name", () => {

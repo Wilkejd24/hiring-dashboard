@@ -395,8 +395,8 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
  * with a menu and a search button; laptops keep inline navigation and a name menu.
  */
 test("compact header: one row under 760px, menu and search buttons, Escape closes, laptop keeps inline nav", async ({ browser }) => {
-  // The sign-in retries a rate-limited link open every 5 seconds for up to 2.5 minutes, so it needs more than the 30 second default.
-  test.setTimeout(240_000);
+  // The sign-in retries a rate-limited link open every 5 seconds for up to 2.5 minutes, twice here, so it needs more than the 30 second default.
+  test.setTimeout(420_000);
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   await signIn(page, E2E_ADMIN_EMAIL);

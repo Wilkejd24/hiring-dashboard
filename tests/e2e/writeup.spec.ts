@@ -18,7 +18,7 @@ const HM_EMAIL = "wendy.writer@example.org";
 const HM_NAME = "Wendy Writer";
 const CHAD_EMAIL = "rhea.reader@example.org";
 const CHAD_NAME = "Rhea Reader";
-const ROLE = "Children's Director";
+const ROLE = "Writeup Children's Director";
 const CANDIDATE = "Sam Rivera";
 
 type Captured = { to: string; text: string };

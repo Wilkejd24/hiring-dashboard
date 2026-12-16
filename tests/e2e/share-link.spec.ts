@@ -15,7 +15,7 @@ import { showAllSections } from "./profile-tabs";
 
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
 const HM_EMAIL = "shari.sharer@example.org";
-const ROLE = "Worship Director";
+const ROLE = "Share Worship Director";
 const DEAD = "This link no longer works. Ask the hiring manager for a new one.";
 const pdf = (text: string) => Buffer.from(`%PDF-1.4\n% ${text}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
 
