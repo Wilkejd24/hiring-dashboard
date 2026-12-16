@@ -11,6 +11,7 @@ import { recordResultsTx } from "./assessment-results";
 import type { CheckedAssessment } from "./assessments";
 import { attachResultFilesTx, openOnApplyTx, publicStepsOf, saveFormAnswersTx, type PublicStep, type StoredResultFile } from "./steps";
 import * as schema from "./schema";
+import { sourceLabel } from "./sources";
 
 export * from "./intake-form";
 
@@ -291,7 +292,7 @@ export async function submitApplicationTx(
   const added = await addCandidateTx(
     tx,
     roleId,
-    { name: input.name, email: input.email, phone: input.phone, source: null },
+    { name: input.name, email: input.email, phone: input.phone, source: sourceLabel(input.source) },
     { origin: "applied", actorUserId: null, allowSamePerson: true },
   );
   if (!added) return null;

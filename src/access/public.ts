@@ -192,6 +192,7 @@ async function validate(
     name: request.fields[INTAKE_FIELDS.name] ?? "",
     email: request.fields[INTAKE_FIELDS.email] ?? "",
     phone: request.fields[INTAKE_FIELDS.phone],
+    source: request.fields[INTAKE_FIELDS.source],
   });
   if (!parsed.success) {
     for (const issue of parsed.error.issues) fields[String(issue.path[0] ?? "form")] ??= issue.message;
