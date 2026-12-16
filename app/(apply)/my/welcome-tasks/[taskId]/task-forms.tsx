@@ -1,5 +1,7 @@
 "use client";
 
+import { PhoneInput } from "@/app/ui/contact-inputs";
+import { formatPhone } from "@/src/core/phone";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
@@ -174,7 +176,8 @@ const empty: NewHireDetails = {
 
 export function DetailsForm({ taskId, done, canCorrect, initial }: { taskId: string; done: boolean; canCorrect: boolean; initial: NewHireDetails | null }) {
   const { fields, error, pending, saved, send } = usePost(taskId);
-  const [v, setV] = useState<NewHireDetails>(initial ?? empty);
+  const [v, setV] = useState<NewHireDetails>(initial ? { ...initial, emergency: { ...initial.emergency, phone: formatPhone(initial.emergency.phone) } } : empty);
+  const [blurred, setBlurred] = useState<Record<string, string | null>>({});
   if (!canCorrect) return <Done>The time to give or change these details has passed. Ask the church if something needs to change.</Done>;
   const set = (path: string, value: string) =>
     setV((cur) => {
@@ -197,20 +200,36 @@ export function DetailsForm({ taskId, done, canCorrect, initial }: { taskId: str
           {label}
           {opts.optional ? <span className="font-normal text-text-muted"> (optional)</span> : null}
         </label>
-        <input
-          id={id}
-          name={path}
-          type={opts.type ?? "text"}
-          inputMode={opts.inputMode}
-          autoComplete={opts.autoComplete}
-          value={value}
-          onChange={(e) => set(path, e.target.value)}
-          className={`${inputClass} mt-1`}
-          aria-invalid={fields[path] ? true : undefined}
-          aria-describedby={fields[path] ? `${id}-error` : undefined}
-          data-testid={id}
-        />
-        <FieldError id={`${id}-error`} message={fields[path]} />
+        {opts.type === "tel" ? (
+          <PhoneInput
+            id={id}
+            name={path}
+            autoComplete={opts.autoComplete}
+            required
+            value={value}
+            onValueChange={(next) => set(path, next)}
+            onCheck={(message) => setBlurred((b) => ({ ...b, [path]: message }))}
+            className={`${inputClass} mt-1`}
+            aria-invalid={fields[path] || blurred[path] ? true : undefined}
+            aria-describedby={fields[path] || blurred[path] ? `${id}-error` : undefined}
+            data-testid={id}
+          />
+        ) : (
+          <input
+            id={id}
+            name={path}
+            type={opts.type ?? "text"}
+            inputMode={opts.inputMode}
+            autoComplete={opts.autoComplete}
+            value={value}
+            onChange={(e) => set(path, e.target.value)}
+            className={`${inputClass} mt-1`}
+            aria-invalid={fields[path] ? true : undefined}
+            aria-describedby={fields[path] ? `${id}-error` : undefined}
+            data-testid={id}
+          />
+        )}
+        <FieldError id={`${id}-error`} message={fields[path] ?? blurred[path] ?? undefined} />
       </div>
     );
   };

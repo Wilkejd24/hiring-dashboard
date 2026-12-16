@@ -1,10 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { EmailInput } from "@/app/ui/contact-inputs";
 import { requestSignInLinkAction, type SignInFormState } from "@/src/identity/actions";
 
 export function SignInForm({ next = "/" }: { next?: string }) {
   const [state, formAction, pending] = useActionState<SignInFormState, FormData>(requestSignInLinkAction, {});
+  const [blurred, setBlurred] = useState<string | null>(null);
+  const error = blurred ?? state.error;
 
   return (
     <form action={formAction} className="flex flex-col gap-4" noValidate>
@@ -12,19 +15,18 @@ export function SignInForm({ next = "/" }: { next?: string }) {
       <label htmlFor="email" className="eyebrow">
         Church email address
       </label>
-      <input
+      <EmailInput
         id="email"
         name="email"
-        type="email"
-        autoComplete="email"
         required
-        aria-describedby={state.error ? "email-error" : undefined}
-        aria-invalid={state.error ? true : undefined}
+        onCheck={setBlurred}
+        aria-describedby={error ? "email-error" : undefined}
+        aria-invalid={error ? true : undefined}
         className="block min-h-11 w-full rounded-(--radius) border border-border bg-surface px-3 py-2 text-base text-text placeholder:text-text-muted hover:border-border-strong focus:border-brand aria-[invalid=true]:border-danger-solid"
       />
-      {state.error ? (
+      {error ? (
         <p id="email-error" className="text-sm font-semibold text-danger-text" role="alert">
-          {state.error}
+          {error}
         </p>
       ) : null}
       <button

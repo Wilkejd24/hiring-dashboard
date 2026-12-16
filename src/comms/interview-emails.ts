@@ -1,3 +1,4 @@
+import { formatPhone } from "@/src/core/phone";
 import { formatChurchWhen } from "@/src/hiring/slots";
 import { CHURCH_NAME, renderAutoEmail, type AutoEmailKey, type AutoValues } from "./automatic-emails";
 
@@ -35,7 +36,7 @@ export function interviewSummary(f: Pick<InterviewFacts, "title" | "candidateNam
 /** A phone interview's place: the number as "We'll call you at <number>". Older free-text places show as typed. */
 export function phoneLine(place: string | null): string {
   const text = (place ?? "").trim();
-  return /^[+(\d]/.test(text) ? `We'll call you at ${text}` : text;
+  return /^[+(\d]/.test(text) ? `We'll call you at ${formatPhone(text)}` : text;
 }
 
 /** Where the interview is, in one line. A Meet interview without its link yet says the invite carries it. */
@@ -96,7 +97,7 @@ function whenParts(at: Date): { date: string; time: string } {
 function placeValues(f: Pick<InterviewFacts, "placeKind" | "place" | "meetUrl">): AutoValues {
   return {
     location: placeLine(f),
-    phone: f.placeKind === "phone" ? (f.place ?? "") : "",
+    phone: f.placeKind === "phone" ? formatPhone(f.place) : "",
     video_link: f.placeKind === "video" ? (f.place ?? "") : "",
     meet_link: f.placeKind === "meet" ? (f.meetUrl ?? "") : "",
     address: f.placeKind === "in_person" ? (f.place ?? "") : "",

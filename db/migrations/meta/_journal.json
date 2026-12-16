@@ -337,6 +337,13 @@
       "when": 1798100000000,
       "tag": "0055_automatic_email_template",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1798200000000,
+      "tag": "0056_normalize_contact",
+      "breakpoints": true
     }
   ]
 }

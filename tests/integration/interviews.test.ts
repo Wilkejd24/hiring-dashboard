@@ -279,7 +279,7 @@ describe("interview types (story 14.2)", () => {
   });
 
   it.each([
-    ["phone", "Phone", "We'll call you"],
+    ["phone", "Phone", "(630) 555-0142"],
     ["in_person", "In person", "Fellowship hall"],
   ])("a %s interview stores the label %s", async (typeId, typeName, place) => {
     const { hm, sam } = await world();
@@ -315,9 +315,9 @@ describe("where it happens", () => {
     const result = await bookInterview(hm, sam, form({ typeId: "phone", placeKind: "phone", place: "630-555-0142" }));
     expect(result.ok, JSON.stringify(result)).toBe(true);
     await flush();
-    expect((await emails())[0].text).toContain("We'll call you at 630-555-0142");
+    expect((await emails())[0].text).toContain("We'll call you at (630) 555-0142");
     const event = (await readFakeState()).calls.find((c) => c.method === "POST" && c.path.endsWith("/events"))!;
-    expect((event.body as { location?: string }).location).toBe("We'll call you at 630-555-0142");
+    expect((event.body as { location?: string }).location).toBe("We'll call you at (630) 555-0142");
   });
 
   it("an in-person interview needs an address", async () => {
@@ -375,7 +375,7 @@ describe("book, `.ics` path (E14-REQ-16)", () => {
 
   it("a staff send failing is counted and logged by interview id only; the booking stands", async () => {
     const { hm, pat, sam } = await world({ connected: false });
-    expect((await bookInterview(hm, sam, form({ placeKind: "phone", place: "Call Sam at 555-0100", interviewerIds: [pat.id] }))).ok).toBe(true);
+    expect((await bookInterview(hm, sam, form({ placeKind: "phone", place: "(630) 555-0100", interviewerIds: [pat.id] }))).ok).toBe(true);
     process.env.EMAIL_TRANSPORT = "resend-missing-key";
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     await flush();
@@ -438,7 +438,7 @@ describe("validation and permissions (E14-REQ-11, 13)", () => {
 
   it("an application with an outcome, an archived candidate and a candidate with no email can't be booked", async () => {
     const { hm, sam, role: r } = await world({ connected: false });
-    const noEmail = await addCandidateOk(hm, r.id, { name: "Dana NoEmail", phone: "555-0101" });
+    const noEmail = await addCandidateOk(hm, r.id, { name: "Dana NoEmail", phone: "(630) 555-0101" });
     expect(await bookInterview(hm, noEmail, form({ mode: "ics", placeKind: "in_person", place: "Hall" }))).toMatchObject({ ok: false, error: { code: "no_email" } });
     await getDb().update(application).set({ outcome: "declined", outcomeReason: "No fit", decidedAt: new Date() }).where(eq(application.id, sam));
     expect(await bookInterview(hm, sam, form({ mode: "ics", placeKind: "in_person", place: "Hall" }))).toMatchObject({ ok: false, error: { code: "closed" } });

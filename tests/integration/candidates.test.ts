@@ -34,7 +34,7 @@ describe("candidates", () => {
     const [v1] = await getDb().select().from(roleSetupVersion).where(eq(roleSetupVersion.roleId, r.id));
     expect(app).toMatchObject({ origin: "added", source: "Referral", setupVersionId: v1.id, stageId: v1.definition.stages[0].id, outcome: null, createdBy: hm.userId });
     const [p] = await getDb().select().from(person).where(eq(person.id, app.personId));
-    expect(p).toMatchObject({ name: "Sam Rivera", email: "sam.rivera@example.org", phone: "(616) 555-0142" });
+    expect(p).toMatchObject({ name: "Sam Rivera", email: "sam.rivera@example.org", phone: "+16165550142" });
     expect(await getDb().select().from(applicationHistory).where(eq(applicationHistory.applicationId, id))).toEqual([
       expect.objectContaining({ kind: "added", actorUserId: hm.userId, toValue: v1.definition.stages[0].id, reason: null }),
     ]);
@@ -166,13 +166,13 @@ describe("candidates", () => {
     const ana = await addCandidateOk(hm, r.id, { name: "Ana Cruz", email: "ana@example.org" });
     const jordan = await addCandidateOk(hm, r.id, { name: "Jordan Park", source: "Walk-in" });
 
-    const saved = await updateApplicant(hm, jordan, { name: "Jordan A. Park", phone: "555-0100", source: "Walk-in" });
+    const saved = await updateApplicant(hm, jordan, { name: "Jordan A. Park", phone: "(616) 555-0100", source: "Walk-in" });
     expect(saved).toMatchObject({ ok: true, data: { changed: true } });
     const [updated] = (await auditEvents()).filter((e) => e.action === "applicant.updated");
     const personId = (await getApplication(hm, jordan))!.person.id;
     expect(updated).toMatchObject({ recordType: "person", recordId: personId, details: { applicationId: jordan, fields: ["name", "phone"] } });
 
-    const conflict = await updateApplicant(hm, jordan, { name: "Jordan A. Park", email: " ANA@example.org ", phone: "555-0100", source: "Walk-in" });
+    const conflict = await updateApplicant(hm, jordan, { name: "Jordan A. Park", email: " ANA@example.org ", phone: "(616) 555-0100", source: "Walk-in" });
     const anaPerson = (await getApplication(hm, ana))!.person.id;
     expect(conflict).toEqual({
       ok: false,
@@ -186,7 +186,7 @@ describe("candidates", () => {
     expect((await getApplication(hm, jordan))!.person.email).toBeNull();
 
     // No change: no event.
-    await updateApplicant(hm, jordan, { name: "Jordan A. Park", phone: "555-0100", source: "Walk-in" });
+    await updateApplicant(hm, jordan, { name: "Jordan A. Park", phone: "(616) 555-0100", source: "Walk-in" });
     expect((await auditEvents()).filter((e) => e.action === "applicant.updated")).toHaveLength(1);
     // Keeping one's own email (any case) is not a conflict.
     expect(await updateApplicant(hm, ana, { name: "Ana Cruz", email: "ANA@example.org" })).toMatchObject({ ok: true });
@@ -217,7 +217,7 @@ describe("candidates", () => {
     const { admin } = await people();
     const r = await openRole(admin);
     const id = await addCandidateOk(admin, r.id, SAM);
-    expect(await updateApplicant(admin, id, { ...SAM, phone: "555" })).toMatchObject({ ok: true });
+    expect(await updateApplicant(admin, id, { ...SAM, phone: "(616) 555-0199" })).toMatchObject({ ok: true });
     expect(await getApplication(admin, id)).not.toBeNull();
     expect((await auditEvents()).every((e) => e.outcome === "allowed")).toBe(true);
   });
@@ -247,11 +247,11 @@ describe("candidates", () => {
     const { hm, interviewer } = await people();
     const leader = await openRole(hm, "Worship Leader");
     const pastor = await openRole(hm, "Youth Pastor");
-    const first = await addCandidateOk(hm, leader.id, { ...SAM, phone: "555-0142" });
+    const first = await addCandidateOk(hm, leader.id, { ...SAM, phone: "(616) 555-0142" });
     await addCandidate(hm, pastor.id, SAM); // same_person notice
     const second = await addCandidateOk(hm, pastor.id, SAM);
     await addCandidate(hm, pastor.id, SAM); // duplicate
-    await updateApplicant(hm, second, { name: "Sam Q. Rivera", email: "sam.q@example.org", phone: "555-9999", source: "Church website" });
+    await updateApplicant(hm, second, { name: "Sam Q. Rivera", email: "sam.q@example.org", phone: "(616) 555-9999", source: "Church website" });
     await getApplication(interviewer, first);
     await getRole(interviewer, pastor.id);
     await addCandidate(interviewer, pastor.id, { name: "Refused Person" });

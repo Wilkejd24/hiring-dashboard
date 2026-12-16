@@ -40,7 +40,7 @@ const SOURCES = ["Indeed", "Church website", "Referral", ""];
 /** 38 rows: Sam Rivera, Victoria Perri-Buechner, then 36 generated people. */
 export function driveCandidates(): DriveCandidate[] {
   const rows: DriveCandidate[] = [
-    { first: "Sam", last: "Rivera", email: "Sam.Rivera@Example.net", phone: "555-0101", source: "Referral", stage: "First interview", outcome: "", date: "", sort: "Advance" },
+    { first: "Sam", last: "Rivera", email: "Sam.Rivera@Example.net", phone: "(616) 555-0101", source: "Referral", stage: "First interview", outcome: "", date: "", sort: "Advance" },
     { first: "Victoria", last: "Perri-Buechner", email: "conversation-7f3a9c1e@indeedemail.com", phone: "", source: "Indeed", stage: "Questionnaire received", outcome: "", date: "", sort: "Maybe" },
   ];
   for (let i = 0; i < 36; i += 1) {
@@ -52,7 +52,7 @@ export function driveCandidates(): DriveCandidate[] {
       last,
       // Blank emails, Indeed relay addresses and plain ones.
       email: i % 5 === 0 ? "" : i % 3 === 0 ? `conversation-${(0x1000 + i).toString(16)}aa${i}@indeedemail.com` : `${first}.${last}@example.org`.toLowerCase(),
-      phone: i % 4 === 0 ? `555-01${String(10 + i).padStart(2, "0")}` : "",
+      phone: i % 4 === 0 ? `(616) 555-01${String(10 + i).padStart(2, "0")}` : "",
       source: SOURCES[i % SOURCES.length],
       stage: declined ? "Closed" : STAGES[i % (STAGES.length - 1)],
       outcome: declined ? "Declined" : "",

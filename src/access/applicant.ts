@@ -1,6 +1,6 @@
+import { emailSchema as emailAddressSchema } from "@/src/core/email";
 import { locationText } from "@/src/comms/interview-emails";
 import { and, asc, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm";
-import * as z from "zod";
 import { recordAuditEvent } from "@/src/core/audit";
 import { NotPermittedError } from "@/src/core/errors";
 import { auditEvent, user } from "@/src/core/schema";
@@ -512,7 +512,7 @@ export const linkAgainRefusals = ["honeypot", "rate_ip", "rate_email"] as const;
 
 export type LinkAgainAnswer = { status: 200 | 400; body: { ok: true; message: string } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } } };
 
-const emailSchema = z.string().trim().max(254).pipe(z.email());
+const emailSchema = emailAddressSchema;
 
 const sameAnswer = (): LinkAgainAnswer => ({ status: 200, body: { ok: true, message: LINK_AGAIN_CONFIRMATION } });
 

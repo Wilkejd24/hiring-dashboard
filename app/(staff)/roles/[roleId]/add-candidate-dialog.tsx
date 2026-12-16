@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { acceptsByName, DOCUMENT_ACCEPT } from "@/src/core/document-types";
 import { addCandidateAction, type AddCandidateState } from "../actions";
+import { EmailInput, PhoneInput } from "@/app/ui/contact-inputs";
 import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton } from "../ui";
 
 /**
@@ -27,6 +28,8 @@ export function AddCandidateButton({ roleId, roleTitle }: { roleId: string; role
 function AddCandidateForm({ roleId, onCancel }: { roleId: string; onCancel: () => void }) {
   const [state, formAction, pending] = useActionState<AddCandidateState, FormData>(addCandidateAction, null);
   const [emailEdited, setEmailEdited] = useState(false);
+  // Email and phone are checked on blur; the server checks again on submit.
+  const [blurred, setBlurred] = useState<Record<string, string | null>>({});
   // Controlled, so the typed text survives the Same person round trip and errors (E02-UX-99).
   const [values, setValues] = useState<Record<string, string>>({ name: "", email: "", phone: "", source: "" });
   // The browser's pre-check of the resume (E02-REQ-20): refused without uploading; the server checks again.
@@ -36,29 +39,31 @@ function AddCandidateForm({ roleId, onCancel }: { roleId: string; onCancel: () =
   const samePerson = state?.ok && !emailEdited ? state.data.samePerson : null;
   const { resume: serverResume, ...serverFields } = state && !state.ok ? (state.error.fields ?? {}) : {};
   if (serverResume && !resumeChanged) serverFields.resume = serverResume;
-  const fields: Record<string, string | undefined> = { ...serverFields, ...(resumeError ? { resume: resumeError } : {}) };
+  const fields: Record<string, string | undefined> = { ...(blurred.email ? { email: blurred.email } : {}), ...(blurred.phone ? { phone: blurred.phone } : {}), ...serverFields, ...(resumeError ? { resume: resumeError } : {}) };
   const formError = state && !state.ok && !state.error.fields ? state.error.message : null;
   const field = (name: string, label: string, opts: { type?: string; hint?: string; required?: boolean; list?: string } = {}) => (
     <>
       <label htmlFor={`add-${name}`} className="mt-3 mb-1 block text-sm font-semibold">
         {label} {opts.required ? <span className="font-normal text-text-muted">(required)</span> : null}
       </label>
-      <input
-        id={`add-${name}`}
-        name={name}
-        type={opts.type ?? "text"}
-        list={opts.list}
-        autoComplete="off"
-        value={values[name]}
-        onChange={(e) => {
-          const value = e.target.value;
+      {(() => {
+        const shared = {
+          id: `add-${name}`,
+          name,
+          value: values[name],
+          "aria-invalid": fields[name] ? (true as const) : undefined,
+          "aria-describedby": [opts.hint ? `add-${name}-hint` : "", fields[name] ? `add-${name}-error` : ""].filter(Boolean).join(" ") || undefined,
+          className: inputClass,
+        };
+        const set = (value: string) => {
           setValues((v) => ({ ...v, [name]: value }));
           if (name === "email") setEmailEdited(true);
-        }}
-        aria-invalid={fields[name] ? true : undefined}
-        aria-describedby={[opts.hint ? `add-${name}-hint` : "", fields[name] ? `add-${name}-error` : ""].filter(Boolean).join(" ") || undefined}
-        className={inputClass}
-      />
+        };
+        const check = (message: string | null) => setBlurred((b) => ({ ...b, [name]: message }));
+        if (opts.type === "email") return <EmailInput {...shared} onValueChange={set} onCheck={check} />;
+        if (opts.type === "tel") return <PhoneInput {...shared} onValueChange={set} onCheck={check} />;
+        return <input {...shared} type="text" list={opts.list} autoComplete="off" onChange={(e) => set(e.target.value)} />;
+      })()}
       {opts.hint ? (
         <p id={`add-${name}-hint`} className="mt-1 text-sm text-text-muted">
           {opts.hint}
