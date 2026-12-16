@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { expectHeld, releaseHeldMessages, sendHeldNow } from "./message-hold";
 import { openTab } from "./profile-tabs";
 
 /** Story 5.1 (E05-UJ-1): send a message from the profile, through the capture transport. */
@@ -131,14 +132,17 @@ test("the hiring manager sends an edited templated message; it shows Sent and in
   await dialog.getByLabel("Subject").fill("A quick update");
   await dialog.getByRole("button", { name: "Send", exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expect(hm.getByTestId("saved-message")).toHaveText("Message sent");
+  await expect(hm.getByTestId("saved-message")).toHaveText("Message scheduled: it goes in 5 minutes unless you cancel it");
 
   await openTab(hm, "Activity");
   // E05-REQ-13: on the card with kind, subject, status, sender; full text on request.
   const row = card.getByTestId("message");
   await expect(row).toHaveCount(1);
   await expect(row.getByTestId("message-subject")).toHaveText("A quick update");
-  await expect(row.getByTestId("message-status")).toHaveText("Sent");
+  // Story 9.4: held for 5 minutes with its countdown; nothing has gone out yet; Send now sends it.
+  await expectHeld(row);
+  expect(await emailsTo(CANDIDATE_EMAIL)).toHaveLength(0);
+  await sendHeldNow(row);
   await expect(row).toContainText("Update");
   await expect(row).toContainText(HM_NAME);
   await expect(row.getByTestId("message-body")).toHaveCount(0);
@@ -205,6 +209,9 @@ test("the hiring manager sends an edited templated message; it shows Sent and in
   await openMove.getByRole("button", { name: "Retry" }).click();
   await expect(openMove).toHaveCount(0);
   await expect(hm.getByTestId("profile-outcome")).toHaveText("Declined");
+  // Story 9.4: the retried decision message is held too; the tick sends it, once.
+  expect(await emailsTo("tess.decline@example.org")).toHaveLength(0);
+  await releaseHeldMessages(pool);
   await expect.poll(async () => (await emailsTo("tess.decline@example.org")).length).toBe(1);
 
   await pool.end();
@@ -320,7 +327,20 @@ test("an open candidate with no contact for 15 days is flagged; logging a call c
   await send.getByLabel("Message").fill("Hi Fred, thanks for applying.");
   await send.getByRole("button", { name: "Send", exact: true }).click();
   await expect(send).toBeHidden();
-  await expect(fredCard.getByTestId("message-status")).toHaveText("Sent");
+  // Story 9.4 (E09-REQ-12): Cancel within the hold; it is Cancelled, never sent. Then send it again, and Send now.
+  const cancelledRow = fredCard.getByTestId("message").first();
+  await expectHeld(cancelledRow);
+  await cancelledRow.getByRole("button", { name: "Cancel message" }).click();
+  await expect(cancelledRow.getByTestId("message-status")).toHaveText("Cancelled");
+  await expect(cancelledRow.getByTestId("message-cancelled")).toHaveText(`Cancelled by ${HM_NAME}. It was never sent.`);
+  await expect(cancelledRow.getByRole("button", { name: "Send now" })).toHaveCount(0);
+  await hm.getByRole("button", { name: "Message", exact: true }).click();
+  await send.getByLabel("Subject").fill("Thanks for applying");
+  await send.getByLabel("Message").fill("Hi Fred, thanks for applying.");
+  await send.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(send).toBeHidden();
+  await sendHeldNow(fredCard.getByTestId("message").first());
+  expect(await emailsTo("fred.fresh.e2e@example.org")).toHaveLength(1);
   await fredCard.getByRole("button", { name: "Log contact" }).click();
   await dialog.getByLabel("Date").fill(yesterdayIso);
   await dialog.getByRole("button", { name: "Log contact" }).click();

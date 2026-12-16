@@ -20,10 +20,11 @@
   // Private document bucket (AD-6, AD-16): no public access, no r2.dev URL, no custom domain.
   // The app reaches it only through src/platform/files.ts and serves files by 5-minute /files/<token> links.
   "r2_buckets": [{ "binding": "DOCUMENTS", "bucket_name": "hiring-dashboard-documents" }],
-  // Story 2.5's text sweep (worker.ts `scheduled`). Environments do not inherit triggers, so production
+  // The one-minute tick (worker.ts TICK_CRON): releases messages whose 5-minute undo window ended (story 9.4) and,
+  // every 15th minute, runs story 2.5's text sweep. Environments do not inherit triggers, so production
   // declares its own (Epic 2 retro F-R3); env.preview keeps its copy below. "17 8 * * *" is story 6.7's
   // daily purge (worker.ts PURGE_CRON); keep both lists the same.
-  "triggers": { "crons": ["*/15 * * * *", "17 8 * * *"] },
+  "triggers": { "crons": ["* * * * *", "17 8 * * *"] },
   "env": {
     "preview": {
       "name": "hiring-dashboard-preview",
@@ -35,9 +36,10 @@
         }
       ],
       "r2_buckets": [{ "binding": "DOCUMENTS", "bucket_name": "hiring-dashboard-documents-preview" }],
-      // Story 2.5: the text sweep (worker.ts `scheduled`) retries text extraction and reads the backfill.
+      // Story 9.4: the one-minute tick releases held messages. Story 2.5: every 15th minute it also runs the text
+      // sweep (worker.ts `scheduled`), which retries text extraction and reads the backfill.
       // Story 6.7: the daily purge (worker.ts PURGE_CRON).
-      "triggers": { "crons": ["*/15 * * * *", "17 8 * * *"] }
+      "triggers": { "crons": ["* * * * *", "17 8 * * *"] }
     }
   }
 }

@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { releaseHeldMessages, sendHeldNow } from "./message-hold";
 import { openTab } from "./profile-tabs";
 import { recordHireDialog } from "./hired-dialog";
 
@@ -142,7 +143,7 @@ test("decline prompts a decision message; after close-out the readout counts who
   await expect(decline).toBeHidden();
   await expect(hm.getByTestId("decision-prompt")).toBeHidden();
   await openTab(hm, "Activity");
-  await expect(hm.getByTestId("message-status")).toHaveText("Sent");
+  await sendHeldNow(hm.getByTestId("message"));
   await expect(hm.getByTestId("history-entry").filter({ hasText: "declined Dee" })).toHaveCount(1);
 
   // E07-REQ-54: no email address: no choice, and the line says to log a contact.
@@ -220,9 +221,25 @@ test("decline prompts a decision message; after close-out the readout counts who
   // E05-REQ-37: each recipient's result.
   const results = hm.getByTestId("decision-result");
   await expect(results).toHaveCount(3);
-  await expect(results.nth(0).getByTestId("decision-result-status")).toHaveText("Sent");
+  // Story 9.4 (E09-REQ-16): held for 5 minutes; nothing is sent yet; one Cancel all for the batch.
+  await expect(results.nth(0).getByTestId("decision-result-status")).toHaveText("Scheduled: goes in 5 minutes");
   await expect(results.nth(1).getByTestId("decision-result-status")).toHaveText("Skipped: No email address");
   await expect(results.nth(2).getByTestId("decision-result-status")).toHaveText("Not selected");
+  await expect(hm.getByTestId("decision-held")).toContainText(/These messages go in \d+:\d\d/);
+  expect(await emailsTo("ana.lopez.e2e@example.org")).toHaveLength(0);
+  // Cancel all stops it; the screen lists Ana again, and her second try is released by the tick.
+  await hm.getByRole("button", { name: "Cancel all" }).click();
+  await expect(hm.getByTestId("decision-cancelled")).toHaveText("1 message cancelled.");
+  // Other specs may leave held messages of their own; the tick releases them too, so check Ana's mail, not the counts.
+  await releaseHeldMessages(pool);
+  expect(await emailsTo("ana.lopez.e2e@example.org")).toHaveLength(0);
+  await hm.goto(`${roleUrl}/decisions`);
+  await expect(hm.getByRole("radio", { name: "Declined (3)" })).toBeChecked();
+  await hm.getByLabel("Message", { exact: true }).fill(original + "\n\nP.S. Thank you, {first name}.");
+  await rows.nth(2).getByRole("checkbox").uncheck();
+  await hm.getByRole("button", { name: "Send to 1" }).click();
+  await expect(results.nth(0).getByTestId("decision-result-status")).toHaveText("Scheduled: goes in 5 minutes");
+  await releaseHeldMessages(pool);
   const [mail] = await emailsTo("ana.lopez.e2e@example.org");
   expect(mail.subject).toBe(`Your application for ${ROLE}`);
   expect(mail.text).toMatch(/^Hi Ana,\n/);
@@ -237,7 +254,8 @@ test("decline prompts a decision message; after close-out the readout counts who
   await expect(rows).toHaveCount(1);
   await expect(rows.nth(0)).toContainText("Cal Price");
   await hm.getByRole("button", { name: "Send to 1" }).click();
-  await expect(results.nth(0).getByTestId("decision-result-status")).toHaveText("Sent");
+  await expect(results.nth(0).getByTestId("decision-result-status")).toHaveText("Scheduled: goes in 5 minutes");
+  await releaseHeldMessages(pool);
   const [welcome] = await emailsTo("cal.price.e2e@example.org");
   expect(welcome.subject).toBe("Welcome to Christ Community Church");
 

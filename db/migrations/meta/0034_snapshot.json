@@ -1,6 +1,6 @@
 {
-  "id": "b25b48f3-3bd7-4278-b293-b5e2eade58e1",
-  "prevId": "e2517553-40ff-4f03-8c2a-b793b30dde44",
+  "id": "479390af-7fe2-489e-8756-b3c5b86ceafb",
+  "prevId": "fca0640e-aeb6-4130-aaf9-c55ed9e7c715",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4662,6 +4662,30 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "send_after": {
+          "name": "send_after",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "batch_id": {
+          "name": "batch_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancelled_by": {
+          "name": "cancelled_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancel_reason": {
+          "name": "cancel_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -4682,6 +4706,38 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "message_send_after_idx": {
+          "name": "message_send_after_idx",
+          "columns": [
+            {
+              "expression": "send_after",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"message\".\"send_after\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "message_batch_idx": {
+          "name": "message_batch_idx",
+          "columns": [
+            {
+              "expression": "batch_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"message\".\"batch_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -4726,12 +4782,37 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "message_cancelled_by_user_id_fk": {
+          "name": "message_cancelled_by_user_id_fk",
+          "tableFrom": "message",
+          "tableTo": "user",
+          "columnsFrom": [
+            "cancelled_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
+        "message_send_after_when_scheduled": {
+          "name": "message_send_after_when_scheduled",
+          "value": "(\"message\".\"status\"::text = 'scheduled') = (\"message\".\"send_after\" is not null)"
+        },
+        "message_cancel_when_cancelled": {
+          "name": "message_cancel_when_cancelled",
+          "value": "(\"message\".\"status\"::text = 'cancelled') = (\"message\".\"cancel_reason\" is not null)"
+        },
+        "message_cancel_reason_allowed": {
+          "name": "message_cancel_reason_allowed",
+          "value": "\"message\".\"cancel_reason\" is null or \"message\".\"cancel_reason\" in ('sender', 'archived', 'no_decision', 'decision_changed')"
+        },
         "message_sent_at_when_sent": {
           "name": "message_sent_at_when_sent",
           "value": "(\"message\".\"status\" = 'sent') = (\"message\".\"sent_at\" is not null)"
@@ -5029,7 +5110,9 @@
       "values": [
         "sending",
         "sent",
-        "failed"
+        "failed",
+        "scheduled",
+        "cancelled"
       ]
     }
   },

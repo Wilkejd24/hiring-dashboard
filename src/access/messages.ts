@@ -1,9 +1,15 @@
+import { v7 as uuidv7 } from "uuid";
 import { recordAuditEvent } from "@/src/core/audit";
 import { fieldErrors, isUniqueViolation } from "@/src/core/errors";
 import { errorFields } from "@/src/core/log";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import {
+  batchRoleTx,
+  cancelBatchTx,
+  cancelHeldTx,
+  claimDueMessagesTx,
   createMessageTx,
+  CANCELLED_MESSAGE,
   deliverMessage,
   draftMessageTx,
   listMessagesTx,
@@ -11,13 +17,19 @@ import {
   messageIdSchema,
   messageSchema,
   prepareRetryTx,
+  sendNowTx,
   settleMessageTx,
+  ALREADY_SENT_MESSAGE,
+  HELD_CHANGED_MESSAGE,
   MESSAGE_NOT_FOUND,
+  SENDING_NOW_MESSAGE,
   TEMPLATE_NOT_FOUND,
   type AlreadyRecorded,
   type MessageDraft,
   type MessageItem,
+  type HeldCancelled,
   type OutgoingMessage,
+  type ReleasedMessage,
   type RetryPrepared,
   type SettledMessage,
   type TemplateOption,
@@ -73,7 +85,7 @@ import { roleIdSchema } from "@/src/hiring/roles";
 import { getDb } from "@/src/platform/db";
 import { APPLICATION_NOT_FOUND } from "./candidates";
 import { assertNotArchivedTx } from "@/src/hiring/archive";
-import { AccessRefusedError, assertAccess, withAccess, type Actor, type Tx } from "./index";
+import { AccessRefusedError, assertAccess, COMMS_ACTOR, recordSystemEvent, withAccess, type Actor, type Tx } from "./index";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
 
 /**
@@ -101,7 +113,8 @@ export {
 } from "@/src/comms/messages";
 
 
-export type MessageSent = { messageId: string; status: MessageStatus };
+/** `sendAfter`: story 9.4 (E09-REQ-11), when a Scheduled message goes out; null for every other status. */
+export type MessageSent = { messageId: string; status: MessageStatus; sendAfter?: Date | null };
 
 /**
  * The active templates for the Send message dialog. Templates are church
@@ -148,7 +161,7 @@ export async function draftMessage(actor: Actor | null, applicationId: string, t
 }
 
 /** AD-25 steps 2 and 3: sends outside any transaction, then settles in its own transaction. */
-async function deliverAndSettle(
+export async function deliverAndSettle(
   message: OutgoingMessage,
   record: (tx: Tx, settled: SettledMessage) => Promise<void>,
   historyActorUserId: string | null,
@@ -218,7 +231,7 @@ export async function sendMessage(actor: Actor | null, applicationId: string, in
           roleId: m.roleId,
           templateId: m.templateId,
           kind: m.kind,
-          status: "sending",
+          status: m.sendAfter ? "scheduled" : "sending",
           attempts: m.attempts,
         }),
       },
@@ -240,10 +253,198 @@ export async function sendMessage(actor: Actor | null, applicationId: string, in
       return ok({ messageId, status });
     }
     if (!created) return fail("not_found", APPLICATION_NOT_FOUND);
+    // E09-REQ-11: held as Scheduled; nothing goes to the email service until the hold ends (or Send now).
+    if (created.sendAfter) return ok({ messageId: created.messageId, status: "scheduled", sendAfter: created.sendAfter });
     return ok(await deliverAndSettle(created, settledByUser(senderId), senderId));
   } catch (error) {
     return hiringResult(error);
   }
+}
+
+/** E09-REQ-12: what a Cancel or Send now says when the message is no longer Scheduled. */
+function notScheduledMessage(status: MessageStatus | null): string {
+  if (status === "cancelled") return CANCELLED_MESSAGE;
+  if (status === "sent") return ALREADY_SENT_MESSAGE;
+  if (status === "sending") return SENDING_NOW_MESSAGE;
+  return MESSAGE_NOT_FOUND;
+}
+
+const cancelledDetails = (c: HeldCancelled) => ({ applicationId: c.applicationId, roleId: c.roleId, kind: c.kind, reason: c.reason });
+
+/**
+ * E09-REQ-12, 16: cancels a Scheduled message: it becomes Cancelled and is never sent. The sender or any
+ * user with `message.send` may. A message that is no longer Scheduled is refused with what became of it
+ * ("This message was already sent."), nothing changed. Event `message.cancelled` (ids, kind and reason).
+ */
+export async function cancelMessage(actor: Actor | null, messageId: string): Promise<ActionResult<{ messageId: string }>> {
+  const refused = await permissionFirst<{ messageId: string }>(actor, "message.send", "message.cancelled", { type: "message", id: messageId });
+  if (refused) return refused;
+  if (!messageIdSchema.safeParse(messageId).success) return fail("not_found", MESSAGE_NOT_FOUND);
+  try {
+    let gone: MessageStatus | null | undefined;
+    const cancelled = await withAccess<HeldCancelled | null>(
+      actor,
+      { permission: "message.send", action: "message.cancelled", record: { type: "message", id: messageId }, details: cancelledDetails },
+      async (tx, a) => {
+        const result = await cancelHeldTx(tx, messageId, a.userId);
+        if (result?.kind === "cancelled") return result.cancelled;
+        gone = result?.status ?? null;
+        return null;
+      },
+    );
+    if (cancelled) return ok({ messageId });
+    return fail(gone ? "invalid_input" : "not_found", notScheduledMessage(gone ?? null));
+  } catch (error) {
+    return hiringResult(error);
+  }
+}
+
+/**
+ * E09-REQ-13: sends a Scheduled message at once, through the same record, send and settle path as the tick
+ * (the first of Send now, Cancel and the tick wins). A message whose candidate was archived or whose decision
+ * changed during the hold is Cancelled instead (refused, with the reason). Event `message.sent_now`.
+ */
+export async function sendMessageNow(actor: Actor | null, messageId: string): Promise<ActionResult<MessageSent>> {
+  const refused = await permissionFirst<MessageSent>(actor, "message.send", "message.sent_now", { type: "message", id: messageId });
+  if (refused) return refused;
+  if (!messageIdSchema.safeParse(messageId).success) return fail("not_found", MESSAGE_NOT_FOUND);
+  try {
+    let senderId = "";
+    let gone: MessageStatus | null | undefined;
+    let blocked = false;
+    const released = await withAccess<ReleasedMessage | null>(
+      actor,
+      {
+        permission: "message.send",
+        action: "message.sent_now",
+        record: { type: "message", id: messageId },
+        details: (m) => ({ applicationId: m.applicationId, roleId: m.roleId, kind: m.kind, attempts: m.attempts }),
+      },
+      async (tx, a) => {
+        senderId = a.userId;
+        const result = await sendNowTx(tx, messageId);
+        if (result?.kind === "released") return result.message;
+        if (result?.kind === "cancelled") {
+          blocked = true;
+          await recordAuditEvent(tx, {
+            actorUserId: a.userId,
+            action: "message.cancelled",
+            outcome: "allowed",
+            recordType: "message",
+            recordId: messageId,
+            details: cancelledDetails(result.cancelled),
+          });
+          return null;
+        }
+        gone = result?.kind === "gone" ? result.status : null;
+        return null;
+      },
+    );
+    if (blocked) return fail("invalid_input", HELD_CHANGED_MESSAGE);
+    if (!released) return fail(gone ? "invalid_input" : "not_found", notScheduledMessage(gone ?? null));
+    return ok(await deliverAndSettle(released, settledByUser(senderId), senderId));
+  } catch (error) {
+    return hiringResult(error);
+  }
+}
+
+/**
+ * E09-REQ-16: Cancel all for a decision batch: every message of the batch that is still Scheduled becomes
+ * Cancelled; one already sent stays sent. Event `message.batch_cancelled` on the role, with counts only.
+ */
+export async function cancelDecisionBatch(actor: Actor | null, batchId: string): Promise<ActionResult<{ cancelled: number; remaining: number }>> {
+  const refused = await permissionFirst<{ cancelled: number; remaining: number }>(actor, "message.send", "message.batch_cancelled", { type: "role" });
+  if (refused) return refused;
+  if (!messageIdSchema.safeParse(batchId).success) return fail("not_found", MESSAGE_NOT_FOUND);
+  try {
+    let roleId = "";
+    const result = await withAccess<{ cancelled: HeldCancelled[]; remaining: number } | null>(
+      actor,
+      {
+        permission: "message.send",
+        action: "message.batch_cancelled",
+        record: { type: "role", id: () => roleId },
+        details: (r) => ({ roleId, batchId, cancelled: r.cancelled.length, remaining: r.remaining }),
+      },
+      async (tx, a) => {
+        roleId = (await batchRoleTx(tx, batchId)) ?? "";
+        if (!roleId) return null;
+        const result = await cancelBatchTx(tx, batchId, a.userId);
+        // One event per message, as a single Cancel writes.
+        for (const c of result?.cancelled ?? []) {
+          await recordAuditEvent(tx, { actorUserId: a.userId, action: "message.cancelled", outcome: "allowed", recordType: "message", recordId: c.messageId, details: { ...cancelledDetails(c), batchId } });
+        }
+        return result;
+      },
+    );
+    if (!result) return fail("not_found", MESSAGE_NOT_FOUND);
+    return ok({ cancelled: result.cancelled.length, remaining: result.remaining });
+  } catch (error) {
+    return hiringResult(error);
+  }
+}
+
+/** The result of one tick of the release job: counts only (E09-REQ-26). */
+export type MessageReleaseRun = { released: number; failed: number; cancelled: number };
+
+/** At most this many held messages go out in one tick (about 8 seconds of pacing); the rest wait for the next one, a minute later. */
+export const RELEASE_LIMIT = 15;
+
+/**
+ * E09-REQ-11, 17 (AD-E9-1..3): the one-minute tick. Claims the messages whose hold ended (Scheduled to
+ * Sending in one transaction, each at most once however many ticks overlap), then delivers and settles each
+ * outside any transaction, 500 ms apart like the batch. A message whose candidate was archived, or whose
+ * decision changed, during the hold is Cancelled instead. Events: `message.delivered` or `message.failed` as the
+ * sender (with `released: true`), `message.cancelled`, and one `message_release.run` with counts when anything
+ * happened. A failure on one message never stops the rest.
+ */
+export async function runMessageRelease(
+  now: Date = new Date(),
+  options: { intervalMs?: number; limit?: number } = {},
+): Promise<MessageReleaseRun> {
+  const intervalMs = options.intervalMs ?? DECISION_SEND_INTERVAL_MS;
+  const run: MessageReleaseRun = { released: 0, failed: 0, cancelled: 0 };
+  const claimed = await getDb().transaction(async (tx) => {
+    const outcome = await claimDueMessagesTx(tx, now, options.limit ?? RELEASE_LIMIT);
+    for (const c of outcome.cancelled) {
+      await recordSystemEvent(tx, COMMS_ACTOR, { action: "message.cancelled", record: { type: "message", id: c.messageId }, details: cancelledDetails(c) });
+    }
+    return outcome;
+  });
+  run.cancelled = claimed.cancelled.length;
+  let first = true;
+  for (const message of claimed.released) {
+    if (!first && intervalMs > 0) await sleep(intervalMs);
+    first = false;
+    try {
+      const settle = async (tx: Tx, s: SettledMessage) => {
+        await recordAuditEvent(tx, {
+          actorUserId: message.sentBy,
+          action: s.status === "sent" ? "message.delivered" : "message.failed",
+          outcome: "allowed",
+          recordType: "message",
+          recordId: s.messageId,
+          details: { ...settledDetails(s), released: true },
+        });
+      };
+      const sent = await deliverAndSettle(message, settle, message.sentBy);
+      if (sent.status === "sent") run.released += 1;
+      else run.failed += 1;
+    } catch (error) {
+      run.failed += 1;
+      console.error("message.release_failed", { messageId: message.messageId, ...errorFields(error) });
+    }
+  }
+  if (run.released + run.failed + run.cancelled > 0) {
+    try {
+      await getDb().transaction((tx) =>
+        recordSystemEvent(tx, COMMS_ACTOR, { action: "message_release.run", record: { type: "message_release", id: null }, details: { ...run } }),
+      );
+    } catch (error) {
+      console.error("message_release.event_failed", errorFields(error));
+    }
+  }
+  return run;
 }
 
 /**
@@ -595,6 +796,8 @@ export type DecisionResultKind =
   | "sent"
   | "failed"
   | "sending"
+  | "scheduled"
+  | "cancelled"
   | "no_email"
   | "already_told"
   | "in_progress"
@@ -607,9 +810,13 @@ export type DecisionResultKind =
   | "stopped";
 
 /** `repeated`: this screen already sent it (a second Send); the status is that message's, and nothing new was sent. */
-export type DecisionResult = { applicationId: string; result: DecisionResultKind; messageId?: string; message?: string; repeated?: boolean };
+export type DecisionResult = { applicationId: string; result: DecisionResultKind; messageId?: string; message?: string; repeated?: boolean; sendAfter?: Date; batchId?: string };
 
-export type DecisionBatchResult = { results: DecisionResult[] };
+/**
+ * `batchIds`: story 9.4 (E09-REQ-16), the ids Cancel all takes for this screen's still-held messages: this send's own,
+ * and those of a send from this screen that was repeated (a second tab, a lost answer).
+ */
+export type DecisionBatchResult = { results: DecisionResult[]; batchIds: string[] };
 
 /** The email service allows about 2 requests a second: each send starts at least this long after the previous one started. */
 export const DECISION_SEND_INTERVAL_MS = 500;
@@ -624,6 +831,7 @@ type Shared = {
   templateId: string | null;
   subject: string;
   body: string;
+  batchId: string;
 };
 
 /** One recipient of a batch: checked and recorded under its application's lock, then sent and settled (AD-25). */
@@ -647,7 +855,7 @@ async function sendOneDecision(
         roleId: m.roleId,
         templateId: m.templateId,
         kind: m.kind,
-        status: "sending",
+        status: m.sendAfter ? "scheduled" : "sending",
         attempts: m.attempts,
       }),
     },
@@ -661,7 +869,7 @@ async function sendOneDecision(
       const existing = await messageOwnerTx(tx, r.messageId);
       if (existing) {
         if (existing.applicationId !== r.applicationId) return skip("id_mismatch");
-        return skip(existing.status, { messageId: r.messageId, repeated: true });
+        return skip(existing.status, { messageId: r.messageId, repeated: true, ...(existing.batchId ? { batchId: existing.batchId } : {}), ...(existing.sendAfter ? { sendAfter: existing.sendAfter } : {}) });
       }
       const check = await checkDecisionTx(tx, shared.roleId, r.applicationId, shared.outcome, now());
       if (!check.needs) return skip(check.reason === "sending" ? "in_progress" : check.reason);
@@ -675,7 +883,7 @@ async function sendOneDecision(
         body: fillTemplate(shared.body, values),
       });
       if (!parsed.success) return skip("invalid", { message: parsed.error.issues[0]?.message });
-      const result = await createMessageTx(tx, r.applicationId, { userId: a.userId }, parsed.data);
+      const result = await createMessageTx(tx, r.applicationId, { userId: a.userId }, parsed.data, { batchId: shared.batchId });
       if (!result) return skip("not_in_role");
       if ("alreadyRecorded" in result) return skip(result.status, { messageId: r.messageId, repeated: true });
       return result;
@@ -683,6 +891,8 @@ async function sendOneDecision(
   );
   if (skipped) return skipped;
   if (!created) return { applicationId: r.applicationId, result: "not_in_role" };
+  // E09-REQ-16: held like a single send; the tick sends it, or Cancel all stops it.
+  if (created.sendAfter) return { applicationId: r.applicationId, result: "scheduled", messageId: created.messageId, sendAfter: created.sendAfter };
   // Recorded as Sending: from here on the result is never "not sent".
   try {
     await beforeSend();
@@ -753,7 +963,8 @@ export async function sendDecisionBatch(
   const context = loaded as DecisionBatchContext | null;
   if (!context) return fail("not_found", ROLE_NOT_FOUND);
 
-  const shared: Shared = { roleId, roleTitle: context.role.title, senderName: context.senderName, outcome, templateId, subject, body };
+  const batchId = uuidv7();
+  const shared: Shared = { roleId, roleTitle: context.role.title, senderName: context.senderName, outcome, templateId, subject, body, batchId };
   const results: DecisionResult[] = [];
   let stopped = false;
   let lastSendStart: number | null = null;
@@ -802,7 +1013,9 @@ export async function sendDecisionBatch(
         sent: count("sent"),
         failed: count("failed"),
         sending: count("sending"),
-        skipped: fresh.length - count("sent") - count("failed") - count("sending"),
+        scheduled: count("scheduled"),
+        skipped: fresh.length - count("sent") - count("failed") - count("sending") - count("scheduled"),
+        batchId,
         repeated: results.length - fresh.length,
       },
     });
@@ -810,5 +1023,6 @@ export async function sendDecisionBatch(
     // Each message already has its own events; the results still go back to the screen.
     console.error("message.batch_event_failed", { roleId, ...errorFields(error) });
   }
-  return ok({ results });
+  const batchIds = [...new Set([...(fresh.some((x) => x.result === "scheduled") ? [batchId] : []), ...results.filter((x) => x.repeated && x.batchId).map((x) => x.batchId as string)])];
+  return ok({ results, batchIds });
 }

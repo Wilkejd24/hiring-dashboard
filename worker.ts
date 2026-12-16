@@ -15,20 +15,45 @@ installLogGuard();
 /** The app path the cron handler calls; only a valid job token gets past its 404. */
 export const TEXT_SWEEP_URL = "https://scheduled.internal/internal/text-sweep";
 
-/** Story 2.5's 15-minute cron (text sweep and intake prune), in wrangler.jsonc for production and preview. */
-export const TEXT_SWEEP_CRON = "*/15 * * * *";
+/**
+ * Story 9.4 (AD-E9-1): the one-minute tick. Every tick releases held messages whose 5-minute undo window ended
+ * (`/internal/message-release`); every 15th minute it also runs story 2.5's text sweep and intake prune.
+ * In wrangler.jsonc for production and preview.
+ */
+export const TICK_CRON = "* * * * *";
+/** The text sweep runs on the tick whose UTC minute is a multiple of this. */
+export const TEXT_SWEEP_EVERY_MINUTES = 15;
+
+/** The app path the tick calls to release held messages, with a `message_release` job token. */
+export const MESSAGE_RELEASE_URL = "https://scheduled.internal/internal/message-release";
 
 /** Story 6.7: the daily purge's cron (UTC; 2:17 AM in Chicago), in wrangler.jsonc for production and preview. */
 export const PURGE_CRON = "17 8 * * *";
 /** The app path the purge cron calls, with a `purge` job token. */
 export const PURGE_URL = "https://scheduled.internal/internal/purge";
 
+type CronJob = { name: "purge" | "text_sweep" | "message_release"; url: string };
+
 /**
- * The job a cron string starts. Every cron in wrangler.jsonc must be one of these
- * (tests/integration/worker-entry.test.ts reads the file); anything else runs the text sweep.
+ * The job a cron string starts, ignoring the tick's own minute. Every cron in wrangler.jsonc must be one of these
+ * (tests/integration/worker-entry.test.ts reads the file); the tick's first job is the message release; anything
+ * unknown runs the text sweep.
  */
-export function jobForCron(cron: unknown): { name: "purge" | "text_sweep"; url: string } {
-  return cron === PURGE_CRON ? { name: "purge", url: PURGE_URL } : { name: "text_sweep", url: TEXT_SWEEP_URL };
+export function jobForCron(cron: unknown): CronJob {
+  if (cron === PURGE_CRON) return { name: "purge", url: PURGE_URL };
+  if (cron === TICK_CRON) return { name: "message_release", url: MESSAGE_RELEASE_URL };
+  return { name: "text_sweep", url: TEXT_SWEEP_URL };
+}
+
+/**
+ * Every job one firing starts: the tick releases held messages and, on the 15th minute, also sweeps text;
+ * the daily cron purges; anything else sweeps text. `scheduledTime` is Cloudflare's (ms since the epoch).
+ */
+export function jobsForCron(cron: unknown, scheduledTime?: unknown): CronJob[] {
+  const first = jobForCron(cron);
+  if (cron !== TICK_CRON) return [first];
+  const at = typeof scheduledTime === "number" && Number.isFinite(scheduledTime) ? new Date(scheduledTime) : new Date();
+  return at.getUTCMinutes() % TEXT_SWEEP_EVERY_MINUTES === 0 ? [first, { name: "text_sweep", url: TEXT_SWEEP_URL }] : [first];
 }
 
 type WaitUntil = { waitUntil(promise: Promise<unknown>): void };
@@ -39,12 +64,12 @@ const worker = {
     return httpsRedirect(request) ?? openNext.fetch(request, env, ctx);
   },
 
-  // Cron triggers (production and preview): the daily purge cron POSTs /internal/purge; every other
-  // tick (every 15 minutes) POSTs /internal/text-sweep. Each with a 60-second token for its own job.
+  // Cron triggers (production and preview): the daily purge cron POSTs /internal/purge; the one-minute tick
+  // POSTs /internal/message-release and, every 15th minute, /internal/text-sweep too. Each with a 60-second
+  // token for its own job, run independently so one failing never stops the other.
   async scheduled(controller: unknown, env: CloudflareEnv, ctx: WaitUntil): Promise<void> {
-    const cron = (controller as { cron?: unknown } | null)?.cron;
-    const job = jobForCron(cron);
-    const run = async () => {
+    const fired = controller as { cron?: unknown; scheduledTime?: unknown } | null;
+    const runJob = async (job: CronJob) => {
       try {
         const token = await signJobToken(job.name, new Date(), env.FILE_LINK_SECRET);
         const request = new Request(job.url, { method: "POST", headers: { authorization: `Bearer ${token}` } });
@@ -54,7 +79,7 @@ const worker = {
         console.error(`${job.name}.failed`, errorFields(error));
       }
     };
-    ctx.waitUntil(run());
+    ctx.waitUntil(Promise.all(jobsForCron(fired?.cron, fired?.scheduledTime).map(runJob)));
   },
 };
 
