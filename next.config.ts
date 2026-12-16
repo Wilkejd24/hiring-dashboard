@@ -43,7 +43,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       // E13-REQ-11: every path but the embed and the file route refuses other sites' frames.
-      { source: "/:path((?!embed/jobs$|files/).*)", headers: noFramingHeaders },
+      { source: "/:path((?!embed/jobs/?$|files/).*)", headers: noFramingHeaders },
       { source: "/files/:path*", headers: [sameOriginFrameHeader] },
       { source: "/embed/jobs", headers: embedFramingHeaders },
       // INV-3, E04-REQ-21: the applicant's own pages are never cached or shared.

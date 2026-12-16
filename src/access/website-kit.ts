@@ -10,7 +10,10 @@ import { listJobs } from "./public";
 export async function listWebsiteDepartments(actor: Actor | null): Promise<string[]> {
   await assertAccess(actor, { permission: "role.manage", action: "website_kit.viewed", record: { type: "website_kit" } });
   const jobs = await listJobs();
-  const names = new Set<string>();
-  for (const job of jobs) if (job.department?.trim()) names.add(job.department.trim());
-  return [...names].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
+  const names = new Map<string, string>();
+  for (const job of jobs) {
+    const name = job.department?.trim();
+    if (name && !names.has(name.toLowerCase())) names.set(name.toLowerCase(), name);
+  }
+  return [...names.values()].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
 }
