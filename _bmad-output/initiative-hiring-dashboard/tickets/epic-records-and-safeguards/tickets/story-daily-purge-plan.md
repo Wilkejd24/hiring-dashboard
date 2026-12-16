@@ -22,7 +22,7 @@ deferred: []
 
 ## Intent
 
-**Traces:** E06-REQ-11, E06-REQ-12, E06-REQ-13, E06-REQ-14, E06-REQ-15a; INV-6, INV-9
+**Traces:** E06-REQ-11, E06-REQ-12, E06-REQ-13, E06-REQ-14, E06-REQ-39; INV-6, INV-9
 
 **Problem:** Records past their purge date are kept forever: nothing deletes them, their files, or dead applicant links.
 
@@ -43,7 +43,7 @@ deferred: []
 | E06-REQ-11 | Held | active person or role hold | kept | — |
 | E06-REQ-11 | Hold meanwhile | hold committed after selection / in flight | kept (lock + re-check) | skipped count |
 | E06-REQ-13 | Other app | person has live application | person, that app's docs kept | — |
-| E06-REQ-15a | File delete fails | store throws once | row stays, attempts 1, code; next run deletes | — |
+| E06-REQ-39 | File delete fails | store throws once | row stays, attempts 1, code; next run deletes | — |
 | INV-9 | Bad token | missing/wrong job/expired | 404 | nothing runs |
 
 </intent-contract>
