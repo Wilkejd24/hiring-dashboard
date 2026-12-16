@@ -3,7 +3,9 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import type { RoleStatus } from "@/src/hiring/model";
 import { changeRoleStatusAction, type FormState } from "../actions";
-import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, submitKeepingText, textButton } from "../ui";
+import { Ellipsis } from "@/app/ui/icons";
+import { iconButton, menu, menuItem } from "@/app/ui/styles";
+import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton } from "../ui";
 
 export type Item =
   | { kind: "now"; label: string; to: RoleStatus }
@@ -88,7 +90,7 @@ export function RoleStatusMenu({
       <button
         ref={button}
         type="button"
-        className={secondaryButton}
+        className={iconButton()}
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         onClick={() => setMenuOpen((v) => !v)}
@@ -99,14 +101,14 @@ export function RoleStatusMenu({
           }
         }}
       >
-        <span aria-hidden="true">⋯</span>
+        <Ellipsis size={18} />
         <span className="sr-only">Role menu</span>
       </button>
       {menuOpen ? (
         <div
           role="menu"
           aria-label="Role menu"
-          className="absolute top-10 right-0 z-10 min-w-56 rounded-lg border border-[#cfc4ad] bg-white py-1.5 shadow-[0_8px_24px_rgba(48,47,46,0.15)]"
+          className={`absolute top-10 right-0 z-10 min-w-56 ${menu}`}
           onKeyDown={(e) => {
             const all = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[role=menuitem]"));
             const i = all.indexOf(document.activeElement as HTMLElement);
@@ -124,7 +126,7 @@ export function RoleStatusMenu({
               <form key={item.label} action={formAction}>
                 <input type="hidden" name="roleId" value={roleId} />
                 <input type="hidden" name="to" value={item.to} />
-                <button type="submit" role="menuitem" disabled={pending} className="block w-full px-3.5 py-2 text-left text-sm enabled:hover:bg-porcelain disabled:cursor-default">
+                <button type="submit" role="menuitem" disabled={pending} className={`${menuItem} disabled:cursor-default`}>
                   {item.label}
                 </button>
               </form>
@@ -133,7 +135,7 @@ export function RoleStatusMenu({
                 key={item.label}
                 type="button"
                 role="menuitem"
-                className="block w-full px-3.5 py-2 text-left text-sm hover:bg-porcelain"
+                className={menuItem}
                 onClick={() => {
                   setMenuOpen(false);
                   setDialog(item);
@@ -143,9 +145,9 @@ export function RoleStatusMenu({
               </button>
             ),
           )}
-          {items.length > 0 && links.length > 0 ? <hr className="my-1 border-alabaster" /> : null}
+          {items.length > 0 && links.length > 0 ? <hr className="my-1 border-divider" /> : null}
           {links.map((l) => (
-            <a key={l.href} href={l.href} role="menuitem" className="block px-3.5 py-2 text-sm text-charcoal no-underline hover:bg-porcelain">
+            <a key={l.href} href={l.href} role="menuitem" className={menuItem}>
               {l.label}
             </a>
           ))}
@@ -234,7 +236,7 @@ export function StatusDialog({
             {openCount > 0 ? (
               <>
                 <label htmlFor="decline-reason" className="mt-3 mb-1 block text-sm font-semibold">
-                  Reason for declining the open applications <span className="font-normal text-[#6d6a66]">(required)</span>
+                  Reason for declining the open applications <span className="font-normal text-text-muted">(required)</span>
                 </label>
                 <textarea
                   id="decline-reason"
@@ -251,7 +253,7 @@ export function StatusDialog({
             ) : null}
             <label htmlFor="attachment-count" className="mt-3 mb-1 block text-sm font-semibold">
               How many documents were emailed as attachments during this hire?{" "}
-              <span className="font-normal text-[#6d6a66]">(required)</span>
+              <span className="font-normal text-text-muted">(required)</span>
             </label>
             <input
               id="attachment-count"
@@ -264,11 +266,11 @@ export function StatusDialog({
               aria-describedby={fields.attachmentCount ? "attachment-count-error" : "attachment-count-hint"}
               className={`${inputClass} w-32`}
             />
-            <p id="attachment-count-hint" className="mt-1 text-sm text-[#6d6a66]">
+            <p id="attachment-count-hint" className="mt-1 text-sm text-text-muted">
               Count resumes, letters and other files sent by email instead of through the dashboard. Enter 0 if none.
             </p>
             <FieldError id="attachment-count-error" message={fields.attachmentCount} />
-            <p className="mt-3 text-sm text-[#6d6a66]">A filled role can&apos;t reopen. A closed role can.</p>
+            <p className="mt-3 text-sm text-text-muted">A filled role can&apos;t reopen. A closed role can.</p>
           </>
         ) : null}
         {formError ? (

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { ChevronDown } from "@/app/ui/icons";
+import { button, menu, menuItem } from "@/app/ui/styles";
 
 export type ShowingOption = { key: string; label: string; count: number };
 
@@ -29,10 +31,11 @@ export function ShowingMenu({ options, current, hrefs }: { options: ShowingOptio
   }, []);
   return (
     <details ref={ref} className="relative" data-testid="showing-menu">
-      <summary className="cursor-pointer list-none rounded-md border border-charcoal bg-white px-3 py-1.5 text-sm font-semibold text-charcoal hover:bg-alabaster" data-testid="showing-summary">
-        Showing: {active.label} <b className="tabular-nums">{active.count}</b> ▾
+      <summary className={`${button({ variant: "secondary" })} cursor-pointer list-none`} data-testid="showing-summary">
+        Showing: {active.label} <b className="tabular-nums">{active.count}</b>
+        <ChevronDown size={14} />
       </summary>
-      <div className="absolute left-0 z-10 mt-1 flex min-w-56 flex-col rounded-md border border-alabaster bg-white py-1 shadow-md" role="group" aria-label="Show candidates">
+      <div className={`absolute left-0 z-10 mt-1 flex min-w-56 flex-col ${menu}`} role="group" aria-label="Show candidates">
         {options.map((o) => (
           <Link
             key={o.key}
@@ -41,7 +44,7 @@ export function ShowingMenu({ options, current, hrefs }: { options: ShowingOptio
               if (ref.current) ref.current.open = false;
             }}
             aria-current={o.key === active.key ? "true" : undefined}
-            className={`flex items-center justify-between gap-4 px-3 py-2 text-sm no-underline hover:bg-alabaster ${o.key === active.key ? "font-bold" : ""}`}
+            className={`${menuItem} justify-between gap-4 ${o.key === active.key ? "bg-surface-subtle font-semibold" : ""}`}
             data-testid="stage-chip"
           >
             {o.label}

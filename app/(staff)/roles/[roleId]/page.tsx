@@ -5,6 +5,10 @@ import { listShareLinks } from "@/src/access/share-links";
 import { acceptsCandidates, acceptsImport } from "@/src/hiring/model";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
+import { Card } from "@/app/ui/card";
+import { EmptyState } from "@/app/ui/empty-state";
+import { Inbox } from "@/app/ui/icons";
+import { button, link } from "@/app/ui/styles";
 import { Refused } from "../../refused";
 import { SavedMessage } from "../ui";
 import { CandidateList } from "./candidate-list";
@@ -46,7 +50,7 @@ export default async function RoleCandidatesPage({
   const ended = role.status === "filled" || role.status === "closed";
   const imports = can(staff.appRole, "candidate.import") && acceptsImport(role.status) && !ended;
   const importButton = imports ? (
-    <Link href={`/roles/${role.id}/import`} className="rounded-md border border-charcoal bg-white px-3 py-1.5 text-sm font-semibold text-charcoal no-underline hover:bg-alabaster" data-testid="import-csv">
+    <Link href={`/roles/${role.id}/import`} className={button({ variant: "secondary" })} data-testid="import-csv">
       Import CSV
     </Link>
   ) : null;
@@ -82,34 +86,41 @@ export default async function RoleCandidatesPage({
 
   return (
     <section className="flex flex-col gap-4">
-      <RoleHeader role={role} tab="candidates" manages={manages} decisionReadout={page.decisionReadout} sends={can(staff.appRole, "message.send")} canImport={imports} canShare={canShare} waiting={page.decisionWaiting} />
+      <RoleHeader role={role} tab="candidates" manages={manages} decisionReadout={page.decisionReadout} sends={can(staff.appRole, "message.send")} canImport={imports} canShare={canShare} waiting={page.decisionWaiting} needYou={needsChip?.count} />
 
       {one(search.deleted) === "1" ? (
-        <p role="status" className="rounded-md border border-l-4 border-charcoal bg-alabaster px-3 py-2.5 text-sm" data-testid="deleted-notice">
+        <p role="status" className="rounded-(--radius) border border-border bg-surface-subtle px-3 py-2.5 text-sm" data-testid="deleted-notice">
           The candidate was deleted permanently.
         </p>
       ) : null}
 
       {role.status === "draft" ? (
-        <p className="rounded-lg border border-alabaster bg-white px-4 py-6 text-base" data-testid="draft-notice">
-          Open the role to add candidates.{" "}
-          <Link href={`/roles/${role.id}/setup`} className="font-semibold underline underline-offset-4">
-            Go to Setup
-          </Link>
-        </p>
+        <Card bodyClassName="p-0" data-testid="draft-notice">
+          <EmptyState
+            title="Open the role to add candidates."
+            action={
+              <Link href={`/roles/${role.id}/setup`} className={link}>
+                Go to Setup
+              </Link>
+            }
+          />
+        </Card>
       ) : page.applications.length === 0 && page.archivedApplications.length === 0 ? (
-        <div className="rounded-lg border border-alabaster bg-white px-5 py-10 text-center" data-testid="no-candidates">
-          <h2 className="text-xl">No candidates yet</h2>
-          <p className="mt-1 text-sm text-[#6d6a66]">
-            {imports ? "Add a candidate by hand or import a CSV from an earlier tool." : "Add a candidate by hand."}
-          </p>
-          {addsCandidates || imports ? (
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
-              {addsCandidates ? <AddCandidateButton roleId={role.id} roleTitle={role.title} /> : null}
-              {importButton}
-            </div>
-          ) : null}
-        </div>
+        <Card bodyClassName="p-0" data-testid="no-candidates">
+          <EmptyState
+            icon={<Inbox size={20} />}
+            title="No candidates yet"
+            hint={imports ? "Add a candidate by hand or import a CSV from an earlier tool." : "Add a candidate by hand."}
+            action={
+              addsCandidates || imports ? (
+                <div className="flex flex-wrap justify-center gap-2">
+                  {addsCandidates ? <AddCandidateButton roleId={role.id} roleTitle={role.title} /> : null}
+                  {importButton}
+                </div>
+              ) : undefined
+            }
+          />
+        </Card>
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -119,8 +130,8 @@ export default async function RoleCandidatesPage({
                 <Link
                   href={href({ chip: chip.key === "needs-you" ? defaultChip : "needs-you" })}
                   aria-pressed={chip.key === "needs-you"}
-                  className={`rounded-full border px-3 py-1 text-[13px] font-semibold no-underline ${
-                    chip.key === "needs-you" ? "border-charcoal bg-charcoal text-white" : "border-terracotta bg-white text-espresso hover:bg-alabaster"
+                  className={`inline-flex min-h-8 items-center rounded-full border px-3 text-[13px] font-semibold no-underline hover:no-underline max-[759px]:min-h-10 ${
+                    chip.key === "needs-you" ? "border-accent bg-accent text-white" : "border-border-strong bg-surface text-text hover:bg-surface-subtle"
                   }`}
                   data-testid="needs-you-filter"
                 >

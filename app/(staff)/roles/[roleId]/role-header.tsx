@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { DecisionReadout, RoleDetail } from "@/src/access/roles";
 import { roleStatusLabel } from "@/src/hiring/model";
+import { ChevronRight } from "@/app/ui/icons";
+import { button } from "@/app/ui/styles";
 import { formatDay } from "../../format";
 import { FlagBadges, RoleStatusBadge } from "../badges";
 import { RoleStatusMenu, type RoleMenuLink } from "./status-menu";
@@ -18,6 +20,7 @@ export function RoleHeader({
   canImport = false,
   canShare = false,
   waiting = 0,
+  needYou,
 }: {
   role: RoleDetail;
   tab: "candidates" | "committee" | "setup";
@@ -32,6 +35,8 @@ export function RoleHeader({
   canShare?: boolean;
   /** Applications that still need a decision message. */
   waiting?: number;
+  /** Story 10.4: people who need the user, for the facts line (Candidates tab only). */
+  needYou?: number;
 }) {
   const ended = role.status === "filled" || role.status === "closed";
   // E07-REQ-83: each item only when it applies.
@@ -44,22 +49,33 @@ export function RoleHeader({
   ];
   return (
     <div className="flex flex-col gap-3">
-      <p className="eyebrow">
-        <Link href="/roles" className="underline underline-offset-4">
+      <p className="flex items-center gap-1 text-[13px] font-semibold text-text-muted">
+        <Link href="/roles" className="text-text-muted no-underline hover:text-text hover:underline">
           Roles
-        </Link>{" "}
-        ›
+        </Link>
+        <ChevronRight size={14} className="text-text-faint" />
       </p>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl">{role.title}</h1>
-          <RoleStatusBadge status={role.status} />
-          <FlagBadges ministerial={role.ministerial} worksWithMinors={role.worksWithMinors} />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1>{role.title}</h1>
+            <RoleStatusBadge status={role.status} />
+            <FlagBadges ministerial={role.ministerial} worksWithMinors={role.worksWithMinors} />
+          </div>
+          <p className="text-sm text-text-muted tabular-nums" data-testid="role-facts">
+            {[
+              role.openedAt ? `Opened ${formatDay(role.openedAt)}` : null,
+              ended ? null : `${role.openCount} active`,
+              needYou !== undefined && !ended ? `${needYou} need you` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
         </div>
         <RoleStatusMenu roleId={role.id} title={role.title} status={role.status} openCount={role.openCount} canChangeStatus={manages} links={links} />
       </div>
       {ended ? (
-        <p className="rounded-lg border border-alabaster bg-white px-4 py-3 text-base" data-testid="close-out-summary">
+        <p className="rounded-(--radius-lg) border border-border bg-surface px-4 py-3 text-sm shadow-card" data-testid="close-out-summary">
           {roleStatusLabel(role.status)}
           {role.closedAt ? ` ${formatDay(role.closedAt)}` : ""}
           {role.closedByName ? ` by ${role.closedByName}` : ""} · <b>Emailed attachments during this hire: {role.attachmentCount ?? 0}</b>
@@ -73,7 +89,7 @@ export function RoleHeader({
         </p>
       ) : null}
       {ended && decisionReadout ? <DecisionReadoutLine roleId={role.id} readout={decisionReadout} sends={sends} /> : null}
-      <nav aria-label="Role" className="mt-2 flex gap-1 border-b border-alabaster">
+      <nav aria-label="Role" className="mt-2 flex gap-1 overflow-x-auto border-b border-border">
         <TabLink href={`/roles/${role.id}`} current={tab === "candidates"}>
           Candidates
         </TabLink>
@@ -98,7 +114,7 @@ export function RoleHeader({
 function DecisionReadoutLine({ roleId, readout, sends }: { roleId: string; readout: DecisionReadout; sends: boolean }) {
   return (
     <p
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-alabaster bg-white px-4 py-3 text-base"
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-(--radius-lg) border border-border bg-surface px-4 py-3 text-sm shadow-card"
       data-testid="decision-readout"
     >
       <span data-testid="decision-readout-text">
@@ -108,7 +124,7 @@ function DecisionReadoutLine({ roleId, readout, sends }: { roleId: string; reado
       {sends && readout.waiting > 0 ? (
         <Link
           href={`/roles/${roleId}/decisions`}
-          className="rounded-md border border-charcoal bg-white px-3 py-1.5 text-sm font-semibold text-charcoal no-underline hover:bg-alabaster"
+          className={button({ variant: "secondary", size: "sm" })}
           data-testid="send-decisions-link"
         >
           Send decision messages
@@ -123,7 +139,7 @@ function TabLink({ href, current, children }: { href: string; current: boolean; 
     <Link
       href={href}
       aria-current={current ? "page" : undefined}
-      className={`-mb-px border-b-[3px] px-3.5 py-2 text-sm font-semibold ${current ? "border-terracotta" : "border-transparent"}`}
+      className={`-mb-px whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-semibold no-underline hover:no-underline ${current ? "border-accent text-text" : "border-transparent text-text-muted hover:text-text"}`}
     >
       {children}
     </Link>
@@ -134,10 +150,10 @@ function TabLink({ href, current, children }: { href: string; current: boolean; 
 export function NotAvailable({ message }: { message: string }) {
   return (
     <section className="flex flex-col gap-4" data-testid="not-available">
-      <h1 className="text-3xl">Not available</h1>
+      <h1>Not available</h1>
       <p className="text-base">{message}</p>
       <p>
-        <Link href="/roles" className="font-semibold underline underline-offset-4">
+        <Link href="/roles" className="font-semibold text-accent underline underline-offset-4">
           Back to Roles
         </Link>
       </p>

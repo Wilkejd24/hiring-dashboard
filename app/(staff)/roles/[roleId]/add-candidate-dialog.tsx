@@ -41,7 +41,7 @@ function AddCandidateForm({ roleId, onCancel }: { roleId: string; onCancel: () =
   const field = (name: string, label: string, opts: { type?: string; hint?: string; required?: boolean; list?: string } = {}) => (
     <>
       <label htmlFor={`add-${name}`} className="mt-3 mb-1 block text-sm font-semibold">
-        {label} {opts.required ? <span className="font-normal text-[#6d6a66]">(required)</span> : null}
+        {label} {opts.required ? <span className="font-normal text-text-muted">(required)</span> : null}
       </label>
       <input
         id={`add-${name}`}
@@ -60,7 +60,7 @@ function AddCandidateForm({ roleId, onCancel }: { roleId: string; onCancel: () =
         className={inputClass}
       />
       {opts.hint ? (
-        <p id={`add-${name}-hint`} className="mt-1 text-sm text-[#6d6a66]">
+        <p id={`add-${name}-hint`} className="mt-1 text-sm text-text-muted">
           {opts.hint}
         </p>
       ) : null}
@@ -100,9 +100,9 @@ function AddCandidateForm({ roleId, onCancel }: { roleId: string; onCancel: () =
         }}
         aria-invalid={fields.resume ? true : undefined}
         aria-describedby={["add-resume-hint", fields.resume ? "add-resume-error" : ""].filter(Boolean).join(" ")}
-        className="block w-full rounded-md border-2 border-dashed border-alabaster bg-porcelain px-3 py-2.5 text-sm text-charcoal file:mr-3 file:rounded-md file:border file:border-charcoal file:bg-white file:px-3 file:py-1 file:text-sm file:font-semibold"
+        className="block w-full rounded-(--radius) border-2 border-dashed border-border bg-surface-subtle px-3 py-2.5 text-sm text-text file:mr-3 file:rounded-(--radius) file:border file:border-border-strong file:bg-white file:px-3 file:py-1 file:text-sm file:font-semibold"
       />
-      <p id="add-resume-hint" className="mt-1 text-sm text-[#6d6a66]">
+      <p id="add-resume-hint" className="mt-1 text-sm text-text-muted">
         PDF, Word, OpenDocument, text, JPEG or PNG · up to 25 MB
       </p>
       <FieldError id="add-resume-error" message={fields.resume} />
