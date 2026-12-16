@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hiring dashboard: visual directions</title>
+<!--
+  Visual direction mockups for the hiring dashboard (UX redesign, 2026-12-16).
+  Open with ?d=a|b|c&s=needs|role|profile. All names and data are made up.
+  a = Clear sidebar (close to BambooHR's clean look)
+  b = Quiet workspace (hairlines, neutral, dense)
+  c = Warm modern (brand-forward, top bar)
+-->
+<style>
+/* ---------- Shared base ---------- */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px;line-height:1.45;color:var(--text);background:var(--bg)}
+a{color:inherit;text-decoration:none}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.tnum{font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center}
+.gap4{gap:4px}.gap6{gap:6px}.gap8{gap:8px}.gap12{gap:12px}.gap16{gap:16px}
+.grow{flex:1;min-width:0}
+.muted{color:var(--muted)}
+.sm{font-size:13px}
+.xs{font-size:12px}
+.hide-phone{}
+.only-phone{display:none!important}
+
+/* Brand mark: shield with a cross cut out (simplified, not the real logo). */
+.mark{width:28px;height:28px;border-radius:8px;background:var(--brand);display:grid;place-items:center;color:#fff;flex:none}
+.mark svg{width:16px;height:16px;fill:#fff;stroke:none}
+
+/* Avatar */
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;flex:none;color:var(--av-fg,#5F483D);background:var(--av-bg,#F1E7DE)}
+.av.lg{width:56px;height:56px;font-size:19px}
+.av.c1{--av-bg:#F6E6DB;--av-fg:#8A4A27}.av.c2{--av-bg:#E2EAE9;--av-fg:#3F5755}.av.c3{--av-bg:#E6ECE2;--av-fg:#44593F}
+.av.c4{--av-bg:#EFE8D8;--av-fg:#6B5A33}.av.c5{--av-bg:#EDE5E1;--av-fg:#5F483D}
+
+/* Chips */
+.chip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--chip-bg);color:var(--chip-fg)}
+.chip .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.chip.new{--chip-bg:#EAF0F7;--chip-fg:#2F5C8A}
+.chip.warn{--chip-bg:#FBF0DC;--chip-fg:#8A5A12}
+.chip.danger{--chip-bg:#F8E5E1;--chip-fg:#99402F}
+.chip.ok{--chip-bg:#E5EFE6;--chip-fg:#3B6440}
+.chip.neutral{--chip-bg:#F0EEEB;--chip-fg:#55514C}
+.chip.brand{--chip-bg:#F8E9DF;--chip-fg:#9A5128}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:var(--r-btn);font:inherit;font-weight:600;font-size:14px;border:1px solid transparent;cursor:pointer;white-space:nowrap}
+.btn.primary{background:var(--primary);color:#fff}
+.btn.secondary{background:var(--surface);border-color:var(--border-strong);color:var(--text)}
+.btn.ghost{background:transparent;color:var(--text)}
+.btn.icon{width:36px;padding:0}
+.btn.sm{height:30px;padding:0 10px;font-size:13px}
+.btn svg.i{width:16px;height:16px}
+
+/* Inputs */
+.search{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-radius:var(--r-input);background:var(--input-bg);border:1px solid var(--input-border);color:var(--muted);min-width:0}
+.search span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kbd{margin-left:auto;font-size:11px;border:1px solid var(--border);border-radius:4px;padding:0 5px;color:var(--muted)}
+
+/* Card */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);box-shadow:var(--shadow)}
+.card-h{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--divider)}
+.card-h h3{margin:0;font-size:15px;font-weight:650}
+.card-b{padding:16px 20px}
+
+/* Tabs */
+.tabs{display:flex;gap:24px;border-bottom:1px solid var(--divider)}
+.tab{padding:10px 0;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;gap:6px;align-items:center}
+.tab.on{color:var(--text);border-color:var(--primary)}
+.tab .n{font-size:12px;background:var(--chip-n);color:var(--muted);border-radius:999px;padding:0 7px;font-weight:600}
+
+/* Table */
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:10px 16px;border-bottom:1px solid var(--divider);white-space:nowrap;background:var(--th-bg)}
+td{white-space:nowrap;padding:12px 16px;border-bottom:1px solid var(--divider);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tr.hover td{background:var(--row-hover)}
+.cb{display:inline-block;vertical-align:middle;width:16px;height:16px;border:1.5px solid var(--border-strong);border-radius:4px;flex:none;background:var(--surface)}
+
+/* Page title */
+.ph{display:flex;align-items:flex-end;gap:16px;margin-bottom:20px}
+.ph h1{margin:0;font-size:24px;line-height:1.2;font-weight:700;letter-spacing:-0.01em}
+.ph p{margin:4px 0 0;color:var(--muted)}
+
+/* Stat tiles */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.stat{padding:14px 16px}
+.stat .v{font-size:24px;font-weight:700;line-height:1.1}
+.stat .l{font-size:13px;color:var(--muted);margin-top:2px;display:flex;gap:6px;align-items:center}
+
+/* Needs-you list rows */
+.nrow{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--divider)}
+.nrow:last-child{border-bottom:0}
+.nrow .nm{font-weight:600}
+.nrow .why{display:flex;gap:6px;flex-wrap:wrap}
+.chev{color:var(--faint)}
+
+/* Stepper */
+.steps{display:flex;align-items:center;gap:0;margin-top:18px}
+.st{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.st .b{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--border-strong);background:var(--surface);font-size:11px}
+.st.done .b{background:var(--primary);border-color:var(--primary);color:#fff}
+.st.done{color:var(--text)}
+.st.cur .b{border:5px solid var(--primary)}
+.st.cur{color:var(--text)}
+.line{flex:1;height:2px;background:var(--divider);margin:0 10px;min-width:12px}
+.line.done{background:var(--primary)}
+
+/* Callout */
+.callout{display:flex;gap:12px;padding:14px 16px;border-radius:var(--r-card);background:var(--callout-bg);border:1px solid var(--callout-border)}
+.callout .i{color:var(--callout-fg)}
+.callout ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.callout li{display:flex;align-items:center;gap:10px}
+
+/* Definition list */
+dl.kv{display:grid;grid-template-columns:96px 1fr;gap:10px 12px;margin:0}
+dl.kv dt{color:var(--muted);font-size:13px}
+dl.kv dd{margin:0}
+.sec-t{font-size:12px;font-weight:600;color:var(--muted);margin:14px 0 4px}
+.sec-t:first-child{margin-top:0}
+
+/* Note */
+.note{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--divider)}
+.note:last-child{border-bottom:0;padding-bottom:0}
+.note:first-child{padding-top:0}
+
+/* Doc preview placeholder (a made-up resume shape) */
+.doc{border:1px solid var(--border);border-radius:8px;background:#fff;padding:28px 32px;height:420px;overflow:hidden;position:relative}
+.doc .l{height:8px;border-radius:4px;background:#ECEAE6;margin:10px 0}
+.doc .h{height:14px;width:45%;background:#DCD8D2;border-radius:4px;margin-bottom:16px}
+.doc:after{content:"";position:absolute;left:0;right:0;bottom:0;height:80px;background:linear-gradient(transparent,#fff)}
+
+/* ---------- Layout shell ---------- */
+.app{min-height:100vh}
+.main{padding:28px 32px 48px;max-width:1160px}
+.topbar{display:flex;align-items:center;gap:16px}
+
+/* Bottom tab bar (phone) */
+.tabbar{display:none}
+
+/* ============ Direction A: Clear sidebar ============ */
+.d-a{--bg:#F5F4F2;--surface:#fff;--text:#24221F;--muted:#6B6762;--faint:#A9A49D;--border:#E6E3DF;--border-strong:#D4D0CA;--divider:#EEECE8;
+  --brand:#BF6F42;--primary:#B4643A;--r-card:12px;--r-btn:8px;--r-input:8px;--shadow:0 1px 2px rgba(36,34,31,.04),0 1px 1px rgba(36,34,31,.02);
+  --input-bg:#fff;--input-border:#E1DED9;--chip-n:#F0EEEB;--th-bg:#FAF9F7;--row-hover:#FBFAF8;--callout-bg:#FDF7F1;--callout-border:#F1DCCB;--callout-fg:#B4643A}
+.d-a .app{display:grid;grid-template-columns:232px 1fr}
+.d-a .side{background:#fff;border-right:1px solid var(--border);padding:16px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+.d-a .brandrow{display:flex;align-items:center;gap:10px;padding:4px 8px 16px;font-weight:700;font-size:15px}
+.d-a .brandrow small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+.d-a .nav{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-weight:600;color:#4A4642}
+.d-a .nav.on{background:#FBEEE5;color:#9A5128}
+.d-a .nav .c{margin-left:auto;font-size:12px;background:#B4643A;color:#fff;border-radius:999px;padding:0 7px;line-height:18px}
+.d-a .navlbl{font-size:12px;color:var(--faint);font-weight:600;padding:16px 10px 6px}
+.d-a .me{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px;border-top:1px solid var(--divider)}
+.d-a .content{min-width:0}
+.d-a .top{display:flex;align-items:center;gap:12px;height:64px;padding:0 32px;background:#fff;border-bottom:1px solid var(--border)}
+.d-a .top .search{width:420px}
+
+/* ============ Direction B: Quiet workspace ============ */
+.d-b{--bg:#fff;--surface:#fff;--text:#1F1E1D;--muted:#6E6B67;--faint:#B0ACA6;--border:#E7E5E2;--border-strong:#D6D3CF;--divider:#EFEDEA;
+  --brand:#BF6F42;--primary:#2B2A28;--r-card:8px;--r-btn:6px;--r-input:6px;--shadow:none;
+  --input-bg:#F6F5F3;--input-border:transparent;--chip-n:#F1F0EE;--th-bg:#fff;--row-hover:#F8F7F5;--callout-bg:#FAF9F7;--callout-border:#ECEAE6;--callout-fg:#BF6F42;font-size:13.5px}
+.d-b .app{display:grid;grid-template-columns:220px 1fr}
+.d-b .side{background:#FAF9F7;border-right:1px solid var(--border);padding:12px 10px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:2px}
+.d-b .brandrow{display:flex;align-items:center;gap:8px;padding:6px 8px 12px;font-weight:650}
+.d-b .mark{width:22px;height:22px;border-radius:6px}
+.d-b .mark svg{width:12px;height:12px}
+.d-b .side .search{height:32px;margin:0 0 10px;background:#fff;border:1px solid var(--border)}
+.d-b .nav{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:6px;font-weight:500;color:#45423F}
+.d-b .nav svg.i{width:16px;height:16px;color:#85817B}
+.d-b .nav.on{background:#EFEDEA;color:#1F1E1D;font-weight:600}
+.d-b .nav .c{margin-left:auto;font-size:12px;color:var(--muted)}
+.d-b .navlbl{font-size:11.5px;color:var(--faint);font-weight:600;padding:14px 8px 4px}
+.d-b .me{margin-top:auto;display:flex;align-items:center;gap:8px;padding:8px}
+.d-b .av{width:26px;height:26px;font-size:11px}
+.d-b .av.lg{width:44px;height:44px;font-size:16px}
+.d-b .top{display:flex;align-items:center;gap:10px;height:48px;padding:0 24px;border-bottom:1px solid var(--border);font-weight:500}
+.d-b .top .crumb{color:var(--muted)}
+.d-b .main{padding:24px 24px 48px;max-width:none}
+.d-b .ph h1{font-size:20px;font-weight:650}
+.d-b .card-h{padding:10px 14px}
+.d-b .card-b{padding:12px 14px}
+.d-b .nrow{padding:9px 14px}
+.d-b td,.d-b th{padding:8px 12px}
+.d-b .btn{height:32px;padding:0 12px;font-size:13px}
+.d-b .btn.icon{width:32px;padding:0}
+.d-b .chip{height:20px;border-radius:5px;font-weight:550;background:transparent;border:1px solid var(--border);color:#4F4B47}
+.d-b .chip .dot{background:var(--chip-fg)}
+.d-b .stat{padding:12px 14px}
+.d-b .stat .v{font-size:20px}
+.d-b .tab .n{background:transparent}
+.d-b .st.done > span:not(.b){display:none}
+.d-b .line{margin:0 6px}
+.d-b .props{display:grid;grid-template-columns:110px 1fr;gap:12px 8px;align-items:center;font-size:13px}
+.d-b .props dt{color:var(--muted)}
+.d-b .props dd{margin:0;display:flex;align-items:center;gap:6px}
+
+/* ============ Direction C: Warm modern ============ */
+.d-c{--bg:#FAF7F2;--surface:#fff;--text:#2A2826;--muted:#6F6862;--faint:#ADA59C;--border:transparent;--border-strong:#DCD3C6;--divider:#F0EAE1;
+  --brand:#BF6F42;--primary:#BF6F42;--r-card:16px;--r-btn:10px;--r-input:10px;--shadow:0 1px 3px rgba(48,47,46,.06),0 6px 16px rgba(48,47,46,.05);
+  --input-bg:rgba(255,255,255,.1);--input-border:rgba(255,255,255,.16);--chip-n:#F3ECE3;--th-bg:#fff;--row-hover:#FDFBF8;--callout-bg:#FFF;--callout-border:#F0DCCB;--callout-fg:#BF6F42;font-size:14.5px}
+.d-c .top{background:#302F2E;color:#fff;height:64px;display:flex;align-items:center;gap:28px;padding:0 max(32px,calc((100vw - 1180px)/2))}
+.d-c .top .brandrow{display:flex;align-items:center;gap:10px;font-weight:700}
+.d-c .top .nav{color:rgba(255,255,255,.72);font-weight:600;height:64px;display:flex;align-items:center;gap:8px;border-bottom:3px solid transparent;padding-top:3px}
+.d-c .top .nav.on{color:#fff;border-color:#BF6F42}
+.d-c .top .nav .c{font-size:12px;background:#BF6F42;color:#fff;border-radius:999px;padding:0 7px;line-height:18px}
+.d-c .top .search{width:300px;color:rgba(255,255,255,.6);margin-left:auto}
+.d-c .top .search .kbd{border-color:rgba(255,255,255,.2);color:rgba(255,255,255,.5)}
+.d-c .hero{background:linear-gradient(#F4EDE3,#FAF7F2);border-bottom:1px solid #EFE6DA;position:relative;overflow:hidden}
+.d-c .hero:before{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,transparent 0,transparent 0),linear-gradient(transparent,transparent);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M14 10v8M10 14h8' stroke='%23BF6F42' stroke-opacity='.16' stroke-width='1.5'/%3E%3C/svg%3E");mask-image:linear-gradient(90deg,transparent 40%,#000)}
+.d-c .hero-in{position:relative;max-width:1180px;margin:0 auto;padding:32px 32px 28px}
+.d-c .main{max-width:1180px;margin:0 auto;padding:28px 32px 56px}
+.d-c .ph{margin:0}
+.d-c .ph h1{font-size:30px;font-weight:800;letter-spacing:-0.02em}
+.d-c .card-h{border-bottom:1px solid var(--divider);padding:18px 24px}
+.d-c .card-b{padding:20px 24px}
+.d-c .nrow{padding:14px 24px}
+.d-c td,.d-c th{padding:14px 20px}
+.d-c th{border-bottom:1px solid var(--divider)}
+.d-c .btn{height:40px;padding:0 18px}
+.d-c .btn.icon{width:40px;padding:0}
+.d-c .btn.secondary{border-color:#E4DBCF}
+.d-c .av{width:36px;height:36px}
+.d-c .av.lg{width:72px;height:72px;font-size:24px}
+.d-c .stat .v{font-size:28px}
+.d-c .tab.on{border-color:#BF6F42}
+.d-c .cand-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.d-c .cand{padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+
+/* ---------- Phone ---------- */
+@media (max-width:700px){
+  .hide-phone{display:none!important}
+  .only-phone{display:inline-flex!important}
+  .why.only-phone{display:flex!important}
+  .d-a .app,.d-b .app{display:block}
+  .side{display:none!important}
+  .d-a .top,.d-b .top{height:56px;padding:0 16px;position:sticky;top:0;z-index:5}
+  .d-a .top .search,.d-c .top .search{display:none}
+  .main{padding:20px 16px 96px!important}
+  .ph h1{font-size:22px!important}
+  .stats{grid-template-columns:repeat(2,1fr);gap:10px}
+  .stat .v{font-size:20px!important}
+  .nrow{padding:12px 14px!important;align-items:flex-start}
+  .card-h{padding:14px 16px!important}
+  .card-b{padding:14px 16px!important}
+  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;height:64px;background:#fff;border-top:1px solid var(--border,#E6E3DF);justify-content:space-around;align-items:center;padding-bottom:6px;z-index:9}
+  .tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--muted)}
+  .tabbar a.on{color:var(--primary)}
+  .d-b .tabbar a.on{color:#1F1E1D}
+  .d-c .top{padding:0 16px;gap:12px}
+  .d-c .top .nav{display:none}
+  .d-c .hero-in{padding:20px 16px}
+  .d-c .cand-grid{grid-template-columns:1fr}
+  .twocol{grid-template-columns:1fr!important}
+  .steps .st > span:not(.b){display:none}
+  .steps .st.cur > span:not(.b){display:inline}
+  .callout li{flex-wrap:wrap;gap:4px 10px}
+  .callout li .grow{flex-basis:100%;order:3}
+  .card-h .fname{display:none}
+  .mobile-actions{display:flex!important}
+  table.cands thead{display:none}
+  table.cands tr{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;padding:12px 14px;border-bottom:1px solid var(--divider)}
+  table.cands td{border:0;padding:0}
+  table.cands td.c-stage{grid-column:2;font-size:13px;color:var(--muted)}
+  table.cands td.c-rate{grid-column:3;grid-row:1}
+  table.cands td.c-why{grid-column:2/4}
+  table.cands td.c-last,table.cands td.c-add,table.cands td.c-cb{display:none}
+  table.cands td.c-name{grid-column:1/3}
+  .toolbar{flex-wrap:wrap}
+  .prof-actions{display:none!important}
+  tr.hover td{background:transparent}
+  .mobile-actions .btn.grow{min-width:0}
+  .steps{overflow:hidden}
+}
+.mobile-actions{display:none}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const P = new URLSearchParams(location.search);
+const D = P.get("d") || "a", S = P.get("s") || "needs";
+document.body.className = "d-" + D;
+
+/* Minimal line icons (drawn for this mockup). */
+const IC = {
+  inbox:'<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 5h14l2 8v6H3v-6z"/>',
+  brief:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5h8v2M3 12h18"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.7 3 2.5 3.5 5.2"/>',
+  cog:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/>',
+  note:'<path d="M5 4h10l4 4v12H5z"/><path d="M14 4v5h5M8.5 13h7M8.5 16.5h5"/>',
+  more:'<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
+  right:'<path d="M9 5l7 7-7 7"/>',
+  left:'<path d="M15 5l-7 7 7 7"/>',
+  down:'<path d="M6 9l6 6 6-6"/>',
+  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  alert:'<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4.5M12 17.5v.01"/>',
+  clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  phone:'<path d="M5 4h3.5l1.5 4-2 1.5a11 11 0 0 0 6.5 6.5l1.5-2 4 1.5V19a1.5 1.5 0 0 1-1.5 1.5A15.5 15.5 0 0 1 3.5 5.5 1.5 1.5 0 0 1 5 4z"/>',
+  cal:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  filter:'<path d="M4 6h16M7 12h10M10 18h4"/>',
+  file:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  shield:'<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  home:'<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>',
+  dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  star:'<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>',
+};
+const i = (n, extra="") => `<svg class="i ${extra}" viewBox="0 0 24 24">${IC[n]}</svg>`;
+const MARK = `<span class="mark"><svg viewBox="0 0 24 24"><path d="M12 1.5 21 5v7c0 5.4-3.9 9.4-9 10.5C6.9 21.4 3 17.4 3 12V5zM10.5 6v4h-4v3h4v6h3v-6h4v-3h-4V6z" fill-rule="evenodd"/></svg></span>`;
+const av = (name, k, cls="") => `<span class="av c${k} ${cls}">${name.split(" ").map(s=>s[0]).join("").slice(0,2)}</span>`;
+
+const REASON = {
+  new:['new','New'], noreply:['warn','No reply in 16 days'], next:['brand','Next step waiting'], check:['danger','Background check pending'], told:['danger','Not told'],
+};
+const chip = (k, txt) => { const [c,t] = REASON[k] || [k, txt]; return `<span class="chip ${c}">${D==="b"?'<span class="dot"></span>':''}${txt||t}</span>`; };
+
+/* Made-up data */
+const NEEDS = [
+  { role:"Youth Pastor", meta:"11 active", rows:[
+    ["Hannah Whitfield","Committee vote",["next","check"],"Move to Consistory vote",1],
+    ["Samuel Okafor","Applied",["noreply"],"Send a message",2],
+    ["Maya Chen","Applied",["new"],"Review",3],
+    ["Jordan Ellis","Applied",["new"],"Review",4],
+    ["Tomás García","Applied",["new"],"Review",5],
+  ], more:4 },
+  { role:"Worship Director", meta:"5 active", rows:[
+    ["Deborah Hughes","Applied",["new"],"Review",2],
+    ["Bethany Cole","Applied",["new"],"Review",3],
+  ]},
+  { role:"Office Administrator", meta:"Filled", rows:[
+    ["Fiona Walsh","Hired",["told"],"Send decision message",1],
+  ]},
+];
+const CANDS = [
+  ["Hannah Whitfield","hannah.whitfield@example.com","Committee vote","Top candidate",["next","check"],"Nov 15","Nov 15",1],
+  ["Marcus Bell","marcus.bell@example.com","Committee interview","Strong",["noreply"],"Nov 20","Nov 20",2],
+  ["Rebecca Lindqvist","rebecca.l@example.com","Committee review","Top candidate",["noreply"],"Nov 25","Nov 25",3],
+  ["Priya Natarajan","priya.n@example.com","Interview","Strong",[],"Dec 6","Dec 6",4],
+  ["Daniel Brooks","daniel.brooks@example.com","Interview","Great",[],"Dec 9","Dec 9",5],
+  ["Grace Kim","grace.kim@example.com","Interview","Maybe",[],"Dec 3","Dec 3",1],
+  ["Samuel Okafor","samuel.okafor@example.com","Applied","Maybe",["noreply"],"Nov 29","Nov 29",2],
+  ["Maya Chen","maya.chen@example.com","Applied","",["new"],"Dec 15","Dec 15",3],
+  ["Jordan Ellis","jordan.ellis@example.com","Applied","",["new"],"Dec 14","Dec 14",4],
+  ["Lena Novak","lena.novak@example.com","Applied","",["new"],"Dec 12","Dec 12",5],
+  ["Tomás García","tomas.garcia@example.com","Applied","",["new"],"Dec 13","Dec 13",1],
+];
+const rateChip = r => !r ? '<span class="muted">—</span>' :
+  r==="Top candidate" ? `<span class="chip brand">${D==="b"?'<span class="dot"></span>':''}${i("star").replace('class="i ','class="i " style="width:12px;height:12px" ')} Top candidate</span>` :
+  `<span class="chip neutral">${r}</span>`;
+
+/* ---------- Shell ---------- */
+function shell(body, crumbs) {
+  const active = S === "needs" ? "needs" : "roles";
+  const navs = [["needs","inbox","Needs you",9],["roles","brief","Roles",null],["search","search","Search",null],["settings","cog","Settings",null]];
+  const tabbar = `<nav class="tabbar">${navs.map(([k,ic,l])=>`<a class="${k===active?'on':''}">${i(ic)}${l}</a>`).join("")}</nav>`;
+  if (D === "a") return `<div class="app">
+    <aside class="side">
+      <div class="brandrow">${MARK}<div>Hiring<small>Christ Community Church</small></div></div>
+      ${navs.filter(n=>n[0]!=="search").map(([k,ic,l,c])=>`<a class="nav ${k===active?'on':''}">${i(ic)}${l}${c?`<span class="c">${c}</span>`:''}</a>`).join("")}
+      <div class="navlbl">Open roles</div>
+      <a class="nav">${i("users")}Youth Pastor<span class="c" style="background:#F0EEEB;color:#6B6762">11</span></a>
+      <a class="nav">${i("users")}Worship Director<span class="c" style="background:#F0EEEB;color:#6B6762">5</span></a>
+      <div class="me">${av("Hannah Reyes",1)}<div class="grow"><div style="font-weight:600">Hannah Reyes</div><div class="xs muted">Hiring manager</div></div>${i("down")}</div>
+    </aside>
+    <div class="content">
+      <header class="top"><span class="only-phone">${MARK}</span><div class="search">${i("search")}<span>Search candidates, notes and documents</span><span class="kbd hide-phone">/</span></div>
+        <div class="grow"></div><button class="btn ghost icon only-phone">${i("search")}</button><span class="only-phone">${av("Hannah Reyes",1)}</span>
+        <button class="btn primary hide-phone">${i("plus")}New role</button></header>
+      <main class="main">${body}</main>
+    </div>${tabbar}</div>`;
+  if (D === "b") return `<div class="app">
+    <aside class="side">
+      <div class="brandrow">${MARK}<span>Hiring</span><span class="grow"></span>${av("Hannah Reyes",1)}</div>
+      <div class="search">${i("search")}<span>Search</span><span class="kbd">/</span></div>
+      ${navs.filter(n=>n[0]!=="search").map(([k,ic,l,c])=>`<a class="nav ${k===active?'on':''}">${i(ic)}${l}${c?`<span class="c tnum">${c}</span>`:''}</a>`).join("")}
+      <div class="navlbl">Roles</div>
+      <a class="nav ${S!=="needs"?'on':''}" style="${S!=="needs"?'':''}"><span class="chip ok" style="width:8px;height:8px;padding:0;border:0;background:#5E8A62"></span>Youth Pastor<span class="c tnum">11</span></a>
+      <a class="nav"><span class="chip ok" style="width:8px;height:8px;padding:0;border:0;background:#5E8A62"></span>Worship Director<span class="c tnum">5</span></a>
+      <a class="nav"><span class="chip" style="width:8px;height:8px;padding:0;border:0;background:#B0ACA6"></span>Office Administrator<span class="c tnum">2</span></a>
+      <div class="me xs muted">Christ Community Church</div>
+    </aside>
+    <div class="content"><header class="top">${crumbs||""}<span class="grow"></span><span class="only-phone">${av("Hannah Reyes",1)}</span></header><main class="main">${body}</main></div>${tabbar}</div>`;
+  return `<div class="app">
+    <header class="top"><div class="brandrow">${MARK}<span class="hide-phone">Hiring</span></div>
+      ${navs.filter(n=>n[0]!=="search").map(([k,ic,l,c])=>`<a class="nav ${k===active?'on':''}">${l}${c?`<span class="c">${c}</span>`:''}</a>`).join("")}
+      <div class="search">${i("search")}<span>Search candidates and notes</span><span class="kbd">/</span></div>
+      <span class="grow only-phone"></span><button class="btn ghost icon only-phone" style="color:#fff">${i("search")}</button>
+      ${av("Hannah Reyes",1)}</header>
+    ${body}${tabbar}</div>`;
+}
+
+/* ---------- Needs you ---------- */
+function needs() {
+  const total = 9;
+  const stats = `<div class="stats">
+    <div class="card stat"><div class="v tnum">5</div><div class="l">${chip("new","New")} to review</div></div>
+    <div class="card stat"><div class="v tnum">4</div><div class="l">${chip("noreply","No reply")} in 14+ days</div></div>
+    <div class="card stat"><div class="v tnum">1</div><div class="l">${chip("next","Next step")} waiting</div></div>
+    <div class="card stat"><div class="v tnum">1</div><div class="l">${chip("told","Not told")} of decision</div></div></div>`;
+  const groups = NEEDS.map(g => `<section class="card" style="margin-bottom:16px">
+      <div class="card-h"><h3>${g.role}</h3><span class="chip ${g.meta==="Filled"?'neutral':'ok'}">${D==="b"?'<span class="dot"></span>':''}${g.meta==="Filled"?"Filled":"Open"}</span><span class="muted sm hide-phone">${g.meta==="Filled"?"1 hired":g.meta}</span><span class="grow"></span><a class="sm muted row gap4" style="font-weight:600">View role ${i("right")}</a></div>
+      ${g.rows.map(([n,st,why,act,k]) => `<a class="nrow">${av(n,k)}<div class="grow"><div class="row gap8" style="flex-wrap:wrap"><span class="nm">${n}</span><span class="muted sm">${st}</span></div>
+        <div class="why only-phone" style="margin-top:6px">${why.map(w=>chip(w)).join("")}</div></div>
+        <div class="why hide-phone">${why.map(w=>chip(w)).join("")}</div>
+        <span class="btn ${act==="Review"?'ghost':'secondary'} sm hide-phone" style="min-width:${D==="b"?0:150}px">${act}</span>${i("right","chev")}</a>`).join("")}
+      ${g.more?`<div class="nrow muted sm" style="justify-content:center">Show ${g.more} more</div>`:""}
+    </section>`).join("");
+  if (D === "c") {
+    return shell(`<div class="hero"><div class="hero-in"><div class="ph"><div class="grow"><p style="margin:0 0 6px;font-weight:600;color:#9A5128">Good morning, Hannah</p><h1>9 people need you today</h1><p>Across 3 roles. Start with the oldest.</p></div><button class="btn primary hide-phone">${i("plus")}New role</button></div></div></div>
+      <main class="main">${stats}
+      <h2 style="font-size:18px;margin:8px 0 14px">Youth Pastor <span class="muted" style="font-weight:500;font-size:14px">· 11 active</span></h2>
+      <div class="cand-grid">${NEEDS[0].rows.slice(0,3).map(([n,st,why,act,k])=>`<div class="card cand"><div class="row gap12">${av(n,k)}<div class="grow"><div style="font-weight:650">${n}</div><div class="sm muted">${st}</div></div></div><div class="row gap6" style="flex-wrap:wrap">${why.map(w=>chip(w)).join("")}</div><div class="row gap8"><button class="btn ${act==="Review"?'secondary':'primary'} sm" style="height:34px">${act}</button><span class="grow"></span><span class="sm muted">${i("right","chev")}</span></div></div>`).join("")}</div>
+      <h2 style="font-size:18px;margin:28px 0 14px">Worship Director <span class="muted" style="font-weight:500;font-size:14px">· 5 active</span></h2>
+      <div class="cand-grid">${NEEDS[1].rows.map(([n,st,why,act,k])=>`<div class="card cand"><div class="row gap12">${av(n,k)}<div class="grow"><div style="font-weight:650">${n}</div><div class="sm muted">${st}</div></div></div><div class="row gap6">${why.map(w=>chip(w)).join("")}</div><div class="row gap8"><button class="btn secondary sm" style="height:34px">${act}</button></div></div>`).join("")}
+      ${NEEDS[2].rows.map(([n,st,why,act,k])=>`<div class="card cand"><div class="row gap12">${av(n,k)}<div class="grow"><div style="font-weight:650">${n}</div><div class="sm muted">Office Administrator · ${st}</div></div></div><div class="row gap6">${why.map(w=>chip(w)).join("")}</div><div class="row gap8"><button class="btn primary sm" style="height:34px">${act}</button></div></div>`).join("")}</div>
+      </main>`);
+  }
+  const head = `<div class="ph"><div class="grow"><h1>Needs you</h1><p>${total} candidates across 3 roles</p></div>
+    ${D==="b"?`<div class="row gap8 hide-phone"><span class="btn secondary">${i("filter")}All roles</span></div>`:""}</div>`;
+  return shell(head + stats + groups, `<span>Needs you</span><span class="muted tnum">9</span>`);
+}
+
+/* ---------- Role candidate list ---------- */
+function role() {
+  const head = D === "c"
+    ? `<div class="hero"><div class="hero-in"><div class="sm muted row gap4" style="margin-bottom:10px">Roles ${i("right").replace('class="i ','class="i " style="width:14px;height:14px" ')} Youth Pastor</div>
+        <div class="ph" style="align-items:center"><div class="grow"><div class="row gap12" style="flex-wrap:wrap"><h1>Youth Pastor</h1><span class="chip ok"><span class="dot"></span>Open</span><span class="chip neutral">Works with minors</span></div><p>Opened Dec 15 · 11 active · 9 need you</p></div>
+        <div class="row gap8 hide-phone"><button class="btn secondary">${i("link")}Committee link</button><button class="btn primary">${i("plus")}Add candidate</button><button class="btn secondary icon">${i("more")}</button></div></div>
+        <div class="tabs" style="margin-top:22px;border:0"><a class="tab on">Candidates <span class="n">11</span></a><a class="tab">Committee link</a><a class="tab">Setup</a></div></div></div>`
+    : `<div class="ph" style="align-items:center;margin-bottom:16px"><div class="grow">${D==="a"?`<div class="sm muted row gap4" style="margin-bottom:6px">Roles ${i("right").replace('class="i ','class="i " style="width:14px;height:14px" ')}</div>`:""}
+        <div class="row gap12" style="flex-wrap:wrap"><h1>Youth Pastor</h1><span class="chip ok">${D==="b"?'<span class="dot"></span>':''}Open</span><span class="chip neutral">Works with minors</span></div>
+        <p>Opened Dec 15 · 11 active · 9 need you</p></div>
+        <div class="row gap8 hide-phone"><button class="btn secondary">Import CSV</button><button class="btn primary">${i("plus")}Add candidate</button><button class="btn secondary icon">${i("more")}</button></div></div>
+        <div class="tabs" style="margin-bottom:16px"><a class="tab on">Candidates <span class="n">11</span></a><a class="tab">Committee link</a><a class="tab">Setup</a></div>`;
+  const seg = (D==="b")
+    ? `<div class="row gap6"><span class="btn secondary sm">Active <span class="muted">11</span></span><span class="btn ghost sm">Needs you <span class="muted">9</span></span><span class="btn ghost sm">Declined <span class="muted">1</span></span><span class="btn ghost sm">All</span></div>`
+    : `<div class="row" style="background:${D==="c"?'#F3ECE3':'#EFEDEA'};border-radius:10px;padding:3px;gap:2px">${["Active 11","Needs you 9","Declined 1","All 12"].map((t,k)=>`<span class="btn sm" style="height:30px;${k===0?'background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.08)':'background:transparent;color:var(--muted)'}">${t}</span>`).join("")}</div>`;
+  const toolbar = `<div class="row gap12 toolbar" style="margin-bottom:12px">${seg}<span class="grow"></span>
+    <div class="search hide-phone" style="width:220px;height:34px;${D==='c'?'background:#fff;border-color:#E9E1D6;color:#8A827A':''}">${i("search")}<span>Filter by name</span></div>
+    <span class="btn secondary sm hide-phone">${i("filter")}Columns</span></div>`;
+  const rows = CANDS.map(([n,e,st,r,why,last,add,k],idx) => `<tr class="${idx===1?'hover':''}">
+      <td class="c-cb" style="width:40px"><span class="cb"></span></td>
+      <td class="c-name"><div class="row gap12">${av(n,k)}<div><div style="font-weight:600">${n}</div>${D!=="b"?`<div class="xs muted hide-phone">${e}</div>`:""}</div>${idx>5&&idx<10&&D!=="b"?'<span class="hide-phone" title="Not opened yet" style="width:7px;height:7px;border-radius:50%;background:#2F5C8A;margin-left:-4px"></span>':''}</div></td>
+      <td class="c-stage">${D==="b"?`<span class="row gap6"><span style="width:8px;height:8px;border-radius:50%;border:2px solid #A9A49D;${['Committee vote','Committee interview','Committee review'].includes(st)?'border-color:#BF6F42':''}"></span>${st}</span>`:st}</td>
+      <td class="c-rate">${rateChip(r)}</td>
+      <td class="c-why"><div class="row gap6" style="flex-wrap:wrap">${why.map(w=>chip(w, w==="noreply"?`No reply ${[16,20,25][idx%3]}d`:undefined)).join("")}</div></td>
+      <td class="c-last muted tnum">${last}</td><td class="c-add muted tnum">${add}</td></tr>`).join("");
+  const table = `<div class="card" style="overflow:hidden"><table class="cands"><thead><tr><th style="width:40px"><span class="cb"></span></th><th>Name</th><th>Stage ${i("down").replace('class="i ','class="i " style="width:12px;height:12px;vertical-align:-2px" ')}</th><th>Rating</th><th>Needs you</th><th>Last contact</th><th>Added</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  if (D === "c") return shell(head + `<main class="main" style="padding-top:20px">${toolbar}${table}</main>`);
+  return shell(head + toolbar + table, `<span class="crumb">Roles</span><span class="muted">/</span><span>Youth Pastor</span>`);
+}
+
+/* ---------- Candidate profile ---------- */
+function profile() {
+  const stages = ["Applied","Interview","Committee review","Committee interview","Committee vote","Consistory vote"];
+  const cur = 4;
+  const stepper = `<div class="steps">${stages.map((s,k)=>`${k?`<span class="line ${k<=cur?'done':''}"></span>`:''}<span class="st ${k<cur?'done':k===cur?'cur':''}"><span class="b">${k<cur?i("check").replace('class="i ','class="i " style="width:12px;height:12px;stroke-width:3" '):''}</span><span>${s}</span></span>`).join("")}</div>`;
+  const actions = `<div class="row gap8 prof-actions"><button class="btn primary">Move to Consistory vote ${i("arrow")}</button><button class="btn secondary">${i("mail")}Message</button><button class="btn secondary">${i("note")}Note</button><button class="btn secondary icon">${i("more")}</button></div>`;
+  const pager = `<div class="row gap8 hide-phone sm muted"><span class="tnum">11 of 11</span><button class="btn secondary icon sm" style="width:30px">${i("left")}</button><button class="btn secondary icon sm" style="width:30px;opacity:.45">${i("right")}</button></div>`;
+  const callout = `<div class="callout" style="margin-top:16px">${i("alert")}<div class="grow"><div style="font-weight:650;margin-bottom:8px">Needs you</div><ul>
+      <li>${chip("next")}<span class="grow sm">The committee recommended her. Move her on when you're ready.</span></li>
+      <li>${chip("check")}<span class="grow sm">Clear the background check before the hire.</span><a class="sm" style="font-weight:600;color:var(--primary)">Update</a></li>
+      <li>${chip("warn","No reply in 30 days")}<span class="grow sm">Last contact was Nov 15.</span><a class="sm" style="font-weight:600;color:var(--primary)">Message</a></li></ul></div></div>`;
+  const glance = `<div class="card"><div class="card-h"><h3>At a glance</h3></div><div class="card-b"><dl class="kv">
+      <dt>Email</dt><dd>hannah.whitfield@example.com</dd><dt>Phone</dt><dd class="tnum">(555) 010-0007</dd>
+      <dt>Applied</dt><dd>Nov 15 <span class="muted">· 30 days ago</span></dd><dt>Source</dt><dd>Seminary job board</dd>
+      <dt>Rating</dt><dd>${rateChip("Top candidate")}</dd></dl></div></div>`;
+  const writeup = `<div class="card"><div class="card-h"><h3>Writeup</h3><span class="grow"></span><button class="btn ghost sm">Edit</button></div><div class="card-b">
+      <div class="sec-t">Summary</div><div>Hannah has led youth ministry for six years at a church of about 400.</div>
+      <div class="sec-t">What we like</div><div>Warm with students. Clear teacher. Builds volunteer teams well.</div>
+      <div class="sec-t">Concerns</div><div>Little budget experience.</div>
+      <div class="xs muted" style="margin-top:14px">Last changed by Hannah Reyes · Dec 15</div></div></div>`;
+  const committee = `<div class="card"><div class="card-h"><h3>Committee</h3></div><div class="card-b">
+      <div class="row gap8" style="margin-bottom:10px"><span class="grow"><span style="font-weight:600">Committee vote</span> <span class="muted sm">· Dec 15</span></span>${chip("ok","Recommended")}</div>
+      <div class="row gap8"><span class="grow"><span style="font-weight:600">Consistory vote</span></span><button class="btn secondary sm">Record vote</button></div></div></div>`;
+  const notes = `<div class="card"><div class="card-h"><h3>Notes</h3><span class="muted sm">2</span><span class="grow"></span><button class="btn ghost sm">${i("plus")}Add note</button></div><div class="card-b">
+      ${[["Called her references. Both glowing.","Today, 8:11 AM"],["Committee loved her plan for volunteers.","Yesterday"]].map(([t,w])=>`<div class="note">${av("Hannah Reyes",1)}<div class="grow"><div class="sm"><b>You</b> <span class="muted">· ${w}</span></div><div>${t}</div></div></div>`).join("")}</div></div>`;
+  const resume = `<div class="card"><div class="card-h"><h3>Resume</h3><span class="muted sm fname">hannah-whitfield-resume.pdf</span><span class="grow"></span><button class="btn ghost sm">${i("dl")}Download</button></div><div class="card-b"><div class="doc"><div class="h"></div>${Array.from({length:14},(_,k)=>`<div class="l" style="width:${[92,85,96,70,0,40,94,88,60,0,38,90,82,74][k]}%"></div>`).join("")}</div></div></div>`;
+  const tabs = `<div class="tabs" style="margin:${D==="c"?'0':'24px 0 20px'}"><a class="tab on">Overview</a><a class="tab">Application</a><a class="tab">Activity <span class="n">11</span></a></div>`;
+  const mob = `<div class="mobile-actions" style="position:fixed;left:0;right:0;bottom:64px;padding:10px 16px;background:var(--surface);border-top:1px solid var(--divider);gap:8px;z-index:8"><button class="btn primary grow">Move on ${i("arrow")}</button><button class="btn secondary icon">${i("mail")}</button><button class="btn secondary icon">${i("note")}</button><button class="btn secondary icon">${i("more")}</button></div>`;
+
+  if (D === "b") {
+    const body = `<div style="display:grid;grid-template-columns:1fr 300px;gap:32px" class="twocol">
+      <div style="min-width:0">
+        <div class="row gap12">${av("Hannah Whitfield",1,"lg")}<div class="grow"><h1 style="margin:0;font-size:22px;font-weight:650">Hannah Whitfield</h1><div class="muted sm">Youth Pastor · Committee vote · moved 6 minutes ago</div></div>${pager}</div>
+        <div class="row gap8 prof-actions" style="margin-top:16px"><button class="btn primary">Move to Consistory vote</button><button class="btn secondary">${i("mail")}Message</button><button class="btn secondary">${i("note")}Note</button><button class="btn ghost icon">${i("more")}</button></div>
+        ${stepper}${callout}${tabs}
+        <div style="display:grid;gap:16px">${resume}${notes}</div></div>
+      <aside style="border-left:1px solid var(--border);padding-left:24px" class="hide-phone">
+        <div class="sec-t" style="margin-bottom:12px">Properties</div>
+        <dl class="props"><dt>Stage</dt><dd><span style="width:8px;height:8px;border-radius:50%;border:2px solid #BF6F42"></span>Committee vote</dd><dt>Rating</dt><dd>${rateChip("Top candidate")}</dd>
+        <dt>Email</dt><dd>hannah.whitfield@…</dd><dt>Phone</dt><dd class="tnum">(555) 010-0007</dd><dt>Applied</dt><dd>Nov 15 <span class="muted">· 30d</span></dd><dt>Source</dt><dd>Seminary job board</dd>
+        <dt>Background</dt><dd>${chip("check","Pending")}</dd><dt>Committee</dt><dd>${chip("ok","Recommended")}</dd><dt>Consistory</dt><dd class="muted">No vote yet</dd></dl>
+        <div style="border-top:1px solid var(--divider);margin:20px 0 16px"></div>
+        <div class="sec-t">Writeup</div><div class="sm">Hannah has led youth ministry for six years at a church of about 400.</div>
+        <div class="sec-t">Concerns</div><div class="sm">Little budget experience.</div></aside></div>${mob}`;
+    return shell(body, `<span class="crumb">Roles</span><span class="muted">/</span><span class="crumb">Youth Pastor</span><span class="muted">/</span><span>Hannah Whitfield</span>`);
+  }
+  const header = `<div class="row gap16" style="align-items:flex-start">${av("Hannah Whitfield",1,"lg")}
+      <div class="grow"><div class="row gap8" style="flex-wrap:wrap"><h1 style="margin:0;font-size:${D==="c"?28:24}px;font-weight:${D==="c"?800:700};letter-spacing:-0.01em">Hannah Whitfield</h1>${rateChip("Top candidate")}</div>
+        <div class="muted" style="margin-top:2px">Youth Pastor · Committee vote · moved 6 minutes ago</div>
+        <div class="row gap16 sm muted hide-phone" style="margin-top:8px"><span class="row gap6">${i("mail")}hannah.whitfield@example.com</span><span class="row gap6" style="white-space:nowrap">${i("phone")}(555) 010-0007</span><span class="row gap6" style="white-space:nowrap">${i("cal")}Applied Nov 15</span></div></div>
+      <div style="display:grid;gap:10px;justify-items:end">${actions}${pager}</div></div>`;
+  const grid = `<div class="twocol" style="display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start">
+      <div style="display:grid;gap:20px">${resume}${notes}</div><div style="display:grid;gap:20px">${glance}${writeup}${committee}</div></div>`;
+  if (D === "c") return shell(`<div class="hero"><div class="hero-in"><div class="sm muted row gap4" style="margin-bottom:14px">Roles ${i("right").replace('class="i ','class="i " style="width:14px;height:14px" ')} Youth Pastor</div>${header}${stepper}
+      <div style="margin-top:22px">${tabs}</div></div></div><main class="main">${callout.replace('margin-top:16px','margin:0 0 20px')}${grid}</main>${mob}`);
+  return shell(`<div class="sm muted row gap4" style="margin-bottom:12px">Roles ${i("right").replace('class="i ','class="i " style="width:14px;height:14px" ')} Youth Pastor</div>
+    <div class="card" style="padding:24px">${header}${stepper}</div>${callout}${tabs}${grid}${mob}`);
+}
+
+document.getElementById("root").innerHTML = S === "role" ? role() : S === "profile" ? profile() : needs();
+</script>
+</body>
+</html>
