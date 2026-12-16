@@ -323,6 +323,7 @@ export async function submitApplicationTx(
   await tx
     .update(schema.application)
     .set({
+      contactPhone: input.phone,
       addressLine1: input.addressLine1,
       addressLine2: input.addressLine2,
       addressCity: input.addressCity,

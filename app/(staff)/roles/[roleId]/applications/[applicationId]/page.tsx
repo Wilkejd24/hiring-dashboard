@@ -528,13 +528,15 @@ export default async function CandidateProfilePage({
                   <dt className="text-text-muted">Email</dt>
                   <dd className="break-all" data-testid="side-email">{app.person.email ?? <span className="text-text-muted">None</span>}</dd>
                   <dt className="text-text-muted">Phone</dt>
-                  <dd>{app.person.phone ?? <span className="text-text-muted">None</span>}</dd>
+                  <dd>
+                    <PhoneLines person={app.person.phone} given={app.contactPhone} />
+                  </dd>
                   {app.address ? (
                     <>
                       <dt className="text-text-muted">Address</dt>
                       <dd className="break-words" data-testid="side-address">
-                        {app.address.map((line) => (
-                          <span key={line} className="block">
+                        {app.address.map((line, i) => (
+                          <span key={i} className="block">
                             {line}
                           </span>
                         ))}
@@ -608,12 +610,14 @@ export default async function CandidateProfilePage({
                   <dt className="text-sm text-text-muted">Email</dt>
                   <dd data-testid="details-email">{app.person.email ?? <span className="text-text-muted">None</span>}</dd>
                   <dt className="text-sm text-text-muted">Phone</dt>
-                  <dd>{app.person.phone ?? <span className="text-text-muted">None</span>}</dd>
+                  <dd data-testid="details-phone">
+                    <PhoneLines person={app.person.phone} given={app.contactPhone} />
+                  </dd>
                   <dt className="text-sm text-text-muted">Address</dt>
                   <dd className="break-words" data-testid="details-address">
                     {app.address
-                      ? app.address.map((line) => (
-                          <span key={line} className="block">
+                      ? app.address.map((line, i) => (
+                          <span key={i} className="block">
                             {line}
                           </span>
                         ))
@@ -678,5 +682,21 @@ export default async function CandidateProfilePage({
       </div>
       <SavedMessage />
     </section>
+  );
+}
+
+/** Story 15.1: the person's phone, and the one given on this application when it differs (the public form never changes the person). */
+function PhoneLines({ person, given }: { person: string | null; given: string | null }) {
+  const shown = person ?? given;
+  if (!shown) return <span className="text-text-muted">None</span>;
+  return (
+    <>
+      <span className="block">{shown}</span>
+      {person && given && given !== person ? (
+        <span className="block text-sm text-text-muted" data-testid="phone-on-application">
+          On this application: {given}
+        </span>
+      ) : null}
+    </>
   );
 }

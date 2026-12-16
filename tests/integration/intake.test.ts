@@ -231,6 +231,7 @@ describe("story 4.1: apply for an open role", () => {
     expect(ok).toEqual({ status: 200, body: OK_BODY });
     const [app] = await getDb().select().from(application);
     expect(app).toMatchObject({
+      contactPhone: APPLY_CONTACT.phone,
       addressLine1: APPLY_CONTACT.addressLine1,
       addressLine2: "Apt 2",
       addressCity: APPLY_CONTACT.addressCity,
@@ -646,7 +647,7 @@ describe("story 4.1: apply for an open role", () => {
     vi.stubEnv("TURNSTILE_SITE_KEY", "site-key-123");
     try {
       const { renderToStaticMarkup } = await import("react-dom/server");
-      const { default: ApplyPage } = await import("@/app/(apply)/jobs/[roleId]/page");
+      const { default: ApplyPage } = await import("@/app/(apply)/jobs/[roleId]/apply/page");
       const { TURNSTILE_ACTION } = await import("@/src/platform/captcha");
       const html = renderToStaticMarkup(await ApplyPage({ params: Promise.resolve({ roleId: listed.id }) }));
       const widget = html.match(/<div[^>]*class="cf-turnstile"[^>]*>/)?.[0] ?? "";

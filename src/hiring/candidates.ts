@@ -89,6 +89,8 @@ export type ApplicationDetail = {
   person: { id: string; name: string; email: string | null; phone: string | null };
   /** Story 15.1: the mailing address given on the application form, as display lines; null when none was given. */
   address: string[] | null;
+  /** Story 15.1: the phone given on the application form (null for staff-added or imported candidates). */
+  contactPhone: string | null;
   source: string | null;
   origin: ApplicationOrigin;
   outcome: ApplicationOutcome | null;
@@ -534,6 +536,7 @@ export async function getApplicationTx(tx: Tx, applicationId: string, roleId?: s
       decidedAt: schema.application.decidedAt,
       rating: schema.application.rating,
       createdAt: schema.application.createdAt,
+      contactPhone: schema.application.contactPhone,
       addressLine1: schema.application.addressLine1,
       addressLine2: schema.application.addressLine2,
       addressCity: schema.application.addressCity,
@@ -575,6 +578,7 @@ export async function getApplicationTx(tx: Tx, applicationId: string, roleId?: s
     role: { id: app.roleId, title: app.roleTitle, status: app.roleStatus },
     person: { id: app.personId, name: app.name, email: app.email, phone: app.phone },
     address: addressLines(app),
+    contactPhone: app.contactPhone,
     source: app.source,
     origin: app.origin,
     outcome: app.outcome,

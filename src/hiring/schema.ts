@@ -169,6 +169,8 @@ export const application = pgTable(
      * Story 15.1: the mailing address the applicant gave on the application form (US; all null for a candidate
      * staff added or imported). Applicant data: purged with the application; never in history, audit, logs or search.
      */
+    /** Story 15.1: the phone given on this application (the person's own phone is never changed by the public form). */
+    contactPhone: text("contact_phone"),
     addressLine1: text("address_line1"),
     addressLine2: text("address_line2"),
     addressCity: text("address_city"),

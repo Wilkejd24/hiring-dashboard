@@ -51,7 +51,7 @@ export function JobPosting({ job, preview = false }: { job: PublicRoleDetail; pr
           </p>
         ) : null}
         <div className="mt-2 min-[760px]:hidden">
-          <ApplyLink id="apply-top" roleId={job.id} className={applyButton} />
+          <ApplyLink id="apply-top" roleId={job.id} className={applyButton} preview={preview} redirectOldLinks={!preview} />
           {preview ? null : <ShareJob roleId={job.id} title={job.title} className="mt-2" />}
         </div>
       </div>
@@ -69,7 +69,7 @@ export function JobPosting({ job, preview = false }: { job: PublicRoleDetail; pr
 
           {preview ? (
             // E12-REQ-06: staff see the application page's form too, switched off.
-            <section className={card} aria-labelledby="apply-title" data-testid="preview-apply">
+            <section id="preview-apply" className={`scroll-mt-4 ${card}`} aria-labelledby="apply-title" data-testid="preview-apply">
               <h2 id="apply-title" className="text-xl">
                 The application form
               </h2>
@@ -82,7 +82,7 @@ export function JobPosting({ job, preview = false }: { job: PublicRoleDetail; pr
         </div>
 
         <aside aria-label="Job summary" className={`${card} hidden min-[760px]:sticky min-[760px]:top-6 min-[760px]:block`} data-testid="job-summary">
-          <ApplyLink roleId={job.id} className={applyButton} />
+          <ApplyLink roleId={job.id} className={applyButton} preview={preview} />
           {preview ? null : <ShareJob roleId={job.id} title={job.title} className="mt-2" />}
           {job.department || job.location || type || pay || applyBy ? (
             <dl className="mt-4 grid gap-3 text-sm">

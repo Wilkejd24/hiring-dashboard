@@ -176,6 +176,12 @@ export function ApplyForm({
     try {
       const response = await fetch(`/jobs/${roleId}/apply/send`, { method: "POST", body: data });
       const answer = (await response.json().catch(() => null)) as Answer | null;
+      if (!answer && response.status !== 200) {
+        // Not our JSON (an old cached page posting to a moved address, or a proxy's error page): reloading fixes the first.
+        setFormError("We couldn't send your application. Reload the page and try again; what you typed may need to be filled in again.");
+        window.turnstile?.reset();
+        return;
+      }
       if (answer?.ok) {
         setDone(true);
         return;
@@ -204,7 +210,14 @@ export function ApplyForm({
   const describedBy = (key: string, hint?: string) => [hint, fields[key] ? `${key}-error` : null].filter(Boolean).join(" ") || undefined;
 
   return (
-    <form ref={form} onSubmit={onSubmit} noValidate className="flex flex-col gap-5" data-testid="apply-form">
+    <form
+      ref={form}
+      onSubmit={onSubmit}
+      noValidate
+      // Story 15.1: below 760px the sticky Submit bar must never hide the field a jump or Tab lands on (WCAG 2.4.11).
+      className="flex flex-col gap-5 max-[759px]:[&_input]:scroll-mb-28 max-[759px]:[&_select]:scroll-mb-28 max-[759px]:[&_textarea]:scroll-mb-28 max-[759px]:[&_summary]:scroll-mb-28"
+      data-testid="apply-form"
+    >
       {/* E04-REQ-12: people never see or fill this; bots that fill every field are refused. */}
       <input type="hidden" name={INTAKE_FIELDS.source} defaultValue="" />
       <div aria-hidden="true" className="absolute -left-[10000px] top-auto size-px overflow-hidden">

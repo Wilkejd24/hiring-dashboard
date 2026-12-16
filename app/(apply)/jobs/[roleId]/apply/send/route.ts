@@ -41,7 +41,7 @@ const fileOf = (form: FormData, key: string): File | null => {
 };
 
 /**
- * POST /jobs/<roleId>/apply (E04-REQ-05..13, AD-E4-3): the public application
+ * POST /jobs/<roleId>/apply/send (E04-REQ-05..13, AD-E4-3; moved in story 15.1): the public application
  * form, one multipart request. Cheapest checks first: same-origin (403), a
  * declared length up to 30 MiB (411, 413), then the parse; the rest is
  * `submitApplication` (honeypot → role listed → Turnstile → fields and files →
