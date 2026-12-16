@@ -21,7 +21,7 @@ export const INTERVIEW_INTERVIEWERS_MAX = 20;
 export const placeKinds = ["meet", "in_person", "phone", "video"] as const;
 export type PlaceKind = (typeof placeKinds)[number];
 export type InterviewVia = "google" | "ics";
-export type InterviewStatus = "scheduled" | "offered" | "cancelled";
+export type InterviewStatus = "scheduled" | "offered" | "requested" | "cancelled";
 
 export type InterviewInput = {
   title: string;
@@ -252,6 +252,8 @@ export type OfferItem = {
   allPassed: boolean;
   noneWorkAt: Date | null;
   noneWorkNote: string | null;
+  /** `requested`: the candidate asked for this time; nothing is booked until staff confirm. */
+  requested: { startsAt: Date; at: Date; passed: boolean } | null;
 };
 
 /** E14-REQ-18: the application's interviews, soonest first, with the interviewers' names. */
@@ -295,7 +297,7 @@ export async function listInterviewsTx(tx: Tx, applicationId: string, now: Date)
       via: r.via,
       interviewers: people.filter((p) => p.interviewId === r.id).map((p) => p.name),
       offer:
-        r.status === "offered" && r.offerMode && r.offeredAt
+        (r.status === "offered" || r.status === "requested") && r.offerMode && r.offeredAt
           ? {
               mode: r.offerMode,
               windowDays: r.windowDays,
@@ -304,6 +306,10 @@ export async function listInterviewsTx(tx: Tx, applicationId: string, now: Date)
               allPassed: r.offerMode === "slots" && slots.length > 0 && slots.every((s) => s.getTime() <= now.getTime()),
               noneWorkAt: r.noneWorkAt,
               noneWorkNote: r.noneWorkNote,
+              requested:
+                r.status === "requested" && r.requestedStartsAt && r.requestedAt
+                  ? { startsAt: r.requestedStartsAt, at: r.requestedAt, passed: r.requestedStartsAt.getTime() <= now.getTime() }
+                  : null,
             }
           : null,
       fallbackAt: r.status === "scheduled" && r.fallbackAt && !r.fallbackDismissedAt ? r.fallbackAt : null,

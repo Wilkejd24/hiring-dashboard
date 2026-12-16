@@ -10,6 +10,7 @@ const STATUS: Record<string, { label: string; variant: "info" | "neutral" | "war
   scheduled: { label: "Scheduled", variant: "info" },
   held: { label: "Held", variant: "neutral" },
   offered: { label: "Times offered", variant: "warning" },
+  requested: { label: "Time requested", variant: "warning" },
   cancelled: { label: "Cancelled", variant: "neutral" },
 };
 
@@ -17,7 +18,18 @@ function OfferedDetails({ item }: { item: InterviewItem }) {
   const o = item.offer!;
   return (
     <div className="flex flex-col gap-1 text-sm" data-testid="offered-details">
-      {o.mode === "open" ? (
+      {o.requested ? (
+        <p className="m-0 font-semibold" data-testid="requested-time">
+          {o.requested.passed ? (
+            <span className="text-warning-text" data-testid="requested-passed">
+              Requested time has passed ({formatChurchWhen(o.requested.startsAt)})
+            </span>
+          ) : (
+            <>Requested: {formatChurchWhen(o.requested.startsAt)}. Nothing is booked until you confirm.</>
+          )}
+        </p>
+      ) : null}
+      {o.requested ? null : o.mode === "open" ? (
         <p className="m-0">Any open time over the next {o.windowDays} days. {item.lengthMinutes} minutes.</p>
       ) : o.allPassed ? (
         <p className="m-0 font-semibold text-warning-text" data-testid="all-offered-passed">
@@ -88,7 +100,7 @@ export function InterviewsCard({ view, offerActions = null }: { view: Interviews
               </div>
               {i.startsAt ? <p className="m-0 text-sm">{formatChurchWhen(i.startsAt)}</p> : null}
               {i.offer ? <OfferedDetails item={i} /> : null}
-              {i.offer && offerActions ? <OfferedActions interviewId={i.id} title={i.title} context={offerActions} /> : null}
+              {i.offer && offerActions ? <OfferedActions interviewId={i.id} title={i.title} context={offerActions} requested={i.offer.requested ? { passed: i.offer.requested.passed } : null} /> : null}
               <p className="m-0 text-sm">{whereOf(i)}</p>
               {i.interviewers.length > 0 ? <p className="m-0 text-sm text-text-muted">With {i.interviewers.join(", ")}</p> : null}
               {i.status === "cancelled" && i.googleChange === "cancelled" && !i.cancelledByName ? (

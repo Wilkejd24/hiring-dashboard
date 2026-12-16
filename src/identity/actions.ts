@@ -12,7 +12,7 @@ export async function requestSignInLinkAction(
   _previous: SignInFormState,
   formData: FormData,
 ): Promise<SignInFormState> {
-  const result = await requestSignInLink({ email: formData.get("email") }, await headers());
+  const result = await requestSignInLink({ email: formData.get("email"), next: formData.get("next") }, await headers());
   return result.ok ? { message: result.data.message } : { error: result.error.message };
 }
 

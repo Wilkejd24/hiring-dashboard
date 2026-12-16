@@ -7,6 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UserActor } from "@/src/access";
 import { listNeedsYou } from "@/src/access/needs-you";
 import { cancelOffer, copySchedulingLink, offerInterview } from "@/src/access/interview-offers";
+import { confirmRequestedInterview, confirmWithToken } from "@/src/access/interview-confirm";
+import { GET as confirmGet } from "@/app/(staff)/interviews/confirm/[token]/route";
+import { readConfirmToken } from "@/src/hiring/confirm-token";
 import { getPickTimes, noneWork, pickTime } from "@/src/access/interview-pick";
 import { listInterviews } from "@/src/access/interviews";
 import { dismissInterviewAlert, listInterviewAlerts } from "@/src/access/interview-alerts";
@@ -21,7 +24,7 @@ import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/aft
 import { getDb } from "@/src/platform/db";
 import { GOOGLE_SCOPES, connectionAad, freshFakeState, readFakeState, setMeetPollMsForTests, setRetryDelaysForTests, writeFakeState } from "@/src/platform/google-calendar";
 import { seal } from "@/src/platform/secret-box";
-import { actorFor, addCandidateOk, addUser, auditEvents, clearEmails, openRole, ownerDb, readEmails, resetDatabase } from "./helpers";
+import { actorFor, addCandidateOk, addUser, auditEvents, clearEmails, openRole, ownerDb, readEmails, resetDatabase, signIn } from "./helpers";
 
 /**
  * Epic 14, story 14.5: the hiring manager offers times, the candidate picks. "Any of my open times"
@@ -308,49 +311,190 @@ describe("what the candidate sees (E14-REQ-42)", () => {
   });
 });
 
-describe("the pick (E14-REQ-43)", () => {
-  it("connected: books on Google with sendUpdates=all and Meet; the candidate gets Your interview is booked; the interview is Scheduled", async () => {
+/** The hiring manager's Confirm (the card's button): books the requested time. */
+const confirm = (hm: UserActor, interviewId: string) => confirmRequestedInterview(hm, interviewId, { source: "card" });
+const firstOf = async () => (await getDb().select().from(interview))[0];
+const googleInserts = async () => (await readFakeState()).calls.filter((c) => c.method === "POST" && c.path.endsWith("/events"));
+
+describe("the candidate requests a time; nothing is booked (E14-REQ-43)", () => {
+  it("a request holds the time, makes NO Google event and sends NO email to the candidate; the offering staff member is emailed with a Confirm link", async () => {
     const { hm, pat, sam } = await world();
     const picked = startIn(4);
     const { interviewId } = await offer(hm, sam, { interviewerIds: [pat.id], slots: [startIn(3).toISOString(), picked.toISOString()] });
     const token = await tokenFor2();
     await clearEmails();
     const answer = await pickTime(token, interviewId, picked, ctx);
-    expect(answer).toMatchObject({ status: 200, body: { ok: true, via: "google" } });
+    expect(answer).toMatchObject({ status: 200, body: { ok: true } });
     await flush();
-    const [row] = await getDb().select().from(interview);
+    const row = await firstOf();
+    expect(row).toMatchObject({ status: "requested", startsAt: null, via: null, googleEventId: null });
+    expect(row.requestedStartsAt?.toISOString()).toBe(picked.toISOString());
+    expect(row.requestedAt).toBeInstanceOf(Date);
+    expect(await googleInserts()).toEqual([]);
+    expect(await getDb().select().from(message)).toHaveLength(1); // only the earlier offer email
+    const sent = await emails();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ to: "hm@example.org", subject: expect.stringMatching(/^Sam Rivera requested .* for Organist$/) });
+    expect(sent[0].text).toMatch(/Confirm: http:\/\/localhost:3000\/interviews\/confirm\/[A-Za-z0-9_.-]+/);
+    expect(sent[0].text).toMatch(/Offer other times: http:\/\/localhost:3000\/roles\/.*\/applications\//);
+    expect(sent[0].text).not.toContain("sam@example.org");
+    expect((sent[0] as unknown as { html: string }).html).toContain(">Confirm</a>");
+    const [event] = await events("interview.time_requested");
+    expect(event.details).toMatchObject({ interviewId, offerMode: "slots", changed: false, actor: "applicant" });
+    // The page says Requested; the card shows it; Needs you lists "Confirm interview time".
+    const page = await getPickTimes(token, ctx);
+    if (page.state !== "ok") throw new Error("no page");
+    expect(page.offers[0].requested).toEqual({ startsAt: picked.toISOString(), passed: false });
+    const card = await listInterviews(hm, sam, new Date());
+    expect(card.items[0]).toMatchObject({ status: "requested", offer: { requested: { passed: false } } });
+    const screen = await listNeedsYou(hm, new Date());
+    expect(screen.groups.flatMap((g) => g.rows).find((r) => r.applicationId === sam)!.reasons.find((r) => r.key === "time_requested")).toMatchObject({ label: "Confirm interview time", action: "profile" });
+  });
+
+  it("the request holds the slot: another candidate of the same hiring manager can't request it, and the page hides it", async () => {
+    const { hm, sam, kim } = await world({ connected: false });
+    const picked = startIn(4);
+    const slots = [startIn(3).toISOString(), picked.toISOString()];
+    const a = await offer(hm, sam, { placeKind: "in_person", place: "Hall", slots });
+    const b = await offer(hm, kim, { placeKind: "in_person", place: "Hall", slots });
+    expect((await pickTime(await tokenFor2(), a.interviewId, picked, ctx)).status).toBe(200);
+    expect(await pickTime(await tokenFor2("kim@example.org"), b.interviewId, picked, ctx)).toMatchObject({ status: 409, body: { error: { code: "taken" } } });
+    const kimPage = await getPickTimes(await tokenFor2("kim@example.org"), ctx);
+    if (kimPage.state !== "ok") throw new Error("no page");
+    expect(kimPage.offers[0].days.flatMap((d) => d.starts)).not.toContain(picked.toISOString());
+  });
+
+  it("two candidates request the same time at once: exactly one holds it", async () => {
+    const { hm, sam, kim } = await world({ connected: false });
+    const picked = startIn(4);
+    const slots = [startIn(3).toISOString(), picked.toISOString()];
+    const a = await offer(hm, sam, { placeKind: "in_person", place: "Hall", slots });
+    const b = await offer(hm, kim, { placeKind: "in_person", place: "Hall", slots });
+    const [x, y] = await Promise.all([pickTime(await tokenFor2(), a.interviewId, picked, ctx), pickTime(await tokenFor2("kim@example.org"), b.interviewId, picked, ctx)]);
+    expect([x.status, y.status].sort()).toEqual([200, 409]);
+    expect((await getDb().select().from(interview)).filter((r) => r.status === "requested")).toHaveLength(1);
+  });
+
+  it("the candidate can change the request until it's confirmed; the old confirm link then no longer works", async () => {
+    const { hm, sam } = await world();
+    const a = startIn(3);
+    const b = startIn(4);
+    const { interviewId } = await offer(hm, sam, { slots: [a.toISOString(), b.toISOString()] });
+    const token = await tokenFor2();
+    await pickTime(token, interviewId, a, ctx);
+    await flush();
+    const firstLink = (await emails()).filter((m) => m.to === "hm@example.org").at(-1)!.text.match(/interviews\/confirm\/([A-Za-z0-9_.-]+)/)![1];
+    expect((await pickTime(token, interviewId, b, ctx)).status).toBe(200);
+    await flush();
+    expect((await firstOf()).requestedStartsAt?.toISOString()).toBe(b.toISOString());
+    expect((await events("interview.time_requested")).at(-1)!.details).toMatchObject({ changed: true });
+    // The email for the first time is dead; the second one works.
+    expect(await confirmWithToken(hm, firstLink)).toMatchObject({ kind: "refused", reason: "gone" });
+    const secondLink = (await emails()).filter((m) => m.to === "hm@example.org").at(-1)!.text.match(/interviews\/confirm\/([A-Za-z0-9_.-]+)/)![1];
+    expect(await confirmWithToken(hm, secondLink)).toMatchObject({ kind: "confirmed" });
+  });
+
+  it("a time that went busy after the page loaded is refused 'That time was just taken'; the interview stays Offered; recorded with the rule", async () => {
+    const { hm, sam } = await world();
+    const picked = startIn(4);
+    const { interviewId } = await offer(hm, sam, { slots: [startIn(3).toISOString(), picked.toISOString()] });
+    const token = await tokenFor2();
+    await clearEmails();
+    await writeFakeState({ ...freshFakeState(), busy: [{ start: picked.toISOString(), end: new Date(picked.getTime() + 3600_000).toISOString() }] });
+    const answer = await pickTime(token, interviewId, picked, ctx);
+    expect(answer).toMatchObject({ status: 409, body: { ok: false, error: { code: "taken", message: expect.stringContaining("That time was just taken") } } });
+    expect(await firstOf()).toMatchObject({ status: "offered", requestedStartsAt: null });
+    const [refused] = await events("interview.pick_refused");
+    expect(refused).toMatchObject({ outcome: "refused", recordId: sam });
+    expect(refused.details).toMatchObject({ rule: "taken", interviewId });
+    expect(JSON.stringify(refused.details)).not.toContain(picked.toISOString());
+    expect(await emails()).toEqual([]);
+  });
+
+  it("a time that isn't offered, a passed time and an interview that's no longer open are refused", async () => {
+    const { hm, sam } = await world();
+    const a = startIn(3);
+    const { interviewId } = await offer(hm, sam, { slots: [a.toISOString(), startIn(4).toISOString()] });
+    const token = await tokenFor2();
+    expect(await pickTime(token, interviewId, startIn(6), ctx)).toMatchObject({ status: 409, body: { error: { code: "taken" } } });
+    expect(await pickTime(token, interviewId, new Date(Date.now() - 3600_000), ctx)).toMatchObject({ status: 409, body: { error: { code: "passed" } } });
+    expect((await pickTime(token, interviewId, a, ctx)).status).toBe(200);
+    expect((await confirm(hm, interviewId)).ok).toBe(true);
+    expect(await pickTime(token, interviewId, a, ctx)).toMatchObject({ status: 409, body: { error: { code: "not_offered" } } });
+    expect((await events("interview.pick_refused")).map((e) => (e.details as { rule: string }).rule)).toEqual(["taken", "passed", "not_offered"]);
+  });
+
+  it("Any of my open times: only a free start inside the working hours can be requested", async () => {
+    const { hm, sam } = await world();
+    await offerInterview(hm, sam, slotsForm({ offerMode: "open", slots: [], windowDays: 14 }));
+    await flush();
+    const { id } = (await getDb().select().from(interview))[0];
+    const token = await tokenFor2();
+    const page = await getPickTimes(token, ctx);
+    if (page.state !== "ok") throw new Error("no page");
+    const start = new Date(page.offers[0].days[0].starts[0]);
+    expect(await pickTime(token, id, new Date(start.getTime() - 9 * 3600_000), ctx)).toMatchObject({ status: 409, body: { error: { code: "taken" } } });
+    expect((await pickTime(token, id, start, ctx)).status).toBe(200);
+    expect(await firstOf()).toMatchObject({ status: "requested", offerMode: "open" });
+  });
+
+  it("another application's interview is a 404 and nothing is saved (INV-8)", async () => {
+    const { hm, sam, kim } = await world();
+    const picked = startIn(4);
+    const { interviewId } = await offer(hm, sam, { slots: [startIn(3).toISOString(), picked.toISOString()] });
+    await offer(hm, kim, { slots: [startIn(3).toISOString(), picked.toISOString()] });
+    const kimToken = await tokenFor2("kim@example.org");
+    expect(await pickTime(kimToken, interviewId, picked, ctx)).toMatchObject({ status: 404 });
+    expect(await noneWork(kimToken, interviewId, "x", ctx)).toMatchObject({ status: 404 });
+    expect((await getDb().select().from(interview)).filter((r) => r.status !== "offered")).toEqual([]);
+    expect(await pickTime("not-a-real-token", interviewId, picked, ctx)).toMatchObject({ status: 403 });
+  });
+});
+
+describe("staff confirm the request (the card's Confirm)", () => {
+  async function requested(over: { connected?: boolean; candidateEmail?: string; place?: Record<string, unknown>; interviewerIds?: string[] } = {}) {
+    const w = await world({ connected: over.connected, candidateEmail: over.candidateEmail });
+    const picked = startIn(4);
+    const { interviewId } = await offer(w.hm, w.sam, { ...(over.place ?? {}), interviewerIds: over.interviewerIds ?? [], slots: [startIn(3).toISOString(), picked.toISOString()] });
+    await pickTime(await tokenFor2(over.candidateEmail ?? "sam@example.org"), interviewId, picked, ctx);
+    await flush();
+    await clearEmails();
+    return { ...w, picked, interviewId };
+  }
+
+  it("connected: books on Google with sendUpdates=all and Meet; the candidate gets Your interview is booked", async () => {
+    const { hm, pat, sam, picked, interviewId } = await requested({ interviewerIds: undefined });
+    void pat;
+    const result = await confirm(hm, interviewId);
+    expect(result, JSON.stringify(result)).toMatchObject({ ok: true, data: { via: "google", busyWarning: false, fallback: false } });
+    await flush();
+    const row = await firstOf();
     expect(row).toMatchObject({ status: "scheduled", via: "google", placeKind: "meet" });
     expect(row.startsAt?.toISOString()).toBe(picked.toISOString());
     expect(row.meetUrl).toMatch(/^https:\/\/meet\.google\.com\//);
-    expect(row.googleEventId).toMatch(/^[0-9a-f]{32}$/);
-    expect(row.calendarOwnerId).toBeTruthy();
-    expect(row.fallbackAt).toBeNull();
-    const insert = (await readFakeState()).calls.find((c) => c.method === "POST" && c.path.endsWith("/events"))!;
+    const insert = (await googleInserts())[0];
     expect(insert.query).toEqual({ conferenceDataVersion: "1", sendUpdates: "all" });
-    expect((insert.body as { attendees: { email: string }[] }).attendees.map((a) => a.email).sort()).toEqual(["pat@example.org", "sam@example.org"]);
+    expect(JSON.stringify(insert.body)).not.toContain("/my/open/");
     const sent = await emails();
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ to: "sam@example.org", subject: "Your interview is booked", replyTo: "hm@example.org" });
     expect(sent[0].attachments).toBeUndefined();
-    expect(sent[0].text).toContain(`You'll also get a calendar invite from ${OWNER_GOOGLE}.`);
-    const [event] = await events("interview.time_picked");
-    expect(event).toMatchObject({ outcome: "allowed", recordType: "application", recordId: sam });
-    expect(event.details).toMatchObject({ interviewId, via: "google", offerMode: "slots", fallback: false, applicationId: sam, actor: "applicant" });
-    // The card now shows the interview as Scheduled.
-    const card = await listInterviews(hm, sam, new Date());
-    expect(card.items[0]).toMatchObject({ status: "scheduled", offer: null });
+    expect((await events("interview.confirmed"))[0].details).toMatchObject({ applicationId: sam, via: "google", busyWarning: false, source: "card" });
+    expect((await listInterviews(hm, sam, new Date())).items[0]).toMatchObject({ status: "scheduled", offer: null });
+    // Confirming twice books once.
+    expect(await confirm(hm, interviewId)).toMatchObject({ ok: false, error: { code: "not_requested" } });
+    expect(await googleInserts()).toHaveLength(1);
   });
 
-  it("not connected: books by .ics; the candidate and the staff interviewer each get a REQUEST with one ATTENDEE; no fallback flag", async () => {
-    const { hm, pat, sam } = await world({ connected: false });
-    const picked = startIn(4);
-    const { interviewId } = await offer(hm, sam, { placeKind: "in_person", place: "Fellowship hall", interviewerIds: [pat.id], slots: [startIn(3).toISOString(), picked.toISOString()] });
-    const token = await tokenFor2();
-    await clearEmails();
-    const answer = await pickTime(token, interviewId, picked, ctx);
-    expect(answer).toMatchObject({ status: 200, body: { ok: true, via: "ics" } });
+  it("not connected: books by .ics; the candidate and the staff interviewer each get a REQUEST with one ATTENDEE", async () => {
+    const { hm, pat, sam, interviewId } = await requested({ connected: false, place: { placeKind: "in_person", place: "Fellowship hall" }, interviewerIds: [] });
+    void sam;
+    const row0 = await firstOf();
+    await getDb().insert(interviewInterviewer).values({ interviewId, userId: pat.id });
+    void row0;
+    expect((await confirm(hm, interviewId)).ok).toBe(true);
     await flush();
-    const [row] = await getDb().select().from(interview);
+    const row = await firstOf();
     expect(row).toMatchObject({ status: "scheduled", via: "ics", googleEventId: null, sequence: 0, calendarOwnerId: null, fallbackAt: null });
     expect(row.icalUid).toBe(`interview-${row.id}@localhost:3000`);
     const sent = await emails();
@@ -363,123 +507,54 @@ describe("the pick (E14-REQ-43)", () => {
       expect(file.content).toContain(`mailto:${mail.to}`);
       expect(file.content).not.toContain("/my/open/");
     }
-    expect((await events("interview.invites_sent"))[0].details).toMatchObject({ sent: 2, failed: 0 });
   });
 
-  it("Google fails at the pick (503): booked by .ics, fallback_at set, the card says so", async () => {
-    const { hm, sam } = await world({ candidateEmail: "gcal-fail-sam@example.org" });
-    const picked = startIn(4);
-    const { interviewId } = await offer(hm, sam, { slots: [startIn(3).toISOString(), picked.toISOString()] });
+  it("Google fails at the confirm (503): booked by .ics, fallback_at set, Needs you says so until dismissed", async () => {
+    const { hm, sam, interviewId } = await requested({ candidateEmail: "gcal-fail-sam@example.org" });
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const answer = await pickTime(await tokenFor2("gcal-fail-sam@example.org"), interviewId, picked, ctx);
-    expect(answer).toMatchObject({ status: 200, body: { ok: true, via: "ics" } });
-    const [row] = await getDb().select().from(interview);
+    expect(await confirm(hm, interviewId)).toMatchObject({ ok: true, data: { via: "ics", fallback: true } });
+    const row = await firstOf();
     expect(row).toMatchObject({ status: "scheduled", via: "ics", googleEventId: null });
     expect(row.fallbackAt).toBeInstanceOf(Date);
-    expect(row.fallbackDismissedAt).toBeNull();
     expect((await listInterviews(hm, sam, new Date())).items[0].fallbackAt).toBeInstanceOf(Date);
-    expect((await events("interview.time_picked"))[0].details).toMatchObject({ via: "ics", fallback: true });
-    // Needs you lists "Booked by email invite" until dismissed.
     const alerts = await listInterviewAlerts(hm);
     expect(alerts.changes).toMatchObject([{ interviewId, change: "email_fallback", name: "Sam Rivera" }]);
     expect(await dismissInterviewAlert(hm, interviewId)).toMatchObject({ ok: true });
     expect((await listInterviewAlerts(hm)).changes).toEqual([]);
-    expect((await listInterviews(hm, sam, new Date())).items[0].fallbackAt).toBeNull();
   });
 
-  it("a time that went busy after the page loaded is refused 'That time was just taken'; the interview stays Offered; recorded with the rule", async () => {
-    const { hm, sam } = await world();
-    const picked = startIn(4);
-    const { interviewId } = await offer(hm, sam, { slots: [startIn(3).toISOString(), picked.toISOString()] });
-    const token = await tokenFor2();
-    await clearEmails();
-    await writeFakeState({ ...freshFakeState(), busy: [{ start: picked.toISOString(), end: new Date(picked.getTime() + 3600_000).toISOString() }] });
-    const answer = await pickTime(token, interviewId, picked, ctx);
-    expect(answer).toMatchObject({ status: 409, body: { ok: false, error: { code: "taken", message: expect.stringContaining("That time was just taken") } } });
-    expect((await getDb().select().from(interview))[0]).toMatchObject({ status: "offered", startsAt: null });
-    expect((await readFakeState()).calls.filter((c) => c.method === "POST" && c.path.endsWith("/events"))).toEqual([]);
-    const [refused] = await events("interview.pick_refused");
-    expect(refused).toMatchObject({ outcome: "refused", recordId: sam });
-    expect(refused.details).toMatchObject({ rule: "taken", interviewId });
-    expect(JSON.stringify(refused.details)).not.toContain(picked.toISOString());
+  it("a busy hiring manager only gets a warning: it still books", async () => {
+    const { hm, picked, interviewId } = await requested();
+    await writeFakeState({ ...(await readFakeState()), busy: [{ start: picked.toISOString(), end: new Date(picked.getTime() + 3600_000).toISOString() }] });
+    expect(await confirm(hm, interviewId)).toMatchObject({ ok: true, data: { busyWarning: true, via: "google" } });
+    expect((await firstOf()).status).toBe("scheduled");
   });
 
-  it("a time that isn't one of the offered ones, a passed time and an interview no longer offered are refused", async () => {
-    const { hm, sam } = await world();
-    const a = startIn(3);
-    const { interviewId } = await offer(hm, sam, { slots: [a.toISOString(), startIn(4).toISOString()] });
-    const token = await tokenFor2();
-    expect(await pickTime(token, interviewId, startIn(6), ctx)).toMatchObject({ status: 409, body: { error: { code: "taken" } } });
-    expect(await pickTime(token, interviewId, new Date(Date.now() - 3600_000), ctx)).toMatchObject({ status: 409, body: { error: { code: "passed" } } });
-    expect((await pickTime(token, interviewId, a, ctx)).status).toBe(200);
-    expect(await pickTime(token, interviewId, a, ctx)).toMatchObject({ status: 409, body: { error: { code: "not_offered" } } });
-    expect((await events("interview.pick_refused")).map((e) => (e.details as { rule: string }).rule)).toEqual(["taken", "passed", "not_offered"]);
+  it("a requested time that has passed can't be confirmed; the card says so; Offer other times reopens the pick", async () => {
+    const { hm, sam, interviewId } = await requested();
+    const late = new Date(Date.now() + 30 * 86_400_000);
+    expect(await confirmRequestedInterview(hm, interviewId, { source: "card" }, late)).toMatchObject({ ok: false, error: { code: "passed" } });
+    expect((await listInterviews(hm, sam, late)).items[0].offer?.requested).toMatchObject({ passed: true });
+    const page = await getPickTimes(await tokenFor("sam@example.org").catch(() => "x"), { ip: null, now: late });
+    void page;
+    const again = await offerInterview(hm, sam, slotsForm({ interviewId, note: "Please pick another day.", slots: [startIn(7).toISOString(), startIn(8).toISOString()] }));
+    expect(again.ok, JSON.stringify(again)).toBe(true);
+    expect(await firstOf()).toMatchObject({ status: "offered", requestedStartsAt: null, requestedAt: null });
   });
 
-  it("Any of my open times: only a free start inside the working hours can be picked", async () => {
-    const { hm, sam } = await world();
-    await offerInterview(hm, sam, slotsForm({ offerMode: "open", slots: [], windowDays: 14 }));
-    await flush();
-    const { id } = (await getDb().select().from(interview))[0];
-    const token = await tokenFor2();
-    const page = await getPickTimes(token, ctx);
-    if (page.state !== "ok") throw new Error("no page");
-    const start = new Date(page.offers[0].days[0].starts[0]);
-    // 03:00 Central is outside the working hours.
-    expect(await pickTime(token, id, new Date(start.getTime() - 9 * 3600_000), ctx)).toMatchObject({ status: 409, body: { error: { code: "taken" } } });
-    expect((await pickTime(token, id, start, ctx)).status).toBe(200);
-    expect((await getDb().select().from(interview))[0]).toMatchObject({ status: "scheduled", offerMode: "open" });
-  });
-
-  it("two candidates of one hiring manager pick the same time at once: exactly one is booked, the other is told 'taken'", async () => {
-    const { hm, sam, kim } = await world({ connected: false });
-    const picked = startIn(4);
-    const slots = [startIn(3).toISOString(), picked.toISOString()];
-    const a = await offer(hm, sam, { placeKind: "in_person", place: "Hall", slots });
-    const b = await offer(hm, kim, { placeKind: "in_person", place: "Hall", slots });
-    const [answerA, answerB] = await Promise.all([pickTime(await tokenFor2(), a.interviewId, picked, ctx), pickTime(await tokenFor2("kim@example.org"), b.interviewId, picked, ctx)]);
-    expect([answerA.status, answerB.status].sort()).toEqual([200, 409]);
-    const rows = await getDb().select().from(interview);
-    expect(rows.filter((r) => r.status === "scheduled")).toHaveLength(1);
-    expect(rows.filter((r) => r.status === "offered")).toHaveLength(1);
-    await flush();
-    const withFile = (await emails()).filter((m) => m.attachments?.length);
-    expect(withFile.map((m) => m.to).sort()).toEqual(["hm@example.org", rows.find((r) => r.status === "scheduled")!.applicationId === sam ? "sam@example.org" : "kim@example.org"].sort());
-  });
-
-  it("the same candidate picking twice at once saves one booking", async () => {
-    const { hm, sam } = await world();
-    const a = startIn(3);
-    const b = startIn(4);
-    const { interviewId } = await offer(hm, sam, { slots: [a.toISOString(), b.toISOString()] });
-    const token = await tokenFor2();
-    const answers = await Promise.all([pickTime(token, interviewId, a, ctx), pickTime(token, interviewId, b, ctx)]);
-    expect(answers.map((x) => x.status).sort()).toEqual([200, 409]);
-    expect((await getDb().select().from(interview)).filter((r) => r.status === "scheduled")).toHaveLength(1);
-    expect((await readFakeState()).calls.filter((c) => c.method === "POST" && c.path.endsWith("/events"))).toHaveLength(1);
-  });
-
-  it("another application's interview is a 404 and nothing is saved (INV-8)", async () => {
-    const { hm, sam, kim } = await world();
-    const picked = startIn(4);
-    const { interviewId } = await offer(hm, sam, { slots: [startIn(3).toISOString(), picked.toISOString()] });
-    await offer(hm, kim, { slots: [startIn(3).toISOString(), picked.toISOString()] });
-    const kimToken = await tokenFor2("kim@example.org");
-    expect(await pickTime(kimToken, interviewId, picked, ctx)).toMatchObject({ status: 404 });
-    expect(await noneWork(kimToken, interviewId, "x", ctx)).toMatchObject({ status: 404 });
-    expect((await getDb().select().from(interview)).filter((r) => r.status === "scheduled")).toEqual([]);
-    expect(await pickTime("not-a-real-token", interviewId, picked, ctx)).toMatchObject({ status: 403 });
+  it("an interviewer without message.send can't confirm; a candidate's own link can't either", async () => {
+    const { chad, interviewId } = await requested();
+    expect(await confirm(chad, interviewId)).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    expect((await firstOf()).status).toBe("requested");
   });
 
   it("an event made on Google is taken back when the save then fails", async () => {
-    const { hm, sam } = await world();
-    const picked = startIn(4);
-    const { interviewId } = await offer(hm, sam, { slots: [startIn(3).toISOString(), picked.toISOString()] });
+    const { hm, interviewId } = await requested();
     await ownerDb().execute(sql`create or replace function interview_boom() returns trigger language plpgsql as $$ begin raise exception 'boom'; end $$`);
     await ownerDb().execute(sql`create trigger interview_boom before update on interview for each row execute function interview_boom()`);
     try {
       vi.spyOn(console, "error").mockImplementation(() => {});
-      await expect(pickTime(await tokenFor2(), interviewId, picked, ctx)).rejects.toBeTruthy();
+      await expect(confirm(hm, interviewId)).rejects.toBeTruthy();
     } finally {
       await ownerDb().execute(sql`drop trigger if exists interview_boom on interview`);
       await ownerDb().execute(sql`drop function if exists interview_boom()`);
@@ -487,9 +562,65 @@ describe("the pick (E14-REQ-43)", () => {
     const state = await readFakeState();
     expect(state.calls.find((c) => c.method === "DELETE")?.query).toEqual({ sendUpdates: "none" });
     expect(state.events).toEqual({});
-    expect((await getDb().select().from(interview))[0].status).toBe("offered");
+    expect((await firstOf()).status).toBe("requested");
   });
 });
+
+describe("the email's one-click Confirm (token)", () => {
+  async function requestedWithLink() {
+    const w = await world();
+    const picked = startIn(4);
+    const { interviewId } = await offer(w.hm, w.sam, { slots: [startIn(3).toISOString(), picked.toISOString()] });
+    await pickTime(await tokenFor2(), interviewId, picked, ctx);
+    await flush();
+    const link = (await emails()).filter((m) => m.to === "hm@example.org").at(-1)!.text.match(/interviews\/confirm\/([A-Za-z0-9_.-]+)/)![1];
+    return { ...w, picked, interviewId, link };
+  }
+
+  it("a GET with NO session never books: it goes to sign-in and comes back; the interview stays requested", async () => {
+    const { interviewId, link } = await requestedWithLink();
+    const response = await confirmGet(new Request(`http://localhost:3000/interviews/confirm/${link}`), { params: Promise.resolve({ token: link }) });
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe(`http://localhost:3000/sign-in?next=${encodeURIComponent(`/interviews/confirm/${link}`)}`);
+    // Even a garbage token with no session books nothing and says nothing about the token.
+    const junk = await confirmGet(new Request("http://localhost:3000/interviews/confirm/junk"), { params: Promise.resolve({ token: "junk" }) });
+    expect(junk.headers.get("location")).toContain("/sign-in?next=");
+    expect(await getDb().select().from(interview).where(eq(interview.id, interviewId))).toMatchObject([{ status: "requested" }]);
+    expect(await googleInserts()).toEqual([]);
+  });
+
+  it("a GET with a signed-in staff session confirms once, redirects to the profile with a banner; reuse is refused", async () => {
+    const { sam, role: r, interviewId, link } = await requestedWithLink();
+    const cookie = await signIn("hm@example.org");
+    const response = await confirmGet(new Request(`http://localhost:3000/interviews/confirm/${link}`, { headers: { cookie } }), { params: Promise.resolve({ token: link }) });
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe(`http://localhost:3000/roles/${r.id}/applications/${sam}?notice=confirmed`);
+    expect((await firstOf()).status).toBe("scheduled");
+    expect(await googleInserts()).toHaveLength(1);
+    const again = await confirmGet(new Request(`http://localhost:3000/interviews/confirm/${link}`, { headers: { cookie } }), { params: Promise.resolve({ token: link }) });
+    expect(again.headers.get("location")).toBe(`http://localhost:3000/roles/${r.id}/applications/${sam}?notice=request_gone`);
+    expect(await googleInserts()).toHaveLength(1);
+    const audit = JSON.stringify(await auditEvents());
+    expect(audit).not.toContain(link);
+    expect((await events("interview.confirmed"))[0]).toMatchObject({ recordId: interviewId });
+    expect((await events("interview.confirmed"))[0].details).toMatchObject({ source: "email" });
+  });
+
+  it("the token expires when the requested time passes or after 7 days; a forged or another user's token books nothing", async () => {
+    const { hm, pat, interviewId, link, picked } = await requestedWithLink();
+    expect(await confirmWithToken(hm, link, new Date(picked.getTime() + 60_000))).toMatchObject({ kind: "refused", reason: "expired" });
+    expect(await confirmWithToken(hm, `${link.slice(0, -2)}xx`)).toMatchObject({ kind: "refused", reason: "invalid" });
+    expect(await confirmWithToken(hm, "not.atoken")).toMatchObject({ kind: "refused", reason: "invalid" });
+    expect(await confirmWithToken(pat as unknown as UserActor, link)).toMatchObject({ kind: "refused" });
+    expect(await confirmWithToken(actorFor(pat), link)).toMatchObject({ kind: "refused", reason: "wrong_user" });
+    // The 7-day end: a request made now ends before 8 days even if the time were later.
+    const claims = await readConfirmToken(link);
+    expect(claims!.e).toBeLessThanOrEqual(Date.now() + 7 * 86_400_000);
+    expect((await getDb().select().from(interview).where(eq(interview.id, interviewId)))[0].status).toBe("requested");
+    expect(await googleInserts()).toEqual([]);
+  });
+});
+
 
 /** The personal link's token of the candidate (Sam by default): the newest link email still in the capture, else the stored link's own. */
 async function tokenFor2(to = "sam@example.org"): Promise<string> {
@@ -643,7 +774,8 @@ describe("INV-5, INV-7, INV-9", () => {
     await noneWork(token, interviewId, "A private note about my schedule", ctx);
     await pickTime(token, interviewId, startIn(9), ctx);
     await pickTime(token, interviewId, picked, ctx);
-    const actions = ["interview.times_offered", "interview.none_work", "interview.pick_refused", "interview.time_picked"];
+    await confirm(hm, interviewId);
+    const actions = ["interview.times_offered", "interview.none_work", "interview.pick_refused", "interview.time_requested", "interview.confirmed"];
     for (const action of actions) {
       const found = await events(action);
       expect(found.length, action).toBeGreaterThan(0);

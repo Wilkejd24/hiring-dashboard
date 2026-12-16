@@ -97,20 +97,25 @@ export function parseNoneWorkNote(raw: unknown): { ok: true; note: string | null
 /** A busy block for every other Scheduled interview of any of these staff, overlapping [from, to) (E14-REQ-42, 43). */
 export async function scheduledBusyTx(tx: Tx, userIds: readonly string[], from: Date, to: Date, exceptInterviewId: string | null = null): Promise<BusyInterval[]> {
   if (userIds.length === 0) return [];
+  // A Scheduled interview, or a time a candidate has requested and staff have not yet confirmed (the request holds the slot).
+  const at = sql<Date | null>`case when ${schema.interview.status} = 'requested' then ${schema.interview.requestedStartsAt} else ${schema.interview.startsAt} end`;
   const rows = await tx
-    .selectDistinct({ id: schema.interview.id, startsAt: schema.interview.startsAt, lengthMinutes: schema.interview.lengthMinutes })
+    .selectDistinct({ id: schema.interview.id, startsAt: at, lengthMinutes: schema.interview.lengthMinutes })
     .from(schema.interview)
     .innerJoin(schema.interviewInterviewer, eq(schema.interviewInterviewer.interviewId, schema.interview.id))
     .where(
       and(
-        eq(schema.interview.status, "scheduled"),
+        inArray(schema.interview.status, ["scheduled", "requested"]),
         inArray(schema.interviewInterviewer.userId, [...userIds]),
         exceptInterviewId ? ne(schema.interview.id, exceptInterviewId) : undefined,
-        sql`${schema.interview.startsAt} < ${to.toISOString()}::timestamptz`,
-        sql`${schema.interview.startsAt} + make_interval(mins => ${schema.interview.lengthMinutes}) > ${from.toISOString()}::timestamptz`,
+        sql`${at} < ${to.toISOString()}::timestamptz`,
+        sql`${at} + make_interval(mins => ${schema.interview.lengthMinutes}) > ${from.toISOString()}::timestamptz`,
       ),
     );
-  return rows.flatMap((r) => (r.startsAt ? [{ start: r.startsAt, end: new Date(r.startsAt.getTime() + r.lengthMinutes * 60_000) }] : []));
+  return rows.flatMap((r) => {
+    const start = r.startsAt ? new Date(r.startsAt) : null;
+    return start ? [{ start, end: new Date(start.getTime() + r.lengthMinutes * 60_000) }] : [];
+  });
 }
 
 export type OfferedInterview = {
@@ -126,6 +131,10 @@ export type OfferedInterview = {
   offeredAt: Date;
   noneWorkAt: Date | null;
   noneWorkNote: string | null;
+  /** `requested`: the time the candidate asked for, waiting for staff to confirm. */
+  status: "offered" | "requested";
+  requestedStartsAt: Date | null;
+  requestedAt: Date | null;
   scheduledBy: string;
   interviewerIds: string[];
   /** `slots` only, soonest first. */
@@ -137,7 +146,7 @@ export async function offeredInterviewsTx(tx: Tx, applicationId: string, only: s
   const rows = await tx
     .select()
     .from(schema.interview)
-    .where(and(eq(schema.interview.applicationId, applicationId), eq(schema.interview.status, "offered"), only ? eq(schema.interview.id, only) : undefined))
+    .where(and(eq(schema.interview.applicationId, applicationId), inArray(schema.interview.status, ["offered", "requested"]), only ? eq(schema.interview.id, only) : undefined))
     .orderBy(asc(schema.interview.offeredAt), asc(schema.interview.id));
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id);
@@ -156,6 +165,9 @@ export async function offeredInterviewsTx(tx: Tx, applicationId: string, only: s
     offeredAt: r.offeredAt ?? r.createdAt,
     noneWorkAt: r.noneWorkAt,
     noneWorkNote: r.noneWorkNote,
+    status: r.status === "requested" ? "requested" : "offered",
+    requestedStartsAt: r.requestedStartsAt,
+    requestedAt: r.requestedAt,
     scheduledBy: r.scheduledBy,
     interviewerIds: people.filter((p) => p.interviewId === r.id).map((p) => p.userId).sort(),
     slots: slots.filter((s) => s.interviewId === r.id).map((s) => s.startsAt),
@@ -221,16 +233,17 @@ export function allSlotsPassed(slots: readonly Date[], now: Date): boolean {
 }
 
 /** The applications' oldest unanswered offer time and whether any offered interview was answered "none work" (Needs you). */
-export async function offerFactsTx(tx: Tx, applicationIds: readonly string[]): Promise<Map<string, { unpickedSince: Date | null; noneWork: boolean }>> {
-  const result = new Map<string, { unpickedSince: Date | null; noneWork: boolean }>();
+export async function offerFactsTx(tx: Tx, applicationIds: readonly string[]): Promise<Map<string, { unpickedSince: Date | null; noneWork: boolean; requested: boolean }>> {
+  const result = new Map<string, { unpickedSince: Date | null; noneWork: boolean; requested: boolean }>();
   if (applicationIds.length === 0) return result;
   const rows = await tx
-    .select({ applicationId: schema.interview.applicationId, offeredAt: schema.interview.offeredAt, noneWorkAt: schema.interview.noneWorkAt })
+    .select({ applicationId: schema.interview.applicationId, status: schema.interview.status, offeredAt: schema.interview.offeredAt, noneWorkAt: schema.interview.noneWorkAt })
     .from(schema.interview)
-    .where(and(inArray(schema.interview.applicationId, [...applicationIds]), eq(schema.interview.status, "offered")));
+    .where(and(inArray(schema.interview.applicationId, [...applicationIds]), inArray(schema.interview.status, ["offered", "requested"])));
   for (const r of rows) {
-    const current = result.get(r.applicationId) ?? { unpickedSince: null, noneWork: false };
-    if (r.noneWorkAt) current.noneWork = true;
+    const current = result.get(r.applicationId) ?? { unpickedSince: null, noneWork: false, requested: false };
+    if (r.status === "requested") current.requested = true;
+    else if (r.noneWorkAt) current.noneWork = true;
     else if (r.offeredAt && (!current.unpickedSince || r.offeredAt.getTime() < current.unpickedSince.getTime())) current.unpickedSince = r.offeredAt;
     result.set(r.applicationId, current);
   }

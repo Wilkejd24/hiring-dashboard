@@ -1,6 +1,6 @@
 import { readFile, mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, request as playwrightRequest, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE, E2E_GOOGLE_FAKE_FILE } from "../../playwright.config";
@@ -209,20 +209,53 @@ test("the hiring manager lets candidates pick: open times, hand-picked times, ta
   await picker.getByTestId("pick-day").nth(1).click();
   await picker.getByTestId("pick-time-chip").first().click();
   await picker.getByTestId("pick-confirm-button").click();
-  await expect(pia.getByTestId("pick-booked")).toContainText("You're booked");
+  await expect(pia.getByTestId("pick-requested")).toContainText("Requested · waiting for confirmation");
   expect(await noHorizontalScroll(pia)).toBe(true);
   await expectNoSeriousA11yIssues(pia);
+  // A reload still says Requested (the server holds it), and the candidate can change it.
+  await pia.reload();
+  await expect(pia.getByTestId("pick-requested")).toBeVisible();
+  await expect(pia.getByTestId("pick-change")).toBeVisible();
 
-  // Booked exactly as story 2: a Google event, Meet, invites sent by Google, the candidate's booked email.
+  // Nothing is booked: no Google event, no "booked" email to the candidate. The hiring manager is emailed.
+  await expect.poll(async () => (await emailsTo(HM_EMAIL)).filter((m) => /requested .* for Worship Pastor/.test(m.subject)).length).toBe(1);
+  expect((await readFake()).calls.filter((c) => c.method === "POST" && c.path.endsWith("/events"))).toEqual([]);
+  expect((await emailsTo("pia.picker.e2e@example.org")).filter((m) => m.subject === "Your interview is booked")).toEqual([]);
+  const requestMail = (await emailsTo(HM_EMAIL)).filter((m) => /requested/.test(m.subject)).at(-1)!;
+  const confirmLink = requestMail.text.match(/Confirm: (\S+)/)![1];
+  expect(confirmLink).toMatch(/\/interviews\/confirm\//);
+  await hm.goto(piaUrl);
+  await openTab(hm, "Overview");
+  await expect(hm.getByTestId("interviews-card").getByTestId("interview-status")).toHaveText("Time requested");
+  await expect(hm.getByTestId("confirm-request")).toBeVisible();
+  await expect(hm.getByTestId("offer-new-times")).toHaveText("Offer other times");
+  await hm.goto("/");
+  await expect(hm.getByTestId("needs-you-row").filter({ hasText: "Pia Picker" }).getByTestId("needs-you-chip").filter({ hasText: "Confirm interview time" })).toBeVisible();
+
+  // An email scanner has no session: opening the link goes to sign-in and books nothing.
+  const anonymous = await playwrightRequest.newContext();
+  const scanned = await anonymous.get(confirmLink, { maxRedirects: 0 });
+  expect(scanned.status()).toBe(303);
+  expect(scanned.headers().location).toContain("/sign-in?next=");
+  await anonymous.dispose();
+  expect((await readFake()).calls.filter((c) => c.method === "POST" && c.path.endsWith("/events"))).toEqual([]);
+
+  // The signed-in hiring manager clicks Confirm in the email: booked as story 2 books, with a banner.
+  await hm.goto(confirmLink);
+  await expect(hm).toHaveURL(/notice=confirmed/);
+  await expect(hm.getByTestId("request-notice")).toContainText("Confirmed");
   await expect.poll(async () => (await emailsTo("pia.picker.e2e@example.org")).filter((m) => m.subject === "Your interview is booked").length).toBe(1);
   const fake = await readFake();
   const insert = fake.calls.find((c) => c.method === "POST" && c.path.endsWith("/events"))!;
   expect(insert.query).toEqual({ conferenceDataVersion: "1", sendUpdates: "all" });
   expect(JSON.stringify(insert.body)).not.toContain("/my/open/");
-  await hm.goto(piaUrl);
   await openTab(hm, "Overview");
   await expect(hm.getByTestId("interviews-card").getByTestId("interview-status")).toHaveText("Scheduled");
   await expect(hm.getByTestId("interviews-card")).toContainText("Google Calendar");
+  // The link works once.
+  await hm.goto(confirmLink);
+  await expect(hm.getByTestId("request-notice")).toContainText("already confirmed");
+  expect((await readFake()).calls.filter((c) => c.method === "POST" && c.path.endsWith("/events"))).toHaveLength(1);
   await pia.context().close();
 
   // ---- Only these times for Han: two typed times; the candidate sees exactly those, then says none work.
@@ -316,17 +349,21 @@ test("the hiring manager lets candidates pick: open times, hand-picked times, ta
   const fin = await openCandidate(browser, "gcal-fail.fin.e2e@example.org", 390);
   await fin.getByTestId("pick-time-chip").first().click();
   await fin.getByTestId("pick-confirm-button").click();
-  await expect(fin.getByTestId("pick-booked")).toBeVisible();
+  await expect(fin.getByTestId("pick-requested")).toBeVisible();
   await fin.context().close();
-  const fallback = await pool.query(`SELECT via, fallback_at IS NOT NULL AS fallback FROM interview i JOIN application a ON a.id = i.application_id JOIN person p ON p.id = a.person_id WHERE p.name = 'Fin Fallback'`);
-  expect(fallback.rows[0]).toEqual({ via: "ics", fallback: true });
+  await hm.goto(finUrl);
+  await openTab(hm, "Overview");
+  await hm.getByTestId("confirm-request").click();
+  await expect.poll(async () => (await pool.query(`SELECT via, fallback_at IS NOT NULL AS fallback FROM interview i JOIN application a ON a.id = i.application_id JOIN person p ON p.id = a.person_id WHERE p.name = 'Fin Fallback'`)).rows[0]).toEqual({ via: "ics", fallback: true });
   await expect.poll(async () => (await emailsTo("gcal-fail.fin.e2e@example.org")).filter((m) => m.attachments?.length).length).toBe(1);
+  await hm.goto("/");
+  await expect(hm.getByTestId("interview-change-what").filter({ hasText: "Booked by email invite: Google didn't respond" })).toBeVisible();
 
   // ---- INV-9: ids, counts and enums only.
   const audit = await pool.query<{ action: string; details: string }>(
-    `SELECT action, details::text FROM audit_event WHERE action IN ('interview.times_offered', 'interview.time_picked', 'interview.none_work', 'interview.pick_refused', 'interview.offer_cancelled', 'interview.link_copied')`,
+    `SELECT action, details::text FROM audit_event WHERE action IN ('interview.times_offered', 'interview.time_requested', 'interview.confirmed', 'interview.none_work', 'interview.pick_refused', 'interview.offer_cancelled', 'interview.link_copied')`,
   );
-  expect(audit.rows.map((r) => r.action)).toEqual(expect.arrayContaining(["interview.times_offered", "interview.time_picked", "interview.none_work", "interview.pick_refused"]));
+  expect(audit.rows.map((r) => r.action)).toEqual(expect.arrayContaining(["interview.times_offered", "interview.time_requested", "interview.none_work", "interview.pick_refused"]));
   expect(JSON.stringify(audit.rows)).not.toContain("@");
   expect(JSON.stringify(audit.rows)).not.toContain("Evenings");
   // Leave nothing behind for the specs that count interviews and alerts (they share this database).

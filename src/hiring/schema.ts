@@ -1059,7 +1059,7 @@ export const interview = pgTable(
     title: text("title").notNull(),
     /** The interview type's name when it was booked (a snapshot: later edits to the type list don't change it). Null for none. */
     typeName: text("type_name"),
-    status: text("status").$type<"scheduled" | "offered" | "cancelled">().notNull(),
+    status: text("status").$type<"scheduled" | "offered" | "requested" | "cancelled">().notNull(),
     startsAt: utc("starts_at"),
     lengthMinutes: integer("length_minutes").notNull(),
     placeKind: text("place_kind").$type<"meet" | "in_person" | "phone" | "video">().notNull(),
@@ -1087,6 +1087,9 @@ export const interview = pgTable(
      * `windowDays`; `slots` shows only the hand-picked `interview_slot` rows. `noneWork*`: the candidate
      * said no time works. `fallback*`: a pick was booked by `.ics` because Google failed.
      */
+    /** Story 14.5: `requested`: the candidate asked for `requestedStartsAt` and staff have not confirmed yet (nothing is booked). */
+    requestedStartsAt: utc("requested_starts_at"),
+    requestedAt: utc("requested_at"),
     offerMode: text("offer_mode").$type<"open" | "slots">(),
     windowDays: integer("window_days"),
     offeredAt: utc("offered_at"),
@@ -1103,7 +1106,8 @@ export const interview = pgTable(
     index("interview_scheduled_google_idx").on(t.startsAt).where(sql`${t.status} = 'scheduled' and ${t.via} = 'google'`),
     check("interview_title_length", sql`char_length(${t.title}) between 1 and 120`),
     check("interview_type_name_length", sql`${t.typeName} is null or char_length(${t.typeName}) between 1 and 60`),
-    check("interview_status_known", sql`${t.status} in ('scheduled', 'offered', 'cancelled')`),
+    check("interview_status_known", sql`${t.status} in ('scheduled', 'offered', 'requested', 'cancelled')`),
+    check("interview_requested_fields", sql`${t.status} <> 'requested' or (${t.requestedStartsAt} is not null and ${t.requestedAt} is not null)`),
     check("interview_scheduled_starts", sql`${t.status} <> 'scheduled' or ${t.startsAt} is not null`),
     check("interview_length_range", sql`${t.lengthMinutes} between 1 and 1440`),
     check("interview_place_kind_known", sql`${t.placeKind} in ('meet', 'in_person', 'phone', 'video')`),

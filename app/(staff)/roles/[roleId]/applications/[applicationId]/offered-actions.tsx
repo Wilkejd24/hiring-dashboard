@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { cancelOfferAction, copySchedulingLinkAction } from "./offer-actions";
+import { cancelOfferAction, confirmRequestAction, copySchedulingLinkAction } from "./offer-actions";
 import { ScheduleInterviewDialog } from "./schedule-interview-dialog";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
 
@@ -13,7 +13,7 @@ export type OfferedActionsContext = { applicationId: string; candidateName: stri
  * an email. "Offer new times" opens the Schedule interview dialog in pick mode for this interview; "Cancel"
  * withdraws the times and tells the candidate, with an optional note.
  */
-export function OfferedActions({ interviewId, title, context }: { interviewId: string; title: string; context: OfferedActionsContext }) {
+export function OfferedActions({ interviewId, title, context, requested = null }: { interviewId: string; title: string; context: OfferedActionsContext; requested?: { passed: boolean } | null }) {
   const [offerOpen, setOfferOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [note, setNote] = useState("");
@@ -49,6 +49,24 @@ export function OfferedActions({ interviewId, title, context }: { interviewId: s
     });
   }
 
+  function confirm() {
+    setError(null);
+    startTransition(async () => {
+      let result;
+      try {
+        result = await confirmRequestAction(interviewId);
+      } catch {
+        setError("Couldn't confirm. Check your connection and try again.");
+        return;
+      }
+      if (!result.ok) {
+        setError(result.error.message);
+        return;
+      }
+      announceSaved(result.data.busyWarning ? "Confirmed. Note: someone is busy then. Invites sent." : "Confirmed. Invites sent.");
+    });
+  }
+
   function cancel() {
     setNoteError(undefined);
     startTransition(async () => {
@@ -71,11 +89,18 @@ export function OfferedActions({ interviewId, title, context }: { interviewId: s
   return (
     <div className="mt-1 flex flex-col gap-2" data-testid="offered-actions">
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={secondaryButton} onClick={copy} disabled={pending} data-testid="copy-scheduling-link">
-          Copy scheduling link
-        </button>
+        {requested && !requested.passed ? (
+          <button type="button" className={primaryButton} onClick={confirm} disabled={pending} data-testid="confirm-request">
+            {pending ? "Confirming…" : "Confirm"}
+          </button>
+        ) : null}
+        {requested ? null : (
+          <button type="button" className={secondaryButton} onClick={copy} disabled={pending} data-testid="copy-scheduling-link">
+            Copy scheduling link
+          </button>
+        )}
         <button ref={offerButton} type="button" className={secondaryButton} onClick={() => setOfferOpen(true)} data-testid="offer-new-times">
-          Offer new times
+          {requested ? "Offer other times" : "Offer new times"}
         </button>
         <button ref={cancelButton} type="button" className={textButton} onClick={() => setCancelOpen(true)} data-testid="cancel-offer">
           Cancel

@@ -48,6 +48,7 @@ export function PickTimeForm({ offer }: { offer: PickOffer }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [booked, setBooked] = useState<string | null>(null);
+  const [changing, setChanging] = useState(false);
   const [noneOpen, setNoneOpen] = useState(false);
   const [note, setNote] = useState("");
   const [noneSent, setNoneSent] = useState(offer.noneWorkSent);
@@ -70,8 +71,9 @@ export function PickTimeForm({ offer }: { offer: PickOffer }) {
     try {
       const { status, answer } = await send({ action: "pick", startsAt: start });
       if (answer?.ok) {
-        // No refresh here: the page would drop this confirmation. The next visit shows the interview.
         setBooked(start);
+        setChanging(false);
+        router.refresh();
         return;
       }
       if (status === 409) {
@@ -81,9 +83,9 @@ export function PickTimeForm({ offer }: { offer: PickOffer }) {
         router.refresh();
         return;
       }
-      setError(answer?.error?.message ?? "We couldn't book that time. Try again in a few minutes.");
+      setError(answer?.error?.message ?? "We couldn't send that request. Try again in a few minutes.");
     } catch {
-      setError("We couldn't book that time. Check your connection and try again.");
+      setError("We couldn't send that request. Check your connection and try again.");
     } finally {
       setPending(false);
     }
@@ -109,16 +111,21 @@ export function PickTimeForm({ offer }: { offer: PickOffer }) {
     }
   }
 
-  if (booked) {
-    const at = new Date(booked);
+  // Requested (here just now, or from the server): nothing is booked until the church confirms.
+  const requestedAt = booked ?? (offer.requested && !offer.requested.passed ? offer.requested.startsAt : null);
+  if (requestedAt && !changing) {
+    const at = new Date(requestedAt);
     return (
-      <section className="rounded-(--radius-lg) border border-border border-l-4 border-l-text-muted bg-success-bg p-5 shadow-card" role="status" data-testid="pick-booked">
-        <h2 className="text-xl">You&apos;re booked</h2>
+      <section className="rounded-(--radius-lg) border border-border border-l-4 border-l-text-muted bg-success-bg p-5 shadow-card" role="status" data-testid="pick-requested">
+        <h2 className="text-xl">Requested · waiting for confirmation</h2>
         <p className="mt-2 text-base">
           {centralLong.format(at)} at {centralClock.format(at)} Central Time
           {own && ownDay ? ` (${ownDay.format(at)}, ${own.format(at)} your time)` : ""}.
         </p>
-        <p className="mt-1 text-sm text-text-muted">We&apos;ve emailed you the details.</p>
+        <p className="mt-1 text-sm text-text-muted">We&apos;ll confirm by email. You can change your request until then.</p>
+        <button type="button" className={`${secondary} mt-3`} onClick={() => { setBooked(null); setChanging(true); }} data-testid="pick-change">
+          Change my request
+        </button>
       </section>
     );
   }
@@ -133,6 +140,12 @@ export function PickTimeForm({ offer }: { offer: PickOffer }) {
       </p>
       <p className="text-sm text-text-muted">{offer.where}</p>
       {offer.note ? <p className="mt-2 whitespace-pre-wrap break-words text-base">{offer.note}</p> : null}
+
+      {offer.requested?.passed ? (
+        <p className="mt-4 text-base font-semibold" data-testid="requested-passed">
+          The time you asked for has passed. Please pick again.
+        </p>
+      ) : null}
 
       {error ? (
         <div role="alert" className="mt-4 rounded-(--radius) border border-l-4 border-danger-solid bg-danger-bg px-3 py-2.5 text-sm font-semibold" data-testid="pick-error">
@@ -202,14 +215,14 @@ export function PickTimeForm({ offer }: { offer: PickOffer }) {
           ) : null}
           {start ? (
             <div className="mt-4 rounded-(--radius) border border-border bg-surface-subtle p-4" data-testid="pick-confirm">
-              <p className="text-base font-semibold">Confirm your time</p>
+              <p className="text-base font-semibold">Request this time</p>
               <p className="mt-1 text-base">
                 {centralLong.format(new Date(start))} at {centralClock.format(new Date(start))} Central Time
                 {own && ownDay ? ` (${ownDay.format(new Date(start))}, ${own.format(new Date(start))} your time)` : ""}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" className={primary} disabled={pending} onClick={confirm} data-testid="pick-confirm-button">
-                  {pending ? "Booking…" : "Confirm this time"}
+                  {pending ? "Sending…" : "Request this time"}
                 </button>
                 <button type="button" className={secondary} disabled={pending} onClick={() => setChosen(null)}>
                   Choose a different time
@@ -220,6 +233,7 @@ export function PickTimeForm({ offer }: { offer: PickOffer }) {
         </div>
       )}
 
+      {offer.requested ? null : (
       <div className="mt-5 border-t border-border pt-4">
         {noneSent ? (
           <p className="text-base" role="status" data-testid="none-sent">
@@ -253,6 +267,7 @@ export function PickTimeForm({ offer }: { offer: PickOffer }) {
           </button>
         )}
       </div>
+      )}
     </section>
   );
 }

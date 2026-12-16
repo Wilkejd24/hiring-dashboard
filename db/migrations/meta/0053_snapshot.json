@@ -1,5 +1,5 @@
 {
-  "id": "cdd66f2f-1f9c-4bcd-acf2-ac1b546bb518",
+  "id": "70314f68-ea29-48d8-bd73-893e3138c6d1",
   "prevId": "41426e0c-a86e-4d9f-8cb0-045366d45e3a",
   "version": "7",
   "dialect": "postgresql",
@@ -2607,6 +2607,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "requested_starts_at": {
+          "name": "requested_starts_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "requested_at": {
+          "name": "requested_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "offer_mode": {
           "name": "offer_mode",
           "type": "text",
@@ -2787,7 +2799,11 @@
         },
         "interview_status_known": {
           "name": "interview_status_known",
-          "value": "\"interview\".\"status\" in ('scheduled', 'offered', 'cancelled')"
+          "value": "\"interview\".\"status\" in ('scheduled', 'offered', 'requested', 'cancelled')"
+        },
+        "interview_requested_fields": {
+          "name": "interview_requested_fields",
+          "value": "\"interview\".\"status\" <> 'requested' or (\"interview\".\"requested_starts_at\" is not null and \"interview\".\"requested_at\" is not null)"
         },
         "interview_scheduled_starts": {
           "name": "interview_scheduled_starts",

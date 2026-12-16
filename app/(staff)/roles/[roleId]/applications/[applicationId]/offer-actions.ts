@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { actorFromSession } from "@/src/access";
+import { confirmRequestedInterview, type Confirmed } from "@/src/access/interview-confirm";
 import { cancelOffer, copySchedulingLink, offerInterview, type OfferCancelled, type Offered } from "@/src/access/interview-offers";
 import { errorFields } from "@/src/core/log";
 import { fail, type ActionResult } from "@/src/core/result";
@@ -48,5 +49,18 @@ export async function copySchedulingLinkAction(interviewId: string): Promise<Act
   } catch (error) {
     console.error("interview.link_copy_failed", errorFields(error));
     return fail("save_failed", "Couldn't make the link. Try again.");
+  }
+}
+
+/** Confirms the candidate's requested time: books it as Book does and tells the candidate. */
+export async function confirmRequestAction(interviewId: string): Promise<ActionResult<Confirmed>> {
+  const who = actorFromSession(await requireStaffSession());
+  try {
+    const result = await confirmRequestedInterview(who, interviewId, { source: "card" });
+    if (result.ok) revalidatePath("/", "layout");
+    return result;
+  } catch (error) {
+    console.error("interview.confirm_failed", errorFields(error));
+    return fail("save_failed", "Couldn't confirm. Try again.");
   }
 }

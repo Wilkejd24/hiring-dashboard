@@ -55,6 +55,7 @@ export async function needsYouReasonsTx(
         return since ? !withinBusinessDays(since, now, PICK_BUSINESS_DAYS, CHURCH_TIME_ZONE) : false;
       })(),
       timesDontWork: offers.get(a.id)?.noneWork ?? false,
+      timeRequested: offers.get(a.id)?.requested ?? false,
     });
     if (reasons.length > 0) result.set(a.id, reasons);
   }

@@ -11,6 +11,11 @@ export const SIGN_IN_CONFIRMATION =
 export const SIGN_IN_LINK_REFUSED =
   "That sign-in link has expired or was already used. Request a new link below.";
 
+/** Where sign-in may send someone afterwards besides `/`: only the interview Confirm link of story 14.5. */
+export function safeNext(next: unknown): string {
+  return typeof next === "string" && /^\/interviews\/confirm\/[A-Za-z0-9_.-]{1,600}$/.test(next) ? next : "/";
+}
+
 export const signInRequestSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email({ error: "Enter a valid email address." })),
 });
@@ -36,7 +41,7 @@ export async function requestSignInLink(
 
   try {
     await auth.api.signInMagicLink({
-      body: { email: parsed.data.email, callbackURL: "/", errorCallbackURL: "/sign-in" },
+      body: { email: parsed.data.email, callbackURL: safeNext((input as { next?: unknown } | null)?.next), errorCallbackURL: "/sign-in" },
       headers,
     });
   } catch (error) {

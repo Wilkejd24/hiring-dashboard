@@ -95,12 +95,16 @@ export async function offerInterview(actor: Actor | null, applicationId: string,
         let interviewId = input.interviewId;
         if (interviewId) {
           const existing = await lockInterviewTx(tx, applicationId, interviewId);
-          if (!existing || existing.status !== "offered") throw new HiringInputError("not_offered", OFFER_GONE);
+          if (!existing || (existing.status !== "offered" && existing.status !== "requested")) throw new HiringInputError("not_offered", OFFER_GONE);
           await tx
             .update(interview)
             .set({
               title: input.title,
               typeName,
+              // Offering other times reopens the pick: a requested time (never booked) is dropped.
+              status: "offered" as const,
+              requestedStartsAt: null,
+              requestedAt: null,
               lengthMinutes: input.lengthMinutes,
               placeKind: input.placeKind,
               place: input.placeKind === "meet" ? null : input.place,
@@ -208,7 +212,7 @@ export async function cancelOffer(actor: Actor | null, interviewId: string, rawN
         const [found] = await tx.select({ applicationId: interview.applicationId }).from(interview).where(eq(interview.id, interviewId));
         if (!found) return null;
         const locked = await lockInterviewTx(tx, found.applicationId, interviewId);
-        if (!locked || locked.status !== "offered") throw new HiringInputError("not_offered", OFFER_GONE);
+        if (!locked || (locked.status !== "offered" && locked.status !== "requested")) throw new HiringInputError("not_offered", OFFER_GONE);
         const context = await interviewContextTx(tx, found.applicationId);
         if (!context) return null;
         const at = new Date();
@@ -245,7 +249,7 @@ export async function copySchedulingLink(actor: Actor | null, interviewId: strin
       async (tx, a) => {
         const [found] = await tx.select({ applicationId: interview.applicationId, status: interview.status }).from(interview).where(eq(interview.id, interviewId));
         if (!found) return null;
-        if (found.status !== "offered") throw new HiringInputError("not_offered", OFFER_GONE);
+        if (found.status !== "offered" && found.status !== "requested") throw new HiringInputError("not_offered", OFFER_GONE);
         await assertNotArchivedTx(tx, found.applicationId);
         const issued = await issueLinkTx(tx, found.applicationId);
         if (!issued) return null;

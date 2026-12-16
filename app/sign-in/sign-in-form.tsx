@@ -3,11 +3,12 @@
 import { useActionState } from "react";
 import { requestSignInLinkAction, type SignInFormState } from "@/src/identity/actions";
 
-export function SignInForm() {
+export function SignInForm({ next = "/" }: { next?: string }) {
   const [state, formAction, pending] = useActionState<SignInFormState, FormData>(requestSignInLinkAction, {});
 
   return (
     <form action={formAction} className="flex flex-col gap-4" noValidate>
+      <input type="hidden" name="next" value={next} />
       <label htmlFor="email" className="eyebrow">
         Church email address
       </label>
