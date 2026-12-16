@@ -170,6 +170,30 @@ test("the hiring manager adds, edits, retires and restores templates; Send messa
   await send.getByLabel("Template").selectOption({ label: "Next step" });
   await expect(send.getByLabel("Message")).toHaveValue("Hi Robin,\n\nThe next step is a call with our team.\n\nTess Templates");
 
+  // Automatic emails: edit the wording, see the preview, get the validation error and the location warning, reset to default.
+  await hm.goto("/settings/templates");
+  const auto = hm.getByTestId("automatic-emails");
+  await expect(auto.getByTestId("automatic-email-row")).toHaveCount(9);
+  await auto.getByRole("button", { name: "Edit Interview cancelled" }).click();
+  const autoDialog = hm.getByTestId("automatic-email-dialog");
+  await autoDialog.getByLabel("Message").fill("Hi {first_name}, {nickname}");
+  await autoDialog.getByRole("button", { name: "Save email" }).click();
+  await expect(autoDialog).toContainText("{nickname} isn't a field for this email");
+  await autoDialog.getByLabel("Message").fill("Hi {first_name}, we cancelled your {role} interview.");
+  await expect(autoDialog.getByTestId("automatic-email-preview-body")).toHaveText("Hi Jordan, we cancelled your Youth Pastor interview.");
+  await autoDialog.getByRole("button", { name: "Save email" }).click();
+  await expect(hm.getByTestId("saved-message")).toHaveText("Email saved");
+  await expect(auto.locator('[data-key="interview_cancelled"]')).toContainText("Edited");
+  await auto.getByRole("button", { name: "Edit Interview cancelled" }).click();
+  hm.once("dialog", (d) => void d.accept());
+  await hm.getByTestId("automatic-email-dialog").getByRole("button", { name: "Reset to default" }).click();
+  await expect(auto.locator('[data-key="interview_cancelled"]')).toContainText("Default");
+  await auto.getByRole("button", { name: "Edit Interview scheduled" }).click();
+  await hm.getByTestId("automatic-email-dialog").getByLabel("Message").fill("Hi {first_name}, see you {interview_date}.");
+  await expect(hm.getByTestId("automatic-email-warning")).toContainText("no location field");
+  hm.once("dialog", (d) => void d.accept());
+  await hm.getByTestId("automatic-email-dialog").getByRole("button", { name: "Cancel" }).click();
+
   // E05-REQ-40: the interviewer has no link and is refused the page.
   const ian = await (await browser.newContext()).newPage();
   await signIn(ian, IAN_EMAIL);

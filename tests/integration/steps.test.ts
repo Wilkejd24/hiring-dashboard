@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import { POST as applyRoute } from "@/app/(apply)/jobs/[roleId]/apply/send/route";
 import { POST as stepRoute } from "@/app/(apply)/my/steps/[stepId]/route";
 import { getApplicantPage } from "@/src/access/applicant";
+import { saveAutomaticEmail } from "@/src/access/automatic-emails";
 import { getApplication } from "@/src/access/candidates";
 import { getJob, INTAKE_CONFIRMATION } from "@/src/access/public";
 import { getRole, saveStages, updateRolePublic } from "@/src/access/roles";
@@ -401,6 +402,18 @@ describe("story 4.3: role steps and the questionnaire", () => {
     expect(await getDb().select().from(candidateStep)).toHaveLength(1);
     // Story 4.4: intro video and assessments steps can be sent too.
     expect(await sendStep(hm, applicationId, steps[1].id)).toMatchObject({ ok: true, data: { kind: "intro_video", resent: false } });
+  });
+
+  it("an edited step email's wording is the one sent; the link is still redacted in storage", async () => {
+    const { hm, steps, applicationId } = await setup();
+    const saved = await saveAutomaticEmail(hm, "step_sent", { subject: "Next for {role}", body: "Please do {step_title} for {role}: {applicant_link}" });
+    expect(saved.ok).toBe(true);
+    expect((await sendStep(hm, applicationId, steps[0].id)).ok).toBe(true);
+    await runTasks();
+    const email = (await readEmails()).find((e) => e.to === SAM.email && e.subject === "Next for Youth Pastor")!;
+    expect(email.text).toMatch(/^Please do Ministry questionnaire for Youth Pastor: https?:\/\/\S+\/my\/open\/[A-Za-z0-9_-]{43}$/);
+    const [stored] = await getDb().select().from(message).where(and(eq(message.applicationId, applicationId), eq(message.kind, "step_sent")));
+    expect(stored.body).toMatch(/^Please do Ministry questionnaire for Youth Pastor: \S+\[personal link\]$/);
   });
 
   it("E04-REQ-28: a candidate with no email address can't be sent a step: refused with a message, nothing changes", async () => {

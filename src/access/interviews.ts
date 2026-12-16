@@ -55,6 +55,7 @@ import { runAfterResponse } from "@/src/http/after-response";
 import { getDb } from "@/src/platform/db";
 import { sendEmail } from "@/src/platform/email";
 import { deleteEvent, freeBusy, googleErrorKind, GoogleCalendarError, insertEvent, isGoogleConfigured, openEventReader, patchEvent } from "@/src/platform/google-calendar";
+import { automaticTemplateTx } from "@/src/comms/automatic-templates";
 
 /**
  * Epic 14, story 14.2 (E14-REQ-10..19): scheduling an interview through the data
@@ -326,15 +327,18 @@ export async function bookInterview(actor: Actor | null, applicationId: string, 
             interviewerIds,
           });
           const withLink: InterviewFacts = { ...facts, meetUrl };
-          const email = candidateInterviewEmail({
-            ...withLink,
-            firstName: firstWord(context.personName),
-            interviewerNames,
-            schedulerFirstName: firstWord(scheduler?.name ?? a.name),
-            via,
-            ownerEmail: calendar.googleEmail,
-            base,
-          });
+          const email = candidateInterviewEmail(
+            {
+              ...withLink,
+              firstName: firstWord(context.personName),
+              interviewerNames,
+              schedulerFirstName: firstWord(scheduler?.name ?? a.name),
+              via,
+              ownerEmail: calendar.googleEmail,
+              base,
+            },
+            await automaticTemplateTx(tx, "interview_booked"),
+          );
           const organizer = addressOf(process.env.EMAIL_FROM ?? "");
           const invite = (attendeeEmail: string, attendeeName: string): string =>
             buildInvite({
@@ -657,17 +661,20 @@ export async function changeInterview(actor: Actor | null, interviewId: string, 
             attendeeName: name,
           });
         if (loud && context.email) {
-          const mail = candidateChangedEmail({
-            ...facts,
-            meetUrl,
-            firstName: firstWord(context.personName),
-            interviewerNames: names,
-            schedulerFirstName: firstWord(scheduler?.name ?? a.name),
-            via,
-            ownerEmail: calendar.googleEmail,
-            base: baseUrl,
-            was: timeMoved ? { startsAt: row.startsAt, lengthMinutes: row.lengthMinutes } : null,
-          });
+          const mail = candidateChangedEmail(
+            {
+              ...facts,
+              meetUrl,
+              firstName: firstWord(context.personName),
+              interviewerNames: names,
+              schedulerFirstName: firstWord(scheduler?.name ?? a.name),
+              via,
+              ownerEmail: calendar.googleEmail,
+              base: baseUrl,
+              was: timeMoved ? { startsAt: row.startsAt, lengthMinutes: row.lengthMinutes } : null,
+            },
+            await automaticTemplateTx(tx, timeMoved ? "interview_moved" : "interview_changed"),
+          );
           queued = await queueSystemMessageTx(
             tx,
             { kind: "system", job: "comms" },
@@ -818,15 +825,18 @@ export async function cancelInterview(actor: Actor | null, interviewId: string, 
           });
         let queued: QueuedSystemMessage | null = null;
         if (context.email) {
-          const mail = candidateCancelledEmail({
-            firstName: firstWord(context.personName),
-            roleTitle: context.roleTitle,
-            startsAt: row.startsAt,
-            note: note.value,
-            schedulerFirstName: firstWord(scheduler?.name ?? a.name),
-            via,
-            base: baseUrl,
-          });
+          const mail = candidateCancelledEmail(
+            {
+              firstName: firstWord(context.personName),
+              roleTitle: context.roleTitle,
+              startsAt: row.startsAt,
+              note: note.value,
+              schedulerFirstName: firstWord(scheduler?.name ?? a.name),
+              via,
+              base: baseUrl,
+            },
+            await automaticTemplateTx(tx, "interview_cancelled"),
+          );
           queued = await queueSystemMessageTx(
             tx,
             { kind: "system", job: "comms" },

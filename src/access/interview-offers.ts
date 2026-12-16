@@ -18,6 +18,7 @@ import { interviewTypeLabel, readSchedulingSettingsTx } from "@/src/hiring/sched
 import { applicationIdSchema } from "@/src/hiring/candidates";
 import { interview, interviewInterviewer } from "@/src/hiring/schema";
 import { getDb } from "@/src/platform/db";
+import { automaticTemplateTx } from "@/src/comms/automatic-templates";
 
 /**
  * Epic 14, story 14.5 (E14-REQ-40, 41, 45, 46): the hiring manager offers times and the candidate
@@ -140,11 +141,12 @@ export async function offerInterview(actor: Actor | null, applicationId: string,
         await tx.insert(interviewInterviewer).values(interviewerIds.map((userId) => ({ interviewId: interviewId!, userId, createdAt: at })));
         await replaceSlotsTx(tx, interviewId, input.offerMode === "slots" ? input.slots : [], uuidv7, at);
 
-        const subject = offerInterviewEmail({ ...emailFacts(input, context.roleTitle, context.personName, scheduler?.name ?? a.name, typeName), url: "" }).subject;
+        const offerTemplate = await automaticTemplateTx(tx, "interview_offer");
+        const subject = offerInterviewEmail({ ...emailFacts(input, context.roleTitle, context.personName, scheduler?.name ?? a.name, typeName), url: "" }, offerTemplate).subject;
         const linked = await emailLinkTx(tx, { applicationId, roleTitle: context.roleTitle }, "interview", {
           kind: "interview",
           subject,
-          body: (url) => offerInterviewEmail({ ...emailFacts(input, context.roleTitle, context.personName, scheduler?.name ?? a.name, typeName), url }).body,
+          body: (url) => offerInterviewEmail({ ...emailFacts(input, context.roleTitle, context.personName, scheduler?.name ?? a.name, typeName), url }, offerTemplate).body,
           actor: "system",
           replyTo: scheduler?.email ?? a.email,
         });
@@ -214,7 +216,7 @@ export async function cancelOffer(actor: Actor | null, interviewId: string, rawN
         if (!context) return null;
         const at = new Date();
         await tx.update(interview).set({ status: "cancelled", cancelledAt: at, cancelledBy: a.userId, cancelNote: note || null, updatedAt: at }).where(eq(interview.id, interviewId));
-        const mail = withdrawnInterviewEmail({ firstName: firstWord(context.personName), roleTitle: context.roleTitle, note: note || null });
+        const mail = withdrawnInterviewEmail({ firstName: firstWord(context.personName), roleTitle: context.roleTitle, note: note || null }, await automaticTemplateTx(tx, "interview_offer_withdrawn"));
         const queued = await queueSystemMessageTx(tx, { kind: "system", job: "comms" }, { applicationId: found.applicationId, kind: "interview", subject: mail.subject, body: mail.body, replyTo: a.email });
         return { interviewId, applicationId: found.applicationId, queued };
       },

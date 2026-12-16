@@ -40,6 +40,26 @@ export const messageTemplate = pgTable(
 );
 
 /**
+ * The church's own wording of one automatic email to candidates (acknowledgment, interview emails, links). A row exists
+ * only for an email someone edited; no row means the built-in default text. `key` is one of `AUTO_EMAIL_KEYS`
+ * (`./automatic-emails`), checked in code so a new email needs no migration. Church content, not applicant data.
+ */
+export const automaticEmailTemplate = pgTable(
+  "automatic_email_template",
+  {
+    key: text("key").primaryKey(),
+    subject: text("subject").notNull(),
+    body: text("body").notNull(),
+    updatedBy: uuid("updated_by").references(() => user.id),
+    updatedAt: utc("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    check("automatic_email_template_subject_length", sql`char_length(${t.subject}) between 1 and 200`),
+    check("automatic_email_template_body_length", sql`char_length(${t.body}) between 1 and 10000`),
+  ],
+);
+
+/**
  * One email to the applicant of one application (E05-REQ-09..12, AD-7,
  * AD-25). Recorded as `sending` before the email service sees it, then
  * settled `sent` or `failed`. `id` is also the service's idempotency key.

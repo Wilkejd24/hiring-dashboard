@@ -20,8 +20,10 @@ import { checkResultFile } from "@/src/core/document-types";
 import { findLinkTx, hashToken, isTokenShaped, linkState } from "@/src/hiring/applicant-links";
 import { assessmentFileField, assessmentKeys, checkAssessments, type AssessmentKey } from "@/src/hiring/assessments";
 import { getDb } from "@/src/platform/db";
+import { CHURCH_NAME, renderAutoEmail } from "@/src/comms/automatic-emails";
+import { automaticTemplateTx } from "@/src/comms/automatic-templates";
 import { asStoredFile, deleteStored, storeUploads, type CheckedUpload } from "./stored-files";
-import { canEmailLinks, emailLinkTx, LINK_PERSONAL_NOTE, sendAfterResponse, withApplicantAccess, type LinkEmail } from "./applicant";
+import { canEmailLinks, emailLinkTx, sendAfterResponse, withApplicantAccess, type LinkEmail } from "./applicant";
 import { APPLICATION_NOT_FOUND } from "./candidates";
 import { assertNotArchivedTx } from "@/src/hiring/archive";
 import { withAccess, type Actor, type Tx } from "./index";
@@ -43,16 +45,8 @@ export type { StepsSave };
 /** The step email (AD-E4-5, plan Design Notes). */
 export const STEP_EMAIL_SUBJECT = "A next step for your application";
 
-export function stepEmailBody(roleTitle: string, stepTitle: string, url: string): string {
-  return [
-    `There is a next step in your application for ${roleTitle}: ${stepTitle}.`,
-    "",
-    "Open your personal page to complete it:",
-    "",
-    url,
-    "",
-    LINK_PERSONAL_NOTE,
-  ].join("\n");
+export function stepEmailBody(roleTitle: string, stepTitle: string, url: string, template?: { subject: string; body: string } | null): string {
+  return renderAutoEmail("step_sent", template, { role: roleTitle, step_title: stepTitle, church_name: CHURCH_NAME, applicant_link: url }).body;
 }
 
 export const NO_EMAIL_FOR_STEP = "This candidate has no email address, so the step can't be sent. Add one first.";
@@ -113,10 +107,11 @@ export type StepSent = StepChange & { messageId: string };
 
 /** In the staff action's transaction: emails a fresh personal link for the step (AD-E4-5); no email address refuses the whole change. */
 async function emailStepTx(tx: Tx, change: StepChange): Promise<{ linkId: string; queued: QueuedSystemMessage }> {
+  const template = await automaticTemplateTx(tx, "step_sent");
   const email: LinkEmail = {
     kind: "step_sent",
-    subject: STEP_EMAIL_SUBJECT,
-    body: (url) => stepEmailBody(change.roleTitle, change.stepTitle, url),
+    subject: renderAutoEmail("step_sent", template, { role: change.roleTitle, step_title: change.stepTitle, church_name: CHURCH_NAME }).subject,
+    body: (url) => stepEmailBody(change.roleTitle, change.stepTitle, url, template),
     actor: "system",
   };
   const sent = await emailLinkTx(tx, { applicationId: change.applicationId, roleTitle: change.roleTitle }, "step_sent", email);
