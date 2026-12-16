@@ -263,7 +263,9 @@ describe("candidates", () => {
     const enums = new Set<string>([...roleStatuses, ...applicationOrigins, ...historyKinds, ...permissions, "name", "email", "phone", "source"]);
     for (const e of events) {
       expect(nonIdDetails(e.details, enums), `${e.action} ${JSON.stringify(e.details)}`).toEqual([]);
-      expect(JSON.stringify(e.details)).not.toMatch(/Sam|Rivera|example\.org|555|Referral|Church website|Refused Person|Worship|Youth/);
+      // Ids are random UUIDs, so one can contain "555" by chance; check the text with the ids taken out.
+      const withoutIds = JSON.stringify(e.details).replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "");
+      expect(withoutIds).not.toMatch(/Sam|Rivera|example\.org|555|Referral|Church website|Refused Person|Worship|Youth/);
     }
   });
 });

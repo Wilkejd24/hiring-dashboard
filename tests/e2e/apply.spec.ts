@@ -97,7 +97,7 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   const hmContext = await browser.newContext();
   const hm = await hmContext.newPage();
   await signIn(hm, HM_EMAIL);
-  const listedId = await createOpenRole(hm, "Worship Leader");
+  const listedId = await createOpenRole(hm, "Apply Worship Leader");
   // Story 21: online applications live on the Application step (step 2) and save with Save and continue.
   await hm.goto(`/roles/${listedId}/setup?step=2`);
   const card = hm.getByTestId("online-applications");
@@ -119,7 +119,7 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   expect(jobs?.headers()["x-robots-tag"]).toBe("noindex, nofollow"); // INV-3: story plan keeps every page noindex
   await expect(applicant.getByRole("heading", { name: "Jobs", level: 1 })).toBeVisible();
   await expect(applicant.getByTestId("job")).toHaveCount(1);
-  await expect(applicant.getByTestId("job")).toContainText("Worship Leader");
+  await expect(applicant.getByTestId("job")).toContainText("Apply Worship Leader");
   await expect(applicant.getByTestId("job")).not.toContainText("Bookkeeper");
   await expectPhoneFriendly(applicant);
 
@@ -131,7 +131,7 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   await applicant.goto("/jobs");
   await applicant.getByRole("link", { name: /View and apply/ }).click();
   await expect(applicant).toHaveURL(new RegExp(`/jobs/${listedId}$`));
-  await expect(applicant.getByRole("heading", { name: "Worship Leader", level: 1 })).toBeVisible();
+  await expect(applicant.getByRole("heading", { name: "Apply Worship Leader", level: 1 })).toBeVisible();
   await expect(applicant.getByTestId("job-description")).toContainText("Part time, 20 hours a week.");
   await expectPhoneFriendly(applicant);
 
@@ -179,8 +179,8 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   // Story 4.5 (E04-REQ-15, OKR-1): the acknowledgment arrives with the personal link.
   await expect.poll(async () => (await emailsTo(APPLICANT.email)).length, { timeout: 60_000 }).toBeGreaterThan(beforeAck);
   const ack = (await emailsTo(APPLICANT.email)).at(-1)!;
-  expect(ack.subject).toBe("We received your application for Worship Leader");
-  expect(ack.text).toContain("Thank you for applying for Worship Leader");
+  expect(ack.subject).toBe("We received your application for Apply Worship Leader");
+  expect(ack.text).toContain("Thank you for applying for Apply Worship Leader");
   expect(ack.text).not.toContain("Reply to this email"); // EMAIL_REPLY_TO is not set for e2e
 
   // Story 4.2 (E04-REQ-17..21): without the link's cookie, /my offers "Email me my link again".
@@ -200,7 +200,7 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   expect(own?.headers()["cache-control"]).toContain("private");
   expect(own?.headers()["cache-control"]).toContain("no-store");
   expect(own?.headers()["x-robots-tag"]).toBe("noindex, nofollow");
-  await expect(applicant.getByTestId("applicant-role")).toHaveText("Worship Leader");
+  await expect(applicant.getByTestId("applicant-role")).toHaveText("Apply Worship Leader");
   await expect(applicant.getByTestId("applicant-documents")).toContainText(RESUME_NAME);
   await expect(applicant.getByTestId("applicant-closed")).toHaveCount(0);
   // E04-REQ-20: no stage, rating, note, history or staff name.

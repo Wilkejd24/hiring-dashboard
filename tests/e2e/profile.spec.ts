@@ -12,7 +12,7 @@ const HM_EMAIL = "paula.manager@example.org";
 const HM_NAME = "Paula Manager";
 const CHAD_EMAIL = "chad.interviewer@example.org";
 const CHAD_NAME = "Chad Interviewer";
-const ROLE = "Worship Leader";
+const ROLE = "Profile Worship Leader";
 
 type Captured = { to: string; text: string };
 

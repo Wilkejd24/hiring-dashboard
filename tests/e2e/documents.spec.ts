@@ -100,7 +100,7 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   // An open role.
   await hm.getByRole("button", { name: "+ New role" }).click();
   const newRole = hm.getByTestId("new-role-dialog");
-  await newRole.getByLabel("Title").fill("Worship Leader");
+  await newRole.getByLabel("Title").fill("Documents Worship Leader");
   await newRole.getByRole("button", { name: "Create draft" }).click();
   await expect(hm).toHaveURL(/\/roles\/[0-9a-f-]+\/setup$/);
   const roleUrl = hm.url().replace(/\/setup$/, "");
@@ -237,7 +237,7 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   await again.getByRole("button", { name: "Add candidate" }).click();
   await expect(hm).toHaveURL(/\?notice=duplicate&resume=not_attached$/);
   await expect(hm.getByTestId("duplicate-notice")).toHaveText(
-    "Sam Rivera already has an application for Worship Leader. The resume wasn't attached. Upload it below if you still need it.",
+    "Sam Rivera already has an application for Documents Worship Leader. The resume wasn't attached. Upload it below if you still need it.",
   );
   await openTab(hm, "Application");
   await expect(card.getByTestId("document-row")).toHaveCount(4);

@@ -18,7 +18,7 @@ const HM_EMAIL = "wendy.writer@example.org";
 const HM_NAME = "Wendy Writer";
 const CHAD_EMAIL = "rhea.reader@example.org";
 const CHAD_NAME = "Rhea Reader";
-const ROLE = "Children's Director";
+const ROLE = "Writeup Children's Director";
 const CANDIDATE = "Sam Rivera";
 
 type Captured = { to: string; text: string };
@@ -218,7 +218,7 @@ test("hiring manager drafts the writeup with AI, edits and saves it; history say
     const hm = await hmContext.newPage();
     await signIn(hm, HM_EMAIL);
     await hm.getByRole("button", { name: "+ New role" }).click();
-    await hm.getByTestId("new-role-dialog").getByLabel("Title").fill("Worship Leader");
+    await hm.getByTestId("new-role-dialog").getByLabel("Title").fill("Writeup Worship Leader");
     await hm.getByTestId("new-role-dialog").getByRole("button", { name: "Create draft" }).click();
     await expect(hm).toHaveURL(/\/setup$/);
     const roleUrl = hm.url().replace(/\/setup$/, "");
