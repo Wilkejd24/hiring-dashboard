@@ -282,6 +282,7 @@ export async function saveStages(actor: Actor | null, roleId: string, definition
   if (!roleIdSchema.safeParse(roleId).success) return fail("not_found", ROLE_NOT_FOUND);
   try {
     let unchanged: StagesSave | null = null;
+    let dropped: string[] = [];
     const result = await withAccess<StagesSave | null>(
       actor,
       {
@@ -298,6 +299,7 @@ export async function saveStages(actor: Actor | null, roleId: string, definition
       async (tx, a) => {
         // Story 9.6 (E09-REQ-23): a suggestion naming a retired or unknown template is dropped; the setup still saves.
         const active = new Set((await listTemplatesTx(tx)).map((t) => t.id));
+        dropped = parsed.data.stages.filter((s) => s.suggestedTemplateId && !active.has(s.suggestedTemplateId)).map((s) => s.id);
         const stages = parsed.data.stages.map(({ suggestedTemplateId, ...stage }) => (suggestedTemplateId && active.has(suggestedTemplateId) ? { ...stage, suggestedTemplateId } : stage));
         const save = await saveStagesTx(tx, roleId, a.userId, { ...parsed.data, stages });
         if (save && !save.changed) {
@@ -307,8 +309,9 @@ export async function saveStages(actor: Actor | null, roleId: string, definition
         return save;
       },
     );
-    if (result) return ok(result);
-    return unchanged ? ok(unchanged) : fail("not_found", ROLE_NOT_FOUND);
+    // The editor is told which suggestions were dropped, so it never shows them as saved.
+    if (result) return ok({ ...result, droppedSuggestions: dropped });
+    return unchanged ? ok({ ...(unchanged as StagesSave), droppedSuggestions: dropped }) : fail("not_found", ROLE_NOT_FOUND);
   } catch (error) {
     return hiringResult(error);
   }

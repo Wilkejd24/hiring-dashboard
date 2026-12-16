@@ -13,6 +13,7 @@ import { openProfileDialog } from "./profile-dialogs";
 export function NeedsYouLine({
   reasons,
   roleId,
+  overviewHref,
   candidate,
   canMessage,
   canSendDecisions,
@@ -21,6 +22,8 @@ export function NeedsYouLine({
 }: {
   reasons: NeedsYouReason[];
   roleId: string;
+  /** The Overview tab's address with the list order carried (story 20). */
+  overviewHref: string;
   candidate: Candidate;
   canMessage: boolean;
   canSendDecisions: boolean;
@@ -41,7 +44,7 @@ export function NeedsYouLine({
             </button>
           ) : null}
           {r.action === "overview" ? (
-            <Link href="?tab=overview" scroll={false} className={link}>
+            <Link href={overviewHref} scroll={false} className={link}>
               See on Overview
             </Link>
           ) : null}

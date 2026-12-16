@@ -149,10 +149,15 @@ export function StageEditor({
           return;
         }
         if (result.ok) {
-          setSaved({ ...saved, stages: next });
-          setStages(next);
+          // Story 9.6: a suggestion for a template retired meanwhile (in another tab) is dropped by the server; show that.
+          const dropped = new Set(result.data.droppedSuggestions);
+          const stored = dropped.size ? next.map((s) => (dropped.has(s.id) ? { id: s.id, name: s.name } : s)) : next;
+          setSaved({ ...saved, stages: stored });
+          setStages(stored);
           setCurrentVersion(result.data.version);
-          setMessage(result.data.changed ? (draft ? "Stages saved." : `Saved as setup version ${result.data.version}.`) : "No changes to save.");
+          const base = result.data.changed ? (draft ? "Stages saved." : `Saved as setup version ${result.data.version}.`) : "No changes to save.";
+          const lost = next.filter((s) => dropped.has(s.id)).map((s) => s.name);
+          setMessage(lost.length ? `${base} But the suggested message was removed from ${lost.join(", ")}: that template was retired. Choose another.` : base);
           resolve(true);
         } else {
           setError(result.error.message);

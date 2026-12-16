@@ -168,7 +168,7 @@ export async function changeRoleStatusAction(
   return bare(result);
 }
 
-export type StagesResult = ActionResult<{ version: number; changed: boolean }>;
+export type StagesResult = ActionResult<{ version: number; changed: boolean; droppedSuggestions: string[] }>;
 
 /** E02-REQ-05, 08, 09: saves the whole stage list. */
 export async function saveStagesAction(
@@ -184,6 +184,7 @@ export async function saveStagesAction(
     data: {
       version: result.data.version.version,
       changed: result.data.changed,
+      droppedSuggestions: result.data.droppedSuggestions ?? [],
     },
   };
 }
