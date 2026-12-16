@@ -131,6 +131,24 @@ describe("story 4.1: apply for an open role", () => {
     expect(refused.map((e) => e.details.reason)).toEqual(["not_listed", "not_listed", "not_listed"]);
   });
 
+  it("E13-REQ-03, 04, 05: the source is stored as its label; unknown or odd values never refuse; a repeat changes nothing", async () => {
+    const { listed } = await setup();
+    const stored = async () => (await getDb().select({ source: application.source }).from(application)).map((a) => a.source);
+    expect(await post(listed.id, { fields: { source: "<b>x</b>" } })).toEqual({ status: 200, body: OK_BODY });
+    expect(await stored()).toEqual(["Other (bxb)"]);
+    // A repeat (same email and role) saves nothing new and does not change the stored source.
+    expect(await post(listed.id, { fields: { source: "indeed" } })).toEqual({ status: 200, body: OK_BODY });
+    expect(await stored()).toEqual(["Other (bxb)"]);
+    const applied = (await auditEvents()).find((e) => e.action === "application.applied")!;
+    expect(JSON.stringify(applied.details)).not.toContain("bxb");
+
+    expect(await post(listed.id, { fields: { email: "two@example.org", source: " Indeed " } })).toEqual({ status: 200, body: OK_BODY });
+    expect(await post(listed.id, { fields: { email: "three@example.org", source: "a".repeat(500) } })).toEqual({ status: 200, body: OK_BODY });
+    expect(await post(listed.id, { fields: { email: "four@example.org", source: "%%%" } })).toEqual({ status: 200, body: OK_BODY });
+    expect(await post(listed.id, { fields: { email: "five@example.org" } })).toEqual({ status: 200, body: OK_BODY });
+    expect((await stored()).sort()).toEqual([null, null, "Indeed", "Other (bxb)", `Other (${"a".repeat(40)})`].sort());
+  });
+
   it("E04-REQ-05, 08: a valid application creates the person, an Applied application in the first stage, the documents and the records", async () => {
     const { hm, listed } = await setup();
     const answer = await post(listed.id, { coverLetter: { name: "Cover.docx", bytes: DOCX } });
