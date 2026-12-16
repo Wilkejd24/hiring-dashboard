@@ -2,6 +2,7 @@ CREATE TABLE "interview" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"application_id" uuid NOT NULL,
 	"title" text NOT NULL,
+	"type_name" text,
 	"status" text NOT NULL,
 	"starts_at" timestamp with time zone,
 	"length_minutes" integer NOT NULL,
@@ -25,6 +26,7 @@ CREATE TABLE "interview" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "interview_title_length" CHECK (char_length("interview"."title") between 1 and 120),
+	CONSTRAINT "interview_type_name_length" CHECK ("interview"."type_name" is null or char_length("interview"."type_name") between 1 and 60),
 	CONSTRAINT "interview_status_known" CHECK ("interview"."status" in ('scheduled', 'offered', 'cancelled')),
 	CONSTRAINT "interview_scheduled_starts" CHECK ("interview"."status" <> 'scheduled' or "interview"."starts_at" is not null),
 	CONSTRAINT "interview_length_range" CHECK ("interview"."length_minutes" between 1 and 1440),
@@ -48,6 +50,7 @@ CREATE TABLE "interview_interviewer" (
 	CONSTRAINT "interview_interviewer_interview_id_user_id_pk" PRIMARY KEY("interview_id","user_id")
 );
 --> statement-breakpoint
+ALTER TABLE "scheduling_settings" ADD COLUMN "interview_types" jsonb;--> statement-breakpoint
 ALTER TABLE "interview" ADD CONSTRAINT "interview_application_id_application_id_fk" FOREIGN KEY ("application_id") REFERENCES "public"."application"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "interview" ADD CONSTRAINT "interview_scheduled_by_user_id_fk" FOREIGN KEY ("scheduled_by") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "interview" ADD CONSTRAINT "interview_calendar_owner_id_user_id_fk" FOREIGN KEY ("calendar_owner_id") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint

@@ -33,7 +33,7 @@ import {
 } from "./model";
 import type { AssessmentFields, AssessmentKey, AssessmentSource } from "./assessments";
 import { assigneeKinds, hireTaskKinds, type AssigneeKind, type HireTaskKind } from "./onboarding-template-model";
-import type { SchedulingWorkingHours } from "./scheduling-settings";
+import type { InterviewTypeSetting, SchedulingWorkingHours } from "./scheduling-settings";
 import type { SetupDefinition, StepKind } from "./setup-definition";
 
 // The Hiring module's tables (arch-epic, story 2.1). IDs are UUID v7 generated
@@ -1027,6 +1027,8 @@ export const schedulingSettings = pgTable(
     minNoticeHours: integer("min_notice_hours").notNull().default(24),
     lookaheadDays: integer("lookahead_days").notNull().default(14),
     slotStepMinutes: integer("slot_step_minutes").notNull().default(30),
+    /** Story 14.2: the interview types (name, length, where). Null reads as the three starter types. */
+    interviewTypes: jsonb("interview_types").$type<InterviewTypeSetting[]>(),
     updatedBy: uuid("updated_by").references(() => user.id),
     updatedAt: utc("updated_at").notNull().defaultNow(),
   },
@@ -1055,6 +1057,8 @@ export const interview = pgTable(
       .notNull()
       .references(() => application.id),
     title: text("title").notNull(),
+    /** The interview type's name when it was booked (a snapshot: later edits to the type list don't change it). Null for none. */
+    typeName: text("type_name"),
     status: text("status").$type<"scheduled" | "offered" | "cancelled">().notNull(),
     startsAt: utc("starts_at"),
     lengthMinutes: integer("length_minutes").notNull(),
@@ -1086,6 +1090,7 @@ export const interview = pgTable(
     index("interview_scheduled_idx").on(t.startsAt).where(sql`${t.status} = 'scheduled'`),
     index("interview_scheduled_google_idx").on(t.startsAt).where(sql`${t.status} = 'scheduled' and ${t.via} = 'google'`),
     check("interview_title_length", sql`char_length(${t.title}) between 1 and 120`),
+    check("interview_type_name_length", sql`${t.typeName} is null or char_length(${t.typeName}) between 1 and 60`),
     check("interview_status_known", sql`${t.status} in ('scheduled', 'offered', 'cancelled')`),
     check("interview_scheduled_starts", sql`${t.status} <> 'scheduled' or ${t.startsAt} is not null`),
     check("interview_length_range", sql`${t.lengthMinutes} between 1 and 1440`),

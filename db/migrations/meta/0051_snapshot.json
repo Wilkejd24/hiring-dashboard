@@ -1,5 +1,5 @@
 {
-  "id": "a78d44fa-078a-4668-8324-f0e305c5723e",
+  "id": "f6f733f0-fa61-4567-8873-fbef3135e22a",
   "prevId": "b1282400-2932-4169-b587-2ffc79f59acb",
   "version": "7",
   "dialect": "postgresql",
@@ -2480,6 +2480,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "type_name": {
+          "name": "type_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "status": {
           "name": "status",
           "type": "text",
@@ -2732,6 +2738,10 @@
         "interview_title_length": {
           "name": "interview_title_length",
           "value": "char_length(\"interview\".\"title\") between 1 and 120"
+        },
+        "interview_type_name_length": {
+          "name": "interview_type_name_length",
+          "value": "\"interview\".\"type_name\" is null or char_length(\"interview\".\"type_name\") between 1 and 60"
         },
         "interview_status_known": {
           "name": "interview_status_known",
@@ -4815,6 +4825,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": 30
+        },
+        "interview_types": {
+          "name": "interview_types",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         },
         "updated_by": {
           "name": "updated_by",
