@@ -23,6 +23,7 @@ import { saveStepsAction } from "../../step-actions";
 import { ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../ui";
 import { ArrowDown, ArrowUp, GripVertical, X } from "./row-icons";
 import { useStepSaver } from "./setup-steps";
+import { RestoredNote, SaveProblemText, saveProblem, useKeptChanges, type SaveProblem } from "../../../kept-changes";
 
 const DISCARD = "Discard your step changes?";
 
@@ -188,13 +189,35 @@ export function StepsEditor({
   // A stage save makes a newer version too; show whichever is newest.
   const currentVersion = Math.max(version, savedVersion);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | SaveProblem | null>(null);
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const list = useRef<HTMLOListElement>(null);
   const dirty = snapshot(questions, steps) !== saved;
   useUnsavedGuard(dirty, DISCARD);
+  // Unsaved questions or steps are kept on this device until they save (a failed save, a reload, an app update).
+  const kept = useKeptChanges<FormQuestion[] | CandidateStep[]>({
+    key: editable ? `role:${roleId}:${part}` : null,
+    value: part === "questions" ? questions : steps,
+    dirty,
+    restore: (draft) => {
+      // An old or broken copy (not a list of objects with ids) is dropped rather than shown.
+      if (!Array.isArray(draft) || !draft.every((item: unknown) => item && typeof item === "object" && typeof (item as { id?: unknown }).id === "string")) return false;
+      if (part === "questions") {
+        const all = draft as FormQuestion[];
+        if (!all.every((q) => typeof q.label === "string" && typeof q.help === "string" && typeof q.required === "boolean")) return false;
+        if (snapshot(all, steps) === saved) return false;
+        setQuestions(all);
+      } else {
+        const all = draft as CandidateStep[];
+        if (!all.every((s) => typeof s.title === "string" && typeof s.kind === "string" && (s.kind !== "questionnaire" || Array.isArray(s.questions)))) return false;
+        if (snapshot(questions, all) === saved) return false;
+        setSteps(all);
+      }
+      return true;
+    },
+  });
 
   /** Any edit clears the status line; adding, removing or reordering also clears field messages (their keys are positions). */
   function touch(structural = false) {
@@ -222,8 +245,8 @@ export function StepsEditor({
         let result: Awaited<ReturnType<typeof saveStepsAction>>;
         try {
           result = await saveStepsAction(roleId, posted);
-        } catch {
-          setError("Couldn't save. Check your connection and try again.");
+        } catch (failure) {
+          setError(saveProblem(failure));
           resolve(false);
           return;
         }
@@ -248,6 +271,7 @@ export function StepsEditor({
   useStepSaver(part, async () => (editable && dirty ? save() : true));
 
   function discard() {
+    kept.discard();
     const parsed = JSON.parse(saved) as { formQuestions: FormQuestion[]; steps: CandidateStep[] };
     setQuestions(parsed.formQuestions);
     setSteps(parsed.steps);
@@ -352,6 +376,7 @@ export function StepsEditor({
 
   return (
     <div data-testid="steps-editor">
+      {kept.restored ? <RestoredNote onDiscard={discard} /> : null}
       {part === "steps" ? (
         <>
       <div className="flex flex-wrap items-center justify-end gap-2">
@@ -544,7 +569,7 @@ export function StepsEditor({
       )}
       {error ? (
         <div className="mt-3">
-          <ErrorBox>{error}</ErrorBox>
+          <ErrorBox>{typeof error === "string" ? error : <SaveProblemText problem={error} />}</ErrorBox>
         </div>
       ) : null}
 

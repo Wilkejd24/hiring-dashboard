@@ -123,4 +123,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Version skew (save failures after a deploy): Next hashes every Server Action id with the build's action key,
+      # which a fresh build makes up anew unless `.next/cache/.rscinfo` is there. Then a page opened before a deploy
+      # calls ids the new Worker does not know, and its save fails. Keeping that one file between deploys keeps the
+      # ids the same. Next still rotates the key every 14 days (one skew then); the run-id key saves each new one.
+      # Only this file is cached, never the rest of the build.
+      - uses: actions/cache@v4
+        with:
+          path: .next/cache/.rscinfo
+          key: next-action-key-preview-${{ github.run_id }}
+          restore-keys: next-action-key-preview-
       - run: npm run deploy:preview

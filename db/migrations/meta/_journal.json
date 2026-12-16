@@ -274,6 +274,27 @@
       "when": 1797428715877,
       "tag": "0042_role_apply_by_pay",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797500000000,
+      "tag": "0043_job_board_post",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797700000000,
+      "tag": "0048_job_board_post_remark",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797800000000,
+      "tag": "0049_calendar_connection",
+      "breakpoints": true
     }
   ]
 }

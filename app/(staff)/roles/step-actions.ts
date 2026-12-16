@@ -10,7 +10,8 @@ import { requireStaffSession } from "@/src/identity/session";
 
 /** Server actions for candidate steps (story 4.3): the Setup tab's Steps editor and the profile's Steps card. */
 
-const FAILED_MESSAGE = "Couldn't save. Check your connection and try again.";
+// A server-side failure (the database, not the connection): the request did reach us.
+const FAILED_MESSAGE = "Couldn't save just now. Try again in a moment.";
 
 async function actor() {
   return actorFromSession(await requireStaffSession());
