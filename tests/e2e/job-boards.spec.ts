@@ -176,6 +176,8 @@ test("post to job boards: kit, copy, marks, take-down reminder, access", async (
   await expect(hm.getByTestId("indeed-apply-link-copy")).toBeDisabled();
   await hm.getByTestId("board-takedown-indeed").click();
   await expect(hm.getByTestId("board-row-indeed").getByTestId("board-status")).toContainText("Taken down");
+  // A taken-down board can be marked again (disabled here: the role is not listed).
+  await expect(hm.getByTestId("board-mark-indeed")).toBeDisabled();
   await hm.getByTestId("board-undo-indeed").click();
   await expect(hm.getByTestId("board-row-indeed").getByTestId("board-status")).toContainText("Posted");
   await expectNoSeriousA11yIssues(hm);

@@ -20,4 +20,4 @@ CREATE TABLE "job_board_post" (
 ALTER TABLE "job_board_post" ADD CONSTRAINT "job_board_post_role_id_role_id_fk" FOREIGN KEY ("role_id") REFERENCES "public"."role"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "job_board_post" ADD CONSTRAINT "job_board_post_created_by_user_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "job_board_post_role_id_idx" ON "job_board_post" USING btree ("role_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "job_board_post_role_board_unique" ON "job_board_post" USING btree ("role_id","board_key") WHERE "job_board_post"."board_key" <> 'other';
+CREATE UNIQUE INDEX "job_board_post_role_board_unique" ON "job_board_post" USING btree ("role_id","board_key") WHERE "job_board_post"."board_key" <> 'other' and "job_board_post"."taken_down_on" is null;

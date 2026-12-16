@@ -941,7 +941,7 @@ export const onboardingTemplateTask = pgTable(
 /**
  * Story 13.4 (E13-REQ-34): where a role's job is posted by hand on a job board.
  * `board_key` is a manual board's key (src/hiring/job-boards.ts) or `other`;
- * only `other` carries a name and address. One live mark per role and board.
+ * only `other` carries a name and address. One live (not taken down) mark per role and board.
  * Role data, not applicant data.
  */
 export const jobBoardPost = pgTable(
@@ -965,7 +965,7 @@ export const jobBoardPost = pgTable(
   },
   (t) => [
     index("job_board_post_role_id_idx").on(t.roleId),
-    uniqueIndex("job_board_post_role_board_unique").on(t.roleId, t.boardKey).where(sql`${t.boardKey} <> 'other'`),
+    uniqueIndex("job_board_post_role_board_unique").on(t.roleId, t.boardKey).where(sql`${t.boardKey} <> 'other' and ${t.takenDownOn} is null`),
     check("job_board_post_ends_after_posted", sql`${t.endsOn} is null or ${t.endsOn} >= ${t.postedOn}`),
     check("job_board_post_name_when_other", sql`(${t.boardKey} = 'other') = (${t.boardName} is not null)`),
     check("job_board_post_url_only_other", sql`${t.boardUrl} is null or ${t.boardKey} = 'other'`),

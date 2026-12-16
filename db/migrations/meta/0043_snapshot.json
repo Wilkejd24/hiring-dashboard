@@ -1,5 +1,5 @@
 {
-  "id": "ae11a286-f3e0-4906-87ca-858761097d3a",
+  "id": "ee7ee3b0-d219-4357-906b-0ac428b72e9c",
   "prevId": "a7deb843-ebc9-470c-8ab6-f348e727bd4b",
   "version": "7",
   "dialect": "postgresql",
@@ -2426,7 +2426,7 @@
             }
           ],
           "isUnique": true,
-          "where": "\"job_board_post\".\"board_key\" <> 'other'",
+          "where": "\"job_board_post\".\"board_key\" <> 'other' and \"job_board_post\".\"taken_down_on\" is null",
           "concurrently": false,
           "method": "btree",
           "with": {}
