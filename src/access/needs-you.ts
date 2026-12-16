@@ -1,7 +1,7 @@
 import { lastContactByApplicationTx, type LastContact } from "@/src/comms/contacts";
 import { bouncedApplicationsTx } from "@/src/comms/delivery";
 import { needsDecisionTx } from "@/src/comms/decisions";
-import { listApplicationsTx, type ApplicationListItem } from "@/src/hiring/candidates";
+import { listApplicationsByRoleTx, type ApplicationListItem } from "@/src/hiring/candidates";
 import { votesByApplicationTx } from "@/src/hiring/committee";
 import type { CurrentVotes } from "@/src/hiring/model";
 import { needsYouFactsTx, needsYouReasons, notesToWriteTx, onboardingNeedsYouTx, type NeedsYouReason, type NoteToWrite, type OnboardingNeedsYou } from "@/src/hiring/needs-you";
@@ -18,10 +18,13 @@ import { withAccess, type Actor } from "./index";
 
 export type { NeedsYouReason };
 
-/** The reasons of each listed application of one role, by application id; applications with none are left out. */
+/**
+ * The reasons of each listed application, by application id; applications with none are left out. `roleId` is the
+ * role of the applications, or every role they come from (Needs you reads all its roles at once: fewer round trips).
+ */
 export async function needsYouReasonsTx(
   tx: Tx,
-  roleId: string,
+  roleId: string | readonly string[],
   applications: ApplicationListItem[],
   lastContact: ReadonlyMap<string, LastContact>,
   votes: ReadonlyMap<string, CurrentVotes>,
@@ -96,12 +99,16 @@ export async function listNeedsYou(actor: Actor | null, now: Date = new Date()):
     },
     async (tx, a) => {
       const roles = (await listRolesTx(tx)).filter((r) => r.status !== "draft");
+      // Every role's applications, contacts, votes and reasons read at once (a handful of queries, not a set per role).
+      const roleIds = roles.map((r) => r.id);
+      const applicationsByRole = await listApplicationsByRoleTx(tx, roleIds);
+      const allApplications = [...applicationsByRole.values()].flat();
+      const lastContact = await lastContactByApplicationTx(tx, allApplications.map((a) => a.id), now);
+      const votes = await votesByApplicationTx(tx, roleIds);
+      const reasons = await needsYouReasonsTx(tx, roleIds, allApplications, lastContact, votes, now);
       const groups: NeedsYouGroup[] = [];
       for (const role of roles) {
-        const applications = await listApplicationsTx(tx, role.id);
-        const lastContact = await lastContactByApplicationTx(tx, applications.map((a) => a.id), now);
-        const votes = await votesByApplicationTx(tx, role.id);
-        const reasons = await needsYouReasonsTx(tx, role.id, applications, lastContact, votes, now);
+        const applications = applicationsByRole.get(role.id) ?? [];
         const ended = role.status === "filled" || role.status === "closed";
         const withReasons = applications.filter((a) => reasons.has(a.id));
         if (ended) {
