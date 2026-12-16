@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { EMPLOYMENT_TYPES, LISTING_FIELD_MAX_LENGTH } from "@/src/hiring/model";
+import { EMPLOYMENT_TYPES, LISTING_FIELD_MAX_LENGTH, PAY_UNITS } from "@/src/hiring/model";
 import { updateRolePublicAction } from "../../actions";
 import { ErrorBox, FieldError, inputClass, useUnsavedGuard } from "../../ui";
 import { DescriptionEditor, FormattingHelp } from "./description-editor";
@@ -15,7 +15,16 @@ function snapshot(formData: FormData): string {
     formData.get("department") ?? "",
     formData.get("location") ?? "",
     formData.get("employmentType") ?? "",
+    formData.get("applyBy") ?? "",
+    formData.get("payMin") ?? "",
+    formData.get("payMax") ?? "",
+    formData.get("payUnit") ?? "",
   ]);
+}
+
+/** An amount as the form shows it: whole dollars bare, otherwise two decimals; blank when unset. */
+function payText(value: number | null): string {
+  return value == null ? "" : Number.isInteger(value) ? String(value) : value.toFixed(2);
 }
 
 /**
@@ -35,13 +44,27 @@ export function OnlineApplicationsForm({
     department: string | null;
     location: string | null;
     employmentType: string | null;
+    applyBy: string | null;
+    payMin: number | null;
+    payMax: number | null;
+    payUnit: string | null;
   };
   /** E11-REQ-05: values already used on roles, offered as suggestions. */
   suggestions?: { departments: string[]; locations: string[] };
 }) {
   const form = useRef<HTMLFormElement>(null);
   const savedRef = useRef(
-    JSON.stringify([role.takesApplications, role.publicDescription ?? "", role.department ?? "", role.location ?? "", role.employmentType ?? ""]),
+    JSON.stringify([
+      role.takesApplications,
+      role.publicDescription ?? "",
+      role.department ?? "",
+      role.location ?? "",
+      role.employmentType ?? "",
+      role.applyBy ?? "",
+      payText(role.payMin),
+      payText(role.payMax),
+      role.payUnit ?? "",
+    ]),
   );
   const [fields, setFields] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -161,6 +184,97 @@ export function OnlineApplicationsForm({
           Shown on the jobs page. Leave blank to hide.
         </p>
       </fieldset>
+
+      <div className="mt-4 grid gap-4 min-[760px]:grid-cols-2" data-testid="apply-by-and-pay">
+        <div>
+          <label htmlFor="role-apply-by" className="mb-1 block text-sm font-semibold">
+            Apply by (optional)
+          </label>
+          <input
+            id="role-apply-by"
+            name="applyBy"
+            type="date"
+            defaultValue={role.applyBy ?? ""}
+            aria-invalid={fields.applyBy ? true : undefined}
+            aria-describedby={fields.applyBy ? "role-applyBy-error" : "role-apply-by-hint"}
+            className={inputClass}
+          />
+          <p id="role-apply-by-hint" className="mt-1 text-sm text-text-muted">
+            The job leaves the public pages after this day. The role stays Open here.
+          </p>
+          <FieldError id="role-applyBy-error" message={fields.applyBy} />
+        </div>
+        <fieldset className="m-0 min-w-0 border-0 p-0">
+          <legend className="mb-1 block text-sm font-semibold">Pay (optional)</legend>
+          <div className="grid grid-cols-2 gap-3 max-[759px]:grid-cols-1 min-[760px]:grid-cols-[1fr_1fr_1fr]">
+            <div>
+              <label htmlFor="role-pay-min" className="mb-1 block text-sm text-text-muted">
+                From
+              </label>
+              <div className="relative">
+                <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-text-muted">
+                  $
+                </span>
+                <input
+                  id="role-pay-min"
+                  name="payMin"
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  defaultValue={payText(role.payMin)}
+                  aria-invalid={fields.payMin ? true : undefined}
+                  aria-describedby={describedBy("payMin")}
+                  className={`${inputClass} pl-7`}
+                />
+              </div>
+              <FieldError id="role-payMin-error" message={fields.payMin} />
+            </div>
+            <div>
+              <label htmlFor="role-pay-max" className="mb-1 block text-sm text-text-muted">
+                To (optional)
+              </label>
+              <div className="relative">
+                <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-text-muted">
+                  $
+                </span>
+                <input
+                  id="role-pay-max"
+                  name="payMax"
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  defaultValue={payText(role.payMax)}
+                  aria-invalid={fields.payMax ? true : undefined}
+                  aria-describedby={describedBy("payMax")}
+                  className={`${inputClass} pl-7`}
+                />
+              </div>
+              <FieldError id="role-payMax-error" message={fields.payMax} />
+            </div>
+            <div className="max-[759px]:col-span-1">
+              <label htmlFor="role-pay-unit" className="mb-1 block text-sm text-text-muted">
+                Unit
+              </label>
+              <select
+                id="role-pay-unit"
+                name="payUnit"
+                defaultValue={role.payUnit ?? ""}
+                aria-invalid={fields.payUnit ? true : undefined}
+                aria-describedby={describedBy("payUnit")}
+                className={inputClass}
+              >
+                <option value="">Not set</option>
+                {PAY_UNITS.map((u) => (
+                  <option key={u.value} value={u.value}>
+                    {u.label}
+                  </option>
+                ))}
+              </select>
+              <FieldError id="role-payUnit-error" message={fields.payUnit} />
+            </div>
+          </div>
+        </fieldset>
+      </div>
 
       <label htmlFor="role-public-description" className="mb-1 mt-4 block text-sm font-semibold">
         Public description

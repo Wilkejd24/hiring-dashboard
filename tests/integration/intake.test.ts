@@ -14,7 +14,7 @@ import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/aft
 import { setHumanCheckForTests, type HumanCheck } from "@/src/platform/captcha";
 import { getDb } from "@/src/platform/db";
 import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
-import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, resetDatabase } from "./helpers";
+import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, ownerDb, resetDatabase } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
 
 const enc = (text: string) => new TextEncoder().encode(text);
@@ -114,7 +114,7 @@ describe("story 4.1: apply for an open role", () => {
     await updateRolePublic(hm, onHold.id, { publicDescription: "Clean.", takesApplications: true });
     expect((await changeRoleStatus(hm, onHold.id, { to: "on_hold" })).ok).toBe(true);
 
-    expect(await listJobs()).toEqual([{ id: listed.id, title: "Youth Pastor", publicDescription: "Lead our youth.\nFull time.", department: null, location: null, employmentType: null, updatedAt: expect.any(Date) }]);
+    expect(await listJobs()).toEqual([{ id: listed.id, title: "Youth Pastor", publicDescription: "Lead our youth.\nFull time.", department: null, location: null, employmentType: null, applyBy: null, payMin: null, payMax: null, payUnit: null, updatedAt: expect.any(Date) }]);
     expect(await getJob(listed.id)).not.toBeNull();
     expect(await getJob(offline.id)).toBeNull();
     expect(await getJob(onHold.id)).toBeNull();
@@ -129,6 +129,19 @@ describe("story 4.1: apply for an open role", () => {
     expect(store.keys()).toEqual([]);
     const refused = (await auditEvents()).filter((e) => e.action === "intake.refused");
     expect(refused.map((e) => e.details.reason)).toEqual(["not_listed", "not_listed", "not_listed"]);
+  });
+
+  it("E13-REQ-22: a role past its apply-by date refuses the public form with not_listed, and the application is not saved", async () => {
+    const { hm, listed } = await setup();
+    const yesterday = new Date(Date.now() - 36 * 3_600_000).toISOString().slice(0, 10);
+    await ownerDb().execute(sql`update role set apply_by = ${yesterday}::date where id = ${listed.id}`);
+    expect(await getJob(listed.id)).toBeNull();
+    const answer = await post(listed.id, {});
+    expect(answer.status).toBe(404);
+    expect(await counts()).toEqual({ people: 0, applications: 0, documents: 0 });
+    expect((await auditEvents()).filter((e) => e.action === "intake.refused").map((e) => e.details.reason)).toEqual(["not_listed"]);
+    // The role itself is still Open (D13-2).
+    expect((await getRole(hm, listed.id))?.role.status).toBe("open");
   });
 
   it("E04-REQ-05, 08: a valid application creates the person, an Applied application in the first stage, the documents and the records", async () => {

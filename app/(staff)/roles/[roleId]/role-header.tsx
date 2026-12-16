@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { DecisionReadout, RoleDetail } from "@/src/access/roles";
-import { isListed, roleStatusLabel } from "@/src/hiring/model";
+import { churchDate } from "@/src/core/church-date";
+import { applyByPassed, isListed, roleStatusLabel } from "@/src/hiring/model";
 import { ChevronRight } from "@/app/ui/icons";
+import { chipClass } from "@/app/ui/chip";
 import { button } from "@/app/ui/styles";
 import { formatDay } from "../../format";
 import { FlagBadges, RoleStatusBadge } from "../badges";
@@ -40,6 +42,7 @@ export function RoleHeader({
   needYou?: number;
 }) {
   const ended = role.status === "filled" || role.status === "closed";
+  const today = churchDate(new Date());
   // E07-REQ-83: each item only when it applies.
   const links: RoleMenuLink[] = [
     ...(manages ? [{ href: `/roles/${role.id}/setup`, label: "Setup" }] : []),
@@ -73,7 +76,17 @@ export function RoleHeader({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {isListed(role) ? <PostingActions roleId={role.id} title={role.title} /> : null}
+          {applyByPassed(role, today) ? (
+            <span className="inline-flex flex-wrap items-center gap-2" data-testid="apply-by-passed">
+              <span className={chipClass("warning")}>Apply-by date passed · not listed</span>
+              {manages ? (
+                <Link href={`/roles/${role.id}/setup?step=2`} className="inline-flex min-h-11 items-center font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
+                  Change date
+                </Link>
+              ) : null}
+            </span>
+          ) : null}
+          {isListed(role, today) ? <PostingActions roleId={role.id} title={role.title} /> : null}
           <RoleStatusMenu roleId={role.id} title={role.title} status={role.status} openCount={role.openCount} canChangeStatus={manages} links={links} />
         </div>
       </div>

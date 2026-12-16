@@ -10,6 +10,10 @@ const JOB = {
   publicDescription: "## Duties\n- Lead **Sunday** worship\n- Train volunteers\n\nSee [our site](https://example.org).",
   employmentType: "full_time" as const,
   location: "Main campus",
+  applyBy: null as string | null,
+  payMin: null as number | null,
+  payMax: null as number | null,
+  payUnit: null as "hour" | "week" | "month" | "year" | null,
   openedAt: new Date("2026-12-10T15:00:00Z"),
   updatedAt: new Date("2026-12-12T09:00:00Z"),
 };
@@ -97,5 +101,40 @@ describe("descriptionHtml", () => {
     expect(html).not.toContain("bcc");
     expect(html).not.toContain("data:");
     expect(html).toContain("<h3>Big</h3>");
+  });
+});
+
+describe("E13-REQ-23 validThrough and baseSalary", () => {
+  it("adds the end of the apply-by day in church time, with winter and summer offsets", () => {
+    const winter = jobPostingJsonLd({ ...JOB, applyBy: "2027-01-15" }, CHURCH, ORIGIN)!;
+    expect(winter.validThrough).toBe("2027-01-15T23:59:59-06:00");
+    const summer = jobPostingJsonLd({ ...JOB, applyBy: "2027-07-01" }, CHURCH, ORIGIN)!;
+    expect(summer.validThrough).toBe("2027-07-01T23:59:59-05:00");
+  });
+
+  it("adds baseSalary as numbers: a range, or one amount", () => {
+    const range = jobPostingJsonLd({ ...JOB, payMin: 18, payMax: 22, payUnit: "hour" }, CHURCH, ORIGIN)!;
+    expect(range.baseSalary).toEqual({
+      "@type": "MonetaryAmount",
+      currency: "USD",
+      value: { "@type": "QuantitativeValue", minValue: 18, maxValue: 22, unitText: "HOUR" },
+    });
+    const single = jobPostingJsonLd({ ...JOB, payMin: 52000, payMax: null, payUnit: "year" }, CHURCH, ORIGIN)!;
+    expect(single.baseSalary).toEqual({
+      "@type": "MonetaryAmount",
+      currency: "USD",
+      value: { "@type": "QuantitativeValue", value: 52000, unitText: "YEAR" },
+    });
+  });
+
+  it("leaves both out when not set, and changes nothing else", () => {
+    const plain = jobPostingJsonLd(JOB, CHURCH, ORIGIN)!;
+    expect(plain).not.toHaveProperty("validThrough");
+    expect(plain).not.toHaveProperty("baseSalary");
+    const full = jobPostingJsonLd({ ...JOB, applyBy: "2027-01-15", payMin: 18, payMax: 22, payUnit: "hour" }, CHURCH, ORIGIN)!;
+    const rest = { ...full };
+    delete rest.validThrough;
+    delete rest.baseSalary;
+    expect(rest).toEqual(plain);
   });
 });

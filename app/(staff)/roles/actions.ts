@@ -139,6 +139,10 @@ export async function updateRolePublicAction(
       department: text(formData, "department") ?? "",
       location: text(formData, "location") ?? "",
       employmentType: text(formData, "employmentType") ?? "",
+      applyBy: text(formData, "applyBy") ?? "",
+      payMin: text(formData, "payMin") ?? "",
+      payMax: text(formData, "payMax") ?? "",
+      payUnit: text(formData, "payUnit") ?? "",
     }),
   );
   if (result.ok) revalidateHiring();

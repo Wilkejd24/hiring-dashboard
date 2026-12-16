@@ -1,10 +1,14 @@
+import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getJob, listJobs } from "@/src/access/public";
 import { getRole, updateRolePublic } from "@/src/access/roles";
-import { employmentTypeLabel, EMPLOYMENT_TYPES, LISTING_FIELD_MAX_LENGTH } from "@/src/hiring/model";
+import { churchDate } from "@/src/core/church-date";
+import { listedRolesTx } from "@/src/hiring/intake";
+import { applyByPassed, employmentTypeLabel, EMPLOYMENT_TYPES, formatApplyBy, formatPay, isListed, LISTING_FIELD_MAX_LENGTH } from "@/src/hiring/model";
+import { getDb } from "@/src/platform/db";
 import { rolePublicSchema } from "@/src/hiring/roles";
 import { setHumanCheckForTests } from "@/src/platform/captcha";
-import { actorFor, addUser, auditEvents, openRole, resetDatabase } from "./helpers";
+import { actorFor, addUser, auditEvents, openRole, ownerDb, resetDatabase } from "./helpers";
 
 const PUBLIC = { publicDescription: "Lead Sunday worship.", takesApplications: true };
 
@@ -102,5 +106,135 @@ describe("E11-REQ-05 role listing fields", () => {
     const job = await getJob(role.id);
     expect(job?.department).toBe("<img src=x onerror=alert(1)>");
     expect(job?.location).toBe("<script>alert(1)</script>");
+  });
+});
+
+const DAY = 24 * 3_600_000;
+const inDays = (n: number) => churchDate(new Date(Date.now() + n * DAY));
+
+describe("E13-REQ-20..24 apply-by date and pay", () => {
+  beforeEach(async () => {
+    await resetDatabase();
+    setHumanCheckForTests(async () => "skipped");
+  });
+
+  async function setup() {
+    const hm = actorFor(await addUser({ email: "petra.manager@example.org", name: "Petra Manager" }));
+    const role = await openRole(hm, "Worship Leader");
+    return { hm, role };
+  }
+
+  it("formats pay and the apply-by date", () => {
+    expect(formatPay({ min: 18, max: 22, unit: "hour" })).toBe("$18–$22 an hour");
+    expect(formatPay({ min: 52000, max: null, unit: "year" })).toBe("$52,000 a year");
+    expect(formatPay({ min: 18.5, max: null, unit: "hour" })).toBe("$18.50 an hour");
+    expect(formatPay({ min: 1200, max: 1500.5, unit: "month" })).toBe("$1,200–$1,500.50 a month");
+    expect(formatPay({ min: 900, max: 900, unit: "week" })).toBe("$900 a week");
+    expect(formatPay({ min: null, max: null, unit: null })).toBeNull();
+    expect(formatApplyBy("2027-01-15")).toBe("Apply by Jan 15, 2027");
+    expect(formatApplyBy(null)).toBeNull();
+    expect(formatApplyBy("not a date")).toBeNull();
+  });
+
+  it("saves pay and an apply-by date, shows both on the job, and the audit names applyBy and pay only", async () => {
+    const { hm, role } = await setup();
+    const applyBy = inDays(10);
+    const saved = await updateRolePublic(hm, role.id, { ...PUBLIC, applyBy, payMin: "$18", payMax: "22.00", payUnit: "hour" });
+    expect(saved.ok).toBe(true);
+    expect(await getJob(role.id)).toMatchObject({ applyBy, payMin: 18, payMax: 22, payUnit: "hour" });
+    const [row] = await listJobs();
+    expect(row).toMatchObject({ applyBy });
+    const updated = (await auditEvents()).filter((e) => e.action === "role.updated").at(-1)!;
+    expect(([...(updated.details as { fields: string[] }).fields]).sort()).toEqual(["applyBy", "pay", "publicDescription", "takesApplications"]);
+    expect(JSON.stringify(updated.details)).not.toContain(applyBy);
+
+    // Saving the same values again records nothing.
+    const before = (await auditEvents()).length;
+    expect((await updateRolePublic(hm, role.id, { ...PUBLIC, applyBy, payMin: "18", payMax: "22", payUnit: "hour" })).ok).toBe(true);
+    expect((await auditEvents()).length).toBe(before);
+    // Changing only the pay is one event naming `pay`.
+    expect((await updateRolePublic(hm, role.id, { ...PUBLIC, applyBy, payMin: "19", payMax: "22", payUnit: "hour" })).ok).toBe(true);
+    const last = (await auditEvents()).filter((e) => e.action === "role.updated").at(-1)!;
+    expect((last.details as { fields: string[] }).fields).toEqual(["pay"]);
+  });
+
+  it("refuses bad pay and dates with the message on the field, and saves nothing", async () => {
+    const { hm, role } = await setup();
+    const fieldsOf = async (input: Record<string, unknown>) => {
+      const r = await updateRolePublic(hm, role.id, { ...PUBLIC, ...input });
+      expect(r.ok).toBe(false);
+      return r.ok ? {} : (r.error.fields ?? {});
+    };
+    expect(await fieldsOf({ payMin: "0", payUnit: "hour" })).toMatchObject({ payMin: "Enter an amount above $0." });
+    expect(await fieldsOf({ payMin: "abc", payUnit: "hour" })).toMatchObject({ payMin: "Enter an amount above $0." });
+    expect(await fieldsOf({ payMin: "20", payMax: "10", payUnit: "hour" })).toMatchObject({ payMax: "The top of the range can't be below the bottom." });
+    expect(await fieldsOf({ payMax: "10", payUnit: "hour" })).toMatchObject({ payMin: "Enter an amount above $0." });
+    expect(await fieldsOf({ payMin: "20" })).toMatchObject({ payUnit: "Choose per hour, week, month or year." });
+    expect(await fieldsOf({ payMin: "20", payUnit: "fortnight" })).toMatchObject({ payUnit: "Choose per hour, week, month or year." });
+    expect(await fieldsOf({ applyBy: inDays(-2) })).toMatchObject({ applyBy: "Choose today or a later date." });
+    expect(await fieldsOf({ applyBy: "2027-02-30" })).toMatchObject({ applyBy: "Choose today or a later date." });
+    expect(await fieldsOf({ payMin: "100000000", payUnit: "year" })).toMatchObject({ payMin: "Enter an amount above $0." });
+    expect((await getRole(hm, role.id))?.role).toMatchObject({ applyBy: null, payMin: null, payUnit: null });
+  });
+
+  it("keeps saved values when a caller leaves the fields out, and clears them when sent blank", async () => {
+    const { hm, role } = await setup();
+    await updateRolePublic(hm, role.id, { ...PUBLIC, applyBy: inDays(5), payMin: "18", payUnit: "hour" });
+    await updateRolePublic(hm, role.id, { publicDescription: "New words.", takesApplications: true });
+    expect(await getJob(role.id)).toMatchObject({ applyBy: inDays(5), payMin: 18, payMax: null, payUnit: "hour" });
+    await updateRolePublic(hm, role.id, { ...PUBLIC, applyBy: "", payMin: "", payMax: "", payUnit: "" });
+    expect(await getJob(role.id)).toMatchObject({ applyBy: null, payMin: null, payMax: null, payUnit: null });
+  });
+
+  it("lets an unrelated save through on a role whose apply-by date has passed, but not a changed past date", async () => {
+    const { hm, role } = await setup();
+    await updateRolePublic(hm, role.id, { ...PUBLIC });
+    await ownerDb().execute(sql`update role set apply_by = ${inDays(-3)}::date where id = ${role.id}`);
+    expect((await updateRolePublic(hm, role.id, { ...PUBLIC, location: "Main campus", applyBy: inDays(-3) })).ok).toBe(true);
+    expect((await updateRolePublic(hm, role.id, { ...PUBLIC, applyBy: inDays(-2) })).ok).toBe(false);
+    expect((await updateRolePublic(hm, role.id, { ...PUBLIC, applyBy: inDays(0) })).ok).toBe(true);
+  });
+
+  it("lists a role through the end of its apply-by day (church time) and not after, in the model and the query alike", async () => {
+    const { hm, role } = await setup();
+    await updateRolePublic(hm, role.id, { ...PUBLIC });
+    const noon = new Date("2027-01-15T18:00:00Z");
+    for (const [applyBy, listed] of [
+      ["2027-01-15", true],
+      ["2027-01-16", true],
+      ["2027-01-14", false],
+    ] as const) {
+      await ownerDb().execute(sql`update role set apply_by = ${applyBy}::date where id = ${role.id}`);
+      const inQuery = (await getDb().transaction((tx) => listedRolesTx(tx, noon))).length === 1;
+      expect(inQuery).toBe(listed);
+      expect(isListed({ status: "open", takesApplications: true, applyBy }, churchDate(noon))).toBe(listed);
+      expect(applyByPassed({ status: "open", takesApplications: true, applyBy }, churchDate(noon))).toBe(!listed);
+    }
+    // Just after midnight in Chicago on the 16th, the 15th has passed; 11:30 pm on the 15th it has not.
+    expect(churchDate(new Date("2027-01-16T05:59:00Z"))).toBe("2027-01-15");
+    expect(churchDate(new Date("2027-01-16T06:01:00Z"))).toBe("2027-01-16");
+    expect(isListed({ status: "open", takesApplications: true, applyBy: null }, "2099-01-01")).toBe(true);
+    expect(isListed({ status: "on_hold", takesApplications: true, applyBy: null }, "2027-01-01")).toBe(false);
+  });
+
+  it("drops a passed role from the list and its page while it stays Open", async () => {
+    const { hm, role } = await setup();
+    await updateRolePublic(hm, role.id, { ...PUBLIC });
+    await ownerDb().execute(sql`update role set apply_by = ${inDays(-1)}::date where id = ${role.id}`);
+    expect(await listJobs()).toEqual([]);
+    expect(await getJob(role.id)).toBeNull();
+    expect((await getRole(hm, role.id))?.role).toMatchObject({ status: "open", applyBy: inDays(-1) });
+  });
+
+  it("has the database refuse pay that breaks the rules", async () => {
+    const { role } = await setup();
+    const run = (set: string) => ownerDb().execute(sql.raw(`update role set ${set} where id = '${role.id}'`));
+    await expect(run("pay_min = 20, pay_max = 10, pay_unit = 'hour'")).rejects.toThrow();
+    await expect(run("pay_max = 10, pay_unit = 'hour'")).rejects.toThrow();
+    await expect(run("pay_min = 0, pay_unit = 'hour'")).rejects.toThrow();
+    await expect(run("pay_min = 10")).rejects.toThrow();
+    await expect(run("pay_unit = 'hour'")).rejects.toThrow();
+    await expect(run("pay_min = 10, pay_unit = 'decade'")).rejects.toThrow();
+    await run("pay_min = 10, pay_max = 12.5, pay_unit = 'week'");
   });
 });

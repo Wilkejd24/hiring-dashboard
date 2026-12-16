@@ -267,6 +267,13 @@
       "when": 1797420102986,
       "tag": "0041_role_listing",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797428715877,
+      "tag": "0042_role_apply_by_pay",
+      "breakpoints": true
     }
   ]
 }
