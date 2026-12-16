@@ -89,12 +89,19 @@ describe("E09-REQ-24, 25: a move offers the suggestion and sends nothing", () =>
   it("moving to a stage with a suggestion records no message; the application's own stages carry the suggestion for the offer", async () => {
     const { hm, role, sam, definition } = await setup();
     await saveStages(hm, role.id, withSuggestion(definition, 1, NEXT_STEP.id));
-    // Sam was added before the suggestion, so Sam's own version has none; a new candidate has it.
     const kim = await addCandidateOk(hm, role.id, { name: "Kim Lee", email: "kim@example.org" });
     const own = (await getApplication(hm, kim, role.id))!.ownStages;
     expect(own[1].suggestedTemplateId).toBe(NEXT_STEP.id);
-    expect((await getApplication(hm, sam, role.id))!.ownStages[1].suggestedTemplateId ?? null).toBeNull();
+    expect((await getApplication(hm, sam, role.id))!.ownStages[1].suggestedTemplateId).toBe(NEXT_STEP.id);
     expect(await moveStage(hm, kim, { stageId: own[1].id })).toMatchObject({ ok: true });
     expect(await getDb().select().from(message).where(eq(message.applicationId, kim))).toHaveLength(0);
+  });
+
+  it("a suggestion added after an application arrived still applies to it; clearing it removes it", async () => {
+    const { hm, role, sam, definition } = await setup();
+    await saveStages(hm, role.id, withSuggestion(definition, 1, NEXT_STEP.id));
+    expect((await getApplication(hm, sam, role.id))!.ownStages[1].suggestedTemplateId).toBe(NEXT_STEP.id);
+    await saveStages(hm, role.id, withSuggestion(definition, 1, null));
+    expect((await getApplication(hm, sam, role.id))!.ownStages[1].suggestedTemplateId ?? null).toBeNull();
   });
 });

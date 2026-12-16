@@ -15,4 +15,4 @@ date: 2026-12-16
 - Save: `saveStages` drops a suggestion for a retired or unknown template, so setup still saves (E09-REQ-23).
 - Setup: each stage row has "Suggest after a move here" (a select of active templates), shown only when the user can send messages.
 - Offer: after a stage move the Move dialog announces it; the profile offers "Send {template name}?" with Not now, using the application's own version's stage and only active templates. "Open {name}" opens the Send dialog filled in. Nothing records or sends until a person presses Send (E09-REQ-25).
-- Decision: the suggestion follows the application's own setup version (the one its Move menu uses); a retired template offers nothing.
+- Decision: the offer uses the role's current suggestion for the stage (an application on an older setup version still gets it); a retired template offers nothing.

@@ -21,7 +21,7 @@ import { formatChurchDate, formatDay } from "../../../../format";
 import { editFeedbackAction, moveAction, recordFeedbackAction, recordVoteAction, type FormState, type MoveKind, type VoteResult } from "../../../actions";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
 import { startDateRange } from "@/src/hiring/start-date";
-import { announceDecision } from "./messages-card";
+import { announceDecision, announceStageMove } from "./messages-card";
 import { OfferedMoveButton, type Candidate, type OfferedMove } from "./move-menu";
 
 type MoveInput = { kind: MoveKind; stageId?: string; reason: string; startDate?: string };
@@ -361,6 +361,7 @@ function VoteDialog({
       const result = await moveAction(applicationId, plan.move);
       if (result?.ok) {
         if (plan.move.kind === "hire") announceDecision(applicationId, "hired");
+        else if (plan.move.kind === "stage" && plan.move.stageId) announceStageMove(applicationId, plan.move.stageId);
         return null;
       }
       if (!result) return CONNECTION;

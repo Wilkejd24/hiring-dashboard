@@ -544,7 +544,14 @@ export async function getApplicationTx(tx: Tx, applicationId: string, roleId?: s
     stage: label(app.roleId, app.setupVersionId, app.stageId),
     setupVersion: versions.get(app.setupVersionId)!.version,
     currentSetupVersion: current.get(app.roleId)!.version,
-    ownStages: versions.get(app.setupVersionId)!.definition.stages,
+    // Story 9.6: the suggested template of a stage is the role's current one (a suggestion added after this application
+    // arrived still applies); a stage no longer in the current version keeps the suggestion of its own.
+    ownStages: versions.get(app.setupVersionId)!.definition.stages.map((s) => {
+      const now = current.get(app.roleId)!.definition.stages.find((c) => c.id === s.id);
+      const { suggestedTemplateId: own, ...rest } = s;
+      const suggested = now ? now.suggestedTemplateId : own;
+      return suggested ? { ...rest, suggestedTemplateId: suggested } : rest;
+    }),
     createdAt: app.createdAt,
     otherApplications: others.map((o) => ({
       id: o.id,
