@@ -3,9 +3,12 @@ import Link from "next/link";
 import { can } from "@/src/identity/permissions";
 import { appRoleLabel, isLaunchChecked, requireStaffSession } from "@/src/identity/session";
 import { settingsTabsFor } from "./settings/tabs";
-import { HeaderMenu, type HeaderNavItem } from "./header-menu";
+import { HeaderMenu } from "./header-menu";
 import { HeaderSearch } from "./header-search";
+import type { NavItem } from "./nav-items";
 import { SessionKeepAlive } from "./session-keep-alive";
+import { ShieldMark, Sidebar } from "./sidebar";
+import { TabBar } from "./tab-bar";
 
 export const dynamic = "force-dynamic";
 
@@ -14,44 +17,36 @@ export default async function StaffLayout({ children }: { children: React.ReactN
 
   // One Settings item for anyone with a tab; it opens the first tab (E07-REQ-100, 104).
   const settingsTabs = settingsTabsFor(staff.appRole);
-  const items: HeaderNavItem[] = [
-    ...(can(staff.appRole, "candidate.manage") ? [{ href: "/", label: "Needs you" }] : []),
-    { href: "/roles", label: "Roles" },
-    ...(settingsTabs[0] ? [{ href: settingsTabs[0].href, label: "Settings" }] : []),
+  const items: NavItem[] = [
+    ...(can(staff.appRole, "candidate.manage") ? [{ key: "needs-you" as const, href: "/", label: "Needs you" }] : []),
+    { key: "roles" as const, href: "/roles", label: "Roles" },
+    ...(settingsTabs[0] ? [{ key: "settings" as const, href: settingsTabs[0].href, label: "Settings" }] : []),
   ];
 
   return (
-    <>
+    // --tabbar-h is the phone tab bar's height plus the home-indicator inset (E10-REQ-0203).
+    <div className="min-h-dvh bg-bg max-[759px]:[--tabbar-h:calc(64px_+_env(safe-area-inset-bottom))]">
       {isLaunchChecked() ? null : (
-        <div role="note" data-testid="test-data-banner" className="bg-wheat px-4 py-2 text-center text-sm font-semibold text-charcoal min-[760px]:px-6">
+        <div role="note" data-testid="test-data-banner" className="bg-warning-bg px-4 py-2 text-center text-sm font-semibold text-warning-text min-[760px]:px-6">
           <span className="min-[760px]:hidden">Test data only</span>
           <span className="hidden min-[760px]:inline">Test data only. Do not enter real applicant information until the launch check is done.</span>
         </div>
       )}
-      <header className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-alabaster bg-white px-4 py-2 min-[760px]:px-6 min-[760px]:py-4">
-        <div className="flex items-center gap-6">
-          <Link href="/" className="eyebrow">
-            Hiring dashboard
-          </Link>
-          <nav aria-label="Main" className="hidden min-[760px]:block">
-            <ul className="flex flex-wrap items-center gap-4 text-sm font-semibold">
-              {items.map((item) => (
-                <li key={item.href}>
-                  <Link href={item.href} className="underline-offset-4 hover:underline">
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
+      <div className="min-[760px]:flex">
+        <Sidebar items={items} />
+        <div className="min-w-0 flex-1">
+          <header className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center gap-x-3 border-b border-border bg-surface px-4 min-[760px]:min-h-16 min-[760px]:px-8">
+            <Link href="/" aria-label="Hiring dashboard home" className="mr-auto flex h-14 items-center min-[760px]:hidden">
+              <ShieldMark size={32} />
+            </Link>
+            <HeaderSearch />
+            <HeaderMenu userId={staff.userId} name={staff.name} roleLabel={appRoleLabel(staff.appRole)} signOut={signOutAction} />
+          </header>
+          <SessionKeepAlive />
+          <main className="mx-auto max-w-[1160px] px-4 py-6 max-[759px]:pb-[calc(var(--tabbar-h)+1.5rem)] min-[760px]:px-8 min-[760px]:py-8">{children}</main>
         </div>
-        <div className="contents">
-          <HeaderSearch />
-          <HeaderMenu items={items} name={staff.name} roleLabel={appRoleLabel(staff.appRole)} signOut={signOutAction} />
-        </div>
-      </header>
-      <SessionKeepAlive />
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">{children}</main>
-    </>
+      </div>
+      <TabBar items={items} />
+    </div>
   );
 }

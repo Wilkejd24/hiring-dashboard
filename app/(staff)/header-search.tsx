@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Search } from "@/app/ui/icons";
+import { iconButton } from "@/app/ui/styles";
 
 /**
  * E02-UX-90 and E07-REQ-96/98. From 760px the search box sits inline in the
@@ -16,6 +18,20 @@ export function HeaderSearch() {
     if (open) input.current?.focus();
   }, [open]);
 
+  // E10-REQ-0202: "/" focuses the search field on a laptop, unless typing somewhere else.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (!input.current || input.current.offsetParent === null) return;
+      e.preventDefault();
+      input.current.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
   return (
     <>
       <button
@@ -26,9 +42,9 @@ export function HeaderSearch() {
         aria-controls="header-search-form"
         data-testid="header-search-button"
         onClick={() => setOpen((v) => !v)}
-        className="ml-auto flex h-11 w-11 items-center justify-center rounded-md border border-alabaster text-lg hover:bg-alabaster min-[760px]:hidden"
+        className={`${iconButton()} ml-auto h-11 w-11 min-[760px]:hidden`}
       >
-        <span aria-hidden="true">⌕</span>
+        <Search size={18} />
       </button>
       <form
         id="header-search-form"
@@ -42,11 +58,9 @@ export function HeaderSearch() {
             button.current?.focus();
           }
         }}
-        className={`${open ? "flex" : "hidden"} order-last w-full items-center gap-1.5 rounded-md border border-alabaster bg-porcelain px-2.5 py-2 min-[760px]:order-none min-[760px]:flex min-[760px]:w-auto min-[760px]:min-w-[280px] min-[760px]:py-1.5`}
+        className={`${open ? "flex" : "hidden"} order-last mb-2 w-full items-center gap-2 rounded-(--radius) border border-border bg-surface px-3 py-2 min-[760px]:order-none min-[760px]:mb-0 min-[760px]:flex min-[760px]:h-9 min-[760px]:w-[420px] min-[760px]:max-w-full min-[760px]:py-0`}
       >
-        <span aria-hidden="true" className="text-sm text-[#6d6a66]">
-          ⌕
-        </span>
+        <Search size={16} className="shrink-0 text-text-faint" />
         <input
           ref={input}
           type="search"
@@ -55,8 +69,11 @@ export function HeaderSearch() {
           aria-label="Search candidates"
           placeholder="Search candidates, notes, documents…"
           maxLength={200}
-          className="w-full min-w-0 border-0 bg-transparent p-0 text-base text-charcoal placeholder:text-[#6d6a66] min-[760px]:text-sm"
+          className="w-full min-w-0 border-0 bg-transparent p-0 text-base text-text placeholder:text-text-muted min-[760px]:text-sm"
         />
+        <kbd aria-hidden="true" className="hidden rounded-sm border border-border px-1.5 text-xs font-semibold text-text-muted min-[760px]:inline">
+          /
+        </kbd>
       </form>
     </>
   );
