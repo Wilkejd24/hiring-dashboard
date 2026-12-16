@@ -115,7 +115,7 @@ function ScheduleForm({
   const [placeKind, setPlaceKind] = useState<PlaceKind>(edit?.placeKind ?? "in_person");
   const [places, setPlaces] = useState<Record<"in_person" | "phone" | "video", string>>({
     in_person: edit?.placeKind === "in_person" ? (edit.place ?? "") : churchAddress(),
-    phone: edit?.placeKind === "phone" ? (edit.place ?? "") : "We'll call you",
+    phone: edit?.placeKind === "phone" ? (edit.place ?? "") : "",
     video: edit?.placeKind === "video" ? (edit.place ?? "") : "",
   });
   const [note, setNote] = useState(edit?.note ?? "");
@@ -154,6 +154,7 @@ function ScheduleForm({
           setInitialized(true);
           if (!edit) {
             setTypeId("video");
+            if (result.data.candidatePhone) setPlaces((p) => ({ ...p, phone: result.data.candidatePhone ?? "" }));
             setPlaceKind(kindFor("video", result.data.connected));
             setChosen(new Set([result.data.ownerId]));
             setCustom(!result.data.connected);
@@ -196,10 +197,11 @@ function ScheduleForm({
   const whereOptions: PlaceKind[] = connected ? ["meet", "in_person", "phone"] : ["in_person", "phone", "video"];
   if (edit && !whereOptions.includes(edit.placeKind)) whereOptions.push(edit.placeKind);
   const activeKind = whereOptions.includes(placeKind) ? placeKind : whereOptions[0];
-  const readyToBook = (edit ? true : hasEmail) && data !== null && start !== null && lengthOk && title.trim() !== "";
+  const placeOk = activeKind === "meet" || places[activeKind].trim() !== "";
+  const readyToBook = (edit ? true : hasEmail) && data !== null && start !== null && lengthOk && title.trim() !== "" && placeOk;
   const firstName = candidateName.trim().split(/\s+/)[0] ?? candidateName;
   const readyToOffer =
-    hasEmail && data !== null && lengthOk && title.trim() !== "" && (offerMode === "open" ? data.connected : offerSlots.length >= OFFER_SLOTS_MIN && offerSlots.length <= OFFER_SLOTS_MAX);
+    hasEmail && data !== null && lengthOk && title.trim() !== "" && placeOk && (offerMode === "open" ? data.connected : offerSlots.length >= OFFER_SLOTS_MIN && offerSlots.length <= OFFER_SLOTS_MAX);
 
   function offer() {
     setFailure(null);
@@ -429,18 +431,19 @@ function ScheduleForm({
           </>
         ) : null}
         <FieldError id="interview-where-error" message={fields.placeKind} />
-        {activeKind !== "meet" && (edit || activeKind !== "phone") ? (
+        {activeKind !== "meet" ? (
           <>
             <label htmlFor="interview-place" className="sr-only">
-              {activeKind === "in_person" ? "Address or room" : activeKind === "phone" ? "Phone details" : "Video link"}
+              {activeKind === "in_person" ? "Address" : activeKind === "phone" ? "Phone number we'll call" : "Video link"}
             </label>
             <input
               id="interview-place"
               className={`${inputClass} mt-2`}
               value={places[activeKind]}
               maxLength={500}
-              inputMode={activeKind === "video" ? "url" : undefined}
-              placeholder={activeKind === "in_person" ? "Address or room" : activeKind === "phone" ? "Phone number or who calls whom" : "https://…"}
+              required
+              inputMode={activeKind === "video" ? "url" : activeKind === "phone" ? "tel" : undefined}
+              placeholder={activeKind === "video" ? "https://…" : undefined}
               onChange={(e) => setPlaces((p) => ({ ...p, [activeKind]: e.target.value }))}
               aria-invalid={fields.place ? true : undefined}
               aria-describedby={fields.place ? "interview-place-error" : undefined}

@@ -1,3 +1,4 @@
+import { locationText } from "@/src/comms/interview-emails";
 import { and, asc, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import * as z from "zod";
 import { recordAuditEvent } from "@/src/core/audit";
@@ -490,7 +491,7 @@ export async function getInterviewIcs(token: string | null | undefined, intervie
         start: row.startsAt,
         end: new Date(row.startsAt.getTime() + row.lengthMinutes * 60_000),
         summary: row.title,
-        location: row.placeKind === "meet" ? row.meetUrl : row.place,
+        location: locationText(row),
         description: row.note,
       });
       return { interviewId: row.id, text };

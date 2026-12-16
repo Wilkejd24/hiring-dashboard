@@ -104,6 +104,8 @@ export function parseInterviewInput(raw: unknown, now: Date): { ok: true; value:
 }
 
 export type InterviewContext = {
+  /** The phone given on the application, else the person's own. Prefills a phone interview. */
+  phone?: string | null;
   applicationId: string;
   roleId: string;
   roleTitle: string;
@@ -123,6 +125,7 @@ export async function interviewContextTx(tx: Tx, applicationId: string): Promise
       roleTitle: schema.role.title,
       personName: person.name,
       email: person.email,
+      phone: sql<string | null>`coalesce(${schema.application.contactPhone}, ${person.phone})`,
       outcome: schema.application.outcome,
       archivedAt: person.archivedAt,
     })

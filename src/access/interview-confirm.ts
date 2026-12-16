@@ -136,7 +136,7 @@ export async function confirmRequestedInterview(actor: Actor | null, interviewId
               id: eventId,
               summary: interviewSummary(facts),
               description: eventDescription(facts, base),
-              location: offer.placeKind === "meet" ? null : offer.place,
+              location: locationText({ placeKind: offer.placeKind, place: offer.place, meetUrl: null }),
               start: startsAt,
               end: endsAt,
               attendees: [context.email ?? "", ...interviewers.filter((s) => s.id !== ownerId).map((s) => s.email)].filter(Boolean),
