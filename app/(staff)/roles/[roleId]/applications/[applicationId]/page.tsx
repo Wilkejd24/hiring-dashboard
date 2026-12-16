@@ -244,7 +244,7 @@ export default async function CandidateProfilePage({
   );
 
   return (
-    <section className="flex flex-col gap-4 pb-[calc(7rem+var(--tabbar-h))] min-[760px]:pb-0">
+    <section className="flex flex-col gap-4 pb-[calc(6rem+var(--tabbar-h))] min-[760px]:pb-0">
       <p className="eyebrow">
         <Link href="/roles" className="underline underline-offset-4">
           Roles

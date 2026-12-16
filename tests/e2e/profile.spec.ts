@@ -249,10 +249,10 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
     const panel = document.getElementById("profile-panel")!;
     const last = panel.lastElementChild as HTMLElement;
     const bar = document.querySelector<HTMLElement>('[data-testid="profile-actions"]')!;
-    return { lastBottom: last.getBoundingClientRect().bottom, barTop: bar.getBoundingClientRect().top, barBottom: bar.getBoundingClientRect().bottom, tabbar: parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tabbar-h")) || 0 };
+    return { lastBottom: last.getBoundingClientRect().bottom, barTop: bar.getBoundingClientRect().top, barBottom: bar.getBoundingClientRect().bottom, tabTop: document.querySelector<HTMLElement>('nav[aria-label="Sections"]')!.getBoundingClientRect().top };
   });
   expect(end.lastBottom).toBeLessThanOrEqual(end.barTop);
-  expect(end.barBottom).toBeLessThanOrEqual(844 - end.tabbar + 0.5);
+  expect(end.barBottom).toBeLessThanOrEqual(end.tabTop + 1);
   await hm.setViewportSize({ width: 1280, height: 720 });
 
   // E02-REQ-25, 26: Top candidate for Dana, Strong for Eli; the list sorted by rating puts Dana first.
