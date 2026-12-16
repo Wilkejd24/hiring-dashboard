@@ -185,7 +185,7 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await enneagram.locator("summary").click();
   await enneagram.getByText("4", { exact: true }).click();
   await enneagram.getByText("4w5", { exact: true }).click();
-  await expect(enneagram.getByRole("radio", { name: "Wing 5" })).toBeChecked();
+  await expect(enneagram.getByRole("radio", { name: "4w5" })).toBeChecked();
   await expect(enneagram.getByTestId("assessment-summary")).toHaveText("Type 4, wing 5");
   await expectPhoneFriendly(applicant);
   // E04-REQ-24: the required form question.
@@ -381,7 +381,7 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   const discRow = assessmentsCard.getByTestId("assessment-row").filter({ hasText: "DISC" });
   await expect(discRow.getByTestId("assessment-current")).toContainText("D / I");
   await discRow.getByRole("button", { name: "Correct" }).click();
-  await expect(dialog.getByRole("radio", { name: "D (Dominance)" })).toBeChecked();
+  await expect(dialog.getByRole("group", { name: "Primary style" }).getByRole("radio", { name: "D (Dominance)" })).toBeChecked();
   await discStyle("Primary style", "I").click();
   await discStyle("Secondary style", "S").click();
   await dialog.getByRole("button", { name: "Save correction" }).click();

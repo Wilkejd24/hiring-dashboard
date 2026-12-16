@@ -87,13 +87,16 @@ type Props = {
   withFiles?: boolean;
 };
 
+/** A starting value as text: a draft comes from localStorage and may hold anything. */
+const text = (value: unknown) => (typeof value === "string" ? value : "");
+
 /** The values of a list field's numbered slots, in slot order. */
 function slotValues(values: Record<string, string>, key: AssessmentKey, list: string): string[] {
   const prefix = `${assessmentField(key, list)}_`;
   return Object.keys(values)
     .filter((k) => k.startsWith(prefix) && /^[1-9][0-9]?$/.test(k.slice(prefix.length)))
     .sort((a, b) => Number(a.slice(prefix.length)) - Number(b.slice(prefix.length)))
-    .map((k) => values[k]!)
+    .map((k) => text(values[k]))
     .filter((v) => v !== "");
 }
 
@@ -112,13 +115,20 @@ type Picks = {
 };
 
 function initialPicks(key: AssessmentKey, d: Record<string, string>): Picks {
-  const v = (field: string) => d[assessmentField(key, field)] ?? "";
-  const themes = slotValues(d, key, "themes");
+  const v = (field: string) => text(d[assessmentField(key, field)]);
+  // A draft saved by the earlier form may hold what these pickers can't show: keep only what they can.
+  const themes = slotValues(d, key, "themes").filter((t, i, all) => all.indexOf(t) === i);
+  const type = v("type");
+  const wing = v("wing");
+  const primary = v("primary");
+  const secondary = v("secondary");
+  const t = Number(type);
+  const wingFits = t >= 1 && t <= 9 && [t === 1 ? 9 : t - 1, t === 9 ? 1 : t + 1].includes(Number(wing));
   return {
-    type: v("type"),
-    wing: v("wing"),
-    primary: v("primary"),
-    secondary: v("secondary"),
+    type,
+    wing: wingFits ? wing : "",
+    primary,
+    secondary: secondary && secondary !== primary ? secondary : "",
     wg: {
       geniuses: key === "working_genius" ? slotValues(d, key, "geniuses") : [],
       competencies: key === "working_genius" ? slotValues(d, key, "competencies") : [],
@@ -157,6 +167,8 @@ function summaryOf(key: AssessmentKey, p: Picks): string | null {
       break;
   }
   if (main) return main;
+  // "Other" needs its name before it counts (the server asks for it).
+  if (key === "other") return null;
   if (p.file) return "File attached";
   if (p.notes.trim()) return "Note added";
   return null;
@@ -223,10 +235,23 @@ export function OneAssessment({
   const errId = (field: string) => `${id(field)}-error`;
   const [p, setP] = useState<Picks>(() => initialPicks(assessment, defaults));
   const update = (patch: Partial<Picks>) => setP((prev) => ({ ...prev, ...patch }));
+  const root = useRef<HTMLDivElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const first = useRef(true);
 
   useEffect(() => {
     onPicks?.(summaryOf(assessment, p));
+    // After a change made by a button (Clear) or a reset that a click implied, tell the form so a draft
+    // writer listening to `input` (on /my) saves what is now shown.
+    if (first.current) first.current = false;
+    else root.current?.dispatchEvent(new Event("input", { bubbles: true }));
   }, [assessment, p, onPicks]);
+
+  function clearAll() {
+    if (fileInput.current) fileInput.current.value = "";
+    setP(initialPicks(assessment, {}));
+  }
+  const filled = summaryOf(assessment, p) !== null || p.name !== "" || p.result !== "" || p.notes !== "";
 
   let body: React.ReactNode = null;
   switch (assessment) {
@@ -275,13 +300,12 @@ export function OneAssessment({
                     value={String(w)}
                     checked={p.wing === String(w)}
                     invalid={Boolean(err("wing"))}
-                    label={`Wing ${w}`}
                     onChange={() => update({ wing: String(w) })}
                   >
                     {p.type}w{w}
                   </Chip>
                 ))}
-                <Chip type="radio" id={`${id("wing")}-none`} name={name("wing")} value="" checked={p.wing === ""} label="No wing" onChange={() => update({ wing: "" })}>
+                <Chip type="radio" id={`${id("wing")}-none`} name={name("wing")} value="" checked={p.wing === ""} invalid={Boolean(err("wing"))} onChange={() => update({ wing: "" })}>
                   None
                 </Chip>
               </div>
@@ -322,7 +346,7 @@ export function OneAssessment({
                   >
                     <span className="flex flex-col leading-tight">
                       <span className="text-lg">{s}</span>
-                      <span className="text-xs font-semibold opacity-80">{DISC_WORDS[s]}</span>
+                      <span className="text-xs font-semibold">{DISC_WORDS[s]}</span>
                     </span>
                   </Chip>
                 ))}
@@ -474,19 +498,20 @@ export function OneAssessment({
 
   const fileErr = errors[assessmentFileField(assessment)];
   return (
-    <div className="flex flex-col gap-4" data-testid={`assessment-fields-${assessment}`}>
+    <div ref={root} className="flex flex-col gap-4" data-testid={`assessment-fields-${assessment}`}>
       {body}
       {withFiles ? (
-        <div className="rounded-(--radius) bg-surface-subtle p-3">
+        <div className="rounded-(--radius) bg-surface-subtle px-3 py-2.5">
           <label htmlFor={id("file")} className={labelClass}>
             Result file <span className="font-normal text-text-muted">(optional)</span>
           </label>
           <p id={`${id("file")}-hint`} className="mb-2 text-sm text-text-muted">
-            Have your report? Upload it instead of, or as well as, picking above. {RESULT_FILE_HINT}.
+            Or upload your report. {RESULT_FILE_HINT}.
           </p>
           <input
             id={id("file")}
             name={assessmentFileField(assessment)}
+            ref={fileInput}
             type="file"
             accept={RESULT_FILE_ACCEPT}
             className={fileControl}
@@ -514,6 +539,13 @@ export function OneAssessment({
         />
         <FieldError id={errId("notes")} message={err("notes")} />
       </div>
+      {filled ? (
+        <div>
+          <button type="button" onClick={clearAll} className="min-h-11 text-sm font-semibold text-accent underline-offset-4 hover:underline">
+            Clear {assessmentLabel(assessment)}
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -523,9 +555,12 @@ const hasError = (errors: Record<string, string>, key: AssessmentKey) => Object.
 /** True when a starting value belongs to the assessment (so its section opens). */
 const hasDefault = (defaults: Record<string, string>, key: AssessmentKey) => Object.entries(defaults).some(([k, v]) => k.startsWith(`a_${key}_`) && v !== "");
 
+const NO_DEFAULTS: Record<string, string> = {};
+
 /** One assessment as a card: badge, name, "what this is" or its summary, and an Added chip. */
 function AssessmentCard({ assessment, ...props }: Props & { assessment: AssessmentKey }) {
-  const { errors, defaults = {} } = props;
+  const { errors } = props;
+  const defaults = props.defaults ?? NO_DEFAULTS;
   const [summary, setSummary] = useState<string | null>(null);
   const ref = useRef<HTMLDetailsElement>(null);
   const invalid = hasError(errors, assessment);
@@ -549,7 +584,7 @@ function AssessmentCard({ assessment, ...props }: Props & { assessment: Assessme
           <span className="font-semibold text-text" data-testid="assessment-name">
             {label}
           </span>
-          <span className={`truncate text-sm ${summary ? "font-semibold text-accent-soft-text" : "text-text-muted"}`} data-testid="assessment-summary">
+          <span className={`line-clamp-2 break-words text-sm ${summary ? "font-semibold text-accent-soft-text" : "text-text-muted"}`} data-testid="assessment-summary">
             {summary ?? ABOUT[assessment]}
           </span>
         </span>

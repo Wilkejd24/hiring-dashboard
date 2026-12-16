@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { acceptsResultFileByName } from "@/src/core/document-types";
 import { VIDEO_FIELDS, VIDEO_NOTE_MAX, VIDEO_URL_MAX } from "@/src/hiring/answers";
 import { assessmentFileField, assessmentKeys } from "@/src/hiring/assessments";
@@ -155,16 +155,28 @@ export function VideoForm({ applicationId, stepId }: { applicationId: string; st
   );
 }
 
+const noSubscribe = () => () => {};
+const draftCache = new Map<string, Record<string, string>>();
+/** One read of the stored draft per step and page load, so the snapshot stays the same object between renders. */
+function cachedDraft(applicationId: string, stepId: string): Record<string, string> {
+  const key = `${applicationId}:${stepId}`;
+  let draft = draftCache.get(key);
+  if (!draft) {
+    draft = readDraft(applicationId, stepId);
+    draftCache.set(key, draft);
+  }
+  return draft;
+}
+
 /** E04-REQ-34 (D2): any of the five assessments, each with an optional result file and notes; one multipart post. */
 export function AssessmentsStepForm({ applicationId, stepId }: { applicationId: string; stepId: string }) {
   const form = useRef<HTMLFormElement>(null);
   const { fields, setFields, error, setError, pending, send } = useStepSubmit(applicationId, stepId);
 
-  // The draft lives on this device only, so it is read after mount and handed to the fields as their starting values.
-  const [draft, setDraft] = useState<Record<string, string> | null>(null);
-  useEffect(() => {
-    setDraft(readDraft(applicationId, stepId));
-  }, [applicationId, stepId]);
+  // The draft lives on this device only: read on the client (null while rendering on the server) and handed to the fields as their starting values.
+  const draft = useSyncExternalStore(noSubscribe, () => cachedDraft(applicationId, stepId), () => null);
+  // Read again next time the step is shown, so a later draft is not hidden by this one.
+  useEffect(() => () => void draftCache.delete(`${applicationId}:${stepId}`), [applicationId, stepId]);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
