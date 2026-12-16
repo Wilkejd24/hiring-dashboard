@@ -49,6 +49,7 @@ import { RatingControl } from "./rating-control";
 import { SafeguardChecklistCard } from "./safeguard-checklist-card";
 import { StepsCard } from "./steps-card";
 import { AssessmentsCard } from "./assessments-card";
+import { OverviewAssessments } from "./overview-assessments";
 import { UnarchiveButton } from "./archive-controls";
 import { WriteupCard } from "./writeup-card";
 
@@ -519,6 +520,7 @@ export default async function CandidateProfilePage({
         {tab === "overview" ? (
           <div className="flex flex-col gap-4 min-[1100px]:grid min-[1100px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] min-[1100px]:items-start min-[1100px]:gap-5">
             <div className="flex flex-col gap-4 min-[1100px]:col-start-1 min-[1100px]:row-span-2 min-[1100px]:row-start-1 min-[1280px]:row-span-1">
+              <OverviewAssessments results={app.assessments} applicantName={app.person.name} />
               <OverviewDocument documents={documents} applicantName={app.person.name} />
               <AnswersCard formAnswers={app.formAnswers} steps={app.steps} testId="overview-answers" />
               <InterviewsCard
@@ -554,7 +556,21 @@ export default async function CandidateProfilePage({
                   <dt className="text-text-muted">Email</dt>
                   <dd className="break-all" data-testid="side-email">{app.person.email ?? <span className="text-text-muted">None</span>}</dd>
                   <dt className="text-text-muted">Phone</dt>
-                  <dd>{app.person.phone ?? <span className="text-text-muted">None</span>}</dd>
+                  <dd>
+                    <PhoneLines person={app.person.phone} given={app.contactPhone} />
+                  </dd>
+                  {app.address ? (
+                    <>
+                      <dt className="text-text-muted">Address</dt>
+                      <dd className="break-words" data-testid="side-address">
+                        {app.address.map((line, i) => (
+                          <span key={i} className="block">
+                            {line}
+                          </span>
+                        ))}
+                      </dd>
+                    </>
+                  ) : null}
                   <dt className="text-text-muted">{app.origin === "applied" ? "Applied" : "Added"}</dt>
                   <dd data-testid="side-applied">
                     {formatDay(app.createdAt)} <span className="text-text-muted">· {dayCount(Math.max(0, Math.floor((now.getTime() - app.createdAt.getTime()) / 86_400_000)))} ago</span>
@@ -622,7 +638,19 @@ export default async function CandidateProfilePage({
                   <dt className="text-sm text-text-muted">Email</dt>
                   <dd data-testid="details-email">{app.person.email ?? <span className="text-text-muted">None</span>}</dd>
                   <dt className="text-sm text-text-muted">Phone</dt>
-                  <dd>{app.person.phone ?? <span className="text-text-muted">None</span>}</dd>
+                  <dd data-testid="details-phone">
+                    <PhoneLines person={app.person.phone} given={app.contactPhone} />
+                  </dd>
+                  <dt className="text-sm text-text-muted">Address</dt>
+                  <dd className="break-words" data-testid="details-address">
+                    {app.address
+                      ? app.address.map((line, i) => (
+                          <span key={i} className="block">
+                            {line}
+                          </span>
+                        ))
+                      : <span className="text-text-muted">None</span>}
+                  </dd>
                   <dt className="text-sm text-text-muted">Source</dt>
                   <dd>{app.source ?? <span className="text-text-muted">None</span>}</dd>
                 </dl>
@@ -682,5 +710,21 @@ export default async function CandidateProfilePage({
       </div>
       <SavedMessage />
     </section>
+  );
+}
+
+/** Story 15.1: the person's phone, and the one given on this application when it differs (the public form never changes the person). */
+function PhoneLines({ person, given }: { person: string | null; given: string | null }) {
+  const shown = person ?? given;
+  if (!shown) return <span className="text-text-muted">None</span>;
+  return (
+    <>
+      <span className="block">{shown}</span>
+      {person && given && given !== person ? (
+        <span className="block text-sm text-text-muted" data-testid="phone-on-application">
+          On this application: {given}
+        </span>
+      ) : null}
+    </>
   );
 }

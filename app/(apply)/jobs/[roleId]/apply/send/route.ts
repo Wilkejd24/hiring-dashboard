@@ -14,9 +14,15 @@ const json = (body: IntakeBody, status: number) =>
 const fail = (status: number, code: string, message: string) => json({ ok: false, error: { code, message } }, status);
 
 const TEXT_FIELDS = [
-  INTAKE_FIELDS.name,
+  INTAKE_FIELDS.firstName,
+  INTAKE_FIELDS.lastName,
   INTAKE_FIELDS.email,
   INTAKE_FIELDS.phone,
+  INTAKE_FIELDS.addressLine1,
+  INTAKE_FIELDS.addressLine2,
+  INTAKE_FIELDS.addressCity,
+  INTAKE_FIELDS.addressState,
+  INTAKE_FIELDS.addressPostalCode,
   INTAKE_FIELDS.source,
   INTAKE_FIELDS.honeypot,
   INTAKE_FIELDS.startedAt,
@@ -36,7 +42,7 @@ const fileOf = (form: FormData, key: string): File | null => {
 };
 
 /**
- * POST /jobs/<roleId>/apply (E04-REQ-05..13, AD-E4-3): the public application
+ * POST /jobs/<roleId>/apply/send (E04-REQ-05..13, AD-E4-3; moved in story 15.1): the public application
  * form, one multipart request. Cheapest checks first: same-origin (403), a
  * declared length up to 30 MiB (411, 413), then the parse; the rest is
  * `submitApplication` (honeypot → role listed → Turnstile → fields and files →
@@ -66,7 +72,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ rol
   }
   // AD-E4-3 (story 4.4): at most 7 files: the resume, a cover letter and one result file per assessment.
   if ([...form.values()].filter((v) => v instanceof File).length > MAX_INTAKE_FILES) {
-    return fail(400, "too_many_files", "Send at most one resume, one cover letter and one file per assessment.");
+    return fail(400, "too_many_files", "Send at most one resume, one cover letter or CV and one file per assessment.");
   }
   const answers: Record<string, string> = {};
   const assessments: Record<string, string> = {};

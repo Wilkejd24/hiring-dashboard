@@ -8,6 +8,7 @@ import { CHURCH_TIME_ZONE } from "./src/core/church-date";
 import { signJobToken } from "./src/core/job-token";
 import { errorFields, installLogGuard } from "./src/core/log";
 import { httpsRedirect } from "./src/http/https-redirect";
+import { movedApplyPost } from "./src/http/moved-apply";
 import { readReleaseSignal, type ReleaseSignal } from "./src/platform/release-signal";
 
 // Launch-check item 9: every log line in this isolate, Next.js's own included,
@@ -115,7 +116,7 @@ type WaitUntil = { waitUntil(promise: Promise<unknown>): void };
 const worker = {
   // ctx is Cloudflare's ExecutionContext, passed through untouched.
   async fetch(request: Request, env: CloudflareEnv, ctx: unknown): Promise<Response> {
-    return httpsRedirect(request) ?? openNext.fetch(request, env, ctx);
+    return httpsRedirect(request) ?? movedApplyPost(request) ?? openNext.fetch(request, env, ctx);
   },
 
   // Cron triggers (production and preview): the daily purge cron POSTs /internal/purge; the one-minute tick

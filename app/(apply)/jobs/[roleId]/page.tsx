@@ -50,15 +50,10 @@ export async function generateMetadata({ params }: { params: Promise<{ roleId: s
 }
 
 /**
- * E11-REQ-09: the job page, in the careers format (all of the story-17 and
- * 4.x behaviour below is unchanged). The apply page (E04-REQ-03..07, 14): the role's description, "What happens
- * next" with the role's own candidate steps in order (INV-4, E04-REQ-04), then
- * the form with the role's own questions and the privacy notice above Submit. A role
- * that is unknown, Draft, not Open or offline shows only "not taking
- * applications", with no form (a 404, E12-REQ-13). Story 17 (E07-REQ-108..110): the description,
- * a short "How it works" with "See all steps" (the full process and the role's
- * steps stay on the page before Submit), then the form; below 760px a fixed
- * Apply button jumps to the form.
+ * E11-REQ-09, story 15.1: the job posting: title, details, the description,
+ * Share and Apply. The form is on its own page, `/jobs/<id>/apply`; the steps
+ * information is no longer shown here (hiring manager, 2026-12-16). A role that
+ * is unknown, Draft, not Open or offline is a 404 (E12-REQ-13).
  */
 export default async function ApplyPage({ params }: { params: Promise<{ roleId: string }> }) {
   const { roleId } = await params;

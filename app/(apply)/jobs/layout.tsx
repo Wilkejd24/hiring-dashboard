@@ -4,7 +4,7 @@ import { ShieldMark } from "../../(staff)/sidebar";
 import { SourceCapture } from "./source-capture";
 
 // INV-3 (narrowed, E12-REQ-10): the root layout says noindex; the careers pages are the ones search engines may index.
-// A job that is not listed overrides this in its not-found.tsx, and `/jobs/<id>/apply` is a POST route with its own header.
+// A job that is not listed overrides this in its not-found.tsx; the application page (`/jobs/<id>/apply`, story 15.1) sets noindex itself.
 export const metadata: Metadata = { robots: { index: true, follow: true } };
 
 /**

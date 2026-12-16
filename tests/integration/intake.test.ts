@@ -1,7 +1,8 @@
+import { APPLY_CONTACT, splitName } from "./apply-contact";
 import { asc, eq, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { POST as applyRoute, GET as applyRouteGet } from "@/app/(apply)/jobs/[roleId]/apply/route";
+import { POST as applyRoute, GET as applyRouteGet } from "@/app/(apply)/jobs/[roleId]/apply/send/route";
 import { archiveCandidate, getApplication } from "@/src/access/candidates";
 import { getJob, INTAKE_CONFIRMATION, intakeRefusals, listJobs, pruneIntakeAttempts } from "@/src/access/public";
 import { changeRoleStatus, getRole, updateRolePublic } from "@/src/access/roles";
@@ -22,7 +23,7 @@ const PDF = enc("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n");
 const DOCX = new Uint8Array([0x50, 0x4b, 0x03, 0x04, ...enc("word/document.xml")]);
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 
-const SAM = { name: "Samantha Quillfeather", email: "sam.quillfeather@example.org", phone: "555-0100" };
+const SAM = { name: "Samantha Quillfeather", email: "sam.quillfeather@example.org", phone: APPLY_CONTACT.phone };
 const RESUME_NAME = "Quillfeather resume.pdf";
 
 const ENUMS = new Set<string>([...documentMediaTypes, ...intakeRefusals, ...elapsedBuckets, "public", "system", "applied", "added", "draft", "open", "on_hold", "publicDescription", "takesApplications", "acknowledgment", "sending"]);
@@ -35,7 +36,7 @@ async function post(
   headers: Record<string, string> = {},
 ) {
   const form = new FormData();
-  const fields = { name: SAM.name, email: SAM.email, phone: SAM.phone, startedAt: String(Date.now() - 7 * 60_000), ...parts.fields };
+  const fields = { ...APPLY_CONTACT, ...splitName(SAM.name), email: SAM.email, phone: SAM.phone, startedAt: String(Date.now() - 7 * 60_000), ...parts.fields };
   for (const [k, v] of Object.entries(fields)) form.set(k, v);
   const resume = parts.resume === undefined ? { name: RESUME_NAME, bytes: PDF } : parts.resume;
   if (resume) form.set("resume", new File([resume.bytes as Uint8Array<ArrayBuffer>], resume.name));
@@ -43,7 +44,7 @@ async function post(
   const encoded = new Request("http://x/", { method: "POST", body: form });
   const body = new Uint8Array(await encoded.arrayBuffer());
   const response = await applyRoute(
-    new Request(`${TEST_BASE_URL}/jobs/${roleId}/apply`, {
+    new Request(`${TEST_BASE_URL}/jobs/${roleId}/apply/send`, {
       method: "POST",
       headers: {
         host: "localhost:3000",
@@ -174,7 +175,7 @@ describe("story 4.1: apply for an open role", () => {
     expect(app.setupVersionId).toBe(role.currentVersion.id);
     expect(app.stageId).toBe(role.currentVersion.definition.stages[0].id);
     const [who] = await getDb().select().from(person).where(eq(person.id, app.personId));
-    expect(who).toMatchObject({ name: SAM.name, email: SAM.email, phone: SAM.phone });
+    expect(who).toMatchObject({ name: SAM.name, firstName: "Samantha", lastName: "Quillfeather", email: SAM.email, phone: SAM.phone });
 
     const docs = await getDb().select().from(document).orderBy(asc(document.fileName));
     expect(docs.map((d) => [d.fileName, d.uploadedBy])).toEqual([
@@ -207,6 +208,40 @@ describe("story 4.1: apply for an open role", () => {
     expect(profile?.history.find((h) => h.kind === "applied")).toBeTruthy();
   });
 
+  it("story 15.1: phone and mailing address are required and checked; the address is stored on the application only, never logged", async () => {
+    const { listed } = await setup();
+    const blank = await post(listed.id, { fields: { phone: "", addressLine1: " ", addressCity: "", addressState: "", addressPostalCode: "" } });
+    expect(blank.status).toBe(400);
+    expect(blank.body.error?.fields).toMatchObject({
+      phone: "Enter your phone number.",
+      addressLine1: "Enter your street address.",
+      addressCity: "Enter your city.",
+      addressState: "Choose your state.",
+      addressPostalCode: "Enter a 5-digit ZIP code.",
+    });
+    const bad = await post(listed.id, { fields: { phone: "555-0100", addressState: "ZZ", addressPostalCode: "6043" } });
+    expect(bad.body.error?.fields).toMatchObject({
+      phone: "Enter your phone number with its area code.",
+      addressState: "Choose your state.",
+      addressPostalCode: "Enter a 5-digit ZIP code.",
+    });
+    expect((await counts()).applications).toBe(0);
+
+    const ok = await post(listed.id, { fields: { addressLine2: "Apt 2", addressState: "il", addressPostalCode: "60439-1234" } });
+    expect(ok).toEqual({ status: 200, body: OK_BODY });
+    const [app] = await getDb().select().from(application);
+    expect(app).toMatchObject({
+      contactPhone: APPLY_CONTACT.phone,
+      addressLine1: APPLY_CONTACT.addressLine1,
+      addressLine2: "Apt 2",
+      addressCity: APPLY_CONTACT.addressCity,
+      addressState: "IL",
+      addressPostalCode: "60439-1234",
+    });
+    const printed = JSON.stringify(await auditEvents());
+    for (const secret of [APPLY_CONTACT.addressLine1, "Apt 2", "60439-1234"]) expect(printed).not.toContain(secret);
+  });
+
   it("E04-REQ-06: a file over 10 MB, a PNG named .pdf or a .txt resume is refused, naming the file; nothing is stored", async () => {
     const { listed } = await setup();
     const big = new Uint8Array(11 * 1024 * 1024);
@@ -221,14 +256,14 @@ describe("story 4.1: apply for an open role", () => {
       expect(answer.status, resume.name).toBe(400);
       expect(answer.body.error?.fields?.resume).toMatch(message);
     }
-    const missing = await post(listed.id, { resume: null, fields: { name: "", email: "nope" } });
+    const missing = await post(listed.id, { resume: null, fields: { firstName: "", lastName: " ", email: "nope" } });
     expect(missing.status).toBe(400);
-    expect(missing.body.error?.fields).toMatchObject({ resume: "Choose your resume.", name: "Enter your name.", email: "Enter a valid email address." });
+    expect(missing.body.error?.fields).toMatchObject({ resume: "Choose your resume.", firstName: "Enter your first name.", lastName: "Enter your last name.", email: "Enter a valid email address." });
     expect(await counts()).toEqual({ people: 0, applications: 0, documents: 0 });
     expect(store.keys()).toEqual([]);
     const refused = (await auditEvents()).filter((e) => e.action === "intake.refused");
     expect(refused.map((e) => e.details.reason)).toEqual(["file", "file", "file", "file"]);
-    expect(refused[3].details.fields).toEqual(["email", "name", "resume"]);
+    expect(refused[3].details.fields).toEqual(["email", "firstName", "lastName", "resume"]);
   });
 
   it("E04-REQ-09: an existing person's email links to them and leaves their details unchanged", async () => {
@@ -282,7 +317,7 @@ describe("story 4.1: apply for an open role", () => {
     expect(await post(listed.id, {})).toEqual({ status: 200, body: OK_BODY });
     const before = await counts();
     const keys = store.keys();
-    const again = await post(listed.id, { fields: { name: "Someone Else", email: SAM.email.toUpperCase() } });
+    const again = await post(listed.id, { fields: { firstName: "Someone", lastName: "Else", email: SAM.email.toUpperCase() } });
     expect(again).toEqual({ status: 200, body: OK_BODY });
     expect(await counts()).toEqual(before);
     expect(store.keys()).toEqual(keys); // the repeat's stored file was deleted
@@ -346,7 +381,7 @@ describe("story 4.1: apply for an open role", () => {
     expect((await post(listed.id, {}, { origin: "https://evil.example" })).status).toBe(403);
     expect((await post(listed.id, {}, { "sec-fetch-site": "cross-site" })).status).toBe(403);
     const oversize = await applyRoute(
-      new Request(`${TEST_BASE_URL}/jobs/${listed.id}/apply`, {
+      new Request(`${TEST_BASE_URL}/jobs/${listed.id}/apply/send`, {
         method: "POST",
         headers: { host: "localhost:3000", origin: TEST_BASE_URL, "content-length": String(31 * 1024 * 1024), "content-type": "multipart/form-data; boundary=x" },
         body: "x",
@@ -425,7 +460,7 @@ describe("story 4.1: apply for an open role", () => {
       const headers: Record<string, string> = { host: "localhost:3000", origin: TEST_BASE_URL, "content-type": "multipart/form-data; boundary=x" };
       if (length !== null) headers["content-length"] = length;
       const response = await applyRoute(
-        new Request(`${TEST_BASE_URL}/jobs/${listed.id}/apply`, {
+        new Request(`${TEST_BASE_URL}/jobs/${listed.id}/apply/send`, {
           method: "POST",
           headers,
           body: new ReadableStream({ start: (c) => (c.enqueue(enc("x")), c.close()) }),
@@ -612,7 +647,7 @@ describe("story 4.1: apply for an open role", () => {
     vi.stubEnv("TURNSTILE_SITE_KEY", "site-key-123");
     try {
       const { renderToStaticMarkup } = await import("react-dom/server");
-      const { default: ApplyPage } = await import("@/app/(apply)/jobs/[roleId]/page");
+      const { default: ApplyPage } = await import("@/app/(apply)/jobs/[roleId]/apply/page");
       const { TURNSTILE_ACTION } = await import("@/src/platform/captcha");
       const html = renderToStaticMarkup(await ApplyPage({ params: Promise.resolve({ roleId: listed.id }) }));
       const widget = html.match(/<div[^>]*class="cf-turnstile"[^>]*>/)?.[0] ?? "";

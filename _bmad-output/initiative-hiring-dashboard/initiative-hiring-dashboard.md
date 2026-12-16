@@ -54,7 +54,7 @@ The hiring manager, Chad, the personnel committee and the consistory run each hi
 - **INV-1 — Shared by choice:** The hiring dashboard shall show applicant information only to signed-in users with permission and to holders of a valid share link.
 - **INV-2 — Dead links stay dead:** IF a share link is revoked or expired, THEN the hiring dashboard shall refuse access behind that link.
 - **INV-3 — Hidden from outsiders:** The hiring dashboard shall block search engines from indexing every applicant page, every staff page and every shared page. The public careers list (`/jobs`) and the page of each open, listed job are the only pages search engines may index (hiring manager, 2026-12-16: "we want our jobs to show up everywhere").
-- **INV-4 — Process is clear:** The hiring dashboard shall show every applicant the steps of the hiring process before the applicant submits an application.
+- **INV-4 — Process is clear (changed 2026-12-16):** Hiring steps are not shown to candidates anywhere (hiring manager, 2026-12-16). Candidates see only what they are asked to do, as plain to-dos on their application page; staff stage and step setup is unchanged.
 - **INV-5 — Nobody left hanging:** IF an open application gets no message for 14 days, THEN the hiring dashboard shall flag the applicant to the hiring manager.
 - **INV-6 — Kept one year:** The hiring dashboard shall keep each applicant's records for at least 1 year after the hiring decision for the role.
 - **INV-7 — Church owns the data:** The hiring dashboard shall let the hiring manager export every applicant record, with documents, at any time.

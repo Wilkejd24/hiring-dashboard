@@ -140,9 +140,9 @@ test("listing preview: buttons, staff-only preview page, link card metadata, sha
   const submit = hm.getByRole("button", { name: "Submit application" });
   await expect(submit).toHaveAttribute("aria-disabled", "true");
   await expect(hm.getByText("Turned off in preview")).toBeVisible();
-  await hm.getByLabel("Full name").focus();
-  await expect(hm.getByLabel("Full name")).toBeFocused();
-  await hm.getByLabel("Full name").fill("Made Up Person");
+  await hm.getByLabel("First name").focus();
+  await expect(hm.getByLabel("First name")).toBeFocused();
+  await hm.getByLabel("First name").fill("Made Up Person");
   await submit.click({ force: true });
   await hm.waitForTimeout(500);
   expect(applyRequests).toEqual([]);
