@@ -297,7 +297,7 @@ export function ApplyForm({
         <p id="assessments-help" className="mb-2 mt-1 text-sm text-text-muted">
           Taken any of these? Add your results to help us get to know you. Skip any you haven&apos;t taken.
         </p>
-        <AssessmentFields idPrefix="apply" errors={fields} withFiles />
+        <AssessmentFields idPrefix="apply" errors={fields} withFiles withNotes={false} />
       </fieldset>
 
       {siteKey && !inert ? (

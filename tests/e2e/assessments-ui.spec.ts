@@ -101,6 +101,10 @@ test("assessment cards: pickers, Added summaries, axe at 1280 and 390, and the s
     const section = page.getByTestId("apply-assessments");
     await expect(section.getByTestId("assessment-name")).toHaveText(["Enneagram", "DISC", "Working Genius", "CliftonStrengths", "Other"]);
     await expect(section.getByTestId("assessment-summary").first()).toHaveText("Nine personality types, often with a wing.");
+    // Hiring manager, 2026-12-16: applicants see no Notes field on any assessment.
+    for (const key of ["enneagram", "disc", "working_genius", "clifton_strengths", "other"]) await section.getByTestId(`assessment-${key}`).locator("summary").click();
+    await expect(section.getByLabel("Notes (optional)")).toHaveCount(0);
+    for (const key of ["enneagram", "disc", "working_genius", "clifton_strengths", "other"]) await section.getByTestId(`assessment-${key}`).locator("summary").click();
 
     // Enneagram: only the two adjacent wings, plus None.
     const enneagram = section.getByTestId("assessment-enneagram");

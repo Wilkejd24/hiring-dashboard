@@ -213,7 +213,7 @@ export function AssessmentsStepForm({ applicationId, stepId }: { applicationId: 
       data-testid="assessments-form"
     >
       <p className="text-[15px]">Fill in any assessments you have taken. Everything is optional, but send at least one.</p>
-      <AssessmentFields key={draft ? "draft" : "blank"} idPrefix={`step-${stepId}`} errors={fields} defaults={draft ?? {}} withFiles />
+      <AssessmentFields key={draft ? "draft" : "blank"} idPrefix={`step-${stepId}`} errors={fields} defaults={draft ?? {}} withFiles withNotes={false} />
       <p className="text-sm text-text-muted">What you type is kept on this device until you send it (files are not). Once sent, it can&apos;t be changed.</p>
       <FormError message={error} testId="assessments-error" />
       <button type="submit" disabled={pending} className={submitClass}>
