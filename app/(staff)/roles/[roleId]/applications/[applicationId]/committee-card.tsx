@@ -1,5 +1,6 @@
 "use client";
 
+import { Card } from "@/app/ui/card";
 import { useState, useTransition } from "react";
 import type { ApplicationVotes, FeedbackItem } from "@/src/access/candidates";
 import { churchDate } from "@/src/core/church-date";
@@ -88,9 +89,7 @@ export function CommitteeCard({
   const offerReason = saved ? `${voteBodyLabel(saved.body)} vote: ${voteOutcomeLabel(saved.outcome)} (${formatChurchDate(saved.decidedOn)}).` : "";
 
   return (
-    <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="committee-card">
-      <h4>Committee</h4>
-
+    <Card title="Committee" data-testid="committee-card">
       <h5 className="eyebrow mt-3">Votes</h5>
       <ul className="mt-1">
         {voteBodies.map((body) => (
@@ -105,7 +104,7 @@ export function CommitteeCard({
         ))}
       </ul>
       {ended && canVote ? (
-        <p className="mt-1 text-sm text-[#6d6a66]" data-testid="votes-ended">
+        <p className="mt-1 text-sm text-text-muted" data-testid="votes-ended">
           This application has ended, so no vote can be recorded on it.
         </p>
       ) : null}
@@ -128,14 +127,14 @@ export function CommitteeCard({
         ) : null}
       </div>
       {feedback.length === 0 ? (
-        <p className="mt-2 text-sm text-[#6d6a66]" data-testid="feedback-empty">
+        <p className="mt-2 text-sm text-text-muted" data-testid="feedback-empty">
           No committee feedback yet.
         </p>
       ) : (
         <ul className="mt-1">
           {feedback.map((f) => (
-            <li key={f.id} className="border-t border-alabaster py-3 first:border-t-0" data-testid="feedback-entry">
-              <div className="flex flex-wrap items-center gap-x-1 text-[13px] font-semibold text-[#6d6a66]">
+            <li key={f.id} className="border-t border-divider py-3 first:border-t-0" data-testid="feedback-entry">
+              <div className="flex flex-wrap items-center gap-x-1 text-[13px] font-semibold text-text-muted">
                 <b className="text-charcoal" data-testid="feedback-source">
                   {f.source}
                 </b>
@@ -153,7 +152,7 @@ export function CommitteeCard({
               <p className="mt-1 whitespace-pre-wrap break-words text-base" data-testid="feedback-body">
                 {f.body}
               </p>
-              <p className="mt-1 text-xs font-semibold text-[#6d6a66]" data-testid="feedback-recorded">
+              <p className="mt-1 text-xs font-semibold text-text-muted" data-testid="feedback-recorded">
                 Recorded by {f.recordedByName}
                 {f.edited ? ` · edited by ${f.updatedByName} ${formatDay(f.updatedAt)}` : ""}
               </p>
@@ -187,7 +186,7 @@ export function CommitteeCard({
           }}
         />
       ) : null}
-    </div>
+    </Card>
   );
 }
 
@@ -221,7 +220,7 @@ function VoteRow({
   hint: string | null;
 }) {
   return (
-    <li className="border-t border-alabaster py-2.5 first:border-t-0" data-testid={`vote-${body}`}>
+    <li className="border-t border-divider py-2.5 first:border-t-0" data-testid={`vote-${body}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-base">
           <b>{voteBodyLabel(body)} vote</b>{" "}
@@ -230,7 +229,7 @@ function VoteRow({
               {voteOutcomeLabel(current.outcome)} · {formatChurchDate(current.decidedOn)}
             </span>
           ) : (
-            <span className="text-[#6d6a66]" data-testid={`vote-${body}-none`}>
+            <span className="text-text-muted" data-testid={`vote-${body}-none`}>
               No vote yet
             </span>
           )}
@@ -241,16 +240,16 @@ function VoteRow({
           </button>
         ) : null}
       </div>
-      {!current && hint ? <p className="mt-0.5 text-sm text-[#6d6a66]">{hint}</p> : null}
+      {!current && hint ? <p className="mt-0.5 text-sm text-text-muted">{hint}</p> : null}
       {current ? (
-        <p className="mt-0.5 text-xs font-semibold text-[#6d6a66]">
+        <p className="mt-0.5 text-xs font-semibold text-text-muted">
           Recorded by {current.recordedByName} {formatDay(current.recordedAt)}
           {current.correctionReason ? " · correction" : ""}
           {current.enteredAfterHire ? <span data-testid={`vote-${body}-after-hire`}> · entered after the hire</span> : null}
         </p>
       ) : null}
       {current?.note ? (
-        <q className="mt-1 block whitespace-pre-wrap break-words border-l-2 border-alabaster pl-2 text-sm text-[#5e5b58]" data-testid={`vote-${body}-note`}>
+        <q className="mt-1 block whitespace-pre-wrap break-words border-l-2 border-divider pl-2 text-sm text-text-muted" data-testid={`vote-${body}-note`}>
           {current.note}
         </q>
       ) : null}
@@ -265,7 +264,7 @@ function VoteRow({
           <summary className="cursor-pointer text-[13px] font-semibold text-charcoal">Earlier entries ({earlier.length})</summary>
           <ul className="mt-1">
             {earlier.map((v) => (
-              <li key={v.id} className="py-1 text-[#5e5b58]" data-testid={`vote-${body}-earlier`}>
+              <li key={v.id} className="py-1 text-text-muted" data-testid={`vote-${body}-earlier`}>
                 {voteOutcomeLabel(v.outcome)} · {formatChurchDate(v.decidedOn)} · recorded by {v.recordedByName} {formatDay(v.recordedAt)}
                 {v.enteredAfterHire ? " · entered after the hire" : ""}
               </li>
@@ -444,11 +443,11 @@ function VoteDialog({
         noValidate
       >
         {correcting ? (
-          <p className="text-sm text-[#6d6a66]">
+          <p className="text-sm text-text-muted">
             The current vote stays in the history. Nothing moves until you choose the next step.
           </p>
         ) : (
-          <p className="text-sm text-[#6d6a66]">Recording a vote doesn&apos;t move the candidate.</p>
+          <p className="text-sm text-text-muted">Recording a vote doesn&apos;t move the candidate.</p>
         )}
         <fieldset>
           <legend id={`${id}-outcome-label`} className="eyebrow">
@@ -521,7 +520,7 @@ function VoteDialog({
               aria-invalid={fields.correctionReason ? true : undefined}
               aria-describedby={fields.correctionReason ? `${id}-reason-error` : `${id}-reason-hint`}
             />
-            <p id={`${id}-reason-hint`} className="mt-1 text-sm text-[#6d6a66]">
+            <p id={`${id}-reason-hint`} className="mt-1 text-sm text-text-muted">
               Required.
             </p>
             <FieldError id={`${id}-reason-error`} message={fields.correctionReason} />
@@ -545,7 +544,7 @@ function VoteDialog({
               Also record the hire
             </label>
             {follow.hireBlocked ? (
-              <p className="mt-1 text-sm text-[#6d6a66]" data-testid="also-hire-blocked">
+              <p className="mt-1 text-sm text-text-muted" data-testid="also-hire-blocked">
                 {follow.hireBlocked} The hire can&apos;t be recorded until the checklist is complete.
               </p>
             ) : alsoHire ? (
@@ -623,7 +622,7 @@ function FeedbackDialog({ applicationId, entry, onClose }: { applicationId: stri
         }}
         noValidate
       >
-        <p className="text-sm text-[#6d6a66]">Staff only. Never shown on a committee link.</p>
+        <p className="text-sm text-text-muted">Staff only. Never shown on a committee link.</p>
         <div>
           <label htmlFor="feedback-date" className="eyebrow block">
             Received on

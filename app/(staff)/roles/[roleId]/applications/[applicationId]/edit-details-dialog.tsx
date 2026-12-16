@@ -60,7 +60,7 @@ function EditDetailsForm({ details, onCancel, onSaved }: { details: Details; onC
         className={inputClass}
       />
       {hint ? (
-        <p id={`edit-${name}-hint`} className="mt-1 text-sm text-[#6d6a66]">
+        <p id={`edit-${name}-hint`} className="mt-1 text-sm text-text-muted">
           {hint}
         </p>
       ) : null}
@@ -86,7 +86,7 @@ function EditDetailsForm({ details, onCancel, onSaved }: { details: Details; onC
 
   return (
     <form onSubmit={submitKeepingText(formAction)} noValidate>
-      <p className="text-sm text-[#6d6a66]">Changes apply to every application for this person.</p>
+      <p className="text-sm text-text-muted">Changes apply to every application for this person.</p>
       <input type="hidden" name="applicationId" value={details.applicationId} />
       {field("name", "Name")}
       {field("email", "Email address", "email")}

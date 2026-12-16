@@ -59,7 +59,7 @@ export function CorrectContactDialog({ open, onClose, contact: c }: { open: bool
           if (!saving && !unchanged && contactedOn && reason.trim()) save();
         }}
       >
-        <p className="text-sm text-[#6d6a66]">
+        <p className="text-sm text-text-muted">
           {contactWayLabel(c.way)}, logged for {formatChurchDate(c.contactedOn)}. You can correct the date and whether it was the decision. The history keeps
           the old and new values with your reason.
         </p>

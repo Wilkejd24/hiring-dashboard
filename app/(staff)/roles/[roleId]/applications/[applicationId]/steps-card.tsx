@@ -1,5 +1,6 @@
 "use client";
 
+import { Card } from "@/app/ui/card";
 import { useState, useTransition, type ReactNode } from "react";
 import type { StepView } from "@/src/access/candidates";
 import { assessmentSummary, assessmentTitle } from "@/src/hiring/assessments";
@@ -10,7 +11,7 @@ import { announceSaved, ErrorBox, secondaryButton } from "../../../ui";
 
 const STATE_LABELS = { not_sent: "Not sent", sent: "To do", completed: "Completed" } as const;
 const STATE_STYLES = {
-  not_sent: "border border-alabaster bg-white text-[#5e5b58]",
+  not_sent: "border border-divider bg-white text-text-muted",
   sent: "bg-[color-mix(in_srgb,var(--ccc-wheat)_40%,white)] text-charcoal",
   completed: "bg-[color-mix(in_srgb,var(--ccc-sage)_25%,white)] text-charcoal",
 } as const;
@@ -22,7 +23,7 @@ export function Answers({ answers, testId }: { answers: { questionId: string; la
       {answers.map((a) => (
         <div key={a.questionId}>
           <dt className="text-sm font-semibold text-espresso">{a.label}</dt>
-          <dd className="whitespace-pre-wrap break-words text-[15px]">{a.answer || <span className="text-[#6d6a66]">No answer</span>}</dd>
+          <dd className="whitespace-pre-wrap break-words text-[15px]">{a.answer || <span className="text-text-muted">No answer</span>}</dd>
         </div>
       ))}
     </dl>
@@ -58,11 +59,11 @@ function Submission({ s, testId }: { s: StepView["submissions"][number]; testId:
             <div key={r.id}>
               <dt className="text-sm font-semibold text-espresso">{assessmentTitle(r.assessment, r.otherName)}</dt>
               <dd className="whitespace-pre-wrap break-words text-[15px]">
-                {assessmentSummary(r.assessment, r.fields) || <span className="text-[#6d6a66]">{r.document ? "File only" : r.notes ? "Notes only" : "Result recorded"}</span>}
+                {assessmentSummary(r.assessment, r.fields) || <span className="text-text-muted">{r.document ? "File only" : r.notes ? "Notes only" : "Result recorded"}</span>}
               </dd>
             </div>
           ))}
-          <p className="text-sm text-[#6d6a66]">Notes and files are under the assessments step.</p>
+          <p className="text-sm text-text-muted">Notes and files are under the assessments step.</p>
         </dl>
       ) : null}
     </>
@@ -133,26 +134,25 @@ export function StepsCard({
 }) {
   const assessmentsAt = steps.findIndex((v) => v.step.kind === "assessments");
   return (
-    <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="steps-card">
-      <h4>Steps and assessments</h4>
+    <Card title="Steps and assessments" data-testid="steps-card">
       {canManage && !hasEmail && steps.length > 0 ? (
-        <p className="mt-2 text-sm text-[#6d6a66]">Add an email address to send steps.</p>
+        <p className="mt-2 text-sm text-text-muted">Add an email address to send steps.</p>
       ) : null}
       <ol className="m-0 list-none p-0">
         {steps.map((v, index) => {
           const live = v.submissions.find((s) => s.supersededAt === null) ?? null;
           const earlier = v.submissions.filter((s) => s.supersededAt !== null);
           return (
-            <li key={v.step.id} className="border-b border-alabaster py-3 last:border-b-0" data-testid="step-row">
+            <li key={v.step.id} className="border-b border-divider py-3 last:border-b-0" data-testid="step-row">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="min-w-0 break-words">
-                  <b>{v.step.title}</b> <span className="text-sm text-[#6d6a66]">· {stepKindLabel(v.step.kind)}</span>
+                  <b>{v.step.title}</b> <span className="text-sm text-text-muted">· {stepKindLabel(v.step.kind)}</span>
                 </span>
                 <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATE_STYLES[v.state]}`} data-testid="step-state">
                   {STATE_LABELS[v.state]}
                 </span>
               </div>
-              <p className="mt-0.5 text-sm tabular-nums text-[#6d6a66]" data-testid="step-dates">
+              <p className="mt-0.5 text-sm tabular-nums text-text-muted" data-testid="step-dates">
                 {v.sentAt ? (v.sentByName ? `Sent ${formatDay(v.sentAt)} by ${v.sentByName}` : `Opened on apply ${formatDay(v.sentAt)}`) : "Not sent yet"}
                 {v.completedAt ? ` · completed ${formatDay(v.completedAt)}` : ""}
               </p>
@@ -161,8 +161,8 @@ export function StepsCard({
                 <details className="mt-2" data-testid="earlier-answers">
                   <summary className="text-sm font-semibold">Earlier answers ({earlier.length})</summary>
                   {earlier.map((s) => (
-                    <div key={s.id} className="mt-2 border-l-2 border-alabaster pl-2">
-                      <p className="text-sm tabular-nums text-[#6d6a66]">
+                    <div key={s.id} className="mt-2 border-l-2 border-divider pl-2">
+                      <p className="text-sm tabular-nums text-text-muted">
                         Sent {formatDay(s.submittedAt)} · asked again {formatDay(s.supersededAt!)}
                       </p>
                       <Submission s={s} testId="earlier-answer-list" />
@@ -171,12 +171,12 @@ export function StepsCard({
                 </details>
               ) : null}
               {canManage && hasEmail && !closed ? <StepButton applicationId={applicationId} view={v} firstName={firstName} /> : null}
-              {index === assessmentsAt ? <div className="mt-3 border-t border-alabaster pt-3 empty:hidden">{assessmentsPanel}</div> : null}
+              {index === assessmentsAt ? <div className="mt-3 border-t border-divider pt-3 empty:hidden">{assessmentsPanel}</div> : null}
             </li>
           );
         })}
       </ol>
-      {assessmentsAt === -1 ? <div className="mt-3 border-t border-alabaster pt-3 empty:hidden">{assessmentsPanel}</div> : null}
-    </div>
+      {assessmentsAt === -1 ? <div className="mt-3 border-t border-divider pt-3 empty:hidden">{assessmentsPanel}</div> : null}
+    </Card>
   );
 }

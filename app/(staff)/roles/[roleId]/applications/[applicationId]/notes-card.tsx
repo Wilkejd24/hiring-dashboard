@@ -1,5 +1,8 @@
 "use client";
 
+import { EmptyState } from "@/app/ui/empty-state";
+import { NotebookPen } from "@/app/ui/icons";
+import { Card } from "@/app/ui/card";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import type { NoteItem } from "@/src/access/candidates";
@@ -33,17 +36,19 @@ export function NotesCard({
   useUnsavedGuard(editing !== null, DISCARD);
 
   return (
-    <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="notes-card">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="m-0">Notes on this application</h4>
-        {canWrite ? (
+    <Card
+      title="Notes on this application"
+      data-testid="notes-card"
+      actions={
+        canWrite ? (
           <button type="button" className={secondaryButton} onClick={() => openProfileDialog("note")} data-testid="add-note">
             Add note
           </button>
-        ) : null}
-      </div>
+        ) : null
+      }
+    >
       {notes.length === 0 ? (
-        <p className="mt-3 text-sm text-[#6d6a66]">No notes yet.</p>
+        <EmptyState icon={<NotebookPen size={20} />} title="No notes yet." />
       ) : (
         <ul className="mt-2">
           {(limit ? notes.slice(0, limit) : notes).map((n) => (
@@ -65,7 +70,7 @@ export function NotesCard({
           </Link>
         </p>
       ) : null}
-    </div>
+    </Card>
   );
 }
 
@@ -107,8 +112,8 @@ export function NoteRow({
   }
 
   return (
-    <li className="border-t border-alabaster py-3 first:border-t-0" data-testid="note">
-      <div className="flex flex-wrap items-center gap-x-1 text-[13px] font-semibold text-[#6d6a66]">
+    <li className="border-t border-divider py-3 first:border-t-0" data-testid="note">
+      <div className="flex flex-wrap items-center gap-x-1 text-[13px] font-semibold text-text-muted">
         <b className="text-charcoal" data-testid="note-author">
           {own ? "You" : note.authorName}
         </b>

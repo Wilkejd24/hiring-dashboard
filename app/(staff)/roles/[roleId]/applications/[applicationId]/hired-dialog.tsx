@@ -121,7 +121,7 @@ export function HiredDialog({
           </div>
         </>
       ) : !prep ? (
-        <p className="text-base text-[#6d6a66]" role="status">
+        <p className="text-base text-text-muted" role="status">
           Loading…
         </p>
       ) : (
@@ -132,7 +132,7 @@ export function HiredDialog({
           }}
           noValidate
         >
-          <p className="text-sm text-[#6d6a66]">
+          <p className="text-sm text-text-muted">
             {candidate.name} · from {candidate.stageText}
           </p>
           {prep.checklist ? (
@@ -164,7 +164,7 @@ export function HiredDialog({
             </div>
           ) : null}
           <label htmlFor="hired-start-date" className="mt-3 mb-1 block text-sm font-semibold">
-            Start date <span className="font-normal text-[#6d6a66]">(required)</span>
+            Start date <span className="font-normal text-text-muted">(required)</span>
           </label>
           <input
             id="hired-start-date"
@@ -178,7 +178,7 @@ export function HiredDialog({
             onChange={(e) => setStartDate(e.target.value)}
             className={`${inputClass} min-h-11 sm:w-56`}
           />
-          <p id="hired-start-date-hint" className="mt-1 text-sm text-[#6d6a66]">
+          <p id="hired-start-date-hint" className="mt-1 text-sm text-text-muted">
             {candidate.firstName}&apos;s first day. You can change it later from the ⋯ menu.
           </p>
           <FieldError id="hired-start-date-error" message={fields.startDate} />
@@ -196,7 +196,7 @@ export function HiredDialog({
             aria-describedby={fields.reason ? "hired-reason-error" : "hired-reason-hint"}
             className={inputClass}
           />
-          <p id="hired-reason-hint" className="mt-1 text-sm text-[#6d6a66]">
+          <p id="hired-reason-hint" className="mt-1 text-sm text-text-muted">
             Required. Saved in the history.
           </p>
           <FieldError id="hired-reason-error" message={fields.reason} />
@@ -214,7 +214,7 @@ export function HiredDialog({
                 />
                 <div>
                   <label htmlFor="hired-close-role">Close this role</label>
-                  <p id="hired-close-role-hint" className="m-0 text-sm text-[#6d6a66]">
+                  <p id="hired-close-role-hint" className="m-0 text-sm text-text-muted">
                     Next you&apos;ll finish marking it filled: the emailed-attachment count, a reason for the other open applications, and the
                     share links. Untick to keep hiring.
                   </p>

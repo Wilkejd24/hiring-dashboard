@@ -44,7 +44,7 @@ const STATUS_CLASS: Record<MessageStatus, string> = {
   sending: "border-wheat bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,white)] text-[#6e5d3a]",
   failed: "border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_18%,white)] text-[#7d4033]",
   scheduled: "border-wheat bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,white)] text-[#6e5d3a]",
-  cancelled: "border-alabaster bg-porcelain text-[#6d6a66]",
+  cancelled: "border-divider bg-porcelain text-text-muted",
 };
 
 /** Story 9.5 (E09-REQ-20): what the email service reported after a Sent message. A bounce is the one that needs a person. */
@@ -191,9 +191,9 @@ export function MessageRow({
   }
 
   return (
-    <li className="border-t border-alabaster py-3 first:border-t-0" data-testid="message">
+    <li className="border-t border-divider py-3 first:border-t-0" data-testid="message">
       <div className="flex flex-wrap items-center gap-2">
-        <span className={`${BASE} border-alabaster bg-porcelain text-espresso`}>{messageKindLabel(m.kind)}</span>
+        <span className={`${BASE} border-divider bg-porcelain text-espresso`}>{messageKindLabel(m.kind)}</span>
         <b className="break-words text-base" data-testid="message-subject">
           {m.subject}
         </b>
@@ -207,7 +207,7 @@ export function MessageRow({
           </span>
         ) : null}
       </div>
-      <p className="mt-1 text-[13px] font-semibold text-[#6d6a66]">
+      <p className="mt-1 text-[13px] font-semibold text-text-muted">
         {m.senderName ?? (m.status === "sent" ? "Sent automatically" : "Automatic message")} · <span className="tabular-nums">{formatDayTime(m.sentAt ?? m.createdAt)}</span> · to {m.toEmail}
       </p>
       {m.status === "failed" && m.failure ? <p className="mt-1 text-sm">{messageFailureText(m.failure)}</p> : null}
@@ -228,9 +228,9 @@ export function MessageRow({
           {m.resendable ? "Not confirmed: this message may have reached the candidate." : "Not confirmed — it may not have been sent."}
         </p>
       ) : null}
-      {m.redacted && m.status !== "sent" && !stuckLink ? <p className="mt-1 text-sm text-[#6d6a66]">This message held a personal link, so it can&apos;t be sent again.</p> : null}
+      {m.redacted && m.status !== "sent" && !stuckLink ? <p className="mt-1 text-sm text-text-muted">This message held a personal link, so it can&apos;t be sent again.</p> : null}
       {m.retryBlocked ? (
-        <p className="mt-1 text-sm text-[#6d6a66]" data-testid="message-retry-blocked">
+        <p className="mt-1 text-sm text-text-muted" data-testid="message-retry-blocked">
           {RETRY_BLOCKED_TEXT[m.retryBlocked]}
         </p>
       ) : null}
@@ -268,7 +268,7 @@ export function MessageRow({
         </div>
       ) : null}
       {shown ? (
-        <p id={bodyId} className="mt-2 whitespace-pre-wrap break-words border-l-2 border-alabaster pl-2 text-base" data-testid="message-body">
+        <p id={bodyId} className="mt-2 whitespace-pre-wrap break-words border-l-2 border-divider pl-2 text-base" data-testid="message-body">
           {m.body}
         </p>
       ) : null}
@@ -337,9 +337,9 @@ function ResendDialog({ open, onClose, message: m }: { open: boolean; onClose: (
 export function ContactRow({ contact: c, canCorrect }: { contact: ContactItem; canCorrect: boolean }) {
   const [correcting, setCorrecting] = useState(false);
   return (
-    <li className="border-t border-alabaster py-3 first:border-t-0" data-testid="logged-contact">
+    <li className="border-t border-divider py-3 first:border-t-0" data-testid="logged-contact">
       <div className="flex flex-wrap items-center gap-2">
-        <span className={`${BASE} border-alabaster bg-porcelain text-espresso`}>Logged contact</span>
+        <span className={`${BASE} border-divider bg-porcelain text-espresso`}>Logged contact</span>
         <b className="text-base" data-testid="contact-way">
           {contactWayLabel(c.way)}
         </b>
@@ -349,12 +349,12 @@ export function ContactRow({ contact: c, canCorrect }: { contact: ContactItem; c
           </span>
         ) : null}
       </div>
-      <p className="mt-1 text-[13px] font-semibold text-[#6d6a66]">
+      <p className="mt-1 text-[13px] font-semibold text-text-muted">
         <span className="tabular-nums">{formatChurchDate(c.contactedOn)}</span>
         {c.loggedByName ? ` · logged by ${c.loggedByName}` : ""}
       </p>
       {c.note ? (
-        <p className="mt-2 whitespace-pre-wrap break-words border-l-2 border-alabaster pl-2 text-base" data-testid="contact-note">
+        <p className="mt-2 whitespace-pre-wrap break-words border-l-2 border-divider pl-2 text-base" data-testid="contact-note">
           {c.note}
         </p>
       ) : null}
@@ -434,7 +434,7 @@ export function LogContactDialog({
           if (!saving && contactedOn) save();
         }}
       >
-        <p className="text-sm text-[#6d6a66]">A call, an email from your own inbox or a conversation. It resets the no-contact clock.</p>
+        <p className="text-sm text-text-muted">A call, an email from your own inbox or a conversation. It resets the no-contact clock.</p>
         <div>
           <label htmlFor="contact-date" className="eyebrow block">
             Date
@@ -503,7 +503,7 @@ export function LogContactDialog({
           This was the decision
         </label>
         {hasOutcome ? null : (
-          <p className="-mt-2 text-sm text-[#6d6a66]" data-testid="contact-decision-hint">
+          <p className="-mt-2 text-sm text-text-muted" data-testid="contact-decision-hint">
             No decision is recorded on this application yet.
           </p>
         )}
@@ -699,7 +699,7 @@ export function SendMessageDialog({
           <FieldError id="message-body-error" message={fields.body} />
         </div>
         {error ? <ErrorBox>{error}</ErrorBox> : null}
-        <p className="text-sm text-[#6d6a66]">It goes in 5 minutes. Until then you can cancel it or send it now from the Messages list.</p>
+        <p className="text-sm text-text-muted">It goes in 5 minutes. Until then you can cancel it or send it now from the Messages list.</p>
         <div className="flex justify-end gap-2">
           <button type="button" className={textButton} disabled={sending} onClick={onClose}>
             Cancel

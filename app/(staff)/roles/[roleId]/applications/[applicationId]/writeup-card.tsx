@@ -1,5 +1,8 @@
 "use client";
 
+import { Card } from "@/app/ui/card";
+import { EmptyState } from "@/app/ui/empty-state";
+import { Inbox } from "@/app/ui/icons";
 import { useState, useTransition } from "react";
 import type { WriteupView } from "@/src/access/candidates";
 import { WRITEUP_PART_LABELS, writeupParts, type WriteupPart } from "@/src/hiring/model";
@@ -143,15 +146,17 @@ export function WriteupCard({
   }
 
   return (
-    <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="writeup-card">
-      <div className="flex items-center justify-between gap-2">
-        <h4 className="m-0">Writeup</h4>
-        {canWrite && writeup && !editing ? (
+    <Card
+      title="Writeup"
+      data-testid="writeup-card"
+      actions={
+        canWrite && writeup && !editing ? (
           <button type="button" className={secondaryButton} onClick={edit} disabled={drafting}>
             Edit
           </button>
-        ) : null}
-      </div>
+        ) : null
+      }
+    >
 
       {editing ? (
         <form
@@ -193,8 +198,8 @@ export function WriteupCard({
             <div data-testid="writeup-conflict">
               {/* Only the refusal is announced (role="alert"); the newer text is read on demand. */}
               <ErrorBox>{error?.message}</ErrorBox>
-              <div className="mt-2 rounded-md border border-alabaster px-3 py-2.5 text-sm">
-                <p className="m-0 text-[#5e5b58]">
+              <div className="mt-2 rounded-md border border-divider px-3 py-2.5 text-sm">
+                <p className="m-0 text-text-muted">
                   Newer text by {newer.updatedBy}
                   {newer.updatedAt ? ` · ${formatDayTime(newer.updatedAt)}` : ""}:
                 </p>
@@ -203,7 +208,7 @@ export function WriteupCard({
                     <div key={part} className="mt-2">
                       <dt className="eyebrow">{WRITEUP_PART_LABELS[part]}</dt>
                       <dd className="m-0 whitespace-pre-wrap break-words" data-testid={`writeup-newer-${part}`}>
-                        {newer.texts[part] || <span className="text-[#6d6a66]">Nothing written.</span>}
+                        {newer.texts[part] || <span className="text-text-muted">Nothing written.</span>}
                       </dd>
                     </div>
                   ))}
@@ -236,33 +241,34 @@ export function WriteupCard({
             <section key={part} className="mt-3">
               <h5 className="eyebrow m-0">{WRITEUP_PART_LABELS[part]}</h5>
               <p className="m-0 mt-1 whitespace-pre-wrap break-words text-base" data-testid={`writeup-${part}`}>
-                {writeup[part] || <span className="text-[#6d6a66]">Nothing written yet.</span>}
+                {writeup[part] || <span className="text-text-muted">Nothing written yet.</span>}
               </p>
             </section>
           ))}
-          <p className="m-0 mt-3 text-[13px] font-semibold text-[#6d6a66]" data-testid="writeup-last-changed">
+          <p className="m-0 mt-3 text-[13px] font-semibold text-text-muted" data-testid="writeup-last-changed">
             Last changed by {writeup.updatedByName} · {formatDayTime(writeup.updatedAt)}
           </p>
         </>
       ) : (
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-          <p className="m-0 text-sm text-[#6d6a66]" data-testid="writeup-empty">
-            No writeup yet.
-          </p>
-          {canWrite ? (
-            <span className="flex flex-wrap gap-2">
-              {aiAvailable ? (
-                <button type="button" className={secondaryButton} onClick={() => draftWithAi(edit())} disabled={drafting}>
-                  Draft with AI
+        <EmptyState
+          icon={<Inbox size={20} />}
+          title={<span data-testid="writeup-empty">No writeup yet.</span>}
+          action={
+            canWrite ? (
+              <span className="flex flex-wrap justify-center gap-2">
+                {aiAvailable ? (
+                  <button type="button" className={secondaryButton} onClick={() => draftWithAi(edit())} disabled={drafting}>
+                    Draft with AI
+                  </button>
+                ) : null}
+                <button type="button" className={primaryButton} onClick={edit} disabled={drafting}>
+                  Write
                 </button>
-              ) : null}
-              <button type="button" className={primaryButton} onClick={edit} disabled={drafting}>
-                Write
-              </button>
-            </span>
-          ) : null}
-        </div>
+              </span>
+            ) : null
+          }
+        />
       )}
-    </div>
+    </Card>
   );
 }

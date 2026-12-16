@@ -45,7 +45,7 @@ export function RecordsCard({
           {holds.map((h) => (
             <li key={h.id} className="rounded-md bg-alabaster/50 px-3 py-2" data-testid="records-hold">
               <span className="font-semibold">{h.scope === "person" ? "Candidate hold" : "Role hold"}</span>
-              <span className="text-[#6d6a66]">
+              <span className="text-text-muted">
                 {" "}
                 · placed {formatDay(h.placedAt)} by {h.placedByName}
               </span>
@@ -65,7 +65,7 @@ export function RecordsCard({
           ))}
         </ul>
       ) : (
-        <p className="mt-1 text-sm text-[#6d6a66]">
+        <p className="mt-1 text-sm text-text-muted">
           {retention.kind === "dated"
             ? "Purged on or soon after this date, unless a legal hold covers it."
             : retention.kind === "kept_hired"
