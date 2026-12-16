@@ -1,5 +1,7 @@
 "use client";
 
+import { Chip } from "@/app/ui/chip";
+import { button } from "@/app/ui/styles";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { cancelBatchAction, cancelMessageAction, sendNowAction } from "./message-actions";
@@ -66,7 +68,7 @@ export function HeldMessageActions({ messageId, sendAfter, canSend }: { messageI
       <p className="mt-1 text-sm" data-testid="message-held">
         {seconds > 0 ? (
           <>
-            Sending in <span className="tabular-nums font-semibold" suppressHydrationWarning>{clock(seconds)}</span>. You can still cancel it.
+            Sending in <Chip variant="warning" className="tabular-nums" suppressHydrationWarning>{clock(seconds)}</Chip>. You can still cancel it.
           </>
         ) : (
           "Sending now…"
@@ -74,10 +76,10 @@ export function HeldMessageActions({ messageId, sendAfter, canSend }: { messageI
       </p>
       {canSend ? (
         <div className="mt-1 flex flex-wrap items-center gap-2">
-          <button type="button" className={`${secondaryButton} min-h-11`} disabled={pending} onClick={() => run(cancelMessageAction, "Message cancelled")}>
+          <button type="button" className={button({ variant: "ghost" })} disabled={pending} onClick={() => run(cancelMessageAction, "Message cancelled")}>
             Cancel message
           </button>
-          <button type="button" className={`${secondaryButton} min-h-11`} disabled={pending} onClick={() => run(sendNowAction, "Message sent")}>
+          <button type="button" className={button({ variant: "ghost" })} disabled={pending} onClick={() => run(sendNowAction, "Message sent")}>
             Send now
           </button>
         </div>

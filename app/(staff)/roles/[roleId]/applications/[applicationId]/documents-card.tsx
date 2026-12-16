@@ -1,5 +1,8 @@
 "use client";
 
+import { Card } from "@/app/ui/card";
+import { EmptyState } from "@/app/ui/empty-state";
+import { Inbox } from "@/app/ui/icons";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useId, useRef, useState, type DragEvent } from "react";
 import { acceptsByName, DOCUMENT_ACCEPT, DOCUMENT_HINT, formatFileSize, isSearchableType } from "@/src/core/document-types";
@@ -167,21 +170,19 @@ export function DocumentsCard({
     : {};
 
   return (
-    <div
-      className={`rounded-lg border bg-white p-5 ${dragging ? "border-terracotta" : "border-alabaster"}`}
+    <Card
+      className={dragging ? "border-brand!" : ""}
       data-testid="documents-card"
-      {...dropProps}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <h4 className="m-0" data-testid="documents-heading">
-          Documents · {documents.length}
-        </h4>
-        {canManage ? (
+      title={<span data-testid="documents-heading">Documents · {documents.length}</span>}
+      actions={
+        canManage ? (
           <button type="button" className={secondaryButton} onClick={() => input.current?.click()}>
             Upload
           </button>
-        ) : null}
-      </div>
+        ) : null
+      }
+      {...dropProps}
+    >
       {canManage ? (
         <input
           ref={input}
@@ -200,10 +201,10 @@ export function DocumentsCard({
         />
       ) : null}
 
-      {documents.length === 0 && uploading.length === 0 ? <p className="mt-2 text-sm text-[#6d6a66]">No documents yet.</p> : null}
+      {documents.length === 0 && uploading.length === 0 ? <EmptyState icon={<Inbox size={20} />} title="No documents yet." /> : null}
       <ul className="mt-1">
         {documents.map((doc, i) => (
-          <li key={doc.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-alabaster py-2 last:border-b-0" data-testid="document-row">
+          <li key={doc.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-divider py-2 last:border-b-0" data-testid="document-row">
             <button
               type="button"
               ref={(el) => {
@@ -217,7 +218,7 @@ export function DocumentsCard({
             </button>
             <span className="flex flex-wrap items-center gap-1">
               {doc.textStatus === "not_searchable" || !isSearchableType(doc.mediaType) ? <NotSearchableBadge /> : null}
-              <span className="text-sm text-[#6d6a66]">
+              <span className="text-sm text-text-muted">
                 {formatFileSize(doc.sizeBytes)} · {formatDay(doc.uploadedAt)}
               </span>
               <button type="button" className={textButton} onClick={() => void download(doc)} aria-label={`Download ${doc.fileName}`}>
@@ -232,16 +233,16 @@ export function DocumentsCard({
           </li>
         ))}
         {uploading.map((row) => (
-          <li key={row.key} className="flex items-center justify-between gap-2 border-b border-alabaster py-2 last:border-b-0" data-testid="upload-row">
+          <li key={row.key} className="flex items-center justify-between gap-2 border-b border-divider py-2 last:border-b-0" data-testid="upload-row">
             <span className="break-all">{row.name}</span>
-            <span className="text-sm text-[#6d6a66]">Uploading… {row.percent}%</span>
+            <span className="text-sm text-text-muted">Uploading… {row.percent}%</span>
           </li>
         ))}
       </ul>
 
       {canManage ? (
         <div
-          className={`mt-2.5 rounded-lg border-2 border-dashed px-3 py-3.5 text-center text-sm text-[#6d6a66] ${dragging ? "border-terracotta bg-white" : "border-alabaster bg-porcelain"}`}
+          className={`mt-2.5 rounded-lg border-2 border-dashed px-3 py-3.5 text-center text-sm text-text-muted ${dragging ? "border-terracotta bg-white" : "border-divider bg-porcelain"}`}
           data-testid="drop-target"
         >
           Drop files here or{" "}
@@ -317,7 +318,7 @@ export function DocumentsCard({
           />
         ) : null}
       </Dialog>
-    </div>
+    </Card>
   );
 }
 

@@ -1,13 +1,13 @@
 "use client";
 
+import { button } from "@/app/ui/styles";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { deleteCandidateAction, setArchivedAction } from "../../../actions";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
 
 /** E07-REQ-15: the destructive confirm is Clay with white bold text (never Terracotta, which marks the one primary action). */
-const DESTRUCTIVE_BUTTON =
-  "rounded-md border border-clay bg-clay px-4 py-2 text-sm font-bold text-white no-underline enabled:hover:border-[#9c5748] enabled:hover:bg-[#9c5748] disabled:cursor-not-allowed disabled:opacity-50";
+const DESTRUCTIVE_BUTTON = button({ variant: "danger" });
 const FAILED = "Couldn't save. Check your connection and try again.";
 /** While a change is saving, Escape and Cancel do nothing (the dialog stays until it finishes). */
 const ignore = () => {};

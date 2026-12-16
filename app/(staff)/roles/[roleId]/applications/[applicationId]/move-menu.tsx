@@ -455,7 +455,7 @@ function ReasonDialog({
         }}
         noValidate
       >
-        <p className="text-sm text-[#6d6a66]">
+        <p className="text-sm text-text-muted">
           {candidate.name} · from {candidate.stageText}
         </p>
         <label htmlFor="move-reason" className="mt-3 mb-1 block text-sm font-semibold">
@@ -472,12 +472,12 @@ function ReasonDialog({
           aria-describedby={error?.field ? "move-reason-error" : "move-reason-hint"}
           className={inputClass}
         />
-        <p id="move-reason-hint" className="mt-1 text-sm text-[#6d6a66]">
+        <p id="move-reason-hint" className="mt-1 text-sm text-text-muted">
           {optional ? "Optional note, up to 300 characters. Shown on the timeline." : "Required. Saved in the history."}
         </p>
         <FieldError id="move-reason-error" message={error?.field} />
         {declining && tell.canSend && tell.email === null ? (
-          <p className="mt-3 text-sm text-[#6d6a66]" data-testid="decline-no-email">
+          <p className="mt-3 text-sm text-text-muted" data-testid="decline-no-email">
             No email address — log a contact when you tell them.
           </p>
         ) : null}
@@ -512,13 +512,13 @@ function ReasonDialog({
                   <textarea id="decline-body" rows={6} className={inputClass} value={body} disabled={pending || drafting} onChange={(e) => setBody(e.target.value)} />
                 </div>
                 {!drafting && (subject.trim() === "" || body.trim() === "") ? (
-                  <p className="text-sm text-[#6d6a66]" data-testid="decline-write-hint">
+                  <p className="text-sm text-text-muted" data-testid="decline-write-hint">
                     Write the subject and message, or choose the decision batch.
                   </p>
                 ) : null}
               </div>
             ) : (
-              <p className="mt-1 text-sm text-[#6d6a66]">Nothing is sent now. {candidate.firstName} stays in the Not told list until the batch is sent.</p>
+              <p className="mt-1 text-sm text-text-muted">Nothing is sent now. {candidate.firstName} stays in the Not told list until the batch is sent.</p>
             )}
           </fieldset>
         ) : null}

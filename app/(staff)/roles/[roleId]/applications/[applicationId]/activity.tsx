@@ -1,5 +1,6 @@
 "use client";
 
+import { Card } from "@/app/ui/card";
 import { useState } from "react";
 import type { HistoryItem, NoteItem, StepView } from "@/src/access/candidates";
 import type { ContactItem, MessageItem } from "@/src/access/messages";
@@ -77,7 +78,7 @@ export function ActivityTimeline({
   const latestWelcome = messages.filter((m) => m.kind === "welcome" || m.kind === "welcome_reminder").sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0]?.id;
   const shown = all ? entries : entries.slice(0, FIRST_PAGE);
   return (
-    <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="activity">
+    <Card data-testid="activity">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div role="group" aria-label="Show" className="flex gap-1 overflow-x-auto" data-testid="activity-filters">
           {FILTERS.map((f) => (
@@ -91,8 +92,8 @@ export function ActivityTimeline({
                 setFilter(f.id);
                 setAll(false);
               }}
-              className={`min-h-9 shrink-0 rounded-md border px-3 py-1.5 text-sm font-semibold ${
-                filter === f.id ? "border-charcoal bg-charcoal text-white" : "border-charcoal bg-white text-charcoal hover:bg-alabaster"
+              className={`min-h-9 shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold max-[759px]:min-h-11 ${
+                filter === f.id ? "border-brand bg-accent-chip-bg text-accent-chip-text" : "border-border-strong bg-surface text-text hover:bg-surface-subtle"
               }`}
             >
               {f.label}
@@ -106,16 +107,16 @@ export function ActivityTimeline({
         ) : null}
       </div>
       {filter !== "all" && filter !== "messages" ? null : !email ? (
-        <p className="mt-2 text-sm text-[#6d6a66]" data-testid="messages-no-email">
+        <p className="mt-2 text-sm text-text-muted" data-testid="messages-no-email">
           {firstName} has no email address, so messages can&apos;t be sent.
         </p>
       ) : !canSend ? (
-        <p className="mt-2 text-sm text-[#6d6a66]" data-testid="messages-not-sender">
+        <p className="mt-2 text-sm text-text-muted" data-testid="messages-not-sender">
           Only hiring managers and admins send messages.
         </p>
       ) : null}
       {entries.length === 0 ? (
-        <p className="mt-3 text-sm text-[#6d6a66]" data-testid="activity-empty">
+        <p className="mt-3 text-sm text-text-muted" data-testid="activity-empty">
           Nothing here yet.
         </p>
       ) : (
@@ -163,6 +164,6 @@ export function ActivityTimeline({
       {canSend ? (
         <LogContactDialog key={logging ? "log-open" : "log-closed"} open={logging} onClose={() => setLogging(false)} applicationId={applicationId} hasOutcome={hasOutcome} />
       ) : null}
-    </div>
+    </Card>
   );
 }
