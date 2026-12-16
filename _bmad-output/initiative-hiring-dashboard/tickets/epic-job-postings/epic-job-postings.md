@@ -31,7 +31,7 @@ Design and decisions D1–D14: [`ux-job-postings/ux-job-postings.md`](ux-job-pos
 
 ## Invariants
 
-- **INV-3 — Hidden from outsiders:** `X-Robots-Tag: noindex, nofollow` stays on every page, and `robots.txt` keeps disallowing search crawlers. Only link-preview crawlers may fetch `/jobs`.
+- **INV-3 — Hidden from outsiders (narrowed 2026-12-16):** search engines may index only `/jobs` and the pages of open, listed jobs. Every other page keeps `X-Robots-Tag: noindex, nofollow`. The hiring manager said: *"Yes we want our jobs to show up everywhere."* Stories 1 and 2 were written before this; story 3 applies it.
 
 ## Rules for every story
 
@@ -43,12 +43,14 @@ Design and decisions D1–D14: [`ux-job-postings/ux-job-postings.md`](ux-job-pos
 
 ## Stories
 
-Story 2 starts after story 1 merges, because it reuses the Markdown component and the plain-text helper. Neither story needs a migration.
+The stories run in order. Story 2 reuses story 1's Markdown component and plain-text helper; stories 3 and 4 change the same job page and `robots.txt` after story 2. None needs a migration. Stories 3 and 4 were added after the hiring manager said *"we want our jobs to show up everywhere"* (design notes addendum D15–D24).
 
 | # | Story | After | Migration |
 |---|---|---|---|
 | 1 | [Markdown job descriptions](tickets/story-markdown-job-descriptions.md) | — | none |
 | 2 | [Listing preview and link cards](tickets/story-listing-preview-and-link-cards.md) | 1 | none |
+| 3 | [Jobs found by search engines](tickets/story-jobs-found-by-search-engines.md) | 2 | none |
+| 4 | [Share a job everywhere](tickets/story-share-a-job-everywhere.md) | 3 | none |
 
 ## Requirements
 
@@ -60,4 +62,10 @@ Story 2 starts after story 1 merges, because it reuses the Markdown component an
 - **E12-REQ-06** — The preview page shall render the job page for any role status, without the staff shell, with the preview banner, an inert apply form and the "When you share the link" card, for users who can open the role (D10).
 - **E12-REQ-07** — `/jobs` and `/jobs/<id>` shall set title, description, Open Graph and Twitter card tags (D11).
 - **E12-REQ-08** — Each listed job and the careers list shall have a 1200×630 share image; unlisted roles get the list image (D12).
-- **E12-REQ-09** — `robots.txt` shall allow `/jobs` only to link-preview crawlers and keep `Disallow: /` for all others; the noindex header shall stay (D13).
+- **E12-REQ-09** — `robots.txt` shall allow `/jobs` only to link-preview crawlers and keep `Disallow: /` for all others; the noindex header shall stay (D13). *Replaced by E12-REQ-10 when story 3 lands.*
+- **E12-REQ-10** — Search engines shall be allowed to crawl and index `/jobs`, open listed job pages, their share images and `/sitemap.xml`. Every other path keeps `noindex, nofollow` and stays disallowed in `robots.txt` (D15, D16).
+- **E12-REQ-11** — `/sitemap.xml` shall list `/jobs` and every open, listed job with `lastmod` (D17).
+- **E12-REQ-12** — Each open job page shall carry valid schema.org JobPosting JSON-LD from the role and the church's details, and leave it out when the church's address is missing (D18, D19).
+- **E12-REQ-13** — An unknown, draft, closed or offline job id shall return HTTP 404 with noindex and the friendly message; `/jobs` and job pages shall set a canonical URL without query strings (D20, D21).
+- **E12-REQ-14** — A listed role's page shall offer "Share", using the device share sheet where available and otherwise a menu of LinkedIn, Facebook, X and Email (D22).
+- **E12-REQ-15** — The public job page shall offer "Share this job", using the share sheet or else copying the link with "Link copied" (D23).
