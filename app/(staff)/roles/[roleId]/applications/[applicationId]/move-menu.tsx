@@ -7,7 +7,7 @@ import type { TemplateOption } from "@/src/access/messages";
 import { defaultDecisionTemplate } from "@/src/comms/model";
 import { moveAction, type FormState, type MoveKind } from "../../../actions";
 import { draftMessageAction, retryMessageAction, sendMessageAction } from "../../../message-actions";
-import { announceDecision } from "./messages-card";
+import { announceDecision, announceStageMove } from "./messages-card";
 import { openProfileDialog } from "./profile-dialogs";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
 
@@ -400,6 +400,8 @@ function ReasonDialog({
         onClose();
         // E05-REQ-38: after a decline or a hire the profile offers a decision message (unless this dialog already did).
         if ((move.kind === "decline" && !declining) || move.kind === "hire") announceDecision(candidate.applicationId, move.kind === "hire" ? "hired" : "declined");
+        // Story 9.6 (E09-REQ-24): a move to a stage with a suggested message offers it; nothing is sent.
+        if (move.kind === "stage" && move.stageId) announceStageMove(candidate.applicationId, move.stageId);
       } else if (result) {
         if (result.error.fields?.reason) setReasonRequired(true);
         setError({ message: result.error.message, field: result.error.fields?.reason });

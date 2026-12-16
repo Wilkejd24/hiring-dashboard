@@ -76,11 +76,14 @@ export function StageEditor({
   archivedByStage,
   applicationCount,
   editable,
+  templates = [],
 }: {
   roleId: string;
   status: RoleStatus;
   version: number;
   definition: SetupDefinition;
+  /** Story 9.6 (E09-REQ-23): the active message templates a stage can suggest after a move. */
+  templates?: { id: string; name: string }[];
   openByStage: Record<string, number>;
   /** Of those open applications, how many have an archived candidate (E07-REQ-107). */
   archivedByStage: Record<string, number>;
@@ -356,6 +359,29 @@ export function StageEditor({
                 <span className="flex-1 text-base">{stage.name}</span>
               )}
             </div>
+            {editable && templates.length > 0 ? (
+              <label className="mt-1 flex flex-wrap items-center gap-2 pl-6 text-sm text-[#5e5b58]">
+                Suggest after a move here
+                <select
+                  aria-label={`Stage ${i + 1} suggested message`}
+                  value={stage.suggestedTemplateId && templates.some((t) => t.id === stage.suggestedTemplateId) ? stage.suggestedTemplateId : ""}
+                  disabled={pending}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    change(stages.map((s) => (s.id === stage.id ? (id ? { ...s, suggestedTemplateId: id } : { id: s.id, name: s.name }) : s)));
+                  }}
+                  className="min-h-9 rounded-md border border-[#cfc4ad] bg-white px-2 py-1 text-sm"
+                  data-testid="stage-suggested-template"
+                >
+                  <option value="">No suggested message</option>
+                  {templates.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             {removeError?.stageId === stage.id ? (
               <div className="mt-1.5">
                 <ErrorBox>{withArchivedLink(removeError.message, roleId)}</ErrorBox>

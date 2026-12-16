@@ -1,4 +1,5 @@
 import { actorFromSession, isAccessRefused } from "@/src/access";
+import { listMessageTemplates } from "@/src/access/messages";
 import { getRole, ROLE_NOT_FOUND, type RolePage } from "@/src/access/roles";
 import Link from "next/link";
 import { isListed, roleStatusLabel } from "@/src/hiring/model";
@@ -212,6 +213,7 @@ export default async function RoleSetupPage({
                 archivedByStage={role.archivedOnCurrentVersionByStage}
                 applicationCount={role.applicationCount}
                 editable={editable}
+                templates={editable && step === 3 && can(staff.appRole, "message.send") ? await listMessageTemplates(actorFromSession(staff)) : []}
               />
             ) : null}
             {step === 4 ? (

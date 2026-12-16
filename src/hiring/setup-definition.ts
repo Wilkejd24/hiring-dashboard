@@ -22,6 +22,8 @@ const stageSchema = z.object({
     .trim()
     .min(1, { error: "Give every stage a name." })
     .max(MAX_STAGE_NAME, { error: `Keep stage names under ${MAX_STAGE_NAME + 1} characters.` }),
+  /** Story 9.6 (E09-REQ-23): the message template offered after a move to this stage; absent or null means none. Never sent on its own (E09-REQ-25). */
+  suggestedTemplateId: z.uuid({ error: "Choose a template." }).nullish(),
 });
 
 /** AD-E4-6: limits on the role's own form questions and candidate steps. */
@@ -174,6 +176,8 @@ export function normalizeDefinition(definition: SetupDefinition): SetupDefinitio
   const { formQuestions, candidateSteps, ...rest } = definition;
   return {
     ...rest,
+    // A stage with no suggestion has no key, so null and absent compare equal.
+    stages: rest.stages.map(({ suggestedTemplateId, ...stage }) => (suggestedTemplateId ? { ...stage, suggestedTemplateId } : stage)),
     ...(formQuestions && formQuestions.length > 0 ? { formQuestions } : {}),
     ...(candidateSteps && candidateSteps.length > 0 ? { candidateSteps } : {}),
   };
@@ -213,7 +217,10 @@ export function defaultSetupDefinition(): SetupDefinition {
 
 /** True when both definitions list the same stages, names and order. */
 export function sameStages(a: SetupDefinition, b: SetupDefinition): boolean {
-  return a.stages.length === b.stages.length && a.stages.every((s, i) => s.id === b.stages[i].id && s.name === b.stages[i].name);
+  return (
+    a.stages.length === b.stages.length &&
+    a.stages.every((s, i) => s.id === b.stages[i].id && s.name === b.stages[i].name && (s.suggestedTemplateId ?? null) === (b.stages[i].suggestedTemplateId ?? null))
+  );
 }
 
 /**

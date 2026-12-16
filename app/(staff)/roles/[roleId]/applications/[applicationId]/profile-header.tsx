@@ -11,7 +11,7 @@ import { ArchiveDialog, DeleteDialog } from "./archive-controls";
 import { ChangeStartDateDialog } from "./change-start-date-dialog";
 import { EditDetailsDialog } from "./edit-details-dialog";
 import { HiredDialog } from "./hired-dialog";
-import { DECISION_EVENT, SendMessageDialog, type DecisionAnnounced } from "./messages-card";
+import { DECISION_EVENT, SendMessageDialog, STAGE_MOVE_EVENT, type DecisionAnnounced, type StageMoveAnnounced } from "./messages-card";
 import { MoreMenu, PanelDialog, type MoreItem } from "./more-menu";
 import { MoveMenu, ReopenButton, type Candidate } from "./move-menu";
 import { NoteDialog } from "./note-dialog";
@@ -81,6 +81,8 @@ export function ProfileActions(p: ProfileActionsProps) {
   const [startDateOpen, setStartDateOpen] = useState(false);
   // E05-REQ-45: the outcome's template, or none (the message opens empty).
   const [prompt, setPrompt] = useState<{ template: TemplateOption | null } | null>(null);
+  // Story 9.6 (E09-REQ-24): after a move to a stage with a suggested template, "Send {template name}?".
+  const [suggest, setSuggest] = useState<TemplateOption | null>(null);
   const messageButton = useRef<HTMLButtonElement>(null);
   const noteButton = useRef<HTMLButtonElement>(null);
   const moreButton = useRef<HTMLButtonElement>(null);
@@ -128,6 +130,20 @@ export function ProfileActions(p: ProfileActionsProps) {
     };
     window.addEventListener(DECISION_EVENT, onDecision);
     return () => window.removeEventListener(DECISION_EVENT, onDecision);
+  }, []);
+
+  useEffect(() => {
+    const onMove = (e: Event) => {
+      const { applicationId, stageId } = (e as CustomEvent<StageMoveAnnounced>).detail;
+      const now = latest.current;
+      if (applicationId !== now.applicationId || !now.can.message || !now.email) return;
+      const suggestedId = now.stages.find((s) => s.id === stageId)?.suggestedTemplateId;
+      // A retired template is not in the list, so nothing is offered for it.
+      const template = suggestedId ? now.templates.find((t) => t.id === suggestedId) : undefined;
+      if (template) setSuggest(template);
+    };
+    window.addEventListener(STAGE_MOVE_EVENT, onMove);
+    return () => window.removeEventListener(STAGE_MOVE_EVENT, onMove);
   }, []);
 
   const [showAll, setShowAll] = useShowAllSections();
@@ -239,6 +255,29 @@ export function ProfileActions(p: ProfileActionsProps) {
           initialTemplateId={startWith?.templateId ?? null}
           initialKind={startWith?.kind ?? "update"}
         />
+      ) : null}
+      {p.can.message && p.email ? (
+        <Dialog open={suggest !== null} onClose={() => setSuggest(null)} title={suggest ? `Send ${suggest.name}?` : ""} testId="stage-suggestion">
+          <p className="text-base">
+            This stage suggests the {suggest?.name} message for {p.candidate.firstName}. It opens filled in for you to edit; nothing is sent until you press Send.
+          </p>
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" className={`${textButton} min-h-11`} onClick={() => setSuggest(null)}>
+              Not now
+            </button>
+            <button
+              type="button"
+              className={`${primaryButton} min-h-11`}
+              onClick={() => {
+                setStartWith(suggest ? { templateId: suggest.id, kind: suggest.kind } : null);
+                setSuggest(null);
+                setMessage(true);
+              }}
+            >
+              {suggest ? `Open ${suggest.name}` : "Open"}
+            </button>
+          </div>
+        </Dialog>
       ) : null}
       {p.can.message && p.email ? (
         <Dialog open={prompt !== null} onClose={() => setPrompt(null)} title="Send a decision message?" testId="decision-prompt">

@@ -65,6 +65,17 @@ export function announceDecision(applicationId: string, outcome: DecidedOutcome)
   window.dispatchEvent(new CustomEvent<DecisionAnnounced>(DECISION_EVENT, { detail: { applicationId, outcome } }));
 }
 
+export const STAGE_MOVE_EVENT = "hiring:stage-moved";
+export type StageMoveAnnounced = { applicationId: string; stageId: string };
+
+/**
+ * Story 9.6 (E09-REQ-24): tells the profile that this application was just moved to a stage, so it can offer that
+ * stage's suggested message. Only an offer: nothing is sent because of a move (E09-REQ-25).
+ */
+export function announceStageMove(applicationId: string, stageId: string) {
+  window.dispatchEvent(new CustomEvent<StageMoveAnnounced>(STAGE_MOVE_EVENT, { detail: { applicationId, stageId } }));
+}
+
 /** E05-REQ-43: why a Failed or stuck decision message offers no Try again. */
 const RETRY_BLOCKED_TEXT: Record<NonNullable<MessageItem["retryBlocked"]>, string> = {
   told: "Not sent again: this candidate was already told.",
