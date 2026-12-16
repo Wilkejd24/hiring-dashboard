@@ -1,58 +1,42 @@
 /**
- * Loading skeletons (EXPERIENCE.md: State patterns), shown by the staff `loading.tsx` files while a page reads its
- * data. The header and navigation stay put, so a click answers at once. Same tokens as the search skeleton.
+ * Loading skeletons (EXPERIENCE.md: State patterns), shown while a staff page reads its data. The header stays put,
+ * so a click answers at once. Plain blocks in `--surface-sunken` (DESIGN.md Part 2 "Tokens"); no other styling.
  */
 
-function Bar({ className }: { className: string }) {
-  return <div className={`animate-pulse rounded bg-alabaster ${className}`} />;
+function Block({ className }: { className: string }) {
+  return <div className={`animate-pulse rounded bg-surface-sunken ${className}`} />;
 }
 
-function Line({ className }: { className: string }) {
-  return <div className={`animate-pulse rounded bg-porcelain ${className}`} />;
-}
-
-/** A page title over a card of rows: Needs you, Roles, a role, Settings and the other list pages. */
+/** A page title over a few rows: Needs you, Roles, a role and its sub-pages. */
 export function ListPageSkeleton({ label = "Loading" }: { label?: string }) {
   return (
     <section className="flex flex-col gap-4" aria-busy="true" aria-label={label} data-testid="page-loading">
-      <Bar className="h-9 w-64 rounded-md" />
-      <div className="flex flex-col gap-4 rounded-lg border border-alabaster bg-white p-5">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <div key={i} className="flex flex-col gap-2">
-            <Bar className="h-5 w-48" />
-            <Line className="h-4 w-full" />
-          </div>
-        ))}
-      </div>
+      <Block className="h-9 w-64" />
+      {[0, 1, 2, 3, 4].map((i) => (
+        <div key={i} className="flex flex-col gap-2">
+          <Block className="h-5 w-48" />
+          <Block className="h-4 w-full" />
+        </div>
+      ))}
     </section>
   );
 }
 
-/** The candidate profile: name and stage, the tab bar, then two columns of cards. */
+/** The candidate profile: name, stage, the tab bar, then a few blocks. */
 export function ProfileSkeleton() {
   return (
     <section className="flex flex-col gap-4" aria-busy="true" aria-label="Loading candidate" data-testid="page-loading">
-      <Line className="h-4 w-40" />
-      <Bar className="h-9 w-72 rounded-md" />
-      <Line className="h-4 w-56" />
-      <div className="flex gap-2 border-b border-alabaster pb-2">
-        {[0, 1, 2].map((i) => (
-          <Bar key={i} className="h-7 w-24 rounded-md" />
-        ))}
-      </div>
-      <div className="grid gap-4 min-[760px]:grid-cols-2">
-        {[0, 1].map((col) => (
-          <div key={col} className="flex flex-col gap-4">
-            {[0, 1].map((card) => (
-              <div key={card} className="flex flex-col gap-2 rounded-lg border border-alabaster bg-white p-5">
-                <Bar className="h-5 w-32" />
-                <Line className="h-4 w-full" />
-                <Line className="h-4 w-5/6" />
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
+      <Block className="h-4 w-40" />
+      <Block className="h-9 w-72" />
+      <Block className="h-4 w-56" />
+      <Block className="h-8 w-80" />
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="flex flex-col gap-2">
+          <Block className="h-5 w-32" />
+          <Block className="h-4 w-full" />
+          <Block className="h-4 w-5/6" />
+        </div>
+      ))}
     </section>
   );
 }
