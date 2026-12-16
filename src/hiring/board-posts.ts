@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, ne, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import { CHURCH } from "@/src/core/church";
@@ -199,7 +199,7 @@ export async function markPostedTx(tx: Tx, roleId: string, userId: string, input
   const [existing] = await tx
     .select({ id: schema.jobBoardPost.id })
     .from(schema.jobBoardPost)
-    .where(and(eq(schema.jobBoardPost.roleId, roleId), eq(schema.jobBoardPost.boardKey, input.boardKey)));
+    .where(and(eq(schema.jobBoardPost.roleId, roleId), eq(schema.jobBoardPost.boardKey, input.boardKey), isNull(schema.jobBoardPost.takenDownOn)));
   if (existing) throw new HiringInputError("already_marked", "This job is already marked as posted on this board.");
   const [post] = await tx
     .insert(schema.jobBoardPost)
@@ -260,6 +260,13 @@ export async function undoPostTx(tx: Tx, postId: string, expect?: "posted" | "ta
   if (!before) return null;
   if (expect && (expect === "taken_down") !== Boolean(before.takenDownOn)) throw new HiringInputError("changed", "This post changed. Reload the page and try again.");
   if (before.takenDownOn) {
+    if (before.boardKey !== OTHER_BOARD) {
+      const [live] = await tx
+        .select({ id: schema.jobBoardPost.id })
+        .from(schema.jobBoardPost)
+        .where(and(eq(schema.jobBoardPost.roleId, before.roleId), eq(schema.jobBoardPost.boardKey, before.boardKey), isNull(schema.jobBoardPost.takenDownOn), ne(schema.jobBoardPost.id, postId)));
+      if (live) throw new HiringInputError("already_marked", "This job is already marked as posted on this board again. Undo that post first.");
+    }
     const [post] = await tx
       .update(schema.jobBoardPost)
       .set({ takenDownOn: null, updatedAt: new Date() })
