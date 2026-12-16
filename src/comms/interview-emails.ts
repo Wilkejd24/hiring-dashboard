@@ -30,7 +30,7 @@ export function interviewSummary(f: Pick<InterviewFacts, "title" | "candidateNam
 export function placeLine(f: Pick<InterviewFacts, "placeKind" | "place" | "meetUrl">): string {
   switch (f.placeKind) {
     case "meet":
-      return f.meetUrl ? `Google Meet: ${f.meetUrl}` : "Google Meet (the link is in your calendar invite)";
+      return f.meetUrl ? `Google Meet: ${f.meetUrl}` : "Google Meet (the link is in your calendar invite, or we'll email it to you)";
     case "phone":
       return `Phone: ${f.place ?? ""}`.trim();
     case "video":
@@ -89,6 +89,46 @@ export function candidateInterviewEmail(i: CandidateEmailInput): { subject: stri
   if (i.base) lines.push("", `Your page: ${i.base}/my`);
   lines.push("", "Reply to this email if you have a question or can't make it.");
   return { subject: "Your interview is booked", body: lines.join("\n") };
+}
+
+export type OfferEmailInput = {
+  firstName: string;
+  roleTitle: string;
+  title: string;
+  lengthMinutes: number;
+  placeKind: InterviewFacts["placeKind"];
+  place: string | null;
+  note: string | null;
+  schedulerFirstName: string;
+  /** `open`: any of the hiring manager's open times; `slots`: these starts only. */
+  offerMode: "open" | "slots";
+  windowDays: number;
+  slots: Date[];
+  /** The personal link to `/my/open/<token>`. */
+  url: string;
+};
+
+/** E14-REQ-41: "Pick a time for your interview": the offered times (church time) and the personal link. */
+export function offerInterviewEmail(i: OfferEmailInput): { subject: string; body: string } {
+  const lines = [`Hello ${i.firstName},`, "", `We'd like to set up your interview for ${i.roleTitle} (${i.lengthMinutes} minutes). Please pick a time that works for you.`, ""];
+  if (i.offerMode === "slots") {
+    lines.push("The times we can offer (Central Time):");
+    for (const s of i.slots) lines.push(`- ${formatChurchWhen(s)}`);
+  } else {
+    lines.push(`You'll see every open time over the next ${i.windowDays} days, in your own time zone and in Central Time.`);
+  }
+  lines.push("", `Where: ${placeLine({ placeKind: i.placeKind, place: i.place, meetUrl: null })}`);
+  if (i.note) lines.push("", `A note from ${i.schedulerFirstName}:`, i.note);
+  lines.push("", "Pick your time here:", "", i.url, "", "This link is personal. Don't forward it.", "", "If none of the times work, say so on that page and we'll send new ones.");
+  return { subject: "Pick a time for your interview", body: lines.join("\n") };
+}
+
+/** E14-REQ-46: the candidate's offered times are withdrawn. No calendar file, no link. */
+export function withdrawnInterviewEmail(i: { firstName: string; roleTitle: string; note: string | null }): { subject: string; body: string } {
+  const lines = [`Hello ${i.firstName},`, "", `We've withdrawn the interview times we offered for ${i.roleTitle}. You don't need to do anything.`];
+  if (i.note) lines.push("", "A note from us:", i.note);
+  lines.push("", "Reply to this email if you have a question.");
+  return { subject: "Your interview times are withdrawn", body: lines.join("\n") };
 }
 
 export type StaffEmailInput = InterviewFacts & {

@@ -498,7 +498,10 @@ export default async function CandidateProfilePage({
             <div className="flex flex-col gap-4 min-[1100px]:col-start-1 min-[1100px]:row-span-2 min-[1100px]:row-start-1 min-[1280px]:row-span-1">
               <OverviewDocument documents={documents} applicantName={app.person.name} />
               <AnswersCard formAnswers={app.formAnswers} steps={app.steps} testId="overview-answers" />
-              <InterviewsCard view={interviews} />
+              <InterviewsCard
+                view={interviews}
+                offerActions={sends && !app.archived ? { applicationId: app.id, candidateName: app.person.name, hasEmail: Boolean(app.person.email), stageName: stageText } : null}
+              />
               <NotesCard
                 currentUserId={staff.userId}
                 notes={app.notes}

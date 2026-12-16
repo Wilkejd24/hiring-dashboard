@@ -5,7 +5,9 @@ import { listApplicationsByRoleTx, type ApplicationListItem } from "@/src/hiring
 import { votesByApplicationTx } from "@/src/hiring/committee";
 import type { CurrentVotes } from "@/src/hiring/model";
 import { needsYouFactsTx, needsYouReasons, notesToWriteTx, jobPostsNeedsYouTx, onboardingNeedsYouTx, type JobPostReminder, type NeedsYouReason, type NoteToWrite, type OnboardingNeedsYou } from "@/src/hiring/needs-you";
-import { churchDate } from "@/src/core/church-date";
+import { churchDate, CHURCH_TIME_ZONE } from "@/src/core/church-date";
+import { withinBusinessDays } from "@/src/comms/business-days";
+import { offerFactsTx, PICK_BUSINESS_DAYS } from "@/src/hiring/interview-offers";
 import { listRolesTx } from "@/src/hiring/roles";
 import type { Tx } from "@/src/platform/db";
 import { can } from "@/src/identity/permissions";
@@ -34,6 +36,7 @@ export async function needsYouReasonsTx(
   const facts = await needsYouFactsTx(tx, roleId, applications.map((a) => a.id));
   const toTell = new Set((await needsDecisionTx(tx, roleId, now)).map((r) => r.applicationId));
   const bounced = await bouncedApplicationsTx(tx, applications.map((a) => a.id));
+  const offers = await offerFactsTx(tx, applications.map((a) => a.id));
   const result = new Map<string, NeedsYouReason[]>();
   for (const a of applications) {
     const f = facts.get(a.id);
@@ -46,6 +49,12 @@ export async function needsYouReasonsTx(
       votes: votes.get(a.id),
       notTold: toTell.has(a.id),
       bounced: bounced.has(a.id),
+      // E14-REQ-45: offered times nobody picked within 2 business days; times that don't work.
+      timeNotPicked: (() => {
+        const since = offers.get(a.id)?.unpickedSince;
+        return since ? !withinBusinessDays(since, now, PICK_BUSINESS_DAYS, CHURCH_TIME_ZONE) : false;
+      })(),
+      timesDontWork: offers.get(a.id)?.noneWork ?? false,
     });
     if (reasons.length > 0) result.set(a.id, reasons);
   }

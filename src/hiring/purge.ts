@@ -73,6 +73,7 @@ export const PURGE_HANDLED_TABLES: readonly string[] = [
   getTableName(schema.newHireDetails),
   // Epic 14: rows keyed by the interview, deleted before `interview`.
   getTableName(schema.interviewInterviewer),
+  getTableName(schema.interviewSlot),
   getTableName(schema.application),
   getTableName(documentText),
   getTableName(document),
@@ -198,6 +199,11 @@ export async function deleteApplicationDataTx(
 
   // Epic 14: the Google events still to come are read before their rows go; interviewers before interviews.
   const googleEventIds = await futureGoogleEventIdsTx(tx, [applicationId], new Date());
+  result.rows[getTableName(schema.interviewSlot)] = await deleteWhere(
+    tx,
+    schema.interviewSlot,
+    inArray(schema.interviewSlot.interviewId, tx.select({ id: schema.interview.id }).from(schema.interview).where(eq(schema.interview.applicationId, applicationId))),
+  );
   result.rows[getTableName(schema.interviewInterviewer)] = await deleteWhere(
     tx,
     schema.interviewInterviewer,

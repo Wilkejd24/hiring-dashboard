@@ -51,7 +51,7 @@ export const LINK_AGAIN_CONFIRMATION = "If that email has an application with us
 export const LINK_AGAIN_INVALID_EMAIL = "Enter the email address you applied with.";
 
 /** Why an issued link was sent (`applicant_link.issued` details.reason). */
-export type LinkIssueReason = "link_again" | "acknowledgment" | "repeat_application" | "step_sent" | "welcome" | "welcome_reminder";
+export type LinkIssueReason = "link_again" | "acknowledgment" | "repeat_application" | "step_sent" | "welcome" | "welcome_reminder" | "interview" | "interview_copy";
 
 /**
  * Which email carries a new link: the plain link email (default), a step
@@ -59,7 +59,14 @@ export type LinkIssueReason = "link_again" | "acknowledgment" | "repeat_applicat
  * `acknowledgment`). `actor` is who `applicant_link.issued` names: the public
  * for link again and applications, the system for staff sends.
  */
-export type LinkEmail = { kind: "applicant_link" | "step_sent" | "acknowledgment" | "welcome" | "welcome_reminder"; subject: string; body: (url: string) => string; actor: "public" | "system" };
+export type LinkEmail = {
+  kind: "applicant_link" | "step_sent" | "acknowledgment" | "welcome" | "welcome_reminder" | "interview";
+  subject: string;
+  body: (url: string) => string;
+  actor: "public" | "system";
+  /** Epic 14: Reply-To for this send (the scheduler's address on an interview offer), in place of EMAIL_REPLY_TO. */
+  replyTo?: string | null;
+};
 
 /** The app's public URL (`BETTER_AUTH_URL`, no trailing slash), or null when unset or not a URL. */
 function linkBaseUrl(): string | null {
@@ -128,6 +135,7 @@ export async function emailLinkTx(
     subject: email?.subject ?? LINK_EMAIL_SUBJECT,
     body: email ? email.body(url) : linkEmailBody(target.roleTitle, url),
     redact: [issued.token],
+    ...(email?.replyTo !== undefined ? { replyTo: email.replyTo } : {}),
   });
   if (!queued) {
     await dropLinkTx(tx, issued.linkId);
@@ -163,7 +171,7 @@ export function sendAfterResponse(queued: (QueuedSystemMessage | null)[]): void 
  * floods cannot grow the permanent audit log without bound. A request with no
  * address is always recorded.
  */
-async function recordCappedRefusal(
+export async function recordCappedRefusal(
   ip: string | null,
   event: { action: string; recordType: string; recordId: string | null; details: Record<string, unknown> },
   now: Date,

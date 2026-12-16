@@ -10,6 +10,7 @@ import { WelcomeTaskList } from "./welcome-tasks/task-list";
 import { ClearDrafts } from "./clear-drafts";
 import { QuestionnaireForm } from "./questionnaire-form";
 import { AssessmentsStepForm, VideoForm } from "./step-forms";
+import { PickTime } from "./pick-time";
 
 /** E04-UJ-2: how each step reads for the applicant. */
 const STATE_LABELS = { waiting: "Waiting for the church", to_do: "To do", sent: "Sent" } as const;
@@ -71,6 +72,8 @@ export default async function MyPage() {
           This application is closed.
         </p>
       ) : null}
+
+      {view.closed ? null : <PickTime />}
 
       {view.steps.length > 0 ? (
         <section className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card" aria-labelledby="steps-title" data-testid="applicant-steps">

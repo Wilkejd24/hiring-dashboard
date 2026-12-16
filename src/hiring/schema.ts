@@ -1078,6 +1078,18 @@ export const interview = pgTable(
     googleChangeAt: utc("google_change_at"),
     googleChangeDismissedAt: utc("google_change_dismissed_at"),
     googleCheckedAt: utc("google_checked_at"),
+    /**
+     * Story 14.5: an offered interview. `offerMode` `open` shows every free time from the calendar over
+     * `windowDays`; `slots` shows only the hand-picked `interview_slot` rows. `noneWork*`: the candidate
+     * said no time works. `fallback*`: a pick was booked by `.ics` because Google failed.
+     */
+    offerMode: text("offer_mode").$type<"open" | "slots">(),
+    windowDays: integer("window_days"),
+    offeredAt: utc("offered_at"),
+    noneWorkAt: utc("none_work_at"),
+    noneWorkNote: text("none_work_note"),
+    fallbackAt: utc("fallback_at"),
+    fallbackDismissedAt: utc("fallback_dismissed_at"),
     createdAt: utc("created_at").notNull().defaultNow(),
     updatedAt: utc("updated_at").notNull().defaultNow(),
   },
@@ -1100,7 +1112,30 @@ export const interview = pgTable(
     check("interview_cancel_note_length", sql`${t.cancelNote} is null or char_length(${t.cancelNote}) <= 1000`),
     check("interview_cancelled_at", sql`(${t.status} = 'cancelled') = (${t.cancelledAt} is not null)`),
     check("interview_google_change_known", sql`${t.googleChange} is null or ${t.googleChange} in ('moved', 'cancelled')`),
+    check("interview_offered_at", sql`${t.status} <> 'offered' or ${t.offeredAt} is not null`),
+    check("interview_offer_mode_known", sql`${t.offerMode} is null or ${t.offerMode} in ('open', 'slots')`),
+    check("interview_offered_mode", sql`${t.status} <> 'offered' or ${t.offerMode} is not null`),
+    check("interview_window_days_range", sql`${t.windowDays} is null or ${t.windowDays} between 1 and 60`),
+    check("interview_none_work_note_length", sql`${t.noneWorkNote} is null or char_length(${t.noneWorkNote}) <= 500`),
+    check("interview_none_work_note_at", sql`${t.noneWorkNote} is null or ${t.noneWorkAt} is not null`),
   ],
+);
+
+/**
+ * Story 14.5: a time the hiring manager hand-picked for an offered interview ("Only these times").
+ * Nothing is held on any calendar (D14-6). Applicant data: purged and exported with the application.
+ */
+export const interviewSlot = pgTable(
+  "interview_slot",
+  {
+    id: uuid("id").primaryKey(),
+    interviewId: uuid("interview_id")
+      .notNull()
+      .references(() => interview.id),
+    startsAt: utc("starts_at").notNull(),
+    createdAt: utc("created_at").notNull().defaultNow(),
+  },
+  (t) => [unique("interview_slot_time_unique").on(t.interviewId, t.startsAt)],
 );
 
 /** The staff who interview (E14-REQ-11): app users only, no outside guests. */
