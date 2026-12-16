@@ -603,6 +603,9 @@ export const onboarding = pgTable(
     bring: text("bring"),
     schedule: jsonb("schedule").$type<{ time: string; title: string }[]>().notNull().default(sql`'[]'::jsonb`),
     welcomeSentAt: utc("welcome_sent_at"),
+    /** Story 8.7 (AD-E8-6): each reminder to the new hire goes out at most once; the claim is this column. */
+    reminder7SentAt: utc("reminder_7_sent_at"),
+    reminder2SentAt: utc("reminder_2_sent_at"),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => user.id),

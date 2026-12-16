@@ -203,6 +203,14 @@ test("Start onboarding from the starter template, skip a task with a reason, fin
   await expect(section.getByTestId("onboarding-task")).toHaveCount(7);
   await expect(section.getByTestId("onboarding-readout")).toHaveText("0 of 7 done · Not ready");
 
+  // Story 8.7 (E08-REQ-47, 48): the home page lists this onboarding, with its tasks due this week and the start date.
+  await hm.goto("/");
+  const homeRow = hm.getByTestId("needs-you-onboarding-row").filter({ hasText: "Ned Newstaff" });
+  await expect(homeRow).toContainText("starts");
+  await expect(homeRow.getByTestId("needs-you-onboarding-due")).toContainText(/tasks? due this week/);
+  await homeRow.getByRole("link", { name: "Open onboarding" }).click();
+  await expect(hm.getByTestId("onboarding-section")).toBeVisible();
+
   // E08-REQ-25: skip one with a reason; it stays on the list as Skipped.
   const first = section.getByTestId("onboarding-task").filter({ hasText: "Send the welcome" });
   await first.getByRole("button", { name: "Skip…" }).click();

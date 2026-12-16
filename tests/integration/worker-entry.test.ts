@@ -111,6 +111,13 @@ describe("story 2.5: the cron handler starts the text sweep through the app's ow
     expect(jobsForCron(TICK_CRON, Date.UTC(2026, 11, 15, 12, 45)).map((j) => j.name)).toEqual(["message_release", "text_sweep"]);
     expect(jobsForCron(TICK_CRON, Date.UTC(2026, 11, 15, 12, 46)).map((j) => j.name)).toEqual(["message_release"]);
     expect(jobsForCron("*/15 * * * *").map((j) => j.name)).toEqual(["text_sweep"]);
+    // Story 8.7: the onboarding reminders ride the tick that falls at 08:07 church time (14:07 UTC in winter, 13:07 in summer).
+    expect(jobsForCron(TICK_CRON, Date.UTC(2026, 11, 15, 14, 7)).map((j) => j.name)).toEqual(["message_release", "onboarding_reminders"]);
+    expect(jobsForCron(TICK_CRON, Date.UTC(2026, 11, 15, 14, 12)).map((j) => j.name)).toContain("onboarding_reminders");
+    expect(jobsForCron(TICK_CRON, Date.UTC(2026, 11, 15, 14, 13)).map((j) => j.name)).toEqual(["message_release"]);
+    expect(jobsForCron(TICK_CRON, Date.UTC(2026, 11, 15, 13, 7)).map((j) => j.name)).toEqual(["message_release"]);
+    expect(jobsForCron(TICK_CRON, Date.UTC(2026, 6, 15, 13, 7)).map((j) => j.name)).toEqual(["message_release", "onboarding_reminders"]);
+    expect(jobsForCron(TICK_CRON, Date.UTC(2026, 6, 15, 14, 7)).map((j) => j.name)).toEqual(["message_release"]);
   });
 
   it("without the secret it calls nothing and never throws", async () => {

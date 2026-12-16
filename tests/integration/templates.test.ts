@@ -120,6 +120,7 @@ describe("templates", () => {
       ["Position filled", false],
       ["Welcome aboard", false],
       ["Welcome", false],
+      ["Welcome reminder", false],
       ["Next step", true],
     ]);
     // Retiring again changes nothing and records nothing.
