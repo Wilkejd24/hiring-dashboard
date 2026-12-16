@@ -1,9 +1,31 @@
+import type { Metadata } from "next";
 import { listJobs } from "@/src/access/public";
+import { appOrigin } from "./og/origin";
 import { JobBoard } from "./job-board";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Careers · Christ Community Church" };
+const SITE = "Christ Community Church";
+const LIST_DESCRIPTION = "Open positions at Christ Community Church.";
+
+/** E12-REQ-07: the page title and the link card (Open Graph, Twitter). The share image is `./opengraph-image`. */
+export async function generateMetadata(): Promise<Metadata> {
+  const title = `Careers · ${SITE}`;
+  return {
+    metadataBase: new URL(await appOrigin()),
+    title,
+    description: LIST_DESCRIPTION,
+    openGraph: {
+      title,
+      description: LIST_DESCRIPTION,
+      type: "website",
+      siteName: SITE,
+      url: "/jobs",
+      images: [{ url: "/jobs/opengraph-image", width: 1200, height: 630, alt: "Open positions at Christ Community Church" }],
+    },
+    twitter: { card: "summary_large_image", title, description: LIST_DESCRIPTION, images: ["/jobs/opengraph-image"] },
+  };
+}
 
 /**
  * E11-REQ-06: the careers page. The hero is static; the "Open positions" card

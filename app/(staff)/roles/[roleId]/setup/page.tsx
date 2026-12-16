@@ -15,7 +15,7 @@ import { OnlineApplicationsForm } from "./online-applications-form";
 import { RoleDetailsForm } from "./role-details-form";
 import { ReviewStep, type StepSummary } from "./review-step";
 import { SETUP_STEPS, stepFromParam } from "./setup-model";
-import { StepFrame, StepList } from "./setup-steps";
+import { PreviewListing, StepFrame, StepList } from "./setup-steps";
 import { StageEditor } from "./stage-editor";
 import { StepsEditor } from "./steps-editor";
 import { getRoleHold } from "@/src/access/records";
@@ -136,9 +136,12 @@ export default async function RoleSetupPage({
       <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-4 min-[1100px]:grid-cols-[16rem_minmax(0,1fr)] min-[1100px]:items-start">
         <StepList roleId={role.id} current={step} done={done} />
         <div className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card max-[759px]:p-4" data-testid="setup-step" data-step={step}>
-          <h4 className="mb-3 outline-none" tabIndex={-1}>
-            {current.name}
-          </h4>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <h4 className="outline-none" tabIndex={-1}>
+              {current.name}
+            </h4>
+            {step === 2 || step === 5 ? <PreviewListing roleId={role.id} /> : null}
+          </div>
           <StepFrame roleId={role.id} step={step} draft={draft} editable={editable}>
             {step === 1 ? (
               editable ? (

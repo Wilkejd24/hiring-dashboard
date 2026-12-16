@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check } from "@/app/ui/icons";
+import { Check, ExternalLink } from "@/app/ui/icons";
 import { button } from "@/app/ui/styles";
 import { announceSaved, primaryButton, textButton } from "../../ui";
 import { SETUP_STEPS, stepHref } from "./setup-model";
@@ -197,5 +197,44 @@ export function StepFrame({
         </div>
       )}
     </FrameContext.Provider>
+  );
+}
+
+const DIRTY_EVENT = "setup-form-dirty";
+
+/** E12-REQ-05: a form in the step tells the "Preview listing" link whether it has unsaved changes. */
+export function useReportDirty(dirty: boolean) {
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent(DIRTY_EVENT, { detail: dirty }));
+    return () => {
+      window.dispatchEvent(new CustomEvent(DIRTY_EVENT, { detail: false }));
+    };
+  }, [dirty]);
+}
+
+/**
+ * E12-REQ-05: "Preview listing", at the top right of the Application and Review
+ * and open steps. Opens the staff preview in a new tab. While the Application
+ * form has unsaved changes, a muted line says the preview shows the saved ones.
+ */
+export function PreviewListing({ roleId }: { roleId: string }) {
+  const [dirty, setDirty] = useState(false);
+  useEffect(() => {
+    const onDirty = (event: Event) => setDirty(Boolean((event as CustomEvent<boolean>).detail));
+    window.addEventListener(DIRTY_EVENT, onDirty);
+    return () => window.removeEventListener(DIRTY_EVENT, onDirty);
+  }, []);
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="preview-listing">
+      {dirty ? (
+        <span className="text-[13px] text-text-muted" data-testid="preview-saved-note">
+          Preview shows your last saved changes.
+        </span>
+      ) : null}
+      <a href={`/roles/${roleId}/preview`} target="_blank" rel="noopener" className={button({ variant: "secondary" })}>
+        <ExternalLink size={16} />
+        Preview listing<span className="sr-only"> (opens in a new tab)</span>
+      </a>
+    </div>
   );
 }
