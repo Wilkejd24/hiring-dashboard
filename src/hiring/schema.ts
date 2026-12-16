@@ -33,7 +33,7 @@ import {
 } from "./model";
 import type { AssessmentFields, AssessmentKey, AssessmentSource } from "./assessments";
 import { assigneeKinds, hireTaskKinds, type AssigneeKind, type HireTaskKind } from "./onboarding-template-model";
-import type { SchedulingWorkingHours } from "./scheduling-settings";
+import type { InterviewTypeSetting, SchedulingWorkingHours } from "./scheduling-settings";
 import type { SetupDefinition, StepKind } from "./setup-definition";
 
 // The Hiring module's tables (arch-epic, story 2.1). IDs are UUID v7 generated
@@ -165,6 +165,17 @@ export const application = pgTable(
     /** Story 9.1 (E09-REQ-02): when and by which staff user the profile was first opened; null until then. Set once. */
     firstOpenedAt: utc("first_opened_at"),
     firstOpenedBy: uuid("first_opened_by").references(() => user.id),
+    /**
+     * Story 15.1: the mailing address the applicant gave on the application form (US; all null for a candidate
+     * staff added or imported). Applicant data: purged with the application; never in history, audit, logs or search.
+     */
+    /** Story 15.1: the phone given on this application (the person's own phone is never changed by the public form). */
+    contactPhone: text("contact_phone"),
+    addressLine1: text("address_line1"),
+    addressLine2: text("address_line2"),
+    addressCity: text("address_city"),
+    addressState: text("address_state"),
+    addressPostalCode: text("address_postal_code"),
     createdBy: uuid("created_by").references(() => user.id),
     createdAt: utc("created_at").notNull().defaultNow(),
     updatedAt: utc("updated_at").notNull().defaultNow(),
@@ -1027,6 +1038,8 @@ export const schedulingSettings = pgTable(
     minNoticeHours: integer("min_notice_hours").notNull().default(24),
     lookaheadDays: integer("lookahead_days").notNull().default(14),
     slotStepMinutes: integer("slot_step_minutes").notNull().default(30),
+    /** Story 14.2: the interview types (name, length, where). Null reads as the three starter types. */
+    interviewTypes: jsonb("interview_types").$type<InterviewTypeSetting[]>(),
     updatedBy: uuid("updated_by").references(() => user.id),
     updatedAt: utc("updated_at").notNull().defaultNow(),
   },
@@ -1055,7 +1068,9 @@ export const interview = pgTable(
       .notNull()
       .references(() => application.id),
     title: text("title").notNull(),
-    status: text("status").$type<"scheduled" | "offered" | "cancelled">().notNull(),
+    /** The interview type's name when it was booked (a snapshot: later edits to the type list don't change it). Null for none. */
+    typeName: text("type_name"),
+    status: text("status").$type<"scheduled" | "offered" | "requested" | "cancelled">().notNull(),
     startsAt: utc("starts_at"),
     lengthMinutes: integer("length_minutes").notNull(),
     placeKind: text("place_kind").$type<"meet" | "in_person" | "phone" | "video">().notNull(),
@@ -1078,6 +1093,21 @@ export const interview = pgTable(
     googleChangeAt: utc("google_change_at"),
     googleChangeDismissedAt: utc("google_change_dismissed_at"),
     googleCheckedAt: utc("google_checked_at"),
+    /**
+     * Story 14.5: an offered interview. `offerMode` `open` shows every free time from the calendar over
+     * `windowDays`; `slots` shows only the hand-picked `interview_slot` rows. `noneWork*`: the candidate
+     * said no time works. `fallback*`: a pick was booked by `.ics` because Google failed.
+     */
+    /** Story 14.5: `requested`: the candidate asked for `requestedStartsAt` and staff have not confirmed yet (nothing is booked). */
+    requestedStartsAt: utc("requested_starts_at"),
+    requestedAt: utc("requested_at"),
+    offerMode: text("offer_mode").$type<"open" | "slots">(),
+    windowDays: integer("window_days"),
+    offeredAt: utc("offered_at"),
+    noneWorkAt: utc("none_work_at"),
+    noneWorkNote: text("none_work_note"),
+    fallbackAt: utc("fallback_at"),
+    fallbackDismissedAt: utc("fallback_dismissed_at"),
     createdAt: utc("created_at").notNull().defaultNow(),
     updatedAt: utc("updated_at").notNull().defaultNow(),
   },
@@ -1086,7 +1116,9 @@ export const interview = pgTable(
     index("interview_scheduled_idx").on(t.startsAt).where(sql`${t.status} = 'scheduled'`),
     index("interview_scheduled_google_idx").on(t.startsAt).where(sql`${t.status} = 'scheduled' and ${t.via} = 'google'`),
     check("interview_title_length", sql`char_length(${t.title}) between 1 and 120`),
-    check("interview_status_known", sql`${t.status} in ('scheduled', 'offered', 'cancelled')`),
+    check("interview_type_name_length", sql`${t.typeName} is null or char_length(${t.typeName}) between 1 and 60`),
+    check("interview_status_known", sql`${t.status} in ('scheduled', 'offered', 'requested', 'cancelled')`),
+    check("interview_requested_fields", sql`${t.status} <> 'requested' or (${t.requestedStartsAt} is not null and ${t.requestedAt} is not null)`),
     check("interview_scheduled_starts", sql`${t.status} <> 'scheduled' or ${t.startsAt} is not null`),
     check("interview_length_range", sql`${t.lengthMinutes} between 1 and 1440`),
     check("interview_place_kind_known", sql`${t.placeKind} in ('meet', 'in_person', 'phone', 'video')`),
@@ -1100,7 +1132,30 @@ export const interview = pgTable(
     check("interview_cancel_note_length", sql`${t.cancelNote} is null or char_length(${t.cancelNote}) <= 1000`),
     check("interview_cancelled_at", sql`(${t.status} = 'cancelled') = (${t.cancelledAt} is not null)`),
     check("interview_google_change_known", sql`${t.googleChange} is null or ${t.googleChange} in ('moved', 'cancelled')`),
+    check("interview_offered_at", sql`${t.status} <> 'offered' or ${t.offeredAt} is not null`),
+    check("interview_offer_mode_known", sql`${t.offerMode} is null or ${t.offerMode} in ('open', 'slots')`),
+    check("interview_offered_mode", sql`${t.status} <> 'offered' or ${t.offerMode} is not null`),
+    check("interview_window_days_range", sql`${t.windowDays} is null or ${t.windowDays} between 1 and 60`),
+    check("interview_none_work_note_length", sql`${t.noneWorkNote} is null or char_length(${t.noneWorkNote}) <= 500`),
+    check("interview_none_work_note_at", sql`${t.noneWorkNote} is null or ${t.noneWorkAt} is not null`),
   ],
+);
+
+/**
+ * Story 14.5: a time the hiring manager hand-picked for an offered interview ("Only these times").
+ * Nothing is held on any calendar (D14-6). Applicant data: purged and exported with the application.
+ */
+export const interviewSlot = pgTable(
+  "interview_slot",
+  {
+    id: uuid("id").primaryKey(),
+    interviewId: uuid("interview_id")
+      .notNull()
+      .references(() => interview.id),
+    startsAt: utc("starts_at").notNull(),
+    createdAt: utc("created_at").notNull().defaultNow(),
+  },
+  (t) => [unique("interview_slot_time_unique").on(t.interviewId, t.startsAt)],
 );
 
 /** The staff who interview (E14-REQ-11): app users only, no outside guests. */

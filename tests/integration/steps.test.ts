@@ -1,7 +1,8 @@
+import { APPLY_CONTACT, splitName } from "./apply-contact";
 import { and, asc, eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { POST as applyRoute } from "@/app/(apply)/jobs/[roleId]/apply/route";
+import { POST as applyRoute } from "@/app/(apply)/jobs/[roleId]/apply/send/route";
 import { POST as stepRoute } from "@/app/(apply)/my/steps/[stepId]/route";
 import { getApplicantPage } from "@/src/access/applicant";
 import { getApplication } from "@/src/access/candidates";
@@ -84,12 +85,12 @@ function formQuestions(): FormQuestion[] {
 
 async function apply(roleId: string, extra: Record<string, string> = {}, who = SAM, ip = "203.0.113.7") {
   const form = new FormData();
-  for (const [k, v] of Object.entries({ name: who.name, email: who.email, ...extra })) form.set(k, v);
+  for (const [k, v] of Object.entries({ ...APPLY_CONTACT, ...splitName(who.name), email: who.email, ...extra })) form.set(k, v);
   form.set("resume", new File([PDF as Uint8Array<ArrayBuffer>], "resume.pdf"));
   const encoded = new Request("http://x/", { method: "POST", body: form });
   const body = new Uint8Array(await encoded.arrayBuffer());
   const response = await applyRoute(
-    new Request(`${TEST_BASE_URL}/jobs/${roleId}/apply`, {
+    new Request(`${TEST_BASE_URL}/jobs/${roleId}/apply/send`, {
       method: "POST",
       headers: {
         host: "localhost:3000",
@@ -340,11 +341,13 @@ describe("story 4.3: role steps and the questionnaire", () => {
       [q.id, "questionnaire", "sent", null],
     ]);
     await runTasks();
-    // Story 4.5: no interim step email; the acknowledgment carries the link and marks the open steps.
+    // Story 4.5: no interim step email; the acknowledgment carries the link.
     const emails = await readEmails();
     expect(emails).toHaveLength(1);
     expect(emails[0]).toMatchObject({ to: SAM.email, subject: "We received your application for Youth Pastor" });
-    expect(emails[0].text).toContain("- Ministry questionnaire (questionnaire) — ready now\n- Intro video — ready now\n- Assessments — we'll email you when it's time");
+    // Hiring manager, 2026-12-16: no steps in the email; only that something is ready to do.
+    expect(emails[0].text).toContain("There is something for you to do on your application page.");
+    expect(emails[0].text).not.toContain("Ministry questionnaire");
     const token = await lastToken();
     const stored = await getDb().select().from(message).where(eq(message.applicationId, applicationId));
     expect(stored).toHaveLength(1);

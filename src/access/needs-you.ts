@@ -4,8 +4,10 @@ import { needsDecisionTx } from "@/src/comms/decisions";
 import { listApplicationsByRoleTx, type ApplicationListItem } from "@/src/hiring/candidates";
 import { votesByApplicationTx } from "@/src/hiring/committee";
 import type { CurrentVotes } from "@/src/hiring/model";
-import { needsYouFactsTx, needsYouReasons, notesToWriteTx, jobPostsNeedsYouTx, onboardingNeedsYouTx, type JobPostReminder, type NeedsYouReason, type NoteToWrite, type OnboardingNeedsYou } from "@/src/hiring/needs-you";
-import { churchDate } from "@/src/core/church-date";
+import { needsYouFactsTx, needsYouReasons, notesToWriteTx, interviewsThisWeekTx, jobPostsNeedsYouTx, onboardingNeedsYouTx, type InterviewThisWeek, type JobPostReminder, type NeedsYouReason, type NoteToWrite, type OnboardingNeedsYou } from "@/src/hiring/needs-you";
+import { churchDate, CHURCH_TIME_ZONE } from "@/src/core/church-date";
+import { withinBusinessDays } from "@/src/comms/business-days";
+import { offerFactsTx, PICK_BUSINESS_DAYS } from "@/src/hiring/interview-offers";
 import { listRolesTx } from "@/src/hiring/roles";
 import type { Tx } from "@/src/platform/db";
 import { can } from "@/src/identity/permissions";
@@ -34,6 +36,7 @@ export async function needsYouReasonsTx(
   const facts = await needsYouFactsTx(tx, roleId, applications.map((a) => a.id));
   const toTell = new Set((await needsDecisionTx(tx, roleId, now)).map((r) => r.applicationId));
   const bounced = await bouncedApplicationsTx(tx, applications.map((a) => a.id));
+  const offers = await offerFactsTx(tx, applications.map((a) => a.id));
   const result = new Map<string, NeedsYouReason[]>();
   for (const a of applications) {
     const f = facts.get(a.id);
@@ -46,6 +49,13 @@ export async function needsYouReasonsTx(
       votes: votes.get(a.id),
       notTold: toTell.has(a.id),
       bounced: bounced.has(a.id),
+      // E14-REQ-45: offered times nobody picked within 2 business days; times that don't work.
+      timeNotPicked: (() => {
+        const since = offers.get(a.id)?.unpickedSince;
+        return since ? !withinBusinessDays(since, now, PICK_BUSINESS_DAYS, CHURCH_TIME_ZONE) : false;
+      })(),
+      timesDontWork: offers.get(a.id)?.noneWork ?? false,
+      timeRequested: offers.get(a.id)?.requested ?? false,
     });
     if (reasons.length > 0) result.set(a.id, reasons);
   }
@@ -153,10 +163,23 @@ export async function listNeedsYou(actor: Actor | null, now: Date = new Date()):
  * Story 7.18 (E07-REQ-92, 93): the applications the user still owes a note on.
  * Needs `candidate.view`; event `notes_to_write.listed` with the count only.
  */
-export async function listNotesToWrite(actor: Actor | null): Promise<NoteToWrite[]> {
+export async function listNotesToWrite(actor: Actor | null, now: Date = new Date()): Promise<NoteToWrite[]> {
   return withAccess(
     actor,
     { permission: "candidate.view", action: "notes_to_write.listed", record: { type: "role" }, details: (r) => ({ count: r.length }) },
-    (tx, a) => notesToWriteTx(tx, a.userId),
+    (tx, a) => notesToWriteTx(tx, a.userId, now),
+  );
+}
+
+/**
+ * Story 14.4 (E14-REQ-30): the interviews of the coming week. Needs `candidate.view`; a user with
+ * `candidate.manage` sees all, anyone else only the interviews they are on (INV-1). Event
+ * `interviews_this_week.listed` with the count only.
+ */
+export async function listInterviewsThisWeek(actor: Actor | null, now: Date = new Date()): Promise<InterviewThisWeek[]> {
+  return withAccess(
+    actor,
+    { permission: "candidate.view", action: "interviews_this_week.listed", record: { type: "role" }, details: (r) => ({ count: r.length }) },
+    (tx, a) => interviewsThisWeekTx(tx, a.userId, can(a.appRole, "candidate.manage"), now),
   );
 }

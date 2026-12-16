@@ -6,9 +6,11 @@ import { acceptsApplicationFileByName, acceptsResultFileByName, APPLICATION_FILE
 import { assessmentFileField, assessmentKeys } from "@/src/hiring/assessments";
 import { AssessmentFields, dropEmptyFiles } from "../../assessment-fields";
 import { readStoredSource } from "../source-capture";
-import { BODY_TOO_LARGE, filesTooLarge, INTAKE_CONFIRMATION, INTAKE_FIELDS, PRIVACY_NOTICE } from "@/src/hiring/intake-form";
+import { BODY_TOO_LARGE, filesTooLarge, INTAKE_CONFIRMATION, INTAKE_FIELDS, intakeFormSchema, PRIVACY_NOTICE } from "@/src/hiring/intake-form";
+import { FILE_UNREADABLE, SEND_FAILED, unreadableFileFields } from "@/src/hiring/form-files";
 import { answerField } from "@/src/hiring/answers";
 import { SHORT_ANSWER_MAX, type FormQuestion } from "@/src/hiring/setup-definition";
+import { US_STATES } from "@/src/core/us-states";
 
 type Fields = Record<string, string>;
 type Answer = { ok: true; message: string } | { ok: false; error: { code: string; message: string; fields?: Fields } };
@@ -17,6 +19,8 @@ const input = "block min-h-11 w-full rounded-(--radius) border border-border bg-
 const fileInput =
   "block min-h-11 w-full rounded-(--radius) border border-border-strong bg-surface px-2 py-2 text-base text-text file:mr-3 file:min-h-9 file:rounded-(--radius) file:border file:border-border-strong file:bg-surface-subtle file:px-3 file:text-sm file:font-semibold";
 const label = "mb-1 block text-sm font-semibold";
+const section = "rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card max-[759px]:p-4";
+const sectionTitle = "mb-4 block text-xl font-semibold";
 
 declare global {
   interface Window {
@@ -24,11 +28,20 @@ declare global {
   }
 }
 
+/** The text fields the browser checks before sending (the server checks them again). */
+const CONTACT_FIELDS = ["firstName", "lastName", "email", "phone", "addressLine1", "addressLine2", "addressCity", "addressState", "addressPostalCode"] as const;
+
 /** The id of each fixed field, for the error summary's links. */
 const FIELD_IDS: Record<string, string> = {
-  name: "apply-name",
+  firstName: "apply-first-name",
+  lastName: "apply-last-name",
   email: "apply-email",
   phone: "apply-phone",
+  addressLine1: "apply-address1",
+  addressLine2: "apply-address2",
+  addressCity: "apply-city",
+  addressState: "apply-state",
+  addressPostalCode: "apply-zip",
   resume: "apply-resume",
   coverLetter: "apply-cover",
 };
@@ -54,7 +67,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 /**
  * E04-REQ-05..07, 11, 12, 14: the application form. Posts one multipart
- * request to `/jobs/<id>/apply`; files are pre-checked by name and size so a
+ * request to `/jobs/<id>/apply/send`; files are pre-checked by name and size so a
  * large file is refused before it uploads. The honeypot field is hidden from
  * people and screen readers. Every accepted submission shows the same thanks.
  */
@@ -120,6 +133,9 @@ export function ApplyForm({
     if (startedAt.current) data.set(INTAKE_FIELDS.startedAt, String(startedAt.current));
     data.set(INTAKE_FIELDS.source, readStoredSource());
     const local: Fields = {};
+    // Story 15.1: the contact details, checked here with the server's own rules so every message shows at once.
+    const contact = intakeFormSchema.safeParse(Object.fromEntries(CONTACT_FIELDS.map((key) => [key, data.get(INTAKE_FIELDS[key]) ?? ""])));
+    if (!contact.success) for (const issue of contact.error.issues) local[String(issue.path[0])] ??= issue.message;
     for (const key of [INTAKE_FIELDS.resume, INTAKE_FIELDS.coverLetter]) {
       const file = data.get(key);
       if (!(file instanceof File) || file.size === 0) {
@@ -150,9 +166,23 @@ export function ApplyForm({
     }
     setPending(true);
     setFormError(null);
+    // Safari fails the whole send when a chosen file can't be read (an iCloud placeholder): find it first.
+    const unreadable = await unreadableFileFields(data);
+    if (unreadable.length > 0) {
+      setPending(false);
+      setFields(Object.fromEntries(unreadable.map((key) => [key, FILE_UNREADABLE])));
+      setFormError("Check the highlighted fields.");
+      return;
+    }
     try {
-      const response = await fetch(`/jobs/${roleId}/apply`, { method: "POST", body: data });
+      const response = await fetch(`/jobs/${roleId}/apply/send`, { method: "POST", body: data });
       const answer = (await response.json().catch(() => null)) as Answer | null;
+      if (!answer && response.status !== 200) {
+        // Not our JSON (an old cached page posting to a moved address, or a proxy's error page): reloading fixes the first.
+        setFormError("We couldn't send your application. Reload the page and try again; what you typed may need to be filled in again.");
+        window.turnstile?.reset();
+        return;
+      }
       if (answer?.ok) {
         setDone(true);
         return;
@@ -163,7 +193,7 @@ export function ApplyForm({
       window.turnstile?.reset();
     } catch {
       window.turnstile?.reset();
-      setFormError("We couldn't send your application. Check your connection and try again.");
+      setFormError(SEND_FAILED);
     } finally {
       setPending(false);
     }
@@ -181,7 +211,14 @@ export function ApplyForm({
   const describedBy = (key: string, hint?: string) => [hint, fields[key] ? `${key}-error` : null].filter(Boolean).join(" ") || undefined;
 
   return (
-    <form ref={form} onSubmit={onSubmit} noValidate className="mt-3 flex flex-col gap-4" data-testid="apply-form">
+    <form
+      ref={form}
+      onSubmit={onSubmit}
+      noValidate
+      // Story 15.1: below 760px the sticky Submit bar must never hide the field a jump or Tab lands on (WCAG 2.4.11).
+      className="flex flex-col gap-5 max-[759px]:[&_input]:scroll-mb-28 max-[759px]:[&_select]:scroll-mb-28 max-[759px]:[&_textarea]:scroll-mb-28 max-[759px]:[&_summary]:scroll-mb-28"
+      data-testid="apply-form"
+    >
       {/* E04-REQ-12: people never see or fill this; bots that fill every field are refused. */}
       <input type="hidden" name={INTAKE_FIELDS.source} defaultValue="" />
       <div aria-hidden="true" className="absolute -left-[10000px] top-auto size-px overflow-hidden">
@@ -197,9 +234,9 @@ export function ApplyForm({
           className="rounded-(--radius) border border-l-4 border-danger-solid bg-danger-bg p-4"
           data-testid="error-summary"
         >
-          <h3 className="text-base font-bold">
+          <h2 className="text-base font-bold">
             {orderedErrors.length === 1 ? "There is 1 problem with your application" : `There are ${orderedErrors.length} problems with your application`}
-          </h3>
+          </h2>
           <ul className="mt-2 list-disc pl-5">
             {orderedErrors.map((key) => (
               <li key={key}>
@@ -216,89 +253,189 @@ export function ApplyForm({
         </div>
       ) : null}
 
-      <div>
-        <label htmlFor="apply-name" className={label}>
-          Full name
-          <Required />
-        </label>
-        <input id="apply-name" name={INTAKE_FIELDS.name} type="text" autoComplete="name" required maxLength={120} className={input} aria-invalid={fields.name ? true : undefined} aria-describedby={describedBy("name")} />
-        <FieldError id="name-error" message={fields.name} />
-      </div>
-      <div>
-        <label htmlFor="apply-email" className={label}>
-          Email address
-          <Required />
-        </label>
-        <input id="apply-email" name={INTAKE_FIELDS.email} type="email" autoComplete="email" inputMode="email" required maxLength={254} className={input} aria-invalid={fields.email ? true : undefined} aria-describedby={describedBy("email")} />
-        <FieldError id="email-error" message={fields.email} />
-      </div>
-      <div>
-        <label htmlFor="apply-phone" className={label}>
-          Phone <span className="font-normal text-text-muted">(optional)</span>
-        </label>
-        <input id="apply-phone" name={INTAKE_FIELDS.phone} type="tel" autoComplete="tel" maxLength={40} className={input} aria-invalid={fields.phone ? true : undefined} aria-describedby={describedBy("phone")} />
-        <FieldError id="phone-error" message={fields.phone} />
-      </div>
-      <div>
-        <label htmlFor="apply-resume" className={label}>
-          Resume
-          <Required />
-        </label>
-        <input id="apply-resume" name={INTAKE_FIELDS.resume} type="file" accept={APPLICATION_FILE_ACCEPT} required className={fileInput} aria-invalid={fields.resume ? true : undefined} aria-describedby={describedBy("resume", "resume-hint")} />
-        <p id="resume-hint" className="mt-1 text-sm text-text-muted">
-          {APPLICATION_FILE_HINT}
-        </p>
-        <FieldError id="resume-error" message={fields.resume} />
-      </div>
-      <div>
-        <label htmlFor="apply-cover" className={label}>
-          Cover letter <span className="font-normal text-text-muted">(optional)</span>
-        </label>
-        <input id="apply-cover" name={INTAKE_FIELDS.coverLetter} type="file" accept={APPLICATION_FILE_ACCEPT} className={fileInput} aria-invalid={fields.coverLetter ? true : undefined} aria-describedby={describedBy("coverLetter", "cover-hint")} />
-        <p id="cover-hint" className="mt-1 text-sm text-text-muted">
-          {APPLICATION_FILE_HINT}
-        </p>
-        <FieldError id="coverLetter-error" message={fields.coverLetter} />
-      </div>
-
-      {formQuestions.map((q) => {
-        const key = answerField(q.id);
-        const id = `apply-${key}`;
-        return (
-          <div key={q.id} data-testid="form-question">
-            <label htmlFor={id} className={label}>
-              {q.label} {q.required ? <Required /> : <span className="font-normal text-text-muted">(optional)</span>}
-            </label>
-            <textarea
-              id={id}
-              name={key}
-              rows={2}
-              required={q.required}
-              maxLength={SHORT_ANSWER_MAX}
-              className={input}
-              aria-invalid={fields[key] ? true : undefined}
-              aria-describedby={describedBy(key, q.help ? `${id}-help` : undefined)}
-            />
-            {q.help ? (
-              <p id={`${id}-help`} className="mt-1 text-sm text-text-muted">
-                {q.help}
-              </p>
-            ) : null}
-            <FieldError id={`${key}-error`} message={fields[key]} />
+      {/* Story 15.1: Contact details → Résumé and cover letter or CV → Application questions → Assessments → Submit. */}
+      <section className={section} data-testid="apply-contact">
+        <h2 id="contact-title" className={sectionTitle}>
+          Contact details
+        </h2>
+        <div className="flex flex-col gap-4">
+          {/* Hiring manager, 2026-12-16: first and last name collected separately. */}
+          <div className="grid gap-4 min-[560px]:grid-cols-2">
+            <div>
+              <label htmlFor="apply-first-name" className={label}>
+                First name
+                <Required />
+              </label>
+              <input id="apply-first-name" name={INTAKE_FIELDS.firstName} type="text" autoComplete="given-name" required maxLength={60} className={input} aria-invalid={fields.firstName ? true : undefined} aria-describedby={describedBy("firstName")} />
+              <FieldError id="firstName-error" message={fields.firstName} />
+            </div>
+            <div>
+              <label htmlFor="apply-last-name" className={label}>
+                Last name
+                <Required />
+              </label>
+              <input id="apply-last-name" name={INTAKE_FIELDS.lastName} type="text" autoComplete="family-name" required maxLength={60} className={input} aria-invalid={fields.lastName ? true : undefined} aria-describedby={describedBy("lastName")} />
+              <FieldError id="lastName-error" message={fields.lastName} />
+            </div>
           </div>
-        );
-      })}
+          <div className="grid gap-4 min-[560px]:grid-cols-2">
+            <div>
+              <label htmlFor="apply-email" className={label}>
+                Email address
+                <Required />
+              </label>
+              <input id="apply-email" name={INTAKE_FIELDS.email} type="email" autoComplete="email" inputMode="email" required maxLength={254} className={input} aria-invalid={fields.email ? true : undefined} aria-describedby={describedBy("email")} />
+              <FieldError id="email-error" message={fields.email} />
+            </div>
+            <div>
+              <label htmlFor="apply-phone" className={label}>
+                Phone
+                <Required />
+              </label>
+              <input id="apply-phone" name={INTAKE_FIELDS.phone} type="tel" autoComplete="tel" inputMode="tel" required maxLength={40} className={input} aria-invalid={fields.phone ? true : undefined} aria-describedby={describedBy("phone", "phone-hint")} />
+              <p id="phone-hint" className="mt-1 text-sm text-text-muted">
+                With area code.
+              </p>
+              <FieldError id="phone-error" message={fields.phone} />
+            </div>
+          </div>
+          <fieldset className="m-0 min-w-0 border-0 p-0" data-testid="apply-address">
+            <legend className="mb-2 text-base font-semibold">
+              Mailing address
+              <Required />
+            </legend>
+            <div className="flex flex-col gap-4">
+              <div>
+                <label htmlFor="apply-address1" className={label}>
+                  Street address
+                  <Required />
+                </label>
+                <input id="apply-address1" name={INTAKE_FIELDS.addressLine1} type="text" autoComplete="address-line1" required maxLength={120} className={input} aria-invalid={fields.addressLine1 ? true : undefined} aria-describedby={describedBy("addressLine1")} />
+                <FieldError id="addressLine1-error" message={fields.addressLine1} />
+              </div>
+              <div>
+                <label htmlFor="apply-address2" className={label}>
+                  Apartment, suite or unit <span className="font-normal text-text-muted">(optional)</span>
+                </label>
+                <input id="apply-address2" name={INTAKE_FIELDS.addressLine2} type="text" autoComplete="address-line2" maxLength={120} className={input} aria-invalid={fields.addressLine2 ? true : undefined} aria-describedby={describedBy("addressLine2")} />
+                <FieldError id="addressLine2-error" message={fields.addressLine2} />
+              </div>
+              <div className="grid gap-4 min-[560px]:grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(0,1fr)]">
+                <div>
+                  <label htmlFor="apply-city" className={label}>
+                    City
+                    <Required />
+                  </label>
+                  <input id="apply-city" name={INTAKE_FIELDS.addressCity} type="text" autoComplete="address-level2" required maxLength={80} className={input} aria-invalid={fields.addressCity ? true : undefined} aria-describedby={describedBy("addressCity")} />
+                  <FieldError id="addressCity-error" message={fields.addressCity} />
+                </div>
+                <div>
+                  <label htmlFor="apply-state" className={label}>
+                    State
+                    <Required />
+                  </label>
+                  <select id="apply-state" name={INTAKE_FIELDS.addressState} autoComplete="address-level1" required defaultValue="" className={`${input} ui-select`} aria-invalid={fields.addressState ? true : undefined} aria-describedby={describedBy("addressState")}>
+                    <option value="">Choose…</option>
+                    {US_STATES.map(([code, name]) => (
+                      <option key={code} value={code}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                  <FieldError id="addressState-error" message={fields.addressState} />
+                </div>
+                <div>
+                  <label htmlFor="apply-zip" className={label}>
+                    ZIP code
+                    <Required />
+                  </label>
+                  <input id="apply-zip" name={INTAKE_FIELDS.addressPostalCode} type="text" autoComplete="postal-code" inputMode="numeric" required maxLength={10} className={input} aria-invalid={fields.addressPostalCode ? true : undefined} aria-describedby={describedBy("addressPostalCode")} />
+                  <FieldError id="addressPostalCode-error" message={fields.addressPostalCode} />
+                </div>
+              </div>
+            </div>
+          </fieldset>
+        </div>
+      </section>
+
+      <section className={section} data-testid="apply-files">
+        <h2 id="files-title" className={sectionTitle}>
+          Resume and cover letter or CV
+        </h2>
+        <div className="flex flex-col gap-4">
+          <div>
+            <label htmlFor="apply-resume" className={label}>
+              Resume
+              <Required />
+            </label>
+            <input id="apply-resume" name={INTAKE_FIELDS.resume} type="file" accept={APPLICATION_FILE_ACCEPT} required className={fileInput} aria-invalid={fields.resume ? true : undefined} aria-describedby={describedBy("resume", "resume-hint")} />
+            <p id="resume-hint" className="mt-1 text-sm text-text-muted">
+              {APPLICATION_FILE_HINT}
+            </p>
+            <FieldError id="resume-error" message={fields.resume} />
+          </div>
+          <div>
+            <label htmlFor="apply-cover" className={label}>
+              Cover letter or CV <span className="font-normal text-text-muted">(optional)</span>
+            </label>
+            <input id="apply-cover" name={INTAKE_FIELDS.coverLetter} type="file" accept={APPLICATION_FILE_ACCEPT} className={fileInput} aria-invalid={fields.coverLetter ? true : undefined} aria-describedby={describedBy("coverLetter", "cover-hint")} />
+            <p id="cover-hint" className="mt-1 text-sm text-text-muted">
+              {APPLICATION_FILE_HINT}
+            </p>
+            <FieldError id="coverLetter-error" message={fields.coverLetter} />
+          </div>
+        </div>
+      </section>
+
+      {formQuestions.length > 0 ? (
+        <section className={section} data-testid="apply-questions">
+          <h2 id="questions-title" className={sectionTitle}>
+            Application questions
+          </h2>
+          <div className="flex flex-col gap-4">
+            {formQuestions.map((q) => {
+              const key = answerField(q.id);
+              const id = `apply-${key}`;
+              return (
+                <div key={q.id} data-testid="form-question">
+                  <label htmlFor={id} className={label}>
+                    {q.label} {q.required ? <Required /> : <span className="font-normal text-text-muted">(optional)</span>}
+                  </label>
+                  <textarea
+                    id={id}
+                    name={key}
+                    rows={2}
+                    required={q.required}
+                    maxLength={SHORT_ANSWER_MAX}
+                    className={input}
+                    aria-invalid={fields[key] ? true : undefined}
+                    aria-describedby={describedBy(key, q.help ? `${id}-help` : undefined)}
+                  />
+                  {q.help ? (
+                    <p id={`${id}-help`} className="mt-1 text-sm text-text-muted">
+                      {q.help}
+                    </p>
+                  ) : null}
+                  <FieldError id={`${key}-error`} message={fields[key]} />
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
       {/* E04-REQ-25 (D2): the five assessments, the same for every role, all optional. */}
-      <fieldset className="m-0 min-w-0 border-0 p-0" data-testid="apply-assessments" aria-describedby="assessments-help">
-        <legend className="text-lg font-semibold">
-          Assessments you&apos;ve taken <span className="text-base font-normal text-text-muted">(optional)</span>
-        </legend>
-        <p id="assessments-help" className="mb-2 mt-1 text-sm text-text-muted">
-          Taken any of these? Add your results to help us get to know you. Skip any you haven&apos;t taken.
-        </p>
-        <AssessmentFields idPrefix="apply" errors={fields} withFiles withNotes={false} />
-      </fieldset>
+      <section className={section}>
+        <fieldset className="m-0 min-w-0 border-0 p-0" data-testid="apply-assessments" aria-describedby="assessments-help">
+          <legend id="assessments-title" className={sectionTitle}>
+            Assessments you&apos;ve taken <span className="text-base font-normal text-text-muted">(optional)</span>
+          </legend>
+          <p id="assessments-help" className="mb-3 text-sm text-text-muted">
+            Taken any of these? Add your results to help us get to know you. Skip any you haven&apos;t taken.
+          </p>
+          <AssessmentFields idPrefix="apply" errors={fields} withFiles withNotes={false} />
+        </fieldset>
+      </section>
 
       {siteKey && !inert ? (
         <>
@@ -315,7 +452,8 @@ export function ApplyForm({
           {formError}
         </div>
       ) : null}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      {/* Story 15.1: on a phone, Submit stays in reach at the bottom of the screen. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 max-[759px]:sticky max-[759px]:bottom-0 max-[759px]:z-10 max-[759px]:-mx-4 max-[759px]:border-t max-[759px]:border-border max-[759px]:bg-surface max-[759px]:px-4 max-[759px]:py-3 max-[759px]:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-[759px]:shadow-pop" data-testid="apply-submit-bar">
         <button
           type="submit"
           disabled={inert ? undefined : pending}

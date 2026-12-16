@@ -269,6 +269,9 @@ describe("free/busy and the connection (E14-REQ-02, 04)", () => {
       getEvent: async () => {
         throw new Error("not used");
       },
+      patchEvent: async () => {
+        throw new Error("not used");
+      },
       deleteEvent: async () => {},
     };
     setGoogleCalendarServiceForTests(fake);

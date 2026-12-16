@@ -8,6 +8,7 @@ import { CHURCH_TIME_ZONE } from "./src/core/church-date";
 import { signJobToken } from "./src/core/job-token";
 import { errorFields, installLogGuard } from "./src/core/log";
 import { httpsRedirect } from "./src/http/https-redirect";
+import { movedApplyPost } from "./src/http/moved-apply";
 import { readReleaseSignal, type ReleaseSignal } from "./src/platform/release-signal";
 
 // Launch-check item 9: every log line in this isolate, Next.js's own included,
@@ -51,7 +52,10 @@ export function isOnboardingRemindersTick(at: Date): boolean {
   return parts.hour === ONBOARDING_REMINDERS_AT.hour && parts.minute >= ONBOARDING_REMINDERS_AT.minute && parts.minute < ONBOARDING_REMINDERS_AT.minute + ONBOARDING_REMINDERS_AT.ticks;
 }
 
-type CronJob = { name: "purge" | "text_sweep" | "message_release" | "onboarding_reminders"; url: string };
+/** Epic 14, story 14.3 (E14-REQ-23): the 15-minute check of Google-made interviews, on the same ticks as the text sweep, with an `interview_sync` job token. */
+export const INTERVIEW_SYNC_URL = "https://scheduled.internal/internal/interview-sync";
+
+type CronJob = { name: "purge" | "text_sweep" | "message_release" | "onboarding_reminders" | "interview_sync"; url: string };
 
 /**
  * The job a cron string starts, ignoring the tick's own minute. Every cron in wrangler.jsonc must be one of these
@@ -102,6 +106,7 @@ export function jobsForCron(cron: unknown, scheduledTime?: unknown, release: Rel
   const jobs: CronJob[] = [];
   if (due || sweep || reminders) jobs.push(first);
   if (sweep) jobs.push({ name: "text_sweep", url: TEXT_SWEEP_URL });
+  if (sweep) jobs.push({ name: "interview_sync", url: INTERVIEW_SYNC_URL });
   if (reminders) jobs.push({ name: "onboarding_reminders", url: ONBOARDING_REMINDERS_URL });
   return jobs;
 }
@@ -111,7 +116,7 @@ type WaitUntil = { waitUntil(promise: Promise<unknown>): void };
 const worker = {
   // ctx is Cloudflare's ExecutionContext, passed through untouched.
   async fetch(request: Request, env: CloudflareEnv, ctx: unknown): Promise<Response> {
-    return httpsRedirect(request) ?? openNext.fetch(request, env, ctx);
+    return httpsRedirect(request) ?? movedApplyPost(request) ?? openNext.fetch(request, env, ctx);
   },
 
   // Cron triggers (production and preview): the daily purge cron POSTs /internal/purge; the one-minute tick

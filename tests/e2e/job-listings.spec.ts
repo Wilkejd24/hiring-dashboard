@@ -1,3 +1,4 @@
+import { fillContact } from "./apply-contact";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
@@ -189,8 +190,11 @@ test("careers page: listing fields, grouped list, filters, empty states, job pag
   await expect(aside).toContainText("Full-time");
   await expect(visitor.getByTestId("sticky-apply")).toBeHidden();
   await expectNoSeriousA11yIssues(visitor);
+  // Story 15.1: Apply opens the application on its own page.
   await aside.getByRole("link", { name: "Apply for this job" }).click();
-  await expect(visitor.getByLabel("Full name")).toBeFocused();
+  await expect(visitor).toHaveURL(new RegExp(`/jobs/${worshipId}/apply$`));
+  await expect(visitor.getByRole("heading", { name: "Listing Worship Leader", level: 1 })).toBeVisible();
+  await expectNoSeriousA11yIssues(visitor);
 
   // E11-REQ-10, 11: the error summary, at 1280 first for axe, then on a phone.
   await mkdir(FIXTURES, { recursive: true });
@@ -202,15 +206,17 @@ test("careers page: listing fields, grouped list, filters, empty states, job pag
   await expectNoSeriousA11yIssues(mobile);
   await noSideways(mobile);
 
-  // The sticky bar shows only while neither the top link nor the form is on screen.
+  // The sticky bar shows only while the top link is off screen.
   const sticky = mobile.getByTestId("sticky-apply");
   await expect(sticky).toBeHidden();
   await mobile.evaluate(() => window.scrollTo(0, 500));
   await expect(sticky).toBeVisible();
   await expect(sticky.getByRole("link", { name: "Apply for this job" })).toBeVisible();
   await sticky.getByRole("link", { name: "Apply for this job" }).click();
-  await expect(mobile.getByLabel("Full name")).toBeFocused();
-  await expect(sticky).toBeHidden();
+  await expect(mobile).toHaveURL(new RegExp(`/jobs/${worshipId}/apply$`));
+  await expectNoSeriousA11yIssues(mobile);
+  await noSideways(mobile);
+  await fillContact(mobile, "Listing Applicant", "listing.applicant@example.org");
 
   await mobile.getByLabel("Resume").setInputFiles(`${FIXTURES}/notes.txt`);
   await mobile.getByLabel("Cover letter").setInputFiles(`${FIXTURES}/notes.txt`);

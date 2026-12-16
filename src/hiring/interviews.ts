@@ -21,10 +21,12 @@ export const INTERVIEW_INTERVIEWERS_MAX = 20;
 export const placeKinds = ["meet", "in_person", "phone", "video"] as const;
 export type PlaceKind = (typeof placeKinds)[number];
 export type InterviewVia = "google" | "ics";
-export type InterviewStatus = "scheduled" | "offered" | "cancelled";
+export type InterviewStatus = "scheduled" | "offered" | "requested" | "cancelled";
 
 export type InterviewInput = {
   title: string;
+  /** The chosen interview type's id (the server snapshots its name), or null. */
+  typeId: string | null;
   startsAt: Date;
   lengthMinutes: number;
   placeKind: PlaceKind;
@@ -98,7 +100,7 @@ export function parseInterviewInput(raw: unknown, now: Date): { ok: true; value:
   if (Object.keys(errors).length > 0 || !placeKind) return { ok: false, errors };
   return {
     ok: true,
-    value: { title, startsAt, lengthMinutes: length, placeKind, place, note: noteText || null, interviewerIds, mode, force: input.force === true },
+    value: { title, typeId: typeof input.typeId === "string" && input.typeId.length <= 40 ? input.typeId : null, startsAt, lengthMinutes: length, placeKind, place, note: noteText || null, interviewerIds, mode, force: input.force === true },
   };
 }
 
@@ -173,6 +175,7 @@ export type NewInterview = {
   id: string;
   applicationId: string;
   input: InterviewInput;
+  typeName: string | null;
   via: InterviewVia;
   scheduledBy: string;
   calendarOwnerId: string | null;
@@ -190,6 +193,7 @@ export async function insertInterviewTx(tx: Tx, n: NewInterview): Promise<void> 
     id: n.id,
     applicationId: n.applicationId,
     title: n.input.title,
+    typeName: n.typeName,
     status: "scheduled",
     startsAt: n.input.startsAt,
     lengthMinutes: n.input.lengthMinutes,
@@ -212,9 +216,12 @@ export async function insertInterviewTx(tx: Tx, n: NewInterview): Promise<void> 
 export type InterviewItem = {
   id: string;
   title: string;
+  typeName: string | null;
   status: InterviewStatus;
   /** Scheduled with its end in the past (E14-REQ-18). */
   held: boolean;
+  /** The start has passed (it may still be going). */
+  started: boolean;
   startsAt: Date | null;
   endsAt: Date | null;
   lengthMinutes: number;
@@ -223,6 +230,30 @@ export type InterviewItem = {
   meetUrl: string | null;
   via: InterviewVia | null;
   interviewers: string[];
+  /** Story 14.3: what Change needs to fill in the dialog, and what the card says about a cancel or a change made in Google. */
+  note: string | null;
+  interviewerIds: string[];
+  /** The interviewer who cannot be removed: the calendar owner (Google) or the scheduler (`.ics`). */
+  lockedInterviewerId: string;
+  googleChange: "moved" | "cancelled" | null;
+  cancelledByName: string | null;
+  /** Story 14.5: an Offered interview's mode, window, hand-picked times and the candidate's "none work" answer. */
+  offer: OfferItem | null;
+  /** Story 14.5: booked by email invite because Google didn't respond at the pick; not yet dismissed. */
+  fallbackAt: Date | null;
+};
+
+export type OfferItem = {
+  mode: "open" | "slots";
+  windowDays: number | null;
+  offeredAt: Date;
+  slots: { at: Date; passed: boolean }[];
+  /** Every hand-picked time has passed (E14-REQ-45 "All offered times have passed"). */
+  allPassed: boolean;
+  noneWorkAt: Date | null;
+  noneWorkNote: string | null;
+  /** `requested`: the candidate asked for this time; nothing is booked until staff confirm. */
+  requested: { startsAt: Date; at: Date; passed: boolean } | null;
 };
 
 /** E14-REQ-18: the application's interviews, soonest first, with the interviewers' names. */
@@ -235,18 +266,28 @@ export async function listInterviewsTx(tx: Tx, applicationId: string, now: Date)
     .orderBy(asc(schema.interview.startsAt), asc(schema.interview.id));
   if (rows.length === 0) return [];
   const people = await tx
-    .select({ interviewId: schema.interviewInterviewer.interviewId, name: user.name })
+    .select({ interviewId: schema.interviewInterviewer.interviewId, userId: schema.interviewInterviewer.userId, name: user.name })
     .from(schema.interviewInterviewer)
     .innerJoin(user, eq(user.id, schema.interviewInterviewer.userId))
     .where(inArray(schema.interviewInterviewer.interviewId, rows.map((r) => r.id)))
     .orderBy(asc(sql`lower(${user.name})`), asc(user.id));
+  const cancellerIds = [...new Set(rows.flatMap((r) => (r.cancelledBy ? [r.cancelledBy] : [])))];
+  const cancellers = new Map((await staffByIdsTx(tx, cancellerIds)).map((s) => [s.id, s.name]));
+  const slotRows = await tx
+    .select({ interviewId: schema.interviewSlot.interviewId, startsAt: schema.interviewSlot.startsAt })
+    .from(schema.interviewSlot)
+    .where(inArray(schema.interviewSlot.interviewId, rows.map((r) => r.id)))
+    .orderBy(asc(schema.interviewSlot.startsAt));
   return rows.map((r) => {
+    const slots = slotRows.filter((s) => s.interviewId === r.id).map((s) => s.startsAt);
     const endsAt = r.startsAt ? new Date(r.startsAt.getTime() + r.lengthMinutes * 60_000) : null;
     return {
       id: r.id,
       title: r.title,
+      typeName: r.typeName,
       status: r.status,
       held: r.status === "scheduled" && endsAt !== null && endsAt.getTime() <= now.getTime(),
+      started: r.startsAt !== null && r.startsAt.getTime() <= now.getTime(),
       startsAt: r.startsAt,
       endsAt,
       lengthMinutes: r.lengthMinutes,
@@ -255,6 +296,28 @@ export async function listInterviewsTx(tx: Tx, applicationId: string, now: Date)
       meetUrl: r.meetUrl,
       via: r.via,
       interviewers: people.filter((p) => p.interviewId === r.id).map((p) => p.name),
+      offer:
+        (r.status === "offered" || r.status === "requested") && r.offerMode && r.offeredAt
+          ? {
+              mode: r.offerMode,
+              windowDays: r.windowDays,
+              offeredAt: r.offeredAt,
+              slots: slots.map((at) => ({ at, passed: at.getTime() <= now.getTime() })),
+              allPassed: r.offerMode === "slots" && slots.length > 0 && slots.every((s) => s.getTime() <= now.getTime()),
+              noneWorkAt: r.noneWorkAt,
+              noneWorkNote: r.noneWorkNote,
+              requested:
+                r.status === "requested" && r.requestedStartsAt && r.requestedAt
+                  ? { startsAt: r.requestedStartsAt, at: r.requestedAt, passed: r.requestedStartsAt.getTime() <= now.getTime() }
+                  : null,
+            }
+          : null,
+      fallbackAt: r.status === "scheduled" && r.fallbackAt && !r.fallbackDismissedAt ? r.fallbackAt : null,
+      note: r.note,
+      interviewerIds: people.filter((p) => p.interviewId === r.id).map((p) => p.userId),
+      lockedInterviewerId: r.calendarOwnerId ?? r.scheduledBy,
+      googleChange: r.googleChange,
+      cancelledByName: r.cancelledBy ? (cancellers.get(r.cancelledBy) ?? null) : null,
     };
   });
 }
@@ -272,4 +335,124 @@ export async function futureGoogleEventIdsTx(tx: Tx, applicationIds: string[], n
       )}) and ${schema.interview.status} = 'scheduled' and ${schema.interview.via} = 'google' and ${schema.interview.googleEventId} is not null and ${schema.interview.startsAt} > ${now.toISOString()}::timestamptz`,
     );
   return rows.flatMap((r) => (r.eventId ? [r.eventId] : []));
+}
+
+
+// ---------------------------------------------------------------------------
+// Story 14.3: change, cancel and the changes made in Google
+
+export const CANCEL_NOTE_MAX = 1000;
+
+/** The text of an optional note to the candidate for a cancel: trimmed, `null` when empty, or an error message. */
+export function parseCancelNote(raw: unknown): { ok: true; value: string | null } | { ok: false; message: string } {
+  const text = typeof raw === "string" ? raw.trim() : "";
+  if ([...text].length > CANCEL_NOTE_MAX) return { ok: false, message: `Use ${CANCEL_NOTE_MAX.toLocaleString("en-US")} characters or fewer.` };
+  return { ok: true, value: text || null };
+}
+
+/** The booking form of a Change: the same checks as a new booking, but a start that did not move may have begun already. */
+export function parseInterviewChange(
+  raw: unknown,
+  now: Date,
+  existing: { via: InterviewVia; startsAt: Date | null; lengthMinutes?: number },
+): { ok: true; value: InterviewInput & { notify: boolean } } | { ok: false; errors: InterviewFieldErrors } {
+  const input = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  // The mode of a change is the interview's own: Google events stay on Google, `.ics` interviews stay on email.
+  // A length or start the interview already has (a move made in Google can leave 10 minutes) may be kept as is.
+  const keepLength = existing.lengthMinutes !== undefined && Number(input.lengthMinutes) === existing.lengthMinutes;
+  const parsed = parseInterviewInput({ ...input, mode: existing.via, ...(keepLength ? { lengthMinutes: INTERVIEW_LENGTH_MIN } : {}) }, new Date(0));
+  if (!parsed.ok) return parsed;
+  if (keepLength) parsed.value.lengthMinutes = existing.lengthMinutes!;
+  if (!existing.startsAt || parsed.value.startsAt.getTime() !== existing.startsAt.getTime()) {
+    if (parsed.value.startsAt.getTime() <= now.getTime()) return { ok: false, errors: { startsAt: "Choose a time that hasn't passed." } };
+  }
+  return { ok: true, value: { ...parsed.value, notify: input.notify === true } };
+}
+
+export type ChangedField = "time" | "length" | "place" | "interviewers" | "title" | "note";
+
+export type InterviewRow = typeof schema.interview.$inferSelect;
+
+/** The interview row, locked for the rest of the transaction. Null when unknown. */
+export async function lockInterviewTx(tx: Tx, interviewId: string): Promise<InterviewRow | null> {
+  if (!UUID.test(interviewId)) return null;
+  const [row] = await tx.select().from(schema.interview).where(eq(schema.interview.id, interviewId)).for("update");
+  return row ?? null;
+}
+
+/** The staff ids on an interview. */
+export async function interviewerIdsTx(tx: Tx, interviewId: string): Promise<string[]> {
+  const rows = await tx
+    .select({ userId: schema.interviewInterviewer.userId })
+    .from(schema.interviewInterviewer)
+    .where(eq(schema.interviewInterviewer.interviewId, interviewId));
+  return rows.map((r) => r.userId).sort();
+}
+
+/** Which parts of the interview differ between what is saved and what the form says. */
+export function diffInterview(
+  old: { title: string; startsAt: Date | null; lengthMinutes: number; placeKind: PlaceKind; place: string | null; note: string | null; interviewerIds: string[] },
+  next: { title: string; startsAt: Date; lengthMinutes: number; placeKind: PlaceKind; place: string | null; note: string | null; interviewerIds: string[] },
+): { fields: ChangedField[]; added: string[]; removed: string[] } {
+  const fields: ChangedField[] = [];
+  if (old.startsAt?.getTime() !== next.startsAt.getTime()) fields.push("time");
+  if (old.lengthMinutes !== next.lengthMinutes) fields.push("length");
+  const nextPlace = next.placeKind === "meet" ? null : next.place;
+  if (old.placeKind !== next.placeKind || (old.place ?? null) !== (nextPlace ?? null)) fields.push("place");
+  const was = new Set(old.interviewerIds);
+  const is = new Set(next.interviewerIds);
+  const added = next.interviewerIds.filter((id) => !was.has(id));
+  const removed = old.interviewerIds.filter((id) => !is.has(id));
+  if (added.length > 0 || removed.length > 0) fields.push("interviewers");
+  if (old.title !== next.title) fields.push("title");
+  if ((old.note ?? null) !== (next.note ?? null)) fields.push("note");
+  return { fields, added, removed };
+}
+
+/** Saves a change to a Scheduled interview: its fields, its interviewers, and the new `sequence` / Meet link. */
+export async function updateInterviewTx(
+  tx: Tx,
+  interviewId: string,
+  input: InterviewInput,
+  extra: { sequence: number; meetUrl: string | null; interviewerIds: string[] },
+): Promise<void> {
+  const now = new Date();
+  await tx
+    .update(schema.interview)
+    .set({
+      title: input.title,
+      startsAt: input.startsAt,
+      lengthMinutes: input.lengthMinutes,
+      placeKind: input.placeKind,
+      place: input.placeKind === "meet" ? null : input.place,
+      meetUrl: extra.meetUrl,
+      note: input.note,
+      sequence: extra.sequence,
+      updatedAt: now,
+    })
+    .where(eq(schema.interview.id, interviewId));
+  const current = new Set(await interviewerIdsTx(tx, interviewId));
+  const wanted = new Set(extra.interviewerIds);
+  const drop = [...current].filter((id) => !wanted.has(id));
+  const add = [...wanted].filter((id) => !current.has(id));
+  if (drop.length > 0) {
+    await tx.delete(schema.interviewInterviewer).where(and(eq(schema.interviewInterviewer.interviewId, interviewId), inArray(schema.interviewInterviewer.userId, drop)));
+  }
+  if (add.length > 0) await tx.insert(schema.interviewInterviewer).values(add.map((userId) => ({ interviewId, userId, createdAt: now })));
+}
+
+/** Marks a Scheduled interview Cancelled (by a person, or by the Google sync when `cancelledBy` is null). */
+export async function markCancelledTx(tx: Tx, interviewId: string, by: { userId: string | null; note: string | null; sequence?: number; googleChange?: boolean }, now: Date): Promise<void> {
+  await tx
+    .update(schema.interview)
+    .set({
+      status: "cancelled",
+      cancelledAt: now,
+      cancelledBy: by.userId,
+      cancelNote: by.note,
+      ...(by.sequence !== undefined ? { sequence: by.sequence } : {}),
+      ...(by.googleChange ? { googleChange: "cancelled" as const, googleChangeAt: now } : {}),
+      updatedAt: now,
+    })
+    .where(eq(schema.interview.id, interviewId));
 }

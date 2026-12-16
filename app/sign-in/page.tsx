@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getStaffSession } from "@/src/identity/session";
-import { SIGN_IN_LINK_REFUSED } from "@/src/identity/sign-in";
+import { safeNext, SIGN_IN_LINK_REFUSED } from "@/src/identity/sign-in";
 import { ShieldMark } from "../(staff)/sidebar";
 import { SignInForm } from "./sign-in-form";
 
@@ -9,11 +9,11 @@ export const dynamic = "force-dynamic";
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string | string[] }>;
+  searchParams: Promise<{ error?: string | string[]; next?: string | string[] }>;
 }) {
-  const { error } = await searchParams;
+  const { error, next } = await searchParams;
   // A refused link must say so even to someone still signed in (E01-REQ-04).
-  if (!error && (await getStaffSession())) redirect("/");
+  if (!error && (await getStaffSession())) redirect(safeNext(next));
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-12">
@@ -30,7 +30,7 @@ export default async function SignInPage({
         ) : (
           <p className="text-base">Enter your church email address and we will email you a link to sign in.</p>
         )}
-        <SignInForm />
+        <SignInForm next={safeNext(next)} />
       </div>
     </main>
   );
