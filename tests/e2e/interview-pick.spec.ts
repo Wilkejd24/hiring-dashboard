@@ -329,5 +329,10 @@ test("the hiring manager lets candidates pick: open times, hand-picked times, ta
   expect(audit.rows.map((r) => r.action)).toEqual(expect.arrayContaining(["interview.times_offered", "interview.time_picked", "interview.none_work", "interview.pick_refused"]));
   expect(JSON.stringify(audit.rows)).not.toContain("@");
   expect(JSON.stringify(audit.rows)).not.toContain("Evenings");
+  // Leave nothing behind for the specs that count interviews and alerts (they share this database).
+  const mine = `SELECT i.id FROM interview i JOIN application a ON a.id = i.application_id JOIN person p ON p.id = a.person_id WHERE p.email LIKE '%.e2e@example.org' AND p.name IN ('Pia Picker', 'Han Handpicked', 'Fin Fallback')`;
+  await pool.query(`DELETE FROM interview_slot WHERE interview_id IN (${mine})`);
+  await pool.query(`DELETE FROM interview_interviewer WHERE interview_id IN (${mine})`);
+  await pool.query(`DELETE FROM interview WHERE id IN (${mine})`);
   await pool.end();
 });
