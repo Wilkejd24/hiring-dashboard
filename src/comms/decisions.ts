@@ -105,8 +105,10 @@ export type DecisionRecipient = {
  * message Sending for under 10 minutes is left out too (a send is under way);
  * one Sending for longer is listed, marked `unconfirmed` (never sent from the batch).
  */
-export async function needsDecisionTx(tx: Tx, roleId: string, now: Date = new Date()): Promise<DecisionRecipient[]> {
-  const states = await decisionStates(tx, and(eq(hiring.application.roleId, roleId), isNull(person.archivedAt)), now);
+export async function needsDecisionTx(tx: Tx, roleId: string | readonly string[], now: Date = new Date()): Promise<DecisionRecipient[]> {
+  const roleIds = typeof roleId === "string" ? [roleId] : [...roleId];
+  if (roleIds.length === 0) return [];
+  const states = await decisionStates(tx, and(inArray(hiring.application.roleId, roleIds), isNull(person.archivedAt)), now);
   return states
     .filter((s) => s.toldOn === null && !s.sending)
     .map((s) => ({
