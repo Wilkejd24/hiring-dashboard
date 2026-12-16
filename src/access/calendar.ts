@@ -19,6 +19,7 @@ import {
   connectionAad,
   exchangeAuthorizationCode,
   googleConfig,
+  googleErrorFields,
   googleErrorKind,
   hasRequiredScopes,
   revoke,
@@ -50,6 +51,9 @@ export const CALENDAR_NOTICES = {
   disconnect_first: { tone: "danger", text: "Disconnect the current calendar first" },
   not_set_up: { tone: "info", text: "Google Calendar isn't set up for this app yet" },
   not_connector: { tone: "danger", text: "Only the person who connected the calendar, or an admin, can reconnect it." },
+  invalid_client: { tone: "danger", text: "Google didn't accept the app's client ID or secret. Re-check GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Cloudflare." },
+  redirect_mismatch: { tone: "danger", text: "The redirect address in Google Cloud doesn't match this app." },
+  expired: { tone: "danger", text: "The sign-in expired. Try connecting again." },
 } as const;
 export type CalendarNoticeCode = keyof typeof CALENDAR_NOTICES;
 
@@ -139,6 +143,14 @@ async function revokeQuietly(token: string): Promise<boolean> {
   }
 }
 
+/** The notice for a refused code exchange: specific only for the three causes the manager can act on. */
+function noticeForExchangeFailure(oauth: string | undefined): CalendarNoticeCode {
+  if (oauth === "invalid_client") return "invalid_client";
+  if (oauth === "redirect_uri_mismatch") return "redirect_mismatch";
+  if (oauth === "invalid_grant") return "expired";
+  return "failed";
+}
+
 export type CallbackInput = {
   /** The `hd_gcal_oauth` cookie's value, if the browser sent one. */
   cookie: string | null;
@@ -186,10 +198,10 @@ export async function completeCalendarConnection(actor: UserActor | null, input:
   try {
     authorization = await exchangeAuthorizationCode({ code: input.code, codeVerifier: cookie.verifier, redirectUri: input.redirectUri });
   } catch (caught) {
-    const kind = googleErrorKind(caught);
-    console.warn("calendar.connect_exchange_failed", { kind });
+    const fields = googleErrorFields(caught);
+    console.warn("calendar.connect_exchange_failed", fields);
     await recordConnectFailure(allowed, "exchange_failed");
-    return { notice: "failed" };
+    return { notice: noticeForExchangeFailure(fields.oauth) };
   }
 
   const discard = authorization.refreshToken ?? authorization.accessToken;
