@@ -165,6 +165,39 @@ describe("onboarding templates", () => {
     }
   });
 
+  it("cleanup: a task edit from an older copy is refused; a retired template takes no new task; an unattached upload is let go; staff can open an attached file", async () => {
+    const { hm, chad } = await setup();
+    const id = await newTemplate(hm);
+    const opened = (await access.listOnboardingTemplates(hm)).find((t) => t.id === id)!.updatedAt.toISOString();
+    const added = await access.addOnboardingTask(hm, id, TASK);
+    if (!added.ok) throw new Error("add failed");
+    // Another editor changed the template after this copy opened.
+    expect(await access.updateOnboardingTask(hm, added.data.taskId, { ...TASK, title: "Stale edit" }, opened)).toMatchObject({ ok: false, error: { code: "invalid_input", message: model.TEMPLATE_CHANGED } });
+    const fresh = (await access.listOnboardingTemplates(hm)).find((t) => t.id === id)!.updatedAt.toISOString();
+    expect(await access.updateOnboardingTask(hm, added.data.taskId, { ...TASK, title: "Fresh edit" }, fresh)).toMatchObject({ ok: true });
+
+    // Upload then cancel: the unattached file is marked removed; a file a task uses is left alone and can be opened.
+    const loose = await access.addCompanyFile(hm, { name: "Loose.pdf", bytes: PDF });
+    const used = await access.addCompanyFile(hm, { name: "Used.pdf", bytes: PDF });
+    if (!loose.ok || !used.ok) throw new Error("upload failed");
+    const withFile = await access.addOnboardingTask(hm, id, { ...TASK, title: "Read it", assigneeKind: "new_hire", hireTaskKind: "acknowledge", companyFileId: used.data.id });
+    expect(withFile.ok).toBe(true);
+    expect(await access.discardCompanyFile(hm, loose.data.id)).toMatchObject({ ok: true });
+    expect(await access.discardCompanyFile(hm, used.data.id)).toMatchObject({ ok: true });
+    const rows = await getDb().select().from(companyFile);
+    expect(rows.find((r) => r.id === loose.data.id)!.removedAt).not.toBeNull();
+    expect(rows.find((r) => r.id === used.data.id)!.removedAt).toBeNull();
+    expect(await access.openCompanyFile(hm, loose.data.id)).toBeNull();
+    const opened2 = await access.openCompanyFile(hm, used.data.id);
+    expect(opened2).toMatchObject({ fileName: "Used.pdf", contentType: "application/pdf", size: PDF.byteLength });
+    await expect(access.openCompanyFile(chad, used.data.id)).rejects.toSatisfy(isAccessRefused);
+    expect(await access.discardCompanyFile(chad, loose.data.id)).toMatchObject({ ok: false });
+
+    // A retired template takes no new task.
+    expect(await access.retireOnboardingTemplate(hm, id)).toMatchObject({ ok: true });
+    expect(await access.addOnboardingTask(hm, id, TASK)).toMatchObject({ ok: false, error: { code: "invalid_input", message: model.TEMPLATE_RETIRED } });
+  });
+
   it("E08-REQ-16: a task takes a title, details, an assignee, a due day from −60 to 90 and two flags", async () => {
     const { hm, staffId } = await setup();
     const id = await newTemplate(hm);

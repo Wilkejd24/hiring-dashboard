@@ -5,6 +5,7 @@ import { actorFromSession } from "@/src/access";
 import {
   addOnboardingTask,
   createOnboardingTemplate,
+  discardCompanyFile,
   moveOnboardingTask,
   removeOnboardingTask,
   renameOnboardingTemplate,
@@ -55,8 +56,13 @@ export async function addTaskAction(templateId: string, input: TemplateTaskFormI
   return run((actor) => addOnboardingTask(actor, templateId, input));
 }
 
-export async function updateTaskAction(taskId: string, input: TemplateTaskFormInput) {
-  return run((actor) => updateOnboardingTask(actor, taskId, input));
+export async function updateTaskAction(taskId: string, input: TemplateTaskFormInput, updatedAt: string) {
+  return run((actor) => updateOnboardingTask(actor, taskId, input, updatedAt));
+}
+
+/** A file uploaded in the task dialog that was not attached in the end. */
+export async function discardCompanyFileAction(fileId: string) {
+  return run((actor) => discardCompanyFile(actor, fileId));
 }
 
 export async function removeTaskAction(taskId: string) {

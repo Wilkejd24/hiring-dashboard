@@ -212,4 +212,30 @@ describe("welcome page (story 8.5)", () => {
     const [row] = await getDb().select().from(application).where(eq(application.id, sam));
     expect(row.outcome).toBe("hired");
   });
+
+  it("cleanup: sending the welcome twice at once sends one email; a send after the pause goes out again", async () => {
+    const { hm, sam } = await setup();
+    const [a, b] = await Promise.all([sendWelcome(hm, sam), sendWelcome(hm, sam)]);
+    expect([a.ok, b.ok].sort()).toEqual([false, true]);
+    const refused = a.ok ? b : a;
+    expect(refused).toMatchObject({ ok: false, error: { code: "welcome_just_sent" } });
+    await runTasks();
+    expect(await readEmails()).toHaveLength(1);
+    // Once the pause has passed, a re-send is allowed (it replaces the link).
+    await getDb().update(onboarding).set({ welcomeSentAt: new Date(Date.now() - 60_000) }).where(eq(onboarding.applicationId, sam));
+    expect(await sendWelcome(hm, sam)).toMatchObject({ ok: true });
+  });
+
+  it("cleanup: Settings → Templates says when the Welcome reminder can't be sent (retired, no link, bad braces)", async () => {
+    const { hm } = await setup();
+    const { getWelcomeTemplateNotices, listAllTemplates } = await import("@/src/access/messages");
+    await listAllTemplates(hm); // puts the starters in place
+    expect(await getWelcomeTemplateNotices(hm)).toEqual([]);
+    await getDb().update(messageTemplate).set({ body: "Hello {first name}, no link here." }).where(eq(messageTemplate.kind, "welcome_reminder"));
+    expect((await getWelcomeTemplateNotices(hm)).join(" ")).toContain("Welcome reminder template has no {welcome link}");
+    await getDb().update(messageTemplate).set({ body: "Hi {welcome link} {nonsense}" }).where(eq(messageTemplate.kind, "welcome_reminder"));
+    expect((await getWelcomeTemplateNotices(hm)).join(" ")).toContain("{nonsense}");
+    await getDb().update(messageTemplate).set({ retiredAt: new Date() }).where(eq(messageTemplate.kind, "welcome_reminder"));
+    expect((await getWelcomeTemplateNotices(hm)).join(" ")).toContain("no active Welcome reminder template");
+  });
 });

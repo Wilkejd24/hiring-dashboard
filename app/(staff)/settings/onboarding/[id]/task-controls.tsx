@@ -18,7 +18,7 @@ import {
   type HireTaskKind,
 } from "@/src/hiring/onboarding-template-model";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../roles/ui";
-import { addTaskAction, moveTaskAction, removeTaskAction, updateTaskAction } from "../actions";
+import { addTaskAction, discardCompanyFileAction, moveTaskAction, removeTaskAction, updateTaskAction } from "../actions";
 
 /** The template editor's controls (story 8.3, E08-REQ-16..19): the task dialog, Move up/down and Remove. */
 
@@ -75,14 +75,14 @@ export function AddTaskButton({ templateId, users }: { templateId: string; users
   );
 }
 
-export function EditTaskButton({ taskId, users, values }: { taskId: string; users: Users; values: TaskFormValues }) {
+export function EditTaskButton({ taskId, users, values, templateUpdatedAt }: { taskId: string; users: Users; values: TaskFormValues; templateUpdatedAt: string }) {
   const { button, open, show, close } = useOpener();
   return (
     <>
       <button ref={button} type="button" className={secondaryButton} onClick={show} aria-label={`Edit task ${values.title}`}>
         Edit
       </button>
-      {open ? <TaskDialog users={users} taskId={taskId} values={values} onClose={close} /> : null}
+      {open ? <TaskDialog users={users} taskId={taskId} values={values} templateUpdatedAt={templateUpdatedAt} onClose={close} /> : null}
     </>
   );
 }
@@ -169,14 +169,22 @@ async function uploadCompanyFile(file: File): Promise<ActionResult<{ id: string;
 }
 
 /** E08-REQ-16, 17, 18: the task dialog, for Add task and Edit. */
-function TaskDialog({ users, templateId, taskId, values, onClose }: { users: Users; templateId?: string; taskId?: string; values?: TaskFormValues; onClose: () => void }) {
+function TaskDialog({ users, templateId, taskId, values, templateUpdatedAt: openedAt, onClose }: { users: Users; templateId?: string; taskId?: string; values?: TaskFormValues; templateUpdatedAt?: string; onClose: () => void }) {
   const start = values ?? EMPTY;
+  // The template's timestamp as of when this dialog opened (the form's values are frozen then too).
+  const [templateUpdatedAt] = useState(openedAt);
   const [form, setForm] = useState<TaskFormValues>(start);
   const [errors, setErrors] = useState<Errors>({});
   const [error, setError] = useState<string | null>(null);
   const [upload, setUpload] = useState<UploadState>({ status: "idle" });
   const [saving, startSaving] = useTransition();
   const fileInput = useRef<HTMLInputElement>(null);
+  // Files uploaded in this dialog: any not attached when it closes is let go (the server keeps one a task uses).
+  const uploaded = useRef<string[]>([]);
+  const discardUnused = (keep: string | null) => {
+    for (const id of uploaded.current) if (id !== keep) void discardCompanyFileAction(id).catch(() => undefined);
+    uploaded.current = [];
+  };
   const dirty = JSON.stringify(form) !== JSON.stringify(start);
   const busy = saving || upload.status === "uploading";
 
@@ -189,6 +197,7 @@ function TaskDialog({ users, templateId, taskId, values, onClose }: { users: Use
   function close() {
     if (busy) return;
     if (dirty && !window.confirm("Discard your changes to this task?")) return;
+    discardUnused(start.file?.id ?? null);
     onClose();
   }
 
@@ -215,8 +224,9 @@ function TaskDialog({ users, templateId, taskId, values, onClose }: { users: Use
     setErrors({});
     startSaving(async () => {
       try {
-        const result = taskId ? await updateTaskAction(taskId, payload()) : await addTaskAction(templateId!, payload());
+        const result = taskId ? await updateTaskAction(taskId, payload(), templateUpdatedAt ?? "") : await addTaskAction(templateId!, payload());
         if (result.ok) {
+          discardUnused(form.file?.id ?? null);
           onClose();
           announceSaved(taskId ? "Task saved" : "Task added");
           return;
@@ -244,6 +254,7 @@ function TaskDialog({ users, templateId, taskId, values, onClose }: { users: Use
     try {
       const result = await uploadCompanyFile(file);
       if (result.ok) {
+        uploaded.current.push(result.data.id);
         set("file", { id: result.data.id, fileName: result.data.fileName, byteSize: result.data.byteSize });
         setUpload({ status: "idle" });
       } else {
@@ -345,7 +356,9 @@ function TaskDialog({ users, templateId, taskId, values, onClose }: { users: Use
             {form.file ? (
               <p className="mt-1 flex flex-wrap items-center gap-2 text-base">
                 <span className="break-all" data-testid="task-file-name">
-                  {form.file.fileName}
+                  <a href={`/settings/onboarding/files/${form.file.id}`} target="_blank" rel="noreferrer" className="underline">
+                    {form.file.fileName}
+                  </a>
                 </span>
                 <span className="text-sm tabular-nums text-[#6d6a66]">{formatFileSize(form.file.byteSize)}</span>
                 <button type="button" className={textButton} disabled={busy} onClick={() => set("file", null)}>

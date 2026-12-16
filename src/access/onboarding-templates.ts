@@ -8,6 +8,8 @@ import {
   addTaskTx,
   companyFileKeyFor,
   createTemplateTx,
+  companyFileForOpenTx,
+  discardCompanyFileTx,
   getTemplateTx,
   listActiveTemplatesTx,
   listAssignableUsersTx,
@@ -221,13 +223,13 @@ export async function addOnboardingTask(actor: Actor | null, templateId: string,
 }
 
 /** E08-REQ-16, 17: changes a task. Event `onboarding.template.updated` (`change: "task_updated"`). */
-export async function updateOnboardingTask(actor: Actor | null, taskId: string, input: unknown): Promise<ActionResult<TaskResult>> {
+export async function updateOnboardingTask(actor: Actor | null, taskId: string, input: unknown, expectedUpdatedAt?: string): Promise<ActionResult<TaskResult>> {
   const refused = await permissionFirst<TaskResult>(actor, PERMISSION, "onboarding.template.updated", { type: "onboarding_task", id: taskId });
   if (refused) return refused;
   const parsed = templateTaskSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   if (!onboardingTaskIdSchema.safeParse(taskId).success) return fail("not_found", TASK_GONE);
-  return changeTask(actor, "task_updated", (tx, userId) => updateTaskTx(tx, taskId, userId, parsed.data));
+  return changeTask(actor, "task_updated", (tx, userId) => updateTaskTx(tx, taskId, userId, parsed.data, expectedUpdatedAt));
 }
 
 /** Removes a task from a template. Event `onboarding.template.updated` (`change: "task_removed"`). */
@@ -300,5 +302,34 @@ export async function addCompanyFile(actor: Actor | null, file: { name: string; 
       console.error("onboarding.company_file.orphan_delete_failed", errorFields(deleteError));
     }
     return hiringResult(error);
+  }
+}
+
+/**
+ * Lets go of a file uploaded for a task dialog that did not attach it. Needs `onboarding.manage`; a file a task uses
+ * is left alone. No event: the upload recorded `onboarding.company_file.added`, and nothing readable changes.
+ */
+export async function discardCompanyFile(actor: Actor | null, fileId: string): Promise<ActionResult<{ discarded: true }>> {
+  const refused = await permissionFirst<{ discarded: true }>(actor, PERMISSION, "onboarding.company_file.discarded", { type: "company_file", id: fileId });
+  if (refused) return refused;
+  try {
+    await getDb().transaction((tx) => discardCompanyFileTx(tx, fileId));
+    return ok({ discarded: true });
+  } catch (error) {
+    return hiringResult(error);
+  }
+}
+
+/** A company file's bytes for staff who manage onboarding (the template editor's file link). Null when unknown or removed. */
+export async function openCompanyFile(actor: Actor | null, fileId: string): Promise<{ body: ReadableStream<Uint8Array>; fileName: string; contentType: string; size: number } | null> {
+  await assertAccess(actor, { permission: PERMISSION, action: "onboarding.company_file.opened", record: { type: "company_file", id: fileId } });
+  const row = await getDb().transaction((tx) => companyFileForOpenTx(tx, fileId));
+  if (!row) return null;
+  try {
+    const stored = await getFileStore().get(row.storageKey);
+    return stored ? { body: stored.body, fileName: row.fileName, contentType: row.mediaType, size: stored.size } : null;
+  } catch (error) {
+    console.error("onboarding.company_file.open_failed", errorFields(error));
+    return null;
   }
 }
