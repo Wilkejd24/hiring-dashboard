@@ -48,7 +48,7 @@ import {
   type PlaceKind,
 } from "@/src/hiring/interviews";
 import { applicationIdSchema } from "@/src/hiring/candidates";
-import { readSchedulingSettingsTx, type SchedulingSettings } from "@/src/hiring/scheduling-settings";
+import { interviewTypeLabel, readSchedulingSettingsTx, type SchedulingSettings } from "@/src/hiring/scheduling-settings";
 import { calendarConnection, interview } from "@/src/hiring/schema";
 import { overlapsBusy, slotWindow } from "@/src/hiring/slots";
 import { runAfterResponse } from "@/src/http/after-response";
@@ -227,12 +227,8 @@ export async function bookInterview(actor: Actor | null, applicationId: string, 
         if (context.outcome) throw new HiringInputError("closed", INTERVIEW_CLOSED);
         if (!context.email) throw new HiringInputError("no_email", INTERVIEW_NO_EMAIL);
 
-        let typeName: string | null = null;
-        if (input.typeId) {
-          const type = (await readSchedulingSettingsTx(tx)).interviewTypes.find((t) => t.id === input.typeId);
-          if (!type) throw new HiringInputError("invalid_input", "Check the highlighted fields.", { typeId: "Choose an interview type from the list." });
-          typeName = type.name;
-        }
+        const typeName = input.typeId ? interviewTypeLabel(input.typeId) : null;
+        if (input.typeId && !typeName) throw new HiringInputError("invalid_input", "Check the highlighted fields.", { typeId: "Choose Phone, Video or In person." });
         const calendar = await calendarStateTx(tx);
         const via: InterviewVia = input.mode === "google" && calendar.connected ? "google" : "ics";
         if (via === "ics" && input.placeKind === "meet") {

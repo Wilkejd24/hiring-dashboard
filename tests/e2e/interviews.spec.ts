@@ -143,16 +143,20 @@ test("a hiring manager books interviews on Google and by email; the card, the fa
   const dialog = hm.getByTestId("schedule-interview-dialog");
   await expect(dialog.getByTestId("schedule-not-connected")).toContainText("Google Calendar isn't connected");
   await expect(dialog.getByLabel("Title")).toHaveValue(/\S/);
-  // The type comes first: it sets the length and the place kind (Phone screen: 30 minutes, Phone).
-  await expect(dialog.getByLabel("Interview type")).toHaveValue("phone-screen");
-  await expect(dialog.getByLabel("Interview type").locator("option")).toHaveText(["Phone screen (30 min)", "Video interview (60 min)", "Lunch interview (90 min)"]);
-  await expect(dialog.getByLabel("Length (minutes)")).toHaveValue("30");
-  const where = dialog.getByLabel("Where");
-  await expect(where).toHaveValue("phone");
-  await expect(where.locator("option")).toHaveText(["In person", "Phone", "Video link"]);
-  await dialog.getByLabel("Interview type").selectOption("lunch-interview");
-  await expect(dialog.getByLabel("Length (minutes)")).toHaveValue("90");
-  await expect(where).toHaveValue("in_person");
+  // Three fixed types and three lengths, as segmented buttons; Video is the default at 60 minutes.
+  const typePicker = dialog.getByTestId("interview-type-picker");
+  await expect(typePicker.getByRole("radio")).toHaveText(["Phone", "Video", "In person"]);
+  await expect(typePicker.getByRole("radio", { name: "Video" })).toBeChecked();
+  const lengthPicker = dialog.getByTestId("interview-length-picker");
+  await expect(lengthPicker.getByRole("radio")).toHaveText(["30 minutes", "60 minutes", "90 minutes"]);
+  await expect(lengthPicker.getByRole("radio", { name: "60 minutes" })).toBeChecked();
+  await expect(dialog.getByLabel("Video link")).toBeVisible();
+  await typePicker.getByRole("radio", { name: "Phone" }).click();
+  await expect(dialog.getByLabel("Phone details")).toHaveCount(0);
+  await expect(dialog.getByLabel("Video link")).toHaveCount(0);
+  await lengthPicker.getByRole("radio", { name: "90 minutes" }).click();
+  await typePicker.getByRole("radio", { name: "In person" }).click();
+  await expect(lengthPicker.getByRole("radio", { name: "90 minutes" })).toBeChecked();
   await expect(dialog.getByLabel("Address or room")).toHaveValue(/13400 Bell Road/);
   // E14-REQ-11: the scheduler is checked and can't be removed; other staff can be added.
   await expect(dialog.getByRole("checkbox", { name: HM_NAME })).toBeChecked();
@@ -205,26 +209,16 @@ test("a hiring manager books interviews on Google and by email; the card, the fa
   const state = JSON.parse(await readFile(E2E_GOOGLE_FAKE_FILE, "utf8"));
   await writeFile(E2E_GOOGLE_FAKE_FILE, JSON.stringify({ ...state, busy: [{ start: busyStart.toISOString(), end: new Date(busyStart.getTime() + 3600_000).toISOString() }] }));
 
-  // Settings > Calendar: the type list is editable (add, then it shows in the dialog).
+  // Settings > Calendar: no interview-type editor any more.
   await hm.goto("/settings/calendar");
-  const types = hm.getByTestId("interview-types");
-  await expect(types.getByTestId("interview-type-row")).toHaveCount(3);
-  await types.getByRole("button", { name: "Add interview type" }).click();
-  await types.getByLabel("Type 4 name").fill("Second look");
-  await types.getByLabel("Type 4 length (minutes)").fill("45");
-  await hm.getByRole("button", { name: "Save settings" }).click();
-  await expect(hm.getByTestId("saved-message")).toHaveText("Settings saved");
-  await hm.reload();
-  await expect(hm.getByTestId("interview-types").getByTestId("interview-type-row")).toHaveCount(4);
+  await expect(hm.getByTestId("interview-types")).toHaveCount(0);
   await expectNoSeriousA11yIssues(hm);
 
   await hm.goto(gusUrl);
   await hm.getByRole("button", { name: "Schedule interview" }).click();
-  await expect(dialog.getByLabel("Interview type").locator("option")).toHaveText(["Phone screen (30 min)", "Video interview (60 min)", "Lunch interview (90 min)", "Second look (45 min)"]);
-  await dialog.getByLabel("Interview type").selectOption("video-interview");
-  await expect(dialog.getByLabel("Length (minutes)")).toHaveValue("60");
-  await expect(dialog.getByLabel("Where")).toHaveValue("meet");
-  await expect(dialog.getByLabel("Where").locator("option")).toHaveText(["Google Meet", "In person", "Phone"]);
+  await expect(dialog.getByTestId("interview-type-picker").getByRole("radio", { name: "Video" })).toBeChecked();
+  await expect(dialog.getByTestId("interview-length-picker").getByRole("radio", { name: "60 minutes" })).toBeChecked();
+  await expect(dialog.getByLabel("Video link")).toHaveCount(0); // connected: Video is a Google Meet link
   await expect(dialog.getByTestId("calendar-checked-note")).toHaveText("Only Iris's calendar is checked.");
   await expect(dialog.getByRole("checkbox", { name: HM_NAME })).toBeDisabled();
   await expect(dialog.getByText("Time (Central Time)")).toBeVisible();
@@ -271,14 +265,14 @@ test("a hiring manager books interviews on Google and by email; the card, the fa
   // ---- E14-REQ-15: Google fails; nothing saved; "Send email invites instead" books by .ics.
   await hm.goto(failUrl);
   await hm.getByRole("button", { name: "Schedule interview" }).click();
-  await dialog.getByLabel("Interview type").selectOption("lunch-interview");
+  await dialog.getByTestId("interview-type-picker").getByRole("radio", { name: "In person" }).click();
   await firstDay.getByTestId("slot").first().click();
   await dialog.getByRole("button", { name: "Book interview" }).click();
   await expect(dialog.getByTestId("schedule-failure")).toContainText("Google Calendar didn't respond");
   await expect(dialog.getByTestId("try-again")).toBeVisible();
   expect((await pool.query(`SELECT 1 FROM interview i JOIN application a ON a.id = i.application_id JOIN person p ON p.id = a.person_id WHERE p.name = 'Fay Failing'`)).rowCount).toBe(0);
   await dialog.getByTestId("send-ics-instead").click();
-  await expect(dialog.getByLabel("Where")).toHaveValue("in_person");
+  await expect(dialog.getByLabel("Address or room")).toBeVisible();
   await dialog.getByRole("button", { name: "Send email invites" }).click();
   await expect(dialog).toBeHidden();
   await openTab(hm, "Overview");
@@ -373,7 +367,7 @@ test("story 14.3: change and cancel from the card; who sees the actions, Reconne
   await card.getByTestId("change-interview").click();
   const change = hm.getByTestId("change-interview-dialog");
   await expect(change.getByLabel("Title")).toHaveValue(/\S/);
-  await expect(change.getByLabel("Length (minutes)")).toHaveValue("30");
+  await expect(change.getByTestId("interview-length-picker").getByRole("radio", { name: "60 minutes" })).toBeChecked();
   await expect(change.getByRole("checkbox", { name: HM_NAME })).toBeDisabled();
   const time = change.getByLabel("Start time");
   const before = await time.inputValue();

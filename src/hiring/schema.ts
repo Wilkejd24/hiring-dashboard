@@ -33,7 +33,7 @@ import {
 } from "./model";
 import type { AssessmentFields, AssessmentKey, AssessmentSource } from "./assessments";
 import { assigneeKinds, hireTaskKinds, type AssigneeKind, type HireTaskKind } from "./onboarding-template-model";
-import type { InterviewTypeSetting, SchedulingWorkingHours } from "./scheduling-settings";
+import type { SchedulingWorkingHours } from "./scheduling-settings";
 import type { SetupDefinition, StepKind } from "./setup-definition";
 
 // The Hiring module's tables (arch-epic, story 2.1). IDs are UUID v7 generated
@@ -1039,7 +1039,7 @@ export const schedulingSettings = pgTable(
     lookaheadDays: integer("lookahead_days").notNull().default(14),
     slotStepMinutes: integer("slot_step_minutes").notNull().default(30),
     /** Story 14.2: the interview types (name, length, where). Null reads as the three starter types. */
-    interviewTypes: jsonb("interview_types").$type<InterviewTypeSetting[]>(),
+    interviewTypes: jsonb("interview_types").$type<unknown[]>(),
     updatedBy: uuid("updated_by").references(() => user.id),
     updatedAt: utc("updated_at").notNull().defaultNow(),
   },
