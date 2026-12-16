@@ -2,8 +2,11 @@ import Link from "next/link";
 import type { ApplicationListItem, CurrentVotes, LastContact, NeedsYouReason } from "@/src/access/roles";
 import { voteBodies, voteBodyLabel, voteOutcomeLabel } from "@/src/hiring/model";
 import { stageLabelText } from "@/src/hiring/setup-definition";
+import { Avatar } from "@/app/ui/avatar";
+import { chipClass } from "@/app/ui/chip";
+import { TriangleAlert } from "@/app/ui/icons";
 import { dayCount, formatChurchDate, formatDay } from "../../format";
-import { NeedsYouChip, NO_CONTACT_CHIP, NOT_OPENED_CHIP, OutcomeBadge, RatingBadge, StageName } from "../badges";
+import { NeedsYouChip, NO_CONTACT_CHIP, OutcomeBadge, RatingBadge, StageName } from "../badges";
 import { ColumnsShell } from "./columns-shell";
 import { RowCheck, SelectionBar, type ActiveLink } from "./selection";
 import type { PickableCandidate } from "./share-links-card";
@@ -70,11 +73,11 @@ export function CandidateList({
 }) {
   return (
     <ColumnsShell>
-      <div className="rounded-md border border-alabaster bg-white">
+      <div className="overflow-hidden rounded-(--radius-lg) border border-border bg-surface shadow-card">
         <table className="block w-full text-left text-sm min-[760px]:table">
           <caption className="sr-only">Candidates for {roleTitle}</caption>
           <thead className="max-[759px]:hidden">
-            <tr className="border-b-2 border-alabaster">
+            <tr className="border-b border-divider bg-surface-subtle">
               {COLUMNS.map((c) => {
                 const sorted = c.key === sort;
                 return (
@@ -82,11 +85,11 @@ export function CandidateList({
                     key={c.key}
                     scope="col"
                     aria-sort={sorted ? (desc ? "descending" : "ascending") : undefined}
-                    className={`px-3 py-2.5 text-[13px] font-semibold whitespace-nowrap text-espresso ${c.optional ? `col-${c.key}` : ""}`}
+                    className={`px-4 py-2.5 text-[13px] font-semibold whitespace-nowrap text-text-muted ${c.optional ? `col-${c.key}` : ""}`}
                   >
                     <Link href={sortHref(c.key, sorted && !desc ? "desc" : "asc")}>
                       {c.label}
-                      <span aria-hidden="true" className={sorted ? "text-terracotta" : "text-[#b3a98f]"}>
+                      <span aria-hidden="true" className={sorted ? "text-accent" : "text-text-faint"}>
                         {sorted ? (desc ? " ↑" : " ↓") : " ↕"}
                       </span>
                     </Link>
@@ -95,83 +98,86 @@ export function CandidateList({
               })}
             </tr>
           </thead>
-          <tbody className="max-[759px]:block">
+          <tbody className="divide-y divide-divider max-[759px]:block">
             {rows.map((a) => {
               const needs = needsOf(a) ?? [];
               const steps = stepCount(a);
               return (
                 <tr
                   key={a.id}
-                  className={`relative border-b border-alabaster last:border-b-0 max-[759px]:grid max-[759px]:grid-cols-[minmax(0,1fr)_auto] max-[759px]:items-center max-[759px]:gap-x-3 max-[759px]:gap-y-1 max-[759px]:px-3 max-[759px]:py-3 ${a.outcome ? "text-[#6d6a66]" : ""}`}
+                  className={`relative hover:bg-surface-subtle max-[759px]:grid max-[759px]:grid-cols-[minmax(0,1fr)_auto] max-[759px]:items-center max-[759px]:gap-x-3 max-[759px]:gap-y-1 max-[759px]:px-4 max-[759px]:py-3 ${a.outcome ? "text-text-muted" : ""}`}
                   data-testid="candidate-row"
                 >
-                  <td className="flex items-center gap-1 px-3 py-3 max-[759px]:p-0">
+                  <td className="flex items-center gap-2.5 whitespace-nowrap px-4 py-3 max-[759px]:p-0">
                     {share && a.outcome === null ? <RowCheck id={a.id} name={a.name} /> : null}
+                    <Avatar name={a.name} id={a.id} size={28} />
                     <Link
                       href={`/roles/${roleId}/applications/${a.id}${profileQuery ? `?${profileQuery}` : ""}`}
-                      className="font-bold text-espresso underline-offset-4 hover:underline max-[759px]:after:absolute max-[759px]:after:inset-0"
+                      className="font-semibold text-text no-underline hover:underline max-[759px]:after:absolute max-[759px]:after:inset-0"
                     >
                       {a.name}
                     </Link>
                     {a.outcome === null && a.firstOpenedAt === null ? (
-                      <span className={`ml-1.5 ${NOT_OPENED_CHIP}`} data-testid="not-opened-marker">
-                        Not opened
+                      <span className="inline-flex" title="Not opened" data-testid="not-opened-marker">
+                        <span aria-hidden="true" className="size-2 rounded-full bg-info-text" />
+                        <span className="sr-only">Not opened</span>
                       </span>
                     ) : null}
                     {a.hasEmail ? null : (
-                      <span className="ml-1.5" title="No email address: can't get messages" data-testid="no-email-marker">
-                        <span aria-hidden="true">⚠</span>
+                      <span className="text-warning-text" title="No email address: can't get messages" data-testid="no-email-marker">
+                        <TriangleAlert size={14} />
                         <span className="sr-only">No email address</span>
                       </span>
                     )}
                   </td>
-                  <td className="px-3 py-3 max-[759px]:col-start-1 max-[759px]:row-start-2 max-[759px]:p-0">
+                  <td className="px-4 py-3 whitespace-nowrap max-[759px]:col-start-1 max-[759px]:row-start-2 max-[759px]:p-0 max-[759px]:whitespace-normal">
                     {a.outcome ? (
                       <>
-                        <OutcomeBadge outcome={a.outcome} /> <span className="text-[#6d6a66]">at {stageLabelText(a.stage)}</span>
+                        <OutcomeBadge outcome={a.outcome} /> <span className="text-text-muted">at {stageLabelText(a.stage)}</span>
                       </>
                     ) : (
                       <StageName stage={a.stage} />
                     )}
                   </td>
-                  <td className="px-3 py-3 max-[759px]:col-start-2 max-[759px]:row-start-1 max-[759px]:p-0 max-[759px]:justify-self-end">
+                  <td className="px-4 py-3 max-[759px]:col-start-2 max-[759px]:row-start-1 max-[759px]:p-0 max-[759px]:justify-self-end">
                     <RatingBadge rating={a.rating} />
                   </td>
                   <td
-                    className={`px-3 py-3 max-[759px]:col-start-2 max-[759px]:row-start-2 max-[759px]:justify-self-end max-[759px]:p-0 ${needs.length === 0 ? PHONE_HIDDEN : ""}`}
+                    className={`px-4 py-3 max-[759px]:col-start-2 max-[759px]:row-start-2 max-[759px]:justify-self-end max-[759px]:p-0 ${needs.length === 0 ? PHONE_HIDDEN : ""}`}
                     data-testid="needs-you"
                   >
                     <span className="flex flex-wrap gap-1 max-[759px]:justify-end">
-                      {needs.map((r) => (
+                      {needs.slice(0, 3).map((r) => (
                         <NeedsYouChip key={r.key} label={r.label} />
                       ))}
+                      {needs.length > 3 ? <span className={chipClass("neutral")}>+{needs.length - 3}</span> : null}
                     </span>
                   </td>
-                  <td className={`px-3 py-3 tabular-nums col-docs ${PHONE_HIDDEN}`} data-testid="document-count">
+                  <td className={`px-4 py-3 tabular-nums col-docs ${PHONE_HIDDEN}`} data-testid="document-count">
                     {documentCount(a)}
                   </td>
-                  <td className={`px-3 py-3 whitespace-nowrap tabular-nums col-steps ${PHONE_HIDDEN}`} data-testid="step-count">
-                    {steps ? stepProgressText(steps) : <span className="text-[#6d6a66]">—</span>}
+                  <td className={`px-4 py-3 whitespace-nowrap tabular-nums col-steps ${PHONE_HIDDEN}`} data-testid="step-count">
+                    {steps ? stepProgressText(steps) : <span className="text-text-muted">—</span>}
                   </td>
                   <td
-                    className={`px-3 py-3 tabular-nums max-[759px]:col-start-2 max-[759px]:row-start-2 max-[759px]:justify-self-end max-[759px]:p-0 ${needs.length > 0 ? PHONE_HIDDEN : ""}`}
+                    className={`px-4 py-3 tabular-nums max-[759px]:col-start-2 max-[759px]:row-start-2 max-[759px]:justify-self-end max-[759px]:p-0 ${needs.length > 0 ? PHONE_HIDDEN : ""}`}
                     data-testid="last-contact"
                   >
                     <LastContactCell contact={contactOf(a)} now={now} />
                   </td>
-                  <td className={`px-3 py-3 col-votes ${PHONE_HIDDEN}`} data-testid="votes">
+                  <td className={`px-4 py-3 col-votes ${PHONE_HIDDEN}`} data-testid="votes">
                     <VotesCell votes={votesOf(a)} now={now} />
                   </td>
-                  <td className={`px-3 py-3 col-source ${PHONE_HIDDEN}`} data-testid="candidate-source">
-                    {a.source ?? <span className="text-[#6d6a66]">—</span>}
+                  <td className={`px-4 py-3 col-source ${PHONE_HIDDEN}`} data-testid="candidate-source">
+                    {a.source ?? <span className="text-text-muted">—</span>}
                   </td>
-                  <td className={`px-3 py-3 tabular-nums ${PHONE_HIDDEN}`}>{formatDay(a.createdAt)}</td>
+                  <td className={`px-4 py-3 tabular-nums text-text-muted ${PHONE_HIDDEN}`}>{formatDay(a.createdAt)}</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
-        {rows.length === 0 ? <p className="px-3 py-4 text-sm text-[#6d6a66]">No candidates match this filter.</p> : null}
+        {rows.length === 0 ? <p className="px-4 py-4 text-sm text-text-muted">No candidates match this filter.</p> : null}
       </div>
       {share ? <SelectionBar roleId={roleId} candidates={share.candidates} links={share.links} /> : null}
     </ColumnsShell>

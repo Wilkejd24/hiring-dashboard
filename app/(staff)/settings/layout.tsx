@@ -11,8 +11,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
   // No tab (an interviewer): show no strip; the page itself refuses and logs the refusal (INV-9).
   if (tabs.length === 0) return <>{children}</>;
   return (
-    <div className="flex flex-col gap-8">
-      <p className="eyebrow">Settings</p>
+    <div className="flex flex-col gap-6">
       <SettingsTabs tabs={tabs} />
       {children}
     </div>

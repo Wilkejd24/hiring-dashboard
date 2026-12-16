@@ -31,7 +31,7 @@ export default async function WelcomeTaskPage({ params }: { params: Promise<{ ta
         <h1 className="break-words text-3xl" data-testid="welcome-task-title">
           {task.title}
         </h1>
-        <p className="mt-2 text-espresso">Due {formatChurchDate(task.dueDate)}</p>
+        <p className="mt-2 text-text-muted">Due {formatChurchDate(task.dueDate)}</p>
         {task.details ? <p className="mt-3 whitespace-pre-line break-words">{task.details}</p> : null}
       </div>
       {task.kind === "acknowledge" ? <AcknowledgeForm taskId={task.id} hasFile={task.file !== null} done={done} /> : null}

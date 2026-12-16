@@ -9,6 +9,7 @@ import { moveAction, type FormState, type MoveKind } from "../../../actions";
 import { draftMessageAction, retryMessageAction, sendMessageAction } from "../../../message-actions";
 import { announceDecision, announceStageMove } from "./messages-card";
 import { openProfileDialog } from "./profile-dialogs";
+import { button, menu as menuLook, menuItem } from "@/app/ui/styles";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
 
 export type Candidate = { applicationId: string; name: string; firstName: string; stageText: string };
@@ -116,8 +117,8 @@ export function MoveMenu({
     setOpen(false);
     setMove(next);
   };
-  const item = "block w-full px-3.5 py-2 text-left text-sm hover:bg-porcelain focus:bg-porcelain";
-  const label = "eyebrow px-3.5 py-1";
+  const item = `${menuItem} focus:bg-surface-subtle`;
+  const label = "eyebrow px-3 py-1";
 
   return (
     <div ref={wrapper} className="relative max-[759px]:flex-1">
@@ -125,7 +126,7 @@ export function MoveMenu({
         ref={button}
         type="button"
         hidden={!visible}
-        className={`${primaryButton} max-[759px]:min-h-11 max-[759px]:w-full`}
+        className={`${primaryButton} max-[759px]:w-full`}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
@@ -143,7 +144,7 @@ export function MoveMenu({
           ref={menu}
           role="menu"
           aria-label="Move"
-          className="absolute top-11 right-0 z-30 max-h-[70vh] w-64 overflow-y-auto rounded-lg max-[759px]:top-auto max-[759px]:right-auto max-[759px]:bottom-full max-[759px]:left-0 max-[759px]:mb-2 border border-[#cfc4ad] bg-white py-1.5 shadow-[0_8px_24px_rgba(48,47,46,0.15)]"
+          className={`absolute top-11 right-0 z-30 max-h-[70vh] w-64 overflow-y-auto max-[759px]:top-auto max-[759px]:right-auto max-[759px]:bottom-full max-[759px]:left-0 max-[759px]:mb-2 ${menuLook}`}
           onKeyDown={(e) => {
             const all = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[role=menuitem]:not([aria-disabled=true])"));
             const i = all.indexOf(document.activeElement as HTMLElement);
@@ -162,7 +163,7 @@ export function MoveMenu({
             </div>
             {stages.map((s) =>
               s.id === currentStageId ? (
-                <div key={s.id} role="menuitem" aria-disabled="true" className={`${item} cursor-default text-[#8b8885] hover:bg-white`}>
+                <div key={s.id} role="menuitem" aria-disabled="true" className={`${item} cursor-default text-text-muted hover:bg-transparent`}>
                   {s.name} · current
                 </div>
               ) : (
@@ -181,7 +182,7 @@ export function MoveMenu({
               ),
             )}
           </div>
-          <hr className="my-1.5 border-alabaster" />
+          <hr className="my-1 border-divider" />
           <div role="group" aria-labelledby="end-application">
             <div id="end-application" className={label}>
               End application
@@ -201,7 +202,7 @@ export function MoveMenu({
             </button>
           </div>
           {setupVersion < currentSetupVersion ? (
-            <p className="m-0 px-3.5 pt-1.5 text-xs font-semibold text-[#6d6a66]" data-testid="older-version-hint">
+            <p className="m-0 px-3 pt-1.5 text-xs font-semibold text-text-muted" data-testid="older-version-hint">
               On setup version {setupVersion}. Stages added later aren&apos;t available.
             </p>
           ) : null}
@@ -454,7 +455,7 @@ function ReasonDialog({
         }}
         noValidate
       >
-        <p className="text-sm text-[#6d6a66]">
+        <p className="text-sm text-text-muted">
           {candidate.name} · from {candidate.stageText}
         </p>
         <label htmlFor="move-reason" className="mt-3 mb-1 block text-sm font-semibold">
@@ -471,12 +472,12 @@ function ReasonDialog({
           aria-describedby={error?.field ? "move-reason-error" : "move-reason-hint"}
           className={inputClass}
         />
-        <p id="move-reason-hint" className="mt-1 text-sm text-[#6d6a66]">
+        <p id="move-reason-hint" className="mt-1 text-sm text-text-muted">
           {optional ? "Optional note, up to 300 characters. Shown on the timeline." : "Required. Saved in the history."}
         </p>
         <FieldError id="move-reason-error" message={error?.field} />
         {declining && tell.canSend && tell.email === null ? (
-          <p className="mt-3 text-sm text-[#6d6a66]" data-testid="decline-no-email">
+          <p className="mt-3 text-sm text-text-muted" data-testid="decline-no-email">
             No email address — log a contact when you tell them.
           </p>
         ) : null}
@@ -511,13 +512,13 @@ function ReasonDialog({
                   <textarea id="decline-body" rows={6} className={inputClass} value={body} disabled={pending || drafting} onChange={(e) => setBody(e.target.value)} />
                 </div>
                 {!drafting && (subject.trim() === "" || body.trim() === "") ? (
-                  <p className="text-sm text-[#6d6a66]" data-testid="decline-write-hint">
+                  <p className="text-sm text-text-muted" data-testid="decline-write-hint">
                     Write the subject and message, or choose the decision batch.
                   </p>
                 ) : null}
               </div>
             ) : (
-              <p className="mt-1 text-sm text-[#6d6a66]">Nothing is sent now. {candidate.firstName} stays in the Not told list until the batch is sent.</p>
+              <p className="mt-1 text-sm text-text-muted">Nothing is sent now. {candidate.firstName} stays in the Not told list until the batch is sent.</p>
             )}
           </fieldset>
         ) : null}
@@ -530,7 +531,7 @@ function ReasonDialog({
           <button type="button" className={textButton} onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className={primaryButton} disabled={pending || (reason.trim() === "" && !optional) || !messageReady}>
+          <button type="submit" className={move?.kind === "decline" ? button({ variant: "danger" }) : primaryButton} disabled={pending || (reason.trim() === "" && !optional) || !messageReady}>
             {pending ? `${move?.verb}…` : move?.verb}
           </button>
         </div>

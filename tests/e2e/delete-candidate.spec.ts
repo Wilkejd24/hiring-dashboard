@@ -114,7 +114,7 @@ test("an admin deletes a candidate permanently after typing their name; the hiri
     await expect(dialog).toContainText("can't be undone");
     const confirm = dialog.getByTestId("delete-confirm");
     // E07-REQ-15: Clay with white bold text.
-    await expect(confirm).toHaveCSS("background-color", "rgb(178, 103, 87)");
+    await expect(confirm).toHaveCSS("background-color", "rgb(153, 64, 47)");
     await expect(confirm).toHaveCSS("color", "rgb(255, 255, 255)");
     await expect(confirm).toBeDisabled();
     await dialog.getByLabel("Type Spam Bot to confirm").fill("Spam");

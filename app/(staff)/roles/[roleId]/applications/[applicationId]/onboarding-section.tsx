@@ -1,5 +1,7 @@
 "use client";
 
+import { Card } from "@/app/ui/card";
+import { Chip } from "@/app/ui/chip";
 import { useState, useTransition } from "react";
 import type { OnboardingView, TaskView } from "@/src/hiring/onboarding";
 import { readinessText, TASK_STATE_LABELS } from "@/src/hiring/onboarding-model";
@@ -92,7 +94,7 @@ function StartDialog({ open, onClose, applicationId, templates, firstName }: { o
               ))}
             </select>
             <FieldError id="onboarding-template-error" message={fields.templateId} />
-            <p className="mt-2 text-sm text-[#6d6a66]">
+            <p className="mt-2 text-sm text-text-muted">
               Copies the template&apos;s tasks onto {firstName}&apos;s checklist, each due on the start date plus its days. Tasks that don&apos;t apply to this role are left out. Changing the
               template later doesn&apos;t change this checklist.
             </p>
@@ -143,14 +145,14 @@ function TaskDialog({
           run(() => (task ? editOnboardingTaskAction(task.id, form) : addOnboardingTaskAction(applicationId, form)));
         }}
       >
-        <p className="mb-2 text-sm text-[#6d6a66]">Changes only this person&apos;s checklist, not the template.</p>
+        <p className="mb-2 text-sm text-text-muted">Changes only this person&apos;s checklist, not the template.</p>
         <label htmlFor="task-title" className="mb-1 block text-sm font-semibold">
           Title
         </label>
         <input id="task-title" className={inputClass} value={form.title} maxLength={120} disabled={pending} onChange={(e) => set({ title: e.target.value })} {...fieldProps("title")} />
         <FieldError id="task-title-error" message={fields.title} />
         <label htmlFor="task-details" className="mt-3 mb-1 block text-sm font-semibold">
-          Details <span className="font-normal text-[#6d6a66]">(optional)</span>
+          Details <span className="font-normal text-text-muted">(optional)</span>
         </label>
         <textarea id="task-details" rows={3} className={inputClass} value={form.details} disabled={pending} onChange={(e) => set({ details: e.target.value })} {...fieldProps("details")} />
         <FieldError id="task-details-error" message={fields.details} />
@@ -247,7 +249,7 @@ function ReasonDialog({
           {label}
         </label>
         <textarea id={`${testId}-text`} rows={3} className={inputClass} value={text} disabled={pending} onChange={(e) => setText(e.target.value)} aria-invalid={fields[field] ? true : undefined} aria-describedby={`${testId}-hint`} />
-        <p id={`${testId}-hint`} className="mt-1 text-sm text-[#6d6a66]">
+        <p id={`${testId}-hint`} className="mt-1 text-sm text-text-muted">
           {hint}
         </p>
         <FieldError id={`${testId}-error`} message={fields[field]} />
@@ -311,19 +313,18 @@ export function OnboardingSection({
   const canTick = (t: TaskView) => active && !readOnly && t.state === "open" && (manage || (t.assigneeKind === "user" && t.assigneeUserId === userId));
 
   return (
-    <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="onboarding-section">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="m-0">Onboarding</h4>
-        {view.status !== "not_started" ? (
-          <span
-            className={`rounded-full border px-2.5 py-0.5 text-sm font-semibold ${view.readiness.ready && active ? "border-sage bg-sage text-white" : "border-[#cfc4ad] text-charcoal"}`}
-            data-testid="onboarding-readout"
-          >
+    <Card
+      title="Onboarding"
+      data-testid="onboarding-section"
+      actions={
+        view.status !== "not_started" ? (
+          <Chip variant={view.readiness.ready && active ? "success" : "neutral"} data-testid="onboarding-readout">
             {readinessText(view.readiness)}
-          </span>
-        ) : null}
-      </div>
-      <p className="mt-1 text-sm text-[#6d6a66]" data-testid="onboarding-start">
+          </Chip>
+        ) : null
+      }
+    >
+      <p className="mt-1 text-sm text-text-muted" data-testid="onboarding-start">
         Starts {formatChurchDate(view.startDate)}
         {view.templateName ? ` · from ${view.templateName}` : ""}
       </p>
@@ -354,11 +355,11 @@ export function OnboardingSection({
         ) : (
           <ul className="m-0 mt-3 list-none p-0" data-testid="onboarding-tasks">
             {view.tasks.map((t) => (
-              <li key={t.id} className="border-b border-alabaster py-3 first:pt-0 last:border-b-0" data-testid="onboarding-task" data-state={t.state}>
+              <li key={t.id} className="border-b border-divider py-3 first:pt-0 last:border-b-0" data-testid="onboarding-task" data-state={t.state}>
                 <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                   <div className="min-w-0">
-                    <p className={`m-0 text-base font-semibold ${t.state === "skipped" ? "text-[#6d6a66] line-through" : ""}`}>{t.title}</p>
-                    <p className="m-0 text-sm text-[#6d6a66]">
+                    <p className={`m-0 text-base font-semibold ${t.state === "skipped" ? "text-text-muted line-through" : ""}`}>{t.title}</p>
+                    <p className="m-0 text-sm text-text-muted">
                       Due {formatChurchDate(t.dueDate)} · {t.assigneeName}
                       {t.hireTaskKind ? ` · ${HIRE_TASK_KIND_LABELS[t.hireTaskKind]}` : ""}
                     </p>
@@ -376,14 +377,14 @@ export function OnboardingSection({
                   </span>
                 </div>
                 {t.state === "done" ? (
-                  <p className="m-0 mt-1 text-sm text-[#6d6a66]">
+                  <p className="m-0 mt-1 text-sm text-text-muted">
                     {t.doneByName ? `Marked done by ${t.doneByName}` : "Done by the new hire"}
                     {t.doneAt ? ` · ${formatDay(t.doneAt)}` : ""}
                     {t.doneNote ? ` · ${t.doneNote}` : ""}
                   </p>
                 ) : null}
                 {t.state === "skipped" ? (
-                  <p className="m-0 mt-1 text-sm text-[#6d6a66]">
+                  <p className="m-0 mt-1 text-sm text-text-muted">
                     Skipped{t.skippedByName ? ` by ${t.skippedByName}` : ""}: {t.skipReason}
                   </p>
                 ) : null}
@@ -484,6 +485,6 @@ export function OnboardingSection({
           submit={(text) => cancelOnboardingAction(applicationId, { reason: text })}
         />
       ) : null}
-    </div>
+    </Card>
   );
 }

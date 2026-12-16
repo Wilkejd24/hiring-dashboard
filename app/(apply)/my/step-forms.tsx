@@ -18,14 +18,14 @@ import { readDraft, writeDraft } from "./drafts";
 
 type Answer = { ok: true } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
 
-const input = "block min-h-11 w-full rounded-md border border-[#cfc4ad] bg-white px-3 py-2 text-base text-charcoal";
+const input = "block min-h-11 w-full rounded-(--radius) border border-border bg-surface px-3 py-2 text-base text-text placeholder:text-text-muted hover:border-border-strong focus:border-brand aria-[invalid=true]:border-danger-solid";
 const submitClass =
-  "min-h-11 w-full rounded-md border border-terracotta bg-terracotta px-4 text-base font-bold text-white enabled:hover:bg-terracotta-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto";
+  "min-h-11 w-full rounded-(--radius) border border-accent bg-accent px-4 text-base font-semibold text-white enabled:hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto";
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" className="mt-1 border-l-4 border-clay pl-2 text-sm font-semibold text-charcoal">
+    <p id={id} role="alert" className="mt-1 border-l-4 border-danger-solid pl-2 text-sm font-semibold text-text">
       {message}
     </p>
   );
@@ -34,7 +34,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 function FormError({ message, testId }: { message: string | null; testId: string }) {
   if (!message) return null;
   return (
-    <div role="alert" className="rounded-md border border-l-4 border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_12%,white)] px-3 py-2.5 text-sm" data-testid={testId}>
+    <div role="alert" className="rounded-(--radius) border border-l-4 border-danger-solid bg-danger-bg px-3 py-2.5 text-sm" data-testid={testId}>
       {message}
     </div>
   );
@@ -134,19 +134,19 @@ export function VideoForm({ applicationId, stepId }: { applicationId: string; st
           aria-invalid={fields.url ? true : undefined}
           aria-describedby={[`${urlId}-hint`, fields.url ? `${urlId}-error` : null].filter(Boolean).join(" ")}
         />
-        <p id={`${urlId}-hint`} className="mt-1 text-sm text-[#6d6a66]">
+        <p id={`${urlId}-hint`} className="mt-1 text-sm text-text-muted">
           A share link that starts with https:// (for example Loom, YouTube or Vimeo). We open it in a new tab; nothing is uploaded.
         </p>
         <FieldError id={`${urlId}-error`} message={fields.url} />
       </div>
       <div>
         <label htmlFor={noteId} className="mb-1 block text-sm font-semibold">
-          Note <span className="font-normal text-[#6d6a66]">(optional)</span>
+          Note <span className="font-normal text-text-muted">(optional)</span>
         </label>
         <textarea id={noteId} name={VIDEO_FIELDS.note} rows={3} maxLength={VIDEO_NOTE_MAX} className={input} aria-invalid={fields.note ? true : undefined} aria-describedby={fields.note ? `${noteId}-error` : undefined} />
         <FieldError id={`${noteId}-error`} message={fields.note} />
       </div>
-      <p className="text-sm text-[#6d6a66]">What you type is kept on this device until you send it. Once sent, it can&apos;t be changed.</p>
+      <p className="text-sm text-text-muted">What you type is kept on this device until you send it. Once sent, it can&apos;t be changed.</p>
       <FormError message={error} testId="video-error" />
       <button type="submit" disabled={pending} className={submitClass}>
         {pending ? "Sending…" : "Send video link"}
@@ -207,7 +207,7 @@ export function AssessmentsStepForm({ applicationId, stepId }: { applicationId: 
     >
       <p className="text-[15px]">Fill in any assessments you have taken. Everything is optional, but send at least one.</p>
       <AssessmentFields idPrefix={`step-${stepId}`} errors={fields} withFiles />
-      <p className="text-sm text-[#6d6a66]">What you type is kept on this device until you send it (files are not). Once sent, it can&apos;t be changed.</p>
+      <p className="text-sm text-text-muted">What you type is kept on this device until you send it (files are not). Once sent, it can&apos;t be changed.</p>
       <FormError message={error} testId="assessments-error" />
       <button type="submit" disabled={pending} className={submitClass}>
         {pending ? "Sending…" : "Send assessments"}

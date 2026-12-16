@@ -1,4 +1,5 @@
 import type { FormAnswer, StepView } from "@/src/access/candidates";
+import { Card } from "@/app/ui/card";
 import { Answers } from "./steps-card";
 
 /**
@@ -22,8 +23,7 @@ export function AnswersCard({
   const hasForm = Boolean(formAnswers && formAnswers.length > 0);
   if (!hasForm && questionnaires.length === 0) return null;
   return (
-    <div className="rounded-lg border border-alabaster bg-white p-5" data-testid={testId}>
-      <h4>{steps ? "Answers" : "Application form answers"}</h4>
+    <Card title={steps ? "Answers" : "Application form answers"} data-testid={testId}>
       {hasForm ? (
         <div data-testid="form-answers">
           {steps ? <p className="mt-2 text-sm font-semibold">On the application form</p> : null}
@@ -36,6 +36,6 @@ export function AnswersCard({
           <Answers answers={live!.answers} testId="questionnaire-answer-list" />
         </div>
       ))}
-    </div>
+    </Card>
   );
 }

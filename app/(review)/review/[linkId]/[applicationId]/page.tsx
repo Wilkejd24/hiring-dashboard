@@ -70,22 +70,22 @@ export default async function ReviewCandidatePage({ params }: { params: Promise<
           {candidate.name}
         </h1>
       </div>
-      <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="review-writeup">
+      <div className="rounded-(--radius-lg) border border-border bg-surface p-5" data-testid="review-writeup">
         <h4 className="m-0">Writeup</h4>
         {candidate.writeup ? (
           writeupParts.map((part) => (
             <section key={part} className="mt-3">
               <h5 className="eyebrow m-0">{WRITEUP_PART_LABELS[part]}</h5>
               <p className="m-0 mt-1 whitespace-pre-wrap break-words text-base" data-testid={`review-writeup-${part}`}>
-                {candidate.writeup![part] || <span className="text-[#6d6a66]">Nothing written.</span>}
+                {candidate.writeup![part] || <span className="text-text-muted">Nothing written.</span>}
               </p>
             </section>
           ))
         ) : (
-          <p className="mt-2 text-[15px] text-[#6d6a66]">No writeup yet.</p>
+          <p className="mt-2 text-[15px] text-text-muted">No writeup yet.</p>
         )}
       </div>
-      <div className="rounded-lg border border-alabaster bg-white p-5">
+      <div className="rounded-(--radius-lg) border border-border bg-surface p-5">
         <h4 className="m-0">Documents</h4>
         <ReviewDocuments linkId={linkId} documents={candidate.documents} />
       </div>

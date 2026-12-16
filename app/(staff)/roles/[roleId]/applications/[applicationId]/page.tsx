@@ -12,6 +12,11 @@ import { requireStaffSession } from "@/src/identity/session";
 import { dayCount, formatChurchDate, formatDay, formatMonthYear, timeAgo } from "../../../../format";
 import { Refused } from "../../../../refused";
 import { NO_CONTACT_CHIP, OriginBadge, OutcomeBadge, StageName } from "../../../badges";
+import { Avatar } from "@/app/ui/avatar";
+import { Card } from "@/app/ui/card";
+import { ratingLabel, voteBodies, voteBodyLabel, voteOutcomeLabel } from "@/src/hiring/model";
+import { safeguardStateLabel } from "@/src/hiring/safeguard-checklist";
+import { Calendar, Mail, Phone } from "@/app/ui/icons";
 import { SavedMessage } from "../../../ui";
 import { NotAvailable } from "../../role-header";
 import { getApplicationNeedsYou } from "@/src/access/application-needs";
@@ -241,8 +246,10 @@ export default async function CandidateProfilePage({
     />
   );
 
+  // The phone action bar shows only when one of its buttons does (mirrors ProfileActions); the page pads for it only then.
+  const actionBarShown = (moves && !app.outcome) || canReopen || (sends && Boolean(app.person.email)) || (can(staff.appRole, "note.write_own") && !app.archived);
   return (
-    <section className="flex flex-col gap-4 pb-24 min-[760px]:pb-0">
+    <section className={`flex flex-col gap-4 min-[760px]:pb-0 ${actionBarShown ? "pb-[calc(6rem+var(--tabbar-h))]" : "pb-4"}`}>
       <p className="eyebrow">
         <Link href="/roles" className="underline underline-offset-4">
           Roles
@@ -290,147 +297,173 @@ export default async function CandidateProfilePage({
         </div>
       )}
 
-      <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="profile-header">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-3xl">{app.person.name}</h1>
-            <div className="mt-2 flex flex-wrap items-center gap-3 text-base">
-              {app.outcome ? (
-                <>
-                  <span data-testid="profile-outcome">
-                    <OutcomeBadge outcome={app.outcome} detail={startDate ? `starts ${formatChurchDate(startDate)}` : undefined} />
-                  </span>
-                  <span className="text-sm text-[#6d6a66]" data-testid="profile-decided">
-                    at {stageText}
-                    {app.decidedAt ? ` · ${formatDay(app.decidedAt)}` : ""}
-                    {decidedBy ? ` by ${decidedBy}` : ""}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span className="eyebrow">Stage</span>
-                  <b data-testid="profile-stage">
-                    <StageName stage={app.stage} />
-                  </b>
-                  {stageSince ? (
-                    <span className="text-sm text-[#6d6a66]" data-testid="stage-since">
-                      {stageSince.moved ? `moved by ${stageSince.by}, ${timeAgo(stageSince.at, now)}` : `since ${formatDay(stageSince.at, now)}`}
+      <div className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card max-[759px]:p-4" data-testid="profile-header">
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+          <div className="flex min-w-0 items-start gap-4">
+            <Avatar name={app.person.name} id={app.person.id} size={56} />
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h1 className="min-w-0 break-words">{app.person.name}</h1>
+                <RatingControl applicationId={app.id} rating={app.rating} canRate={rates && !app.archived} />
+              </div>
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-muted">
+                {app.outcome ? (
+                  <>
+                    <span data-testid="profile-outcome">
+                      <OutcomeBadge outcome={app.outcome} detail={startDate ? `starts ${formatChurchDate(startDate)}` : undefined} />
                     </span>
-                  ) : null}
-                </>
-              )}
-              <OriginBadge origin={app.origin} />
-            </div>
-            {app.outcome && app.outcomeReason ? (
-              <p className="mt-2 text-base" data-testid="profile-outcome-reason">
-                <span className="eyebrow">Reason</span> <q className="whitespace-pre-wrap break-words">{app.outcomeReason}</q>
-              </p>
-            ) : null}
-            {lastContact ? (
-              <p className="mt-2 text-sm" data-testid="profile-last-contact">
-                {lastContact.noContact ? (
-                  <span className={NO_CONTACT_CHIP} data-testid="no-contact-flag">
-                    <span aria-hidden="true">⚠ </span>No reply in {dayCount(lastContact.daysSinceContact)}
-                  </span>
+                    <span data-testid="profile-decided">
+                      at {stageText}
+                      {app.decidedAt ? ` · ${formatDay(app.decidedAt)}` : ""}
+                      {decidedBy ? ` by ${decidedBy}` : ""}
+                    </span>
+                  </>
                 ) : (
-                  <span className="text-[#6d6a66]">Last contact {formatChurchDate(lastContact.lastContactOn, now)}</span>
+                  <>
+                    <span>{app.role.title} ·</span>
+                    <b className="font-semibold text-text" data-testid="profile-stage">
+                      <StageName stage={app.stage} />
+                    </b>
+                    {stageSince ? (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span data-testid="stage-since">
+                          {stageSince.moved ? `moved by ${stageSince.by}, ${timeAgo(stageSince.at, now)}` : `since ${formatDay(stageSince.at, now)}`}
+                        </span>
+                      </>
+                    ) : null}
+                  </>
                 )}
-              </p>
-            ) : null}
-            <NeedsYouLine
-              reasons={reasons}
-              roleId={app.role.id}
-              overviewHref={tabHref("overview")}
-              candidate={candidate}
-              canMessage={sends && Boolean(app.person.email)}
-              canSendDecisions={sends}
-              offer={offer}
-              offerReason={offerReason}
-            />
+                <OriginBadge origin={app.origin} />
+              </div>
+              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-text-muted" data-testid="profile-contact-line">
+                {app.person.email ? (
+                  <span className="inline-flex min-w-0 items-center gap-1.5">
+                    <Mail size={14} className="shrink-0 text-text-faint" />
+                    <span className="break-all">{app.person.email}</span>
+                  </span>
+                ) : null}
+                {app.person.phone ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Phone size={14} className="shrink-0 text-text-faint" />
+                    {app.person.phone}
+                  </span>
+                ) : null}
+                <span className="inline-flex items-center gap-1.5">
+                  <Calendar size={14} className="shrink-0 text-text-faint" />
+                  {app.origin === "applied" ? "Applied" : "Added"} {formatDay(app.createdAt)}
+                </span>
+              </div>
+              {app.outcome && app.outcomeReason ? (
+                <p className="mt-2 text-sm" data-testid="profile-outcome-reason">
+                  <span className="eyebrow">Reason</span> <q className="whitespace-pre-wrap break-words">{app.outcomeReason}</q>
+                </p>
+              ) : null}
+              {lastContact ? (
+                <p className="mt-1 text-sm" data-testid="profile-last-contact">
+                  {lastContact.noContact ? (
+                    <span className={NO_CONTACT_CHIP} data-testid="no-contact-flag">
+                      <span aria-hidden="true">⚠ </span>No reply in {dayCount(lastContact.daysSinceContact)}
+                    </span>
+                  ) : (
+                    <span className="text-text-muted">Last contact {formatChurchDate(lastContact.lastContactOn, now)}</span>
+                  )}
+                </p>
+              ) : null}
+            </div>
           </div>
-          <div className="flex items-start gap-2">
-            <ProfileActions
-              applicationId={app.id}
-              roleId={app.role.id}
-              personId={app.person.id}
-              name={app.person.name}
-              candidate={candidate}
-              applicationCount={app.otherApplications.length + 1}
-              can={{
-                move: moves && !app.outcome,
-                reopen: canReopen,
-                message: sends,
-                note: can(staff.appRole, "note.write_own") && !app.archived,
-                edit: manages && !app.archived,
-                records: can(staff.appRole, "record.manage"),
-                links: can(staff.appRole, "share_link.manage"),
-                archive: archives && !app.archived,
-                delete: can(staff.appRole, "candidate.delete"),
-                startDate: can(staff.appRole, "onboarding.manage") && !app.archived && app.outcome === "hired",
-              }}
-              startDate={startDate}
-              email={app.person.email}
-              templates={templates}
-              told={decisionTold}
-              stages={app.ownStages}
-              currentStageId={app.stage.stageId}
-              setupVersion={app.setupVersion}
-              currentSetupVersion={app.currentSetupVersion}
-              details={details}
-              versionLine={`Setup version ${app.setupVersion} · added ${formatDay(app.createdAt)}`}
-              recordsPanel={
-                can(staff.appRole, "record.manage") ? <RecordsCard
-                  records={app.records}
-                  person={{ id: app.person.id, name: app.person.name }}
-                  roleId={app.role.id}
-                  canManage={!app.archived}
-                /> : null
-              }
-              linksPanel={
-                app.shareLinkLabels.length > 0 && can(staff.appRole, "share_link.manage") ? (
-                  <ul className="flex flex-col gap-1.5 text-base" data-testid="profile-share-links">
-                    {app.shareLinkLabels.map((label, i) => (
-                      <li key={i} data-testid="profile-share-link">
-                        {label}
+          <div className="flex flex-col items-end gap-2 max-[759px]:w-full max-[759px]:flex-row max-[759px]:items-center max-[759px]:justify-between">
+            <div className="flex items-start gap-2">
+          <ProfileActions
+            applicationId={app.id}
+            roleId={app.role.id}
+            personId={app.person.id}
+            name={app.person.name}
+            candidate={candidate}
+            applicationCount={app.otherApplications.length + 1}
+            can={{
+              move: moves && !app.outcome,
+              reopen: canReopen,
+              message: sends,
+              note: can(staff.appRole, "note.write_own") && !app.archived,
+              edit: manages && !app.archived,
+              records: can(staff.appRole, "record.manage"),
+              links: can(staff.appRole, "share_link.manage"),
+              archive: archives && !app.archived,
+              delete: can(staff.appRole, "candidate.delete"),
+              startDate: can(staff.appRole, "onboarding.manage") && !app.archived && app.outcome === "hired",
+            }}
+            startDate={startDate}
+            email={app.person.email}
+            templates={templates}
+            told={decisionTold}
+            stages={app.ownStages}
+            currentStageId={app.stage.stageId}
+            setupVersion={app.setupVersion}
+            currentSetupVersion={app.currentSetupVersion}
+            details={details}
+            versionLine={`Setup version ${app.setupVersion} · added ${formatDay(app.createdAt)}`}
+            recordsPanel={
+              can(staff.appRole, "record.manage") ? <RecordsCard
+                records={app.records}
+                person={{ id: app.person.id, name: app.person.name }}
+                roleId={app.role.id}
+                canManage={!app.archived}
+              /> : null
+            }
+            linksPanel={
+              app.shareLinkLabels.length > 0 && can(staff.appRole, "share_link.manage") ? (
+                <ul className="flex flex-col gap-1.5 text-base" data-testid="profile-share-links">
+                  {app.shareLinkLabels.map((label, i) => (
+                    <li key={i} data-testid="profile-share-link">
+                      {label}
+                    </li>
+                  ))}
+                </ul>
+              ) : null
+            }
+            otherPanel={
+              app.otherApplications.length > 0 ? (
+                <div data-testid="other-applications-list">
+                  <ul>
+                    {app.otherApplications.map((o) => (
+                      <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-alabaster py-2 last:border-b-0">
+                        <Link href={`/roles/${o.roleId}/applications/${o.id}`} className="font-semibold text-espresso underline underline-offset-4">
+                          {o.roleTitle}
+                        </Link>
+                        <span className="flex items-center gap-2">
+                          {o.outcome ? <OutcomeBadge outcome={o.outcome} /> : <span className="text-sm">{stageLabelText(o.stage)}</span>}
+                          <span className="text-sm text-text-muted">{formatMonthYear(o.createdAt)}</span>
+                        </span>
                       </li>
                     ))}
                   </ul>
-                ) : null
-              }
-              otherPanel={
-                app.otherApplications.length > 0 ? (
-                  <div data-testid="other-applications-list">
-                    <ul>
-                      {app.otherApplications.map((o) => (
-                        <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-alabaster py-2 last:border-b-0">
-                          <Link href={`/roles/${o.roleId}/applications/${o.id}`} className="font-semibold text-espresso underline underline-offset-4">
-                            {o.roleTitle}
-                          </Link>
-                          <span className="flex items-center gap-2">
-                            {o.outcome ? <OutcomeBadge outcome={o.outcome} /> : <span className="text-sm">{stageLabelText(o.stage)}</span>}
-                            <span className="text-sm text-[#6d6a66]">{formatMonthYear(o.createdAt)}</span>
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="mt-2 text-sm text-[#6d6a66]">Details and contact info are shared. Notes, documents and history belong to each application.</p>
-                  </div>
-                ) : null
-              }
-              initialOpen={initialOpen}
-            />
+                  <p className="mt-2 text-sm text-text-muted">Details and contact info are shared. Notes, documents and history belong to each application.</p>
+                </div>
+              ) : null
+            }
+            initialOpen={initialOpen}
+          />
+            </div>
+            {pager ? (
+              <ProfilePager position={pager.position} total={pager.total} previousHref={pagerHref(pager.ids.previous)} nextHref={pagerHref(pager.ids.next)} />
+            ) : null}
           </div>
         </div>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-4 border-t border-divider pt-4">
           <StageStrip stages={app.ownStages} currentStageId={app.stage.stageId} />
-          {pager ? (
-            <ProfilePager position={pager.position} total={pager.total} previousHref={pagerHref(pager.ids.previous)} nextHref={pagerHref(pager.ids.next)} />
-          ) : null}
-        </div>
-        <div className="mt-4">
-          <RatingControl applicationId={app.id} rating={app.rating} canRate={rates && !app.archived} />
         </div>
       </div>
+      <NeedsYouLine
+        reasons={reasons}
+        roleId={app.role.id}
+        overviewHref={tabHref("overview")}
+        candidate={candidate}
+        canMessage={sends && Boolean(app.person.email)}
+        canSendDecisions={sends}
+        offer={offer}
+        offerReason={offerReason}
+        />
 
       {one(search.notice) === "upload_failed" && tab !== "application" ? (
         <div role="alert" className="rounded-md border border-l-4 border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_12%,white)] px-3 py-2.5 text-sm" data-testid="upload-failed-notice">
@@ -452,7 +485,7 @@ export default async function CandidateProfilePage({
       <div id="profile-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="flex flex-col gap-4">
         {tab === "overview" ? (
           <div className="flex flex-col gap-4 min-[1100px]:grid min-[1100px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] min-[1100px]:items-start min-[1100px]:gap-5">
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-4 min-[1100px]:col-start-1 min-[1100px]:row-span-2 min-[1100px]:row-start-1 min-[1280px]:row-span-1">
               <OverviewDocument documents={documents} applicantName={app.person.name} />
               <AnswersCard formAnswers={app.formAnswers} steps={app.steps} testId="overview-answers" />
               <NotesCard
@@ -463,30 +496,65 @@ export default async function CandidateProfilePage({
                 allHref={tabHref("activity")}
               />
             </div>
-            <div className="flex flex-col gap-4">
-              <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="side-panel">
-                <h4>At a glance</h4>
-                <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-base">
-                  <dt className="text-sm text-[#6d6a66]">Email</dt>
-                  <dd className="break-all" data-testid="side-email">{app.person.email ?? <span className="text-[#6d6a66]">None</span>}</dd>
-                  <dt className="text-sm text-[#6d6a66]">Phone</dt>
-                  <dd>{app.person.phone ?? <span className="text-[#6d6a66]">None</span>}</dd>
-                  <dt className="text-sm text-[#6d6a66]">{app.origin === "applied" ? "Applied" : "Added"}</dt>
+            {/* Properties (E10-REQ-0703): its own column, so nothing scrolls under the sticky panel. */}
+            <div className="flex flex-col gap-4 min-[1100px]:col-start-2 min-[1100px]:row-start-1 min-[1280px]:row-span-2 min-[1280px]:self-stretch">
+              <Card
+                data-testid="side-panel"
+                className="min-[1280px]:sticky min-[1280px]:top-20 min-[1280px]:z-10"
+                title={
+                  <>
+                    <span className="min-[1280px]:hidden">At a glance</span>
+                    <span className="hidden min-[1280px]:inline">Properties</span>
+                  </>
+                }
+              >
+                <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2 text-sm">
+                  {/* Properties (E10-REQ-0703): these rows show from 1280px wide. */}
+                  <dt className="hidden text-text-muted min-[1280px]:block">Stage</dt>
+                  <dd className="hidden min-[1280px]:block">{stageText}</dd>
+                  <dt className="hidden text-text-muted min-[1280px]:block">Rating</dt>
+                  <dd className="hidden min-[1280px]:block">{app.rating ? ratingLabel(app.rating) : <span className="text-text-muted">No rating</span>}</dd>
+                  <dt className="text-text-muted">Email</dt>
+                  <dd className="break-all" data-testid="side-email">{app.person.email ?? <span className="text-text-muted">None</span>}</dd>
+                  <dt className="text-text-muted">Phone</dt>
+                  <dd>{app.person.phone ?? <span className="text-text-muted">None</span>}</dd>
+                  <dt className="text-text-muted">{app.origin === "applied" ? "Applied" : "Added"}</dt>
                   <dd data-testid="side-applied">
-                    {formatDay(app.createdAt)} <span className="text-sm text-[#6d6a66]">· {dayCount(Math.max(0, Math.floor((now.getTime() - app.createdAt.getTime()) / 86_400_000)))} ago</span>
+                    {formatDay(app.createdAt)} <span className="text-text-muted">· {dayCount(Math.max(0, Math.floor((now.getTime() - app.createdAt.getTime()) / 86_400_000)))} ago</span>
                   </dd>
-                  <dt className="text-sm text-[#6d6a66]">Source</dt>
-                  <dd>{app.source ?? <span className="text-[#6d6a66]">None</span>}</dd>
+                  <dt className="text-text-muted">Source</dt>
+                  <dd>{app.source ?? <span className="text-text-muted">None</span>}</dd>
+                  {app.checklist ? (
+                    <>
+                      <dt className="hidden text-text-muted min-[1280px]:block">Background check</dt>
+                      <dd className="hidden min-[1280px]:block">
+                        {safeguardStateLabel("background_check", app.checklist.items.find((c) => c.item === "background_check")?.state ?? "not_started") ?? "Not started"}
+                      </dd>
+                    </>
+                  ) : null}
+                  {app.votes.committee || app.votes.consistory ? (
+                    <>
+                      <dt className="hidden text-text-muted min-[1280px]:block">Votes</dt>
+                      <dd className="hidden min-[1280px]:block">
+                        {voteBodies
+                          .filter((b) => app.votes[b])
+                          .map((b) => `${voteBodyLabel(b)}: ${voteOutcomeLabel(app.votes[b]!.outcome)}`)
+                          .join(" · ")}
+                      </dd>
+                    </>
+                  ) : null}
                   {app.steps.length > 0 ? (
                     <>
-                      <dt className="text-sm text-[#6d6a66]">Steps</dt>
+                      <dt className="text-text-muted">Steps</dt>
                       <dd data-testid="side-steps">
                         {app.steps.filter((v) => v.state === "completed").length} of {app.steps.length} done
                       </dd>
                     </>
                   ) : null}
                 </dl>
-              </div>
+              </Card>
+            </div>
+            <div className="flex flex-col gap-4 empty:hidden min-[1100px]:col-start-2 min-[1100px]:row-start-2 min-[1280px]:col-start-1">
               {onboardingView ? (
                 <OnboardingSection
                   view={onboardingView}
@@ -512,20 +580,16 @@ export default async function CandidateProfilePage({
         {tab === "application" ? (
           <div className="flex flex-col gap-4 min-[760px]:grid min-[760px]:grid-cols-2 min-[760px]:items-start min-[760px]:gap-5">
             <div className="flex flex-col gap-4">
-              <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="details-card">
-                <div className="flex items-center justify-between gap-2">
-                  <h4 className="m-0">Details</h4>
-                  {manages && !app.archived ? <DetailsEditButton /> : null}
-                </div>
+              <Card title="Details" data-testid="details-card" actions={manages && !app.archived ? <DetailsEditButton /> : null}>
                 <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-base">
-                  <dt className="text-sm text-[#6d6a66]">Email</dt>
-                  <dd data-testid="details-email">{app.person.email ?? <span className="text-[#6d6a66]">None</span>}</dd>
-                  <dt className="text-sm text-[#6d6a66]">Phone</dt>
-                  <dd>{app.person.phone ?? <span className="text-[#6d6a66]">None</span>}</dd>
-                  <dt className="text-sm text-[#6d6a66]">Source</dt>
-                  <dd>{app.source ?? <span className="text-[#6d6a66]">None</span>}</dd>
+                  <dt className="text-sm text-text-muted">Email</dt>
+                  <dd data-testid="details-email">{app.person.email ?? <span className="text-text-muted">None</span>}</dd>
+                  <dt className="text-sm text-text-muted">Phone</dt>
+                  <dd>{app.person.phone ?? <span className="text-text-muted">None</span>}</dd>
+                  <dt className="text-sm text-text-muted">Source</dt>
+                  <dd>{app.source ?? <span className="text-text-muted">None</span>}</dd>
                 </dl>
-              </div>
+              </Card>
               <DocumentsCard
                 applicationId={app.id}
                 applicantName={app.person.name}

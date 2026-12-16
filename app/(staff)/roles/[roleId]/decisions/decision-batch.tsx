@@ -7,6 +7,9 @@ import type { DecisionResult, DecisionResultKind } from "@/src/access/messages";
 import { fillInValues, fillTemplate, FILL_INS, unknownFillIns } from "@/src/comms/fill-ins";
 import { BODY_MAX_LENGTH, decidedOutcomes, defaultDecisionTemplate, SUBJECT_MAX_LENGTH, type DecidedOutcome } from "@/src/comms/model";
 import { outcomeLabel } from "@/src/hiring/model";
+import { chipClass, type ChipVariant } from "@/app/ui/chip";
+import { TriangleAlert } from "@/app/ui/icons";
+import { button } from "@/app/ui/styles";
 import { OutcomeBadge } from "../../badges";
 import { CancelAllButton } from "../../held-controls";
 import { sendDecisionBatchAction, type DecisionBatchActionResult } from "../../message-actions";
@@ -16,7 +19,7 @@ type Recipient = { applicationId: string; personName: string; hasEmail: boolean;
 type Template = { id: string; name: string; subject: string; body: string };
 
 const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
-const BASE = "inline-block whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold";
+const CHIP_WRAP = "h-auto! min-h-[22px] whitespace-normal! py-0.5";
 
 /** What a listed row shows after Send: the server's result, or one of the screen's own (not sent). */
 type RowResult = DecisionResultKind | "not_selected";
@@ -41,11 +44,11 @@ const RESULT_TEXT: Record<RowResult, string> = {
   stopped: "Not sent: you no longer have permission to send",
 };
 
-const RESULT_CLASS: Partial<Record<RowResult, string>> = {
-  sent: "border-sage bg-sage text-white",
-  failed: "border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_18%,white)] text-[#7d4033]",
-  sending: "border-wheat bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,white)] text-[#6e5d3a]",
-  scheduled: "border-wheat bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,white)] text-[#6e5d3a]",
+const RESULT_VARIANT: Partial<Record<RowResult, ChipVariant>> = {
+  sent: "success",
+  failed: "danger",
+  sending: "warning",
+  scheduled: "warning",
 };
 
 type Fields = { subject?: string; body?: string; templateId?: string; recipients?: string };
@@ -107,11 +110,11 @@ export function DecisionBatch({
 
   if (recipients.length === 0) {
     return (
-      <div className="rounded-lg border border-alabaster bg-white px-5 py-10 text-center" data-testid="no-decisions-needed">
-        <h2 className="text-xl">Everyone has been told</h2>
-        <p className="mt-1 text-sm text-[#6d6a66]">No declined or hired candidate in {roleTitle} still needs a decision message.</p>
+      <div className="rounded-(--radius-lg) border border-border bg-surface px-5 py-10 text-center" data-testid="no-decisions-needed">
+        <h2 className="text-lg">Everyone has been told</h2>
+        <p className="mt-1 text-sm text-text-muted">No declined or hired candidate in {roleTitle} still needs a decision message.</p>
         <p className="mt-4">
-          <Link href={`/roles/${roleId}`} className="font-semibold underline underline-offset-4">
+          <Link href={`/roles/${roleId}`} className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
             Back to {roleTitle}
           </Link>
         </p>
@@ -196,8 +199,8 @@ export function DecisionBatch({
     }, null);
     return (
       <div className="flex flex-col gap-4">
-        <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="decision-results">
-          <h2 className="text-xl">Results: {outcomeLabel(results.outcome)}</h2>
+        <div className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card max-[759px]:p-4" data-testid="decision-results">
+          <h2 className="text-lg">Results: {outcomeLabel(results.outcome)}</h2>
           {!heldUntil && cancelNote ? (
             <p role="status" className="mt-2 text-sm" data-testid="decision-cancelled">
               {cancelNote}
@@ -216,30 +219,37 @@ export function DecisionBatch({
               />
             </div>
           ) : null}
-          <ul className="mt-2">
+          <table className="mt-2 w-full text-left text-sm">
+            <caption className="sr-only">Results by candidate</caption>
+            <tbody>
             {recipients
               .filter((r) => r.outcome === results.outcome)
               .map((r) => {
                 const res = byId.get(r.applicationId);
                 const kind: RowResult = res?.result ?? (!r.hasEmail ? "no_email" : r.unconfirmed ? "unconfirmed" : "not_selected");
                 return (
-                  <li key={r.applicationId} className="flex flex-wrap items-center gap-2 border-t border-alabaster py-2.5 first:border-t-0" data-testid="decision-result">
-                    <Link href={`/roles/${roleId}/applications/${r.applicationId}`} className="font-bold text-espresso underline-offset-4 hover:underline">
+                  <tr key={r.applicationId} className="border-t border-divider first:border-t-0" data-testid="decision-result">
+                    <td className="py-2.5 pr-3 align-top font-semibold">
+                    <Link href={`/roles/${roleId}/applications/${r.applicationId}`} className="text-text no-underline hover:underline hover:underline-offset-4">
                       {r.personName}
                     </Link>
-                    <span className={`${BASE} ${RESULT_CLASS[kind] ?? "border-alabaster bg-porcelain text-espresso"}`} data-testid="decision-result-status">
+                    </td>
+                    <td className="py-2.5 align-top">
+                    <span className={`${chipClass(RESULT_VARIANT[kind] ?? "neutral")} ${CHIP_WRAP}`} data-testid="decision-result-status">
                       {RESULT_TEXT[kind]}
                       {kind === "invalid" && res?.message ? `: ${res.message}` : ""}
                     </span>
-                    {res?.repeated ? <span className="text-sm text-[#6d6a66]">Already sent from this screen.</span> : null}
-                    {kind === "failed" ? <span className="text-sm text-[#6d6a66]">Try again from the profile.</span> : null}
-                  </li>
+                    {res?.repeated ? <span className="ml-2 text-sm text-text-muted">Already sent from this screen.</span> : null}
+                    {kind === "failed" ? <span className="ml-2 text-sm text-text-muted">Try again from the profile.</span> : null}
+                    </td>
+                  </tr>
                 );
               })}
-          </ul>
+            </tbody>
+          </table>
         </div>
         <p>
-          <Link href={`/roles/${roleId}`} className="font-semibold underline underline-offset-4">
+          <Link href={`/roles/${roleId}`} className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
             Back to {roleTitle}
           </Link>
         </p>
@@ -256,9 +266,9 @@ export function DecisionBatch({
       }}
     >
       {outcomes.length > 1 ? (
-        <fieldset className="rounded-lg border border-alabaster bg-white p-5">
+        <fieldset className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card max-[759px]:p-4">
           <legend className="eyebrow px-1">Who</legend>
-          <div className="flex flex-wrap gap-4 text-base">
+          <div className="flex flex-wrap gap-4 text-sm">
             {outcomes.map((o) => (
               <label key={o} className="flex items-center gap-1.5">
                 <input type="radio" name="decision-outcome" value={o} checked={outcome === o} disabled={sending} onChange={() => chooseOutcome(o)} />
@@ -266,12 +276,12 @@ export function DecisionBatch({
               </label>
             ))}
           </div>
-          <p className="mt-1 text-sm text-[#6d6a66]">One batch per outcome: the declined and the hired get different messages.</p>
+          <p className="mt-1 text-sm text-text-muted">One batch per outcome: the declined and the hired get different messages.</p>
         </fieldset>
       ) : null}
       <div className="flex flex-col gap-4 min-[760px]:grid min-[760px]:grid-cols-2 min-[760px]:items-start min-[760px]:gap-5">
-        <div className="flex flex-col gap-3 rounded-lg border border-alabaster bg-white p-5" data-testid="decision-message">
-          <h2 className="text-xl">Message</h2>
+        <div className="flex flex-col gap-3 rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card max-[759px]:p-4" data-testid="decision-message">
+          <h2 className="text-lg">Message</h2>
           <div>
             <label htmlFor="decision-template" className="eyebrow block">
               Template
@@ -317,12 +327,12 @@ export function DecisionBatch({
               aria-describedby={fields.body ? "decision-body-error" : "decision-fill-ins"}
             />
             <FieldError id="decision-body-error" message={fields.body} />
-            <p id="decision-fill-ins" className="mt-1 text-sm text-[#6d6a66]">
+            <p id="decision-fill-ins" className="mt-1 text-sm text-text-muted">
               Edit once for everyone. Fill-ins are filled for each candidate: {FILL_INS.join(", ")}.
             </p>
           </div>
           {preview && previewed ? (
-            <div className="rounded-md border border-alabaster bg-porcelain p-3" data-testid="decision-preview">
+            <div className="rounded-(--radius) border border-border bg-surface-subtle p-3" data-testid="decision-preview">
               <label htmlFor="decision-preview-for" className="eyebrow block">
                 Preview for
               </label>
@@ -336,20 +346,23 @@ export function DecisionBatch({
               <p className="mt-2 font-bold break-words" data-testid="decision-preview-subject">
                 {preview.subject}
               </p>
-              <p className="mt-1 whitespace-pre-wrap break-words text-base" data-testid="decision-preview-body">
+              <p className="mt-1 whitespace-pre-wrap break-words text-sm" data-testid="decision-preview-body">
                 {preview.body}
               </p>
             </div>
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-3 rounded-lg border border-alabaster bg-white p-5" data-testid="decision-recipients">
-          <h2 className="text-xl">{outcomeLabel(outcome)}: still need a decision message</h2>
-          <ul>
+        <div className="flex flex-col gap-3 rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card max-[759px]:p-4" data-testid="decision-recipients">
+          <h2 className="text-lg">{outcomeLabel(outcome)}: still need a decision message</h2>
+          <table className="w-full text-left text-sm">
+            <caption className="sr-only">Candidates who still need a decision message</caption>
+            <tbody>
             {listed.map((r) => (
-              <li key={r.applicationId} className="flex flex-wrap items-center gap-2 border-t border-alabaster py-2.5 first:border-t-0" data-testid="decision-recipient">
+              <tr key={r.applicationId} className="border-t border-divider first:border-t-0" data-testid="decision-recipient">
+                <td className="py-2.5 pr-3 align-top">
                 {sendable(r) ? (
-                  <label className="flex items-center gap-2 text-base">
+                  <label className="flex min-h-9 items-center gap-2 text-sm max-[759px]:min-h-11">
                     <input
                       type="checkbox"
                       checked={ticked.has(r.applicationId)}
@@ -359,28 +372,34 @@ export function DecisionBatch({
                     <b>{r.personName}</b>
                   </label>
                 ) : (
-                  <b className="pl-6 text-base">{r.personName}</b>
+                  <b className="pl-6 text-sm">{r.personName}</b>
                 )}
+                </td>
+                <td className="py-2.5 pr-3 align-top">
                 <OutcomeBadge outcome={r.outcome} />
+                </td>
+                <td className="py-2.5 align-top">
                 {r.hasEmail ? null : (
-                  <span className="text-sm text-[#6d6a66]" data-testid="decision-no-email">
-                    <span aria-hidden="true">⚠ </span>No email address
+                  <span className={chipClass("warning")} data-testid="decision-no-email">
+                    <TriangleAlert size={12} />No email address
                   </span>
                 )}
                 {r.hasEmail && r.unconfirmed ? (
-                  <span className="w-full text-sm" data-testid="decision-unconfirmed">
-                    <span aria-hidden="true">⚠ </span>A previous decision message wasn&apos;t confirmed, so it can&apos;t be sent from here.{" "}
-                    <Link href={`/roles/${roleId}/applications/${r.applicationId}`} className="font-semibold underline underline-offset-4">
+                  <span className="block text-sm" data-testid="decision-unconfirmed">
+                    <TriangleAlert size={14} className="mr-1 inline align-text-bottom" />A previous decision message wasn&apos;t confirmed, so it can&apos;t be sent from here.{" "}
+                    <Link href={`/roles/${roleId}/applications/${r.applicationId}`} className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
                       Check their profile
                     </Link>
                   </span>
                 ) : null}
-              </li>
+                </td>
+              </tr>
             ))}
-          </ul>
+            </tbody>
+          </table>
           {error ? <ErrorBox>{error}</ErrorBox> : null}
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <Link href={`/roles/${roleId}`} className="rounded-md px-3 py-1.5 text-sm font-semibold text-charcoal underline underline-offset-4 hover:decoration-2">
+            <Link href={`/roles/${roleId}`} className={button({ variant: "ghost" })}>
               Cancel
             </Link>
             <button type="submit" className={primaryButton} disabled={sending || toSend.length === 0 || subject.trim() === "" || body.trim() === ""}>
@@ -388,7 +407,7 @@ export function DecisionBatch({
             </button>
           </div>
           {sending ? (
-            <p role="status" className="text-sm text-[#6d6a66]">
+            <p role="status" className="text-sm text-text-muted">
               Sending… this can take a minute.
             </p>
           ) : null}

@@ -18,15 +18,17 @@ import {
   type StepKind,
   type StepQuestion,
 } from "@/src/hiring/setup-definition";
+import { input } from "@/app/ui/styles";
 import { saveStepsAction } from "../../step-actions";
 import { ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../ui";
+import { ArrowDown, ArrowUp, GripVertical, X } from "./row-icons";
 import { useStepSaver } from "./setup-steps";
 
 const DISCARD = "Discard your step changes?";
 
 const iconButton =
-  "h-8 w-8 shrink-0 rounded border border-alabaster bg-white text-sm enabled:hover:border-charcoal enabled:hover:bg-alabaster disabled:cursor-not-allowed disabled:opacity-40";
-const smallInput = "w-full rounded-md border border-[#cfc4ad] bg-white px-2 py-1.5 text-base text-charcoal";
+  "inline-flex size-9 shrink-0 items-center justify-center rounded-(--radius) border border-border-strong bg-surface text-text enabled:hover:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-40 max-[759px]:size-11";
+const smallInput = input;
 
 const DEFAULT_TITLES: Record<StepKind, string> = { questionnaire: "Questionnaire", intro_video: "Intro video", assessments: "Assessments" };
 
@@ -56,13 +58,13 @@ function RowButtons({ name, index, count, disabled, onMove, onRemove }: {
   return (
     <span className="flex gap-1">
       <button type="button" className={iconButton} aria-label={`Move ${name} up`} disabled={disabled || index === 0} onClick={() => onMove(-1)}>
-        ↑
+        <ArrowUp />
       </button>
       <button type="button" className={iconButton} aria-label={`Move ${name} down`} disabled={disabled || index === count - 1} onClick={() => onMove(1)}>
-        ↓
+        <ArrowDown />
       </button>
       <button type="button" className={iconButton} aria-label={`Remove ${name}`} disabled={disabled} onClick={onRemove}>
-        ✕
+        <X />
       </button>
     </span>
   );
@@ -96,9 +98,9 @@ function QuestionFields<Q extends FormQuestion & { long?: boolean }>({
   const labelError = errors[`${prefix}.label`];
   const helpError = errors[`${prefix}.help`];
   return (
-    <li className="rounded-md border border-alabaster bg-white p-2.5" data-testid="question-row">
+    <li className="rounded-(--radius) border border-border bg-surface p-2.5" data-testid="question-row">
       <div className="flex items-start gap-2">
-        <span className="w-5 pt-2 text-xs font-semibold tabular-nums text-[#6d6a66]">{index + 1}</span>
+        <span className="w-5 pt-2 text-xs font-semibold tabular-nums text-text-muted">{index + 1}</span>
         <div className="min-w-0 flex-1">
           <label htmlFor={`${id}-label`} className="sr-only">
             Question {index + 1}
@@ -314,14 +316,14 @@ export function StepsEditor({
         {part === "steps" ? (
           <>
         {savedSteps.length === 0 ? (
-          <p className="text-sm text-[#6d6a66]">No steps.</p>
+          <p className="text-sm text-text-muted">No steps.</p>
         ) : (
           <ol className="mt-2 flex list-decimal flex-col gap-1 pl-5 text-base" data-testid="steps-readonly">
             {savedSteps.map((s) => (
               <li key={s.id}>
-                <b>{s.title}</b> <span className="text-sm text-[#6d6a66]">· {stepKindLabel(s.kind)}</span>
-                {s.kind === "questionnaire" ? <span className="text-sm text-[#6d6a66]"> · {s.questions.length} questions</span> : null}
-                {s.openOnApply ? <span className="text-sm text-[#6d6a66]"> · opens on apply</span> : null}
+                <b>{s.title}</b> <span className="text-sm text-text-muted">· {stepKindLabel(s.kind)}</span>
+                {s.kind === "questionnaire" ? <span className="text-sm text-text-muted"> · {s.questions.length} questions</span> : null}
+                {s.openOnApply ? <span className="text-sm text-text-muted"> · opens on apply</span> : null}
               </li>
             ))}
           </ol>
@@ -331,13 +333,13 @@ export function StepsEditor({
           <>
         <h4 className="m-0">Questions on the application form</h4>
         {savedQuestions.length === 0 ? (
-          <p className="mt-2 text-sm text-[#6d6a66]">None.</p>
+          <p className="mt-2 text-sm text-text-muted">None.</p>
         ) : (
           <ol className="mt-2 flex list-decimal flex-col gap-1 pl-5 text-base">
             {savedQuestions.map((q) => (
               <li key={q.id}>
                 {q.label}
-                {q.required ? <span className="text-sm text-[#6d6a66]"> · required</span> : null}
+                {q.required ? <span className="text-sm text-text-muted"> · required</span> : null}
               </li>
             ))}
           </ol>
@@ -353,11 +355,11 @@ export function StepsEditor({
       {part === "steps" ? (
         <>
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <span className="rounded-full border border-charcoal px-2 py-0.5 text-xs font-semibold" data-testid="steps-version">
+        <span className="rounded-full bg-neutral-bg px-2 py-0.5 text-xs font-semibold text-neutral-text" data-testid="steps-version">
           Setup version {currentVersion}
         </span>
       </div>
-      <p className="mt-1 text-sm text-[#6d6a66]">
+      <p className="mt-1 text-sm text-text-muted">
         Applicants see these steps, in order, before they apply. You send each step from the candidate&apos;s profile, or it opens right after
         applying.
       </p>
@@ -369,7 +371,7 @@ export function StepsEditor({
           return (
             <li
               key={step.id}
-              className={`rounded-md border border-alabaster p-3 ${draggingId === step.id ? "bg-porcelain shadow-md" : "bg-white"}`}
+              className={`rounded-(--radius) border border-border p-3 ${draggingId === step.id ? "bg-accent-soft shadow-pop" : "bg-surface"}`}
               data-testid="step-card"
             >
               <div className="flex items-center gap-2">
@@ -378,16 +380,16 @@ export function StepsEditor({
                     aria-hidden="true"
                     data-testid="step-drag-handle"
                     title="Drag to reorder"
-                    className={`w-4 touch-none text-center text-base leading-none text-[#6d6a66] select-none ${draggingId === step.id ? "cursor-grabbing" : "cursor-grab"}`}
+                    className={`inline-flex w-5 touch-none justify-center text-text-faint select-none hover:text-text-muted ${draggingId === step.id ? "cursor-grabbing" : "cursor-grab"}`}
                     onPointerDown={(e) => startDrag(e, step)}
                   >
-                    ⠿
+                    <GripVertical size={18} />
                   </span>
                 ) : (
-                  <span aria-hidden="true" className="w-4" />
+                  <span aria-hidden="true" className="w-5" />
                 )}
-                <span className="w-5 text-xs font-semibold tabular-nums text-[#6d6a66]">{i + 1}</span>
-                <span className="rounded-full bg-alabaster px-2 py-0.5 text-xs font-semibold text-espresso">{stepKindLabel(step.kind)}</span>
+                <span className="w-5 text-xs font-semibold tabular-nums text-text-muted">{i + 1}</span>
+                <span className="rounded-full bg-neutral-bg px-2 py-0.5 text-xs font-semibold text-neutral-text">{stepKindLabel(step.kind)}</span>
                 <span className="flex-1" />
                 <RowButtons
                   name={step.title || `step ${i + 1}`}
@@ -419,7 +421,7 @@ export function StepsEditor({
               />
               <FieldError id={`${id}-title-error`} message={errors[`${prefix}.title`]} />
               <label htmlFor={`${id}-instructions`} className="mb-1 mt-2 block text-sm font-semibold">
-                Instructions <span className="font-normal text-[#6d6a66]">(optional)</span>
+                Instructions <span className="font-normal text-text-muted">(optional)</span>
               </label>
               <textarea
                 id={`${id}-instructions`}
@@ -435,9 +437,9 @@ export function StepsEditor({
                 <input type="checkbox" checked={step.openOnApply} disabled={disabled} onChange={(e) => updateStep(i, { ...step, openOnApply: e.target.checked })} />
                 Open right after applying
               </label>
-              {step.kind === "intro_video" ? <p className="mt-1 text-sm text-[#6d6a66]">The applicant sends an https link to their video and a note.</p> : null}
+              {step.kind === "intro_video" ? <p className="mt-1 text-sm text-text-muted">The applicant sends an https link to their video and a note.</p> : null}
               {step.kind === "assessments" ? (
-                <p className="mt-1 text-sm text-[#6d6a66]">The applicant records any of Enneagram, DISC, Working Genius, CliftonStrengths or Other, the same for every role.</p>
+                <p className="mt-1 text-sm text-text-muted">The applicant records any of Enneagram, DISC, Working Genius, CliftonStrengths or Other, the same for every role.</p>
               ) : null}
 
               {step.kind === "questionnaire" ? (
@@ -475,7 +477,7 @@ export function StepsEditor({
           );
         })}
       </ol>
-      {steps.length === 0 ? <p className="mt-2 text-sm text-[#6d6a66]">No steps yet.</p> : null}
+      {steps.length === 0 ? <p className="mt-2 text-sm text-text-muted">No steps yet.</p> : null}
       <FieldError id="steps-error" message={errors.candidateSteps} />
       <div className="mt-2 flex flex-wrap gap-2">
         {(["questionnaire", "intro_video", "assessments"] as const).map((kind) => (
@@ -498,7 +500,7 @@ export function StepsEditor({
       ) : (
         <>
       <h4 className="m-0">Questions on the application form</h4>
-      <p className="mt-1 text-sm text-[#6d6a66]">Up to {MAX_FORM_QUESTIONS} short questions, asked when someone applies online.</p>
+      <p className="mt-1 text-sm text-text-muted">Up to {MAX_FORM_QUESTIONS} short questions, asked when someone applies online.</p>
       <ol className="mt-2 flex flex-col gap-1.5" aria-label="Form questions in order">
         {questions.map((q, j) => (
           <QuestionFields<FormQuestion>
@@ -550,7 +552,7 @@ export function StepsEditor({
         <>
           {!draft ? (
             <div
-              className="mt-4 rounded-md border border-l-4 border-wheat border-l-[#a88f5c] bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,white)] px-3 py-2.5 text-sm"
+              className="mt-4 rounded-(--radius) border border-warning-text/25 border-l-4 border-l-warning-text bg-warning-bg px-3 py-2.5 text-sm text-text"
               data-testid="steps-version-banner"
             >
               You have unsaved step changes. Saving creates <b>setup version {currentVersion + 1}</b>. The {applicationCount}{" "}

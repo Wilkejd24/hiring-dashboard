@@ -59,7 +59,7 @@ function DetailsDialog({ open, onClose, applicationId, welcome, staff }: { open:
           run(() => saveWelcomeDetailsAction(applicationId, form));
         }}
       >
-        <p className="mb-2 text-sm text-[#6d6a66]">What the new hire sees on their welcome page. Everything here is optional.</p>
+        <p className="mb-2 text-sm text-text-muted">What the new hire sees on their welcome page. Everything here is optional.</p>
         <label htmlFor="welcome-arrival" className="mb-1 block text-sm font-semibold">
           Arrival time
         </label>
@@ -105,7 +105,7 @@ function DetailsDialog({ open, onClose, applicationId, welcome, staff }: { open:
               Add an item
             </button>
           ) : (
-            <p className="mt-1 text-sm text-[#6d6a66]">Up to {MAX_ITEMS} items.</p>
+            <p className="mt-1 text-sm text-text-muted">Up to {MAX_ITEMS} items.</p>
           )}
           <FieldError id="welcome-schedule-error" message={fields.schedule ?? Object.entries(fields).find(([k]) => k.startsWith("schedule"))?.[1]} />
         </fieldset>
@@ -161,16 +161,16 @@ export function WelcomeEditor({ view, applicationId, firstName, readOnly }: { vi
   const w = view.welcome;
   const filled = Boolean(w.arrivalTime || w.place || w.contactName || w.bring || w.schedule.length > 0);
   return (
-    <div className="mt-4 border-t border-alabaster pt-4" data-testid="welcome-editor">
+    <div className="mt-4 border-t border-divider pt-4" data-testid="welcome-editor">
       <h5 className="m-0 text-base font-semibold">Welcome page</h5>
-      <p className="mt-1 text-sm text-[#6d6a66]" data-testid="welcome-summary">
+      <p className="mt-1 text-sm text-text-muted" data-testid="welcome-summary">
         {filled
           ? [w.arrivalTime ? `Arrive ${clock(w.arrivalTime)}` : null, w.place, w.contactName ? `Ask for ${w.contactName}` : null, w.schedule.length ? `${w.schedule.length} schedule ${w.schedule.length === 1 ? "item" : "items"}` : null]
               .filter(Boolean)
               .join(" · ")
           : "No welcome details yet."}
       </p>
-      <p className="mt-1 text-sm text-[#6d6a66]" data-testid="welcome-sent">
+      <p className="mt-1 text-sm text-text-muted" data-testid="welcome-sent">
         {w.sentAt ? `Sent ${formatDay(w.sentAt)}.` : "Not sent yet."}
         {!view.hasEmail ? " Add an email address to send it." : ""}
       </p>

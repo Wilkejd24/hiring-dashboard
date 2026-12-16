@@ -1,4 +1,8 @@
 import Link from "next/link";
+import { button as buttonClass } from "@/app/ui/styles";
+import { Chip } from "@/app/ui/chip";
+import { EmptyState } from "@/app/ui/empty-state";
+import { Inbox } from "@/app/ui/icons";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { listOnboardingTemplates, type TemplateSummary } from "@/src/access/onboarding-templates";
 import { requireStaffSession } from "@/src/identity/session";
@@ -32,7 +36,7 @@ export default async function OnboardingTemplatesPage() {
     <section className="flex flex-col gap-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <h1 className="text-3xl">Onboarding</h1>
+          <h1>Onboarding</h1>
           <p className="max-w-[60ch] text-base">
             Checklists for a new staff member. When you start onboarding for someone hired, they get a copy of a template. Changing a template never changes a checklist already started.
           </p>
@@ -52,27 +56,29 @@ export default async function OnboardingTemplatesPage() {
 function TemplateList({ title, testId, templates, empty, note }: { title: string; testId: string; templates: TemplateSummary[]; empty?: string; note?: string }) {
   return (
     <div className="flex flex-col gap-3" data-testid={testId}>
-      <h2 id={`${testId}-heading`} tabIndex={-1} className="text-xl">
+      <h2 id={`${testId}-heading`} tabIndex={-1}>
         {title}
       </h2>
-      {note ? <p className="text-sm text-[#6d6a66]">{note}</p> : null}
+      {note ? <p className="text-sm text-text-muted">{note}</p> : null}
       {templates.length === 0 ? (
-        <p className="text-base">{empty}</p>
+        <div className="rounded-(--radius-lg) border border-border bg-surface shadow-card">
+          <EmptyState icon={<Inbox size={20} />} title={empty} />
+        </div>
       ) : (
-        <ul className="flex flex-col divide-y divide-alabaster rounded-md border border-alabaster bg-white">
+        <ul className="flex flex-col divide-y divide-divider rounded-(--radius-lg) border border-border bg-surface shadow-card">
           {templates.map((t) => (
             <li key={t.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3" data-testid="onboarding-template-row">
               <div className="flex min-w-0 flex-col gap-1">
-                <Link href={`/settings/onboarding/${t.id}`} className="break-words text-base font-bold text-charcoal underline underline-offset-4 hover:decoration-2" data-testid="onboarding-template-name">
+                <Link href={`/settings/onboarding/${t.id}`} className="break-words text-base font-bold text-text underline underline-offset-4 hover:decoration-2" data-testid="onboarding-template-name">
                   {t.name}
                 </Link>
                 <p className="text-sm tabular-nums">
                   {plural(t.taskCount, "task", "tasks")}
-                  {t.needsFileCount > 0 ? <span className="ml-2 inline-block whitespace-nowrap rounded-full border border-clay bg-porcelain px-2 py-0.5 text-xs font-semibold text-espresso">{plural(t.needsFileCount, "task needs", "tasks need")} a file</span> : null}
+                  {t.needsFileCount > 0 ? <Chip variant="warning" className="ml-2">{plural(t.needsFileCount, "task needs", "tasks need")} a file</Chip> : null}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <Link href={`/settings/onboarding/${t.id}`} className="rounded-md border border-charcoal bg-white px-3 py-1.5 text-sm font-semibold text-charcoal no-underline hover:bg-alabaster" aria-label={`Edit ${t.name}`}>
+                <Link href={`/settings/onboarding/${t.id}`} className={buttonClass({ variant: "ghost", size: "sm" })} aria-label={`Edit ${t.name}`}>
                   Edit
                 </Link>
                 <RetireRestoreButton template={{ id: t.id, name: t.name, updatedAt: t.updatedAt.toISOString() }} retired={t.retiredAt !== null} />

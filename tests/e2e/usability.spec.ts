@@ -207,7 +207,7 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
   // Esc mid-drag returns the order at drag start; nothing is saved.
   await mouseDragTo(admin, 1, 2, 0.8);
   await expect.poll(() => order(admin)).toEqual(["Committee review", "Interview", ...afterMouse.slice(2)]);
-  await expect(admin.getByTestId("stage-row").nth(1)).toHaveClass(/bg-porcelain/);
+  await expect(admin.getByTestId("stage-row").nth(1)).toHaveClass(/bg-accent-soft/);
   await admin.keyboard.press("Escape");
   await expect.poll(() => order(admin)).toEqual(afterMouse);
   await admin.mouse.up();
@@ -293,11 +293,10 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
   await expect(ups.nth(1)).toBeEnabled();
   await expect(downs.first()).toBeEnabled();
 
-  // Icon button (stage ↑ ↓ ✕): Alabaster background and Charcoal border on hover; disabled: not-allowed, no change.
+  // Icon button (stage ↑ ↓ ✕): surface-sunken background on hover; disabled: not-allowed, no change.
   const icon = await restAndHover(admin, downs.first());
   expect(icon.rest.cursor).toBe("pointer");
-  expect(icon.hover["background-color"]).toBe(ALABASTER);
-  expect(icon.hover["border-top-color"]).toBe(CHARCOAL);
+  expect(icon.hover["background-color"]).toBe("rgb(239, 237, 234)");
   const disabledIcon = await restAndHover(admin, ups.first());
   expect(disabledIcon.rest.cursor).toBe("not-allowed");
   expect(changed(disabledIcon.rest, disabledIcon.hover)).toEqual([]);
@@ -410,17 +409,18 @@ test("compact header: one row under 760px, menu and search buttons, Escape close
     expect((await banner.boundingBox())!.height).toBeLessThan(40);
   }
 
-  // E07-REQ-94: the header is one row of at most 64px.
+  // E07-REQ-94, E10-REQ-0203: the top bar is one row of at most 64px (56px by design).
   const header = page.locator("header").first();
   expect((await header.boundingBox())!.height).toBeLessThanOrEqual(64);
   await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
+  // E10-REQ-0203: navigation is the bottom tab bar on a phone.
+  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Roles" })).toBeVisible();
 
-  // E07-REQ-95/99: the menu holds navigation, name, app role and Sign out; Escape closes it, focus returns.
+  // E07-REQ-95/99: the menu holds name, app role and Sign out; Escape closes it, focus returns.
   const menu = page.getByRole("button", { name: "Menu" });
   await menu.click();
   await expect(menu).toHaveAttribute("aria-expanded", "true");
   const panel = page.locator("#header-menu-panel");
-  await expect(panel.getByRole("link", { name: "Roles" })).toBeVisible();
   await expect(panel.getByTestId("app-role")).toBeVisible();
   await expect(panel.getByRole("button", { name: "Sign out" })).toBeVisible();
   // Focus stays inside the panel when tabbing past its last control.

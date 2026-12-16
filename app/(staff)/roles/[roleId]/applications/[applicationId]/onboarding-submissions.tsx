@@ -1,4 +1,5 @@
 import type { Actor } from "@/src/access";
+import { Card } from "@/app/ui/card";
 import { getSubmissions } from "@/src/access/new-hire-tasks";
 import { errorFields } from "@/src/core/log";
 import { formatDayTime } from "../../../../format";
@@ -14,34 +15,31 @@ export async function OnboardingSubmissions({ actor, applicationId }: { actor: A
     submissions = await getSubmissions(actor, applicationId);
   } catch (error) {
     console.error("onboarding_submissions.failed", errorFields(error));
-    return <p role="alert" className="rounded-lg border border-alabaster bg-white p-4" data-testid="onboarding-submissions-error">The new hire&apos;s submissions can&apos;t be shown right now. Reload the page to try again.</p>;
+    return <p role="alert" className="rounded-(--radius-lg) border border-border bg-surface p-4 shadow-card" data-testid="onboarding-submissions-error">The new hire&apos;s submissions can&apos;t be shown right now. Reload the page to try again.</p>;
   }
   if (!submissions || (!submissions.details && submissions.uploads.length === 0 && submissions.acknowledged.length === 0)) return null;
   const d = submissions.details?.values ?? null;
   return (
-    <section className="rounded-lg border border-alabaster bg-white p-4" aria-labelledby="new-hire-submissions-title" data-testid="onboarding-submissions">
-      <h3 id="new-hire-submissions-title" className="text-lg font-bold">
-        From the new hire
-      </h3>
+    <Card as="section" title="From the new hire" aria-label="From the new hire" data-testid="onboarding-submissions">
       {submissions.details ? (
         <div className="mt-3" data-testid="submitted-details">
-          <p className="text-sm text-[#6d6a66]">Details sent {formatDayTime(submissions.details.updatedAt)}</p>
+          <p className="text-sm text-text-muted">Details sent {formatDayTime(submissions.details.updatedAt)}</p>
           {d ? (
             <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-[max-content_1fr]">
               {d.preferredName ? (
                 <>
-                  <dt className="text-sm text-[#6d6a66]">Preferred name</dt>
+                  <dt className="text-sm text-text-muted">Preferred name</dt>
                   <dd className="break-words">{d.preferredName}</dd>
                 </>
               ) : null}
-              <dt className="text-sm text-[#6d6a66]">Mailing address</dt>
+              <dt className="text-sm text-text-muted">Mailing address</dt>
               <dd className="break-words" data-testid="submitted-address">
                 {d.address.line1}
                 {d.address.line2 ? `, ${d.address.line2}` : ""}
                 <br />
                 {d.address.city}, {d.address.region} {d.address.postalCode}
               </dd>
-              <dt className="text-sm text-[#6d6a66]">Emergency contact</dt>
+              <dt className="text-sm text-text-muted">Emergency contact</dt>
               <dd className="break-words" data-testid="submitted-contact">
                 {d.emergency.name} ({d.emergency.relationship}) · {d.emergency.phone}
               </dd>
@@ -61,6 +59,6 @@ export async function OnboardingSubmissions({ actor, applicationId }: { actor: A
           Uploaded: {submissions.uploads.map((u) => u.fileName).join(", ")}. See the Documents tab.
         </p>
       ) : null}
-    </section>
+    </Card>
   );
 }

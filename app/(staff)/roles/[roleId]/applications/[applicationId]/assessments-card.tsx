@@ -75,7 +75,7 @@ function Result({ r, firstName, onError, testId }: { r: ResultView; firstName: s
       {summary ? <p className="whitespace-pre-wrap break-words text-[15px] font-semibold">{summary}</p> : null}
       {r.notes ? <p className="mt-0.5 whitespace-pre-wrap break-words text-[15px]">{r.notes}</p> : null}
       {r.document ? <FileButton document={r.document} onError={onError} /> : null}
-      <p className="mt-0.5 text-sm tabular-nums text-[#6d6a66]" data-testid="assessment-source">
+      <p className="mt-0.5 text-sm tabular-nums text-text-muted" data-testid="assessment-source">
         {sourceLine(r, firstName)}
       </p>
     </div>
@@ -118,7 +118,7 @@ function RecordDialog({ applicationId, editing, onClose, firstName }: { applicat
   return (
     <form ref={form} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       {editing.correcting ? (
-        <p className="text-sm text-[#6d6a66]">The corrected result replaces the current one (keeping its file); the current one stays under Earlier.</p>
+        <p className="text-sm text-text-muted">The corrected result replaces the current one (keeping its file); the current one stays under Earlier.</p>
       ) : (
         <div>
           <label htmlFor="record-assessment" className="mb-1 block text-sm font-semibold">
@@ -132,7 +132,7 @@ function RecordDialog({ applicationId, editing, onClose, firstName }: { applicat
               setError(null);
               setAssessment(isAssessmentKey(e.target.value) ? e.target.value : null);
             }}
-            className="block min-h-11 w-full rounded-md border border-[#cfc4ad] bg-white px-3 py-2 text-base text-charcoal"
+            className="block min-h-11 w-full rounded-md border border-border-strong bg-white px-3 py-2 text-base text-charcoal"
           >
             <option value="">Choose…</option>
             {assessmentKeys.map((k) => (
@@ -190,16 +190,16 @@ export function AssessmentsCard({
           </button>
         ) : null}
       </div>
-      {groups.length === 0 ? <p className="mt-2 text-sm text-[#6d6a66]">No assessment results yet.</p> : null}
+      {groups.length === 0 ? <p className="mt-2 text-sm text-text-muted">No assessment results yet.</p> : null}
       <ul className="m-0 list-none p-0">
         {groups.map((g) => {
           const title = assessmentTitle(g.assessment, (g.current ?? g.earlier[0])?.otherName ?? null);
           return (
-            <li key={g.key} className="border-b border-alabaster py-3 last:border-b-0" data-testid="assessment-row">
+            <li key={g.key} className="border-b border-divider py-3 last:border-b-0" data-testid="assessment-row">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <b className="min-w-0 break-words" data-testid="assessment-title">
                   {title}
-                  {g.assessment === "other" ? <span className="text-sm font-normal text-[#6d6a66]"> · Other</span> : null}
+                  {g.assessment === "other" ? <span className="text-sm font-normal text-text-muted"> · Other</span> : null}
                 </b>
                 {canManage && g.current ? (
                   <button
@@ -224,9 +224,9 @@ export function AssessmentsCard({
                   <summary className="text-sm font-semibold">Earlier ({g.earlier.length})</summary>
                   <div className="mt-2 flex flex-col gap-2">
                     {g.earlier.map((r) => (
-                      <div key={r.id} className="border-l-2 border-alabaster pl-2">
+                      <div key={r.id} className="border-l-2 border-divider pl-2">
                         <Result r={r} firstName={firstName} onError={setError} testId="assessment-earlier-result" />
-                        {r.supersededAt ? <p className="text-sm tabular-nums text-[#6d6a66]">Replaced {formatDay(r.supersededAt)}</p> : null}
+                        {r.supersededAt ? <p className="text-sm tabular-nums text-text-muted">Replaced {formatDay(r.supersededAt)}</p> : null}
                       </div>
                     ))}
                   </div>

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useState, useTransition } from "react";
 import { setShareLinkCandidatesAction } from "../share-link-actions";
-import { announceSaved, ErrorBox, secondaryButton, textButton } from "../ui";
+import { announceSaved, ErrorBox, inputClass, secondaryButton, textButton } from "../ui";
 import { CreateDialog, type PickableCandidate } from "./share-links-card";
 
 /**
@@ -92,7 +92,7 @@ export function SelectionBar({ roleId, candidates, links }: { roleId: string; ca
       <div
         role="region"
         aria-label="Selected candidates"
-        className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center gap-2 border-t border-alabaster bg-white px-4 py-3 shadow-[0_-4px_12px_rgba(48,47,46,0.1)] min-[760px]:mx-0 min-[760px]:rounded-md min-[760px]:border"
+        className="sticky bottom-[var(--tabbar-h)] z-20 -mx-4 flex flex-wrap items-center gap-2 border-t border-border bg-surface px-4 py-3 shadow-pop min-[760px]:bottom-0 min-[760px]:mx-0 min-[760px]:rounded-(--radius-lg) min-[760px]:border"
         data-testid="selection-bar"
       >
         <span className="text-sm font-semibold tabular-nums" data-testid="selection-count">
@@ -106,7 +106,7 @@ export function SelectionBar({ roleId, candidates, links }: { roleId: string; ca
             <label className="sr-only" htmlFor="selection-link">
               Add to an existing link
             </label>
-            <select id="selection-link" value={linkId} onChange={(e) => setLinkId(e.target.value)} className="rounded-md border border-[#cfc4ad] bg-white px-2 py-1.5 text-sm">
+            <select id="selection-link" value={linkId} onChange={(e) => setLinkId(e.target.value)} className={`${inputClass} w-auto`}>
               {links.map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.label}

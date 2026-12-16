@@ -1,5 +1,8 @@
 "use client";
 
+import { EmptyState } from "@/app/ui/empty-state";
+import { Inbox } from "@/app/ui/icons";
+import { Card } from "@/app/ui/card";
 import { useEffect, useState } from "react";
 import { formatFileSize } from "@/src/core/document-types";
 import { secondaryButton } from "../../../ui";
@@ -39,7 +42,7 @@ function InlinePdf({ doc }: { doc: ViewerDocument }) {
       src={url}
       title={doc.fileName}
       data-testid="overview-pdf-frame"
-      className="mt-3 hidden h-[min(80vh,900px)] min-h-[640px] w-full rounded-md border border-alabaster min-[1100px]:block"
+      className="mt-3 hidden h-[min(80vh,900px)] min-h-[640px] w-full rounded-md border border-divider min-[1100px]:block"
     />
   );
 }
@@ -66,19 +69,18 @@ export function OverviewDocument({ documents, applicantName }: { documents: View
   }
 
   return (
-    <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="overview-document">
-      <h4>Resume</h4>
+    <Card title="Resume" data-testid="overview-document">
       {first ? (
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
           <span className="min-w-0 break-words text-base" data-testid="overview-document-name">
-            {first.fileName} <span className="text-sm text-[#6d6a66]">· {formatFileSize(first.sizeBytes)}</span>
+            {first.fileName} <span className="text-sm text-text-muted">· {formatFileSize(first.sizeBytes)}</span>
           </span>
           <button type="button" className={secondaryButton} onClick={() => setViewing(0)}>
             Open
           </button>
         </div>
       ) : (
-        <p className="mt-2 text-sm text-[#6d6a66]">No documents yet.</p>
+        <EmptyState icon={<Inbox size={20} />} title="No documents yet." />
       )}
       {first && first.mediaType === "application/pdf" ? <InlinePdf doc={first} /> : null}
       {error ? (
@@ -96,6 +98,6 @@ export function OverviewDocument({ documents, applicantName }: { documents: View
           onDownload={download}
         />
       ) : null}
-    </div>
+    </Card>
   );
 }

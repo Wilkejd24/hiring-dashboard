@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "@/app/ui/icons";
 import { RESULT_FILE_ACCEPT, RESULT_FILE_HINT } from "@/src/core/document-types";
 import {
   ASSESSMENT_NOTES_MAX,
@@ -30,15 +31,15 @@ import {
  * control is at least 44px tall (E04-REQ-14).
  */
 
-const control = "block min-h-11 w-full rounded-md border border-[#cfc4ad] bg-white px-3 py-2 text-base text-charcoal";
+const control = "block min-h-11 w-full rounded-(--radius) border border-border bg-surface px-3 py-2 text-base text-text placeholder:text-text-muted hover:border-border-strong focus:border-brand aria-[invalid=true]:border-danger-solid";
 const fileControl =
-  "block min-h-11 w-full rounded-md border border-[#cfc4ad] bg-white px-2 py-2 text-base text-charcoal file:mr-3 file:min-h-9 file:rounded-md file:border file:border-charcoal file:bg-white file:px-3 file:text-sm file:font-semibold";
+  "block min-h-11 w-full rounded-(--radius) border border-border-strong bg-surface px-2 py-2 text-base text-text file:mr-3 file:min-h-9 file:rounded-(--radius) file:border file:border-border-strong file:bg-surface-subtle file:px-3 file:text-sm file:font-semibold";
 const labelClass = "mb-1 block text-sm font-semibold";
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" className="mt-1 border-l-4 border-clay pl-2 text-sm font-semibold text-charcoal">
+    <p id={id} role="alert" className="mt-1 border-l-4 border-danger-solid pl-2 text-sm font-semibold text-text">
       {message}
     </p>
   );
@@ -172,7 +173,7 @@ export function OneAssessment({ assessment, idPrefix, errors, defaults = {}, wit
               const slot = assessmentSlot(assessment, "themes", i + 1);
               return (
                 <div key={slot} className="grid grid-cols-[1.5rem_1fr] items-center gap-2">
-                  <label htmlFor={`${id("themes")}-${i + 1}`} className="text-sm font-semibold tabular-nums text-espresso">
+                  <label htmlFor={`${id("themes")}-${i + 1}`} className="text-sm font-semibold tabular-nums text-text-muted">
                     <span className="sr-only">Theme </span>
                     {i + 1}
                   </label>
@@ -219,7 +220,7 @@ export function OneAssessment({ assessment, idPrefix, errors, defaults = {}, wit
       {body}
       <div>
         <label htmlFor={id("notes")} className={labelClass}>
-          Notes <span className="font-normal text-[#6d6a66]">(optional)</span>
+          Notes <span className="font-normal text-text-muted">(optional)</span>
         </label>
         <textarea id={id("notes")} name={name("notes")} rows={2} maxLength={ASSESSMENT_NOTES_MAX} defaultValue={value("notes")} className={control} aria-invalid={err("notes") ? true : undefined} aria-describedby={err("notes") ? errId("notes") : undefined} />
         <FieldError id={errId("notes")} message={err("notes")} />
@@ -227,7 +228,7 @@ export function OneAssessment({ assessment, idPrefix, errors, defaults = {}, wit
       {withFiles ? (
         <div>
           <label htmlFor={id("file")} className={labelClass}>
-            Result file <span className="font-normal text-[#6d6a66]">(optional)</span>
+            Result file <span className="font-normal text-text-muted">(optional)</span>
           </label>
           <input
             id={id("file")}
@@ -238,7 +239,7 @@ export function OneAssessment({ assessment, idPrefix, errors, defaults = {}, wit
             aria-invalid={errors[assessmentFileField(assessment)] ? true : undefined}
             aria-describedby={[`${id("file")}-hint`, errors[assessmentFileField(assessment)] ? `${id("file")}-error` : null].filter(Boolean).join(" ")}
           />
-          <p id={`${id("file")}-hint`} className="mt-1 text-sm text-[#6d6a66]">
+          <p id={`${id("file")}-hint`} className="mt-1 text-sm text-text-muted">
             {RESULT_FILE_HINT}
           </p>
           <FieldError id={`${id("file")}-error`} message={errors[assessmentFileField(assessment)]} />
@@ -259,10 +260,13 @@ export function AssessmentFields(props: Props) {
         <details
           key={key}
           open={hasError(props.errors, key) || undefined}
-          className="rounded-md border border-alabaster bg-white px-3 open:pb-3"
+          className="group rounded-(--radius) border border-border bg-surface px-3 open:pb-3"
           data-testid={`assessment-${key}`}
         >
-          <summary className="flex min-h-11 cursor-pointer items-center font-semibold">{assessmentLabel(key)}</summary>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-semibold">
+            {assessmentLabel(key)}
+            <ChevronDown size={16} className="shrink-0 text-text-muted group-open:rotate-180" />
+          </summary>
           <div className="mt-2">
             <OneAssessment {...props} assessment={key} />
           </div>

@@ -1,12 +1,19 @@
 import Link from "next/link";
 import type { NeedsYouGroup, NeedsYouRow, NeedsYouScreen } from "@/src/access/needs-you";
 import type { RoleStatus } from "@/src/hiring/model";
+import { Avatar } from "@/app/ui/avatar";
+import { Card } from "@/app/ui/card";
+import { ChevronRight, Inbox } from "@/app/ui/icons";
+import { EmptyState } from "@/app/ui/empty-state";
+import { StatTile } from "@/app/ui/stat-tile";
+import { button, link } from "@/app/ui/styles";
 import { formatChurchDate } from "../format";
 import { NeedsYouChip, RoleStatusBadge } from "../roles/badges";
 
 /**
  * Story 7.6 (E07-REQ-77..81): Needs you, grouped by role. Server markup only:
  * each row is a link, so it works on a phone with no script.
+ * Story 10.3: the Direction A look (stat tiles, role cards, linked rows).
  */
 
 /** E07-REQ-79: the action link of a row. */
@@ -26,42 +33,57 @@ export function actionHref(roleId: string, row: NeedsYouRow): string {
   }
 }
 
+/** Story 10.3 (E10-REQ-0302): the four tile counts, each the sum of that reason's chips across the roles, with the first role that has one. */
+export function tileCounts(groups: NeedsYouGroup[]) {
+  const kinds = [
+    { key: "new", label: "to review", chip: "New", variant: "accent" },
+    { key: "no_reply", label: "in 14+ days", chip: "No reply", variant: "warning" },
+    { key: "vote_waiting", label: "waiting", chip: "Next step", variant: "info" },
+    { key: "not_told", label: "of decision", chip: "Not told", variant: "danger" },
+  ] as const;
+  return kinds.map((k) => {
+    let count = 0;
+    let firstRole: NeedsYouGroup | null = null;
+    for (const g of groups) {
+      const n = g.rows.filter((r) => r.reasons.some((x) => x.key === k.key)).length + (k.key === "not_told" ? g.notTold : 0);
+      count += n;
+      if (n > 0 && !firstRole) firstRole = g;
+    }
+    const href = firstRole ? (k.key === "not_told" && firstRole.rows.length === 0 ? `/roles/${firstRole.roleId}/decisions` : `/roles/${firstRole.roleId}?chip=needs-you`) : undefined;
+    return { ...k, count, href };
+  });
+}
+
 /** Story 8.7 (E08-REQ-47, 48): the hires whose onboarding is not Ready, soonest start first. */
 function OnboardingList({ rows }: { rows: NeedsYouScreen["onboarding"] }) {
   if (rows.length === 0) return null;
   return (
-    <section className="rounded-md border border-alabaster bg-white" aria-labelledby="needs-onboarding" data-testid="needs-you-onboarding">
-      <div className="border-b border-alabaster px-4 py-3">
-        <h2 id="needs-onboarding" className="text-lg">
-          Onboarding
-        </h2>
-      </div>
-      <ul>
+    <Card title="Onboarding" count={rows.length} bodyClassName="p-0" data-testid="needs-you-onboarding">
+      <ul className="divide-y divide-divider">
         {rows.map((o) => (
-          <li key={o.applicationId} className="flex flex-col gap-2 border-b border-alabaster px-4 py-3 last:border-b-0 min-[760px]:flex-row min-[760px]:items-center min-[760px]:justify-between" data-testid="needs-you-onboarding-row">
-            <div className="flex min-w-0 flex-col gap-1">
-              <Link href={`/roles/${o.roleId}/applications/${o.applicationId}`} className="font-bold text-espresso underline-offset-4 hover:underline">
-                {o.name}
-              </Link>
-              <span className="text-sm text-[#6d6a66]">
-                {o.roleTitle} · {o.started ? "started" : "starts"} {formatChurchDate(o.startDate)}
-              </span>
-              <span className="flex flex-wrap items-center gap-1 text-sm">
-                <span data-testid="needs-you-onboarding-due">{o.dueThisWeek === 0 ? "No tasks due this week" : o.dueThisWeek === 1 ? "1 task due this week" : `${o.dueThisWeek} tasks due this week`}</span>
-                {o.mine > 0 ? <NeedsYouChip label="Onboarding task due" /> : null}
-              </span>
+          <li key={o.applicationId} className="flex flex-col gap-2 px-5 py-3 max-[759px]:px-4 min-[760px]:flex-row min-[760px]:items-center min-[760px]:justify-between" data-testid="needs-you-onboarding-row">
+            <div className="flex min-w-0 items-center gap-3">
+              <Avatar name={o.name} id={o.applicationId} />
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <Link href={`/roles/${o.roleId}/applications/${o.applicationId}`} className="font-semibold text-text no-underline hover:underline">
+                  {o.name}
+                </Link>
+                <span className="text-[13px] text-text-muted">
+                  {o.roleTitle} · {o.started ? "started" : "starts"} {formatChurchDate(o.startDate)}
+                </span>
+                <span className="flex flex-wrap items-center gap-1 text-[13px]">
+                  <span data-testid="needs-you-onboarding-due">{o.dueThisWeek === 0 ? "No tasks due this week" : o.dueThisWeek === 1 ? "1 task due this week" : `${o.dueThisWeek} tasks due this week`}</span>
+                  {o.mine > 0 ? <NeedsYouChip label="Onboarding task due" /> : null}
+                </span>
+              </div>
             </div>
-            <Link
-              href={`/roles/${o.roleId}/applications/${o.applicationId}?tab=overview`}
-              className="inline-flex min-h-11 items-center self-start rounded-md border border-charcoal bg-white px-3 text-sm font-semibold text-charcoal no-underline hover:bg-alabaster"
-              data-testid="needs-you-onboarding-action"
-            >
+            <Link href={`/roles/${o.roleId}/applications/${o.applicationId}?tab=overview`} className={`${button({ variant: "secondary", size: "sm" })} self-start`} data-testid="needs-you-onboarding-action">
               Open onboarding
             </Link>
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }
 
@@ -76,12 +98,14 @@ export function NeedsYouHome({ screen }: { screen: NeedsYouScreen }) {
   if (screen.groups.length === 0) {
     return (
       <div className="flex flex-col gap-4" data-testid="needs-you-empty">
-        <p className="rounded-lg border border-alabaster bg-white px-5 py-8 text-base font-semibold">Nothing needs you right now.</p>
+        <Card bodyClassName="p-0">
+          <EmptyState icon={<Inbox size={20} />} title="Nothing needs you right now." />
+        </Card>
         {screen.openRoles.length > 0 ? (
-          <ul className="flex flex-col gap-1 text-sm">
+          <ul className="flex flex-col gap-1.5 text-sm">
             {screen.openRoles.map((r) => (
               <li key={r.id}>
-                <Link href={`/roles/${r.id}`} className="font-semibold underline underline-offset-4">
+                <Link href={`/roles/${r.id}`} className={link}>
                   {r.title}
                 </Link>
               </li>
@@ -93,6 +117,11 @@ export function NeedsYouHome({ screen }: { screen: NeedsYouScreen }) {
   }
   return (
     <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-4 gap-3 max-[759px]:grid-cols-2 max-[759px]:gap-2.5" data-testid="needs-you-tiles">
+        {tileCounts(screen.groups).map((t) => (
+          <StatTile key={t.key} value={t.count} chip={t.chip} chipVariant={t.variant} label={t.label} href={t.count > 0 ? t.href : undefined} data-testid={`needs-you-tile-${t.key}`} />
+        ))}
+      </div>
       {screen.groups.map((g) => (
         <Group key={g.roleId} group={g} />
       ))}
@@ -103,50 +132,75 @@ export function NeedsYouHome({ screen }: { screen: NeedsYouScreen }) {
 
 function Group({ group: g }: { group: NeedsYouGroup }) {
   return (
-    <section className="rounded-md border border-alabaster bg-white" data-testid="needs-you-group" aria-labelledby={`needs-${g.roleId}`}>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-alabaster px-4 py-3">
-        <h2 id={`needs-${g.roleId}`} className="text-lg">
-          <Link href={`/roles/${g.roleId}`} className="underline-offset-4 hover:underline">
+    <Card
+      title={
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Link href={`/roles/${g.roleId}`} className="text-text no-underline hover:underline">
             {g.title}
           </Link>
-        </h2>
-        <RoleStatusBadge status={g.status as RoleStatus} />
-        <span className="text-sm text-[#6d6a66]" data-testid="needs-you-count">
-          {g.activeCount} active · {g.needCount} need you
+          <RoleStatusBadge status={g.status as RoleStatus} />
+          <span className="text-[13px] font-normal text-text-muted" data-testid="needs-you-count">
+            {g.activeCount} active · {g.needCount} need you
+          </span>
         </span>
-      </div>
+      }
+      actions={
+        <Link href={`/roles/${g.roleId}`} className={`${link} inline-flex items-center gap-0.5 text-[13px]`}>
+          View role
+          <ChevronRight size={14} />
+        </Link>
+      }
+      bodyClassName="p-0"
+      data-testid="needs-you-group"
+    >
       {g.notTold > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3" data-testid="needs-you-row">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 max-[759px]:px-4" data-testid="needs-you-row">
           <span className="font-semibold">{g.notTold} not told</span>
-          <Link href={`/roles/${g.roleId}/decisions`} className="text-sm font-semibold underline underline-offset-4" data-testid="needs-you-action">
+          <Link href={`/roles/${g.roleId}/decisions`} className={button({ variant: "secondary", size: "sm" })} data-testid="needs-you-action">
             Send decision messages
           </Link>
         </div>
       ) : (
-        <ul>
+        <ul className="divide-y divide-divider">
           {g.rows.map((r) => (
-            <li key={r.applicationId} className="flex flex-col gap-2 border-b border-alabaster px-4 py-3 last:border-b-0 min-[760px]:flex-row min-[760px]:items-center min-[760px]:justify-between" data-testid="needs-you-row">
-              <div className="flex min-w-0 flex-col gap-1">
-                <Link href={`/roles/${g.roleId}/applications/${r.applicationId}`} className="font-bold text-espresso underline-offset-4 hover:underline">
-                  {r.name}
-                </Link>
-                <span className="flex flex-wrap gap-1">
-                  {r.reasons.map((x) => (
-                    <NeedsYouChip key={x.key} label={x.label} />
-                  ))}
-                </span>
-              </div>
-              <Link
-                href={actionHref(g.roleId, r)}
-                className="inline-flex min-h-11 items-center self-start rounded-md border border-charcoal bg-white px-3 text-sm font-semibold text-charcoal no-underline hover:bg-alabaster"
-                data-testid="needs-you-action"
-              >
-                {r.action.label}
-              </Link>
-            </li>
+            <Row key={r.applicationId} roleId={g.roleId} row={r} />
           ))}
         </ul>
       )}
-    </section>
+    </Card>
+  );
+}
+
+/** The whole row opens the profile (the name link stretches over it); the row's one action sits above it. */
+function Row({ roleId, row: r }: { roleId: string; row: NeedsYouRow }) {
+  const profileOnly = r.action.kind === "profile";
+  return (
+    <li className="relative flex items-center gap-3 px-5 py-3 hover:bg-surface-subtle max-[759px]:px-4" data-testid="needs-you-row">
+      <Avatar name={r.name} id={r.applicationId} />
+      <div className="flex min-w-0 flex-1 flex-col gap-1 min-[760px]:flex-row min-[760px]:items-center min-[760px]:gap-3">
+        <Link href={`/roles/${roleId}/applications/${r.applicationId}`} className="font-semibold text-text no-underline after:absolute after:inset-0 hover:underline">
+          {r.name}
+        </Link>
+        <span className="flex flex-wrap gap-1">
+          {r.reasons.map((x) => (
+            <NeedsYouChip key={x.key} label={x.label} />
+          ))}
+        </span>
+      </div>
+      {profileOnly ? (
+        // The row link already opens the profile; this stays the "Open profile" link for its name and test id.
+        <Link href={actionHref(roleId, r)} className="relative z-10 inline-flex size-9 items-center justify-center rounded-(--radius) text-text-muted no-underline hover:bg-surface-sunken max-[759px]:size-11" data-testid="needs-you-action">
+          <span className="sr-only">{r.action.label}</span>
+          <ChevronRight size={16} />
+        </Link>
+      ) : (
+        <>
+          <Link href={actionHref(roleId, r)} className={`${button({ variant: "secondary", size: "sm" })} relative z-10 shrink-0`} data-testid="needs-you-action">
+            {r.action.label}
+          </Link>
+          <ChevronRight size={16} className="shrink-0 text-text-faint max-[759px]:hidden" />
+        </>
+      )}
+    </li>
   );
 }

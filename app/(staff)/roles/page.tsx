@@ -10,6 +10,9 @@ import { requireStaffSession } from "@/src/identity/session";
 import { formatDay } from "../format";
 import { Refused } from "../refused";
 import { FlagBadges, NO_CONTACT_CHIP, NOT_OPENED_CHIP, RoleStatusBadge } from "./badges";
+import { Card } from "@/app/ui/card";
+import { BriefcaseBusiness } from "@/app/ui/icons";
+import { EmptyState } from "@/app/ui/empty-state";
 import { NewRoleButton } from "./new-role-dialog";
 
 export const dynamic = "force-dynamic";
@@ -45,68 +48,57 @@ export default async function RolesHomePage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl">Roles</h1>
+          <h1>Roles</h1>
         </div>
         {manages && roles.length > 0 ? <NewRoleButton /> : null}
       </div>
 
       {notes.length > 0 ? (
-        <div className="rounded-md border border-alabaster bg-white" data-testid="notes-to-write">
-          <h2 className="border-b border-alabaster px-4 py-3 text-lg">Notes to write</h2>
-          <ul>
+        <Card title="Notes to write" count={notes.length} bodyClassName="p-0" data-testid="notes-to-write">
+          <ul className="divide-y divide-divider">
             {notes.map((n) => (
-              <li key={n.applicationId} className="border-b border-alabaster last:border-b-0" data-testid="note-to-write">
+              <li key={n.applicationId} data-testid="note-to-write">
                 <Link
                   href={`/roles/${n.roleId}/applications/${n.applicationId}?open=note`}
-                  className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 px-4 py-2 no-underline hover:bg-alabaster"
+                  className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 px-5 py-2 no-underline hover:bg-surface-subtle max-[759px]:px-4"
                 >
-                  <span className="font-bold text-espresso">{n.name}</span>
-                  <span className="text-sm text-[#6d6a66]">
+                  <span className="font-semibold text-text">{n.name}</span>
+                  <span className="text-sm text-text-muted">
                     {n.roleTitle} · {n.stageName}
                   </span>
                 </Link>
               </li>
             ))}
           </ul>
-        </div>
+        </Card>
       ) : null}
 
       {roles.length === 0 ? (
-        <div
-          className="rounded-lg border border-alabaster bg-white px-5 py-10 text-center"
-          style={{ backgroundImage: CROSS_PATTERN }}
-          data-testid="roles-empty"
-        >
-          <h2 className="text-xl">No roles yet</h2>
-          <p className="mt-1 text-sm text-[#6d6a66]">
-            {manages ? "Create a role to start adding candidates." : "The hiring manager creates roles. You'll see them here."}
-          </p>
-          {manages ? (
-            <div className="mt-4 flex justify-center">
-              <NewRoleButton />
-            </div>
-          ) : null}
-        </div>
+        <Card bodyClassName="p-0" data-testid="roles-empty">
+          <EmptyState
+            icon={<BriefcaseBusiness size={20} />}
+            title="No roles yet"
+            hint={manages ? "Create a role to start adding candidates." : "The hiring manager creates roles. You'll see them here."}
+            action={manages ? <NewRoleButton /> : undefined}
+          />
+        </Card>
       ) : (
         <div className="flex flex-col gap-6">
           {GROUPS.map((group) => {
             const rows = roles.filter((r) => group.statuses.includes(r.status));
             if (rows.length === 0) return null;
             return (
-              <div key={group.label}>
-                <h4 className="mb-2">
-                  {group.label} · {rows.length}
-                </h4>
+              <Card key={group.label} title={`${group.label} · ${rows.length}`} bodyClassName="p-0">
                 <RoleTable rows={rows} />
-              </div>
+              </Card>
             );
           })}
           {ended.length > 0 ? (
-            <details>
-              <summary className="eyebrow cursor-pointer underline-offset-4 hover:underline hover:decoration-2">Filled and closed · {ended.length}</summary>
-              <div className="mt-2">
+            <details className="rounded-(--radius-lg) border border-border bg-surface shadow-card">
+              <summary className="flex min-h-14 cursor-pointer items-center px-5 text-sm font-semibold text-text max-[759px]:px-4">Filled and closed · {ended.length}</summary>
+              <div className="border-t border-divider">
                 <RoleTable rows={ended} />
               </div>
             </details>
@@ -117,33 +109,30 @@ export default async function RolesHomePage() {
   );
 }
 
-const CROSS_PATTERN =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M14 10v8M10 14h8' stroke='%23BF6F42' stroke-opacity='.25' stroke-width='1.5'/%3E%3C/svg%3E\")";
-
 function RoleTable({ rows }: { rows: RoleListItem[] }) {
   return (
-    <div className="overflow-x-auto rounded-md border border-alabaster bg-white">
-      <table className="w-full text-left text-sm">
+    <div className="overflow-x-auto">
+      <table className="w-full table-fixed text-left text-sm max-[759px]:table-auto">
         <thead>
-          <tr className="border-b-2 border-alabaster">
+          <tr className="border-b border-divider text-[13px] text-text-muted">
             {["Role", "Flags", "Candidates", "Opened"].map((h, i) => (
               <th
                 key={h}
                 scope="col"
-                className={`px-3 py-2.5 text-[13px] font-semibold text-espresso ${i === 3 ? "hidden sm:table-cell" : ""}`}
+                className={`px-5 py-2.5 font-semibold max-[759px]:px-4 ${i === 0 ? "w-[34%]" : i === 1 ? "w-[22%]" : i === 2 ? "w-[30%]" : "w-[14%]"} ${i === 1 ? "max-[759px]:hidden" : ""} ${i === 3 ? "hidden sm:table-cell" : ""}`}
               >
                 {h}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="divide-y divide-divider">
           {rows.map((r) => (
-            <tr key={r.id} className="border-b border-alabaster last:border-b-0" data-testid="role-row">
-              <td className="px-3 py-3">
+            <tr key={r.id} className="relative hover:bg-surface-subtle" data-testid="role-row">
+              <td className="px-5 py-3 max-[759px]:px-4">
                 <Link
                   href={r.status === "draft" ? `/roles/${r.id}/setup` : `/roles/${r.id}`}
-                  className="font-bold text-espresso underline-offset-4 hover:underline"
+                  className="font-semibold text-text no-underline after:absolute after:inset-0 hover:underline"
                 >
                   {r.title}
                 </Link>
@@ -153,14 +142,14 @@ function RoleTable({ rows }: { rows: RoleListItem[] }) {
                   </span>
                 ) : null}
               </td>
-              <td className="px-3 py-3">
+              <td className="px-5 py-3 max-[759px]:hidden">
                 <span className="flex flex-wrap gap-1">
                   <FlagBadges ministerial={r.ministerial} worksWithMinors={r.worksWithMinors} />
                 </span>
               </td>
-              <td className="px-3 py-3 tabular-nums" data-testid="role-row-count">
+              <td className="px-5 py-3 tabular-nums max-[759px]:px-4" data-testid="role-row-count">
                 {r.status === "draft" ? (
-                  <span className="font-sans text-[#6d6a66]">Open the role to add candidates</span>
+                  <span className="text-text-muted">Open the role to add candidates</span>
                 ) : r.status === "filled" || r.status === "closed" ? (
                   `Emailed attachments: ${r.attachmentCount ?? 0}`
                 ) : (
@@ -180,7 +169,7 @@ function RoleTable({ rows }: { rows: RoleListItem[] }) {
                   </span>
                 )}
               </td>
-              <td className="hidden px-3 py-3 tabular-nums sm:table-cell">{r.openedAt ? formatDay(r.openedAt) : ""}</td>
+              <td className="hidden px-5 py-3 tabular-nums text-text-muted sm:table-cell">{r.openedAt ? formatDay(r.openedAt) : ""}</td>
             </tr>
           ))}
         </tbody>

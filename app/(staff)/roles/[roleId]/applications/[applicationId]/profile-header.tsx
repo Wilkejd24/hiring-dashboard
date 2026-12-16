@@ -165,11 +165,11 @@ export function ProfileActions(p: ProfileActionsProps) {
   if (p.can.delete) danger.push({ kind: "action", id: "delete", label: "Delete permanently…", onSelect: () => setRemove(true), testId: "delete-candidate" });
 
   const hasActions = p.can.move || p.can.reopen || (p.can.message && hasEmail) || p.can.note;
-  const bar = "min-h-9 max-[759px]:min-h-11 max-[759px]:flex-1";
+  const bar = "max-[759px]:flex-1";
   return (
     <>
       <div
-        className={`${hasActions ? "" : "max-[759px]:hidden "}fixed inset-x-0 bottom-0 z-20 flex items-start gap-2 border-t border-alabaster bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] min-[760px]:static min-[760px]:z-auto min-[760px]:border-0 min-[760px]:bg-transparent min-[760px]:p-0`}
+        className={`${hasActions ? "" : "max-[759px]:hidden "}fixed inset-x-0 max-[759px]:bottom-[var(--tabbar-h)] z-20 flex items-start gap-2 border-t border-border bg-surface px-4 py-3 min-[760px]:static min-[760px]:z-auto min-[760px]:border-0 min-[760px]:bg-transparent min-[760px]:p-0`}
         data-testid="profile-actions"
       >
         {p.can.move || moveFlow ? (
@@ -211,7 +211,7 @@ export function ProfileActions(p: ProfileActionsProps) {
         items={items}
         danger={danger}
         header={
-          <p className="m-0 px-3.5 py-1.5 text-xs font-semibold text-[#6d6a66]" data-testid="profile-version">
+          <p className="m-0 px-3 py-1.5 text-xs font-semibold text-text-muted" data-testid="profile-version">
             {p.versionLine}
           </p>
         }

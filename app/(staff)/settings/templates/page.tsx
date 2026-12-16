@@ -1,4 +1,7 @@
 import { actorFromSession, isAccessRefused } from "@/src/access";
+import { Chip } from "@/app/ui/chip";
+import { EmptyState } from "@/app/ui/empty-state";
+import { Inbox } from "@/app/ui/icons";
 import { getWelcomeTemplateNotices, listAllTemplates, type TemplateItem } from "@/src/access/messages";
 import { messageKindLabel } from "@/src/comms/model";
 import { requireStaffSession } from "@/src/identity/session";
@@ -33,14 +36,14 @@ export default async function TemplatesPage() {
     <section className="flex flex-col gap-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <h1 className="text-3xl">Message templates</h1>
+          <h1>Message templates</h1>
           <p className="text-base">The starting text for messages to candidates. Changing a template never changes a message already sent.</p>
         </div>
         <NewTemplateButton />
       </div>
 
       {notices.length > 0 ? (
-        <div role="alert" className="flex flex-col gap-1 rounded-md border border-clay bg-porcelain px-4 py-3 text-base" data-testid="welcome-template-notice">
+        <div role="alert" className="flex flex-col gap-1 rounded-(--radius-lg) border border-border bg-warning-bg px-4 py-3 text-base text-warning-text" data-testid="welcome-template-notice">
           <b>New hire emails can&apos;t go out</b>
           {notices.map((n) => (
             <p key={n}>{n}</p>
@@ -73,14 +76,16 @@ function TemplateList({
 }) {
   return (
     <div className="flex flex-col gap-3" data-testid={testId}>
-      <h2 id={headingId} tabIndex={-1} className="text-xl">
+      <h2 id={headingId} tabIndex={-1}>
         {title}
       </h2>
-      {note ? <p className="text-sm text-[#6d6a66]">{note}</p> : null}
+      {note ? <p className="text-sm text-text-muted">{note}</p> : null}
       {templates.length === 0 ? (
-        <p className="text-base">{empty}</p>
+        <div className="rounded-(--radius-lg) border border-border bg-surface shadow-card">
+          <EmptyState icon={<Inbox size={20} />} title={empty} />
+        </div>
       ) : (
-        <ul className="flex flex-col divide-y divide-alabaster rounded-md border border-alabaster bg-white">
+        <ul className="flex flex-col divide-y divide-divider rounded-(--radius-lg) border border-border bg-surface shadow-card">
           {templates.map((t) => (
             <li key={t.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3" data-testid="template-row">
               <div className="flex min-w-0 flex-col gap-1">
@@ -88,12 +93,10 @@ function TemplateList({
                   <b className="break-words text-base" data-testid="template-name">
                     {t.name}
                   </b>
-                  <span className="inline-block whitespace-nowrap rounded-full border border-alabaster bg-porcelain px-2 py-0.5 text-xs font-semibold text-espresso">
-                    {messageKindLabel(t.kind)}
-                  </span>
+                  <Chip>{messageKindLabel(t.kind)}</Chip>
                 </div>
                 <p className="break-words text-sm">
-                  <span className="text-[13px] font-semibold text-espresso">Subject</span> {t.subject}
+                  <span className="text-[13px] font-semibold text-text-muted">Subject</span> {t.subject}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
