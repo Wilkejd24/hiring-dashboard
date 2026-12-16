@@ -2,7 +2,7 @@ import Link from "next/link";
 import { JobMarkdown } from "@/app/ui/markdown";
 import { turnstileSiteKey, TURNSTILE_ACTION } from "@/src/access/public";
 import type { PublicRoleDetail } from "@/src/hiring/intake";
-import { employmentTypeLabel, HIRING_PROCESS } from "@/src/hiring/model";
+import { employmentTypeLabel, formatApplyBy, formatDate, formatPay, HIRING_PROCESS } from "@/src/hiring/model";
 import { ChevronLeft, Clock, MapPin } from "@/app/ui/icons";
 import { button } from "@/app/ui/styles";
 import { ApplyForm } from "./apply-form";
@@ -16,6 +16,8 @@ import { StickyApply } from "./sticky-apply";
  */
 export function JobPosting({ job, preview = false }: { job: PublicRoleDetail; preview?: boolean }) {
   const type = employmentTypeLabel(job.employmentType);
+  const pay = formatPay({ min: job.payMin, max: job.payMax, unit: job.payUnit });
+  const applyBy = formatApplyBy(job.applyBy);
   const card = "rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card";
   const applyButton = `${button({ variant: "primary" })} min-h-11 w-full text-base`;
 
@@ -28,7 +30,7 @@ export function JobPosting({ job, preview = false }: { job: PublicRoleDetail; pr
         </Link>
         {job.department ? <p className="text-[13px] font-semibold text-accent-soft-text">{job.department}</p> : null}
         <h1 className="brand-headline break-words">{job.title}</h1>
-        {job.location || type ? (
+        {job.location || type || pay || applyBy ? (
           <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-muted" data-testid="job-meta">
             {job.location ? (
               <span className="inline-flex items-center gap-1.5">
@@ -42,6 +44,8 @@ export function JobPosting({ job, preview = false }: { job: PublicRoleDetail; pr
                 {type}
               </span>
             ) : null}
+            {pay ? <span data-testid="job-meta-pay">{pay}</span> : null}
+            {applyBy ? <span data-testid="job-meta-apply-by">{applyBy}</span> : null}
           </p>
         ) : null}
         <div className="mt-2 min-[760px]:hidden">
@@ -133,7 +137,7 @@ export function JobPosting({ job, preview = false }: { job: PublicRoleDetail; pr
         <aside aria-label="Job summary" className={`${card} hidden min-[760px]:sticky min-[760px]:top-6 min-[760px]:block`} data-testid="job-summary">
           <ApplyLink targetId="apply-form" className={applyButton} />
           {preview ? null : <ShareJob roleId={job.id} title={job.title} className="mt-2" />}
-          {job.department || job.location || type ? (
+          {job.department || job.location || type || pay || applyBy ? (
             <dl className="mt-4 grid gap-3 text-sm">
               {job.department ? (
                 <div>
@@ -151,6 +155,18 @@ export function JobPosting({ job, preview = false }: { job: PublicRoleDetail; pr
                 <div>
                   <dt className="eyebrow">Type</dt>
                   <dd>{type}</dd>
+                </div>
+              ) : null}
+              {pay ? (
+                <div>
+                  <dt className="eyebrow">Pay</dt>
+                  <dd data-testid="job-summary-pay">{pay}</dd>
+                </div>
+              ) : null}
+              {applyBy ? (
+                <div>
+                  <dt className="eyebrow">Apply by</dt>
+                  <dd data-testid="job-summary-apply-by">{formatDate(job.applyBy)}</dd>
                 </div>
               ) : null}
             </dl>

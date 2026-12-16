@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { employmentTypeLabel, EMPLOYMENT_TYPES } from "@/src/hiring/model";
+import { employmentTypeLabel, EMPLOYMENT_TYPES, formatApplyBy } from "@/src/hiring/model";
 import { BriefcaseBusiness, ChevronRight, Clock, MapPin } from "@/app/ui/icons";
 import { button, input } from "@/app/ui/styles";
 
@@ -13,6 +13,8 @@ export type ListedRole = {
   department: string | null;
   location: string | null;
   employmentType: string | null;
+  /** E13-REQ-21: last day to apply (`YYYY-MM-DD`), or null. */
+  applyBy: string | null;
 };
 
 type Filters = { department: string; location: string; type: string };
@@ -59,9 +61,9 @@ function Row({ role }: { role: ListedRole }) {
         className="grid min-h-11 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-text no-underline hover:bg-surface-subtle hover:no-underline min-[760px]:px-5 min-[760px]:grid-cols-[minmax(0,1fr)_minmax(0,200px)_150px_16px] min-[760px]:py-3.5"
       >
         <span className="min-w-0 break-words text-[15px] font-semibold text-accent">{role.title}</span>
-        <ChevronRight size={16} className="text-text-faint min-[760px]:order-last" />
+        <ChevronRight size={16} className="text-text-faint min-[760px]:order-last min-[760px]:col-start-4 min-[760px]:row-start-1" />
         {/* Phone: one wrapping line under the title. Laptop: two columns. */}
-        <span className={`col-span-2 flex-wrap gap-x-4 gap-y-1 text-sm text-text-muted min-[760px]:contents ${role.location || role.employmentType ? "flex" : "hidden"}`}>
+        <span className={`col-span-2 flex-wrap gap-x-4 gap-y-1 text-sm text-text-muted min-[760px]:contents ${role.location || role.employmentType || role.applyBy ? "flex" : "hidden"}`}>
           <MetaColumns role={role} />
         </span>
       </Link>
@@ -72,6 +74,7 @@ function Row({ role }: { role: ListedRole }) {
 /** Laptop keeps location and type in their own columns even when one is missing; phones leave a missing one out. */
 function MetaColumns({ role }: { role: ListedRole }) {
   const type = employmentTypeLabel(role.employmentType);
+  const applyBy = formatApplyBy(role.applyBy);
   return (
     <>
       <span className={`min-w-0 items-center gap-1.5 break-words min-[760px]:flex ${role.location ? "inline-flex" : "hidden"}`}>
@@ -90,6 +93,11 @@ function MetaColumns({ role }: { role: ListedRole }) {
           </>
         ) : null}
       </span>
+      {applyBy ? (
+        <span className="min-w-0 max-[759px]:inline-flex min-[760px]:col-start-1 min-[760px]:col-end-4" data-testid="job-apply-by">
+          {applyBy}
+        </span>
+      ) : null}
     </>
   );
 }

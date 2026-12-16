@@ -46,7 +46,7 @@ export default async function JobsPage() {
           Every role here helps our church family love God and serve our neighbours. Find a position below; applying takes about 15 minutes and works on your phone.
         </p>
       </section>
-      <JobBoard jobs={jobs.map(({ id, title, department, location, employmentType }) => ({ id, title, department, location, employmentType }))} />
+      <JobBoard jobs={jobs.map(({ id, title, department, location, employmentType, applyBy }) => ({ id, title, department, location, employmentType, applyBy }))} />
     </div>
   );
 }
