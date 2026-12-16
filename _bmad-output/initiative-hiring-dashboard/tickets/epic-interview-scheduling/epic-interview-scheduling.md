@@ -4,12 +4,12 @@ title: "Interview scheduling"
 parent: initiative-hiring-dashboard
 covers: [CAP-14]
 okrs: [OKR-1]
-invariants: [INV-1, INV-5, INV-7, INV-8, INV-9]
+invariants: [INV-1, INV-5, INV-7, INV-8, INV-9, INV-10]
 sources: [_bmad-output/initiative-hiring-dashboard/tickets/epic-interview-scheduling/research-interview-scheduling.md, _bmad-output/initiative-hiring-dashboard/prd-hiring-dashboard/prd-hiring-dashboard.md]
 companions: [docs/brand/DESIGN.md]
 after: [epic-website-and-job-boards]
 refined: false
-risk: medium
+risk: high
 ---
 
 # Interview scheduling
@@ -18,242 +18,303 @@ risk: medium
 
 ### Why
 
-The hiring manager asked (verbatim): *"A step after that would be helpful tools for the interview process such as the ability to schedule interviews."* On 2026-12-16 they said the church uses **Google Calendar**.
+The hiring manager asked (verbatim): *"A step after that would be helpful tools for the interview process such as the ability to schedule interviews."*
 
-How interviews are set up today (from UJ-1):
+**Replanned 2026-12-16** after their answers (through BMad HQ):
 
-- The hiring manager and Chad interview first.
-- Then the personnel committee interviews, often with them.
-- Times are arranged by email.
-- Committee members have no app accounts; they review through the share link.
+- *"I was hoping for something more like calendly that could look at my schedule and help suggest free opportunities to meet."*
+- The church is on **Google Workspace**. The app reads **only the hiring manager's** calendar.
+- **Staff only:** committee members without accounts get no invites from the app; the hiring manager forwards them by hand.
+- **Candidates pick from offered times in the app.**
 
-### What the research found ([research notes](research-interview-scheduling.md))
+### What the research found ([research notes](research-interview-scheduling.md), see "Update")
 
-- **Reading or writing Google Calendar through the API**
-  - It needs scopes that Google counts as **sensitive**.
-  - Per-person sign-in means Google's app review: privacy policy, demo video, and **days to months**.
-  - A single church account avoids the review, but needs **Google Workspace admin** setup.
-  - Forum reports describe failures when inviting attendees and creating Meet links that way.
-- **Emailed `.ics` invites**
-  - They work with **every** calendar, committee members' personal Gmail and Outlook included.
-  - They need no Google setup.
-  - Resend sends them as attachments. Gmail shows RSVP buttons only if the church's mail domain has a **DMARC** record.
-  - Apple Mail shows "Add to Calendar" without RSVP.
-- **Google booking pages** are free, but a booking made there never reaches the app and isn't tied to the candidate.
+- **An Internal OAuth app needs no Google verification.** It must live in a Cloud project owned by the church's Workspace organization, and that organization is created automatically. Cost $0.
+- **Least-privilege scopes:**
+  - `openid` and `email`, to show which account is connected;
+  - `calendar.freebusy`, to read the hiring manager's availability;
+  - `calendar.events.owned`, to create, change, read and delete events on calendars they own.
 
-**So the epic is:**
-
-- `.ics` invites by email.
-- A pasted video link (with a "Create a Google Meet" shortcut).
-- In-app self-scheduling from times the hiring manager offers.
-- **No** Google Calendar API for now (decision S4).
+  Not verified: that this last scope allows outside attendees and Meet links. Story 1's person check tests it, with `calendar.events` as a one-line fallback.
+- **Meet links** come from the API (`conferenceData`). Google sends the invites when `sendUpdates=all`.
+- **A refresh token has no fixed expiry** for an Internal app. It stops on revoke, 6 months unused, or an admin restriction, and each case returns `invalid_grant`.
+- **The Calendar API is free** at this volume.
 
 ### Outcome
 
-- The hiring manager schedules an interview from the candidate's profile in under a minute.
-- The candidate and every interviewer get an email invite that drops into their calendar. Changes and cancellations update the same calendar event.
-- Instead of fixing a time, the hiring manager can offer a few times; the candidate picks one on their own page and everyone gets the invite.
-- Needs you shows the week's interviews, interviews still waiting for the candidate to pick a time, and interviews just held with no notes.
-- The candidate always sees their interview, in their own time zone, on their applicant page.
+- The hiring manager connects their Google Calendar once, in Settings, and sets working hours, interview length, buffer, minimum notice and how far ahead to look.
+- Scheduling from a profile shows **suggested open times** from the hiring manager's real calendar. One click books it: the event lands on their calendar with a Meet link, and Google invites the candidate and the staff interviewers.
+- Or the hiring manager offers several of those times, and the candidate picks one on their own page. The pick is checked against the calendar again before it's booked.
+- Moves and cancellations from the app update the Google event. Moves and deletions made in Google Calendar come back to the app.
+- If the calendar is disconnected or Google fails, scheduling still works with emailed `.ics` invites.
 
-**OKR moved:** OKR-1's spirit, that applicants hear back. An interview email counts as contact for INV-5. The new measure is proposed by John and has not been accepted:
+**OKR moved:** OKR-1's spirit, that applicants hear back: an `interview` message counts as contact (INV-5).
 
-- **Interview set-up time:** the hiring manager's estimate of email back-and-forth per interview. Today it is several emails; the target is 0 for offered times and 1 for a fixed time.
+**Measure (proposed by John):** setting up an interview takes 0 back-and-forth emails when the candidate picks, and 1 when the hiring manager fixes the time.
 
 ### Scope
 
 **In:**
 
-- An **Interview** on an application:
-  - a title (default: the current stage name, for example "First interview" or "Committee interview");
-  - date, start time and length, in church time;
-  - a place: in person (an address), video (a pasted link), or phone (details);
-  - staff interviewers chosen from app users;
-  - **outside guests** by name and email, for committee members without accounts;
-  - an optional note to the candidate.
-- **Invites by email** with an `.ics` file:
-  - sent to the candidate (recorded in the candidate's Messages, counts as contact);
-  - sent to each staff interviewer and guest (recorded in the audit);
-  - the person scheduling is always on the invite.
-- **Reschedule and cancel.** These update the same calendar event (same UID, higher SEQUENCE). Removing a guest sends that guest a cancellation.
-- **Candidate's page** (`/my`): "Your interview" with time (church time and the candidate's own), place, link and "Add to calendar".
-- **Offer times:** the hiring manager offers 2–6 times; the candidate picks one or says none work. A pick sends the invites. A time that clashes with another booked interview for the same staff is not offered to the candidate.
+- **A Google Calendar connection** for the hiring manager's account, with Connect, Disconnect, status and Reconnect, and **scheduling settings**:
+  - working hours per weekday;
+  - default length;
+  - buffer before and after;
+  - minimum notice;
+  - lookahead days.
+- **An Interview** on an application. It holds:
+  - a title (default: the current stage name);
+  - start and length;
+  - a place: Google Meet (automatic when connected), in person, phone, or a video link (fallback only);
+  - **staff** interviewers (always including the hiring manager);
+  - a note to the candidate.
+
+  Google is the main path; `.ics` email is the fallback.
+- **Suggested times** from free/busy and the settings. The hiring manager can still type another time; they get a warning if it is busy.
+- **The candidate picks a time** from 2–6 offered times on `/my`, re-checked against free/busy at the moment of the pick.
+- **Reschedule and cancel** from the app, and **changes made in Google** reflected in the app (a check on the existing tick).
 - **Needs you:**
-  - "Interviews this week";
-  - "Time not picked" (after 2 business days);
-  - "Times don't work";
-  - and after an interview, the existing "Notes to write" includes each staff interviewer's interview.
+  - Interviews this week;
+  - Time not picked;
+  - Times don't work;
+  - Calendar needs reconnecting;
+  - Changed in Google Calendar;
+  - and the existing "Notes to write" after an interview.
+- **The candidate's page** shows the interview, with "Add to calendar".
 
 **Cut, with reasons:**
 
 | Cut | Why | Revisit when |
 |---|---|---|
-| Google Calendar API sync (events written to the church calendar, Meet links made by the app) | Sensitive scopes and Workspace admin setup, with reports of failures; `.ics` already puts the event on every attendee's calendar (S1, S4) | Invites don't land, or the hiring manager wants a shared church calendar. Then use one Internal OAuth app (B2) |
-| Free/busy lookups | Needs Calendar scopes (S6). The app warns only about clashes with interviews it knows | Same as above |
-| Per-person calendar connections | Google review for External apps; too heavy for a church this size | Never at this size |
-| Google booking page integration | Not tied to the candidate; nothing comes back (S3). A booking-page link can still go in an ordinary message today | — |
-| Reminder emails before an interview | Calendars already remind; the candidate's page shows the interview | Candidates miss interviews |
-| Editable interview email templates | Fixed wording plus the hiring manager's note covers it; avoids new template kinds in Settings | The hiring manager asks to reword |
-| Interview scorecards or feedback forms | A PRD non-goal: no scoring against criteria. Notes stay as they are | — |
-| No-show and attendance tracking | Low value at 2–3 hires a year; a note covers it | — |
-| Rooms and resources | One church building; the place is free text | — |
-| SMS reminders | No SMS provider in the stack | — |
+| Reading other interviewers' calendars | The hiring manager asked for their own calendar only | They ask |
+| Committee members (no accounts) as guests | The hiring manager said no; they forward invites by hand | They ask |
+| Per-person calendar connections | One connection covers the ask | A second scheduler appears |
+| Holding offered times on the calendar (tentative events) | It adds clutter. The pick re-checks free/busy, and a taken time is refused | Clashes happen in practice |
+| Google booking pages | Bookings never reach the app | — |
+| Reminder emails before an interview | Google Calendar reminds every attendee | Candidates miss interviews |
+| Editable interview email templates | Fixed wording plus the scheduler's note | The hiring manager asks to reword |
+| Interview scorecards or feedback forms | A PRD non-goal (no scoring against criteria) | — |
+| No-show and attendance tracking | Low value at 2–3 hires a year | — |
+| Rooms and resources | One building; the place is free text | — |
+| Google Indexing, Workspace domain-wide delegation, service accounts | Not needed with one OAuth connection | — |
 
 ### Requirements
 
-**Story 1: Schedule an interview**
+**Story 1: Connect Google Calendar**
 
-- **E14-REQ-01** — A profile shall show **"Schedule interview"** (header actions on laptop, the More menu on phone) to users with `message.send`, for an application with no outcome.
-- **E14-REQ-02** — The dialog shall ask for:
-  - **Title** (default: the current stage name);
-  - **Date**, **Start time** (15-minute steps, church time, labelled "Central Time") and **Length** (30, 45, 60 or 90 minutes, or a custom 15–240);
-  - **Where**, one of:
-    - In person: place text, default the church address from `src/core/church.ts`;
-    - Video: a link, `https` only, with a "Create a Google Meet" link to `https://meet.new` in a new tab and the hint "Copy the meeting link and paste it here";
-    - Phone: details text;
-  - **Interviewers:** staff users, with the scheduler checked and always included;
-  - **Guests:** name and email, up to 10, for people without accounts;
-  - **Note to the candidate** (optional, 1,000 characters).
+- **E14-REQ-01** — Settings shall gain a **Calendar** tab for users with `role.manage`. It shows the connection status:
+  - Not connected;
+  - Connected as `<email>` by `<name>` since `<date>`;
+  - Reconnect needed.
+- **E14-REQ-02** — **"Connect Google Calendar"** shall run the OAuth authorization code flow with PKCE and a `state` value held in a signed, short-lived, `httpOnly` cookie:
+  - the parameters are `access_type=offline`, `prompt=consent`, `include_granted_scopes=true`;
+  - the scopes are `openid email https://www.googleapis.com/auth/calendar.freebusy https://www.googleapis.com/auth/calendar.events.owned`, in one constant;
+  - the callback route is `/settings/calendar/callback`.
 
-  It shows a **preview** of the candidate's email before Send.
-- **E14-REQ-03** — When a staff interviewer already has an app interview that overlaps, the dialog shall warn "<Name> has another interview at that time". The scheduler can still send.
-- **E14-REQ-04** (OKR-1) — Send shall save the interview as **Scheduled** and send:
-  - the candidate an email of new message kind **`interview`**: recorded in the candidate's Messages, counts as contact for INV-5, and follows the message release path but skips the undo hold, as the other system kinds do;
-  - each interviewer and guest an email of their own.
+  The app keeps one connection. Connecting while one exists is refused with "Disconnect the current calendar first".
+- **E14-REQ-03** — The callback shall exchange the code, read the email from the `id_token`, and store:
+  - the **refresh token, encrypted** with AES-256-GCM (Web Crypto) under the Worker secret `GOOGLE_TOKEN_KEY`, with a fresh IV per write;
+  - the email, the granted scopes, the connecting user and the time.
 
-  Every email carries an `.ics` attachment (`text/calendar; method=REQUEST`).
-- **E14-REQ-05** — The `.ics` rules:
-  - It is built by `src/comms/ics.ts` to RFC 5545/5546: one VEVENT with a stable `UID` (`interview-<id>@<app host>`), `SEQUENCE`, `DTSTAMP`, `DTSTART` and `DTEND` in UTC, `SUMMARY`, `LOCATION` and `DESCRIPTION`.
-  - `ORGANIZER` is the From address. Each recipient's file lists **only that recipient** as `ATTENDEE`, so the candidate never sees guests' emails and guests never see each other's.
-  - Text is escaped and lines are folded at 75 octets.
-- **E14-REQ-06** — Email wording:
-  - **Candidate:** subject "Interview for <Role> at Christ Community Church"; body with the time in church time with zone, the place (address, link or phone), the interviewers' names, the note, and "Can't make it? Reply to this email." Reply-To is the scheduler.
-  - **Staff interviewer:** subject "Interview: <Candidate> for <Role>"; the time, the place and a link to the profile.
-  - **Guest:** the same as staff, but with **no link and no applicant information** beyond the candidate's name and the role (INV-1, OKR-3).
-- **E14-REQ-07** — The profile shall show an **Interviews** card listing the application's interviews: title, when, where, who and status (Scheduled, Times offered, Cancelled, Held). Held means Scheduled with its end in the past.
-- **E14-REQ-08** — `src/platform/email.ts` shall accept attachments (`filename`, `content`, `contentType`) and pass them to Resend. The capture transport writes them for tests.
-- **E14-REQ-09** — Scheduling and each send shall be audited with ids and counts only, never email bodies (INV-9). Interviews shall be included in the full export (INV-7) and purged with their application.
+  Access tokens are never stored. Only `src/platform/google-calendar.ts` talks to Google, using plain `fetch`, and `src/platform/secret-box.ts` holds the encryption.
+- **E14-REQ-04** — Any Google call that gets `invalid_grant` shall set the connection to **Reconnect needed**, keep the row, and record an audit event. Reconnect runs the flow again and replaces the token.
+- **E14-REQ-05** — **"Disconnect"** shall be allowed for the connecting user or an admin. It calls `https://oauth2.googleapis.com/revoke` (a failure there is logged, not shown), deletes the token, and keeps existing interviews. Google-made interviews then show "Calendar disconnected: changes won't reach Google".
+- **E14-REQ-06** — **Scheduling settings** on the same tab:
+  - working hours per weekday (default Mon–Fri 9:00–17:00, church time);
+  - default length (60 min);
+  - buffer before and after (15 min);
+  - minimum notice (24 hours);
+  - lookahead (14 days);
+  - slot step (30 min).
 
-**Story 2: Reschedule and cancel**
+  These are validated and audited.
+- **E14-REQ-07** — Missing `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` or `GOOGLE_TOKEN_KEY` shall hide Connect and show "Google Calendar isn't set up for this app yet". The settings still save, for the `.ics` path.
+- **E14-REQ-08** — Connect, reconnect, disconnect and settings changes shall be audited (INV-9). Tokens and codes never appear in logs or the audit.
 
-- **E14-REQ-10** — A Scheduled interview's card shall offer **Change** and **Cancel interview**.
-- **E14-REQ-11** — Change reopens the dialog with the current values. When the time, length or place changes, it raises `SEQUENCE` and sends everyone a `method=REQUEST` update. The candidate's email says "Your interview has moved" (or "…details changed") and shows the old time struck through, plus the new one.
-- **E14-REQ-12** — A removed interviewer or guest shall get a `method=CANCEL` email for the same UID. An added one gets the invite. When only the title or note changes, nobody is emailed unless "Let everyone know" is checked.
-- **E14-REQ-13** — Cancel asks for an optional note to the candidate, then raises `SEQUENCE` and sends everyone a `method=CANCEL`. The candidate's email says "Your interview on <date> is cancelled", with the note.
-- **E14-REQ-14** — An interview whose application gets an outcome (Hired, Declined, Withdrew) while still upcoming shall show "Still scheduled · cancel?" on the card. It is never cancelled automatically.
+**Story 2: Schedule an interview from suggested times**
 
-**Story 3: Interviews in Needs you and on the candidate's page**
+- **E14-REQ-10** — A profile shall show **"Schedule interview"** to users with `message.send`, for an application with no outcome (header actions on laptop, the More menu on phone).
+- **E14-REQ-11** — The dialog shall ask for:
+  - Title (default: the stage name);
+  - Length (default from settings);
+  - Where:
+    - **Google Meet** (default when connected);
+    - In person (place text, default the church address from `src/core/church.ts`);
+    - Phone (details);
+    - Video link (paste, `https` only; shown only when not connected);
+  - **Interviewers:** staff users, with the hiring manager always included, and the note "Only <HM first name>'s calendar is checked";
+  - Note to the candidate (1,000 characters).
+- **E14-REQ-12** — When connected, the dialog shall show **Suggested times**:
+  - The app reads free/busy for the connected primary calendar over the lookahead window.
+  - A suggestion lies inside working hours, starts after the minimum notice, starts on a slot-step boundary, and doesn't touch a busy block once the buffer is added before and after.
+  - Up to 3 suggestions per day, grouped by day, with "Show more"; times in church time, labelled "Central Time".
 
-- **E14-REQ-20** — Needs you shall show **"Interviews this week"**, only when there are any: Scheduled interviews from now to 7 days ahead, soonest first, each with when (Today and Tomorrow said in words), candidate, role and place, linking to the profile.
-  - An interviewer sees the interviews they are on.
-  - Users with `message.send` see all of them.
-- **E14-REQ-21** — "Notes to write" shall also list an application when the user was a staff interviewer on an interview that ended in the last 14 days and has written no note on that application since the interview ended.
-- **E14-REQ-22** — The candidate's page (`/my`) shall show **"Your interview"** for each Scheduled upcoming interview:
+  The rule is a pure function, `src/hiring/slots.ts`, with unit tests for daylight-saving days.
+- **E14-REQ-13** — **"Pick another time"** shall allow any date and start (15-minute steps). When connected, a time that overlaps a busy block warns "You're busy then"; the hiring manager can still book.
+- **E14-REQ-14** (OKR-1) — **Book (Google path)** shall:
+  1. Re-check free/busy for the chosen time.
+  2. Create the event on the connected primary calendar with:
+     - summary "<Title>: <Candidate> (<Role>)";
+     - description: the role, the note, and the app's `/my` URL (no token);
+     - the candidate and staff interviewers as attendees;
+     - `conferenceData.createRequest` (`hangoutsMeet`) when Meet;
+     - `conferenceDataVersion=1`, `sendUpdates=all`.
+  3. Wait for the Meet link while its status is pending (up to about 10 seconds), then save the interview as **Scheduled** with the Google event id, the Meet URL and `via = google`.
+  4. Send the candidate a short app email of new kind **`interview`**: "Your interview is booked", with the time, place or Meet link, interviewers' names, the note, and "You'll also get a calendar invite from <HM email>". No `.ics` is attached, because Google sends the invite.
+
+  The `interview` kind is recorded in Messages and counts as contact.
+- **E14-REQ-15** — When Google fails (network, 5xx, quota after retry), the dialog shall say "Google Calendar didn't respond" and offer **Try again** or **Send email invites instead**.
+- **E14-REQ-16** — **Book (`.ics` path)**, when not connected or chosen as above, shall:
+  - save the interview with `via = ics`, a stable UID (`interview-<id>@<host>`) and SEQUENCE 0;
+  - send the candidate the `interview` email with an `.ics` (`method=REQUEST`);
+  - send each staff interviewer an email with their own `.ics`.
+
+  Each file lists only its recipient as ATTENDEE, with ORGANIZER = the From address and Reply-To = the scheduler. The builder is `src/comms/ics.ts` (RFC 5545/5546; text escaped; lines folded at 75 octets).
+- **E14-REQ-17** — `src/platform/email.ts` and the system-message queue shall accept attachments and a Reply-To. The capture transport writes them for tests.
+- **E14-REQ-18** — The profile shall show an **Interviews** card. Each interview shows title, when, where (with the Meet link), who, `via` (a "Google Calendar" or "Email invite" chip) and status: Scheduled, Times offered, Cancelled, or Held (Scheduled with its end in the past).
+- **E14-REQ-19** — Interviews shall be in the full export (INV-7) and purged with their application. When the application is purged, a Google event that has not yet happened is deleted, if still connected. Every schedule and send is audited with ids and counts only (INV-9).
+
+**Story 3: Reschedule, cancel, and changes made in Google**
+
+- **E14-REQ-20** — A Scheduled interview's card shall offer **Change** and **Cancel interview**.
+  - Change reopens the dialog with the current values and suggestions.
+  - Google path: `events.patch` with `sendUpdates=all`.
+  - `.ics` path: SEQUENCE + 1 and a `method=REQUEST` to everyone; a removed interviewer gets a `method=CANCEL`.
+  - The candidate gets an `interview` email "Your interview has moved", with the old time struck through. A change to title or note only emails nobody unless "Let everyone know" is checked.
+- **E14-REQ-21** — Cancel shall ask for an optional note.
+  - Google path: `events.delete` with `sendUpdates=all`.
+  - `.ics` path: SEQUENCE + 1 and a `method=CANCEL` to everyone.
+  - The candidate gets "Your interview on <date> is cancelled", with the note.
+- **E14-REQ-22** — When the connection needs reconnecting, Change and Cancel on a `via = google` interview shall be turned off, with "Reconnect Google Calendar to change this interview", linking to Settings.
+- **E14-REQ-23** — **Changes made in Google:** the existing one-minute tick shall, every 15 minutes, `events.get` each Scheduled `via = google` interview that hasn't ended.
+  - A `cancelled` status or 404 marks it **Cancelled in Google**.
+  - A new start or end updates the interview's time and marks it **Moved in Google**.
+
+  Both raise a Needs you item (story 4). No email goes out from the app on these; Google already told the attendees.
+- **E14-REQ-24** — An interview whose application gets an outcome while still upcoming shall show "Still scheduled · cancel?". It is never cancelled automatically.
+
+**Story 4: Interviews in Needs you, the Roles page and the candidate's page**
+
+- **E14-REQ-30** — Needs you (users with `candidate.manage`) shall show **"Interviews this week"**: Scheduled interviews from now to 7 days ahead, soonest first, with Today and Tomorrow in words, candidate, role, place and Meet link. Interviewers, who land on `/roles`, see the interviews they're on there.
+- **E14-REQ-31** — Needs you shall show:
+  - **"Calendar needs reconnecting"** (with a link to Settings) while the connection is in that state;
+  - **"Changed in Google Calendar"** items for interviews moved or cancelled there, each with "Tell <first name>" (opens the message dialog) and "Dismiss".
+- **E14-REQ-32** — "Notes to write" shall also list an application when the user was a staff interviewer on an interview that ended in the last 14 days and has written no note on it since.
+- **E14-REQ-33** — The candidate's page (`/my`) shall show **"Your interview"** for each upcoming Scheduled interview:
   - title;
-  - date and time in church time, plus the candidate's local time when it differs (from the browser);
-  - place: a map link for in-person, the video link, or the phone details;
-  - the interviewers' names;
+  - church time, plus local time when it differs;
+  - place, map link, Meet link or phone;
+  - interviewers' first names;
   - the note;
-  - **"Add to calendar"**, which downloads the current `.ics` through the applicant link.
+  - **"Add to calendar"**: an `.ics` download through the applicant link, with the same UID for `.ics`-path interviews.
 
-  A cancelled interview shows "Cancelled" for 7 days. Past interviews disappear. Only the applicant's own interviews are shown (INV-8).
+  A cancelled interview shows "Cancelled" for 7 days. The candidate sees only their own interviews (INV-8).
 
-**Story 4: Let the candidate pick a time**
+**Story 5: Let the candidate pick a time**
 
-- **E14-REQ-30** — The schedule dialog shall offer **"Fixed time"** or **"Let <first name> pick"**. Pick mode asks for 2–6 start times (each at least 2 hours ahead) with one length. Where, interviewers, guests and note work as in Fixed time.
-- **E14-REQ-31** — Sending offered times shall save the interview as **Times offered** and send the candidate an `interview` email: "Pick a time for your interview", listing the times and a button to their applicant page. No `.ics` is sent at this point, and guests get nothing yet.
-- **E14-REQ-32** — The candidate's page shall list the offered times that are still in the future and still free, in church time and their local time. The candidate picks one and confirms.
-  - The pick turns the interview **Scheduled** and sends everyone the invites from story 1.
-  - The page then shows "Your interview".
-- **E14-REQ-33** — A time shall be refused at pick time when another Scheduled interview already overlaps it for any of the same staff interviewers. The page says "That time was just taken" and shows the rest. Two picks at once can't both win: the pick is checked and saved in one transaction with a row lock.
-- **E14-REQ-34** — The candidate can choose **"None of these work"** with an optional note (500 characters). The interview stays Times offered and is flagged.
-- **E14-REQ-35** — Needs you shall flag:
-  - **"Time not picked"** when times were offered 2 business days ago (church calendar, as in `src/comms/business-days.ts`) and none was picked;
-  - **"Times don't work"** when the candidate said so;
-  - each with action "profile".
+- **E14-REQ-40** — The dialog shall offer **"Book a time"** or **"Let <first name> pick"**. Pick mode lets the hiring manager tick 2–6 suggestions (or add times by hand), all with one length.
+- **E14-REQ-41** — Sending offered times shall save the interview as **Times offered** and send the candidate an `interview` email "Pick a time for your interview", listing the times with a button to `/my`. No calendar event is created yet.
+- **E14-REQ-42** — `/my` shall list the offered times that are still in the future, in church and local time. When connected, a time that is now busy on the hiring manager's calendar is hidden; free/busy is read when the page loads.
+- **E14-REQ-43** — A pick shall:
+  1. lock the interview row and a per-hiring-manager scheduling lock;
+  2. re-check free/busy (connected) or app-interview overlap for the same staff (not connected);
+  3. then book exactly as in E14-REQ-14 (Google path) or E14-REQ-16 (`.ics` path).
 
-  "Offer new times" on the card replaces the offered times and emails the candidate again.
-- **E14-REQ-36** — When every offered time has passed with no pick, the card shall show "All offered times have passed" with "Offer new times" or "Cancel".
+  A taken time shows "That time was just taken" with the rest. Two picks can't both win. If Google fails at pick time, the app books by `.ics` and Needs you says "Booked by email invite: Google didn't respond".
+- **E14-REQ-44** — The candidate can choose **"None of these work"**, with a note of up to 500 characters.
+- **E14-REQ-45** — Needs you shall flag:
+  - **"Time not picked"** after 2 business days (`src/comms/business-days.ts`);
+  - **"Times don't work"**;
+  - and the card shall show "All offered times have passed" with **Offer new times** or **Cancel**.
+- **E14-REQ-46** — Cancelling a Times offered interview shall email only the candidate: "Your interview times are withdrawn", with the note.
 
 ### Invariants
 
 - **INV-1 / INV-8:**
-  - A guest's email carries no profile link and no applicant data beyond the name and role.
+  - Google events and `.ics` files hold only the candidate's name, the role, the time and place, and the note: no documents, writeup or notes.
+  - The `/my` URL in the event has no token.
+  - Each `.ics` lists only its recipient.
   - A candidate sees only their own interviews.
-  - Each `.ics` lists only its recipient as attendee.
 - **INV-5:** an `interview` message counts as contact.
 - **INV-7:** interviews and offered times are in the full export.
-- **INV-9:** every schedule, change, cancel, pick and send is audited, with no message bodies in the audit.
-- **Never:** no message goes out because a candidate changed stage, and nothing is scheduled automatically. A person always presses Send, or the candidate picks.
+- **INV-9:** connect, disconnect, settings, schedule, change, cancel, pick and sync results are audited, with no tokens or message bodies in the audit.
+- **INV-10:** the refresh token is encrypted at rest under a Worker secret.
+- **Never:** nothing is scheduled or sent because a stage changed. A person books, or the candidate picks.
 
 ### Stories
 
-| # | Story | Size | After | Migrations | Person step |
+| # | Story | Size | After | Migrations (HQ numbers) | Person step |
 |---|---|---|---|---|---|
-| 1 | [Schedule an interview](tickets/story-schedule-an-interview.md) | L | Epic 13 | **2** (enum value `interview` on `message_kind`, alone; then `interview` and `interview_guest`) | DMARC record on the sending domain; check the From mailbox gets replies; test invites in Gmail, Outlook and an iPhone |
-| 2 | [Reschedule and cancel](tickets/story-reschedule-and-cancel.md) | M | 1 | none | — |
-| 3 | [Interviews in Needs you and on the candidate's page](tickets/story-interviews-in-needs-you-and-on-the-candidates-page.md) | M | 1 | none | — |
-| 4 | [Let the candidate pick a time](tickets/story-let-the-candidate-pick-a-time.md) | M | 1, 2 | **1** (`interview_slot`, plus `interview` columns for the "none work" note) | — |
+| 1 | [Connect Google Calendar](tickets/story-connect-google-calendar.md) | M | Epic 13 | **0044** `calendar_connection`, `scheduling_settings` | Google Cloud project, Internal consent screen, OAuth client, Worker secrets, Workspace admin trust; the hiring manager connects; one test event |
+| 2 | [Schedule an interview from suggested times](tickets/story-schedule-an-interview.md) | L | 1 | **0045** enum value `interview` on `message_kind` (alone); **0046** `interview`, `interview_interviewer` | DMARC on the sending domain (for the `.ics` fallback); a test booking with a real Gmail candidate address |
+| 3 | [Reschedule, cancel, and changes made in Google](tickets/story-reschedule-and-cancel.md) | M | 2 | none | — |
+| 4 | [Interviews in Needs you, the Roles page and the candidate's page](tickets/story-interviews-in-needs-you-and-on-the-candidates-page.md) | M | 2 | none | — |
+| 5 | [Let the candidate pick a time](tickets/story-let-the-candidate-pick-a-time.md) | M | 3, 4 | **0047** `interview_slot`, `interview` columns for the "none work" note | — |
 
-Stories 2 and 3 can run in parallel once story 1 merges. **Migrations: 3.** Numbers to be assigned by BMad HQ. The enum migration must be alone in its file, as in 0037.
+Stories 3 and 4 can run in parallel after story 2. **Migrations: 4 (0044–0047).** 0045 is enum-only and alone, as 0037 was.
 
 ### File ownership
 
 | Story | Files it owns |
 |---|---|
-| 1 | migrations (2) + meta; `src/hiring/schema.ts` (`interview`, `interview_guest`); `src/comms/model.ts` (`interview` kind in `messageKinds`, `systemMessageKinds`, `contactMessageKinds`, label); `src/comms/schema.ts` (enum value); `src/comms/ics.ts` (new); `src/comms/interview-emails.ts` (new); `src/platform/email.ts` (attachments); `src/hiring/interviews.ts`, `src/access/interviews.ts` (new); `src/hiring/purge.ts` and `src/access/exports.ts` (interviews in purge and export); `app/(staff)/roles/[roleId]/applications/[applicationId]/interviews-card.tsx`, `schedule-interview-dialog.tsx` (new), `page.tsx`, `profile-header.tsx`, `more-menu.tsx` (entry points only); tests |
-| 2 | `src/hiring/interviews.ts` (change and cancel functions: append, don't restructure), `src/access/interviews.ts` (same), `src/comms/interview-emails.ts` (update and cancel wording); `interviews-card.tsx` (Change, Cancel), `cancel-interview-dialog.tsx` (new); `schedule-interview-dialog.tsx` (edit mode); tests |
-| 3 | `src/hiring/needs-you.ts` (`notesToWriteTx` and the interviews-this-week read), `src/access/needs-you.ts`; `app/(staff)/needs-you/needs-you-home.tsx` (the section); `src/access/applicant.ts` (the applicant's interviews read); `app/(apply)/my/page.tsx`, `app/(apply)/my/interview.tsx` (new), `app/(apply)/my/interview/[interviewId]/ics/route.ts` (new); tests |
-| 4 | migration + meta; `src/hiring/schema.ts` (`interview_slot`, columns); `src/hiring/interviews.ts` (offer and pick: append), `src/access/interviews.ts`, `src/access/applicant.ts` (pick); `src/hiring/needs-you.ts` (two reasons); `schedule-interview-dialog.tsx` (pick mode), `interviews-card.tsx` (offered state); `app/(apply)/my/interview.tsx` (pick list), `app/(apply)/my/pick-time-form.tsx` (new); tests |
+| 1 | `db/migrations/0044_calendar_connection.sql` + meta; `src/hiring/schema.ts` or `src/core/schema.ts` (the two tables; builder picks and notes it); `src/platform/google-calendar.ts`, `src/platform/secret-box.ts` (new); `src/hiring/scheduling-settings.ts`, `src/access/calendar.ts` (new); `app/(staff)/settings/calendar/**` (new, including `callback/route.ts`); `app/(staff)/settings/tabs.ts` (one tab); `cloudflare-env.d.ts` and `.dev.vars` example (the three secret names); tests |
+| 2 | `db/migrations/0045_interview_kind.sql`, `0046_interview.sql` + meta; `src/hiring/schema.ts` (interview tables); `src/comms/model.ts`, `src/comms/schema.ts` (the kind); `src/comms/messages.ts` (attachments, Reply-To on the system queue); `src/platform/email.ts` (attachments); `src/comms/ics.ts`, `src/comms/interview-emails.ts`, `src/hiring/slots.ts`, `src/hiring/interviews.ts`, `src/access/interviews.ts` (new); `src/platform/google-calendar.ts` (event calls: append); `src/hiring/purge.ts`, `src/records/candidate-export.ts`; profile: `interviews-card.tsx`, `schedule-interview-dialog.tsx` (new), `page.tsx`, `profile-header.tsx`, `more-menu.tsx`, `profile-dialogs.ts`; tests |
+| 3 | `src/hiring/interviews.ts`, `src/access/interviews.ts`, `src/comms/interview-emails.ts`, `src/platform/google-calendar.ts` (append only); `interviews-card.tsx`, `cancel-interview-dialog.tsx` (new), `schedule-interview-dialog.tsx` (edit mode); `app/internal/interview-sync/route.ts` (new); `worker.ts` (one job on the tick); tests |
+| 4 | `src/hiring/needs-you.ts`, `src/access/needs-you.ts`, `app/(staff)/needs-you/needs-you-home.tsx`, `app/(staff)/page.tsx`, `app/(staff)/roles/page.tsx` (interviewer list); `src/access/applicant.ts`, `app/(apply)/my/page.tsx`, `app/(apply)/my/interview.tsx` (new), `app/(apply)/my/interview/[interviewId]/ics/route.ts` (new); tests |
+| 5 | `db/migrations/0047_interview_slot.sql` + meta; `src/hiring/schema.ts` (`interview_slot`, columns); `src/hiring/interviews.ts`, `src/access/interviews.ts`, `src/access/applicant.ts` (append); `src/hiring/needs-you.ts`, `src/access/needs-you.ts` (two reasons); `src/hiring/purge.ts`, `src/records/candidate-export.ts` (slots); `schedule-interview-dialog.tsx` (pick mode), `interviews-card.tsx`; `app/(apply)/my/interview.tsx`, `app/(apply)/my/pick-time-form.tsx` (new), `app/(apply)/my/interview/[interviewId]/pick/route.ts` (new); tests |
 
-Story 3 and story 4 both touch `src/hiring/needs-you.ts` and `app/(apply)/my/interview.tsx`. Story 4 runs after story 3 or rebases on it.
+### Person steps (all $0)
 
-### Person steps
-
-| Step | When | Cost | Time |
+| # | Step | Who | Time |
 |---|---|---|---|
-| Add a **DMARC** record for the church's sending domain (for example `v=DMARC1; p=none; rua=mailto:<church address>`) so Gmail shows the RSVP buttons. It may already exist; check it in Resend's domain page. | Before story 1 goes live | $0 | 10 min, needs DNS access |
-| Make sure the From address (`EMAIL_FROM`) is a real mailbox, or forwards to the hiring manager, because calendar RSVP replies go there | Before story 1 goes live | $0 | 5 min |
-| Send yourself a test invite on the preview: Gmail, Outlook (if any committee member uses it) and an iPhone | Story 1's check | $0 | 10 min |
-| None for Google: no Cloud project, no API keys, no Workspace admin | — | $0 | — |
+| 1 | Sign in to console.cloud.google.com **with a church Workspace account**, accept the terms, and create a project (for example "Hiring dashboard"). Check its parent is the church's organization, not "No organization". | Hiring manager or Workspace admin | 10 min |
+| 2 | APIs & Services › enable **Google Calendar API**. | Same | 2 min |
+| 3 | OAuth consent screen: user type **Internal**, app name "Hiring dashboard", support email, the app's domain, and the four scopes in E14-REQ-02. | Same | 10 min |
+| 4 | Credentials › **OAuth client ID** › Web application. Redirect URIs: `https://<production host>/settings/calendar/callback` and the preview host's. Give the client ID and secret to BMad HQ privately. | Same | 5 min |
+| 5 | HQ sets the Worker secrets `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_TOKEN_KEY` (32 random bytes, base64) on production and preview. | BMad HQ | 5 min |
+| 6 | Admin console › Security › API controls › Settings › Internal apps › **Trust internal apps** (or trust this client ID). Check that Meet lets outside people join. Changes can take up to 24 hours. | Workspace super admin | 10 min |
+| 7 | In the app: Settings › Calendar › **Connect Google Calendar** as the hiring manager, then set working hours. | Hiring manager | 5 min |
+| 8 | Book one test interview with an outside Gmail address as the candidate and a Meet link. If Google refuses attendees or Meet under `calendar.events.owned`, tell HQ; the builder swaps to `calendar.events` and the hiring manager reconnects. | Hiring manager | 5 min |
+| 9 | For the `.ics` fallback: a DMARC record on the sending domain, and the From mailbox receives replies. | Whoever holds DNS | 10 min |
 
-### Open questions (sent to BMad HQ)
+There is no Google verification, no fee and no waiting period. The only wait is up to 24 hours for admin console changes.
 
-- **E14-Q1:** Calendar approach. Recommendation: **email invites (.ics) now, with no Google Calendar connection.** Every interview lands in each person's calendar from the email, and no Google setup is needed.
-  - Trade-off: the event isn't created on a shared church calendar by the app, and Meet links are pasted, not made by the app.
-  - Revisit if invites don't land. That path needs Google Workspace admin access, which the hiring manager should confirm the church has.
-- **E14-Q2:** May the app email committee members (no accounts) as interview guests by name and email? Their invite would hold only the time, the place, the candidate's name and the role, with no documents and no link.
-  - Recommendation: **yes**.
-- **E14-Q3:** Self-scheduling. Recommendation: the **candidate picks from times the hiring manager offers in the app.** This needs no Google setup, the pick comes back to the profile, and clashes are checked.
-  - The alternative is Google's booking page, which is free, but bookings never reach the app.
+### Questions answered (hiring manager, 2026-12-16)
+
+- **E14-Q1:** a Calendly-like connection to the hiring manager's Google Calendar; the church is on Workspace; read only the hiring manager's calendar. Replanned as above.
+- **E14-Q2:** no. Staff only; the hiring manager forwards invites to the committee by hand.
+- **E14-Q3:** the candidate picks from offered times in the app.
 
 ### Decisions (John, 2026-12-16)
 
-- **D14-1:** `.ics` invites, pasted Meet link, no Calendar API (S1, S2, S4).
-- **D14-2:** One email per recipient, each `.ics` listing only its recipient as attendee. ORGANIZER is the From address, and Reply-To is the scheduler (S5).
-- **D14-3:** The interview email is a new system message kind `interview`. It counts as contact, has fixed wording plus the scheduler's note, and is not an editable template.
-- **D14-4:** Times are entered and shown in church time (`America/Chicago`, `src/core/church-date.ts`). The candidate's page also shows their local time. `.ics` uses UTC.
-- **D14-5:** Clashes are only checked between app interviews for the same staff. There is a warning in Fixed time and a refusal at candidate pick time.
-- **D14-6:** Interviews are never cancelled automatically, including when the application gets an outcome. The card prompts instead.
-- **D14-7:** Who can schedule: anyone with `message.send` (hiring manager and admin). Interviewers see interviews but don't schedule them.
+- **D14-1:** One connection, Internal OAuth app, least-privilege scopes (G1). Plain `fetch`, no Google SDK.
+- **D14-2:** Free/busy reads only the connected calendar (G2). Staff interviewers are invited but not checked.
+- **D14-3:** Invites for Google-path interviews come from Google (`sendUpdates=all`). The app also sends the candidate a short `interview` email, because:
+  - it is the record in Messages and counts as contact (INV-5);
+  - it points to `/my`;
+  - it says an invite is coming from the hiring manager's address.
+
+  Staff get only Google's invite.
+- **D14-4:** The refresh token is encrypted under `GOOGLE_TOKEN_KEY`. Access tokens are fetched per use and never stored (G4).
+- **D14-5:** On `invalid_grant`: Reconnect needed, Needs you item, the `.ics` fallback for new interviews, and Change/Cancel locked on Google-made ones (G5).
+- **D14-6:** Offered times are not held on the calendar. The pick re-checks, and a taken time is refused.
+- **D14-7:** The app checks Google for changes every 15 minutes on the existing tick. It reflects moves and deletions and tells the hiring manager, without emailing anyone.
+- **D14-8:** Who schedules: users with `message.send`. Events always go on the connected hiring manager's calendar, whoever presses Book.
+- **D14-9:** Times are church time (`America/Chicago`); `/my` adds the candidate's local time; Google and `.ics` use UTC.
+- **D14-10:** Interviews are never cancelled automatically. The card prompts instead.
+- **D14-11:** Code over epic: the stories follow the code where file names differ, as Sofia noted in the first pass (export in `src/records/candidate-export.ts`; interviewers land on `/roles`).
+- **D14-12:** With the calendar fully disconnected, a Google-made interview can still be **cancelled** app-only. The candidate is emailed, and the hiring manager is told to delete the event in Google. It can't be **changed**.
 
 ### Refinement notes (Sofia, accepted by John, 2026-12-16)
 
-The code differs from this epic in these places. The stories follow the code:
+- **Staff `.ics` emails** go through `sendEmail` directly, because `queueSystemMessageTx` sends only to the application's person.
+- **Purge:** Google events are deleted after the purge transaction commits, using event ids returned by `purgeApplicationTx` and `deletePersonTx`. Story 2 also owns `src/access/purge.ts`, `src/hiring/archive.ts` and `src/access/candidates.ts`.
+- **The "moved" email** shows a "Was: <old time>" line, because the email body is escaped and can't strike text through.
+- **The Google sync** is its own `interview_sync` job (`src/core/job-token.ts`). It runs on the tick from 07:00 to 22:00 church time, every 15 minutes.
+- **"Changed in Google" alerts and Dismiss** live in `src/hiring/interview-alerts.ts` and `src/access/interview-alerts.ts`, because Needs you itself never writes.
+- **Two numbers:**
+  - The Google event id is the interview id, so a retried insert can't make a duplicate.
+  - A Meet link still pending after 10 seconds is filled in by the sync.
+- **0047 also adds `fallback_at` and `fallback_dismissed_at`,** for the "Booked by email invite" alert.
+- **Tests:** Google calls in tests go through a fake (`GOOGLE_CALENDAR_TRANSPORT=fake`), as the email capture and AI draft fakes do.
 
-- **Export:** the candidate export is built in `src/records/candidate-export.ts`, not `src/access/exports.ts`.
-- **`queueSystemMessageTx`** gains an optional `replyTo` and `attachments` in `src/comms/messages.ts` (story 1).
-  - The `.ics` is not stored, so a Failed interview message has no Retry. The hiring manager resends with Change › "Let everyone know".
-- **Interviewers never see Needs you:** users without `candidate.manage` are sent to `/roles`.
-  - So an interviewer's "Interviews this week" shows on the Roles page, next to "Notes to write" (story 3 also owns `app/(staff)/page.tsx` and `app/(staff)/roles/page.tsx`).
-  - E14-REQ-20 and E14-REQ-21 apply there.
-- **Story 1 also owns `profile-dialogs.ts`.** Story 4 also owns:
-  - `src/access/needs-you.ts`
-  - `src/hiring/purge.ts`
-  - `src/comms/interview-emails.ts`
-  - a pick route under `app/(apply)/my/interview/[interviewId]/pick/`
-- **Columns:**
-  - `interview_guest` holds either a staff user or a name and email.
-  - Story 4 adds `offered_at`, `none_work_at` and `none_work_note` to `interview`.
-- **Two picks at once:** story 4 also takes a lock per staff interviewer, so two candidates can't book clashing times that share a staff member.
-- **Wording accepted:** cancelling offered times emails only the candidate: "Your interview times are withdrawn".

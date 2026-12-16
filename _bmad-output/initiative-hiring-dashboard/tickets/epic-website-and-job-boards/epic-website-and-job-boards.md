@@ -8,7 +8,7 @@ invariants: [INV-3, INV-9]
 sources: [_bmad-output/initiative-hiring-dashboard/tickets/epic-website-and-job-boards/research-website-and-job-boards.md, _bmad-output/initiative-hiring-dashboard/prd-hiring-dashboard/prd-hiring-dashboard.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-job-postings/epic-job-postings.md]
 companions: [docs/brand/DESIGN.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-job-postings/ux-job-postings/ux-job-postings.md]
 after: [epic-job-postings]
-refined: false
+refined: true
 risk: medium
 ---
 
@@ -211,12 +211,12 @@ The stories run in this order: smallest valuable first, and the later ones use t
 |---|---|---|---|---|---|
 | 1 | [Where applicants came from](tickets/story-where-applicants-came-from.md) | S | Epic 12 | none | — |
 | 2 | [Website kit for The Church Co](tickets/story-website-kit-for-the-church-co.md) | S | 1 | none | Paste the link and embed into The Church Co; check the iframe works |
-| 3 | [Apply-by date and pay](tickets/story-apply-by-date-and-pay.md) | M | 1 | **1** (role `apply_by`, `pay_min`, `pay_max`, `pay_unit`) | Rich Results Test on a live job; submit the sitemap in Search Console |
-| 4 | [Post to job boards](tickets/story-post-to-job-boards.md) | M | 1, 3 | **1** (`job_board_post`) | Free Indeed employer account and LinkedIn Company Page admin; paid boards per hire if wanted |
+| 3 | [Apply-by date and pay](tickets/story-apply-by-date-and-pay.md) | M | 1 | **0042** (role `apply_by`, `pay_min`, `pay_max`, `pay_unit`) | Rich Results Test on a live job; submit the sitemap in Search Console |
+| 4 | [Post to job boards](tickets/story-post-to-job-boards.md) | M | 1, 3 | **0043** (`job_board_post`) | Free Indeed employer account and LinkedIn Company Page admin; paid boards per hire if wanted |
 
 Stories 2 and 3 can run in parallel; their files don't overlap.
 
-**Migrations: 2.** Numbers to be assigned by BMad HQ.
+**Migrations: 2,** numbered by BMad HQ: 0042 (story 3) and 0043 (story 4).
 
 ### File ownership
 
@@ -224,8 +224,8 @@ Stories 2 and 3 can run in parallel; their files don't overlap.
 |---|---|
 | 1 | `src/hiring/sources.ts` (new); `app/(apply)/jobs/source-capture.tsx` (new client component, mounted in `app/(apply)/jobs/layout.tsx`); `app/(apply)/jobs/[roleId]/apply-form.tsx` (hidden field only); `app/(apply)/jobs/[roleId]/apply/route.ts` and `src/access/public.ts` (pass the field through); `src/hiring/intake.ts` (store the label; replaces `source: null`); `tests/unit/sources.test.ts`, `tests/e2e/application-source.spec.ts` (new) |
 | 2 | `app/(embed)/**` (new route group: `/embed/jobs` page and bare layout); `next.config.ts` (frame-ancestors headers only); `app/(staff)/settings/website/**` (new); `app/(staff)/settings/tabs.ts` (one tab); `tests/e2e/website-kit.spec.ts` (new) |
-| 3 | `db/migrations/<n>_role_apply_by_pay.sql` + meta; `src/hiring/schema.ts` (role columns); `src/hiring/model.ts` (`isListed` with date; pay formatting); `src/hiring/roles.ts`; `src/hiring/intake.ts` (public role fields); `src/hiring/job-posting-schema.ts` (`validThrough`, `baseSalary`); `app/(staff)/roles/actions.ts`, `app/(staff)/roles/[roleId]/setup/online-applications-form.tsx`, `setup/page.tsx` (Application step); `app/(staff)/roles/[roleId]/role-header.tsx` (passed-date chip); `app/(apply)/jobs/job-board.tsx` and `app/(apply)/jobs/[roleId]/job-posting.tsx` (apply-by and pay display); `app/sitemap.ts` (only if it doesn't already use `isListed`); tests |
-| 4 | `db/migrations/<n>_job_board_post.sql` + meta; `src/hiring/schema.ts` (new table only); `src/hiring/job-boards.ts`, `src/hiring/board-posts.ts`, `src/access/board-posts.ts` (new); `app/(staff)/roles/[roleId]/boards/**` (new); `app/(staff)/roles/[roleId]/posting-actions.tsx` (one button); `src/hiring/needs-you.ts` and `src/access/needs-you.ts` (job posts section); `app/(staff)/needs-you/needs-you-home.tsx` (the section); tests |
+| 3 | `db/migrations/0042_role_apply_by_pay.sql` + meta; `src/hiring/schema.ts` (role columns); `src/hiring/model.ts` (`isListed` with date; pay formatting); `src/hiring/roles.ts`; `src/hiring/intake.ts` (public role fields); `src/hiring/job-posting-schema.ts` (`validThrough`, `baseSalary`); `app/(staff)/roles/actions.ts`, `app/(staff)/roles/[roleId]/setup/online-applications-form.tsx`, `setup/page.tsx` (Application step); `app/(staff)/roles/[roleId]/role-header.tsx` (passed-date chip); `app/(apply)/jobs/job-board.tsx` and `app/(apply)/jobs/[roleId]/job-posting.tsx` (apply-by and pay display); `app/sitemap.ts` (only if it doesn't already use `isListed`); tests |
+| 4 | `db/migrations/0043_job_board_post.sql` + meta; `src/hiring/schema.ts` (new table only); `src/hiring/job-boards.ts`, `src/hiring/board-posts.ts`, `src/access/board-posts.ts` (new); `app/(staff)/roles/[roleId]/boards/**` (new); `app/(staff)/roles/[roleId]/posting-actions.tsx` (one button); `src/hiring/needs-you.ts` and `src/access/needs-you.ts` (job posts section); `app/(staff)/needs-you/needs-you-home.tsx` (the section); tests |
 
 Shared-file rule: stories 1 and 3 both touch `src/hiring/intake.ts`, and stories 3 and 4 both touch `src/hiring/schema.ts`. Each changes only its own lines, and the later story rebases.
 
@@ -239,9 +239,9 @@ Shared-file rule: stories 1 and 3 both touch `src/hiring/intake.ts`, and stories
 | Make a free Indeed employer account; confirm someone is an admin of the church's LinkedIn Company Page | Before the first post | $0 | 15 min |
 | Paid church boards, by choice, per hire | Per hire | $199–$269 per board per month | 10 min per board with the kit |
 
-### Open questions (sent to BMad HQ)
+### Questions answered
 
-- **E13-Q1:** Which church boards go in the kit? The proposed list is in E13-REQ-30. Should the church's **denomination's job board** be added? The words "consistory" and "personnel committee" suggest the RCA or CRC.
+- **E13-Q1 (answered 2026-12-16, hiring manager: the list as is, no denomination board):** Which church boards go in the kit? The proposed list is in E13-REQ-30. Should the church's **denomination's job board** be added? The words "consistory" and "personnel committee" suggest the RCA or CRC.
   - Recommendation: keep the list, and add the denomination's board if the hiring manager names it.
 
 ### Decisions (John, 2026-12-16)

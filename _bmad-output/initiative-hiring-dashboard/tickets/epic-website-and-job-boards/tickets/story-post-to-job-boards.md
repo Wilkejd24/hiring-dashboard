@@ -8,7 +8,7 @@ okrs: []
 invariants: [INV-3, INV-9]
 context: [_bmad-output/initiative-hiring-dashboard/tickets/epic-website-and-job-boards/epic-website-and-job-boards.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-website-and-job-boards/research-website-and-job-boards.md, docs/brand/DESIGN.md]
 after: [1, 3]
-refined: false
+refined: true
 hitl: true
 risk: medium
 ---
@@ -19,7 +19,7 @@ risk: medium
 
 Posting a job to a board takes a few minutes. From a listed role, the hiring manager opens **Post to job boards**: every field is ready to copy, each board's post page is one click away, and the apply link is tagged so story 1 records the board as the source. The app remembers where the job is posted, and Needs you reminds the hiring manager to take posts down when the role stops being listed. Nothing is posted automatically (D13-1, R4).
 
-**Data:** one migration, number assigned by BMad HQ: new table `job_board_post`. **Size:** M. **After:** story 1 (source keys and labels in `src/hiring/sources.ts`) and story 3 (apply-by date, pay, `isListed` with date; both edit `src/hiring/schema.ts`, and this story rebases).
+**Data:** migration **0043** (assigned by BMad HQ): new table `job_board_post`. **Size:** M. **After:** story 1 (source keys and labels in `src/hiring/sources.ts`) and story 3 (apply-by date, pay, `isListed` with date; both edit `src/hiring/schema.ts`, and this story rebases).
 **Design:** no UX companion for this epic. Follow [DESIGN.md](../../../../../docs/brand/DESIGN.md) Part 2 and the existing role tabs, Settings cards and Needs you cards.
 **Person:** makes a free Indeed employer account and confirms a LinkedIn Company Page admin before the first post; paid boards per hire, by choice (see Person check).
 **Measure (epic, not an OKR):** zero board posts still marked live 7 days after their role is Filled or Closed.
@@ -65,7 +65,7 @@ Posting a job to a board takes a few minutes. From a listed role, the hiring man
   - Google: "Shows in Google's job search while the role is listed." and a link "Test this job in Google" to `https://search.google.com/test/rich-results?url=<encoded job URL>` (new tab).
   - Church website: "Shows on the church website through the Website kit." with a link to `/settings/website`.
 - **E13-REQ-34 — Marks.**
-  - Migration `db/migrations/<n>_job_board_post.sql` (with meta), number assigned by BMad HQ. Table `job_board_post`: `id` uuid, `role_id` (references role), `board_key` text (a manual board key, or `other`), `board_name` and `board_url` (text, set only for `other`), `posted_on` date not null, `ends_on` date null, `taken_down_on` date null, `created_by`, `created_at`, `updated_at`.
+  - Migration `db/migrations/0043_job_board_post.sql` (with meta). Table `job_board_post`: `id` uuid, `role_id` (references role), `board_key` text (a manual board key, or `other`), `board_name` and `board_url` (text, set only for `other`), `posted_on` date not null, `ends_on` date null, `taken_down_on` date null, `created_by`, `created_at`, `updated_at`.
   - Checks: `ends_on` is null or ≥ `posted_on`; `board_name` is set exactly when `board_key = 'other'`. Unique on (`role_id`, `board_key`) when `board_key <> 'other'`.
   - "Mark as posted" opens a small form: posted date (default today, church time) and end date (default posted date + `postDays`, editable, may be blank). Save records the mark.
   - On a posted row: "Edit" (both dates), "Mark taken down" (date today), and "Undo". Undo on a posted row deletes the mark (back to Not posted). Undo on a taken-down row clears `taken_down_on`.
@@ -94,7 +94,7 @@ Posting a job to a board takes a few minutes. From a listed role, the hiring man
 
 ### Files this story owns
 
-- `db/migrations/<n>_job_board_post.sql` + meta (new)
+- `db/migrations/0043_job_board_post.sql` + meta (new)
 - `src/hiring/schema.ts` (new table only)
 - `src/hiring/job-boards.ts`, `src/hiring/board-posts.ts`, `src/access/board-posts.ts` (new)
 - `app/(staff)/roles/[roleId]/boards/**` (new)
@@ -145,7 +145,7 @@ Verify: on the preview, open Post to job boards on a listed role, copy the Indee
 ## Notes
 
 - Deviation: `role-header.tsx` is added for one prop. Posting actions render for every staff user today, and the boards page needs `role.manage`.
-- Open question: E13-Q1 (with BMad HQ) — add the denomination's job board? Build the epic's list. Adding a board later is one entry in `src/hiring/job-boards.ts` and one in `src/hiring/sources.ts`.
+- Answered (hiring manager, 2026-12-16): E13-Q1, the list as is, no denomination board. Adding a board later is one entry in `src/hiring/job-boards.ts` and one in `src/hiring/sources.ts`.
 - Open question: Church Jobs Cafe's post-page URL is not in the research. Its row shows no "Open post page" link until a person confirms the URL; the builder must not guess one.
 - Decision (John, 2026-12-16): "Take down" applies to any post still marked posted while its role is **not listed, for any reason**: Filled, Closed, On Hold, past its apply-by date, or Open with online applications turned off. Use `isListed` as the one test.
 - Assumption: LinkedIn's default post length is 14 days, the shorter of LinkedIn's two figures (research section 4), so the reminder comes early. Staff can edit it.
