@@ -96,6 +96,14 @@ test("assessment cards: pickers, Added summaries, axe at 1280 and 390, and the s
     ["phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }],
   ] as const) {
     const context = await browser.newContext(options);
+    // A file named placeholder.pdf can't be read, as Safari sees an iCloud Drive placeholder.
+    await context.addInitScript(() => {
+      const read = Blob.prototype.arrayBuffer;
+      Blob.prototype.arrayBuffer = function (this: Blob) {
+        if (this instanceof File && this.name === "placeholder.pdf") return Promise.reject(new DOMException("not readable", "NotReadableError"));
+        return read.call(this);
+      };
+    });
     const page = await context.newPage();
     await page.goto(`/jobs/${roleId}`);
     const section = page.getByTestId("apply-assessments");
@@ -180,6 +188,13 @@ test("assessment cards: pickers, Added summaries, axe at 1280 and 390, and the s
       await writeFile(`${FIXTURES}/assess-ui-resume.pdf`, Buffer.from("%PDF-1.4\n% resume\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n"));
       await page.getByLabel("Full name").fill("Gap Sample");
       await page.getByLabel("Email address").fill("assess.ui.gap@example.org");
+      // A file this device can't read: a message next to it, nothing sent, what was typed is kept.
+      await writeFile(`${FIXTURES}/placeholder.pdf`, Buffer.from("%PDF-1.4\n%%EOF\n"));
+      await page.getByLabel("Resume").setInputFiles(`${FIXTURES}/placeholder.pdf`);
+      await page.getByRole("button", { name: "Submit application" }).click();
+      await expect(page.getByText(/We couldn't open this file\. If it's in iCloud Drive/).first()).toBeVisible();
+      await expect(page.getByLabel("Full name")).toHaveValue("Gap Sample");
+      await expect(page.getByLabel("Resume")).toHaveAttribute("aria-invalid", "true");
       await page.getByLabel("Resume").setInputFiles(`${FIXTURES}/assess-ui-resume.pdf`);
       await clifton.getByLabel("Theme 3", { exact: true }).selectOption("Learner");
       await page.getByRole("button", { name: "Submit application" }).click();
