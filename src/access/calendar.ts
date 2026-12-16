@@ -333,6 +333,7 @@ export async function saveSchedulingSettings(actor: UserActor | null, input: unk
         minNoticeHours: next.minNoticeHours,
         lookaheadDays: next.lookaheadDays,
         slotStepMinutes: next.slotStepMinutes,
+        interviewTypes: next.interviewTypes,
         updatedBy: allowed.userId,
         updatedAt: new Date(),
       };

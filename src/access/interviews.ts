@@ -206,6 +206,12 @@ export async function bookInterview(actor: Actor | null, applicationId: string, 
         if (context.outcome) throw new HiringInputError("closed", INTERVIEW_CLOSED);
         if (!context.email) throw new HiringInputError("no_email", INTERVIEW_NO_EMAIL);
 
+        let typeName: string | null = null;
+        if (input.typeId) {
+          const type = (await readSchedulingSettingsTx(tx)).interviewTypes.find((t) => t.id === input.typeId);
+          if (!type) throw new HiringInputError("invalid_input", "Check the highlighted fields.", { typeId: "Choose an interview type from the list." });
+          typeName = type.name;
+        }
         const calendar = await calendarStateTx(tx);
         const via: InterviewVia = input.mode === "google" && calendar.connected ? "google" : "ics";
         if (via === "ics" && input.placeKind === "meet") {
@@ -238,6 +244,7 @@ export async function bookInterview(actor: Actor | null, applicationId: string, 
         const base = appBaseUrl();
         const facts: InterviewFacts = {
           title: input.title,
+          typeName,
           candidateName: context.personName,
           roleTitle: context.roleTitle,
           startsAt: input.startsAt,
@@ -287,6 +294,7 @@ export async function bookInterview(actor: Actor | null, applicationId: string, 
             id: interviewId,
             applicationId,
             input,
+            typeName,
             via,
             scheduledBy: a.userId,
             calendarOwnerId: via === "google" ? ownerId : null,
