@@ -15,6 +15,8 @@ const SHOTS = [
   ["07-share-card-job", "og", [["1200x630", { viewport: { width: 1200, height: 630 } }, false]]],
   ["08-share-card-list", "og-list", [["1200x630", { viewport: { width: 1200, height: 630 } }, false]]],
   ["09-shared-link", "share", [["phone", P, false]]],
+  ["10-staff-share-menu", "share-staff", [["laptop", L, false]]],
+  ["11-public-share", "share-public", [["laptop", L, false], ["phone", P, false]]],
 ];
 (async () => {
   const b = await chromium.launch();

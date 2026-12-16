@@ -524,8 +524,25 @@ function shareChat(){
   return `<div style="padding:24px 16px;background:#fff;min-height:100vh"><p class="muted" style="text-align:center;font-size:12px;margin-bottom:16px">Illustration: a shared link in a message</p><div class="chat">${shareCard()}</div></div>`;
 }
 
-const screens = {editor:()=>editorScreen('write'), "editor-preview":()=>editorScreen('preview'), review:reviewScreen, "job-md":jobMd, preview:previewPage, og:()=>ogInner(false), "og-list":()=>ogInner(true), share:shareChat, list:()=>list("all"), filtered:()=>list("filtered"), empty:()=>list("empty"), job:()=>job(false), "job-errors":()=>job(true), "app-sidebar":appSidebar, "app-role":appRole, "app-menu":appMenu};
-if (S.startsWith("app")||["editor","editor-preview","review"].includes(S)) document.body.classList.add("staff");
+/* ---------- epic 12 stories 3-4: share ---------- */
+const SHARE_I='<svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/></svg>';
+function shareStaff(){
+  let h = appRole();
+  h = h.replace(/<button class="btn secondary [^"]*" type="button">[\s\S]*?<\/button>/, `<button class="btn secondary" type="button">${I.link}Copy link</button><span style="position:relative"><button class="btn secondary" type="button" aria-expanded="true">${SHARE_I}Share${I.chevD}</button>
+  <div class="menu" role="menu" style="right:0;top:42px;width:220px;padding:4px;z-index:5">
+    <a role="menuitem" href="#">${I.ext}LinkedIn</a><a role="menuitem" href="#">${I.ext}Facebook</a><a role="menuitem" href="#">${I.ext}X</a>
+    <div style="height:1px;background:var(--divider);margin:4px 0"></div><a role="menuitem" href="#"><svg class="i" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>Email</a></div></span>`);
+  return h;
+}
+function sharePublic(){
+  let h = jobMd();
+  h = h.replace(`<p class="metaline">`, `<p class="metaline">`).replace(`<p class="only-phone" style="margin-top:16px">`, `<p class="only-phone" style="margin-top:16px;display:flex;flex-direction:column;gap:8px">`).replace(`Apply for this job</a></p>`, `Apply for this job</a><a class="btn secondary lg" style="width:100%" href="#">${SHARE_I}Share this job</a></p>`);
+  h = h.replace(`<dl><dt>Department</dt>`, `<a class="btn secondary" style="width:100%;margin-top:8px" href="#">${SHARE_I}Share this job</a><dl><dt>Department</dt>`);
+  return h;
+}
+
+const screens = {"share-staff":shareStaff, "share-public":sharePublic, editor:()=>editorScreen('write'), "editor-preview":()=>editorScreen('preview'), review:reviewScreen, "job-md":jobMd, preview:previewPage, og:()=>ogInner(false), "og-list":()=>ogInner(true), share:shareChat, list:()=>list("all"), filtered:()=>list("filtered"), empty:()=>list("empty"), job:()=>job(false), "job-errors":()=>job(true), "app-sidebar":appSidebar, "app-role":appRole, "app-menu":appMenu};
+if (S.startsWith("app")||S==="share-staff"||["editor","editor-preview","review"].includes(S)) document.body.classList.add("staff");
 if (S.startsWith("og")) document.body.style.background="#F7F2EB";
 document.getElementById("app").innerHTML = (screens[S]||screens.list)();
 if (S==="app-sidebar" && innerWidth<760){const c=document.getElementById("c2"),b=document.getElementById("rolesbtn").getBoundingClientRect();Object.assign(c.style,{left:b.left-4+"px",top:b.top-4+"px",width:b.width+8+"px",height:b.height+8+"px"});}

@@ -1,4 +1,4 @@
-# Epic 12: Job postings. Story 2 starts after story 1 merges. No migration.
+# Epic 12: Job postings. Stories run in order 1 → 2 → 3 → 4. No migration.
 # Design: ../ux-job-postings/ux-job-postings.md
 
 [[entry]]
@@ -37,4 +37,42 @@ migration = "None."
 personal_data = "No."
 files = ["app/(apply)/jobs/[roleId]/page.tsx, job-posting.tsx (new), apply-form.tsx (inert mode)", "app/(apply)/jobs/page.tsx (metadata)", "app/(apply)/jobs/opengraph-image.tsx, [roleId]/opengraph-image.tsx, og/** (new)", "app/(preview)/** (new)", "app/robots.ts", "src/access (staff preview read)", "app/(staff)/roles/[roleId]/setup/page.tsx, setup-steps.tsx, online-applications-form.tsx (Preview listing, dirty state)", "tests (e2e listing-preview.spec.ts, integration)"]
 notes = ["A person checks the link card on the preview deploy in a real message and a social post draft."]
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Jobs found by search engines"
+description = "Open jobs can be indexed and carry Google job-search data and a sitemap, while every other page stays hidden from search engines."
+verify = "After deploy, Google's Rich Results Test shows a valid JobPosting for a live job, and /my still sends noindex."
+covers = ["E12-REQ-10", "E12-REQ-11", "E12-REQ-12", "E12-REQ-13"]
+okrs = []
+invariants = ["INV-3"]
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-job-postings/ux-job-postings/ux-job-postings.md", "_bmad-output/initiative-hiring-dashboard/initiative-hiring-dashboard.md", "docs/brand/DESIGN.md"]
+after = [2]
+hitl = true
+risk = "medium"
+size = "M"
+migration = "None."
+personal_data = "No."
+files = ["app/robots.ts", "app/sitemap.ts (new)", "next.config.ts (headers)", "app/(apply)/jobs/page.tsx, [roleId]/page.tsx, [roleId]/not-found.tsx (new)", "src/core/church.ts (new)", "src/hiring/job-posting-schema.ts (new)", "src/hiring/intake.ts, src/access/public.ts (pass-through)", "public/church-logo.png (new)", "tests (unit, e2e search-visibility.spec.ts, apply.spec.ts robots assertions)"]
+notes = ["A person fills in the church's name, website and address in src/core/church.ts and runs Google's Rich Results Test after deploy."]
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Share a job everywhere"
+description = "Staff share a listed job to social sites, email or any phone app, and visitors share a job from its public page."
+verify = "On a phone, tap Share on an open role and see the phone's share sheet; on a laptop, Share to LinkedIn opens LinkedIn's share page with the job link."
+covers = ["E12-REQ-14", "E12-REQ-15"]
+okrs = []
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-job-postings/ux-job-postings/ux-job-postings.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-job-postings/ux-job-postings/mockups/job-postings.html", "docs/brand/DESIGN.md"]
+after = [3]
+hitl = false
+risk = "low"
+size = "S"
+migration = "None."
+personal_data = "No."
+files = ["app/(staff)/roles/[roleId]/posting-actions.tsx", "app/(apply)/jobs/[roleId]/share-job.tsx (new)", "app/(apply)/jobs/[roleId]/job-posting.tsx (placement)", "app/ui/icons.tsx (Share2)", "tests/e2e/share-job.spec.ts (new)"]
 refine = true

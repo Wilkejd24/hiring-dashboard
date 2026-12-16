@@ -73,3 +73,29 @@ Only the description changes: it renders through the shared Markdown component i
 ## Data
 
 No new fields. `PublicRole.publicDescription` is now Markdown. A pure helper, `descriptionText(markdown, max)`, returns plain text for meta descriptions and the share card.
+
+---
+
+# Addendum: found by search engines and shared everywhere (stories 3 and 4)
+
+The user said (verbatim): *"Yes we want our jobs to show up everywhere."* This answered my question about whether jobs should appear in Google's job search.
+
+| Screen | Laptop | Phone |
+|---|---|---|
+| Role page Share menu | [10-staff-share-menu-laptop](screenshots/10-staff-share-menu-laptop.png) | — (opens the phone's share sheet) |
+| Public "Share this job" | [11-public-share-laptop](screenshots/11-public-share-laptop.png) | [11-public-share-phone](screenshots/11-public-share-phone.png) |
+
+## Decisions
+
+| # | Decision | Why |
+|---|---|---|
+| D15 | **INV-3 is narrowed, not dropped.** Search engines may index **only** `/jobs` and the page of each open, listed job (plus their share images and `/sitemap.xml`). Everything else keeps `X-Robots-Tag: noindex, nofollow`: applicant pages (`/my`), the staff app, committee review links, the staff preview, sign-in, file links and APIs. The INV-3 text in the initiative and PRD is updated in this PR. | "Show up everywhere" is about the jobs. Applicants' and committee pages must stay private. |
+| D16 | `robots.txt`: `User-agent: *`, `Allow: /jobs`, `Allow: /sitemap.xml`, `Disallow: /`, and `Sitemap: <origin>/sitemap.xml`. This replaces the preview-bot list from story 2. | One rule for every crawler, including job boards that crawl career sites. |
+| D17 | **`/sitemap.xml`** lists `/jobs` and every open, listed job, with `lastmod` = the role's last update. | Search engines find new jobs quickly, and closed jobs drop out. |
+| D18 | **Google for Jobs structured data.** Each open job page has one `application/ld+json` **JobPosting** with `title`, `description` (the Markdown rendered to the same allowlisted HTML), `datePosted` (when the role was opened), `employmentType` (FULL_TIME, PART_TIME, CONTRACTOR, TEMPORARY, INTERN), `hiringOrganization` (church name, website, logo), `jobLocation` (the church's address), `directApply: true` and `identifier`. A location of exactly "Remote" (case-insensitive) uses `jobLocationType: TELECOMMUTE` with `applicantLocationRequirements` = the church's country. If the church's address isn't set, the JobPosting is left out (the page still works). | This is what puts jobs in Google's job search and other job-board crawlers. It uses only data we have, plus the church's own details. |
+| D19 | **Church details** (legal name, website, street address, city, state or region, postal code, country, logo) live in one file, `src/core/church.ts`, not in a Settings screen. A person fills them in. The logo is a square PNG of the shield mark (at least 512px) in `public/`. | They rarely change, and a Settings screen would be more than this needs. |
+| D20 | **Closed jobs disappear cleanly.** An unknown, draft, closed or offline job id returns **HTTP 404** with `noindex`, keeping today's friendly "not taking applications" content and "See open positions". Today it returns 200. | Search engines drop filled jobs, and nobody applies to a dead posting from search. |
+| D21 | `/jobs` and each job page set a **canonical URL** without query strings, so filtered links like `?department=…` don't show up as duplicates. | Clean search results. |
+| D22 | **Sharing from the app:** next to "Copy link" on a listed role, a **"Share"** button. On phones (where `navigator.share` exists) it opens the phone's own share sheet (Messages, WhatsApp, Facebook, LinkedIn, email…). On laptops it opens a menu: LinkedIn, Facebook, X (each opens that site's share page in a new tab) and Email (`mailto:` with the title and link). "Copy link" stays as it is. | "Everywhere" in practice means where the church's people are. The phone share sheet covers every app without extra work. |
+| D23 | **Sharing from the job page:** applicants and members see a secondary **"Share this job"** under "Apply for this job" (on phones under the title, on laptops in the summary card). It uses the phone share sheet, and elsewhere copies the link and shows "Link copied". | Church jobs travel by word of mouth. |
+| D24 | **Not built:** paid job-board posting and job-board feeds. Google's job search and job boards that crawl career sites read D18. LinkedIn's free job posts are made by hand on LinkedIn using the copied link. | Volume is low (2–3 hires a year). The BambooHR research already ruled out paid boards. |
