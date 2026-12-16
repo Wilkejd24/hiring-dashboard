@@ -3,6 +3,8 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Check } from "@/app/ui/icons";
+import { button } from "@/app/ui/styles";
 import { announceSaved, primaryButton, textButton } from "../../ui";
 import { SETUP_STEPS, stepHref } from "./setup-model";
 
@@ -17,17 +19,17 @@ export function StepList({ roleId, current, done }: { roleId: string; current: n
             <Link
               href={stepHref(roleId, s.n)}
               aria-current={s.n === current ? "step" : undefined}
-              className={`flex min-h-11 items-center gap-2.5 rounded-md border px-3 py-2 text-base no-underline hover:bg-alabaster ${
-                s.n === current ? "border-charcoal bg-porcelain font-semibold" : "border-transparent"
+              className={`flex min-h-11 items-center gap-2.5 rounded-(--radius) border px-3 py-2 text-sm no-underline hover:bg-surface-sunken ${
+                s.n === current ? "border-border bg-surface font-semibold text-text shadow-card" : "border-transparent text-text"
               }`}
             >
               <span
                 aria-hidden="true"
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-sm font-semibold ${
-                  done[s.n - 1] ? "border-charcoal bg-charcoal text-white" : "border-[#cfc4ad] text-[#6d6a66]"
+                className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-[13px] font-semibold ${
+                  done[s.n - 1] ? "border-brand bg-brand text-white" : s.n === current ? "border-brand text-text" : "border-border-strong text-text-muted"
                 }`}
               >
-                {done[s.n - 1] ? "✓" : s.n}
+                {done[s.n - 1] ? <Check size={12} strokeWidth={3} /> : s.n}
               </span>
               <span>
                 {s.name}
@@ -38,22 +40,22 @@ export function StepList({ roleId, current, done }: { roleId: string; current: n
         ))}
       </ol>
       <details key={current} className="relative min-[1100px]:hidden" data-testid="step-menu">
-        <summary className="flex cursor-pointer list-none items-center justify-between rounded-md border border-[#cfc4ad] bg-white px-3 py-2.5 text-base font-semibold">
+        <summary className="flex cursor-pointer list-none items-center justify-between rounded-(--radius) border border-border-strong bg-surface px-3 py-2.5 text-sm font-semibold hover:bg-surface-subtle">
           <span data-testid="step-of">
             Step {current} of 5 · {name}
           </span>
           <span aria-hidden="true">▾</span>
         </summary>
-        <ol className="absolute inset-x-0 z-10 mt-1 flex flex-col rounded-lg border border-[#cfc4ad] bg-white py-1.5 shadow-[0_8px_24px_rgba(48,47,46,0.15)]">
+        <ol className="absolute inset-x-0 z-10 mt-1 flex flex-col rounded-(--radius-lg) border border-border-strong bg-surface py-1.5 shadow-pop">
           {SETUP_STEPS.map((s) => (
             <li key={s.n}>
               <Link
                 href={stepHref(roleId, s.n)}
                 aria-current={s.n === current ? "step" : undefined}
-                className="flex min-h-11 items-center gap-2 px-3.5 py-2.5 text-base no-underline hover:bg-porcelain"
+                className="flex min-h-11 items-center gap-2 px-3.5 py-2.5 text-sm no-underline hover:bg-surface-subtle"
               >
                 <span aria-hidden="true" className="w-5 text-center">
-                  {done[s.n - 1] ? "✓" : s.n}
+                  {done[s.n - 1] ? <Check size={14} className="mx-auto" /> : s.n}
                 </span>
                 <span className={s.n === current ? "font-semibold" : undefined}>{s.name}</span>
                 <span className="sr-only">{done[s.n - 1] ? " (done)" : " (not done)"}</span>
@@ -70,10 +72,8 @@ export function StepList({ roleId, current, done }: { roleId: string; current: n
 export type StepSaver = () => Promise<boolean>;
 
 /** Link looks with their hover states: ui.tsx's button classes hover only `enabled:` buttons, and a link is never enabled. */
-const backLink =
-  "inline-flex min-h-11 items-center rounded-md border border-charcoal bg-white px-3 py-1.5 text-sm font-semibold text-charcoal no-underline hover:bg-alabaster";
-const continueLink =
-  "inline-flex min-h-11 items-center rounded-md border border-terracotta bg-terracotta px-4 py-2 text-sm font-bold text-white no-underline hover:border-terracotta-hover hover:bg-terracotta-hover";
+const backLink = `${button({ variant: "secondary" })} hover:bg-surface-subtle`;
+const continueLink = `${button({ variant: "primary" })} hover:border-accent-hover hover:bg-accent-hover`;
 
 const FrameContext = createContext<{ register: (id: string, saver: StepSaver) => void; unregister: (id: string) => void; submit: () => void } | null>(null);
 
@@ -168,13 +168,13 @@ export function StepFrame({
     <FrameContext.Provider value={ctx}>
       {children}
       {last ? (
-        <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-alabaster pt-4" data-testid="step-footer">
+        <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-divider pt-4" data-testid="step-footer">
           <Link href={stepHref(roleId, step - 1)} className={backLink}>
             Back
           </Link>
         </div>
       ) : (
-        <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-alabaster pt-4" data-testid="step-footer">
+        <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-divider pt-4" data-testid="step-footer">
           {step > 1 ? (
             <Link href={stepHref(roleId, step - 1)} className={backLink}>
               Back

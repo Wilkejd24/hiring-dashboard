@@ -30,6 +30,7 @@ import { listZip } from "@/src/core/import-zip";
 import type { ActionResult } from "@/src/core/result";
 import { roleStatusLabel, type RoleStatus } from "@/src/hiring/model";
 import { formatDay } from "../../../format";
+import { chipClass } from "@/app/ui/chip";
 import { OutcomeBadge, RatingBadge } from "../../badges";
 import { ErrorBox, inputClass, primaryButton, secondaryButton, textButton } from "../../ui";
 
@@ -255,13 +256,13 @@ export function ImportWizard({ role }: { role: Role }) {
 
   return (
     <div className="flex flex-col gap-5" data-testid="import-wizard">
-      <ol className="flex flex-wrap" aria-label="Import steps">
+      <ol className="flex flex-wrap gap-x-1 border-b border-border" aria-label="Import steps">
         {STEPS.map((s) => (
           <li
             key={s.n}
             aria-current={s.n === step ? "step" : undefined}
-            className={`border-b-[3px] px-3.5 py-1.5 text-[13px] ${
-              s.n === step ? "border-terracotta font-bold" : s.n < step ? "border-sage font-semibold text-sage" : "border-alabaster font-semibold"
+            className={`-mb-px border-b-2 px-3.5 py-2 text-[13px] font-semibold ${
+              s.n === step ? "border-brand text-text" : s.n < step ? "border-transparent text-success-text" : "border-transparent text-text-muted"
             }`}
           >
             {s.n} · {s.label}
@@ -366,7 +367,7 @@ export function ImportWizard({ role }: { role: Role }) {
         </div>
       ) : null}
       {role.status === "filled" || role.status === "closed" ? (
-        <p className="text-sm text-[#6d6a66]">
+        <p className="text-sm text-text-muted">
           This role is {roleStatusLabel(role.status)}: rows with no outcome are skipped.
         </p>
       ) : null}
@@ -398,7 +399,7 @@ function FilePicker({
   };
   return (
     <div
-      className={`rounded-lg border-2 border-dashed px-3 py-4 text-center text-base text-[#6d6a66] ${dragging ? "border-terracotta bg-white" : "border-alabaster bg-porcelain"}`}
+      className={`rounded-(--radius-lg) border-2 border-dashed px-3 py-4 text-center text-sm text-text-muted ${dragging ? "border-brand bg-accent-soft" : "border-border-strong bg-surface-subtle"}`}
       onDragOver={(e) => {
         e.preventDefault();
         setDragging(true);
@@ -408,7 +409,7 @@ function FilePicker({
       data-testid={`${testId}-drop`}
     >
       {label}{" "}
-      <button type="button" className="font-semibold text-charcoal underline underline-offset-4" onClick={() => input.current?.click()}>
+      <button type="button" className="font-semibold text-text underline underline-offset-4" onClick={() => input.current?.click()}>
         choose a file
       </button>
       <input
@@ -427,7 +428,7 @@ function FilePicker({
       />
       <br />
       <span className="text-[13px] font-semibold">{hint}</span>
-      {chosen ? <div className="mt-2 text-base text-charcoal">{chosen}</div> : null}
+      {chosen ? <div className="mt-2 text-sm text-text">{chosen}</div> : null}
     </div>
   );
 }
@@ -454,9 +455,9 @@ function StepChooseFile({
   const zipFileCount = zip ? zipFiles(zip.entries).length : 0;
   return (
     <div className="grid gap-5 md:grid-cols-2">
-      <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="step-choose">
+      <div className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card max-[759px]:p-4" data-testid="step-choose">
         <h4 className="mb-1">The CSV file</h4>
-        <p className="mb-3 text-base">An export from Assist AI or another tool, for {role.title}.</p>
+        <p className="mb-3 text-sm">An export from Assist AI or another tool, for {role.title}.</p>
         <FilePicker
           label="Drop a CSV file here or"
           hint="Nothing is saved until you confirm on the last step."
@@ -477,7 +478,7 @@ function StepChooseFile({
           </div>
         ) : null}
         <h4 className="mt-5 mb-1">The Drive folder (optional)</h4>
-        <p className="mb-3 text-base">Download the search&apos;s shared folder as a ZIP file. Each file attaches to the candidate its name matches.</p>
+        <p className="mb-3 text-sm">Download the search&apos;s shared folder as a ZIP file. Each file attaches to the candidate its name matches.</p>
         <FilePicker
           label="Drop the ZIP file here or"
           hint={`Up to ${ZIP_LIMIT_LABEL} and ${MAX_ZIP_FILES} files.`}
@@ -506,15 +507,15 @@ function StepChooseFile({
           </div>
         ) : null}
       </div>
-      <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="import-columns">
+      <div className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card max-[759px]:p-4" data-testid="import-columns">
         <h4 className="mb-1">Import columns</h4>
-        <p className="mb-2 text-base">The file&apos;s first row names its columns. Only name is required.</p>
-        <ul className="mb-3 list-disc pl-5 text-base">
+        <p className="mb-2 text-sm">The file&apos;s first row names its columns. Only name is required.</p>
+        <ul className="mb-3 list-disc pl-5 text-sm">
           {IMPORT_COLUMNS.map((c) => (
             <li key={c}>{c}</li>
           ))}
         </ul>
-        <p className="mb-3 text-sm text-[#6d6a66]">
+        <p className="mb-3 text-sm text-text-muted">
           Decision dates read as 2025-05-01 or 5/1/2025. Screening sorts Advance, Maybe and Pass become the ratings Strong, Maybe and Not a fit.
         </p>
         <button type="button" className={secondaryButton} onClick={downloadColumns} data-testid="download-columns">
@@ -542,18 +543,18 @@ function StepMatch({
   onStage: (key: string, value: string) => void;
   onOutcome: (key: string, value: OutcomeChoice | "") => void;
 }) {
-  const th = "px-3 py-2.5 text-[13px] font-semibold whitespace-nowrap text-espresso";
+  const th = "bg-surface-subtle px-3 py-2.5 text-[13px] font-semibold whitespace-nowrap text-text-muted";
   return (
     <div className="grid gap-5 md:grid-cols-2">
       {stages.length > 0 ? (
-        <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="match-stages">
+        <div className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card max-[759px]:p-4" data-testid="match-stages">
           <h4 className="mb-1">Match stages</h4>
-          <p className="mb-2 text-base">
+          <p className="mb-2 text-sm">
             The file uses {plural(stages.length, "stage name")}. Choose the stage in this role for each one.
           </p>
-          <table className="w-full text-left text-base">
+          <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b-2 border-alabaster">
+              <tr className="border-b border-border">
                 <th scope="col" className={th}>In the file</th>
                 <th scope="col" className={th}>Rows</th>
                 <th scope="col" className={th}>Stage in this role</th>
@@ -561,7 +562,7 @@ function StepMatch({
             </thead>
             <tbody>
               {stages.map((s) => (
-                <tr key={s.key} className="border-b border-alabaster last:border-b-0" data-testid="stage-match-row">
+                <tr key={s.key} className="border-b border-border last:border-b-0" data-testid="stage-match-row">
                   <td className="px-3 py-2">{s.label || "(no stage)"}</td>
                   <td className="px-3 py-2 tabular-nums">{s.count}</td>
                   <td className="px-3 py-2">
@@ -587,12 +588,12 @@ function StepMatch({
         </div>
       ) : null}
       {outcomes.length > 0 ? (
-        <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="match-outcomes">
+        <div className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card max-[759px]:p-4" data-testid="match-outcomes">
           <h4 className="mb-1">Match outcomes</h4>
-          <p className="mb-2 text-base">Choose what each outcome in the file means here.</p>
-          <table className="w-full text-left text-base">
+          <p className="mb-2 text-sm">Choose what each outcome in the file means here.</p>
+          <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b-2 border-alabaster">
+              <tr className="border-b border-border">
                 <th scope="col" className={th}>In the file</th>
                 <th scope="col" className={th}>Rows</th>
                 <th scope="col" className={th}>Outcome</th>
@@ -600,7 +601,7 @@ function StepMatch({
             </thead>
             <tbody>
               {outcomes.map((o) => (
-                <tr key={o.key} className="border-b border-alabaster last:border-b-0" data-testid="outcome-match-row">
+                <tr key={o.key} className="border-b border-border last:border-b-0" data-testid="outcome-match-row">
                   <td className="px-3 py-2">{o.label}</td>
                   <td className="px-3 py-2 tabular-nums">{o.count}</td>
                   <td className="px-3 py-2">
@@ -652,12 +653,12 @@ function StepReview({
   const byIndex = new Map(preview.rows.map((r) => [r.index, r]));
   const { files } = preview;
   const hasFiles = files.matched.length + files.unmatched.length + files.skipped.length > 0;
-  const th = "px-3 py-2.5 text-[13px] font-semibold whitespace-nowrap text-espresso";
+  const th = "bg-surface-subtle px-3 py-2.5 text-[13px] font-semibold whitespace-nowrap text-text-muted";
   const td = "px-3 py-2.5 align-top";
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="review-rows">
+      <div className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card max-[759px]:p-4" data-testid="review-rows">
         <h4 className="mb-1">Review · nothing saved yet</h4>
         <div className="my-3 flex flex-wrap gap-1.5" role="group" aria-label="Rows">
           {CHIPS.map((c) => (
@@ -666,8 +667,8 @@ function StepReview({
               type="button"
               aria-pressed={c.key === chip}
               onClick={() => onChip(c.key)}
-              className={`rounded-full border px-3 py-1 text-[13px] font-semibold ${
-                c.key === chip ? "border-charcoal bg-charcoal text-white hover:border-espresso hover:bg-espresso" : "border-alabaster bg-white hover:border-charcoal"
+              className={`min-h-[30px] rounded-full border px-3 py-1 text-[13px] font-semibold max-[759px]:min-h-11 ${
+                c.key === chip ? "border-accent bg-accent text-white hover:border-accent-hover hover:bg-accent-hover" : "border-border-strong bg-surface text-text hover:bg-surface-subtle"
               }`}
               data-testid={`chip-${c.key}`}
             >
@@ -679,7 +680,7 @@ function StepReview({
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b-2 border-alabaster">
+              <tr className="border-b border-border">
                 <th scope="col" className={th}>Row</th>
                 <th scope="col" className={th}>Name</th>
                 <th scope="col" className={th}>Email address</th>
@@ -696,25 +697,25 @@ function StepReview({
               ))}
             </tbody>
           </table>
-          {rows.length === 0 ? <p className="px-3 py-4 text-sm text-[#6d6a66]">No rows here.</p> : null}
+          {rows.length === 0 ? <p className="px-3 py-4 text-sm text-text-muted">No rows here.</p> : null}
         </div>
       </div>
 
       {hasFiles ? (
-        <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="review-files">
+        <div className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card max-[759px]:p-4" data-testid="review-files">
           <h4 className="mb-1">Files from the ZIP</h4>
-          <p className="mb-3 text-base">
+          <p className="mb-3 text-sm">
             {plural(files.matched.length, "file")} matched · {files.unmatched.length} to assign or leave out · {files.skipped.length} skipped
           </p>
           {files.unmatched.length > 0 ? (
             <>
               <h3 className="mt-2 mb-1 text-base">Not matched</h3>
-              <p className="mb-2 text-sm text-[#6d6a66]">
+              <p className="mb-2 text-sm text-text-muted">
                 These names match no candidate, or more than one. Choose who each belongs to, or leave it out.
               </p>
               <table className="w-full text-left text-sm" data-testid="unmatched-files">
                 <thead>
-                  <tr className="border-b-2 border-alabaster">
+                  <tr className="border-b border-border">
                     <th scope="col" className={th}>File</th>
                     <th scope="col" className={th}>Size</th>
                     <th scope="col" className={th}>Attach to</th>
@@ -726,7 +727,7 @@ function StepReview({
                     const rest = creating.filter((r) => !f.rowIndexes.includes(r.index));
                     const value = assignments[f.name];
                     return (
-                      <tr key={f.name} className="border-b border-alabaster last:border-b-0" data-testid="unmatched-file">
+                      <tr key={f.name} className="border-b border-border last:border-b-0" data-testid="unmatched-file">
                         <td className={`${td} break-all`}>{f.name}</td>
                         <td className={`${td} tabular-nums`}>{formatFileSize(f.size)}</td>
                         <td className={td}>
@@ -767,7 +768,7 @@ function StepReview({
               <h3 className="mt-4 mb-1 text-base">Matched</h3>
               <table className="w-full text-left text-sm" data-testid="matched-files">
                 <thead>
-                  <tr className="border-b-2 border-alabaster">
+                  <tr className="border-b border-border">
                     <th scope="col" className={th}>File</th>
                     <th scope="col" className={th}>Size</th>
                     <th scope="col" className={th}>Candidate</th>
@@ -775,7 +776,7 @@ function StepReview({
                 </thead>
                 <tbody>
                   {files.matched.map((f) => (
-                    <tr key={f.name} className="border-b border-alabaster last:border-b-0" data-testid="matched-file">
+                    <tr key={f.name} className="border-b border-border last:border-b-0" data-testid="matched-file">
                       <td className={`${td} break-all`}>{f.name}</td>
                       <td className={`${td} tabular-nums`}>{formatFileSize(f.size)}</td>
                       <td className={td}>{byIndex.get(f.rowIndex)?.name}</td>
@@ -791,7 +792,7 @@ function StepReview({
               <table className="w-full text-left text-sm" data-testid="skipped-files">
                 <tbody>
                   {files.skipped.map((f, i) => (
-                    <tr key={`${f.name}-${i}`} className="border-b border-alabaster last:border-b-0" data-testid="skipped-file">
+                    <tr key={`${f.name}-${i}`} className="border-b border-border last:border-b-0" data-testid="skipped-file">
                       <td className={`${td} break-all`}>{f.name}</td>
                       <td className={td}>Skipped: {f.cause}</td>
                     </tr>
@@ -809,9 +810,9 @@ function StepReview({
 function ReviewRow({ row }: { row: PreviewRow }) {
   const td = "px-3 py-2.5 align-top";
   return (
-    <tr className="border-b border-alabaster last:border-b-0" data-testid="review-row">
+    <tr className="border-b border-border last:border-b-0" data-testid="review-row">
       <td className={`${td} tabular-nums`}>{row.line}</td>
-      <td className={td}>{row.name || <span className="text-[#6d6a66]">(no name)</span>}</td>
+      <td className={td}>{row.name || <span className="text-text-muted">(no name)</span>}</td>
       <td className={`${td} break-all`}>{row.email ?? "—"}</td>
       <td className={td}>{row.stage?.name ?? "—"}</td>
       <td className={td}>{row.outcome ? <OutcomeBadge outcome={row.outcome} /> : "—"}</td>
@@ -823,14 +824,14 @@ function ReviewRow({ row }: { row: PreviewRow }) {
       </td>
       <td className={td} data-testid="review-note">
         {row.status === "skipped" ? (
-          <span className="font-semibold text-[#7d4033]">Skipped: {row.cause}</span>
+          <span className={chipClass("danger")}>Skipped: {row.cause}</span>
         ) : row.linkedPerson ? (
           <>
-            <span className="inline-block rounded-full border border-alabaster bg-porcelain px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-espresso">
+            <span className={chipClass("info")}>
               Same person
             </span>{" "}
             {row.linkedPerson.otherRoles.length > 0 ? (
-              <span className="text-[#6d6a66]">also in {row.linkedPerson.otherRoles.join(", ")}</span>
+              <span className="text-text-muted">also in {row.linkedPerson.otherRoles.join(", ")}</span>
             ) : null}
           </>
         ) : null}
@@ -845,7 +846,7 @@ function StepDone({ result }: { result: ImportOutcome }) {
   return (
     <div
       role="status"
-      className="rounded-md border border-l-4 border-sage bg-[color-mix(in_srgb,var(--ccc-sage)_12%,white)] px-4 py-3 text-base"
+      className="rounded-(--radius-lg) border border-success-text/25 border-l-4 border-l-success-text bg-success-bg px-4 py-3 text-sm text-text"
       data-testid="import-done"
     >
       <p>
@@ -869,7 +870,7 @@ function StepDone({ result }: { result: ImportOutcome }) {
         </ul>
       ) : null}
       <p className="mt-2">
-        <Link href={`/roles/${result.roleId}`} className="font-semibold underline underline-offset-4" data-testid="see-imported">
+        <Link href={`/roles/${result.roleId}`} className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4" data-testid="see-imported">
           See imported candidates
         </Link>
       </p>

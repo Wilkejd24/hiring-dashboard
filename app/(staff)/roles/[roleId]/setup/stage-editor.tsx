@@ -7,7 +7,9 @@ import type { RoleStatus } from "@/src/hiring/model";
 import { stageInUseMessage } from "@/src/hiring/stage-removal";
 import { MAX_STAGES, moveStage, sameStages, type SetupDefinition, type Stage } from "@/src/hiring/setup-definition";
 import { saveStagesAction } from "../../actions";
-import { ErrorBox, primaryButton, secondaryButton, textButton } from "../../ui";
+import { select as selectClass } from "@/app/ui/styles";
+import { ErrorBox, inputClass, primaryButton, secondaryButton, textButton } from "../../ui";
+import { ArrowDown, ArrowUp, GripVertical, X } from "./row-icons";
 import { useStepSaver } from "./setup-steps";
 
 const DISCARD = "Discard your stage changes?";
@@ -19,7 +21,7 @@ function withArchivedLink(message: string, roleId: string): React.ReactNode {
   return (
     <>
       {m[1]}
-      <Link href={`/roles/${roleId}?chip=archived`} className="underline underline-offset-4">
+      <Link href={`/roles/${roleId}?chip=archived`} className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
         {m[2]}
       </Link>
       {m[3]}
@@ -36,7 +38,7 @@ function newStageName(stages: Stage[]): string {
 }
 
 const iconButton =
-  "h-8 w-8 rounded border border-alabaster bg-white text-sm enabled:hover:border-charcoal enabled:hover:bg-alabaster disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex size-9 shrink-0 items-center justify-center rounded-(--radius) border border-border-strong bg-surface text-text enabled:hover:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-40 max-[759px]:size-11";
 
 /** A drag in progress: the dragged stage, the order at drag start, the order now, and how to stop listening. */
 type Drag = { id: string; start: Stage[]; order: Stage[]; stop: () => void };
@@ -289,19 +291,19 @@ export function StageEditor({
   return (
     <div data-testid="stage-editor">
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <span className="rounded-full border border-charcoal px-2 py-0.5 text-xs font-semibold" data-testid="setup-version">
+        <span className="rounded-full bg-neutral-bg px-2 py-0.5 text-xs font-semibold text-neutral-text" data-testid="setup-version">
           Setup version {currentVersion}
           {draft ? " · draft" : " · current"}
         </span>
       </div>
-      <p className="mt-1 text-sm text-[#6d6a66]">Hired, Declined and Withdrew are outcomes, not stages.</p>
+      <p className="mt-1 text-sm text-text-muted">Hired, Declined and Withdrew are outcomes, not stages.</p>
 
       <ol ref={list} className="mt-3 flex flex-col gap-1.5" aria-label="Stages in order">
         {stages.map((stage, i) => (
           <li key={stage.id}>
             <div
-              className={`flex items-center gap-2 rounded-md border border-alabaster px-2.5 py-2 ${
-                draggingId === stage.id ? "bg-porcelain shadow-md" : "bg-white"
+              className={`flex items-center gap-2 rounded-(--radius) border border-border px-3 py-2 ${
+                draggingId === stage.id ? "bg-accent-soft shadow-pop" : "bg-surface"
               }`}
               data-testid="stage-row"
             >
@@ -310,17 +312,17 @@ export function StageEditor({
                   aria-hidden="true"
                   data-testid="stage-drag-handle"
                   title="Drag to reorder"
-                  className={`w-4 touch-none text-center text-base leading-none text-[#6d6a66] select-none ${
+                  className={`inline-flex w-5 touch-none justify-center text-text-faint select-none hover:text-text-muted ${
                     draggingId === stage.id ? "cursor-grabbing" : "cursor-grab"
                   }`}
                   onPointerDown={(e) => startDrag(e, stage)}
                 >
-                  ⠿
+                  <GripVertical size={18} />
                 </span>
               ) : editable ? (
-                <span aria-hidden="true" className="w-4" />
+                <span aria-hidden="true" className="w-5" />
               ) : null}
-              <span className="w-5 text-xs font-semibold tabular-nums text-[#6d6a66]">{i + 1}</span>
+              <span className="w-5 text-xs font-semibold tabular-nums text-text-muted">{i + 1}</span>
               {editable ? (
                 <>
                   <input
@@ -336,10 +338,10 @@ export function StageEditor({
                         commitRename();
                       }
                     }}
-                    className="min-w-0 flex-1 rounded-md border border-[#cfc4ad] px-2 py-1.5 text-base"
+                    className={`${inputClass} min-w-0 flex-1`}
                   />
                   <button type="button" className={iconButton} aria-label={`Move ${stage.name} up`} disabled={i === 0 || pending} onClick={() => move(i, -1)}>
-                    ↑
+                    <ArrowUp />
                   </button>
                   <button
                     type="button"
@@ -348,7 +350,7 @@ export function StageEditor({
                     disabled={i === stages.length - 1 || pending}
                     onClick={() => move(i, 1)}
                   >
-                    ↓
+                    <ArrowDown />
                   </button>
                   <button
                     type="button"
@@ -357,7 +359,7 @@ export function StageEditor({
                     disabled={stages.length === 1 || pending}
                     onClick={() => remove(stage)}
                   >
-                    ✕
+                    <X />
                   </button>
                 </>
               ) : (
@@ -365,7 +367,7 @@ export function StageEditor({
               )}
             </div>
             {editable && templates.length > 0 ? (
-              <label className="mt-1 flex flex-wrap items-center gap-2 pl-6 text-sm text-[#5e5b58]">
+              <label className="mt-1 flex flex-wrap items-center gap-2 pl-6 text-sm text-text-muted">
                 Suggest after a move here
                 <select
                   aria-label={`Stage ${i + 1} suggested message`}
@@ -375,7 +377,7 @@ export function StageEditor({
                     const id = e.target.value;
                     change(stages.map((s) => (s.id === stage.id ? (id ? { ...s, suggestedTemplateId: id } : { id: s.id, name: s.name }) : s)));
                   }}
-                  className="min-h-9 rounded-md border border-[#cfc4ad] bg-white px-2 py-1 text-sm"
+                  className={`${selectClass} w-auto!`}
                   data-testid="stage-suggested-template"
                 >
                   <option value="">No suggested message</option>
@@ -411,7 +413,7 @@ export function StageEditor({
       {dirty ? (
         <>
           <div
-            className="mt-4 rounded-md border border-l-4 border-wheat border-l-[#a88f5c] bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,white)] px-3 py-2.5 text-sm"
+            className="mt-4 rounded-(--radius) border border-warning-text/25 border-l-4 border-l-warning-text bg-warning-bg px-3 py-2.5 text-sm text-text"
             data-testid="version-banner"
           >
             You have unsaved stage changes. Saving creates <b>setup version {currentVersion + 1}</b>. The {applicationCount}{" "}
@@ -438,7 +440,7 @@ export function StageEditor({
         </>
       ) : null}
       {editable && draft ? (
-        <p className="mt-3 text-sm text-[#6d6a66]">While the role is a Draft, each change saves right away.</p>
+        <p className="mt-3 text-sm text-text-muted">While the role is a Draft, each change saves right away.</p>
       ) : null}
       <p role="status" aria-live="polite" className="mt-2 text-sm">
         {message}

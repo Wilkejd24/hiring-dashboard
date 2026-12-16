@@ -30,9 +30,9 @@ export default async function DecisionMessagesPage({ params }: { params: Promise
     return (
       <section className="flex flex-col gap-4" data-testid="role-not-ended">
         <h1 className="text-3xl">Send decision messages</h1>
-        <p className="text-base">{ROLE_NOT_ENDED}</p>
+        <p className="text-sm">{ROLE_NOT_ENDED}</p>
         <p>
-          <Link href={`/roles/${roleId}`} className="font-semibold underline underline-offset-4">
+          <Link href={`/roles/${roleId}`} className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
             Back to the role
           </Link>
         </p>
@@ -43,11 +43,11 @@ export default async function DecisionMessagesPage({ params }: { params: Promise
   return (
     <section className="flex flex-col gap-4">
       <p className="eyebrow">
-        <Link href="/roles" className="underline underline-offset-4">
+        <Link href="/roles" className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
           Roles
         </Link>{" "}
         ›{" "}
-        <Link href={`/roles/${screen.role.id}`} className="underline underline-offset-4">
+        <Link href={`/roles/${screen.role.id}`} className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
           {screen.role.title}
         </Link>{" "}
         ›
