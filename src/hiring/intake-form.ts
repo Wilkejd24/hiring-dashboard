@@ -12,6 +12,8 @@ export const INTAKE_FIELDS = {
   phone: "phone",
   resume: "resume",
   coverLetter: "coverLetter",
+  /** E13-REQ-03: where the applicant came from (a hidden field). Never `website`: that is the honeypot. */
+  source: "source",
   /** The honeypot: hidden from people, left empty by them (E04-REQ-12). */
   honeypot: "website",
   /** When the page loaded (ms since epoch), for the counter-metric's time bucket. */
@@ -52,6 +54,8 @@ export const intakeFormSchema = z.object({
     z.email({ error: "Enter a valid email address." }).max(254, { error: "Enter a valid email address." }),
   ),
   phone: optionalText(40, "Keep the phone number under 40 characters."),
+  /** E13-REQ-05: never refuses; `sourceLabel` cleans it, and anything that is not text is dropped. */
+  source: z.preprocess((v) => (typeof v === "string" ? v : undefined), z.string().optional()),
 });
 export type IntakeFormInput = z.infer<typeof intakeFormSchema>;
 
