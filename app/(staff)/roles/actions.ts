@@ -23,6 +23,8 @@ import {
   completeOnboardingTask,
   editOnboardingTask,
   getHirePrep,
+  saveWelcomeDetails,
+  sendWelcome,
   skipOnboardingTask,
   startOnboarding,
 } from "@/src/access/onboarding";
@@ -418,6 +420,13 @@ export async function skipOnboardingTaskAction(taskId: string, input: { reason: 
 }
 export async function completeOnboardingTaskAction(taskId: string, input: { note?: string }): Promise<FormState> {
   return onboardingAction((who) => completeOnboardingTask(who, taskId, input));
+}
+export type WelcomeForm = { arrivalTime: string; place: string; contactUserId: string; bring: string; schedule: { time: string; title: string }[] };
+export async function saveWelcomeDetailsAction(applicationId: string, input: WelcomeForm): Promise<FormState> {
+  return onboardingAction((who) => saveWelcomeDetails(who, applicationId, input));
+}
+export async function sendWelcomeAction(applicationId: string): Promise<FormState> {
+  return onboardingAction((who) => sendWelcome(who, applicationId));
 }
 export async function cancelOnboardingAction(applicationId: string, input: { reason: string }): Promise<FormState> {
   return onboardingAction((who) => cancelOnboarding(who, applicationId, input));

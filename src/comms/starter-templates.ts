@@ -1,4 +1,4 @@
-import type { SendableMessageKind } from "./model";
+import type { TemplateKind } from "./model";
 
 /**
  * The five starter templates (E05-REQ-16, D4), with fixed ids. Migration
@@ -6,7 +6,7 @@ import type { SendableMessageKind } from "./model";
  * compares a freshly migrated database with this list, and the test reset
  * re-inserts them. Change both together (story 5.2 edits them in the app).
  */
-export type StarterTemplate = { id: string; name: string; kind: SendableMessageKind; subject: string; body: string };
+export type StarterTemplate = { id: string; name: string; kind: TemplateKind; subject: string; body: string };
 
 const SIGNATURE = "{sender name}\nChrist Community Church";
 
@@ -82,6 +82,23 @@ export const STARTER_TEMPLATES: readonly StarterTemplate[] = [
       "We're delighted to welcome you as our new {role title}! Thank you for your patience through the process. I'll be in touch soon about next steps and your first days with us.",
       "",
       "We're so glad you're joining us.",
+      "",
+      SIGNATURE,
+    ].join("\n"),
+  },
+  {
+    id: "0193c000-0000-7000-8000-000000000006",
+    name: "Welcome",
+    kind: "welcome",
+    subject: "Welcome to Christ Community Church, {first name}",
+    body: [
+      "Hi {first name},",
+      "",
+      "We're so glad you're joining us as our new {role title}, starting {start date}. Here is your private welcome page with when and where to arrive, who to ask for, what to bring and your first-day schedule:",
+      "",
+      "{welcome link}",
+      "",
+      "This link is personal. Please don't forward it.",
       "",
       SIGNATURE,
     ].join("\n"),

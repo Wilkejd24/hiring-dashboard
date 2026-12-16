@@ -15,6 +15,7 @@ import {
   type ChecklistTaskForm,
   type FormState,
 } from "../../../actions";
+import { WelcomeEditor } from "./welcome-editor";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
 
 type Errors = { message: string; fields: Record<string, string> } | null;
@@ -435,6 +436,8 @@ export function OnboardingSection({
           </button>
         </div>
       ) : null}
+
+      {view.status !== "cancelled" && manage ? <WelcomeEditor view={view} applicationId={applicationId} firstName={firstName} readOnly={readOnly} /> : null}
 
       {dialog?.kind === "start" ? <StartDialog open onClose={close} applicationId={applicationId} templates={view.templates} firstName={firstName} /> : null}
       {dialog?.kind === "add" ? <TaskDialog open onClose={close} applicationId={applicationId} task={null} staff={view.staff} startDate={view.startDate} /> : null}

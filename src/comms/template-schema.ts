@@ -1,6 +1,6 @@
 import * as z from "zod";
 import { unknownFillIns } from "./fill-ins";
-import { BODY_MAX_LENGTH, sendableMessageKinds, SUBJECT_MAX_LENGTH } from "./model";
+import { BODY_MAX_LENGTH, SUBJECT_MAX_LENGTH, templateKinds } from "./model";
 
 /**
  * The one template schema (E05-REQ-18, 21, 22, story 5.2), used by the
@@ -35,7 +35,7 @@ export const templateSchema = z.object({
     .min(1, { error: "Enter a name." })
     .max(TEMPLATE_NAME_MAX_LENGTH, { error: TEMPLATE_NAME_TOO_LONG })
     .refine((v) => !/[\r\n]/.test(v), { error: "Keep the name on one line." }),
-  kind: z.enum(sendableMessageKinds, { error: "Choose update or decision." }),
+  kind: z.enum(templateKinds, { error: "Choose update or decision." }),
   subject: z
     .string({ error: "Enter a subject." })
     .trim()

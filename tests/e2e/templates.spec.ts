@@ -105,7 +105,7 @@ test("the hiring manager adds, edits, retires and restores templates; Send messa
   await expect(hm.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Message templates" })).toHaveAttribute("aria-current", "page");
   await expect(hm.getByRole("heading", { name: "Message templates", level: 1 })).toBeVisible();
   const active = hm.getByTestId("active-templates");
-  await expect(active.getByTestId("template-name")).toContainText(["Application update", "Next step", "Not moving forward", "Position filled", "Welcome aboard"]);
+  await expect(active.getByTestId("template-name")).toContainText(["Application update", "Next step", "Not moving forward", "Position filled", "Welcome aboard", "Welcome"]);
 
   // E05-REQ-21: the editor lists the four fill-ins with what each becomes.
   await hm.getByRole("button", { name: "+ New template" }).click();

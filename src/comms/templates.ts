@@ -3,8 +3,9 @@ import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import { HiringInputError } from "@/src/hiring/errors";
 import type { Tx } from "@/src/platform/db";
-import type { SendableMessageKind } from "./model";
+import type { TemplateKind } from "./model";
 import * as schema from "./schema";
+import { STARTER_TEMPLATES } from "./starter-templates";
 import { DUPLICATE_TEMPLATE_NAME, type TemplateInput } from "./template-schema";
 
 /**
@@ -43,7 +44,7 @@ function assertUnchangedSince(current: TemplateItem, expectedUpdatedAt: string |
 export type TemplateItem = {
   id: string;
   name: string;
-  kind: SendableMessageKind;
+  kind: TemplateKind;
   subject: string;
   body: string;
   retiredAt: Date | null;
@@ -60,8 +61,8 @@ const columns = {
   updatedAt: schema.messageTemplate.updatedAt,
 };
 
-// The table's CHECK allows only update and decision.
-const asItem = (row: { kind: string } & Omit<TemplateItem, "kind">): TemplateItem => ({ ...row, kind: row.kind as SendableMessageKind });
+// The table's CHECK allows only update, decision and welcome.
+const asItem = (row: { kind: string } & Omit<TemplateItem, "kind">): TemplateItem => ({ ...row, kind: row.kind as TemplateKind });
 
 /** Every template for the Templates page: active ones first (updates, then decisions, by name), then retired ones by name. */
 export async function listAllTemplatesTx(tx: Tx): Promise<TemplateItem[]> {
@@ -101,6 +102,8 @@ async function assertNameFreeTx(tx: Tx, name: string, exceptId?: string): Promis
 
 /** E05-REQ-18: adds an active template. */
 export async function createTemplateTx(tx: Tx, userId: string, input: TemplateInput): Promise<TemplateItem> {
+  // The Welcome template is the one starter; Send welcome uses it, so another can't be added.
+  if (input.kind === "welcome") throw new HiringInputError("invalid_input", "Choose update or decision.", { kind: "Choose update or decision." });
   await assertNameFreeTx(tx, input.name);
   const now = new Date();
   const [row] = await tx
@@ -128,6 +131,8 @@ export async function updateTemplateTx(
   const current = await templateTx(tx, id, true);
   if (!current) return null;
   assertUnchangedSince(current, expectedUpdatedAt);
+  // The Welcome template stays the Welcome template, and no other template becomes one.
+  if ((current.kind === "welcome") !== (input.kind === "welcome")) throw new HiringInputError("invalid_input", "A template can't change to or from Welcome.", { kind: "A template can't change to or from Welcome." });
   if (current.name === input.name && current.kind === input.kind && current.subject === input.subject && current.body === input.body) {
     return { template: current, changed: false };
   }
@@ -162,4 +167,26 @@ export async function setTemplateRetiredTx(
     .where(eq(schema.messageTemplate.id, id))
     .returning(columns);
   return { template: asItem(row), changed: true };
+}
+
+/** Epic 8 story 8.5 (E08-REQ-34): the active Welcome template (kind `welcome`), newest first when there are several; null when none is active. */
+export async function activeWelcomeTemplateTx(tx: Tx): Promise<{ id: string; subject: string; body: string } | null> {
+  const [row] = await tx
+    .select({ id: schema.messageTemplate.id, subject: schema.messageTemplate.subject, body: schema.messageTemplate.body })
+    .from(schema.messageTemplate)
+    .where(and(eq(schema.messageTemplate.kind, "welcome"), isNull(schema.messageTemplate.retiredAt)))
+    .orderBy(sql`${schema.messageTemplate.updatedAt} desc`)
+    .limit(1);
+  return row ?? null;
+}
+
+/**
+ * Epic 8 story 8.5: puts the "Welcome" starter template in place when it was never added. It is not seeded by a
+ * migration (a new enum value can't be used in the transaction that adds it). Safe to call any time: the fixed id
+ * and the unique name make a second insert do nothing, and a retired or edited Welcome template is left as it is.
+ */
+export async function ensureWelcomeTemplateTx(tx: Tx): Promise<void> {
+  const starter = STARTER_TEMPLATES.find((t) => t.kind === "welcome");
+  if (!starter) return;
+  await tx.insert(schema.messageTemplate).values({ ...starter }).onConflictDoNothing();
 }

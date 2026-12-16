@@ -3,25 +3,29 @@
  * fill-in is matched by its exact text inside braces, case-sensitive.
  */
 
-export const FILL_INS = ["{first name}", "{full name}", "{role title}", "{sender name}"] as const;
+export const FILL_INS = ["{first name}", "{full name}", "{role title}", "{sender name}", "{start date}", "{welcome link}"] as const;
 export type FillIn = (typeof FILL_INS)[number];
 
-export type FillInValues = Record<FillIn, string>;
+/** Epic 8 (E08-REQ-58): only the Welcome email knows these two; any other message leaves them unfilled, so they are caught before sending. */
+export type WelcomeFillIn = "{start date}" | "{welcome link}";
+export type FillInValues = Record<Exclude<FillIn, WelcomeFillIn>, string> & Partial<Record<WelcomeFillIn, string>>;
 
 /** The values for one candidate, role and sender: `{first name}` is the first word of the person's name. */
-export function fillInValues(input: { personName: string; roleTitle: string; senderName: string }): FillInValues {
+export function fillInValues(input: { personName: string; roleTitle: string; senderName: string; startDate?: string; welcomeLink?: string }): FillInValues {
   const fullName = input.personName.trim();
   return {
     "{first name}": fullName.split(/\s+/)[0] ?? fullName,
     "{full name}": fullName,
     "{role title}": input.roleTitle.trim(),
     "{sender name}": input.senderName.trim(),
+    ...(input.startDate !== undefined ? { "{start date}": input.startDate } : {}),
+    ...(input.welcomeLink !== undefined ? { "{welcome link}": input.welcomeLink } : {}),
   };
 }
 
 /** Replaces every allowed fill-in in `text`; anything else in braces is left as it is. */
 export function fillTemplate(text: string, values: FillInValues): string {
-  return text.replace(/\{[^{}\n]*\}/g, (token) => ((FILL_INS as readonly string[]).includes(token) ? values[token as FillIn] : token));
+  return text.replace(/\{[^{}\n]*\}/g, (token) => ((FILL_INS as readonly string[]).includes(token) ? (values[token as FillIn] ?? token) : token));
 }
 
 /**
@@ -40,6 +44,8 @@ export const FILL_IN_MEANINGS: Readonly<Record<FillIn, string>> = {
   "{full name}": "The candidate's full name",
   "{role title}": "The role's title when the message is drafted",
   "{sender name}": "Your name, or the name of whoever sends the message",
+  "{start date}": "The new hire's start date (the Welcome email only)",
+  "{welcome link}": "The new hire's private welcome link (the Welcome email only)",
 };
 
 /**

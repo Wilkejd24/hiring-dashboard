@@ -5,6 +5,7 @@ import { NotPermittedError } from "@/src/core/errors";
 import { auditEvent } from "@/src/core/schema";
 import {
   applicantViewTx,
+  welcomeViewTx,
   dropLinkTx,
   endOlderLinksTx,
   findLinkTx,
@@ -16,6 +17,7 @@ import {
   type ApplicantView,
   type FoundLink,
   type LinkRefusal,
+  type WelcomeView,
 } from "@/src/hiring/applicant-links";
 import { applicantStepsTx, type ApplicantStep } from "@/src/hiring/steps";
 import { applyKeys, checkLinkAgainRateTx, countRefusalTx, linkAgainKeys, RECORDED_REFUSALS_PER_ADDRESS_PER_HOUR } from "@/src/hiring/intake";
@@ -34,7 +36,7 @@ import { queueSystemMessageTx, type QueuedSystemMessage } from "./messages";
  * The raw token is never stored, logged, audited or kept in a message.
  */
 
-export type { ApplicantStep, ApplicantView, LinkRefusal };
+export type { ApplicantStep, ApplicantView, LinkRefusal, WelcomeView };
 
 /** The cookie that carries the token on `/my` (AD-E4-2). */
 export const APPLICANT_COOKIE = "hd_applicant";
@@ -48,7 +50,7 @@ export const LINK_AGAIN_CONFIRMATION = "If that email has an application with us
 export const LINK_AGAIN_INVALID_EMAIL = "Enter the email address you applied with.";
 
 /** Why an issued link was sent (`applicant_link.issued` details.reason). */
-export type LinkIssueReason = "link_again" | "acknowledgment" | "repeat_application" | "step_sent";
+export type LinkIssueReason = "link_again" | "acknowledgment" | "repeat_application" | "step_sent" | "welcome";
 
 /**
  * Which email carries a new link: the plain link email (default), a step
@@ -56,7 +58,7 @@ export type LinkIssueReason = "link_again" | "acknowledgment" | "repeat_applicat
  * `acknowledgment`). `actor` is who `applicant_link.issued` names: the public
  * for link again and applications, the system for staff sends.
  */
-export type LinkEmail = { kind: "applicant_link" | "step_sent" | "acknowledgment"; subject: string; body: (url: string) => string; actor: "public" | "system" };
+export type LinkEmail = { kind: "applicant_link" | "step_sent" | "acknowledgment" | "welcome"; subject: string; body: (url: string) => string; actor: "public" | "system" };
 
 /** The app's public URL (`BETTER_AUTH_URL`, no trailing slash), or null when unset or not a URL. */
 function linkBaseUrl(): string | null {
@@ -310,7 +312,7 @@ export async function openApplicantLink(token: string, context: Context): Promis
 }
 
 /** The applicant's page: their application's view, its id (the link's own, for the device's draft keys) and its steps (story 4.3). */
-export type ApplicantPageView = ApplicantView & { applicationId: string; steps: ApplicantStep[] };
+export type ApplicantPageView = ApplicantView & { applicationId: string; steps: ApplicantStep[]; welcome: WelcomeView | null };
 
 export type ApplicantPage = { state: "ok"; view: ApplicantPageView } | { state: "none" } | { state: "refused"; rule: LinkRefusal };
 
@@ -325,12 +327,14 @@ export async function getApplicantPage(token: string | null | undefined, context
     token,
     {
       action: "applicant_page.viewed",
-      details: (v) => ({ documentCount: v.documents.length, closed: v.closed, stepCount: v.steps.length }),
+      details: (v) => ({ documentCount: v.documents.length, closed: v.closed, stepCount: v.steps.length, welcome: v.welcome !== null }),
       oncePerHourPerLink: true,
     },
     async (tx, actor) => {
       const view = await applicantViewTx(tx, actor.applicationId);
-      return view ? { ...view, applicationId: actor.applicationId, steps: await applicantStepsTx(tx, actor.applicationId) } : null;
+      return view
+        ? { ...view, applicationId: actor.applicationId, steps: await applicantStepsTx(tx, actor.applicationId), welcome: await welcomeViewTx(tx, actor.applicationId) }
+        : null;
     },
     context,
   );
