@@ -129,7 +129,7 @@ test("careers page: listing fields, grouped list, filters, empty states, job pag
   const desktop = await browser.newContext();
   const visitor = await desktop.newPage();
   const response = await visitor.goto("/jobs");
-  expect(response?.headers()["x-robots-tag"]).toBe("noindex, nofollow"); // INV-3
+  expect(response?.headers()["x-robots-tag"]).toBeUndefined(); // E12-REQ-10: /jobs may be indexed
   await expect(visitor.getByRole("heading", { name: "Join our team", level: 1 })).toBeVisible();
   await expect(visitor.getByRole("link", { name: "Christ Community Church" }).first()).toHaveAttribute("href", "/jobs");
   await expect(visitor.getByTestId("job-count")).toHaveText("4");
@@ -243,7 +243,8 @@ test("careers page: listing fields, grouped list, filters, empty states, job pag
   // The offline-role page keeps the empty-card look; and a role with a missing field shows no blank row.
   const offline = uuidv7();
   const notListed = await mobile.goto(`/jobs/${offline}`);
-  expect(notListed?.headers()["x-robots-tag"]).toBe("noindex, nofollow");
+  expect(notListed?.status()).toBe(404); // E12-REQ-13
+  await expect(mobile.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
   await expect(mobile.getByTestId("not-taking-applications")).toContainText("isn't taking applications");
   await expect(mobile.getByRole("link", { name: "See open positions" })).toHaveAttribute("href", "/jobs");
 

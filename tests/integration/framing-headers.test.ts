@@ -30,7 +30,8 @@ describe("E13-REQ-11 framing headers", () => {
     const h = await headersFor(path);
     expect(h["Content-Security-Policy"]).toEqual(["frame-ancestors 'self'"]);
     expect(h["X-Frame-Options"]).toEqual(["SAMEORIGIN"]);
-    expect(h["X-Robots-Tag"]).toEqual(["noindex, nofollow"]);
+    // E12-REQ-10: the careers list and job pages may be indexed; every other path says noindex.
+    expect(h["X-Robots-Tag"]).toEqual(path === "/jobs" || path === "/jobs/abc" ? undefined : ["noindex, nofollow"]);
     expect(h["Strict-Transport-Security"]).toHaveLength(1);
   });
 

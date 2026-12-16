@@ -1,8 +1,16 @@
 import type { NextConfig } from "next";
 
-/** Headers on every response the app renders (INV-3, INV-10). */
+/**
+ * INV-3 (narrowed, E12-REQ-10): every response says noindex, except the pages
+ * search engines may index: `/jobs`, a job page `/jobs/<id>`, the share images
+ * under `/jobs` and `/sitemap.xml`. `/jobs/<id>/apply`, `/embed/jobs`, `/my`,
+ * `/roles`, files, APIs and everything else keep it.
+ */
+export const noindexHeader = { key: "X-Robots-Tag", value: "noindex, nofollow" };
+export const INDEXABLE_PATHS = "jobs/?$|jobs/[^/]+/?$|jobs/[^/]+/opengraph-image/?$|sitemap\\.xml$";
+
+/** Headers on every response the app renders (INV-3, INV-10), apart from the robots header above. */
 export const securityHeaders = [
-  { key: "X-Robots-Tag", value: "noindex, nofollow" },
   { key: "Strict-Transport-Security", value: "max-age=31536000" },
   { key: "Referrer-Policy", value: "no-referrer" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -42,6 +50,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      { source: `/:path((?!${INDEXABLE_PATHS}).*)`, headers: [noindexHeader] },
       // E13-REQ-11: every path but the embed and the file route refuses other sites' frames.
       { source: "/:path((?!embed/jobs/?$|files/).*)", headers: noFramingHeaders },
       { source: "/files/:path*", headers: [sameOriginFrameHeader] },

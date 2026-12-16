@@ -192,7 +192,7 @@ test("listing preview: buttons, staff-only preview page, link card metadata, sha
   await expect(hm.getByTestId("role-status").first()).toHaveText("Open");
   const page = await visitor.newPage();
   const response = await page.goto(`/jobs/${roleId}`);
-  expect(response?.headers()["x-robots-tag"]).toBe("noindex, nofollow"); // INV-3
+  expect(response?.headers()["x-robots-tag"]).toBeUndefined(); // E12-REQ-10: a listed job page may be indexed
   await expect(page).toHaveTitle(`${TITLE} · Christ Community Church`);
   const meta = (selector: string) => page.locator(selector).first().getAttribute("content");
   expect(await meta('meta[property="og:title"]')).toBe(`${TITLE} · Christ Community Church`);
@@ -223,12 +223,7 @@ test("listing preview: buttons, staff-only preview page, link card metadata, sha
   expect(await meta('meta[property="og:description"]')).toBe("Open positions at Christ Community Church.");
   expect(await meta('meta[name="twitter:card"]')).toBe("summary_large_image");
 
-  // E12-REQ-09: robots.txt.
-  const robots = await (await guest.request.get("/robots.txt")).text();
-  expect(robots).toMatch(/User-Agent: \*\s+Disallow: \/\n/i);
-  expect(robots).toMatch(/User-Agent: facebookexternalhit[\s\S]*User-Agent: Google-PageRenderer\s+Allow: \/jobs\s+Disallow: \//i);
-  expect(robots).not.toMatch(/User-Agent: (Googlebot|Applebot|Bingbot)/i);
-  expect((await guest.request.get("/robots.txt")).headers()["x-robots-tag"]).toBe("noindex, nofollow");
+  // robots.txt is covered by search-visibility.spec.ts (E12-REQ-10).
   await visitor.close();
   await context.close();
   await pool.end();

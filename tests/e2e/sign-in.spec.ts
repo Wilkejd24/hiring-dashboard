@@ -105,13 +105,13 @@ test("sign in from the emailed link, see name, role and banner, sign out, link r
   await laptop.close();
 });
 
-test("every response says noindex and robots.txt disallows all", async ({ request }) => {
+test("every private response says noindex and robots.txt disallows all but /jobs", async ({ request }) => {
   for (const path of ["/sign-in", "/robots.txt", "/api/auth/get-session"]) {
     const response = await request.get(path);
     expect(response.headers()["x-robots-tag"], path).toBe("noindex, nofollow");
   }
   const robots = await (await request.get("/robots.txt")).text();
-  expect(robots).toMatch(/User-Agent: \*\s+Disallow: \//i);
+  expect(robots).toMatch(/User-Agent: \*[\s\S]*Disallow: \//i);
 });
 
 test("a used link opened while still signed in shows the refused message", async ({ page }) => {

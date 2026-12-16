@@ -116,7 +116,7 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   const phone = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
   const applicant = await phone.newPage();
   const jobs = await applicant.goto("/jobs");
-  expect(jobs?.headers()["x-robots-tag"]).toBe("noindex, nofollow"); // INV-3: story plan keeps every page noindex
+  expect(jobs?.headers()["x-robots-tag"]).toBeUndefined(); // E12-REQ-10: the careers list may be indexed
   await expect(applicant.getByRole("heading", { name: "Join our team", level: 1 })).toBeVisible();
   await expect(applicant.getByTestId("job")).toHaveCount(1);
   await expect(applicant.getByTestId("job")).toContainText("Apply Worship Leader");

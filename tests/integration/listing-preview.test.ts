@@ -3,8 +3,6 @@ import { GET as jobImage } from "@/app/(apply)/jobs/[roleId]/opengraph-image/rou
 import { generateMetadata as jobMetadata } from "@/app/(apply)/jobs/[roleId]/page";
 import { generateMetadata as listMetadata } from "@/app/(apply)/jobs/page";
 import { GET as ListImage } from "@/app/(apply)/jobs/opengraph-image/route";
-import robots from "@/app/robots";
-import nextConfig, { securityHeaders } from "@/next.config";
 import { getRolePreview, updateRolePublic } from "@/src/access/roles";
 import { getJob } from "@/src/access/public";
 import { setHumanCheckForTests } from "@/src/platform/captcha";
@@ -22,41 +20,6 @@ async function pngSize(response: Response) {
   expect([...bytes.slice(1, 4)]).toEqual([80, 78, 71]);
   return { bytes, width: view.getUint32(16), height: view.getUint32(20) };
 }
-
-describe("E12-REQ-09 robots.txt", () => {
-  it("blocks everything for everyone, and allows /jobs only for the link-preview bots", () => {
-    const rules = robots().rules as { userAgent: string | string[]; allow?: string | string[]; disallow?: string | string[] }[];
-    expect(rules[0]).toEqual({ userAgent: "*", disallow: "/" });
-    const bots = rules[1]!;
-    expect(bots.allow).toBe("/jobs");
-    expect(bots.disallow).toBe("/");
-    expect(bots.userAgent).toEqual([
-      "facebookexternalhit",
-      "Facebot",
-      "WhatsApp",
-      "LinkedInBot",
-      "Twitterbot",
-      "Slackbot-LinkExpanding",
-      "Discordbot",
-      "TelegramBot",
-      "SkypeUriPreview",
-      "MicrosoftPreview",
-      "Google-PageRenderer",
-    ]);
-    const all = rules.flatMap((r) => (Array.isArray(r.userAgent) ? r.userAgent : [r.userAgent]));
-    for (const search of ["Googlebot", "Bingbot", "Applebot", "DuckDuckBot", "*"]) {
-      const allowed = rules.filter((r) => (Array.isArray(r.userAgent) ? r.userAgent : [r.userAgent]).includes(search) && r.allow);
-      expect(allowed).toEqual([]);
-    }
-    expect(all).not.toContain("Googlebot");
-  });
-
-  it("keeps the noindex header on every page (INV-3)", async () => {
-    expect(securityHeaders).toContainEqual({ key: "X-Robots-Tag", value: "noindex, nofollow" });
-    const rules = await nextConfig.headers!();
-    expect(rules.find((r) => r.source === "/:path*")?.headers).toContainEqual({ key: "X-Robots-Tag", value: "noindex, nofollow" });
-  });
-});
 
 describe("E12-REQ-06..08 preview read, metadata and share images", () => {
   beforeEach(async () => {

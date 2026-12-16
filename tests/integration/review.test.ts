@@ -517,7 +517,11 @@ describe("share link holders", () => {
   it("E03-REQ-31, INV-3: review pages and /r carry robots noindex, nofollow; all paths get X-Robots-Tag and no-referrer", async () => {
     const rules = await nextConfig.headers!();
     const all = rules.find((r) => r.source === "/:path*")!;
-    expect(all.headers).toEqual(expect.arrayContaining([{ key: "X-Robots-Tag", value: "noindex, nofollow" }, { key: "Referrer-Policy", value: "no-referrer" }]));
+    expect(all.headers).toEqual(expect.arrayContaining([{ key: "Referrer-Policy", value: "no-referrer" }]));
+    // E12-REQ-10: noindex has its own rule; it covers /r and /review (only the job pages are excepted).
+    const noindex = rules.find((r) => r.source.startsWith("/:path((?!") && r.headers.some((h) => h.key === "X-Robots-Tag"))!;
+    const covers = (path: string) => new RegExp(`^/${noindex.source.slice("/:path(".length, -1)}$`).test(path);
+    expect(covers("/r/abc") && covers("/review/abc") && !covers("/jobs/abc")).toBe(true);
     const robots = { index: false, follow: false };
     expect((await import("@/app/(review)/layout")).metadata.robots).toEqual(robots);
     expect((await import("@/app/(review)/review/[linkId]/page")).metadata.robots).toEqual(robots);
