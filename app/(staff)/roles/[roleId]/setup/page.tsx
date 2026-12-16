@@ -3,7 +3,8 @@ import { listMessageTemplates } from "@/src/access/messages";
 import { getRole, ROLE_NOT_FOUND, type RolePage } from "@/src/access/roles";
 import Link from "next/link";
 import { JobMarkdown } from "@/app/ui/markdown";
-import { employmentTypeLabel, isListed, roleStatusLabel } from "@/src/hiring/model";
+import { churchDate } from "@/src/core/church-date";
+import { applyByPassed, employmentTypeLabel, formatDate, formatPay, isListed, roleStatusLabel } from "@/src/hiring/model";
 import { formQuestionsOf, stepsOf } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
@@ -161,7 +162,7 @@ export default async function RoleSetupPage({
               <div className="flex flex-col gap-5">
                 <div data-testid="online-applications">
                   <p className="mb-3 text-sm" data-testid="listing-status">
-                    {isListed(role) ? (
+                    {isListed(role, churchDate(new Date())) ? (
                       <>
                         Listed on the{" "}
                         <Link href={`/jobs/${role.id}`} className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
@@ -169,6 +170,8 @@ export default async function RoleSetupPage({
                         </Link>
                         . New applications come in as Applied.
                       </>
+                    ) : applyByPassed(role, churchDate(new Date())) ? (
+                      "Not listed: the apply-by date has passed."
                     ) : role.takesApplications ? (
                       `Not listed: the role is ${roleStatusLabel(role.status)}. It is listed only while Open.`
                     ) : (
@@ -184,6 +187,10 @@ export default async function RoleSetupPage({
                         department: role.department,
                         location: role.location,
                         employmentType: role.employmentType,
+                        applyBy: role.applyBy,
+                        payMin: role.payMin,
+                        payMax: role.payMax,
+                        payUnit: role.payUnit,
                       }}
                       suggestions={page.listingSuggestions}
                     />
@@ -197,6 +204,10 @@ export default async function RoleSetupPage({
                       <dd>{role.location ?? <span className="text-text-muted">Not set</span>}</dd>
                       <dt className="eyebrow">Employment type</dt>
                       <dd>{employmentTypeLabel(role.employmentType) ?? <span className="text-text-muted">Not set</span>}</dd>
+                      <dt className="eyebrow">Apply by</dt>
+                      <dd>{formatDate(role.applyBy) ?? <span className="text-text-muted">Not set</span>}</dd>
+                      <dt className="eyebrow">Pay</dt>
+                      <dd>{formatPay({ min: role.payMin, max: role.payMax, unit: role.payUnit }) ?? <span className="text-text-muted">Not set</span>}</dd>
                       <dt className="eyebrow">Public description</dt>
                       <dd className="min-w-0">{role.publicDescription ? <JobMarkdown source={role.publicDescription} /> : <span className="text-text-muted">None</span>}</dd>
                     </dl>

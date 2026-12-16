@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
+import { churchDate } from "@/src/core/church-date";
 import { person } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
 import { HiringInputError } from "./errors";
@@ -138,6 +139,7 @@ async function lockAcceptingRole(tx: Tx, roleId: string, origin: ApplicationOrig
       title: schema.role.title,
       status: schema.role.status,
       takesApplications: schema.role.takesApplications,
+      applyBy: schema.role.applyBy,
     })
     .from(schema.role)
     .where(eq(schema.role.id, roleId))
@@ -146,7 +148,7 @@ async function lockAcceptingRole(tx: Tx, roleId: string, origin: ApplicationOrig
   // E02-REQ-33: an import goes into any role past Draft; by hand only Open and On hold (E02-REQ-47);
   // the public form only while the role is listed (E04-REQ-03).
   const accepts =
-    origin === "imported" ? acceptsImport(role.status) : origin === "applied" ? isListed(role) : acceptsCandidates(role.status);
+    origin === "imported" ? acceptsImport(role.status) : origin === "applied" ? isListed(role, churchDate(new Date())) : acceptsCandidates(role.status);
   if (!accepts) {
     const message =
       origin === "applied"

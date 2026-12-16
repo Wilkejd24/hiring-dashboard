@@ -113,13 +113,13 @@ async function recordRefused(request: { roleId: string; ip: string | null }, rea
 }
 
 /** E04-REQ-02: the `/jobs` list. Role titles and public descriptions only; no applicant data, so no event. */
-export async function listJobs(): Promise<PublicRole[]> {
-  return getDb().transaction((tx) => listedRolesTx(tx));
+export async function listJobs(now: Date = new Date()): Promise<PublicRole[]> {
+  return getDb().transaction((tx) => listedRolesTx(tx, now));
 }
 
 /** E04-REQ-03, 04, 24: one listed role with its steps and form questions, or null (unknown, Draft, closed or offline all look the same). No event. */
-export async function getJob(roleId: string): Promise<PublicRoleDetail | null> {
-  return getDb().transaction((tx) => publicRoleTx(tx, roleId));
+export async function getJob(roleId: string, now: Date = new Date()): Promise<PublicRoleDetail | null> {
+  return getDb().transaction((tx) => publicRoleTx(tx, roleId, now));
 }
 
 export type IntakeBody = { ok: true; message: string } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
@@ -192,6 +192,7 @@ async function validate(
     name: request.fields[INTAKE_FIELDS.name] ?? "",
     email: request.fields[INTAKE_FIELDS.email] ?? "",
     phone: request.fields[INTAKE_FIELDS.phone],
+    source: request.fields[INTAKE_FIELDS.source],
   });
   if (!parsed.success) {
     for (const issue of parsed.error.issues) fields[String(issue.path[0] ?? "form")] ??= issue.message;
@@ -269,7 +270,7 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
     await recordRefused(request, "honeypot", {}, now);
     return accepted();
   }
-  const job = await getJob(roleId);
+  const job = await getJob(roleId, now);
   if (!job) {
     await recordRefused(request, "not_listed", {}, now);
     return refused(404, "not_found", NOT_TAKING_APPLICATIONS);

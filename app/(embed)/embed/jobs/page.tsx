@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { listJobs } from "@/src/access/public";
 import { employmentTypeLabel } from "@/src/hiring/model";
+import { normalizeSource } from "@/src/hiring/sources";
 
 export const dynamic = "force-dynamic";
 
@@ -8,12 +9,6 @@ export const metadata: Metadata = {
   title: "Open positions · Christ Community Church",
   robots: { index: false, follow: false },
 };
-
-/** The same rule story 13.1 uses: lower case, `a-z 0-9 - _` only, 40 characters; empty means none. */
-function cleanSource(raw: string | string[] | undefined): string {
-  const value = Array.isArray(raw) ? raw[0] : raw;
-  return (value ?? "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40);
-}
 
 const first = (raw: string | string[] | undefined) => (Array.isArray(raw) ? raw[0] : raw) ?? "";
 
@@ -25,7 +20,7 @@ const first = (raw: string | string[] | undefined) => (Array.isArray(raw) ? raw[
  */
 export default async function EmbedJobsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const query = await searchParams;
-  const source = cleanSource(query.source) || cleanSource(query.utm_source) || "website";
+  const source = normalizeSource(query.source) || normalizeSource(query.utm_source) || "website";
   const department = first(query.department).trim().toLowerCase();
   const all = await listJobs();
   const jobs = department ? all.filter((job) => (job.department ?? "").trim().toLowerCase() === department) : all;

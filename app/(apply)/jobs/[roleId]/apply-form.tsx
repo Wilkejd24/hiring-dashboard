@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { acceptsApplicationFileByName, acceptsResultFileByName, APPLICATION_FILE_ACCEPT, APPLICATION_FILE_HINT } from "@/src/core/document-types";
 import { assessmentFileField, assessmentKeys } from "@/src/hiring/assessments";
 import { AssessmentFields, dropEmptyFiles } from "../../assessment-fields";
+import { readStoredSource } from "../source-capture";
 import { BODY_TOO_LARGE, filesTooLarge, INTAKE_CONFIRMATION, INTAKE_FIELDS, PRIVACY_NOTICE } from "@/src/hiring/intake-form";
 import { answerField } from "@/src/hiring/answers";
 import { SHORT_ANSWER_MAX, type FormQuestion } from "@/src/hiring/setup-definition";
@@ -117,6 +118,7 @@ export function ApplyForm({
     if (pending || inert) return;
     const data = new FormData(event.currentTarget);
     if (startedAt.current) data.set(INTAKE_FIELDS.startedAt, String(startedAt.current));
+    data.set(INTAKE_FIELDS.source, readStoredSource());
     const local: Fields = {};
     for (const key of [INTAKE_FIELDS.resume, INTAKE_FIELDS.coverLetter]) {
       const file = data.get(key);
@@ -181,6 +183,7 @@ export function ApplyForm({
   return (
     <form ref={form} onSubmit={onSubmit} noValidate className="mt-3 flex flex-col gap-4" data-testid="apply-form">
       {/* E04-REQ-12: people never see or fill this; bots that fill every field are refused. */}
+      <input type="hidden" name={INTAKE_FIELDS.source} defaultValue="" />
       <div aria-hidden="true" className="absolute -left-[10000px] top-auto size-px overflow-hidden">
         <label htmlFor="apply-website">Website</label>
         <input id="apply-website" type="text" name={INTAKE_FIELDS.honeypot} tabIndex={-1} autoComplete="off" defaultValue="" />

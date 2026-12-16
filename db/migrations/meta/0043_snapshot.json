@@ -1,6 +1,6 @@
 {
-  "id": "3c4ef902-be0e-4ec1-86e9-68feb46cd587",
-  "prevId": "5cd722da-48f3-4b54-86af-3971892f0486",
+  "id": "ae11a286-f3e0-4906-87ca-858761097d3a",
+  "prevId": "a7deb843-ebc9-470c-8ab6-f348e727bd4b",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3898,6 +3898,30 @@
           "primaryKey": false,
           "notNull": false
         },
+        "apply_by": {
+          "name": "apply_by",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pay_min": {
+          "name": "pay_min",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pay_max": {
+          "name": "pay_max",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pay_unit": {
+          "name": "pay_unit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_by": {
           "name": "created_by",
           "type": "uuid",
@@ -3963,6 +3987,22 @@
         "role_employment_type_known": {
           "name": "role_employment_type_known",
           "value": "\"role\".\"employment_type\" is null or \"role\".\"employment_type\" in ('full_time','part_time','contract','temporary','internship')"
+        },
+        "role_pay_unit_known": {
+          "name": "role_pay_unit_known",
+          "value": "\"role\".\"pay_unit\" is null or \"role\".\"pay_unit\" in ('hour','week','month','year')"
+        },
+        "role_pay_min_positive": {
+          "name": "role_pay_min_positive",
+          "value": "\"role\".\"pay_min\" is null or \"role\".\"pay_min\" > 0"
+        },
+        "role_pay_max_not_below_min": {
+          "name": "role_pay_max_not_below_min",
+          "value": "\"role\".\"pay_max\" is null or (\"role\".\"pay_min\" is not null and \"role\".\"pay_max\" >= \"role\".\"pay_min\")"
+        },
+        "role_pay_unit_with_min": {
+          "name": "role_pay_unit_with_min",
+          "value": "(\"role\".\"pay_unit\" is null) = (\"role\".\"pay_min\" is null)"
         }
       },
       "isRLSEnabled": false

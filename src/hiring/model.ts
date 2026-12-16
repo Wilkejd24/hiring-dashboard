@@ -42,8 +42,49 @@ export function acceptsImport(status: RoleStatus): boolean {
  * E04-REQ-02, 03 (AD-E4-8): a role is listed on `/jobs` and takes online
  * applications only while Open with "Take applications online" on.
  */
-export function isListed(role: { status: RoleStatus; takesApplications: boolean }): boolean {
-  return role.status === "open" && role.takesApplications;
+export function isListed(role: { status: RoleStatus; takesApplications: boolean; applyBy?: string | null }, today: string): boolean {
+  return role.status === "open" && role.takesApplications && (role.applyBy == null || role.applyBy >= today);
+}
+
+/** E13-REQ-22: Open, takes applications online, and the apply-by date is before `today` (a church date, `YYYY-MM-DD`). */
+export function applyByPassed(role: { status: RoleStatus; takesApplications: boolean; applyBy?: string | null }, today: string): boolean {
+  return role.status === "open" && role.takesApplications && role.applyBy != null && role.applyBy < today;
+}
+
+export const PAY_UNITS = [
+  { value: "hour", label: "per hour", phrase: "an hour" },
+  { value: "week", label: "per week", phrase: "a week" },
+  { value: "month", label: "per month", phrase: "a month" },
+  { value: "year", label: "per year", phrase: "a year" },
+] as const;
+export type PayUnit = (typeof PAY_UNITS)[number]["value"];
+
+function dollars(amount: number): string {
+  const whole = Number.isInteger(amount);
+  return `$${amount.toLocaleString("en-US", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`;
+}
+
+/** E13-REQ-21: "$18–$22 an hour", "$52,000 a year", "$18.50 an hour"; null when no pay is set. */
+export function formatPay(pay: { min: number | null; max: number | null; unit: string | null }): string | null {
+  const unit = PAY_UNITS.find((u) => u.value === pay.unit);
+  if (pay.min == null || !unit) return null;
+  const range = pay.max != null && pay.max !== pay.min ? `${dollars(pay.min)}–${dollars(pay.max)}` : dollars(pay.min);
+  return `${range} ${unit.phrase}`;
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** E13-REQ-21: "Jan 15, 2027" for a `YYYY-MM-DD` date, or null. */
+export function formatDate(value: string | null | undefined): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? "");
+  const month = m ? MONTHS[Number(m[2]) - 1] : undefined;
+  return m && month ? `${month} ${Number(m[3])}, ${m[1]}` : null;
+}
+
+/** E13-REQ-21: "Apply by Jan 15, 2027", or null when no date is set. */
+export function formatApplyBy(value: string | null | undefined): string | null {
+  const text = formatDate(value);
+  return text ? `Apply by ${text}` : null;
 }
 
 /** E04-REQ-01: the longest public description kept (plain text, line breaks kept). */

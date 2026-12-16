@@ -4,10 +4,10 @@ import * as z from "zod";
 import { CHURCH } from "@/src/core/church";
 import type { Tx } from "@/src/platform/db";
 import { churchDate } from "@/src/core/church-date";
-import { boardSourceLabel, listedOn, roleApplyBy, rolePayText } from "./board-kit-deps";
+import { sourceLabel } from "./sources";
 import { boardByKey, JOB_BOARDS, MANUAL_BOARDS } from "./job-boards";
 import { HiringInputError } from "./errors";
-import { employmentTypeLabel, isListed, type RoleStatus } from "./model";
+import { employmentTypeLabel, formatDate, formatPay, isListed, type RoleStatus } from "./model";
 import { roleIdSchema } from "./roles";
 import * as schema from "./schema";
 import { addDays } from "./start-date";
@@ -149,19 +149,18 @@ export async function boardsViewTx(tx: Tx, roleId: string): Promise<BoardsView |
     .groupBy(schema.application.source);
   const bySource = new Map(sourceRows.map((s) => [s.source, s.n]));
   const counts: Record<string, number> = {};
-  for (const b of JOB_BOARDS) counts[b.key] = bySource.get(boardSourceLabel(b.key, b.name)) ?? 0;
-  const raw = r as unknown as Record<string, unknown>;
+  for (const b of JOB_BOARDS) counts[b.key] = bySource.get(sourceLabel(b.key)) ?? 0;
   return {
     role: {
       id: r.id,
       title: r.title,
       status: r.status as RoleStatus,
-      listed: isListed(r),
+      listed: isListed(r, churchDate(new Date())),
       publicDescription: r.publicDescription ?? "",
       location: r.location?.trim() || `${CHURCH.address.locality}, ${CHURCH.address.region}`,
       employmentType: employmentTypeLabel(r.employmentType),
-      pay: rolePayText(raw),
-      applyBy: roleApplyBy(raw),
+      pay: formatPay({ min: r.payMin, max: r.payMax, unit: r.payUnit }),
+      applyBy: formatDate(r.applyBy),
     },
     posts,
     counts,
@@ -190,7 +189,7 @@ async function lockRoleExists(tx: Tx, roleId: string): Promise<boolean> {
   if (!roleIdSchema.safeParse(roleId).success) return false;
   const [r] = await tx.select().from(schema.role).where(eq(schema.role.id, roleId)).for("update");
   if (!r) return false;
-  if (!listedOn({ status: r.status, takesApplications: r.takesApplications }, churchDate(new Date()))) throw new HiringInputError("not_listed", UNLISTED_MESSAGE);
+  if (!isListed(r, churchDate(new Date()))) throw new HiringInputError("not_listed", UNLISTED_MESSAGE);
   return true;
 }
 

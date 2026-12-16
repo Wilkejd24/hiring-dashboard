@@ -149,13 +149,18 @@ describe("marks (E13-REQ-34, 36)", () => {
 
 describe("Needs you: Job posts (E13-REQ-35)", () => {
   beforeEach(resetDatabase);
-  const roles = (status: string, takesApplications = true) => [{ id: "r1", title: "Youth Pastor", status, takesApplications }];
+  const roles = (status: string, takesApplications = true): { id: string; title: string; status: string; takesApplications: boolean; applyBy?: string | null }[] => [{ id: "r1", title: "Youth Pastor", status, takesApplications }];
   const post = (endsOn: string | null, takenDownOn: string | null = null) => [{ id: "p1", roleId: "r1", boardKey: "indeed", boardName: null, endsOn, takenDownOn }];
   const run = (posts: ReturnType<typeof post>, r: ReturnType<typeof roles>) => jobPostReminders(posts, r, TODAY, () => "Indeed");
 
   it("asks to take down a live post once its role is Filled, Closed, On hold or not taking applications", () => {
     for (const status of ["filled", "closed", "on_hold", "draft"]) expect(run(post(null), roles(status)).map((x) => x.kind), status).toEqual(["take_down"]);
     expect(run(post(day(5)), roles("open", false)).map((x) => x.kind)).toEqual(["take_down"]);
+  });
+  it("asks to take down a post on an Open role whose apply-by date has passed", () => {
+    const r = [{ id: "r1", title: "Youth Pastor", status: "open", takesApplications: true, applyBy: day(-1) }];
+    expect(run(post(day(5)), r).map((x) => x.kind)).toEqual(["take_down"]);
+    expect(run(post(day(5)), [{ ...r[0], applyBy: TODAY }]).map((x) => x.kind)).toEqual([]);
   });
   it("does not ask when the post is taken down or already ended", () => {
     expect(run(post(null, TODAY), roles("filled"))).toEqual([]);

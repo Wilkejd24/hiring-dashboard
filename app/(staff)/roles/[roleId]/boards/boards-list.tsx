@@ -256,7 +256,7 @@ function ManualRow({
             <CopyField label="Location" value={fields.location} testId={`${board.key}-location`} />
             <CopyField label="Employment type" value={fields.employmentType} testId={`${board.key}-employment`} />
             <CopyField label="Pay" value={fields.pay} testId={`${board.key}-pay`} />
-            <CopyField label="Apply by" value={fields.applyBy ? formatLongDay(fields.applyBy) : null} testId={`${board.key}-applyby`} />
+            <CopyField label="Apply by" value={fields.applyBy} testId={`${board.key}-applyby`} />
             <CopyField label="Description as plain text" value={fields.descriptionPlain || null} testId={`${board.key}-description-plain`} />
             <CopyField label="Description as formatted text" value={fields.descriptionPlain || null} html={fields.descriptionHtml || null} preview={fields.descriptionPlain} testId={`${board.key}-description-html`} />
             <CopyField label="Apply link" value={applyLink(origin, roleId, board.key)} testId={`${board.key}-apply-link`} />
@@ -265,11 +265,6 @@ function ManualRow({
       ) : null}
     </Card>
   );
-}
-
-/** "Jan 5, 2027". */
-function formatLongDay(iso: string): string {
-  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }).format(new Date(`${iso}T12:00:00Z`));
 }
 
 function PostActions({ roleId, board, post, kind, listed, today }: { roleId: string; board: JobBoard; post: BoardPostRow | undefined; kind: string; listed: boolean; today: string }) {

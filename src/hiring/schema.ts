@@ -8,6 +8,7 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgEnum,
   pgTable,
   primaryKey,
@@ -84,6 +85,11 @@ export const role = pgTable(
     department: text("department"),
     location: text("location"),
     employmentType: text("employment_type"),
+    /** E13-REQ-20: last day the role is listed (church date), and an optional USD pay range. */
+    applyBy: date("apply_by", { mode: "string" }),
+    payMin: numeric("pay_min", { precision: 10, scale: 2, mode: "number" }),
+    payMax: numeric("pay_max", { precision: 10, scale: 2, mode: "number" }),
+    payUnit: text("pay_unit"),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => user.id),
@@ -100,6 +106,10 @@ export const role = pgTable(
       "role_employment_type_known",
       sql`${t.employmentType} is null or ${t.employmentType} in ('full_time','part_time','contract','temporary','internship')`,
     ),
+    check("role_pay_unit_known", sql`${t.payUnit} is null or ${t.payUnit} in ('hour','week','month','year')`),
+    check("role_pay_min_positive", sql`${t.payMin} is null or ${t.payMin} > 0`),
+    check("role_pay_max_not_below_min", sql`${t.payMax} is null or (${t.payMin} is not null and ${t.payMax} >= ${t.payMin})`),
+    check("role_pay_unit_with_min", sql`(${t.payUnit} is null) = (${t.payMin} is null)`),
   ],
 );
 

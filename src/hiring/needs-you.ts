@@ -4,7 +4,7 @@ import type { Tx } from "@/src/platform/db";
 import * as schema from "./schema";
 import type { ApplicationOutcome, ApplicationRating, CurrentVotes } from "./model";
 import { addDays } from "./start-date";
-import { listedOn } from "./board-kit-deps";
+import { isListed, type RoleStatus } from "./model";
 import { boardByKey } from "./job-boards";
 
 /**
@@ -295,7 +295,7 @@ export function jobPostReminders(posts: readonly JobPostFacts[], roles: readonly
   for (const p of posts) {
     const r = byId.get(p.roleId);
     if (!r || p.takenDownOn) continue;
-    const listed = listedOn(r, today);
+    const listed = isListed({ ...r, status: r.status as RoleStatus }, today);
     const base = { postId: p.id, roleId: r.id, roleTitle: r.title, boardName: boardNameOf(p), endsOn: p.endsOn };
     if (!listed && (p.endsOn === null || p.endsOn >= today)) out.push({ ...base, kind: "take_down" });
     else if (listed && p.endsOn !== null && p.endsOn >= today && p.endsOn <= soon) out.push({ ...base, kind: "ending_soon" });
@@ -318,7 +318,7 @@ export async function jobPostsNeedsYouTx(tx: Tx, today: string): Promise<JobPost
     .where(isNull(schema.jobBoardPost.takenDownOn));
   if (posts.length === 0) return [];
   const roles = await tx
-    .select({ id: schema.role.id, title: schema.role.title, status: schema.role.status, takesApplications: schema.role.takesApplications })
+    .select({ id: schema.role.id, title: schema.role.title, status: schema.role.status, takesApplications: schema.role.takesApplications, applyBy: schema.role.applyBy })
     .from(schema.role)
     .where(inArray(schema.role.id, [...new Set(posts.map((p) => p.roleId))]));
   return jobPostReminders(posts, roles, today, (p) => p.boardName ?? boardByKey(p.boardKey)?.name ?? p.boardKey);
