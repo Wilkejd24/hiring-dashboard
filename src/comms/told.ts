@@ -1,4 +1,4 @@
-import { and, eq, gt, gte, inArray, isNotNull, lte, min, or, sql } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, isNotNull, isNull, lte, min, ne, or, sql } from "drizzle-orm";
 import * as hiring from "@/src/hiring/schema";
 import type { Tx } from "@/src/platform/db";
 import { churchDate, STALE_SENDING_MS } from "./model";
@@ -48,7 +48,8 @@ export async function toldEvidenceTx(tx: Tx, applicationIds: string[], now: Date
     .select({ applicationId: schema.message.applicationId, at: min(schema.message.sentAt) })
     .from(schema.message)
     .innerJoin(hiring.application, eq(hiring.application.id, schema.message.applicationId))
-    .where(and(decisionMessage, eq(schema.message.status, "sent")))
+    // Story 9.5 (INV-5): a bounced decision message did not tell the candidate.
+    .where(and(decisionMessage, eq(schema.message.status, "sent"), or(isNull(schema.message.delivery), ne(schema.message.delivery, "bounced"))))
     .groupBy(schema.message.applicationId);
   const logged = await tx
     .select({ applicationId: schema.loggedContact.applicationId, on: min(schema.loggedContact.contactedOn) })

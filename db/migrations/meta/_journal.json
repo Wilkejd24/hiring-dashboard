@@ -225,6 +225,13 @@
       "when": 1797379207403,
       "tag": "0035_new_hire_details",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797379208403,
+      "tag": "0036_message_delivery",
+      "breakpoints": true
     }
   ]
 }

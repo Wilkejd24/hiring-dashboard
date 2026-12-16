@@ -12,7 +12,7 @@ import type { ApplicationOutcome, ApplicationRating, CurrentVotes } from "./mode
  * (E07-REQ-66): it is read only to say whether one has been given.
  */
 
-export const needsYouKeys = ["new", "no_reply", "step_returned", "vote_waiting", "not_told", "check_pending"] as const;
+export const needsYouKeys = ["new", "no_reply", "step_returned", "vote_waiting", "not_told", "check_pending", "message_bounced"] as const;
 export type NeedsYouKey = (typeof needsYouKeys)[number];
 
 /** Where a reason's one action leads (story 6 turns these into links). */
@@ -27,6 +27,8 @@ export const NEEDS_YOU: Record<NeedsYouKey, { label: string; action: NeedsYouAct
   vote_waiting: { label: "Next step waiting", action: "move" },
   not_told: { label: "Not told", action: "batch" },
   check_pending: { label: "Background check pending", action: "overview" },
+  // Story 9.5 (E09-REQ-21): the profile shows "Bounced: check the address" on the message.
+  message_bounced: { label: "Message bounced", action: "profile" },
 };
 
 /** The stage a Recommended committee vote offers to move to (E03-REQ-47), matched by name. */
@@ -54,6 +56,8 @@ export type NeedsYouFacts = {
   worksWithMinors: boolean;
   /** The background check is Cleared. */
   checkCleared: boolean;
+  /** Story 9.5 (E09-REQ-21): the newest message sent to the candidate bounced. */
+  bounced?: boolean;
 };
 
 /** E07-REQ-59..65: the application's reasons, in a fixed order. Archived applications are never passed in (E07-REQ-65). */
@@ -71,6 +75,7 @@ export function needsYouReasons(f: NeedsYouFacts): NeedsYouReason[] {
   }
   if (f.notTold) keys.push("not_told");
   if (open && f.worksWithMinors && f.stageCount >= 2 && f.stageIndex >= f.stageCount - 2 && !f.checkCleared) keys.push("check_pending");
+  if (open && f.bounced) keys.push("message_bounced");
   return keys.map((key) => ({ key, ...NEEDS_YOU[key] }));
 }
 

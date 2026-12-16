@@ -81,6 +81,9 @@ export const message = pgTable(
     createdAt: utc("created_at").notNull().defaultNow(),
     updatedAt: utc("updated_at").notNull().defaultNow(),
     sentAt: utc("sent_at"),
+    /** Story 9.5 (E09-REQ-19, 22): what the email service reported after the send, and when (its event time). Nothing else of the event is kept. */
+    delivery: text("delivery"),
+    deliveryAt: utc("delivery_at"),
     /** Story 9.4 (E09-REQ-11): while `scheduled`, when the hold ends; null in every other status. */
     sendAfter: utc("send_after"),
     /** Story 9.4 (E09-REQ-16): one decision batch's messages share this id, so Cancel all can find them. */
@@ -97,6 +100,9 @@ export const message = pgTable(
     check("message_send_after_when_scheduled", sql`(${t.status}::text = 'scheduled') = (${t.sendAfter} is not null)`),
     check("message_cancel_when_cancelled", sql`(${t.status}::text = 'cancelled') = (${t.cancelReason} is not null)`),
     check("message_cancel_reason_allowed", sql`${t.cancelReason} is null or ${t.cancelReason} in ('sender', 'archived', 'no_decision', 'decision_changed')`),
+    index("message_provider_id_idx").on(t.providerId).where(sql`${t.providerId} is not null`),
+    check("message_delivery_allowed", sql`${t.delivery} is null or ${t.delivery} in ('delivered', 'bounced', 'complained')`),
+    check("message_delivery_with_time", sql`(${t.delivery} is null) = (${t.deliveryAt} is null)`),
     check("message_sent_at_when_sent", sql`(${t.status} = 'sent') = (${t.sentAt} is not null)`),
     check("message_attempts_positive", sql`${t.attempts} >= 1`),
     check("message_failure_when_failed", sql`(${t.status} = 'failed') = (${t.failure} is not null)`),

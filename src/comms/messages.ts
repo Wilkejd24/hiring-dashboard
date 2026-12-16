@@ -20,6 +20,7 @@ import {
   STALE_SENDING_MS,
   SUBJECT_MAX_LENGTH,
   systemMessageKinds,
+  type MessageDelivery,
   type MessageCancelReason,
   type MessageFailure,
   type MessageKind,
@@ -703,6 +704,9 @@ export type MessageItem = {
   retryBlocked: RetryBlock | null;
   /** Sending for 10 minutes: the send was cut off or its result was not recorded; it may not have been sent. */
   unconfirmed: boolean;
+  /** Story 9.5 (E09-REQ-19, 20): what the email service reported after a Sent message, and when; null until it reports. */
+  delivery: MessageDelivery | null;
+  deliveryAt: Date | null;
   /** Story 9.4 (E09-REQ-11): while Scheduled, when the hold ends and the message goes to the email service. */
   sendAfter: Date | null;
   /** Story 9.4 (E09-REQ-16): the decision batch it was sent in, for Cancel all. */
@@ -730,6 +734,8 @@ export async function listMessagesTx(tx: Tx, applicationId: string, now: Date = 
       sentAt: schema.message.sentAt,
       attempts: schema.message.attempts,
       redacted: schema.message.redacted,
+      delivery: schema.message.delivery,
+      deliveryAt: schema.message.deliveryAt,
       sendAfter: schema.message.sendAfter,
       batchId: schema.message.batchId,
       cancelReason: schema.message.cancelReason,
@@ -751,6 +757,7 @@ export async function listMessagesTx(tx: Tx, applicationId: string, now: Date = 
     return {
       ...r,
       failure: r.failure as MessageFailure | null,
+      delivery: r.delivery as MessageDelivery | null,
       cancelReason: r.cancelReason as MessageCancelReason | null,
       retryable: !r.redacted && !blocked && rule === "retry",
       resendable: !r.redacted && !blocked && rule === "confirm",
