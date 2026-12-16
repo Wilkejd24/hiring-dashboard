@@ -56,7 +56,7 @@ function Row({ role }: { role: ListedRole }) {
       <Link
         href={`/jobs/${role.id}`}
         data-testid="job"
-        className="grid min-h-11 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-text no-underline hover:bg-surface-subtle hover:no-underline min-[760px]:grid-cols-[minmax(0,1fr)_minmax(0,200px)_150px_16px] min-[760px]:py-3.5"
+        className="grid min-h-11 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-text no-underline hover:bg-surface-subtle hover:no-underline min-[760px]:px-5 min-[760px]:grid-cols-[minmax(0,1fr)_minmax(0,200px)_150px_16px] min-[760px]:py-3.5"
       >
         <span className="min-w-0 break-words text-[15px] font-semibold text-accent">{role.title}</span>
         <ChevronRight size={16} className="text-text-faint min-[760px]:order-last" />
