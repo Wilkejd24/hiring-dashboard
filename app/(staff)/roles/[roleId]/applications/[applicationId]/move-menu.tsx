@@ -464,6 +464,7 @@ function ReasonDialog({
           id="move-reason"
           rows={3}
           value={reason}
+          maxLength={optional ? 300 : 1000}
           onChange={(e) => setReason(e.target.value)}
           placeholder={move?.placeholder}
           aria-invalid={error?.field ? true : undefined}
@@ -471,7 +472,7 @@ function ReasonDialog({
           className={inputClass}
         />
         <p id="move-reason-hint" className="mt-1 text-sm text-[#6d6a66]">
-          {optional ? "Optional. Saved in the history." : "Required. Saved in the history."}
+          {optional ? "Optional note, up to 300 characters. Shown on the timeline." : "Required. Saved in the history."}
         </p>
         <FieldError id="move-reason-error" message={error?.field} />
         {declining && tell.canSend && tell.email === null ? (
