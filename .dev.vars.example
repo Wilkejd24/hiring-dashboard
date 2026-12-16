@@ -25,3 +25,12 @@ LAUNCH_CHECK_DATE=
 # Cloudflare Turnstile for the public apply form. Leave empty locally: the bot check is skipped.
 TURNSTILE_SECRET_KEY=
 TURNSTILE_SITE_KEY=
+# Google Calendar (Epic 14): the Internal OAuth client's ID and secret, and the key that seals the refresh token.
+# Leave all three empty locally: Settings > Calendar says "Google Calendar isn't set up for this app yet".
+# GOOGLE_TOKEN_KEY is 32 random bytes, base64 (openssl rand -base64 32).
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_TOKEN_KEY=
+# Local only: Google Calendar answers from a file instead of Google. Never set when deployed.
+# GOOGLE_CALENDAR_TRANSPORT=fake
+# GOOGLE_FAKE_FILE=.data/google-fake.json
