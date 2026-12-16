@@ -564,7 +564,7 @@ export async function changeInterview(actor: Actor | null, interviewId: string, 
         const context = await interviewContextTx(tx, applicationId);
         if (!context) return null;
         if (context.outcome) throw new HiringInputError("closed", INTERVIEW_CHANGE_CLOSED);
-        const parsed = parseInterviewChange(raw, now, { via, startsAt: row.startsAt });
+        const parsed = parseInterviewChange(raw, now, { via, startsAt: row.startsAt, lengthMinutes: row.lengthMinutes });
         if (!parsed.ok) throw new HiringInputError("invalid_input", "Check the highlighted fields.", parsed.errors);
         const input = parsed.value;
 
@@ -880,7 +880,7 @@ export async function runInterviewSync(now: Date): Promise<SyncCounts> {
   const db = getDb();
   if (!(await calendarStateTx(db)).connected) return counts;
   const rows = await db
-    .select({ id: interview.id, eventId: interview.googleEventId })
+    .select({ id: interview.id, eventId: interview.googleEventId, createdAt: interview.createdAt })
     .from(interview)
     .where(
       and(
@@ -898,27 +898,43 @@ export async function runInterviewSync(now: Date): Promise<SyncCounts> {
       read = await openEventReader();
     } catch (error) {
       counts.failed = rows.length;
-      console.error("interview.sync_failed", { kind: googleErrorKind(error) });
+      const kind = googleErrorKind(error);
+      console.error("interview.sync_failed", { kind });
     }
+    // Read first, then apply. Several events all "gone" at once means the connection now points at another Google
+    // account or calendar, not that every interview was deleted: nothing is cancelled then.
+    const reads: { r: (typeof rows)[number]; event: Awaited<ReturnType<NonNullable<typeof read>>>; startedAt: Date }[] = [];
     for (const r of read ? rows : []) {
       if (!read || !r.eventId) continue;
       const startedAt = new Date();
-      let event;
       try {
-        event = await read(r.eventId);
+        reads.push({ r, event: await read(r.eventId), startedAt });
       } catch (error) {
         counts.failed += 1;
         const kind = googleErrorKind(error);
         console.error("interview.sync_failed", { interviewId: r.id, kind });
         if (kind === "invalid_grant") break;
-        continue;
       }
+    }
+    const [conn] = await db.select({ connectedAt: calendarConnection.connectedAt }).from(calendarConnection).limit(1);
+    const allGone = reads.length >= 2 && reads.every((x) => x.event === null);
+    if (allGone) {
+      counts.failed += reads.length;
+      console.error("interview.sync_failed", { kind: "all_events_gone", count: reads.length });
+    }
+    for (const { r, event, startedAt } of allGone ? [] : reads) {
       counts.checked += 1;
       try {
         await db.transaction(async (tx) => {
           const row = await lockInterviewTx(tx, r.id);
           // A person changed or cancelled it while we read: their version wins, the next run checks again.
           if (!row || row.status !== "scheduled" || !row.startsAt || row.updatedAt.getTime() > startedAt.getTime()) return;
+          // An event that isn't found on a calendar connected after the interview was booked may belong to another
+          // Google account: not proof it was deleted, so nothing is cancelled (it is only marked checked).
+          if (!event && conn && r.createdAt.getTime() < conn.connectedAt.getTime()) {
+            await tx.update(interview).set({ googleCheckedAt: now }).where(eq(interview.id, r.id));
+            return;
+          }
           if (!event || event.status === "cancelled") {
             await markCancelledTx(tx, r.id, { userId: null, note: null, googleChange: true }, now);
             await tx.update(interview).set({ googleCheckedAt: now }).where(eq(interview.id, r.id));

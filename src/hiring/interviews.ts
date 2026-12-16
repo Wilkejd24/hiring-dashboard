@@ -308,12 +308,15 @@ export function parseCancelNote(raw: unknown): { ok: true; value: string | null 
 export function parseInterviewChange(
   raw: unknown,
   now: Date,
-  existing: { via: InterviewVia; startsAt: Date | null },
+  existing: { via: InterviewVia; startsAt: Date | null; lengthMinutes?: number },
 ): { ok: true; value: InterviewInput & { notify: boolean } } | { ok: false; errors: InterviewFieldErrors } {
   const input = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   // The mode of a change is the interview's own: Google events stay on Google, `.ics` interviews stay on email.
-  const parsed = parseInterviewInput({ ...input, mode: existing.via }, new Date(0));
+  // A length or start the interview already has (a move made in Google can leave 10 minutes) may be kept as is.
+  const keepLength = existing.lengthMinutes !== undefined && Number(input.lengthMinutes) === existing.lengthMinutes;
+  const parsed = parseInterviewInput({ ...input, mode: existing.via, ...(keepLength ? { lengthMinutes: INTERVIEW_LENGTH_MIN } : {}) }, new Date(0));
   if (!parsed.ok) return parsed;
+  if (keepLength) parsed.value.lengthMinutes = existing.lengthMinutes!;
   if (!existing.startsAt || parsed.value.startsAt.getTime() !== existing.startsAt.getTime()) {
     if (parsed.value.startsAt.getTime() <= now.getTime()) return { ok: false, errors: { startsAt: "Choose a time that hasn't passed." } };
   }

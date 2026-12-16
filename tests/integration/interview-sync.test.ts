@@ -170,6 +170,26 @@ describe("sync (E14-REQ-23)", () => {
     expect(JSON.stringify(event.details)).not.toContain("@");
   });
 
+  it("every event gone at once (another Google account) cancels nothing", async () => {
+    const w = await world();
+    await booked(w);
+    await booked(w, { startsAt: startIn(5) });
+    await writeFakeState({ ...(await readFakeState()), events: {} });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await runInterviewSync(new Date())).toEqual({ checked: 0, moved: 0, cancelled: 0, failed: 2 });
+    expect((await getDb().select().from(interview)).every((r) => r.status === "scheduled")).toBe(true);
+  });
+
+  it("one event not found on a calendar connected after the booking is not treated as deleted", async () => {
+    const w = await world();
+    const row = await booked(w);
+    await getDb().update(calendarConnection).set({ connectedAt: new Date(Date.now() + 60_000) });
+    await writeFakeState({ ...(await readFakeState()), events: {} });
+    expect(await runInterviewSync(new Date())).toMatchObject({ cancelled: 0, failed: 0 });
+    expect((await firstInterview()).status).toBe("scheduled");
+    expect(row.status).toBe("scheduled");
+  });
+
   it("a moved event stores the new time and length, marks Moved in Google, clears a dismissal and emails nobody", async () => {
     const w = await world();
     const row = await booked(w);

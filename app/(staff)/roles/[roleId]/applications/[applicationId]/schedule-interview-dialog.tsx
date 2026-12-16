@@ -148,7 +148,7 @@ function ScheduleForm({
 
   const connected = Boolean(data?.connected) && !emailMode;
   const lengthMinutes = Number(length);
-  const lengthOk = Number.isInteger(lengthMinutes) && lengthMinutes >= 15 && lengthMinutes <= 240;
+  const lengthOk = Number.isInteger(lengthMinutes) && ((lengthMinutes >= 15 && lengthMinutes <= 240) || lengthMinutes === edit?.lengthMinutes);
   const busy = useMemo(() => data?.busy?.map((b) => ({ start: new Date(b.start), end: new Date(b.end) })) ?? null, [data]);
   const days = useMemo(
     () => (data && connected && busy && lengthOk ? suggestSlots({ now, busy, settings: data.settings, lengthMinutes }) : []),
@@ -294,8 +294,8 @@ function ScheduleForm({
           id="interview-length"
           type="number"
           inputMode="numeric"
-          min={15}
-          max={240}
+          min={edit ? 1 : 15}
+          max={edit ? 1440 : 240}
           className={`${inputClass} min-h-11 sm:w-32`}
           value={length}
           onChange={(e) => setLength(e.target.value)}
@@ -439,7 +439,7 @@ function ScheduleForm({
               <label htmlFor="interview-time" className="mb-1 block text-xs font-semibold text-text-muted">
                 Start time
               </label>
-              <input id="interview-time" type="time" step={900} className={`${inputClass} min-h-11`} value={time} onChange={(e) => { setTime(e.target.value); setForce(false); }} />
+              <input id="interview-time" type="time" step={edit ? 60 : 900} className={`${inputClass} min-h-11`} value={time} onChange={(e) => { setTime(e.target.value); setForce(false); }} />
             </div>
             {connected && busy ? (
               <button type="button" className={textButton} onClick={() => { setCustom(false); setForce(false); }}>

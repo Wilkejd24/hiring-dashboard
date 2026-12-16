@@ -36,7 +36,7 @@ export function CancelInterviewDialog({
 function CancelForm({ interviewId, title, when, onClose }: { interviewId: string; title: string; when: string; onClose: () => void }) {
   const [note, setNote] = useState("");
   const [error, setError] = useState<{ message: string; reconnect: boolean; field?: string } | null>(null);
-  const [alsoGoogle, setAlsoGoogle] = useState(false);
+  const [alsoGoogle, setAlsoGoogle] = useState<{ emailed: boolean } | null>(null);
   const [pending, startTransition] = useTransition();
 
   function cancel() {
@@ -54,7 +54,7 @@ function CancelForm({ interviewId, title, when, onClose }: { interviewId: string
         return;
       }
       if (result.data.googleAlsoNeeded) {
-        setAlsoGoogle(true);
+        setAlsoGoogle({ emailed: result.data.emailed });
         return;
       }
       announceSaved("Interview cancelled");
@@ -62,10 +62,10 @@ function CancelForm({ interviewId, title, when, onClose }: { interviewId: string
     });
   }
 
-  if (alsoGoogle) {
+  if (alsoGoogle !== null) {
     return (
       <div data-testid="cancel-also-google">
-        <p className="text-base">Interview cancelled. The candidate has been told.</p>
+        <p className="text-base">{alsoGoogle.emailed ? "Interview cancelled. The candidate has been told." : "Interview cancelled."}</p>
         <p className="text-base">Also delete it in Google Calendar so Google tells the interviewers.</p>
         <div className="mt-4 flex justify-end">
           <button type="button" className={primaryButton} onClick={onClose}>
