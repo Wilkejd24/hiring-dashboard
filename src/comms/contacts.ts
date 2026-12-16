@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, max } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, max, ne, or } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import { user } from "@/src/core/schema";
@@ -223,6 +223,9 @@ export type LastContact = {
   noContact: boolean;
 };
 
+/** Story 9.5 (INV-5): a message the email service reported bounced reached nobody, so it is not contact. */
+const notBounced = or(isNull(schema.message.delivery), ne(schema.message.delivery, "bounced"));
+
 type ContactRow = { id: string; roleId: string; roleStatus: string; outcome: string | null; createdAt: Date };
 
 /**
@@ -239,7 +242,7 @@ async function lastContactOf(tx: Tx, rows: ContactRow[], now: Date): Promise<Map
   const sent = await tx
     .select({ applicationId: schema.message.applicationId, at: max(schema.message.sentAt) })
     .from(schema.message)
-    .where(and(inArray(schema.message.applicationId, ids), eq(schema.message.status, "sent"), inArray(schema.message.kind, [...contactMessageKinds])))
+    .where(and(inArray(schema.message.applicationId, ids), eq(schema.message.status, "sent"), notBounced, inArray(schema.message.kind, [...contactMessageKinds])))
     .groupBy(schema.message.applicationId);
   const logged = await tx
     .select({ applicationId: schema.loggedContact.applicationId, on: max(schema.loggedContact.contactedOn) })

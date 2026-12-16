@@ -81,9 +81,15 @@ export const message = pgTable(
     createdAt: utc("created_at").notNull().defaultNow(),
     updatedAt: utc("updated_at").notNull().defaultNow(),
     sentAt: utc("sent_at"),
+    /** Story 9.5 (E09-REQ-19, 22): what the email service reported after the send, and when (its event time). Nothing else of the event is kept. */
+    delivery: text("delivery"),
+    deliveryAt: utc("delivery_at"),
   },
   (t) => [
     index("message_application_created_idx").on(t.applicationId, t.createdAt),
+    index("message_provider_id_idx").on(t.providerId).where(sql`${t.providerId} is not null`),
+    check("message_delivery_allowed", sql`${t.delivery} is null or ${t.delivery} in ('delivered', 'bounced', 'complained')`),
+    check("message_delivery_with_time", sql`(${t.delivery} is null) = (${t.deliveryAt} is null)`),
     check("message_sent_at_when_sent", sql`(${t.status} = 'sent') = (${t.sentAt} is not null)`),
     check("message_attempts_positive", sql`${t.attempts} >= 1`),
     check("message_failure_when_failed", sql`(${t.status} = 'failed') = (${t.failure} is not null)`),

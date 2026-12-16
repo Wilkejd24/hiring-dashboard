@@ -34,6 +34,23 @@ export const messageStatuses = ["sending", "sent", "failed"] as const;
 export type MessageStatus = (typeof messageStatuses)[number];
 
 /**
+ * Story 9.5 (E09-REQ-19): what the email service later reported about a Sent message. Stored with `delivery_at`;
+ * a bounced message does not count as contact or as telling the candidate (INV-5).
+ */
+export const messageDeliveries = ["delivered", "bounced", "complained"] as const;
+export type MessageDelivery = (typeof messageDeliveries)[number];
+
+/** E09-REQ-20: what the profile says. No vendor name; a bounce says what to do. */
+const DELIVERY_LABELS: Record<MessageDelivery, string> = {
+  delivered: "Delivered",
+  bounced: "Bounced: check the address",
+  complained: "Reported as unwanted",
+};
+export function messageDeliveryLabel(delivery: MessageDelivery): string {
+  return DELIVERY_LABELS[delivery];
+}
+
+/**
  * Why a send failed (AD-25): `refused` when the email service answered with
  * an error, `unreachable` when the call itself failed. Only this code is
  * stored and logged: the service's own text can hold the address.

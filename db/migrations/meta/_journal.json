@@ -211,6 +211,13 @@
       "when": 1797376647065,
       "tag": "0032_onboarding_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797376649065,
+      "tag": "0034_message_delivery",
+      "breakpoints": true
     }
   ]
 }

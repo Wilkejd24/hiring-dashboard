@@ -19,6 +19,7 @@ import {
   STALE_SENDING_MS,
   SUBJECT_MAX_LENGTH,
   systemMessageKinds,
+  type MessageDelivery,
   type MessageFailure,
   type MessageKind,
   type MessageStatus,
@@ -472,6 +473,9 @@ export type MessageItem = {
   retryBlocked: RetryBlock | null;
   /** Sending for 10 minutes: the send was cut off or its result was not recorded; it may not have been sent. */
   unconfirmed: boolean;
+  /** Story 9.5 (E09-REQ-19, 20): what the email service reported after a Sent message, and when; null until it reports. */
+  delivery: MessageDelivery | null;
+  deliveryAt: Date | null;
 };
 
 /** E05-REQ-13: every message on the application, newest first, with its sender's name. */
@@ -492,6 +496,8 @@ export async function listMessagesTx(tx: Tx, applicationId: string, now: Date = 
       sentAt: schema.message.sentAt,
       attempts: schema.message.attempts,
       redacted: schema.message.redacted,
+      delivery: schema.message.delivery,
+      deliveryAt: schema.message.deliveryAt,
     })
     .from(schema.message)
     .leftJoin(user, eq(user.id, schema.message.sentBy))
@@ -509,6 +515,7 @@ export async function listMessagesTx(tx: Tx, applicationId: string, now: Date = 
     return {
       ...r,
       failure: r.failure as MessageFailure | null,
+      delivery: r.delivery as MessageDelivery | null,
       retryable: !r.redacted && !blocked && rule === "retry",
       resendable: !r.redacted && !blocked && rule === "confirm",
       retryBlocked: blocked,

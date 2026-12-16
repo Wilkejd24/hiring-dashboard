@@ -1,4 +1,5 @@
 import { lastContactByApplicationTx, type LastContact } from "@/src/comms/contacts";
+import { bouncedApplicationsTx } from "@/src/comms/delivery";
 import { needsDecisionTx } from "@/src/comms/decisions";
 import { listApplicationsTx, type ApplicationListItem } from "@/src/hiring/candidates";
 import { votesByApplicationTx } from "@/src/hiring/committee";
@@ -27,6 +28,7 @@ export async function needsYouReasonsTx(
 ): Promise<Map<string, NeedsYouReason[]>> {
   const facts = await needsYouFactsTx(tx, roleId, applications.map((a) => a.id));
   const toTell = new Set((await needsDecisionTx(tx, roleId, now)).map((r) => r.applicationId));
+  const bounced = await bouncedApplicationsTx(tx, applications.map((a) => a.id));
   const result = new Map<string, NeedsYouReason[]>();
   for (const a of applications) {
     const f = facts.get(a.id);
@@ -38,6 +40,7 @@ export async function needsYouReasonsTx(
       noContact: lastContact.get(a.id)?.noContact ?? false,
       votes: votes.get(a.id),
       notTold: toTell.has(a.id),
+      bounced: bounced.has(a.id),
     });
     if (reasons.length > 0) result.set(a.id, reasons);
   }
