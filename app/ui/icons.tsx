@@ -5,6 +5,7 @@
  */
 import {
   ArrowRight as LucideArrowRight,
+  Bold as LucideBold,
   BriefcaseBusiness as LucideBriefcaseBusiness,
   Calendar as LucideCalendar,
   Check as LucideCheck,
@@ -16,9 +17,12 @@ import {
   Download as LucideDownload,
   Ellipsis as LucideEllipsis,
   ExternalLink as LucideExternalLink,
+  Heading as LucideHeading,
   Inbox as LucideInbox,
   Link as LucideLink,
+  List as LucideList,
   ListFilter as LucideListFilter,
+  ListOrdered as LucideListOrdered,
   Mail as LucideMail,
   MapPin as LucideMapPin,
   NotebookPen as LucideNotebookPen,
@@ -43,6 +47,7 @@ function make(Icon: React.ComponentType<LucideProps>, name: string) {
 }
 
 export const ArrowRight = make(LucideArrowRight, "ArrowRight");
+export const Bold = make(LucideBold, "Bold");
 export const BriefcaseBusiness = make(LucideBriefcaseBusiness, "BriefcaseBusiness");
 export const Calendar = make(LucideCalendar, "Calendar");
 export const Check = make(LucideCheck, "Check");
@@ -54,9 +59,12 @@ export const Columns3 = make(LucideColumns3, "Columns3");
 export const Download = make(LucideDownload, "Download");
 export const Ellipsis = make(LucideEllipsis, "Ellipsis");
 export const ExternalLink = make(LucideExternalLink, "ExternalLink");
+export const Heading = make(LucideHeading, "Heading");
 export const Inbox = make(LucideInbox, "Inbox");
 export const Link = make(LucideLink, "Link");
+export const List = make(LucideList, "List");
 export const ListFilter = make(LucideListFilter, "ListFilter");
+export const ListOrdered = make(LucideListOrdered, "ListOrdered");
 export const Mail = make(LucideMail, "Mail");
 export const MapPin = make(LucideMapPin, "MapPin");
 export const NotebookPen = make(LucideNotebookPen, "NotebookPen");

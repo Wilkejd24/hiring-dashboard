@@ -2,6 +2,7 @@ import { actorFromSession, isAccessRefused } from "@/src/access";
 import { listMessageTemplates } from "@/src/access/messages";
 import { getRole, ROLE_NOT_FOUND, type RolePage } from "@/src/access/roles";
 import Link from "next/link";
+import { JobMarkdown } from "@/app/ui/markdown";
 import { employmentTypeLabel, isListed, roleStatusLabel } from "@/src/hiring/model";
 import { formQuestionsOf, stepsOf } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
@@ -194,7 +195,7 @@ export default async function RoleSetupPage({
                       <dt className="eyebrow">Employment type</dt>
                       <dd>{employmentTypeLabel(role.employmentType) ?? <span className="text-text-muted">Not set</span>}</dd>
                       <dt className="eyebrow">Public description</dt>
-                      <dd className="whitespace-pre-wrap break-words">{role.publicDescription ?? <span className="text-text-muted">None</span>}</dd>
+                      <dd className="min-w-0">{role.publicDescription ? <JobMarkdown source={role.publicDescription} /> : <span className="text-text-muted">None</span>}</dd>
                     </dl>
                   )}
                   <p className="mt-3 text-sm">

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { JobMarkdown } from "@/app/ui/markdown";
 import { getJob, NOT_TAKING_APPLICATIONS, TURNSTILE_ACTION, turnstileSiteKey } from "@/src/access/public";
 import { employmentTypeLabel, HIRING_PROCESS } from "@/src/hiring/model";
 import { BriefcaseBusiness, ChevronLeft, Clock, MapPin } from "@/app/ui/icons";
@@ -83,9 +84,9 @@ export default async function ApplyPage({ params }: { params: Promise<{ roleId: 
             <h2 id="about-title" className="text-xl">
               About this role
             </h2>
-            <p className="mt-2 whitespace-pre-wrap break-words" data-testid="job-description">
-              {job.publicDescription}
-            </p>
+            <div className="mt-2 break-words" data-testid="job-description">
+              <JobMarkdown source={job.publicDescription ?? ""} />
+            </div>
           </section>
 
           <section className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card" data-testid="hiring-process" aria-labelledby="process-title">

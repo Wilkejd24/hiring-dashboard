@@ -1,9 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { EMPLOYMENT_TYPES, LISTING_FIELD_MAX_LENGTH, PUBLIC_DESCRIPTION_MAX_LENGTH } from "@/src/hiring/model";
+import { EMPLOYMENT_TYPES, LISTING_FIELD_MAX_LENGTH } from "@/src/hiring/model";
 import { updateRolePublicAction } from "../../actions";
 import { ErrorBox, FieldError, inputClass, useUnsavedGuard } from "../../ui";
+import { DescriptionEditor, FormattingHelp } from "./description-editor";
 import { useStepSaver } from "./setup-steps";
 
 /** The saved values of the card, as one comparable string (dirty check and "nothing changed" check). */
@@ -163,18 +164,14 @@ export function OnlineApplicationsForm({
       <label htmlFor="role-public-description" className="mb-1 mt-4 block text-sm font-semibold">
         Public description
       </label>
-      <textarea
-        id="role-public-description"
-        name="publicDescription"
-        rows={8}
-        maxLength={PUBLIC_DESCRIPTION_MAX_LENGTH}
+      <DescriptionEditor
         defaultValue={role.publicDescription ?? ""}
-        aria-invalid={fields.publicDescription ? true : undefined}
-        aria-describedby={fields.publicDescription ? "role-public-description-error" : "role-public-description-hint"}
-        className={inputClass}
+        invalid={Boolean(fields.publicDescription)}
+        describedBy={fields.publicDescription ? "role-public-description-error" : "role-public-description-hint"}
       />
+      <FormattingHelp />
       <p id="role-public-description-hint" className="mt-1 text-sm text-text-muted">
-        Plain text; line breaks are kept. Anyone can read it on the jobs page.
+        Markdown formatting is supported. Anyone can read this on the jobs page.
       </p>
       <FieldError id="role-public-description-error" message={fields.publicDescription} />
       {formError ? (
