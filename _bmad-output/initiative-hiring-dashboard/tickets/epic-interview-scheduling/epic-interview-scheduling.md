@@ -8,7 +8,7 @@ invariants: [INV-1, INV-5, INV-7, INV-8, INV-9, INV-10]
 sources: [_bmad-output/initiative-hiring-dashboard/tickets/epic-interview-scheduling/research-interview-scheduling.md, _bmad-output/initiative-hiring-dashboard/prd-hiring-dashboard/prd-hiring-dashboard.md]
 companions: [docs/brand/DESIGN.md]
 after: [epic-website-and-job-boards]
-refined: false
+refined: true
 risk: high
 ---
 
@@ -270,8 +270,8 @@ Stories 3 and 4 can run in parallel after story 2. **Migrations: 4 (0044–0047)
 | 1 | Sign in to console.cloud.google.com **with a church Workspace account**, accept the terms, and create a project (for example "Hiring dashboard"). Check its parent is the church's organization, not "No organization". | Hiring manager or Workspace admin | 10 min |
 | 2 | APIs & Services › enable **Google Calendar API**. | Same | 2 min |
 | 3 | OAuth consent screen: user type **Internal**, app name "Hiring dashboard", support email, the app's domain, and the four scopes in E14-REQ-02. | Same | 10 min |
-| 4 | Credentials › **OAuth client ID** › Web application. Redirect URIs: `https://<production host>/settings/calendar/callback` and the preview host's. Give the client ID and secret to BMad HQ privately. | Same | 5 min |
-| 5 | HQ sets the Worker secrets `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_TOKEN_KEY` (32 random bytes, base64) on production and preview. | BMad HQ | 5 min |
+| 4 | Credentials › **OAuth client ID** › Web application. Redirect URI: `https://hiring-dashboard-preview.justinwilke.workers.dev/settings/calendar/callback` (the one Worker, `hiring-dashboard-preview`, serves as production). **Never send the client ID or secret through chat, email or BMad HQ.** | Same | 5 min |
+| 5 | The hiring manager pastes `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` into Cloudflare: Workers & Pages › hiring-dashboard-preview › Settings › Variables and Secrets › Add, type **Secret**. BMad HQ generates `GOOGLE_TOKEN_KEY` and sets it on the same Worker through the Cloudflare API, without displaying it. | Hiring manager; BMad HQ for the key | 5 min |
 | 6 | Admin console › Security › API controls › Settings › Internal apps › **Trust internal apps** (or trust this client ID). Check that Meet lets outside people join. Changes can take up to 24 hours. | Workspace super admin | 10 min |
 | 7 | In the app: Settings › Calendar › **Connect Google Calendar** as the hiring manager, then set working hours. | Hiring manager | 5 min |
 | 8 | Book one test interview with an outside Gmail address as the candidate and a Meet link. If Google refuses attendees or Meet under `calendar.events.owned`, tell HQ; the builder swaps to `calendar.events` and the hiring manager reconnects. | Hiring manager | 5 min |

@@ -8,7 +8,7 @@ okrs: [OKR-1]
 invariants: [INV-1, INV-5, INV-7, INV-8, INV-9]
 context: [_bmad-output/initiative-hiring-dashboard/tickets/epic-interview-scheduling/epic-interview-scheduling.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-interview-scheduling/research-interview-scheduling.md, _bmad-output/initiative-hiring-dashboard/initiative-hiring-dashboard.md, docs/brand/DESIGN.md]
 after: [1]
-refined: false
+refined: true
 hitl: true
 risk: high
 ---
