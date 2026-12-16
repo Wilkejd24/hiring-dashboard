@@ -371,7 +371,7 @@ test("story 14.3: change and cancel from the card; who sees the actions, Reconne
   await card.getByTestId("change-interview").click();
   const change = hm.getByTestId("change-interview-dialog");
   await expect(change.getByLabel("Title")).toHaveValue(/\S/);
-  await expect(change.getByLabel("Length (minutes)")).toHaveValue("60");
+  await expect(change.getByLabel("Length (minutes)")).toHaveValue("30");
   await expect(change.getByRole("checkbox", { name: HM_NAME })).toBeDisabled();
   const time = change.getByLabel("Start time");
   const before = await time.inputValue();
