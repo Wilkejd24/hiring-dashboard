@@ -24,7 +24,7 @@ export function RoleHeader({
   needYou,
 }: {
   role: RoleDetail;
-  tab: "candidates" | "committee" | "setup";
+  tab: "candidates" | "committee" | "setup" | "boards";
   manages: boolean;
   /** OKR-2, E05-REQ-33: shown on Filled and Closed roles. */
   decisionReadout?: DecisionReadout | null;
@@ -73,7 +73,7 @@ export function RoleHeader({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {isListed(role) ? <PostingActions roleId={role.id} title={role.title} /> : null}
+          {isListed(role) ? <PostingActions roleId={role.id} title={role.title} canPostToBoards={manages} /> : null}
           <RoleStatusMenu roleId={role.id} title={role.title} status={role.status} openCount={role.openCount} canChangeStatus={manages} links={links} />
         </div>
       </div>

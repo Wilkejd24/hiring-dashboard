@@ -4,10 +4,11 @@ import { needsDecisionTx } from "@/src/comms/decisions";
 import { listApplicationsByRoleTx, type ApplicationListItem } from "@/src/hiring/candidates";
 import { votesByApplicationTx } from "@/src/hiring/committee";
 import type { CurrentVotes } from "@/src/hiring/model";
-import { needsYouFactsTx, needsYouReasons, notesToWriteTx, onboardingNeedsYouTx, type NeedsYouReason, type NoteToWrite, type OnboardingNeedsYou } from "@/src/hiring/needs-you";
+import { needsYouFactsTx, needsYouReasons, notesToWriteTx, jobPostsNeedsYouTx, onboardingNeedsYouTx, type JobPostReminder, type NeedsYouReason, type NoteToWrite, type OnboardingNeedsYou } from "@/src/hiring/needs-you";
 import { churchDate } from "@/src/core/church-date";
 import { listRolesTx } from "@/src/hiring/roles";
 import type { Tx } from "@/src/platform/db";
+import { can } from "@/src/identity/permissions";
 import { withAccess, type Actor } from "./index";
 
 /**
@@ -74,7 +75,14 @@ export type NeedsYouGroup = {
 };
 
 /** `onboarding`: story 8.7 (E08-REQ-47, 48), the hires whose onboarding is not Ready. `total` counts the groups' people and the onboarding rows with a task of the user's own due. */
-export type NeedsYouScreen = { groups: NeedsYouGroup[]; openRoles: { id: string; title: string }[]; total: number; onboarding: OnboardingNeedsYou[] };
+export type NeedsYouScreen = {
+  groups: NeedsYouGroup[];
+  openRoles: { id: string; title: string }[];
+  total: number;
+  onboarding: OnboardingNeedsYou[];
+  /** Story 13.4 (E13-REQ-35): job posts to take down or ending soon; empty without `role.manage`. Not part of `total`. */
+  jobPosts: JobPostReminder[];
+};
 
 const ACTION_LABEL: Record<NeedsYouReason["action"], string> = {
   profile: "Open profile",
@@ -95,7 +103,7 @@ export async function listNeedsYou(actor: Actor | null, now: Date = new Date()):
       permission: "candidate.manage",
       action: "needs_you.listed",
       record: { type: "role" },
-      details: (r) => ({ roleCount: r.groups.length, count: r.total, onboardingCount: r.onboarding.length }),
+      details: (r) => ({ roleCount: r.groups.length, count: r.total, onboardingCount: r.onboarding.length, jobPostCount: r.jobPosts.length }),
     },
     async (tx, a) => {
       const roles = (await listRolesTx(tx)).filter((r) => r.status !== "draft");
@@ -129,11 +137,13 @@ export async function listNeedsYou(actor: Actor | null, now: Date = new Date()):
         groups.push({ roleId: role.id, title: role.title, status: role.status, activeCount: role.activeCount, needCount: rows.length, rows, notTold: 0 });
       }
       const onboarding = await onboardingNeedsYouTx(tx, a.userId, churchDate(now));
+      const jobPosts = can(a.appRole, "role.manage") ? await jobPostsNeedsYouTx(tx, churchDate(now)) : [];
       return {
         groups,
         openRoles: roles.filter((r) => r.status === "open" || r.status === "on_hold").map((r) => ({ id: r.id, title: r.title })),
         total: groups.reduce((n, g) => n + g.needCount, 0) + onboarding.filter((o) => o.mine > 0).length,
         onboarding,
+        jobPosts,
       };
     },
   );
