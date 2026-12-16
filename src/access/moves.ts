@@ -93,7 +93,7 @@ export function setRating(
     schema: ratingSchema,
     input,
     details: (r: RatingChange) => ({ roleId: r.roleId, from: r.from, to: r.to }),
-    run: (tx, i, userId) => setRatingTx(tx, applicationId, userId, i.rating),
+    run: (tx, i, userId) => setRatingTx(tx, applicationId, userId, i.rating, i.note ?? null),
     unchanged: (r) => !r.changed,
     result: (r) => ({ changed: r.changed, rating: r.to }),
   });

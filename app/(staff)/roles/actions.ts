@@ -337,9 +337,9 @@ export async function draftWriteupAction(applicationId: string): Promise<Writeup
 }
 
 /** E02-REQ-25, E02-UX-57, 58: one click sets the rating; null clears it. */
-export async function setRatingAction(applicationId: string, rating: string | null): Promise<FormState> {
+export async function setRatingAction(applicationId: string, rating: string | null, note = ""): Promise<FormState> {
   const who = await actor();
-  const result = await guarded(() => setRating(who, applicationId, { rating }));
+  const result = await guarded(() => setRating(who, applicationId, { rating, note }));
   if (result.ok) revalidateHiring();
   return bare(result);
 }

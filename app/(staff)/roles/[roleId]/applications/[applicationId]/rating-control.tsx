@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { applicationRatings, ratingLabel, type ApplicationRating } from "@/src/hiring/model";
 import { setRatingAction, type FormState } from "../../../actions";
 import { RatingBadge } from "../../../badges";
-import { announceSaved, ErrorBox } from "../../../ui";
+import { announceSaved, ErrorBox, inputClass, textButton } from "../../../ui";
 
 /**
  * E07-REQ-09 (was E02-UX-57..60): for the hiring manager and admins, the
@@ -23,6 +23,9 @@ export function RatingControl({
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  // Story 9.3 (E09-REQ-08): an optional one-line note, saved with the next rating change and shown on the timeline.
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [note, setNote] = useState("");
 
   if (!canRate) {
     return (
@@ -44,12 +47,16 @@ export function RatingControl({
     startTransition(async () => {
       let result: FormState;
       try {
-        result = await setRatingAction(applicationId, next);
+        result = await setRatingAction(applicationId, next, note);
       } catch {
         setError("Couldn't save. Check your connection and try again.");
         return;
       }
-      if (result?.ok) announceSaved(next ? "Rating set" : "Rating cleared");
+      if (result?.ok) {
+        setNote("");
+        setNoteOpen(false);
+        announceSaved(next ? "Rating set" : "Rating cleared");
+      }
       else if (result) setError(result.error.message);
     });
   }
@@ -76,6 +83,29 @@ export function RatingControl({
           ))}
         </select>
       </div>
+      {noteOpen ? (
+        <div>
+          <label htmlFor="rating-note" className="mb-1 block text-sm font-semibold">
+            Note for the next change <span className="font-normal text-[#6d6a66]">(optional)</span>
+          </label>
+          <input
+            id="rating-note"
+            value={note}
+            maxLength={300}
+            disabled={pending}
+            onChange={(e) => setNote(e.target.value)}
+            className={inputClass}
+            data-testid="rating-note"
+          />
+          <p className="mt-1 text-sm text-[#6d6a66]">Up to 300 characters. Saved with the rating and shown on the timeline.</p>
+        </div>
+      ) : (
+        <div>
+          <button type="button" className={`${textButton} min-h-11 px-0`} onClick={() => setNoteOpen(true)} data-testid="rating-note-open">
+            Add a note
+          </button>
+        </div>
+      )}
       {error ? <ErrorBox>{error}</ErrorBox> : null}
     </div>
   );

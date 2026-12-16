@@ -246,11 +246,15 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   await hm.setViewportSize({ width: 1280, height: 720 });
 
   // E02-REQ-25, 26: Top candidate for Dana, Strong for Eli; the list sorted by rating puts Dana first.
+  // Story 9.3 (E09-REQ-08, 09): an optional one-line note goes with the rating and shows under its entry.
+  await hm.getByTestId("rating-note-open").click();
+  await hm.getByLabel("Note for the next change").fill("Great reference call");
   await hm.getByTestId("rating-select").selectOption({ label: "Top candidate" });
   await expect(hm.getByTestId("saved-message")).toHaveText("Rating set");
   await expect(hm.getByTestId("rating-select")).toHaveValue("top_candidate");
   await openTab(hm, "Activity");
   await expect(history(hm).first()).toContainText(`${HM_NAME} rated Top candidate`);
+  await expect(history(hm).first().getByTestId("history-reason")).toHaveText("Great reference call");
   await hm.goto(eliUrl);
   // E07-REQ-32: the header says what needs the hiring manager: a new, unrated candidate with no note is New.
   await expect(hm.getByTestId("needs-you-reason")).toHaveText(/New/);
