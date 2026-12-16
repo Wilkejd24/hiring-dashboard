@@ -223,7 +223,7 @@ describe("offer times (E14-REQ-40, 41)", () => {
     const { hm, chad, sam, role: r } = await world();
     expect(await offerInterview(chad, sam, slotsForm())).toMatchObject({ ok: false, error: { code: "forbidden" } });
     expect((await events("interview.times_offered")).map((e) => e.outcome)).toEqual(["refused"]);
-    const noEmail = await addCandidateOk(hm, r.id, { name: "Dana NoEmail", phone: "555-0101" });
+    const noEmail = await addCandidateOk(hm, r.id, { name: "Dana NoEmail", phone: "(616) 555-0101" });
     expect(await offerInterview(hm, noEmail, slotsForm())).toMatchObject({ ok: false, error: { code: "no_email" } });
     await getDb().update(application).set({ outcome: "declined", outcomeReason: "No fit", decidedAt: new Date() }).where(eq(application.id, sam));
     expect(await offerInterview(hm, sam, slotsForm())).toMatchObject({ ok: false, error: { code: "closed" } });

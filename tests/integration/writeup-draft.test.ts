@@ -55,7 +55,7 @@ async function setup() {
   const chad = actorFor(await addUser({ email: "chad@example.org", name: "Chad Interviewer", appRole: "interviewer" }));
   const admin = actorFor(await addUser({ email: "admin@example.org", name: "Ada Admin", appRole: "admin" }));
   const role = await openRole(hm, "Youth Pastor");
-  const sam = await addCandidateOk(hm, role.id, { name: "Sam Rivera", email: "sam.secret@example.org", phone: "555-0199-PHONE" });
+  const sam = await addCandidateOk(hm, role.id, { name: "Sam Rivera", email: "sam.secret@example.org", phone: "(616) 555-0199" });
   return { hm, chad, admin, role, sam };
 }
 
@@ -154,7 +154,7 @@ describe("Draft with AI (story 3.2)", () => {
     ]);
     expect(input.notes).toEqual(["References are strong.", "First call went well."]);
     const sent = JSON.stringify(input) + draftUserMessage(input);
-    for (const secret of ["sam.secret@example.org", "555-0199", "top_candidate", "Top candidate", "OUTCOME-REASON-SECRET", "REMOVED-DOCUMENT-TEXT", "PENDING-DOCUMENT-TEXT", "NOT-SEARCHABLE-TEXT", "Hana Manager"]) {
+    for (const secret of ["sam.secret@example.org", "555-0199", "5550199", "top_candidate", "Top candidate", "OUTCOME-REASON-SECRET", "REMOVED-DOCUMENT-TEXT", "PENDING-DOCUMENT-TEXT", "NOT-SEARCHABLE-TEXT", "Hana Manager"]) {
       expect(sent).not.toContain(secret);
     }
 

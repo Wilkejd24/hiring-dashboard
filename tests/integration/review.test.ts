@@ -48,7 +48,7 @@ const PDF = new TextEncoder().encode("%PDF-1.4\n1 0 obj << /Type /Catalog >> end
 async function setup() {
   const hm = actorFor(await addUser({ email: "hm@example.org", name: "Hana Manager", appRole: "hiring_manager" }));
   const role = await openRole(hm, "Youth Pastor");
-  const sam = await addCandidateOk(hm, role.id, { name: "Sam Rivera", email: "sam@example.org", phone: "555-0100" });
+  const sam = await addCandidateOk(hm, role.id, { name: "Sam Rivera", email: "sam@example.org", phone: "(616) 555-0100" });
   const kim = await addCandidateOk(hm, role.id, { name: "Kim Lee", email: "kim@example.org" });
   const lou = await addCandidateOk(hm, role.id, { name: "Lou Park", email: "lou@example.org" });
   const created = await createShareLink(hm, role.id, { label: "Personnel committee", applicationIds: [sam, kim] });
@@ -238,7 +238,7 @@ describe("share link holders", () => {
     expect(c.documents.map((d) => Object.keys(d).sort())).toEqual([["fileName", "id", "mediaType", "sizeBytes"]]);
     expect(c).toMatchObject({ name: "Sam Rivera", roleTitle: "Youth Pastor", writeup: { summary: "Kind", questions: "Camp?" } });
     const text = JSON.stringify(c);
-    for (const secret of ["sam@example.org", "555-0100"]) expect(text).not.toContain(secret);
+    for (const secret of ["sam@example.org", "555-0100", "5550100"]) expect(text).not.toContain(secret);
     expect((await getReviewCandidate(actor, kim))!.writeup).toBeNull();
 
     const [viewed] = await events("review.viewed");
