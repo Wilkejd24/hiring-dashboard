@@ -11,6 +11,10 @@ export const E2E_EMAIL_WEBHOOK_SECRET = "whsec_ZTJlLW9ubHktZW1haWwtd2ViaG9vay1zZ
 export const E2E_FILE_STORE_DIR = ".data/e2e-files";
 // The server's own output, kept so a test can check what it logs (launch-check item 9).
 export const E2E_SERVER_LOG = ".data/e2e-server.log";
+// Story 14.1: the fake Google keeps its state here, so the server and the test share it.
+export const E2E_GOOGLE_FAKE_FILE = ".data/e2e-google-fake.json";
+// Test-only Google settings (dummy values; the fake never calls Google). The key is 32 bytes, base64.
+export const E2E_GOOGLE_TOKEN_KEY = "ZTJlLW9ubHktZ29vZ2xlLXRva2VuLWtleS0wMTIzNDU=";
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -48,6 +52,12 @@ export default defineConfig({
       // Story 3.2: Draft with AI answers with fixed texts; the Claude API is never called.
       AI_DRAFT_TRANSPORT: "fake",
       ANTHROPIC_API_KEY: "",
+      // Story 14.1: Google Calendar answers from a file; Google is never called.
+      GOOGLE_CALENDAR_TRANSPORT: "fake",
+      GOOGLE_FAKE_FILE: E2E_GOOGLE_FAKE_FILE,
+      GOOGLE_CLIENT_ID: "e2e-google-client-id",
+      GOOGLE_CLIENT_SECRET: "e2e-google-client-secret",
+      GOOGLE_TOKEN_KEY: E2E_GOOGLE_TOKEN_KEY,
     },
   },
 });
