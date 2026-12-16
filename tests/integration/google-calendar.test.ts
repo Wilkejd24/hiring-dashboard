@@ -118,7 +118,7 @@ describe("authorize URL, PKCE and the signed cookie (E14-REQ-02)", () => {
     expect(await verifyOAuthCookie(value, new Date(now.getTime() + 599_000))).not.toBeNull();
     expect(await verifyOAuthCookie(value, new Date(now.getTime() + 601_000))).toBeNull();
     expect(await verifyOAuthCookie(value, now, "another-secret-another-secret-another-secret")).toBeNull();
-    expect(await verifyOAuthCookie(value.replace(/.$/, (c) => (c === "A" ? "B" : "A")), now)).toBeNull();
+    expect(await verifyOAuthCookie(value.slice(0, -10) + (value.at(-10) === "A" ? "B" : "A") + value.slice(-9), now)).toBeNull();
     expect(await verifyOAuthCookie(null, now)).toBeNull();
     expect(await verifyOAuthCookie("garbage", now)).toBeNull();
   });

@@ -200,11 +200,11 @@ describe("migration runner against a database", () => {
   });
 
   it("unknown row: exit 1, names the row id, no change", async () => {
-    await scratch((c) => c.query("INSERT INTO drizzle.__drizzle_migrations (id, hash, created_at) VALUES (42, 'deadbeef', 1)"));
+    await scratch((c) => c.query("INSERT INTO drizzle.__drizzle_migrations (id, hash, created_at) VALUES (900000, 'deadbeef', 1)"));
     const before = await state();
     const result = await cli([], probeUrl);
     expect(result.code).toBe(1);
-    expect(result.output).toContain("Row id 42");
+    expect(result.output).toContain("Row id 900000");
     expect(await state()).toEqual(before);
   });
 
