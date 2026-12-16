@@ -348,6 +348,8 @@ DATABASE_URL='<fresh local database>' npm run db:migrate -- --init    # first ru
 4. SQL error while applying: fix the migration in a new PR (a migration that never applied may be corrected; one that applied anywhere may not) and merge it.
 5. Unknown row, duplicate, gap or edited file: the database history and the repo disagree. Do not edit `__drizzle_migrations` or the migration files to make it pass; stop and ask the architect, with the job log.
 
+After every `drizzle-kit generate`, run `git status db/migrations/meta`: it must show one new snapshot and no modified one. A modified snapshot was overwritten; restore it with `git checkout` and rename the new files to the next free number. `tests/integration/migration-journal.test.ts` also checks that each snapshot's `prevId` is the previous snapshot's `id`.
+
 Migration `0007_odt_documents` replaces the `document_media_type_allowed` check with the list that includes `application/vnd.oasis.opendocument.text`. Its journal index is 6 (there is no `0004`), so the next `db:generate` will propose the prefix `0007` again: rename the new SQL file, its snapshot and its journal tag to `0008_…` (and restore `meta/0007_snapshot.json` if it was overwritten).
 
 Migration `0023_committee_feedback_and_votes` (story 3.4) adds the `vote_body` and `vote_outcome` enums and the `committee_feedback` and `application_vote` tables, and revokes UPDATE on `application_vote` from `hiring_app` (votes are appended; `tests/integration/audit-permanent.test.ts` expects SELECT, INSERT, DELETE there). It uses the history kinds `0014` added.
