@@ -157,6 +157,7 @@ export function MessageRow({
   firstName,
   applicationId,
   renewStepId,
+  canNewWelcome,
 }: {
   message: MessageItem;
   canSend: boolean;
@@ -164,6 +165,8 @@ export function MessageRow({
   applicationId: string;
   /** The step this message's link opened, when it can be told (a step still waiting on the candidate). */
   renewStepId: string | null;
+  /** The latest welcome or reminder, with onboarding.manage and a live onboarding (E08-REQ-53). */
+  canNewWelcome: boolean;
 }) {
   const stuckLink = m.unconfirmed && m.redacted && m.status !== "sent";
   const [shown, setShown] = useState(false);
@@ -246,7 +249,7 @@ export function MessageRow({
             {pending ? "Trying again…" : "Try again"}
           </button>
         ) : null}
-        {canSend && m.redacted && m.status === "failed" && (m.kind === "welcome" || m.kind === "welcome_reminder") ? (
+        {canNewWelcome && m.redacted && m.status === "failed" && (m.kind === "welcome" || m.kind === "welcome_reminder") ? (
           <NewWelcomeEmail applicationId={applicationId} firstName={firstName} />
         ) : null}
         {canSend && stuckLink && renewStepId ? <NewStepEmail applicationId={applicationId} stepId={renewStepId} firstName={firstName} /> : null}

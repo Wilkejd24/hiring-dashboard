@@ -46,6 +46,7 @@ export function ActivityTimeline({
   email,
   canWriteNotes,
   hasOutcome,
+  canSendWelcome,
 }: {
   applicationId: string;
   firstName: string;
@@ -63,6 +64,8 @@ export function ActivityTimeline({
   email: string | null;
   canWriteNotes: boolean;
   hasOutcome: boolean;
+  /** `onboarding.manage`, an onboarding that isn't cancelled, an email address: Send a new welcome may be offered. */
+  canSendWelcome: boolean;
 }) {
   const [filter, setFilter] = useState<ActivityFilter>("all");
   const [all, setAll] = useState(false);
@@ -70,6 +73,8 @@ export function ActivityTimeline({
   const [editing, setEditing] = useState<string | null>(null);
   useUnsavedGuard(editing !== null, "Discard your unsaved note?");
   const entries = buildActivity({ notes, messages, contacts, history }).filter((e) => matchesFilter(e, filter));
+  // A failed welcome offers a new one only while it is the latest welcome-kind message (a later one may have gone out).
+  const latestWelcome = messages.filter((m) => m.kind === "welcome" || m.kind === "welcome_reminder").sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0]?.id;
   const shown = all ? entries : entries.slice(0, FIRST_PAGE);
   return (
     <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="activity">
@@ -136,6 +141,7 @@ export function ActivityTimeline({
                     canSend={canSend}
                     firstName={firstName}
                     applicationId={applicationId}
+                    canNewWelcome={canSendWelcome && e.message.id === latestWelcome}
                     renewStepId={canSteps && email ? stepOfLink(e.message, steps) : null}
                   />
                 );

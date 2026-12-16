@@ -567,6 +567,7 @@ export default async function CandidateProfilePage({
             email={app.person.email}
             canWriteNotes={can(staff.appRole, "note.write_own") && !app.archived}
             hasOutcome={app.outcome !== null}
+            canSendWelcome={can(staff.appRole, "onboarding.manage") && !app.archived && onboardingView !== null && onboardingView.status !== "cancelled" && onboardingView.hasEmail}
           />
         ) : null}
       </div>
