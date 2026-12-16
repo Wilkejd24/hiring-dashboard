@@ -105,3 +105,21 @@ description = "Staff format job descriptions with Markdown, preview the whole li
 covers = ["CAP-1", "CAP-5"]
 okrs = []
 after = [{ epic = 11, needs = "the careers page, job page and listing fields" }]
+
+[[epic]]
+id = 13
+slug = "epic-website-and-job-boards"
+title = "Website and job boards"
+description = "The church website links to or embeds the open jobs, listings gain an apply-by date and pay for Google, the hiring manager posts to job boards from a copy-and-post kit with a posted-on checklist and take-down reminders, and every public application records its source."
+covers = ["CAP-13"]
+okrs = []
+after = [{ epic = 12, needs = "12.3 JobPosting, sitemap, robots and church details; 12.4 share; the job page and job-posting-schema.ts" }]
+
+[[epic]]
+id = 14
+slug = "epic-interview-scheduling"
+title = "Interview scheduling"
+description = "The hiring manager schedules, reschedules and cancels interviews from the profile with emailed calendar invites (.ics), or offers times the candidate picks on their own page; Needs you shows the week's interviews and unpicked times."
+covers = ["CAP-14"]
+okrs = ["OKR-1"]
+after = [{ epic = 13, needs = "build order only; no file dependency beyond the profile and Needs you layout" }]

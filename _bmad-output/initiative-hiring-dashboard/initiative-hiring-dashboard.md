@@ -46,6 +46,8 @@ The hiring manager, Chad, the personnel committee and the consistory run each hi
 | CAP-10 | Accounts and permissions: emailed-link sign-in, user accounts, permissions by app role | E01 | OKR-3 |
 | CAP-11 | Onboarding: Hired step with start date, checklist templates, welcome page, reminders | E08 | OKR-4 |
 | CAP-12 | Hiring polish: not-opened marker, who moved, note on a move, message undo window and delivery detail, suggested template | E09 | OKR-1, OKR-2 |
+| CAP-13 | Job distribution: website link and embed, apply-by date and pay on listings, copy-and-post kit for job boards with a posted-on checklist, applicant source | E13 | — |
+| CAP-14 | Interview scheduling: schedule, reschedule and cancel with emailed calendar invites, candidate picks from offered times, interviews in Needs you and on the applicant page | E14 | OKR-1 |
 
 ## Invariants
 
@@ -73,7 +75,8 @@ The hiring manager, Chad, the personnel committee and the consistory run each hi
 - Non-goal: scoring candidates against criteria or interview scorecards, automated screening or AI ranking of candidates. A general rating that records the team's judgment is allowed (E02).
 - Non-goal (Later): per-role access, choosing which interviewers see which role; until then interviewers see every role's candidates.
 - Non-goal: payroll, benefits, onboarding and employee records; these belong to later HR initiatives.
-- Non-goal: interview scheduling, offer letters with e-signature, and job-board posting until hiring volume grows.
+- Non-goal: offer letters with e-signature. (Interview scheduling and job-board posting moved in on 2026-12-16 as E14 and E13.)
+- Non-goal: Google Calendar API sync, XML job feeds and automatic posting to job boards (decided 2026-12-16; see E13 and E14 research).
 - Non-goal: Google sign-in until the church chooses to register the app with Google Workspace.
 
 ## References
@@ -98,3 +101,4 @@ The hiring manager, Chad, the personnel committee and the consistory run each hi
 - Decision: 2026-12-14 synced with the parent PRD after the E02 epic PRD: CAP-2 adds rating, import of hires from earlier tools and search; the scoring non-goal allows a general rating; per-role access is Later; roles gain the On Hold status (E02-REQ-03).
 - Decision: 2026-12-15 (hiring manager, via BMad HQ): scope is hiring plus onboarding only; never payroll, benefits, time clocks, performance reviews, compensation or e-signature; basic staff records out for now. Onboarding is Epic 8 here, not a new initiative. Hiring polish is Epic 9. Both build after Epic 7. Source: _bmad-output/research-bamboohr-structure/research-bamboohr-structure.md.
 - Decision: 2026-12-15 (hiring manager): a Hired application is exempt from the applicant purge until the employment lawyer answers OQ-4.
+- Decision: 2026-12-16 (hiring manager, via BMad HQ): next priorities are connecting to the church website (The Church Co) and posting to job boards (Indeed, church boards, LinkedIn, Google for Jobs), then interview scheduling with Google Calendar. Planned as E13 Website and job boards and E14 Interview scheduling, both after E12. Search engines may index /jobs and open job pages only (INV-3, applied in E12).
