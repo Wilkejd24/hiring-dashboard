@@ -1,6 +1,6 @@
 ---
 ticket: story-suggest-the-message-for-the-stage
-status: in-review
+status: built
 route: full
 route_source: auto
 risk: low

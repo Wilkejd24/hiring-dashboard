@@ -145,3 +145,4 @@ Stated in full here and in the [epic PRD](prd-epic-candidate-messages/prd-epic-c
 - Decision: 2026-12-15 migration order: 5.1 adds the first comms migration, 5.3 the second; each is renumbered after merging origin/main before its PR (Epics 3 and 4 build in parallel; retro A6).
 - Decision: 2026-12-15 retrospective accepted (accepted-with-open-items); D11 confirmed; story 5.5 added from retro A1 with the contact correction (D12), by the hiring manager through BMad HQ. Stories 5.1–5.4 closed as done by Sofia.
 - Person step P1: check or set the `EMAIL_FROM` Worker secret to `<name>@mail.ccconbell.com` (Resend domain verified 2026-12-08) before real candidates (D10).
+- Checks owed (2026-12-16): story 5.5 is merged and marked built; its Safari check is owed (see the [Safari and iPhone checklist](../../../../docs/checklists/safari-iphone-checks.md)). It is marked done once the hiring manager records the check.

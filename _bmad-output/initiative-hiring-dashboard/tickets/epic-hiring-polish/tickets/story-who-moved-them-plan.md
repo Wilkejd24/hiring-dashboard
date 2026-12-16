@@ -1,6 +1,6 @@
 ---
 ticket: story-who-moved-them
-status: in-review
+status: built
 route: oneshot
 route_source: auto
 risk: low

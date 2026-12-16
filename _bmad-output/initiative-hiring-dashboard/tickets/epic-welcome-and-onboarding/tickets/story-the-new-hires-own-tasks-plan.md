@@ -3,7 +3,7 @@ title: "The new hire's own tasks (8.6)"
 type: feature
 ticket: 6
 created: '2026-12-15'
-status: ready-for-dev
+status: built
 baseline_revision: 'fd62ac49102a769058c45dafd7d341f0b1b41f6a'
 route: full
 route_source: auto

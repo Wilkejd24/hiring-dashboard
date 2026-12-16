@@ -278,3 +278,4 @@ Story 1 merges first, alone, because it changes wording in files every lane owns
 - Decision: 2026-12-15 — D8, the hiring manager chose a stepped role setup, built after the rest of Epic 7 as story 21 (review §9 and §12.4).
 - Parked: bulk "Move to…" on a selection (review §5.3). Revisit after story 14.
 - Assumption: "Step returned" means a step completed after the application's newest staff history entry (story 5). The builder confirms the actor field.
+- Checks owed (2026-12-16): all 21 stories (7.1 to 7.21) are merged and marked built. Every one still owes its dated Safari and iPhone check, and the Done-when iPhone walk-through is owed too (see the [Safari and iPhone checklist](../../../../docs/checklists/safari-iphone-checks.md)). The hiring manager skipped these for now; each story is marked done once its check is recorded.
