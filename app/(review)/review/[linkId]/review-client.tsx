@@ -102,7 +102,7 @@ export function ReviewDocuments({ linkId, documents }: { linkId: string; documen
         {documents.map((d) => (
           <li key={d.id} className="flex flex-col gap-2 border-b border-border py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between" data-testid="review-document">
             <span className="min-w-0 break-words">
-              <b className="font-semibold">{d.fileName}</b> <span className="text-sm text-text-muted tabular-nums">{formatFileSize(d.sizeBytes)}</span>
+              <b className="break-all font-semibold">{d.fileName}</b> <span className="text-sm text-text-muted tabular-nums">{formatFileSize(d.sizeBytes)}</span>
             </span>
             <span className="flex gap-2">
               <button type="button" className={reviewSecondaryButton} disabled={busy !== null} onClick={() => void go(d.id, "inline")}>

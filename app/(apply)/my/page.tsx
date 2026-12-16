@@ -84,7 +84,7 @@ export default async function MyPage() {
                   <h3 className="min-w-0 break-words text-lg">
                     <span className="tabular-nums text-text-muted">{i + 1}.</span> {step.title}
                   </h3>
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATE_STYLES[step.state]}`} data-testid="applicant-step-state">
+                  <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATE_STYLES[step.state]}`} data-testid="applicant-step-state">
                     {STATE_LABELS[step.state]}
                   </span>
                 </div>
