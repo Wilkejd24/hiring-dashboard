@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BriefcaseBusiness, Inbox, Settings } from "@/app/ui/icons";
+import { BriefcaseBusiness, ExternalLink, Inbox, Settings } from "@/app/ui/icons";
 import { isActive, type NavItem } from "./nav-items";
 
 const ICON = { "needs-you": Inbox, roles: BriefcaseBusiness, settings: Settings } as const;
@@ -52,6 +52,17 @@ export function Sidebar({ items }: { items: NavItem[] }) {
           })}
         </ul>
       </nav>
+      <div className="mx-3 mt-3 border-t border-divider pt-3">
+        <a
+          href="/jobs"
+          target="_blank"
+          rel="noopener"
+          className="flex items-center gap-2.5 rounded-(--radius) px-2.5 py-2 text-sm font-semibold text-text no-underline transition-colors duration-[120ms] hover:bg-surface-sunken hover:no-underline"
+        >
+          <ExternalLink size={18} className="text-text-muted" />
+          View job listings<span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      </div>
     </aside>
   );
 }

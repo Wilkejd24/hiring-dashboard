@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/app/ui/avatar";
 import { button as buttonClass } from "@/app/ui/styles";
-import { ChevronDown } from "@/app/ui/icons";
+import { ChevronDown, ExternalLink } from "@/app/ui/icons";
 
 const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled])";
 
@@ -95,6 +95,16 @@ export function HeaderMenu({
             {roleLabel}
           </span>
         </p>
+        <a
+          href="/jobs"
+          target="_blank"
+          rel="noopener"
+          className="mb-2 flex min-h-11 items-center gap-2 rounded-(--radius) px-2 text-sm font-semibold text-text no-underline hover:bg-surface-subtle hover:no-underline min-[760px]:hidden"
+        >
+          <ExternalLink size={16} className="text-text-muted" />
+          View job listings<span className="sr-only"> (opens in a new tab)</span>
+        </a>
+        <div className="mb-3 border-t border-divider min-[760px]:hidden" />
         <form action={signOut}>
           <button type="submit" className={`${buttonClass({ variant: "secondary" })} w-full`}>
             Sign out

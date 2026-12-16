@@ -14,6 +14,7 @@ import {
   Columns3 as LucideColumns3,
   Download as LucideDownload,
   Ellipsis as LucideEllipsis,
+  ExternalLink as LucideExternalLink,
   Inbox as LucideInbox,
   Link as LucideLink,
   ListFilter as LucideListFilter,
@@ -49,6 +50,7 @@ export const ChevronRight = make(LucideChevronRight, "ChevronRight");
 export const Columns3 = make(LucideColumns3, "Columns3");
 export const Download = make(LucideDownload, "Download");
 export const Ellipsis = make(LucideEllipsis, "Ellipsis");
+export const ExternalLink = make(LucideExternalLink, "ExternalLink");
 export const Inbox = make(LucideInbox, "Inbox");
 export const Link = make(LucideLink, "Link");
 export const ListFilter = make(LucideListFilter, "ListFilter");
