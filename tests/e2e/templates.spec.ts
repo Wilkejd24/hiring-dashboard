@@ -9,7 +9,7 @@ import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwri
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
 const HM_EMAIL = "tess.templates@example.org";
 const IAN_EMAIL = "ian.templates@example.org";
-const ROLE = "Worship Leader";
+const ROLE = "Templates Worship Leader";
 const CANDIDATE_EMAIL = "robin.templates.e2e@example.org";
 
 async function emailsTo(address: string): Promise<{ to: string; text: string }[]> {

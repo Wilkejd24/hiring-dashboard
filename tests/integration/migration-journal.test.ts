@@ -54,4 +54,17 @@ describe("migration journal", () => {
       expect(numbers.has(f.slice(0, 4)), `stray meta/${f}`).toBe(true);
     }
   });
+
+  // An overwritten snapshot (drizzle-kit names a new snapshot after the journal's entry count) breaks the
+  // chain: each snapshot's `prevId` must be the previous entry's `id`. 0018 predates this guard and is the
+  // one known break; no new entry may be added to this list.
+  const knownBreaks = new Set(["0018_share_links"]);
+  it("chains each snapshot's prevId to the previous snapshot's id", () => {
+    const read = (tag: string) =>
+      JSON.parse(readFileSync(path.join(dir, "meta", `${tag.slice(0, 4)}_snapshot.json`), "utf8")) as { id: string; prevId: string };
+    for (let i = 1; i < entries.length; i++) {
+      if (knownBreaks.has(entries[i].tag)) continue;
+      expect(read(entries[i].tag).prevId, `${entries[i].tag} prevId must be ${entries[i - 1].tag}'s id`).toBe(read(entries[i - 1].tag).id);
+    }
+  });
 });
