@@ -11,6 +11,7 @@ import {
   pgEnum,
   pgTable,
   primaryKey,
+  smallint,
   text,
   time,
   timestamp,
@@ -650,6 +651,9 @@ export const onboardingTask = pgTable(
     skipReason: text("skip_reason"),
     skippedAt: utc("skipped_at"),
     skippedBy: uuid("skipped_by").references(() => user.id),
+    /** Story 8.6: when the new hire ticked "I have read this" (E08-REQ-40), and the document an Upload task stored (E08-REQ-41). */
+    acknowledgedAt: utc("acknowledged_at"),
+    documentId: uuid("document_id").references(() => document.id),
     createdAt: utc("created_at").notNull().defaultNow(),
     updatedAt: utc("updated_at").notNull().defaultNow(),
   },
@@ -662,6 +666,21 @@ export const onboardingTask = pgTable(
     check("onboarding_task_title_length", sql`char_length(${t.title}) between 1 and 120`),
   ],
 );
+
+/**
+ * Story 8.6 (AD-E8-4): the new hire's address and emergency contact, sealed with AES-GCM (`new-hire-details-seal.ts`).
+ * Sensitive personal data and a third party's name and phone: never selected into history, audit, logs, search or
+ * messages. Applicant data: purged with the application (E06).
+ */
+export const newHireDetails = pgTable("new_hire_details", {
+  onboardingId: uuid("onboarding_id")
+    .primaryKey()
+    .references(() => onboarding.id),
+  sealed: bytea("sealed").notNull(),
+  keyVersion: smallint("key_version").notNull().default(1),
+  submittedAt: utc("submitted_at").notNull(),
+  updatedAt: utc("updated_at").notNull(),
+});
 
 export const voteBody = pgEnum("vote_body", voteBodies);
 export const voteOutcome = pgEnum("vote_outcome", voteOutcomes);

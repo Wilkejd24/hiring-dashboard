@@ -1,6 +1,6 @@
 {
-  "id": "1ab4395f-fd07-4f39-a34e-01b86bd5f237",
-  "prevId": "479390af-7fe2-489e-8756-b3c5b86ceafb",
+  "id": "9506a09b-4dbc-4183-826b-f4086877f02d",
+  "prevId": "fca0640e-aeb6-4130-aaf9-c55ed9e7c715",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2481,6 +2481,64 @@
       },
       "isRLSEnabled": false
     },
+    "public.new_hire_details": {
+      "name": "new_hire_details",
+      "schema": "",
+      "columns": {
+        "onboarding_id": {
+          "name": "onboarding_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "sealed": {
+          "name": "sealed",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key_version": {
+          "name": "key_version",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "submitted_at": {
+          "name": "submitted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "new_hire_details_onboarding_id_onboarding_id_fk": {
+          "name": "new_hire_details_onboarding_id_onboarding_id_fk",
+          "tableFrom": "new_hire_details",
+          "tableTo": "onboarding",
+          "columnsFrom": [
+            "onboarding_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.note": {
       "name": "note",
       "schema": "",
@@ -2653,43 +2711,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "arrival_time": {
-          "name": "arrival_time",
-          "type": "time(0)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "place": {
-          "name": "place",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "contact_user_id": {
-          "name": "contact_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "bring": {
-          "name": "bring",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "schedule": {
-          "name": "schedule",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "welcome_sent_at": {
-          "name": "welcome_sent_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_by": {
           "name": "created_by",
           "type": "uuid",
@@ -2752,19 +2773,6 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "onboarding_contact_user_id_user_id_fk": {
-          "name": "onboarding_contact_user_id_user_id_fk",
-          "tableFrom": "onboarding",
-          "tableTo": "user",
-          "columnsFrom": [
-            "contact_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
         "onboarding_created_by_user_id_fk": {
           "name": "onboarding_created_by_user_id_fk",
           "tableFrom": "onboarding",
@@ -2794,18 +2802,6 @@
         "onboarding_status_known": {
           "name": "onboarding_status_known",
           "value": "\"onboarding\".\"status\" in ('not_started', 'active', 'cancelled')"
-        },
-        "onboarding_place_length": {
-          "name": "onboarding_place_length",
-          "value": "\"onboarding\".\"place\" is null or char_length(\"onboarding\".\"place\") <= 300"
-        },
-        "onboarding_bring_length": {
-          "name": "onboarding_bring_length",
-          "value": "\"onboarding\".\"bring\" is null or char_length(\"onboarding\".\"bring\") <= 1000"
-        },
-        "onboarding_schedule_array": {
-          "name": "onboarding_schedule_array",
-          "value": "jsonb_typeof(\"onboarding\".\"schedule\") = 'array' and jsonb_array_length(\"onboarding\".\"schedule\") <= 10"
         },
         "onboarding_cancelled_together": {
           "name": "onboarding_cancelled_together",
@@ -2923,6 +2919,18 @@
         },
         "skipped_by": {
           "name": "skipped_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "acknowledged_at": {
+          "name": "acknowledged_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "document_id": {
+          "name": "document_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -3065,6 +3073,19 @@
           "tableTo": "user",
           "columnsFrom": [
             "skipped_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "onboarding_task_document_id_document_id_fk": {
+          "name": "onboarding_task_document_id_document_id_fk",
+          "tableFrom": "onboarding_task",
+          "tableTo": "document",
+          "columnsFrom": [
+            "document_id"
           ],
           "columnsTo": [
             "id"
@@ -4959,7 +4980,7 @@
       "checkConstraints": {
         "message_template_kind_sendable": {
           "name": "message_template_kind_sendable",
-          "value": "\"message_template\".\"kind\" in ('update', 'decision', 'welcome')"
+          "value": "\"message_template\".\"kind\" in ('update', 'decision')"
         }
       },
       "isRLSEnabled": false
@@ -5023,7 +5044,8 @@
         "onboarding_started",
         "onboarding_task_done",
         "onboarding_task_skipped",
-        "onboarding_cancelled"
+        "onboarding_cancelled",
+        "onboarding_details_corrected"
       ]
     },
     "public.application_origin": {
@@ -5100,8 +5122,7 @@
         "decision",
         "acknowledgment",
         "applicant_link",
-        "step_sent",
-        "welcome"
+        "step_sent"
       ]
     },
     "public.message_status": {

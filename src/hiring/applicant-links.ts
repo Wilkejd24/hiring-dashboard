@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { document, person, user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
@@ -222,7 +222,7 @@ export async function applicantViewTx(tx: Tx, applicationId: string): Promise<Ap
 /**
  * Epic 8 story 8.5 (E08-REQ-36, AD-E8-7): what the new hire's welcome page shows: the role, the start date, when
  * and where to arrive, who to ask for (a staff member's name and work email), what to bring, the first-day schedule
- * and their own tasks (title, kind, due date and state; story 8.6 adds the actions). Logistics only: never a note,
+ * (their own tasks come from `getWelcomeTasks`, story 8.6). Logistics only: never a note,
  * rating, stage, history or another person's data (INV-8).
  */
 export type WelcomeView = {
@@ -236,7 +236,6 @@ export type WelcomeView = {
   bring: string | null;
   schedule: { time: string; title: string }[];
   onboardingId: string;
-  tasks: { id: string; title: string; kind: string | null; dueDate: string; state: string }[];
 };
 
 /** The welcome view of one application, or null when it isn't Hired with an onboarding that isn't cancelled (the server decides, from this alone). */
@@ -265,17 +264,6 @@ export async function welcomeViewTx(tx: Tx, applicationId: string): Promise<Welc
     .where(eq(schema.application.id, applicationId));
   // The welcome page opens only once staff have sent the welcome (a link the person already holds shows the applicant page until then).
   if (!row || row.outcome !== "hired" || row.status === "cancelled" || !row.welcomeSentAt) return null;
-  const tasks = await tx
-    .select({
-      id: schema.onboardingTask.id,
-      title: schema.onboardingTask.title,
-      kind: schema.onboardingTask.hireTaskKind,
-      dueDate: schema.onboardingTask.dueDate,
-      state: schema.onboardingTask.state,
-    })
-    .from(schema.onboardingTask)
-    .where(and(eq(schema.onboardingTask.onboardingId, row.onboardingId), eq(schema.onboardingTask.assigneeKind, "new_hire"), ne(schema.onboardingTask.state, "skipped")))
-    .orderBy(asc(schema.onboardingTask.dueDate), asc(schema.onboardingTask.position));
   return {
     roleTitle: row.roleTitle,
     firstName: row.personName.trim().split(/\s+/)[0] ?? row.personName,
@@ -286,6 +274,5 @@ export async function welcomeViewTx(tx: Tx, applicationId: string): Promise<Welc
     bring: row.bring,
     schedule: row.schedule,
     onboardingId: row.onboardingId,
-    tasks,
   };
 }

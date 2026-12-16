@@ -251,6 +251,12 @@ test("Welcome details, Send welcome, and the new hire reads the welcome page on 
   await recordHireDialog(hm, { closeRole: false });
   await hm.getByTestId("decision-prompt").getByRole("button", { name: "Not now" }).click();
 
+  // Start onboarding first, so the new hire's own tasks are on the welcome page (story 8.6 lists them).
+  const section = hm.getByTestId("onboarding-section");
+  await section.getByRole("button", { name: "Start onboarding…" }).click();
+  await hm.locator("[data-testid=onboarding-start-dialog][open]").getByRole("button", { name: "Start onboarding" }).click();
+  await expect(section.getByTestId("onboarding-task").first()).toBeVisible();
+
   // E08-REQ-33: the welcome details.
   const editor = hm.getByTestId("welcome-editor");
   await expect(editor.getByTestId("welcome-summary")).toHaveText("No welcome details yet.");
@@ -287,6 +293,9 @@ test("Welcome details, Send welcome, and the new hire reads the welcome page on 
   await expect(page.getByTestId("welcome-contact")).toContainText("Olive Onboard");
   await expect(page.getByTestId("welcome-bring")).toContainText("A photo ID");
   await expect(page.getByTestId("welcome-schedule-item")).toContainText("9:00 AMCoffee and a tour");
+  // Story 8.6: the new hire's own tasks link to their screens.
+  await expect(page.getByTestId("welcome-task-link").first()).toBeVisible();
+  await expect(page.getByTestId("welcome-task-link").first()).toHaveAttribute("href", /\/my\/welcome-tasks\/[0-9a-f-]{36}$/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   // E08-REQ-37: noindex.
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
@@ -294,10 +303,6 @@ test("Welcome details, Send welcome, and the new hire reads the welcome page on 
 
   // E08-REQ-38: cancelling onboarding ends the link.
   await hm.goto(profile);
-  const section = hm.getByTestId("onboarding-section");
-  await section.getByRole("button", { name: "Start onboarding…" }).click();
-  await hm.locator("[data-testid=onboarding-start-dialog][open]").getByRole("button", { name: "Start onboarding" }).click();
-  await expect(section.getByTestId("onboarding-task").first()).toBeVisible();
   await section.getByRole("button", { name: "Cancel onboarding…" }).click();
   const cancel = hm.locator("[data-testid=onboarding-cancel-dialog][open]");
   await cancel.getByLabel("Reason").fill("Changed their mind");

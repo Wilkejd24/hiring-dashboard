@@ -1,6 +1,6 @@
 {
-  "id": "479390af-7fe2-489e-8756-b3c5b86ceafb",
-  "prevId": "fca0640e-aeb6-4130-aaf9-c55ed9e7c715",
+  "id": "57e8bd80-4fe2-49a4-a191-e56826a2a9e8",
+  "prevId": "13e9f0eb-8ee6-4320-9bea-fe48ab7aba20",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2481,6 +2481,64 @@
       },
       "isRLSEnabled": false
     },
+    "public.new_hire_details": {
+      "name": "new_hire_details",
+      "schema": "",
+      "columns": {
+        "onboarding_id": {
+          "name": "onboarding_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "sealed": {
+          "name": "sealed",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key_version": {
+          "name": "key_version",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "submitted_at": {
+          "name": "submitted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "new_hire_details_onboarding_id_onboarding_id_fk": {
+          "name": "new_hire_details_onboarding_id_onboarding_id_fk",
+          "tableFrom": "new_hire_details",
+          "tableTo": "onboarding",
+          "columnsFrom": [
+            "onboarding_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.note": {
       "name": "note",
       "schema": "",
@@ -2927,6 +2985,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "acknowledged_at": {
+          "name": "acknowledged_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "document_id": {
+          "name": "document_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -3065,6 +3135,19 @@
           "tableTo": "user",
           "columnsFrom": [
             "skipped_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "onboarding_task_document_id_document_id_fk": {
+          "name": "onboarding_task_document_id_document_id_fk",
+          "tableFrom": "onboarding_task",
+          "tableTo": "document",
+          "columnsFrom": [
+            "document_id"
           ],
           "columnsTo": [
             "id"
@@ -5023,7 +5106,8 @@
         "onboarding_started",
         "onboarding_task_done",
         "onboarding_task_skipped",
-        "onboarding_cancelled"
+        "onboarding_cancelled",
+        "onboarding_details_corrected"
       ]
     },
     "public.application_origin": {

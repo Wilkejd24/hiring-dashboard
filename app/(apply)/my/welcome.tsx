@@ -97,25 +97,14 @@ export function Welcome({ welcome, taskList }: { welcome: WelcomeView; taskList?
         </section>
       ) : null}
 
-      {taskList ?? (
-        welcome.tasks.length > 0 ? (
-          <section className={card} aria-labelledby="welcome-tasks-title" data-testid="welcome-tasks">
-            <h2 id="welcome-tasks-title" className="text-xl">
-              Your tasks
-            </h2>
-            <ul className="mt-3 flex list-none flex-col gap-3 p-0">
-              {welcome.tasks.map((t) => (
-                <li key={t.id} className="break-words" data-testid="welcome-task">
-                  <b>{t.title}</b>
-                  <span className="block text-sm text-[#6d6a66]">
-                    Due <time dateTime={t.dueDate}>{formatLongDay(t.dueDate)}</time> · {t.state === "done" ? "Done" : "To do"}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null
-      )}
+      {taskList ? (
+        <section aria-labelledby="welcome-tasks-title" data-testid="welcome-tasks">
+          <h2 id="welcome-tasks-title" className="mb-3 text-xl">
+            Your tasks
+          </h2>
+          {taskList}
+        </section>
+      ) : null}
 
       <p className="text-sm text-[#6d6a66]">This page is personal. Don&apos;t share its link.</p>
     </article>

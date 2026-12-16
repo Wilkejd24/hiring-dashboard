@@ -175,7 +175,6 @@ describe("welcome page (story 8.5)", () => {
       bring: "A photo ID",
       schedule: [{ time: "09:00", title: "Coffee" }],
     });
-    expect(welcome!.tasks.every((t) => ["Staff handbook acknowledged", "Emergency contact"].includes(t.title))).toBe(true);
     const text = JSON.stringify(page);
     expect(text).not.toContain("Other place");
     expect(text).not.toContain("Olive");
