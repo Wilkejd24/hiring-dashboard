@@ -28,7 +28,7 @@ export type UserActor = {
  * no permission, so `withAccess` refuses it; its events are written by
  * `recordSystemEvent` with no user and `details.actor: "system"`.
  */
-export type SystemActor = { kind: "system"; job: "text_extraction" | "comms" | "intake_prune" | "applicant_link" | "purge" };
+export type SystemActor = { kind: "system"; job: "text_extraction" | "comms" | "intake_prune" | "applicant_link" | "purge" | "onboarding_reminders" };
 
 /**
  * Someone not signed in using the public application form (AD-E4-1). It

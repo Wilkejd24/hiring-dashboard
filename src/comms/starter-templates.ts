@@ -103,4 +103,21 @@ export const STARTER_TEMPLATES: readonly StarterTemplate[] = [
       SIGNATURE,
     ].join("\n"),
   },
+  {
+    id: "0193c000-0000-7000-8000-000000000007",
+    name: "Welcome reminder",
+    kind: "welcome_reminder",
+    subject: "Your welcome page and tasks, {first name}",
+    body: [
+      "Hi {first name},",
+      "",
+      "A friendly reminder that you start as our new {role title} on {start date}, and a few of your tasks are still open. Your private welcome page has them all:",
+      "",
+      "{welcome link}",
+      "",
+      "This link is personal. Please don't forward it.",
+      "",
+      SIGNATURE,
+    ].join("\n"),
+  },
 ];

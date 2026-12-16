@@ -731,8 +731,8 @@ describe("E05-REQ-16: a freshly migrated database holds the five starter templat
         const { rows } = await pool.query(
           "SELECT id, name, kind::text AS kind, subject, body, retired_at, created_by FROM message_template ORDER BY id",
         );
-        // The Welcome template (Epic 8) is added by the app on first use, not by a migration (ensureWelcomeTemplateTx).
-        expect(rows).toEqual(STARTER_TEMPLATES.filter((t) => t.kind !== "welcome").map((t) => ({ ...t, retired_at: null, created_by: null })));
+        // The Welcome and Welcome reminder templates (Epic 8) are added by the app on first use, not by a migration (ensureWelcomeTemplateTx).
+        expect(rows).toEqual(STARTER_TEMPLATES.filter((t) => t.kind !== "welcome" && t.kind !== "welcome_reminder").map((t) => ({ ...t, retired_at: null, created_by: null })));
       } finally {
         await pool.end();
       }

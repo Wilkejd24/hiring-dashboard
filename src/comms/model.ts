@@ -10,11 +10,11 @@ import { CHURCH_TIME_ZONE, churchDate } from "@/src/core/church-date";
  * automatic sends (acknowledgment, the applicant's personal link, a candidate
  * step sent), created at once in migration 0012 so no later enum change is needed.
  */
-export const messageKinds = ["update", "decision", "acknowledgment", "applicant_link", "step_sent", "welcome"] as const;
+export const messageKinds = ["update", "decision", "acknowledgment", "applicant_link", "step_sent", "welcome", "welcome_reminder"] as const;
 export type MessageKind = (typeof messageKinds)[number];
 
 /** The kinds only a system send records (`queueSystemMessageTx`). */
-export const systemMessageKinds = ["acknowledgment", "applicant_link", "step_sent", "welcome"] as const;
+export const systemMessageKinds = ["acknowledgment", "applicant_link", "step_sent", "welcome", "welcome_reminder"] as const;
 export type SystemMessageKind = (typeof systemMessageKinds)[number];
 
 /**
@@ -30,7 +30,10 @@ export const sendableMessageKinds = ["update", "decision"] as const;
 export type SendableMessageKind = (typeof sendableMessageKinds)[number];
 
 /** Epic 8 story 8.5: the kinds a template can have: the two a person sends, and the Welcome email (sent by Send welcome only). */
-export const templateKinds = [...sendableMessageKinds, "welcome"] as const;
+export const templateKinds = [...sendableMessageKinds, "welcome", "welcome_reminder"] as const;
+/** The template kinds that are fixed: one starter each, used by the system (Send welcome, the daily reminder), never picked by a person. */
+export const fixedTemplateKinds = ["welcome", "welcome_reminder"] as const;
+export const isFixedTemplateKind = (kind: string): boolean => (fixedTemplateKinds as readonly string[]).includes(kind);
 export type TemplateKind = (typeof templateKinds)[number];
 
 
@@ -93,6 +96,7 @@ const KIND_LABELS: Record<MessageKind, string> = {
   applicant_link: "Application link",
   step_sent: "Step",
   welcome: "Welcome",
+  welcome_reminder: "Welcome reminder",
 };
 export function messageKindLabel(kind: MessageKind): string {
   return KIND_LABELS[kind];

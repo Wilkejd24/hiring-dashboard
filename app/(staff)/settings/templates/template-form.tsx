@@ -205,7 +205,12 @@ function TemplateDialog({ open, onClose, template }: { open: boolean; onClose: (
                 Welcome email. Sent by Send welcome on a hired person&apos;s Onboarding section. Use {"{welcome link}"} and {"{start date}"}.
               </p>
             ) : null}
-            <div className={`mt-1 flex gap-4 text-base${values.kind === "welcome" ? " hidden" : ""}`}>
+            {values.kind === "welcome_reminder" ? (
+              <p className="mt-1 text-base" data-testid="template-kind-welcome-reminder">
+                Welcome reminder. Emailed to a new hire 7 and 2 days before their start while tasks are open. Use {"{welcome link}"} and {"{start date}"}.
+              </p>
+            ) : null}
+            <div className={`mt-1 flex gap-4 text-base${values.kind === "welcome" || values.kind === "welcome_reminder" ? " hidden" : ""}`}>
               {(["update", "decision"] as const).map((k) => (
                 <label key={k} className="flex items-center gap-1.5">
                   <input

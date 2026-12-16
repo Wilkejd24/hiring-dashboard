@@ -3,7 +3,7 @@ import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import { HiringInputError } from "@/src/hiring/errors";
 import type { Tx } from "@/src/platform/db";
-import type { TemplateKind } from "./model";
+import { isFixedTemplateKind, type TemplateKind } from "./model";
 import * as schema from "./schema";
 import { STARTER_TEMPLATES } from "./starter-templates";
 import { DUPLICATE_TEMPLATE_NAME, type TemplateInput } from "./template-schema";
@@ -103,7 +103,7 @@ async function assertNameFreeTx(tx: Tx, name: string, exceptId?: string): Promis
 /** E05-REQ-18: adds an active template. */
 export async function createTemplateTx(tx: Tx, userId: string, input: TemplateInput): Promise<TemplateItem> {
   // The Welcome template is the one starter; Send welcome uses it, so another can't be added.
-  if (input.kind === "welcome") throw new HiringInputError("invalid_input", "Choose update or decision.", { kind: "Choose update or decision." });
+  if (isFixedTemplateKind(input.kind)) throw new HiringInputError("invalid_input", "Choose update or decision.", { kind: "Choose update or decision." });
   await assertNameFreeTx(tx, input.name);
   const now = new Date();
   const [row] = await tx
@@ -132,7 +132,9 @@ export async function updateTemplateTx(
   if (!current) return null;
   assertUnchangedSince(current, expectedUpdatedAt);
   // The Welcome template stays the Welcome template, and no other template becomes one.
-  if ((current.kind === "welcome") !== (input.kind === "welcome")) throw new HiringInputError("invalid_input", "A template can't change to or from Welcome.", { kind: "A template can't change to or from Welcome." });
+  if (current.kind !== input.kind && (isFixedTemplateKind(current.kind) || isFixedTemplateKind(input.kind))) {
+    throw new HiringInputError("invalid_input", "A template can't change to or from Welcome.", { kind: "A template can't change to or from Welcome." });
+  }
   if (current.name === input.name && current.kind === input.kind && current.subject === input.subject && current.body === input.body) {
     return { template: current, changed: false };
   }
@@ -169,24 +171,26 @@ export async function setTemplateRetiredTx(
   return { template: asItem(row), changed: true };
 }
 
-/** Epic 8 story 8.5 (E08-REQ-34): the active Welcome template (kind `welcome`), newest first when there are several; null when none is active. */
-export async function activeWelcomeTemplateTx(tx: Tx): Promise<{ id: string; subject: string; body: string } | null> {
+/** Epic 8 stories 8.5, 8.7: the active Welcome (or Welcome reminder) template, newest first when there are several; null when none is active. */
+export async function activeFixedTemplateTx(tx: Tx, kind: "welcome" | "welcome_reminder"): Promise<{ id: string; subject: string; body: string } | null> {
   const [row] = await tx
     .select({ id: schema.messageTemplate.id, subject: schema.messageTemplate.subject, body: schema.messageTemplate.body })
     .from(schema.messageTemplate)
-    .where(and(eq(schema.messageTemplate.kind, "welcome"), isNull(schema.messageTemplate.retiredAt)))
+    .where(and(eq(schema.messageTemplate.kind, kind), isNull(schema.messageTemplate.retiredAt)))
     .orderBy(sql`${schema.messageTemplate.updatedAt} desc`)
     .limit(1);
   return row ?? null;
 }
 
+export const activeWelcomeTemplateTx = (tx: Tx) => activeFixedTemplateTx(tx, "welcome");
+export const activeWelcomeReminderTemplateTx = (tx: Tx) => activeFixedTemplateTx(tx, "welcome_reminder");
+
 /**
- * Epic 8 story 8.5: puts the "Welcome" starter template in place when it was never added. It is not seeded by a
- * migration (a new enum value can't be used in the transaction that adds it). Safe to call any time: the fixed id
- * and the unique name make a second insert do nothing, and a retired or edited Welcome template is left as it is.
+ * Epic 8 stories 8.5, 8.7: puts the "Welcome" and "Welcome reminder" starter templates in place when never added. They are not
+ * seeded by a migration (a new enum value can't be used in the transaction that adds it). Safe to call any time: the fixed id
+ * and the unique name make a second insert do nothing, and a retired or edited template is left as it is.
  */
 export async function ensureWelcomeTemplateTx(tx: Tx): Promise<void> {
-  const starter = STARTER_TEMPLATES.find((t) => t.kind === "welcome");
-  if (!starter) return;
-  await tx.insert(schema.messageTemplate).values({ ...starter }).onConflictDoNothing();
+  const starters = STARTER_TEMPLATES.filter((t) => isFixedTemplateKind(t.kind));
+  for (const starter of starters) await tx.insert(schema.messageTemplate).values({ ...starter }).onConflictDoNothing();
 }
