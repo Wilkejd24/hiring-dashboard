@@ -80,6 +80,7 @@ function ScheduleForm({
   const [fields, setFields] = useState<Record<string, string>>({});
   const [pending, startTransition] = useTransition();
   const [reload, setReload] = useState(0);
+  const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -92,8 +93,9 @@ function ScheduleForm({
         }
         setData(result.data);
         setLoadError(null);
-        setLength((current) => (reload === 0 ? String(result.data.settings.lengthMinutes) : current));
-        if (reload === 0) {
+        if (!initialized) {
+          setInitialized(true);
+          setLength(String(result.data.settings.lengthMinutes));
           setPlaceKind(result.data.connected ? "meet" : "in_person");
           setChosen(new Set([result.data.ownerId]));
           setCustom(!result.data.connected);
@@ -107,6 +109,7 @@ function ScheduleForm({
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [applicationId, reload]);
 
   const connected = Boolean(data?.connected) && !emailMode;
@@ -187,6 +190,7 @@ function ScheduleForm({
     }
   }
 
+  const lockedId = data ? (emailMode ? data.schedulerId : data.ownerId) : "";
   const ownerFirst = data?.ownerName.trim().split(/\s+/)[0] ?? "";
 
   if (!hasEmail) {
@@ -301,13 +305,13 @@ function ScheduleForm({
         <legend className={field}>Interviewers</legend>
         <ul className="m-0 flex list-none flex-col gap-1 p-0" data-testid="interviewers">
           {data.staff.map((s) => {
-            const owner = s.id === data.ownerId;
+            const owner = s.id === lockedId;
             return (
               <li key={s.id}>
                 <label className="flex min-h-9 items-center gap-2 text-sm max-[759px]:min-h-11">
                   <input
                     type="checkbox"
-                    checked={chosen.has(s.id)}
+                    checked={owner || chosen.has(s.id)}
                     disabled={owner}
                     onChange={(e) =>
                       setChosen((current) => {

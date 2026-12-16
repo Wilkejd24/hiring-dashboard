@@ -167,7 +167,7 @@ test("a hiring manager books interviews on Google and by email; the card, the fa
   const everyone = [HM_EMAIL, PAT_EMAIL, "nora.notconnected.e2e@example.org"];
   for (const mail of withFiles) {
     const file = mail.attachments![0];
-    expect(file).toMatchObject({ filename: "invite.ics", contentType: "text/calendar; method=REQUEST" });
+    expect(file).toMatchObject({ filename: "invite.ics", contentType: "text/calendar; method=REQUEST; charset=UTF-8" });
     expect(file.content.match(/^ATTENDEE/gm)).toHaveLength(1);
     expect(file.content).toContain(`mailto:${mail.to}`);
     for (const other of everyone.filter((a) => a !== mail.to)) expect(file.content).not.toContain(other);

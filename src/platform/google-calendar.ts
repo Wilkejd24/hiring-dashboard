@@ -389,6 +389,8 @@ const realTransport: GoogleTransport = {
       end: { dateTime: event.end.toISOString(), timeZone: "UTC" },
       attendees: event.attendees.map((email) => ({ email })),
       guestsCanModify: false,
+      // INV-8: the candidate must not see the staff interviewers' addresses.
+      guestsCanSeeOtherGuests: false,
       ...(event.location ? { location: event.location } : {}),
       ...(event.meet ? { conferenceData: { createRequest: { requestId: event.id, conferenceSolutionKey: { type: "hangoutsMeet" } } } } : {}),
     };

@@ -277,7 +277,7 @@ describe("book, `.ics` path (E14-REQ-16)", () => {
     for (const mail of sent) {
       const [file] = mail.attachments!;
       expect(file.filename).toBe("invite.ics");
-      expect(file.contentType).toBe("text/calendar; method=REQUEST");
+      expect(file.contentType).toBe("text/calendar; method=REQUEST; charset=UTF-8");
       expect(file.content).toContain(`UID:${row.icalUid}`);
       expect(file.content).toContain("SEQUENCE:0");
       expect(file.content).toMatch(/DTSTART:\d{8}T\d{6}Z/);
@@ -374,6 +374,16 @@ describe("validation and permissions (E14-REQ-11, 13)", () => {
     expect(await bookInterview(hm, noEmail, form({ mode: "ics", placeKind: "in_person", place: "Hall" }))).toMatchObject({ ok: false, error: { code: "no_email" } });
     await getDb().update(application).set({ outcome: "declined", outcomeReason: "No fit", decidedAt: new Date() }).where(eq(application.id, sam));
     expect(await bookInterview(hm, sam, form({ mode: "ics", placeKind: "in_person", place: "Hall" }))).toMatchObject({ ok: false, error: { code: "closed" } });
+  });
+
+  it("a deactivated user can't be an interviewer, and the same start can't be booked twice for one application", async () => {
+    const { hm, sam } = await world({ connected: false });
+    const gone = await addUser({ email: "gone@example.org", name: "Gone Staff", appRole: "interviewer", active: false });
+    const base = form({ mode: "ics", placeKind: "in_person", place: "Hall" });
+    expect(await bookInterview(hm, sam, { ...base, interviewerIds: [gone.id] })).toMatchObject({ ok: false, error: { code: "invalid_input", fields: { interviewerIds: expect.any(String) } } });
+    expect((await bookInterview(hm, sam, base)).ok).toBe(true);
+    expect(await bookInterview(hm, sam, base)).toMatchObject({ ok: false, error: { code: "duplicate" } });
+    expect(await getDb().select().from(interview)).toHaveLength(1);
   });
 
   it("interviewers are active staff only; an unknown id is refused", async () => {

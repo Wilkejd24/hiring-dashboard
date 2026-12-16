@@ -1,4 +1,4 @@
-import { asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { person, user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
 import { applicationIdSchema } from "./candidates";
@@ -143,13 +143,13 @@ export async function activeStaffTx(tx: Tx): Promise<StaffChoice[]> {
     .orderBy(asc(sql`lower(${user.name})`), asc(user.id));
 }
 
-/** The staff users with these ids who are active, in id order (the order their locks are taken in). */
-export async function staffByIdsTx(tx: Tx, ids: string[]): Promise<StaffChoice[]> {
+/** The staff users with these ids (only the active ones with `activeOnly`), in id order (the order their locks are taken in). */
+export async function staffByIdsTx(tx: Tx, ids: string[], options: { activeOnly?: boolean } = {}): Promise<StaffChoice[]> {
   if (ids.length === 0) return [];
   return tx
     .select({ id: user.id, name: user.name, email: user.email })
     .from(user)
-    .where(inArray(user.id, ids))
+    .where(options.activeOnly ? and(inArray(user.id, ids), eq(user.active, true)) : inArray(user.id, ids))
     .orderBy(asc(user.id));
 }
 

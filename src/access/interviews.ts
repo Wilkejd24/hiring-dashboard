@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { withAccess, type Actor, type UserActor } from "./index";
 import { sendAfterResponse } from "./applicant";
@@ -28,7 +28,7 @@ import {
 } from "@/src/hiring/interviews";
 import { applicationIdSchema } from "@/src/hiring/candidates";
 import { readSchedulingSettingsTx, type SchedulingSettings } from "@/src/hiring/scheduling-settings";
-import { calendarConnection } from "@/src/hiring/schema";
+import { calendarConnection, interview } from "@/src/hiring/schema";
 import { overlapsBusy, slotWindow } from "@/src/hiring/slots";
 import { runAfterResponse } from "@/src/http/after-response";
 import { getDb } from "@/src/platform/db";
@@ -99,6 +99,8 @@ export type ScheduleData = {
   /** The calendar owner (connected) or the scheduler (not connected): always an interviewer. */
   ownerId: string;
   ownerName: string;
+  /** The signed-in user: the locked interviewer when invites go by email. */
+  schedulerId: string;
   settings: SchedulingSettings;
   /** The busy blocks over the lookahead window, or null when Google couldn't be read. */
   busy: { start: string; end: string }[] | null;
@@ -137,6 +139,7 @@ export async function loadScheduleData(actor: Actor | null, applicationId: strin
     reconnectNeeded,
     ownerId: connected && calendar.ownerId ? calendar.ownerId : who.userId,
     ownerName: connected && calendar.ownerName ? calendar.ownerName : who.name,
+    schedulerId: who.userId,
     settings,
     busy,
     staff: staff.map((s) => ({ id: s.id, name: s.name })),
@@ -185,6 +188,8 @@ export async function bookInterview(actor: Actor | null, applicationId: string, 
   const parsed = parseInterviewInput(raw, now);
   if (!parsed.ok) return fail("invalid_input", "Check the highlighted fields.", parsed.errors);
   const input = parsed.value;
+  // Set before the Google insert: any later failure (the commit, the audit row, a lost answer) takes the event back.
+  const made: { eventId: string | null } = { eventId: null };
   try {
     const prepared = await withAccess<Prepared | null>(
       actor,
@@ -209,7 +214,9 @@ export async function bookInterview(actor: Actor | null, applicationId: string, 
         const ownerId = via === "google" && calendar.ownerId ? calendar.ownerId : a.userId;
         const interviewerIds = [...new Set([...input.interviewerIds, ownerId])];
         const interviewers = await staffByIdsTx(tx, interviewerIds);
-        const known = new Set(interviewers.filter((s) => s.id === ownerId || input.interviewerIds.includes(s.id)).map((s) => s.id));
+        // Chosen interviewers must be active staff; the calendar owner (or the scheduler) is always in.
+        const active = new Set((await staffByIdsTx(tx, input.interviewerIds, { activeOnly: true })).map((s) => s.id));
+        const known = new Set(interviewers.filter((s) => s.id === ownerId || active.has(s.id)).map((s) => s.id));
         if (interviewerIds.some((id) => !known.has(id))) {
           throw new HiringInputError("invalid_input", "Check the highlighted fields.", { interviewerIds: "Choose interviewers from the list." });
         }
@@ -217,6 +224,14 @@ export async function bookInterview(actor: Actor | null, applicationId: string, 
 
         // E14-REQ-14: one lock per interviewer, in id order, held until this transaction ends.
         await lockInterviewersTx(tx, interviewerIds);
+
+        // The same start twice for one application is a double click or a retry after a lost answer.
+        const [twin] = await tx
+          .select({ id: interview.id })
+          .from(interview)
+          .where(and(eq(interview.applicationId, applicationId), eq(interview.status, "scheduled"), eq(interview.startsAt, input.startsAt)))
+          .limit(1);
+        if (twin) throw new HiringInputError("duplicate", "An interview is already booked for this candidate at that time.");
 
         const interviewId = uuidv7();
         const endsAt = new Date(input.startsAt.getTime() + input.lengthMinutes * 60_000);
@@ -240,6 +255,7 @@ export async function bookInterview(actor: Actor | null, applicationId: string, 
 
         if (via === "google") {
           googleEventId = eventIdOf(interviewId);
+          made.eventId = googleEventId;
           try {
             if (!input.force) {
               const busy = await freeBusy(input.startsAt, endsAt);
@@ -359,6 +375,14 @@ export async function bookInterview(actor: Actor | null, applicationId: string, 
     const { interviewId, via, placeKind, interviewerCount, meetPending } = prepared;
     return ok({ interviewId, via, placeKind, interviewerCount, meetPending });
   } catch (error) {
+    if (made.eventId) {
+      try {
+        await deleteEvent(made.eventId, "none");
+      } catch (inner) {
+        const kind = googleErrorKind(inner);
+        console.error("interview.google_delete_failed", { kind });
+      }
+    }
     if (error instanceof SystemMessageInputError) return fail("invalid_input", "The email to the candidate is too long. Shorten the note.", { note: "Shorten the note." });
     return hiringResult(error);
   }

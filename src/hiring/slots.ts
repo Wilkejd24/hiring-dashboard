@@ -1,5 +1,8 @@
 import { CHURCH_TIME_ZONE } from "@/src/core/church-date";
-import { WEEKDAYS, type Weekday, type SchedulingSettings } from "./scheduling-settings";
+import type { Weekday, SchedulingSettings } from "./scheduling-settings";
+
+// Local copy: scheduling-settings.ts imports the database schema, which must not reach the browser bundle.
+const WEEKDAYS: readonly Weekday[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
 /**
  * Epic 14, story 14.2 (E14-REQ-12): suggested interview times. Pure: no

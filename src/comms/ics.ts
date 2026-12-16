@@ -99,5 +99,5 @@ export function addressOf(from: string): string {
 /** The attachment every `.ics` email carries (E14-REQ-16). */
 export const ICS_FILENAME = "invite.ics";
 export function icsContentType(method: InviteMethod): string {
-  return `text/calendar; method=${method}`;
+  return `text/calendar; method=${method}; charset=UTF-8`;
 }

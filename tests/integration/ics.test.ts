@@ -54,7 +54,7 @@ describe("buildInvite", () => {
     expect(text).toContain("METHOD:CANCEL\r\n");
     expect(text).toContain("STATUS:CANCELLED\r\n");
     expect(text).toContain("SEQUENCE:1\r\n");
-    expect(icsContentType("CANCEL")).toBe("text/calendar; method=CANCEL");
+    expect(icsContentType("CANCEL")).toBe("text/calendar; method=CANCEL; charset=UTF-8");
   });
 
   it("escapes backslash, semicolon, comma and newline; folds lines over 75 octets", () => {
