@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { listNeedsYou } from "@/src/access/needs-you";
+import { listInterviewAlerts } from "@/src/access/interview-alerts";
+import { listInterviewsThisWeek, listNeedsYou } from "@/src/access/needs-you";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { CHURCH_TIME_ZONE } from "./format";
@@ -37,8 +38,12 @@ function greeting(name: string, now: Date = new Date()): string {
 
 async function NeedsYouScreen({ staff }: { staff: StaffSession }) {
   let screen;
+  let interviews;
+  let alerts;
+  const now = new Date();
   try {
-    screen = await listNeedsYou(actorFromSession(staff));
+    const actor = actorFromSession(staff);
+    [screen, interviews, alerts] = await Promise.all([listNeedsYou(actor), listInterviewsThisWeek(actor, now), listInterviewAlerts(actor)]);
   } catch (error) {
     if (isAccessRefused(error)) return <Refused />;
     throw error;
@@ -57,7 +62,7 @@ async function NeedsYouScreen({ staff }: { staff: StaffSession }) {
           </p>
         ) : null}
       </header>
-      <NeedsYouHome screen={screen} />
+      <NeedsYouHome screen={screen} interviews={interviews} alerts={alerts} now={now} />
     </section>
   );
 }
