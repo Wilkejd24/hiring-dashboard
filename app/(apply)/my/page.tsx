@@ -4,6 +4,7 @@ import { APPLICANT_COOKIE, getApplicantPage } from "@/src/access/applicant";
 import { HIRING_PROCESS } from "@/src/hiring/model";
 import { formatDay } from "../../(staff)/format";
 import { ExpiredContent } from "./expired-content";
+import { Welcome } from "./welcome";
 import { ClearDrafts } from "./clear-drafts";
 import { QuestionnaireForm } from "./questionnaire-form";
 import { AssessmentsStepForm, VideoForm } from "./step-forms";
@@ -38,6 +39,15 @@ export default async function MyPage() {
   if (page.state === "refused") redirect("/my/forget");
   if (page.state !== "ok") return <ExpiredContent reason="none" />;
   const { view } = page;
+  // Epic 8 (AD-E8-7): a Hired application with onboarding gets the welcome view; the server decides it from the application alone.
+  if (view.welcome) {
+    return (
+      <>
+        <ClearDrafts />
+        <Welcome welcome={view.welcome} />
+      </>
+    );
+  }
 
   return (
     <article className="flex flex-col gap-6" data-testid="applicant-page">

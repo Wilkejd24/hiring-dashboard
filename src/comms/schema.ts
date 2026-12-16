@@ -35,7 +35,7 @@ export const messageTemplate = pgTable(
   },
   (t) => [
     uniqueIndex("message_template_name_lower_idx").on(sql`lower(${t.name})`),
-    check("message_template_kind_sendable", sql`${t.kind} in ('update', 'decision')`),
+    check("message_template_kind_sendable", sql`${t.kind} in ('update', 'decision', 'welcome')`),
   ],
 );
 

@@ -27,3 +27,11 @@ export function startDateRange(now: Date = new Date()): { min: string; max: stri
   const today = churchDate(now);
   return { min: addDays(today, -START_DATE_DAYS_BEFORE), max: addDays(today, START_DATE_DAYS_AFTER) };
 }
+
+const LONG_DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", year: "numeric" });
+
+/** `2027-02-02` as "Tuesday, February 2, 2027" (for the Welcome email). */
+export function formatLongDay(day: string): string {
+  const t = Date.parse(`${day}T00:00:00Z`);
+  return Number.isNaN(t) ? day : LONG_DAY.format(new Date(t));
+}

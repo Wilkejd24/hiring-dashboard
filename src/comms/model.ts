@@ -10,11 +10,11 @@ import { CHURCH_TIME_ZONE, churchDate } from "@/src/core/church-date";
  * automatic sends (acknowledgment, the applicant's personal link, a candidate
  * step sent), created at once in migration 0012 so no later enum change is needed.
  */
-export const messageKinds = ["update", "decision", "acknowledgment", "applicant_link", "step_sent"] as const;
+export const messageKinds = ["update", "decision", "acknowledgment", "applicant_link", "step_sent", "welcome"] as const;
 export type MessageKind = (typeof messageKinds)[number];
 
 /** The kinds only a system send records (`queueSystemMessageTx`). */
-export const systemMessageKinds = ["acknowledgment", "applicant_link", "step_sent"] as const;
+export const systemMessageKinds = ["acknowledgment", "applicant_link", "step_sent", "welcome"] as const;
 export type SystemMessageKind = (typeof systemMessageKinds)[number];
 
 /**
@@ -28,6 +28,10 @@ export const contactMessageKinds = ["update", "decision", "step_sent", "acknowle
 /** The kinds a person picks when sending or keeping a template. */
 export const sendableMessageKinds = ["update", "decision"] as const;
 export type SendableMessageKind = (typeof sendableMessageKinds)[number];
+
+/** Epic 8 story 8.5: the kinds a template can have: the two a person sends, and the Welcome email (sent by Send welcome only). */
+export const templateKinds = [...sendableMessageKinds, "welcome"] as const;
+export type TemplateKind = (typeof templateKinds)[number];
 
 /** E05-REQ-10. */
 export const messageStatuses = ["sending", "sent", "failed"] as const;
@@ -47,6 +51,7 @@ const KIND_LABELS: Record<MessageKind, string> = {
   acknowledgment: "Acknowledgment",
   applicant_link: "Application link",
   step_sent: "Step",
+  welcome: "Welcome",
 };
 export function messageKindLabel(kind: MessageKind): string {
   return KIND_LABELS[kind];

@@ -119,6 +119,7 @@ describe("templates", () => {
       ["Not moving forward", false],
       ["Position filled", false],
       ["Welcome aboard", false],
+      ["Welcome", false],
       ["Next step", true],
     ]);
     // Retiring again changes nothing and records nothing.

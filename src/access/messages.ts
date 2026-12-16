@@ -26,6 +26,7 @@ import type { MessageStatus } from "@/src/comms/model";
 import {
   createTemplateTx,
   DUPLICATE_TEMPLATE_NAME,
+  ensureWelcomeTemplateTx,
   listAllTemplatesTx,
   setTemplateRetiredTx,
   templateIdSchema,
@@ -322,7 +323,10 @@ async function sendAgain(actor: Actor | null, messageId: string, confirmed: bool
  */
 export async function listAllTemplates(actor: Actor | null): Promise<TemplateItem[]> {
   await assertAccess(actor, { permission: "message.send", action: "message_template.listed", record: { type: "message_template" } });
-  return getDb().transaction((tx) => listAllTemplatesTx(tx));
+  return getDb().transaction(async (tx) => {
+    await ensureWelcomeTemplateTx(tx);
+    return listAllTemplatesTx(tx);
+  });
 }
 
 const templateInvalid = <T>(error: Parameters<typeof fieldErrors>[0]) => fail<T>("invalid_input", "Check the highlighted fields.", fieldErrors(error));

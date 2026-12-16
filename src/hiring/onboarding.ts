@@ -6,7 +6,7 @@ import type { Tx } from "@/src/platform/db";
 import { applicationIdSchema } from "./candidates";
 import { HiringInputError } from "./errors";
 import { appendHistoryTx } from "./history";
-import { user } from "@/src/core/schema";
+import { person, user } from "@/src/core/schema";
 import { NotPermittedError } from "@/src/core/errors";
 import {
   ASSIGNEE_GONE,
@@ -503,8 +503,22 @@ export type TaskView = {
   skippedByName: string | null;
 };
 
+export type WelcomeDetails = {
+  arrivalTime: string | null;
+  place: string | null;
+  contactUserId: string | null;
+  contactName: string | null;
+  bring: string | null;
+  schedule: { time: string; title: string }[];
+  sentAt: Date | null;
+};
+
 export type OnboardingView = {
   onboardingId: string;
+  /** Story 8.5: the welcome details and when the welcome was last sent. */
+  welcome: WelcomeDetails;
+  /** The person's email address exists (Send welcome needs one). */
+  hasEmail: boolean;
   startDate: string;
   status: "not_started" | "active" | "cancelled";
   templateName: string | null;
@@ -530,8 +544,17 @@ export async function getOnboardingViewTx(tx: Tx, applicationId: string, forMana
       cancelledAt: schema.onboarding.cancelledAt,
       cancelledBy: schema.onboarding.cancelledBy,
       cancelReason: schema.onboarding.cancelReason,
+      arrivalTime: schema.onboarding.arrivalTime,
+      place: schema.onboarding.place,
+      contactUserId: schema.onboarding.contactUserId,
+      bring: schema.onboarding.bring,
+      schedule: schema.onboarding.schedule,
+      welcomeSentAt: schema.onboarding.welcomeSentAt,
+      email: person.email,
     })
     .from(schema.onboarding)
+    .innerJoin(schema.application, eq(schema.application.id, schema.onboarding.applicationId))
+    .innerJoin(person, eq(person.id, schema.application.personId))
     .where(eq(schema.onboarding.applicationId, applicationId));
   if (!ob) return null;
   const rows = await tx
@@ -542,6 +565,7 @@ export async function getOnboardingViewTx(tx: Tx, applicationId: string, forMana
   const userIds = new Set<string>();
   for (const r of rows) for (const id of [r.assigneeUserId, r.doneBy, r.skippedBy]) if (id) userIds.add(id);
   if (ob.cancelledBy) userIds.add(ob.cancelledBy);
+  if (ob.contactUserId) userIds.add(ob.contactUserId);
   const names = new Map(
     userIds.size ? (await tx.select({ id: user.id, name: user.name }).from(user).where(inArray(user.id, [...userIds]))).map((u) => [u.id, u.name] as const) : [],
   );
@@ -576,9 +600,19 @@ export async function getOnboardingViewTx(tx: Tx, applicationId: string, forMana
           .where(sql`${schema.onboardingTemplate.retiredAt} is null`)
           .orderBy(asc(schema.onboardingTemplate.name))
       : [];
-  const staff = forManager && ob.status === "active" ? await tx.select({ id: user.id, name: user.name }).from(user).where(eq(user.active, true)).orderBy(asc(user.name)) : [];
+  const staff = forManager && ob.status !== "cancelled" ? await tx.select({ id: user.id, name: user.name }).from(user).where(eq(user.active, true)).orderBy(asc(user.name)) : [];
   return {
     onboardingId: ob.id,
+    welcome: {
+      arrivalTime: ob.arrivalTime ? ob.arrivalTime.slice(0, 5) : null,
+      place: ob.place,
+      contactUserId: ob.contactUserId,
+      contactName: ob.contactUserId ? (names.get(ob.contactUserId) ?? null) : null,
+      bring: ob.bring,
+      schedule: ob.schedule,
+      sentAt: ob.welcomeSentAt,
+    },
+    hasEmail: Boolean(ob.email),
     startDate: ob.startDate,
     status: ob.status as OnboardingView["status"],
     templateName,
@@ -589,4 +623,98 @@ export async function getOnboardingViewTx(tx: Tx, applicationId: string, forMana
     templates,
     staff,
   };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Story 8.5: the welcome details (E08-REQ-33) and what Send welcome needs.
+// ---------------------------------------------------------------------------------------------------------------------
+
+export const PLACE_MAX = 300;
+export const BRING_MAX = 1000;
+export const SCHEDULE_MAX = 10;
+export const SCHEDULE_TITLE_MAX = 120;
+
+const TIME = z.string().trim().regex(/^([01]\d|2[0-3]):[0-5]\d$/, { error: "Enter a time like 9:00." });
+const emptyToNull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
+
+/** E08-REQ-33: arrival time, place, contact person, what to bring and up to 10 schedule items. Every part is optional. */
+export const welcomeDetailsSchema = z.object({
+  arrivalTime: z.preprocess(emptyToNull, TIME.nullish()).transform((v) => v ?? null),
+  place: z
+    .string()
+    .trim()
+    .max(PLACE_MAX, { error: `Keep the place to ${PLACE_MAX} characters or fewer.` })
+    .nullish()
+    .transform((v) => v || null),
+  contactUserId: z.preprocess(emptyToNull, z.uuid({ error: "Choose a staff member." }).nullish()).transform((v) => v ?? null),
+  bring: z
+    .string()
+    .trim()
+    .max(BRING_MAX, { error: `Keep this to ${BRING_MAX.toLocaleString("en-US")} characters or fewer.` })
+    .nullish()
+    .transform((v) => v || null),
+  schedule: z
+    .array(
+      z.object({
+        time: TIME,
+        title: z
+          .string({ error: "Enter a title." })
+          .trim()
+          .min(1, { error: "Enter a title." })
+          .max(SCHEDULE_TITLE_MAX, { error: `Keep the title to ${SCHEDULE_TITLE_MAX} characters or fewer.` })
+          .refine((v) => !/[\r\n]/.test(v), { error: "Keep the title on one line." }),
+      }),
+      { error: "Check the schedule." },
+    )
+    .max(SCHEDULE_MAX, { error: `Add at most ${SCHEDULE_MAX} items.` })
+    .default([]),
+});
+export type WelcomeDetailsInput = z.output<typeof welcomeDetailsSchema>;
+
+export type WelcomeSaved = { applicationId: string; roleId: string; onboardingId: string };
+
+/** The welcome can be edited and sent while the onboarding is not cancelled (any role status, E08-REQ-56). */
+async function lockForWelcome(tx: Tx, applicationId: string): Promise<LockedOnboarding | null> {
+  const ob = await lockByApplication(tx, applicationId);
+  if (!ob) return null;
+  if (ob.outcome !== "hired") throw new HiringInputError("not_hired", "Only a hired application has onboarding.");
+  if (ob.status === "cancelled") throw new HiringInputError("onboarding_not_active", ONBOARDING_NOT_ACTIVE);
+  return ob;
+}
+
+/** E08-REQ-33: keeps the welcome details. Schedule items are kept in time order. */
+export async function saveWelcomeDetailsTx(tx: Tx, applicationId: string, _actorUserId: string, input: WelcomeDetailsInput): Promise<WelcomeSaved | null> {
+  const ob = await lockForWelcome(tx, applicationId);
+  if (!ob) return null;
+  if (input.contactUserId) {
+    const [u] = await tx.select({ id: user.id }).from(user).where(and(eq(user.id, input.contactUserId), eq(user.active, true)));
+    if (!u) throw new HiringInputError("invalid_input", "Check the highlighted fields.", { contactUserId: ASSIGNEE_GONE });
+  }
+  const schedule = [...input.schedule].sort((a, b) => a.time.localeCompare(b.time));
+  await tx
+    .update(schema.onboarding)
+    .set({ arrivalTime: input.arrivalTime, place: input.place, contactUserId: input.contactUserId, bring: input.bring, schedule, updatedAt: new Date() })
+    .where(eq(schema.onboarding.id, ob.id));
+  return { applicationId, roleId: ob.roleId, onboardingId: ob.id };
+}
+
+export type WelcomeSendContext = { onboardingId: string; roleId: string; roleTitle: string; personName: string; startDate: string; senderName: string };
+
+/** What the Welcome email is filled from. Refuses a cancelled or missing onboarding. Null for an unknown application. */
+export async function welcomeSendContextTx(tx: Tx, applicationId: string, senderUserId: string): Promise<WelcomeSendContext | null> {
+  const ob = await lockForWelcome(tx, applicationId);
+  if (!ob) return null;
+  const [row] = await tx
+    .select({ roleTitle: schema.role.title, personName: person.name })
+    .from(schema.application)
+    .innerJoin(schema.role, eq(schema.role.id, schema.application.roleId))
+    .innerJoin(person, eq(person.id, schema.application.personId))
+    .where(eq(schema.application.id, applicationId));
+  const [sender] = await tx.select({ name: user.name }).from(user).where(eq(user.id, senderUserId));
+  return { onboardingId: ob.id, roleId: ob.roleId, roleTitle: row.roleTitle, personName: row.personName, startDate: ob.startDate, senderName: sender?.name ?? "" };
+}
+
+/** Records that the welcome went out (the message itself is recorded by comms). */
+export async function markWelcomeSentTx(tx: Tx, onboardingId: string, at: Date = new Date()): Promise<void> {
+  await tx.update(schema.onboarding).set({ welcomeSentAt: at, updatedAt: at }).where(eq(schema.onboarding.id, onboardingId));
 }

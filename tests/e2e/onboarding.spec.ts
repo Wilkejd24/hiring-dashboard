@@ -217,11 +217,15 @@ test("Start onboarding from the starter template, skip a task with a reason, fin
   const open = section.locator('[data-testid=onboarding-task][data-state=open]').filter({ hasNotText: "30-day check-in" });
   for (let guard = 0; guard < 8 && (await open.count()) > 0; guard++) {
     const task = open.first();
-    await task.getByTestId("onboarding-done").click();
+    const done = task.getByTestId("onboarding-done");
+    const forThem = ((await done.textContent()) ?? "").includes("for them");
+    await done.click();
     const paper = hm.locator("[data-testid=onboarding-paper-dialog][open]");
-    if (await paper.isVisible().catch(() => false)) {
+    if (forThem) {
+      await expect(paper).toBeVisible();
       await paper.getByLabel("Why are you marking it done for them?").fill("Done on paper");
       await paper.getByRole("button", { name: "Mark done" }).click();
+      await expect(paper).toHaveCount(0);
     }
     await expect.poll(() => open.count()).toBeLessThan(6 - guard + 1);
   }
@@ -235,4 +239,71 @@ test("Start onboarding from the starter template, skip a task with a reason, fin
   await cancel.getByRole("button", { name: "Cancel onboarding" }).click();
   await expect(section.getByTestId("onboarding-cancelled")).toContainText("Took another job");
   await expect(section.getByTestId("onboarding-task")).toHaveCount(7);
+});
+
+test("Welcome details, Send welcome, and the new hire reads the welcome page on an iPhone-sized screen", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const hm = await (await browser.newContext()).newPage();
+  await signIn(hm, HM_EMAIL);
+  const roleUrl = await newOpenRole(hm, "Onboarding role D");
+  const email = "wanda.welcome.e2e@example.org";
+  const profile = await addCandidate(hm, roleUrl, "Wanda Welcome", email);
+  await recordHireDialog(hm, { closeRole: false });
+  await hm.getByTestId("decision-prompt").getByRole("button", { name: "Not now" }).click();
+
+  // E08-REQ-33: the welcome details.
+  const editor = hm.getByTestId("welcome-editor");
+  await expect(editor.getByTestId("welcome-summary")).toHaveText("No welcome details yet.");
+  await editor.getByRole("button", { name: "Welcome details…" }).click();
+  const details = hm.locator("[data-testid=welcome-dialog][open]");
+  await details.getByLabel("Arrival time").fill("08:30");
+  await details.getByLabel("Place").fill("Fellowship hall, north door");
+  await details.getByLabel("Who to ask for").selectOption({ label: "Olive Onboard" });
+  await details.getByLabel("What to bring").fill("A photo ID and a voided check");
+  await details.getByRole("button", { name: "Add an item" }).click();
+  await details.getByLabel("Time 1").fill("09:00");
+  await details.getByLabel("What happens 1").fill("Coffee and a tour");
+  await details.getByRole("button", { name: "Save" }).click();
+  await expect(editor.getByTestId("welcome-summary")).toContainText("Arrive 8:30 AM");
+
+  // E08-REQ-34: Send welcome emails the private link.
+  const before = (await emailsTo(email)).length;
+  await editor.getByRole("button", { name: "Send welcome…" }).click();
+  await hm.locator("[data-testid=welcome-send-dialog][open]").getByRole("button", { name: "Send welcome" }).click();
+  await expect(editor.getByTestId("welcome-sent")).toContainText("Sent");
+  await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
+  const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/my\/open\/[A-Za-z0-9_-]{43}/)![0];
+
+  // E08-REQ-36, 39: the new hire's phone shows the welcome page without sideways scrolling.
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await phone.newPage();
+  const response = await page.goto(link);
+  expect(response?.status()).toBeLessThan(400);
+  await expect(page).toHaveURL(/\/my$/);
+  await expect(page.getByTestId("welcome-heading")).toHaveText("Welcome, Wanda");
+  await expect(page.getByTestId("welcome-role")).toHaveText("Onboarding role D");
+  await expect(page.getByTestId("welcome-arrival")).toHaveText("8:30 AM");
+  await expect(page.getByTestId("welcome-place")).toHaveText("Fellowship hall, north door");
+  await expect(page.getByTestId("welcome-contact")).toContainText("Olive Onboard");
+  await expect(page.getByTestId("welcome-bring")).toContainText("A photo ID");
+  await expect(page.getByTestId("welcome-schedule-item")).toContainText("9:00 AMCoffee and a tour");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  // E08-REQ-37: noindex.
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await phone.close();
+
+  // E08-REQ-38: cancelling onboarding ends the link.
+  await hm.goto(profile);
+  const section = hm.getByTestId("onboarding-section");
+  await section.getByRole("button", { name: "Start onboarding…" }).click();
+  await hm.locator("[data-testid=onboarding-start-dialog][open]").getByRole("button", { name: "Start onboarding" }).click();
+  await expect(section.getByTestId("onboarding-task").first()).toBeVisible();
+  await section.getByRole("button", { name: "Cancel onboarding…" }).click();
+  const cancel = hm.locator("[data-testid=onboarding-cancel-dialog][open]");
+  await cancel.getByLabel("Reason").fill("Changed their mind");
+  await cancel.getByRole("button", { name: "Cancel onboarding" }).click();
+  await expect(section.getByTestId("onboarding-cancelled")).toBeVisible();
+  const again = await (await browser.newContext()).newPage();
+  await again.goto(link);
+  await expect(again).toHaveURL(/\/my\/expired/);
 });

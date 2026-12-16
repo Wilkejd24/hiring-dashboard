@@ -12,6 +12,7 @@ import {
   pgTable,
   primaryKey,
   text,
+  time,
   timestamp,
   unique,
   uniqueIndex,
@@ -594,6 +595,13 @@ export const onboarding = pgTable(
     cancelledAt: utc("cancelled_at"),
     cancelledBy: uuid("cancelled_by").references(() => user.id),
     cancelReason: text("cancel_reason"),
+    /** Story 8.5 (E08-REQ-33): what the welcome page tells the new hire. Logistics only. */
+    arrivalTime: time("arrival_time", { precision: 0 }),
+    place: text("place"),
+    contactUserId: uuid("contact_user_id").references(() => user.id),
+    bring: text("bring"),
+    schedule: jsonb("schedule").$type<{ time: string; title: string }[]>().notNull().default(sql`'[]'::jsonb`),
+    welcomeSentAt: utc("welcome_sent_at"),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => user.id),
@@ -603,6 +611,9 @@ export const onboarding = pgTable(
   (t) => [
     unique("onboarding_application_unique").on(t.applicationId),
     check("onboarding_status_known", sql`${t.status} in ('not_started', 'active', 'cancelled')`),
+    check("onboarding_place_length", sql`${t.place} is null or char_length(${t.place}) <= 300`),
+    check("onboarding_bring_length", sql`${t.bring} is null or char_length(${t.bring}) <= 1000`),
+    check("onboarding_schedule_array", sql`jsonb_typeof(${t.schedule}) = 'array' and jsonb_array_length(${t.schedule}) <= 10`),
     check(
       "onboarding_cancelled_together",
       sql`(${t.status} = 'cancelled') = (${t.cancelledAt} is not null and ${t.cancelledBy} is not null and ${t.cancelReason} is not null)`,

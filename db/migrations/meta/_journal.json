@@ -211,6 +211,20 @@
       "when": 1797376647065,
       "tag": "0032_onboarding_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797378027080,
+      "tag": "0033_welcome_kind",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797378087080,
+      "tag": "0034_welcome",
+      "breakpoints": true
     }
   ]
 }
