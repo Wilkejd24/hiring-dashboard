@@ -223,21 +223,24 @@ test("Start onboarding from the starter template, skip a task with a reason, fin
 
   // E08-REQ-27, 29: tick everything else due by the start date; a New hire task is ticked for them with a note.
   const open = section.locator('[data-testid=onboarding-task][data-state=open]').filter({ hasNotText: "30-day check-in" });
+  let forThem = 0;
   for (let guard = 0; guard < 8 && (await open.count()) > 0; guard++) {
-    const task = open.first();
-    const done = task.getByTestId("onboarding-done");
-    const forThem = ((await done.textContent()) ?? "").includes("for them");
-    await done.click();
+    // The list re-sorts after each tick, so the row under `open.first()` can change between reading
+    // and clicking. Do not guess from the label which dialog follows: click, then see what happened.
+    const before = await open.count();
+    await open.first().getByTestId("onboarding-done").click();
     const paper = hm.locator("[data-testid=onboarding-paper-dialog][open]");
-    if (forThem) {
-      await expect(paper).toBeVisible();
+    await expect.poll(async () => (await paper.count()) > 0 || (await open.count()) < before).toBe(true);
+    if ((await paper.count()) > 0) {
+      forThem++;
       await paper.getByLabel("Why are you marking it done for them?").fill("Done on paper");
       await paper.getByRole("button", { name: "Mark done" }).click();
       await expect(paper).toHaveCount(0);
     }
-    await expect.poll(() => open.count()).toBeLessThan(6 - guard + 1);
+    await expect.poll(() => open.count()).toBeLessThan(before);
   }
   await expect(open).toHaveCount(0);
+  expect(forThem).toBeGreaterThan(0);
   await expect(section.getByTestId("onboarding-readout")).toHaveText("5 of 6 done · Ready");
 
   // E08-REQ-30: cancel keeps the tasks.
