@@ -16,7 +16,7 @@ export default async function JobsPage() {
   const jobs = await listJobs();
   return (
     <section className="flex flex-col gap-5">
-      <h1 className="text-3xl">Jobs</h1>
+      <h1 className="brand-headline">Jobs</h1>
       <p>Open positions at Christ Community Church. Applying takes about 15 minutes and works on your phone.</p>
       {jobs.length === 0 ? (
         <p className="rounded-lg border border-alabaster bg-white p-5" data-testid="no-jobs">
