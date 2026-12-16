@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import type { ScheduleData } from "@/src/access/interviews";
-import type { InterviewTypeSetting } from "@/src/hiring/scheduling-settings";
+import { INTERVIEW_LENGTHS, INTERVIEW_LENGTH_DEFAULT, INTERVIEW_TYPES, type InterviewTypeId } from "@/src/hiring/scheduling-settings";
 import { CHURCH } from "@/src/core/church";
 import { formatChurchClock, overlapsBusy, suggestSlots, wallToUtc } from "@/src/hiring/slots";
 import { bookInterviewAction, changeInterviewAction, loadScheduleDataAction } from "./interview-actions";
@@ -43,8 +43,8 @@ function churchDateTime(at: Date): { date: string; time: string } {
 }
 
 /** An interview type's place kind: Video becomes a Google Meet link while the calendar is connected, else a pasted video link. */
-function kindFor(type: InterviewTypeSetting, connected: boolean): PlaceKind {
-  return type.where === "video" ? (connected ? "meet" : "video") : type.where;
+function kindFor(type: InterviewTypeId, connected: boolean): PlaceKind {
+  return type === "video" ? (connected ? "meet" : "video") : type;
 }
 
 type Failure = { kind: "busy" | "unavailable" | "reconnect" | "other"; message: string } | null;
@@ -111,7 +111,7 @@ function ScheduleForm({
   const [now] = useState(() => new Date());
   const [title, setTitle] = useState(edit?.title ?? stageName);
   const [typeId, setTypeId] = useState<string>("");
-  const [length, setLength] = useState(edit ? String(edit.lengthMinutes) : "60");
+  const [length, setLength] = useState(edit ? String(edit.lengthMinutes) : String(INTERVIEW_LENGTH_DEFAULT));
   const [placeKind, setPlaceKind] = useState<PlaceKind>(edit?.placeKind ?? "in_person");
   const [places, setPlaces] = useState<Record<"in_person" | "phone" | "video", string>>({
     in_person: edit?.placeKind === "in_person" ? (edit.place ?? "") : churchAddress(),
@@ -153,10 +153,8 @@ function ScheduleForm({
         if (!initialized) {
           setInitialized(true);
           if (!edit) {
-            const first = result.data.settings.interviewTypes[0];
-            setTypeId(first.id);
-            setLength(String(first.lengthMinutes));
-            setPlaceKind(kindFor(first, result.data.connected));
+            setTypeId("video");
+            setPlaceKind(kindFor("video", result.data.connected));
             setChosen(new Set([result.data.ownerId]));
             setCustom(!result.data.connected);
             setOfferMode(result.data.connected ? "open" : "slots");
@@ -176,7 +174,8 @@ function ScheduleForm({
 
   const connected = Boolean(data?.connected) && !emailMode;
   const lengthMinutes = Number(length);
-  const lengthOk = Number.isInteger(lengthMinutes) && ((lengthMinutes >= 15 && lengthMinutes <= 240) || lengthMinutes === edit?.lengthMinutes);
+  const lengthOk = (INTERVIEW_LENGTHS as readonly number[]).includes(lengthMinutes) || lengthMinutes === edit?.lengthMinutes;
+  const lengthChoices: number[] = edit && !(INTERVIEW_LENGTHS as readonly number[]).includes(edit.lengthMinutes) ? [...INTERVIEW_LENGTHS, edit.lengthMinutes] : [...INTERVIEW_LENGTHS];
   const busy = useMemo(() => data?.busy?.map((b) => ({ start: new Date(b.start), end: new Date(b.end) })) ?? null, [data]);
   const days = useMemo(
     () => (data && connected && busy && lengthOk ? suggestSlots({ now, busy, settings: data.settings, lengthMinutes }) : []),
@@ -356,29 +355,28 @@ function ScheduleForm({
 
       {edit ? null : (
       <div>
-        <label htmlFor="interview-type" className={field}>
+        <span id="interview-type-label" className={field}>
           Interview type
-        </label>
-        <select
-          id="interview-type"
-          className={`${inputClass} min-h-11`}
-          value={typeId}
-          onChange={(e) => {
-            const type = data.settings.interviewTypes.find((t) => t.id === e.target.value);
-            if (!type) return;
-            setTypeId(type.id);
-            setLength(String(type.lengthMinutes));
-            setPlaceKind(emailMode && type.where === "video" ? "video" : kindFor(type, connected));
-            setSlot(null);
-            setForce(false);
-          }}
-        >
-          {data.settings.interviewTypes.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name} ({t.lengthMinutes} min)
-            </option>
+        </span>
+        <div role="radiogroup" aria-labelledby="interview-type-label" className="grid grid-cols-3 gap-2" data-testid="interview-type-picker">
+          {INTERVIEW_TYPES.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="radio"
+              aria-checked={typeId === t.id}
+              className={`${typeId === t.id ? primaryButton : secondaryButton} min-h-11`}
+              onClick={() => {
+                setTypeId(t.id);
+                setPlaceKind(emailMode && t.id === "video" ? "video" : kindFor(t.id, connected));
+                setSlot(null);
+                setForce(false);
+              }}
+            >
+              {t.label}
+            </button>
           ))}
-        </select>
+        </div>
         <FieldError id="interview-type-error" message={fields.typeId} />
       </div>
       )}
@@ -392,25 +390,32 @@ function ScheduleForm({
       </div>
 
       <div>
-        <label htmlFor="interview-length" className={field}>
-          Length (minutes)
-        </label>
-        <input
-          id="interview-length"
-          type="number"
-          inputMode="numeric"
-          min={edit ? 1 : 15}
-          max={edit ? 1440 : 240}
-          className={`${inputClass} min-h-11 sm:w-32`}
-          value={length}
-          onChange={(e) => setLength(e.target.value)}
-          aria-invalid={fields.lengthMinutes || !lengthOk ? true : undefined}
-          aria-describedby={fields.lengthMinutes || !lengthOk ? "interview-length-error" : undefined}
-        />
-        <FieldError id="interview-length-error" message={fields.lengthMinutes ?? (lengthOk ? undefined : "Enter 15 to 240 minutes.")} />
+        <span id="interview-length-label" className={field}>
+          Length
+        </span>
+        <div role="radiogroup" aria-labelledby="interview-length-label" className="grid grid-cols-3 gap-2" data-testid="interview-length-picker">
+          {lengthChoices.map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={lengthMinutes === m}
+              className={`${lengthMinutes === m ? primaryButton : secondaryButton} min-h-11`}
+              onClick={() => {
+                setLength(String(m));
+                setSlot(null);
+              }}
+            >
+              {m} minutes
+            </button>
+          ))}
+        </div>
+        <FieldError id="interview-length-error" message={fields.lengthMinutes ?? (lengthOk ? undefined : "Choose 30, 60 or 90 minutes.")} />
       </div>
 
       <div>
+        {edit ? (
+          <>
         <label htmlFor="interview-where" className={field}>
           Where
         </label>
@@ -421,8 +426,10 @@ function ScheduleForm({
             </option>
           ))}
         </select>
+          </>
+        ) : null}
         <FieldError id="interview-where-error" message={fields.placeKind} />
-        {activeKind !== "meet" ? (
+        {activeKind !== "meet" && (edit || activeKind !== "phone") ? (
           <>
             <label htmlFor="interview-place" className="sr-only">
               {activeKind === "in_person" ? "Address or room" : activeKind === "phone" ? "Phone details" : "Video link"}

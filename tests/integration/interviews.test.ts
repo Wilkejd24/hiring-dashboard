@@ -10,6 +10,7 @@ import { listContacts, listMessages } from "@/src/access/messages";
 import { runDailyPurge } from "@/src/access/purge";
 import { message } from "@/src/comms/schema";
 import { eventIdOf } from "@/src/hiring/interviews";
+import { INTERVIEW_LENGTHS, INTERVIEW_TYPES } from "@/src/hiring/scheduling-settings";
 import { application, calendarConnection, interview, interviewInterviewer, role, schedulingSettings } from "@/src/hiring/schema";
 import { PURGE_STARTS_ON } from "@/src/hiring/retention";
 import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
@@ -259,18 +260,46 @@ describe("book, Google path (E14-REQ-14)", () => {
 });
 
 describe("interview types (story 14.2)", () => {
-  it("the interview keeps the type's name as booked; later edits to the list don't change it; the email and the event show it", async () => {
+  it("the interview stores the type's label; the email and the event show it; it stays after the old list column changes", async () => {
     const { hm, sam } = await world();
-    const result = await bookInterview(hm, sam, form({ typeId: "video-interview", lengthMinutes: 45 }));
+    const result = await bookInterview(hm, sam, form({ typeId: "video", lengthMinutes: 90 }));
     expect(result.ok, JSON.stringify(result)).toBe(true);
     await flush();
-    expect((await getDb().select().from(interview))[0]).toMatchObject({ typeName: "Video interview", lengthMinutes: 45, placeKind: "meet" });
-    expect((await emails())[0].text).toContain("Interview: Video interview");
+    expect((await getDb().select().from(interview))[0]).toMatchObject({ typeName: "Video", lengthMinutes: 90, placeKind: "meet" });
+    expect((await emails())[0].text).toContain("Interview: Video");
     const event = (await readFakeState()).calls.find((c) => c.method === "POST" && c.path.endsWith("/events"))!;
-    expect(String((event.body as { description: string }).description)).toContain("Interview: Video interview");
+    expect(String((event.body as { description: string }).description)).toContain("Interview: Video");
 
-    await getDb().update(schedulingSettings).set({ interviewTypes: [{ id: "video-interview", name: "Renamed", lengthMinutes: 20, where: "phone" }] });
-    expect((await listInterviews(hm, sam, new Date())).items[0]).toMatchObject({ typeName: "Video interview", lengthMinutes: 45 });
+    await getDb().update(schedulingSettings).set({ interviewTypes: [{ id: "video", name: "Renamed" }] });
+    expect((await listInterviews(hm, sam, new Date())).items[0]).toMatchObject({ typeName: "Video", lengthMinutes: 90 });
+  });
+
+  it("the three types are Phone, Video and In person", () => {
+    expect(INTERVIEW_TYPES.map((t) => [t.id, t.label])).toEqual([["phone", "Phone"], ["video", "Video"], ["in_person", "In person"]]);
+  });
+
+  it.each([
+    ["phone", "Phone", "We'll call you"],
+    ["in_person", "In person", "Fellowship hall"],
+  ])("a %s interview stores the label %s", async (typeId, typeName, place) => {
+    const { hm, sam } = await world();
+    const result = await bookInterview(hm, sam, form({ typeId, placeKind: typeId, place }));
+    expect(result.ok, JSON.stringify(result)).toBe(true);
+    expect((await getDb().select().from(interview))[0]).toMatchObject({ typeName });
+  });
+
+  it.each([30, 90])("a %i-minute length is accepted", async (lengthMinutes) => {
+    const { hm, sam } = await world();
+    const result = await bookInterview(hm, sam, form({ lengthMinutes }));
+    expect(result.ok, JSON.stringify(result)).toBe(true);
+    expect((await getDb().select().from(interview))[0]).toMatchObject({ lengthMinutes });
+  });
+
+  it("any other length is refused", async () => {
+    expect(INTERVIEW_LENGTHS).toEqual([30, 60, 90]);
+    const { hm, sam } = await world();
+    expect(await bookInterview(hm, sam, form({ lengthMinutes: 45 }))).toMatchObject({ ok: false, error: { fields: { lengthMinutes: "Choose 30, 60 or 90 minutes." } } });
+    expect(await getDb().select().from(interview)).toEqual([]);
   });
 
   it("an unknown type is refused", async () => {

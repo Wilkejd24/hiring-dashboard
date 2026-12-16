@@ -14,7 +14,7 @@ import { HiringInputError } from "@/src/hiring/errors";
 import { issueLinkTx } from "@/src/hiring/applicant-links";
 import { INTERVIEW_NOTE_MAX, interviewContextTx, staffByIdsTx } from "@/src/hiring/interviews";
 import { lockInterviewTx, parseOfferInput, replaceSlotsTx, type OfferInput, type OfferMode } from "@/src/hiring/interview-offers";
-import { readSchedulingSettingsTx } from "@/src/hiring/scheduling-settings";
+import { interviewTypeLabel, readSchedulingSettingsTx } from "@/src/hiring/scheduling-settings";
 import { applicationIdSchema } from "@/src/hiring/candidates";
 import { interview, interviewInterviewer } from "@/src/hiring/schema";
 import { getDb } from "@/src/platform/db";
@@ -84,12 +84,8 @@ export async function offerInterview(actor: Actor | null, applicationId: string,
           throw new HiringInputError("invalid_input", "Check the highlighted fields.", { interviewerIds: "Choose interviewers from the list." });
         }
         const [scheduler] = await staffByIdsTx(tx, [a.userId]);
-        let typeName: string | null = null;
-        if (input.typeId) {
-          const type = (await readSchedulingSettingsTx(tx)).interviewTypes.find((t) => t.id === input.typeId);
-          if (!type) throw new HiringInputError("invalid_input", "Check the highlighted fields.", { typeId: "Choose an interview type from the list." });
-          typeName = type.name;
-        }
+        const typeName = input.typeId ? interviewTypeLabel(input.typeId) : null;
+        if (input.typeId && !typeName) throw new HiringInputError("invalid_input", "Check the highlighted fields.", { typeId: "Choose Phone, Video or In person." });
 
         const at = new Date();
         let interviewId = input.interviewId;

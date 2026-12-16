@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { announceSaved, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../roles/ui";
-import { INTERVIEW_TYPE_WHERE, INTERVIEW_TYPE_WHERE_LABEL, INTERVIEW_TYPES_MAX, type InterviewTypeWhere, type SchedulingSettings } from "@/src/hiring/scheduling-settings";
+import { announceSaved, ErrorBox, FieldError, inputClass, primaryButton } from "../../roles/ui";
+import type { SchedulingSettings } from "@/src/hiring/scheduling-settings";
 import { saveSchedulingSettingsAction } from "./actions";
 
 const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
@@ -19,9 +19,7 @@ const DAYS = [
 type DayKey = (typeof DAYS)[number]["key"];
 
 type DayValue = { open: boolean; start: string; end: string };
-type TypeValue = { id: string; name: string; lengthMinutes: string; where: InterviewTypeWhere };
 type Values = {
-  types: TypeValue[];
   days: Record<DayKey, DayValue>;
   lengthMinutes: string;
   bufferMinutes: string;
@@ -44,7 +42,6 @@ function start(initial: SchedulingSettings): Values {
     days[key] = { open: hours !== null, start: hours?.start ?? "09:00", end: hours?.end ?? "17:00" };
   }
   return {
-    types: initial.interviewTypes.map((t) => ({ id: t.id, name: t.name, lengthMinutes: String(t.lengthMinutes), where: t.where })),
     days,
     lengthMinutes: String(initial.lengthMinutes),
     bufferMinutes: String(initial.bufferMinutes),
@@ -66,15 +63,8 @@ export function SettingsForm({ initial }: { initial: SchedulingSettings }) {
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
 
-  const setType = (i: number, patch: Partial<TypeValue>) => setValues((v) => ({ ...v, types: v.types.map((t, n) => (n === i ? { ...t, ...patch } : t)) }));
-  const moveType = (i: number, by: -1 | 1) =>
-    setValues((v) => {
-      const types = [...v.types];
-      [types[i], types[i + by]] = [types[i + by], types[i]];
-      return { ...v, types };
-    });
   const setDay = (key: DayKey, patch: Partial<DayValue>) => setValues((v) => ({ ...v, days: { ...v.days, [key]: { ...v.days[key], ...patch } } }));
-  const setNumber = (key: Exclude<keyof Values, "days" | "types">, value: string) => setValues((v) => ({ ...v, [key]: value }));
+  const setNumber = (key: Exclude<keyof Values, "days">, value: string) => setValues((v) => ({ ...v, [key]: value }));
 
   function save() {
     setError(null);
@@ -84,7 +74,6 @@ export function SettingsForm({ initial }: { initial: SchedulingSettings }) {
       try {
         const result = await saveSchedulingSettingsAction({
           workingHours,
-          interviewTypes: values.types.map((t) => ({ id: t.id, name: t.name, lengthMinutes: t.lengthMinutes, where: t.where })),
           lengthMinutes: values.lengthMinutes,
           bufferMinutes: values.bufferMinutes,
           minNoticeHours: values.minNoticeHours,
@@ -117,55 +106,6 @@ export function SettingsForm({ initial }: { initial: SchedulingSettings }) {
         if (!saving) save();
       }}
     >
-      <fieldset className="flex min-w-0 flex-col gap-3" data-testid="interview-types">
-        <legend className="text-base font-semibold">Interview types</legend>
-        <p className="text-sm text-text-muted">Picking a type in the Schedule interview dialog sets the length used for suggested times. Video adds a Google Meet link. Keep at least one.</p>
-        <ul className="m-0 flex list-none flex-col gap-3 p-0">
-          {values.types.map((t, i) => {
-            const n = i + 1;
-            return (
-              <li key={t.id || `new-${i}`} className="flex flex-col gap-1 border-b border-divider pb-3 last:border-b-0" data-testid="interview-type-row">
-                <div className="grid grid-cols-[minmax(0,1fr)_6rem_8rem] gap-2 max-[759px]:grid-cols-2">
-                  <input aria-label={`Type ${n} name`} className={`${inputClass} max-[759px]:col-span-2`} value={t.name} maxLength={60} disabled={saving} onChange={(e) => setType(i, { name: e.target.value })} {...describe(`interview_types.${i}.name`)} />
-                  <input aria-label={`Type ${n} length (minutes)`} type="number" inputMode="numeric" className={inputClass} value={t.lengthMinutes} disabled={saving} onChange={(e) => setType(i, { lengthMinutes: e.target.value })} {...describe(`interview_types.${i}.length`)} />
-                  <select aria-label={`Type ${n} where`} className={inputClass} value={t.where} disabled={saving} onChange={(e) => setType(i, { where: e.target.value as InterviewTypeWhere })}>
-                    {INTERVIEW_TYPE_WHERE.map((w) => (
-                      <option key={w} value={w}>
-                        {INTERVIEW_TYPE_WHERE_LABEL[w]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <FieldError id={`interview_types.${i}.name-error`} message={fields[`interview_types.${i}.name`]} />
-                <FieldError id={`interview_types.${i}.length-error`} message={fields[`interview_types.${i}.length`]} />
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" className={textButton} disabled={saving || i === 0} aria-label={`Move up type ${n}`} onClick={() => moveType(i, -1)}>
-                    Move up
-                  </button>
-                  <button type="button" className={textButton} disabled={saving || i === values.types.length - 1} aria-label={`Move down type ${n}`} onClick={() => moveType(i, 1)}>
-                    Move down
-                  </button>
-                  <button type="button" className={textButton} disabled={saving || values.types.length <= 1} aria-label={`Remove type ${n}`} onClick={() => setValues((v) => ({ ...v, types: v.types.filter((_, k) => k !== i) }))}>
-                    Remove
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-        <FieldError id="interview_types-error" message={fields.interview_types} />
-        <div>
-          <button
-            type="button"
-            className={secondaryButton}
-            disabled={saving || values.types.length >= INTERVIEW_TYPES_MAX}
-            onClick={() => setValues((v) => ({ ...v, types: [...v.types, { id: "", name: "", lengthMinutes: "60", where: "video" }] }))}
-          >
-            Add interview type
-          </button>
-        </div>
-      </fieldset>
-
       <fieldset className="flex min-w-0 flex-col gap-3">
         <legend className="text-base font-semibold">Working hours</legend>
         <p className="text-sm text-text-muted">Times are Central Time, the church&apos;s time. Interviews are offered only inside these hours.</p>
