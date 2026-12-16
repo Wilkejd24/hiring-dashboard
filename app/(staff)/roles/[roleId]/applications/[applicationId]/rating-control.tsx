@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { applicationRatings, ratingLabel, type ApplicationRating } from "@/src/hiring/model";
 import { setRatingAction, type FormState } from "../../../actions";
 import { RatingBadge } from "../../../badges";
+import { select } from "@/app/ui/styles";
 import { announceSaved, ErrorBox, inputClass, textButton } from "../../../ui";
 
 /**
@@ -30,13 +31,13 @@ export function RatingControl({
   if (!canRate) {
     return (
       <div className="flex flex-wrap items-center gap-2" data-testid="rating-readonly">
-        <span className="eyebrow">Rating</span>
+        <span className="sr-only">Rating</span>
         {rating ? (
           <>
-            <RatingBadge rating={rating} /> <span className="text-sm text-[#6d6a66]">· set by the hiring manager</span>
+            <RatingBadge rating={rating} /> <span className="text-sm text-text-muted">· set by the hiring manager</span>
           </>
         ) : (
-          <span className="text-sm text-[#6d6a66]">No rating</span>
+          <span className="text-sm text-text-muted">No rating</span>
         )}
       </div>
     );
@@ -64,7 +65,7 @@ export function RatingControl({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <label className="eyebrow" htmlFor="rating-select">
+        <label className="sr-only" htmlFor="rating-select">
           Rating
         </label>
         <select
@@ -72,7 +73,7 @@ export function RatingControl({
           value={rating ?? ""}
           disabled={pending}
           onChange={(e) => save((e.target.value || null) as ApplicationRating | null)}
-          className="rounded-md border border-charcoal bg-white px-2.5 py-1.5 text-sm font-semibold text-charcoal disabled:cursor-wait"
+          className={`${select} min-h-8! w-auto! rounded-full! py-0 pl-3 text-[13px] font-semibold disabled:cursor-wait`}
           data-testid="rating-select"
         >
           <option value="">No rating</option>
@@ -86,7 +87,7 @@ export function RatingControl({
       {noteOpen ? (
         <div>
           <label htmlFor="rating-note" className="mb-1 block text-sm font-semibold">
-            Note for the next change <span className="font-normal text-[#6d6a66]">(optional)</span>
+            Note for the next change <span className="font-normal text-text-muted">(optional)</span>
           </label>
           <input
             id="rating-note"
@@ -97,7 +98,7 @@ export function RatingControl({
             className={inputClass}
             data-testid="rating-note"
           />
-          <p className="mt-1 text-sm text-[#6d6a66]">Up to 300 characters. Saved with the rating and shown on the timeline.</p>
+          <p className="mt-1 text-sm text-text-muted">Up to 300 characters. Saved with the rating and shown on the timeline.</p>
         </div>
       ) : (
         <div>

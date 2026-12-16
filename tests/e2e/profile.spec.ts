@@ -199,8 +199,8 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   // E07-REQ-27, 28, 115: an Applied candidate shows no Writeup or Committee; the strip marks stage 1 of 6.
   await expect(hm.getByTestId("writeup-card")).toHaveCount(0);
   await expect(hm.getByTestId("committee-card")).toHaveCount(0);
-  await expect(hm.getByTestId("stage-strip-laptop").locator('[aria-current="step"]')).toHaveText("Applied");
-  await expect(hm.getByTestId("stage-strip-laptop").getByRole("listitem")).toHaveCount(6);
+  await expect(hm.getByTestId("stage-strip").locator('[aria-current="step"]')).toContainText("Applied");
+  await expect(hm.getByTestId("stage-strip").getByRole("listitem")).toHaveCount(6);
   // E07-REQ-31: Show all sections shows them (in this browser, until turned off again).
   await showAllSections(hm);
   await expect(hm.getByTestId("writeup-card")).toBeVisible();
@@ -235,14 +235,24 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   await expect(hm.getByRole("menu", { name: "Move" })).toBeVisible();
   await hm.keyboard.press("Escape");
   await hm.setViewportSize({ width: 390, height: 844 });
-  await expect(hm.getByTestId("stage-strip-phone")).toHaveText("Stage 1 of 6 · Applied");
-  await expect(hm.getByTestId("stage-strip-laptop")).toBeHidden();
+  // Story 10.5: on a phone the stepper shows only the current stage's label.
+  await expect(hm.getByTestId("stage-strip").locator('[aria-current="step"]')).toContainText("Applied");
   const noteBox = await hm.getByRole("button", { name: "Note", exact: true }).boundingBox();
   expect(noteBox!.height).toBeGreaterThanOrEqual(44);
   expect(noteBox!.y + noteBox!.height).toBeLessThanOrEqual(844);
   await hm.mouse.wheel(0, 1500);
   const after = await hm.getByRole("button", { name: "Note", exact: true }).boundingBox();
   expect(after!.y).toBe(noteBox!.y);
+  // Story 10.5: scrolled to the end, the last card ends above the action bar (and the tab bar, whose height is var(--tabbar-h)).
+  await hm.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const end = await hm.evaluate(() => {
+    const panel = document.getElementById("profile-panel")!;
+    const last = panel.lastElementChild as HTMLElement;
+    const bar = document.querySelector<HTMLElement>('[data-testid="profile-actions"]')!;
+    return { lastBottom: last.getBoundingClientRect().bottom, barTop: bar.getBoundingClientRect().top, barBottom: bar.getBoundingClientRect().bottom, tabbar: parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tabbar-h")) || 0 };
+  });
+  expect(end.lastBottom).toBeLessThanOrEqual(end.barTop);
+  expect(end.barBottom).toBeLessThanOrEqual(844 - end.tabbar + 0.5);
   await hm.setViewportSize({ width: 1280, height: 720 });
 
   // E02-REQ-25, 26: Top candidate for Dana, Strong for Eli; the list sorted by rating puts Dana first.
