@@ -1,0 +1,62 @@
+/**
+ * The only file that imports `lucide-react` (DESIGN.md "Icons"). Every icon is
+ * 1.75 stroke, `currentColor`, and `aria-hidden` unless a caller passes an
+ * `aria-label` (icon-only buttons name the button instead).
+ */
+import {
+  ArrowRight as LucideArrowRight,
+  BriefcaseBusiness as LucideBriefcaseBusiness,
+  Calendar as LucideCalendar,
+  Check as LucideCheck,
+  ChevronDown as LucideChevronDown,
+  ChevronLeft as LucideChevronLeft,
+  ChevronRight as LucideChevronRight,
+  Columns3 as LucideColumns3,
+  Download as LucideDownload,
+  Ellipsis as LucideEllipsis,
+  Inbox as LucideInbox,
+  Link as LucideLink,
+  ListFilter as LucideListFilter,
+  Mail as LucideMail,
+  NotebookPen as LucideNotebookPen,
+  Phone as LucidePhone,
+  Plus as LucidePlus,
+  Search as LucideSearch,
+  Settings as LucideSettings,
+  Star as LucideStar,
+  TriangleAlert as LucideTriangleAlert,
+  type LucideProps,
+} from "lucide-react";
+
+export type IconProps = Omit<LucideProps, "ref">;
+
+function make(Icon: React.ComponentType<LucideProps>, name: string) {
+  const Wrapped = ({ size = 16, strokeWidth = 1.75, ...rest }: IconProps) => {
+    const labelled = rest["aria-label"] !== undefined;
+    return <Icon size={size} strokeWidth={strokeWidth} aria-hidden={labelled ? undefined : true} focusable="false" {...rest} />;
+  };
+  Wrapped.displayName = name;
+  return Wrapped;
+}
+
+export const ArrowRight = make(LucideArrowRight, "ArrowRight");
+export const BriefcaseBusiness = make(LucideBriefcaseBusiness, "BriefcaseBusiness");
+export const Calendar = make(LucideCalendar, "Calendar");
+export const Check = make(LucideCheck, "Check");
+export const ChevronDown = make(LucideChevronDown, "ChevronDown");
+export const ChevronLeft = make(LucideChevronLeft, "ChevronLeft");
+export const ChevronRight = make(LucideChevronRight, "ChevronRight");
+export const Columns3 = make(LucideColumns3, "Columns3");
+export const Download = make(LucideDownload, "Download");
+export const Ellipsis = make(LucideEllipsis, "Ellipsis");
+export const Inbox = make(LucideInbox, "Inbox");
+export const Link = make(LucideLink, "Link");
+export const ListFilter = make(LucideListFilter, "ListFilter");
+export const Mail = make(LucideMail, "Mail");
+export const NotebookPen = make(LucideNotebookPen, "NotebookPen");
+export const Phone = make(LucidePhone, "Phone");
+export const Plus = make(LucidePlus, "Plus");
+export const Search = make(LucideSearch, "Search");
+export const Settings = make(LucideSettings, "Settings");
+export const Star = make(LucideStar, "Star");
+export const TriangleAlert = make(LucideTriangleAlert, "TriangleAlert");
