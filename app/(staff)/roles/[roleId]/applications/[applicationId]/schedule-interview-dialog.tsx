@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import type { ScheduleData } from "@/src/access/interviews";
+import type { InterviewTypeSetting } from "@/src/hiring/scheduling-settings";
 import { CHURCH } from "@/src/core/church";
 import { formatChurchClock, overlapsBusy, suggestSlots, wallToUtc } from "@/src/hiring/slots";
-import { bookInterviewAction, loadScheduleDataAction } from "./interview-actions";
+import { bookInterviewAction, changeInterviewAction, loadScheduleDataAction } from "./interview-actions";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
 
 type PlaceKind = "meet" | "in_person" | "phone" | "video";
@@ -15,6 +16,33 @@ const churchAddress = () => {
   const a = CHURCH.address;
   return `${a.street}, ${a.locality}, ${a.region} ${a.postalCode}`;
 };
+
+/** Story 14.3 (E14-REQ-20): Change opens this dialog with an interview's current values. */
+export type EditInterview = {
+  id: string;
+  title: string;
+  startsAt: Date;
+  lengthMinutes: number;
+  placeKind: PlaceKind;
+  place: string | null;
+  note: string | null;
+  interviewerIds: string[];
+  /** The calendar owner (Google) or the scheduler (`.ics`): always an interviewer. */
+  lockedInterviewerId: string;
+  via: "google" | "ics";
+};
+
+/** The church-time date and time boxes' values for a moment. */
+function churchDateTime(at: Date): { date: string; time: string } {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(at);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return { date: `${get("year")}-${get("month")}-${get("day")}`, time: `${get("hour")}:${get("minute")}` };
+}
+
+/** An interview type's place kind: Video becomes a Google Meet link while the calendar is connected, else a pasted video link. */
+function kindFor(type: InterviewTypeSetting, connected: boolean): PlaceKind {
+  return type.where === "video" ? (connected ? "meet" : "video") : type.where;
+}
 
 type Failure = { kind: "busy" | "unavailable" | "reconnect" | "other"; message: string } | null;
 
@@ -32,6 +60,7 @@ export function ScheduleInterviewDialog({
   stageName,
   candidateName,
   hasEmail,
+  edit,
 }: {
   open: boolean;
   onClose: () => void;
@@ -39,10 +68,12 @@ export function ScheduleInterviewDialog({
   stageName: string;
   candidateName: string;
   hasEmail: boolean;
+  /** Change mode (story 14.3): the interview's current values. */
+  edit?: EditInterview;
 }) {
   return (
-    <Dialog open={open} onClose={onClose} title="Schedule interview" testId="schedule-interview-dialog">
-      <ScheduleForm applicationId={applicationId} stageName={stageName} candidateName={candidateName} hasEmail={hasEmail} onClose={onClose} />
+    <Dialog open={open} onClose={onClose} title={edit ? "Change interview" : "Schedule interview"} testId={edit ? "change-interview-dialog" : "schedule-interview-dialog"}>
+      <ScheduleForm applicationId={applicationId} stageName={stageName} candidateName={candidateName} hasEmail={hasEmail} onClose={onClose} edit={edit} />
     </Dialog>
   );
 }
@@ -53,28 +84,36 @@ function ScheduleForm({
   candidateName,
   hasEmail,
   onClose,
+  edit,
 }: {
   applicationId: string;
   stageName: string;
   candidateName: string;
   hasEmail: boolean;
   onClose: () => void;
+  edit?: EditInterview;
 }) {
   const [data, setData] = useState<ScheduleData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [now] = useState(() => new Date());
-  const [title, setTitle] = useState(stageName);
-  const [length, setLength] = useState("60");
-  const [placeKind, setPlaceKind] = useState<PlaceKind>("in_person");
-  const [places, setPlaces] = useState<Record<"in_person" | "phone" | "video", string>>({ in_person: churchAddress(), phone: "", video: "" });
-  const [note, setNote] = useState("");
-  const [chosen, setChosen] = useState<Set<string>>(new Set());
+  const [title, setTitle] = useState(edit?.title ?? stageName);
+  const [typeId, setTypeId] = useState<string>("");
+  const [length, setLength] = useState(edit ? String(edit.lengthMinutes) : "60");
+  const [placeKind, setPlaceKind] = useState<PlaceKind>(edit?.placeKind ?? "in_person");
+  const [places, setPlaces] = useState<Record<"in_person" | "phone" | "video", string>>({
+    in_person: edit?.placeKind === "in_person" ? (edit.place ?? "") : churchAddress(),
+    phone: edit?.placeKind === "phone" ? (edit.place ?? "") : "We'll call you",
+    video: edit?.placeKind === "video" ? (edit.place ?? "") : "",
+  });
+  const [note, setNote] = useState(edit?.note ?? "");
+  const [chosen, setChosen] = useState<Set<string>>(new Set(edit?.interviewerIds ?? []));
   const [slot, setSlot] = useState<string | null>(null);
-  const [custom, setCustom] = useState(false);
-  const [date, setDate] = useState("");
-  const [time, setTime] = useState("");
+  const [custom, setCustom] = useState(Boolean(edit));
+  const [date, setDate] = useState(edit ? churchDateTime(edit.startsAt).date : "");
+  const [time, setTime] = useState(edit ? churchDateTime(edit.startsAt).time : "");
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const [emailMode, setEmailMode] = useState(false);
+  const [emailMode, setEmailMode] = useState(edit?.via === "ics");
+  const [notify, setNotify] = useState(false);
   const [force, setForce] = useState(false);
   const [failure, setFailure] = useState<Failure>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -95,12 +134,16 @@ function ScheduleForm({
         setLoadError(null);
         if (!initialized) {
           setInitialized(true);
-          setLength(String(result.data.settings.lengthMinutes));
-          setPlaceKind(result.data.connected ? "meet" : "in_person");
-          setChosen(new Set([result.data.ownerId]));
-          setCustom(!result.data.connected);
+          if (!edit) {
+            const first = result.data.settings.interviewTypes[0];
+            setTypeId(first.id);
+            setLength(String(first.lengthMinutes));
+            setPlaceKind(kindFor(first, result.data.connected));
+            setChosen(new Set([result.data.ownerId]));
+            setCustom(!result.data.connected);
+          }
         } else {
-          setChosen((current) => new Set([...current, result.data.ownerId]));
+          setChosen((current) => new Set([...current, edit?.lockedInterviewerId ?? result.data.ownerId]));
         }
       })
       .catch(() => {
@@ -114,7 +157,7 @@ function ScheduleForm({
 
   const connected = Boolean(data?.connected) && !emailMode;
   const lengthMinutes = Number(length);
-  const lengthOk = Number.isInteger(lengthMinutes) && lengthMinutes >= 15 && lengthMinutes <= 240;
+  const lengthOk = Number.isInteger(lengthMinutes) && ((lengthMinutes >= 15 && lengthMinutes <= 240) || lengthMinutes === edit?.lengthMinutes);
   const busy = useMemo(() => data?.busy?.map((b) => ({ start: new Date(b.start), end: new Date(b.end) })) ?? null, [data]);
   const days = useMemo(
     () => (data && connected && busy && lengthOk ? suggestSlots({ now, busy, settings: data.settings, lengthMinutes }) : []),
@@ -129,11 +172,13 @@ function ScheduleForm({
   }, [custom, date, time]);
   const start = custom ? customStart : slot ? new Date(slot) : null;
   const end = start && lengthOk ? new Date(start.getTime() + lengthMinutes * 60_000) : null;
-  const busyThen = Boolean(connected && busy && start && end && overlapsBusy(start, end, busy));
+  // A change would always overlap the interview's own event, so the busy warning is for new bookings only.
+  const busyThen = Boolean(!edit && connected && busy && start && end && overlapsBusy(start, end, busy));
 
   const whereOptions: PlaceKind[] = connected ? ["meet", "in_person", "phone"] : ["in_person", "phone", "video"];
+  if (edit && !whereOptions.includes(edit.placeKind)) whereOptions.push(edit.placeKind);
   const activeKind = whereOptions.includes(placeKind) ? placeKind : whereOptions[0];
-  const readyToBook = hasEmail && data !== null && start !== null && lengthOk && title.trim() !== "";
+  const readyToBook = (edit ? true : hasEmail) && data !== null && start !== null && lengthOk && title.trim() !== "";
 
   function book(options: { mode: "google" | "ics"; force: boolean }) {
     if (!start) return;
@@ -142,23 +187,25 @@ function ScheduleForm({
     startTransition(async () => {
       let result;
       try {
-        result = await bookInterviewAction(applicationId, {
+        const fieldsToSend = {
           title,
+          typeId: typeId || null,
           startsAt: start.toISOString(),
           lengthMinutes,
           placeKind: activeKind,
           place: activeKind === "meet" ? "" : places[activeKind],
           note,
           interviewerIds: [...chosen],
-          mode: options.mode,
-          force: options.force,
-        });
+        };
+        result = edit
+          ? await changeInterviewAction(edit.id, { ...fieldsToSend, notify })
+          : await bookInterviewAction(applicationId, { ...fieldsToSend, mode: options.mode, force: options.force });
       } catch {
         setFailure({ kind: "other", message: "Couldn't schedule the interview. Check your connection and try again." });
         return;
       }
       if (result.ok) {
-        announceSaved("Interview booked");
+        announceSaved(edit ? "Interview changed" : "Interview booked");
         onClose();
         return;
       }
@@ -168,6 +215,7 @@ function ScheduleForm({
         setFailure({ kind: "busy", message: "You're busy then." });
         setReload((n) => n + 1);
       } else if (code === "google_unavailable") setFailure({ kind: "unavailable", message: "Google Calendar didn't respond." });
+      else if (code === "google_disconnected" || code === "gone" || code === "closed" || code === "google_gone") setFailure({ kind: "other", message: result.error.message });
       else if (code === "google_reconnect") setFailure({ kind: "reconnect", message: result.error.message });
       else {
         setFields(result.error.fields ?? {});
@@ -179,21 +227,20 @@ function ScheduleForm({
   function useEmailInvites() {
     setEmailMode(true);
     setFailure(null);
-    if (placeKind === "meet") setPlaceKind("in_person");
+    if (placeKind === "meet") setPlaceKind("video");
     setCustom(true);
     if (start) {
       // Keep the chosen time: typed into the date and time boxes in church time.
-      const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(start);
-      const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-      setDate(`${get("year")}-${get("month")}-${get("day")}`);
-      setTime(`${get("hour")}:${get("minute")}`);
+      const typed = churchDateTime(start);
+      setDate(typed.date);
+      setTime(typed.time);
     }
   }
 
-  const lockedId = data ? (emailMode ? data.schedulerId : data.ownerId) : "";
+  const lockedId = edit ? edit.lockedInterviewerId : data ? (emailMode ? data.schedulerId : data.ownerId) : "";
   const ownerFirst = data?.ownerName.trim().split(/\s+/)[0] ?? "";
 
-  if (!hasEmail) {
+  if (!edit && !hasEmail) {
     return (
       <div>
         <p className="text-base" data-testid="schedule-no-email">
@@ -233,13 +280,42 @@ function ScheduleForm({
       }}
       className="flex max-h-[calc(100dvh-8rem)] flex-col gap-3 overflow-y-auto pr-1"
     >
-      {!data.connected ? (
+      {!data.connected && !edit ? (
         <p className="text-sm text-text-muted" data-testid="schedule-not-connected">
           {data.reconnectNeeded ? "The calendar needs reconnecting in Settings." : "Google Calendar isn't connected."} Invites go out by email with a calendar file.
         </p>
       ) : emailMode ? (
         <p className="text-sm text-text-muted">Invites will go out by email with a calendar file, not through Google.</p>
       ) : null}
+
+      {edit ? null : (
+      <div>
+        <label htmlFor="interview-type" className={field}>
+          Interview type
+        </label>
+        <select
+          id="interview-type"
+          className={`${inputClass} min-h-11`}
+          value={typeId}
+          onChange={(e) => {
+            const type = data.settings.interviewTypes.find((t) => t.id === e.target.value);
+            if (!type) return;
+            setTypeId(type.id);
+            setLength(String(type.lengthMinutes));
+            setPlaceKind(emailMode && type.where === "video" ? "video" : kindFor(type, connected));
+            setSlot(null);
+            setForce(false);
+          }}
+        >
+          {data.settings.interviewTypes.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name} ({t.lengthMinutes} min)
+            </option>
+          ))}
+        </select>
+        <FieldError id="interview-type-error" message={fields.typeId} />
+      </div>
+      )}
 
       <div>
         <label htmlFor="interview-title" className={field}>
@@ -257,8 +333,8 @@ function ScheduleForm({
           id="interview-length"
           type="number"
           inputMode="numeric"
-          min={15}
-          max={240}
+          min={edit ? 1 : 15}
+          max={edit ? 1440 : 240}
           className={`${inputClass} min-h-11 sm:w-32`}
           value={length}
           onChange={(e) => setLength(e.target.value)}
@@ -402,7 +478,7 @@ function ScheduleForm({
               <label htmlFor="interview-time" className="mb-1 block text-xs font-semibold text-text-muted">
                 Start time
               </label>
-              <input id="interview-time" type="time" step={900} className={`${inputClass} min-h-11`} value={time} onChange={(e) => { setTime(e.target.value); setForce(false); }} />
+              <input id="interview-time" type="time" step={edit ? 60 : 900} className={`${inputClass} min-h-11`} value={time} onChange={(e) => { setTime(e.target.value); setForce(false); }} />
             </div>
             {connected && busy ? (
               <button type="button" className={textButton} onClick={() => { setCustom(false); setForce(false); }}>
@@ -432,6 +508,16 @@ function ScheduleForm({
         <FieldError id="interview-note-error" message={fields.note} />
       </div>
 
+      {edit ? (
+        <div>
+          <label className="flex min-h-9 items-center gap-2 text-sm max-[759px]:min-h-11">
+            <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} data-testid="let-everyone-know" />
+            Let everyone know
+          </label>
+          <p className="m-0 text-xs text-text-muted">Tick it to share a new title or note. A new time, place or interviewer always tells everyone.</p>
+        </div>
+      ) : null}
+
       {failure ? (
         <div role="alert" data-testid="schedule-failure">
           <ErrorBox>{failure.kind === "busy" ? "You're busy then. Book anyway, or pick one of the fresh suggestions." : failure.message}</ErrorBox>
@@ -442,9 +528,11 @@ function ScheduleForm({
                   Try again
                 </button>
               ) : null}
-              <button type="button" className={secondaryButton} data-testid="send-ics-instead" onClick={useEmailInvites}>
-                Send email invites instead
-              </button>
+              {edit ? null : (
+                <button type="button" className={secondaryButton} data-testid="send-ics-instead" onClick={useEmailInvites}>
+                  Send email invites instead
+                </button>
+              )}
             </div>
           ) : null}
         </div>
@@ -455,7 +543,7 @@ function ScheduleForm({
           Cancel
         </button>
         <button type="submit" className={primaryButton} disabled={!readyToBook || pending} data-testid="book-interview">
-          {pending ? "Booking…" : failure?.kind === "busy" ? "Book anyway" : connected ? "Book interview" : "Send email invites"}
+          {edit ? (pending ? "Saving…" : "Save changes") : pending ? "Booking…" : failure?.kind === "busy" ? "Book anyway" : connected ? "Book interview" : "Send email invites"}
         </button>
       </div>
     </form>

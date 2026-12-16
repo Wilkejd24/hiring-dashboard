@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, isNull, max } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, max, or, sql } from "drizzle-orm";
 import { person } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
 import * as schema from "./schema";
@@ -156,19 +156,45 @@ export async function needsYouFactsTx(tx: Tx, roleId: string | readonly string[]
 /** One application an interviewer still owes a note on (story 7.18). */
 export type NoteToWrite = { applicationId: string; roleId: string; roleTitle: string; name: string; stageName: string };
 
+/** Story 14.4 (E14-REQ-32): an interview that ended up to this long ago still asks its interviewers for a note. */
+export const INTERVIEW_NOTE_DAYS = 14;
+const DAY_MS = 86_400_000;
+
 /**
  * Story 7.18 (E07-REQ-92): the user's notes to write. Open, unarchived
  * applications of Open and On hold roles that are past their first stage (in
  * their own setup version) and on which this user wrote no note since the
  * current stage began: the newest stage change, or the application's creation.
- * Reads existing tables only; the rating plays no part.
+ * Story 14.4 (E14-REQ-32): also an open, unarchived application, whatever its
+ * stage or role status, on which the user was an interviewer of a Scheduled
+ * interview that ended in the last 14 days and wrote no note since it ended.
+ * An application is listed once. Reads existing tables only; the rating plays no part.
  */
-export async function notesToWriteTx(tx: Tx, userId: string): Promise<NoteToWrite[]> {
+export async function notesToWriteTx(tx: Tx, userId: string, now: Date = new Date()): Promise<NoteToWrite[]> {
+  // E14-REQ-32: the end of each application's newest interview of the user's that ended in the window.
+  const ended = sql<Date>`${schema.interview.startsAt} + ${schema.interview.lengthMinutes} * interval '1 minute'`;
+  const interviewRows = await tx
+    .select({ applicationId: schema.interview.applicationId, endedAt: max(ended) })
+    .from(schema.interview)
+    .innerJoin(schema.interviewInterviewer, eq(schema.interviewInterviewer.interviewId, schema.interview.id))
+    .where(
+      and(
+        eq(schema.interviewInterviewer.userId, userId),
+        eq(schema.interview.status, "scheduled"),
+        isNotNull(schema.interview.startsAt),
+        sql`${ended} <= ${now.toISOString()}::timestamptz`,
+        sql`${ended} > ${new Date(now.getTime() - INTERVIEW_NOTE_DAYS * DAY_MS).toISOString()}::timestamptz`,
+      ),
+    )
+    .groupBy(schema.interview.applicationId);
+  // `max` of an expression comes back as text from the driver: read it as a date.
+  const interviewEnd = new Map(interviewRows.filter((r) => r.endedAt !== null).map((r) => [r.applicationId, new Date(r.endedAt as unknown as string | Date)]));
   const apps = await tx
     .select({
       id: schema.application.id,
       roleId: schema.role.id,
       roleTitle: schema.role.title,
+      roleStatus: schema.role.status,
       name: person.name,
       stageId: schema.application.stageId,
       createdAt: schema.application.createdAt,
@@ -178,11 +204,19 @@ export async function notesToWriteTx(tx: Tx, userId: string): Promise<NoteToWrit
     .innerJoin(schema.role, eq(schema.role.id, schema.application.roleId))
     .innerJoin(person, eq(person.id, schema.application.personId))
     .innerJoin(schema.roleSetupVersion, eq(schema.roleSetupVersion.id, schema.application.setupVersionId))
-    .where(and(isNull(schema.application.outcome), isNull(person.archivedAt), inArray(schema.role.status, ["open", "on_hold"])))
+    .where(
+      and(
+        isNull(schema.application.outcome),
+        isNull(person.archivedAt),
+        or(inArray(schema.role.status, ["open", "on_hold"]), interviewEnd.size > 0 ? inArray(schema.application.id, [...interviewEnd.keys()]) : undefined),
+      ),
+    )
     .orderBy(asc(schema.role.title), asc(schema.application.createdAt), asc(schema.application.id));
-  const past = apps.filter((a) => a.definition.stages.findIndex((s) => s.id === a.stageId) > 0);
-  if (past.length === 0) return [];
-  const ids = past.map((a) => a.id);
+  const candidates = apps.filter(
+    (a) => interviewEnd.has(a.id) || ((a.roleStatus === "open" || a.roleStatus === "on_hold") && a.definition.stages.findIndex((s) => s.id === a.stageId) > 0),
+  );
+  if (candidates.length === 0) return [];
+  const ids = candidates.map((a) => a.id);
   const began = await tx
     .select({ applicationId: schema.applicationHistory.applicationId, at: max(schema.applicationHistory.occurredAt) })
     .from(schema.applicationHistory)
@@ -195,21 +229,85 @@ export async function notesToWriteTx(tx: Tx, userId: string): Promise<NoteToWrit
     .groupBy(schema.note.applicationId);
   const beganAt = new Map(began.map((b) => [b.applicationId, b.at]));
   const wroteAt = new Map(wrote.map((w) => [w.applicationId, w.at]));
-  return past
+  return candidates
     .filter((a) => {
       const lastNote = wroteAt.get(a.id);
       const stageStart = beganAt.get(a.id) ?? a.createdAt;
-      return !lastNote || lastNote.getTime() < stageStart.getTime();
+      const stageRule =
+        (a.roleStatus === "open" || a.roleStatus === "on_hold") &&
+        a.definition.stages.findIndex((s) => s.id === a.stageId) > 0 &&
+        (!lastNote || lastNote.getTime() < stageStart.getTime());
+      const heldAt = interviewEnd.get(a.id);
+      const interviewRule = heldAt !== undefined && (!lastNote || lastNote.getTime() < heldAt.getTime());
+      return stageRule || interviewRule;
     })
     .map((a) => ({
       applicationId: a.id,
       roleId: a.roleId,
       roleTitle: a.roleTitle,
       name: a.name,
-      stageName: a.definition.stages.find((s) => s.id === a.stageId)!.name,
+      stageName: a.definition.stages.find((s) => s.id === a.stageId)?.name ?? "",
     }));
 }
 
+/** Story 14.4 (E14-REQ-30): one interview in the coming week. */
+export type InterviewThisWeek = {
+  interviewId: string;
+  applicationId: string;
+  roleId: string;
+  roleTitle: string;
+  name: string;
+  title: string;
+  /** The interview type's name when it was booked (a snapshot), or null. */
+  typeName: string | null;
+  startsAt: Date;
+  lengthMinutes: number;
+  placeKind: "meet" | "in_person" | "phone" | "video";
+  place: string | null;
+  meetUrl: string | null;
+};
+
+/**
+ * E14-REQ-30: Scheduled interviews starting from `now` to 7 days ahead, soonest first. Archived
+ * people are left out. When `all` is false only the interviews the user is an interviewer on (INV-1).
+ */
+export async function interviewsThisWeekTx(tx: Tx, userId: string, all: boolean, now: Date): Promise<InterviewThisWeek[]> {
+  const mine = all
+    ? undefined
+    : sql`exists (select 1 from ${schema.interviewInterviewer} where ${schema.interviewInterviewer.interviewId} = ${schema.interview.id} and ${schema.interviewInterviewer.userId} = ${userId}::uuid)`;
+  const rows = await tx
+    .select({
+      interviewId: schema.interview.id,
+      applicationId: schema.application.id,
+      roleId: schema.role.id,
+      roleTitle: schema.role.title,
+      name: person.name,
+      title: schema.interview.title,
+      typeName: schema.interview.typeName,
+      startsAt: schema.interview.startsAt,
+      lengthMinutes: schema.interview.lengthMinutes,
+      placeKind: schema.interview.placeKind,
+      place: schema.interview.place,
+      meetUrl: schema.interview.meetUrl,
+    })
+    .from(schema.interview)
+    .innerJoin(schema.application, eq(schema.application.id, schema.interview.applicationId))
+    .innerJoin(schema.role, eq(schema.role.id, schema.application.roleId))
+    .innerJoin(person, eq(person.id, schema.application.personId))
+    .where(
+      and(
+        eq(schema.interview.status, "scheduled"),
+        isNotNull(schema.interview.startsAt),
+        gte(schema.interview.startsAt, now),
+        lte(schema.interview.startsAt, new Date(now.getTime() + 7 * DAY_MS)),
+        isNull(person.archivedAt),
+        isNull(schema.application.outcome),
+        mine,
+      ),
+    )
+    .orderBy(asc(schema.interview.startsAt), asc(schema.interview.id));
+  return rows.flatMap((r) => (r.startsAt ? [{ ...r, startsAt: r.startsAt }] : []));
+}
 
 /** Story 8.7 (E08-REQ-47, 48): one hire whose onboarding is not Ready. */
 export type OnboardingNeedsYou = {
