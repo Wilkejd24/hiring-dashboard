@@ -33,7 +33,7 @@ export function ProfileTabs({ selected, tabs }: { selected: ProfileTab; tabs: { 
     else if (el.offsetLeft + el.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = el.offsetLeft + el.offsetWidth - box.clientWidth;
   }, [selected]);
   return (
-    <div ref={bar} role="tablist" aria-label="Candidate" className="flex gap-1 overflow-x-auto border-b border-alabaster" data-testid="profile-tabs">
+    <div ref={bar} role="tablist" aria-label="Candidate" className="flex gap-1 overflow-x-auto border-b border-border" data-testid="profile-tabs">
       {tabs.map((t) => {
         const on = t.id === selected;
         return (
@@ -46,8 +46,8 @@ export function ProfileTabs({ selected, tabs }: { selected: ProfileTab; tabs: { 
             id={`tab-${t.id}`}
             aria-selected={on}
             aria-controls="profile-panel"
-            className={`-mb-px min-h-11 shrink-0 whitespace-nowrap border-b-2 px-4 py-2.5 text-base no-underline ${
-              on ? "border-terracotta font-bold text-charcoal hover:bg-alabaster" : "border-transparent font-semibold text-[#5e5b58] hover:bg-alabaster"
+            className={`-mb-px inline-flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-4 text-sm font-semibold no-underline transition-colors duration-[120ms] hover:no-underline ${
+              on ? "border-brand text-text" : "border-transparent text-text-muted hover:text-text"
             }`}
           >
             {t.label}

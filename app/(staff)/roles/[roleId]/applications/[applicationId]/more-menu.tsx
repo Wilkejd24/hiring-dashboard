@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Check, Ellipsis } from "@/app/ui/icons";
+import { iconButton, menu as menuLook, menuItem } from "@/app/ui/styles";
 import { Dialog, secondaryButton } from "../../../ui";
 
 export type MoreItem =
@@ -51,7 +53,7 @@ export function MoreMenu({
     };
   }, [open, button]);
 
-  const itemClass = "block w-full px-3.5 py-2 text-left text-sm text-charcoal no-underline hover:bg-porcelain focus:bg-porcelain";
+  const itemClass = `${menuItem} focus:bg-surface-subtle`;
   const render = (item: MoreItem) =>
     item.kind === "toggle" ? (
       <button
@@ -67,7 +69,7 @@ export function MoreMenu({
         }}
       >
         {item.label}
-        <span aria-hidden="true">{item.checked ? "✓" : ""}</span>
+        <span aria-hidden="true">{item.checked ? <Check size={16} /> : null}</span>
       </button>
     ) : item.kind === "link" ? (
       <a key={item.id} role="menuitem" href={item.href} className={itemClass} data-testid={item.testId} onClick={() => setOpen(false)}>
@@ -94,7 +96,7 @@ export function MoreMenu({
       <button
         ref={button}
         type="button"
-        className={`${secondaryButton} min-h-9 max-[759px]:min-h-11 max-[759px]:min-w-11`}
+        className={iconButton()}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="More"
@@ -107,7 +109,7 @@ export function MoreMenu({
           }
         }}
       >
-        <span aria-hidden="true">⋯</span>
+        <Ellipsis size={18} />
         <span className="sr-only">More</span>
       </button>
       {open ? (
@@ -116,7 +118,7 @@ export function MoreMenu({
           role="menu"
           aria-label="More"
           data-testid="more-menu"
-          className="absolute top-11 right-0 z-30 max-h-[70vh] w-72 overflow-y-auto rounded-lg border border-[#cfc4ad] bg-white py-1.5 shadow-[0_8px_24px_rgba(48,47,46,0.15)]"
+          className={`absolute top-11 right-0 z-30 max-h-[70vh] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto max-[759px]:right-auto max-[759px]:left-0 ${menuLook}`}
           onKeyDown={(e) => {
             if (e.key === "Tab") setOpen(false);
             const all = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[role=menuitem],[role=menuitemcheckbox]"));
@@ -134,7 +136,7 @@ export function MoreMenu({
           {items.map(render)}
           {danger.length > 0 ? (
             <>
-              {items.length > 0 ? <hr className="my-1.5 border-alabaster" role="separator" data-testid="more-divider" /> : null}
+              {items.length > 0 ? <hr className="my-1 border-divider" role="separator" data-testid="more-divider" /> : null}
               {danger.map(render)}
             </>
           ) : null}
