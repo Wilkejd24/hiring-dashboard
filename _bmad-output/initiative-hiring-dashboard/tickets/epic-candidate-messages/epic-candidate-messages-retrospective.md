@@ -174,3 +174,11 @@ On 2026-12-15, after the hiring manager accepted this retrospective, Sofia (`bma
 - moved A6 to `_bmad-output/deferred-work.md` and dropped A9 (fixed on main by #67).
 
 The epic stays open until 5.5 is done.
+
+## Addendum, 2026-12-16: story 5.5 (headless, for BMad HQ)
+
+- **Built:** story 5.5, Message-rule hardening, merged in PR #91 (`3d64e7b`). Migration `0028_message_rule_hardening` was renumbered from 0027 after main took `0027_archive` (`cf832ae`). `drizzle-kit generate` overwrote an old snapshot twice, and it was restored by hand each time (5.5 plan Implementation Notes).
+- **Went well:** A1 and Q2 landed as planned. A full 4-lens review found 22 items; 12 were fixed before merge, including 2 medium (a correction allowed on an archived person; the Correct dialog's date limit). The one deferred item (Log contact on an archived person) was decided by BMad HQ and done in the same PR (`56bf291`).
+- **Went wrong:** the migration renumber and snapshot overwrites (Epic 6 A8, the snapshot-chain guard, is still not done). The PR merged with no Safari check recorded.
+- **Status:** 5.5 stays **built**; its Safari check is still owed (see [docs/checklists/safari-iphone-checks.md](../../../../docs/checklists/safari-iphone-checks.md)). The epic closes when it is recorded.
+- **Action:** the snapshot-chain guard goes to the cleanup batch session (see the [Epic 7 retrospective](../epic-ux-overhaul/epic-ux-overhaul-retrospective.md), A2). The verdict above is unchanged.

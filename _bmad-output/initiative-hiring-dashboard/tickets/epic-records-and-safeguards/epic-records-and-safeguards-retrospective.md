@@ -218,3 +218,12 @@ Headless run. Every choice below was made without the user:
 - BMad HQ's mid-run constraint was applied: no new UI features, and UI items left to the UX review.
 - All action items (A1 to A9) and decision records (1 to 5) are proposals.
 - This document is the run's only write. No ticket, plan, story or epic file was edited.
+
+## Addendum, 2026-12-16: stories 6.10 and 6.11, and the un-archive fix (headless, for BMad HQ)
+
+- **6.11 merged.** The retro above records PR #84 as open. It merged as `de0b3e7` at 16:16:27Z, 81 seconds before this retro's own PR (#85), straight after 6.7 (#83) and with no conflict commit on main. Its migration became `0027_archive` after two renumbers; the 6.11 plan still says 0026 in two places. It was built on top of 6.7's branch, so it had to re-merge and renumber each time 6.7 changed.
+- **6.10** is unchanged since the retro: merged in #60, e2e fix in #67, status **built**.
+- **Un-archive on a new application (Q4)** shipped in PR #89 (`3beab48`): a new application from an archived person's email un-archives them and writes an `unarchived` history entry (E06-REQ-38). PR #89 also did A1, A6 and A9.
+- **Action items since the retro:** done: A1, A3, A6, A9, and A2(b) mostly. Partly: A7 (E06-REQ-15a is not renumbered; 6.10's stale `deferred:` header remains). Not done: A2(a) Playwright in CI, A2(c) duplicate-name guard, A4(d) flaky `candidates.test.ts`, A5 Safari checks, A8 snapshot-chain guard. The open code items go to the cleanup batch session (see the [Epic 7 retrospective](../epic-ux-overhaul/epic-ux-overhaul-retrospective.md), A2).
+- **Status:** 6.7, 6.10 and 6.11 stay **built**. Their Safari checks, and the check for the un-archive fix, are still owed (see [docs/checklists/safari-iphone-checks.md](../../../../docs/checklists/safari-iphone-checks.md)). The 6.7 purge-run check can only be done on or after 2027-02-01 (Q1). The 6.10 check needs a message stuck on "Sending" for 23 hours, which the hiring manager cannot create alone.
+- **Process lesson:** a retro opened in parallel with the PRs it reviews can record them in the wrong state. Check PR states at the time of writing, as this addendum does. The verdict above is unchanged.

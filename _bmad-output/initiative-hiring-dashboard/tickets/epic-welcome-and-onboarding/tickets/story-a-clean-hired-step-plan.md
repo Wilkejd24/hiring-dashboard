@@ -3,7 +3,7 @@ title: 'A clean Hired step (8.1)'
 type: feature
 ticket: story-a-clean-hired-step
 created: '2026-12-15'
-status: in-progress
+status: built
 baseline_revision: '3a0401f'
 route: full
 route_source: auto

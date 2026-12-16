@@ -227,3 +227,4 @@ Epic 8 starts when Epic 7 is finished. Stories 1, 2 and 3 run in parallel, one b
 - Decision: 2026-12-15 (BMad HQ): no UX pass. The builders follow `DESIGN.md` and the Epic 7 patterns.
 - Decision: 2026-12-15: Winston's [arch-epic](arch-epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding.md) (AD-E8-1 to AD-E8-8) governs the tables, the details storage, the reminder job and the applicant-link reuse. Every story's `context` includes it.
 - Parked: offboarding (same checklist, counted from the last day); a later epic if asked.
+- Checks owed (2026-12-16): all 7 stories (8.1 to 8.7) are merged and marked built. Every one still owes its dated Safari and iPhone check, and the Done-when walk-through is owed too (see the [Safari and iPhone checklist](../../../../docs/checklists/safari-iphone-checks.md)). The hiring manager skipped these for now; each story is marked done once its check is recorded.
