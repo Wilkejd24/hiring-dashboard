@@ -165,6 +165,15 @@ export const application = pgTable(
     /** Story 9.1 (E09-REQ-02): when and by which staff user the profile was first opened; null until then. Set once. */
     firstOpenedAt: utc("first_opened_at"),
     firstOpenedBy: uuid("first_opened_by").references(() => user.id),
+    /**
+     * Story 15.1: the mailing address the applicant gave on the application form (US; all null for a candidate
+     * staff added or imported). Applicant data: purged with the application; never in history, audit, logs or search.
+     */
+    addressLine1: text("address_line1"),
+    addressLine2: text("address_line2"),
+    addressCity: text("address_city"),
+    addressState: text("address_state"),
+    addressPostalCode: text("address_postal_code"),
     createdBy: uuid("created_by").references(() => user.id),
     createdAt: utc("created_at").notNull().defaultNow(),
     updatedAt: utc("updated_at").notNull().defaultNow(),

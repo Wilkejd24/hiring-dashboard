@@ -182,7 +182,7 @@ function formChanged(fields: Record<string, string>, request: IntakeRequest): bo
   return Object.keys(fields).some((k) => k.startsWith("q_") && !Object.hasOwn(posted, k));
 }
 
-/** Name, email and phone, the role's form questions, the assessments, then each file (E04-REQ-05, 06, 24, 25, 34). All field messages at once. */
+/** Name, email, phone and mailing address, the role's form questions, the assessments, then each file (E04-REQ-05, 06, 24, 25, 34). All field messages at once. */
 async function validate(
   request: IntakeRequest,
   job: PublicRoleDetail,
@@ -192,6 +192,11 @@ async function validate(
     name: request.fields[INTAKE_FIELDS.name] ?? "",
     email: request.fields[INTAKE_FIELDS.email] ?? "",
     phone: request.fields[INTAKE_FIELDS.phone],
+    addressLine1: request.fields[INTAKE_FIELDS.addressLine1],
+    addressLine2: request.fields[INTAKE_FIELDS.addressLine2],
+    addressCity: request.fields[INTAKE_FIELDS.addressCity],
+    addressState: request.fields[INTAKE_FIELDS.addressState],
+    addressPostalCode: request.fields[INTAKE_FIELDS.addressPostalCode],
     source: request.fields[INTAKE_FIELDS.source],
   });
   if (!parsed.success) {

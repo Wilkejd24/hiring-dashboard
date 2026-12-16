@@ -319,6 +319,17 @@ export async function submitApplicationTx(
     { origin: "applied", actorUserId: null, allowSamePerson: true },
   );
   if (!added) return null;
+  // Story 15.1: the mailing address as given on this application (applicant data, purged with it).
+  await tx
+    .update(schema.application)
+    .set({
+      addressLine1: input.addressLine1,
+      addressLine2: input.addressLine2,
+      addressCity: input.addressCity,
+      addressState: input.addressState,
+      addressPostalCode: input.addressPostalCode,
+    })
+    .where(eq(schema.application.id, added.applicationId));
   const documentIds: string[] = [];
   for (const file of files) {
     const attached = await attachDocumentTx(tx, { ...file, applicationId: added.applicationId, actorUserId: null });

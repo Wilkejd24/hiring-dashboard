@@ -1,3 +1,4 @@
+import { fillContact } from "./apply-contact";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
@@ -161,22 +162,18 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   const phone = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
   const applicant = await phone.newPage();
   await applicant.goto(`/jobs/${roleId}`);
-  // E04-REQ-04 (INV-4): the role's steps, in order, before Submit.
-  const steps = applicant.getByTestId("role-step");
-  await expect(steps).toHaveCount(3);
-  await expect(steps.nth(0)).toContainText("About you");
-  await expect(steps.nth(0)).toContainText("A few questions before we talk.");
-  await expect(steps.nth(1)).toContainText("Intro video");
-  // E07-REQ-110: the steps sit behind "See all steps", still on the page before Submit.
-  await applicant.getByText("See all steps").click();
+  // Story 15.1 (hiring manager, 2026-12-16): no steps information on the posting or the application page.
+  await expect(applicant.getByTestId("role-step")).toHaveCount(0);
+  await expect(applicant.getByText("See all steps")).toHaveCount(0);
+  await applicant.getByRole("link", { name: "Apply for this job" }).first().click();
+  await expect(applicant).toHaveURL(new RegExp(`/jobs/${roleId}/apply$`));
+  await expect(applicant.getByTestId("role-step")).toHaveCount(0);
   const submit = applicant.getByRole("button", { name: "Submit application" });
-  expect((await applicant.getByTestId("role-steps").boundingBox())!.y).toBeLessThan((await submit.boundingBox())!.y);
   await expectPhoneFriendly(applicant);
 
   await mkdir(FIXTURES, { recursive: true });
   await writeFile(`${FIXTURES}/${RESUME_NAME}`, Buffer.from("%PDF-1.4\n% resume\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n"));
-  await applicant.getByLabel("Full name").fill(APPLICANT.name);
-  await applicant.getByLabel("Email address").fill(APPLICANT.email);
+  await fillContact(applicant, APPLICANT.name, APPLICANT.email);
   await applicant.getByLabel("Resume").setInputFiles(`${FIXTURES}/${RESUME_NAME}`);
   // E04-REQ-25, 34: the five optional assessments; Enneagram 4 wing 5, the rest left blank.
   const formAssessments = applicant.getByTestId("apply-assessments");

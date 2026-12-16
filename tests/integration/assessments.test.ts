@@ -1,7 +1,8 @@
+import { APPLY_CONTACT } from "./apply-contact";
 import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { POST as applyRoute } from "@/app/(apply)/jobs/[roleId]/apply/route";
+import { POST as applyRoute } from "@/app/(apply)/jobs/[roleId]/apply/send/route";
 import { POST as stepRoute } from "@/app/(apply)/my/steps/[stepId]/route";
 import { getApplicantPage } from "@/src/access/applicant";
 import { recordAssessment } from "@/src/access/assessments";
@@ -105,12 +106,12 @@ async function multipart(form: FormData) {
 
 async function apply(roleId: string, extra: Record<string, string> = {}, files: Record<string, File> = {}, who = SAM) {
   const form = new FormData();
-  for (const [k, v] of Object.entries({ name: who.name, email: who.email, ...extra })) form.set(k, v);
+  for (const [k, v] of Object.entries({ ...APPLY_CONTACT, name: who.name, email: who.email, ...extra })) form.set(k, v);
   form.set("resume", fileOf(PDF, "resume.pdf"));
   for (const [k, f] of Object.entries(files)) form.set(k, f);
   const { type, body } = await multipart(form);
   const response = await applyRoute(
-    new Request(`${TEST_BASE_URL}/jobs/${roleId}/apply`, {
+    new Request(`${TEST_BASE_URL}/jobs/${roleId}/apply/send`, {
       method: "POST",
       headers: { host: "localhost:3000", origin: TEST_BASE_URL, "content-type": type, "content-length": String(body.byteLength), "cf-connecting-ip": "203.0.113.9" },
       body,
@@ -604,7 +605,7 @@ describe("story 4.4: intro video and assessments", () => {
   it("review: the apply form's 413 says the files add up to more than 30 MB; too many assessment fields is a 400", async () => {
     const { role } = await listedRole();
     const response = await applyRoute(
-      new Request(`${TEST_BASE_URL}/jobs/${role.id}/apply`, {
+      new Request(`${TEST_BASE_URL}/jobs/${role.id}/apply/send`, {
         method: "POST",
         headers: { host: "localhost:3000", origin: TEST_BASE_URL, "content-type": "multipart/form-data; boundary=x", "content-length": String(31_457_281) },
         body: "--x--",

@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { US_STATE_CODES } from "@/src/core/us-states";
 
 /**
  * The public application form's fields (E04-REQ-05, D4): one schema for the
@@ -10,6 +11,12 @@ export const INTAKE_FIELDS = {
   name: "name",
   email: "email",
   phone: "phone",
+  /** Story 15.1: the mailing address (US), all required but the second line. */
+  addressLine1: "addressLine1",
+  addressLine2: "addressLine2",
+  addressCity: "addressCity",
+  addressState: "addressState",
+  addressPostalCode: "addressPostalCode",
   resume: "resume",
   coverLetter: "coverLetter",
   /** E13-REQ-03: where the applicant came from (a hidden field). Never `website`: that is the honeypot. */
@@ -43,6 +50,12 @@ const optionalText = (max: number, message: string) =>
     z.string().max(max, { error: message }).nullable(),
   );
 
+const requiredText = (max: number, empty: string, tooLong: string) =>
+  z.preprocess(
+    (v) => (typeof v === "string" ? v.trim() : ""),
+    z.string().min(1, { error: empty }).max(max, { error: tooLong }),
+  );
+
 export const intakeFormSchema = z.object({
   name: z
     .string({ error: "Enter your name." })
@@ -53,7 +66,26 @@ export const intakeFormSchema = z.object({
     (v) => (typeof v === "string" ? v.trim().toLowerCase() : v),
     z.email({ error: "Enter a valid email address." }).max(254, { error: "Enter a valid email address." }),
   ),
-  phone: optionalText(40, "Keep the phone number under 40 characters."),
+  /** Story 15.1: required on the public form; at least 10 digits (a US number with its area code). */
+  phone: z.preprocess(
+    (v) => (typeof v === "string" ? v.trim() : ""),
+    z
+      .string()
+      .min(1, { error: "Enter your phone number." })
+      .max(40, { error: "Keep the phone number under 40 characters." })
+      .refine((v) => v.replace(/\D/g, "").length >= 10, { error: "Enter your phone number with its area code." }),
+  ),
+  addressLine1: requiredText(120, "Enter your street address.", "Keep the street address under 120 characters."),
+  addressLine2: optionalText(120, "Keep this line under 120 characters."),
+  addressCity: requiredText(80, "Enter your city.", "Keep the city under 80 characters."),
+  addressState: z.preprocess(
+    (v) => (typeof v === "string" ? v.trim().toUpperCase() : ""),
+    z.string().refine((v) => US_STATE_CODES.has(v), { error: "Choose your state." }),
+  ),
+  addressPostalCode: z.preprocess(
+    (v) => (typeof v === "string" ? v.trim() : ""),
+    z.string().regex(/^\d{5}(-\d{4})?$/, { error: "Enter a 5-digit ZIP code." }),
+  ),
   /** E13-REQ-05: never refuses; `sourceLabel` cleans it, and anything that is not text is dropped. */
   source: z.preprocess((v) => (typeof v === "string" ? v : undefined), z.string().optional()),
 });

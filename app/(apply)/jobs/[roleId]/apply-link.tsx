@@ -1,29 +1,39 @@
 "use client";
 
-import type { MouseEvent } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 /** The form's first control a person can type into. */
 export function firstField(target: HTMLElement): HTMLElement | null {
   return target.querySelector<HTMLElement>("input:not([type=hidden]):not([tabindex='-1']), textarea, select");
 }
 
+/** The apply page's address, keeping the posting's query (a `?source=` tag) so it still counts there. */
+export function applyHref(roleId: string, search: string): string {
+  return `/jobs/${roleId}/apply${search}`;
+}
+
 /**
- * E11-REQ-09: "Apply for this job". A plain link to the form, so it works with
- * no JavaScript. With JavaScript it scrolls (instantly under reduced motion)
- * and puts the cursor in the form's first field.
+ * E11-REQ-09, story 15.1: "Apply for this job" goes to the application's own
+ * page. An old link to the form on this page (`#apply-form`) is sent there too.
  */
-export function ApplyLink({ targetId, className, id }: { targetId: string; className: string; id?: string }) {
-  function jump(event: MouseEvent<HTMLAnchorElement>) {
-    const target = document.getElementById(targetId);
-    if (!target) return;
-    event.preventDefault();
-    target.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
-    window.history.replaceState(null, "", `#${targetId}`);
-    firstField(target)?.focus({ preventScroll: true });
-  }
+export function ApplyLink({ roleId, className, id }: { roleId: string; className: string; id?: string }) {
+  const router = useRouter();
+  const [search, setSearch] = useState("");
+  useEffect(() => {
+    const query = window.location.search;
+    if (window.location.hash === "#apply-form") {
+      router.replace(applyHref(roleId, query));
+      return;
+    }
+    // Read after mount: the server renders the plain link, which works with no JavaScript.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSearch(query);
+  }, [roleId, router]);
   return (
-    <a id={id} href={`#${targetId}`} onClick={jump} className={className}>
+    <Link id={id} href={applyHref(roleId, search)} className={className}>
       Apply for this job
-    </a>
+    </Link>
   );
 }

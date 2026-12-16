@@ -17,6 +17,11 @@ const TEXT_FIELDS = [
   INTAKE_FIELDS.name,
   INTAKE_FIELDS.email,
   INTAKE_FIELDS.phone,
+  INTAKE_FIELDS.addressLine1,
+  INTAKE_FIELDS.addressLine2,
+  INTAKE_FIELDS.addressCity,
+  INTAKE_FIELDS.addressState,
+  INTAKE_FIELDS.addressPostalCode,
   INTAKE_FIELDS.source,
   INTAKE_FIELDS.honeypot,
   INTAKE_FIELDS.startedAt,
@@ -66,7 +71,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ rol
   }
   // AD-E4-3 (story 4.4): at most 7 files: the resume, a cover letter and one result file per assessment.
   if ([...form.values()].filter((v) => v instanceof File).length > MAX_INTAKE_FILES) {
-    return fail(400, "too_many_files", "Send at most one resume, one cover letter and one file per assessment.");
+    return fail(400, "too_many_files", "Send at most one resume, one cover letter or CV and one file per assessment.");
   }
   const answers: Record<string, string> = {};
   const assessments: Record<string, string> = {};

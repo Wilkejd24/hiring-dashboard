@@ -87,6 +87,8 @@ export type ApplicationDetail = {
   id: string;
   role: { id: string; title: string; status: RoleStatus };
   person: { id: string; name: string; email: string | null; phone: string | null };
+  /** Story 15.1: the mailing address given on the application form, as display lines; null when none was given. */
+  address: string[] | null;
   source: string | null;
   origin: ApplicationOrigin;
   outcome: ApplicationOutcome | null;
@@ -496,6 +498,19 @@ export async function markFirstOpenedTx(tx: Tx, applicationId: string, userId: s
   return rows.length > 0;
 }
 
+/** Story 15.1: a stored mailing address as display lines ("City, ST 12345" last), or null when there is none. */
+export function addressLines(a: {
+  addressLine1: string | null;
+  addressLine2: string | null;
+  addressCity: string | null;
+  addressState: string | null;
+  addressPostalCode: string | null;
+}): string[] | null {
+  if (!a.addressLine1 && !a.addressCity && !a.addressPostalCode) return null;
+  const place = [a.addressCity, [a.addressState, a.addressPostalCode].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  return [a.addressLine1, a.addressLine2, place].filter((line): line is string => Boolean(line));
+}
+
 /** E02-UX-31..37: one application with its applicant, role, stage and the person's other applications. */
 export async function getApplicationTx(tx: Tx, applicationId: string, roleId?: string): Promise<ApplicationDetail | null> {
   if (!applicationIdSchema.safeParse(applicationId).success) return null;
@@ -519,6 +534,11 @@ export async function getApplicationTx(tx: Tx, applicationId: string, roleId?: s
       decidedAt: schema.application.decidedAt,
       rating: schema.application.rating,
       createdAt: schema.application.createdAt,
+      addressLine1: schema.application.addressLine1,
+      addressLine2: schema.application.addressLine2,
+      addressCity: schema.application.addressCity,
+      addressState: schema.application.addressState,
+      addressPostalCode: schema.application.addressPostalCode,
     })
     .from(schema.application)
     .innerJoin(schema.role, eq(schema.role.id, schema.application.roleId))
@@ -554,6 +574,7 @@ export async function getApplicationTx(tx: Tx, applicationId: string, roleId?: s
     id: app.id,
     role: { id: app.roleId, title: app.roleTitle, status: app.roleStatus },
     person: { id: app.personId, name: app.name, email: app.email, phone: app.phone },
+    address: addressLines(app),
     source: app.source,
     origin: app.origin,
     outcome: app.outcome,

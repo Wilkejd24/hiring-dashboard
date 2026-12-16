@@ -1,3 +1,4 @@
+import { fillContact } from "./apply-contact";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
@@ -105,7 +106,7 @@ test("assessment cards: pickers, Added summaries, axe at 1280 and 390, and the s
       };
     });
     const page = await context.newPage();
-    await page.goto(`/jobs/${roleId}`);
+    await page.goto(`/jobs/${roleId}/apply`);
     const section = page.getByTestId("apply-assessments");
     await expect(section.getByTestId("assessment-name")).toHaveText(["Enneagram", "DISC", "Working Genius", "CliftonStrengths", "Other"]);
     await expect(section.getByTestId("assessment-summary").first()).toHaveText("Nine personality types, often with a wing.");
@@ -168,8 +169,7 @@ test("assessment cards: pickers, Added summaries, axe at 1280 and 390, and the s
 
     if (size === "phone") {
       // A real submission stores the same shapes as before.
-      await page.getByLabel("Full name").fill("Rowan Sample");
-      await page.getByLabel("Email address").fill(APPLICANT_EMAIL);
+      await fillContact(page, "Rowan Sample", APPLICANT_EMAIL);
       await page.getByLabel("Resume").setInputFiles(`${FIXTURES}/assess-ui-resume.pdf`);
       await page.getByRole("button", { name: "Submit application" }).click();
       await expect(page.getByTestId("apply-thanks")).toBeVisible();
@@ -186,8 +186,7 @@ test("assessment cards: pickers, Added summaries, axe at 1280 and 390, and the s
       // A refused submit: a gap in the themes is the server's call, and its card shows the message, open.
       await mkdir(FIXTURES, { recursive: true });
       await writeFile(`${FIXTURES}/assess-ui-resume.pdf`, Buffer.from("%PDF-1.4\n% resume\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n"));
-      await page.getByLabel("Full name").fill("Gap Sample");
-      await page.getByLabel("Email address").fill("assess.ui.gap@example.org");
+      await fillContact(page, "Gap Sample", "assess.ui.gap@example.org");
       // A file this device can't read: a message next to it, nothing sent, what was typed is kept.
       await writeFile(`${FIXTURES}/placeholder.pdf`, Buffer.from("%PDF-1.4\n%%EOF\n"));
       await page.getByLabel("Resume").setInputFiles(`${FIXTURES}/placeholder.pdf`);

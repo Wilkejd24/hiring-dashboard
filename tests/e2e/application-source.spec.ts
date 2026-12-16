@@ -1,3 +1,4 @@
+import { fillContact, openApplication } from "./apply-contact";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
@@ -86,8 +87,8 @@ test("application source: tagged links, referrer fallback, staff see and edit th
       await page.getByRole("link", { name: /Source Worship Leader/ }).first().click();
       await expect(page).toHaveURL(new RegExp(`/jobs/${roleId}`));
     }
-    await page.getByLabel("Full name").fill("Source Person");
-    await page.getByLabel("Email address").fill(email);
+    await openApplication(page);
+    await fillContact(page, "Source Person", email);
     await page.getByLabel("Resume").setInputFiles(`${FIXTURES}/${RESUME}`);
     await page.getByRole("button", { name: "Submit application" }).click();
     await expect(page.getByTestId("apply-thanks")).toBeVisible();

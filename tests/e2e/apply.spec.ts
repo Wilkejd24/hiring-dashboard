@@ -1,3 +1,4 @@
+import { fillContact } from "./apply-contact";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
@@ -135,38 +136,47 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   await expect(applicant.getByTestId("job-description")).toContainText("Part time, 20 hours a week.");
   await expectPhoneFriendly(applicant);
 
-  // E07-REQ-108..110: a short How it works, a fixed Apply button that jumps to the form, the full process one tap away.
-  await expect(applicant.getByTestId("how-it-works")).toContainText("You apply → We review");
+  // Story 15.1: the posting has no steps information; Apply opens the application on its own page.
+  await expect(applicant.getByTestId("how-it-works")).toHaveCount(0);
+  await expect(applicant.getByTestId("hiring-process")).toHaveCount(0);
+  await expect(applicant.getByTestId("apply-form")).toHaveCount(0);
   const sticky = applicant.getByTestId("sticky-apply");
-  await applicant.setViewportSize({ width: 360, height: 360 }); // short, so the form starts below the fold
-  // E11-REQ-09: the bar shows only once the in-page "Apply for this job" link has scrolled out of view.
+  await applicant.setViewportSize({ width: 360, height: 360 });
+  // E11-REQ-09: the bar shows only once the "Apply for this job" link under the title has scrolled out of view.
   await applicant.evaluate(() => window.scrollTo(0, document.getElementById("apply-top")!.getBoundingClientRect().bottom + window.scrollY + 8));
   await expect(sticky).toBeVisible();
-  const allSteps = applicant.getByTestId("all-steps");
-  await expect(allSteps.getByText("Personnel committee")).toBeHidden();
-  await applicant.getByText("See all steps").click();
-  await expect(allSteps.getByText("Personnel committee")).toBeVisible();
   await sticky.getByRole("link", { name: "Apply for this job" }).click();
-  await expect(applicant.getByLabel("Name", { exact: false }).first()).toBeFocused();
-  await expect(applicant.getByTestId("apply-form")).toBeInViewport();
-  await expect(sticky).toBeHidden();
+  await expect(applicant).toHaveURL(new RegExp(`/jobs/${listedId}/apply$`));
+  await expect(applicant.getByRole("heading", { name: "Apply Worship Leader", level: 1 })).toBeVisible();
+  await expect(applicant.getByRole("link", { name: "Back to the job" })).toHaveAttribute("href", `/jobs/${listedId}`);
   await applicant.setViewportSize({ width: 360, height: 740 });
-
-  // E04-REQ-04, 07: the process and the privacy notice come before Submit.
+  // The sections in order, then the privacy notice before Submit; the sticky Submit bar on a phone.
+  await expect(applicant.getByTestId("apply-form").locator("section h2, section legend").first()).toHaveText("Contact details");
   const submit = applicant.getByRole("button", { name: "Submit application" });
   const top = async (locator: ReturnType<Page["getByTestId"]>) => (await locator.boundingBox())!.y;
-  const submitTop = (await submit.boundingBox())!.y;
-  expect(await top(applicant.getByTestId("hiring-process"))).toBeLessThan(submitTop);
-  expect(await top(applicant.getByTestId("privacy-notice"))).toBeLessThan(submitTop);
-  await expect(applicant.getByTestId("hiring-process")).toContainText("Personnel committee");
+  expect(await top(applicant.getByTestId("apply-contact"))).toBeLessThan(await top(applicant.getByTestId("apply-files")));
+  expect(await top(applicant.getByTestId("apply-files"))).toBeLessThan(await top(applicant.getByTestId("apply-assessments")));
   await expect(applicant.getByTestId("privacy-notice")).toContainText("one year");
+  await expect(applicant.getByTestId("apply-submit-bar")).toBeInViewport();
+  await expect(applicant.getByTestId("apply-submit-bar")).toHaveCSS("position", "sticky");
+  const apply = await applicant.request.get(`/jobs/${listedId}/apply`);
+  expect(apply.headers()["x-robots-tag"]).toBe("noindex, nofollow");
+
+  // Story 15.1: phone and mailing address are required, checked in the browser's answer and on the server.
+  await submit.click();
+  await expect(applicant.getByTestId("error-summary")).toContainText("Enter your phone number.");
+  await expect(applicant.getByTestId("error-summary")).toContainText("Enter your street address.");
+  await expect(applicant.getByTestId("error-summary")).toContainText("Choose your state.");
+  await expect(applicant.getByLabel("Phone")).toHaveAttribute("aria-invalid", "true");
+  await expect(applicant.getByLabel("Phone")).toHaveAttribute("autocomplete", "tel");
+  await expect(applicant.getByLabel("Street address")).toHaveAttribute("autocomplete", "address-line1");
+  await expect(applicant.getByLabel("ZIP code")).toHaveAttribute("autocomplete", "postal-code");
 
   // E04-REQ-06: a resume of the wrong type is refused in the browser, naming the file.
   await mkdir(FIXTURES, { recursive: true });
   await writeFile(`${FIXTURES}/notes.txt`, "plain text");
   await writeFile(`${FIXTURES}/${RESUME_NAME}`, Buffer.from("%PDF-1.4\n% resume\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n"));
-  await applicant.getByLabel("Full name").fill(APPLICANT.name);
-  await applicant.getByLabel("Email address").fill(APPLICANT.email);
+  await fillContact(applicant, APPLICANT.name, APPLICANT.email);
   await applicant.getByLabel("Resume").setInputFiles(`${FIXTURES}/notes.txt`);
   await submit.click();
   await expect(applicant.locator("#resume-error")).toHaveText('"notes.txt" isn\'t a PDF or Word file.');
@@ -228,6 +238,9 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   await expect(hm.getByTestId("profile-stage")).toHaveText("Applied");
   await openTab(hm, "Application");
   await expect(hm.getByTestId("documents-card")).toContainText(RESUME_NAME);
+  // Story 15.1: the mailing address from the form, on the Application tab's Details card.
+  await expect(hm.getByTestId("details-address")).toContainText("100 Example Street");
+  await expect(hm.getByTestId("details-address")).toContainText("Springfield, IL 62701");
   await openTab(hm, "Activity");
   await expect(hm.getByTestId("activity")).toContainText(`Theodora applied`);
   await openTab(hm, "Application");

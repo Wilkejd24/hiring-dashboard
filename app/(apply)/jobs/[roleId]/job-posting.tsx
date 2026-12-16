@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { JobMarkdown } from "@/app/ui/markdown";
-import { turnstileSiteKey, TURNSTILE_ACTION } from "@/src/access/public";
+import { TURNSTILE_ACTION } from "@/src/access/public";
 import type { PublicRoleDetail } from "@/src/hiring/intake";
-import { employmentTypeLabel, formatApplyBy, formatDate, formatPay, HIRING_PROCESS } from "@/src/hiring/model";
+import { employmentTypeLabel, formatApplyBy, formatDate, formatPay } from "@/src/hiring/model";
 import { ChevronLeft, Clock, MapPin } from "@/app/ui/icons";
 import { button } from "@/app/ui/styles";
 import { ApplyForm } from "./apply-form";
@@ -11,8 +11,10 @@ import { ShareJob } from "./share-job";
 import { StickyApply } from "./sticky-apply";
 
 /**
- * E12-REQ-06: the listed job's page body, shared by `/jobs/<id>` and the staff
- * preview. With `preview`, the apply form is inert: no Turnstile, no request.
+ * E12-REQ-06, story 15.1: the listed job's posting, shared by `/jobs/<id>` and
+ * the staff preview. The form is on its own page (`/jobs/<id>/apply`); Apply
+ * goes there. The steps information is no longer shown to applicants. With
+ * `preview`, the form is shown below, inert: no Turnstile, no request.
  */
 export function JobPosting({ job, preview = false }: { job: PublicRoleDetail; preview?: boolean }) {
   const type = employmentTypeLabel(job.employmentType);
@@ -49,7 +51,7 @@ export function JobPosting({ job, preview = false }: { job: PublicRoleDetail; pr
           </p>
         ) : null}
         <div className="mt-2 min-[760px]:hidden">
-          <ApplyLink id="apply-top" targetId="apply-form" className={applyButton} />
+          <ApplyLink id="apply-top" roleId={job.id} className={applyButton} />
           {preview ? null : <ShareJob roleId={job.id} title={job.title} className="mt-2" />}
         </div>
       </div>
@@ -65,77 +67,22 @@ export function JobPosting({ job, preview = false }: { job: PublicRoleDetail; pr
             </div>
           </section>
 
-          <section className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card" data-testid="hiring-process" aria-labelledby="process-title">
-        <h2 id="process-title" className="text-xl">
-          How it works
-        </h2>
-        <p className="mt-2" data-testid="how-it-works">
-          {HIRING_PROCESS.map((step) => step.title).join(" → ")}. We email you right away to confirm we have your application.
-        </p>
-        <details className="group mt-3" data-testid="all-steps">
-          <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold underline underline-offset-4">
-            <span className="group-open:hidden">See all steps</span>
-            <span className="hidden group-open:inline">Hide steps</span>
-          </summary>
-          <h3 className="mt-3 text-lg">What happens next</h3>
-        <ol className="mt-3 flex list-none flex-col gap-3 p-0">
-          {HIRING_PROCESS.map((step, i) => (
-            <li key={step.title} className="grid grid-cols-[2rem_1fr] gap-2">
-              <span
-                aria-hidden="true"
-                className="flex size-7 items-center justify-center rounded-full bg-neutral-bg text-sm font-semibold tabular-nums text-text-muted"
-              >
-                {i + 1}
-              </span>
-              <span>
-                <b>{step.title}.</b> {step.detail}
-              </span>
-            </li>
-          ))}
-        </ol>
-        {job.steps.length > 0 ? (
-          <div className="mt-5" data-testid="role-steps">
-            <h3 className="text-lg">Steps for this role</h3>
-            <p className="mt-1">After you apply, we may ask you to complete these steps on your own application page, in this order:</p>
-            <ol className="mt-3 flex list-none flex-col gap-3 p-0">
-              {job.steps.map((step, i) => (
-                <li key={step.id} className="grid grid-cols-[2rem_1fr] gap-2" data-testid="role-step">
-                  <span
-                    aria-hidden="true"
-                    className="flex size-7 items-center justify-center rounded-full border border-border bg-surface text-sm font-semibold tabular-nums text-text-muted"
-                  >
-                    {i + 1}
-                  </span>
-                  <span className="min-w-0 break-words">
-                    <b>{step.title}</b>
-                    {step.instructions ? <span className="mt-0.5 block whitespace-pre-wrap text-[15px]">{step.instructions}</span> : null}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        ) : null}
-        </details>
-      </section>
-
-          <section id="apply-form" className={`scroll-mt-4 ${card}`} aria-labelledby="apply-title">
-            <h2 id="apply-title" className="text-xl">
-              Apply for this job
-            </h2>
-            <p className="mt-1 text-sm text-text-muted">Fields marked * are required.</p>
-            <ApplyForm
-              roleId={job.id}
-              roleTitle={job.title}
-              formQuestions={job.formQuestions}
-              siteKey={preview ? null : turnstileSiteKey()}
-              turnstileAction={TURNSTILE_ACTION}
-              inert={preview}
-            />
-          </section>
+          {preview ? (
+            // E12-REQ-06: staff see the application page's form too, switched off.
+            <section className={card} aria-labelledby="apply-title" data-testid="preview-apply">
+              <h2 id="apply-title" className="text-xl">
+                The application form
+              </h2>
+              <p className="mt-1 text-sm text-text-muted">Applicants see this on its own page after they choose Apply.</p>
+              <div className="mt-4">
+                <ApplyForm roleId={job.id} roleTitle={job.title} formQuestions={job.formQuestions} siteKey={null} turnstileAction={TURNSTILE_ACTION} inert />
+              </div>
+            </section>
+          ) : null}
         </div>
 
         <aside aria-label="Job summary" className={`${card} hidden min-[760px]:sticky min-[760px]:top-6 min-[760px]:block`} data-testid="job-summary">
-          <ApplyLink targetId="apply-form" className={applyButton} />
+          <ApplyLink roleId={job.id} className={applyButton} />
           {preview ? null : <ShareJob roleId={job.id} title={job.title} className="mt-2" />}
           {job.department || job.location || type || pay || applyBy ? (
             <dl className="mt-4 grid gap-3 text-sm">
@@ -173,7 +120,7 @@ export function JobPosting({ job, preview = false }: { job: PublicRoleDetail; pr
           ) : null}
         </aside>
       </div>
-      <StickyApply targetId="apply-form" topLinkId="apply-top" />
+      {preview ? null : <StickyApply roleId={job.id} topLinkId="apply-top" />}
     </article>
   );
 }

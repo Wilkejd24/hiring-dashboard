@@ -1,3 +1,4 @@
+import { APPLY_CONTACT } from "./apply-contact";
 import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
@@ -30,7 +31,7 @@ vi.mock("@/src/comms/messages", async (importOriginal) => {
 
 const SAM_EMAIL = "sam.quillfeather@example.org";
 
-const { POST: applyRoute } = await import("@/app/(apply)/jobs/[roleId]/apply/route");
+const { POST: applyRoute } = await import("@/app/(apply)/jobs/[roleId]/apply/send/route");
 const { acknowledgmentSubject, acknowledgmentText, ACKNOWLEDGMENT_DONE, ACKNOWLEDGMENT_LATER, ACKNOWLEDGMENT_READY } = await import("@/src/access/acknowledgment");
 const { getApplicantPage } = await import("@/src/access/applicant");
 const { getApplication } = await import("@/src/access/candidates");
@@ -61,12 +62,12 @@ const ENUMS = new Set<string>(["public", "system", "applicant", "acknowledgment"
 
 async function apply(roleId: string, ip = IP) {
   const form = new FormData();
-  for (const [k, v] of Object.entries({ name: SAM.name, email: SAM.email })) form.set(k, v);
+  for (const [k, v] of Object.entries({ ...APPLY_CONTACT, name: SAM.name, email: SAM.email })) form.set(k, v);
   form.set("resume", new File([PDF as Uint8Array<ArrayBuffer>], "resume.pdf"));
   const encoded = new Request("http://x/", { method: "POST", body: form });
   const body = new Uint8Array(await encoded.arrayBuffer());
   const response = await applyRoute(
-    new Request(`${TEST_BASE_URL}/jobs/${roleId}/apply`, {
+    new Request(`${TEST_BASE_URL}/jobs/${roleId}/apply/send`, {
       method: "POST",
       headers: {
         host: "localhost:3000",

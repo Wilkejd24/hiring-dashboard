@@ -1,7 +1,8 @@
+import { APPLY_CONTACT } from "./apply-contact";
 import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { POST as applyRoute } from "@/app/(apply)/jobs/[roleId]/apply/route";
+import { POST as applyRoute } from "@/app/(apply)/jobs/[roleId]/apply/send/route";
 import { POST as linkAgainRoute, GET as linkAgainGet } from "@/app/(apply)/my/link-again/route";
 import { GET as forgetRoute } from "@/app/(apply)/my/forget/route";
 import { GET as openRoute } from "@/app/(apply)/my/open/[token]/route";
@@ -42,12 +43,12 @@ const ENUMS = new Set<string>([...linkStates, ...linkAgainRefusals, "public", "s
 
 async function apply(roleId: string, fields: Record<string, string> = {}, ip = "203.0.113.7") {
   const form = new FormData();
-  for (const [k, v] of Object.entries({ name: SAM.name, email: SAM.email, ...fields })) form.set(k, v);
+  for (const [k, v] of Object.entries({ ...APPLY_CONTACT, name: SAM.name, email: SAM.email, ...fields })) form.set(k, v);
   form.set("resume", new File([PDF as Uint8Array<ArrayBuffer>], RESUME_NAME));
   const encoded = new Request("http://x/", { method: "POST", body: form });
   const body = new Uint8Array(await encoded.arrayBuffer());
   const response = await applyRoute(
-    new Request(`${TEST_BASE_URL}/jobs/${roleId}/apply`, {
+    new Request(`${TEST_BASE_URL}/jobs/${roleId}/apply/send`, {
       method: "POST",
       headers: {
         host: "localhost:3000",
