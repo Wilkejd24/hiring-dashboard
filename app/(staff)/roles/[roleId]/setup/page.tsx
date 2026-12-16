@@ -2,7 +2,9 @@ import { actorFromSession, isAccessRefused } from "@/src/access";
 import { listMessageTemplates } from "@/src/access/messages";
 import { getRole, ROLE_NOT_FOUND, type RolePage } from "@/src/access/roles";
 import Link from "next/link";
-import { isListed, roleStatusLabel } from "@/src/hiring/model";
+import { JobMarkdown } from "@/app/ui/markdown";
+import { churchDate } from "@/src/core/church-date";
+import { applyByPassed, employmentTypeLabel, formatDate, formatPay, isListed, roleStatusLabel } from "@/src/hiring/model";
 import { formQuestionsOf, stepsOf } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
@@ -14,7 +16,7 @@ import { OnlineApplicationsForm } from "./online-applications-form";
 import { RoleDetailsForm } from "./role-details-form";
 import { ReviewStep, type StepSummary } from "./review-step";
 import { SETUP_STEPS, stepFromParam } from "./setup-model";
-import { StepFrame, StepList } from "./setup-steps";
+import { PreviewListing, StepFrame, StepList } from "./setup-steps";
 import { StageEditor } from "./stage-editor";
 import { StepsEditor } from "./steps-editor";
 import { getRoleHold } from "@/src/access/records";
@@ -135,9 +137,12 @@ export default async function RoleSetupPage({
       <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-4 min-[1100px]:grid-cols-[16rem_minmax(0,1fr)] min-[1100px]:items-start">
         <StepList roleId={role.id} current={step} done={done} />
         <div className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card max-[759px]:p-4" data-testid="setup-step" data-step={step}>
-          <h4 className="mb-3 outline-none" tabIndex={-1}>
-            {current.name}
-          </h4>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <h4 className="outline-none" tabIndex={-1}>
+              {current.name}
+            </h4>
+            {step === 2 || step === 5 ? <PreviewListing roleId={role.id} /> : null}
+          </div>
           <StepFrame roleId={role.id} step={step} draft={draft} editable={editable}>
             {step === 1 ? (
               editable ? (
@@ -157,7 +162,7 @@ export default async function RoleSetupPage({
               <div className="flex flex-col gap-5">
                 <div data-testid="online-applications">
                   <p className="mb-3 text-sm" data-testid="listing-status">
-                    {isListed(role) ? (
+                    {isListed(role, churchDate(new Date())) ? (
                       <>
                         Listed on the{" "}
                         <Link href={`/jobs/${role.id}`} className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
@@ -165,6 +170,8 @@ export default async function RoleSetupPage({
                         </Link>
                         . New applications come in as Applied.
                       </>
+                    ) : applyByPassed(role, churchDate(new Date())) ? (
+                      "Not listed: the apply-by date has passed."
                     ) : role.takesApplications ? (
                       `Not listed: the role is ${roleStatusLabel(role.status)}. It is listed only while Open.`
                     ) : (
@@ -173,14 +180,36 @@ export default async function RoleSetupPage({
                   </p>
                   {editable ? (
                     <OnlineApplicationsForm
-                      role={{ id: role.id, publicDescription: role.publicDescription, takesApplications: role.takesApplications }}
+                      role={{
+                        id: role.id,
+                        publicDescription: role.publicDescription,
+                        takesApplications: role.takesApplications,
+                        department: role.department,
+                        location: role.location,
+                        employmentType: role.employmentType,
+                        applyBy: role.applyBy,
+                        payMin: role.payMin,
+                        payMax: role.payMax,
+                        payUnit: role.payUnit,
+                      }}
+                      suggestions={page.listingSuggestions}
                     />
                   ) : (
                     <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-base" data-testid="online-applications-readonly">
                       <dt className="eyebrow">Take applications online</dt>
                       <dd>{role.takesApplications ? "Yes" : "No"}</dd>
+                      <dt className="eyebrow">Department or ministry area</dt>
+                      <dd>{role.department ?? <span className="text-text-muted">Not set</span>}</dd>
+                      <dt className="eyebrow">Location</dt>
+                      <dd>{role.location ?? <span className="text-text-muted">Not set</span>}</dd>
+                      <dt className="eyebrow">Employment type</dt>
+                      <dd>{employmentTypeLabel(role.employmentType) ?? <span className="text-text-muted">Not set</span>}</dd>
+                      <dt className="eyebrow">Apply by</dt>
+                      <dd>{formatDate(role.applyBy) ?? <span className="text-text-muted">Not set</span>}</dd>
+                      <dt className="eyebrow">Pay</dt>
+                      <dd>{formatPay({ min: role.payMin, max: role.payMax, unit: role.payUnit }) ?? <span className="text-text-muted">Not set</span>}</dd>
                       <dt className="eyebrow">Public description</dt>
-                      <dd className="whitespace-pre-wrap break-words">{role.publicDescription ?? <span className="text-text-muted">None</span>}</dd>
+                      <dd className="min-w-0">{role.publicDescription ? <JobMarkdown source={role.publicDescription} /> : <span className="text-text-muted">None</span>}</dd>
                     </dl>
                   )}
                   <p className="mt-3 text-sm">

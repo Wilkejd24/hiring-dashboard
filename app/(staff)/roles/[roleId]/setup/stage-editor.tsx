@@ -6,6 +6,7 @@ import { flushSync } from "react-dom";
 import type { RoleStatus } from "@/src/hiring/model";
 import { stageInUseMessage } from "@/src/hiring/stage-removal";
 import { MAX_STAGES, moveStage, sameStages, type SetupDefinition, type Stage } from "@/src/hiring/setup-definition";
+import { RestoredNote, SaveProblemText, leavingOnPurpose, saveProblem, useKeptChanges, type SaveProblem } from "../../../kept-changes";
 import { saveStagesAction } from "../../actions";
 import { select as selectClass } from "@/app/ui/styles";
 import { ErrorBox, inputClass, primaryButton, secondaryButton, textButton } from "../../ui";
@@ -96,7 +97,7 @@ export function StageEditor({
   const [saved, setSaved] = useState<SetupDefinition>(definition);
   const [stages, setStages] = useState<Stage[]>(definition.stages);
   const [currentVersion, setCurrentVersion] = useState(version);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | SaveProblem | null>(null);
   const [removeError, setRemoveError] = useState<{ stageId: string; message: string } | null>(null);
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
@@ -112,6 +113,7 @@ export function StageEditor({
   useEffect(() => {
     if (!dirty) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (leavingOnPurpose()) return;
       e.preventDefault();
       e.returnValue = DISCARD;
     };
@@ -131,6 +133,24 @@ export function StageEditor({
     };
   }, [dirty]);
 
+  // Past Draft, held stage changes are kept on this device until saved (a failed save, a reload, an app update).
+  // A Draft saves each change at once, so there is nothing held to keep.
+  const kept = useKeptChanges<Stage[]>({
+    key: editable && !draft ? `role:${roleId}:stages` : null,
+    value: stages,
+    dirty,
+    restore: (draft) => {
+      const usable =
+        Array.isArray(draft) &&
+        draft.length > 0 &&
+        draft.length <= MAX_STAGES &&
+        draft.every((s) => s && typeof s.id === "string" && typeof s.name === "string" && (s.suggestedTemplateId === undefined || typeof s.suggestedTemplateId === "string"));
+      if (!usable || sameStages(saved, { ...saved, stages: draft })) return false;
+      setStages(draft);
+      return true;
+    },
+  });
+
   // A drag still running at unmount stops listening.
   useEffect(() => () => drag.current?.stop(), []);
 
@@ -142,10 +162,10 @@ export function StageEditor({
         let result: Awaited<ReturnType<typeof saveStagesAction>>;
         try {
           result = await saveStagesAction(roleId, { ...saved, stages: next });
-        } catch {
+        } catch (failure) {
           // E02-UX-99: never show a failed save as saved. Draft reverts to the
-          // saved list; past Draft the edits stay unsaved with the banner.
-          setError("Couldn't save. Check your connection and try again.");
+          // saved list; past Draft the edits stay unsaved with the banner (and kept on this device).
+          setError(saveProblem(failure));
           if (draft) setStages(saved.stages);
           resolve(false);
           return;
@@ -290,6 +310,15 @@ export function StageEditor({
 
   return (
     <div data-testid="stage-editor">
+      {kept.restored ? (
+        <RestoredNote
+          onDiscard={() => {
+            kept.discard();
+            setStages(saved.stages);
+            setError(null);
+          }}
+        />
+      ) : null}
       <div className="flex flex-wrap items-center justify-end gap-2">
         <span className="rounded-full bg-neutral-bg px-2 py-0.5 text-xs font-semibold text-neutral-text" data-testid="setup-version">
           Setup version {currentVersion}
@@ -406,7 +435,7 @@ export function StageEditor({
 
       {error ? (
         <div className="mt-3">
-          <ErrorBox>{withArchivedLink(error, roleId)}</ErrorBox>
+          <ErrorBox>{typeof error === "string" ? withArchivedLink(error, roleId) : <SaveProblemText problem={error} />}</ErrorBox>
         </div>
       ) : null}
 
@@ -429,6 +458,7 @@ export function StageEditor({
               className={textButton}
               disabled={pending}
               onClick={() => {
+                kept.discard();
                 setStages(saved.stages);
                 setError(null);
                 setRemoveError(null);

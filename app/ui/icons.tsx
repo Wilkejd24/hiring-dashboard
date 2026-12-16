@@ -5,24 +5,32 @@
  */
 import {
   ArrowRight as LucideArrowRight,
+  Bold as LucideBold,
   BriefcaseBusiness as LucideBriefcaseBusiness,
   Calendar as LucideCalendar,
   Check as LucideCheck,
   ChevronDown as LucideChevronDown,
   ChevronLeft as LucideChevronLeft,
   ChevronRight as LucideChevronRight,
+  Clock as LucideClock,
   Columns3 as LucideColumns3,
   Download as LucideDownload,
   Ellipsis as LucideEllipsis,
+  ExternalLink as LucideExternalLink,
+  Heading as LucideHeading,
   Inbox as LucideInbox,
   Link as LucideLink,
+  List as LucideList,
   ListFilter as LucideListFilter,
+  ListOrdered as LucideListOrdered,
   Mail as LucideMail,
+  MapPin as LucideMapPin,
   NotebookPen as LucideNotebookPen,
   Phone as LucidePhone,
   Plus as LucidePlus,
   Search as LucideSearch,
   Settings as LucideSettings,
+  Share2 as LucideShare2,
   Star as LucideStar,
   TriangleAlert as LucideTriangleAlert,
   type LucideProps,
@@ -40,23 +48,31 @@ function make(Icon: React.ComponentType<LucideProps>, name: string) {
 }
 
 export const ArrowRight = make(LucideArrowRight, "ArrowRight");
+export const Bold = make(LucideBold, "Bold");
 export const BriefcaseBusiness = make(LucideBriefcaseBusiness, "BriefcaseBusiness");
 export const Calendar = make(LucideCalendar, "Calendar");
 export const Check = make(LucideCheck, "Check");
 export const ChevronDown = make(LucideChevronDown, "ChevronDown");
 export const ChevronLeft = make(LucideChevronLeft, "ChevronLeft");
 export const ChevronRight = make(LucideChevronRight, "ChevronRight");
+export const Clock = make(LucideClock, "Clock");
 export const Columns3 = make(LucideColumns3, "Columns3");
 export const Download = make(LucideDownload, "Download");
 export const Ellipsis = make(LucideEllipsis, "Ellipsis");
+export const ExternalLink = make(LucideExternalLink, "ExternalLink");
+export const Heading = make(LucideHeading, "Heading");
 export const Inbox = make(LucideInbox, "Inbox");
 export const Link = make(LucideLink, "Link");
+export const List = make(LucideList, "List");
 export const ListFilter = make(LucideListFilter, "ListFilter");
+export const ListOrdered = make(LucideListOrdered, "ListOrdered");
 export const Mail = make(LucideMail, "Mail");
+export const MapPin = make(LucideMapPin, "MapPin");
 export const NotebookPen = make(LucideNotebookPen, "NotebookPen");
 export const Phone = make(LucidePhone, "Phone");
 export const Plus = make(LucidePlus, "Plus");
 export const Search = make(LucideSearch, "Search");
 export const Settings = make(LucideSettings, "Settings");
+export const Share2 = make(LucideShare2, "Share2");
 export const Star = make(LucideStar, "Star");
 export const TriangleAlert = make(LucideTriangleAlert, "TriangleAlert");

@@ -398,7 +398,9 @@ describe("story 4.2: the applicant's own page", () => {
     for (const source of ["/my", "/my/:path*"]) {
       expect(rules.find((r) => r.source === source)?.headers).toContainEqual({ key: "Cache-Control", value: "private, no-store" });
     }
-    expect(rules.find((r) => r.source === "/:path*")?.headers).toContainEqual({ key: "X-Robots-Tag", value: "noindex, nofollow" });
+    // E12-REQ-10: noindex is its own rule now; it covers /my (the job pages are the only exception).
+    const noindex = rules.filter((r) => r.headers.some((h) => h.key === "X-Robots-Tag" && h.value === "noindex, nofollow"));
+    expect(noindex.some((r) => r.source.startsWith("/:path((?!") && new RegExp(`^/${r.source.slice("/:path(".length, -1)}$`).test("/my"))).toBe(true);
   });
 
   it("E04-REQ-10: a repeat application answers the same and gets the acknowledgment again with a fresh link (story 4.5) that opens the page", async () => {

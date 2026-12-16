@@ -96,3 +96,30 @@ description = "Staff open the public careers page and any posting from inside th
 covers = ["CAP-1", "CAP-5"]
 okrs = []
 after = [{ epic = 10, needs = "the restyled public pages and staff shell" }]
+
+[[epic]]
+id = 12
+slug = "epic-job-postings"
+title = "Job postings"
+description = "Staff format job descriptions with Markdown, preview the whole listing from the job builder, and shared posting links show a branded card, while search engines stay out."
+covers = ["CAP-1", "CAP-5"]
+okrs = []
+after = [{ epic = 11, needs = "the careers page, job page and listing fields" }]
+
+[[epic]]
+id = 13
+slug = "epic-website-and-job-boards"
+title = "Website and job boards"
+description = "The church website links to or embeds the open jobs, listings gain an apply-by date and pay for Google, the hiring manager posts to job boards from a copy-and-post kit with a posted-on checklist and take-down reminders, and every public application records its source."
+covers = ["CAP-13"]
+okrs = []
+after = [{ epic = 12, needs = "12.3 JobPosting, sitemap, robots and church details; 12.4 share; the job page and job-posting-schema.ts" }]
+
+[[epic]]
+id = 14
+slug = "epic-interview-scheduling"
+title = "Interview scheduling"
+description = "The hiring manager connects their Google Calendar; scheduling suggests open times from it and books events with Meet links and Google invites (.ics email as fallback), or offers times the candidate picks on their own page; changes in the app or in Google stay in step, and Needs you shows the week's interviews."
+covers = ["CAP-14"]
+okrs = ["OKR-1"]
+after = [{ epic = 13, needs = "build order; 13.4 owns needs-you files first" }]

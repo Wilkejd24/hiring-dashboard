@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { acceptsApplicationFileByName, acceptsResultFileByName, APPLICATION_FILE_ACCEPT, APPLICATION_FILE_HINT } from "@/src/core/document-types";
 import { assessmentFileField, assessmentKeys } from "@/src/hiring/assessments";
 import { AssessmentFields, dropEmptyFiles } from "../../assessment-fields";
+import { readStoredSource } from "../source-capture";
 import { BODY_TOO_LARGE, filesTooLarge, INTAKE_CONFIRMATION, INTAKE_FIELDS, PRIVACY_NOTICE } from "@/src/hiring/intake-form";
 import { answerField } from "@/src/hiring/answers";
 import { SHORT_ANSWER_MAX, type FormQuestion } from "@/src/hiring/setup-definition";
@@ -21,6 +22,25 @@ declare global {
   interface Window {
     turnstile?: { reset: (widget?: string) => void };
   }
+}
+
+/** The id of each fixed field, for the error summary's links. */
+const FIELD_IDS: Record<string, string> = {
+  name: "apply-name",
+  email: "apply-email",
+  phone: "apply-phone",
+  resume: "apply-resume",
+  coverLetter: "apply-cover",
+};
+
+/** A "*" for a required field; hidden from screen readers, which hear `required`. */
+function Required() {
+  return (
+    <span aria-hidden="true" className="text-danger-text">
+      {" "}
+      *
+    </span>
+  );
 }
 
 function FieldError({ id, message }: { id: string; message?: string }) {
@@ -44,6 +64,7 @@ export function ApplyForm({
   formQuestions = [],
   siteKey,
   turnstileAction,
+  inert = false,
 }: {
   roleId: string;
   roleTitle: string;
@@ -52,6 +73,8 @@ export function ApplyForm({
   siteKey: string | null;
   /** The widget's `data-action` (TURNSTILE_ACTION); the server checks siteverify echoes it. */
   turnstileAction: string;
+  /** E12-REQ-06: the staff preview. Nothing is sent and Submit is switched off. */
+  inert?: boolean;
 }) {
   const startedAt = useRef(0);
   const [fields, setFields] = useState<Fields>({});
@@ -59,6 +82,8 @@ export function ApplyForm({
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState(false);
   const thanks = useRef<HTMLDivElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const summary = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     startedAt.current = Date.now();
@@ -66,12 +91,34 @@ export function ApplyForm({
   useEffect(() => {
     if (done) thanks.current?.focus();
   }, [done]);
+  // E11-REQ-10: when the answer has field errors, the summary above the form takes focus.
+  useEffect(() => {
+    if (Object.keys(fields).length > 0) summary.current?.focus();
+  }, [fields]);
+
+  /** Field keys in the order they appear: the fixed fields, the role's questions, then anything else (assessments). */
+  const orderedErrors = [
+    ...Object.keys(FIELD_IDS),
+    ...formQuestions.map((q) => answerField(q.id)),
+    ...Object.keys(fields),
+  ].filter((key, i, all) => fields[key] && all.indexOf(key) === i);
+
+  function goToField(event: React.MouseEvent<HTMLAnchorElement>, key: string) {
+    const escaped = CSS.escape(key);
+    const control =
+      form.current?.querySelector<HTMLElement>(`[name="${escaped}"], [aria-describedby~="${escaped}-error"]`) ??
+      (FIELD_IDS[key] ? document.getElementById(FIELD_IDS[key]) : null);
+    event.preventDefault();
+    // A key with no control of its own (for example a form-wide check): the summary keeps focus.
+    (control ?? summary.current)?.focus();
+  }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (pending || inert) return;
     const data = new FormData(event.currentTarget);
     if (startedAt.current) data.set(INTAKE_FIELDS.startedAt, String(startedAt.current));
+    data.set(INTAKE_FIELDS.source, readStoredSource());
     const local: Fields = {};
     for (const key of [INTAKE_FIELDS.resume, INTAKE_FIELDS.coverLetter]) {
       const file = data.get(key);
@@ -134,16 +181,45 @@ export function ApplyForm({
   const describedBy = (key: string, hint?: string) => [hint, fields[key] ? `${key}-error` : null].filter(Boolean).join(" ") || undefined;
 
   return (
-    <form onSubmit={onSubmit} noValidate className="mt-3 flex flex-col gap-4" data-testid="apply-form">
+    <form ref={form} onSubmit={onSubmit} noValidate className="mt-3 flex flex-col gap-4" data-testid="apply-form">
       {/* E04-REQ-12: people never see or fill this; bots that fill every field are refused. */}
+      <input type="hidden" name={INTAKE_FIELDS.source} defaultValue="" />
       <div aria-hidden="true" className="absolute -left-[10000px] top-auto size-px overflow-hidden">
         <label htmlFor="apply-website">Website</label>
         <input id="apply-website" type="text" name={INTAKE_FIELDS.honeypot} tabIndex={-1} autoComplete="off" defaultValue="" />
       </div>
 
+      {orderedErrors.length > 0 ? (
+        <div
+          ref={summary}
+          role="alert"
+          tabIndex={-1}
+          className="rounded-(--radius) border border-l-4 border-danger-solid bg-danger-bg p-4"
+          data-testid="error-summary"
+        >
+          <h3 className="text-base font-bold">
+            {orderedErrors.length === 1 ? "There is 1 problem with your application" : `There are ${orderedErrors.length} problems with your application`}
+          </h3>
+          <ul className="mt-2 list-disc pl-5">
+            {orderedErrors.map((key) => (
+              <li key={key}>
+                <a
+                  href={`#${FIELD_IDS[key] ?? `${key}-error`}`}
+                  onClick={(event) => goToField(event, key)}
+                  className="inline-flex min-h-11 items-center font-semibold text-text underline underline-offset-4"
+                >
+                  {fields[key]}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       <div>
         <label htmlFor="apply-name" className={label}>
           Full name
+          <Required />
         </label>
         <input id="apply-name" name={INTAKE_FIELDS.name} type="text" autoComplete="name" required maxLength={120} className={input} aria-invalid={fields.name ? true : undefined} aria-describedby={describedBy("name")} />
         <FieldError id="name-error" message={fields.name} />
@@ -151,6 +227,7 @@ export function ApplyForm({
       <div>
         <label htmlFor="apply-email" className={label}>
           Email address
+          <Required />
         </label>
         <input id="apply-email" name={INTAKE_FIELDS.email} type="email" autoComplete="email" inputMode="email" required maxLength={254} className={input} aria-invalid={fields.email ? true : undefined} aria-describedby={describedBy("email")} />
         <FieldError id="email-error" message={fields.email} />
@@ -165,6 +242,7 @@ export function ApplyForm({
       <div>
         <label htmlFor="apply-resume" className={label}>
           Resume
+          <Required />
         </label>
         <input id="apply-resume" name={INTAKE_FIELDS.resume} type="file" accept={APPLICATION_FILE_ACCEPT} required className={fileInput} aria-invalid={fields.resume ? true : undefined} aria-describedby={describedBy("resume", "resume-hint")} />
         <p id="resume-hint" className="mt-1 text-sm text-text-muted">
@@ -189,7 +267,7 @@ export function ApplyForm({
         return (
           <div key={q.id} data-testid="form-question">
             <label htmlFor={id} className={label}>
-              {q.label} {q.required ? null : <span className="font-normal text-text-muted">(optional)</span>}
+              {q.label} {q.required ? <Required /> : <span className="font-normal text-text-muted">(optional)</span>}
             </label>
             <textarea
               id={id}
@@ -217,12 +295,12 @@ export function ApplyForm({
           Assessments you&apos;ve taken <span className="text-base font-normal text-text-muted">(optional)</span>
         </legend>
         <p id="assessments-help" className="mb-2 mt-1 text-sm text-text-muted">
-          If you have taken any of these, add your results. Leave the rest blank.
+          Taken any of these? Add your results to help us get to know you. Skip any you haven&apos;t taken.
         </p>
-        <AssessmentFields idPrefix="apply" errors={fields} withFiles />
+        <AssessmentFields idPrefix="apply" errors={fields} withFiles withNotes={false} />
       </fieldset>
 
-      {siteKey ? (
+      {siteKey && !inert ? (
         <>
           <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="afterInteractive" />
           <div className="cf-turnstile" data-sitekey={siteKey} data-action={turnstileAction} data-size="flexible" />
@@ -237,13 +315,24 @@ export function ApplyForm({
           {formError}
         </div>
       ) : null}
-      <button
-        type="submit"
-        disabled={pending}
-        className="min-h-11 w-full rounded-(--radius) border border-accent bg-accent px-4 text-base font-semibold text-white enabled:hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
-      >
-        {pending ? "Sending…" : "Submit application"}
-      </button>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <button
+          type="submit"
+          disabled={inert ? undefined : pending}
+          aria-disabled={inert ? true : undefined}
+          aria-describedby={inert ? "preview-off" : undefined}
+          className={`min-h-11 w-full rounded-(--radius) border border-accent bg-accent px-4 text-base font-semibold text-white sm:w-auto ${
+            inert ? "cursor-not-allowed opacity-50" : "enabled:hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+          }`}
+        >
+          {pending ? "Sending…" : "Submit application"}
+        </button>
+        {inert ? (
+          <span id="preview-off" className="text-[13px] text-text-muted">
+            Turned off in preview
+          </span>
+        ) : null}
+      </div>
     </form>
   );
 }

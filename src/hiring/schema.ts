@@ -8,6 +8,7 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgEnum,
   pgTable,
   primaryKey,
@@ -32,6 +33,7 @@ import {
 } from "./model";
 import type { AssessmentFields, AssessmentKey, AssessmentSource } from "./assessments";
 import { assigneeKinds, hireTaskKinds, type AssigneeKind, type HireTaskKind } from "./onboarding-template-model";
+import type { SchedulingWorkingHours } from "./scheduling-settings";
 import type { SetupDefinition, StepKind } from "./setup-definition";
 
 // The Hiring module's tables (arch-epic, story 2.1). IDs are UUID v7 generated
@@ -80,6 +82,15 @@ export const role = pgTable(
     publicDescription: text("public_description"),
     /** E04-REQ-01: "Take applications online". Listed on `/jobs` only while Open with this on. */
     takesApplications: boolean("takes_applications").notNull().default(false),
+    /** E11-REQ-05: optional listing fields shown on the public jobs pages (department or ministry area, location, employment type). */
+    department: text("department"),
+    location: text("location"),
+    employmentType: text("employment_type"),
+    /** E13-REQ-20: last day the role is listed (church date), and an optional USD pay range. */
+    applyBy: date("apply_by", { mode: "string" }),
+    payMin: numeric("pay_min", { precision: 10, scale: 2, mode: "number" }),
+    payMax: numeric("pay_max", { precision: 10, scale: 2, mode: "number" }),
+    payUnit: text("pay_unit"),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => user.id),
@@ -92,6 +103,14 @@ export const role = pgTable(
       sql`${t.status} not in ('filled', 'closed') or ${t.attachmentCount} is not null`,
     ),
     check("role_attachment_count_not_negative", sql`${t.attachmentCount} is null or ${t.attachmentCount} >= 0`),
+    check(
+      "role_employment_type_known",
+      sql`${t.employmentType} is null or ${t.employmentType} in ('full_time','part_time','contract','temporary','internship')`,
+    ),
+    check("role_pay_unit_known", sql`${t.payUnit} is null or ${t.payUnit} in ('hour','week','month','year')`),
+    check("role_pay_min_positive", sql`${t.payMin} is null or ${t.payMin} > 0`),
+    check("role_pay_max_not_below_min", sql`${t.payMax} is null or (${t.payMin} is not null and ${t.payMax} >= ${t.payMin})`),
+    check("role_pay_unit_with_min", sql`(${t.payUnit} is null) = (${t.payMin} is null)`),
   ],
 );
 
@@ -918,4 +937,183 @@ export const onboardingTemplateTask = pgTable(
     check("onboarding_template_task_new_hire_kind", sql`(${t.assigneeKind} = 'new_hire') = (${t.hireTaskKind} is not null)`),
     check("onboarding_template_task_file_only_acknowledge", sql`${t.companyFileId} is null or ${t.hireTaskKind} = 'acknowledge'`),
   ],
+);
+
+/**
+ * Story 13.4 (E13-REQ-34): where a role's job is posted by hand on a job board.
+ * `board_key` is a manual board's key (src/hiring/job-boards.ts) or `other`;
+ * only `other` carries a name and address. One live (not taken down) mark per role and board.
+ * Role data, not applicant data.
+ */
+export const jobBoardPost = pgTable(
+  "job_board_post",
+  {
+    id: uuid("id").primaryKey(),
+    roleId: uuid("role_id")
+      .notNull()
+      .references(() => role.id),
+    boardKey: text("board_key").notNull(),
+    boardName: text("board_name"),
+    boardUrl: text("board_url"),
+    postedOn: date("posted_on", { mode: "string" }).notNull(),
+    endsOn: date("ends_on", { mode: "string" }),
+    takenDownOn: date("taken_down_on", { mode: "string" }),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => user.id),
+    createdAt: utc("created_at").notNull().defaultNow(),
+    updatedAt: utc("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("job_board_post_role_id_idx").on(t.roleId),
+    uniqueIndex("job_board_post_role_board_unique").on(t.roleId, t.boardKey).where(sql`${t.boardKey} <> 'other' and ${t.takenDownOn} is null`),
+    check("job_board_post_ends_after_posted", sql`${t.endsOn} is null or ${t.endsOn} >= ${t.postedOn}`),
+    check("job_board_post_name_when_other", sql`(${t.boardKey} = 'other') = (${t.boardName} is not null)`),
+    check("job_board_post_url_only_other", sql`${t.boardUrl} is null or ${t.boardKey} = 'other'`),
+    check("job_board_post_name_length", sql`${t.boardName} is null or char_length(${t.boardName}) between 1 and 80`),
+    check("job_board_post_url_length", sql`${t.boardUrl} is null or char_length(${t.boardUrl}) between 1 and 500`),
+  ],
+);
+
+/**
+ * Epic 14, story 14.1: the one Google Calendar connection (E14-REQ-01..05).
+ * Church configuration, not applicant data: never purged with an application and
+ * never in a candidate or system export. At most one row (`singleton` is unique
+ * and always true). The refresh token is stored only as AES-256-GCM ciphertext
+ * (`IV || ciphertext+tag`, `src/platform/secret-box.ts`) with this row's id as
+ * the additional data; access tokens are never stored (INV-10, D14-4).
+ */
+export const calendarConnection = pgTable(
+  "calendar_connection",
+  {
+    id: uuid("id").primaryKey(),
+    singleton: boolean("singleton").notNull().default(true),
+    provider: text("provider").notNull(),
+    googleEmail: text("google_email").notNull(),
+    scopes: text("scopes").notNull(),
+    refreshTokenSealed: bytea("refresh_token_sealed").notNull(),
+    keyVersion: smallint("key_version").notNull().default(1),
+    status: text("status").$type<"connected" | "reconnect_needed">().notNull(),
+    reconnectNeededAt: utc("reconnect_needed_at"),
+    connectedBy: uuid("connected_by")
+      .notNull()
+      .references(() => user.id),
+    connectedAt: utc("connected_at").notNull(),
+    createdAt: utc("created_at").notNull().defaultNow(),
+    updatedAt: utc("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    unique("calendar_connection_singleton_key").on(t.singleton),
+    check("calendar_connection_singleton_true", sql`${t.singleton}`),
+    check("calendar_connection_provider_google", sql`${t.provider} = 'google'`),
+    check("calendar_connection_email_length", sql`char_length(${t.googleEmail}) between 1 and 254`),
+    check("calendar_connection_status_known", sql`${t.status} in ('connected', 'reconnect_needed')`),
+    check("calendar_connection_reconnect_time", sql`(${t.status} = 'reconnect_needed') = (${t.reconnectNeededAt} is not null)`),
+  ],
+);
+
+/**
+ * Epic 14, story 14.1 (E14-REQ-06): the scheduling settings, at most one row
+ * (id is always 1). A missing row reads as the defaults
+ * (`readSchedulingSettingsTx`). Church configuration, not applicant data.
+ */
+export const schedulingSettings = pgTable(
+  "scheduling_settings",
+  {
+    id: smallint("id").primaryKey().default(1),
+    workingHours: jsonb("working_hours").$type<SchedulingWorkingHours>().notNull(),
+    lengthMinutes: integer("length_minutes").notNull().default(60),
+    bufferMinutes: integer("buffer_minutes").notNull().default(15),
+    minNoticeHours: integer("min_notice_hours").notNull().default(24),
+    lookaheadDays: integer("lookahead_days").notNull().default(14),
+    slotStepMinutes: integer("slot_step_minutes").notNull().default(30),
+    updatedBy: uuid("updated_by").references(() => user.id),
+    updatedAt: utc("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    check("scheduling_settings_single_row", sql`${t.id} = 1`),
+    check("scheduling_settings_length_range", sql`${t.lengthMinutes} between 15 and 240`),
+    check("scheduling_settings_buffer_range", sql`${t.bufferMinutes} between 0 and 120`),
+    check("scheduling_settings_notice_range", sql`${t.minNoticeHours} between 0 and 336`),
+    check("scheduling_settings_lookahead_range", sql`${t.lookaheadDays} between 1 and 60`),
+    check("scheduling_settings_step_known", sql`${t.slotStepMinutes} in (15, 30, 60)`),
+  ],
+);
+
+/**
+ * Epic 14, story 14.2 (E14-REQ-10..19): an interview on an application. Applicant
+ * data: purged with the application and exported with the candidate (INV-7).
+ * `via` says who sent the invites: `google` (the event is on the connected
+ * calendar; Google invites everyone) or `ics` (the app emailed `.ics` files).
+ * `offered` is used from story 14.5. Times are UTC; church time is shown (D14-9).
+ */
+export const interview = pgTable(
+  "interview",
+  {
+    id: uuid("id").primaryKey(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => application.id),
+    title: text("title").notNull(),
+    status: text("status").$type<"scheduled" | "offered" | "cancelled">().notNull(),
+    startsAt: utc("starts_at"),
+    lengthMinutes: integer("length_minutes").notNull(),
+    placeKind: text("place_kind").$type<"meet" | "in_person" | "phone" | "video">().notNull(),
+    place: text("place"),
+    meetUrl: text("meet_url"),
+    note: text("note"),
+    via: text("via").$type<"google" | "ics">(),
+    googleEventId: text("google_event_id"),
+    icalUid: text("ical_uid"),
+    sequence: integer("sequence").notNull().default(0),
+    scheduledBy: uuid("scheduled_by")
+      .notNull()
+      .references(() => user.id),
+    calendarOwnerId: uuid("calendar_owner_id").references(() => user.id),
+    cancelledAt: utc("cancelled_at"),
+    cancelledBy: uuid("cancelled_by").references(() => user.id),
+    cancelNote: text("cancel_note"),
+    /** Stories 14.3 and 14.4: what a check of the Google event found. */
+    googleChange: text("google_change").$type<"moved" | "cancelled">(),
+    googleChangeAt: utc("google_change_at"),
+    googleChangeDismissedAt: utc("google_change_dismissed_at"),
+    googleCheckedAt: utc("google_checked_at"),
+    createdAt: utc("created_at").notNull().defaultNow(),
+    updatedAt: utc("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("interview_application_idx").on(t.applicationId, t.startsAt),
+    index("interview_scheduled_idx").on(t.startsAt).where(sql`${t.status} = 'scheduled'`),
+    index("interview_scheduled_google_idx").on(t.startsAt).where(sql`${t.status} = 'scheduled' and ${t.via} = 'google'`),
+    check("interview_title_length", sql`char_length(${t.title}) between 1 and 120`),
+    check("interview_status_known", sql`${t.status} in ('scheduled', 'offered', 'cancelled')`),
+    check("interview_scheduled_starts", sql`${t.status} <> 'scheduled' or ${t.startsAt} is not null`),
+    check("interview_length_range", sql`${t.lengthMinutes} between 1 and 1440`),
+    check("interview_place_kind_known", sql`${t.placeKind} in ('meet', 'in_person', 'phone', 'video')`),
+    check("interview_place_length", sql`${t.place} is null or char_length(${t.place}) <= 500`),
+    check("interview_place_given", sql`${t.placeKind} = 'meet' or ${t.place} is not null`),
+    check("interview_note_length", sql`${t.note} is null or char_length(${t.note}) <= 1000`),
+    check("interview_via_known", sql`${t.via} is null or ${t.via} in ('google', 'ics')`),
+    check("interview_scheduled_via", sql`${t.status} <> 'scheduled' or ${t.via} is not null`),
+    check("interview_google_event_via", sql`${t.via} = 'google' or ${t.googleEventId} is null`),
+    check("interview_sequence_range", sql`${t.sequence} >= 0`),
+    check("interview_cancel_note_length", sql`${t.cancelNote} is null or char_length(${t.cancelNote}) <= 1000`),
+    check("interview_cancelled_at", sql`(${t.status} = 'cancelled') = (${t.cancelledAt} is not null)`),
+    check("interview_google_change_known", sql`${t.googleChange} is null or ${t.googleChange} in ('moved', 'cancelled')`),
+  ],
+);
+
+/** The staff who interview (E14-REQ-11): app users only, no outside guests. */
+export const interviewInterviewer = pgTable(
+  "interview_interviewer",
+  {
+    interviewId: uuid("interview_id")
+      .notNull()
+      .references(() => interview.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id),
+    createdAt: utc("created_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.interviewId, t.userId] }), index("interview_interviewer_user_idx").on(t.userId)],
 );

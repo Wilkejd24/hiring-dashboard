@@ -1,0 +1,2 @@
+DROP INDEX "job_board_post_role_board_unique";--> statement-breakpoint
+CREATE UNIQUE INDEX "job_board_post_role_board_unique" ON "job_board_post" USING btree ("role_id","board_key") WHERE "job_board_post"."board_key" <> 'other' and "job_board_post"."taken_down_on" is null;

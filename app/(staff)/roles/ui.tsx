@@ -3,6 +3,7 @@
 import { startTransition, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { TriangleAlert } from "@/app/ui/icons";
 import { button, input } from "@/app/ui/styles";
+import { leavingOnPurpose } from "../kept-changes";
 
 /** Shared form and dialog pieces for the hiring pages (EXPERIENCE.md: Component patterns). */
 
@@ -143,6 +144,8 @@ export function useUnsavedGuard(dirty: boolean, question: string) {
   useEffect(() => {
     if (!dirty) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      // Reload after a failed save: the changes are kept on this device.
+      if (leavingOnPurpose()) return;
       e.preventDefault();
       e.returnValue = question;
     };

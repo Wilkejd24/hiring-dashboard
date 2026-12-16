@@ -4,6 +4,7 @@ import { loggedContact, message } from "@/src/comms/schema";
 import { churchDate } from "@/src/core/church-date";
 import { document, documentText, person } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
+import { futureGoogleEventIdsTx } from "./interviews";
 import { APPLICANT_LINK_DAYS_AFTER_OUTCOME, WELCOME_LINK_DAYS_AFTER_START } from "./model";
 import { effectivePurgeDateSql, isHeldSql, PURGE_STARTS_ON } from "./retention";
 import * as schema from "./schema";
@@ -56,6 +57,8 @@ const APPLICATION_ROWS: ReadonlyArray<readonly [PgTable, Column]> = [
   [schema.applicationDocument, schema.applicationDocument.applicationId],
   // Epic 8 (AD-E8-5): children of onboarding go above this row as later stories add them.
   [schema.onboarding, schema.onboarding.applicationId],
+  // Epic 14 (E14-REQ-19): an application's interviews (their interviewers go first, see `deleteApplicationDataTx`).
+  [schema.interview, schema.interview.applicationId],
 ];
 
 /**
@@ -68,6 +71,8 @@ export const PURGE_HANDLED_TABLES: readonly string[] = [
   // Epic 8 (AD-E8-5): rows keyed by the onboarding, not the application; deleted before `onboarding` (see `purgeApplicationTx`).
   getTableName(schema.onboardingTask),
   getTableName(schema.newHireDetails),
+  // Epic 14: rows keyed by the interview, deleted before `interview`.
+  getTableName(schema.interviewInterviewer),
   getTableName(schema.application),
   getTableName(documentText),
   getTableName(document),
@@ -87,6 +92,8 @@ export type PurgedApplication = {
   rows: Record<string, number>;
   /** Stored files queued for deletion. */
   filesQueued: number;
+  /** Epic 14 (E14-REQ-19): Google event ids of interviews that had not happened yet; the caller deletes them after commit. Never audited. */
+  googleEventIds: string[];
 };
 
 /** Deletes the matching rows of `table`; returns how many. */
@@ -170,7 +177,7 @@ async function documentsDeleted(tx: Tx, documentIds: string[]): Promise<DeletedR
 export async function deleteApplicationDataTx(
   tx: Tx,
   applicationId: string,
-): Promise<(DeletedRows & { roleId: string; personId: string }) | null> {
+): Promise<(DeletedRows & { roleId: string; personId: string; googleEventIds: string[] }) | null> {
   const [app] = await tx
     .select({ roleId: schema.application.roleId, personId: schema.application.personId })
     .from(schema.application)
@@ -188,6 +195,14 @@ export async function deleteApplicationDataTx(
     .from(schema.assessmentResult)
     .where(and(eq(schema.assessmentResult.applicationId, applicationId), isNotNull(schema.assessmentResult.documentId)));
   const usedDocumentIds = [...new Set([...linked, ...reported].map((d) => d.id).filter((id): id is string => id !== null))];
+
+  // Epic 14: the Google events still to come are read before their rows go; interviewers before interviews.
+  const googleEventIds = await futureGoogleEventIdsTx(tx, [applicationId], new Date());
+  result.rows[getTableName(schema.interviewInterviewer)] = await deleteWhere(
+    tx,
+    schema.interviewInterviewer,
+    inArray(schema.interviewInterviewer.interviewId, tx.select({ id: schema.interview.id }).from(schema.interview).where(eq(schema.interview.applicationId, applicationId))),
+  );
 
   // Children of onboarding go first (AD-E8-5); `onboarding` itself is in APPLICATION_ROWS. Details before tasks.
   result.rows[getTableName(schema.newHireDetails)] = await deleteWhere(
@@ -220,7 +235,7 @@ export async function deleteApplicationDataTx(
     documentIds = usedDocumentIds.filter((id) => !keep.has(id));
   }
   addRows(result, await documentsDeleted(tx, documentIds));
-  return { ...result, roleId: app.roleId, personId: app.personId };
+  return { ...result, roleId: app.roleId, personId: app.personId, googleEventIds };
 }
 
 /**
@@ -279,7 +294,7 @@ export async function purgeApplicationTx(tx: Tx, applicationId: string, now: Dat
   const personResult = await deletePersonIfEmptyTx(tx, app.personId);
   addRows(result, personResult);
   addRows(result, await deleteEndedRoleShareLinksTx(tx, app.roleId));
-  return { applicationId, roleId: app.roleId, personId: app.personId, personPurged: personResult.deleted, ...result };
+  return { applicationId, roleId: app.roleId, personId: app.personId, personPurged: personResult.deleted, googleEventIds: deleted.googleEventIds, ...result };
 }
 
 /**

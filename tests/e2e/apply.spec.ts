@@ -116,8 +116,8 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   const phone = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
   const applicant = await phone.newPage();
   const jobs = await applicant.goto("/jobs");
-  expect(jobs?.headers()["x-robots-tag"]).toBe("noindex, nofollow"); // INV-3: story plan keeps every page noindex
-  await expect(applicant.getByRole("heading", { name: "Jobs", level: 1 })).toBeVisible();
+  expect(jobs?.headers()["x-robots-tag"]).toBeUndefined(); // E12-REQ-10: the careers list may be indexed
+  await expect(applicant.getByRole("heading", { name: "Join our team", level: 1 })).toBeVisible();
   await expect(applicant.getByTestId("job")).toHaveCount(1);
   await expect(applicant.getByTestId("job")).toContainText("Apply Worship Leader");
   await expect(applicant.getByTestId("job")).not.toContainText("Bookkeeper");
@@ -129,7 +129,7 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   await expect(applicant.getByTestId("apply-form")).toHaveCount(0);
 
   await applicant.goto("/jobs");
-  await applicant.getByRole("link", { name: /View and apply/ }).click();
+  await applicant.getByRole("link", { name: /Apply Worship Leader/ }).click();
   await expect(applicant).toHaveURL(new RegExp(`/jobs/${listedId}$`));
   await expect(applicant.getByRole("heading", { name: "Apply Worship Leader", level: 1 })).toBeVisible();
   await expect(applicant.getByTestId("job-description")).toContainText("Part time, 20 hours a week.");
@@ -139,12 +139,14 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   await expect(applicant.getByTestId("how-it-works")).toContainText("You apply → We review");
   const sticky = applicant.getByTestId("sticky-apply");
   await applicant.setViewportSize({ width: 360, height: 360 }); // short, so the form starts below the fold
+  // E11-REQ-09: the bar shows only once the in-page "Apply for this job" link has scrolled out of view.
+  await applicant.evaluate(() => window.scrollTo(0, document.getElementById("apply-top")!.getBoundingClientRect().bottom + window.scrollY + 8));
   await expect(sticky).toBeVisible();
   const allSteps = applicant.getByTestId("all-steps");
   await expect(allSteps.getByText("Personnel committee")).toBeHidden();
   await applicant.getByText("See all steps").click();
   await expect(allSteps.getByText("Personnel committee")).toBeVisible();
-  await sticky.getByRole("button", { name: "Apply" }).click();
+  await sticky.getByRole("link", { name: "Apply for this job" }).click();
   await expect(applicant.getByLabel("Name", { exact: false }).first()).toBeFocused();
   await expect(applicant.getByTestId("apply-form")).toBeInViewport();
   await expect(sticky).toBeHidden();
@@ -167,7 +169,8 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   await applicant.getByLabel("Email address").fill(APPLICANT.email);
   await applicant.getByLabel("Resume").setInputFiles(`${FIXTURES}/notes.txt`);
   await submit.click();
-  await expect(applicant.getByText('"notes.txt" isn\'t a PDF or Word file.')).toBeVisible();
+  await expect(applicant.locator("#resume-error")).toHaveText('"notes.txt" isn\'t a PDF or Word file.');
+  await expect(applicant.getByTestId("error-summary")).toContainText("There is 1 problem with your application"); // E11-REQ-10
 
   // E04-REQ-08, 11: a valid application.
   await applicant.getByLabel("Resume").setInputFiles(`${FIXTURES}/${RESUME_NAME}`);

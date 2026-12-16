@@ -17,6 +17,7 @@ import {
   roleIdSchema,
   rolePublicSchema,
   roleStatusChangeSchema,
+  listingSuggestionsTx,
   saveStagesTx,
   updateRolePublicTx,
   updateRoleTx,
@@ -26,7 +27,8 @@ import {
   type RoleSummary,
   type StagesSave,
 } from "@/src/hiring/roles";
-import type { CurrentVotes } from "@/src/hiring/model";
+import { previewRoleTx, type PublicRoleDetail } from "@/src/hiring/intake";
+import type { CurrentVotes, RoleStatus } from "@/src/hiring/model";
 import { setupDefinitionSchema } from "@/src/hiring/setup-definition";
 import { stepCountsTx } from "@/src/hiring/steps";
 import { needsYouReasonsTx, type NeedsYouReason } from "./needs-you";
@@ -117,6 +119,8 @@ export type RolePage = {
    * never holds them (E06-REQ-28).
    */
   archivedApplications: ApplicationListItem[];
+  /** E11-REQ-05: department and location values already used on roles, for the Application step's suggestions. */
+  listingSuggestions: { departments: string[]; locations: string[] };
 };
 
 /**
@@ -159,6 +163,7 @@ export async function getRole(actor: Actor | null, roleId: string, now: Date = n
         needsYou: Object.fromEntries(needsYou),
         decisionWaiting: [...needsYou.values()].filter((rs) => rs.some((r) => r.key === "not_told")).length,
         archivedApplications,
+        listingSuggestions: can(viewer.appRole, "role.manage") ? await listingSuggestionsTx(tx) : { departments: [], locations: [] },
       };
     },
   );
@@ -356,4 +361,23 @@ export async function changeRoleStatus(actor: Actor | null, roleId: string, inpu
   } catch (error) {
     return hiringResult(error);
   }
+}
+
+/**
+ * E12-REQ-06: the role as applicants would see its job page, for staff, in any
+ * status (Draft included). Needs `candidate.view`, the same as opening the
+ * role, and writes one `role.viewed` event (details: status, preview). Null
+ * when the role is unknown (no event).
+ */
+export async function getRolePreview(actor: Actor | null, roleId: string): Promise<(PublicRoleDetail & { status: RoleStatus; listed: boolean }) | null> {
+  return withAccess<(PublicRoleDetail & { status: RoleStatus; listed: boolean }) | null>(
+    actor,
+    {
+      permission: "candidate.view",
+      action: "role.viewed",
+      record: { type: "role", id: roleId },
+      details: (r) => ({ status: r!.status, preview: true }),
+    },
+    (tx) => previewRoleTx(tx, roleId),
+  );
 }

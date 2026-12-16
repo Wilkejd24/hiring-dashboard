@@ -10,6 +10,8 @@ import {
   applicantLink,
   application,
   applicationDocument,
+  interview,
+  interviewInterviewer,
   applicationFormAnswer,
   applicationHistory,
   applicationVote,
@@ -72,6 +74,9 @@ export const CANDIDATE_EXPORT_TABLES: readonly PgTable[] = [
   applicationVote,
   message,
   loggedContact,
+  // Epic 14 (E14-REQ-19, INV-7): the application's interviews and who interviews.
+  interview,
+  interviewInterviewer,
 ];
 
 export const CANDIDATE_EXPORT_TABLE_NAMES: readonly string[] = CANDIDATE_EXPORT_TABLES.map((t) => getTableName(t));
@@ -189,6 +194,8 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
   const links = await (forApps ? tx.select().from(applicantLink).where(inArray(applicantLink.applicationId, appIds)).orderBy(asc(applicantLink.createdAt), asc(applicantLink.id)) : none<typeof applicantLink.$inferSelect>());
   const feedback = await (forApps ? tx.select().from(committeeFeedback).where(inArray(committeeFeedback.applicationId, appIds)).orderBy(asc(committeeFeedback.recordedAt), asc(committeeFeedback.id)) : none<typeof committeeFeedback.$inferSelect>());
   const votes = await (forApps ? tx.select().from(applicationVote).where(inArray(applicationVote.applicationId, appIds)).orderBy(asc(applicationVote.recordedAt), asc(applicationVote.id)) : none<typeof applicationVote.$inferSelect>());
+  const interviews = await (forApps ? tx.select().from(interview).where(inArray(interview.applicationId, appIds)).orderBy(asc(interview.startsAt), asc(interview.id)) : none<typeof interview.$inferSelect>());
+  const interviewers = await (interviews.length ? tx.select().from(interviewInterviewer).where(inArray(interviewInterviewer.interviewId, interviews.map((i) => i.id))).orderBy(asc(interviewInterviewer.createdAt), asc(interviewInterviewer.userId)) : none<typeof interviewInterviewer.$inferSelect>());
   const holds = await tx
     .select()
     .from(legalHold)
@@ -218,6 +225,8 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
     [applicationVote, votes],
     [message, messages],
     [loggedContact, contacts],
+    [interview, interviews],
+    [interviewInterviewer, interviewers],
     [legalHold, holds],
   ];
   for (const [table, rows] of sets) collectStaff(table, rows, staffIds);
@@ -281,6 +290,10 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
       votes: of(votes, a.id).map((x) => ser(applicationVote, x, ["applicationId"])),
       messages: of(messages, a.id).map((x) => ser(message, x, ["applicationId"])),
       loggedContacts: of(contacts, a.id).map((x) => ser(loggedContact, x, ["applicationId"])),
+      interviews: of(interviews, a.id).map((x) => ({
+        ...ser(interview, x, ["applicationId"]),
+        interviewers: interviewers.filter((i) => i.interviewId === x.id).map((i) => ser(interviewInterviewer, i, ["interviewId"])),
+      })),
       shareLinks: picks.filter((x) => x.pick.applicationId === a.id).map((x) => ({ ...ser(shareLinkApplication, x.pick, ["applicationId"]), label: x.label })),
       personalLinks: of(links, a.id).map((x) => ser(applicantLink, x, ["applicationId"])),
       documentIds: appDocs.filter((d) => d.applicationId === a.id).map((d) => d.documentId),

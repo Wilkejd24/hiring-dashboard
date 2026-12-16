@@ -1,16 +1,18 @@
-import { and, asc, count, eq, gte, lt, sql } from "drizzle-orm";
+import { and, asc, count, eq, gte, isNull, lt, or, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
+import { churchDate } from "@/src/core/church-date";
 import type { Tx } from "@/src/platform/db";
 import { addCandidateTx, type AddedCandidate } from "./candidates";
 import { attachDocumentTx, type StoredFile } from "./documents";
 import type { IntakeFormInput } from "./intake-form";
-import { isListed } from "./model";
+import { employmentTypeLabel, isListed, PAY_UNITS, type EmploymentType, type PayUnit, type RoleStatus } from "./model";
 import { currentVersionTx, roleIdSchema } from "./roles";
 import { formQuestionsOf, type FormQuestion } from "./setup-definition";
 import { recordResultsTx } from "./assessment-results";
 import type { CheckedAssessment } from "./assessments";
 import { attachResultFilesTx, openOnApplyTx, publicStepsOf, saveFormAnswersTx, type PublicStep, type StoredResultFile } from "./steps";
 import * as schema from "./schema";
+import { sourceLabel } from "./sources";
 
 export * from "./intake-form";
 
@@ -33,26 +35,78 @@ export const ATTEMPT_RETENTION_MS = 2 * 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
-export type PublicRole = { id: string; title: string; publicDescription: string };
+export type PublicRole = {
+  id: string;
+  title: string;
+  publicDescription: string;
+  /** E11-REQ-05: optional listing fields; null when not set. */
+  department: string | null;
+  location: string | null;
+  employmentType: EmploymentType | null;
+  /** E13-REQ-20: last day the role is listed (`YYYY-MM-DD`, church date), and the optional USD pay range. */
+  applyBy: string | null;
+  payMin: number | null;
+  payMax: number | null;
+  payUnit: PayUnit | null;
+  /** E12-REQ-11: when the role last changed, for the sitemap. */
+  updatedAt: Date;
+};
 
 const publicColumns = {
   id: schema.role.id,
   title: schema.role.title,
   publicDescription: schema.role.publicDescription,
+  department: schema.role.department,
+  location: schema.role.location,
+  employmentType: schema.role.employmentType,
+  applyBy: schema.role.applyBy,
+  payMin: schema.role.payMin,
+  payMax: schema.role.payMax,
+  payUnit: schema.role.payUnit,
+  updatedAt: schema.role.updatedAt,
   status: schema.role.status,
   takesApplications: schema.role.takesApplications,
 };
 
-function toPublic(r: { id: string; title: string; publicDescription: string | null }): PublicRole {
-  return { id: r.id, title: r.title, publicDescription: r.publicDescription ?? "" };
+function toPublic(r: {
+  id: string;
+  title: string;
+  publicDescription: string | null;
+  department: string | null;
+  location: string | null;
+  employmentType: string | null;
+  applyBy: string | null;
+  payMin: number | null;
+  payMax: number | null;
+  payUnit: string | null;
+  updatedAt: Date;
+}): PublicRole {
+  return {
+    id: r.id,
+    title: r.title,
+    publicDescription: r.publicDescription ?? "",
+    department: r.department,
+    location: r.location,
+    employmentType: employmentTypeLabel(r.employmentType) ? (r.employmentType as EmploymentType) : null,
+    applyBy: r.applyBy,
+    payMin: r.payMin,
+    payMax: r.payMax,
+    payUnit: PAY_UNITS.some((u) => u.value === r.payUnit) ? (r.payUnit as PayUnit) : null,
+    updatedAt: r.updatedAt,
+  };
 }
 
-/** E04-REQ-02: roles that are Open with "Take applications online" on, by title. */
-export async function listedRolesTx(tx: Tx): Promise<PublicRole[]> {
+/**
+ * E04-REQ-02, E13-REQ-22: roles that are Open with "Take applications online"
+ * on and not past their apply-by date (church date of `now`), by title. The
+ * date rule is the SQL twin of `isListed`; a test keeps them in step.
+ */
+export async function listedRolesTx(tx: Tx, now: Date = new Date()): Promise<PublicRole[]> {
+  const today = churchDate(now);
   const rows = await tx
     .select(publicColumns)
     .from(schema.role)
-    .where(and(eq(schema.role.status, "open"), eq(schema.role.takesApplications, true)))
+    .where(and(eq(schema.role.status, "open"), eq(schema.role.takesApplications, true), or(isNull(schema.role.applyBy), gte(schema.role.applyBy, today))))
     .orderBy(asc(schema.role.title), asc(schema.role.id));
   return rows.map(toPublic);
 }
@@ -62,15 +116,36 @@ export async function listedRolesTx(tx: Tx): Promise<PublicRole[]> {
  * title, kind and instructions only) and the form's own questions, both from
  * the current setup version.
  */
-export type PublicRoleDetail = PublicRole & { steps: PublicStep[]; formQuestions: FormQuestion[] };
+export type PublicRoleDetail = PublicRole & { steps: PublicStep[]; formQuestions: FormQuestion[]; openedAt: Date | null };
 
 /** E04-REQ-03, 04, 24: one role's public page, or null when unknown or not listed (the page says it isn't taking applications). */
-export async function publicRoleTx(tx: Tx, roleId: string): Promise<PublicRoleDetail | null> {
+export async function publicRoleTx(tx: Tx, roleId: string, now: Date = new Date()): Promise<PublicRoleDetail | null> {
   if (!roleIdSchema.safeParse(roleId).success) return null;
   const [row] = await tx.select(publicColumns).from(schema.role).where(eq(schema.role.id, roleId));
-  if (!row || !isListed(row)) return null;
-  const { definition } = await currentVersionTx(tx, roleId);
-  return { ...toPublic(row), steps: publicStepsOf(definition), formQuestions: formQuestionsOf(definition) };
+  if (!row || !isListed(row, churchDate(now))) return null;
+  return detailTx(tx, row);
+}
+
+async function detailTx(tx: Tx, row: Parameters<typeof toPublic>[0]): Promise<PublicRoleDetail> {
+  const { definition } = await currentVersionTx(tx, row.id);
+  // E12-REQ-12: the day the role was first opened is when its first setup version was locked.
+  const [first] = await tx
+    .select({ lockedAt: schema.roleSetupVersion.lockedAt })
+    .from(schema.roleSetupVersion)
+    .where(and(eq(schema.roleSetupVersion.roleId, row.id), eq(schema.roleSetupVersion.version, 1)));
+  return { ...toPublic(row), steps: publicStepsOf(definition), formQuestions: formQuestionsOf(definition), openedAt: first?.lockedAt ?? null };
+}
+
+/**
+ * E12-REQ-06: the same shape as `publicRoleTx`, for staff only: the role in any
+ * status (Draft included), with its status, or null when unknown. The caller
+ * must have checked the staff permission; nothing here is public.
+ */
+export async function previewRoleTx(tx: Tx, roleId: string, now: Date = new Date()): Promise<(PublicRoleDetail & { status: RoleStatus; listed: boolean }) | null> {
+  if (!roleIdSchema.safeParse(roleId).success) return null;
+  const [row] = await tx.select(publicColumns).from(schema.role).where(eq(schema.role.id, roleId));
+  if (!row) return null;
+  return { ...(await detailTx(tx, row)), status: row.status as RoleStatus, listed: isListed(row, churchDate(now)) };
 }
 
 const encoder = new TextEncoder();
@@ -240,7 +315,7 @@ export async function submitApplicationTx(
   const added = await addCandidateTx(
     tx,
     roleId,
-    { name: input.name, email: input.email, phone: input.phone, source: null },
+    { name: input.name, email: input.email, phone: input.phone, source: sourceLabel(input.source) },
     { origin: "applied", actorUserId: null, allowSamePerson: true },
   );
   if (!added) return null;

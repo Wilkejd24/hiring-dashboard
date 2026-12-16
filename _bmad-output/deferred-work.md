@@ -40,3 +40,7 @@
 - source_plan: `_bmad-output/initiative-hiring-dashboard/tickets/epic-candidate-messages/tickets/story-message-rule-hardening-plan.md`
   summary: DONE in #91 (decided 2026-12-15 by BMad HQ: an archived profile is read-only). Was: Log contact (`logContact`) has no server-side archived check, so a call can still be logged on an archived person's application by a direct action call; the UI hides it, and send, retry and (since story 5.5) correct are refused.
   evidence: Story 5.5 builder report; `src/access/messages.ts`. Decide whether archived people's contacts are read-only (story 6.11 says messages and moves are); needs a one-line refusal and a test if yes.
+
+- source_plan: `_bmad-output/plan-fix-save-resilience.md`
+  summary: Kept setup copies (hd-staff-draft) are per device and per step, not per tab or per version. Two tabs share a copy, a copy can restore over a colleague's newer save, and focus is not moved after Discard.
+  evidence: Edge-case review of fix/save-resilience. All three are rare for one hiring manager; a fix needs the saved version stored with the copy and a conflict note.

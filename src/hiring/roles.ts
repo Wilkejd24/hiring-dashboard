@@ -2,6 +2,7 @@ import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
+import { churchDate } from "@/src/core/church-date";
 import { user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
 import { HiringInputError } from "./errors";
@@ -9,9 +10,14 @@ import { appendHistoryTx } from "./history";
 import {
   canChangeRoleStatus,
   needsAttachmentCount,
+  EMPLOYMENT_TYPES,
+  LISTING_FIELD_MAX_LENGTH,
+  PAY_UNITS,
   PUBLIC_DESCRIPTION_MAX_LENGTH,
   roleStatusLabel,
   roleStatuses,
+  type EmploymentType,
+  type PayUnit,
   type RoleStatus,
 } from "./model";
 import { notArchivedSql } from "./archive";
@@ -48,6 +54,15 @@ export type RoleSummary = {
   publicDescription: string | null;
   /** E04-REQ-01: "Take applications online". */
   takesApplications: boolean;
+  /** E11-REQ-05: optional listing fields (department or ministry area, location, employment type). */
+  department: string | null;
+  location: string | null;
+  employmentType: string | null;
+  /** E13-REQ-20: apply-by date (church date, `YYYY-MM-DD`) and optional USD pay range. */
+  applyBy: string | null;
+  payMin: number | null;
+  payMax: number | null;
+  payUnit: string | null;
 };
 
 /** `notOpenedCount` (story 9.1, E09-REQ-03): active applications no staff user has opened yet. */
@@ -80,6 +95,47 @@ export const roleDetailsSchema = z.object({
 });
 export type RoleDetailsInput = z.infer<typeof roleDetailsSchema>;
 
+const LISTING_MESSAGE = `Keep it under ${LISTING_FIELD_MAX_LENGTH} characters.`;
+
+/** A listing text field: one line, trimmed, blank is null (E11-REQ-05). */
+const listingText = z.preprocess(
+  (v) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() || null : v),
+  z
+    .string()
+    .max(LISTING_FIELD_MAX_LENGTH, { error: LISTING_MESSAGE })
+    // No control or direction-override characters: the text is shown on a public page.
+    .regex(/^[^\p{Cc}\p{Cf}]*$/u, { error: "Use letters, numbers and punctuation only." })
+    .nullable(),
+);
+
+const AMOUNT_MESSAGE = "Enter an amount above $0.";
+const PAY_MAX_MESSAGE = "The top of the range can't be below the bottom.";
+const PAY_UNIT_MESSAGE = "Choose per hour, week, month or year.";
+const APPLY_BY_MESSAGE = "Choose today or a later date.";
+/** `numeric(10,2)` holds up to 99,999,999.99. */
+const PAY_AMOUNT_LIMIT = 99_999_999.99;
+
+/** E13-REQ-20: a pay amount in dollars (an optional `$` and thousands commas are fine); blank is null. */
+const payAmount = z.preprocess(
+  (v) => {
+    if (typeof v !== "string") return v;
+    const text = v.trim().replace(/^\$\s*/, "").replace(/,/g, "");
+    if (text === "") return null;
+    return /^\d+(\.\d{1,2})?$/.test(text) ? Number(text) : Number.NaN;
+  },
+  z.number({ error: AMOUNT_MESSAGE }).gt(0, { error: AMOUNT_MESSAGE }).max(PAY_AMOUNT_LIMIT, { error: AMOUNT_MESSAGE }).nullable(),
+);
+
+/** E13-REQ-20: a real calendar date as `YYYY-MM-DD`; blank is null. */
+const calendarDate = z.preprocess(
+  (v) => (typeof v === "string" ? v.trim() || null : v),
+  z
+    .string({ error: APPLY_BY_MESSAGE })
+    .regex(/^\d{4}-\d{2}-\d{2}$/, { error: APPLY_BY_MESSAGE })
+    .refine((d) => new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d, { error: APPLY_BY_MESSAGE })
+    .nullable(),
+);
+
 const DESCRIPTION_MESSAGE = `Keep the description under ${PUBLIC_DESCRIPTION_MAX_LENGTH.toLocaleString("en-US")} characters.`;
 
 /** E04-REQ-01: the role's public fields (line breaks kept as \n; blank is null), edited on the Setup tab's "Online applications" card. */
@@ -90,8 +146,30 @@ export const rolePublicSchema = z
       z.string().max(PUBLIC_DESCRIPTION_MAX_LENGTH, { error: DESCRIPTION_MESSAGE }).nullable(),
     ),
     takesApplications: z.boolean().default(false),
+    department: listingText.optional(),
+    location: listingText.optional(),
+    employmentType: z.preprocess(
+      (v) => (typeof v === "string" ? v.trim() || null : v),
+      z.enum(EMPLOYMENT_TYPES.map((t) => t.value) as [EmploymentType, ...EmploymentType[]], { error: "Choose one of the listed types." }).nullable(),
+    ).optional(),
+    applyBy: calendarDate.optional(),
+    payMin: payAmount.optional(),
+    payMax: payAmount.optional(),
+    payUnit: z.preprocess(
+      (v) => (typeof v === "string" ? v.trim() || null : v),
+      z.enum(PAY_UNITS.map((u) => u.value) as [PayUnit, ...PayUnit[]], { error: PAY_UNIT_MESSAGE }).nullable(),
+    ).optional(),
   })
   .superRefine((v, ctx) => {
+    // The three pay fields are one group: any of them given means the group is replaced (a left-out one is blank).
+    if (v.payMin !== undefined || v.payMax !== undefined || v.payUnit !== undefined) {
+      const min = v.payMin ?? null;
+      const max = v.payMax ?? null;
+      const unit = v.payUnit ?? null;
+      if (min === null && (max !== null || unit !== null)) ctx.addIssue({ code: "custom", path: ["payMin"], message: AMOUNT_MESSAGE });
+      if (min !== null && unit === null) ctx.addIssue({ code: "custom", path: ["payUnit"], message: PAY_UNIT_MESSAGE });
+      if (min !== null && max !== null && max < min) ctx.addIssue({ code: "custom", path: ["payMax"], message: PAY_MAX_MESSAGE });
+    }
     if (v.takesApplications && !v.publicDescription) {
       ctx.addIssue({
         code: "custom",
@@ -145,6 +223,13 @@ const summaryColumns = {
   closeOutDeclinedCount: schema.role.closeOutDeclinedCount,
   publicDescription: schema.role.publicDescription,
   takesApplications: schema.role.takesApplications,
+  department: schema.role.department,
+  location: schema.role.location,
+  employmentType: schema.role.employmentType,
+  applyBy: schema.role.applyBy,
+  payMin: schema.role.payMin,
+  payMax: schema.role.payMax,
+  payUnit: schema.role.payUnit,
 };
 
 function roleWithOpened(tx: Tx) {
@@ -237,13 +322,43 @@ export async function updateRolePublicTx(tx: Tx, roleId: string, input: RolePubl
   const before = await lockRole(tx, roleId);
   if (!before) return null;
   if (before.status === "filled") throw new HiringInputError("role_filled", FILLED_MESSAGE);
-  const fields = (["publicDescription", "takesApplications"] as const).filter((k) => before[k] !== input[k]);
+  const fields: string[] = (["publicDescription", "takesApplications", "department", "location", "employmentType", "applyBy"] as const).filter(
+    (k) => input[k] !== undefined && before[k] !== input[k],
+  );
+  // E13-REQ-20: the date must be today or later (church time) only when it changes, so an unrelated save on a role whose date has passed still works.
+  if (input.applyBy && input.applyBy !== before.applyBy && input.applyBy < churchDate(new Date())) {
+    throw new HiringInputError("invalid_apply_by", APPLY_BY_MESSAGE, { applyBy: APPLY_BY_MESSAGE });
+  }
+  const payGiven = input.payMin !== undefined || input.payMax !== undefined || input.payUnit !== undefined;
+  const pay = { payMin: input.payMin ?? null, payMax: input.payMax ?? null, payUnit: input.payUnit ?? null };
+  // E13-REQ-24: the four pay columns are audited as one field, `pay`.
+  if (payGiven && (before.payMin !== pay.payMin || before.payMax !== pay.payMax || before.payUnit !== pay.payUnit)) fields.push("pay");
   if (fields.length === 0) return { changed: false, role: await summary(tx, roleId) };
   await tx
     .update(schema.role)
-    .set({ publicDescription: input.publicDescription, takesApplications: input.takesApplications, updatedAt: new Date() })
+    .set({
+      publicDescription: input.publicDescription,
+      takesApplications: input.takesApplications,
+      // A caller that leaves a listing field out keeps its saved value (E11-REQ-05).
+      ...(input.department !== undefined && { department: input.department }),
+      ...(input.location !== undefined && { location: input.location }),
+      ...(input.employmentType !== undefined && { employmentType: input.employmentType }),
+      ...(input.applyBy !== undefined && { applyBy: input.applyBy }),
+      ...(payGiven && pay),
+      updatedAt: new Date(),
+    })
     .where(eq(schema.role.id, roleId));
-  return { changed: true, role: await summary(tx, roleId), fields: [...fields] };
+  return { changed: true, role: await summary(tx, roleId), fields };
+}
+
+/** E11-REQ-05: department and location values already used on other roles, for the setup form's suggestions. */
+export async function listingSuggestionsTx(tx: Tx): Promise<{ departments: string[]; locations: string[] }> {
+  const rows = await tx
+    .select({ department: schema.role.department, location: schema.role.location })
+    .from(schema.role);
+  const unique = (values: (string | null)[]) =>
+    [...new Set(values.filter((v): v is string => Boolean(v)))].sort((a, b) => a.localeCompare(b));
+  return { departments: unique(rows.map((r) => r.department)), locations: unique(rows.map((r) => r.location)) };
 }
 
 export const STALE_SETUP_MESSAGE = "Someone else changed this role's setup. Reload to see their changes.";

@@ -17,6 +17,7 @@ const TEXT_FIELDS = [
   INTAKE_FIELDS.name,
   INTAKE_FIELDS.email,
   INTAKE_FIELDS.phone,
+  INTAKE_FIELDS.source,
   INTAKE_FIELDS.honeypot,
   INTAKE_FIELDS.startedAt,
   INTAKE_FIELDS.turnstile,

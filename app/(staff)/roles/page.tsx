@@ -11,7 +11,8 @@ import { formatDay } from "../format";
 import { Refused } from "../refused";
 import { FlagBadges, NO_CONTACT_CHIP, NOT_OPENED_CHIP, RoleStatusBadge } from "./badges";
 import { Card } from "@/app/ui/card";
-import { BriefcaseBusiness } from "@/app/ui/icons";
+import { BriefcaseBusiness, ExternalLink } from "@/app/ui/icons";
+import { button } from "@/app/ui/styles";
 import { EmptyState } from "@/app/ui/empty-state";
 import { NewRoleButton } from "./new-role-dialog";
 
@@ -52,7 +53,15 @@ export default async function RolesHomePage() {
         <div>
           <h1>Roles</h1>
         </div>
-        {manages && roles.length > 0 ? <NewRoleButton /> : null}
+        <div className="flex flex-wrap items-center gap-3">
+          <a href="/jobs" target="_blank" rel="noopener" className={button({ variant: "secondary" })}>
+            <ExternalLink size={16} />
+            <span>
+              View job listings<span className="sr-only"> (opens in a new tab)</span>
+            </span>
+          </a>
+          {manages && roles.length > 0 ? <NewRoleButton /> : null}
+        </div>
       </div>
 
       {notes.length > 0 ? (
