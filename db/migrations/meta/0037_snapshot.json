@@ -1,6 +1,6 @@
 {
-  "id": "57e8bd80-4fe2-49a4-a191-e56826a2a9e8",
-  "prevId": "13e9f0eb-8ee6-4320-9bea-fe48ab7aba20",
+  "id": "c1cb1c49-b319-4c0f-9622-75eadf671dc7",
+  "prevId": "b2500f39-e972-4f0a-b4c1-970c55e29ff6",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4746,6 +4746,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "delivery": {
+          "name": "delivery",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "delivery_at": {
+          "name": "delivery_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "send_after": {
           "name": "send_after",
           "type": "timestamp with time zone",
@@ -4824,6 +4836,22 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "message_provider_id_idx": {
+          "name": "message_provider_id_idx",
+          "columns": [
+            {
+              "expression": "provider_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"message\".\"provider_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -4895,6 +4923,14 @@
         "message_cancel_reason_allowed": {
           "name": "message_cancel_reason_allowed",
           "value": "\"message\".\"cancel_reason\" is null or \"message\".\"cancel_reason\" in ('sender', 'archived', 'no_decision', 'decision_changed')"
+        },
+        "message_delivery_allowed": {
+          "name": "message_delivery_allowed",
+          "value": "\"message\".\"delivery\" is null or \"message\".\"delivery\" in ('delivered', 'bounced', 'complained')"
+        },
+        "message_delivery_with_time": {
+          "name": "message_delivery_with_time",
+          "value": "(\"message\".\"delivery\" is null) = (\"message\".\"delivery_at\" is null)"
         },
         "message_sent_at_when_sent": {
           "name": "message_sent_at_when_sent",

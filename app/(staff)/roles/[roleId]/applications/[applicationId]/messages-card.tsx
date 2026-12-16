@@ -10,6 +10,7 @@ import {
   contactWays,
   churchDate,
   messageFailureText,
+  messageDeliveryLabel,
   messageCancelText,
   messageKindLabel,
   messageStatusLabel,
@@ -43,6 +44,13 @@ const STATUS_CLASS: Record<MessageStatus, string> = {
   failed: "border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_18%,white)] text-[#7d4033]",
   scheduled: "border-wheat bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,white)] text-[#6e5d3a]",
   cancelled: "border-alabaster bg-porcelain text-[#6d6a66]",
+};
+
+/** Story 9.5 (E09-REQ-20): what the email service reported after a Sent message. A bounce is the one that needs a person. */
+const DELIVERY_CLASS: Record<NonNullable<MessageItem["delivery"]>, string> = {
+  delivered: "border-sage text-[#3f5a42]",
+  bounced: "border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_18%,white)] text-[#7d4033]",
+  complained: "border-wheat bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,white)] text-[#6e5d3a]",
 };
 
 export const DECISION_EVENT = "hiring:decision-recorded";
@@ -143,6 +151,12 @@ export function MessageRow({
         <span className={`${BASE} ${STATUS_CLASS[m.status]}`} data-testid="message-status">
           {messageStatusLabel(m.status)}
         </span>
+        {m.status === "sent" && m.delivery ? (
+          <span className={`${BASE} ${DELIVERY_CLASS[m.delivery]}`} data-testid="message-delivery">
+            {m.delivery === "bounced" ? <span aria-hidden="true">⚠ </span> : null}
+            {messageDeliveryLabel(m.delivery)}
+          </span>
+        ) : null}
       </div>
       <p className="mt-1 text-[13px] font-semibold text-[#6d6a66]">
         {m.senderName ?? (m.status === "sent" ? "Sent automatically" : "Automatic message")} · <span className="tabular-nums">{formatDayTime(m.sentAt ?? m.createdAt)}</span> · to {m.toEmail}
