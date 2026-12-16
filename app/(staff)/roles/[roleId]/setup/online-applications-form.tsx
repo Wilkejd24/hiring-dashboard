@@ -1,25 +1,44 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { EMPLOYMENT_TYPES, LISTING_FIELD_MAX_LENGTH, PAY_UNITS } from "@/src/hiring/model";
+import { RestoredNote, SaveProblemText, saveProblem, useKeptChanges, type SaveProblem } from "../../../kept-changes";
 import { updateRolePublicAction } from "../../actions";
 import { ErrorBox, FieldError, inputClass, useUnsavedGuard } from "../../ui";
 import { DescriptionEditor, FormattingHelp } from "./description-editor";
 import { useReportDirty, useStepSaver } from "./setup-steps";
 
+/** The card's fields as the form holds them. */
+type Listing = {
+  takesApplications: boolean;
+  publicDescription: string;
+  department: string;
+  location: string;
+  employmentType: string;
+  applyBy: string;
+  payMin: string;
+  payMax: string;
+  payUnit: string;
+};
+
+function read(formData: FormData): Listing {
+  const text = (name: string) => String(formData.get(name) ?? "");
+  return {
+    takesApplications: formData.get("takesApplications") === "on",
+    publicDescription: text("publicDescription"),
+    department: text("department"),
+    location: text("location"),
+    employmentType: text("employmentType"),
+    applyBy: text("applyBy"),
+    payMin: text("payMin"),
+    payMax: text("payMax"),
+    payUnit: text("payUnit"),
+  };
+}
+
 /** The saved values of the card, as one comparable string (dirty check and "nothing changed" check). */
 function snapshot(formData: FormData): string {
-  return JSON.stringify([
-    formData.get("takesApplications") === "on",
-    formData.get("publicDescription") ?? "",
-    formData.get("department") ?? "",
-    formData.get("location") ?? "",
-    formData.get("employmentType") ?? "",
-    formData.get("applyBy") ?? "",
-    formData.get("payMin") ?? "",
-    formData.get("payMax") ?? "",
-    formData.get("payUnit") ?? "",
-  ]);
+  return JSON.stringify(read(formData));
 }
 
 /** An amount as the form shows it: whole dollars bare, otherwise two decimals; blank when unset. */
@@ -53,27 +72,51 @@ export function OnlineApplicationsForm({
   suggestions?: { departments: string[]; locations: string[] };
 }) {
   const form = useRef<HTMLFormElement>(null);
-  const savedRef = useRef(
-    JSON.stringify([
-      role.takesApplications,
-      role.publicDescription ?? "",
-      role.department ?? "",
-      role.location ?? "",
-      role.employmentType ?? "",
-      role.applyBy ?? "",
-      payText(role.payMin),
-      payText(role.payMax),
-      role.payUnit ?? "",
-    ]),
-  );
+  const initial: Listing = {
+    takesApplications: role.takesApplications,
+    publicDescription: role.publicDescription ?? "",
+    department: role.department ?? "",
+    location: role.location ?? "",
+    employmentType: role.employmentType ?? "",
+    applyBy: role.applyBy ?? "",
+    payMin: payText(role.payMin),
+    payMax: payText(role.payMax),
+    payUnit: role.payUnit ?? "",
+  };
+  const savedRef = useRef(JSON.stringify(initial));
+  // The fields' starting values; a restore or discard swaps them and remounts the fields (`generation`).
+  const [values, setValues] = useState<Listing>(initial);
+  const [generation, setGeneration] = useState(0);
   const [fields, setFields] = useState<Record<string, string>>({});
-  const [formError, setFormError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | SaveProblem | null>(null);
   const [dirty, setDirty] = useState(false);
   useUnsavedGuard(dirty, "Discard your unsaved changes?");
   useReportDirty(dirty);
   function checkDirty() {
-    setDirty(snapshot(new FormData(form.current!)) !== savedRef.current);
+    const formData = new FormData(form.current!);
+    setValues(read(formData));
+    setDirty(snapshot(formData) !== savedRef.current);
   }
+  // Unsaved listing text is kept on this device until it saves (a failed save, a reload, an app update).
+  const kept = useKeptChanges<Listing>({
+    key: `role:${role.id}:online`,
+    value: values,
+    dirty,
+    restore: (draft) => {
+      if (!draft || typeof draft !== "object") return false;
+      // Only known fields of the right type; anything else keeps its saved value.
+      const next = { ...initial };
+      for (const name of Object.keys(initial) as (keyof Listing)[]) {
+        const kept = (draft as Record<string, unknown>)[name];
+        if (typeof kept === typeof initial[name]) (next as Record<string, unknown>)[name] = kept;
+      }
+      if (JSON.stringify(next) === savedRef.current) return false;
+      setValues(next);
+      setGeneration((g) => g + 1);
+      setDirty(true);
+      return true;
+    },
+  });
 
   useStepSaver("online", async () => {
     const formData = new FormData(form.current!);
@@ -84,8 +127,8 @@ export function OnlineApplicationsForm({
     let result;
     try {
       result = await updateRolePublicAction(null, formData);
-    } catch {
-      setFormError("Couldn't save. Check your connection and try again.");
+    } catch (error) {
+      setFormError(saveProblem(error));
       return false;
     }
     if (result?.ok) {
@@ -104,9 +147,22 @@ export function OnlineApplicationsForm({
 
   return (
     <form ref={form} onChange={checkDirty} onSubmit={(e) => e.preventDefault()} noValidate data-testid="online-applications-form">
+      {kept.restored ? (
+        <RestoredNote
+          onDiscard={() => {
+            kept.discard();
+            setFormError(null);
+            setFields({});
+            setValues(JSON.parse(savedRef.current) as Listing);
+            setGeneration((g) => g + 1);
+            setDirty(false);
+          }}
+        />
+      ) : null}
       <input type="hidden" name="roleId" value={role.id} />
+      <Fragment key={generation}>
       <label className="flex items-center gap-2 text-base">
-        <input type="checkbox" name="takesApplications" defaultChecked={role.takesApplications} /> Take applications online
+        <input type="checkbox" name="takesApplications" defaultChecked={values.takesApplications} /> Take applications online
       </label>
 
       <fieldset className="m-0 mt-4 min-w-0 border-0 p-0" data-testid="job-listing-fields" aria-describedby="role-listing-hint">
@@ -123,7 +179,7 @@ export function OnlineApplicationsForm({
               list="role-department-options"
               maxLength={LISTING_FIELD_MAX_LENGTH}
               autoComplete="off"
-              defaultValue={role.department ?? ""}
+              defaultValue={values.department}
               aria-invalid={fields.department ? true : undefined}
               aria-describedby={describedBy("department")}
               className={inputClass}
@@ -146,7 +202,7 @@ export function OnlineApplicationsForm({
               list="role-location-options"
               maxLength={LISTING_FIELD_MAX_LENGTH}
               autoComplete="off"
-              defaultValue={role.location ?? ""}
+              defaultValue={values.location}
               aria-invalid={fields.location ? true : undefined}
               aria-describedby={describedBy("location")}
               className={inputClass}
@@ -165,7 +221,7 @@ export function OnlineApplicationsForm({
             <select
               id="role-employment-type"
               name="employmentType"
-              defaultValue={role.employmentType ?? ""}
+              defaultValue={values.employmentType}
               aria-invalid={fields.employmentType ? true : undefined}
               aria-describedby={describedBy("employmentType")}
               className={inputClass}
@@ -194,7 +250,7 @@ export function OnlineApplicationsForm({
             id="role-apply-by"
             name="applyBy"
             type="date"
-            defaultValue={role.applyBy ?? ""}
+            defaultValue={values.applyBy}
             aria-invalid={fields.applyBy ? true : undefined}
             aria-describedby={fields.applyBy ? "role-applyBy-error role-apply-by-hint" : "role-apply-by-hint"}
             className={inputClass}
@@ -221,7 +277,7 @@ export function OnlineApplicationsForm({
                   type="text"
                   inputMode="decimal"
                   autoComplete="off"
-                  defaultValue={payText(role.payMin)}
+                  defaultValue={values.payMin}
                   aria-invalid={fields.payMin ? true : undefined}
                   aria-describedby={describedBy("payMin")}
                   className={`${inputClass} pl-7`}
@@ -243,7 +299,7 @@ export function OnlineApplicationsForm({
                   type="text"
                   inputMode="decimal"
                   autoComplete="off"
-                  defaultValue={payText(role.payMax)}
+                  defaultValue={values.payMax}
                   aria-invalid={fields.payMax ? true : undefined}
                   aria-describedby={describedBy("payMax")}
                   className={`${inputClass} pl-7`}
@@ -258,7 +314,7 @@ export function OnlineApplicationsForm({
               <select
                 id="role-pay-unit"
                 name="payUnit"
-                defaultValue={role.payUnit ?? ""}
+                defaultValue={values.payUnit}
                 aria-invalid={fields.payUnit ? true : undefined}
                 aria-describedby={describedBy("payUnit")}
                 className={inputClass}
@@ -280,7 +336,7 @@ export function OnlineApplicationsForm({
         Public description
       </label>
       <DescriptionEditor
-        defaultValue={role.publicDescription ?? ""}
+        defaultValue={values.publicDescription}
         invalid={Boolean(fields.publicDescription)}
         describedBy={fields.publicDescription ? "role-public-description-error" : "role-public-description-hint"}
       />
@@ -289,9 +345,10 @@ export function OnlineApplicationsForm({
         Markdown formatting is supported. Anyone can read this on the jobs page.
       </p>
       <FieldError id="role-public-description-error" message={fields.publicDescription} />
+      </Fragment>
       {formError ? (
         <div className="mt-3">
-          <ErrorBox>{formError}</ErrorBox>
+          <ErrorBox>{typeof formError === "string" ? formError : <SaveProblemText problem={formError} />}</ErrorBox>
         </div>
       ) : null}
     </form>
