@@ -330,6 +330,13 @@
       "when": 1798000000000,
       "tag": "0054_interview_slot",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798100000000,
+      "tag": "0055_automatic_email_template",
+      "breakpoints": true
     }
   ]
 }

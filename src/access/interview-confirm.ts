@@ -22,6 +22,7 @@ import { runAfterResponse } from "@/src/http/after-response";
 import { getDb } from "@/src/platform/db";
 import { sendEmail } from "@/src/platform/email";
 import { deleteEvent, freeBusy, googleErrorKind, GoogleCalendarError, insertEvent } from "@/src/platform/google-calendar";
+import { automaticTemplateTx } from "@/src/comms/automatic-templates";
 
 /**
  * Epic 14, story 14.5: staff confirm a candidate's requested time (the hiring manager's decision: the
@@ -181,15 +182,18 @@ export async function confirmRequestedInterview(actor: Actor | null, interviewId
         if (!offer.interviewerIds.includes(ownerId)) await tx.insert(interviewInterviewer).values({ interviewId, userId: ownerId, createdAt: at });
 
         const withLink: InterviewFacts = { ...facts, meetUrl };
-        const email = candidateInterviewEmail({
-          ...withLink,
-          firstName: firstWord(context.personName),
-          interviewerNames: interviewers.map((s) => s.name),
-          schedulerFirstName: firstWord(scheduler?.name ?? a.name),
-          via,
-          ownerEmail: calendar.googleEmail,
-          base,
-        });
+        const email = candidateInterviewEmail(
+          {
+            ...withLink,
+            firstName: firstWord(context.personName),
+            interviewerNames: interviewers.map((s) => s.name),
+            schedulerFirstName: firstWord(scheduler?.name ?? a.name),
+            via,
+            ownerEmail: calendar.googleEmail,
+            base,
+          },
+          await automaticTemplateTx(tx, "interview_booked"),
+        );
         const organizer = addressOf(process.env.EMAIL_FROM ?? "");
         const invite = (attendeeEmail: string, attendeeName: string): string =>
           buildInvite({

@@ -2,7 +2,9 @@ import { actorFromSession, isAccessRefused } from "@/src/access";
 import { Chip } from "@/app/ui/chip";
 import { EmptyState } from "@/app/ui/empty-state";
 import { Inbox } from "@/app/ui/icons";
+import { listAutomaticEmails } from "@/src/access/automatic-emails";
 import { getWelcomeTemplateNotices, listAllTemplates, type TemplateItem } from "@/src/access/messages";
+import { AutomaticEmailRow } from "./automatic-emails";
 import { messageKindLabel } from "@/src/comms/model";
 import { requireStaffSession } from "@/src/identity/session";
 import { Refused } from "../../refused";
@@ -22,9 +24,11 @@ export default async function TemplatesPage() {
   const actor = actorFromSession(await requireStaffSession());
   let templates: TemplateItem[];
   let notices: string[];
+  let automatic: Awaited<ReturnType<typeof listAutomaticEmails>>;
   try {
     templates = await listAllTemplates(actor);
     notices = await getWelcomeTemplateNotices(actor);
+    automatic = await listAutomaticEmails(actor);
   } catch (error) {
     if (isAccessRefused(error)) return <Refused />;
     throw error;
@@ -54,6 +58,17 @@ export default async function TemplatesPage() {
       {retired.length > 0 ? (
         <TemplateList title="Retired" headingId={LIST_HEADING_IDS.retired} testId="retired-templates" templates={retired} note="Not offered when sending. Restore one to offer it again." />
       ) : null}
+      <div className="flex flex-col gap-3" data-testid="automatic-emails">
+        <h2>Automatic emails</h2>
+        <p className="text-sm text-text-muted">
+          The emails the dashboard sends to candidates on its own. Edit the wording; Reset to default puts the original text back. A change applies to the next email sent, never to one already sent. The Welcome and Welcome reminder emails are the templates above.
+        </p>
+        <ul className="flex flex-col divide-y divide-divider rounded-(--radius-lg) border border-border bg-surface shadow-card">
+          {automatic.map((a) => (
+            <AutomaticEmailRow key={a.key} row={{ key: a.key, subject: a.subject, body: a.body, custom: a.custom }} />
+          ))}
+        </ul>
+      </div>
       <SavedMessage />
     </section>
   );
