@@ -160,15 +160,10 @@ export function AssessmentsStepForm({ applicationId, stepId }: { applicationId: 
   const form = useRef<HTMLFormElement>(null);
   const { fields, setFields, error, setError, pending, send } = useStepSubmit(applicationId, stepId);
 
+  // The draft lives on this device only, so it is read after mount and handed to the fields as their starting values.
+  const [draft, setDraft] = useState<Record<string, string> | null>(null);
   useEffect(() => {
-    const restored = restore(form.current, readDraft(applicationId, stepId));
-    // Open each section that got its drafted values back.
-    for (const key of assessmentKeys) {
-      if (restored.some((name) => name.startsWith(`a_${key}_`))) {
-        const section = form.current?.querySelector<HTMLDetailsElement>(`[data-testid="assessment-${key}"]`);
-        if (section) section.open = true;
-      }
-    }
+    setDraft(readDraft(applicationId, stepId));
   }, [applicationId, stepId]);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -206,7 +201,7 @@ export function AssessmentsStepForm({ applicationId, stepId }: { applicationId: 
       data-testid="assessments-form"
     >
       <p className="text-[15px]">Fill in any assessments you have taken. Everything is optional, but send at least one.</p>
-      <AssessmentFields idPrefix={`step-${stepId}`} errors={fields} withFiles />
+      <AssessmentFields key={draft ? "draft" : "blank"} idPrefix={`step-${stepId}`} errors={fields} defaults={draft ?? {}} withFiles />
       <p className="text-sm text-text-muted">What you type is kept on this device until you send it (files are not). Once sent, it can&apos;t be changed.</p>
       <FormError message={error} testId="assessments-error" />
       <button type="submit" disabled={pending} className={submitClass}>

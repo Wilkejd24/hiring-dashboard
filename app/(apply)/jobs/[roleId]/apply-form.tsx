@@ -295,7 +295,7 @@ export function ApplyForm({
           Assessments you&apos;ve taken <span className="text-base font-normal text-text-muted">(optional)</span>
         </legend>
         <p id="assessments-help" className="mb-2 mt-1 text-sm text-text-muted">
-          If you have taken any of these, add your results. Leave the rest blank.
+          Taken any of these? Add your results to help us get to know you. Skip any you haven&apos;t taken.
         </p>
         <AssessmentFields idPrefix="apply" errors={fields} withFiles />
       </fieldset>
