@@ -130,6 +130,17 @@ describe("marks (E13-REQ-34, 36)", () => {
     expect((await getBoards(hm, r.id))!.posts).toHaveLength(1);
   });
 
+  it("lets a taken-down board be marked again, and refuses undoing the old take-down while the new post is live", async () => {
+    const { hm, role: r } = await setup();
+    await markPosted(hm, r.id, { boardKey: "indeed", postedOn: TODAY, endsOn: "" });
+    const first = (await getBoards(hm, r.id))!.posts[0].id;
+    await takeDownPost(hm, first, {});
+    expect((await markPosted(hm, r.id, { boardKey: "indeed", postedOn: TODAY, endsOn: day(30) })).ok).toBe(true);
+    expect((await markPosted(hm, r.id, { boardKey: "indeed", postedOn: TODAY, endsOn: "" })).ok).toBe(false);
+    expect(await getDb().select().from(jobBoardPost)).toHaveLength(2);
+    expect((await undoPost(hm, first, "taken_down")).ok).toBe(false);
+  });
+
   it("counts applications by the board's source label, archived included", async () => {
     const { hm, role: r } = await setup();
     const { addCandidateOk } = await import("./helpers");

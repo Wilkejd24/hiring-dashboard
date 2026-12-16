@@ -72,7 +72,12 @@ export function BoardsList({
   counts: Record<string, number>;
   today: string;
 }) {
-  const byKey = new Map(posts.filter((p) => p.boardKey !== "other").map((p) => [p.boardKey, p]));
+  // One row per board: its live post, else its most recent taken-down one (posts arrive oldest first).
+  const byKey = new Map<string, BoardPostRow>();
+  for (const p of posts.filter((x) => x.boardKey !== "other")) {
+    const have = byKey.get(p.boardKey);
+    if (!have || !p.takenDownOn || have.takenDownOn) byKey.set(p.boardKey, p);
+  }
   const others = posts.filter((p) => p.boardKey === "other");
   return (
     <div className="flex flex-col gap-3" data-testid="boards-list">
@@ -289,7 +294,7 @@ function PostActions({ roleId, board, post, kind, listed, today }: { roleId: str
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        {!post ? (
+        {!post || kind === "taken_down" ? (
           <button type="button" className={secondaryButton} disabled={!listed} onClick={() => setDialog("mark")} data-testid={`board-mark-${board.key}`}>
             Mark as posted
           </button>
