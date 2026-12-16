@@ -128,6 +128,14 @@ test("Previous and Next follow the list the profile was opened from, keep the ta
     await expect(hm.getByTestId("pager-position")).toHaveText("2 of 2");
     await expect(hm.getByRole("tab", { name: /^Activity/ })).toHaveAttribute("aria-selected", "true");
 
+    // Links inside the profile keep the list order: the notice's Application tab link carries Showing and sort.
+    await hm.goto(`${hm.url().split("?")[0]}?chip=stage:${interviewId}&sort=name&notice=upload_failed`);
+    await hm.getByTestId("upload-failed-notice").getByRole("link", { name: "Application tab" }).click();
+    await expect(hm.getByRole("tab", { name: /^Application/ })).toHaveAttribute("aria-selected", "true");
+    expect(hm.url()).toContain(`chip=stage%3A${interviewId}`);
+    expect(hm.url()).toContain("sort=name");
+    await expect(hm.getByTestId("pager-position")).toHaveText("2 of 2");
+
     // E07-REQ-117: a bare address uses the role page's default order (stage order): Ann, Bea, Cy.
     await hm.goto(hm.url().split("?")[0]);
     await expect(hm.getByTestId("pager-position")).toHaveText("3 of 3");

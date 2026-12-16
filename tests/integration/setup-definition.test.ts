@@ -69,9 +69,10 @@ describe("saving stages", () => {
   it("E09-REQ-23: a suggestion naming a retired or unknown template is dropped and the setup still saves", async () => {
     const { hm, role, definition } = await setup();
     expect(await retireTemplate(hm, NEXT_STEP.id)).toMatchObject({ ok: true });
-    expect(await saveStages(hm, role.id, withSuggestion(definition, 1, NEXT_STEP.id))).toMatchObject({ ok: true });
+    // The save says which suggestion it dropped, so the editor never shows it as saved.
+    expect(await saveStages(hm, role.id, withSuggestion(definition, 1, NEXT_STEP.id))).toMatchObject({ ok: true, data: { droppedSuggestions: [definition.stages[1].id] } });
     expect((await getRole(hm, role.id))!.role.currentVersion.definition.stages[1].suggestedTemplateId ?? null).toBeNull();
-    expect(await saveStages(hm, role.id, withSuggestion(definition, 2, uuidv7()))).toMatchObject({ ok: true });
+    expect(await saveStages(hm, role.id, withSuggestion(definition, 2, uuidv7()))).toMatchObject({ ok: true, data: { droppedSuggestions: [definition.stages[2].id] } });
     expect((await getRole(hm, role.id))!.role.currentVersion.definition.stages[2].suggestedTemplateId ?? null).toBeNull();
   });
 
