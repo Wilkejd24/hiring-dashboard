@@ -485,7 +485,7 @@ export default async function CandidateProfilePage({
       <div id="profile-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="flex flex-col gap-4">
         {tab === "overview" ? (
           <div className="flex flex-col gap-4 min-[1100px]:grid min-[1100px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] min-[1100px]:items-start min-[1100px]:gap-5">
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-4 min-[1100px]:col-start-1 min-[1100px]:row-span-2 min-[1100px]:row-start-1 min-[1280px]:row-span-1">
               <OverviewDocument documents={documents} applicantName={app.person.name} />
               <AnswersCard formAnswers={app.formAnswers} steps={app.steps} testId="overview-answers" />
               <NotesCard
@@ -496,7 +496,8 @@ export default async function CandidateProfilePage({
                 allHref={tabHref("activity")}
               />
             </div>
-            <div className="flex flex-col gap-4">
+            {/* Properties (E10-REQ-0703): its own column, so nothing scrolls under the sticky panel. */}
+            <div className="flex flex-col gap-4 min-[1100px]:col-start-2 min-[1100px]:row-start-1 min-[1280px]:row-span-2 min-[1280px]:self-stretch">
               <Card
                 data-testid="side-panel"
                 className="min-[1280px]:sticky min-[1280px]:top-20 min-[1280px]:z-10"
@@ -552,6 +553,8 @@ export default async function CandidateProfilePage({
                   ) : null}
                 </dl>
               </Card>
+            </div>
+            <div className="flex flex-col gap-4 empty:hidden min-[1100px]:col-start-2 min-[1100px]:row-start-2 min-[1280px]:col-start-1">
               {onboardingView ? (
                 <OnboardingSection
                   view={onboardingView}
