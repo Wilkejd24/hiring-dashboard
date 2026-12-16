@@ -4,6 +4,7 @@ import { actorFromSession, isAccessRefused } from "@/src/access";
 import { listNeedsYou } from "@/src/access/needs-you";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
+import { CHURCH_TIME_ZONE } from "./format";
 import { Refused } from "./refused";
 import { NeedsYouHome } from "./needs-you/needs-you-home";
 import { ListPageSkeleton } from "./skeletons";
@@ -26,6 +27,14 @@ export default async function StaffHome() {
   );
 }
 
+/** E10-REQ-0301: "Good morning, <first name>" by the hour in church time. */
+function greeting(name: string, now: Date = new Date()): string {
+  const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: CHURCH_TIME_ZONE, hour: "numeric", hourCycle: "h23" }).format(now));
+  const part = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
+  const first = name.trim().split(/\s+/)[0];
+  return first ? `Good ${part}, ${first}` : `Good ${part}`;
+}
+
 async function NeedsYouScreen({ staff }: { staff: StaffSession }) {
   let screen;
   try {
@@ -34,9 +43,20 @@ async function NeedsYouScreen({ staff }: { staff: StaffSession }) {
     if (isAccessRefused(error)) return <Refused />;
     throw error;
   }
+  const candidates = screen.groups.reduce((n, g) => n + g.needCount, 0);
   return (
-    <section className="flex flex-col gap-4">
-      <h1 className="text-3xl">Needs you</h1>
+    <section className="flex flex-col gap-5">
+      <header className="flex flex-col gap-1">
+        <p className="text-sm font-semibold text-accent-soft-text" data-testid="needs-you-greeting">
+          {greeting(staff.name)}
+        </p>
+        <h1>Needs you</h1>
+        {candidates > 0 ? (
+          <p className="text-sm text-text-muted" data-testid="needs-you-summary">
+            {candidates} {candidates === 1 ? "candidate" : "candidates"} across {screen.groups.length} {screen.groups.length === 1 ? "role" : "roles"}
+          </p>
+        ) : null}
+      </header>
       <NeedsYouHome screen={screen} />
     </section>
   );
