@@ -180,11 +180,13 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await applicant.getByLabel("Resume").setInputFiles(`${FIXTURES}/${RESUME_NAME}`);
   // E04-REQ-25, 34: the five optional assessments; Enneagram 4 wing 5, the rest left blank.
   const formAssessments = applicant.getByTestId("apply-assessments");
-  await expect(formAssessments.locator("summary")).toHaveText(["Enneagram", "DISC", "Working Genius", "CliftonStrengths", "Other"]);
+  await expect(formAssessments.getByTestId("assessment-name")).toHaveText(["Enneagram", "DISC", "Working Genius", "CliftonStrengths", "Other"]);
   const enneagram = formAssessments.getByTestId("assessment-enneagram");
   await enneagram.locator("summary").click();
-  await enneagram.getByLabel("Type").selectOption("4");
-  await enneagram.getByLabel("Wing").selectOption("5");
+  await enneagram.getByText("4", { exact: true }).click();
+  await enneagram.getByText("4w5", { exact: true }).click();
+  await expect(enneagram.getByRole("radio", { name: "4w5" })).toBeChecked();
+  await expect(enneagram.getByTestId("assessment-summary")).toHaveText("Type 4, wing 5");
   await expectPhoneFriendly(applicant);
   // E04-REQ-24: the required form question.
   await submit.click();
@@ -371,16 +373,17 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await assessmentsCard.getByRole("button", { name: "Record result" }).click();
   const dialog = hm.getByTestId("assessment-dialog");
   await dialog.getByLabel("Assessment").selectOption("disc");
-  await dialog.getByLabel("Primary style").selectOption("D");
-  await dialog.getByLabel("Secondary style").selectOption("I");
+  const discStyle = (group: string, style: string) => dialog.getByRole("group", { name: group }).getByText(style, { exact: true });
+  await discStyle("Primary style", "D").click();
+  await discStyle("Secondary style", "I").click();
   await dialog.getByRole("button", { name: "Record result" }).click();
   await expect(hm.getByTestId("saved-message")).toHaveText("Recorded Ignatius's DISC result.");
   const discRow = assessmentsCard.getByTestId("assessment-row").filter({ hasText: "DISC" });
   await expect(discRow.getByTestId("assessment-current")).toContainText("D / I");
   await discRow.getByRole("button", { name: "Correct" }).click();
-  await expect(dialog.getByLabel("Primary style")).toHaveValue("D");
-  await dialog.getByLabel("Primary style").selectOption("I");
-  await dialog.getByLabel("Secondary style").selectOption("S");
+  await expect(dialog.getByRole("group", { name: "Primary style" }).getByRole("radio", { name: "D (Dominance)" })).toBeChecked();
+  await discStyle("Primary style", "I").click();
+  await discStyle("Secondary style", "S").click();
   await dialog.getByRole("button", { name: "Save correction" }).click();
   await expect(discRow.getByTestId("assessment-current")).toContainText("I / S");
   await expect(discRow.getByTestId("assessment-current")).toContainText(`Recorded by ${HM_NAME}`);
