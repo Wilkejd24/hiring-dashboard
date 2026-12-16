@@ -9,6 +9,8 @@ import { formatChurchWhen } from "@/src/hiring/slots";
 
 export type InterviewFacts = {
   title: string;
+  /** The interview type's name (a snapshot), or null. */
+  typeName?: string | null;
   candidateName: string;
   roleTitle: string;
   startsAt: Date;
@@ -53,8 +55,9 @@ export function appBaseUrl(env: Record<string, string | undefined> = process.env
 }
 
 /** E14-REQ-14: the Google event's description: the role, the note and the `/my` page (no token). */
-export function eventDescription(f: Pick<InterviewFacts, "roleTitle" | "note">, base: string | null): string {
+export function eventDescription(f: Pick<InterviewFacts, "roleTitle" | "note" | "typeName">, base: string | null): string {
   const lines = [`Role: ${f.roleTitle}`];
+  if (f.typeName) lines.push(`Interview: ${f.typeName}`);
   if (f.note) lines.push("", f.note);
   if (base) lines.push("", `Candidate page: ${base}/my`);
   return lines.join("\n");
@@ -78,6 +81,7 @@ export function candidateInterviewEmail(i: CandidateEmailInput): { subject: stri
     "",
     `Your interview for ${i.roleTitle} is booked.`,
     "",
+    ...(i.typeName ? [`Interview: ${i.typeName}`] : []),
     `When: ${formatChurchWhen(i.startsAt)} (${i.lengthMinutes} minutes)`,
     `Where: ${placeLine(i)}`,
   ];
@@ -103,6 +107,7 @@ export function staffInterviewEmail(i: StaffEmailInput): { subject: string; body
     "",
     `Candidate: ${i.candidateName}`,
     `Role: ${i.roleTitle}`,
+    ...(i.typeName ? [`Interview: ${i.typeName}`] : []),
     `When: ${formatChurchWhen(i.startsAt)} (${i.lengthMinutes} minutes)`,
     `Where: ${placeLine(i)}`,
   ];

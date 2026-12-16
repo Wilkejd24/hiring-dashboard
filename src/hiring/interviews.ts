@@ -25,6 +25,8 @@ export type InterviewStatus = "scheduled" | "offered" | "cancelled";
 
 export type InterviewInput = {
   title: string;
+  /** The chosen interview type's id (the server snapshots its name), or null. */
+  typeId: string | null;
   startsAt: Date;
   lengthMinutes: number;
   placeKind: PlaceKind;
@@ -98,7 +100,7 @@ export function parseInterviewInput(raw: unknown, now: Date): { ok: true; value:
   if (Object.keys(errors).length > 0 || !placeKind) return { ok: false, errors };
   return {
     ok: true,
-    value: { title, startsAt, lengthMinutes: length, placeKind, place, note: noteText || null, interviewerIds, mode, force: input.force === true },
+    value: { title, typeId: typeof input.typeId === "string" && input.typeId.length <= 40 ? input.typeId : null, startsAt, lengthMinutes: length, placeKind, place, note: noteText || null, interviewerIds, mode, force: input.force === true },
   };
 }
 
@@ -173,6 +175,7 @@ export type NewInterview = {
   id: string;
   applicationId: string;
   input: InterviewInput;
+  typeName: string | null;
   via: InterviewVia;
   scheduledBy: string;
   calendarOwnerId: string | null;
@@ -190,6 +193,7 @@ export async function insertInterviewTx(tx: Tx, n: NewInterview): Promise<void> 
     id: n.id,
     applicationId: n.applicationId,
     title: n.input.title,
+    typeName: n.typeName,
     status: "scheduled",
     startsAt: n.input.startsAt,
     lengthMinutes: n.input.lengthMinutes,
@@ -212,6 +216,7 @@ export async function insertInterviewTx(tx: Tx, n: NewInterview): Promise<void> 
 export type InterviewItem = {
   id: string;
   title: string;
+  typeName: string | null;
   status: InterviewStatus;
   /** Scheduled with its end in the past (E14-REQ-18). */
   held: boolean;
@@ -256,6 +261,7 @@ export async function listInterviewsTx(tx: Tx, applicationId: string, now: Date)
     return {
       id: r.id,
       title: r.title,
+      typeName: r.typeName,
       status: r.status,
       held: r.status === "scheduled" && endsAt !== null && endsAt.getTime() <= now.getTime(),
       started: r.startsAt !== null && r.startsAt.getTime() <= now.getTime(),

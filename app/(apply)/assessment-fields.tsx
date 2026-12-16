@@ -631,10 +631,5 @@ export function assessmentValues(form: HTMLFormElement): Record<string, string> 
   return out;
 }
 
-/** Drops empty file inputs from a FormData (a browser posts an empty file for each one left blank). */
-export function dropEmptyFiles(data: FormData): void {
-  for (const key of [...new Set(data.keys())]) {
-    const value = data.get(key);
-    if (value instanceof File && value.size === 0 && value.name === "") data.delete(key);
-  }
-}
+/** Kept here for the callers that import it with the fields. */
+export { dropEmptyFiles } from "@/src/hiring/form-files";

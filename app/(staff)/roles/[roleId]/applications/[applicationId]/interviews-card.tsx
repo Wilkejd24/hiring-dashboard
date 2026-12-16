@@ -50,7 +50,7 @@ export function InterviewsCard({ view }: { view: InterviewsView }) {
           return (
             <li key={i.id} className="flex flex-col gap-1 border-b border-divider pb-3 last:border-b-0 last:pb-0" data-testid="interview-row">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="m-0 text-base font-semibold">{i.title}</p>
+                <p className="m-0 text-base font-semibold">{i.typeName ? `${i.title} · ${i.typeName}` : i.title}</p>
                 <Chip variant={status.variant} data-testid="interview-status">
                   {status.label}
                 </Chip>

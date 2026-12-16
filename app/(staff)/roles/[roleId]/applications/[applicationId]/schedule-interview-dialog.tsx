@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import type { ScheduleData } from "@/src/access/interviews";
+import type { InterviewTypeSetting } from "@/src/hiring/scheduling-settings";
 import { CHURCH } from "@/src/core/church";
 import { formatChurchClock, overlapsBusy, suggestSlots, wallToUtc } from "@/src/hiring/slots";
 import { bookInterviewAction, changeInterviewAction, loadScheduleDataAction } from "./interview-actions";
@@ -36,6 +37,11 @@ function churchDateTime(at: Date): { date: string; time: string } {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(at);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
   return { date: `${get("year")}-${get("month")}-${get("day")}`, time: `${get("hour")}:${get("minute")}` };
+}
+
+/** An interview type's place kind: Video becomes a Google Meet link while the calendar is connected, else a pasted video link. */
+function kindFor(type: InterviewTypeSetting, connected: boolean): PlaceKind {
+  return type.where === "video" ? (connected ? "meet" : "video") : type.where;
 }
 
 type Failure = { kind: "busy" | "unavailable" | "reconnect" | "other"; message: string } | null;
@@ -91,11 +97,12 @@ function ScheduleForm({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [now] = useState(() => new Date());
   const [title, setTitle] = useState(edit?.title ?? stageName);
+  const [typeId, setTypeId] = useState<string>("");
   const [length, setLength] = useState(edit ? String(edit.lengthMinutes) : "60");
   const [placeKind, setPlaceKind] = useState<PlaceKind>(edit?.placeKind ?? "in_person");
   const [places, setPlaces] = useState<Record<"in_person" | "phone" | "video", string>>({
     in_person: edit?.placeKind === "in_person" ? (edit.place ?? "") : churchAddress(),
-    phone: edit?.placeKind === "phone" ? (edit.place ?? "") : "",
+    phone: edit?.placeKind === "phone" ? (edit.place ?? "") : "We'll call you",
     video: edit?.placeKind === "video" ? (edit.place ?? "") : "",
   });
   const [note, setNote] = useState(edit?.note ?? "");
@@ -128,8 +135,10 @@ function ScheduleForm({
         if (!initialized) {
           setInitialized(true);
           if (!edit) {
-            setLength(String(result.data.settings.lengthMinutes));
-            setPlaceKind(result.data.connected ? "meet" : "in_person");
+            const first = result.data.settings.interviewTypes[0];
+            setTypeId(first.id);
+            setLength(String(first.lengthMinutes));
+            setPlaceKind(kindFor(first, result.data.connected));
             setChosen(new Set([result.data.ownerId]));
             setCustom(!result.data.connected);
           }
@@ -180,6 +189,7 @@ function ScheduleForm({
       try {
         const fieldsToSend = {
           title,
+          typeId: typeId || null,
           startsAt: start.toISOString(),
           lengthMinutes,
           placeKind: activeKind,
@@ -217,7 +227,7 @@ function ScheduleForm({
   function useEmailInvites() {
     setEmailMode(true);
     setFailure(null);
-    if (placeKind === "meet") setPlaceKind("in_person");
+    if (placeKind === "meet") setPlaceKind("video");
     setCustom(true);
     if (start) {
       // Keep the chosen time: typed into the date and time boxes in church time.
@@ -277,6 +287,35 @@ function ScheduleForm({
       ) : emailMode ? (
         <p className="text-sm text-text-muted">Invites will go out by email with a calendar file, not through Google.</p>
       ) : null}
+
+      {edit ? null : (
+      <div>
+        <label htmlFor="interview-type" className={field}>
+          Interview type
+        </label>
+        <select
+          id="interview-type"
+          className={`${inputClass} min-h-11`}
+          value={typeId}
+          onChange={(e) => {
+            const type = data.settings.interviewTypes.find((t) => t.id === e.target.value);
+            if (!type) return;
+            setTypeId(type.id);
+            setLength(String(type.lengthMinutes));
+            setPlaceKind(emailMode && type.where === "video" ? "video" : kindFor(type, connected));
+            setSlot(null);
+            setForce(false);
+          }}
+        >
+          {data.settings.interviewTypes.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name} ({t.lengthMinutes} min)
+            </option>
+          ))}
+        </select>
+        <FieldError id="interview-type-error" message={fields.typeId} />
+      </div>
+      )}
 
       <div>
         <label htmlFor="interview-title" className={field}>
