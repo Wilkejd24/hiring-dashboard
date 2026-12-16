@@ -8,6 +8,7 @@ import { CHURCH_TIME_ZONE } from "./src/core/church-date";
 import { signJobToken } from "./src/core/job-token";
 import { errorFields, installLogGuard } from "./src/core/log";
 import { httpsRedirect } from "./src/http/https-redirect";
+import { readReleaseSignal, type ReleaseSignal } from "./src/platform/release-signal";
 
 // Launch-check item 9: every log line in this isolate, Next.js's own included,
 // carries an error's kind and code only, never its message (src/core/log.ts).
@@ -64,16 +65,44 @@ export function jobForCron(cron: unknown): CronJob {
 }
 
 /**
- * Every job one firing starts: the tick releases held messages and, on the 15th minute, also sweeps text;
- * the daily cron purges; anything else sweeps text. `scheduledTime` is Cloudflare's (ms since the epoch).
+ * Perf (let Neon sleep): the hours, church time, when the tick's scheduled database work runs: the text sweep every
+ * 15th minute (which also releases anything held) and the onboarding reminders (08:07, inside). Outside them the tick
+ * touches the database only while a held message may be due. Neon suspends after 5 idle minutes, so the database
+ * sleeps through quiet spells and the night (Neon free plan: 100 CU-hours a month).
  */
-export function jobsForCron(cron: unknown, scheduledTime?: unknown): CronJob[] {
+export const DATABASE_HOURS = { from: 7, to: 22 } as const;
+
+/** How long after the latest held send time the tick keeps running the release (a late tick, a slow send). */
+export const RELEASE_GRACE_MS = 10 * 60 * 1000;
+
+const churchHour = new Intl.DateTimeFormat("en-US", { timeZone: CHURCH_TIME_ZONE, hour: "numeric", hourCycle: "h23" });
+
+/** True when `at` is inside DATABASE_HOURS, 07:00 up to (not including) 22:00 church time. */
+export function isDatabaseHours(at: Date): boolean {
+  const hour = Number(churchHour.formatToParts(at).find((p) => p.type === "hour")?.value);
+  return hour >= DATABASE_HOURS.from && hour < DATABASE_HOURS.to;
+}
+
+/**
+ * Every job one firing starts. The daily cron purges (it runs at night and wakes the database itself); an unknown
+ * cron sweeps text. The tick:
+ * - releases held messages while one may be due (`release`: the latest held send time, from release-signal.ts, up to
+ *   RELEASE_GRACE_MS after it; "unknown" always releases), at any hour;
+ * - inside DATABASE_HOURS, on every 15th minute, sweeps text and releases (a catch-all, as the database is awake);
+ * - on the reminders ticks (08:07 to 08:12, inside the hours), sends the onboarding reminders and releases.
+ * Otherwise it starts nothing and the database is not touched. `scheduledTime` is Cloudflare's (ms since the epoch).
+ */
+export function jobsForCron(cron: unknown, scheduledTime?: unknown, release: ReleaseSignal = "unknown"): CronJob[] {
   const first = jobForCron(cron);
   if (cron !== TICK_CRON) return [first];
   const at = typeof scheduledTime === "number" && Number.isFinite(scheduledTime) ? new Date(scheduledTime) : new Date();
-  const jobs: CronJob[] = [first];
-  if (at.getUTCMinutes() % TEXT_SWEEP_EVERY_MINUTES === 0) jobs.push({ name: "text_sweep", url: TEXT_SWEEP_URL });
-  if (isOnboardingRemindersTick(at)) jobs.push({ name: "onboarding_reminders", url: ONBOARDING_REMINDERS_URL });
+  const sweep = isDatabaseHours(at) && at.getUTCMinutes() % TEXT_SWEEP_EVERY_MINUTES === 0;
+  const reminders = isOnboardingRemindersTick(at);
+  const due = release === "unknown" || (release !== null && at.getTime() <= release.getTime() + RELEASE_GRACE_MS);
+  const jobs: CronJob[] = [];
+  if (due || sweep || reminders) jobs.push(first);
+  if (sweep) jobs.push({ name: "text_sweep", url: TEXT_SWEEP_URL });
+  if (reminders) jobs.push({ name: "onboarding_reminders", url: ONBOARDING_REMINDERS_URL });
   return jobs;
 }
 
@@ -100,7 +129,9 @@ const worker = {
         console.error(`${job.name}.failed`, errorFields(error));
       }
     };
-    ctx.waitUntil(Promise.all(jobsForCron(fired?.cron, fired?.scheduledTime).map(runJob)));
+    // The tick reads the held-message signal from R2 first (no database); the daily cron does not need it.
+    const release = fired?.cron === TICK_CRON ? await readReleaseSignal(env.DOCUMENTS) : "unknown";
+    ctx.waitUntil(Promise.all(jobsForCron(fired?.cron, fired?.scheduledTime, release).map(runJob)));
   },
 };
 

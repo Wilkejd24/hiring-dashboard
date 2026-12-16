@@ -105,14 +105,17 @@ async function typeViolations(page: Page): Promise<Violation[]> {
       const add = (rule: string, value: string) => out.push({ rule, tag: el.tagName, text, value });
       const size = parseFloat(s.fontSize);
       const weight = Number(s.fontWeight);
-      const inH1 = el.closest("h1") !== null;
+      const brand = el.closest(".brand-headline") !== null;
+      const muted = s.color === "rgb(107, 103, 98)";
       if (!s.fontFamily.startsWith("-apple-system")) add("REQ-01 sans", s.fontFamily);
-      if (s.textTransform === "uppercase" && !inH1) add("REQ-03 uppercase outside h1", s.textTransform);
+      if (s.textTransform === "uppercase" && !brand) add("REQ-03 uppercase outside .brand-headline", s.textTransform);
       if (s.letterSpacing !== "normal" && parseFloat(s.letterSpacing) > 0.01 * size + 0.001) add("REQ-08 letter spacing", s.letterSpacing);
       if (s.fontStyle === "italic") add("REQ-05 no italic", s.fontStyle);
       if (size < 12) add("REQ-06 size >= 12px", s.fontSize);
-      if (size < 14 && weight < 600) add("REQ-07 weight >= 600 under 14px", `${s.fontSize} ${s.fontWeight}`);
-      if (el.tagName === "H1" && (weight !== 900 || s.textTransform !== "uppercase")) add("REQ-04 h1", `${s.fontWeight} ${s.textTransform}`);
+      // Under 14px: 600+, except muted 13px labels at 500+ (DESIGN.md "Type").
+      if (size < 14 && weight < 600 && !(muted && size >= 13 && weight >= 500)) add("REQ-07 weight >= 600 under 14px", `${s.fontSize} ${s.fontWeight}`);
+      if (el.tagName === "H1" && !brand && (weight !== 700 || s.textTransform === "uppercase")) add("REQ-04 staff h1 700 sentence case", `${s.fontWeight} ${s.textTransform}`);
+      if (el.tagName === "H1" && brand && s.textTransform !== "uppercase") add("REQ-04 brand headline uppercase", s.textTransform);
     }
     return out;
   });
@@ -121,6 +124,8 @@ async function typeViolations(page: Page): Promise<Violation[]> {
 async function expectReadableType(page: Page, name: string) {
   await expect(page.locator("h1").first(), name).toBeVisible();
   expect(await typeViolations(page), name).toEqual([]);
+  // `.brand-headline` is for the public jobs titles only.
+  expect(await page.locator(".brand-headline").count(), `${name}: brand headline`).toBe(0);
 }
 
 /** REQ-02: no page asks for a font file. */
@@ -153,6 +158,12 @@ test("every staff page and the sign-in page use readable sans type (story 2.6)",
   recordFontRequests(visitor, fonts);
   await visitor.goto("/sign-in");
   await expectReadableType(visitor, "Sign-in");
+  // The public jobs page keeps the uppercase Black headline, and only it.
+  await visitor.goto("/jobs");
+  const jobsTitle = visitor.locator("h1.brand-headline");
+  await expect(jobsTitle).toHaveCount(1);
+  await expect(jobsTitle).toHaveCSS("text-transform", "uppercase");
+  await expect(jobsTitle).toHaveCSS("font-weight", "900");
   await signedOut.close();
 
   // An interviewer is refused the Users page: a refused entry in the access log.

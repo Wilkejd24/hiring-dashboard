@@ -10,6 +10,7 @@ import { appendHistoryTx } from "@/src/hiring/history";
 import * as hiring from "@/src/hiring/schema";
 import { getDb, type Tx } from "@/src/platform/db";
 import { EmailRefusedError, sendEmail } from "@/src/platform/email";
+import { signalHeldMessage } from "@/src/platform/release-signal";
 import { messageEmail } from "./email-body";
 import { fillInValues, fillTemplate, unfilledFillIns } from "./fill-ins";
 import {
@@ -276,6 +277,8 @@ export async function createMessageTx(
     if (!existing || existing.applicationId !== applicationId) throw new HiringInputError("not_found", MESSAGE_NOT_FOUND);
     return { alreadyRecorded: true, messageId, status: existing.status };
   }
+  // Tells the one-minute tick, without the database, that a held message is due at `sendAfter` (release-signal.ts).
+  if (sendAfter) await signalHeldMessage(sendAfter);
   return {
     messageId,
     applicationId,
