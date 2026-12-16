@@ -19,7 +19,7 @@ export function SignInForm() {
         required
         aria-describedby={state.error ? "email-error" : undefined}
         aria-invalid={state.error ? true : undefined}
-        className="rounded-(--radius) border border-border bg-surface px-3 py-2 text-base text-text placeholder:text-text-muted hover:border-border-strong focus:border-brand aria-[invalid=true]:border-danger-solid"
+        className="block min-h-11 w-full rounded-(--radius) border border-border bg-surface px-3 py-2 text-base text-text placeholder:text-text-muted hover:border-border-strong focus:border-brand aria-[invalid=true]:border-danger-solid"
       />
       {state.error ? (
         <p id="email-error" className="text-sm font-semibold text-danger-text" role="alert">
