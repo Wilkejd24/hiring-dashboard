@@ -8,7 +8,7 @@ okrs: []
 invariants: [INV-3, INV-9]
 context: [_bmad-output/initiative-hiring-dashboard/tickets/epic-website-and-job-boards/epic-website-and-job-boards.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-website-and-job-boards/research-website-and-job-boards.md, docs/brand/DESIGN.md]
 after: ["12.4"]
-refined: false
+refined: true
 hitl: false
 risk: medium
 ---

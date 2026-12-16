@@ -8,7 +8,7 @@ okrs: []
 invariants: [INV-3, INV-9]
 context: [_bmad-output/initiative-hiring-dashboard/tickets/epic-website-and-job-boards/epic-website-and-job-boards.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-website-and-job-boards/research-website-and-job-boards.md, _bmad-output/initiative-hiring-dashboard/tickets/epic-job-postings/tickets/story-jobs-found-by-search-engines.md, docs/brand/DESIGN.md]
 after: [1]
-refined: false
+refined: true
 hitl: true
 risk: medium
 ---
@@ -19,14 +19,14 @@ risk: medium
 
 A role can carry an **Apply by** date and a **Pay** range. Both show on the job page and go into Google's job data (`validThrough`, `baseSalary`), the two fields Google recommends that are still missing. After the apply-by date, the job leaves the public pages by itself, while the role stays Open in the app with a chip (D13-2).
 
-**Data:** one migration, number assigned by BMad HQ: `role.apply_by`, `role.pay_min`, `role.pay_max`, `role.pay_unit`. **Size:** M. **After:** story 1 (both edit `src/hiring/intake.ts`; this story rebases on it). Epic 12 story 3 created `src/hiring/job-posting-schema.ts`, `app/sitemap.ts` and `src/core/church.ts`.
+**Data:** migration **0042** (assigned by BMad HQ): `role.apply_by`, `role.pay_min`, `role.pay_max`, `role.pay_unit`. **Size:** M. **After:** story 1 (both edit `src/hiring/intake.ts`; this story rebases on it). Epic 12 story 3 created `src/hiring/job-posting-schema.ts`, `app/sitemap.ts` and `src/core/church.ts`.
 **Design:** no UX companion for this epic. Follow [DESIGN.md](../../../../../docs/brand/DESIGN.md) Part 2 and the Epic 11 listing fields in the Application step. Epic 12's [search story](../../epic-job-postings/tickets/story-jobs-found-by-search-engines.md) defines the JSON-LD this extends.
 **Person:** runs Google's Rich Results Test on a live job and submits the sitemap in Search Console (see Person check).
 
 ## Requirements
 
 - **E13-REQ-20 — Fields and validation.**
-  - Migration `db/migrations/<n>_role_apply_by_pay.sql` (generated with `npm run db:generate`, with its meta). Number assigned by BMad HQ.
+  - Migration `db/migrations/0042_role_apply_by_pay.sql` (generated with `npm run db:generate`, with its meta).
   - Columns, all nullable: `apply_by` (`date`), `pay_min` and `pay_max` (`numeric(10,2)`), `pay_unit` (`text`).
   - Checks: `pay_unit` is null or one of `hour`, `week`, `month`, `year`; `pay_min` is null or > 0; `pay_max` is null or ≥ `pay_min`; `pay_max` needs `pay_min`; `pay_unit` is set exactly when `pay_min` is set.
   - `src/hiring/roles.ts`: the role public input gains `applyBy` (`YYYY-MM-DD` or blank → null) and `payMin`, `payMax`, `payUnit`. Blank amounts become null. Currency is USD only and not stored.
@@ -66,7 +66,7 @@ A role can carry an **Apply by** date and a **Pay** range. Both show on the job 
 
 ### Files this story owns
 
-- `db/migrations/<n>_role_apply_by_pay.sql` + meta (new)
+- `db/migrations/0042_role_apply_by_pay.sql` + meta (new)
 - `src/hiring/schema.ts` (role columns and checks only)
 - `src/hiring/model.ts` (`isListed` with date; `formatPay`, `formatApplyBy`)
 - `src/hiring/roles.ts` (input schema and `updateRolePublicTx`)
