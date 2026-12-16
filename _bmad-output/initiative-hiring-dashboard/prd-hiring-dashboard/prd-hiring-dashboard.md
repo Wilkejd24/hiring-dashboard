@@ -3,7 +3,7 @@ title: "Hiring dashboard"
 template: prd
 status: final
 created: "2026-12-13"
-updated: "2026-12-15 (scope list, E08, E09)"
+updated: "2026-12-16 (E13, E14: website, job boards, interview scheduling)"
 sources:
   - ../../research-applicant-tracking-system-features/research-applicant-tracking-system-features.md
   - ../../../docs/brand/DESIGN.md
@@ -105,8 +105,13 @@ sources:
 
 - More roles and finer permissions. These come in as the software grows into full HR management.
 - Per-role access: choosing which interviewers see which role.
-- Interview scheduling and posting to job boards. These come in if hiring volume grows.
 - Basic staff records (a person file kept after onboarding: job history, documents, notes). Out for now (hiring manager, 2026-12-15); revisit with OQ-8.
+
+**Planned next (hiring manager, 2026-12-16)**
+
+- **Website and job boards (E13):** "how we connect this both to our website but also posting to job boards." The church site runs on The Church Co; the boards that matter are Indeed, church job boards, LinkedIn and Google for Jobs. Built after E12.
+- **Interview scheduling (E14):** "helpful tools for the interview process such as the ability to schedule interviews." The church uses Google Calendar. Built after E13.
+- Not built (John, 2026-12-16, from research): Google Calendar API sync, XML job feeds, automatic posting to boards. Reasons and revisit triggers are in each epic.
 
 **Offer letters (decided 2026-12-15).** Offer letters stay in Word. The signed copy is uploaded to the candidate's profile with the existing document upload. The app does not generate, send or sign them.
 
@@ -236,6 +241,8 @@ flowchart LR
 | **CAP-10 — Accounts and permissions** | Sign-in by emailed link (Google later), user accounts and permissions by role | E01 | OKR-3 |
 | **CAP-11 — Onboarding** | Hired step with a start date; checklist templates copied per new hire with due dates from the start date; a welcome page for the new hire; reminders | E08 | OKR-4 |
 | **CAP-12 — Hiring polish** | Not-yet-opened marker, who moved a candidate, optional note on a move, undo window and delivery detail on messages, suggested template after a stage change | E09 | OKR-1, OKR-2 |
+| **CAP-13 — Job distribution** | Website link and embed for The Church Co, apply-by date and pay on listings (Google's validThrough and baseSalary), copy-and-post kit for job boards with a posted-on checklist and take-down reminders, applicant source | E13 | — |
+| **CAP-14 — Interview scheduling** | Schedule, reschedule and cancel interviews with emailed calendar invites (.ics), candidate picks from offered times, interviews in Needs you and on the applicant page | E14 | OKR-1 |
 
 ## Epic map
 
@@ -309,6 +316,22 @@ flowchart LR
 - Done when a new candidate is marked until someone opens them, the profile says who moved a candidate and when, a decision message can be cancelled for a few minutes after Send, a bounced message shows as bounced, and a stage change suggests its template.
 - Moves OKR-1 and OKR-2. Builds after E07, alongside E08.
 - Saved for this epic: "suggest the template only, never auto-send" (hiring manager, 2026-12-15).
+
+### E13: Website and job boards
+
+- Owns CAP-13. Epic: [epic-website-and-job-boards](../tickets/epic-website-and-job-boards/epic-website-and-job-boards.md); research: [research-website-and-job-boards](../tickets/epic-website-and-job-boards/research-website-and-job-boards.md).
+- The church website links to or embeds the open jobs; the hiring manager posts each job to boards from a copy-and-post kit and the app remembers where it is posted; every public application records its source.
+- Done when a job posted to two boards shows each applicant's source, and the app reminds the hiring manager to take the posts down when the role closes.
+- Builds after E12 (search engines, JobPosting, share).
+- Saved for this epic: "how we connect this both to our website but also posting to job boards" (hiring manager, 2026-12-16).
+
+### E14: Interview scheduling
+
+- Owns CAP-14. Epic: [epic-interview-scheduling](../tickets/epic-interview-scheduling/epic-interview-scheduling.md); research: [research-interview-scheduling](../tickets/epic-interview-scheduling/research-interview-scheduling.md).
+- The hiring manager schedules an interview from the profile, or offers times the candidate picks from; everyone gets an emailed calendar invite that updates on change or cancel.
+- Done when an interview is set up with zero back-and-forth emails and lands in the candidate's and interviewers' Google Calendars.
+- Builds after E13. Moves OKR-1 (an interview email counts as contact).
+- Saved for this epic: "helpful tools for the interview process such as the ability to schedule interviews" (hiring manager, 2026-12-16).
 
 **First epic: E01, then E02 and E03.** The hiring manager confirmed this order. Sign-in is the base every later piece and initiative needs. E02 and E03 then remove the email attachments, which is the biggest pain today. The epic John is least sure of is E04, because questionnaires, videos and assessments vary the most.
 
