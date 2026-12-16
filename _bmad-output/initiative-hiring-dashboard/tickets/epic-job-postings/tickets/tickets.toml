@@ -56,7 +56,7 @@ size = "M"
 migration = "None."
 personal_data = "No."
 files = ["app/robots.ts", "app/sitemap.ts (new)", "next.config.ts (headers)", "app/(apply)/jobs/page.tsx, [roleId]/page.tsx, [roleId]/not-found.tsx (new)", "src/core/church.ts (new)", "src/hiring/job-posting-schema.ts (new)", "src/hiring/intake.ts, src/access/public.ts (pass-through)", "public/church-logo.png (new)", "tests (unit, e2e search-visibility.spec.ts, apply.spec.ts robots assertions)"]
-notes = ["A person fills in the church's name, website and address in src/core/church.ts and runs Google's Rich Results Test after deploy."]
+notes = ["Church details from the hiring manager: Christ Community Church - RCA, https://www.ccconbell.com, 13400 Bell Road, Lemont, IL 60439, US; one address for all jobs.", "A person runs Google's Rich Results Test after deploy."]
 refine = true
 
 [[entry]]

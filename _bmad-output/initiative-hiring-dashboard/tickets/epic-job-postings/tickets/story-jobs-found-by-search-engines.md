@@ -21,7 +21,7 @@ Open jobs show up in Google search and Google's job search, and on job boards th
 
 **Data:** none (no migration). **Size:** M. **After:** story 2, which owns the same job page, `robots.ts` and metadata.
 **Design:** [design notes](../ux-job-postings/ux-job-postings.md) addendum D15–D21, D24. **INV-3** (narrowed): see the [initiative](../../../initiative-hiring-dashboard.md).
-**Person:** fills in the church's details (D19) and runs Google's Rich Results Test on a live job page after deploy.
+**Person:** runs Google's Rich Results Test on a live job page after deploy. The church's details are given below (D19).
 
 ## Requirements
 
@@ -31,7 +31,12 @@ Open jobs show up in Google search and Google's job search, and on job boards th
   - `/jobs/<id>/apply`, `/roles/**`, the staff preview, `/my/**`, `/r/**`, `/sign-in`, review links, files and APIs keep `noindex, nofollow`.
 - **E12-REQ-11 — Sitemap.** New `app/sitemap.ts`: `/jobs` (`lastmod` = newest listed role update) and each listed role's `/jobs/<id>` (`lastmod` = role `updatedAt`). Absolute URLs from the same origin setting as story 2's `metadataBase`. It reads through `src/access/public.ts` (listed roles only).
 - **E12-REQ-12 — JobPosting JSON-LD.**
-  - New `src/core/church.ts` exporting `CHURCH = { name, website, logoPath, address: { street, locality, region, postalCode, country } }`. The builder commits placeholders (`""`); a person fills in the real values before release (hitl).
+  - New `src/core/church.ts` exporting `CHURCH = { name, website, logoPath, address: { street, locality, region, postalCode, country } }` with these values, given by the hiring manager on 2026-12-16 (one address for every job):
+    - `name`: "Christ Community Church - RCA"
+    - `website`: "https://www.ccconbell.com" (ccconbell.com redirects there)
+    - `address`: street "13400 Bell Road", locality "Lemont", region "IL", postalCode "60439", country "US"
+    - `logoPath`: "/church-logo.png"
+    Only the JobPosting `hiringOrganization.name` uses the legal name. Pages and share images keep "Christ Community Church".
   - New `src/hiring/job-posting-schema.ts`: `jobPostingJsonLd(job, church, origin)` returns the JobPosting object, or `null` when `church.address.street` or `country` is empty. Fields: `@context`, `@type: "JobPosting"`, `title`, `description` (the description rendered to static HTML with story 1's allowlist), `datePosted` (ISO date the role was opened, from `openedAt`), `employmentType` (full_time→FULL_TIME, part_time→PART_TIME, contract→CONTRACTOR, temporary→TEMPORARY, internship→INTERN; omitted when not set), `hiringOrganization` (`@type: Organization`, `name`, `sameAs` website, `logo` absolute URL), `jobLocation` (`@type: Place`, `address` PostalAddress from `CHURCH`), `directApply: true`, `identifier` (`@type: PropertyValue`, name = church name, value = role id), `url`. If `location` is exactly "Remote" (case-insensitive), use `jobLocationType: "TELECOMMUTE"` and `applicantLocationRequirements: { "@type": "Country", name: country }` instead of `jobLocation`.
   - The job page renders it once as `<script type="application/ld+json">`, with `JSON.stringify` output where `<` is escaped as `<`.
   - `public/church-logo.png`: the shield mark on Terracotta, square, at least 512px.
@@ -73,6 +78,5 @@ Open jobs show up in Google search and Google's job search, and on job boards th
 
 ### Person check after deploy
 
-1. Fill in `src/core/church.ts` with the church's legal name, website and address.
-2. Run Google's Rich Results Test on one live job URL: JobPosting is valid with no errors.
-3. In Google Search Console (if the church has it), submit `/sitemap.xml`.
+1. Run Google's Rich Results Test on one live job URL: JobPosting is valid with no errors.
+2. In Google Search Console (if the church has it), submit `/sitemap.xml`.
