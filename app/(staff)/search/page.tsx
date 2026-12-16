@@ -32,7 +32,7 @@ function Highlighted({ text }: { text: string }) {
         const after = end < 0 ? "" : part.slice(end + 1).replace(//g, "");
         return (
           <span key={i}>
-            <mark className="rounded-sm bg-[color-mix(in_srgb,var(--ccc-terracotta)_25%,white)] px-0.5 text-inherit">{marked}</mark>
+            <mark className="rounded-sm bg-accent-chip-bg px-0.5 text-inherit">{marked}</mark>
             {after}
           </span>
         );
@@ -138,7 +138,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         <div className="rounded-(--radius-lg) border border-border bg-surface shadow-card" data-testid="search-empty">
           <EmptyState
             icon={<Search size={20} />}
-            title={<><span className="eyebrow block">No results</span><h2 className="break-words">Nothing matched &ldquo;{done.q}&rdquo;</h2></>}
+            title={`Nothing matched “${done.q}”`}
             hint="Search looks at names, email addresses, notes and document text. Photos and some scans can't be searched."
           />
         </div>

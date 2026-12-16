@@ -22,7 +22,7 @@ export function RoleFilter({ q, roleId, roles }: { q: string; roleId: string | n
         name="role"
         defaultValue={roleId ?? ""}
         onChange={(e) => e.currentTarget.form?.requestSubmit()}
-        className={`${select} w-auto!`}
+        className={`${select} w-auto! max-w-full`}
       >
         <option value="">All roles</option>
         {roles.map((r) => (
