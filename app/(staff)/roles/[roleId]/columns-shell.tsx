@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ChevronDown } from "@/app/ui/icons";
+import { button, menu } from "@/app/ui/styles";
 import { SelectionProvider } from "./selection";
 
 /**
@@ -52,10 +54,11 @@ export function ColumnsShell({ children }: { children: React.ReactNode }) {
       data-testid="candidate-list"
     >
       <details className="relative self-end max-[759px]:hidden">
-        <summary className="cursor-pointer list-none rounded-md border border-charcoal bg-white px-3 py-1.5 text-sm font-semibold text-charcoal hover:bg-alabaster" data-testid="columns-menu">
-          Columns ▾
+        <summary className={`${button({ variant: "ghost", size: "sm" })} cursor-pointer list-none`} data-testid="columns-menu">
+          Columns
+          <ChevronDown size={14} />
         </summary>
-        <div className="absolute right-0 z-10 mt-1 flex min-w-40 flex-col gap-1 rounded-md border border-alabaster bg-white p-3 shadow-md">
+        <div className={`absolute right-0 z-10 mt-1 flex min-w-40 flex-col gap-1 p-3 ${menu}`}>
           {OPTIONAL.map((o) => (
             <label key={o.key} className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={shown.includes(o.key)} onChange={() => toggle(o.key)} className="size-4" />

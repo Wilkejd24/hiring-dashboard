@@ -19,7 +19,7 @@ export function NewRoleButton() {
       <Dialog open={open} onClose={() => setOpen(false)} title="New role" testId="new-role-dialog">
         <form onSubmit={submitKeepingText(formAction)} noValidate className="flex flex-col">
           <label htmlFor="new-role-title" className="mt-3 mb-1 text-sm font-semibold">
-            Title <span className="font-normal text-[#6d6a66]">(required)</span>
+            Title <span className="font-normal text-text-muted">(required)</span>
           </label>
           <input
             id="new-role-title"
@@ -41,7 +41,7 @@ export function NewRoleButton() {
               <input type="checkbox" name="worksWithMinors" /> Works with minors
             </label>
           </fieldset>
-          <p className="mt-2 text-sm text-[#6d6a66]">
+          <p className="mt-2 text-sm text-text-muted">
             The role starts as a Draft with the standard stages. You can change them before you open it.
           </p>
           {formError ? (
