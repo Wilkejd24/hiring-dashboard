@@ -275,6 +275,8 @@ test("interviewer notes; hiring manager rates, sorts, moves, declines, reopens a
   await expect(hm.getByTestId("writeup-card")).toBeVisible();
   await expect(hm.getByTestId("committee-card")).toHaveCount(0);
   await expect(hm.getByTestId("profile-stage")).toHaveText("Interview");
+  // Story 9.2 (E09-REQ-05): the header says who moved the candidate and when.
+  await expect(hm.getByTestId("stage-since")).toHaveText(`moved by ${HM_NAME}, just now`);
   await openTab(hm, "Activity");
   await expect(history(hm).first()).toContainText(`${HM_NAME} moved to Interview`);
   await expect(history(hm).first().getByTestId("history-reason")).toHaveText("Strong theology, ready for the committee");
