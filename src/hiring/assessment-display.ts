@@ -141,7 +141,7 @@ function rawOf(assessment: AssessmentKey, fields: AssessmentFields): string {
 }
 
 /** Reads a stored result for display. Never throws; empty fields give null (nothing to show but notes/file). */
-export function describeResult(assessment: AssessmentKey, fields: AssessmentFields | null | undefined, otherName?: string | null): TileModel | null {
+export function describeResult(assessment: AssessmentKey, fields: AssessmentFields | null | undefined): TileModel | null {
   const f = (fields ?? {}) as Record<string, unknown>;
   const raw = rawOf(assessment, f);
   const fallback = (): TileModel | null => (raw ? { kind: "raw", text: raw } : null);

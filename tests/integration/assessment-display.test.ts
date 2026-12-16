@@ -77,7 +77,7 @@ describe("describeResult", () => {
     expect(describeResult("clifton_strengths", { themes: ["Zorp"] })).toEqual({ kind: "raw", text: "Zorp" });
   });
   it("Other and empty", () => {
-    expect(describeResult("other", { result: "Blue" }, "Colour test")).toEqual({ kind: "other", text: "Blue" });
+    expect(describeResult("other", { result: "Blue" })).toEqual({ kind: "other", text: "Blue" });
     expect(describeResult("enneagram", {})).toBeNull();
     expect(describeResult("enneagram", undefined)).toBeNull();
   });

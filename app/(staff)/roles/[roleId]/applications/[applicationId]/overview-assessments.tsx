@@ -120,7 +120,7 @@ function Body({ model }: { model: TileModel }) {
 }
 
 function Tile({ r, onView }: { r: ResultView; onView: (docId: string) => void }) {
-  const model = describeResult(r.assessment, r.fields, r.otherName);
+  const model = describeResult(r.assessment, r.fields);
   const title = assessmentTitle(r.assessment, r.otherName);
   return (
     <article className="flex min-w-0 flex-col gap-2.5 rounded-md border border-divider bg-surface-subtle p-3.5 max-[759px]:p-3" data-testid="assessment-tile" data-assessment={r.assessment}>
