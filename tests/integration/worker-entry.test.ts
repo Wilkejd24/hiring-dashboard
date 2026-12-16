@@ -64,7 +64,8 @@ describe("story 2.5: the cron handler starts the text sweep through the app's ow
     const waits: Promise<unknown>[] = [];
     const ctx = { waitUntil: (p: Promise<unknown>) => void waits.push(p) };
     const cronEnv = { FILE_LINK_SECRET: secret } as CloudflareEnv;
-    const at = (minute: number) => Date.UTC(2026, 11, 15, 12, minute);
+    // 18:xx UTC is 12:xx in Chicago: inside DATABASE_HOURS. No DOCUMENTS bucket here, so the signal is "unknown" and every tick releases.
+    const at = (minute: number) => Date.UTC(2026, 11, 15, 18, minute);
     await worker.scheduled({ cron: PURGE_CRON, scheduledTime: at(17) }, cronEnv, ctx);
     await worker.scheduled({ cron: TICK_CRON, scheduledTime: at(7) }, cronEnv, ctx);
     await worker.scheduled({ cron: TICK_CRON, scheduledTime: at(15) }, cronEnv, ctx);
@@ -91,7 +92,7 @@ describe("story 2.5: the cron handler starts the text sweep through the app's ow
     const app = vi.spyOn(openNext, "fetch").mockRejectedValueOnce(new Error("boom"));
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const waits: Promise<unknown>[] = [];
-    await worker.scheduled({ cron: TICK_CRON, scheduledTime: Date.UTC(2026, 11, 15, 12, 30) }, { FILE_LINK_SECRET: secret } as CloudflareEnv, { waitUntil: (p) => void waits.push(p) });
+    await worker.scheduled({ cron: TICK_CRON, scheduledTime: Date.UTC(2026, 11, 15, 18, 30) }, { FILE_LINK_SECRET: secret } as CloudflareEnv, { waitUntil: (p) => void waits.push(p) });
     await Promise.all(waits);
     expect(app).toHaveBeenCalledTimes(2);
     expect(error).toHaveBeenCalledWith("message_release.failed", { error: "Error" });
@@ -108,8 +109,8 @@ describe("story 2.5: the cron handler starts the text sweep through the app's ow
     expect(jobForCron(PURGE_CRON)).toEqual({ name: "purge", url: PURGE_URL });
     expect(jobForCron(TICK_CRON)).toEqual({ name: "message_release", url: MESSAGE_RELEASE_URL });
     // The tick's minute-15 branch (AD-E9-1); an unknown cron string still means the text sweep.
-    expect(jobsForCron(TICK_CRON, Date.UTC(2026, 11, 15, 12, 45)).map((j) => j.name)).toEqual(["message_release", "text_sweep"]);
-    expect(jobsForCron(TICK_CRON, Date.UTC(2026, 11, 15, 12, 46)).map((j) => j.name)).toEqual(["message_release"]);
+    expect(jobsForCron(TICK_CRON, Date.UTC(2026, 11, 15, 18, 45)).map((j) => j.name)).toEqual(["message_release", "text_sweep"]);
+    expect(jobsForCron(TICK_CRON, Date.UTC(2026, 11, 15, 18, 46)).map((j) => j.name)).toEqual(["message_release"]);
     expect(jobsForCron("*/15 * * * *").map((j) => j.name)).toEqual(["text_sweep"]);
     // Story 8.7: the onboarding reminders ride the tick that falls at 08:07 church time (14:07 UTC in winter, 13:07 in summer).
     expect(jobsForCron(TICK_CRON, Date.UTC(2026, 11, 15, 14, 7)).map((j) => j.name)).toEqual(["message_release", "onboarding_reminders"]);
