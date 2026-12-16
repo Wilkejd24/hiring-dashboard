@@ -18,6 +18,8 @@ import {
   candidateStep,
   candidateWriteup,
   committeeFeedback,
+  interview,
+  interviewInterviewer,
   legalHold,
   note,
   newHireDetails,
@@ -201,6 +203,25 @@ async function seedApplication(opts: {
   await db.insert(loggedContact).values({ id: contactId, applicationId, contactedOn: "2026-12-01", way: "phone", note: `${tag} called`, loggedBy: hm.userId });
   add(tokens, "logged_contact", contactId, `${tag} called`);
 
+  // Epic 14 (E14-REQ-19, INV-7): an interview and its interviewer are in the candidate's export.
+  const interviewId = uuidv7();
+  await db.insert(interview).values({
+    id: interviewId,
+    applicationId,
+    title: `${tag} interview`,
+    status: "scheduled",
+    startsAt: new Date("2027-02-02T16:00:00Z"),
+    lengthMinutes: 60,
+    placeKind: "in_person",
+    place: `${tag} room`,
+    via: "ics",
+    icalUid: `interview-${interviewId}@example.org`,
+    scheduledBy: hm.userId,
+  });
+  await db.insert(interviewInterviewer).values({ interviewId, userId: hm.userId });
+  add(tokens, "interview", interviewId, `${tag} interview`);
+  add(tokens, "interview_interviewer", interviewId);
+
   const personalLinkId = uuidv7();
   const tokenHash = `${tag.toLowerCase()}`.padEnd(64, "f");
   await db.insert(applicantLink).values({ id: personalLinkId, applicationId, tokenHash });
@@ -304,6 +325,13 @@ describe("candidate export", () => {
     for (const table of CANDIDATE_EXPORT_TABLE_NAMES) {
       expect(tokensA.get(table), `seeded ${table}`).toBeTruthy();
       for (const token of tokensA.get(table)!) expect(raw, `${table}: ${token}`).toContain(token);
+    }
+    // Epic 14: each application's interviews carry their interviewers' names.
+    const interviewed = record.applications.flatMap((a: { interviews: { title: string; via: string; interviewers: { userName: string }[] }[] }) => a.interviews);
+    expect(interviewed).toHaveLength(2);
+    for (const i of interviewed) {
+      expect(i.via).toBe("ics");
+      expect(i.interviewers.map((x: { userName: string }) => x.userName)).toEqual(["Hana Manager"]);
     }
     // Nothing of B: no id, no text, no hold.
     for (const [table, list] of tokensB) {

@@ -41,6 +41,7 @@ import { getDb } from "@/src/platform/db";
 import { getFileStore } from "@/src/platform/files";
 import { can } from "@/src/identity/permissions";
 import { withAccess, type Actor, type Tx } from "./index";
+import { deleteGoogleEventsAfterCommit } from "./interviews";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
 
 /**
@@ -390,6 +391,8 @@ export async function deleteCandidate(actor: Actor | null, applicationId: string
     );
     if (!deleted) return fail("not_found", APPLICATION_NOT_FOUND);
     const filesDeleted = await deleteStoredFilesNow(deleted.storageKeys);
+    // Epic 14 (E14-REQ-19): interviews still to come are taken off the connected calendar after the commit; a failure is logged only.
+    await deleteGoogleEventsAfterCommit(deleted.googleEventIds);
     return ok({ applicationCount: deleted.applicationCount, filesDeleted, filesPending: deleted.storageKeys.length - filesDeleted });
   } catch (error) {
     return hiringResult(error);

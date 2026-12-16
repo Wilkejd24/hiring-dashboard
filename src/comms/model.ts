@@ -10,11 +10,11 @@ import { CHURCH_TIME_ZONE, churchDate } from "@/src/core/church-date";
  * automatic sends (acknowledgment, the applicant's personal link, a candidate
  * step sent), created at once in migration 0012 so no later enum change is needed.
  */
-export const messageKinds = ["update", "decision", "acknowledgment", "applicant_link", "step_sent", "welcome", "welcome_reminder"] as const;
+export const messageKinds = ["update", "decision", "acknowledgment", "applicant_link", "step_sent", "welcome", "welcome_reminder", "interview"] as const;
 export type MessageKind = (typeof messageKinds)[number];
 
 /** The kinds only a system send records (`queueSystemMessageTx`). */
-export const systemMessageKinds = ["acknowledgment", "applicant_link", "step_sent", "welcome", "welcome_reminder"] as const;
+export const systemMessageKinds = ["acknowledgment", "applicant_link", "step_sent", "welcome", "welcome_reminder", "interview"] as const;
 export type SystemMessageKind = (typeof systemMessageKinds)[number];
 
 /**
@@ -22,8 +22,9 @@ export type SystemMessageKind = (typeof systemMessageKinds)[number];
  * Not `applicant_link`: an applicant asking for their link again is not the
  * church being in touch (the candidate most likely to feel ignored would drop
  * off the no-contact flag). A later epic adding a kind says here whether it counts.
+ * Epic 14 (INV-5): `interview` ("Your interview is booked") counts as contact.
  */
-export const contactMessageKinds = ["update", "decision", "step_sent", "acknowledgment"] as const satisfies readonly MessageKind[];
+export const contactMessageKinds = ["update", "decision", "step_sent", "acknowledgment", "interview"] as const satisfies readonly MessageKind[];
 
 /** The kinds a person picks when sending or keeping a template. */
 export const sendableMessageKinds = ["update", "decision"] as const;
@@ -97,6 +98,7 @@ const KIND_LABELS: Record<MessageKind, string> = {
   step_sent: "Step",
   welcome: "Welcome",
   welcome_reminder: "Welcome reminder",
+  interview: "Interview",
 };
 export function messageKindLabel(kind: MessageKind): string {
   return KIND_LABELS[kind];

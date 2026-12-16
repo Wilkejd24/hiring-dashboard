@@ -3,6 +3,7 @@ import { actorFromSession, isAccessRefused } from "@/src/access";
 import { APPLICATION_NOT_FOUND, getApplication, type ApplicationProfile } from "@/src/access/candidates";
 import { listDocuments } from "@/src/access/documents";
 import { getOnboarding } from "@/src/access/onboarding";
+import { listInterviews, type InterviewsView } from "@/src/access/interviews";
 import { aiDraftAvailable } from "@/src/access/writeups";
 import { listContacts, listMessages, listMessageTemplates } from "@/src/access/messages";
 import { latestStageEntry } from "@/src/hiring/history";
@@ -42,6 +43,7 @@ import type { OfferedMove } from "./move-menu";
 import { ActivityTimeline } from "./activity";
 import { buildActivity } from "./activity-model";
 import { NotesCard } from "./notes-card";
+import { InterviewsCard } from "./interviews-card";
 import { RecordsCard } from "./records-card";
 import { RatingControl } from "./rating-control";
 import { SafeguardChecklistCard } from "./safeguard-checklist-card";
@@ -89,7 +91,7 @@ export default async function CandidateProfilePage({
     if (!isAccessRefused(error)) console.error("profile pager failed", errorFields(error));
     return null;
   });
-  const [documents, messages, { contacts, lastContact, decisionTold }, templates, onboardingView, rolePage] = await Promise.all([
+  const [documents, messages, { contacts, lastContact, decisionTold }, templates, onboardingView, rolePage, interviews] = await Promise.all([
     listDocuments(actorFromSession(staff), app.id),
     listMessages(actorFromSession(staff), app.id),
     listContacts(actorFromSession(staff), app.id, now),
@@ -97,6 +99,13 @@ export default async function CandidateProfilePage({
     // Story 8.1 (E08-REQ-08): a Hired application's start date, for the header and ⋯ More → Change start date.
     app.outcome === "hired" ? getOnboarding(actorFromSession(staff), app.id).catch(() => null) : Promise.resolve(null),
     roleRead,
+    // Epic 14 (E14-REQ-18): the Interviews card, for users who may view the candidate.
+    can(staff.appRole, "candidate.view")
+      ? listInterviews(actorFromSession(staff), app.id, now).catch((error: unknown): InterviewsView => {
+          console.error("interviews list failed", errorFields(error));
+          return { items: [], calendarDisconnected: false };
+        })
+      : Promise.resolve<InterviewsView>({ items: [], calendarDisconnected: false }),
   ]);
   const moves = can(staff.appRole, "application.move") && !app.archived;
   const archives = can(staff.appRole, "candidate.archive");
@@ -392,6 +401,7 @@ export default async function CandidateProfilePage({
               archive: archives && !app.archived,
               delete: can(staff.appRole, "candidate.delete"),
               startDate: can(staff.appRole, "onboarding.manage") && !app.archived && app.outcome === "hired",
+              interview: sends && !app.outcome,
             }}
             startDate={startDate}
             email={app.person.email}
@@ -488,6 +498,7 @@ export default async function CandidateProfilePage({
             <div className="flex flex-col gap-4 min-[1100px]:col-start-1 min-[1100px]:row-span-2 min-[1100px]:row-start-1 min-[1280px]:row-span-1">
               <OverviewDocument documents={documents} applicantName={app.person.name} />
               <AnswersCard formAnswers={app.formAnswers} steps={app.steps} testId="overview-answers" />
+              <InterviewsCard view={interviews} />
               <NotesCard
                 currentUserId={staff.userId}
                 notes={app.notes}

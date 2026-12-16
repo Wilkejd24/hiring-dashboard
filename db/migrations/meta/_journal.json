@@ -295,6 +295,20 @@
       "when": 1797800000000,
       "tag": "0049_calendar_connection",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797900000000,
+      "tag": "0050_interview_kind",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797900100000,
+      "tag": "0051_interview",
+      "breakpoints": true
     }
   ]
 }

@@ -144,6 +144,8 @@ export type PersonDeleted = {
   filesQueued: number;
   /** The queued storage keys (`documents/<id>`), to delete right after commit. */
   storageKeys: string[];
+  /** Epic 14 (E14-REQ-19): Google event ids of interviews that had not happened yet, to delete right after commit. Never audited. */
+  googleEventIds: string[];
 };
 
 /**
@@ -222,14 +224,18 @@ export async function deletePersonTx(tx: Tx, applicationId: string, confirmName:
           : undefined,
       ),
     );
-  const total: Omit<PersonDeleted, "personId" | "applicationCount" | "storageKeys"> = { rows: {}, filesQueued: 0 };
+  const total: Omit<PersonDeleted, "personId" | "applicationCount" | "storageKeys" | "googleEventIds"> = { rows: {}, filesQueued: 0 };
+  const googleEventIds: string[] = [];
   const add = (part: DeletedRows) => {
     for (const [table, n] of Object.entries(part.rows)) total.rows[table] = (total.rows[table] ?? 0) + n;
     total.filesQueued += part.filesQueued;
   };
   for (const a of apps) {
     const deleted = await deleteApplicationDataTx(tx, a.id);
-    if (deleted) add(deleted);
+    if (deleted) {
+      add(deleted);
+      googleEventIds.push(...deleted.googleEventIds);
+    }
   }
   const personResult = await deletePersonIfEmptyTx(tx, found.id);
   // Fail safe: the person must be gone with everything of theirs, or nothing is.
@@ -240,5 +246,5 @@ export async function deletePersonTx(tx: Tx, applicationId: string, confirmName:
     ? new Set((await tx.select({ id: document.id }).from(document).where(inArray(document.id, candidateDocs.map((d) => d.id)))).map((d) => d.id))
     : new Set<string>();
   const storageKeys = candidateDocs.filter((d) => !left.has(d.id)).map((d) => d.key);
-  return { personId: found.id, applicationCount: apps.length, ...total, storageKeys };
+  return { personId: found.id, applicationCount: apps.length, ...total, storageKeys, googleEventIds };
 }
