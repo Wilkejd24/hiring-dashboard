@@ -18,6 +18,8 @@
   --ccc-wheat: #CCB587;
   /* Hover shade of Terracotta (Terracotta 82% + Charcoal 18%), DESIGN.md "Interactive states". */
   --ccc-terracotta-hover: #A5643E;
+  /* DESIGN.md Part 2 "Tokens": the loading skeletons' fill. */
+  --surface-sunken: #EFEDEA;
 }
 
 /* Tailwind utilities (bg-porcelain, text-charcoal, ...) map to the tokens. */
@@ -34,6 +36,7 @@
   --color-sage: var(--ccc-sage);
   --color-pistachio: var(--ccc-pistachio);
   --color-wheat: var(--ccc-wheat);
+  --color-surface-sunken: var(--surface-sunken);
 }
 
 @layer base {
