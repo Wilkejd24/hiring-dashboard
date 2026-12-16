@@ -24,7 +24,7 @@ import { addTaskAction, discardCompanyFileAction, moveTaskAction, removeTaskActi
 
 const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
 const iconButton =
-  "rounded-md border border-alabaster bg-white px-2.5 py-1.5 text-sm font-semibold text-charcoal enabled:hover:border-charcoal enabled:hover:bg-alabaster disabled:cursor-not-allowed disabled:opacity-40";
+  "rounded-(--radius) border border-border bg-surface px-2.5 py-1.5 text-sm font-semibold text-text enabled:hover:border-border-strong enabled:hover:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-40";
 
 export type TaskFormValues = {
   title: string;
@@ -341,7 +341,7 @@ function TaskDialog({ users, templateId, taskId, values, templateUpdatedAt: open
                   <input className="mt-1.5" type="radio" name="task-kind" value={k} checked={form.hireTaskKind === k} disabled={busy} onChange={() => set("hireTaskKind", k)} />
                   <span>
                     {HIRE_TASK_KIND_LABELS[k]}
-                    <span className="block text-sm text-[#6d6a66]">{HIRE_TASK_KIND_HINTS[k]}</span>
+                    <span className="block text-sm text-text-muted">{HIRE_TASK_KIND_HINTS[k]}</span>
                   </span>
                 </label>
               ))}
@@ -360,13 +360,13 @@ function TaskDialog({ users, templateId, taskId, values, templateUpdatedAt: open
                     {form.file.fileName}
                   </a>
                 </span>
-                <span className="text-sm tabular-nums text-[#6d6a66]">{formatFileSize(form.file.byteSize)}</span>
+                <span className="text-sm tabular-nums text-text-muted">{formatFileSize(form.file.byteSize)}</span>
                 <button type="button" className={textButton} disabled={busy} onClick={() => set("file", null)}>
                   Remove file
                 </button>
               </p>
             ) : (
-              <p className="mt-1 text-sm text-[#6d6a66]">No file attached yet. Attach it before you use this template.</p>
+              <p className="mt-1 text-sm text-text-muted">No file attached yet. Attach it before you use this template.</p>
             )}
             <label htmlFor="task-file-input" className={`${secondaryButton} mt-2 inline-block cursor-pointer`}>
               {form.file ? "Replace file" : "Attach a file"}
@@ -380,7 +380,7 @@ function TaskDialog({ users, templateId, taskId, values, templateUpdatedAt: open
               disabled={busy}
               onChange={(e) => void chooseFile(e.target.files?.[0])}
             />
-            <p className="mt-1 text-sm text-[#6d6a66]">{DOCUMENT_HINT}</p>
+            <p className="mt-1 text-sm text-text-muted">{DOCUMENT_HINT}</p>
             {upload.status === "uploading" ? (
               <p role="status" className="mt-1 text-sm">
                 Uploading {upload.name}…
@@ -407,7 +407,7 @@ function TaskDialog({ users, templateId, taskId, values, templateUpdatedAt: open
             onChange={(e) => set("dueDay", e.target.value)}
             {...describe("dueDay")}
           />
-          <p className="mt-1 text-sm text-[#6d6a66]">
+          <p className="mt-1 text-sm text-text-muted">
             A whole number from {DUE_DAY_MIN} to {DUE_DAY_MAX}. −14 is two weeks before, 0 is the start date, 30 is a month after.
           </p>
           <FieldError id="task-dueDay-error" message={errors.dueDay} />

@@ -409,17 +409,18 @@ test("compact header: one row under 760px, menu and search buttons, Escape close
     expect((await banner.boundingBox())!.height).toBeLessThan(40);
   }
 
-  // E07-REQ-94: the header is one row of at most 64px.
+  // E07-REQ-94, E10-REQ-0203: the top bar is one row of at most 64px (56px by design).
   const header = page.locator("header").first();
   expect((await header.boundingBox())!.height).toBeLessThanOrEqual(64);
   await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
+  // E10-REQ-0203: navigation is the bottom tab bar on a phone.
+  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Roles" })).toBeVisible();
 
-  // E07-REQ-95/99: the menu holds navigation, name, app role and Sign out; Escape closes it, focus returns.
+  // E07-REQ-95/99: the menu holds name, app role and Sign out; Escape closes it, focus returns.
   const menu = page.getByRole("button", { name: "Menu" });
   await menu.click();
   await expect(menu).toHaveAttribute("aria-expanded", "true");
   const panel = page.locator("#header-menu-panel");
-  await expect(panel.getByRole("link", { name: "Roles" })).toBeVisible();
   await expect(panel.getByTestId("app-role")).toBeVisible();
   await expect(panel.getByRole("button", { name: "Sign out" })).toBeVisible();
   // Focus stays inside the panel when tabbing past its last control.

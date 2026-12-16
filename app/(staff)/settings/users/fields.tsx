@@ -1,11 +1,13 @@
 import { appRoleLabel, appRoles, type AppRole } from "@/src/identity/permissions";
+import { input } from "@/app/ui/styles";
+import { Chip } from "@/app/ui/chip";
 
-export const inputClass = "rounded-md border border-espresso/40 bg-white px-3 py-2 text-base text-charcoal";
+export const inputClass = input;
 
 export function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" className="border-l-4 border-clay pl-2 text-sm font-semibold text-charcoal">
+    <p id={id} role="alert" className="border-l-4 border-border-strong pl-2 text-sm font-semibold text-text">
       {message}
     </p>
   );
@@ -38,12 +40,6 @@ export function RoleSelect({ id, defaultValue, error }: { id: string; defaultVal
 
 export function StatusBadge({ active }: { active: boolean }) {
   return (
-    <span
-      className={`inline-block rounded-sm px-2 py-0.5 text-xs font-semibold ${
-        active ? "bg-sage text-white" : "bg-alabaster text-charcoal"
-      }`}
-    >
-      {active ? "Active" : "Inactive"}
-    </span>
+<Chip variant={active ? "success" : "neutral"}>{active ? "Active" : "Inactive"}</Chip>
   );
 }

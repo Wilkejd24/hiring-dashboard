@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { EmptyState } from "@/app/ui/empty-state";
+import { Inbox } from "@/app/ui/icons";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getRecordsPage, type RecordsPage } from "@/src/access/records";
 import { HIRED_EXEMPT_FROM_PURGE, KEPT_HIRED_LABEL } from "@/src/hiring/retention";
@@ -14,7 +16,7 @@ export const dynamic = "force-dynamic";
 
 const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
-const th = "px-4 py-2 text-[13px] font-semibold text-espresso";
+const th = "px-4 py-2 text-[13px] font-semibold text-text-muted";
 
 /**
  * Records (story 6.6, E06-REQ-01, 02, 07, 15): the retention period, when the
@@ -36,11 +38,11 @@ export default async function RecordsPageView() {
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <h1 className="text-3xl">Records and holds</h1>
+        <h1>Records and holds</h1>
         <p className="text-base">How long applicant records are kept, the legal holds that pause that, and what is due to be purged soon.</p>
       </div>
 
-      <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="retention-settings">
+      <div className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card" data-testid="retention-settings">
         <h4>Retention</h4>
         <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-base">
           <dt className="eyebrow self-center">Retention period</dt>
@@ -81,13 +83,13 @@ export default async function RecordsPageView() {
           <dt className="eyebrow self-center">Files waiting to be deleted</dt>
           <dd data-testid="files-pending">{page.purge.filesPending}</dd>
         </dl>
-        <p className="mt-3 text-sm text-[#6d6a66]">
+        <p className="mt-3 text-sm text-text-muted">
           The clock starts when a role is marked Filled or Closed (imported applications: their decision date). Reopening a role
           stops it. Nothing is purged before the purge start date.
         </p>
       </div>
 
-      <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="export-help">
+      <div className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card" data-testid="export-help">
         <h4>Export</h4>
         <p className="mt-2 text-base">
           To take a candidate&apos;s record out of the dashboard, open their profile and choose <b>Download record (ZIP)</b> in the
@@ -98,24 +100,22 @@ export default async function RecordsPageView() {
         {can(staff.appRole, "record.export_all") ? (
           <div className="mt-3 flex flex-wrap items-center gap-3" data-testid="export-system-help">
             <ExportSystemLink />
-            <span className="text-sm text-[#6d6a66]">
+            <span className="text-sm text-text-muted">
               Admins only: every role, template and staff user, and one folder per candidate, the same as a single export.
             </span>
           </div>
         ) : null}
       </div>
 
-      <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="active-holds">
+      <div className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card" data-testid="active-holds">
         <h4>Active legal holds</h4>
         {page.holds.length === 0 ? (
-          <p className="mt-2 text-base" data-testid="no-holds">
-            No legal holds. Place one from a candidate&apos;s profile or a role&apos;s Setup tab.
-          </p>
+          <EmptyState icon={<Inbox size={20} />} title="No legal holds. Place one from a candidate's profile or a role's Setup tab." data-testid="no-holds" />
         ) : (
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-left text-sm">
               <caption className="sr-only">Active legal holds, newest first</caption>
-              <thead className="bg-alabaster/50">
+              <thead className="bg-surface-subtle">
                 <tr>
                   {["On hold", "Reason", "Placed by", "Since", ""].map((h, i) => (
                     <th key={i} scope="col" className={th}>
@@ -126,9 +126,9 @@ export default async function RecordsPageView() {
               </thead>
               <tbody>
                 {page.holds.map((h) => (
-                  <tr key={h.id} className="border-t border-alabaster align-top" data-testid="hold-row">
+                  <tr key={h.id} className="border-t border-border align-top" data-testid="hold-row">
                     <td className="px-4 py-2">
-                      <span className="text-xs font-semibold text-[#6d6a66]">{h.scope === "person" ? "Candidate" : "Role"}</span>
+                      <span className="text-xs font-semibold text-text-muted">{h.scope === "person" ? "Candidate" : "Role"}</span>
                       <br />
                       {h.scope === "role" && h.roleId ? (
                         <Link href={`/roles/${h.roleId}`} className="font-semibold underline underline-offset-4">
@@ -161,21 +161,19 @@ export default async function RecordsPageView() {
         )}
       </div>
 
-      <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="due-list">
+      <div className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card" data-testid="due-list">
         <h4>Due for purge in the next {page.noticeDays} days</h4>
-        <p className="mt-1 text-sm text-[#6d6a66]">
+        <p className="mt-1 text-sm text-text-muted">
           Includes dates already past. Applications under a legal hold are left out. Export a record or place a hold before its date
           to keep it.
         </p>
         {page.due.length === 0 ? (
-          <p className="mt-2 text-base" data-testid="no-due">
-            Nothing is due for purge in the next {page.noticeDays} days.
-          </p>
+          <EmptyState icon={<Inbox size={20} />} title={`Nothing is due for purge in the next ${page.noticeDays} days.`} data-testid="no-due" />
         ) : (
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-left text-sm">
               <caption className="sr-only">Applications due for purge, soonest first</caption>
-              <thead className="bg-alabaster/50">
+              <thead className="bg-surface-subtle">
                 <tr>
                   {["Candidate", "Role", "Purge date"].map((h) => (
                     <th key={h} scope="col" className={th}>
@@ -186,7 +184,7 @@ export default async function RecordsPageView() {
               </thead>
               <tbody>
                 {page.due.map((d) => (
-                  <tr key={d.applicationId} className="border-t border-alabaster" data-testid="due-row">
+                  <tr key={d.applicationId} className="border-t border-border" data-testid="due-row">
                     <td className="px-4 py-2">
                       <Link href={`/roles/${d.roleId}/applications/${d.applicationId}`} className="font-semibold underline underline-offset-4">
                         {d.personName}

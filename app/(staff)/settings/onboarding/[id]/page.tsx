@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Chip } from "@/app/ui/chip";
 import { notFound } from "next/navigation";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getOnboardingTemplate, listAssignableUsers, type AssignableUser, type TemplateDetail } from "@/src/access/onboarding-templates";
@@ -36,16 +37,16 @@ export default async function OnboardingTemplatePage({ params }: { params: Promi
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <Link href="/settings/onboarding" className="w-fit text-sm font-semibold text-charcoal underline underline-offset-4 hover:decoration-2">
+        <Link href="/settings/onboarding" className="w-fit text-sm font-semibold text-text underline underline-offset-4 hover:decoration-2">
           ← All templates
         </Link>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-2">
-            <h1 className="break-words text-3xl" data-testid="onboarding-template-title">
+            <h1 className="break-words" data-testid="onboarding-template-title">
               {template.name}
             </h1>
             {template.retiredAt ? (
-              <p className="text-sm text-[#6d6a66]" data-testid="retired-note">
+              <p className="text-sm text-text-muted" data-testid="retired-note">
                 Retired. Not offered when starting onboarding. Restore it to offer it again.
               </p>
             ) : null}
@@ -61,14 +62,14 @@ export default async function OnboardingTemplatePage({ params }: { params: Promi
       </div>
 
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-xl">Tasks</h2>
+        <h2>Tasks</h2>
         {template.retiredAt ? null : <AddTaskButton templateId={template.id} users={users} />}
       </div>
 
       {template.tasks.length === 0 ? (
         <p className="text-base">No tasks yet. Add the first one.</p>
       ) : (
-        <ol className="flex flex-col divide-y divide-alabaster rounded-md border border-alabaster bg-white" data-testid="onboarding-tasks">
+        <ol className="flex flex-col divide-y divide-divider rounded-(--radius-lg) border border-border bg-surface shadow-card" data-testid="onboarding-tasks">
           {template.tasks.map((task, i) => (
             <li key={task.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3" data-testid="onboarding-task-row">
               <TaskSummary task={task} />
@@ -105,7 +106,6 @@ function toFormValues(t: TemplateTaskItem): TaskFormValues {
   };
 }
 
-const badge = "inline-block whitespace-nowrap rounded-full border border-alabaster bg-porcelain px-2 py-0.5 text-xs font-semibold text-espresso";
 
 function TaskSummary({ task }: { task: TemplateTaskItem }) {
   const who =
@@ -119,17 +119,17 @@ function TaskSummary({ task }: { task: TemplateTaskItem }) {
         <b className="break-words text-base" data-testid="onboarding-task-title">
           {task.title}
         </b>
-        {task.onlyIfMinors ? <span className={badge}>Only if the role works with minors</span> : null}
-        {task.onlyIfMinisterial ? <span className={badge}>Only if the role is ministerial</span> : null}
+        {task.onlyIfMinors ? <Chip>Only if the role works with minors</Chip> : null}
+        {task.onlyIfMinisterial ? <Chip>Only if the role is ministerial</Chip> : null}
       </div>
       <p className="text-sm tabular-nums">
-        <span className="font-semibold text-espresso">{dueDayLabel(task.dueDay)}</span> · {who}
+        <span className="font-semibold text-text-muted">{dueDayLabel(task.dueDay)}</span> · {who}
         {task.hireTaskKind ? <> · {HIRE_TASK_KIND_LABELS[task.hireTaskKind]}</> : null}
       </p>
-      {task.details ? <p className="line-clamp-2 break-words text-sm text-[#6d6a66]">{task.details}</p> : null}
+      {task.details ? <p className="line-clamp-2 break-words text-sm text-text-muted">{task.details}</p> : null}
       {task.file ? (
         <p className="break-words text-sm">
-          <span className="font-semibold text-espresso">File</span>{" "}
+          <span className="font-semibold text-text-muted">File</span>{" "}
           <a href={`/settings/onboarding/files/${task.file.id}`} target="_blank" rel="noreferrer" className="underline">
             {task.file.fileName}
           </a>{" "}
@@ -137,8 +137,8 @@ function TaskSummary({ task }: { task: TemplateTaskItem }) {
         </p>
       ) : null}
       {needsFile ? (
-        <p className="text-sm font-semibold text-charcoal" data-testid="needs-file">
-          <span className="mr-2 inline-block rounded-full border border-clay bg-porcelain px-2 py-0.5 text-xs">Needs a file</span>
+        <p className="text-sm font-semibold text-text" data-testid="needs-file">
+          <Chip variant="warning" className="mr-2">Needs a file</Chip>
           Attach the file the new hire will read.
         </p>
       ) : null}
