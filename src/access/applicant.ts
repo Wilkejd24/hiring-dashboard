@@ -8,6 +8,7 @@ import {
   welcomeViewTx,
   dropLinkTx,
   endOlderLinksTx,
+  lockOpenedLinkTx,
   findLinkTx,
   hashToken,
   isTokenShaped,
@@ -302,13 +303,17 @@ export async function withApplicantAccess<T>(
  */
 export async function openApplicantLink(token: string, context: Context): Promise<boolean> {
   const now = context.now ?? new Date();
-  const result = await withApplicantAccess<{ ended: number }>(
+  const result = await withApplicantAccess<{ ended: number; stale: boolean }>(
     token,
     { action: "applicant_link.opened", details: (r) => ({ endedLinkCount: r.ended }), oncePerHourPerLink: true },
-    async (tx, actor) => ({ ended: await endOlderLinksTx(tx, actor.applicationId, actor.linkId, now) }),
+    async (tx, actor) => {
+      // Re-checked under the links' lock: a newer link opened at the same moment may have ended this one.
+      const opened = await lockOpenedLinkTx(tx, actor.applicationId, actor.linkId);
+      return { ended: await endOlderLinksTx(tx, actor.applicationId, actor.linkId, now), stale: !opened || opened.replacedAt !== null };
+    },
     { ...context, now },
   );
-  return result.ok;
+  return result.ok && !result.value.stale;
 }
 
 /** The applicant's page: their application's view, its id (the link's own, for the device's draft keys) and its steps (story 4.3). */

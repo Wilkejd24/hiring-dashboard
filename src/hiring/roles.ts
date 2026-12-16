@@ -253,6 +253,8 @@ export type StagesSave = {
   version: { id: string; version: number };
   previousVersion: number;
   stageCount: number;
+  /** Stage ids whose suggested message named a retired or unknown template and was dropped by this save (story 9.6). */
+  droppedSuggestions?: string[];
 };
 
 /** What a setup save did (AD-5, AD-E4-6): the version saved into or created, and the definition now current. */

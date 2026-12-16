@@ -44,6 +44,7 @@ export const HIRE_TASK_KIND_HINTS: Record<HireTaskKind, string> = {
 export const DUPLICATE_ONBOARDING_TEMPLATE_NAME = "A template with this name already exists.";
 export const TEMPLATE_GONE = "This template isn't available. Reload the page.";
 export const TEMPLATE_CHANGED = "This template changed since you opened it. Reload the page.";
+export const TEMPLATE_RETIRED = "This template is retired. Restore it before adding tasks.";
 export const TASK_GONE = "This task isn't available. Reload the page.";
 export const ASSIGNEE_GONE = "Choose an active staff member.";
 export const FILE_GONE = "That file isn't available. Attach it again.";

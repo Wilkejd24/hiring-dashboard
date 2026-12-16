@@ -57,7 +57,7 @@ Daily purge (AD-8)
 - **E06-REQ-13 — The person and files last:** WHEN a purged candidate has no application left, the purge shall delete the person, their documents, document text and stored files.
 - **E06-REQ-14 — Purge recorded:** WHEN the purge deletes records, it shall write one `record.purged` audit event per application with counts only, and never delete audit events.
 - **E06-REQ-15 — Notice before purge:** The records page shall list applications whose purge date falls within the next 30 days, with their dates.
-- **E06-REQ-15a — Failed file deletes retried:** IF deleting a stored file fails, THEN the purge shall retry it on the next run until it succeeds.
+- **E06-REQ-39 — Failed file deletes retried:** IF deleting a stored file fails, THEN the purge shall retry it on the next run until it succeeds.
 
 Export (INV-7)
 
@@ -95,10 +95,13 @@ Remove an applicant added by mistake (story 6.11)
 
 | Story | Items |
 | --- | --- |
-| 6.1 Admin changes wait out a concurrent demotion | E01-REQ-09, E01-REQ-11; INV-1, INV-9 |
+| 6.1 Admin changes wait out a concurrent demotion | E01-REQ-09, E01-REQ-11 (another epic's ids: cross-epic covers, not E06 requirements); INV-1, INV-9 |
+| 6.2 Migrations run in CI before each preview deploy | INV-10 |
+| 6.3 Launch check before the first real applicant | INV-9, INV-10, INV-11 |
+| 6.4 Import and text-search hardening | INV-1, INV-9 |
 | 6.5 Minors background-check gate | E06-REQ-24..27 (E06-REQ-22, 23 dropped); INV-9 |
 | 6.6 Retention dates and legal hold | E06-REQ-01..10, 15; INV-6, INV-9 |
-| 6.7 Daily purge | E06-REQ-11..14, 15a; deferred applicant_link pruning; INV-6, INV-9 |
+| 6.7 Daily purge | E06-REQ-11..14, 39; deferred applicant_link pruning; INV-6, INV-9 |
 | 6.8 Export a candidate's record | E06-REQ-16, 17, 19..21; INV-7, INV-9 |
 | 6.9 Export the whole system | E06-REQ-18..21; INV-7, INV-9 |
 | 6.10 A stuck message can't send twice | Epic 5 deferred duplicate-send item; INV-9 |

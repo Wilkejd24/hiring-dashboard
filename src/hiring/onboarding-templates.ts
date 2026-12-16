@@ -12,6 +12,7 @@ import {
   FILE_GONE,
   TASK_GONE,
   TEMPLATE_CHANGED,
+  TEMPLATE_RETIRED,
   TEMPLATE_GONE,
   type AssigneeKind,
   type HireTaskKind,
@@ -271,6 +272,7 @@ export type TaskChange = { templateId: string; taskId: string };
 export async function addTaskTx(tx: Tx, templateId: string, userId: string, input: TemplateTaskInput): Promise<TaskChange | null> {
   const template = await templateRowTx(tx, templateId, true);
   if (!template) return null;
+  if (template.retiredAt) throw new HiringInputError("invalid_input", TEMPLATE_RETIRED);
   await assertReferencesTx(tx, input);
   const [{ next }] = await tx
     .select({ next: sql<number>`coalesce(max(${schema.onboardingTemplateTask.position}), 0) + 1` })
@@ -288,12 +290,14 @@ async function taskTx(tx: Tx, taskId: string) {
   return row ?? null;
 }
 
-/** E08-REQ-16: changes a task. Null when the task is unknown. */
-export async function updateTaskTx(tx: Tx, taskId: string, userId: string, input: TemplateTaskInput): Promise<TaskChange | null> {
+/** E08-REQ-16: changes a task; `expectedUpdatedAt` (ISO) is the template's `updatedAt` when the editor opened. Null when the task is unknown. */
+export async function updateTaskTx(tx: Tx, taskId: string, userId: string, input: TemplateTaskInput, expectedUpdatedAt?: string): Promise<TaskChange | null> {
   const found = await taskTx(tx, taskId);
   if (!found) return null;
   const template = await templateRowTx(tx, found.templateId, true);
   if (!template) return null;
+  // Two editors: the template changed since this one opened (a task edited, added, moved or removed) is refused.
+  assertUnchangedSince(template, expectedUpdatedAt);
   await assertReferencesTx(tx, input, found);
   await tx.update(schema.onboardingTemplateTask).set(input).where(eq(schema.onboardingTemplateTask.id, taskId));
   await releaseFileIfUnusedTx(tx, found.companyFileId);
@@ -311,6 +315,15 @@ export async function removeTaskTx(tx: Tx, taskId: string, userId: string): Prom
   await releaseFileIfUnusedTx(tx, found.companyFileId);
   await touchTemplateTx(tx, found.templateId, userId);
   return { templateId: found.templateId, taskId };
+}
+
+/**
+ * A file uploaded in the task dialog and then not attached (the dialog was cancelled, or another file was chosen):
+ * marked removed when nothing uses it. Used or unknown files are left alone. The object is kept, as for any removed file.
+ */
+export async function discardCompanyFileTx(tx: Tx, fileId: string): Promise<void> {
+  if (!z.uuid().safeParse(fileId).success) return;
+  await releaseFileIfUnusedTx(tx, fileId);
 }
 
 /** Marks a company file removed when no template task uses it any more (the object is kept). */
@@ -369,3 +382,13 @@ export async function addCompanyFileTx(tx: Tx, userId: string, file: NewCompanyF
 }
 
 export { TASK_GONE, TEMPLATE_GONE };
+
+/** A company file a template task still uses (so a removed one is not served), for the staff link. */
+export async function companyFileForOpenTx(tx: Tx, fileId: string): Promise<{ storageKey: string; fileName: string; mediaType: DocumentMediaType } | null> {
+  if (!z.uuid().safeParse(fileId).success) return null;
+  const [row] = await tx
+    .select({ storageKey: schema.companyFile.storageKey, fileName: schema.companyFile.fileName, mediaType: schema.companyFile.mediaType })
+    .from(schema.companyFile)
+    .where(and(eq(schema.companyFile.id, fileId), isNull(schema.companyFile.removedAt)));
+  return row ?? null;
+}

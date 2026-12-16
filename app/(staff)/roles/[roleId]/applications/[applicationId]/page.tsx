@@ -163,6 +163,14 @@ export default async function CandidateProfilePage({
     if (!isAccessRefused(error)) console.error("profile pager failed", errorFields(error));
     pager = null;
   }
+  // A link inside the profile that stays on this candidate keeps the list the user came from (chip, sort, dir).
+  const tabHref = (target: string, extra: Record<string, string> = {}) => {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(listParams)) if (v) q.set(k, v);
+    q.set("tab", target);
+    for (const [k, v] of Object.entries(extra)) q.set(k, v);
+    return `?${q.toString()}`;
+  };
   const pagerHref = (id: string | null) => {
     if (!id || !pager) return null;
     const q = new URLSearchParams();
@@ -324,6 +332,7 @@ export default async function CandidateProfilePage({
             <NeedsYouLine
               reasons={reasons}
               roleId={app.role.id}
+              overviewHref={tabHref("overview")}
               candidate={candidate}
               canMessage={sends && Boolean(app.person.email)}
               canSendDecisions={sends}
@@ -418,7 +427,7 @@ export default async function CandidateProfilePage({
       {one(search.notice) === "upload_failed" && tab !== "application" ? (
         <div role="alert" className="rounded-md border border-l-4 border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_12%,white)] px-3 py-2.5 text-sm" data-testid="upload-failed-notice">
           The resume wasn&apos;t attached. Upload it on the{" "}
-          <Link href="?tab=application&notice=upload_failed" scroll={false} className="font-semibold underline underline-offset-4">
+          <Link href={tabHref("application", { notice: "upload_failed" })} scroll={false} className="font-semibold underline underline-offset-4">
             Application tab
           </Link>
           .
@@ -443,7 +452,7 @@ export default async function CandidateProfilePage({
                 notes={app.notes}
                 canWrite={can(staff.appRole, "note.write_own") && !app.archived}
                 limit={3}
-                allHref="?tab=activity"
+                allHref={tabHref("activity")}
               />
             </div>
             <div className="flex flex-col gap-4">

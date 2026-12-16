@@ -61,6 +61,20 @@ export async function dropLinkTx(tx: Tx, linkId: string): Promise<void> {
 }
 
 /**
+ * Locks the application's links (so two opens at the same moment run one after the other) and reads the opened one:
+ * a link ended by a newer open that finished first is seen as ended here, so no cookie is set for it (story 4.6 #10).
+ */
+export async function lockOpenedLinkTx(tx: Tx, applicationId: string, openedLinkId: string): Promise<{ createdAt: Date; replacedAt: Date | null } | null> {
+  const links = await tx
+    .select({ id: schema.applicantLink.id, createdAt: schema.applicantLink.createdAt, replacedAt: schema.applicantLink.replacedAt })
+    .from(schema.applicantLink)
+    .where(eq(schema.applicantLink.applicationId, applicationId))
+    .orderBy(schema.applicantLink.id)
+    .for("update");
+  return links.find((l) => l.id === openedLinkId) ?? null;
+}
+
+/**
  * E04-REQ-18 (ADR: applicant links coexist): when a link is opened, the links
  * of its application issued before it that still work are ended
  * (`replaced_at`), so older and forwarded links die once the applicant uses a
@@ -69,8 +83,8 @@ export async function dropLinkTx(tx: Tx, linkId: string): Promise<void> {
  * (ids are time-ordered UUIDv7). Returns how many were ended.
  */
 export async function endOlderLinksTx(tx: Tx, applicationId: string, openedLinkId: string, now: Date = new Date()): Promise<number> {
-  const [opened] = await tx.select({ createdAt: schema.applicantLink.createdAt }).from(schema.applicantLink).where(eq(schema.applicantLink.id, openedLinkId));
-  if (!opened) return 0;
+  const opened = await lockOpenedLinkTx(tx, applicationId, openedLinkId);
+  if (!opened || opened.replacedAt) return 0;
   const ended = await tx
     .update(schema.applicantLink)
     .set({ replacedAt: now })

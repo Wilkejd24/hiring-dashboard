@@ -145,7 +145,7 @@ export async function withLinkAccess<T>(
 | `committee_feedback.manage` (new, S4) | HM, admin | `committee_feedback.recorded`, `committee_feedback.updated` |
 | `candidate.view` | HM, admin, interviewer | `application.viewed` (now includes writeup, feedback, votes), `share_link.listed` |
 | `share_link.manage` | HM, admin | `share_link.created`, `share_link.candidates_changed`, `share_link.revoked` |
-| — (link holder) | link holder | `share_link.opened`, `share_link.named`, `review.viewed`, `review.candidate_viewed`, `document.previewed`, `document.downloaded`; refusals with rule `not_on_link` or `link_dead`; `share_link.dead` with outcome `refused` and no record id when a dead or unknown token is used |
+| — (link holder) | link holder | `share_link.opened`, `share_link.named`, `review.viewed`, `review.candidate_viewed`, `document.previewed`, `document.downloaded`; refusals with rule `not_on_link` or `link_dead` (a dead or unknown token is counted in `share_link_miss`, with no audit event: AD-28). OKR-3 (how many committee members read) is computed from this audit log, see `docs/decisions/adr-okr3-from-audit-log.md` |
 | — (system) | role close-out | `share_link.revoked` with `details.reason = "role_ended"` written by the staff action that closes the role |
 | `vote.record` (new, S4) | HM, admin | `vote.recorded`, `vote.corrected` |
 

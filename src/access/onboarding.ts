@@ -283,6 +283,9 @@ export function saveWelcomeDetails(actor: Actor | null, applicationId: string, i
 
 export const NO_EMAIL_FOR_WELCOME = "This person has no email address, so the welcome can't be sent. Add one first.";
 export const EMAIL_NOT_CONFIGURED = "The dashboard can't email links right now. Try again later.";
+/** Sending the welcome again is refused for this long after a send, so a double click sends one email. */
+export const WELCOME_RESEND_SECONDS = 30;
+export const WELCOME_JUST_SENT = "The welcome was just sent. Wait a moment before sending it again.";
 export const WELCOME_TEMPLATE_MISSING = "There is no active Welcome template. Add or restore one in Settings → Templates.";
 
 /**
@@ -308,6 +311,10 @@ export async function sendWelcome(actor: Actor | null, applicationId: string): P
         await assertNotArchivedTx(tx, applicationId);
         const context = await welcomeSendContextTx(tx, applicationId, a.userId);
         if (!context) return null;
+        // A second send at the same moment (a double click, two tabs) waits on the row lock and is refused here.
+        if (context.welcomeSentAt && Date.now() - context.welcomeSentAt.getTime() < WELCOME_RESEND_SECONDS * 1000) {
+          throw new HiringInputError("welcome_just_sent", WELCOME_JUST_SENT);
+        }
         await ensureWelcomeTemplateTx(tx);
         const template = await activeWelcomeTemplateTx(tx);
         if (!template) throw new HiringInputError("welcome_template_missing", WELCOME_TEMPLATE_MISSING);
