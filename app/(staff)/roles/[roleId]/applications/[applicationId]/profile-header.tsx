@@ -213,12 +213,13 @@ export function ProfileActions(p: ProfileActionsProps) {
             Note
           </button>
         ) : null}
-        {p.can.interview ? (
-          <button ref={interviewButton} type="button" className={`${secondaryButton} max-[759px]:hidden`} onClick={() => setInterviewOpen(true)} data-testid="action-schedule-interview">
-            Schedule interview
-          </button>
-        ) : null}
       </div>
+      {/* Outside the action bar: the bar's buttons are the phone's bottom bar, and this one is laptop-only (the phone has More). */}
+      {p.can.interview ? (
+        <button ref={interviewButton} type="button" className={`${secondaryButton} max-[759px]:hidden`} onClick={() => setInterviewOpen(true)} data-testid="action-schedule-interview">
+          Schedule interview
+        </button>
+      ) : null}
       <MoreMenu
         buttonRef={moreButton}
         items={items}
