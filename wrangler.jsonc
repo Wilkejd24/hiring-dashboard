@@ -9,6 +9,10 @@
   // Settings and secrets are set in Cloudflare, not here; keep them on deploy.
   "keep_vars": true,
   "observability": { "enabled": true },
+  // Run the Worker next to Neon (us-east-1) instead of next to the visitor. A page runs dozens of queries one after
+  // another, each a round trip to the database: about 18 ms from Chicago, 1 to 3 ms when placed. Free (Placement Hints).
+  // Environments do not inherit it, so env.preview repeats it.
+  "placement": { "region": "aws:us-east-1" },
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
@@ -28,6 +32,7 @@
   "env": {
     "preview": {
       "name": "hiring-dashboard-preview",
+      "placement": { "region": "aws:us-east-1" },
       "hyperdrive": [
         {
           "binding": "HYPERDRIVE",

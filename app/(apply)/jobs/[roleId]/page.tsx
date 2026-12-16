@@ -24,7 +24,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ roleId: 
   if (!job) {
     return (
       <section className="flex flex-col gap-4" data-testid="not-taking-applications">
-        <h1 className="text-3xl">Jobs</h1>
+        <h1 className="brand-headline">Jobs</h1>
         <p className="rounded-lg border border-alabaster bg-white p-5">{NOT_TAKING_APPLICATIONS}</p>
         <Link href="/jobs" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
           See open positions
@@ -41,7 +41,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ roleId: 
             All jobs
           </Link>
         </p>
-        <h1 className="break-words text-3xl">{job.title}</h1>
+        <h1 className="brand-headline break-words">{job.title}</h1>
       </div>
       <p className="whitespace-pre-wrap break-words" data-testid="job-description">
         {job.publicDescription}

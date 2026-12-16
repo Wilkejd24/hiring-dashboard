@@ -18,6 +18,70 @@
   --ccc-wheat: #CCB587;
   /* Hover shade of Terracotta (Terracotta 82% + Charcoal 18%), DESIGN.md "Interactive states". */
   --ccc-terracotta-hover: #A5643E;
+
+  /* App design system, DESIGN.md Part 2 "Tokens". */
+  --bg: #F5F4F2;
+  --bg-public: #F7F2EB;
+  --surface: #FFFFFF;
+  --surface-subtle: #FAF9F7;
+  --surface-sunken: #EFEDEA;
+  --border: #E6E3DF;
+  --border-strong: #D4D0CA;
+  --divider: #EEECE8;
+  --text: #24221F;
+  --text-muted: #6B6762;
+  --text-faint: #A9A49D;
+  --brand: #BF6F42;
+  --accent: #A65A31;
+  --accent-hover: #8F4D2A;
+  --accent-soft: #FBEEE5;
+  --accent-soft-text: #9A5128;
+
+  --info-bg: #EAF0F7;
+  --info-text: #2F5C8A;
+  --warning-bg: #FBF0DC;
+  --warning-text: #8A5A12;
+  --accent-chip-bg: #F8E9DF;
+  --accent-chip-text: #9A5128;
+  --danger-bg: #F8E5E1;
+  --danger-text: #99402F;
+  --danger-solid: #99402F;
+  --danger-solid-hover: #7F3426;
+  --success-bg: #E5EFE6;
+  --success-text: #3B6440;
+  --neutral-bg: #F0EEEB;
+  --neutral-text: #55514C;
+  --callout-bg: #FDF7F1;
+  --callout-border: #F1DCCB;
+
+  --avatar-1-bg: #F6E6DB;
+  --avatar-1-text: #8A4A27;
+  --avatar-2-bg: #E2EAE9;
+  --avatar-2-text: #3F5755;
+  --avatar-3-bg: #E6ECE2;
+  --avatar-3-text: #44593F;
+  --avatar-4-bg: #EFE8D8;
+  --avatar-4-text: #6B5A33;
+  --avatar-5-bg: #EDE5E1;
+  --avatar-5-text: #5F483D;
+
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --radius-full: 999px;
+
+  --shadow-card: 0 1px 2px rgba(36, 34, 31, 0.04), 0 1px 1px rgba(36, 34, 31, 0.02);
+  --shadow-pop: 0 8px 24px rgba(36, 34, 31, 0.12), 0 2px 6px rgba(36, 34, 31, 0.06);
+  --backdrop: rgba(36, 34, 31, 0.45);
+
+  --text-title: 1.5rem;
+  --text-heading: 1.125rem;
+  --text-subheading: 0.9375rem;
+  --text-body: 0.875rem;
+  --text-small: 0.8125rem;
+
+  /* Height of the phone bottom tab bar; story 2 sets it below 760px. */
+  --tabbar-h: 0px;
 }
 
 /* Tailwind utilities (bg-porcelain, text-charcoal, ...) map to the tokens. */
@@ -34,16 +98,82 @@
   --color-sage: var(--ccc-sage);
   --color-pistachio: var(--ccc-pistachio);
   --color-wheat: var(--ccc-wheat);
+
+  --color-bg: var(--bg);
+  --color-bg-public: var(--bg-public);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-divider: var(--divider);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-faint: var(--text-faint);
+  --color-brand: var(--brand);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-text: var(--accent-soft-text);
+  --color-info-bg: var(--info-bg);
+  --color-info-text: var(--info-text);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-text: var(--warning-text);
+  --color-accent-chip-bg: var(--accent-chip-bg);
+  --color-accent-chip-text: var(--accent-chip-text);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-text: var(--danger-text);
+  --color-danger-solid: var(--danger-solid);
+  --color-danger-solid-hover: var(--danger-solid-hover);
+  --color-success-bg: var(--success-bg);
+  --color-success-text: var(--success-text);
+  --color-neutral-bg: var(--neutral-bg);
+  --color-neutral-text: var(--neutral-text);
+  --color-callout-bg: var(--callout-bg);
+  --color-callout-border: var(--callout-border);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius-lg);
+  --radius-full: var(--radius-full);
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
 }
 
 @layer base {
-  body { font-family: var(--font-sans); color: var(--ccc-charcoal); background: var(--ccc-porcelain); }
-  h1 { font-family: var(--font-sans); font-weight: 900; text-transform: uppercase; letter-spacing: -0.01em; }
-  h2 { font-family: var(--font-sans); font-weight: 700; letter-spacing: -0.005em; }
-  h3 { font-family: var(--font-sans); font-weight: 600; }
-  h4 { font-family: var(--font-sans); font-weight: 700; font-size: 1rem; line-height: 1.35; }
-  .eyebrow { font-family: var(--font-sans); font-weight: 600; font-size: 0.8125rem; line-height: 1.35; color: var(--ccc-espresso); }
-  :focus-visible { outline: 3px solid var(--ccc-espresso); outline-offset: 2px; }
+  body { font-family: var(--font-sans); font-size: var(--text-body); line-height: 1.5; color: var(--text); background: var(--bg-public); }
+  h1 { font-family: var(--font-sans); font-weight: 700; font-size: var(--text-title); line-height: 1.2; letter-spacing: -0.01em; }
+  h2 { font-family: var(--font-sans); font-weight: 650; font-size: var(--text-heading); line-height: 1.35; }
+  h3 { font-family: var(--font-sans); font-weight: 650; font-size: var(--text-subheading); line-height: 1.4; }
+  h4 { font-family: var(--font-sans); font-weight: 650; font-size: var(--text-body); line-height: 1.4; }
+  .eyebrow { font-family: var(--font-sans); font-weight: 600; font-size: 0.8125rem; line-height: 1.35; color: var(--text-muted); }
+  /* Public jobs page titles only (DESIGN.md "Surfaces"). */
+  .brand-headline { font-weight: 900; text-transform: uppercase; letter-spacing: -0.01em; font-size: 1.875rem; line-height: 1.15; }
+  input, select, textarea { font-size: var(--text-body); }
+  /* A native select keeps its semantics: no native arrow, a ChevronDown drawn as the background. */
+  select.ui-select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B6762' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px; }
+  @media (max-width: 759.98px) {
+    input, select, textarea { font-size: 1rem; }
+  }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+  /* DESIGN.md "Motion": hover transitions 120ms, all motion off for reduced motion. */
+  a, button, summary, [role="button"], [role="menuitem"], input, select, textarea { transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out; }
+  @keyframes ui-rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @keyframes ui-pop { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
+  @keyframes ui-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes ui-sheet { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+  @keyframes ui-toast { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  dialog[open] { animation: ui-pop 160ms ease-out; }
+  dialog[open]::backdrop { animation: ui-fade 160ms ease-out; }
+  .ui-menu { animation: ui-rise 120ms ease-out; }
+  .ui-toast { animation: ui-toast 160ms ease-out; }
+  @media (max-width: 759.98px) {
+    dialog[open].ui-dialog { animation: ui-sheet 160ms ease-out; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
 
   /* DESIGN.md "Interactive states": one rule set for every control. Real selectors
      (not :where) so they beat Tailwind's preflight; utilities still win (later layer). */

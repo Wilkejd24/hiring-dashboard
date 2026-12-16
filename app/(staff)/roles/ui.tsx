@@ -1,6 +1,8 @@
 "use client";
 
 import { startTransition, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { TriangleAlert } from "@/app/ui/icons";
+import { button, input } from "@/app/ui/styles";
 
 /** Shared form and dialog pieces for the hiring pages (EXPERIENCE.md: Component patterns). */
 
@@ -17,20 +19,19 @@ export function submitKeepingText(formAction: (formData: FormData) => void, befo
   };
 }
 
-export const inputClass = "w-full rounded-md border border-[#cfc4ad] bg-white px-3 py-2 text-base text-charcoal";
-/** Button looks, with their hover states (DESIGN.md "Interactive states"). `enabled:` keeps disabled buttons unchanged. */
-export const primaryButton =
-  "rounded-md border border-terracotta bg-terracotta px-4 py-2 text-sm font-bold text-white no-underline enabled:hover:border-terracotta-hover enabled:hover:bg-terracotta-hover disabled:cursor-not-allowed disabled:opacity-50";
-export const secondaryButton =
-  "rounded-md border border-charcoal bg-white px-3 py-1.5 text-sm font-semibold text-charcoal no-underline enabled:hover:bg-alabaster disabled:cursor-not-allowed disabled:opacity-50";
+/** Looks come from `app/ui/styles.ts` (DESIGN.md "Components"); these names stay for the ~45 files that use them. */
+export const inputClass = input;
+export const primaryButton = button({ variant: "primary" });
+export const secondaryButton = button({ variant: "secondary" });
 export const textButton =
-  "rounded-md px-3 py-1.5 text-sm font-semibold text-charcoal underline underline-offset-4 enabled:hover:decoration-2 disabled:cursor-not-allowed";
+  "rounded-(--radius) px-3 py-1.5 text-sm font-semibold text-text underline underline-offset-4 enabled:hover:decoration-2 disabled:cursor-not-allowed disabled:opacity-50";
 
 export function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" className="mt-1 border-l-4 border-clay pl-2 text-sm font-semibold text-charcoal">
-      {message}
+    <p id={id} role="alert" className="mt-1 flex items-start gap-1.5 text-[13px] font-semibold text-danger-text">
+      <TriangleAlert size={14} className="mt-0.5 shrink-0" />
+      <span>{message}</span>
     </p>
   );
 }
@@ -39,9 +40,10 @@ export function ErrorBox({ children }: { children: React.ReactNode }) {
   return (
     <div
       role="alert"
-      className="rounded-md border border-l-4 border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_12%,white)] px-3 py-2.5 text-sm"
+      className="flex items-start gap-2 rounded-(--radius-lg) border border-danger-text/20 bg-danger-bg px-3 py-2.5 text-sm text-danger-text"
     >
-      {children}
+      <TriangleAlert size={16} className="mt-0.5 shrink-0" />
+      <div className="min-w-0">{children}</div>
     </div>
   );
 }
@@ -84,11 +86,11 @@ export function Dialog({
         e.preventDefault();
         onClose();
       }}
-      className={`m-auto ${wide ? "w-[min(860px,calc(100%-2rem))]" : "w-[min(520px,calc(100%-2rem))]"} rounded-[10px] bg-white p-6 text-charcoal backdrop:bg-[rgba(48,47,46,0.55)]`}
+      className={`ui-dialog m-auto ${wide ? "w-[min(860px,calc(100%-2rem))]" : "w-[min(520px,calc(100%-2rem))]"} rounded-(--radius-lg) bg-surface p-6 text-text shadow-pop backdrop:bg-[rgb(36_34_31/0.45)] max-[759px]:mx-0 max-[759px]:mb-0 max-[759px]:mt-auto max-[759px]:w-full max-[759px]:max-w-full max-[759px]:rounded-b-none`}
     >
       {open ? (
         <>
-          <h2 id={titleId} className="mb-2 text-xl">
+          <h2 id={titleId} className="mb-2">
             {title}
           </h2>
           {children}
@@ -122,9 +124,9 @@ export function SavedMessage() {
     return () => window.clearTimeout(timer);
   }, [message]);
   return (
-    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
+    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4" style={{ bottom: "calc(1.5rem + var(--tabbar-h))" }}>
       {message ? (
-        <p key={message.key} className="rounded-md bg-charcoal px-4 py-2.5 text-sm font-semibold text-white shadow-lg" data-testid="saved-message">
+        <p key={message.key} className="ui-toast rounded-(--radius) bg-text px-4 py-2.5 text-sm font-semibold text-white shadow-pop" data-testid="saved-message">
           {message.text}
         </p>
       ) : null}
