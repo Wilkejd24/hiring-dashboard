@@ -32,7 +32,11 @@ async function emailsTo(address: string): Promise<Captured[]> {
   }
 }
 
-/** Signs in through the emailed (captured) link; retries a rate-limited open. */
+/**
+ * Signs in through the emailed (captured) link. Opening the link is limited to 5 a minute per address and the
+ * limit lasts a full minute, so late in a full run the earlier specs may have used it up: the open is retried
+ * for up to 2.5 minutes (callers allow for that in their timeout).
+ */
 async function signIn(page: Page, email: string) {
   const before = (await emailsTo(email)).length;
   await page.goto("/sign-in");
@@ -41,7 +45,7 @@ async function signIn(page: Page, email: string) {
   await expect(page.getByRole("status")).toContainText(CONFIRMATION);
   await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
   const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
-  for (let attempt = 0; attempt < 15; attempt++) {
+  for (let attempt = 0; attempt < 30; attempt++) {
     const response = await page.goto(link);
     if (response?.status() !== 429) break;
     await page.waitForTimeout(5_000);
@@ -391,8 +395,8 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
  * with a menu and a search button; laptops keep inline navigation and a name menu.
  */
 test("compact header: one row under 760px, menu and search buttons, Escape closes, laptop keeps inline nav", async ({ browser }) => {
-  // The sign-in retries a rate-limited link open every 5 seconds, so it needs more than the 30 second default.
-  test.setTimeout(120_000);
+  // The sign-in retries a rate-limited link open every 5 seconds for up to 2.5 minutes, so it needs more than the 30 second default.
+  test.setTimeout(240_000);
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   await signIn(page, E2E_ADMIN_EMAIL);
