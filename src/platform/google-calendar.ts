@@ -265,6 +265,22 @@ export type GoogleEvent = {
 
 export type SendUpdates = "all" | "none";
 
+/** Story 14.3: what the app asks Google to change on an event (`events.patch`). The full attendee list replaces the old one. */
+export type EventPatch = {
+  summary: string;
+  description: string;
+  location: string | null;
+  start: Date;
+  end: Date;
+  /** Everyone invited except the calendar owner. A person left out is dropped by Google. */
+  attendees: string[];
+  /** `add` asks for a Meet link (`createRequest`), `remove` clears `conferenceData`, `keep` leaves it. */
+  meet: "keep" | "add" | "remove";
+  /** A fresh id for the Meet request when `meet` is `add`. */
+  requestId: string;
+  sendUpdates: SendUpdates;
+};
+
 export interface GoogleTransport {
   authorizeUrl(params: { state: string; codeChallenge: string; redirectUri: string }): Promise<string>;
   exchangeCode(params: { code: string; codeVerifier: string; redirectUri: string }): Promise<TokenGrant>;
@@ -273,6 +289,7 @@ export interface GoogleTransport {
   revoke(token: string): Promise<void>;
   insertEvent(accessToken: string, event: EventInput): Promise<GoogleEvent>;
   getEvent(accessToken: string, eventId: string): Promise<GoogleEvent>;
+  patchEvent(accessToken: string, eventId: string, patch: EventPatch): Promise<GoogleEvent>;
   deleteEvent(accessToken: string, eventId: string, sendUpdates: SendUpdates): Promise<void>;
 }
 
@@ -292,7 +309,7 @@ async function failureOf(response: Response): Promise<GoogleCalendarError> {
   }
   const status = response.status;
   if ((status === 400 || status === 401) && oauthError === "invalid_grant") return new GoogleCalendarError("invalid_grant", { status, oauth: "invalid_grant" });
-  if (status === 404) return new GoogleCalendarError("not_found");
+  if (status === 404 || status === 410) return new GoogleCalendarError("not_found");
   if (status === 429 || status >= 500) return new GoogleCalendarError("unavailable");
   if (status === 403 && (reason === "rateLimitExceeded" || reason === "userRateLimitExceeded")) return new GoogleCalendarError("unavailable");
   const detail = status >= 400 && status < 500 ? { status, oauth: oauthErrorOf(oauthError) } : undefined;
@@ -432,6 +449,29 @@ const realTransport: GoogleTransport = {
     return eventFrom(await readJson(response));
   },
 
+  async patchEvent(accessToken, eventId, patch) {
+    const url = new URL(`${EVENTS_URL}/${encodeURIComponent(eventId)}`);
+    url.searchParams.set("conferenceDataVersion", "1");
+    url.searchParams.set("sendUpdates", patch.sendUpdates);
+    const body: Record<string, unknown> = {
+      summary: patch.summary,
+      description: patch.description,
+      location: patch.location ?? null,
+      start: { dateTime: patch.start.toISOString(), timeZone: "UTC" },
+      end: { dateTime: patch.end.toISOString(), timeZone: "UTC" },
+      attendees: patch.attendees.map((email) => ({ email })),
+      ...(patch.meet === "add" ? { conferenceData: { createRequest: { requestId: patch.requestId, conferenceSolutionKey: { type: "hangoutsMeet" } } } } : {}),
+      ...(patch.meet === "remove" ? { conferenceData: null } : {}),
+    };
+    const response = await send(url.toString(), {
+      method: "PATCH",
+      headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) throw await failureOf(response);
+    return eventFrom(await readJson(response));
+  },
+
   async deleteEvent(accessToken, eventId, sendUpdates) {
     const url = new URL(`${EVENTS_URL}/${encodeURIComponent(eventId)}`);
     url.searchParams.set("sendUpdates", sendUpdates);
@@ -450,7 +490,8 @@ function eventFrom(body: Record<string, unknown>): GoogleEvent {
   };
   const start = when(body.start);
   const end = when(body.end);
-  if (typeof body.id !== "string" || !start || !end) throw new GoogleCalendarError("refused");
+  const gone = body.status === "cancelled";
+  if (typeof body.id !== "string" || (!gone && (!start || !end))) throw new GoogleCalendarError("refused");
   const conference = body.conferenceData as { createRequest?: { status?: { statusCode?: unknown } }; entryPoints?: { entryPointType?: unknown; uri?: unknown }[] } | undefined;
   const code = conference?.createRequest?.status?.statusCode;
   const video = conference?.entryPoints?.find((e) => e.entryPointType === "video" && typeof e.uri === "string")?.uri;
@@ -461,8 +502,9 @@ function eventFrom(body: Record<string, unknown>): GoogleEvent {
     iCalUid: typeof body.iCalUID === "string" ? body.iCalUID : `${body.id}@google.com`,
     sequence: typeof body.sequence === "number" ? body.sequence : 0,
     status: body.status === "cancelled" ? "cancelled" : body.status === "tentative" ? "tentative" : "confirmed",
-    start,
-    end,
+    // A cancelled event can come back without times (story 14.3); they are not used then.
+    start: start ?? new Date(0),
+    end: end ?? new Date(0),
     meetUrl,
     meetStatus: meetUrl ? "success" : code === "pending" ? "pending" : code === "failure" ? "failure" : conference ? "pending" : null,
   };
@@ -517,6 +559,8 @@ export type FakeEvent = {
   end: string;
   meet: boolean;
   meetUrl: string | null;
+  /** Story 14.3: the guests the app last sent (the calendar owner is not listed). */
+  attendees?: string[];
 };
 
 export function freshFakeState(): FakeState {
@@ -658,6 +702,7 @@ const fakeTransport: GoogleTransport = {
         end: event.end.toISOString(),
         meet: event.meet,
         meetUrl: event.meet ? `https://meet.google.com/${event.id.slice(0, 3)}-${event.id.slice(3, 7)}-${event.id.slice(7, 10)}` : null,
+        attendees: event.attendees,
       };
       state.events[event.id] = record;
       return fakeEventResult(state, record);
@@ -671,6 +716,39 @@ const fakeTransport: GoogleTransport = {
       if (!record) throw new GoogleCalendarError("not_found");
       return fakeEventResult(state, record);
     });
+  },
+
+  async patchEvent(_accessToken, eventId, patch) {
+    const body = {
+      summary: patch.summary,
+      description: patch.description,
+      location: patch.location,
+      start: patch.start.toISOString(),
+      end: patch.end.toISOString(),
+      attendees: patch.attendees.map((email) => ({ email })),
+      conferenceData: patch.meet === "add" ? { createRequest: { requestId: patch.requestId, conferenceSolutionKey: { type: "hangoutsMeet" } } } : patch.meet === "remove" ? null : undefined,
+    };
+    return withFake(
+      { method: "PATCH", path: `/calendar/v3/calendars/primary/events/${eventId}`, query: { conferenceDataVersion: "1", sendUpdates: patch.sendUpdates }, body },
+      (state) => {
+        if (state.revoked) throw new GoogleCalendarError("invalid_grant");
+        if (fakeShouldFail(patch.attendees)) throw new GoogleCalendarError("unavailable");
+        const record = state.events[eventId];
+        if (!record) throw new GoogleCalendarError("not_found");
+        record.start = patch.start.toISOString();
+        record.end = patch.end.toISOString();
+        record.attendees = patch.attendees;
+        record.sequence += 1;
+        if (patch.meet === "add") {
+          record.meet = true;
+          record.meetUrl = `https://meet.google.com/${eventId.slice(0, 3)}-${eventId.slice(3, 7)}-${eventId.slice(7, 10)}`;
+        } else if (patch.meet === "remove") {
+          record.meet = false;
+          record.meetUrl = null;
+        }
+        return fakeEventResult(state, record);
+      },
+    );
   },
 
   async deleteEvent(_accessToken, eventId, sendUpdates) {
@@ -837,18 +915,51 @@ export function setMeetPollMsForTests(ms: number | null): void {
  */
 export async function insertEvent(event: EventInput): Promise<GoogleEvent> {
   const token = await accessToken();
-  let created = await withRetry(() => transport().insertEvent(token, event));
-  for (let polls = 0; created.meetStatus === "pending" && polls < MEET_POLLS; polls++) {
+  const created = await withRetry(() => transport().insertEvent(token, event));
+  return settleMeet(token, event.id, created);
+}
+
+/** Reads a new Meet event again while its link is `pending`: every 2 seconds, up to 5 times. */
+async function settleMeet(token: string, eventId: string, first: GoogleEvent): Promise<GoogleEvent> {
+  let current = first;
+  for (let polls = 0; current.meetStatus === "pending" && polls < MEET_POLLS; polls++) {
     await new Promise((resolve) => setTimeout(resolve, meetPollMs));
     try {
-      created = await withRetry(() => transport().getEvent(token, event.id));
+      current = await withRetry(() => transport().getEvent(token, eventId));
     } catch (caught) {
       // The event exists; a failed read only means the link is not known yet.
       if (caught instanceof GoogleCalendarError && caught.kind === "invalid_grant") throw caught;
       break;
     }
   }
-  return created;
+  return current;
+}
+
+/**
+ * Story 14.3 (E14-REQ-20): `events.patch` on the connected primary calendar with `conferenceDataVersion=1`. Google
+ * tells the guests when `sendUpdates` is `all`. A Meet link asked for with `meet: "add"` is waited for like a new
+ * event's. `not_found` (the event is gone) and the other kinds are thrown for the caller.
+ */
+export async function patchEvent(eventId: string, patch: EventPatch): Promise<GoogleEvent> {
+  const token = await accessToken();
+  const updated = await withRetry(() => transport().patchEvent(token, eventId, patch));
+  return patch.meet === "add" ? settleMeet(token, eventId, updated) : updated;
+}
+
+/**
+ * Story 14.3 (E14-REQ-23): one access token for a whole run, and a reader that answers the event, or null when it is
+ * gone (404 or 410). Other failures are thrown, `invalid_grant` included (the token call also marks Reconnect needed).
+ */
+export async function openEventReader(): Promise<(eventId: string) => Promise<GoogleEvent | null>> {
+  const token = await accessToken();
+  return async (eventId) => {
+    try {
+      return await withRetry(() => transport().getEvent(token, eventId));
+    } catch (caught) {
+      if (caught instanceof GoogleCalendarError && caught.kind === "not_found") return null;
+      throw caught;
+    }
+  };
 }
 
 /** One event from the connected primary calendar. `not_found` when it is gone. */

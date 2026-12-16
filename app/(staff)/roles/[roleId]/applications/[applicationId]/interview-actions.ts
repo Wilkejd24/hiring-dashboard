@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { actorFromSession } from "@/src/access";
-import { bookInterview, loadScheduleData, type Booked, type ScheduleData } from "@/src/access/interviews";
+import { bookInterview, cancelInterview, changeInterview, loadScheduleData, type Booked, type Cancelled, type Changed, type ScheduleData } from "@/src/access/interviews";
 import { errorFields } from "@/src/core/log";
 import { fail, type ActionResult } from "@/src/core/result";
 import { requireStaffSession } from "@/src/identity/session";
@@ -35,5 +35,31 @@ export async function bookInterviewAction(applicationId: string, input: Record<s
   } catch (error) {
     console.error("interview.book_failed", errorFields(error));
     return fail("save_failed", FAILED);
+  }
+}
+
+/** Story 14.3 (E14-REQ-20): Change an interview. `notify` is "Let everyone know" for a title or note change. */
+export async function changeInterviewAction(interviewId: string, input: Record<string, unknown>): Promise<ActionResult<Changed>> {
+  const who = actorFromSession(await requireStaffSession());
+  try {
+    const result = await changeInterview(who, interviewId, input);
+    if (result.ok) revalidatePath("/", "layout");
+    return result;
+  } catch (error) {
+    console.error("interview.change_failed", errorFields(error));
+    return fail("save_failed", "Couldn't save the change. Check your connection and try again.");
+  }
+}
+
+/** Story 14.3 (E14-REQ-21): Cancel an interview, with an optional note to the candidate. */
+export async function cancelInterviewAction(interviewId: string, note: string): Promise<ActionResult<Cancelled>> {
+  const who = actorFromSession(await requireStaffSession());
+  try {
+    const result = await cancelInterview(who, interviewId, note);
+    if (result.ok) revalidatePath("/", "layout");
+    return result;
+  } catch (error) {
+    console.error("interview.cancel_failed", errorFields(error));
+    return fail("save_failed", "Couldn't cancel the interview. Check your connection and try again.");
   }
 }

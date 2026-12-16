@@ -11,6 +11,7 @@ import { ClearDrafts } from "./clear-drafts";
 import { QuestionnaireForm } from "./questionnaire-form";
 import { AssessmentsStepForm, VideoForm } from "./step-forms";
 import { PickTime } from "./pick-time";
+import { ApplicantInterviews } from "./interview";
 
 /** E04-UJ-2: how each step reads for the applicant. */
 const STATE_LABELS = { waiting: "Waiting for the church", to_do: "To do", sent: "Sent" } as const;
@@ -74,6 +75,7 @@ export default async function MyPage() {
       ) : null}
 
       {view.closed ? null : <PickTime />}
+      <ApplicantInterviews interviews={view.interviews} />
 
       {view.steps.length > 0 ? (
         <section className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card" aria-labelledby="steps-title" data-testid="applicant-steps">

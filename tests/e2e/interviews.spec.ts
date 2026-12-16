@@ -74,6 +74,12 @@ async function addCandidate(page: Page, name: string, email: string) {
   return page.url();
 }
 
+/** axe in a dialog that has finished fading in (a half-faded dialog reads as low contrast). */
+async function expectDialogAccessible(page: Page) {
+  await page.waitForTimeout(500);
+  await expectNoSeriousA11yIssues(page, { include: ["[data-testid=schedule-interview-dialog]"] });
+}
+
 async function setFake(state: Record<string, unknown>) {
   await mkdir(dirname(E2E_GOOGLE_FAKE_FILE), { recursive: true });
   await rm(E2E_GOOGLE_FAKE_FILE, { force: true });
@@ -137,10 +143,16 @@ test("a hiring manager books interviews on Google and by email; the card, the fa
   const dialog = hm.getByTestId("schedule-interview-dialog");
   await expect(dialog.getByTestId("schedule-not-connected")).toContainText("Google Calendar isn't connected");
   await expect(dialog.getByLabel("Title")).toHaveValue(/\S/);
-  await expect(dialog.getByLabel("Length (minutes)")).toHaveValue("60");
+  // The type comes first: it sets the length and the place kind (Phone screen: 30 minutes, Phone).
+  await expect(dialog.getByLabel("Interview type")).toHaveValue("phone-screen");
+  await expect(dialog.getByLabel("Interview type").locator("option")).toHaveText(["Phone screen (30 min)", "Video interview (60 min)", "Lunch interview (90 min)"]);
+  await expect(dialog.getByLabel("Length (minutes)")).toHaveValue("30");
   const where = dialog.getByLabel("Where");
-  await expect(where).toHaveValue("in_person");
+  await expect(where).toHaveValue("phone");
   await expect(where.locator("option")).toHaveText(["In person", "Phone", "Video link"]);
+  await dialog.getByLabel("Interview type").selectOption("lunch-interview");
+  await expect(dialog.getByLabel("Length (minutes)")).toHaveValue("90");
+  await expect(where).toHaveValue("in_person");
   await expect(dialog.getByLabel("Address or room")).toHaveValue(/13400 Bell Road/);
   // E14-REQ-11: the scheduler is checked and can't be removed; other staff can be added.
   await expect(dialog.getByRole("checkbox", { name: HM_NAME })).toBeChecked();
@@ -150,7 +162,7 @@ test("a hiring manager books interviews on Google and by email; the card, the fa
   await dialog.getByLabel("Date").fill(churchDayIn(4));
   await dialog.getByLabel("Start time").fill("10:15");
   await dialog.getByLabel("Note to Nora (optional)").fill("Please bring a sample set list.");
-  await expectNoSeriousA11yIssues(hm, { include: ["[data-testid=schedule-interview-dialog]"] });
+  await expectDialogAccessible(hm);
   await dialog.getByRole("button", { name: "Send email invites" }).click();
   await expect(dialog).toBeHidden();
   await openTab(hm, "Overview");
@@ -191,8 +203,24 @@ test("a hiring manager books interviews on Google and by email; the card, the fa
   const state = JSON.parse(await readFile(E2E_GOOGLE_FAKE_FILE, "utf8"));
   await writeFile(E2E_GOOGLE_FAKE_FILE, JSON.stringify({ ...state, busy: [{ start: busyStart.toISOString(), end: new Date(busyStart.getTime() + 3600_000).toISOString() }] }));
 
+  // Settings > Calendar: the type list is editable (add, then it shows in the dialog).
+  await hm.goto("/settings/calendar");
+  const types = hm.getByTestId("interview-types");
+  await expect(types.getByTestId("interview-type-row")).toHaveCount(3);
+  await types.getByRole("button", { name: "Add interview type" }).click();
+  await types.getByLabel("Type 4 name").fill("Second look");
+  await types.getByLabel("Type 4 length (minutes)").fill("45");
+  await hm.getByRole("button", { name: "Save settings" }).click();
+  await expect(hm.getByTestId("saved-message")).toHaveText("Settings saved");
+  await hm.reload();
+  await expect(hm.getByTestId("interview-types").getByTestId("interview-type-row")).toHaveCount(4);
+  await expectNoSeriousA11yIssues(hm);
+
   await hm.goto(gusUrl);
   await hm.getByRole("button", { name: "Schedule interview" }).click();
+  await expect(dialog.getByLabel("Interview type").locator("option")).toHaveText(["Phone screen (30 min)", "Video interview (60 min)", "Lunch interview (90 min)", "Second look (45 min)"]);
+  await dialog.getByLabel("Interview type").selectOption("video-interview");
+  await expect(dialog.getByLabel("Length (minutes)")).toHaveValue("60");
   await expect(dialog.getByLabel("Where")).toHaveValue("meet");
   await expect(dialog.getByLabel("Where").locator("option")).toHaveText(["Google Meet", "In person", "Phone"]);
   await expect(dialog.getByTestId("calendar-checked-note")).toHaveText("Only Iris's calendar is checked.");
@@ -205,7 +233,7 @@ test("a hiring manager books interviews on Google and by email; the card, the fa
   await expect(firstDay.getByTestId("slot")).toHaveCount(3);
   await firstDay.getByRole("button", { name: "Show more" }).click();
   expect(await firstDay.getByTestId("slot").count()).toBeGreaterThan(3);
-  await expectNoSeriousA11yIssues(hm, { include: ["[data-testid=schedule-interview-dialog]"] });
+  await expectDialogAccessible(hm);
 
   // E14-REQ-13: another time that overlaps a busy block warns, and Book still works.
   await dialog.getByTestId("pick-another-time").click();
@@ -241,6 +269,7 @@ test("a hiring manager books interviews on Google and by email; the card, the fa
   // ---- E14-REQ-15: Google fails; nothing saved; "Send email invites instead" books by .ics.
   await hm.goto(failUrl);
   await hm.getByRole("button", { name: "Schedule interview" }).click();
+  await dialog.getByLabel("Interview type").selectOption("lunch-interview");
   await firstDay.getByTestId("slot").first().click();
   await dialog.getByRole("button", { name: "Book interview" }).click();
   await expect(dialog.getByTestId("schedule-failure")).toContainText("Google Calendar didn't respond");
@@ -272,11 +301,139 @@ test("a hiring manager books interviews on Google and by email; the card, the fa
   await hm.getByRole("menuitem", { name: "Schedule interview" }).click();
   await expect(hm.getByTestId("schedule-interview-dialog")).toBeVisible();
   expect(await hm.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await expectNoSeriousA11yIssues(hm, { include: ["[data-testid=schedule-interview-dialog]"] });
+  await expectDialogAccessible(hm);
 
   // ---- Audit: ids, counts and enums only (INV-9).
   const audit = await pool.query<{ action: string; details: string }>(`SELECT action, details::text FROM audit_event WHERE action IN ('interview.scheduled', 'interview.invites_sent')`);
   expect(audit.rows.map((r) => r.action)).toEqual(expect.arrayContaining(["interview.scheduled", "interview.invites_sent"]));
   expect(JSON.stringify(audit.rows)).not.toContain("@");
+  await pool.end();
+});
+
+test("story 14.3: change and cancel from the card; who sees the actions, Reconnect needed and the outcome prompt", async ({ browser }) => {
+  test.setTimeout(420_000);
+  const pool = new Pool({ connectionString: E2E_DATABASE_URL });
+  await pool.query(`DELETE FROM calendar_connection`);
+  await setFake({});
+  if ((await pool.query(`SELECT 1 FROM "user"`)).rowCount === 0) {
+    const setup = await browser.newPage();
+    await setup.goto("/sign-in");
+    await setup.getByLabel("Church email address").fill(E2E_ADMIN_EMAIL);
+    await setup.getByRole("button", { name: "Email me a sign-in link" }).click();
+    await expect(setup.getByRole("status")).toContainText(CONFIRMATION);
+    await setup.close();
+    await expect.poll(async () => (await pool.query(`SELECT 1 FROM "user" WHERE email = $1`, [E2E_ADMIN_EMAIL])).rowCount).toBe(1);
+  }
+  await addUser(pool, HM_EMAIL, HM_NAME, "hiring_manager");
+  await addUser(pool, IVY_EMAIL, IVY_NAME, "interviewer");
+
+  const hm = await (await browser.newContext()).newPage();
+  await signIn(hm, HM_EMAIL);
+  await hm.getByRole("button", { name: "+ New role" }).click();
+  await hm.getByTestId("new-role-dialog").getByLabel("Title").fill("Youth Worship Leader");
+  await hm.getByTestId("new-role-dialog").getByRole("button", { name: "Create draft" }).click();
+  await expect(hm).toHaveURL(/\/setup$/);
+  const roleUrl = hm.url().replace(/\/setup$/, "");
+  await hm.getByRole("button", { name: "Role menu" }).click();
+  await hm.getByRole("menuitem", { name: "Open role…" }).click();
+  await hm.getByTestId("status-dialog").getByRole("button", { name: "Open role" }).click();
+  await expect(hm.getByTestId("role-status").first()).toHaveText("Open");
+  await hm.goto(roleUrl);
+  const calUrl = await addCandidate(hm, "Cal Changeable", "cal.changeable.e2e@example.org");
+  await hm.goto(roleUrl);
+  const ollieUrl = await addCandidate(hm, "Ollie Outcome", "ollie.outcome.e2e@example.org");
+
+  // Connect the fake Google and book Cal on Google.
+  await hm.goto("/settings/calendar");
+  await hm.getByRole("button", { name: "Connect Google Calendar" }).click();
+  await expect(hm.getByTestId("calendar-status")).toContainText(`Connected as ${FAKE_OWNER}`);
+  await hm.goto(calUrl);
+  await hm.getByRole("button", { name: "Schedule interview" }).click();
+  const dialog = hm.getByTestId("schedule-interview-dialog");
+  await dialog.getByTestId("slot").first().click();
+  await dialog.getByRole("button", { name: "Book interview" }).click();
+  await expect(dialog).toBeHidden();
+  await openTab(hm, "Overview");
+  const card = hm.getByTestId("interviews-card");
+  await expect(card.getByTestId("interview-status")).toHaveText("Scheduled");
+  await expect(card.getByTestId("change-interview")).toBeVisible();
+  await expect(card.getByTestId("cancel-interview")).toBeVisible();
+
+  // E14-REQ-20: an interviewer sees no actions.
+  const ivy = await (await browser.newContext()).newPage();
+  await signIn(ivy, IVY_EMAIL);
+  await ivy.goto(calUrl);
+  await expect(ivy.getByTestId("interviews-card")).toContainText("Scheduled");
+  await expect(ivy.getByTestId("change-interview")).toHaveCount(0);
+  await expect(ivy.getByTestId("cancel-interview")).toHaveCount(0);
+
+  // E14-REQ-20: Change opens the dialog with the current values; a new time patches the event and tells the candidate.
+  await card.getByTestId("change-interview").click();
+  const change = hm.getByTestId("change-interview-dialog");
+  await expect(change.getByLabel("Title")).toHaveValue(/\S/);
+  await expect(change.getByLabel("Length (minutes)")).toHaveValue("30");
+  await expect(change.getByRole("checkbox", { name: HM_NAME })).toBeDisabled();
+  const time = change.getByLabel("Start time");
+  const before = await time.inputValue();
+  await time.fill(before === "16:45" ? "16:30" : "16:45");
+  await expectNoSeriousA11yIssues(hm, { include: ["[data-testid=change-interview-dialog]"] });
+  await change.getByRole("button", { name: "Save changes" }).click();
+  await expect(change).toBeHidden();
+  await expect.poll(async () => (await emailsTo("cal.changeable.e2e@example.org")).map((m) => m.subject)).toContain("Your interview has moved");
+  const moved = (await emailsTo("cal.changeable.e2e@example.org")).find((m) => m.subject === "Your interview has moved")!;
+  expect(moved.text).toMatch(/\nWas: .+\n/);
+  const patch = (await readFake()).calls.find((c) => c.method === "PATCH")!;
+  expect(patch.query.sendUpdates).toBe("all");
+  expect(JSON.stringify(patch.body)).not.toContain("/my/open/");
+
+  // E14-REQ-21: Cancel with a note.
+  await card.getByTestId("cancel-interview").click();
+  const cancel = hm.getByTestId("cancel-interview-dialog");
+  await expect(cancel.getByTestId("confirm-cancel-interview")).toBeVisible();
+  // The dialog fades in over 160 ms; axe reads the colours once it has settled.
+  await cancel.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+  await expectNoSeriousA11yIssues(hm, { include: ["[data-testid=cancel-interview-dialog]"] });
+  await cancel.getByLabel("Note to the candidate (optional)").fill("We chose another direction. Thank you.");
+  await cancel.getByTestId("confirm-cancel-interview").click();
+  await expect(cancel).toBeHidden();
+  await expect(card.getByTestId("interview-status")).toHaveText("Cancelled");
+  await expect(card.getByTestId("change-interview")).toHaveCount(0);
+  await expect(card.getByTestId("cancel-interview")).toHaveCount(0);
+  await expect.poll(async () => (await emailsTo("cal.changeable.e2e@example.org")).map((m) => m.subject).find((s) => s.endsWith("is cancelled"))).toBeTruthy();
+  const cancelled = (await emailsTo("cal.changeable.e2e@example.org")).find((m) => m.subject.endsWith("is cancelled"))!;
+  expect(cancelled.text).toContain("We chose another direction. Thank you.");
+  expect((await readFake()).calls.find((c) => c.method === "DELETE")!.query.sendUpdates).toBe("all");
+
+  // E14-REQ-22: Reconnect needed turns Change and Cancel off on a Google interview.
+  await hm.goto(ollieUrl);
+  await hm.getByRole("button", { name: "Schedule interview" }).click();
+  await dialog.getByTestId("slot").first().click();
+  await dialog.getByRole("button", { name: "Book interview" }).click();
+  await expect(dialog).toBeHidden();
+  await openTab(hm, "Overview");
+  await expect(hm.getByTestId("change-interview")).toBeVisible();
+  await pool.query(`UPDATE calendar_connection SET status = 'reconnect_needed', reconnect_needed_at = now()`);
+  await hm.goto(ollieUrl);
+  const reconnect = hm.getByTestId("interview-reconnect").getByRole("link", { name: "Reconnect Google Calendar to change this interview" });
+  await expect(reconnect).toHaveAttribute("href", "/settings/calendar");
+  await expect(hm.getByTestId("change-interview")).toHaveCount(0);
+  await expect(hm.getByTestId("cancel-interview")).toHaveCount(0);
+
+  // E14-REQ-24: an outcome never cancels; the card prompts instead.
+  await pool.query(`UPDATE calendar_connection SET status = 'connected', reconnect_needed_at = NULL`);
+  await pool.query(
+    `UPDATE application SET outcome = 'declined', outcome_reason = 'other', decided_at = now() WHERE id = (SELECT a.id FROM application a JOIN person p ON p.id = a.person_id WHERE p.name = 'Ollie Outcome')`,
+  );
+  await hm.goto(ollieUrl);
+  await expect(hm.getByTestId("interview-status")).toHaveText("Scheduled");
+  await expect(hm.getByTestId("interview-outcome-prompt")).toHaveText("Still scheduled · cancel?");
+  await expect(hm.getByTestId("change-interview")).toHaveCount(0);
+  await hm.getByTestId("interview-outcome-prompt").click();
+  await expect(hm.getByTestId("cancel-interview-dialog")).toBeVisible();
+  expect(await hm.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  const audit = await pool.query<{ action: string; details: string }>(`SELECT action, details::text FROM audit_event WHERE action IN ('interview.changed', 'interview.cancelled')`);
+  expect(audit.rows.map((r) => r.action).sort()).toEqual(["interview.cancelled", "interview.changed"]);
+  expect(JSON.stringify(audit.rows)).not.toMatch(/@|chose another/);
   await pool.end();
 });

@@ -84,6 +84,12 @@ export async function offerInterview(actor: Actor | null, applicationId: string,
           throw new HiringInputError("invalid_input", "Check the highlighted fields.", { interviewerIds: "Choose interviewers from the list." });
         }
         const [scheduler] = await staffByIdsTx(tx, [a.userId]);
+        let typeName: string | null = null;
+        if (input.typeId) {
+          const type = (await readSchedulingSettingsTx(tx)).interviewTypes.find((t) => t.id === input.typeId);
+          if (!type) throw new HiringInputError("invalid_input", "Check the highlighted fields.", { typeId: "Choose an interview type from the list." });
+          typeName = type.name;
+        }
 
         const at = new Date();
         let interviewId = input.interviewId;
@@ -94,6 +100,7 @@ export async function offerInterview(actor: Actor | null, applicationId: string,
             .update(interview)
             .set({
               title: input.title,
+              typeName,
               lengthMinutes: input.lengthMinutes,
               placeKind: input.placeKind,
               place: input.placeKind === "meet" ? null : input.place,
@@ -114,6 +121,7 @@ export async function offerInterview(actor: Actor | null, applicationId: string,
             id: interviewId,
             applicationId,
             title: input.title,
+            typeName,
             status: "offered",
             startsAt: null,
             lengthMinutes: input.lengthMinutes,
