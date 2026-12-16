@@ -499,7 +499,7 @@ export default async function CandidateProfilePage({
             <div className="flex flex-col gap-4">
               <Card
                 data-testid="side-panel"
-                className="min-[1280px]:sticky min-[1280px]:top-4"
+                className="min-[1280px]:sticky min-[1280px]:top-20 min-[1280px]:z-10"
                 title={
                   <>
                     <span className="min-[1280px]:hidden">At a glance</span>
