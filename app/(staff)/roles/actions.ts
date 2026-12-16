@@ -65,8 +65,8 @@ function revalidateHiring() {
   revalidatePath("/", "layout");
 }
 
-const SAVE_FAILED_MESSAGE =
-  "Couldn't save. Check your connection and try again.";
+// A server-side failure (the database, not the connection): the request did reach us.
+const SAVE_FAILED_MESSAGE = "Couldn't save just now. Try again in a moment.";
 
 /**
  * E02-UX-99: an unexpected error from an access function becomes a form error,
