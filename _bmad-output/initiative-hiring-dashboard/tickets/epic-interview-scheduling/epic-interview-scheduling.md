@@ -117,7 +117,7 @@ How interviews are set up today (from UJ-1):
 
   It shows a **preview** of the candidate's email before Send.
 - **E14-REQ-03** — When a staff interviewer already has an app interview that overlaps, the dialog shall warn "<Name> has another interview at that time". The scheduler can still send.
-- **E14-REQ-04** — Send shall save the interview as **Scheduled** and send:
+- **E14-REQ-04** (OKR-1) — Send shall save the interview as **Scheduled** and send:
   - the candidate an email of new message kind **`interview`**: recorded in the candidate's Messages, counts as contact for INV-5, and follows the message release path but skips the undo hold, as the other system kinds do;
   - each interviewer and guest an email of their own.
 
@@ -236,3 +236,24 @@ Story 3 and story 4 both touch `src/hiring/needs-you.ts` and `app/(apply)/my/int
 - **D14-5:** Clashes are only checked between app interviews for the same staff. There is a warning in Fixed time and a refusal at candidate pick time.
 - **D14-6:** Interviews are never cancelled automatically, including when the application gets an outcome. The card prompts instead.
 - **D14-7:** Who can schedule: anyone with `message.send` (hiring manager and admin). Interviewers see interviews but don't schedule them.
+
+### Refinement notes (Sofia, accepted by John, 2026-12-16)
+
+The code differs from this epic in these places. The stories follow the code:
+
+- **Export:** the candidate export is built in `src/records/candidate-export.ts`, not `src/access/exports.ts`.
+- **`queueSystemMessageTx`** gains an optional `replyTo` and `attachments` in `src/comms/messages.ts` (story 1).
+  - The `.ics` is not stored, so a Failed interview message has no Retry. The hiring manager resends with Change › "Let everyone know".
+- **Interviewers never see Needs you:** users without `candidate.manage` are sent to `/roles`.
+  - So an interviewer's "Interviews this week" shows on the Roles page, next to "Notes to write" (story 3 also owns `app/(staff)/page.tsx` and `app/(staff)/roles/page.tsx`).
+  - E14-REQ-20 and E14-REQ-21 apply there.
+- **Story 1 also owns `profile-dialogs.ts`.** Story 4 also owns:
+  - `src/access/needs-you.ts`
+  - `src/hiring/purge.ts`
+  - `src/comms/interview-emails.ts`
+  - a pick route under `app/(apply)/my/interview/[interviewId]/pick/`
+- **Columns:**
+  - `interview_guest` holds either a staff user or a name and email.
+  - Story 4 adds `offered_at`, `none_work_at` and `none_work_note` to `interview`.
+- **Two picks at once:** story 4 also takes a lock per staff interviewer, so two candidates can't book clashing times that share a staff member.
+- **Wording accepted:** cancelling offered times emails only the candidate: "Your interview times are withdrawn".

@@ -128,5 +128,5 @@ Instead of fixing a time, the hiring manager offers 2 to 6 times. The candidate 
 - Deviation (code over epic): the epic's file table leaves out `src/access/needs-you.ts`, `src/hiring/purge.ts`, `src/records/candidate-export.ts` and `src/comms/interview-emails.ts`, which this story needs for the facts, purge, export and wording.
 - Deviation (code over epic): the pick needs a POST route beside `/my`, as candidate steps use `app/(apply)/my/steps/[stepId]/route.ts`. It is added at `app/(apply)/my/interview/[interviewId]/pick/route.ts`.
 - Assumption: two picks on different interviews that share staff are serialised by a per-staff advisory lock; the epic's "row lock" alone covers only the same interview.
-- Assumption: cancelling a Times offered interview emails only the candidate ("Your interview times are withdrawn", with the note) and sends no `.ics`, since nobody got an invite. The epic does not give this wording.
+- Decision (John, 2026-12-16, accepted): cancelling a Times offered interview emails only the candidate ("Your interview times are withdrawn", with the note) and sends no `.ics`, since nobody got an invite.
 - Assumption: "Time not picked" and "Times don't work" apply only to applications with no outcome, like the other Needs you reasons.

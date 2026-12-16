@@ -1,0 +1,83 @@
+# Epic 13: Website and job boards. Stories run 1 → (2 ∥ 3) → 4. Two migrations, numbers assigned by BMad HQ.
+# Epic 12 (stories 3 and 4) must have merged first: story 1 and 3 edit the job page, the apply form and job-posting-schema.ts.
+# Shared files: 1 and 3 both touch src/hiring/intake.ts; 3 and 4 both touch src/hiring/schema.ts. Each changes only its own lines; the later story rebases.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Where applicants came from"
+description = "Every application sent through the public form records where the applicant came from, taken from a tagged link or the referring board, and staff see it where Source already shows."
+verify = "On the preview, open /jobs?source=indeed, go to a job, apply, and see Source \"Indeed\" on the new profile; apply again from a plain link and see no source."
+covers = ["E13-REQ-01", "E13-REQ-02", "E13-REQ-03", "E13-REQ-04", "E13-REQ-05"]
+okrs = []
+invariants = ["INV-3", "INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-website-and-job-boards/epic-website-and-job-boards.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-website-and-job-boards/research-website-and-job-boards.md", "docs/brand/DESIGN.md"]
+after = ["12.4"]
+hitl = false
+risk = "medium"
+size = "S"
+migration = "None. The label goes in the existing `application.source` column (D13-4)."
+personal_data = "Yes, low: a source label on the application, in an existing column. No referrer URL, address or query string is stored."
+files = ["src/hiring/sources.ts (new)", "app/(apply)/jobs/source-capture.tsx (new client component)", "app/(apply)/jobs/layout.tsx (mount only)", "src/hiring/intake-form.ts (INTAKE_FIELDS.source only)", "app/(apply)/jobs/[roleId]/apply-form.tsx (hidden field only)", "app/(apply)/jobs/[roleId]/apply/route.ts and src/access/public.ts (pass the field through)", "src/hiring/intake.ts (store the label; replaces `source: null`)", "tests/integration/sources.test.ts (new)", "tests/e2e/application-source.spec.ts (new)"]
+notes = ["Deviation: unit tests live under tests/integration (vitest includes only tests/integration/**/*.test.ts), so the epic's tests/unit/sources.test.ts becomes tests/integration/sources.test.ts.", "Deviation: src/hiring/intake-form.ts is added for the field name; INTAKE_FIELDS lives there."]
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Website kit for The Church Co"
+description = "The hiring manager copies a careers link, a styled button or an embedded job list from a new Settings tab and puts it on the church website, and the embedded list can be framed by any site while staff pages cannot."
+verify = "On the preview, open Settings › Website, copy the embed snippet, paste it into a plain HTML file on another origin, and see the job list; a staff page framed the same way is blocked."
+covers = ["E13-REQ-01", "E13-REQ-10", "E13-REQ-11", "E13-REQ-12", "E13-REQ-13"]
+okrs = []
+invariants = ["INV-3"]
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-website-and-job-boards/epic-website-and-job-boards.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-website-and-job-boards/research-website-and-job-boards.md", "docs/brand/DESIGN.md"]
+after = [1]
+hitl = true
+risk = "medium"
+size = "S"
+migration = "None."
+personal_data = "No."
+files = ["app/(embed)/** (new route group: /embed/jobs page and bare layout)", "next.config.ts (frame-ancestors headers only)", "app/(staff)/settings/website/** (new)", "app/(staff)/settings/tabs.ts (one tab)", "tests/e2e/website-kit.spec.ts (new)"]
+notes = ["A person adds a Careers menu link and/or pastes the button or embed into a page on The Church Co, and checks the iframe shows. If it does not, they use the link and tell BMad HQ."]
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Apply-by date and pay"
+description = "A role can carry an apply-by date and a pay range, both shown on the job page and in Google's job data, and the job leaves the public pages after its apply-by date."
+verify = "On the preview, set pay $18–$22 an hour and an apply-by date on a listed role, see both on the job page and in the JSON-LD; set the date to yesterday in the database and see the job gone from /jobs with a 404 on its page."
+covers = ["E13-REQ-20", "E13-REQ-21", "E13-REQ-22", "E13-REQ-23", "E13-REQ-24"]
+okrs = []
+invariants = ["INV-3", "INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-website-and-job-boards/epic-website-and-job-boards.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-website-and-job-boards/research-website-and-job-boards.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-job-postings/tickets/story-jobs-found-by-search-engines.md", "docs/brand/DESIGN.md"]
+after = [1]
+hitl = true
+risk = "medium"
+size = "M"
+migration = "Yes, number assigned by BMad HQ: role.apply_by (date), role.pay_min, role.pay_max, role.pay_unit (all nullable, with checks)."
+personal_data = "No."
+files = ["db/migrations/<n>_role_apply_by_pay.sql + meta (new)", "src/hiring/schema.ts (role columns only)", "src/hiring/model.ts (isListed with date; pay formatting)", "src/hiring/roles.ts (listing input and update)", "src/hiring/intake.ts (public role fields; listed-roles query)", "src/hiring/candidates.ts (the applied-origin listing check only)", "src/hiring/job-posting-schema.ts (validThrough, baseSalary)", "app/(staff)/roles/actions.ts, app/(staff)/roles/[roleId]/setup/online-applications-form.tsx, setup/page.tsx (Application step)", "app/(staff)/roles/[roleId]/role-header.tsx (passed-date chip)", "app/(apply)/jobs/job-board.tsx and app/(apply)/jobs/[roleId]/job-posting.tsx (apply-by and pay display)", "app/sitemap.ts (only if it does not already read listed roles through src/access/public.ts)", "tests/integration (role-listing, job-posting-schema), tests/e2e/apply-by-and-pay.spec.ts (new)"]
+notes = ["Deviation: src/hiring/candidates.ts is added. Its applied-origin check calls isListed on a locked role row, so the intake refusal after the apply-by date needs that row to carry apply_by.", "A person runs Google's Rich Results Test on a live job with pay and apply-by set, and submits /sitemap.xml in Search Console."]
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Post to job boards"
+description = "From a listed role, the hiring manager opens a boards page with copy-ready fields and post links for each board, marks where the job is posted, and Needs you reminds them to take posts down when the role stops being listed."
+verify = "On the preview, open Post to job boards on a listed role, copy the Indeed fields, mark Indeed posted, close the role, and see a Take down item in Needs you that links back to the boards page."
+covers = ["E13-REQ-30", "E13-REQ-31", "E13-REQ-32", "E13-REQ-33", "E13-REQ-34", "E13-REQ-35", "E13-REQ-36"]
+okrs = []
+invariants = ["INV-3", "INV-9"]
+context = ["_bmad-output/initiative-hiring-dashboard/tickets/epic-website-and-job-boards/epic-website-and-job-boards.md", "_bmad-output/initiative-hiring-dashboard/tickets/epic-website-and-job-boards/research-website-and-job-boards.md", "docs/brand/DESIGN.md"]
+after = [1, 3]
+hitl = true
+risk = "medium"
+size = "M"
+migration = "Yes, number assigned by BMad HQ: new `job_board_post` table."
+personal_data = "No. Board marks and per-board application counts only."
+files = ["db/migrations/<n>_job_board_post.sql + meta (new)", "src/hiring/schema.ts (new table only)", "src/hiring/job-boards.ts, src/hiring/board-posts.ts, src/access/board-posts.ts (new)", "app/(staff)/roles/[roleId]/boards/** (new)", "app/(staff)/roles/[roleId]/posting-actions.tsx (one button)", "app/(staff)/roles/[roleId]/role-header.tsx (pass whether the user manages roles)", "src/hiring/needs-you.ts and src/access/needs-you.ts (job posts section)", "app/(staff)/needs-you/needs-you-home.tsx (the section)", "tests/integration/board-posts.test.ts, tests/e2e/job-boards.spec.ts (new)"]
+notes = ["Deviation: role-header.tsx is added for one prop, so only users with role.manage see the button.", "A person makes a free Indeed employer account and confirms someone is an admin of the church's LinkedIn Company Page before the first post. Paid boards are per hire, by choice.", "E13-Q1 (open with BMad HQ): whether to add the denomination's job board. Build the epic's list; adding a board later is one entry in src/hiring/job-boards.ts and src/hiring/sources.ts."]
+refine = true

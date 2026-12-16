@@ -107,7 +107,7 @@ Epic 12 already does the following. This epic does not repeat any of it:
 - **E13-REQ-01** — `/jobs`, `/jobs/<id>` and `/embed/jobs` shall accept a `source` query value, or `utm_source` when `source` is absent.
   - The value is normalized to lower case letters, digits, `-` and `_`, at most 40 characters.
   - It is kept for the browser tab (`sessionStorage`), so it survives moving from the list to a job and to the form.
-- **E13-REQ-02** — When no source value is present, the app shall use the referring site when it is a known board (Indeed, LinkedIn, Google, Facebook, and the boards in the kit's list). Otherwise there is no source.
+- **E13-REQ-02** — When no source value is present, the app shall use the referring site when it is a known board (Indeed, LinkedIn, Google, Facebook, and the boards in the kit's list) or the church's own website (`CHURCH.website`). Otherwise there is no source.
 - **E13-REQ-03** — The apply form shall send the source as a hidden field. The server shall normalize it again and map it to a label from one list in `src/hiring/sources.ts`:
   - `indeed` → "Indeed", `linkedin` → "LinkedIn", `google_jobs_apply` or `google` → "Google", `website` → "Church website", and so on;
   - an unknown value becomes "Other (<value>)";
@@ -190,7 +190,7 @@ Epic 12 already does the following. This epic does not repeat any of it:
   - Church website: a link to the Website tab.
 - **E13-REQ-34** — "Mark as posted" shall record the posted date (default today) and the end date (default posted date plus the board's post length, editable, may be blank). Staff can also mark a post "Taken down", or edit or undo a mark. An "Other board" row lets staff add a board by name and URL.
 - **E13-REQ-35** — Needs you shall show a **"Job posts"** section, only when it has items:
-  - **Take down:** a post still marked posted while its role is Filled, Closed, On Hold or past its apply-by date.
+  - **Take down:** a post still marked posted while its role is not listed, for any reason: Filled, Closed, On Hold, past its apply-by date, or online applications turned off.
   - **Ending soon:** a post whose end date is within 3 days while its role is still listed.
 
   Each item links to the role's boards page.
@@ -255,3 +255,17 @@ Shared-file rule: stories 1 and 3 both touch `src/hiring/intake.ts`, and stories
 - **D13-4:** The source is a label in the existing `application.source` column, so no migration. Share links from Epic 12 stay untagged, as Epic 12 decided.
 - **D13-5:** The embed opens jobs in a new tab, which works whatever sandbox the block uses. It allows any site to frame `/embed/jobs` because that page holds only public information. Every other page gets `frame-ancestors 'self'`.
 - **D13-6:** The board list and prices live in code, not in Settings. They change rarely, and a builder or HQ updates them.
+
+### Refinement notes (Sofia, accepted by John, 2026-12-16)
+
+The code differs from this epic in these places. The stories follow the code:
+
+- **Tests:** they go in `tests/integration/`, because there is no `tests/unit/` and vitest runs only `tests/integration/**`. (Epic 12 story 3 names `tests/unit/job-posting-schema.test.ts`, which would never run. BMad HQ has been told.)
+- **Story 1 also edits `src/hiring/intake-form.ts`:** the field names live there. The honeypot is already called `website`, so the hidden field is called `source`.
+- **Story 3 also edits `src/hiring/candidates.ts`:** the public-intake check calls `isListed` on the locked role row. And because `/jobs` filters in SQL, the date rule goes in both places, with a test that they agree.
+- **Story 4 also edits `role-header.tsx`, for one prop:** the boards page needs `role.manage`.
+- **Source capture on `/embed/jobs` is built in story 2,** which creates that page.
+- **Resolved:**
+  - "Take down" covers any role that is not listed.
+  - A referrer from the church's own website counts as "Church website".
+  - Church Jobs Cafe shows no post-page link until a person confirms its URL.
