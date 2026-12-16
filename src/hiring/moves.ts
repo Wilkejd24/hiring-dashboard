@@ -43,8 +43,17 @@ export const reasonField = z
   .min(1, { error: "Enter a reason." })
   .max(REASON_MAX_LENGTH, { error: "Keep the reason under 1,000 characters." });
 
+/** Story 9.3 (E09-REQ-07, 08): the optional note on a forward move or a rating change. */
+export const NOTE_MAX_LENGTH = 300;
+export const NOTE_TOO_LONG = "Keep the note to 300 characters or fewer.";
+
 export const ratingSchema = z.object({
   rating: z.preprocess((v) => (v === "" || v === undefined ? null : v), z.enum(applicationRatings, { error: "Choose a rating." }).nullable()),
+  /** E09-REQ-08: one optional line, saved on the rating's history entry; empty is no note. */
+  note: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+    z.string().trim().max(NOTE_MAX_LENGTH, { error: NOTE_TOO_LONG }).optional(),
+  ),
 });
 /**
  * Story 14 (E07-REQ-56..58): a move to a later stage of the application's own setup version needs no reason; a move
@@ -137,13 +146,14 @@ export async function setRatingTx(
   applicationId: string,
   actorUserId: string,
   rating: ApplicationRating | null,
+  note: string | null = null,
 ): Promise<RatingChange | null> {
   const app = await lockApplication(tx, applicationId);
   if (!app) return null;
   const base = { applicationId, roleId: app.roleId, from: app.rating, to: rating };
   if (app.rating === rating) return { changed: false, ...base };
   await tx.update(schema.application).set({ rating, updatedAt: new Date() }).where(eq(schema.application.id, applicationId));
-  await appendHistoryTx(tx, { applicationId, actorUserId, kind: "rating_changed", fromValue: app.rating, toValue: rating });
+  await appendHistoryTx(tx, { applicationId, actorUserId, kind: "rating_changed", fromValue: app.rating, toValue: rating, reason: note });
   return { changed: true, ...base };
 }
 
@@ -174,6 +184,8 @@ export async function moveStageTx(
   const to = app.definition.stages.findIndex((s) => s.id === target.id);
   const forward = from >= 0 && to > from;
   if (!forward && reason === null) throw new HiringInputError("invalid_input", "Enter a reason.", { reason: "Enter a reason." });
+  // E09-REQ-07: going forward the reason is an optional note of up to 300 characters; a move back keeps its required reason (up to 1,000).
+  if (forward && reason !== null && reason.length > NOTE_MAX_LENGTH) throw new HiringInputError("invalid_input", NOTE_TOO_LONG, { reason: NOTE_TOO_LONG });
   await tx.update(schema.application).set({ stageId: target.id, updatedAt: new Date() }).where(eq(schema.application.id, applicationId));
   await appendHistoryTx(tx, {
     applicationId,

@@ -349,3 +349,51 @@ describe("permissions and audit", () => {
     }
   });
 });
+
+describe("story 9.3: an optional note on a move or a rating (E09-REQ-07..10, 26)", () => {
+  beforeEach(resetDatabase);
+
+  it("E09-REQ-08: a rating change carries a note on its history entry, shown with the entry; no note stores none", async () => {
+    const { hm, sam } = await setup();
+    expect(await setRating(hm, sam, { rating: "top_candidate", note: "  Strong phone call  " })).toMatchObject({ ok: true, data: { changed: true } });
+    let history = (await getApplication(hm, sam))!.history.filter((h) => h.kind === "rating_changed");
+    expect(history[0]).toMatchObject({ to: "Top candidate", reason: "Strong phone call" });
+    expect(await setRating(hm, sam, { rating: "maybe", note: "" })).toMatchObject({ ok: true });
+    expect(await setRating(hm, sam, { rating: null, note: "   " })).toMatchObject({ ok: true });
+    history = (await getApplication(hm, sam))!.history.filter((h) => h.kind === "rating_changed");
+    expect(history.map((h) => h.reason)).toEqual([null, null, "Strong phone call"]);
+  });
+
+  it("E09-REQ-08: the same rating with a note records nothing; the audit event never holds the note (INV-9)", async () => {
+    const { hm, sam } = await setup();
+    await setRating(hm, sam, { rating: "top_candidate", note: "Private remark about the candidate" });
+    expect(await setRating(hm, sam, { rating: "top_candidate", note: "Another remark" })).toMatchObject({ ok: true, data: { changed: false } });
+    expect((await getApplication(hm, sam))!.history.filter((h) => h.kind === "rating_changed")).toHaveLength(1);
+    const rated = (await auditEvents()).filter((e) => e.action === "application.rated");
+    expect(rated).toHaveLength(1);
+    expect(JSON.stringify(rated[0].details)).not.toContain("remark");
+  });
+
+  it("E09-REQ-07, 08: 300 characters are fine, 301 are refused with nothing saved", async () => {
+    const { hm, sam, stages } = await setup();
+    expect(await setRating(hm, sam, { rating: "top_candidate", note: "n".repeat(300) })).toMatchObject({ ok: true });
+    expect(await setRating(hm, sam, { rating: "maybe", note: "n".repeat(301) })).toMatchObject({ ok: false, error: { code: "invalid_input", fields: { note: "Keep the note to 300 characters or fewer." } } });
+    expect((await getApplication(hm, sam))!.rating).toBe("top_candidate");
+    expect(await moveStage(hm, sam, { stageId: stages[1].id, reason: "r".repeat(301) })).toMatchObject({
+      ok: false,
+      error: { code: "invalid_input", fields: { reason: "Keep the note to 300 characters or fewer." } },
+    });
+    expect((await getApplication(hm, sam))!.stage.stageId).toBe(stages[0].id);
+    expect(await moveStage(hm, sam, { stageId: stages[1].id, reason: "r".repeat(300) })).toMatchObject({ ok: true });
+  });
+
+  it("E09-REQ-07, 09, 10: a forward move needs no note and keeps one on its entry; a move back still needs its (longer) reason", async () => {
+    const { hm, sam, stages } = await setup();
+    expect(await moveStage(hm, sam, { stageId: stages[1].id })).toMatchObject({ ok: true });
+    expect(await moveStage(hm, sam, { stageId: stages[2].id, reason: "strong phone call" })).toMatchObject({ ok: true });
+    const moves = (await getApplication(hm, sam))!.history.filter((h) => h.kind === "stage_changed");
+    expect(moves.map((h) => h.reason)).toEqual(["strong phone call", null]);
+    expect(await moveStage(hm, sam, { stageId: stages[0].id })).toMatchObject({ ok: false, error: { fields: { reason: "Enter a reason." } } });
+    expect(await moveStage(hm, sam, { stageId: stages[0].id, reason: "b".repeat(1000) })).toMatchObject({ ok: true });
+  });
+});
