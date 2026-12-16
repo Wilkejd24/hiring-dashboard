@@ -191,7 +191,7 @@ describe("the callback (E14-REQ-03)", () => {
       comeBack(cookies.hm, undefined, good),
       comeBack(cookies.hm, old, good),
       comeBack(cookies.hm, others, good),
-      comeBack(cookies.hm, oauth.replace(/.$/, (c) => (c === "A" ? "B" : "A")), good),
+      comeBack(cookies.hm, oauth.slice(0, -10) + (oauth.at(-10) === "A" ? "B" : "A") + oauth.slice(-9), good),
     ];
     for (const attempt of attempts) {
       const response = await attempt;
