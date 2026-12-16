@@ -1,10 +1,11 @@
 import Link from "next/link";
 import type { DecisionReadout, RoleDetail } from "@/src/access/roles";
-import { roleStatusLabel } from "@/src/hiring/model";
+import { isListed, roleStatusLabel } from "@/src/hiring/model";
 import { ChevronRight } from "@/app/ui/icons";
 import { button } from "@/app/ui/styles";
 import { formatDay } from "../../format";
 import { FlagBadges, RoleStatusBadge } from "../badges";
+import { PostingActions } from "./posting-actions";
 import { RoleStatusMenu, type RoleMenuLink } from "./status-menu";
 
 /**
@@ -45,7 +46,6 @@ export function RoleHeader({
     ...(canImport ? [{ href: `/roles/${role.id}/import`, label: "Import candidates" }] : []),
     ...(canShare ? [{ href: `/roles/${role.id}/committee?new=1`, label: "Share with committee" }] : []),
     ...(sends && waiting > 0 && role.status !== "draft" ? [{ href: `/roles/${role.id}/decisions`, label: "Send decision messages" }] : []),
-    ...(role.takesApplications && role.status === "open" ? [{ href: `/jobs/${role.id}`, label: "View public page" }] : []),
   ];
   return (
     <div className="flex flex-col gap-3">
@@ -72,7 +72,10 @@ export function RoleHeader({
               .join(" · ")}
           </p>
         </div>
-        <RoleStatusMenu roleId={role.id} title={role.title} status={role.status} openCount={role.openCount} canChangeStatus={manages} links={links} />
+        <div className="flex flex-wrap items-center gap-2">
+          {isListed(role) ? <PostingActions roleId={role.id} /> : null}
+          <RoleStatusMenu roleId={role.id} title={role.title} status={role.status} openCount={role.openCount} canChangeStatus={manages} links={links} />
+        </div>
       </div>
       {ended ? (
         <p className="rounded-(--radius-lg) border border-border bg-surface px-4 py-3 text-sm shadow-card" data-testid="close-out-summary">
