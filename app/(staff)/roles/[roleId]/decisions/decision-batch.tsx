@@ -8,6 +8,7 @@ import { fillInValues, fillTemplate, FILL_INS, unknownFillIns } from "@/src/comm
 import { BODY_MAX_LENGTH, decidedOutcomes, defaultDecisionTemplate, SUBJECT_MAX_LENGTH, type DecidedOutcome } from "@/src/comms/model";
 import { outcomeLabel } from "@/src/hiring/model";
 import { OutcomeBadge } from "../../badges";
+import { CancelAllButton } from "../../held-controls";
 import { sendDecisionBatchAction, type DecisionBatchActionResult } from "../../message-actions";
 import { announceSaved, ErrorBox, FieldError, inputClass, primaryButton } from "../../ui";
 
@@ -25,6 +26,8 @@ const RESULT_TEXT: Record<RowResult, string> = {
   sent: "Sent",
   failed: "Failed",
   sending: "Sending, not confirmed",
+  scheduled: "Scheduled: goes in 5 minutes",
+  cancelled: "Cancelled",
   not_selected: "Not selected",
   no_email: "Skipped: No email address",
   already_told: "Skipped: Already told",
@@ -42,6 +45,7 @@ const RESULT_CLASS: Partial<Record<RowResult, string>> = {
   sent: "border-sage bg-sage text-white",
   failed: "border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_18%,white)] text-[#7d4033]",
   sending: "border-wheat bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,white)] text-[#6e5d3a]",
+  scheduled: "border-wheat bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,white)] text-[#6e5d3a]",
 };
 
 type Fields = { subject?: string; body?: string; templateId?: string; recipients?: string };
@@ -89,7 +93,8 @@ export function DecisionBatch({
   const [previewFor, setPreviewFor] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Fields>({});
-  const [results, setResults] = useState<{ outcome: DecidedOutcome; list: DecisionResult[] } | null>(null);
+  const [cancelNote, setCancelNote] = useState<string | null>(null);
+  const [results, setResults] = useState<{ outcome: DecidedOutcome; list: DecisionResult[]; batchIds: string[] } | null>(null);
   const [sending, startSending] = useTransition();
 
   const chosen = templates.find((t) => t.id === templateId);
@@ -169,9 +174,10 @@ export function DecisionBatch({
         return;
       }
       if (result.ok) {
-        setResults({ outcome: sentOutcome, list: result.data.results });
+        setResults({ outcome: sentOutcome, list: result.data.results, batchIds: result.data.batchIds });
         const sent = result.data.results.filter((r) => r.result === "sent").length;
-        announceSaved(`${sent} decision ${sent === 1 ? "message" : "messages"} sent`);
+        const held = result.data.results.filter((r) => r.result === "scheduled").length;
+        announceSaved(held > 0 ? `${held} decision ${held === 1 ? "message" : "messages"} scheduled` : `${sent} decision ${sent === 1 ? "message" : "messages"} sent`);
       } else {
         const f: Fields = result.error.fields ?? {};
         setFields(f);
@@ -182,10 +188,34 @@ export function DecisionBatch({
 
   if (results) {
     const byId = new Map(results.list.map((r) => [r.applicationId, r]));
+    // E09-REQ-16: while any message of this batch is still held, one Cancel all stops the rest.
+    const heldUntil = results.list.reduce<Date | null>((latest, r) => {
+      if (r.result !== "scheduled" || !r.sendAfter) return latest;
+      const at = new Date(r.sendAfter);
+      return latest && latest > at ? latest : at;
+    }, null);
     return (
       <div className="flex flex-col gap-4">
         <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="decision-results">
           <h2 className="text-xl">Results: {outcomeLabel(results.outcome)}</h2>
+          {!heldUntil && cancelNote ? (
+            <p role="status" className="mt-2 text-sm" data-testid="decision-cancelled">
+              {cancelNote}
+            </p>
+          ) : null}
+          {heldUntil ? (
+            <div className="mt-2">
+              <CancelAllButton
+                batchIds={results.batchIds}
+                roleId={roleId}
+                sendAfter={heldUntil}
+                onCancelled={(note) => {
+                  setCancelNote(note);
+                  setResults((prev) => (prev ? { ...prev, list: prev.list.map((r) => (r.result === "scheduled" ? { ...r, result: "cancelled" } : r)) } : prev));
+                }}
+              />
+            </div>
+          ) : null}
           <ul className="mt-2">
             {recipients
               .filter((r) => r.outcome === results.outcome)

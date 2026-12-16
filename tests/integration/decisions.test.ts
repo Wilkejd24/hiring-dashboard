@@ -267,7 +267,7 @@ describe("close the loop", () => {
     expect(events.filter((e) => e.action === "message.failed").map((e) => e.recordId)).toEqual([cal.id]);
     const [batchEvent] = events.filter((e) => e.action === "message.batch_sent");
     expect(batchEvent).toMatchObject({ outcome: "allowed", actorUserId: hm.userId, recordType: "role", recordId: roleId });
-    expect(batchEvent.details).toEqual({ roleId, outcome: "declined", recipients: 3, sent: 1, failed: 1, sending: 0, skipped: 1, repeated: 0 });
+    expect(batchEvent.details).toEqual({ roleId, outcome: "declined", recipients: 3, sent: 1, failed: 1, sending: 0, scheduled: 0, skipped: 1, repeated: 0, batchId: expect.any(String) });
     for (const e of events.filter((x) => x.action.startsWith("message."))) expect(nonIdDetails(e.details as Record<string, unknown>, ENUMS), e.action).toEqual([]);
 
     // E05-REQ-39: re-opened, A and C (Sent after the retry) are no longer listed; B still needs one.
