@@ -1,8 +1,10 @@
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import * as z from "zod";
 import { recordAuditEvent } from "@/src/core/audit";
 import { NotPermittedError } from "@/src/core/errors";
-import { auditEvent } from "@/src/core/schema";
+import { auditEvent, user } from "@/src/core/schema";
+import { buildPublishIcs } from "@/src/comms/ics-publish";
+import * as hiringSchema from "@/src/hiring/schema";
 import {
   applicantViewTx,
   welcomeViewTx,
@@ -316,8 +318,84 @@ export async function openApplicantLink(token: string, context: Context): Promis
   return result.ok && !result.value.stale;
 }
 
-/** The applicant's page: their application's view, its id (the link's own, for the device's draft keys) and its steps (story 4.3). */
-export type ApplicantPageView = ApplicantView & { applicationId: string; steps: ApplicantStep[]; welcome: WelcomeView | null };
+/**
+ * Story 14.4 (E14-REQ-33): one interview the applicant sees. No address, event id or other
+ * application's interview (INV-8); the interviewers are first names only.
+ */
+export type ApplicantInterview = {
+  id: string;
+  title: string;
+  status: "scheduled" | "cancelled";
+  startsAt: Date;
+  lengthMinutes: number;
+  placeKind: "meet" | "in_person" | "phone" | "video";
+  place: string | null;
+  meetUrl: string | null;
+  interviewers: string[];
+  note: string | null;
+};
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * E14-REQ-33: each Scheduled interview of the application that has not ended and each one cancelled in
+ * the last 7 days, soonest first. Read from `applicationId` only (the link's own).
+ */
+export async function applicantInterviewsTx(tx: Tx, applicationId: string, now: Date): Promise<ApplicantInterview[]> {
+  const i = hiringSchema.interview;
+  const rows = await tx
+    .select({
+      id: i.id,
+      title: i.title,
+      status: i.status,
+      startsAt: i.startsAt,
+      lengthMinutes: i.lengthMinutes,
+      placeKind: i.placeKind,
+      place: i.place,
+      meetUrl: i.meetUrl,
+      note: i.note,
+      cancelledAt: i.cancelledAt,
+    })
+    .from(i)
+    .where(
+      and(
+        eq(i.applicationId, applicationId),
+        isNotNull(i.startsAt),
+        // Parenthesised: the `or` must stay inside the application's own filter (INV-8).
+        sql`((${i.status} = 'scheduled' and ${i.startsAt} + ${i.lengthMinutes} * interval '1 minute' > ${now.toISOString()}::timestamptz)
+          or (${i.status} = 'cancelled' and ${i.cancelledAt} > ${new Date(now.getTime() - WEEK_MS).toISOString()}::timestamptz))`,
+      ),
+    )
+    .orderBy(asc(i.startsAt), asc(i.id));
+  if (rows.length === 0) return [];
+  const people = await tx
+    .select({ interviewId: hiringSchema.interviewInterviewer.interviewId, name: user.name })
+    .from(hiringSchema.interviewInterviewer)
+    .innerJoin(user, eq(user.id, hiringSchema.interviewInterviewer.userId))
+    .where(inArray(hiringSchema.interviewInterviewer.interviewId, rows.map((r) => r.id)))
+    .orderBy(asc(sql`lower(${user.name})`), asc(user.id));
+  return rows.flatMap((r) =>
+    r.startsAt && (r.status === "scheduled" || r.status === "cancelled")
+      ? [
+          {
+            id: r.id,
+            title: r.title,
+            status: r.status,
+            startsAt: r.startsAt,
+            lengthMinutes: r.lengthMinutes,
+            placeKind: r.placeKind,
+            place: r.place,
+            meetUrl: r.meetUrl,
+            interviewers: people.filter((p) => p.interviewId === r.id).map((p) => p.name.trim().split(/\s+/)[0]).filter(Boolean),
+            note: r.note,
+          },
+        ]
+      : [],
+  );
+}
+
+/** The applicant's page: their application's view, its id (the link's own, for the device's draft keys), its steps (story 4.3) and its interviews (story 14.4). */
+export type ApplicantPageView = ApplicantView & { applicationId: string; steps: ApplicantStep[]; welcome: WelcomeView | null; interviews: ApplicantInterview[] };
 
 export type ApplicantPage = { state: "ok"; view: ApplicantPageView } | { state: "none" } | { state: "refused"; rule: LinkRefusal };
 
@@ -332,13 +410,19 @@ export async function getApplicantPage(token: string | null | undefined, context
     token,
     {
       action: "applicant_page.viewed",
-      details: (v) => ({ documentCount: v.documents.length, closed: v.closed, stepCount: v.steps.length, welcome: v.welcome !== null }),
+      details: (v) => ({ documentCount: v.documents.length, closed: v.closed, stepCount: v.steps.length, welcome: v.welcome !== null, interviewCount: v.interviews.length }),
       oncePerHourPerLink: true,
     },
     async (tx, actor) => {
       const view = await applicantViewTx(tx, actor.applicationId);
       return view
-        ? { ...view, applicationId: actor.applicationId, steps: await applicantStepsTx(tx, actor.applicationId), welcome: await welcomeViewTx(tx, actor.applicationId) }
+        ? {
+            ...view,
+            applicationId: actor.applicationId,
+            steps: await applicantStepsTx(tx, actor.applicationId),
+            welcome: await welcomeViewTx(tx, actor.applicationId),
+            interviews: await applicantInterviewsTx(tx, actor.applicationId, context.now ?? new Date()),
+          }
         : null;
     },
     context,
@@ -358,6 +442,48 @@ export async function getApplicantPage(token: string | null | undefined, context
     return { state: "refused", rule: "unknown" };
   }
   return { state: "ok", view: result.value };
+}
+
+const INTERVIEW_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export type InterviewIcs = { state: "ok"; filename: string; text: string } | { state: "not_found" } | { state: "refused" };
+
+/**
+ * E14-REQ-33: "Add to calendar". The `.ics` of one Scheduled interview of the cookie's application. The
+ * interview must be the link's own application's and Scheduled (otherwise `not_found`); a link that no
+ * longer works is `refused`. Recorded as `interview.ics_downloaded` (interview id, once an hour per link).
+ */
+export async function getInterviewIcs(token: string | null | undefined, interviewId: string, context: Context): Promise<InterviewIcs> {
+  if (!token) return { state: "refused" };
+  const now = context.now ?? new Date();
+  const result = await withApplicantAccess<{ interviewId: string; text: string } | null>(
+    token,
+    { action: "interview.ics_downloaded", details: (r) => ({ interviewId: r.interviewId }), oncePerHourPerLink: true },
+    async (tx, actor) => {
+      if (!INTERVIEW_ID.test(interviewId)) return null;
+      const i = hiringSchema.interview;
+      const [row] = await tx
+        .select({ id: i.id, title: i.title, startsAt: i.startsAt, lengthMinutes: i.lengthMinutes, placeKind: i.placeKind, place: i.place, meetUrl: i.meetUrl, note: i.note, icalUid: i.icalUid, sequence: i.sequence })
+        .from(i)
+        .where(and(eq(i.id, interviewId), eq(i.applicationId, actor.applicationId), eq(i.status, "scheduled")));
+      if (!row || !row.startsAt) return null;
+      const text = buildPublishIcs({
+        uid: row.icalUid ?? `${row.id}@interview.invalid`,
+        sequence: row.sequence,
+        stamp: now,
+        start: row.startsAt,
+        end: new Date(row.startsAt.getTime() + row.lengthMinutes * 60_000),
+        summary: row.title,
+        location: row.placeKind === "meet" ? row.meetUrl : row.place,
+        description: row.note,
+      });
+      return { interviewId: row.id, text };
+    },
+    context,
+  );
+  if (!result.ok) return { state: "refused" };
+  if (!result.value) return { state: "not_found" };
+  return { state: "ok", filename: "interview.ics", text: result.value.text };
 }
 
 /** Reasons a "link again" request is refused (`applicant_link.request_refused` details.reason). */

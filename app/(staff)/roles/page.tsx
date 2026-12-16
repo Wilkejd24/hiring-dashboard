@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { listNotesToWrite } from "@/src/access/needs-you";
+import { listInterviewsThisWeek, listNotesToWrite } from "@/src/access/needs-you";
 import { listRoles, type RoleListItem } from "@/src/access/roles";
-import type { NoteToWrite } from "@/src/hiring/needs-you";
+import type { InterviewThisWeek, NoteToWrite } from "@/src/hiring/needs-you";
 import { NO_CONTACT_DAYS } from "@/src/comms/model";
 import type { RoleStatus } from "@/src/hiring/model";
 import { can } from "@/src/identity/permissions";
@@ -15,6 +15,7 @@ import { BriefcaseBusiness, ExternalLink } from "@/app/ui/icons";
 import { button } from "@/app/ui/styles";
 import { EmptyState } from "@/app/ui/empty-state";
 import { NewRoleButton } from "./new-role-dialog";
+import { InterviewsWeekCard } from "../needs-you/interviews-week-card";
 
 export const dynamic = "force-dynamic";
 
@@ -37,9 +38,16 @@ export default async function RolesHomePage() {
   const manages = can(staff.appRole, "role.manage");
   // Story 7.18 (E07-REQ-92): an interviewer's own to-do list sits above the roles.
   let notes: NoteToWrite[] = [];
-  if (!can(staff.appRole, "candidate.manage") && can(staff.appRole, "note.write_own")) {
+  // Story 14.4 (E14-REQ-30): and the interviews they are on this week.
+  let interviews: InterviewThisWeek[] = [];
+  const now = new Date();
+  if (!can(staff.appRole, "candidate.manage")) {
     try {
-      notes = await listNotesToWrite(actorFromSession(staff));
+      const actor = actorFromSession(staff);
+      [notes, interviews] = await Promise.all([
+        can(staff.appRole, "note.write_own") ? listNotesToWrite(actor, now) : Promise.resolve([] as NoteToWrite[]),
+        listInterviewsThisWeek(actor, now),
+      ]);
     } catch (error) {
       if (isAccessRefused(error)) return <Refused />;
       throw error;
@@ -63,6 +71,8 @@ export default async function RolesHomePage() {
           {manages && roles.length > 0 ? <NewRoleButton /> : null}
         </div>
       </div>
+
+      <InterviewsWeekCard rows={interviews} now={now} />
 
       {notes.length > 0 ? (
         <Card title="Notes to write" count={notes.length} bodyClassName="p-0" data-testid="notes-to-write">

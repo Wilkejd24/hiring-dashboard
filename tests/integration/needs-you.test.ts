@@ -11,8 +11,8 @@ const { writeNote } = await import("@/src/access/notes");
 const { getRole } = await import("@/src/access/roles");
 const { setSafeguardCheck } = await import("@/src/access/safeguards");
 const { needsYouReasons } = await import("@/src/hiring/needs-you");
-const { listNotesToWrite } = await import("@/src/access/needs-you");
-const { candidateStep, application, applicationHistory } = await import("@/src/hiring/schema");
+const { listInterviewsThisWeek, listNotesToWrite } = await import("@/src/access/needs-you");
+const { candidateStep, application, applicationHistory, interview, interviewInterviewer } = await import("@/src/hiring/schema");
 const { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, ownerDb, resetDatabase } = await import("./helpers");
 
 const NOW = new Date();
@@ -181,3 +181,101 @@ describe("Notes to write (story 7.18)", () => {
   });
 });
 
+
+// ---------------------------------------------------------------------------
+// Epic 14, story 14.4 (E14-REQ-30, E14-REQ-32, INV-1, INV-9): interviews in Needs you and Notes to write.
+
+describe("story 14.4: interviews this week and notes to write after an interview", () => {
+  beforeEach(resetDatabase);
+  const HOUR = 3_600_000;
+  const DAY = 24 * HOUR;
+
+  async function world() {
+    const hmRow = await addUser({ email: "hm@example.org", name: "Hana Manager", appRole: "hiring_manager" });
+    const a = await addUser({ email: "a@example.org", name: "Ann Panel", appRole: "interviewer" });
+    const b = await addUser({ email: "b@example.org", name: "Bob Panel", appRole: "interviewer" });
+    const hm = actorFor(hmRow);
+    const role = await openRole(hm, "Organist");
+    return { hm, hmId: hmRow.id, a, b, role };
+  }
+
+  async function interviewAt(applicationId: string, scheduledBy: string, startsAt: Date, interviewers: string[], over: Record<string, unknown> = {}) {
+    const id = uuidv7();
+    await ownerDb().insert(interview).values({
+      id, applicationId, title: "Phone screen", status: "scheduled", startsAt, lengthMinutes: 60, placeKind: "meet", meetUrl: "https://meet.google.com/abc-defg-hij",
+      via: "google", icalUid: `${id}@google.com`, scheduledBy, ...over,
+    } as typeof interview.$inferInsert);
+    if (interviewers.length > 0) await ownerDb().insert(interviewInterviewer).values(interviewers.map((userId) => ({ interviewId: id, userId })));
+    return id;
+  }
+
+  it("E14-REQ-30 window: yesterday, in 2 hours, in 6 days, in 8 days and a cancelled one: the middle two, soonest first", async () => {
+    const { hm, hmId, role } = await world();
+    const names = ["Old Person", "Soon Person", "Later Person", "Far Person", "Cancelled Person"];
+    const ids: string[] = [];
+    for (const n of names) ids.push(await add(hm, role.id, n));
+    await interviewAt(ids[0], hmId, new Date(NOW.getTime() - DAY), [hmId]);
+    await interviewAt(ids[2], hmId, new Date(NOW.getTime() + 6 * DAY), [hmId]);
+    await interviewAt(ids[1], hmId, new Date(NOW.getTime() + 2 * HOUR), [hmId]);
+    await interviewAt(ids[3], hmId, new Date(NOW.getTime() + 8 * DAY), [hmId]);
+    await interviewAt(ids[4], hmId, new Date(NOW.getTime() + 3 * HOUR), [hmId], { status: "cancelled", cancelledAt: NOW });
+    const rows = await listInterviewsThisWeek(hm, NOW);
+    expect(rows.map((r) => r.name)).toEqual(["Soon Person", "Later Person"]);
+    expect(rows[0]).toMatchObject({ applicationId: ids[1], roleId: role.id, roleTitle: "Organist", title: "Phone screen", lengthMinutes: 60, placeKind: "meet", meetUrl: "https://meet.google.com/abc-defg-hij" });
+  });
+
+  it("E14-REQ-30 who: an interviewer sees only theirs, the hiring manager sees all; INV-9 records the count only", async () => {
+    const { hm, hmId, a, b, role } = await world();
+    const one = await add(hm, role.id, "Mine Person");
+    const two = await add(hm, role.id, "Other Person");
+    await interviewAt(one, hmId, new Date(NOW.getTime() + 2 * HOUR), [hmId, a.id]);
+    await interviewAt(two, hmId, new Date(NOW.getTime() + 3 * HOUR), [hmId, b.id]);
+    expect((await listInterviewsThisWeek(actorFor(a), NOW)).map((r) => r.name)).toEqual(["Mine Person"]);
+    expect((await listInterviewsThisWeek(actorFor(b), NOW)).map((r) => r.name)).toEqual(["Other Person"]);
+    expect(await listInterviewsThisWeek(actorFor(await addUser({ email: "c@example.org", name: "Cy Panel", appRole: "interviewer" })), NOW)).toEqual([]);
+    expect(await listInterviewsThisWeek(hm, NOW)).toHaveLength(2);
+    const logged = (await auditEvents()).filter((e) => e.action === "interviews_this_week.listed");
+    expect(logged.map((e) => e.details)).toEqual(expect.arrayContaining([expect.objectContaining({ count: 2 })]));
+    for (const e of logged) expect(nonIdDetails(e.details as Record<string, unknown>, new Set())).toEqual([]);
+  });
+
+  it("E14-REQ-30: an archived person's interview is left out", async () => {
+    const { hm, hmId, role } = await world();
+    const id = await add(hm, role.id, "Archived Person");
+    await interviewAt(id, hmId, new Date(NOW.getTime() + 2 * HOUR), [hmId]);
+    expect(await listInterviewsThisWeek(hm, NOW)).toHaveLength(1);
+    expect(await archiveCandidate(hm, id)).toMatchObject({ ok: true });
+    expect(await listInterviewsThisWeek(hm, NOW)).toHaveLength(0);
+  });
+
+  it("E14-REQ-32: an interview that ended yesterday asks for one note, once; writing a note clears it; 15 days ago does not count", async () => {
+    const { hm, hmId, a, role } = await world();
+    const mine = await add(hm, role.id, "Held Person");
+    const old = await add(hm, role.id, "Old Person");
+    await interviewAt(mine, hmId, new Date(NOW.getTime() - DAY - HOUR), [a.id]);
+    // A second interview on the same application must not list it twice.
+    await interviewAt(mine, hmId, new Date(NOW.getTime() - 3 * DAY), [a.id]);
+    await interviewAt(old, hmId, new Date(NOW.getTime() - 15 * DAY), [a.id]);
+    const notes = await listNotesToWrite(actorFor(a), NOW);
+    expect(notes.map((n) => n.name)).toEqual(["Held Person"]);
+    // The rule covers the first stage, which the stage rule leaves out.
+    expect(notes[0].stageName).not.toBe("");
+    await writeNote(actorFor(a), mine, { body: "Strong." });
+    expect(await listNotesToWrite(actorFor(a), new Date())).toEqual([]);
+  });
+
+  it("E14-REQ-32: not for an interview still to come, one the user was not on, or a decided application", async () => {
+    const { hm, hmId, a, b, role } = await world();
+    const future = await add(hm, role.id, "Future Person");
+    const other = await add(hm, role.id, "Other Person");
+    const declined = await add(hm, role.id, "Declined Person");
+    await interviewAt(future, hmId, new Date(NOW.getTime() + DAY), [a.id]);
+    await interviewAt(other, hmId, new Date(NOW.getTime() - 2 * DAY), [b.id]);
+    await interviewAt(declined, hmId, new Date(NOW.getTime() - 2 * DAY), [a.id]);
+    expect(await declineApplication(hm, declined, { reason: "Not a fit." })).toMatchObject({ ok: true });
+    const names = (await listNotesToWrite(actorFor(a), NOW)).map((n) => n.name);
+    expect(names).not.toContain("Future Person");
+    expect(names).not.toContain("Other Person");
+    expect(names).not.toContain("Declined Person");
+  });
+});
