@@ -5,7 +5,7 @@ import { EMPLOYMENT_TYPES, LISTING_FIELD_MAX_LENGTH } from "@/src/hiring/model";
 import { updateRolePublicAction } from "../../actions";
 import { ErrorBox, FieldError, inputClass, useUnsavedGuard } from "../../ui";
 import { DescriptionEditor, FormattingHelp } from "./description-editor";
-import { useStepSaver } from "./setup-steps";
+import { useReportDirty, useStepSaver } from "./setup-steps";
 
 /** The saved values of the card, as one comparable string (dirty check and "nothing changed" check). */
 function snapshot(formData: FormData): string {
@@ -47,6 +47,7 @@ export function OnlineApplicationsForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   useUnsavedGuard(dirty, "Discard your unsaved changes?");
+  useReportDirty(dirty);
   function checkDirty() {
     setDirty(snapshot(new FormData(form.current!)) !== savedRef.current);
   }

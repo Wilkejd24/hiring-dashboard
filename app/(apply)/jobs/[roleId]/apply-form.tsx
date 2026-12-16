@@ -63,6 +63,7 @@ export function ApplyForm({
   formQuestions = [],
   siteKey,
   turnstileAction,
+  inert = false,
 }: {
   roleId: string;
   roleTitle: string;
@@ -71,6 +72,8 @@ export function ApplyForm({
   siteKey: string | null;
   /** The widget's `data-action` (TURNSTILE_ACTION); the server checks siteverify echoes it. */
   turnstileAction: string;
+  /** E12-REQ-06: the staff preview. Nothing is sent and Submit is switched off. */
+  inert?: boolean;
 }) {
   const startedAt = useRef(0);
   const [fields, setFields] = useState<Fields>({});
@@ -111,7 +114,7 @@ export function ApplyForm({
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (pending || inert) return;
     const data = new FormData(event.currentTarget);
     if (startedAt.current) data.set(INTAKE_FIELDS.startedAt, String(startedAt.current));
     const local: Fields = {};
@@ -294,7 +297,7 @@ export function ApplyForm({
         <AssessmentFields idPrefix="apply" errors={fields} withFiles />
       </fieldset>
 
-      {siteKey ? (
+      {siteKey && !inert ? (
         <>
           <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="afterInteractive" />
           <div className="cf-turnstile" data-sitekey={siteKey} data-action={turnstileAction} data-size="flexible" />
@@ -309,13 +312,24 @@ export function ApplyForm({
           {formError}
         </div>
       ) : null}
-      <button
-        type="submit"
-        disabled={pending}
-        className="min-h-11 w-full rounded-(--radius) border border-accent bg-accent px-4 text-base font-semibold text-white enabled:hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
-      >
-        {pending ? "Sending…" : "Submit application"}
-      </button>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <button
+          type="submit"
+          disabled={inert ? undefined : pending}
+          aria-disabled={inert ? true : undefined}
+          aria-describedby={inert ? "preview-off" : undefined}
+          className={`min-h-11 w-full rounded-(--radius) border border-accent bg-accent px-4 text-base font-semibold text-white sm:w-auto ${
+            inert ? "cursor-not-allowed opacity-50" : "enabled:hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+          }`}
+        >
+          {pending ? "Sending…" : "Submit application"}
+        </button>
+        {inert ? (
+          <span id="preview-off" className="text-[13px] text-text-muted">
+            Turned off in preview
+          </span>
+        ) : null}
+      </div>
     </form>
   );
 }

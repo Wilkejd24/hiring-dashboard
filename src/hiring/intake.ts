@@ -4,7 +4,7 @@ import type { Tx } from "@/src/platform/db";
 import { addCandidateTx, type AddedCandidate } from "./candidates";
 import { attachDocumentTx, type StoredFile } from "./documents";
 import type { IntakeFormInput } from "./intake-form";
-import { employmentTypeLabel, isListed, type EmploymentType } from "./model";
+import { employmentTypeLabel, isListed, type EmploymentType, type RoleStatus } from "./model";
 import { currentVersionTx, roleIdSchema } from "./roles";
 import { formQuestionsOf, type FormQuestion } from "./setup-definition";
 import { recordResultsTx } from "./assessment-results";
@@ -94,8 +94,24 @@ export async function publicRoleTx(tx: Tx, roleId: string): Promise<PublicRoleDe
   if (!roleIdSchema.safeParse(roleId).success) return null;
   const [row] = await tx.select(publicColumns).from(schema.role).where(eq(schema.role.id, roleId));
   if (!row || !isListed(row)) return null;
-  const { definition } = await currentVersionTx(tx, roleId);
+  return detailTx(tx, row);
+}
+
+async function detailTx(tx: Tx, row: Parameters<typeof toPublic>[0]): Promise<PublicRoleDetail> {
+  const { definition } = await currentVersionTx(tx, row.id);
   return { ...toPublic(row), steps: publicStepsOf(definition), formQuestions: formQuestionsOf(definition) };
+}
+
+/**
+ * E12-REQ-06: the same shape as `publicRoleTx`, for staff only: the role in any
+ * status (Draft included), with its status, or null when unknown. The caller
+ * must have checked the staff permission; nothing here is public.
+ */
+export async function previewRoleTx(tx: Tx, roleId: string): Promise<(PublicRoleDetail & { status: RoleStatus; listed: boolean }) | null> {
+  if (!roleIdSchema.safeParse(roleId).success) return null;
+  const [row] = await tx.select(publicColumns).from(schema.role).where(eq(schema.role.id, roleId));
+  if (!row) return null;
+  return { ...(await detailTx(tx, row)), status: row.status as RoleStatus, listed: isListed(row) };
 }
 
 const encoder = new TextEncoder();

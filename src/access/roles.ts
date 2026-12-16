@@ -27,7 +27,8 @@ import {
   type RoleSummary,
   type StagesSave,
 } from "@/src/hiring/roles";
-import type { CurrentVotes } from "@/src/hiring/model";
+import { previewRoleTx, type PublicRoleDetail } from "@/src/hiring/intake";
+import type { CurrentVotes, RoleStatus } from "@/src/hiring/model";
 import { setupDefinitionSchema } from "@/src/hiring/setup-definition";
 import { stepCountsTx } from "@/src/hiring/steps";
 import { needsYouReasonsTx, type NeedsYouReason } from "./needs-you";
@@ -360,4 +361,23 @@ export async function changeRoleStatus(actor: Actor | null, roleId: string, inpu
   } catch (error) {
     return hiringResult(error);
   }
+}
+
+/**
+ * E12-REQ-06: the role as applicants would see its job page, for staff, in any
+ * status (Draft included). Needs `candidate.view`, the same as opening the
+ * role, and writes one `role.viewed` event (details: status, preview). Null
+ * when the role is unknown (no event).
+ */
+export async function getRolePreview(actor: Actor | null, roleId: string): Promise<(PublicRoleDetail & { status: RoleStatus; listed: boolean }) | null> {
+  return withAccess<(PublicRoleDetail & { status: RoleStatus; listed: boolean }) | null>(
+    actor,
+    {
+      permission: "candidate.view",
+      action: "role.viewed",
+      record: { type: "role", id: roleId },
+      details: (r) => ({ status: r!.status, preview: true }),
+    },
+    (tx) => previewRoleTx(tx, roleId),
+  );
 }

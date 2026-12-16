@@ -17,8 +17,11 @@ describe("E01-REQ-16 / INV-3 not indexed", () => {
     expect(file).toMatch(/^\/\*\n\s+X-Robots-Tag: noindex, nofollow$/m);
   });
 
-  it("robots.txt disallows everything", () => {
-    expect(robots()).toEqual({ rules: { userAgent: "*", disallow: "/" } });
+  it("robots.txt disallows everything, except /jobs for the link-preview bots (E12-REQ-09)", () => {
+    const rules = robots().rules as { userAgent: string | string[]; allow?: string; disallow?: string }[];
+    expect(rules[0]).toEqual({ userAgent: "*", disallow: "/" });
+    expect(rules).toHaveLength(2);
+    expect(rules[1]).toMatchObject({ allow: "/jobs", disallow: "/" });
   });
 });
 
