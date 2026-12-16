@@ -1,3 +1,6 @@
+import { churchDate } from "@/src/core/church-date";
+import { addDays } from "./start-date";
+
 /**
  * Hiring values shared by the schema, the operations and the pages. Kept free
  * of database imports so client components can use it.
@@ -167,11 +170,23 @@ const APPLICANT_LINK_GRACE_MS = APPLICANT_LINK_DAYS_AFTER_OUTCOME * 24 * 60 * 60
  * D3 (E04-REQ-18, AD-E4-2): an application's personal link works while the
  * application has no outcome, or its outcome was decided at most 30 days ago.
  */
-export function applicantLinkAlive(application: { outcome: ApplicationOutcome | null; decidedAt: Date | null }, now: Date = new Date()): boolean {
+export function applicantLinkAlive(
+  application: { outcome: ApplicationOutcome | null; decidedAt: Date | null; onboarding?: { startDate: string; status: string } | null },
+  now: Date = new Date(),
+): boolean {
+  // Epic 8 (AD-E8-7, D13): a Hired application with onboarding keeps its link until the end of the start date + 30 days
+  // (church time); cancelling the onboarding ends it.
+  if (application.outcome === "hired" && application.onboarding) {
+    if (application.onboarding.status === "cancelled") return false;
+    return churchDate(now) <= addDays(application.onboarding.startDate, WELCOME_LINK_DAYS_AFTER_START);
+  }
   if (application.outcome === null) return true;
   if (!application.decidedAt) return false;
   return now.getTime() - application.decidedAt.getTime() <= APPLICANT_LINK_GRACE_MS;
 }
+
+/** E08-REQ-38: the welcome link works this many days after the start date. */
+export const WELCOME_LINK_DAYS_AFTER_START = 30;
 
 /** E03-REQ-07: the most characters each candidate writeup text may hold (also a check on `candidate_writeup`). */
 export const WRITEUP_TEXT_MAX = 10_000;

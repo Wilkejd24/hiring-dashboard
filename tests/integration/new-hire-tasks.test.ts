@@ -149,12 +149,12 @@ describe("the new hire's own tasks (story 8.6)", () => {
     expect((await tickTask(s.tok, staffTask.id, CTX)).status).toBe(404);
   });
 
-  it("a cancelled onboarding refuses every submission and shows no tasks", async () => {
+  it("a cancelled onboarding ends the link: every submission is refused and no tasks show", async () => {
     const s = await setup();
     await cancelOnboarding(s.hm, s.sam, { reason: "Withdrew" });
-    expect((await tickTask(s.tok, s.tickTask, CTX)).status).toBe(409);
-    const page = await getWelcomeTasks(s.tok, CTX);
-    expect(page).toMatchObject({ state: "ok", tasks: [] });
+    // Story 8.5 (E08-REQ-38): cancelling onboarding ends the welcome link, so the link itself is refused.
+    expect((await tickTask(s.tok, s.tickTask, CTX)).status).toBe(403);
+    expect(await getWelcomeTasks(s.tok, CTX)).toMatchObject({ state: "refused" });
   });
 
   it("E08-REQ-44: managers see the submissions; interviewers get nothing", async () => {

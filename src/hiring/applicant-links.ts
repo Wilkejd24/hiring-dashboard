@@ -1,6 +1,6 @@
 import { and, asc, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
-import { document, person } from "@/src/core/schema";
+import { document, person, user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
 import { applicantLinkAlive, APPLICANT_LINK_DAYS_AFTER_OUTCOME, type ApplicationOutcome } from "./model";
 import * as schema from "./schema";
@@ -97,6 +97,8 @@ export type FoundLink = {
   decidedAt: Date | null;
   /** Story 6.11: the person is archived; their links don't work until unarchived and a new one is sent. */
   archived: boolean;
+  /** Epic 8: the Hired application's onboarding, which sets how long its link lives (AD-E8-7). */
+  onboarding: { startDate: string; status: string } | null;
 };
 
 /** The link whose token hashes to `tokenHash`, with its application's outcome. Null when there is none. */
@@ -109,12 +111,17 @@ export async function findLinkTx(tx: Tx, tokenHash: string): Promise<FoundLink |
       outcome: schema.application.outcome,
       decidedAt: schema.application.decidedAt,
       archived: sql<boolean>`${person.archivedAt} is not null`,
+      startDate: schema.onboarding.startDate,
+      onboardingStatus: schema.onboarding.status,
     })
     .from(schema.applicantLink)
     .innerJoin(schema.application, eq(schema.application.id, schema.applicantLink.applicationId))
     .innerJoin(person, eq(person.id, schema.application.personId))
+    .leftJoin(schema.onboarding, eq(schema.onboarding.applicationId, schema.application.id))
     .where(eq(schema.applicantLink.tokenHash, tokenHash));
-  return row ?? null;
+  if (!row) return null;
+  const { startDate, onboardingStatus, ...link } = row;
+  return { ...link, onboarding: startDate && onboardingStatus ? { startDate, status: onboardingStatus } : null };
 }
 
 /** Why a link does or doesn't work (E04-REQ-18); the refusal rule recorded in `applicant_link.refused`. */
@@ -129,7 +136,7 @@ export type LinkRefusal = Exclude<LinkState, "ok">;
  * decided more than 30 days ago, otherwise `ok`.
  */
 export function linkState(
-  link: (Pick<FoundLink, "replacedAt" | "outcome" | "decidedAt"> & { archived?: boolean }) | null,
+  link: (Pick<FoundLink, "replacedAt" | "outcome" | "decidedAt"> & { archived?: boolean; onboarding?: FoundLink["onboarding"] }) | null,
   now: Date = new Date(),
 ): LinkState {
   if (!link) return "unknown";
@@ -157,13 +164,17 @@ export async function liveApplicationsOfEmailTx(tx: Tx, email: string, now: Date
       roleTitle: schema.role.title,
       outcome: schema.application.outcome,
       decidedAt: schema.application.decidedAt,
+      startDate: schema.onboarding.startDate,
+      onboardingStatus: schema.onboarding.status,
     })
     .from(schema.application)
     .innerJoin(person, eq(person.id, schema.application.personId))
     .innerJoin(schema.role, eq(schema.role.id, schema.application.roleId))
+    .leftJoin(schema.onboarding, eq(schema.onboarding.applicationId, schema.application.id))
     .where(and(sql`lower(${person.email}) = ${normalized}`, isNull(person.archivedAt)))
     .orderBy(asc(schema.application.createdAt), asc(schema.application.id));
-  return rows.filter((r) => applicantLinkAlive(r, now)).map((r) => ({ applicationId: r.applicationId, roleTitle: r.roleTitle }));
+  return rows
+    .filter((r) => applicantLinkAlive({ ...r, onboarding: r.startDate && r.onboardingStatus ? { startDate: r.startDate, status: r.onboardingStatus } : null }, now)).map((r) => ({ applicationId: r.applicationId, roleTitle: r.roleTitle }));
 }
 
 /** The application's role title and whether its link would still work, for the acknowledgment (new and repeat applications); `closed` when it has an outcome. */
@@ -206,4 +217,62 @@ export async function applicantViewTx(tx: Tx, applicationId: string): Promise<Ap
     .where(and(eq(schema.applicationDocument.applicationId, applicationId), isNull(document.removedAt), isNull(document.uploadedBy)))
     .orderBy(asc(document.uploadedAt), asc(document.id));
   return { roleTitle: app.roleTitle, submittedAt: app.submittedAt, closed: app.outcome !== null, documents };
+}
+
+/**
+ * Epic 8 story 8.5 (E08-REQ-36, AD-E8-7): what the new hire's welcome page shows: the role, the start date, when
+ * and where to arrive, who to ask for (a staff member's name and work email), what to bring, the first-day schedule
+ * (their own tasks come from `getWelcomeTasks`, story 8.6). Logistics only: never a note,
+ * rating, stage, history or another person's data (INV-8).
+ */
+export type WelcomeView = {
+  roleTitle: string;
+  firstName: string;
+  startDate: string;
+  /** `HH:MM`, 24-hour, church time. */
+  arrivalTime: string | null;
+  place: string | null;
+  contact: { name: string; email: string } | null;
+  bring: string | null;
+  schedule: { time: string; title: string }[];
+  onboardingId: string;
+};
+
+/** The welcome view of one application, or null when it isn't Hired with an onboarding that isn't cancelled (the server decides, from this alone). */
+export async function welcomeViewTx(tx: Tx, applicationId: string): Promise<WelcomeView | null> {
+  const [row] = await tx
+    .select({
+      roleTitle: schema.role.title,
+      personName: person.name,
+      outcome: schema.application.outcome,
+      onboardingId: schema.onboarding.id,
+      status: schema.onboarding.status,
+      startDate: schema.onboarding.startDate,
+      arrivalTime: schema.onboarding.arrivalTime,
+      place: schema.onboarding.place,
+      bring: schema.onboarding.bring,
+      schedule: schema.onboarding.schedule,
+      welcomeSentAt: schema.onboarding.welcomeSentAt,
+      contactName: user.name,
+      contactEmail: user.email,
+    })
+    .from(schema.application)
+    .innerJoin(schema.role, eq(schema.role.id, schema.application.roleId))
+    .innerJoin(person, eq(person.id, schema.application.personId))
+    .innerJoin(schema.onboarding, eq(schema.onboarding.applicationId, schema.application.id))
+    .leftJoin(user, and(eq(user.id, schema.onboarding.contactUserId), eq(user.active, true)))
+    .where(eq(schema.application.id, applicationId));
+  // The welcome page opens only once staff have sent the welcome (a link the person already holds shows the applicant page until then).
+  if (!row || row.outcome !== "hired" || row.status === "cancelled" || !row.welcomeSentAt) return null;
+  return {
+    roleTitle: row.roleTitle,
+    firstName: row.personName.trim().split(/\s+/)[0] ?? row.personName,
+    startDate: row.startDate,
+    arrivalTime: row.arrivalTime ? row.arrivalTime.slice(0, 5) : null,
+    place: row.place,
+    contact: row.contactName && row.contactEmail ? { name: row.contactName, email: row.contactEmail } : null,
+    bring: row.bring,
+    schedule: row.schedule,
+    onboardingId: row.onboardingId,
+  };
 }

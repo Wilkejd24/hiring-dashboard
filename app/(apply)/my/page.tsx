@@ -4,6 +4,9 @@ import { APPLICANT_COOKIE, getApplicantPage } from "@/src/access/applicant";
 import { HIRING_PROCESS } from "@/src/hiring/model";
 import { formatDay } from "../../(staff)/format";
 import { ExpiredContent } from "./expired-content";
+import { getWelcomeTasks } from "@/src/access/new-hire-tasks";
+import { Welcome } from "./welcome";
+import { WelcomeTaskList } from "./welcome-tasks/task-list";
 import { ClearDrafts } from "./clear-drafts";
 import { QuestionnaireForm } from "./questionnaire-form";
 import { AssessmentsStepForm, VideoForm } from "./step-forms";
@@ -38,6 +41,17 @@ export default async function MyPage() {
   if (page.state === "refused") redirect("/my/forget");
   if (page.state !== "ok") return <ExpiredContent reason="none" />;
   const { view } = page;
+  // Epic 8 (AD-E8-7): a Hired application with onboarding gets the welcome view; the server decides it from the application alone.
+  if (view.welcome) {
+    // Story 8.6: the new hire's own tasks, each linking to its screen.
+    const tasks = await getWelcomeTasks(token, { ip });
+    return (
+      <>
+        <ClearDrafts />
+        <Welcome welcome={view.welcome} taskList={tasks.state === "ok" && tasks.tasks.length > 0 ? <WelcomeTaskList tasks={tasks.tasks} /> : null} />
+      </>
+    );
+  }
 
   return (
     <article className="flex flex-col gap-6" data-testid="applicant-page">

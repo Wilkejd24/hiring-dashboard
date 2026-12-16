@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { FILL_INS, FILL_IN_MEANINGS } from "@/src/comms/fill-ins";
-import { BODY_MAX_LENGTH, messageKindLabel, SUBJECT_MAX_LENGTH, type SendableMessageKind } from "@/src/comms/model";
+import { BODY_MAX_LENGTH, messageKindLabel, SUBJECT_MAX_LENGTH, type TemplateKind } from "@/src/comms/model";
 import { TEMPLATE_NAME_MAX_LENGTH, templateFieldErrors } from "@/src/comms/template-schema";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../roles/ui";
 import {
@@ -21,7 +21,7 @@ const CONNECTION = "Couldn't reach the dashboard. Check your connection and try 
 const EMPTY: TemplateFields = { name: "", kind: "update", subject: "", body: "" };
 
 /** `updatedAt` (ISO) goes back with every change, so a template changed since the page loaded is refused. */
-export type EditableTemplate = { id: string; name: string; kind: SendableMessageKind; subject: string; body: string; updatedAt: string };
+export type EditableTemplate = { id: string; name: string; kind: TemplateKind; subject: string; body: string; updatedAt: string };
 
 
 /**
@@ -200,7 +200,12 @@ function TemplateDialog({ open, onClose, template }: { open: boolean; onClose: (
           </div>
           <fieldset aria-describedby={fields.kind ? "template-kind-error" : undefined}>
             <legend className="eyebrow">Kind</legend>
-            <div className="mt-1 flex gap-4 text-base">
+            {values.kind === "welcome" ? (
+              <p className="mt-1 text-base" data-testid="template-kind-welcome">
+                Welcome email. Sent by Send welcome on a hired person&apos;s Onboarding section. Use {"{welcome link}"} and {"{start date}"}.
+              </p>
+            ) : null}
+            <div className={`mt-1 flex gap-4 text-base${values.kind === "welcome" ? " hidden" : ""}`}>
               {(["update", "decision"] as const).map((k) => (
                 <label key={k} className="flex items-center gap-1.5">
                   <input
