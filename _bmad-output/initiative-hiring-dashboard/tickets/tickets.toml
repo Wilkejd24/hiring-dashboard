@@ -96,3 +96,12 @@ description = "Staff open the public careers page and any posting from inside th
 covers = ["CAP-1", "CAP-5"]
 okrs = []
 after = [{ epic = 10, needs = "the restyled public pages and staff shell" }]
+
+[[epic]]
+id = 12
+slug = "epic-job-postings"
+title = "Job postings"
+description = "Staff format job descriptions with Markdown, preview the whole listing from the job builder, and shared posting links show a branded card, while search engines stay out."
+covers = ["CAP-1", "CAP-5"]
+okrs = []
+after = [{ epic = 11, needs = "the careers page, job page and listing fields" }]
