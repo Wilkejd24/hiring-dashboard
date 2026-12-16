@@ -9,8 +9,8 @@ export const dynamic = "force-dynamic";
 const NO_STORE = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow" };
 
 /**
- * GET /settings/onboarding/files/<id> (Epic 8 cleanup): staff who manage onboarding open the company file a template
- * task attaches (a handbook), to check what the new hire will read. Needs a staff session and `onboarding.manage`
+ * GET /settings/onboarding/files/<id> (Epic 8 cleanup): staff who manage onboarding open a stored company file (a handbook a
+ * template task attaches), to check what the new hire will read. Needs a staff session and `onboarding.manage`
  * (a refusal is recorded); a removed or unknown file is a 404. Not cached, not indexed.
  */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }): Promise<Response> {

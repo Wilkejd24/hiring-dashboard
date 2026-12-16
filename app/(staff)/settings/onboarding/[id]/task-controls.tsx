@@ -169,8 +169,10 @@ async function uploadCompanyFile(file: File): Promise<ActionResult<{ id: string;
 }
 
 /** E08-REQ-16, 17, 18: the task dialog, for Add task and Edit. */
-function TaskDialog({ users, templateId, taskId, values, templateUpdatedAt, onClose }: { users: Users; templateId?: string; taskId?: string; values?: TaskFormValues; templateUpdatedAt?: string; onClose: () => void }) {
+function TaskDialog({ users, templateId, taskId, values, templateUpdatedAt: openedAt, onClose }: { users: Users; templateId?: string; taskId?: string; values?: TaskFormValues; templateUpdatedAt?: string; onClose: () => void }) {
   const start = values ?? EMPTY;
+  // The template's timestamp as of when this dialog opened (the form's values are frozen then too).
+  const [templateUpdatedAt] = useState(openedAt);
   const [form, setForm] = useState<TaskFormValues>(start);
   const [errors, setErrors] = useState<Errors>({});
   const [error, setError] = useState<string | null>(null);
