@@ -42,3 +42,7 @@ This covers the optional assessments section of the public apply form (`/jobs/<i
 
 - e2e: `tests/e2e/assessments-ui.spec.ts` (new) runs at 1280 and 390. It covers the pickers' limits, Added summaries, Clear, axe with no serious issues, a refused submit opening its card, and a phone submission storing `{type: 9, wing: 1}`, `{primary: "S", secondary: "C"}`, `{geniuses: [...]}`, `{themes: ["Strategic"]}`. `tests/e2e/steps.spec.ts` was updated for the chips.
 - Reviews: one edge-case review and one security pass (no security issues). The fixes are in this PR: Clear per assessment, the draft saved after Clear, old-draft cleanup, "Other" counting only with a name, wing names matching their visible text, and draft values read as text only.
+
+## Follow-up: Notes removed for applicants (2026-12-16)
+
+The hiring manager (verbatim, via BMad HQ): *"remove notes form the assessments on the application page."* Applicants no longer see the Notes field on any assessment card, on `/jobs/<id>` or `/my`. The staff Record dialog keeps it. There's no data change: `notes` is still stored and shown for results staff record. A note in an old `/my` draft is neither shown nor sent. The server's message for an incomplete "Other" now reads "Add the result or a file for this assessment."

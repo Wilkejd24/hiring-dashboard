@@ -233,7 +233,7 @@ function checkOne(
       out = result ? { result } : {};
       const counts = Boolean(result || notes || hasFile);
       if (counts && !name) set("name", "Name the assessment.");
-      else if (name && !counts) set("result", "Add the result, notes or a file for this assessment.");
+      else if (name && !counts) set("result", "Add the result or a file for this assessment.");
       break;
     }
   }
