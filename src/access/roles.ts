@@ -17,6 +17,7 @@ import {
   roleIdSchema,
   rolePublicSchema,
   roleStatusChangeSchema,
+  listingSuggestionsTx,
   saveStagesTx,
   updateRolePublicTx,
   updateRoleTx,
@@ -117,6 +118,8 @@ export type RolePage = {
    * never holds them (E06-REQ-28).
    */
   archivedApplications: ApplicationListItem[];
+  /** E11-REQ-05: department and location values already used on roles, for the Application step's suggestions. */
+  listingSuggestions: { departments: string[]; locations: string[] };
 };
 
 /**
@@ -159,6 +162,7 @@ export async function getRole(actor: Actor | null, roleId: string, now: Date = n
         needsYou: Object.fromEntries(needsYou),
         decisionWaiting: [...needsYou.values()].filter((rs) => rs.some((r) => r.key === "not_told")).length,
         archivedApplications,
+        listingSuggestions: await listingSuggestionsTx(tx),
       };
     },
   );

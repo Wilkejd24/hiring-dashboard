@@ -9,9 +9,12 @@ import { appendHistoryTx } from "./history";
 import {
   canChangeRoleStatus,
   needsAttachmentCount,
+  EMPLOYMENT_TYPES,
+  LISTING_FIELD_MAX_LENGTH,
   PUBLIC_DESCRIPTION_MAX_LENGTH,
   roleStatusLabel,
   roleStatuses,
+  type EmploymentType,
   type RoleStatus,
 } from "./model";
 import { notArchivedSql } from "./archive";
@@ -48,6 +51,10 @@ export type RoleSummary = {
   publicDescription: string | null;
   /** E04-REQ-01: "Take applications online". */
   takesApplications: boolean;
+  /** E11-REQ-05: optional listing fields (department or ministry area, location, employment type). */
+  department: string | null;
+  location: string | null;
+  employmentType: string | null;
 };
 
 /** `notOpenedCount` (story 9.1, E09-REQ-03): active applications no staff user has opened yet. */
@@ -80,6 +87,14 @@ export const roleDetailsSchema = z.object({
 });
 export type RoleDetailsInput = z.infer<typeof roleDetailsSchema>;
 
+const LISTING_MESSAGE = `Keep it under ${LISTING_FIELD_MAX_LENGTH} characters.`;
+
+/** A listing text field: one line, trimmed, blank is null (E11-REQ-05). */
+const listingText = z.preprocess(
+  (v) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() || null : (v ?? null)),
+  z.string().max(LISTING_FIELD_MAX_LENGTH, { error: LISTING_MESSAGE }).nullable(),
+);
+
 const DESCRIPTION_MESSAGE = `Keep the description under ${PUBLIC_DESCRIPTION_MAX_LENGTH.toLocaleString("en-US")} characters.`;
 
 /** E04-REQ-01: the role's public fields (line breaks kept as \n; blank is null), edited on the Setup tab's "Online applications" card. */
@@ -90,6 +105,12 @@ export const rolePublicSchema = z
       z.string().max(PUBLIC_DESCRIPTION_MAX_LENGTH, { error: DESCRIPTION_MESSAGE }).nullable(),
     ),
     takesApplications: z.boolean().default(false),
+    department: listingText.default(null),
+    location: listingText.default(null),
+    employmentType: z.preprocess(
+      (v) => (typeof v === "string" ? v.trim() || null : (v ?? null)),
+      z.enum(EMPLOYMENT_TYPES.map((t) => t.value) as [EmploymentType, ...EmploymentType[]], { error: "Choose one of the listed types." }).nullable(),
+    ).default(null),
   })
   .superRefine((v, ctx) => {
     if (v.takesApplications && !v.publicDescription) {
@@ -145,6 +166,9 @@ const summaryColumns = {
   closeOutDeclinedCount: schema.role.closeOutDeclinedCount,
   publicDescription: schema.role.publicDescription,
   takesApplications: schema.role.takesApplications,
+  department: schema.role.department,
+  location: schema.role.location,
+  employmentType: schema.role.employmentType,
 };
 
 function roleWithOpened(tx: Tx) {
@@ -237,13 +261,30 @@ export async function updateRolePublicTx(tx: Tx, roleId: string, input: RolePubl
   const before = await lockRole(tx, roleId);
   if (!before) return null;
   if (before.status === "filled") throw new HiringInputError("role_filled", FILLED_MESSAGE);
-  const fields = (["publicDescription", "takesApplications"] as const).filter((k) => before[k] !== input[k]);
+  const fields = (["publicDescription", "takesApplications", "department", "location", "employmentType"] as const).filter((k) => before[k] !== input[k]);
   if (fields.length === 0) return { changed: false, role: await summary(tx, roleId) };
   await tx
     .update(schema.role)
-    .set({ publicDescription: input.publicDescription, takesApplications: input.takesApplications, updatedAt: new Date() })
+    .set({
+      publicDescription: input.publicDescription,
+      takesApplications: input.takesApplications,
+      department: input.department,
+      location: input.location,
+      employmentType: input.employmentType,
+      updatedAt: new Date(),
+    })
     .where(eq(schema.role.id, roleId));
   return { changed: true, role: await summary(tx, roleId), fields: [...fields] };
+}
+
+/** E11-REQ-05: department and location values already used on other roles, for the setup form's suggestions. */
+export async function listingSuggestionsTx(tx: Tx): Promise<{ departments: string[]; locations: string[] }> {
+  const rows = await tx
+    .select({ department: schema.role.department, location: schema.role.location })
+    .from(schema.role);
+  const unique = (values: (string | null)[]) =>
+    [...new Set(values.filter((v): v is string => Boolean(v)))].sort((a, b) => a.localeCompare(b));
+  return { departments: unique(rows.map((r) => r.department)), locations: unique(rows.map((r) => r.location)) };
 }
 
 export const STALE_SETUP_MESSAGE = "Someone else changed this role's setup. Reload to see their changes.";

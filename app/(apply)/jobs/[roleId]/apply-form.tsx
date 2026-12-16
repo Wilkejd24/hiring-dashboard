@@ -23,6 +23,25 @@ declare global {
   }
 }
 
+/** The id of each fixed field, for the error summary's links. */
+const FIELD_IDS: Record<string, string> = {
+  name: "apply-name",
+  email: "apply-email",
+  phone: "apply-phone",
+  resume: "apply-resume",
+  coverLetter: "apply-cover",
+};
+
+/** A "*" for a required field; hidden from screen readers, which hear `required`. */
+function Required() {
+  return (
+    <span aria-hidden="true" className="text-danger-text">
+      {" "}
+      *
+    </span>
+  );
+}
+
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
@@ -59,6 +78,8 @@ export function ApplyForm({
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState(false);
   const thanks = useRef<HTMLDivElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const summary = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     startedAt.current = Date.now();
@@ -66,6 +87,27 @@ export function ApplyForm({
   useEffect(() => {
     if (done) thanks.current?.focus();
   }, [done]);
+  // E11-REQ-10: when the answer has field errors, the summary above the form takes focus.
+  useEffect(() => {
+    if (Object.keys(fields).length > 0) summary.current?.focus();
+  }, [fields]);
+
+  /** Field keys in the order they appear: the fixed fields, the role's questions, then anything else (assessments). */
+  const orderedErrors = [
+    ...Object.keys(FIELD_IDS),
+    ...formQuestions.map((q) => answerField(q.id)),
+    ...Object.keys(fields),
+  ].filter((key, i, all) => fields[key] && all.indexOf(key) === i);
+
+  function goToField(event: React.MouseEvent<HTMLAnchorElement>, key: string) {
+    const escaped = CSS.escape(key);
+    const control =
+      form.current?.querySelector<HTMLElement>(`[name="${escaped}"], [aria-describedby~="${escaped}-error"]`) ??
+      (FIELD_IDS[key] ? document.getElementById(FIELD_IDS[key]) : null);
+    if (!control) return;
+    event.preventDefault();
+    control.focus();
+  }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -134,16 +176,44 @@ export function ApplyForm({
   const describedBy = (key: string, hint?: string) => [hint, fields[key] ? `${key}-error` : null].filter(Boolean).join(" ") || undefined;
 
   return (
-    <form onSubmit={onSubmit} noValidate className="mt-3 flex flex-col gap-4" data-testid="apply-form">
+    <form ref={form} onSubmit={onSubmit} noValidate className="mt-3 flex flex-col gap-4" data-testid="apply-form">
       {/* E04-REQ-12: people never see or fill this; bots that fill every field are refused. */}
       <div aria-hidden="true" className="absolute -left-[10000px] top-auto size-px overflow-hidden">
         <label htmlFor="apply-website">Website</label>
         <input id="apply-website" type="text" name={INTAKE_FIELDS.honeypot} tabIndex={-1} autoComplete="off" defaultValue="" />
       </div>
 
+      {orderedErrors.length > 0 ? (
+        <div
+          ref={summary}
+          role="alert"
+          tabIndex={-1}
+          className="rounded-(--radius) border border-l-4 border-danger-solid bg-danger-bg p-4"
+          data-testid="error-summary"
+        >
+          <h3 className="text-base font-bold">
+            {orderedErrors.length === 1 ? "There is 1 problem with your application" : `There are ${orderedErrors.length} problems with your application`}
+          </h3>
+          <ul className="mt-2 list-disc pl-5">
+            {orderedErrors.map((key) => (
+              <li key={key}>
+                <a
+                  href={`#${FIELD_IDS[key] ?? `${key}-error`}`}
+                  onClick={(event) => goToField(event, key)}
+                  className="inline-flex min-h-11 items-center font-semibold text-text underline underline-offset-4"
+                >
+                  {fields[key]}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       <div>
         <label htmlFor="apply-name" className={label}>
           Full name
+          <Required />
         </label>
         <input id="apply-name" name={INTAKE_FIELDS.name} type="text" autoComplete="name" required maxLength={120} className={input} aria-invalid={fields.name ? true : undefined} aria-describedby={describedBy("name")} />
         <FieldError id="name-error" message={fields.name} />
@@ -151,6 +221,7 @@ export function ApplyForm({
       <div>
         <label htmlFor="apply-email" className={label}>
           Email address
+          <Required />
         </label>
         <input id="apply-email" name={INTAKE_FIELDS.email} type="email" autoComplete="email" inputMode="email" required maxLength={254} className={input} aria-invalid={fields.email ? true : undefined} aria-describedby={describedBy("email")} />
         <FieldError id="email-error" message={fields.email} />
@@ -165,6 +236,7 @@ export function ApplyForm({
       <div>
         <label htmlFor="apply-resume" className={label}>
           Resume
+          <Required />
         </label>
         <input id="apply-resume" name={INTAKE_FIELDS.resume} type="file" accept={APPLICATION_FILE_ACCEPT} required className={fileInput} aria-invalid={fields.resume ? true : undefined} aria-describedby={describedBy("resume", "resume-hint")} />
         <p id="resume-hint" className="mt-1 text-sm text-text-muted">
@@ -189,7 +261,7 @@ export function ApplyForm({
         return (
           <div key={q.id} data-testid="form-question">
             <label htmlFor={id} className={label}>
-              {q.label} {q.required ? null : <span className="font-normal text-text-muted">(optional)</span>}
+              {q.label} {q.required ? <Required /> : <span className="font-normal text-text-muted">(optional)</span>}
             </label>
             <textarea
               id={id}

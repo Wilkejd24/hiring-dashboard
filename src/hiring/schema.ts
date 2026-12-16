@@ -80,6 +80,10 @@ export const role = pgTable(
     publicDescription: text("public_description"),
     /** E04-REQ-01: "Take applications online". Listed on `/jobs` only while Open with this on. */
     takesApplications: boolean("takes_applications").notNull().default(false),
+    /** E11-REQ-05: optional listing fields shown on the public jobs pages (department or ministry area, location, employment type). */
+    department: text("department"),
+    location: text("location"),
+    employmentType: text("employment_type"),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => user.id),
@@ -92,6 +96,10 @@ export const role = pgTable(
       sql`${t.status} not in ('filled', 'closed') or ${t.attachmentCount} is not null`,
     ),
     check("role_attachment_count_not_negative", sql`${t.attachmentCount} is null or ${t.attachmentCount} >= 0`),
+    check(
+      "role_employment_type_known",
+      sql`${t.employmentType} is null or ${t.employmentType} in ('full_time','part_time','contract','temporary','internship')`,
+    ),
   ],
 );
 

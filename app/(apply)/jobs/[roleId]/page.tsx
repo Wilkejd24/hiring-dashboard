@@ -1,15 +1,19 @@
 import Link from "next/link";
 import { getJob, NOT_TAKING_APPLICATIONS, TURNSTILE_ACTION, turnstileSiteKey } from "@/src/access/public";
-import { HIRING_PROCESS } from "@/src/hiring/model";
+import { employmentTypeLabel, HIRING_PROCESS } from "@/src/hiring/model";
+import { BriefcaseBusiness, ChevronLeft, Clock, MapPin } from "@/app/ui/icons";
+import { button } from "@/app/ui/styles";
 import { ApplyForm } from "./apply-form";
+import { ApplyLink } from "./apply-link";
 import { StickyApply } from "./sticky-apply";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Apply · Christ Community Church" };
+export const metadata = { title: "Job · Christ Community Church" };
 
 /**
- * The apply page (E04-REQ-03..07, 14): the role's description, "What happens
+ * E11-REQ-09: the job page, in the careers format (all of the story-17 and
+ * 4.x behaviour below is unchanged). The apply page (E04-REQ-03..07, 14): the role's description, "What happens
  * next" with the role's own candidate steps in order (INV-4, E04-REQ-04), then
  * the form with the role's own questions and the privacy notice above Submit. A role
  * that is unknown, Draft, not Open or offline shows only "not taking
@@ -23,31 +27,68 @@ export default async function ApplyPage({ params }: { params: Promise<{ roleId: 
   const job = await getJob(roleId);
   if (!job) {
     return (
-      <section className="flex flex-col gap-4" data-testid="not-taking-applications">
-        <h1 className="brand-headline">Jobs</h1>
-        <p className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card">{NOT_TAKING_APPLICATIONS}</p>
-        <Link href="/jobs" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
-          See open positions
-        </Link>
+      <section className="flex flex-col gap-5" data-testid="not-taking-applications" aria-labelledby="closed-title">
+        <h1 id="closed-title" className="brand-headline">
+          Join our team
+        </h1>
+        <div className="flex flex-col items-center gap-1 rounded-(--radius-lg) border border-border bg-surface px-5 py-10 text-center shadow-card">
+          <BriefcaseBusiness size={24} className="mb-1 text-text-muted" />
+          <p className="text-base font-semibold">{NOT_TAKING_APPLICATIONS}</p>
+          <p className="text-sm text-text-muted">New roles are posted on our careers page first.</p>
+          <Link href="/jobs" className={`${button({ variant: "secondary" })} mt-4 min-h-11`}>
+            See open positions
+          </Link>
+        </div>
       </section>
     );
   }
 
+  const type = employmentTypeLabel(job.employmentType);
+  const card = "rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card";
+  const applyButton = `${button({ variant: "primary" })} min-h-11 w-full text-base`;
+
   return (
     <article className="flex flex-col gap-6 max-[759px]:pb-20">
-      <div>
-        <p className="eyebrow">
-          <Link href="/jobs" className="inline-flex min-h-11 items-center underline underline-offset-4">
-            All jobs
-          </Link>
-        </p>
+      <div className="flex flex-col gap-2">
+        <Link href="/jobs" className="inline-flex min-h-11 w-fit items-center gap-1 font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
+          <ChevronLeft size={16} />
+          All jobs
+        </Link>
+        {job.department ? <p className="text-[13px] font-semibold text-accent-soft-text">{job.department}</p> : null}
         <h1 className="brand-headline break-words">{job.title}</h1>
+        {job.location || type ? (
+          <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-muted" data-testid="job-meta">
+            {job.location ? (
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin size={14} className="shrink-0 text-text-faint" />
+                {job.location}
+              </span>
+            ) : null}
+            {type ? (
+              <span className="inline-flex items-center gap-1.5">
+                <Clock size={14} className="shrink-0 text-text-faint" />
+                {type}
+              </span>
+            ) : null}
+          </p>
+        ) : null}
+        <div className="mt-2 min-[760px]:hidden">
+          <ApplyLink id="apply-top" targetId="apply-form" className={applyButton} />
+        </div>
       </div>
-      <p className="whitespace-pre-wrap break-words" data-testid="job-description">
-        {job.publicDescription}
-      </p>
 
-      <section className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card" data-testid="hiring-process" aria-labelledby="process-title">
+      <div className="grid items-start gap-6 min-[760px]:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <section className={card} aria-labelledby="about-title">
+            <h2 id="about-title" className="text-xl">
+              About this role
+            </h2>
+            <p className="mt-2 whitespace-pre-wrap break-words" data-testid="job-description">
+              {job.publicDescription}
+            </p>
+          </section>
+
+          <section className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card" data-testid="hiring-process" aria-labelledby="process-title">
         <h2 id="process-title" className="text-xl">
           How it works
         </h2>
@@ -100,19 +141,48 @@ export default async function ApplyPage({ params }: { params: Promise<{ roleId: 
         </details>
       </section>
 
-      <section id="apply-form" className="scroll-mt-4 rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card" aria-labelledby="apply-title">
-        <h2 id="apply-title" className="text-xl">
-          Apply
-        </h2>
-        <ApplyForm
-          roleId={job.id}
-          roleTitle={job.title}
-          formQuestions={job.formQuestions}
-          siteKey={turnstileSiteKey()}
-          turnstileAction={TURNSTILE_ACTION}
-        />
-      </section>
-      <StickyApply targetId="apply-form" />
+          <section id="apply-form" className={`scroll-mt-4 ${card}`} aria-labelledby="apply-title">
+            <h2 id="apply-title" className="text-xl">
+              Apply for this job
+            </h2>
+            <p className="mt-1 text-sm text-text-muted">Fields marked * are required.</p>
+            <ApplyForm
+              roleId={job.id}
+              roleTitle={job.title}
+              formQuestions={job.formQuestions}
+              siteKey={turnstileSiteKey()}
+              turnstileAction={TURNSTILE_ACTION}
+            />
+          </section>
+        </div>
+
+        <aside aria-label="Job summary" className={`${card} hidden min-[760px]:sticky min-[760px]:top-6 min-[760px]:block`} data-testid="job-summary">
+          <ApplyLink targetId="apply-form" className={applyButton} />
+          {job.department || job.location || type ? (
+            <dl className="mt-4 grid gap-3 text-sm">
+              {job.department ? (
+                <div>
+                  <dt className="eyebrow">Department</dt>
+                  <dd className="break-words">{job.department}</dd>
+                </div>
+              ) : null}
+              {job.location ? (
+                <div>
+                  <dt className="eyebrow">Location</dt>
+                  <dd className="break-words">{job.location}</dd>
+                </div>
+              ) : null}
+              {type ? (
+                <div>
+                  <dt className="eyebrow">Type</dt>
+                  <dd>{type}</dd>
+                </div>
+              ) : null}
+            </dl>
+          ) : null}
+        </aside>
+      </div>
+      <StickyApply targetId="apply-form" topLinkId="apply-top" />
     </article>
   );
 }

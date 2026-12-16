@@ -49,6 +49,24 @@ export function isListed(role: { status: RoleStatus; takesApplications: boolean 
 /** E04-REQ-01: the longest public description kept (plain text, line breaks kept). */
 export const PUBLIC_DESCRIPTION_MAX_LENGTH = 5000;
 
+/** E11-REQ-05: the fixed employment types, in menu order, with the labels shown to people. */
+export const EMPLOYMENT_TYPES = [
+  { value: "full_time", label: "Full-time" },
+  { value: "part_time", label: "Part-time" },
+  { value: "contract", label: "Contract" },
+  { value: "temporary", label: "Temporary" },
+  { value: "internship", label: "Internship" },
+] as const;
+export type EmploymentType = (typeof EMPLOYMENT_TYPES)[number]["value"];
+
+/** The label for a stored employment type, or null when unset or unknown. */
+export function employmentTypeLabel(value: string | null | undefined): string | null {
+  return EMPLOYMENT_TYPES.find((t) => t.value === value)?.label ?? null;
+}
+
+/** E11-REQ-05: the longest department or location kept. */
+export const LISTING_FIELD_MAX_LENGTH = 80;
+
 /**
  * E04-REQ-04 (story 4.1): the fixed hiring process shown before Submit and in
  * the acknowledgment. Story 4.3 adds the role's own candidate steps.

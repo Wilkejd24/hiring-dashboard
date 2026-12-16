@@ -11,6 +11,7 @@ import {
   ChevronDown as LucideChevronDown,
   ChevronLeft as LucideChevronLeft,
   ChevronRight as LucideChevronRight,
+  Clock as LucideClock,
   Columns3 as LucideColumns3,
   Download as LucideDownload,
   Ellipsis as LucideEllipsis,
@@ -18,6 +19,7 @@ import {
   Link as LucideLink,
   ListFilter as LucideListFilter,
   Mail as LucideMail,
+  MapPin as LucideMapPin,
   NotebookPen as LucideNotebookPen,
   Phone as LucidePhone,
   Plus as LucidePlus,
@@ -46,6 +48,7 @@ export const Check = make(LucideCheck, "Check");
 export const ChevronDown = make(LucideChevronDown, "ChevronDown");
 export const ChevronLeft = make(LucideChevronLeft, "ChevronLeft");
 export const ChevronRight = make(LucideChevronRight, "ChevronRight");
+export const Clock = make(LucideClock, "Clock");
 export const Columns3 = make(LucideColumns3, "Columns3");
 export const Download = make(LucideDownload, "Download");
 export const Ellipsis = make(LucideEllipsis, "Ellipsis");
@@ -53,6 +56,7 @@ export const Inbox = make(LucideInbox, "Inbox");
 export const Link = make(LucideLink, "Link");
 export const ListFilter = make(LucideListFilter, "ListFilter");
 export const Mail = make(LucideMail, "Mail");
+export const MapPin = make(LucideMapPin, "MapPin");
 export const NotebookPen = make(LucideNotebookPen, "NotebookPen");
 export const Phone = make(LucidePhone, "Phone");
 export const Plus = make(LucidePlus, "Plus");
