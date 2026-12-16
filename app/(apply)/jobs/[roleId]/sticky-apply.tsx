@@ -20,7 +20,7 @@ export function StickyApply({ targetId }: { targetId: string }) {
 
   return (
     <div
-      className={`fixed inset-x-0 bottom-0 z-20 border-t border-alabaster bg-white px-4 py-3 min-[760px]:hidden ${formInView ? "hidden" : ""}`}
+      className={`fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface px-4 py-3 shadow-pop min-[760px]:hidden ${formInView ? "hidden" : ""}`}
       data-testid="sticky-apply"
     >
       <button
@@ -31,7 +31,7 @@ export function StickyApply({ targetId }: { targetId: string }) {
           target.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
           target.querySelector<HTMLElement>("input:not([type=hidden]):not([tabindex='-1']), textarea, select")?.focus({ preventScroll: true });
         }}
-        className="flex min-h-12 w-full items-center justify-center rounded-md bg-terracotta px-5 text-base font-bold text-white hover:bg-terracotta-hover"
+        className="flex min-h-12 w-full items-center justify-center rounded-(--radius) border border-accent bg-accent px-5 text-base font-semibold text-white hover:border-accent-hover hover:bg-accent-hover"
       >
         Apply
       </button>

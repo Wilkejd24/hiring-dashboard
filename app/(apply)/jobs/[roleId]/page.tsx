@@ -25,7 +25,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ roleId: 
     return (
       <section className="flex flex-col gap-4" data-testid="not-taking-applications">
         <h1 className="brand-headline">Jobs</h1>
-        <p className="rounded-lg border border-alabaster bg-white p-5">{NOT_TAKING_APPLICATIONS}</p>
+        <p className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card">{NOT_TAKING_APPLICATIONS}</p>
         <Link href="/jobs" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
           See open positions
         </Link>
@@ -47,7 +47,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ roleId: 
         {job.publicDescription}
       </p>
 
-      <section className="rounded-lg border border-alabaster bg-white p-5" data-testid="hiring-process" aria-labelledby="process-title">
+      <section className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card" data-testid="hiring-process" aria-labelledby="process-title">
         <h2 id="process-title" className="text-xl">
           How it works
         </h2>
@@ -65,7 +65,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ roleId: 
             <li key={step.title} className="grid grid-cols-[2rem_1fr] gap-2">
               <span
                 aria-hidden="true"
-                className="flex size-7 items-center justify-center rounded-full bg-alabaster text-sm font-semibold tabular-nums text-espresso"
+                className="flex size-7 items-center justify-center rounded-full bg-neutral-bg text-sm font-semibold tabular-nums text-text-muted"
               >
                 {i + 1}
               </span>
@@ -84,7 +84,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ roleId: 
                 <li key={step.id} className="grid grid-cols-[2rem_1fr] gap-2" data-testid="role-step">
                   <span
                     aria-hidden="true"
-                    className="flex size-7 items-center justify-center rounded-full border border-alabaster bg-white text-sm font-semibold tabular-nums text-espresso"
+                    className="flex size-7 items-center justify-center rounded-full border border-border bg-surface text-sm font-semibold tabular-nums text-text-muted"
                   >
                     {i + 1}
                   </span>
@@ -100,7 +100,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ roleId: 
         </details>
       </section>
 
-      <section id="apply-form" className="scroll-mt-4 rounded-lg border border-alabaster bg-white p-5" aria-labelledby="apply-title">
+      <section id="apply-form" className="scroll-mt-4 rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card" aria-labelledby="apply-title">
         <h2 id="apply-title" className="text-xl">
           Apply
         </h2>

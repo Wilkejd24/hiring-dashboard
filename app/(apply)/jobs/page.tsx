@@ -19,18 +19,18 @@ export default async function JobsPage() {
       <h1 className="brand-headline">Jobs</h1>
       <p>Open positions at Christ Community Church. Applying takes about 15 minutes and works on your phone.</p>
       {jobs.length === 0 ? (
-        <p className="rounded-lg border border-alabaster bg-white p-5" data-testid="no-jobs">
+        <p className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card" data-testid="no-jobs">
           No positions are open right now. Please check back later.
         </p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-4 p-0" data-testid="job-list">
           {jobs.map((job) => (
-            <li key={job.id} className="rounded-lg border border-alabaster bg-white p-5" data-testid="job">
+            <li key={job.id} className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card" data-testid="job">
               <h2 className="text-xl">{job.title}</h2>
-              <p className="mt-2 break-words text-[#5e5b58]">{excerpt(job.publicDescription)}</p>
+              <p className="mt-2 break-words text-text-muted">{excerpt(job.publicDescription)}</p>
               <Link
                 href={`/jobs/${job.id}`}
-                className="mt-4 inline-flex min-h-11 items-center rounded-md border border-terracotta bg-terracotta px-4 text-base font-bold text-white no-underline hover:bg-terracotta-hover"
+                className="mt-4 inline-flex min-h-11 items-center rounded-(--radius) border border-accent bg-accent px-4 text-base font-semibold text-white no-underline hover:border-accent-hover hover:bg-accent-hover"
               >
                 View and apply<span className="sr-only"> for {job.title}</span>
               </Link>

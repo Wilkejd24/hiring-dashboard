@@ -1,4 +1,5 @@
 import type { WelcomeView } from "@/src/access/applicant";
+import { BriefcaseBusiness, Calendar, Mail } from "@/app/ui/icons";
 import { formatLongDay } from "@/src/hiring/start-date";
 
 /** `13:30` as "1:30 PM". Only for a real `HH:MM`; anything else is returned as it is. */
@@ -9,7 +10,7 @@ export function formatClock(time: string): string {
   return `${h % 12 === 0 ? 12 : h % 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
 }
 
-const card = "rounded-lg border border-alabaster bg-white p-5";
+const card = "rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card";
 
 /**
  * Epic 8 story 8.5 (E08-REQ-36, 39): the new hire's welcome page, in place of the applicant page once they are Hired
@@ -34,7 +35,8 @@ export function Welcome({ welcome, taskList }: { welcome: WelcomeView; taskList?
 
       {welcome.arrivalTime || welcome.place ? (
         <section className={card} aria-labelledby="welcome-arrive-title" data-testid="welcome-arrive">
-          <h2 id="welcome-arrive-title" className="text-xl">
+          <h2 id="welcome-arrive-title" className="flex items-center gap-2 text-xl">
+            <Calendar size={20} className="text-text-muted" />
             When and where
           </h2>
           <dl className="mt-3 flex flex-col gap-3">
@@ -60,7 +62,8 @@ export function Welcome({ welcome, taskList }: { welcome: WelcomeView; taskList?
 
       {welcome.contact ? (
         <section className={card} aria-labelledby="welcome-contact-title" data-testid="welcome-contact">
-          <h2 id="welcome-contact-title" className="text-xl">
+          <h2 id="welcome-contact-title" className="flex items-center gap-2 text-xl">
+            <Mail size={20} className="text-text-muted" />
             Who to ask for
           </h2>
           <p className="mt-2 break-words font-semibold">{welcome.contact.name}</p>
@@ -74,7 +77,8 @@ export function Welcome({ welcome, taskList }: { welcome: WelcomeView; taskList?
 
       {welcome.bring ? (
         <section className={card} aria-labelledby="welcome-bring-title" data-testid="welcome-bring">
-          <h2 id="welcome-bring-title" className="text-xl">
+          <h2 id="welcome-bring-title" className="flex items-center gap-2 text-xl">
+            <BriefcaseBusiness size={20} className="text-text-muted" />
             What to bring
           </h2>
           <p className="mt-2 whitespace-pre-wrap break-words">{welcome.bring}</p>
@@ -106,7 +110,7 @@ export function Welcome({ welcome, taskList }: { welcome: WelcomeView; taskList?
         </section>
       ) : null}
 
-      <p className="text-sm text-[#6d6a66]">This page is personal. Don&apos;t share its link.</p>
+      <p className="text-sm text-text-muted">This page is personal. Don&apos;t share its link.</p>
     </article>
   );
 }
