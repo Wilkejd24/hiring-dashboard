@@ -19,17 +19,17 @@ export function SignInForm() {
         required
         aria-describedby={state.error ? "email-error" : undefined}
         aria-invalid={state.error ? true : undefined}
-        className="rounded-md border border-espresso/40 bg-white px-3 py-2 text-base text-charcoal"
+        className="rounded-(--radius) border border-border bg-surface px-3 py-2 text-base text-text placeholder:text-text-muted hover:border-border-strong focus:border-brand aria-[invalid=true]:border-danger-solid"
       />
       {state.error ? (
-        <p id="email-error" className="text-sm font-semibold text-clay" role="alert">
+        <p id="email-error" className="text-sm font-semibold text-danger-text" role="alert">
           {state.error}
         </p>
       ) : null}
       <button
         type="submit"
         disabled={pending}
-        className="self-start rounded-md bg-terracotta px-5 py-2.5 text-base font-bold text-white no-underline enabled:hover:bg-terracotta-hover disabled:cursor-not-allowed disabled:opacity-70"
+        className="min-h-11 w-full rounded-(--radius) border border-accent bg-accent px-5 text-base font-semibold text-white no-underline enabled:hover:border-accent-hover enabled:hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-70"
       >
         {pending ? "Sending…" : "Email me a sign-in link"}
       </button>

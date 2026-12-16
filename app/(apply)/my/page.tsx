@@ -14,9 +14,9 @@ import { AssessmentsStepForm, VideoForm } from "./step-forms";
 /** E04-UJ-2: how each step reads for the applicant. */
 const STATE_LABELS = { waiting: "Waiting for the church", to_do: "To do", sent: "Sent" } as const;
 const STATE_STYLES = {
-  waiting: "bg-alabaster text-espresso",
-  to_do: "bg-[color-mix(in_srgb,var(--ccc-terracotta)_22%,white)] text-charcoal",
-  sent: "bg-[color-mix(in_srgb,var(--ccc-sage)_25%,white)] text-charcoal",
+  waiting: "bg-neutral-bg text-neutral-text",
+  to_do: "bg-accent-chip-bg text-accent-chip-text",
+  sent: "bg-success-bg text-success-text",
 } as const;
 
 export const dynamic = "force-dynamic";
@@ -67,22 +67,22 @@ export default async function MyPage() {
 
       {view.closed ? <ClearDrafts /> : null}
       {view.closed ? (
-        <p className="rounded-lg border border-l-4 border-alabaster border-l-espresso bg-white p-5 font-semibold" data-testid="applicant-closed">
+        <p className="rounded-(--radius-lg) border border-l-4 border-border border-l-text-muted bg-surface p-5 font-semibold" data-testid="applicant-closed">
           This application is closed.
         </p>
       ) : null}
 
       {view.steps.length > 0 ? (
-        <section className="rounded-lg border border-alabaster bg-white p-5" aria-labelledby="steps-title" data-testid="applicant-steps">
+        <section className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card" aria-labelledby="steps-title" data-testid="applicant-steps">
           <h2 id="steps-title" className="text-xl">
             Your steps
           </h2>
           <ol className="mt-3 flex list-none flex-col gap-4 p-0">
             {view.steps.map((step, i) => (
-              <li key={step.id} className="border-t border-alabaster pt-4 first:border-t-0 first:pt-0" data-testid="applicant-step">
+              <li key={step.id} className="border-t border-border pt-4 first:border-t-0 first:pt-0" data-testid="applicant-step">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="min-w-0 break-words text-lg">
-                    <span className="tabular-nums text-espresso">{i + 1}.</span> {step.title}
+                    <span className="tabular-nums text-text-muted">{i + 1}.</span> {step.title}
                   </h3>
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATE_STYLES[step.state]}`} data-testid="applicant-step-state">
                     {STATE_LABELS[step.state]}
@@ -99,7 +99,7 @@ export default async function MyPage() {
                 {step.state === "sent" ? (
                   <div className="mt-2" data-testid="applicant-step-answers">
                     {step.completedAt ? (
-                      <p className="text-sm tabular-nums text-[#6d6a66]">
+                      <p className="text-sm tabular-nums text-text-muted">
                         Sent <time dateTime={step.completedAt.toISOString()}>{formatDay(step.completedAt)}</time>
                       </p>
                     ) : null}
@@ -107,7 +107,7 @@ export default async function MyPage() {
                       {step.answers.map((a) => (
                         <div key={a.questionId}>
                           <dt className="text-sm font-semibold">{a.label}</dt>
-                          <dd className="whitespace-pre-wrap break-words">{a.answer || <span className="text-[#6d6a66]">No answer</span>}</dd>
+                          <dd className="whitespace-pre-wrap break-words">{a.answer || <span className="text-text-muted">No answer</span>}</dd>
                         </div>
                       ))}
                       {step.video ? (
@@ -132,9 +132,9 @@ export default async function MyPage() {
                         <div key={i}>
                           <dt className="text-sm font-semibold">{r.title}</dt>
                           <dd className="whitespace-pre-wrap break-words">
-                            {r.summary || (r.notes ? null : <span className="text-[#6d6a66]">{r.hasFile ? "File sent" : "—"}</span>)}
+                            {r.summary || (r.notes ? null : <span className="text-text-muted">{r.hasFile ? "File sent" : "—"}</span>)}
                             {r.notes ? <span className="block">{r.notes}</span> : null}
-                            {r.hasFile && (r.summary || r.notes) ? <span className="block text-sm text-[#6d6a66]">File sent</span> : null}
+                            {r.hasFile && (r.summary || r.notes) ? <span className="block text-sm text-text-muted">File sent</span> : null}
                           </dd>
                         </div>
                       ))}
@@ -147,7 +147,7 @@ export default async function MyPage() {
         </section>
       ) : null}
 
-      <section className="rounded-lg border border-alabaster bg-white p-5" aria-labelledby="documents-title" data-testid="applicant-documents">
+      <section className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card" aria-labelledby="documents-title" data-testid="applicant-documents">
         <h2 id="documents-title" className="text-xl">
           What you sent
         </h2>
@@ -164,7 +164,7 @@ export default async function MyPage() {
         )}
       </section>
 
-      <section className="rounded-lg border border-alabaster bg-white p-5" data-testid="applicant-process">
+      <section className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card" data-testid="applicant-process">
         <details className="group">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3">
             <h2 id="process-title" className="text-xl">
@@ -180,7 +180,7 @@ export default async function MyPage() {
             <li key={step.title} className="grid grid-cols-[2rem_1fr] gap-2">
               <span
                 aria-hidden="true"
-                className="flex size-7 items-center justify-center rounded-full bg-alabaster text-sm font-semibold tabular-nums text-espresso"
+                className="flex size-7 items-center justify-center rounded-full bg-neutral-bg text-sm font-semibold tabular-nums text-text-muted"
               >
                 {i + 1}
               </span>
@@ -193,7 +193,7 @@ export default async function MyPage() {
         </details>
       </section>
 
-      <p className="text-sm text-[#6d6a66]">This page is personal. Don&apos;t share its link.</p>
+      <p className="text-sm text-text-muted">This page is personal. Don&apos;t share its link.</p>
     </article>
   );
 }

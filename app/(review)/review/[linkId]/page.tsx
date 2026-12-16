@@ -60,17 +60,17 @@ export default async function ReviewListPage({ params }: { params: Promise<{ lin
         </h1>
       </div>
       {list.candidates.length === 0 ? (
-        <p className="rounded-lg border border-alabaster bg-white p-5" data-testid="review-empty">
+        <p className="rounded-(--radius-lg) border border-border bg-surface p-5" data-testid="review-empty">
           No candidates are on this link right now.
         </p>
       ) : (
-        <ul className="rounded-lg border border-alabaster bg-white" data-testid="review-candidates">
+        <ul className="rounded-(--radius-lg) border border-border bg-surface" data-testid="review-candidates">
           {list.candidates.map((c) => (
-            <li key={c.applicationId} className="border-b border-alabaster last:border-b-0">
+            <li key={c.applicationId} className="border-b border-border last:border-b-0">
               <Link
                 href={`/review/${linkId}/${c.applicationId}`}
                 prefetch={false}
-                className="flex min-h-12 items-center justify-between gap-3 px-5 py-3 text-base font-bold text-espresso underline-offset-4"
+                className="flex min-h-12 items-center justify-between gap-3 px-5 py-3 text-base font-bold text-text-muted underline-offset-4"
                 data-testid="review-candidate"
               >
                 <span className="break-words">{c.name}</span>
@@ -80,7 +80,7 @@ export default async function ReviewListPage({ params }: { params: Promise<{ lin
           ))}
         </ul>
       )}
-      <p className="text-sm text-[#6d6a66]">This page is private to the committee. Please don&apos;t forward the link.</p>
+      <p className="text-sm text-text-muted">This page is private to the committee. Please don&apos;t forward the link.</p>
     </section>
   );
 }
