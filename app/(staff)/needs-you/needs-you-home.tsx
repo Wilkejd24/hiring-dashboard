@@ -9,6 +9,10 @@ import { StatTile } from "@/app/ui/stat-tile";
 import { button, link } from "@/app/ui/styles";
 import { formatChurchDate } from "../format";
 import { NeedsYouChip, RoleStatusBadge } from "../roles/badges";
+import type { InterviewAlerts } from "@/src/access/interview-alerts";
+import type { InterviewThisWeek } from "@/src/hiring/needs-you";
+import { hasInterviewAlerts, InterviewAlertsCard } from "./interview-alerts-card";
+import { InterviewsWeekCard } from "./interviews-week-card";
 
 /**
  * Story 7.6 (E07-REQ-77..81): Needs you, grouped by role. Server markup only:
@@ -111,10 +115,21 @@ function JobPostsList({ rows }: { rows: NeedsYouScreen["jobPosts"] }) {
   );
 }
 
-export function NeedsYouHome({ screen }: { screen: NeedsYouScreen }) {
-  if (screen.groups.length === 0 && (screen.onboarding.length > 0 || screen.jobPosts.length > 0)) {
+const NO_ALERTS: InterviewAlerts = { reconnectNeeded: false, changes: [] };
+
+/** Story 14.4: the calendar alerts and the coming week's interviews sit above the role groups. */
+export function NeedsYouHome({ screen, interviews = [], alerts = NO_ALERTS, now = new Date() }: { screen: NeedsYouScreen; interviews?: InterviewThisWeek[]; alerts?: InterviewAlerts; now?: Date }) {
+  const top = (
+    <>
+      <InterviewAlertsCard alerts={alerts} />
+      <InterviewsWeekCard rows={interviews} now={now} />
+    </>
+  );
+  const hasTop = interviews.length > 0 || hasInterviewAlerts(alerts);
+  if (screen.groups.length === 0 && (screen.onboarding.length > 0 || screen.jobPosts.length > 0 || hasTop)) {
     return (
       <div className="flex flex-col gap-6">
+        {top}
         <OnboardingList rows={screen.onboarding} />
         <JobPostsList rows={screen.jobPosts} />
       </div>
@@ -142,6 +157,7 @@ export function NeedsYouHome({ screen }: { screen: NeedsYouScreen }) {
   }
   return (
     <div className="flex flex-col gap-6">
+      {top}
       <div className="grid grid-cols-4 gap-3 max-[759px]:grid-cols-2 max-[759px]:gap-2.5" data-testid="needs-you-tiles">
         {tileCounts(screen.groups).map((t) => (
           <StatTile key={t.key} value={t.count} chip={t.chip} chipVariant={t.variant} label={t.label} href={t.count > 0 ? t.href : undefined} data-testid={`needs-you-tile-${t.key}`} />
