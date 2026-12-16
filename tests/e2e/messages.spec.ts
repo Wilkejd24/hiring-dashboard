@@ -214,6 +214,37 @@ test("the hiring manager sends an edited templated message; it shows Sent and in
   await releaseHeldMessages(pool);
   await expect.poll(async () => (await emailsTo("tess.decline@example.org")).length).toBe(1);
 
+  // Story 9.6 (E09-REQ-23..25): a stage names a suggested template; a move offers it filled in and sends nothing.
+  await hm.goto(`${roleUrl}/setup?step=3`);
+  await hm.getByLabel("Stage 2 suggested message").selectOption({ label: "Application update" });
+  await hm.getByRole("button", { name: "Save stages" }).click();
+  await expect(hm.getByRole("status").filter({ hasText: /Saved as setup version/ })).toBeVisible();
+  await hm.goto(roleUrl);
+  await addCandidate(hm, "Gwen Greet", "gwen.greet.e2e@example.org");
+  await hm.getByRole("button", { name: "Move ▾" }).click();
+  await hm.getByRole("menuitem", { name: "Interview", exact: true }).click();
+  await hm.getByTestId("move-dialog").getByRole("button", { name: "Move", exact: true }).click();
+  const offer = hm.getByTestId("stage-suggestion");
+  await expect(offer.getByRole("heading", { name: "Send Application update?" })).toBeVisible();
+  await offer.getByRole("button", { name: "Not now" }).click();
+  await expect(offer).toBeHidden();
+  expect(await emailsTo("gwen.greet.e2e@example.org")).toHaveLength(0);
+  expect((await pool.query(`SELECT 1 FROM message m JOIN application a ON a.id = m.application_id JOIN person p ON p.id = a.person_id WHERE p.email = 'gwen.greet.e2e@example.org'`)).rowCount).toBe(0);
+
+  // The same offer opens the message filled in; still nothing is sent until a person presses Send.
+  await hm.goto(roleUrl);
+  await addCandidate(hm, "Hal Hello", "hal.hello.e2e@example.org");
+  await hm.getByRole("button", { name: "Move ▾" }).click();
+  await hm.getByRole("menuitem", { name: "Interview", exact: true }).click();
+  await hm.getByTestId("move-dialog").getByRole("button", { name: "Move", exact: true }).click();
+  await hm.getByTestId("stage-suggestion").getByRole("button", { name: "Open Application update" }).click();
+  const filled = hm.getByTestId("send-message-dialog");
+  await expect(filled.getByLabel("Template")).toHaveValue(/.+/);
+  await expect(filled.getByLabel("Subject")).toHaveValue(`Your application for ${ROLE}`);
+  await expect(filled.getByLabel("Message")).toHaveValue(/^Hi Hal,/);
+  await filled.getByRole("button", { name: "Cancel" }).click();
+  expect(await emailsTo("hal.hello.e2e@example.org")).toHaveLength(0);
+
   await pool.end();
 });
 

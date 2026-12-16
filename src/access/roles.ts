@@ -3,6 +3,7 @@ import { fail, ok, type ActionResult } from "@/src/core/result";
 import { can, type Permission } from "@/src/identity/permissions";
 import { lastContactByApplicationTx, staleCountByRoleTx, type LastContact } from "@/src/comms/contacts";
 import { decisionReadoutTx, type DecisionReadout } from "@/src/comms/decisions";
+import { listTemplatesTx } from "@/src/comms/messages";
 import { listApplicationsTx, type ApplicationListItem } from "@/src/hiring/candidates";
 import { votesByApplicationTx } from "@/src/hiring/committee";
 import { documentCountsTx } from "@/src/hiring/documents";
@@ -295,7 +296,10 @@ export async function saveStages(actor: Actor | null, roleId: string, definition
         }),
       },
       async (tx, a) => {
-        const save = await saveStagesTx(tx, roleId, a.userId, parsed.data);
+        // Story 9.6 (E09-REQ-23): a suggestion naming a retired or unknown template is dropped; the setup still saves.
+        const active = new Set((await listTemplatesTx(tx)).map((t) => t.id));
+        const stages = parsed.data.stages.map(({ suggestedTemplateId, ...stage }) => (suggestedTemplateId && active.has(suggestedTemplateId) ? { ...stage, suggestedTemplateId } : stage));
+        const save = await saveStagesTx(tx, roleId, a.userId, { ...parsed.data, stages });
         if (save && !save.changed) {
           unchanged = save;
           return null;
