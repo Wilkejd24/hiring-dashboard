@@ -5,7 +5,7 @@
  * page (the Notes card's Add note, the Details card's Edit) asks the header to
  * open one by name.
  */
-export type ProfileDialog = "message" | "note" | "edit" | "hire" | "start-date";
+export type ProfileDialog = "message" | "note" | "edit" | "hire" | "start-date" | "schedule-interview";
 
 /** Story 8.1: "hire" may carry a reason prefilled from the vote that offered it. */
 export type ProfileDialogRequest = { which: ProfileDialog; reason?: string };

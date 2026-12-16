@@ -2,6 +2,10 @@ import { Resend } from "resend";
 import { v7 as uuidv7 } from "uuid";
 
 /** The email adapter (AD-11). Only `src/platform/` talks to the email service. */
+
+/** Epic 14: a file sent with a message (an interview's `invite.ics`). `content` is the file's text. */
+export type EmailAttachment = { filename: string; content: string; contentType: string };
+
 export type EmailMessage = {
   to: string;
   subject: string;
@@ -14,6 +18,7 @@ export type EmailMessage = {
    * retry after a lost answer does not deliver twice within 24 hours.
    */
   idempotencyKey?: string;
+  attachments?: EmailAttachment[];
 };
 
 /** What the email service answered: its id for the email, when it gives one. */
@@ -36,11 +41,15 @@ export class EmailRefusedError extends Error {
 }
 
 /** Sends through Resend. Needs RESEND_API_KEY and EMAIL_FROM. */
-const resendTransport: EmailTransport = async ({ idempotencyKey, replyTo, ...message }) => {
+const resendTransport: EmailTransport = async ({ idempotencyKey, replyTo, attachments, ...message }) => {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) throw new Error("RESEND_API_KEY is not set");
   const { data, error } = await new Resend(apiKey).emails.send(
-    { ...message, ...(replyTo ? { replyTo } : {}) },
+    {
+      ...message,
+      ...(replyTo ? { replyTo } : {}),
+      ...(attachments?.length ? { attachments: attachments.map((a) => ({ filename: a.filename, content: Buffer.from(a.content, "utf8"), contentType: a.contentType })) } : {}),
+    },
     idempotencyKey ? { idempotencyKey } : undefined,
   );
   if (error) {

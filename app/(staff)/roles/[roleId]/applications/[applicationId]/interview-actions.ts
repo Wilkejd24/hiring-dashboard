@@ -1,0 +1,39 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { actorFromSession } from "@/src/access";
+import { bookInterview, loadScheduleData, type Booked, type ScheduleData } from "@/src/access/interviews";
+import { errorFields } from "@/src/core/log";
+import { fail, type ActionResult } from "@/src/core/result";
+import { requireStaffSession } from "@/src/identity/session";
+
+/**
+ * Epic 14, story 14.2: the Schedule interview dialog's two calls. The calls are
+ * in `src/access/interviews.ts`; these only sign the request and refresh the page.
+ */
+
+const FAILED = "Couldn't schedule the interview. Check your connection and try again.";
+
+/** What the dialog needs when it opens: settings, free/busy, staff. */
+export async function loadScheduleDataAction(applicationId: string): Promise<ActionResult<ScheduleData>> {
+  const who = actorFromSession(await requireStaffSession());
+  try {
+    return await loadScheduleData(who, applicationId);
+  } catch (error) {
+    console.error("interview.load_failed", errorFields(error));
+    return fail("save_failed", "Couldn't open the scheduler. Try again.");
+  }
+}
+
+/** Book (E14-REQ-14, 16): the Google path, or `mode: "ics"` for emailed invites. */
+export async function bookInterviewAction(applicationId: string, input: Record<string, unknown>): Promise<ActionResult<Booked>> {
+  const who = actorFromSession(await requireStaffSession());
+  try {
+    const result = await bookInterview(who, applicationId, input);
+    if (result.ok) revalidatePath("/", "layout");
+    return result;
+  } catch (error) {
+    console.error("interview.book_failed", errorFields(error));
+    return fail("save_failed", FAILED);
+  }
+}

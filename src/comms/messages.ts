@@ -9,7 +9,7 @@ import { HiringInputError } from "@/src/hiring/errors";
 import { appendHistoryTx } from "@/src/hiring/history";
 import * as hiring from "@/src/hiring/schema";
 import { getDb, type Tx } from "@/src/platform/db";
-import { EmailRefusedError, sendEmail } from "@/src/platform/email";
+import { EmailRefusedError, sendEmail, type EmailAttachment } from "@/src/platform/email";
 import { signalHeldMessage } from "@/src/platform/release-signal";
 import { messageEmail } from "./email-body";
 import { fillInValues, fillTemplate, unfilledFillIns } from "./fill-ins";
@@ -203,6 +203,8 @@ export type OutgoingMessage = {
   idempotencyKey: string;
   /** Story 9.4 (E09-REQ-11): when the hold ends, or null when this message goes to the email service at once. */
   sendAfter?: Date | null;
+  /** Epic 14: sent with the email, never stored (so a retry has none: `interview` messages are not retried). */
+  attachments?: EmailAttachment[];
 };
 
 /** The same dialog's Send arrived again: nothing new is recorded or sent. */
@@ -306,7 +308,7 @@ export type Delivery = { ok: true; providerId: string | null } | { ok: false; fa
 export async function deliverMessage(message: OutgoingMessage): Promise<Delivery> {
   try {
     const email = messageEmail(message.toEmail, message.subject, message.body, message.replyTo);
-    const sent = await sendEmail({ ...email, idempotencyKey: message.idempotencyKey });
+    const sent = await sendEmail({ ...email, idempotencyKey: message.idempotencyKey, ...(message.attachments?.length ? { attachments: message.attachments } : {}) });
     return { ok: true, providerId: sent.id };
   } catch (error) {
     console.error("message.send_failed", { messageId: message.messageId, ...errorFields(error) });
@@ -646,7 +648,7 @@ export async function prepareRetryTx(
     .for("update");
   if (!found) return null;
   if (found.status === "sent") throw new HiringInputError("invalid_input", ALREADY_SENT_MESSAGE);
-  if (found.redacted) throw new HiringInputError("invalid_input", REDACTED_RETRY_MESSAGE);
+  if (found.redacted || found.kind === "interview") throw new HiringInputError("invalid_input", REDACTED_RETRY_MESSAGE);
   if (found.kind === "decision") {
     const block = retryBlock(found.kind, found.createdAt, found.decidedAt, await isToldTx(tx, found.applicationId, now));
     if (block === "no_decision") throw new HiringInputError("invalid_input", NO_DECISION_RETRY_MESSAGE);
@@ -765,8 +767,9 @@ export async function listMessagesTx(tx: Tx, applicationId: string, now: Date = 
       failure: r.failure as MessageFailure | null,
       delivery: r.delivery as MessageDelivery | null,
       cancelReason: r.cancelReason as MessageCancelReason | null,
-      retryable: !r.redacted && !blocked && rule === "retry",
-      resendable: !r.redacted && !blocked && rule === "confirm",
+      // Epic 14: an `interview` message is never sent again from its row (its `.ics` is not stored); Change does that.
+      retryable: !r.redacted && r.kind !== "interview" && !blocked && rule === "retry",
+      resendable: !r.redacted && r.kind !== "interview" && !blocked && rule === "confirm",
       retryBlocked: blocked,
       unconfirmed: r.status === "sending" && now.getTime() - updatedAt.getTime() >= STALE_SENDING_MS,
     };
@@ -783,6 +786,10 @@ export type SystemMessageInput = {
   body: string;
   /** Text (a personal link) that is sent but never stored: replaced by "[personal link]" in the stored copy. */
   redact?: string[];
+  /** Epic 14: Reply-To for this send, in place of EMAIL_REPLY_TO (the scheduler's address on an interview booking). */
+  replyTo?: string | null;
+  /** Epic 14: files sent with the email and never stored (an interview's `invite.ics`). */
+  attachments?: EmailAttachment[];
 };
 
 export const PERSONAL_LINK = "[personal link]";
@@ -837,7 +844,7 @@ export async function queueSystemMessageTx(tx: Tx, actor: SystemSender, input: S
   if (!recipient?.email) return null;
 
   const redacted = storedSubject !== input.subject || storedBody !== input.body;
-  const replyTo = process.env.EMAIL_REPLY_TO?.trim() || null;
+  const replyTo = input.replyTo === undefined ? process.env.EMAIL_REPLY_TO?.trim() || null : input.replyTo;
   const now = new Date();
   const messageId = uuidv7();
   await tx.insert(schema.message).values({
@@ -878,6 +885,7 @@ export async function queueSystemMessageTx(tx: Tx, actor: SystemSender, input: S
     body: input.body,
     attempts: 1,
     idempotencyKey: messageId,
+    ...(input.attachments?.length ? { attachments: input.attachments } : {}),
   };
   const send = async (): Promise<"sent" | "failed"> => {
     const delivery = await deliverMessage(outgoing);

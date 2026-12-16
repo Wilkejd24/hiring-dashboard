@@ -29,6 +29,29 @@ describe("Resend transport", () => {
     }
   });
 
+  it("E14-REQ-17: passes attachments to Resend as bytes with their content type; none are sent when there are none", async () => {
+    resend.send.mockResolvedValue({ data: { id: "re_att" }, error: null });
+    await sendEmail({ ...message, attachments: [{ filename: "invite.ics", content: "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n", contentType: "text/calendar; method=REQUEST" }] });
+    const [payload] = resend.send.mock.calls[0];
+    expect(payload.attachments).toHaveLength(1);
+    expect(payload.attachments[0]).toMatchObject({ filename: "invite.ics", contentType: "text/calendar; method=REQUEST" });
+    expect(Buffer.from(payload.attachments[0].content).toString("utf8")).toBe("BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n");
+    resend.send.mockClear();
+    await sendEmail(message);
+    expect(resend.send.mock.calls[0][0]).not.toHaveProperty("attachments");
+  });
+
+  it("E14-REQ-17: the capture transport writes each attachment's filename, content type and content into the JSON line", async () => {
+    process.env.EMAIL_TRANSPORT = "capture";
+    const { rm, readFile } = await import("node:fs/promises");
+    const { captureFile } = await import("@/src/platform/email");
+    await rm(captureFile(), { force: true });
+    await sendEmail({ ...message, attachments: [{ filename: "invite.ics", content: "BEGIN:VCALENDAR", contentType: "text/calendar; method=REQUEST" }] });
+    const line = JSON.parse((await readFile(captureFile(), "utf8")).trim());
+    expect(line.attachments).toEqual([{ filename: "invite.ics", content: "BEGIN:VCALENDAR", contentType: "text/calendar; method=REQUEST" }]);
+    await rm(captureFile(), { force: true });
+  });
+
   it("sends replyTo in the payload and the idempotency key as the request option; returns Resend's id", async () => {
     resend.send.mockResolvedValue({ data: { id: "re_123" }, error: null });
     expect(await sendEmail(message)).toEqual({ id: "re_123" });

@@ -33,6 +33,7 @@ const AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const REVOKE_URL = "https://oauth2.googleapis.com/revoke";
 const FREEBUSY_URL = "https://www.googleapis.com/calendar/v3/freeBusy";
+const EVENTS_URL = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
 const TIMEOUT_MS = 8000;
 const CALLBACK_PATH = "/settings/calendar/callback";
 
@@ -215,12 +216,46 @@ export function emailFromIdToken(idToken: string | undefined): string | null {
 export type TokenGrant = { accessToken: string; refreshToken?: string; scope: string; idToken?: string };
 export type BusyBlock = { start: Date; end: Date };
 
+/** Story 14.2: what the app asks Google to create. `id` is the interview id without dashes, so a retried insert cannot make a second event. */
+export type EventInput = {
+  id: string;
+  summary: string;
+  description: string;
+  location?: string | null;
+  start: Date;
+  end: Date;
+  /** Everyone invited except the calendar owner (Google adds the owner as organizer). */
+  attendees: string[];
+  /** Ask Google for a Meet link (`conferenceData.createRequest`, type `hangoutsMeet`, `requestId` = `id`). */
+  meet: boolean;
+};
+
+export type MeetStatus = "pending" | "success" | "failure";
+
+/** What the app reads back from Google about an event. */
+export type GoogleEvent = {
+  id: string;
+  iCalUid: string;
+  sequence: number;
+  status: "confirmed" | "tentative" | "cancelled";
+  start: Date;
+  end: Date;
+  meetUrl: string | null;
+  /** `null` when the event has no Meet request. */
+  meetStatus: MeetStatus | null;
+};
+
+export type SendUpdates = "all" | "none";
+
 export interface GoogleTransport {
   authorizeUrl(params: { state: string; codeChallenge: string; redirectUri: string }): Promise<string>;
   exchangeCode(params: { code: string; codeVerifier: string; redirectUri: string }): Promise<TokenGrant>;
   refresh(refreshToken: string): Promise<{ accessToken: string; refreshToken?: string }>;
   freeBusy(accessToken: string, range: { timeMin: string; timeMax: string }): Promise<{ start: string; end: string }[]>;
   revoke(token: string): Promise<void>;
+  insertEvent(accessToken: string, event: EventInput): Promise<GoogleEvent>;
+  getEvent(accessToken: string, eventId: string): Promise<GoogleEvent>;
+  deleteEvent(accessToken: string, eventId: string, sendUpdates: SendUpdates): Promise<void>;
 }
 
 /** Turns an answer into a typed error, reading only the two fields that decide it. */
@@ -341,7 +376,76 @@ const realTransport: GoogleTransport = {
     const response = await send(REVOKE_URL, form({ token }));
     if (!response.ok) throw await failureOf(response);
   },
+
+  async insertEvent(accessToken, event) {
+    const url = new URL(EVENTS_URL);
+    url.searchParams.set("conferenceDataVersion", "1");
+    url.searchParams.set("sendUpdates", "all");
+    const body: Record<string, unknown> = {
+      id: event.id,
+      summary: event.summary,
+      description: event.description,
+      start: { dateTime: event.start.toISOString(), timeZone: "UTC" },
+      end: { dateTime: event.end.toISOString(), timeZone: "UTC" },
+      attendees: event.attendees.map((email) => ({ email })),
+      guestsCanModify: false,
+      ...(event.location ? { location: event.location } : {}),
+      ...(event.meet ? { conferenceData: { createRequest: { requestId: event.id, conferenceSolutionKey: { type: "hangoutsMeet" } } } } : {}),
+    };
+    const response = await send(url.toString(), {
+      method: "POST",
+      headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    // 409: this id already exists (a retried insert whose answer was lost). The event is ours: read it.
+    if (response.status === 409) return realTransport.getEvent(accessToken, event.id);
+    if (!response.ok) throw await failureOf(response);
+    return eventFrom(await readJson(response));
+  },
+
+  async getEvent(accessToken, eventId) {
+    const url = new URL(`${EVENTS_URL}/${encodeURIComponent(eventId)}`);
+    url.searchParams.set("conferenceDataVersion", "1");
+    const response = await send(url.toString(), { method: "GET", headers: { authorization: `Bearer ${accessToken}` } });
+    if (!response.ok) throw await failureOf(response);
+    return eventFrom(await readJson(response));
+  },
+
+  async deleteEvent(accessToken, eventId, sendUpdates) {
+    const url = new URL(`${EVENTS_URL}/${encodeURIComponent(eventId)}`);
+    url.searchParams.set("sendUpdates", sendUpdates);
+    const response = await send(url.toString(), { method: "DELETE", headers: { authorization: `Bearer ${accessToken}` } });
+    if (!response.ok) throw await failureOf(response);
+  },
 };
+
+/** Reads only the fields the app uses from an event resource; anything unexpected is `refused`. */
+function eventFrom(body: Record<string, unknown>): GoogleEvent {
+  const when = (value: unknown): Date | null => {
+    const text = (value as { dateTime?: unknown } | undefined)?.dateTime;
+    if (typeof text !== "string") return null;
+    const at = new Date(text);
+    return Number.isNaN(at.getTime()) ? null : at;
+  };
+  const start = when(body.start);
+  const end = when(body.end);
+  if (typeof body.id !== "string" || !start || !end) throw new GoogleCalendarError("refused");
+  const conference = body.conferenceData as { createRequest?: { status?: { statusCode?: unknown } }; entryPoints?: { entryPointType?: unknown; uri?: unknown }[] } | undefined;
+  const code = conference?.createRequest?.status?.statusCode;
+  const video = conference?.entryPoints?.find((e) => e.entryPointType === "video" && typeof e.uri === "string")?.uri;
+  const link = typeof video === "string" ? video : typeof body.hangoutLink === "string" ? body.hangoutLink : null;
+  const meetUrl = link && link.startsWith("https://meet.google.com/") ? link : null;
+  return {
+    id: body.id,
+    iCalUid: typeof body.iCalUID === "string" ? body.iCalUID : `${body.id}@google.com`,
+    sequence: typeof body.sequence === "number" ? body.sequence : 0,
+    status: body.status === "cancelled" ? "cancelled" : body.status === "tentative" ? "tentative" : "confirmed",
+    start,
+    end,
+    meetUrl,
+    meetStatus: meetUrl ? "success" : code === "pending" ? "pending" : code === "failure" ? "failure" : conference ? "pending" : null,
+  };
+}
 
 // ---------------------------------------------------------------------------
 // The fake (tests and end-to-end): state in a file, so the server and the test share it
@@ -374,7 +478,24 @@ export type FakeState = {
   revokeStatus: number;
   /** What free/busy returns. */
   busy: { start: string; end: string }[];
+  /** Story 14.2: how many reads of a new Meet event (the insert is the first) still answer `pending` before `success`. */
+  meetPendingReads: number;
+  /** Story 14.2: the Meet link never becomes ready (the event answers `pending` for good). */
+  meetNeverReady: boolean;
+  /** Story 14.2: the events the fake holds, by id (the interview id without dashes). */
+  events: Record<string, FakeEvent>;
   calls: FakeCall[];
+};
+
+export type FakeEvent = {
+  id: string;
+  iCalUid: string;
+  sequence: number;
+  status: "confirmed" | "cancelled";
+  start: string;
+  end: string;
+  meet: boolean;
+  meetUrl: string | null;
 };
 
 export function freshFakeState(): FakeState {
@@ -387,6 +508,9 @@ export function freshFakeState(): FakeState {
     freeBusyFailures: 0,
     revokeStatus: 200,
     busy: [],
+    meetPendingReads: 0,
+    meetNeverReady: false,
+    events: {},
     calls: [],
   };
 }
@@ -488,7 +612,79 @@ const fakeTransport: GoogleTransport = {
       state.revoked = true;
     });
   },
+
+  async insertEvent(_accessToken, event) {
+    const body = {
+      id: event.id,
+      summary: event.summary,
+      description: event.description,
+      location: event.location ?? null,
+      start: event.start.toISOString(),
+      end: event.end.toISOString(),
+      attendees: event.attendees.map((email) => ({ email })),
+      conferenceData: event.meet ? { createRequest: { requestId: event.id, conferenceSolutionKey: { type: "hangoutsMeet" } } } : null,
+    };
+    return withFake({ method: "POST", path: "/calendar/v3/calendars/primary/events", query: { conferenceDataVersion: "1", sendUpdates: "all" }, body }, (state) => {
+      if (state.revoked) throw new GoogleCalendarError("invalid_grant");
+      if (fakeShouldFail(event.attendees)) throw new GoogleCalendarError("unavailable");
+      const existing = state.events[event.id];
+      const record: FakeEvent = existing ?? {
+        id: event.id,
+        iCalUid: `${event.id}@google.com`,
+        sequence: 0,
+        status: "confirmed",
+        start: event.start.toISOString(),
+        end: event.end.toISOString(),
+        meet: event.meet,
+        meetUrl: event.meet ? `https://meet.google.com/${event.id.slice(0, 3)}-${event.id.slice(3, 7)}-${event.id.slice(7, 10)}` : null,
+      };
+      state.events[event.id] = record;
+      return fakeEventResult(state, record);
+    });
+  },
+
+  async getEvent(_accessToken, eventId) {
+    return withFake({ method: "GET", path: `/calendar/v3/calendars/primary/events/${eventId}`, query: { conferenceDataVersion: "1" }, body: null }, (state) => {
+      if (state.revoked) throw new GoogleCalendarError("invalid_grant");
+      const record = state.events[eventId];
+      if (!record) throw new GoogleCalendarError("not_found");
+      return fakeEventResult(state, record);
+    });
+  },
+
+  async deleteEvent(_accessToken, eventId, sendUpdates) {
+    return withFake({ method: "DELETE", path: `/calendar/v3/calendars/primary/events/${eventId}`, query: { sendUpdates }, body: null }, (state) => {
+      if (state.revoked) throw new GoogleCalendarError("invalid_grant");
+      if (!state.events[eventId]) throw new GoogleCalendarError("not_found");
+      delete state.events[eventId];
+    });
+  },
 };
+
+/** The answer for an event read: a Meet link is `pending` for the configured number of reads, then ready. */
+function fakeEventResult(state: FakeState, record: FakeEvent): GoogleEvent {
+  let meetStatus: MeetStatus | null = null;
+  let meetUrl: string | null = null;
+  if (record.meet) {
+    if (state.meetNeverReady || state.meetPendingReads > 0) {
+      if (!state.meetNeverReady) state.meetPendingReads -= 1;
+      meetStatus = "pending";
+    } else {
+      meetStatus = "success";
+      meetUrl = record.meetUrl;
+    }
+  }
+  return {
+    id: record.id,
+    iCalUid: record.iCalUid,
+    sequence: record.sequence,
+    status: record.status,
+    start: new Date(record.start),
+    end: new Date(record.end),
+    meetUrl,
+    meetStatus,
+  };
+}
 
 // ---------------------------------------------------------------------------
 // The client: retries and the connection
@@ -600,6 +796,55 @@ export async function accessToken(): Promise<string> {
     });
   }
   return answer.accessToken;
+}
+
+let meetPollMs = 2000;
+/** 5 reads, 2 seconds apart: the 10 seconds E14-REQ-14 allows for a Meet link. */
+const MEET_POLLS = 5;
+
+/** Tests shorten the 2-second wait between Meet reads. */
+export function setMeetPollMsForTests(ms: number | null): void {
+  meetPollMs = ms ?? 2000;
+}
+
+/**
+ * E14-REQ-14: creates the event on the connected primary calendar with
+ * `conferenceDataVersion=1` and `sendUpdates=all`, so Google invites everyone.
+ * The event id makes a retry safe. While a requested Meet link is `pending` the
+ * event is read again every 2 seconds, for up to 10 seconds; a link still not
+ * ready then is returned as `pending` (story 14.3's sync fills it in).
+ */
+export async function insertEvent(event: EventInput): Promise<GoogleEvent> {
+  const token = await accessToken();
+  let created = await withRetry(() => transport().insertEvent(token, event));
+  for (let polls = 0; created.meetStatus === "pending" && polls < MEET_POLLS; polls++) {
+    await new Promise((resolve) => setTimeout(resolve, meetPollMs));
+    try {
+      created = await withRetry(() => transport().getEvent(token, event.id));
+    } catch (caught) {
+      // The event exists; a failed read only means the link is not known yet.
+      if (caught instanceof GoogleCalendarError && caught.kind === "invalid_grant") throw caught;
+      break;
+    }
+  }
+  return created;
+}
+
+/** One event from the connected primary calendar. `not_found` when it is gone. */
+export async function getEvent(eventId: string): Promise<GoogleEvent> {
+  const token = await accessToken();
+  return withRetry(() => transport().getEvent(token, eventId));
+}
+
+/** Deletes an event. One already gone (`not_found`) counts as deleted. */
+export async function deleteEvent(eventId: string, sendUpdates: SendUpdates): Promise<void> {
+  const token = await accessToken();
+  try {
+    await withRetry(() => transport().deleteEvent(token, eventId, sendUpdates));
+  } catch (caught) {
+    if (caught instanceof GoogleCalendarError && caught.kind === "not_found") return;
+    throw caught;
+  }
 }
 
 /** The connected calendar's busy blocks between two moments (E14-REQ-02). Story 14.2 reads them to suggest times. */

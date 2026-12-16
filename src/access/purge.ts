@@ -21,6 +21,7 @@ import { PURGE_STARTS_ON } from "@/src/hiring/retention";
 import { getDb, type Tx } from "@/src/platform/db";
 import { getFileStore } from "@/src/platform/files";
 import { RETENTION_JOB_ACTOR, recordSystemEvent } from "./index";
+import { deleteGoogleEventsAfterCommit } from "./interviews";
 
 /**
  * The daily purge as the `system` actor (story 6.7, E06-REQ-11..15a, INV-6,
@@ -121,6 +122,8 @@ async function purgeOne(applicationId: string, now: Date, counts: PurgeRunCounts
       return;
     }
     counts.applicationsPurged += 1;
+    // Epic 14 (E14-REQ-19): a Google event that had not happened yet is deleted after the commit; a failure is logged only.
+    await deleteGoogleEventsAfterCommit(purged.googleEventIds);
     if (purged.personPurged) counts.peoplePurged += 1;
     counts.documentsPurged += purged.rows.document ?? 0;
     counts.shareLinksPurged += purged.rows.share_link ?? 0;

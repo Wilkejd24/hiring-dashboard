@@ -15,6 +15,7 @@ import { DECISION_EVENT, SendMessageDialog, STAGE_MOVE_EVENT, type DecisionAnnou
 import { MoreMenu, PanelDialog, type MoreItem } from "./more-menu";
 import { MoveMenu, ReopenButton, type Candidate } from "./move-menu";
 import { NoteDialog } from "./note-dialog";
+import { ScheduleInterviewDialog } from "./schedule-interview-dialog";
 import { onOpenProfileDialog } from "./profile-dialogs";
 import { useShowAllSections } from "./show-all-sections";
 
@@ -38,6 +39,8 @@ export type ProfileActionsProps = {
     delete: boolean;
     /** Story 8.1 (E08-REQ-07): change a Hired application's start date. */
     startDate: boolean;
+    /** Epic 14 (E14-REQ-10): Schedule interview, for an open, unarchived application. */
+    interview: boolean;
   };
   /** Story 8.1: a Hired application's start date (`YYYY-MM-DD`), or null (a hire from before start dates were asked for). */
   startDate: string | null;
@@ -79,6 +82,8 @@ export function ProfileActions(p: ProfileActionsProps) {
   // Story 8.1: the Hired dialog stays mounted while it saves and while the role's close-out is open, though the application is no longer movable.
   const [hire, setHire] = useState<{ reason: string } | null>(null);
   const [startDateOpen, setStartDateOpen] = useState(false);
+  const [interviewOpen, setInterviewOpen] = useState(false);
+  const interviewButton = useRef<HTMLButtonElement>(null);
   // E05-REQ-45: the outcome's template, or none (the message opens empty).
   const [prompt, setPrompt] = useState<{ template: TemplateOption | null } | null>(null);
   // Story 9.6 (E09-REQ-24): after a move to a stage with a suggested template, "Send {template name}?".
@@ -110,6 +115,7 @@ export function ProfileActions(p: ProfileActionsProps) {
         const now = latest.current;
         if (which === "hire" && now.can.move) setHire({ reason: reason ?? "" });
         else if (which === "start-date" && now.can.startDate) setStartDateOpen(true);
+        else if (which === "schedule-interview" && now.can.interview) setInterviewOpen(true);
         else if (which === "note" && now.can.note) setNote(true);
         else if (which === "edit" && now.can.edit) setEdit(true);
         else if (which === "message" && now.can.message && now.email) {
@@ -149,6 +155,8 @@ export function ProfileActions(p: ProfileActionsProps) {
   const [showAll, setShowAll] = useShowAllSections();
   const hasEmail = Boolean(p.email);
   const items: MoreItem[] = [];
+  // E14-REQ-10: on a laptop the header button opens it; the menu carries it on a phone (it is listed on both).
+  if (p.can.interview) items.push({ kind: "action", id: "schedule-interview", label: "Schedule interview", onSelect: () => setInterviewOpen(true), testId: "more-schedule-interview" });
   if (p.can.edit) items.push({ kind: "action", id: "edit", label: "Edit details", onSelect: () => setEdit(true), testId: "more-edit" });
   if (p.can.startDate) {
     items.push({ kind: "action", id: "start-date", label: p.startDate ? "Change start date…" : "Set start date…", onSelect: () => setStartDateOpen(true), testId: "more-start-date" });
@@ -205,6 +213,11 @@ export function ProfileActions(p: ProfileActionsProps) {
             Note
           </button>
         ) : null}
+        {p.can.interview ? (
+          <button ref={interviewButton} type="button" className={`${secondaryButton} max-[759px]:hidden`} onClick={() => setInterviewOpen(true)} data-testid="action-schedule-interview">
+            Schedule interview
+          </button>
+        ) : null}
       </div>
       <MoreMenu
         buttonRef={moreButton}
@@ -238,6 +251,19 @@ export function ProfileActions(p: ProfileActionsProps) {
           }}
           applicationId={p.applicationId}
           current={p.startDate ?? ""}
+        />
+      ) : null}
+      {p.can.interview ? (
+        <ScheduleInterviewDialog
+          open={interviewOpen}
+          onClose={() => {
+            setInterviewOpen(false);
+            (interviewButton.current ?? moreButton.current)?.focus();
+          }}
+          applicationId={p.applicationId}
+          stageName={p.candidate.stageText}
+          candidateName={p.name}
+          hasEmail={hasEmail}
         />
       ) : null}
       {p.can.note ? <NoteDialog open={note} onClose={() => { setNote(false); noteButton.current?.focus(); }} applicationId={p.applicationId} /> : null}
