@@ -1,4 +1,5 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { errorFields } from "@/src/core/log";
 import type { R2BucketLike } from "./files";
 
 /**
@@ -41,7 +42,7 @@ export async function signalHeldMessage(sendAfter: Date, bucket: R2BucketLike | 
   try {
     await bucket.put(RELEASE_SIGNAL_KEY, new TextEncoder().encode(sendAfter.toISOString()), { httpMetadata: { contentType: "text/plain" } });
   } catch (error) {
-    console.error("release_signal.write_failed", { error: error instanceof Error ? error.name : "unknown" });
+    console.error("release_signal.write_failed", errorFields(error));
   }
 }
 
