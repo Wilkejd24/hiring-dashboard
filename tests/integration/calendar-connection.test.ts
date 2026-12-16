@@ -86,6 +86,44 @@ async function connectThrough(sessionCookie: string, query: Record<string, strin
 
 const location = (response: Response) => response.headers.get("location") ?? "";
 
+describe("a refused code exchange says why, safely (diagnostics)", () => {
+  const cases = [
+    ["invalid_client", 401, "invalid_client"],
+    ["redirect_uri_mismatch", 400, "redirect_mismatch"],
+    ["invalid_grant", 400, "expired"],
+    ["invalid_request", 400, "failed"],
+    ["something_new_google_added", 400, "failed"],
+  ] as const;
+
+  it.each(cases)("Google's %s (HTTP %i) logs the enum and status only and shows notice=%s", async (googleError, status, notice) => {
+    delete process.env.GOOGLE_CALENDAR_TRANSPORT;
+    const { cookies } = await people();
+    const secretText = "DESCRIPTION-WITH-SECRET sam@example.org";
+    const started = await post(cookies.hm);
+    const target = new URL(location(started));
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: googleError, error_description: secretText }), { status, headers: { "content-type": "application/json" } }),
+    );
+    const response = await comeBack(cookies.hm, oauthCookieValue(started), { code: "the-code", state: target.searchParams.get("state")! });
+    expect(location(response)).toBe(`/settings/calendar?notice=${notice}`);
+    const expectedOauth = googleError === "something_new_google_added" ? "other" : googleError;
+    expect(warn).toHaveBeenCalledWith("calendar.connect_exchange_failed", { kind: googleError === "invalid_grant" ? "invalid_grant" : "refused", status, oauth: expectedOauth });
+    expect(JSON.stringify([warn.mock.calls, error.mock.calls, await auditEvents()])).not.toContain("DESCRIPTION-WITH-SECRET");
+    expect(await rows()).toEqual([]);
+  });
+
+  it("a 5xx or a dropped connection logs only the kind, with no status or oauth field", async () => {
+    delete process.env.GOOGLE_CALENDAR_TRANSPORT;
+    const { cookies } = await people();
+    const started = await post(cookies.hm);
+    const target = new URL(location(started));
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("{}", { status: 503 }));
+    const response = await comeBack(cookies.hm, oauthCookieValue(started), { code: "c", state: target.searchParams.get("state")! });
+    expect(location(response)).toBe("/settings/calendar?notice=failed");
+    expect(warn).toHaveBeenCalledWith("calendar.connect_exchange_failed", { kind: "unavailable" });
+  });
+});
+
 describe("starting the flow (E14-REQ-02)", () => {
   it("answers 303 to Google with all ten parameters and an HttpOnly signed cookie whose verifier makes the challenge", async () => {
     delete process.env.GOOGLE_CALENDAR_TRANSPORT;

@@ -44,10 +44,28 @@ export type GoogleErrorKind = "invalid_grant" | "not_found" | "unavailable" | "r
 
 /** What a Google call can fail with. The message is the kind; it never carries a token, code or response text. */
 export class GoogleCalendarError extends Error {
-  constructor(readonly kind: GoogleErrorKind) {
+  constructor(
+    readonly kind: GoogleErrorKind,
+    /** Diagnostics from a 4xx answer: the HTTP status and Google's `error` as a safe enum. Never `error_description`. */
+    readonly detail?: { status: number; oauth: GoogleOAuthError },
+  ) {
     super(`Google Calendar call failed: ${kind}`);
     this.name = "GoogleCalendarError";
   }
+}
+
+/** Google's OAuth `error` values we log; anything else is "other" (E14 diagnostics). The text itself is never kept. */
+export const GOOGLE_OAUTH_ERRORS = ["invalid_client", "invalid_grant", "redirect_uri_mismatch", "unauthorized_client", "invalid_request", "unsupported_grant_type", "access_denied", "other"] as const;
+export type GoogleOAuthError = (typeof GOOGLE_OAUTH_ERRORS)[number];
+
+function oauthErrorOf(value: unknown): GoogleOAuthError {
+  return typeof value === "string" && (GOOGLE_OAUTH_ERRORS as readonly string[]).includes(value) ? (value as GoogleOAuthError) : "other";
+}
+
+/** Log fields for a failed Google call: `{ kind }`, plus `{ status, oauth }` when Google answered with a 4xx. */
+export function googleErrorFields(caught: unknown): { kind: GoogleErrorKind | "unknown"; status?: number; oauth?: GoogleOAuthError } {
+  const kind = googleErrorKind(caught);
+  return caught instanceof GoogleCalendarError && caught.detail ? { kind, status: caught.detail.status, oauth: caught.detail.oauth } : { kind };
 }
 
 /** The kind of a failure, for a log line (`{ kind }`); anything unexpected is "unknown". */
@@ -273,11 +291,12 @@ async function failureOf(response: Response): Promise<GoogleCalendarError> {
     // An answer that is not JSON still has its status.
   }
   const status = response.status;
-  if ((status === 400 || status === 401) && oauthError === "invalid_grant") return new GoogleCalendarError("invalid_grant");
+  if ((status === 400 || status === 401) && oauthError === "invalid_grant") return new GoogleCalendarError("invalid_grant", { status, oauth: "invalid_grant" });
   if (status === 404) return new GoogleCalendarError("not_found");
   if (status === 429 || status >= 500) return new GoogleCalendarError("unavailable");
   if (status === 403 && (reason === "rateLimitExceeded" || reason === "userRateLimitExceeded")) return new GoogleCalendarError("unavailable");
-  return new GoogleCalendarError("refused");
+  const detail = status >= 400 && status < 500 ? { status, oauth: oauthErrorOf(oauthError) } : undefined;
+  return new GoogleCalendarError(status >= 400 && status < 500 && oauthError === "invalid_grant" ? "invalid_grant" : "refused", detail);
 }
 
 async function send(url: string, init: RequestInit): Promise<Response> {

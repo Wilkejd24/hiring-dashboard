@@ -19,6 +19,8 @@ import {
   emailFromIdToken,
   exchangeAuthorizationCode,
   freeBusy,
+  googleErrorFields,
+  type GoogleOAuthError,
   hasRequiredScopes,
   oauthCookieFrom,
   oauthCookieHeader,
@@ -301,6 +303,37 @@ describe("the real transport (fetch mocked; Google is never called)", () => {
     const failure = await exchangeAuthorizationCode({ code: "c", codeVerifier: "v", redirectUri: "r" }).catch((e: unknown) => e);
     expect(failure).toMatchObject({ kind: "invalid_grant" });
     expect(JSON.stringify(failure) + String((failure as Error).message)).not.toContain("SECRET-DETAIL");
+  });
+
+  it("keeps Google's 4xx `error` as a safe enum plus the status, on the exchange and the refresh, and nothing else", async () => {
+    await connectRow("1//refresh");
+    const fetchMock = vi.spyOn(globalThis, "fetch");
+    const cases: [string, GoogleOAuthError][] = [
+      ["invalid_client", "invalid_client"],
+      ["redirect_uri_mismatch", "redirect_uri_mismatch"],
+      ["unauthorized_client", "unauthorized_client"],
+      ["invalid_request", "invalid_request"],
+      ["unsupported_grant_type", "unsupported_grant_type"],
+      ["access_denied", "access_denied"],
+      ["sam@example.org", "other"],
+    ];
+    for (const [sent, expected] of cases) {
+      fetchMock.mockReset().mockResolvedValue(json({ error: sent, error_description: "SECRET-DETAIL" }, 401));
+      const failure = await exchangeAuthorizationCode({ code: "c", codeVerifier: "v", redirectUri: "r" }).catch((e: unknown) => e);
+      expect(failure).toMatchObject({ kind: "refused", detail: { status: 401, oauth: expected } });
+      expect(googleErrorFields(failure)).toEqual({ kind: "refused", status: 401, oauth: expected });
+      expect(JSON.stringify(failure) + String((failure as Error).message)).not.toMatch(/SECRET-DETAIL|sam@example/);
+    }
+    // The refresh shares the parser.
+    fetchMock.mockReset().mockResolvedValue(json({ error: "invalid_client" }, 401));
+    expect(googleErrorFields(await accessToken().catch((e: unknown) => e))).toEqual({ kind: "refused", status: 401, oauth: "invalid_client" });
+    // invalid_grant keeps its kind; a non-JSON 4xx is "other"; 5xx and other errors carry no detail.
+    fetchMock.mockReset().mockResolvedValue(json({ error: "invalid_grant" }, 400));
+    expect(googleErrorFields(await exchangeAuthorizationCode({ code: "c", codeVerifier: "v", redirectUri: "r" }).catch((e: unknown) => e))).toEqual({ kind: "invalid_grant", status: 400, oauth: "invalid_grant" });
+    fetchMock.mockReset().mockResolvedValue(new Response("<html>nope</html>", { status: 400 }));
+    expect(googleErrorFields(await exchangeAuthorizationCode({ code: "c", codeVerifier: "v", redirectUri: "r" }).catch((e: unknown) => e))).toEqual({ kind: "refused", status: 400, oauth: "other" });
+    expect(googleErrorFields(new GoogleCalendarError("unavailable"))).toEqual({ kind: "unavailable" });
+    expect(googleErrorFields(new Error("x"))).toEqual({ kind: "unknown" });
   });
 
   it("maps 429, 5xx, a rate-limit 403, a timeout and a network error to unavailable (retried twice), other 403 to refused, 404 to not_found", async () => {
