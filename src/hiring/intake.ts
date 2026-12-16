@@ -5,6 +5,7 @@ import type { Tx } from "@/src/platform/db";
 import { addCandidateTx, type AddedCandidate } from "./candidates";
 import { attachDocumentTx, type StoredFile } from "./documents";
 import type { IntakeFormInput } from "./intake-form";
+import { person as personTable } from "@/src/core/schema";
 import { employmentTypeLabel, isListed, PAY_UNITS, type EmploymentType, type PayUnit, type RoleStatus } from "./model";
 import { currentVersionTx, roleIdSchema } from "./roles";
 import { formQuestionsOf, type FormQuestion } from "./setup-definition";
@@ -319,6 +320,22 @@ export async function submitApplicationTx(
     { origin: "applied", actorUserId: null, allowSamePerson: true },
   );
   if (!added) return null;
+  // Story 15.1: first and last name on a person this form created (an existing person is never changed).
+  if (!added.samePerson) {
+    await tx.update(personTable).set({ firstName: input.firstName, lastName: input.lastName }).where(eq(personTable.id, added.personId));
+  }
+  // Story 15.1: the mailing address as given on this application (applicant data, purged with it).
+  await tx
+    .update(schema.application)
+    .set({
+      contactPhone: input.phone,
+      addressLine1: input.addressLine1,
+      addressLine2: input.addressLine2,
+      addressCity: input.addressCity,
+      addressState: input.addressState,
+      addressPostalCode: input.addressPostalCode,
+    })
+    .where(eq(schema.application.id, added.applicationId));
   const documentIds: string[] = [];
   for (const file of files) {
     const attached = await attachDocumentTx(tx, { ...file, applicationId: added.applicationId, actorUserId: null });

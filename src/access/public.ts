@@ -25,6 +25,7 @@ import {
   type StoredIntakeFile,
   type SubmittedApplication,
 } from "@/src/hiring/intake";
+import { fullName, type IntakeFormInput } from "@/src/hiring/intake-form";
 import { getDb, type Db, type Tx } from "@/src/platform/db";
 import { TURNSTILE_ACTION, turnstileSiteKey, verifyHuman } from "@/src/platform/captcha";
 import { answerField, checkAnswers } from "@/src/hiring/steps";
@@ -182,16 +183,22 @@ function formChanged(fields: Record<string, string>, request: IntakeRequest): bo
   return Object.keys(fields).some((k) => k.startsWith("q_") && !Object.hasOwn(posted, k));
 }
 
-/** Name, email and phone, the role's form questions, the assessments, then each file (E04-REQ-05, 06, 24, 25, 34). All field messages at once. */
+/** Name, email, phone and mailing address, the role's form questions, the assessments, then each file (E04-REQ-05, 06, 24, 25, 34). All field messages at once. */
 async function validate(
   request: IntakeRequest,
   job: PublicRoleDetail,
-): Promise<{ input: z.infer<typeof intakeFormSchema>; files: CheckedFile[]; assessments: CheckedAssessment[] } | { fields: Record<string, string> }> {
+): Promise<{ input: IntakeFormInput; files: CheckedFile[]; assessments: CheckedAssessment[] } | { fields: Record<string, string> }> {
   const fields: Record<string, string> = {};
   const parsed = intakeFormSchema.safeParse({
-    name: request.fields[INTAKE_FIELDS.name] ?? "",
+    firstName: request.fields[INTAKE_FIELDS.firstName] ?? "",
+    lastName: request.fields[INTAKE_FIELDS.lastName] ?? "",
     email: request.fields[INTAKE_FIELDS.email] ?? "",
     phone: request.fields[INTAKE_FIELDS.phone],
+    addressLine1: request.fields[INTAKE_FIELDS.addressLine1],
+    addressLine2: request.fields[INTAKE_FIELDS.addressLine2],
+    addressCity: request.fields[INTAKE_FIELDS.addressCity],
+    addressState: request.fields[INTAKE_FIELDS.addressState],
+    addressPostalCode: request.fields[INTAKE_FIELDS.addressPostalCode],
     source: request.fields[INTAKE_FIELDS.source],
   });
   if (!parsed.success) {
@@ -226,7 +233,7 @@ async function validate(
   const assessments = checkAssessments(request.assessments ?? {}, withFile);
   if (!assessments.ok) Object.assign(fields, assessments.fields);
   if (!parsed.success || !assessments.ok || Object.keys(fields).length > 0) return { fields };
-  return { input: parsed.data, files, assessments: assessments.results };
+  return { input: { ...parsed.data, name: fullName(parsed.data.firstName, parsed.data.lastName) }, files, assessments: assessments.results };
 }
 
 /**
