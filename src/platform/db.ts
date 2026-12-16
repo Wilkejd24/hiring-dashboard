@@ -27,8 +27,15 @@ function hyperdriveContext(): { hyperdrive: Hyperdrive; ctx: object } | null {
   }
 }
 
-// One client per Worker request: Workers cannot share sockets across requests.
+// One pool per Worker request: Workers cannot share sockets across requests.
 // Hyperdrive pools the real connections and encrypts the hop to Neon.
+//
+// The pool keeps its clients for the rest of the request and never ends them (no `maxUses`, no idle timeout): the
+// Workers runtime closes the sockets when the request ends, as Cloudflare's Hyperdrive guidance says. Ending a client
+// after each use (the old `maxUses: 1`) closed its socket under pg-cloudflare's pending read; that read then failed
+// after pg had removed its listeners, and every closed connection logged `unhandledRejection: TypeError` ("This socket
+// has been closed", ~1,400 a day). Reuse also saves a connection setup per query or transaction after the first.
+export const REQUEST_POOL: PoolConfig = { max: 10, idleTimeoutMillis: 0 };
 const perRequest = new WeakMap<object, Db>();
 
 const globalForDb = globalThis as typeof globalThis & {
@@ -41,7 +48,7 @@ export function getDb(): Db {
   if (cf) {
     let db = perRequest.get(cf.ctx);
     if (!db) {
-      db = createDb({ connectionString: cf.hyperdrive.connectionString, maxUses: 1 }).db;
+      db = createDb({ ...REQUEST_POOL, connectionString: cf.hyperdrive.connectionString }).db;
       perRequest.set(cf.ctx, db);
     }
     return db;
