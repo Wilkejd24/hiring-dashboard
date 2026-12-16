@@ -372,7 +372,7 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
     } else if (r.kind === "assessment_recorded") {
       // Story 4.4: `to_value` is the result's label ("DISC", "Other (MBTI)"), never the result itself.
       to = r.toValue;
-    } else if (r.kind === "message_sent" || r.kind === "message_failed") {
+    } else if (r.kind === "message_sent" || r.kind === "message_failed" || r.kind === "message_cancelled") {
       to = r.toValue ? (MESSAGE_KIND_LABELS[r.toValue] ?? null) : null;
     } else if (r.kind === "safeguard_check_updated") {
       // E06-REQ-25: from = the item, to = its new state (keys stored, labels shown).

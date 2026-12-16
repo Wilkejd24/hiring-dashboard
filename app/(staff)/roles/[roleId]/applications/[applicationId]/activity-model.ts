@@ -29,6 +29,8 @@ function shownAsOwnRow(h: HistoryItem, own: { notes: NoteItem[]; messages: Messa
       return own.messages.some((m) => m.status === "sent");
     case "message_failed":
       return own.messages.some((m) => m.status !== "sent");
+    case "message_cancelled":
+      return own.messages.some((m) => m.status === "cancelled");
     case "contact_logged":
       return own.contacts.length > 0;
     default:
