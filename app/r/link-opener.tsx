@@ -78,7 +78,7 @@ export function LinkOpener() {
   if (state === "dead") return <DeadLink />;
   if (state === "reopen") {
     return (
-      <section className="rounded-lg border border-alabaster bg-white p-5" data-testid="no-session">
+      <section className="rounded-(--radius-lg) border border-border bg-surface p-5" data-testid="no-session">
         <h2 className={reviewTitle}>Link not working</h2>
         <p className="mt-3">{NO_SESSION_TEXT}</p>
       </section>
@@ -86,7 +86,7 @@ export function LinkOpener() {
   }
   if (state === "throttled") {
     return (
-      <section className="rounded-lg border border-alabaster bg-white p-5" data-testid="throttled">
+      <section className="rounded-(--radius-lg) border border-border bg-surface p-5" data-testid="throttled">
         <h2 className={reviewTitle}>Link not working</h2>
         <p className="mt-3">{THROTTLED_TEXT}</p>
       </section>
@@ -94,7 +94,7 @@ export function LinkOpener() {
   }
   if (state === "failed") {
     return (
-      <section className="rounded-lg border border-alabaster bg-white p-5" data-testid="open-failed">
+      <section className="rounded-(--radius-lg) border border-border bg-surface p-5" data-testid="open-failed">
         <h2 className={reviewTitle}>Couldn&apos;t open the link</h2>
         <p className="mt-3">Check your connection and try again.</p>
         <button type="button" className={`${reviewPrimaryButton} mt-4`} onClick={() => void open()}>

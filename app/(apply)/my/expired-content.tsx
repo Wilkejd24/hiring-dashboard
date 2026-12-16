@@ -17,10 +17,10 @@ export function ExpiredContent({ reason }: { reason: "none" | "refused" }) {
     <section className="flex flex-col gap-4" data-testid={reason === "none" ? "no-link" : "link-expired"}>
       <ClearDrafts />
       <h1 className="text-3xl">Your application</h1>
-      <p className="rounded-lg border border-alabaster bg-white p-5" data-testid="link-state-text">
+      <p className="rounded-(--radius-lg) border border-border bg-surface p-5" data-testid="link-state-text">
         {reason === "none" ? NO_LINK_TEXT : EXPIRED_LINK_TEXT}
       </p>
-      <section className="rounded-lg border border-alabaster bg-white p-5" aria-labelledby="link-again-title">
+      <section className="rounded-(--radius-lg) border border-border bg-surface p-5" aria-labelledby="link-again-title">
         <h2 id="link-again-title" className="text-xl">
           Get a new link
         </h2>

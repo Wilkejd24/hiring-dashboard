@@ -43,7 +43,7 @@ export function LinkAgainForm() {
 
   if (done) {
     return (
-      <div ref={status} tabIndex={-1} role="status" className="mt-3 rounded-md border border-l-4 border-sage bg-white p-4" data-testid="link-again-done">
+      <div ref={status} tabIndex={-1} role="status" className="mt-3 rounded-(--radius) border border-l-4 border-success-text bg-surface p-4" data-testid="link-again-done">
         <p className="font-bold">{done}</p>
       </div>
     );
@@ -67,20 +67,20 @@ export function LinkAgainForm() {
           inputMode="email"
           required
           maxLength={254}
-          className="block min-h-11 w-full rounded-md border border-[#cfc4ad] bg-white px-3 py-2 text-base text-charcoal"
+          className="block min-h-11 w-full rounded-(--radius) border border-border bg-surface px-3 py-2 text-base text-text placeholder:text-text-muted hover:border-border-strong focus:border-brand aria-[invalid=true]:border-danger-solid"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "link-again-error" : undefined}
         />
       </div>
       {error ? (
-        <div id="link-again-error" role="alert" className="rounded-md border border-l-4 border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_12%,white)] px-3 py-2.5 text-sm" data-testid="link-again-error">
+        <div id="link-again-error" role="alert" className="rounded-(--radius) border border-l-4 border-danger-solid bg-danger-bg px-3 py-2.5 text-sm" data-testid="link-again-error">
           {error}
         </div>
       ) : null}
       <button
         type="submit"
         disabled={pending}
-        className="min-h-11 w-full rounded-md border border-terracotta bg-terracotta px-4 text-base font-bold text-white enabled:hover:bg-terracotta-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+        className="min-h-11 w-full rounded-(--radius) border border-accent bg-accent px-4 text-base font-semibold text-white enabled:hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
       >
         {pending ? "Sending…" : "Email me my link again"}
       </button>

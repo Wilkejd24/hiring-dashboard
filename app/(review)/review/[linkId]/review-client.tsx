@@ -31,7 +31,7 @@ export function ForgetLink({ linkId }: { linkId: string }) {
 export function NameStep({ linkId }: { linkId: string }) {
   const [state, action, pending] = useActionState<NameState, FormData>(nameAction.bind(null, linkId), null);
   return (
-    <section className="rounded-lg border border-alabaster bg-white p-5" data-testid="name-step">
+    <section className="rounded-(--radius-lg) border border-border bg-surface p-5" data-testid="name-step">
       <h2 className={reviewTitle}>Before you read</h2>
       <p className="mt-3">
         Type your name. The hiring manager sees who opened this link and when. Please don&apos;t forward the link.
@@ -49,10 +49,10 @@ export function NameStep({ linkId }: { linkId: string }) {
             required
             aria-invalid={state ? true : undefined}
             aria-describedby={state ? "viewer-name-error" : undefined}
-            className="min-h-11 w-full rounded-md border border-[#cfc4ad] bg-white px-3 py-2 text-base text-charcoal"
+            className="min-h-11 w-full rounded-(--radius) border border-border bg-surface px-3 py-2 text-base text-text placeholder:text-text-muted hover:border-border-strong focus:border-brand aria-[invalid=true]:border-danger-solid"
           />
           {state ? (
-            <p id="viewer-name-error" role="alert" className="mt-1 border-l-4 border-clay pl-2 text-sm font-semibold">
+            <p id="viewer-name-error" role="alert" className="mt-1 border-l-4 border-danger-solid pl-2 text-sm font-semibold">
               {state.message}
             </p>
           ) : null}
@@ -95,14 +95,14 @@ export function ReviewDocuments({ linkId, documents }: { linkId: string; documen
     }
   }
 
-  if (documents.length === 0) return <p className="mt-2 text-[15px] text-[#6d6a66]">No documents.</p>;
+  if (documents.length === 0) return <p className="mt-2 text-[15px] text-text-muted">No documents.</p>;
   return (
     <>
       <ul className="mt-2" data-testid="review-documents">
         {documents.map((d) => (
-          <li key={d.id} className="flex flex-col gap-2 border-b border-alabaster py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between" data-testid="review-document">
+          <li key={d.id} className="flex flex-col gap-2 border-b border-border py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between" data-testid="review-document">
             <span className="min-w-0 break-words">
-              <b className="font-semibold">{d.fileName}</b> <span className="text-sm text-[#6d6a66] tabular-nums">{formatFileSize(d.sizeBytes)}</span>
+              <b className="break-all font-semibold">{d.fileName}</b> <span className="text-sm text-text-muted tabular-nums">{formatFileSize(d.sizeBytes)}</span>
             </span>
             <span className="flex gap-2">
               <button type="button" className={reviewSecondaryButton} disabled={busy !== null} onClick={() => void go(d.id, "inline")}>
@@ -116,7 +116,7 @@ export function ReviewDocuments({ linkId, documents }: { linkId: string; documen
         ))}
       </ul>
       {error ? (
-        <p role="alert" className="mt-2 border-l-4 border-clay pl-2 text-sm font-semibold">
+        <p role="alert" className="mt-2 border-l-4 border-danger-solid pl-2 text-sm font-semibold">
           {error}
         </p>
       ) : null}

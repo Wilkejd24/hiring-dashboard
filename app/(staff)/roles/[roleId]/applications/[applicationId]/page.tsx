@@ -13,6 +13,9 @@ import { dayCount, formatChurchDate, formatDay, formatMonthYear, timeAgo } from 
 import { Refused } from "../../../../refused";
 import { NO_CONTACT_CHIP, OriginBadge, OutcomeBadge, StageName } from "../../../badges";
 import { Avatar } from "@/app/ui/avatar";
+import { Card } from "@/app/ui/card";
+import { ratingLabel, voteBodies, voteBodyLabel, voteOutcomeLabel } from "@/src/hiring/model";
+import { safeguardStateLabel } from "@/src/hiring/safeguard-checklist";
 import { Calendar, Mail, Phone } from "@/app/ui/icons";
 import { SavedMessage } from "../../../ui";
 import { NotAvailable } from "../../role-header";
@@ -243,8 +246,10 @@ export default async function CandidateProfilePage({
     />
   );
 
+  // The phone action bar shows only when one of its buttons does (mirrors ProfileActions); the page pads for it only then.
+  const actionBarShown = (moves && !app.outcome) || canReopen || (sends && Boolean(app.person.email)) || (can(staff.appRole, "note.write_own") && !app.archived);
   return (
-    <section className="flex flex-col gap-4 pb-[calc(7rem+var(--tabbar-h))] min-[760px]:pb-0">
+    <section className={`flex flex-col gap-4 min-[760px]:pb-0 ${actionBarShown ? "pb-[calc(6rem+var(--tabbar-h))]" : "pb-4"}`}>
       <p className="eyebrow">
         <Link href="/roles" className="underline underline-offset-4">
           Roles
@@ -428,12 +433,12 @@ export default async function CandidateProfilePage({
                         </Link>
                         <span className="flex items-center gap-2">
                           {o.outcome ? <OutcomeBadge outcome={o.outcome} /> : <span className="text-sm">{stageLabelText(o.stage)}</span>}
-                          <span className="text-sm text-[#6d6a66]">{formatMonthYear(o.createdAt)}</span>
+                          <span className="text-sm text-text-muted">{formatMonthYear(o.createdAt)}</span>
                         </span>
                       </li>
                     ))}
                   </ul>
-                  <p className="mt-2 text-sm text-[#6d6a66]">Details and contact info are shared. Notes, documents and history belong to each application.</p>
+                  <p className="mt-2 text-sm text-text-muted">Details and contact info are shared. Notes, documents and history belong to each application.</p>
                 </div>
               ) : null
             }
@@ -480,7 +485,7 @@ export default async function CandidateProfilePage({
       <div id="profile-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="flex flex-col gap-4">
         {tab === "overview" ? (
           <div className="flex flex-col gap-4 min-[1100px]:grid min-[1100px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] min-[1100px]:items-start min-[1100px]:gap-5">
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-4 min-[1100px]:col-start-1 min-[1100px]:row-span-2 min-[1100px]:row-start-1 min-[1280px]:row-span-1">
               <OverviewDocument documents={documents} applicantName={app.person.name} />
               <AnswersCard formAnswers={app.formAnswers} steps={app.steps} testId="overview-answers" />
               <NotesCard
@@ -491,30 +496,65 @@ export default async function CandidateProfilePage({
                 allHref={tabHref("activity")}
               />
             </div>
-            <div className="flex flex-col gap-4">
-              <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="side-panel">
-                <h4>At a glance</h4>
-                <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-base">
-                  <dt className="text-sm text-[#6d6a66]">Email</dt>
-                  <dd className="break-all" data-testid="side-email">{app.person.email ?? <span className="text-[#6d6a66]">None</span>}</dd>
-                  <dt className="text-sm text-[#6d6a66]">Phone</dt>
-                  <dd>{app.person.phone ?? <span className="text-[#6d6a66]">None</span>}</dd>
-                  <dt className="text-sm text-[#6d6a66]">{app.origin === "applied" ? "Applied" : "Added"}</dt>
+            {/* Properties (E10-REQ-0703): its own column, so nothing scrolls under the sticky panel. */}
+            <div className="flex flex-col gap-4 min-[1100px]:col-start-2 min-[1100px]:row-start-1 min-[1280px]:row-span-2 min-[1280px]:self-stretch">
+              <Card
+                data-testid="side-panel"
+                className="min-[1280px]:sticky min-[1280px]:top-20 min-[1280px]:z-10"
+                title={
+                  <>
+                    <span className="min-[1280px]:hidden">At a glance</span>
+                    <span className="hidden min-[1280px]:inline">Properties</span>
+                  </>
+                }
+              >
+                <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2 text-sm">
+                  {/* Properties (E10-REQ-0703): these rows show from 1280px wide. */}
+                  <dt className="hidden text-text-muted min-[1280px]:block">Stage</dt>
+                  <dd className="hidden min-[1280px]:block">{stageText}</dd>
+                  <dt className="hidden text-text-muted min-[1280px]:block">Rating</dt>
+                  <dd className="hidden min-[1280px]:block">{app.rating ? ratingLabel(app.rating) : <span className="text-text-muted">No rating</span>}</dd>
+                  <dt className="text-text-muted">Email</dt>
+                  <dd className="break-all" data-testid="side-email">{app.person.email ?? <span className="text-text-muted">None</span>}</dd>
+                  <dt className="text-text-muted">Phone</dt>
+                  <dd>{app.person.phone ?? <span className="text-text-muted">None</span>}</dd>
+                  <dt className="text-text-muted">{app.origin === "applied" ? "Applied" : "Added"}</dt>
                   <dd data-testid="side-applied">
-                    {formatDay(app.createdAt)} <span className="text-sm text-[#6d6a66]">· {dayCount(Math.max(0, Math.floor((now.getTime() - app.createdAt.getTime()) / 86_400_000)))} ago</span>
+                    {formatDay(app.createdAt)} <span className="text-text-muted">· {dayCount(Math.max(0, Math.floor((now.getTime() - app.createdAt.getTime()) / 86_400_000)))} ago</span>
                   </dd>
-                  <dt className="text-sm text-[#6d6a66]">Source</dt>
-                  <dd>{app.source ?? <span className="text-[#6d6a66]">None</span>}</dd>
+                  <dt className="text-text-muted">Source</dt>
+                  <dd>{app.source ?? <span className="text-text-muted">None</span>}</dd>
+                  {app.checklist ? (
+                    <>
+                      <dt className="hidden text-text-muted min-[1280px]:block">Background check</dt>
+                      <dd className="hidden min-[1280px]:block">
+                        {safeguardStateLabel("background_check", app.checklist.items.find((c) => c.item === "background_check")?.state ?? "not_started") ?? "Not started"}
+                      </dd>
+                    </>
+                  ) : null}
+                  {app.votes.committee || app.votes.consistory ? (
+                    <>
+                      <dt className="hidden text-text-muted min-[1280px]:block">Votes</dt>
+                      <dd className="hidden min-[1280px]:block">
+                        {voteBodies
+                          .filter((b) => app.votes[b])
+                          .map((b) => `${voteBodyLabel(b)}: ${voteOutcomeLabel(app.votes[b]!.outcome)}`)
+                          .join(" · ")}
+                      </dd>
+                    </>
+                  ) : null}
                   {app.steps.length > 0 ? (
                     <>
-                      <dt className="text-sm text-[#6d6a66]">Steps</dt>
+                      <dt className="text-text-muted">Steps</dt>
                       <dd data-testid="side-steps">
                         {app.steps.filter((v) => v.state === "completed").length} of {app.steps.length} done
                       </dd>
                     </>
                   ) : null}
                 </dl>
-              </div>
+              </Card>
+            </div>
+            <div className="flex flex-col gap-4 empty:hidden min-[1100px]:col-start-2 min-[1100px]:row-start-2 min-[1280px]:col-start-1">
               {onboardingView ? (
                 <OnboardingSection
                   view={onboardingView}
@@ -540,20 +580,16 @@ export default async function CandidateProfilePage({
         {tab === "application" ? (
           <div className="flex flex-col gap-4 min-[760px]:grid min-[760px]:grid-cols-2 min-[760px]:items-start min-[760px]:gap-5">
             <div className="flex flex-col gap-4">
-              <div className="rounded-lg border border-alabaster bg-white p-5" data-testid="details-card">
-                <div className="flex items-center justify-between gap-2">
-                  <h4 className="m-0">Details</h4>
-                  {manages && !app.archived ? <DetailsEditButton /> : null}
-                </div>
+              <Card title="Details" data-testid="details-card" actions={manages && !app.archived ? <DetailsEditButton /> : null}>
                 <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-base">
-                  <dt className="text-sm text-[#6d6a66]">Email</dt>
-                  <dd data-testid="details-email">{app.person.email ?? <span className="text-[#6d6a66]">None</span>}</dd>
-                  <dt className="text-sm text-[#6d6a66]">Phone</dt>
-                  <dd>{app.person.phone ?? <span className="text-[#6d6a66]">None</span>}</dd>
-                  <dt className="text-sm text-[#6d6a66]">Source</dt>
-                  <dd>{app.source ?? <span className="text-[#6d6a66]">None</span>}</dd>
+                  <dt className="text-sm text-text-muted">Email</dt>
+                  <dd data-testid="details-email">{app.person.email ?? <span className="text-text-muted">None</span>}</dd>
+                  <dt className="text-sm text-text-muted">Phone</dt>
+                  <dd>{app.person.phone ?? <span className="text-text-muted">None</span>}</dd>
+                  <dt className="text-sm text-text-muted">Source</dt>
+                  <dd>{app.source ?? <span className="text-text-muted">None</span>}</dd>
                 </dl>
-              </div>
+              </Card>
               <DocumentsCard
                 applicationId={app.id}
                 applicantName={app.person.name}

@@ -12,9 +12,9 @@ import { SHORT_ANSWER_MAX, type FormQuestion } from "@/src/hiring/setup-definiti
 type Fields = Record<string, string>;
 type Answer = { ok: true; message: string } | { ok: false; error: { code: string; message: string; fields?: Fields } };
 
-const input = "block min-h-11 w-full rounded-md border border-[#cfc4ad] bg-white px-3 py-2 text-base text-charcoal";
+const input = "block min-h-11 w-full rounded-(--radius) border border-border bg-surface px-3 py-2 text-base text-text placeholder:text-text-muted hover:border-border-strong focus:border-brand aria-[invalid=true]:border-danger-solid";
 const fileInput =
-  "block min-h-11 w-full rounded-md border border-[#cfc4ad] bg-white px-2 py-2 text-base text-charcoal file:mr-3 file:min-h-9 file:rounded-md file:border file:border-charcoal file:bg-white file:px-3 file:text-sm file:font-semibold";
+  "block min-h-11 w-full rounded-(--radius) border border-border-strong bg-surface px-2 py-2 text-base text-text file:mr-3 file:min-h-9 file:rounded-(--radius) file:border file:border-border-strong file:bg-surface-subtle file:px-3 file:text-sm file:font-semibold";
 const label = "mb-1 block text-sm font-semibold";
 
 declare global {
@@ -26,7 +26,7 @@ declare global {
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" className="mt-1 border-l-4 border-clay pl-2 text-sm font-semibold text-charcoal">
+    <p id={id} role="alert" className="mt-1 border-l-4 border-danger-solid pl-2 text-sm font-semibold text-text">
       {message}
     </p>
   );
@@ -124,7 +124,7 @@ export function ApplyForm({
 
   if (done) {
     return (
-      <div ref={thanks} tabIndex={-1} role="status" className="mt-3 rounded-md border border-l-4 border-sage bg-white p-4" data-testid="apply-thanks">
+      <div ref={thanks} tabIndex={-1} role="status" className="mt-3 rounded-(--radius) border border-l-4 border-success-text bg-surface p-4" data-testid="apply-thanks">
         <p className="text-lg font-bold">{INTAKE_CONFIRMATION}</p>
         <p className="mt-1">We have your application for {roleTitle}.</p>
       </div>
@@ -157,7 +157,7 @@ export function ApplyForm({
       </div>
       <div>
         <label htmlFor="apply-phone" className={label}>
-          Phone <span className="font-normal text-[#6d6a66]">(optional)</span>
+          Phone <span className="font-normal text-text-muted">(optional)</span>
         </label>
         <input id="apply-phone" name={INTAKE_FIELDS.phone} type="tel" autoComplete="tel" maxLength={40} className={input} aria-invalid={fields.phone ? true : undefined} aria-describedby={describedBy("phone")} />
         <FieldError id="phone-error" message={fields.phone} />
@@ -167,17 +167,17 @@ export function ApplyForm({
           Resume
         </label>
         <input id="apply-resume" name={INTAKE_FIELDS.resume} type="file" accept={APPLICATION_FILE_ACCEPT} required className={fileInput} aria-invalid={fields.resume ? true : undefined} aria-describedby={describedBy("resume", "resume-hint")} />
-        <p id="resume-hint" className="mt-1 text-sm text-[#6d6a66]">
+        <p id="resume-hint" className="mt-1 text-sm text-text-muted">
           {APPLICATION_FILE_HINT}
         </p>
         <FieldError id="resume-error" message={fields.resume} />
       </div>
       <div>
         <label htmlFor="apply-cover" className={label}>
-          Cover letter <span className="font-normal text-[#6d6a66]">(optional)</span>
+          Cover letter <span className="font-normal text-text-muted">(optional)</span>
         </label>
         <input id="apply-cover" name={INTAKE_FIELDS.coverLetter} type="file" accept={APPLICATION_FILE_ACCEPT} className={fileInput} aria-invalid={fields.coverLetter ? true : undefined} aria-describedby={describedBy("coverLetter", "cover-hint")} />
-        <p id="cover-hint" className="mt-1 text-sm text-[#6d6a66]">
+        <p id="cover-hint" className="mt-1 text-sm text-text-muted">
           {APPLICATION_FILE_HINT}
         </p>
         <FieldError id="coverLetter-error" message={fields.coverLetter} />
@@ -189,7 +189,7 @@ export function ApplyForm({
         return (
           <div key={q.id} data-testid="form-question">
             <label htmlFor={id} className={label}>
-              {q.label} {q.required ? null : <span className="font-normal text-[#6d6a66]">(optional)</span>}
+              {q.label} {q.required ? null : <span className="font-normal text-text-muted">(optional)</span>}
             </label>
             <textarea
               id={id}
@@ -202,7 +202,7 @@ export function ApplyForm({
               aria-describedby={describedBy(key, q.help ? `${id}-help` : undefined)}
             />
             {q.help ? (
-              <p id={`${id}-help`} className="mt-1 text-sm text-[#6d6a66]">
+              <p id={`${id}-help`} className="mt-1 text-sm text-text-muted">
                 {q.help}
               </p>
             ) : null}
@@ -214,9 +214,9 @@ export function ApplyForm({
       {/* E04-REQ-25 (D2): the five assessments, the same for every role, all optional. */}
       <fieldset className="m-0 min-w-0 border-0 p-0" data-testid="apply-assessments" aria-describedby="assessments-help">
         <legend className="text-lg font-semibold">
-          Assessments you&apos;ve taken <span className="text-base font-normal text-[#6d6a66]">(optional)</span>
+          Assessments you&apos;ve taken <span className="text-base font-normal text-text-muted">(optional)</span>
         </legend>
-        <p id="assessments-help" className="mb-2 mt-1 text-sm text-[#6d6a66]">
+        <p id="assessments-help" className="mb-2 mt-1 text-sm text-text-muted">
           If you have taken any of these, add your results. Leave the rest blank.
         </p>
         <AssessmentFields idPrefix="apply" errors={fields} withFiles />
@@ -229,18 +229,18 @@ export function ApplyForm({
         </>
       ) : null}
 
-      <p className="rounded-md bg-porcelain p-3 text-sm" data-testid="privacy-notice">
+      <p className="rounded-(--radius) bg-surface-subtle p-3 text-sm" data-testid="privacy-notice">
         <b>Your privacy.</b> {PRIVACY_NOTICE}
       </p>
       {formError ? (
-        <div role="alert" className="rounded-md border border-l-4 border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_12%,white)] px-3 py-2.5 text-sm" data-testid="apply-error">
+        <div role="alert" className="rounded-(--radius) border border-l-4 border-danger-solid bg-danger-bg px-3 py-2.5 text-sm" data-testid="apply-error">
           {formError}
         </div>
       ) : null}
       <button
         type="submit"
         disabled={pending}
-        className="min-h-11 w-full rounded-md border border-terracotta bg-terracotta px-4 text-base font-bold text-white enabled:hover:bg-terracotta-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+        className="min-h-11 w-full rounded-(--radius) border border-accent bg-accent px-4 text-base font-semibold text-white enabled:hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
       >
         {pending ? "Sending…" : "Submit application"}
       </button>

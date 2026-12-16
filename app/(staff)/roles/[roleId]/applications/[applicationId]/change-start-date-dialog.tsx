@@ -86,7 +86,7 @@ export function ChangeStartDateDialog({
           aria-describedby={fields.reason ? "change-start-reason-error" : "change-start-reason-hint"}
           className={inputClass}
         />
-        <p id="change-start-reason-hint" className="mt-1 text-sm text-[#6d6a66]">
+        <p id="change-start-reason-hint" className="mt-1 text-sm text-text-muted">
           Required. Saved in the history with the old and new dates.
         </p>
         <FieldError id="change-start-reason-error" message={fields.reason} />

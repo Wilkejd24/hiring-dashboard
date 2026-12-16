@@ -13,9 +13,9 @@ import type { NewHireDetails } from "@/src/hiring/new-hire-details-seal";
 
 type Answer = { ok: true } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
 
-const inputClass = "block min-h-11 w-full rounded-md border border-[#cfc4ad] bg-white px-3 py-2 text-base text-charcoal";
+const inputClass = "block min-h-11 w-full rounded-(--radius) border border-border bg-surface px-3 py-2 text-base text-text placeholder:text-text-muted hover:border-border-strong focus:border-brand aria-[invalid=true]:border-danger-solid";
 const submitClass =
-  "min-h-11 w-full rounded-md border border-terracotta bg-terracotta px-4 text-base font-bold text-white enabled:hover:bg-terracotta-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto";
+  "min-h-11 w-full rounded-(--radius) border border-accent bg-accent px-4 text-base font-semibold text-white enabled:hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto";
 
 function usePost(taskId: string) {
   const router = useRouter();
@@ -51,7 +51,7 @@ function usePost(taskId: string) {
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   return message ? (
-    <p id={id} role="alert" className="mt-1 border-l-4 border-clay pl-2 text-sm font-semibold text-charcoal">
+    <p id={id} role="alert" className="mt-1 border-l-4 border-danger-solid pl-2 text-sm font-semibold text-text">
       {message}
     </p>
   ) : null;
@@ -59,7 +59,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 function FormError({ message }: { message: string | null }) {
   return message ? (
-    <div role="alert" className="rounded-md border border-l-4 border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_12%,white)] px-3 py-2.5 text-sm" data-testid="task-error">
+    <div role="alert" className="rounded-(--radius) border border-l-4 border-danger-solid bg-danger-bg px-3 py-2.5 text-sm" data-testid="task-error">
       {message}
     </div>
   ) : null;
@@ -67,7 +67,7 @@ function FormError({ message }: { message: string | null }) {
 
 function Done({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-lg border border-alabaster bg-white p-4" role="status" data-testid="task-done">
+    <div className="rounded-(--radius-lg) border border-border bg-surface p-4" role="status" data-testid="task-done">
       {children}
     </div>
   );
@@ -75,7 +75,7 @@ function Done({ children }: { children: ReactNode }) {
 
 export function BackLink() {
   return (
-    <Link href="/my" className="inline-flex min-h-11 items-center font-bold text-charcoal underline" data-testid="task-back">
+    <Link href="/my" className="inline-flex min-h-11 items-center font-bold text-text underline" data-testid="task-back">
       Back to your welcome page
     </Link>
   );
@@ -92,7 +92,7 @@ export function AcknowledgeForm({ taskId, hasFile, done }: { taskId: string; has
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4" data-testid="acknowledge-form">
       {hasFile ? (
-        <a href={`/my/welcome-tasks/${taskId}/file`} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center font-bold text-charcoal underline" data-testid="task-file-link">
+        <a href={`/my/welcome-tasks/${taskId}/file`} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center font-bold text-text underline" data-testid="task-file-link">
           Open the document
         </a>
       ) : null}
@@ -153,7 +153,7 @@ export function UploadForm({ taskId, done, fileName }: { taskId: string; done: b
           Choose a file
         </label>
         <input id="file" name="file" type="file" accept={DOCUMENT_ACCEPT} className={`${inputClass} mt-1`} aria-describedby="file-hint file-error" data-testid="upload-file" />
-        <p id="file-hint" className="mt-1 text-sm text-espresso">
+        <p id="file-hint" className="mt-1 text-sm text-text-muted">
           {DOCUMENT_HINT}
         </p>
         <FieldError id="file-error" message={message} />
@@ -195,7 +195,7 @@ export function DetailsForm({ taskId, done, canCorrect, initial }: { taskId: str
       <div key={path}>
         <label htmlFor={id} className="font-bold">
           {label}
-          {opts.optional ? <span className="font-normal text-espresso"> (optional)</span> : null}
+          {opts.optional ? <span className="font-normal text-text-muted"> (optional)</span> : null}
         </label>
         <input
           id={id}
@@ -217,8 +217,8 @@ export function DetailsForm({ taskId, done, canCorrect, initial }: { taskId: str
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4" data-testid="details-form">
       {saved ? <Done>Saved. Thank you. You can change these until 30 days after your start date.</Done> : null}
-      {done && !saved ? <p className="text-sm text-espresso">Saved. You can change these until 30 days after your start date.</p> : null}
-      <p className="text-sm text-espresso">We only ask for these. Only the people who run onboarding can see them.</p>
+      {done && !saved ? <p className="text-sm text-text-muted">Saved. You can change these until 30 days after your start date.</p> : null}
+      <p className="text-sm text-text-muted">We only ask for these. Only the people who run onboarding can see them.</p>
       {field("preferredName", "Preferred name", { autoComplete: "nickname", optional: true })}
       <fieldset className="flex flex-col gap-4">
         <legend className="mb-2 text-lg font-bold">Mailing address</legend>

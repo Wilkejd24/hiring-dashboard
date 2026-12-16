@@ -53,7 +53,7 @@ export function describe(h: HistoryItem, first: string): React.ReactNode {
       return h.to ? (
         <>
           rated {h.to}
-          {h.from ? <span className="text-[#6d6a66]"> (was {h.from})</span> : null}
+          {h.from ? <span className="text-text-muted"> (was {h.from})</span> : null}
           {afterHire(h)}
         </>
       ) : (
@@ -104,7 +104,7 @@ export function describe(h: HistoryItem, first: string): React.ReactNode {
         <>
           corrected the {voteOf(h)}
           {h.to ? `: ${h.to}` : ""}
-          {h.from ? <span className="text-[#6d6a66]"> (was {h.from})</span> : null}
+          {h.from ? <span className="text-text-muted"> (was {h.from})</span> : null}
         </>
       );
     // Story 6.5: from = the checklist item, to = its new state (never report contents).
@@ -117,7 +117,7 @@ export function describe(h: HistoryItem, first: string): React.ReactNode {
       return h.to ? (
         <>
           moved the start date to {formatChurchDate(h.to)}
-          {h.from ? <span className="text-[#6d6a66]"> (was {formatChurchDate(h.from)})</span> : null}
+          {h.from ? <span className="text-text-muted"> (was {formatChurchDate(h.from)})</span> : null}
         </>
       ) : (
         "moved the start date"
@@ -150,8 +150,8 @@ export function actorOf(h: HistoryItem, firstName: string, applied: boolean): st
 /** E07-REQ-35: one change (a move, a rating, a document, a step, a vote, feedback, the writeup, a share…) in the timeline. */
 export function HistoryEntryRow({ h, firstName, applied }: { h: HistoryItem; firstName: string; applied: boolean }) {
   return (
-    <li className="grid grid-cols-[84px_1fr] gap-2.5 border-b border-alabaster py-2.5 text-sm last:border-b-0" data-testid="history-entry">
-      <span className="pt-0.5 text-xs font-semibold tabular-nums text-[#6d6a66]">
+    <li className="grid grid-cols-[84px_1fr] gap-2.5 border-b border-divider py-2.5 text-sm last:border-b-0" data-testid="history-entry">
+      <span className="pt-0.5 text-xs font-semibold tabular-nums text-text-muted">
         <time dateTime={h.occurredAt.toISOString()}>
           {formatDay(h.occurredAt)}
           <br />
@@ -161,7 +161,7 @@ export function HistoryEntryRow({ h, firstName, applied }: { h: HistoryItem; fir
       <span>
         <b>{actorOf(h, firstName, applied)}</b> {describe(h, firstName)}
         {h.reason ? (
-          <q className="mt-0.5 block whitespace-pre-wrap break-words border-l-2 border-alabaster pl-2 text-[#5e5b58]" data-testid="history-reason">
+          <q className="mt-0.5 block whitespace-pre-wrap break-words border-l-2 border-divider pl-2 text-text-muted" data-testid="history-reason">
             {h.reason}
           </q>
         ) : null}

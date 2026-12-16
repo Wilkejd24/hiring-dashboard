@@ -8,12 +8,12 @@ import { readDraft, writeDraft } from "./drafts";
 
 type Answer = { ok: true } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
 
-const input = "block min-h-11 w-full rounded-md border border-[#cfc4ad] bg-white px-3 py-2 text-base text-charcoal";
+const input = "block min-h-11 w-full rounded-(--radius) border border-border bg-surface px-3 py-2 text-base text-text placeholder:text-text-muted hover:border-border-strong focus:border-brand aria-[invalid=true]:border-danger-solid";
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" className="mt-1 border-l-4 border-clay pl-2 text-sm font-semibold text-charcoal">
+    <p id={id} role="alert" className="mt-1 border-l-4 border-danger-solid pl-2 text-sm font-semibold text-text">
       {message}
     </p>
   );
@@ -91,10 +91,10 @@ export function QuestionnaireForm({ applicationId, stepId, questions }: { applic
         return (
           <div key={q.id}>
             <label htmlFor={id} className="mb-1 block text-sm font-semibold">
-              {q.label} {q.required ? null : <span className="font-normal text-[#6d6a66]">(optional)</span>}
+              {q.label} {q.required ? null : <span className="font-normal text-text-muted">(optional)</span>}
             </label>
             {q.help ? (
-              <p id={`${id}-help`} className="mb-1 text-sm text-[#6d6a66]">
+              <p id={`${id}-help`} className="mb-1 text-sm text-text-muted">
                 {q.help}
               </p>
             ) : null}
@@ -112,16 +112,16 @@ export function QuestionnaireForm({ applicationId, stepId, questions }: { applic
           </div>
         );
       })}
-      <p className="text-sm text-[#6d6a66]">Your answers are kept on this device until you send them. Once sent, they can&apos;t be changed.</p>
+      <p className="text-sm text-text-muted">Your answers are kept on this device until you send them. Once sent, they can&apos;t be changed.</p>
       {error ? (
-        <div role="alert" className="rounded-md border border-l-4 border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_12%,white)] px-3 py-2.5 text-sm" data-testid="questionnaire-error">
+        <div role="alert" className="rounded-(--radius) border border-l-4 border-danger-solid bg-danger-bg px-3 py-2.5 text-sm" data-testid="questionnaire-error">
           {error}
         </div>
       ) : null}
       <button
         type="submit"
         disabled={pending}
-        className="min-h-11 w-full rounded-md border border-terracotta bg-terracotta px-4 text-base font-bold text-white enabled:hover:bg-terracotta-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+        className="min-h-11 w-full rounded-(--radius) border border-accent bg-accent px-4 text-base font-semibold text-white enabled:hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
       >
         {pending ? "Sending…" : "Send answers"}
       </button>
