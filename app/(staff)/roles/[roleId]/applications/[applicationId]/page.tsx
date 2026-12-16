@@ -5,10 +5,11 @@ import { listDocuments } from "@/src/access/documents";
 import { getOnboarding } from "@/src/access/onboarding";
 import { aiDraftAvailable } from "@/src/access/writeups";
 import { listContacts, listMessages, listMessageTemplates } from "@/src/access/messages";
+import { latestStageEntry } from "@/src/hiring/history";
 import { stageLabelText } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
-import { dayCount, formatChurchDate, formatDay, formatMonthYear } from "../../../../format";
+import { dayCount, formatChurchDate, formatDay, formatMonthYear, timeAgo } from "../../../../format";
 import { Refused } from "../../../../refused";
 import { NO_CONTACT_CHIP, OriginBadge, OutcomeBadge, StageName } from "../../../badges";
 import { SavedMessage } from "../../../ui";
@@ -108,6 +109,8 @@ export default async function CandidateProfilePage({
   const stageText = stageLabelText(app.stage);
   const candidate = { applicationId: app.id, name: app.person.name, firstName: first, stageText };
   // E02-UX-33: the ended header's actor is the newest history entry of that outcome.
+  // Story 9.2 (E09-REQ-05, 06): who moved the candidate into this stage, and when.
+  const stageSince = latestStageEntry(app.history);
   const decidedBy = app.outcome ? app.history.find((h) => h.kind === app!.outcome)?.actorName : null;
   const liveRole = app.role.status === "open" || app.role.status === "on_hold";
   const canReopen = moves && liveRole && (app.outcome === "declined" || app.outcome === "withdrew");
@@ -293,6 +296,11 @@ export default async function CandidateProfilePage({
                   <b data-testid="profile-stage">
                     <StageName stage={app.stage} />
                   </b>
+                  {stageSince ? (
+                    <span className="text-sm text-[#6d6a66]" data-testid="stage-since">
+                      {stageSince.moved ? `moved by ${stageSince.by}, ${timeAgo(stageSince.at, now)}` : `since ${formatDay(stageSince.at, now)}`}
+                    </span>
+                  ) : null}
                 </>
               )}
               <OriginBadge origin={app.origin} />
