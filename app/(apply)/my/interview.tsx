@@ -72,6 +72,7 @@ export function ApplicantInterviews({ interviews }: { interviews: ApplicantInter
               ) : null}
             </div>
             <div className="mt-2 flex flex-col gap-1">
+              {i.typeName && i.typeName !== i.title ? <p className="m-0 text-sm text-text-muted">{i.typeName}</p> : null}
               <p className="m-0 break-words text-lg font-semibold">{i.title}</p>
               <p className={`m-0 tabular-nums ${cancelled ? "line-through" : ""}`} data-testid="applicant-interview-when">
                 <time dateTime={i.startsAt.toISOString()}>{churchTimeText(i.startsAt)}</time>

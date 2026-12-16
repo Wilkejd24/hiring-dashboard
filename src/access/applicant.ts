@@ -325,6 +325,8 @@ export async function openApplicantLink(token: string, context: Context): Promis
 export type ApplicantInterview = {
   id: string;
   title: string;
+  /** The interview type's name when it was booked, or null. */
+  typeName: string | null;
   status: "scheduled" | "cancelled";
   startsAt: Date;
   lengthMinutes: number;
@@ -347,6 +349,7 @@ export async function applicantInterviewsTx(tx: Tx, applicationId: string, now: 
     .select({
       id: i.id,
       title: i.title,
+      typeName: i.typeName,
       status: i.status,
       startsAt: i.startsAt,
       lengthMinutes: i.lengthMinutes,
@@ -382,6 +385,7 @@ export async function applicantInterviewsTx(tx: Tx, applicationId: string, now: 
           {
             id: r.id,
             title: r.title,
+            typeName: r.typeName,
             status: r.status,
             startsAt: r.startsAt,
             lengthMinutes: r.lengthMinutes,

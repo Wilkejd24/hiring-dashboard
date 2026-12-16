@@ -258,6 +258,8 @@ export type InterviewThisWeek = {
   roleTitle: string;
   name: string;
   title: string;
+  /** The interview type's name when it was booked (a snapshot), or null. */
+  typeName: string | null;
   startsAt: Date;
   lengthMinutes: number;
   placeKind: "meet" | "in_person" | "phone" | "video";
@@ -281,6 +283,7 @@ export async function interviewsThisWeekTx(tx: Tx, userId: string, all: boolean,
       roleTitle: schema.role.title,
       name: person.name,
       title: schema.interview.title,
+      typeName: schema.interview.typeName,
       startsAt: schema.interview.startsAt,
       lengthMinutes: schema.interview.lengthMinutes,
       placeKind: schema.interview.placeKind,

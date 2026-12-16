@@ -49,7 +49,7 @@ export function InterviewsWeekCard({ rows, now }: { rows: InterviewThisWeek[]; n
                   {i.name}
                 </Link>
                 <span className="text-[13px] text-text-muted">
-                  {i.title} · {i.roleTitle}
+                  {i.typeName && i.typeName !== i.title ? `${i.typeName} · ` : ""}{i.title} · {i.roleTitle}
                 </span>
                 <span className="text-[13px] text-text-muted">{whereOf(i)}</span>
               </div>
