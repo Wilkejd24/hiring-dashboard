@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { changeRoleStatus, updateRolePublic } from "@/src/access/roles";
 import { getRolePosts, POSTS_WRONG_PAY, saveRolePostText, writeRolePosts } from "@/src/access/role-posts";
 import { isWritingDue, RUNS_PER_ROLE_PER_DAY } from "@/src/hiring/role-posts";
@@ -175,11 +175,48 @@ describe("a refused piece", () => {
     });
   }
 
+  it("asks once for two bad pieces alone, then uses the template for the one still bad", async () => {
+    const { hm, roleId } = await setup();
+    const redos: ({ problem: string; fields: string[] } | undefined)[] = [];
+    setAiPostsServiceForTests({
+      writeOther: fakePostsService.writeOther,
+      writePosts: async (input, _ms, redo) => {
+        redos.push(redo);
+        const answer = await good(input);
+        if (!redo) return JSON.stringify({ ...answer, facebook: "A vital job.", email: "Care for 40 volunteers." });
+        return JSON.stringify({ facebook: answer.facebook, facebookAsk: answer.facebookAsk, emailSubject: answer.emailSubject, email: "A vital job.", emailAsk: answer.emailAsk });
+      },
+    });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await writeRolePosts(hm, roleId, auto)).ok).toBe(true);
+    expect(redos).toHaveLength(2);
+    expect(redos[1]!.fields).toEqual(["facebook", "facebookAsk", "emailSubject", "email", "emailAsk"]);
+    expect(redos[1]!.problem).toMatch(/facebook.*email/s);
+    expect(logged.mock.calls).toEqual([["role_posts.pieces_refused", [{ piece: "email", code: "bad_draft" }]]]);
+    logged.mockRestore();
+    const texts = await view(hm, roleId);
+    for (const key of ["kit", "facebook", "instagram", "linkedin", "email", "bulletin"] as const) expect([key, texts[key].written]).toEqual([key, key !== "email"]);
+    expect(isWritingDue((await getRolePosts(hm, roleId))!)).toBe(false);
+    expect(await writeRolePosts(hm, roleId, auto)).toMatchObject({ ok: true, data: { skip: "current" } });
+    expect(redos).toHaveLength(2);
+  });
+
+  it("sends the retry's schema with those fields only", async () => {
+    let body: { output_config?: { format?: { schema?: { required?: string[] } } } } = {};
+    const replay = (async (_url: unknown, init: RequestInit) => {
+      body = JSON.parse(init.body as string);
+      return Response.json({ id: "msg_1", type: "message", role: "assistant", model: "m", stop_reason: "end_turn", content: [{ type: "text", text: "{}" }], usage: { input_tokens: 1, output_tokens: 1 } });
+    }) as typeof fetch;
+    const input = { title: "Organist", church: "C", town: "T", location: "T", jobType: null, hook: null, description: "d" };
+    await anthropicPostsService("k", replay).writePosts(input, 5000, { problem: "p", fields: ["bulletin"] });
+    expect(body.output_config?.format?.schema?.required).toEqual(["bulletin"]);
+  });
+
   it("keeps the first answer's good pieces when the retry breaks them", async () => {
     const { hm, roleId } = await setup();
     setAiPostsServiceForTests({
       writeOther: fakePostsService.writeOther,
-      writePosts: async (input, _ms, problem) => JSON.stringify({ ...(await good(input)), ...(problem ? { facebook: "A vital job." } : { email: "A vital job." }) }),
+      writePosts: async (input, _ms, redo) => JSON.stringify({ ...(await good(input)), ...(redo ? { facebook: "A vital job." } : { email: "A vital job." }) }),
     });
     await writeRolePosts(hm, roleId, auto);
     const texts = await view(hm, roleId);
@@ -245,7 +282,7 @@ describe("the one retry", () => {
     const problems: (string | undefined)[] = [];
     setAiPostsServiceForTests({
       writeOther: fakePostsService.writeOther,
-      writePosts: async (input, _ms, problem) => (problems.push(problem), JSON.stringify(problem ? await good(input) : { ...(await good(input)), bulletin: "A vital job." })),
+      writePosts: async (input, _ms, redo) => (problems.push(redo?.problem), JSON.stringify(redo ? await good(input) : { ...(await good(input)), bulletin: "A vital job." })),
     });
     expect((await writeRolePosts(hm, roleId, auto)).ok).toBe(true);
     expect(problems).toEqual([undefined, expect.stringContaining('"vital"')]);

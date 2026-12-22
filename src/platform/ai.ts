@@ -203,10 +203,12 @@ export type PostsInput = {
   description: string;
 };
 
+export type Redo = { problem: string; fields: string[] };
+
 export interface AiPostsService {
   /** The raw JSON answer; `src/access/role-posts.ts` checks it. */
-  /** `problem` is why the last answer was refused, on the one retry. */
-  writePosts(input: PostsInput, timeoutMs: number, problem?: string): Promise<string>;
+  /** On the one retry, `redo` says why the last answer was refused and which fields to write again. */
+  writePosts(input: PostsInput, timeoutMs: number, redo?: Redo): Promise<string>;
   writeOther(input: PostsInput, request: string, timeoutMs: number, problem?: string): Promise<string>;
 }
 
@@ -236,6 +238,13 @@ export const POSTS_JSON_SCHEMA = {
   required: ["opening", "church", "duties", "lookingFor", "summary", "titleSuggestion", "facebook", "facebookAsk", "instagram", "instagramAsk", "linkedin", "linkedinAsk", "emailSubject", "email", "emailAsk", "bulletin"],
   additionalProperties: false,
 };
+
+/** The same answer, cut down to the fields asked for. */
+function postsSchema(fields?: string[]) {
+  if (!fields) return POSTS_JSON_SCHEMA;
+  const properties = Object.fromEntries(Object.entries(POSTS_JSON_SCHEMA.properties).filter(([k]) => fields.includes(k)));
+  return { ...POSTS_JSON_SCHEMA, properties, required: Object.keys(properties) };
+}
 
 export const OTHER_JSON_SCHEMA = { type: "object", properties: { text: str("The post") }, required: ["text"], additionalProperties: false };
 
@@ -305,8 +314,8 @@ export function postsUserMessage(input: PostsInput, request?: string, problem?: 
 
 export function anthropicPostsService(apiKey: string, fetchImpl?: typeof fetch): AiPostsService {
   return {
-    writePosts: (input, timeoutMs, problem) =>
-      askClaude(apiKey, { system: POSTS_SYSTEM_PROMPT, user: postsUserMessage(input, undefined, problem), schema: POSTS_JSON_SCHEMA, effort: "low" }, fetchImpl, timeoutMs),
+    writePosts: (input, timeoutMs, redo) =>
+      askClaude(apiKey, { system: POSTS_SYSTEM_PROMPT, user: postsUserMessage(input, undefined, redo?.problem), schema: postsSchema(redo?.fields), effort: "low" }, fetchImpl, timeoutMs),
     writeOther: (input, request, timeoutMs, problem) =>
       askClaude(apiKey, { system: OTHER_SYSTEM_PROMPT, user: postsUserMessage(input, request, problem), schema: OTHER_JSON_SCHEMA, effort: "low" }, fetchImpl, timeoutMs),
   };

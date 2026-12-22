@@ -136,14 +136,22 @@ export function checkDraft(answer: unknown, source: Source): Draft {
   return { written, misses };
 }
 
-/** The second answer, with any piece it got wrong taken from the first where that one was right. */
-export function mergeDrafts(first: Draft, second: Draft): Draft {
-  let written = second.written;
-  const misses = new Map(second.misses);
-  for (const piece of second.misses.keys()) {
-    if (first.misses.has(piece)) continue;
-    const keys = Object.keys(shapes[piece].shape) as (keyof WrittenText)[];
-    written = { ...written, ...Object.fromEntries(keys.map((k) => [k, first.written[k]])) };
+/** The answer's fields for some pieces, to ask for those alone. */
+export function pieceFields(pieces: WrittenPiece[]): string[] {
+  return pieces.flatMap((p) => Object.keys(shapes[p].shape));
+}
+
+/** The first answer, with each piece it got wrong taken from the retry where that one is right. */
+export function mergeDrafts(first: Draft, retry: Draft): Draft {
+  let written = first.written;
+  const misses = new Map(first.misses);
+  for (const piece of first.misses.keys()) {
+    const miss = retry.misses.get(piece);
+    if (miss) {
+      misses.set(piece, miss);
+      continue;
+    }
+    written = { ...written, ...Object.fromEntries(pieceFields([piece]).map((k) => [k, retry.written[k as keyof WrittenText]])) };
     misses.delete(piece);
   }
   return { written, misses };
