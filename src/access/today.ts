@@ -107,7 +107,7 @@ function ago(at: Date, now: Date): string {
 /** A calendar date (`YYYY-MM-DD`) as "Dec 19"; noon UTC is that day in church time. */
 const formatDay = (date: string) => dateWords.format(new Date(`${date}T12:00:00Z`));
 const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
-const DECIDED = { declined: "was declined but hasn't been told", withdrew: "withdrew and hasn't had a reply", hired: "was hired but hasn't been sent the decision" } as const;
+const DECIDED = { declined: "was declined but hasn’t been told", withdrew: "withdrew and hasn’t had a reply", hired: "was hired but hasn’t been sent the decision" } as const;
 
 export async function getToday(actor: Actor | null, now: Date = new Date()): Promise<TodayData> {
   return withAccess(

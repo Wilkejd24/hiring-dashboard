@@ -21,7 +21,7 @@ export function TodayView({ data }: { data: TodayData }) {
       ) : null}
       {!interviews && data.waiting.length === 0 && !time ? (
         <p className="m-0 rounded-(--radius-lg) border border-border bg-surface px-5 py-4 font-semibold shadow-card" data-testid="today-caught-up">
-          You&apos;re all caught up. Nothing is waiting on you.
+          You’re all caught up. Nothing is waiting on you.
         </p>
       ) : null}
       {time ? (

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { button, link } from "@/app/ui/styles";
 import Link from "@/app/ui/link";
-import { phoneLine } from "@/src/comms/interview-emails";
 import type { TodayInterview } from "@/src/access/today";
 import { formatChurchClock } from "@/src/hiring/slots";
 import { DocumentViewer } from "../roles/[roleId]/applications/[applicationId]/document-viewer";
@@ -45,7 +44,7 @@ function Interview({ i, day }: { i: TodayInterview; day?: string }) {
   const [viewing, setViewing] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const video = videoLink(i);
-  const where = i.placeKind === "phone" ? phoneLine(i.place) || "Phone" : video ? null : i.placeKind === "in_person" ? (i.place ?? "In person") : i.placeKind === "meet" ? "Google Meet" : (i.place ?? "Video call");
+  const where = i.placeKind === "phone" ? (i.place ? `Call ${i.place}` : "Phone") : video ? null : i.placeKind === "in_person" ? (i.place ?? "In person") : i.placeKind === "meet" ? "Google Meet" : (i.place ?? "Video call");
   const phoneHref = i.placeKind === "phone" && i.place && /\d{3}/.test(i.place) ? `tel:${i.place.replace(/[^\d+]/g, "")}` : null;
   return (
     <li className="flex flex-col gap-3 px-5 py-3.5 max-[759px]:px-4 min-[760px]:flex-row min-[760px]:items-center" data-testid="today-interview">
