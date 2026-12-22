@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { fieldErrors, isUniqueViolation } from "@/src/core/errors";
+import { fieldErrors, isUniqueViolation, NotPermittedError } from "@/src/core/errors";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import {
   addCandidateTx,
@@ -40,7 +40,7 @@ import { getDb } from "@/src/platform/db";
 import { getFileStore } from "@/src/platform/files";
 import { can } from "@/src/identity/permissions";
 import { withAccess, type Actor, type Tx } from "./index";
-import { canSee, isEmailHidden, isRecordAllowed, roleScopeTx } from "./role-limit";
+import { canSee, isEmailHidden, isRecordAllowed, LIMITED_RULE, roleScopeTx, seesAllApplications } from "./role-limit";
 import { deleteGoogleEventsAfterCommit } from "./interviews";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
 
@@ -84,6 +84,10 @@ export type ApplicationProfile = ApplicationDetail & {
 
 export const APPLICATION_NOT_FOUND = "This candidate isn't available.";
 
+/** Epic 16 story 2: both name nobody and no role. */
+const ADMIN_ADDS = "Only an admin can add this email address here.";
+const ADMIN_EDITS = "Only an admin can change this applicant's name, email or phone.";
+
 export type AddCandidateOutcome =
   | { status: "created"; applicationId: string; roleId: string }
   /** E02-UX-76: nothing saved yet; the dialog shows the notice and asks again. */
@@ -112,9 +116,11 @@ export async function addCandidate(
   const parsed = addCandidateSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   if (!roleIdSchema.safeParse(roleId).success) return fail("not_found", ROLE_NOT_FOUND);
+  // Epic 16 story 2: a limited role takes candidates only from its team, checked before anything about them is read.
+  const limited = await permissionFirst<AddCandidateOutcome>(actor, "candidate.manage", "application.created", { type: "role", id: roleId });
+  if (limited) return limited;
   const { confirmSamePerson, ...candidate } = parsed.data;
 
-  let hiddenMatch = false;
   try {
     if (candidate.email && !confirmSamePerson) {
       const match = await withAccess<SamePerson | null>(
@@ -130,16 +136,13 @@ export async function addCandidate(
           }),
         },
         async (tx, a) => {
+          // Epic 16 story 2: an applicant the user can't see is never shown; the add below refuses.
+          if (await isEmailHidden(tx, a, candidate.email!)) return null;
           const found = await findSamePersonTx(tx, roleId, candidate.email!);
           if (!found) return null;
-          // Epic 16 story 2: applications in hidden roles are not mentioned; with none to mention, don't ask.
+          // Applications in hidden roles are not mentioned.
           const scope = await roleScopeTx(tx, a);
-          const otherRoles = found.otherRoles.filter((r) => canSee(scope, r.roleId));
-          if (!found.existingApplicationId && found.otherRoles.length > 0 && otherRoles.length === 0) {
-            hiddenMatch = true;
-            return null;
-          }
-          return { ...found, otherRoles };
+          return { ...found, otherRoles: found.otherRoles.filter((r) => canSee(scope, r.roleId)) };
         },
       );
       if (match?.existingApplicationId) return ok({ status: "duplicate", applicationId: match.existingApplicationId, roleId });
@@ -161,7 +164,11 @@ export async function addCandidate(
           samePerson: a.samePerson,
         }),
       },
-      (tx, a) => addCandidateTx(tx, roleId, candidate, { origin: "added", actorUserId: a.userId, allowSamePerson: confirmSamePerson || hiddenMatch }),
+      async (tx, a) => {
+        // Linking would show the applicant's name, email and phone to someone outside the hiring team.
+        if (candidate.email && (await isEmailHidden(tx, a, candidate.email))) throw new NotPermittedError(LIMITED_RULE, ADMIN_ADDS);
+        return addCandidateTx(tx, roleId, candidate, { origin: "added", actorUserId: a.userId, allowSamePerson: confirmSamePerson });
+      },
     );
     if (!added) return fail("not_found", ROLE_NOT_FOUND);
     return ok({ status: "created", applicationId: added.applicationId, roleId });
@@ -171,11 +178,6 @@ export async function addCandidate(
     const result = hiringResult<AddCandidateOutcome>(error);
     if (!result.ok && result.error.code === "duplicate_application" && result.error.details?.applicationId) {
       return ok({ status: "duplicate", applicationId: result.error.details.applicationId, roleId });
-    }
-    // Epic 16 story 2: never name an applicant the user can't see.
-    if (!result.ok && result.error.code === "person_archived" && candidate.email && actor?.kind === "user" && (await isEmailHidden(getDb(), actor, candidate.email))) {
-      const message = "That email address belongs to an archived applicant.";
-      return fail("person_archived", message, { email: message });
     }
     return result;
   }
@@ -288,9 +290,13 @@ export async function updateApplicant(
         record: { type: "person", id: (r) => r.personId },
         details: (r) => ({ applicationId: r.applicationId, fields: r.fields }),
       },
-      async (tx) => {
+      async (tx, a) => {
         const change = await updateApplicantTx(tx, applicationId, parsed.data);
         if (!change) return null;
+        // Epic 16 story 2: these are shared with applications the user may not see (the change rolls back).
+        if (change.changed && change.fields.some((f) => f !== "source") && !(await seesAllApplications(tx, a, change.personId))) {
+          throw new NotPermittedError(LIMITED_RULE, ADMIN_EDITS);
+        }
         if (!change.changed) {
           unchanged = { applicationId: change.applicationId, personId: change.personId, changed: false };
           return null;

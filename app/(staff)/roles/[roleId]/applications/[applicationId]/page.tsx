@@ -630,7 +630,7 @@ export default async function CandidateProfilePage({
                   readOnly={app.archived !== null}
                 />
               ) : null}
-              {onboardingView ? <OnboardingSubmissions actor={actorFromSession(staff)} applicationId={app.id} /> : null}
+              {onboardingView && !app.invitedOnly ? <OnboardingSubmissions actor={actorFromSession(staff)} applicationId={app.id} /> : null}
               <GatedSection show={showWriteup}>{writeupCard}</GatedSection>
               <GatedSection show={showCommittee}>{committeeCard}</GatedSection>
             </div>

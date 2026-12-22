@@ -14,11 +14,13 @@ import {
   type OfferedInterview,
 } from "@/src/hiring/interview-offers";
 import { readSchedulingSettingsTx, type SchedulingSettings } from "@/src/hiring/scheduling-settings";
-import { interview } from "@/src/hiring/schema";
+import { user } from "@/src/core/schema";
+import { interview, role } from "@/src/hiring/schema";
 import { slotWindow, type BusyInterval } from "@/src/hiring/slots";
 import { getDb, type Tx } from "@/src/platform/db";
 import { sendEmail } from "@/src/platform/email";
 import { googleErrorKind, GoogleCalendarError } from "@/src/platform/google-calendar";
+import { isRecordAllowed } from "./role-limit";
 import { teamBusy } from "./team-availability";
 import { recordCappedRefusal, withApplicantAccess } from "./applicant";
 import { calendarStateTx, type CalendarState } from "./interviews";
@@ -166,6 +168,19 @@ export type PickAnswer =
   | { status: 404; body: { ok: false; error: { code: "not_found"; message: string } } }
   | { status: 409; body: { ok: false; error: { code: PickRule; message: string } } };
 
+/** The first active user of these groups who may see the application; the role's hiring lead comes last. */
+async function firstWhoMaySeeTx(tx: Tx, applicationId: string, roleId: string, groups: string[][]) {
+  const [limit] = await tx.select({ leadId: role.hiringLeadId }).from(role).where(eq(role.id, roleId));
+  for (const ids of [...groups, limit?.leadId ? [limit.leadId] : []]) {
+    for (const staff of await staffByIdsTx(tx, ids, { activeOnly: true })) {
+      const [row] = await tx.select({ appRole: user.appRole }).from(user).where(eq(user.id, staff.id));
+      const viewer = { userId: staff.id, appRole: row.appRole };
+      if (await isRecordAllowed(tx, viewer, { permission: "candidate.view", action: "application.viewed", record: { type: "application", id: applicationId } })) return staff;
+    }
+  }
+  return null;
+}
+
 const notFound = (): PickAnswer => ({ status: 404, body: { ok: false, error: { code: "not_found", message: "Not found" } } });
 
 /**
@@ -243,9 +258,9 @@ export async function pickTime(token: string, interviewId: string, startsAt: Dat
       const at = new Date();
       await tx.update(interview).set({ status: "requested", requestedStartsAt: startsAt, backupStartsAt, requestedAt: at, noneWorkAt: null, noneWorkNote: null, updatedAt: at }).where(eq(interview.id, interviewId));
       // Who is told: the staff member who sent the offer, else the calendar's connected user, else an interviewer.
-      const [offerer] = await staffByIdsTx(tx, [offer.scheduledBy], { activeOnly: true });
+      // Epic 16 story 2: the email names the candidate, so only someone who may see them gets it.
       const fallbackIds = [calendar.ownerId, ...offer.interviewerIds].filter((id): id is string => Boolean(id));
-      const [other] = offerer ? [offerer] : await staffByIdsTx(tx, fallbackIds, { activeOnly: true });
+      const other = await firstWhoMaySeeTx(tx, actor.applicationId, context2.roleId, [[offer.scheduledBy], fallbackIds]);
       return {
         interviewId,
         offerMode: offer.offerMode,

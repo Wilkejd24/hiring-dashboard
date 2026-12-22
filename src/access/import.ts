@@ -30,7 +30,7 @@ import { role } from "@/src/hiring/schema";
 import { roleIdSchema } from "@/src/hiring/roles";
 import type { Stage } from "@/src/hiring/setup-definition";
 import { withAccess, type Actor, type Tx } from "./index";
-import { isRecordAllowed, roleScopeTx, type Viewer } from "./role-limit";
+import { hiddenEmails, roleScopeTx, type Viewer } from "./role-limit";
 import { uploadDocument } from "./documents";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
 import { errorFields } from "@/src/core/log";
@@ -120,21 +120,14 @@ function importResult<T>(error: unknown): ActionResult<T> {
   }
 }
 
-/** Epic 16 story 2: a linked person's name and roles from hidden roles are not shown; the file's own name is. */
+/** Epic 16 story 2: a linked person's roles that are hidden from the importer are not listed. */
 async function maskHiddenTx(tx: Tx, viewer: Viewer, preview: ImportPreview): Promise<ImportPreview> {
   const scope = await roleScopeTx(tx, viewer);
   if (scope.hiddenRoleIds.size === 0) return preview;
   const hiddenTitles = new Set((await tx.select({ title: role.title }).from(role).where(inArray(role.id, [...scope.hiddenRoleIds]))).map((r) => r.title));
-  const rows: typeof preview.rows = [];
-  for (const row of preview.rows) {
-    const linked = row.linkedPerson;
-    if (!linked) {
-      rows.push(row);
-      continue;
-    }
-    const visible = await isRecordAllowed(tx, viewer, { permission: "candidate.view", action: "candidate.import_previewed", record: { type: "person", id: linked.id } });
-    rows.push({ ...row, linkedPerson: { id: linked.id, name: visible ? linked.name : row.name, otherRoles: linked.otherRoles.filter((t) => !hiddenTitles.has(t)) } });
-  }
+  const rows = preview.rows.map((row) =>
+    row.linkedPerson ? { ...row, linkedPerson: { ...row.linkedPerson, otherRoles: row.linkedPerson.otherRoles.filter((t) => !hiddenTitles.has(t)) } } : row,
+  );
   return { ...preview, rows };
 }
 
@@ -165,7 +158,8 @@ export async function previewImport(
       actor,
       { permission: "candidate.import", action: "candidate.import_previewed", record: { type: "role", id: roleId }, details: previewCounts },
       async (tx, a) => {
-        const found = await previewImportTx(tx, roleId, file.data, choices.data, entries.data);
+        const blockedEmails = await hiddenEmails(tx, a, file.data.rows.map((r) => r.email));
+        const found = await previewImportTx(tx, roleId, file.data, choices.data, entries.data, { blockedEmails });
         return found && maskHiddenTx(tx, a, found);
       },
     );
@@ -292,13 +286,14 @@ export async function confirmImport(
           filesSkipped: r.preview.files.skipped.length,
         }),
       },
-      (tx, user) =>
+      async (tx, user) =>
         importCandidatesTx(tx, roleId, {
           file: file.data,
           choices: choices.data,
           entries,
           assignments: assignments.data,
           actorUserId: user.userId,
+          blockedEmails: await hiddenEmails(tx, user, file.data.rows.map((r) => r.email)),
         }),
     );
   } catch (error) {

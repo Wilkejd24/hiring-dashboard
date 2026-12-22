@@ -35,7 +35,7 @@ export const OPEN_SCOPE: RoleScope = { hiddenRoleIds: new Set(), invitedApplicat
 
 /** What an invitation to interview allows on that one candidate. */
 const INVITEE_PERMISSIONS: ReadonlySet<Permission> = new Set(["candidate.view", "candidate.search", "note.write_own"]);
-/** Answering one's own interview invitation. */
+/** Answering one's own interview invitation (only for an interview the viewer is on). */
 const INVITEE_ACTIONS: ReadonlySet<string> = new Set(["interview.confirmed"]);
 
 export async function roleScopeTx(db: DbOrTx, viewer: Viewer): Promise<RoleScope> {
@@ -126,20 +126,51 @@ export async function isRecordAllowed(
   if (scope.hiddenRoleIds.size === 0) return true;
   const targets = await TARGETS[type](db, id);
   if (targets.length === 0) return true;
-  const invitee = INVITEE_PERMISSIONS.has(request.permission) || INVITEE_ACTIONS.has(request.action);
+  // An onboarding task is not part of interviewing, so an invitation never reaches it.
+  const invitee =
+    type !== "onboarding_task" &&
+    (INVITEE_PERMISSIONS.has(request.permission) || (INVITEE_ACTIONS.has(request.action) && type === "interview" && (await isInterviewer(db, id, viewer.userId))));
   const visible = (t: Target) => canSee(scope, t.roleId, invitee ? t.applicationId : null);
   if (type === "person" || type === "legal_hold") return WHOLE_PERSON.has(request.permission) ? targets.every(visible) : targets.some(visible);
   return targets.every(visible);
 }
 
+async function isInterviewer(db: DbOrTx, interviewId: string, userId: string): Promise<boolean> {
+  const rows = await db
+    .select({ id: s.interviewInterviewer.userId })
+    .from(s.interviewInterviewer)
+    .where(and(eq(s.interviewInterviewer.interviewId, interviewId), eq(s.interviewInterviewer.userId, userId)));
+  return rows.length > 0;
+}
+
+/**
+ * Whether the viewer is on the team for every application this person has. Name,
+ * email and phone are shared by all of them, so changing those needs all.
+ */
+export async function seesAllApplications(db: DbOrTx, viewer: Viewer, personId: string): Promise<boolean> {
+  const scope = await roleScopeTx(db, viewer);
+  if (scope.hiddenRoleIds.size === 0) return true;
+  const apps = await viaApplication(db).where(eq(s.application.personId, personId));
+  return apps.every((a) => canSee(scope, a.roleId));
+}
+
+/** The addresses among `emails` whose applicant applied only to roles the viewer can't see. */
+export async function hiddenEmails(db: DbOrTx, viewer: Viewer, emails: readonly string[]): Promise<Set<string>> {
+  const scope = await roleScopeTx(db, viewer);
+  const wanted = [...new Set(emails.map((e) => e.trim().toLowerCase()).filter(Boolean))];
+  if (scope.hiddenRoleIds.size === 0 || wanted.length === 0) return new Set();
+  const apps = await db
+    .select({ email: sql<string>`lower(${person.email})`, roleId: s.application.roleId, applicationId: s.application.id })
+    .from(s.application)
+    .innerJoin(person, eq(person.id, s.application.personId))
+    .where(inArray(sql`lower(${person.email})`, wanted));
+  const visible = new Set(apps.filter((a) => canSee(scope, a.roleId, a.applicationId)).map((a) => a.email));
+  return new Set(apps.map((a) => a.email).filter((e) => !visible.has(e)));
+}
+
 /** Whether the applicant with this email address applied only to roles the viewer can't see. */
 export async function isEmailHidden(db: DbOrTx, viewer: Viewer, email: string): Promise<boolean> {
-  const scope = await roleScopeTx(db, viewer);
-  if (scope.hiddenRoleIds.size === 0) return false;
-  const apps = await viaApplication(db)
-    .innerJoin(person, eq(person.id, s.application.personId))
-    .where(sql`lower(${person.email}) = ${email.trim().toLowerCase()}`);
-  return apps.length > 0 && !apps.some((a) => canSee(scope, a.roleId, a.applicationId));
+  return (await hiddenEmails(db, viewer, [email])).size > 0;
 }
 
 /** Refuses the domain-rule way (AD-20): `withAccess` records it and throws `AccessRefusedError`. */

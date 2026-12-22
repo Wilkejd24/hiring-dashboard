@@ -12,11 +12,15 @@ A role has one hiring lead and any number of team members (staff accounts), set 
 
 ## Defaults chosen (change if wanted)
 
-- An invited interviewer (an interview not cancelled) may view that candidate, find them by search, write their own note and answer the invitation. A hiring manager who is only invited gets the interviewer's controls.
-- An onboarding task assigned to someone outside the team does **not** open the role to them.
+- An invited interviewer (an interview not cancelled) may view that candidate, find them by search, write their own note and answer an invitation they are on. A hiring manager who is only invited gets the interviewer's controls.
+- An onboarding task assigned to someone outside the team does **not** open the role to them. The task's reminder email still reaches them.
+- An email address that belongs to someone who applied only to limited roles cannot be added or imported by a person outside those teams. They are told "Only an admin can add this email address", with no name and no role.
+- A candidate who also applied to a limited role keeps one name, email and phone. Changing those needs every one of their applications to be visible; the source can still be changed.
+- The "a time was requested" email goes only to someone who may see the candidate.
 - Saving a limit that would hide the role from the person saving it is refused (admins excepted).
 - A candidate who also applied elsewhere stays visible in the other role, with no mention of the limited one.
 - Archive, export and legal hold reach every application a person has, so they need all of them to be visible.
+- Calendar events still go to the calendar connected for scheduling.
 - Committee share links are unchanged: whoever holds a link sees what was put on it.
 
 ## For other stories

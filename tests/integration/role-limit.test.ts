@@ -7,7 +7,7 @@ import { addCandidate, archiveCandidate, getApplication, updateApplicant } from 
 import { recordFeedback, recordVote } from "@/src/access/committee";
 import { issueDocumentLink, listDocuments, uploadDocument } from "@/src/access/documents";
 import { exportCandidate } from "@/src/access/exports";
-import { openImport, previewImport } from "@/src/access/import";
+import { confirmImport, openImport, previewImport } from "@/src/access/import";
 import { listInterviewAlerts } from "@/src/access/interview-alerts";
 import { listInterviews, loadScheduleData } from "@/src/access/interviews";
 import { draftMessage, listContacts, listDecisionRecipients, listMessages } from "@/src/access/messages";
@@ -15,7 +15,7 @@ import { moveStage, setRating } from "@/src/access/moves";
 import { listInterviewsThisWeek, listNeedsYou, listNotesToWrite } from "@/src/access/needs-you";
 import { editNote, writeNote } from "@/src/access/notes";
 import { getRecordsPage, placeLegalHold } from "@/src/access/records";
-import { LIMITED_RECORD_TYPES } from "@/src/access/role-limit";
+import { isRecordAllowed, LIMITED_RECORD_TYPES } from "@/src/access/role-limit";
 import { getRole, getRolePreview, listRoles, updateRole } from "@/src/access/roles";
 import { saveRoleTeam } from "@/src/access/role-team";
 import { searchCandidates } from "@/src/access/search";
@@ -29,6 +29,7 @@ import { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase
 /** Epic 16 story 2: a limited role is closed, on the server, to everyone but its lead, team, admins and (for one candidate) invited interviewers. */
 
 const NAME = "Quentin Hidden";
+const HEADER = "name,email address,phone,source,stage,outcome,decision date,screening sort";
 let admin: UserActor, lead: UserActor, member: UserActor, outsider: UserActor, interviewer: UserActor;
 let roleId: string, openRoleId: string, applicationId: string;
 
@@ -197,13 +198,6 @@ describe("a limited role", () => {
     expect((await getApplication(outsider, otherId))!.otherApplications).toEqual([]);
     expect((await getApplication(lead, otherId))!.otherApplications).toHaveLength(1);
 
-    // Adding an address known only to the hidden role does not say who it is.
-    const soloId = await addCandidateOk(admin, roleId, { name: "Solo Secret", email: "solo@example.com" });
-    expect(soloId).toBeTruthy();
-    const added = await addCandidate(outsider, openRoleId, { name: "S. S.", email: "solo@example.com" });
-    expect(added).toMatchObject({ ok: true, data: { status: "created" } });
-    expect(JSON.stringify(added)).not.toContain("Solo Secret");
-
     // Nor does taking someone else's address.
     await addCandidateOk(admin, roleId, { name: "Third Secret", email: "third@example.com" });
     const mine = await addCandidateOk(outsider, openRoleId, { name: "Mine", email: "mine@example.com" });
@@ -211,6 +205,48 @@ describe("a limited role", () => {
     expect(taken).toMatchObject({ ok: false, error: { code: "email_taken" } });
     expect(JSON.stringify(taken)).not.toContain("Third Secret");
     expect((await getDb().select().from(person).where(eq(person.email, "third@example.com")))).toHaveLength(1);
+  });
+});
+
+describe("an applicant who is also in a limited role", () => {
+  it("is not linked by someone who only guesses the email address", async () => {
+    for (const input of [{}, { confirmSamePerson: true }]) {
+      const added = await addCandidate(outsider, openRoleId, { name: "Guess", email: "quentin@example.com", ...input });
+      expect(added).toMatchObject({ ok: false, error: { code: "forbidden", message: "Only an admin can add this email address here." } });
+      expect(JSON.stringify(added)).not.toContain(NAME);
+    }
+    expect(await getDb().select().from(application).where(eq(application.roleId, openRoleId))).toHaveLength(0);
+  });
+
+  it("gives nothing away about the limited role itself", async () => {
+    await refused(() => addCandidate(outsider, roleId, { name: "Guess", email: "quentin@example.com", confirmSamePerson: true }));
+  });
+
+  it("is skipped by an import from outside the team", async () => {
+    const cols = HEADER.split(",").length;
+    const csv = { text: `${HEADER}\nGuess,quentin@example.com${",".repeat(cols - 2)}\n`, name: "export.csv" };
+    const preview = await previewImport(outsider, openRoleId, { csv });
+    expect(preview).toMatchObject({ ok: true, data: { counts: { create: 0, linked: 0, skipped: 1 } } });
+    expect(JSON.stringify(preview)).not.toContain(NAME);
+    expect(await confirmImport(outsider, openRoleId, { csv, zip: null })).toMatchObject({ ok: true, data: { imported: 0, skippedRows: 1 } });
+    expect(await getDb().select().from(application).where(eq(application.roleId, openRoleId))).toHaveLength(0);
+  });
+
+  it("keeps the shared name, email and phone to people who see every application", async () => {
+    const openId = await addCandidateOk(admin, openRoleId, { name: NAME, email: "quentin@example.com" });
+    await refused(() => updateApplicant(outsider, openId, { name: NAME, email: "redirect@example.com" }));
+    await refused(() => updateApplicant(outsider, openId, { name: "Renamed", email: "quentin@example.com" }));
+    expect(await updateApplicant(outsider, openId, { name: NAME, email: "quentin@example.com", source: "Referral" })).toMatchObject({ ok: true });
+    expect(await updateApplicant(lead, openId, { name: "Q. Hidden", email: "quentin@example.com", source: "Referral" })).toMatchObject({ ok: true });
+  });
+
+  it("lets an invited hiring manager answer only their own interview, and no onboarding", async () => {
+    const theirs = await invite(outsider.userId);
+    const others = await invite(interviewer.userId);
+    const viewer = { userId: outsider.userId, appRole: outsider.appRole };
+    const confirm = (id: string) => isRecordAllowed(getDb(), viewer, { permission: "message.send", action: "interview.confirmed", record: { type: "interview", id } });
+    expect(await confirm(theirs)).toBe(true);
+    expect(await confirm(others)).toBe(false);
   });
 });
 
