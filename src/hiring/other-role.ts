@@ -146,7 +146,7 @@ export async function addToRoleTx(
   const [source] = await tx.select().from(schema.application).where(eq(schema.application.id, applicationId)).for("update");
   const [who] = await tx.select({ archivedAt: person.archivedAt }).from(person).where(eq(person.id, ref.personId)).for("update");
   const [role] = await tx
-    .select({ title: schema.role.title, status: schema.role.status })
+    .select({ title: schema.role.title, status: schema.role.status, limited: schema.role.limitedToTeam })
     .from(schema.role)
     .where(eq(schema.role.id, input.roleId));
   if (!source || !who || !role) return null;
@@ -160,7 +160,13 @@ export async function addToRoleTx(
     .from(schema.application)
     .where(and(eq(schema.application.roleId, input.roleId), eq(schema.application.personId, source.personId)));
   if (there) throw new HiringInputError("duplicate_application", ALREADY_IN_ROLE, { roleId: ALREADY_IN_ROLE }, { applicationId: there.id, roleId: input.roleId });
-  const [from] = await tx.select({ title: schema.role.title }).from(schema.role).where(eq(schema.role.id, source.roleId));
+  const [from] = await tx
+    .select({ title: schema.role.title, limited: schema.role.limitedToTeam })
+    .from(schema.role)
+    .where(eq(schema.role.id, source.roleId));
+  // Each history is read by its own role's team, who may not know of a limited role: it is not named.
+  const fromWords = from.limited ? "From another role" : `From ${from.title}`;
+  const toWords = role.limited ? "Added to another role" : `Added to ${role.title}`;
 
   const version = await currentVersionTx(tx, input.roleId);
   const stageId = version.definition.stages[0].id;
@@ -189,7 +195,7 @@ export async function addToRoleTx(
     createdAt: now,
     updatedAt: now,
   });
-  await appendHistoryTx(tx, { applicationId: id, actorUserId, kind: "added", toValue: stageId, reason: `From ${from.title}: ${input.reason}` });
+  await appendHistoryTx(tx, { applicationId: id, actorUserId, kind: "added", toValue: stageId, reason: `${fromWords}: ${input.reason}` });
 
   let documents = 0;
   const pendingText: string[] = [];
@@ -235,7 +241,7 @@ export async function addToRoleTx(
 
   let ended = false;
   if (input.endOriginal && source.outcome === null) {
-    await setOutcomeTx(tx, applicationId, actorUserId, "withdrew", `Added to ${role.title}: ${input.reason}`.slice(0, 1000));
+    await setOutcomeTx(tx, applicationId, actorUserId, "withdrew", `${toWords}: ${input.reason}`.slice(0, 1000));
     ended = true;
   }
   return {

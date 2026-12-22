@@ -127,6 +127,8 @@ export async function reportTx(tx: Tx, filter: ReportFilter, sees: (roleId: stri
       })
       .from(schema.application)
       .where(and(inArray(schema.application.roleId, chosenIds), notArchivedSql))
+      // A source typed two ways shows as it was first recorded.
+      .orderBy(asc(schema.application.createdAt), asc(schema.application.id))
   ).filter((a) => within(churchDate(a.createdAt), filter));
   const ids = applications.map((a) => a.id);
   const report: Report = { ...empty, candidates: ids.length, earliest: first ? churchDate(first) : null, filled };
