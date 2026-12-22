@@ -463,8 +463,14 @@ Added 2026-12-22 after the hiring manager's phone review. Desktop is unaffected;
   first candidate is visible without scrolling at 390×844.
 - **A row's own action is a text link**, not a bordered button, on Needs you.
 - **Stat tiles are two lines high**: the number beside the chip and label, two across.
-- **Profile header:** `⋯ More` in the card's top corner; facts run the full width under
-  the avatar and name.
+- **Profile header:** short enough that the tabs show on the first screen at 390×844,
+  Needs you box included. A 40px avatar beside the name (20px) and rating; `⋯ More` in
+  the card's top corner; then one line for role and stage and the contact line. Previous
+  and Next are 44px arrows on the breadcrumb line. When the stage was reached, the
+  Added/Applied chip, the added date and "Add a note" are not shown (Activity, At a
+  glance and the bottom bar's Note cover them).
+- **Needs you on a profile:** one row per item, the chip on the left and its action as
+  text on the right. No full-width or stacked buttons.
 - **Nothing scrolls sideways to be found.** Settings tabs wrap onto more lines; label
   and value lists stack.
 - Tap targets stay at least 44px.

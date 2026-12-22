@@ -275,16 +275,23 @@ export default async function CandidateProfilePage({
   const actionBarShown = (moves && !app.outcome) || canReopen || (sends && Boolean(app.person.email)) || (can(staff.appRole, "note.write_own") && !app.archived);
   return (
     <section className={`flex flex-col gap-4 min-[760px]:pb-0 ${actionBarShown ? "pb-[calc(6rem+var(--tabbar-h))]" : "pb-4"}`}>
-      <p className="eyebrow max-[759px]:-my-2">
-        <Link href="/roles" className="underline underline-offset-4 max-[759px]:inline-flex max-[759px]:min-h-11 max-[759px]:items-center">
-          Roles
-        </Link>{" "}
-        ›{" "}
-        <Link href={`/roles/${app.role.id}`} className="underline underline-offset-4 max-[759px]:inline-flex max-[759px]:min-h-11 max-[759px]:items-center">
-          {app.role.title}
-        </Link>{" "}
-        ›
-      </p>
+      <div className="max-[759px]:-my-2 max-[759px]:flex max-[759px]:items-center max-[759px]:justify-between max-[759px]:gap-2">
+        <p className="eyebrow max-[759px]:min-w-0">
+          <Link href="/roles" className="underline underline-offset-4 max-[759px]:inline-flex max-[759px]:min-h-11 max-[759px]:items-center">
+            Roles
+          </Link>{" "}
+          ›{" "}
+          <Link href={`/roles/${app.role.id}`} className="underline underline-offset-4 max-[759px]:inline-flex max-[759px]:min-h-11 max-[759px]:items-center">
+            {app.role.title}
+          </Link>{" "}
+          ›
+        </p>
+        {pager ? (
+          <div className="min-[760px]:hidden">
+            <ProfilePager compact position={pager.position} total={pager.total} previousHref={pagerHref(pager.ids.previous)} nextHref={pagerHref(pager.ids.next)} />
+          </div>
+        ) : null}
+      </div>
 
       {app.archived ? (
         <div
@@ -332,19 +339,24 @@ export default async function CandidateProfilePage({
         </div>
       )}
 
-      <div className="relative rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card max-[759px]:p-4" data-testid="profile-header">
+      <div className="relative rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card max-[759px]:p-3" data-testid="profile-header">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
           {/* Below 760px the facts run the card's full width under the avatar and name. */}
-          <div className="flex min-w-0 items-start gap-4 max-[759px]:grid max-[759px]:w-full max-[759px]:grid-cols-[auto_minmax(0,1fr)] max-[759px]:gap-x-3 max-[759px]:gap-y-0">
-            <Avatar name={app.person.name} id={app.person.id} size={56} />
+          <div className="flex min-w-0 items-start gap-4 max-[759px]:grid max-[759px]:w-full max-[759px]:grid-cols-[auto_minmax(0,1fr)] max-[759px]:gap-x-3 max-[759px]:gap-y-0 max-[759px]:items-start">
+            <span className="max-[759px]:hidden min-[760px]:contents">
+              <Avatar name={app.person.name} id={app.person.id} size={56} />
+            </span>
+            <span className="row-span-2 min-[760px]:hidden">
+              <Avatar name={app.person.name} id={app.person.id} size={40} />
+            </span>
             <div className="min-w-0 max-[759px]:contents">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 max-[759px]:contents">
-                <h1 className="min-w-0 break-words max-[759px]:self-center max-[759px]:pr-12">{app.person.name}</h1>
-                <div className="max-[759px]:col-span-2 max-[759px]:mt-2">
+                <h1 className="min-w-0 break-words max-[759px]:pr-12 max-[759px]:text-xl!">{app.person.name}</h1>
+                <div className="max-[759px]:col-start-2 max-[759px]:mt-1">
                   <RatingControl applicationId={app.id} rating={app.rating} canRate={rates && !app.archived} />
                 </div>
               </div>
-              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-muted max-[759px]:col-span-2 max-[759px]:mt-2">
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-muted max-[759px]:col-span-2 max-[759px]:mt-2 max-[759px]:gap-y-0">
                 {app.outcome ? (
                   <>
                     <span data-testid="profile-outcome">
@@ -364,17 +376,21 @@ export default async function CandidateProfilePage({
                     </b>
                     {stageSince ? (
                       <>
-                        <span aria-hidden="true">·</span>
-                        <span data-testid="stage-since">
+                        <span aria-hidden="true" className="max-[759px]:hidden">
+                          ·
+                        </span>
+                        <span data-testid="stage-since" className="max-[759px]:hidden">
                           {stageSince.moved ? `moved by ${stageSince.by}, ${timeAgo(stageSince.at, now)}` : `since ${formatDay(stageSince.at, now)}`}
                         </span>
                       </>
                     ) : null}
                   </>
                 )}
-                <OriginBadge origin={app.origin} />
+                <span className="contents max-[759px]:hidden">
+                  <OriginBadge origin={app.origin} />
+                </span>
               </div>
-              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-text-muted max-[759px]:col-span-2" data-testid="profile-contact-line">
+              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-text-muted max-[759px]:col-span-2 max-[759px]:gap-x-3 max-[759px]:gap-y-0" data-testid="profile-contact-line">
                 {app.person.email ? (
                   <span className="inline-flex min-w-0 items-center gap-1.5">
                     <Mail size={14} className="shrink-0 text-text-faint" />
@@ -387,7 +403,7 @@ export default async function CandidateProfilePage({
                     {formatPhone(app.person.phone)}
                   </span>
                 ) : null}
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-1.5 max-[759px]:hidden">
                   <Calendar size={14} className="shrink-0 text-text-faint" />
                   {app.origin === "applied" ? "Applied" : "Added"} {formatDay(app.createdAt)}
                 </span>
@@ -398,7 +414,7 @@ export default async function CandidateProfilePage({
                 </p>
               ) : null}
               {lastContact ? (
-                <p className="mt-1 text-sm max-[759px]:col-span-2" data-testid="profile-last-contact">
+                <p className={`mt-1 text-sm max-[759px]:col-span-2 ${reasons.some((r) => r.key === "no_reply") ? "max-[759px]:hidden" : ""}`} data-testid="profile-last-contact">
                   {lastContact.noContact ? (
                     <span className={NO_CONTACT_CHIP} data-testid="no-contact-flag">
                       <span aria-hidden="true">⚠ </span>No reply in {dayCount(lastContact.daysSinceContact)}
@@ -486,11 +502,13 @@ export default async function CandidateProfilePage({
           />
             </div>
             {pager ? (
-              <ProfilePager position={pager.position} total={pager.total} previousHref={pagerHref(pager.ids.previous)} nextHref={pagerHref(pager.ids.next)} />
+              <div className="max-[759px]:hidden">
+                <ProfilePager position={pager.position} total={pager.total} previousHref={pagerHref(pager.ids.previous)} nextHref={pagerHref(pager.ids.next)} />
+              </div>
             ) : null}
           </div>
         </div>
-        <div className="mt-4 border-t border-divider pt-4 max-[759px]:mt-3 max-[759px]:pt-3">
+        <div className="mt-4 border-t border-divider pt-4 max-[759px]:mt-2 max-[759px]:pt-2">
           <StageStrip stages={app.ownStages} currentStageId={app.stage.stageId} />
         </div>
       </div>
