@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/ui/link";
 
 export type Segment = { key: string; label: React.ReactNode; href?: string; testId?: string };
 

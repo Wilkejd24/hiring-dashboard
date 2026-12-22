@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { Callout } from "@/app/ui/callout";
 import { Chip } from "@/app/ui/chip";
 import { link as linkLook } from "@/app/ui/styles";

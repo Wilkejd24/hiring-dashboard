@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { useEffect, useRef, useState } from "react";
 import { Check, ExternalLink, Link as LinkIcon, Share2 } from "@/app/ui/icons";
 import { menu as menuLook, menuItem } from "@/app/ui/styles";

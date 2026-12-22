@@ -3,7 +3,7 @@
 import { EmptyState } from "@/app/ui/empty-state";
 import { NotebookPen } from "@/app/ui/icons";
 import { Card } from "@/app/ui/card";
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { useState, useTransition } from "react";
 import type { NoteItem } from "@/src/access/candidates";
 import { mentionedIds, type Mentionable } from "@/src/hiring/mention-text";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import type { DecisionReadout, RoleDetail } from "@/src/access/roles";
 import { churchDate } from "@/src/core/church-date";
 import { applyByPassed, isListed, roleStatusLabel } from "@/src/hiring/model";

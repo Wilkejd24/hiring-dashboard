@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { notFound } from "next/navigation";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { appRoleLabel } from "@/src/identity/permissions";

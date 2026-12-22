@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { JobMarkdown } from "@/app/ui/markdown";
 import { TURNSTILE_ACTION } from "@/src/access/public";
 import type { PublicRoleDetail } from "@/src/hiring/intake";

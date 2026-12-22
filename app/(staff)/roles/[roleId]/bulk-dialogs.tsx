@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { useRef, useState } from "react";
 import { v7 as uuidv7 } from "uuid";
 import type { TemplateOption } from "@/src/access/messages";

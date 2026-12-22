@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { EmptyState } from "@/app/ui/empty-state";
 import { Inbox } from "@/app/ui/icons";
 import { actorFromSession, isAccessRefused } from "@/src/access";

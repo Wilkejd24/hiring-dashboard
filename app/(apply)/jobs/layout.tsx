@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { ShieldMark } from "../../(staff)/sidebar";
 import { SourceCapture } from "./source-capture";
 

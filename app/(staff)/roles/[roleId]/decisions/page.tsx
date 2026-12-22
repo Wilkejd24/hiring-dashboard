@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { listDecisionRecipients, ROLE_NOT_ENDED, type DecisionBatchScreen } from "@/src/access/messages";
 import { ROLE_NOT_FOUND } from "@/src/access/roles";

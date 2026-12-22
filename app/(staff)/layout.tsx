@@ -1,5 +1,5 @@
 import { signOutAction } from "@/src/identity/actions";
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { can } from "@/src/identity/permissions";
 import { appRoleLabel, isLaunchChecked, requireStaffSession } from "@/src/identity/session";
 import { settingsTabsFor } from "./settings/tabs";
