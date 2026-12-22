@@ -130,7 +130,7 @@ describe("story 4.1: apply for an open role", () => {
     await updateRolePublic(hm, onHold.id, { publicDescription: "Clean.", takesApplications: true });
     expect((await changeRoleStatus(hm, onHold.id, { to: "on_hold" })).ok).toBe(true);
 
-    expect(await listJobs()).toEqual([{ id: listed.id, title: "Youth Pastor", publicDescription: "Lead our youth.\nFull time.", department: null, location: null, employmentType: null, applyBy: null, payMin: null, payMax: null, payUnit: null, updatedAt: expect.any(Date) }]);
+    expect(await listJobs()).toEqual([{ id: listed.id, title: "Youth Pastor", publicDescription: "Lead our youth.\nFull time.", department: null, location: null, employmentType: null, listingHook: null, cardPhoto: null, applyBy: null, payMin: null, payMax: null, payUnit: null, updatedAt: expect.any(Date) }]);
     expect(await getJob(listed.id)).not.toBeNull();
     expect(await getJob(offline.id)).toBeNull();
     expect(await getJob(onHold.id)).toBeNull();

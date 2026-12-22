@@ -17,7 +17,9 @@ import {
   Download as LucideDownload,
   Ellipsis as LucideEllipsis,
   ExternalLink as LucideExternalLink,
+  Hammer as LucideHammer,
   Heading as LucideHeading,
+  Heart as LucideHeart,
   Inbox as LucideInbox,
   Link as LucideLink,
   List as LucideList,
@@ -28,11 +30,13 @@ import {
   NotebookPen as LucideNotebookPen,
   Phone as LucidePhone,
   Plus as LucidePlus,
+  RefreshCw as LucideRefreshCw,
   Search as LucideSearch,
   Settings as LucideSettings,
   Share2 as LucideShare2,
   Star as LucideStar,
   TriangleAlert as LucideTriangleAlert,
+  Users as LucideUsers,
   type LucideProps,
 } from "lucide-react";
 
@@ -76,3 +80,7 @@ export const Settings = make(LucideSettings, "Settings");
 export const Share2 = make(LucideShare2, "Share2");
 export const Star = make(LucideStar, "Star");
 export const TriangleAlert = make(LucideTriangleAlert, "TriangleAlert");
+export const Hammer = make(LucideHammer, "Hammer");
+export const Heart = make(LucideHeart, "Heart");
+export const RefreshCw = make(LucideRefreshCw, "RefreshCw");
+export const Users = make(LucideUsers, "Users");

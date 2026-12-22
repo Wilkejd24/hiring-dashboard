@@ -5,6 +5,7 @@ import * as z from "zod";
 import { churchDate } from "@/src/core/church-date";
 import { user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
+import { CARD_PHOTO_KEYS, type CardPhotoKey } from "./card-photos";
 import { HiringInputError } from "./errors";
 import { appendHistoryTx } from "./history";
 import {
@@ -12,6 +13,7 @@ import {
   needsAttachmentCount,
   EMPLOYMENT_TYPES,
   LISTING_FIELD_MAX_LENGTH,
+  LISTING_HOOK_MAX_LENGTH,
   PAY_UNITS,
   PUBLIC_DESCRIPTION_MAX_LENGTH,
   roleStatusLabel,
@@ -57,6 +59,9 @@ export type RoleSummary = {
   department: string | null;
   location: string | null;
   employmentType: string | null;
+  /** The role's card on `/jobs`: its one-line hook and chosen photo. */
+  listingHook: string | null;
+  cardPhoto: string | null;
   /** E13-REQ-20: apply-by date (church date, `YYYY-MM-DD`) and optional USD pay range. */
   applyBy: string | null;
   payMin: number | null;
@@ -150,6 +155,18 @@ export const rolePublicSchema = z
       (v) => (typeof v === "string" ? v.trim() || null : v),
       z.enum(EMPLOYMENT_TYPES.map((t) => t.value) as [EmploymentType, ...EmploymentType[]], { error: "Choose one of the listed types." }).nullable(),
     ).optional(),
+    listingHook: z.preprocess(
+      (v) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() || null : v),
+      z
+        .string()
+        .max(LISTING_HOOK_MAX_LENGTH, { error: `Keep the hook to ${LISTING_HOOK_MAX_LENGTH} characters or fewer.` })
+        .regex(/^[^\p{Cc}\p{Cf}]*$/u, { error: "Use letters, numbers and punctuation only." })
+        .nullable(),
+    ).optional(),
+    cardPhoto: z.preprocess(
+      (v) => (typeof v === "string" ? v.trim() || null : v),
+      z.enum(CARD_PHOTO_KEYS, { error: "Choose one of the listed photos." }).nullable(),
+    ).optional(),
     applyBy: calendarDate.optional(),
     payMin: payAmount.optional(),
     payMax: payAmount.optional(),
@@ -223,6 +240,8 @@ const summaryColumns = {
   department: schema.role.department,
   location: schema.role.location,
   employmentType: schema.role.employmentType,
+  listingHook: schema.role.listingHook,
+  cardPhoto: schema.role.cardPhoto,
   applyBy: schema.role.applyBy,
   payMin: schema.role.payMin,
   payMax: schema.role.payMax,
@@ -318,7 +337,7 @@ export async function updateRolePublicTx(tx: Tx, roleId: string, input: RolePubl
   const before = await lockRole(tx, roleId);
   if (!before) return null;
   if (before.status === "filled") throw new HiringInputError("role_filled", FILLED_MESSAGE);
-  const fields: string[] = (["publicDescription", "takesApplications", "department", "location", "employmentType", "applyBy"] as const).filter(
+  const fields: string[] = (["publicDescription", "takesApplications", "department", "location", "employmentType", "listingHook", "cardPhoto", "applyBy"] as const).filter(
     (k) => input[k] !== undefined && before[k] !== input[k],
   );
   // E13-REQ-20: the date must be today or later (church time) only when it changes, so an unrelated save on a role whose date has passed still works.
@@ -339,6 +358,8 @@ export async function updateRolePublicTx(tx: Tx, roleId: string, input: RolePubl
       ...(input.department !== undefined && { department: input.department }),
       ...(input.location !== undefined && { location: input.location }),
       ...(input.employmentType !== undefined && { employmentType: input.employmentType }),
+      ...(input.listingHook !== undefined && { listingHook: input.listingHook }),
+      ...(input.cardPhoto !== undefined && { cardPhoto: input.cardPhoto }),
       ...(input.applyBy !== undefined && { applyBy: input.applyBy }),
       ...(payGiven && pay),
       updatedAt: new Date(),

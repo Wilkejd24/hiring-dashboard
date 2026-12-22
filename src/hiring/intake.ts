@@ -44,6 +44,9 @@ export type PublicRole = {
   department: string | null;
   location: string | null;
   employmentType: EmploymentType | null;
+  /** The `/jobs` card: one line under the title, and the chosen built-in photo (null: a default). */
+  listingHook: string | null;
+  cardPhoto: string | null;
   /** E13-REQ-20: last day the role is listed (`YYYY-MM-DD`, church date), and the optional USD pay range. */
   applyBy: string | null;
   payMin: number | null;
@@ -60,6 +63,8 @@ const publicColumns = {
   department: schema.role.department,
   location: schema.role.location,
   employmentType: schema.role.employmentType,
+  listingHook: schema.role.listingHook,
+  cardPhoto: schema.role.cardPhoto,
   applyBy: schema.role.applyBy,
   payMin: schema.role.payMin,
   payMax: schema.role.payMax,
@@ -76,6 +81,8 @@ function toPublic(r: {
   department: string | null;
   location: string | null;
   employmentType: string | null;
+  listingHook: string | null;
+  cardPhoto: string | null;
   applyBy: string | null;
   payMin: number | null;
   payMax: number | null;
@@ -89,6 +96,8 @@ function toPublic(r: {
     department: r.department,
     location: r.location,
     employmentType: employmentTypeLabel(r.employmentType) ? (r.employmentType as EmploymentType) : null,
+    listingHook: r.listingHook,
+    cardPhoto: r.cardPhoto,
     applyBy: r.applyBy,
     payMin: r.payMin,
     payMax: r.payMax,
