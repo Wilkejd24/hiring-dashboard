@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { employmentTypeLabel, EMPLOYMENT_TYPES, formatApplyBy } from "@/src/hiring/model";
 import { Clock, MapPin } from "@/app/ui/icons";

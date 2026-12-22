@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import ApplyLayout from "@/app/(apply)/layout";
 import JobsLayout from "@/app/(apply)/jobs/layout";
 import { JobPosting } from "@/app/(apply)/jobs/[roleId]/job-posting";

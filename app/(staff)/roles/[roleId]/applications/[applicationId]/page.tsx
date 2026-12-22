@@ -1,5 +1,5 @@
 import { formatPhone } from "@/src/core/phone";
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { APPLICATION_NOT_FOUND, getApplication, type ApplicationProfile } from "@/src/access/candidates";
 import { listDocuments } from "@/src/access/documents";

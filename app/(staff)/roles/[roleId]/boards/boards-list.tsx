@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { useId, useRef, useState, useTransition } from "react";
 import { Chip } from "@/app/ui/chip";
 import { Card } from "@/app/ui/card";

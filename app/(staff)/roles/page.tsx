@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { listMyMentions, type MentionItem } from "@/src/access/mentions";
 import { listMyScorecardAsks, type ScorecardAsk } from "@/src/access/scorecards";
 import { ScorecardsCard } from "../needs-you/scorecards-card";

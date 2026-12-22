@@ -23,7 +23,7 @@ const PAGES_MESSAGE = "Pages reach data through src/access/ or src/identity/ (AD
 
 // Pages reach data only through the data access layer (AD-4), by alias or relative path.
 const pagesThroughAccess = {
-  paths: platformOnly.paths,
+  paths: [...platformOnly.paths, { name: "next/link", message: "Use app/ui/link.tsx: it prefetches only on hover or touch." }],
   patterns: [
     ...platformOnly.patterns,
     { regex: "(^|/)src/platform/db(\\.ts)?$", message: PAGES_MESSAGE },
@@ -57,6 +57,11 @@ const config = [
   {
     files: ["app/**"],
     rules: { "no-restricted-imports": ["error", pagesThroughAccess] },
+  },
+  {
+    // The one module that imports next/link.
+    files: ["app/ui/link.tsx"],
+    rules: { "no-restricted-imports": ["error", platformOnly] },
   },
   {
     files: ["src/core/**", "src/identity/**", "src/hiring/**", "src/comms/**", "src/records/**"],

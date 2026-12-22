@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { usePathname } from "next/navigation";
 
 export type SettingsTab = { href: string; label: string };

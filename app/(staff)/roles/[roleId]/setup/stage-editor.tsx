@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition, type PointerEvent as ReactPointerEvent } from "react";
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { flushSync } from "react-dom";
 import type { RoleStatus } from "@/src/hiring/model";
 import { stageInUseMessage } from "@/src/hiring/stage-removal";
