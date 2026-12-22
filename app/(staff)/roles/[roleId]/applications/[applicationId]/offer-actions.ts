@@ -53,10 +53,10 @@ export async function copySchedulingLinkAction(interviewId: string): Promise<Act
 }
 
 /** Confirms the candidate's requested time: books it as Book does and tells the candidate. */
-export async function confirmRequestAction(interviewId: string): Promise<ActionResult<Confirmed>> {
+export async function confirmRequestAction(interviewId: string, which?: "backup"): Promise<ActionResult<Confirmed>> {
   const who = actorFromSession(await requireStaffSession());
   try {
-    const result = await confirmRequestedInterview(who, interviewId, { source: "card" });
+    const result = await confirmRequestedInterview(who, interviewId, { source: "card", which: which === "backup" ? "backup" : undefined });
     if (result.ok) revalidatePath("/", "layout");
     return result;
   } catch (error) {
