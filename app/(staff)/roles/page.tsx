@@ -19,6 +19,8 @@ import { BriefcaseBusiness, ChevronRight, ExternalLink } from "@/app/ui/icons";
 import { button } from "@/app/ui/styles";
 import { EmptyState } from "@/app/ui/empty-state";
 import { NewRoleButton } from "./new-role-dialog";
+import { DeleteDraftButton, DraftDeletedNotice } from "./delete-draft";
+import { SavedMessage } from "./ui";
 import { InterviewsWeekCard } from "../needs-you/interviews-week-card";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +32,8 @@ const GROUPS: { label: string; statuses: RoleStatus[] }[] = [
 ];
 
 /** The Roles list (E02-UX-01..05): roles grouped by status. Served at /roles and, for now, at / (Epic 7 story 1). */
-export default async function RolesHomePage() {
+export default async function RolesHomePage({ searchParams }: { searchParams?: Promise<{ deleted?: string | string[] }> }) {
+  const deletedDraft = (await searchParams)?.deleted === "draft";
   const staff = await requireStaffSession();
   let roles: RoleListItem[];
   try {
@@ -138,7 +141,7 @@ export default async function RolesHomePage() {
             if (rows.length === 0) return null;
             return (
               <Card key={group.label} title={`${group.label} · ${rows.length}`} bodyClassName="p-0">
-                <RoleTable rows={rows} />
+                <RoleTable rows={rows} manages={manages} />
               </Card>
             );
           })}
@@ -152,11 +155,13 @@ export default async function RolesHomePage() {
           ) : null}
         </div>
       )}
+      <SavedMessage />
+      {deletedDraft ? <DraftDeletedNotice /> : null}
     </section>
   );
 }
 
-function RoleTable({ rows }: { rows: RoleListItem[] }) {
+function RoleTable({ rows, manages = false }: { rows: RoleListItem[]; manages?: boolean }) {
   return (
     <div className="overflow-x-auto">
       {/* Below 760px each role is one large row: title, then the counts (DESIGN.md "Phone rules"). */}
@@ -176,7 +181,7 @@ function RoleTable({ rows }: { rows: RoleListItem[] }) {
         </thead>
         <tbody className="divide-y divide-divider max-[759px]:block">
           {rows.map((r) => (
-            <tr key={r.id} className="relative hover:bg-surface-subtle max-[759px]:flex max-[759px]:min-h-[76px] max-[759px]:flex-col max-[759px]:justify-center max-[759px]:gap-1 max-[759px]:py-3 max-[759px]:pr-11 max-[759px]:pl-4" data-testid="role-row">
+            <tr key={r.id} className={`relative hover:bg-surface-subtle max-[759px]:flex max-[759px]:min-h-[76px] max-[759px]:flex-col max-[759px]:justify-center max-[759px]:gap-1 max-[759px]:py-3 max-[759px]:pl-4 ${manages && r.status === "draft" ? "max-[759px]:pr-14" : "max-[759px]:pr-11"}`} data-testid="role-row">
               <td className="px-5 py-3 max-[759px]:block max-[759px]:p-0">
                 <Link
                   href={r.status === "draft" ? `/roles/${r.id}/setup` : `/roles/${r.id}`}
@@ -189,7 +194,14 @@ function RoleTable({ rows }: { rows: RoleListItem[] }) {
                     <RoleStatusBadge status={r.status} />
                   </span>
                 ) : null}
-                <ChevronRight size={20} className="absolute top-1/2 right-4 -translate-y-1/2 text-text-faint min-[760px]:hidden" />
+                {manages && r.status === "draft" ? (
+                  // Above the row's link overlay. It takes the chevron's place on a phone and sits in the empty "Opened" column from 760px.
+                  <span className="absolute top-1/2 right-1 z-10 -translate-y-1/2 min-[760px]:right-3">
+                    <DeleteDraftButton roleId={r.id} title={r.title} />
+                  </span>
+                ) : (
+                  <ChevronRight size={20} className="absolute top-1/2 right-4 -translate-y-1/2 text-text-faint min-[760px]:hidden" />
+                )}
               </td>
               <td className="px-5 py-3 max-[759px]:hidden">
                 <span className="flex flex-wrap gap-1">

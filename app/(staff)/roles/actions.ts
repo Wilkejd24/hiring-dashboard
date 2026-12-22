@@ -34,6 +34,7 @@ import { AI_DRAFT_FAILED, draftWriteup, saveWriteup, type WriteupDraftTexts, typ
 import {
   changeRoleStatus,
   createRole,
+  deleteDraftRole,
   saveStages,
   updateRole,
   updateRolePublic,
@@ -104,6 +105,15 @@ export async function createRoleAction(
   if (!result.ok) return result;
   revalidateHiring();
   redirect(`/roles/${result.data.id}/setup`);
+}
+
+/**
+ * Deletes a Draft role. No revalidation: the dialog refreshes or leaves the
+ * page itself, so a draft's own page never flashes "Not available".
+ */
+export async function deleteDraftRoleAction(roleId: string): Promise<ActionResult<null>> {
+  const who = await actor();
+  return guarded(() => deleteDraftRole(who, String(roleId)));
 }
 
 /** Role details: title and flags (E02-UX-19b). */

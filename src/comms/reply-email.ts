@@ -1,6 +1,7 @@
 import type { EmailAttachment, EmailMessage } from "@/src/platform/email";
 import { plainButton, plainEmailHtml, plainParagraph } from "@/src/core/email-html";
 import { bodyHtml } from "./email-body";
+import { splitReply } from "./reply-split";
 
 /**
  * The two emails the dashboard sends about received mail (Epic 16, story 3): the staff member's copy of a
@@ -17,6 +18,8 @@ const oneLine = (s: string) => s.replace(/[\r\n\t]+/g, " ").trim();
 
 export const ANSWER_NOTE = "If you reply from your own email instead, your answer goes straight to the candidate and isn't saved on their profile.";
 
+const FOLDED_NOTE = "The full email, with what was below this, is on the candidate's profile.";
+
 export function replyCopyEmail(input: {
   to: string;
   candidateName: string;
@@ -31,12 +34,14 @@ export function replyCopyEmail(input: {
 }): EmailMessage {
   const heading = `${oneLine(input.candidateName)} ${input.automatic ? "sent an automatic answer" : "replied"} (${oneLine(input.roleTitle)})`;
   const notKept = input.notKept.length > 0 ? `Not kept: ${input.notKept.map(oneLine).join(", ")}. Ask for a PDF, Word file or photo.` : "";
+  const { reply, quoted } = splitReply(input.body);
   const text = [
     heading,
     ...(input.profileUrl ? [`Reply in the dashboard: ${input.profileUrl}`] : []),
     ANSWER_NOTE,
     "----",
-    input.body,
+    reply,
+    ...(quoted ? [FOLDED_NOTE] : []),
     ...(notKept ? [notKept] : []),
   ].join("\n\n");
   const paragraph = (s: string) => plainParagraph(escapeHtml(s));
@@ -46,7 +51,8 @@ export function replyCopyEmail(input: {
       input.profileUrl ? plainParagraph(plainButton(escapeHtml(input.profileUrl), "Reply in the dashboard")) : "",
       paragraph(ANSWER_NOTE),
       "<hr>",
-      bodyHtml(input.body),
+      bodyHtml(reply),
+      quoted ? paragraph(FOLDED_NOTE) : "",
       notKept ? paragraph(notKept) : "",
     ].join("\n  "),
   );
