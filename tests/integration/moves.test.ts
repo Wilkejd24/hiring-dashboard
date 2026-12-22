@@ -110,6 +110,19 @@ describe("stage moves and outcomes", () => {
     });
   });
 
+  it("story 17.1: a move naming a stage the candidate has since left is refused, and changes nothing", async () => {
+    const { hm, role, sam, stages } = await setup();
+    expect(await moveStage(hm, sam, { stageId: stages[2].id, fromStageId: stages[0].id })).toMatchObject({ ok: true });
+    expect(await moveStage(hm, sam, { stageId: stages[1].id, fromStageId: stages[0].id, reason: "r" })).toMatchObject({
+      ok: false,
+      error: { code: "already_moved", message: `Someone else moved this candidate to ${stages[2].name} first. Nothing was changed.` },
+    });
+    expect((await row(sam)).stageId).toBe(stages[2].id);
+    expect((await auditEvents()).filter((e) => e.action === "application.stage_changed")).toHaveLength(1);
+    const page = (await getRole(hm, role.id))!;
+    expect(page.versionStages[1].map((st) => st.id)).toEqual(stages.map((st) => st.id));
+  });
+
   it("E02-UX-65: the same stage, or a stage outside the application's own version, is refused", async () => {
     const { hm, role, sam, stages } = await setup();
     expect(await moveStage(hm, sam, { stageId: stages[0].id, reason: "r" })).toMatchObject({ ok: false, error: { code: "same_stage" } });

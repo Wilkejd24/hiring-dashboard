@@ -1,0 +1,21 @@
+# Epic 17: Stage board and compare. Spec: ../epic-stage-board-and-compare.md. One PR each.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Stage board on the role page"
+description = "A List or Board switch on the Candidates tab; drag a card, or use its Move menu, to move a candidate under the same rules as the profile."
+verify = "Drag a candidate to the next stage: the card moves and the profile shows the new stage. Drag them back: a reason is asked for, and Cancel puts the card back."
+after = []
+risk = "medium"
+size = "M"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Compare candidates"
+description = "Two to four candidates of one role side by side, with no score or rank."
+verify = "Select two candidates and choose Compare: their answers line up question by question."
+after = [1]
+risk = "medium"
+size = "M"

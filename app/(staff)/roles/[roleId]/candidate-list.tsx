@@ -7,7 +7,6 @@ import { chipClass } from "@/app/ui/chip";
 import { TriangleAlert } from "@/app/ui/icons";
 import { dayCount, formatChurchDate, formatDay } from "../../format";
 import { NeedsYouChip, NO_CONTACT_CHIP, OutcomeBadge, RatingBadge, StageName } from "../badges";
-import { ColumnsShell } from "./columns-shell";
 import { RowCheck, SelectionBar, type BulkOptions } from "./selection";
 
 /**
@@ -71,7 +70,7 @@ export function CandidateList({
   profileQuery?: string;
 }) {
   return (
-    <ColumnsShell>
+    <div className="flex flex-col gap-3" data-testid="candidate-list">
       <div className="overflow-hidden rounded-(--radius-lg) border border-border bg-surface shadow-card">
         <table className="block w-full text-left text-sm min-[760px]:table">
           <caption className="sr-only">Candidates for {roleTitle}</caption>
@@ -130,7 +129,7 @@ export function CandidateList({
                     )}
                   </td>
                   {/* On a phone the stage lines up under the name, past the tick box and avatar. */}
-                  <td className={`px-4 py-3 whitespace-nowrap max-[759px]:col-start-1 max-[759px]:row-start-2 max-[759px]:p-0 max-[759px]:whitespace-normal ${bulk && a.outcome === null ? "max-[759px]:pl-[84px]!" : "max-[759px]:pl-[38px]!"}`}>
+                  <td className={`px-4 py-3 whitespace-nowrap max-[759px]:col-start-1 max-[759px]:row-start-2 max-[759px]:p-0 max-[759px]:whitespace-normal max-[759px]:pl-[38px]! ${bulk && a.outcome === null ? "max-[759px]:group-data-[selecting]/list:pl-[84px]!" : ""}`}>
                     {a.outcome ? (
                       <>
                         <OutcomeBadge outcome={a.outcome} /> <span className="text-text-muted">at {stageLabelText(a.stage)}</span>
@@ -180,7 +179,7 @@ export function CandidateList({
         {rows.length === 0 ? <p className="px-4 py-4 text-sm text-text-muted">No candidates match this filter.</p> : null}
       </div>
       {bulk ? <SelectionBar roleId={roleId} {...bulk} /> : null}
-    </ColumnsShell>
+    </div>
   );
 }
 
@@ -190,7 +189,7 @@ export function stepProgressText(c: { completed: number; total: number; sent: nu
 }
 
 /** E05-REQ-26: the flag with the days since last contact, or the date of the last contact. */
-function LastContactCell({ contact, now }: { contact: LastContact | undefined; now: Date }) {
+export function LastContactCell({ contact, now }: { contact: LastContact | undefined; now: Date }) {
   if (!contact) return null;
   if (contact.noContact) {
     return (

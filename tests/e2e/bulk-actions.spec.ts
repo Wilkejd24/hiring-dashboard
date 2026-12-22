@@ -139,6 +139,9 @@ test("several candidates are moved, messaged one by one and declined, with refus
     // Phone: one Actions button, a sheet, and Decline with names and a reason. No email goes.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("button", { name: "Clear" }).click();
+    // Story 17.1: on a phone the tick boxes show after Select.
+    await expect(page.getByRole("checkbox", { name: "Select Ben Bulk" })).toBeHidden();
+    await page.getByTestId("select-toggle").click();
     await tick(page, "Ben Bulk", "Cal Bulk");
     await expect(page.getByTestId("selection-decline")).toBeHidden();
     expect((await page.getByTestId("selection-bar").boundingBox())!.height).toBeLessThanOrEqual(64);

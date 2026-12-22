@@ -62,6 +62,8 @@ export const ratingSchema = z.object({
  */
 export const moveStageSchema = z.object({
   stageId: z.uuid({ error: "Choose a stage." }),
+  /** Story 17.1: the stage the mover saw; the move is refused if the candidate has left it since. */
+  fromStageId: z.uuid().optional(),
   reason: z
     .string()
     .trim()
@@ -169,11 +171,15 @@ export async function moveStageTx(
   tx: Tx,
   applicationId: string,
   actorUserId: string,
-  input: { stageId: string; reason?: string },
+  input: { stageId: string; fromStageId?: string; reason?: string },
 ): Promise<StageMove | null> {
   const app = await lockApplication(tx, applicationId);
   if (!app) return null;
   refuseEnded(app);
+  if (input.fromStageId && input.fromStageId !== app.stageId) {
+    const now = app.definition.stages.find((s) => s.id === app.stageId);
+    throw new HiringInputError("already_moved", `Someone else moved this candidate${now ? ` to ${now.name}` : ""} first. Nothing was changed.`);
+  }
   const target = app.definition.stages.find((s) => s.id === input.stageId);
   if (!target) {
     throw new HiringInputError("stage_not_available", "That stage isn't in this candidate's setup version. Reload the page and try again.");

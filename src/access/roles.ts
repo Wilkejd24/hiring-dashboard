@@ -4,7 +4,7 @@ import { can, type Permission } from "@/src/identity/permissions";
 import { lastContactByApplicationTx, staleCountByRoleTx, type LastContact } from "@/src/comms/contacts";
 import { decisionReadoutTx, type DecisionReadout } from "@/src/comms/decisions";
 import { listTemplatesTx } from "@/src/comms/messages";
-import { listApplicationsWithArchivedTx, type ApplicationListItem } from "@/src/hiring/candidates";
+import { listApplicationsWithArchivedTx, type ApplicationListItem, type VersionStages } from "@/src/hiring/candidates";
 import { votesByApplicationTx } from "@/src/hiring/committee";
 import { documentCountsTx } from "@/src/hiring/documents";
 import { HiringInputError } from "@/src/hiring/errors";
@@ -103,6 +103,8 @@ export async function listRoles(actor: Actor | null, now: Date = new Date()): Pr
 export type RolePage = {
   role: RoleDetail;
   applications: ApplicationListItem[];
+  /** Story 17.1: each setup version's stages, for the board's moves. */
+  versionStages: VersionStages;
   /** E02-REQ-61: documents not removed, by application id; absent means 0. */
   documentCounts: Record<string, number>;
   /** E04-REQ-36: completed, total and sent-not-done steps by application id; absent means the application's version has no steps. */
@@ -138,13 +140,14 @@ export type RoleListPage = Omit<RolePage, "decisionReadout" | "listingSuggestion
 async function roleListTx(tx: Tx, viewer: UserActor, roleId: string, now: Date): Promise<RoleListPage | null> {
   const role = await getRoleTx(tx, roleId);
   if (!role) return null;
-  const { applications, archivedApplications } = await listApplicationsWithArchivedTx(tx, roleId, { archived: can(viewer.appRole, "candidate.archive") });
+  const { applications, archivedApplications, versionStages } = await listApplicationsWithArchivedTx(tx, roleId, { archived: can(viewer.appRole, "candidate.archive") });
   const lastContact = await lastContactByApplicationTx(tx, [...applications, ...archivedApplications].map((a) => a.id), now);
   const votes = await votesByApplicationTx(tx, roleId);
   const needsYou = await needsYouReasonsTx(tx, roleId, applications, lastContact, votes, now);
   return {
     role,
     applications,
+    versionStages,
     documentCounts: await documentCountsTx(tx, roleId),
     stepCounts: await stepCountsTx(tx, roleId),
     lastContact: Object.fromEntries(lastContact),
