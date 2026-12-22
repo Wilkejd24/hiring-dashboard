@@ -8,6 +8,7 @@ invariants: [INV-1, INV-5, INV-7, INV-8, INV-9, INV-10]
 sources: [_bmad-output/initiative-hiring-dashboard/tickets/epic-interview-scheduling/epic-interview-scheduling.md]
 after: [epic-interview-scheduling]
 refined: true
+status: in-progress
 risk: high
 ---
 
@@ -47,9 +48,9 @@ New or changed candidate emails use the editable automatic-email templates.
 
 Only staff with app accounts are interviewers. All the rules above are those defaults.
 
-## Open
+## Settled
 
-- Google's documentation does not say whether `calendar.freebusy` covers colleagues. No new scope for now; if colleagues show as unreadable despite sharing free/busy, add `calendar.events.freebusy` (the hiring manager reconnects).
+- `calendar.freebusy` covers colleagues here. After story 1 went live (2026-12-22), the hiring manager reported that every colleague shows "Can be read" in Settings › Calendar. No new scope or reconnect. `/my-calendar` stays as the fallback, linked only where a calendar can't be read.
 
 ## Stories
 
