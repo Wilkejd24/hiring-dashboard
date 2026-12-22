@@ -111,7 +111,7 @@ describe("stage moves and outcomes", () => {
   });
 
   it("story 17.1: a move naming a stage the candidate has since left is refused, and changes nothing", async () => {
-    const { hm, role, sam, stages } = await setup();
+    const { hm, sam, stages } = await setup();
     expect(await moveStage(hm, sam, { stageId: stages[2].id, fromStageId: stages[0].id })).toMatchObject({ ok: true });
     expect(await moveStage(hm, sam, { stageId: stages[1].id, fromStageId: stages[0].id, reason: "r" })).toMatchObject({
       ok: false,

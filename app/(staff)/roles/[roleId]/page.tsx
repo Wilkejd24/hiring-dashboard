@@ -211,6 +211,7 @@ export default async function RoleCandidatesPage({
                 roleTitle={role.title}
                 columns={columns}
                 stages={stages}
+                tools={manages && role.status !== "filled" ? { roleId: role.id, open: role.openByStage, archived: role.archivedByStage } : undefined}
                 cards={cards}
               />
             }

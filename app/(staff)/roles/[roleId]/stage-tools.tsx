@@ -431,13 +431,11 @@ export function ColumnMenu({
   stage,
   index,
   total,
-  disabled,
   onChoose,
 }: {
   stage: { id: string; name: string };
   index: number;
   total: number;
-  disabled: boolean;
   onChoose: (item: "rename" | "add" | "left" | "right" | "remove") => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -455,11 +453,20 @@ export function ColumnMenu({
   }, [open]);
   useEffect(() => {
     if (!open) return;
+    // Scrolled or resized away: focus that was in the menu goes back to its button.
+    const away = () => {
+      if (menu.current?.contains(document.activeElement)) button.current?.focus({ preventScroll: true });
+      setOpen(false);
+    };
+    const at = button.current?.getBoundingClientRect();
     const outside = (e: Event) => {
       const target = e.target as Node;
-      if (!menu.current?.contains(target) && !button.current?.contains(target)) setOpen(false);
+      if (menu.current?.contains(target) || button.current?.contains(target)) return;
+      // A scroll that left the button where the menu was drawn (one still arriving from before it opened) is ignored.
+      const now = button.current?.getBoundingClientRect();
+      if (e.type === "scroll" && at && now && Math.abs(now.top - at.top) < 1 && Math.abs(now.left - at.left) < 1) return;
+      away();
     };
-    const away = () => setOpen(false);
     document.addEventListener("pointerdown", outside);
     window.addEventListener("scroll", outside, true);
     window.addEventListener("resize", away);
@@ -502,7 +509,6 @@ export function ColumnMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         data-stage-menu={stage.id}
-        disabled={disabled}
         onClick={() => setOpen((v) => !v)}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") {

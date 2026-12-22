@@ -260,7 +260,6 @@ export default async function RoleSetupPage({
                 roleSavedAt={roleSavedAt}
                 roleId={role.id}
                 status={role.status}
-                version={role.currentVersion.version}
                 definition={role.currentVersion.definition}
                 openByStage={role.openByStage}
                 archivedByStage={role.archivedByStage}

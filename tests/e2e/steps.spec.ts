@@ -116,7 +116,7 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   const formList = formEditor.getByRole("list", { name: "Form questions in order" });
   await formList.getByLabel("Question 1", { exact: true }).fill(FORM_Q);
   await formList.getByLabel("Required").check();
-  await expect(formEditor.getByTestId("steps-version-banner")).toContainText("setup version 2");
+  await expect(formEditor.getByTestId("steps-unsaved-banner")).toContainText("unsaved question changes");
   // Save and continue saves the description and the question, then opens step 3 (Stages).
   await hm.getByRole("button", { name: "Save and continue" }).click();
   await expect(hm).toHaveURL(/step=3$/);
@@ -143,16 +143,15 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await qCard.getByRole("button", { name: "+ Add question" }).click();
   await qCard.getByLabel("Question 2", { exact: true }).fill(Q2);
   await qCard.getByTestId("question-row").nth(1).getByLabel("Long answer").uncheck();
-  await expect(editor.getByTestId("steps-version-banner")).toContainText("setup version 3");
+  await expect(editor.getByTestId("steps-unsaved-banner")).toContainText("changes");
   await editor.getByRole("button", { name: "Save steps" }).click();
-  await expect(editor.getByTestId("steps-status")).toHaveText("Saved as setup version 3.");
+  await expect(editor.getByTestId("steps-status")).toHaveText("Saved.");
   await hm.reload();
   await expect(hm.getByTestId("steps-editor").getByTestId("step-card").first().getByLabel("Title")).toHaveValue("About you");
   // The stage editor's next save keeps the steps and the form question.
   await hm.goto(`/roles/${roleId}/setup?step=3`);
   await hm.getByRole("button", { name: "+ Add stage" }).click();
   await hm.getByRole("button", { name: "Save stages" }).click();
-  await expect(hm.getByTestId("setup-version")).toContainText("Setup version 4");
   await hm.goto(`/roles/${roleId}/setup?step=4`);
   await expect(hm.getByTestId("steps-editor").getByTestId("step-card")).toHaveCount(3);
   await hm.goto(`/roles/${roleId}/setup?step=2`);

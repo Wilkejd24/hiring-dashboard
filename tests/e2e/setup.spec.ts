@@ -144,11 +144,10 @@ test("role setup in five steps: create, walk the steps, finish later, open block
   await expect(page.getByRole("button", { name: "Save and finish later" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Save and continue" })).toBeVisible();
   await page.getByRole("button", { name: "+ Add stage" }).click();
-  await expect(page.getByTestId("version-banner")).toContainText("Saving creates setup version 2");
+  await expect(page.getByTestId("unsaved-banner")).toContainText("unsaved stage changes");
   await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(page).toHaveURL(/step=4$/);
   await page.goto(setup(3));
-  await expect(page.getByTestId("setup-version")).toContainText("Setup version 2");
   await expect(page.getByTestId("stage-row")).toHaveCount(7);
 
   // E07-REQ-121: below 1100px, "Step n of 5 · name" with a menu that lists all five steps.
