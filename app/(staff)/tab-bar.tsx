@@ -7,7 +7,7 @@ import { isActive, type NavItem } from "./nav-items";
 
 const ICON = { "needs-you": Inbox, roles: BriefcaseBusiness, settings: Settings } as const;
 
-/** Phone bottom tab bar (E10-REQ-0203): Needs you, Roles, Search, Settings, each only when the user has it. */
+/** Phone bottom tab bar (E10-REQ-0203): Today, Roles, Search, Settings, each only when the user has it. */
 export function TabBar({ items: all }: { items: NavItem[] }) {
   // Four tabs on a phone: Reports and Keep in mind are a short row on the Roles page instead.
   const items = all.filter((i): i is NavItem & { key: keyof typeof ICON } => i.key in ICON);

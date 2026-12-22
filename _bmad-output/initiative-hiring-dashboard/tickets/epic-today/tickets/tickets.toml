@@ -1,0 +1,21 @@
+# Epic 18: Today. Spec: ../epic-today.md. One PR each.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Today"
+description = "The staff home: today's interviews, what is waiting on you with a button that does it, when you have time, and your roles. Later hides an item until morning."
+verify = "Sign in with a requested time waiting: confirm it from the row. Choose Later on another item and Undo it. Click a stage under a role: its board opens."
+after = []
+risk = "medium"
+size = "L"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Review new applicants"
+description = "One new applicant at a time, resume beside answers, with rating, note, Decline, Skip and Move."
+verify = "Choose Review on Today and move one person on: the next appears and the count is right. Reload: nothing is lost."
+after = [1]
+risk = "medium"
+size = "M"

@@ -110,29 +110,28 @@ test("interviews this week, calendar alerts and Your interview with Add to calen
     await interview(sam, { title: "Moved one", startsAt: new Date(Date.now() + 3 * 86_400_000), google: "moved", interviewers: [hmId] });
     await interview(sam, { title: "Gone one", startsAt: new Date(Date.now() + 4 * 86_400_000), google: "cancelled", status: "cancelled", cancelledAt: new Date(), interviewers: [hmId] });
 
-    // E14-REQ-30 / 31: the hiring manager's Needs you.
+    // E14-REQ-30 / 31: the hiring manager's Today. Today's interviews lead; the rest of the week is one tap away.
     await hm.goto("/");
-    // Today's interviews lead the page as slim lines; the later ones are in the week card, and none is listed twice.
-    const rows = hm.getByTestId("interview-this-week");
+    const rows = hm.getByTestId("today-interview");
+    const raeToday = churchDay(soon) === churchDay(new Date());
+    if (raeToday) await expect(rows.first()).toContainText(RAE.name);
+    await hm.getByTestId("today-week").click();
     await expect(rows).toHaveCount(3);
     await expect(rows.first()).toContainText(RAE.name);
-    const raeToday = churchDay(soon) === churchDay(new Date());
-    await expect(hm.getByTestId("interview-this-week-when").first()).toContainText(raeToday ? "Today" : "Tomorrow");
-    await expect(hm.getByTestId("interview-this-week-meet").first()).toHaveAttribute("href", "https://meet.google.com/abc-defg-hij");
-    if (raeToday) await expect(hm.getByTestId("interviews-today")).toContainText(RAE.name);
-    await expect(hm.getByTestId("calendar-reconnect-alert")).toHaveCount(0);
-    const changes = hm.getByTestId("interview-changes");
-    await expect(changes.getByTestId("interview-change")).toHaveCount(2);
-    await expect(changes.getByTestId("interview-change-what").first()).toContainText("Moved to");
-    await expect(changes.getByTestId("interview-change-what").nth(1)).toContainText("Cancelled in Google");
+    await expect(hm.getByTestId("today-join").first()).toHaveAttribute("href", "https://meet.google.com/abc-defg-hij");
+    // Both calendar changes are Sam's: one row, two lines, each with its own buttons.
+    const changes = hm.getByTestId("today-row").filter({ hasText: SAM.name }).locator('[data-kind="calendar_change"]');
+    await expect(changes).toHaveCount(2);
+    await expect(hm.getByTestId("today-waiting")).toContainText("was moved in Google Calendar");
+    await expect(hm.getByTestId("today-waiting")).toContainText("was cancelled in Google Calendar");
     await expectNoSeriousA11yIssues(hm);
 
-    await changes.getByTestId("interview-change-tell").first().click();
+    await hm.getByTestId("today-waiting").getByRole("button", { name: /^Tell / }).first().click();
     await expect(hm.getByTestId("send-message-dialog")).toBeVisible();
     await hm.keyboard.press("Escape");
     await hm.goto("/");
     await hm.getByTestId("interview-alert-dismiss").first().click();
-    await expect(hm.getByTestId("interview-change")).toHaveCount(1);
+    await expect(changes).toHaveCount(1);
 
     // The calendar needs reconnecting.
     await pool.query(
@@ -140,14 +139,14 @@ test("interviews this week, calendar alerts and Your interview with Add to calen
       [uuidv7(), Buffer.from("x"), hmId],
     );
     await hm.goto("/");
-    await expect(hm.getByTestId("calendar-reconnect-alert")).toContainText("Calendar needs reconnecting");
-    await expect(hm.getByTestId("calendar-reconnect-alert").getByRole("link")).toHaveAttribute("href", "/settings/calendar");
+    const reconnect = hm.getByTestId("today-row").filter({ hasText: "Your calendar needs reconnecting" });
+    await expect(reconnect.getByRole("link", { name: "Open calendar settings" })).toHaveAttribute("href", "/settings/calendar");
 
-    // Interviews only: no candidate needs the manager (all rated), the card still shows and the empty message does not.
+    // All rated: nobody is new, and the interviews still show.
     await pool.query(`UPDATE application SET rating = 'strong' WHERE id = ANY($1)`, [[quinn, rae, sam]]);
     await hm.goto("/");
-    await expect(hm.getByTestId("interview-this-week").first()).toBeVisible();
-    await expect(hm.getByText("Nothing needs you right now")).toHaveCount(0);
+    await expect(hm.getByTestId("today-interviews")).toBeVisible();
+    await expect(hm.getByTestId("today-caught-up")).toHaveCount(0);
     await pool.query(`UPDATE application SET rating = NULL WHERE id = ANY($1)`, [[quinn, rae, sam]]);
 
     // E14-REQ-30: an interviewer's Roles page shows only theirs; another interviewer sees theirs.

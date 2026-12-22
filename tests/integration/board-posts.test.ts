@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { editPost, getBoards, markOtherPosted, markPosted, takeDownPost, undoPost } from "@/src/access/board-posts";
 import { changeRoleStatus } from "@/src/access/roles";
-import { listNeedsYou } from "@/src/access/needs-you";
+import { getToday } from "@/src/access/today";
 import { applyLink, defaultEndsOn } from "@/src/hiring/board-posts";
 import { descriptionPlain } from "@/src/hiring/board-text";
 import { JOB_BOARDS, MANUAL_BOARDS } from "@/src/hiring/job-boards";
@@ -185,15 +185,12 @@ describe("Needs you: Job posts (E13-REQ-35)", () => {
     expect(run(post(null), roles("open"))).toEqual([]);
   });
 
-  it("reads through listNeedsYou: Filled role shows a Take down item; the count of people is unchanged; details carry a count only", async () => {
+  it("reads through Today: a role on hold shows a Take down item and no person", async () => {
     const { hm, role: r } = await setup();
     await markPosted(hm, r.id, { boardKey: "indeed", postedOn: TODAY, endsOn: "" });
-    expect((await listNeedsYou(hm)).jobPosts).toEqual([]);
+    const takeDown = async () => (await getToday(hm)).waiting.filter((w) => w.lines.some((l) => l.kind === "post_take_down"));
+    expect(await takeDown()).toEqual([]);
     expect((await changeRoleStatus(hm, r.id, { to: "on_hold" })).ok).toBe(true);
-    const screen = await listNeedsYou(hm);
-    expect(screen.jobPosts).toMatchObject([{ roleId: r.id, boardName: "Indeed", kind: "take_down" }]);
-    expect(screen.total).toBe(0);
-    const listed = (await events("needs_you.listed")).at(-1)!;
-    expect(listed.details).toMatchObject({ jobPostCount: 1 });
+    expect(await takeDown()).toMatchObject([{ person: null, lines: [{ sentence: `Take down the Indeed post for ${r.title}` }] }]);
   });
 });

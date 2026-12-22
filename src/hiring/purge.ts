@@ -66,6 +66,8 @@ const APPLICATION_ROWS: ReadonlyArray<readonly [PgTable, Column]> = [
   // Epic 16 story 5: scorecards before the interviews they are for.
   [schema.interviewScorecard, schema.interviewScorecard.applicationId],
   [schema.interview, schema.interview.applicationId],
+  // Story 18.1: who put this candidate off until morning.
+  [schema.todayLater, schema.todayLater.applicationId],
 ];
 
 /**

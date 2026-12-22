@@ -156,17 +156,16 @@ test("post to job boards: kit, copy, marks, take-down reminder, access", async (
   await other.getByTestId("post-save").click();
   await expect(hm.getByTestId("other-post")).toContainText("Diocese list");
 
-  // E13-REQ-35: close the role; Needs you shows a Take down item that links back.
+  // E13-REQ-35: close the role; Today shows a Take down item that links back.
   await pool.query(`UPDATE role SET status = 'filled', attachment_count = 0 WHERE id = $1`, [roleId]);
   await hm.goto("/");
-  const card = hm.getByTestId("needs-you-job-posts");
-  await expect(card).toContainText(TITLE);
-  await expect(card.getByTestId("needs-you-job-post").first()).toContainText("Take down");
+  const card = hm.getByTestId("today-row").filter({ hasText: TITLE });
+  await expect(card.first()).toContainText("Take down");
   await expectNoSeriousA11yIssues(hm);
   await hm.setViewportSize({ width: 390, height: 844 });
   await expectNoSeriousA11yIssues(hm);
   await hm.setViewportSize({ width: 1280, height: 800 });
-  await card.getByTestId("needs-you-job-post-action").first().click();
+  await card.first().getByTestId("today-action").click();
   await expect(hm).toHaveURL(new RegExp(`/roles/${roleId}/boards$`));
 
   // E13-REQ-31 unlisted: the note shows; copy and Mark as posted are off; Mark taken down is on.
@@ -196,7 +195,7 @@ test("post to job boards: kit, copy, marks, take-down reminder, access", async (
   await expect(ivy.getByRole("heading", { name: "Post to job boards" })).toHaveCount(0);
   await expect.poll(async () => (await pool.query(`SELECT count(*)::int AS n FROM audit_event WHERE action = 'job_boards.viewed' AND outcome = 'refused'`)).rows[0].n).toBe(1);
   await ivy.goto("/");
-  await expect(ivy.getByTestId("needs-you-job-posts")).toHaveCount(0);
+  await expect(ivy.getByTestId("today-row").filter({ hasText: "Take down" })).toHaveCount(0);
   await staff.close();
   await pool.end();
 });

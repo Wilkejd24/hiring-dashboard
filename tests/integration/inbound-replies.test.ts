@@ -12,7 +12,7 @@ import type { InboundMail, ReceivedAttachment, ReceivedEmail } from "@/src/platf
 
 const { recordEmailEvent } = await import("@/src/access/email-events");
 const { listReplies, sendMessage } = await import("@/src/access/messages");
-const { listNeedsYou } = await import("@/src/access/needs-you");
+const { getToday } = await import("@/src/access/today");
 const { listDocuments } = await import("@/src/access/documents");
 const { archiveCandidate } = await import("@/src/access/candidates");
 const { applicantViewTx } = await import("@/src/hiring/applicant-links");
@@ -22,7 +22,7 @@ const { memoryFileStore, setFileStoreForTests } = await import("@/src/platform/f
 const { inboundEmail, message, messageReply, replyAddress } = await import("@/src/comms/schema");
 const { FORWARDS_PER_DAY } = await import("@/src/comms/inbound");
 const { getDb } = await import("@/src/platform/db");
-const { actorFor, addCandidateOk, addUser, auditEvents, clearEmails, openRole, ownerDb, readEmails, resetDatabase } = await import("./helpers");
+const { actorFor, needsReasons, addCandidateOk, addUser, auditEvents, clearEmails, openRole, ownerDb, readEmails, resetDatabase } = await import("./helpers");
 
 const KEY = Buffer.from("inbound-test-signing-key-1234567");
 const SECRET = `whsec_${KEY.toString("base64")}`;
@@ -132,7 +132,7 @@ describe("a reply", () => {
     // The private address never goes to staff: their own answer must not come back as the candidate's.
     expect(`${copy.text}${copy.html}`).not.toContain(address.split("@")[0]);
 
-    const needs = async () => (await listNeedsYou(hm)).groups.flatMap((g) => g.rows).flatMap((r) => r.reasons.map((x) => x.key));
+    const needs = async () => (await needsReasons(hm)).map((x) => x.key);
     expect(await needs()).toContain("new_reply");
     expect((await listReplies(hm, sam, false))[0]).toMatchObject({ isNew: true, otherAddress: false, fromEmail: "sam@example.org" });
     expect(await needs()).toContain("new_reply");
@@ -187,7 +187,7 @@ describe("a reply", () => {
 
     await receive(address, {}, { from: "ana@example.org" });
     expect((await readEmails()).map((m) => m.to)).toEqual(["pat@example.org"]);
-    const needs = (await listNeedsYou(other)).groups.flatMap((g) => g.rows).flatMap((r) => r.reasons.map((x) => x.key));
+    const needs = (await needsReasons(other)).map((x) => x.key);
     expect(needs).not.toContain("new_reply");
 
     await clearEmails();
@@ -237,7 +237,7 @@ describe("a reply", () => {
     const address = await written(hm, sam);
     await receive(address, { headers: { "auto-submitted": "auto-replied" } });
     expect((await replies())[0].automatic).toBe(true);
-    expect((await listNeedsYou(hm)).groups.flatMap((g) => g.rows).flatMap((r) => r.reasons.map((x) => x.key))).not.toContain("new_reply");
+    expect((await needsReasons(hm)).map((x) => x.key)).not.toContain("new_reply");
     expect(await readEmails()).toHaveLength(1);
   });
 
@@ -302,27 +302,29 @@ describe("mail that matches nothing", () => {
     expect(await readEmails()).toHaveLength(FORWARDS_PER_DAY);
   });
 
-  it("stops at the daily limit and says so on Needs you", async () => {
+  it("stops at the daily limit and says so on Today", async () => {
     const { hm } = await setup();
+    const notForwarded = async () => (await getToday(hm)).extras.some((x) => x.key === "not-forwarded");
     await ownerDb()
       .insert(inboundEmail)
       .values(Array.from({ length: FORWARDS_PER_DAY }, (_, i) => ({ providerEmailId: `old-${i}`, outcome: "forwarded" })));
     expect((await receive(`jobs@${DOMAIN}`)).answer.status).toBe(200);
     expect(await readEmails()).toEqual([]);
-    expect((await listNeedsYou(hm)).notForwarded).toBe(1);
+    expect(await notForwarded()).toBe(true);
   });
 });
 
 describe("failures and setup", () => {
   it("asks for the event again when the mail can't be read, and owns up to it a day later", async () => {
     const { hm, sam } = await setup();
+    const notForwarded = async (now?: Date) => (await getToday(hm, now)).extras.some((x) => x.key === "not-forwarded");
     const address = await written(hm, sam);
     setInboundMailForTests({ ...fake, get: async () => Promise.reject(new Error("down")) });
     const first = await receive(address);
     expect(first.answer.status).toBe(503);
     expect(await outcomes()).toEqual(["pending"]);
-    expect((await listNeedsYou(hm)).notForwarded).toBe(0);
-    expect((await listNeedsYou(hm, new Date(Date.now() + 25 * 3_600_000))).notForwarded).toBe(1);
+    expect(await notForwarded()).toBe(false);
+    expect(await notForwarded(new Date(Date.now() + 25 * 3_600_000))).toBe(true);
     setInboundMailForTests(fake);
     expect((await recordEmailEvent(first.headers, first.body)).status).toBe(200);
     expect(await replies()).toHaveLength(1);
@@ -345,7 +347,7 @@ describe("failures and setup", () => {
     await ownerDb().execute(
       sql`update message set status = 'scheduled', send_after = now(), scheduled_for = now(), held_reason = 'address_changed', sent_at = null where id = ${sent.data.messageId}`,
     );
-    const keys = async () => (await listNeedsYou(hm)).groups.flatMap((g) => g.rows).flatMap((r) => r.reasons.map((x) => x.key));
+    const keys = async () => (await needsReasons(hm)).map((x) => x.key);
     expect(await keys()).toContain("message_held");
     const { cancelMessage } = await import("@/src/access/messages");
     expect((await cancelMessage(hm, sent.data.messageId)).ok).toBe(true);

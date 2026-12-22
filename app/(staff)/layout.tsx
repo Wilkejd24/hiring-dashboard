@@ -18,7 +18,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   // One Settings item for anyone with a tab; it opens the first tab (E07-REQ-100, 104).
   const settingsTabs = settingsTabsFor(staff.appRole);
   const items: NavItem[] = [
-    ...(can(staff.appRole, "candidate.manage") ? [{ key: "needs-you" as const, href: "/", label: "Needs you" }] : []),
+    ...(can(staff.appRole, "candidate.view") ? [{ key: "needs-you" as const, href: "/", label: "Today" }] : []),
     { key: "roles" as const, href: "/roles", label: "Roles" },
     // Both pages need `candidate.manage`, as their reads do.
     ...(can(staff.appRole, "candidate.manage")
