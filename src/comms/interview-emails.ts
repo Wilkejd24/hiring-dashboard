@@ -238,7 +238,8 @@ export function requestedTimeEmail(i: RequestEmailInput): { subject: string; tex
     i.confirmUrl ? plainButton(escapeHtml(i.confirmUrl), "Confirm") : "",
     declineUrl ? plainButton(escapeHtml(declineUrl), "Doesn&#39;t work") : "",
   ].filter(Boolean);
-  const button = buttons.length ? plainParagraph(buttons.join(" &nbsp; ")) : "";
+  // Each in its own paragraph, so a thumb can't hit the wrong one.
+  const button = buttons.map((b) => plainParagraph(b)).join("\n  ");
   const other = i.profileUrl ? plainParagraph(`<a href="${escapeHtml(i.profileUrl)}">${profileLabel}</a>`) : "";
   const opening = `${escapeHtml(asked).replace(escapeHtml(when), `<b>${escapeHtml(when)}</b>`)} (${escapeHtml(kind)}, ${i.lengthMinutes} minutes) for ${escapeHtml(i.roleTitle)}.`;
   const html = plainEmailHtml(
