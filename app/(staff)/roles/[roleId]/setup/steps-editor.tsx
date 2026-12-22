@@ -23,7 +23,7 @@ import { saveStepsAction } from "../../step-actions";
 import { ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../ui";
 import { ArrowDown, ArrowUp, GripVertical, X } from "./row-icons";
 import { useStepSaver } from "./setup-steps";
-import { RestoredNote, SaveProblemText, saveProblem, useKeptChanges, type SaveProblem } from "../../../kept-changes";
+import { OlderCopyNote, RestoredNote, SaveProblemText, saveProblem, useKeptChanges, type SaveProblem } from "../../../kept-changes";
 
 const DISCARD = "Discard your step changes?";
 
@@ -170,6 +170,7 @@ export function StepsEditor({
   steps: savedSteps,
   applicationCount,
   editable,
+  roleSavedAt,
 }: {
   /** E07-REQ-124: step 4 edits the candidate steps, step 2 the form questions; each posts the other part as last saved. */
   part: "steps" | "questions";
@@ -180,6 +181,7 @@ export function StepsEditor({
   steps: CandidateStep[];
   applicationCount: number;
   editable: boolean;
+  roleSavedAt: number;
 }) {
   const draft = status === "draft";
   const [saved, setSaved] = useState(() => snapshot(savedQuestions, savedSteps));
@@ -199,21 +201,22 @@ export function StepsEditor({
   // Unsaved questions or steps are kept on this device until they save (a failed save, a reload, an app update).
   const kept = useKeptChanges<FormQuestion[] | CandidateStep[]>({
     key: editable ? `role:${roleId}:${part}` : null,
+    roleSavedAt,
     value: part === "questions" ? questions : steps,
     dirty,
-    restore: (draft) => {
+    restore: (draft, apply) => {
       // An old or broken copy (not a list of objects with ids) is dropped rather than shown.
       if (!Array.isArray(draft) || !draft.every((item: unknown) => item && typeof item === "object" && typeof (item as { id?: unknown }).id === "string")) return false;
       if (part === "questions") {
         const all = draft as FormQuestion[];
         if (!all.every((q) => typeof q.label === "string" && typeof q.help === "string" && typeof q.required === "boolean")) return false;
         if (snapshot(all, steps) === saved) return false;
-        setQuestions(all);
+        if (apply) setQuestions(all);
       } else {
         const all = draft as CandidateStep[];
         if (!all.every((s) => typeof s.title === "string" && typeof s.kind === "string" && (s.kind !== "questionnaire" || Array.isArray(s.questions)))) return false;
         if (snapshot(questions, all) === saved) return false;
-        setSteps(all);
+        if (apply) setSteps(all);
       }
       return true;
     },
@@ -377,6 +380,7 @@ export function StepsEditor({
   return (
     <div data-testid="steps-editor">
       {kept.restored ? <RestoredNote onDiscard={discard} /> : null}
+      <OlderCopyNote kept={kept} />
       {part === "steps" ? (
         <>
       <div className="flex flex-wrap items-center justify-end gap-2">

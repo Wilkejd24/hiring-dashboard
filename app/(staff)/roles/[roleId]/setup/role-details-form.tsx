@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { RestoredNote, SaveProblemText, saveProblem, useKeptChanges, type SaveProblem } from "../../../kept-changes";
+import { OlderCopyNote, RestoredNote, SaveProblemText, saveProblem, useKeptChanges, type SaveProblem } from "../../../kept-changes";
 import { updateRoleAction } from "../../actions";
 import { ErrorBox, FieldError, inputClass, useUnsavedGuard } from "../../ui";
 import { useStepSaver } from "./setup-steps";
@@ -14,7 +14,7 @@ function read(form: HTMLFormElement): Details {
 }
 
 /** Step 1 (E07-REQ-119): title and flags. Saved by the step's Save and continue through `updateRoleAction`; no new setup version. */
-export function RoleDetailsForm({ role }: { role: { id: string; title: string; worksWithMinors: boolean } }) {
+export function RoleDetailsForm({ role, roleSavedAt }: { role: { id: string; title: string; worksWithMinors: boolean }; roleSavedAt: number }) {
   const form = useRef<HTMLFormElement>(null);
   const initial: Details = { title: role.title, worksWithMinors: role.worksWithMinors };
   const savedRef = useRef(JSON.stringify(initial));
@@ -32,12 +32,14 @@ export function RoleDetailsForm({ role }: { role: { id: string; title: string; w
   }
   const kept = useKeptChanges<Details>({
     key: `role:${role.id}:details`,
+    roleSavedAt,
     value: values,
     dirty,
-    restore: (draft) => {
+    restore: (draft, apply) => {
       if (!draft || typeof draft.title !== "string" || typeof draft.worksWithMinors !== "boolean") return false;
       const next: Details = { title: draft.title, worksWithMinors: draft.worksWithMinors };
       if (JSON.stringify(next) === savedRef.current) return false;
+      if (!apply) return true;
       setValues(next);
       setGeneration((g) => g + 1);
       setDirty(true);
@@ -92,6 +94,7 @@ export function RoleDetailsForm({ role }: { role: { id: string; title: string; w
           }}
         />
       ) : null}
+      <OlderCopyNote kept={kept} />
       <input type="hidden" name="roleId" value={role.id} />
       <label htmlFor="role-title" className="mb-1 block text-sm font-semibold">
         Title
