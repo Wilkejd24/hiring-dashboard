@@ -436,8 +436,27 @@ export async function listApplicationsByRoleTx(
   roleIds: readonly string[],
   opts: { archived?: boolean } = {},
 ): Promise<Map<string, ApplicationListItem[]>> {
+  const found = await applicationRowsTx(tx, roleIds, opts.archived ? "archived" : "current");
+  return new Map([...found].map(([roleId, rows]) => [roleId, rows.map((r) => r.item)]));
+}
+
+/** One role's current applications and, when asked for, its archived ones, read together (two queries in all). */
+export async function listApplicationsWithArchivedTx(
+  tx: Tx,
+  roleId: string,
+  opts: { archived: boolean },
+): Promise<{ applications: ApplicationListItem[]; archivedApplications: ApplicationListItem[] }> {
+  const rows = (await applicationRowsTx(tx, [roleId], opts.archived ? "both" : "current")).get(roleId) ?? [];
+  return { applications: rows.filter((r) => !r.archived).map((r) => r.item), archivedApplications: rows.filter((r) => r.archived).map((r) => r.item) };
+}
+
+async function applicationRowsTx(
+  tx: Tx,
+  roleIds: readonly string[],
+  which: "current" | "archived" | "both",
+): Promise<Map<string, { item: ApplicationListItem; archived: boolean }[]>> {
   const ids = roleIds.filter((id) => roleIdSchema.safeParse(id).success);
-  const result = new Map<string, ApplicationListItem[]>(ids.map((id) => [id, []]));
+  const result = new Map<string, { item: ApplicationListItem; archived: boolean }[]>(ids.map((id) => [id, []]));
   const versions = await versionsOf(tx, ids);
   if (versions.size === 0) return result;
   const currentOf = currentByRole(versions);
@@ -456,17 +475,23 @@ export async function listApplicationsByRoleTx(
       rating: schema.application.rating,
       createdAt: schema.application.createdAt,
       firstOpenedAt: schema.application.firstOpenedAt,
+      archivedAt: person.archivedAt,
     })
     .from(schema.application)
     .innerJoin(person, eq(person.id, schema.application.personId))
-    .where(and(inArray(schema.application.roleId, [...currentOf.keys()]), opts.archived ? isNotNull(person.archivedAt) : isNull(person.archivedAt)))
+    .where(
+      and(
+        inArray(schema.application.roleId, [...currentOf.keys()]),
+        which === "both" ? undefined : which === "archived" ? isNotNull(person.archivedAt) : isNull(person.archivedAt),
+      ),
+    )
     .orderBy(asc(schema.application.createdAt), asc(schema.application.id));
   const positions = new Map([...currentOf].map(([roleId, current]) => [roleId, new Map(current.definition.stages.map((s, i) => [s.id, i]))]));
   for (const r of rows) {
     const current = currentOf.get(r.roleId)!;
     const own = versions.get(r.setupVersionId)!;
     const ownIndex = own.definition.stages.findIndex((s) => s.id === r.stageId);
-    result.get(r.roleId)!.push({
+    result.get(r.roleId)!.push({ archived: r.archivedAt !== null, item: {
       id: r.id,
       personId: r.personId,
       name: r.name,
@@ -480,7 +505,7 @@ export async function listApplicationsByRoleTx(
       rating: r.rating,
       createdAt: r.createdAt,
       firstOpenedAt: r.firstOpenedAt,
-    });
+    } });
   }
   return result;
 }
