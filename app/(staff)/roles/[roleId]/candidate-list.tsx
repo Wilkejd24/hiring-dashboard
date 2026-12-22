@@ -8,8 +8,7 @@ import { TriangleAlert } from "@/app/ui/icons";
 import { dayCount, formatChurchDate, formatDay } from "../../format";
 import { NeedsYouChip, NO_CONTACT_CHIP, OutcomeBadge, RatingBadge, StageName } from "../badges";
 import { ColumnsShell } from "./columns-shell";
-import { RowCheck, SelectionBar, type ActiveLink } from "./selection";
-import type { PickableCandidate } from "./share-links-card";
+import { RowCheck, SelectionBar, type BulkOptions } from "./selection";
 
 /**
  * Story 7.4 (E07-REQ-69..73): the role page's candidate list. One table: below
@@ -51,7 +50,7 @@ export function CandidateList({
   contactOf,
   votesOf,
   needsOf,
-  share = null,
+  bulk = null,
   profileQuery = "",
 }: {
   roleId: string;
@@ -66,8 +65,8 @@ export function CandidateList({
   contactOf: (a: ApplicationListItem) => LastContact | undefined;
   votesOf: (a: ApplicationListItem) => CurrentVotes | undefined;
   needsOf: (a: ApplicationListItem) => NeedsYouReason[] | undefined;
-  /** Story 7.15: set for users who can share (`share_link.manage`) on an Open or On hold role. */
-  share?: { candidates: PickableCandidate[]; links: ActiveLink[] } | null;
+  /** Stories 7.15 and 16.4: set for users with at least one action on several candidates. */
+  bulk?: BulkOptions | null;
   /** Story 20 (E07-REQ-117): the list's Showing choice and sort, carried in each profile link so Previous and Next follow this list. */
   profileQuery?: string;
 }) {
@@ -109,7 +108,7 @@ export function CandidateList({
                   data-testid="candidate-row"
                 >
                   <td className="flex items-center gap-2.5 whitespace-nowrap px-4 py-3 max-[759px]:p-0">
-                    {share && a.outcome === null ? <RowCheck id={a.id} name={a.name} /> : null}
+                    {bulk && a.outcome === null ? <RowCheck id={a.id} name={a.name} /> : null}
                     <Avatar name={a.name} id={a.id} size={28} />
                     <Link
                       href={`/roles/${roleId}/applications/${a.id}${profileQuery ? `?${profileQuery}` : ""}`}
@@ -131,7 +130,7 @@ export function CandidateList({
                     )}
                   </td>
                   {/* On a phone the stage lines up under the name, past the tick box and avatar. */}
-                  <td className={`px-4 py-3 whitespace-nowrap max-[759px]:col-start-1 max-[759px]:row-start-2 max-[759px]:p-0 max-[759px]:whitespace-normal ${share && a.outcome === null ? "max-[759px]:pl-[84px]!" : "max-[759px]:pl-[38px]!"}`}>
+                  <td className={`px-4 py-3 whitespace-nowrap max-[759px]:col-start-1 max-[759px]:row-start-2 max-[759px]:p-0 max-[759px]:whitespace-normal ${bulk && a.outcome === null ? "max-[759px]:pl-[84px]!" : "max-[759px]:pl-[38px]!"}`}>
                     {a.outcome ? (
                       <>
                         <OutcomeBadge outcome={a.outcome} /> <span className="text-text-muted">at {stageLabelText(a.stage)}</span>
@@ -180,7 +179,7 @@ export function CandidateList({
         </table>
         {rows.length === 0 ? <p className="px-4 py-4 text-sm text-text-muted">No candidates match this filter.</p> : null}
       </div>
-      {share ? <SelectionBar roleId={roleId} candidates={share.candidates} links={share.links} /> : null}
+      {bulk ? <SelectionBar roleId={roleId} {...bulk} /> : null}
     </ColumnsShell>
   );
 }

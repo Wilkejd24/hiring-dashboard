@@ -3,16 +3,21 @@
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useState, useTransition } from "react";
 import { setShareLinkCandidatesAction } from "../share-link-actions";
-import { announceSaved, ErrorBox, inputClass, secondaryButton, textButton } from "../ui";
+import type { TemplateOption } from "@/src/access/messages";
+import type { Stage } from "@/src/hiring/setup-definition";
+import { button } from "@/app/ui/styles";
+import { announceSaved, Dialog, ErrorBox, inputClass, secondaryButton, textButton } from "../ui";
+import { DeclineDialog, MoveDialog, SendDialog, type Person } from "./bulk-dialogs";
 import { CreateDialog, type PickableCandidate } from "./share-links-card";
 
 /**
- * Story 7.15 (E07-REQ-88..90): tick open candidates in the list, then share
- * them with the committee or add them to an existing active link. Only users
- * with `share_link.manage` get the boxes and the bar (the page decides).
+ * Story 7.15 (E07-REQ-88..90) and story 16.4: tick open candidates in the
+ * list, then move them to a stage, send each a message, decline them, share
+ * them with the committee or add them to an existing link. The page decides
+ * which of these the user gets; the boxes show when there is at least one.
  */
 
-type Selection = { selected: Set<string>; toggle: (id: string) => void; clear: () => void };
+type Selection = { selected: Set<string>; toggle: (id: string) => void; remove: (ids: string[]) => void; clear: () => void };
 const SelectionContext = createContext<Selection | null>(null);
 
 export function SelectionProvider({ children }: { children: React.ReactNode }) {
@@ -26,6 +31,7 @@ export function SelectionProvider({ children }: { children: React.ReactNode }) {
         else next.add(id);
         return next;
       }),
+    remove: (ids) => setSelected((prev) => new Set([...prev].filter((id) => !ids.includes(id)))),
     clear: () => setSelected(new Set()),
   };
   return <SelectionContext.Provider value={value}>{children}</SelectionContext.Provider>;
@@ -45,29 +51,57 @@ export function RowCheck({ id, name }: { id: string; name: string }) {
 
 export type ActiveLink = { id: string; label: string };
 
-export function SelectionBar({ roleId, candidates, links }: { roleId: string; candidates: PickableCandidate[]; links: ActiveLink[] }) {
+/** What the signed-in user may do with ticked candidates (each action checks again on the server). */
+export type BulkOptions = {
+  people: Person[];
+  /** Stages of the role's current setup, or null when the user can't move or decline. */
+  stages: Stage[] | null;
+  /** Active message templates, or null when the user can't send. */
+  templates: TemplateOption[] | null;
+  share: { candidates: PickableCandidate[]; links: ActiveLink[] } | null;
+};
+
+type Open = { kind: "move" | "send" | "decline"; picked: Person[] };
+
+export function SelectionBar({ roleId, people, stages, templates, share }: { roleId: string } & BulkOptions) {
   const selection = useContext(SelectionContext);
   const router = useRouter();
   const [creating, setCreating] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  // The people are kept as they were when the dialog opened, so its results stay after the list changes.
+  const [acting, setActing] = useState<Open | null>(null);
+  const links = share?.links ?? [];
   const [linkId, setLinkId] = useState(links[0]?.id ?? "");
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, start] = useTransition();
   if (!selection) return null;
-  // Only still-open candidates can be shared (a ticked one that ended since is dropped).
-  const open = new Set(candidates.map((c) => c.id));
-  const ids = [...selection.selected].filter((id) => open.has(id));
-  const dialog = creating ? (
-    <CreateDialog
-      roleId={roleId}
-      candidates={candidates}
-      initialPicked={ids}
-      onClose={() => {
-        setCreating(false);
-        selection.clear();
-      }}
-    />
-  ) : null;
-  if (ids.length === 0) return dialog;
+  // Only still-open candidates count (a ticked one that ended since is dropped).
+  const picked = people.filter((p) => selection.selected.has(p.id));
+  const ids = picked.map((p) => p.id);
+
+  const close = () => setActing(null);
+  const done = (doneIds: string[]) => {
+    selection.remove(doneIds);
+    router.refresh();
+  };
+  const dialogs = (
+    <>
+      {share && creating ? (
+        <CreateDialog
+          roleId={roleId}
+          candidates={share.candidates}
+          initialPicked={ids}
+          onClose={() => {
+            setCreating(false);
+            selection.clear();
+          }}
+        />
+      ) : null}
+      {acting?.kind === "move" && stages ? <MoveDialog picked={acting.picked} stages={stages} onClose={close} onDone={done} /> : null}
+      {acting?.kind === "send" && templates ? <SendDialog picked={acting.picked} templates={templates} onClose={close} onDone={done} /> : null}
+      {acting?.kind === "decline" ? <DeclineDialog picked={acting.picked} roleId={roleId} canSend={templates !== null} onClose={close} onDone={done} /> : null}
+    </>
+  );
 
   function addToLink() {
     setProblem(null);
@@ -78,6 +112,7 @@ export function SelectionBar({ roleId, candidates, links }: { roleId: string; ca
           setProblem(result.error.message);
           return;
         }
+        setSheet(false);
         selection!.clear();
         announceSaved("Link updated");
         router.refresh();
@@ -87,43 +122,104 @@ export function SelectionBar({ roleId, candidates, links }: { roleId: string; ca
     });
   }
 
-  return (
-    <>
-      <div
-        role="region"
-        aria-label="Selected candidates"
-        className="sticky bottom-[var(--tabbar-h)] z-20 -mx-4 flex flex-wrap items-center gap-2 border-t border-border bg-surface px-4 py-3 shadow-pop min-[760px]:bottom-0 min-[760px]:mx-0 min-[760px]:rounded-(--radius-lg) min-[760px]:border"
-        data-testid="selection-bar"
-      >
-        <span className="text-sm font-semibold tabular-nums" data-testid="selection-count">
-          {ids.length} selected
-        </span>
-        <button type="button" className={secondaryButton} onClick={() => setCreating(true)} data-testid="selection-share">
-          Share with committee
-        </button>
+  /** The same actions in the bar (laptop) and in the sheet (phone). */
+  const actions = (where: "bar" | "sheet") => {
+    const act = (kind: Open["kind"]) => {
+      setSheet(false);
+      setActing({ kind, picked });
+    };
+    const look = where === "sheet" ? `${secondaryButton} w-full` : secondaryButton;
+    const testId = (name: string) => (where === "bar" ? `selection-${name}` : `sheet-${name}`);
+    return (
+      <>
+        {stages ? (
+          <button type="button" className={look} onClick={() => act("move")} data-testid={testId("move")}>
+            Move to stage
+          </button>
+        ) : null}
+        {templates ? (
+          <button type="button" className={look} onClick={() => act("send")} data-testid={testId("send")}>
+            Send message
+          </button>
+        ) : null}
+        {stages ? (
+          <button type="button" className={where === "sheet" ? `${button({ variant: "danger" })} w-full` : secondaryButton} onClick={() => act("decline")} data-testid={testId("decline")}>
+            Decline
+          </button>
+        ) : null}
+        {share ? (
+          <button
+            type="button"
+            className={look}
+            onClick={() => {
+              setSheet(false);
+              setCreating(true);
+            }}
+            data-testid={testId("share")}
+          >
+            Share with committee
+          </button>
+        ) : null}
         {links.length > 0 ? (
-          <span className="flex flex-wrap items-center gap-2">
-            <label className="sr-only" htmlFor="selection-link">
+          <span className={`flex flex-wrap items-center gap-2 ${where === "sheet" ? "w-full" : ""}`}>
+            <label className="sr-only" htmlFor={`${where}-link`}>
               Add to an existing link
             </label>
-            <select id="selection-link" value={linkId} onChange={(e) => setLinkId(e.target.value)} className={`${inputClass} w-auto`}>
+            <select id={`${where}-link`} value={linkId} onChange={(e) => setLinkId(e.target.value)} className={`${inputClass} ${where === "sheet" ? "" : "w-auto"}`}>
               {links.map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.label}
                 </option>
               ))}
             </select>
-            <button type="button" className={secondaryButton} disabled={pending} onClick={addToLink} data-testid="selection-add">
+            <button type="button" className={look} disabled={pending} onClick={addToLink} data-testid={testId("add")}>
               Add to link
             </button>
           </span>
         ) : null}
+      </>
+    );
+  };
+
+  // The dialogs keep the same place in the tree with or without the bar, so their results
+  // stay when the last ticked candidate is done.
+  const bar = ids.length === 0 ? null : (
+    <>
+      <div
+        role="region"
+        aria-label="Selected candidates"
+        className="sticky bottom-[var(--tabbar-h)] z-20 -mx-4 flex items-center gap-2 border-t border-border bg-surface px-4 py-2 shadow-pop min-[760px]:bottom-0 min-[760px]:mx-0 min-[760px]:flex-wrap min-[760px]:rounded-(--radius-lg) min-[760px]:border min-[760px]:py-3"
+        data-testid="selection-bar"
+      >
+        <span className="text-sm font-semibold tabular-nums" data-testid="selection-count">
+          {ids.length} selected
+        </span>
+        {/* Phone: one row, the actions in a sheet. */}
+        <button type="button" className={`${button({ variant: "primary" })} ml-auto min-[760px]:hidden`} onClick={() => setSheet(true)} data-testid="selection-actions">
+          Actions
+        </button>
+        <span className="contents max-[759px]:hidden">{actions("bar")}</span>
         <button type="button" className={textButton} onClick={selection.clear}>
           Clear
         </button>
-        {problem ? <ErrorBox>{problem}</ErrorBox> : null}
+        {problem && !sheet ? <ErrorBox>{problem}</ErrorBox> : null}
       </div>
-      {dialog}
+      <Dialog open={sheet} onClose={() => setSheet(false)} title={`${ids.length} selected`} testId="selection-sheet">
+        <div className="flex flex-col gap-2">
+          {actions("sheet")}
+          {problem ? <ErrorBox>{problem}</ErrorBox> : null}
+          <button type="button" className={textButton} onClick={() => setSheet(false)}>
+            Cancel
+          </button>
+        </div>
+      </Dialog>
+    </>
+  );
+
+  return (
+    <>
+      {bar}
+      {dialogs}
     </>
   );
 }
