@@ -162,6 +162,9 @@ test("candidates move by dragging and from the card's menu, with the profile's o
     await drag(page, card("Dov Larkin"), () => page.getByTestId("board-end-targets").getByText("Record hire…"));
     await page.getByTestId("hired-dialog").getByRole("button", { name: "Cancel" }).click();
     await drag(page, card("Dov Larkin"), () => page.getByTestId("board-end-targets").getByText("Decline…"));
+    // The same offer as the profile's Decline, off unless chosen.
+    await expect(dialog.getByLabel("Add to the decision batch")).toBeChecked();
+    await expect(dialog.getByLabel("Send the decision message now")).not.toBeChecked();
     await dialog.getByLabel("Reason").fill("Not the right fit.");
     await dialog.getByRole("button", { name: "Decline", exact: true }).click();
     await expect(dialog).toBeHidden();
@@ -212,6 +215,14 @@ test("candidates move by dragging and from the card's menu, with the profile's o
     expect(await small.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     const board = small.getByTestId("stage-board");
     expect(await board.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+    // The toolbar is two tidy lines: + Add sits beside the view switch.
+    const add = small.getByRole("button", { name: /Add/ }).first();
+    const besideSwitch = async () => {
+      const a = (await add.boundingBox())!;
+      const v = (await small.getByTestId("view-list").boundingBox())!;
+      return Math.abs(a.y + a.height / 2 - (v.y + v.height / 2));
+    };
+    await expect.poll(besideSwitch).toBeLessThan(8);
     if (SHOTS) await small.screenshot({ path: `${SHOTS}/board-390.png`, animations: "disabled" });
     await small.getByRole("button", { name: "Actions for Ada Fernsby" }).tap();
     await small.getByRole("menuitem", { name: "Move to stage" }).tap();
@@ -223,6 +234,12 @@ test("candidates move by dragging and from the card's menu, with the profile's o
     await expect(small.getByRole("checkbox", { name: "Select Ada Fernsby" })).toBeHidden();
     await small.getByTestId("select-toggle").tap();
     await expect(small.getByRole("checkbox", { name: "Select Ada Fernsby" })).toBeVisible();
+    await expect.poll(besideSwitch).toBeLessThan(8);
+    // A long name wraps; it never runs under the rating.
+    const row = small.getByTestId("candidate-row").filter({ hasText: "Ada Fernsby" });
+    const nameBox = (await row.getByRole("link", { name: "Ada Fernsby" }).boundingBox())!;
+    const ratingBox = (await row.getByText("Top candidate").last().boundingBox())!;
+    expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(ratingBox.x);
     if (SHOTS) await small.screenshot({ path: `${SHOTS}/list-390-select.png`, animations: "disabled" });
     await phone.close();
   } finally {

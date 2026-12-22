@@ -2,7 +2,7 @@ import { fail, ok, type ActionResult } from "@/src/core/result";
 import type { DocumentListItem } from "@/src/hiring/documents";
 import { rowActions, type RowActionKey } from "@/src/hiring/row-actions";
 import { stageLabelText } from "@/src/hiring/setup-definition";
-import type { AppRole } from "@/src/identity/permissions";
+import { can, type AppRole } from "@/src/identity/permissions";
 import { isAccessRefused, type Actor } from "./index";
 import { APPLICATION_NOT_FOUND, getApplication, type ApplicationProfile } from "./candidates";
 import { listDocuments } from "./documents";
@@ -50,7 +50,8 @@ export async function openRowDialog(actor: Actor | null, roleId: string, applica
   if (!allowed.includes(dialog)) {
     return fail("changed", `That isn't available for ${app.person.name} any more. The list now shows where they are.`);
   }
-  const canSend = allowed.includes("message");
+  // Permission only: without an address the Decline dialog says so, as on the candidate page.
+  const canSend = app.archived === null && can(appRole, "message.send");
   return ok({
     name: app.person.name,
     email: app.person.email,

@@ -117,12 +117,12 @@ export function CandidateList({
                   className={`relative hover:bg-surface-subtle max-[759px]:grid max-[759px]:grid-cols-[minmax(0,1fr)_auto_auto] max-[759px]:items-center max-[759px]:gap-x-3 max-[759px]:gap-y-1 max-[759px]:py-3 max-[759px]:pr-1.5 max-[759px]:pl-4 ${a.outcome ? "text-text-muted" : ""}`}
                   data-testid="candidate-row"
                 >
-                  <td className="flex items-center gap-2.5 whitespace-nowrap px-4 py-3 max-[759px]:p-0">
+                  <td className="flex items-center gap-2.5 whitespace-nowrap px-4 py-3 max-[759px]:p-0 max-[759px]:whitespace-normal">
                     {bulk && a.outcome === null ? <RowCheck id={a.id} name={a.name} /> : null}
                     <Avatar name={a.name} id={a.id} size={28} />
                     <Link
                       href={`/roles/${roleId}/applications/${a.id}${profileQuery ? `?${profileQuery}` : ""}`}
-                      className="font-semibold text-text no-underline hover:underline max-[759px]:after:absolute max-[759px]:after:inset-0"
+                      className="min-w-0 break-words font-semibold text-text no-underline hover:underline max-[759px]:after:absolute max-[759px]:after:inset-0"
                     >
                       {a.name}
                     </Link>
