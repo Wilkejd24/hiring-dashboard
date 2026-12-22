@@ -1,4 +1,5 @@
 import type { EmailAttachment, EmailMessage } from "@/src/platform/email";
+import { plainButton, plainEmailHtml, plainParagraph } from "@/src/core/email-html";
 import { bodyHtml } from "./email-body";
 
 /**
@@ -10,17 +11,9 @@ import { bodyHtml } from "./email-body";
 export const LOOP_HEADER = "x-hiring-dashboard";
 const MACHINE_HEADERS = { "Auto-Submitted": "auto-generated", "X-Hiring-Dashboard": "1" };
 
-const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif";
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const oneLine = (s: string) => s.replace(/[\r\n\t]+/g, " ").trim();
-
-const frame = (inner: string) => `<!doctype html>
-<html><body style="margin:0;padding:24px;background:#F7F2EB;color:#302F2E;font-family:${SANS};">
-  <div style="max-width:600px;background:#ffffff;border:1px solid #EBE0C9;border-radius:8px;padding:24px;">
-  ${inner}
-  </div>
-</body></html>`;
 
 export const ANSWER_NOTE = "If you reply from your own email instead, your answer goes straight to the candidate and isn't saved on their profile.";
 
@@ -46,18 +39,15 @@ export function replyCopyEmail(input: {
     input.body,
     ...(notKept ? [notKept] : []),
   ].join("\n\n");
-  const button = input.profileUrl
-    ? `<p style="margin:0 0 12px;"><a href="${escapeHtml(input.profileUrl)}" style="display:inline-block;background:#5F483D;color:#ffffff;text-decoration:none;font-size:16px;font-weight:600;padding:12px 20px;border-radius:6px;">Reply in the dashboard</a></p>`
-    : "";
-  const small = (s: string) => `<p style="font-size:13px;line-height:1.5;margin:0 0 16px;color:#5F483D;">${escapeHtml(s)}</p>`;
-  const html = frame(
+  const paragraph = (s: string) => plainParagraph(escapeHtml(s));
+  const html = plainEmailHtml(
     [
-      `<p style="font-size:16px;font-weight:600;margin:0 0 16px;">${escapeHtml(heading)}</p>`,
-      button,
-      small(ANSWER_NOTE),
-      `<hr style="border:0;border-top:1px solid #EBE0C9;margin:16px 0;">`,
+      paragraph(heading),
+      input.profileUrl ? plainParagraph(plainButton(escapeHtml(input.profileUrl), "Reply in the dashboard")) : "",
+      paragraph(ANSWER_NOTE),
+      "<hr>",
       bodyHtml(input.body),
-      notKept ? small(notKept) : "",
+      notKept ? paragraph(notKept) : "",
     ].join("\n  "),
   );
   return {
@@ -90,7 +80,7 @@ export function forwardEmail(input: {
     to: input.to,
     subject: `Fwd: ${oneLine(input.subject) || "(no subject)"}`.slice(0, 200),
     text: `${note}\n\n----\n\n${input.body}`,
-    html: frame(`<p style="font-size:13px;margin:0 0 16px;color:#5F483D;">${escapeHtml(note)}</p>\n  ${bodyHtml(input.body)}`),
+    html: plainEmailHtml(`${plainParagraph(escapeHtml(note))}\n  ${bodyHtml(input.body)}`),
     headers: MACHINE_HEADERS,
     ...(input.replyTo ? { replyTo: input.replyTo } : {}),
     ...(input.attachments.length ? { attachments: input.attachments } : {}),
