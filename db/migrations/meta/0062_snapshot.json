@@ -1,6 +1,6 @@
 {
-  "id": "3015b1b1-ec4b-4127-adf4-3b4480a8b738",
-  "prevId": "e0ff75e2-9ed6-4093-86f7-fd32fafb71b6",
+  "id": "391908ad-6342-419b-8abb-06c95c79f29e",
+  "prevId": "dbcb2ee6-dab8-4a58-a007-86baba5ddc4b",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3245,6 +3245,76 @@
         "job_board_post_url_length": {
           "name": "job_board_post_url_length",
           "value": "\"job_board_post\".\"board_url\" is null or char_length(\"job_board_post\".\"board_url\") between 1 and 500"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.keep_in_mind": {
+      "name": "keep_in_mind",
+      "schema": "",
+      "columns": {
+        "person_id": {
+          "name": "person_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "added_by": {
+          "name": "added_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "added_at": {
+          "name": "added_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "keep_in_mind_person_id_person_id_fk": {
+          "name": "keep_in_mind_person_id_person_id_fk",
+          "tableFrom": "keep_in_mind",
+          "tableTo": "person",
+          "columnsFrom": [
+            "person_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "keep_in_mind_added_by_user_id_fk": {
+          "name": "keep_in_mind_added_by_user_id_fk",
+          "tableFrom": "keep_in_mind",
+          "tableTo": "user",
+          "columnsFrom": [
+            "added_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "keep_in_mind_note_length": {
+          "name": "keep_in_mind_note_length",
+          "value": "\"keep_in_mind\".\"note\" is null or char_length(\"keep_in_mind\".\"note\") <= 300"
         }
       },
       "isRLSEnabled": false

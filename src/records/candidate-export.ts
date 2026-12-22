@@ -20,6 +20,7 @@ import {
   candidateStep,
   committeeFeedback,
   candidateWriteup,
+  keepInMind,
   legalHold,
   note,
   role,
@@ -67,6 +68,7 @@ export const CANDIDATE_EXPORT_TABLES: readonly PgTable[] = [
   assessmentResult,
   shareLinkApplication,
   legalHold,
+  keepInMind,
   safeguardCheck,
   onboarding,
   onboardingTask,
@@ -210,6 +212,7 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
     .from(legalHold)
     .where(roleIds.length ? or(eq(legalHold.personId, personId), inArray(legalHold.roleId, roleIds)) : eq(legalHold.personId, personId))
     .orderBy(asc(legalHold.placedAt), asc(legalHold.id));
+  const marks = await tx.select().from(keepInMind).where(eq(keepInMind.personId, personId));
   const versions = await versionsOf(tx, roleIds);
   const current = currentByRole(versions);
 
@@ -240,6 +243,7 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
     [interviewInterviewer, interviewers],
     [interviewSlot, slots],
     [legalHold, holds],
+    [keepInMind, marks],
   ];
   for (const [table, rows] of sets) collectStaff(table, rows, staffIds);
   const staffRows = staffIds.size ? await tx.select({ id: user.id, name: user.name }).from(user).where(inArray(user.id, [...staffIds])) : [];
@@ -333,7 +337,7 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
     applicationCount: apps.length,
     documentCount: docs.length,
     files,
-    data: { person: ser(person, p), applications, documents, legalHolds },
+    data: { person: ser(person, p), applications, documents, legalHolds, keepInMind: marks[0] ? ser(keepInMind, marks[0], ["personId"]) : null },
   };
 }
 
