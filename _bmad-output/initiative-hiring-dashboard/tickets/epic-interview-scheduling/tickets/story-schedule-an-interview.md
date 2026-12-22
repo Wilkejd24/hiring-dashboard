@@ -139,7 +139,7 @@ From a candidate's profile, the hiring manager sees suggested open times from th
   - `src/records/candidate-export.ts` shall include each application's interviews with their interviewer names.
   - `src/hiring/purge.ts` shall delete `interview_interviewer`, then `interview`, before the application; `PURGE_HANDLED_TABLES` lists both.
   - The purge and delete-candidate paths shall return the event ids of `via = google` interviews that start in the future.
-  - WHEN the purge commits and a calendar is `connected`, the server shall delete each returned event with `sendUpdates=all`.
+  - WHEN the purge commits and a calendar is `connected`, the server shall delete each returned event with `sendUpdates=none` (changed 2026-12-22 by the hiring manager: deleting and purging are silent).
   - IF that delete fails, THEN the server shall log `interview.google_delete_failed` with the error kind only.
   - The server shall record `interview.scheduled` with interview id, application id, `via`, place kind and interviewer count.
   - The server shall record `interview.invites_sent` (`.ics` path) with sent and failed counts.
@@ -197,7 +197,7 @@ From a candidate's profile, the hiring manager sees suggested open times from th
 | INV-5 contact | Candidate message settles Sent | Last contact is now; No reply flag gone | integration |
 | Retry | Candidate message Failed | Messages card shows Failed with no Retry or Resend | integration |
 | E14-REQ-18 | Interview ended an hour ago; disconnected after a Google booking | Held; "Calendar disconnected" note; interviewer sees the card | e2e |
-| Purge deletes future Google event | Purge an application with a future and a past Google interview | Rows gone; fake log has one DELETE, for the future event, `sendUpdates=all` | integration |
+| Purge deletes future Google event | Purge an application with a future and a past Google interview | Rows gone; fake log has one DELETE, for the future event, `sendUpdates=none` | integration |
 | Delete candidate | Delete a candidate with a future Google interview | Same DELETE after commit | integration |
 | Export | Export the candidate | `interviews` with title, times, place, `via`, interviewer names; no event id needed | integration |
 | E14-REQ-19 audit | Book both paths | `interview.scheduled`, `interview.invites_sent`; no `@` in any detail | integration |
