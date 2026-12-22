@@ -35,6 +35,7 @@ const json = <T,>(result: ActionResult<T>) =>
  * the data access layer checks `document.manage` and records the attempt.
  * Answers with the JSON `ActionResult`. Once a document is saved, its text
  * extraction runs after the answer (story 2.5, AD-17) and never changes it.
+ * A `replaces` field (a document id) puts the file in that document's place.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ applicationId: string }> }): Promise<Response> {
   if (!isSameOrigin(request)) return json(fail("forbidden", "Upload from the candidate's profile."));
@@ -63,18 +64,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ app
   }
 
   let file: File | null = null;
+  let replaces: string | undefined;
   try {
     const form = await request.formData();
     const files = form.getAll("file").filter((v): v is File => typeof v !== "string");
     if (files.length !== 1) return json(fail("invalid_input", "Send one file per request."));
     file = files[0];
+    const old = form.get("replaces");
+    if (typeof old === "string") replaces = old;
   } catch {
     return json(fail("invalid_input", "Send one file per request."));
   }
 
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const result = await uploadDocument(actor, applicationId, { name: file.name, bytes });
+    const result = await uploadDocument(actor, applicationId, { name: file.name, bytes }, replaces);
     if (result.ok) {
       const { documentId } = result.data;
       runAfterResponse(() => extractDocumentText(documentId));

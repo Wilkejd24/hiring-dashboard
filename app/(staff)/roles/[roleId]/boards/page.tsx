@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getBoards } from "@/src/access/board-posts";
 import { getRole, ROLE_NOT_FOUND } from "@/src/access/roles";

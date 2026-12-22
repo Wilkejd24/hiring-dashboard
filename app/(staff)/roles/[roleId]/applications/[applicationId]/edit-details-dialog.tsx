@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { useActionState, useState } from "react";
 import { updateApplicantAction, type FormState } from "../../../actions";
 import { EmailInput, PhoneInput } from "@/app/ui/contact-inputs";

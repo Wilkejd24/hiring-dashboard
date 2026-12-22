@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { ChevronLeft, ChevronRight } from "@/app/ui/icons";
 import { button, iconButton } from "@/app/ui/styles";
 

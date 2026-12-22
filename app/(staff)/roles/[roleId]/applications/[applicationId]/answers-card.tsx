@@ -1,6 +1,6 @@
 import type { FormAnswer, StepView } from "@/src/access/candidates";
 import { Card } from "@/app/ui/card";
-import { Answers } from "./steps-card";
+import { AddedBy, Answers, StepFile } from "./steps-card";
 
 /**
  * E07-REQ-22, 23: what the applicant wrote. The application form's answers
@@ -19,7 +19,7 @@ export function AnswersCard({
   const questionnaires = (steps ?? [])
     .filter((v) => v.step.kind === "questionnaire")
     .map((v) => ({ v, live: v.submissions.find((s) => s.supersededAt === null) ?? null }))
-    .filter((q) => q.live && q.live.answers.length > 0);
+    .filter((q) => q.live && (q.live.answers.length > 0 || q.live.file));
   const hasForm = Boolean(formAnswers && formAnswers.length > 0);
   if (!hasForm && questionnaires.length === 0) return null;
   return (
@@ -34,6 +34,8 @@ export function AnswersCard({
         <div key={v.step.id} className="mt-3 border-t border-alabaster pt-3" data-testid="questionnaire-answers">
           <p className="text-sm font-semibold">{v.step.title}</p>
           <Answers answers={live!.answers} testId="questionnaire-answer-list" />
+          <StepFile file={live!.file} />
+          <AddedBy s={live!} />
         </div>
       ))}
     </Card>

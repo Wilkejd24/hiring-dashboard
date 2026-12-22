@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { useState, useTransition } from "react";
 import { Card } from "@/app/ui/card";
 import { EmptyState } from "@/app/ui/empty-state";

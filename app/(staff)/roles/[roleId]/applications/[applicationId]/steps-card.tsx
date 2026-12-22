@@ -7,7 +7,10 @@ import { assessmentSummary, assessmentTitle } from "@/src/hiring/assessments";
 import { stepKindLabel } from "@/src/hiring/setup-definition";
 import { formatDay } from "../../../../format";
 import { stepAction } from "../../../step-actions";
-import { announceSaved, ErrorBox, secondaryButton } from "../../../ui";
+import { announceSaved, ErrorBox, secondaryButton, textButton } from "../../../ui";
+import { documentLinkAction } from "./document-actions";
+import { StaffStepButton } from "./staff-step-dialog";
+import Link from "@/app/ui/link";
 
 const STATE_LABELS = { not_sent: "Not sent", sent: "To do", completed: "Completed" } as const;
 const STATE_STYLES = {
@@ -17,16 +20,58 @@ const STATE_STYLES = {
 } as const;
 
 /** Answers as plain text, each under the question text copied at submission (E04-REQ-36). */
-export function Answers({ answers, testId }: { answers: { questionId: string; label: string; answer: string }[]; testId: string }) {
+export function Answers({ answers, testId }: { answers: { questionId: string; label: string; answer: string; requiredBlank?: boolean }[]; testId: string }) {
   return (
     <dl className="mt-2 flex flex-col gap-2.5" data-testid={testId}>
       {answers.map((a) => (
         <div key={a.questionId}>
           <dt className="text-sm font-semibold text-espresso">{a.label}</dt>
-          <dd className="whitespace-pre-wrap break-words text-[15px]">{a.answer || <span className="text-text-muted">No answer</span>}</dd>
+          <dd className="whitespace-pre-wrap break-words text-[15px]">{a.answer || <span className="text-text-muted">{a.requiredBlank ? "Left blank (required)" : "No answer"}</span>}</dd>
         </div>
       ))}
     </dl>
+  );
+}
+
+/** "Added by <name>" and the date, on what staff recorded for the candidate. */
+export function AddedBy({ s }: { s: StepView["submissions"][number] }) {
+  if (!s.addedByName) return null;
+  return (
+    <p className="mt-1 text-sm tabular-nums text-text-muted" data-testid="added-by">
+      Added by {s.addedByName} · {formatDay(s.submittedAt)}
+    </p>
+  );
+}
+
+/** The completed questionnaire staff attached, downloaded by a 5-minute link. */
+export function StepFile({ file }: { file: { id: string; fileName: string } | null }) {
+  const [error, setError] = useState<string | null>(null);
+  if (!file) return null;
+  return (
+    <div data-testid="step-file">
+      <button
+        type="button"
+        className={`${textButton} -ml-3 min-h-11 break-all text-left`}
+        onClick={async () => {
+          setError(null);
+          const result = await documentLinkAction(file.id, "attachment").catch(() => null);
+          if (!result?.ok) {
+            setError(result?.error.message ?? "Couldn't open this file. Try again.");
+            return;
+          }
+          const a = document.createElement("a");
+          a.href = result.data.url;
+          a.download = file.fileName;
+          a.rel = "noopener";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }}
+      >
+        Download {file.fileName}
+      </button>
+      {error ? <ErrorBox>{error}</ErrorBox> : null}
+    </div>
   );
 }
 
@@ -66,6 +111,8 @@ function Submission({ s, testId }: { s: StepView["submissions"][number]; testId:
           <p className="text-sm text-text-muted">Notes and files are under the assessments step.</p>
         </dl>
       ) : null}
+      <StepFile file={s.file} />
+      <AddedBy s={s} />
     </>
   );
 }
@@ -77,7 +124,7 @@ function StepButton({ applicationId, view, firstName }: { applicationId: string;
   const kind = view.state === "completed" ? "ask_again" : "send";
   const label = view.state === "completed" ? "Ask again" : view.state === "sent" ? "Send again" : "Send";
   return (
-    <div className="mt-2">
+    <div>
       <button
         type="button"
         className={secondaryButton}
@@ -122,7 +169,9 @@ export function StepsCard({
   hasEmail,
   closed,
   firstName,
+  roleId,
 }: {
+  roleId: string;
   applicationId: string;
   steps: StepView[];
   /** E07-REQ-24: the recorded results and Record result, shown under the assessments step. */
@@ -132,14 +181,17 @@ export function StepsCard({
   closed: boolean;
   firstName: string;
 }) {
-  const assessmentsAt = steps.findIndex((v) => v.step.kind === "assessments");
+  // A step added to the role later is offered to those who can record it; others see it once there is something in it.
+  const shown = steps.filter((v) => !v.later || canManage || v.candidateStepId !== null);
+  const assessmentsAt = shown.findIndex((v) => v.step.kind === "assessments");
+  const missing = (["questionnaire", "intro_video"] as const).filter((kind) => !steps.some((v) => v.step.kind === kind));
   return (
     <Card title="Steps and assessments" data-testid="steps-card">
-      {canManage && !hasEmail && steps.length > 0 ? (
+      {canManage && !hasEmail && shown.length > 0 ? (
         <p className="mt-2 text-sm text-text-muted">Add an email address to send steps.</p>
       ) : null}
       <ol className="m-0 list-none p-0">
-        {steps.map((v, index) => {
+        {shown.map((v, index) => {
           const live = v.submissions.find((s) => s.supersededAt === null) ?? null;
           const earlier = v.submissions.filter((s) => s.supersededAt !== null);
           return (
@@ -149,11 +201,19 @@ export function StepsCard({
                   <b>{v.step.title}</b> <span className="text-sm text-text-muted">· {stepKindLabel(v.step.kind)}</span>
                 </span>
                 <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATE_STYLES[v.state]}`} data-testid="step-state">
-                  {STATE_LABELS[v.state]}
+                  {v.later && v.state === "not_sent" ? "Not added" : STATE_LABELS[v.state]}
                 </span>
               </div>
               <p className="mt-0.5 text-sm tabular-nums text-text-muted" data-testid="step-dates">
-                {v.sentAt ? (v.sentByName ? `Sent ${formatDay(v.sentAt)} by ${v.sentByName}` : `Opened on apply ${formatDay(v.sentAt)}`) : "Not sent yet"}
+                {v.sentAt
+                  ? v.sentByName
+                    ? `Sent ${formatDay(v.sentAt)} by ${v.sentByName}`
+                    : `Opened on apply ${formatDay(v.sentAt)}`
+                  : v.later
+                    ? `Added to the role after ${firstName} was entered`
+                    : v.state === "completed"
+                      ? "Never sent"
+                      : "Not sent yet"}
                 {v.completedAt ? ` · completed ${formatDay(v.completedAt)}` : ""}
               </p>
               {live ? <Submission s={live} testId="step-answers" /> : null}
@@ -163,19 +223,33 @@ export function StepsCard({
                   {earlier.map((s) => (
                     <div key={s.id} className="mt-2 border-l-2 border-divider pl-2">
                       <p className="text-sm tabular-nums text-text-muted">
-                        Sent {formatDay(s.submittedAt)} · asked again {formatDay(s.supersededAt!)}
+                        {s.addedByName ? "Added" : "Sent"} {formatDay(s.submittedAt)} · {s.corrected ? "corrected" : "asked again"} {formatDay(s.supersededAt!)}
                       </p>
                       <Submission s={s} testId="earlier-answer-list" />
                     </div>
                   ))}
                 </details>
               ) : null}
-              {canManage && hasEmail && !closed ? <StepButton applicationId={applicationId} view={v} firstName={firstName} /> : null}
+              {canManage ? (
+                <div className="mt-2 flex flex-wrap items-start gap-2 empty:hidden">
+                  {v.step.kind !== "assessments" ? <StaffStepButton applicationId={applicationId} view={v} firstName={firstName} /> : null}
+                  {hasEmail && !closed && !v.later ? <StepButton applicationId={applicationId} view={v} firstName={firstName} /> : null}
+                </div>
+              ) : null}
               {index === assessmentsAt ? <div className="mt-3 border-t border-divider pt-3 empty:hidden">{assessmentsPanel}</div> : null}
             </li>
           );
         })}
       </ol>
+      {canManage && missing.length > 0 ? (
+        <p className="mt-3 text-sm text-text-muted" data-testid="add-step-hint">
+          To record {missing.map((k) => (k === "questionnaire" ? "questionnaire answers" : "an intro video")).join(" or ")},{" "}
+          <Link href={`/roles/${roleId}/setup?step=4`} className="inline-block py-2 font-semibold text-espresso underline underline-offset-4">
+            add the step in role setup
+          </Link>
+          .
+        </p>
+      ) : null}
       {assessmentsAt === -1 ? <div className="mt-3 border-t border-divider pt-3 empty:hidden">{assessmentsPanel}</div> : null}
     </Card>
   );

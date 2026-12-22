@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import type { ApplicationProfile } from "@/src/access/candidates";
 import { KEPT_HIRED_LABEL } from "@/src/hiring/retention";
 import { formatDay, formatUtcDay } from "../../../../format";

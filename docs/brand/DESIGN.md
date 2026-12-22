@@ -173,6 +173,17 @@ clickable, visible focus) are restated here.
 The public pages keep the uppercase Black brand headline on the **jobs page titles
 only** (class `.brand-headline`). Every other title in the app is sentence case.
 
+### Public careers pages
+
+`/jobs`, a role's page and its application page **follow the church website**
+([ccconbell.com/jobs](https://www.ccconbell.com/jobs)), not the tokens below: the photo
+banner (not its footer: these pages have none), self-hosted Inter, upright Instrument Serif for headings (never
+italic), Porcelain `#F7F2EB` with cream `#EFE9DA` and Espresso `#5F483D` panels, links
+`#955733`. `/jobs` carries the church's own sections, words and photos; the church owns
+them, so change them here when the church changes its page. All of it is scoped to
+`.church` (`app/(apply)/jobs/church.css`). **Staff pages, `/my` and the website embed
+don't change.**
+
 ## Tokens
 
 All tokens are CSS custom properties in `app/globals.css`, exposed to Tailwind through

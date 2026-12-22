@@ -12,14 +12,17 @@ import {
   documentIdSchema,
   listDocumentsTx,
   removeDocumentTx,
+  replaceDocumentTx,
   storageKeyFor,
   type AttachedDocument,
   type DocumentListItem,
+  type ReplacedDocument,
 } from "@/src/hiring/documents";
+import { eraseDocumentTx, listRemovedDocumentsTx, type ErasedDocument, type RemovedDocument } from "@/src/hiring/erase";
 import { getDb } from "@/src/platform/db";
 import { getFileStore, type FileStore } from "@/src/platform/files";
 import { assertAccess, withAccess, withLinkAccess, type Actor, type LinkActor } from "./index";
-import { APPLICATION_NOT_FOUND } from "./candidates";
+import { APPLICATION_NOT_FOUND, deleteStoredFilesNow } from "./candidates";
 import { hiringResult, permissionFirst } from "./roles";
 import { errorFields } from "@/src/core/log";
 
@@ -30,9 +33,10 @@ import { errorFields } from "@/src/core/log";
  * never file names (AD-15). Files are reached only through `getFileStore()`.
  */
 
-export type { DocumentListItem };
+export type { DocumentListItem, RemovedDocument };
 
 export const DOCUMENT_NOT_FOUND = "This document isn't available.";
+export const REPLACE_GONE = "That document was already replaced or removed. Reload the page.";
 /** E02-UX-43. */
 export const STORAGE_FAILED_MESSAGE =
   "Upload failed. File storage didn't accept the files, so nothing was saved. Try again in a few minutes.";
@@ -66,18 +70,25 @@ export async function checkUploadAccess(actor: Actor | null, applicationId: stri
  * (document, link, history, `document.uploaded`). Storage refusing saves no
  * record; a missing application or a failed transaction deletes the stored
  * object (best effort).
+ *
+ * With `replaces`, the new file takes that document's place in the same
+ * transaction (`document.replaced`, on the old document's id), so a refused or
+ * failed upload leaves the old one as it was.
  */
 export async function uploadDocument(
   actor: Actor | null,
   applicationId: string,
   file: { name: string; bytes: Uint8Array },
+  replaces?: string,
 ): Promise<ActionResult<UploadedDocument>> {
-  const refused = await permissionFirst<UploadedDocument>(actor, "document.manage", "document.uploaded", {
+  const action = replaces === undefined ? "document.uploaded" : "document.replaced";
+  const refused = await permissionFirst<UploadedDocument>(actor, "document.manage", action, {
     type: "application",
     id: applicationId,
   });
   if (refused) return refused;
   if (!applicationIdSchema.safeParse(applicationId).success) return fail("not_found", APPLICATION_NOT_FOUND);
+  if (replaces !== undefined && !documentIdSchema.safeParse(replaces).success) return fail("not_found", REPLACE_GONE);
   const check = checkDocumentFile(file.name, file.bytes.byteLength, file.bytes);
   if (!check.ok) return fail("file_refused", check.message, { file: check.message }, { reason: check.reason });
 
@@ -102,30 +113,37 @@ export async function uploadDocument(
     }
   };
 
+  const stored = (actorUserId: string) => ({
+    documentId,
+    applicationId,
+    storageKey,
+    fileName: check.fileName,
+    mediaType: check.mediaType,
+    sizeBytes: file.bytes.byteLength,
+    sha256,
+    actorUserId,
+  });
   try {
-    const attached = await withAccess<AttachedDocument | null>(
-      actor,
-      {
-        permission: "document.manage",
-        action: "document.uploaded",
-        record: { type: "document", id: documentId },
-        details: auditDetails,
-      },
-      (tx, a) =>
-        attachDocumentTx(tx, {
-          documentId,
-          applicationId,
-          storageKey,
-          fileName: check.fileName,
-          mediaType: check.mediaType,
-          sizeBytes: file.bytes.byteLength,
-          sha256,
-          actorUserId: a.userId,
-        }),
-    );
+    const attached =
+      replaces === undefined
+        ? await withAccess<AttachedDocument | null>(
+            actor,
+            { permission: "document.manage", action, record: { type: "document", id: documentId }, details: auditDetails },
+            (tx, a) => attachDocumentTx(tx, stored(a.userId)),
+          )
+        : await withAccess<ReplacedDocument | null>(
+            actor,
+            {
+              permission: "document.manage",
+              action,
+              record: { type: "document", id: replaces },
+              details: (d) => ({ ...auditDetails(d), replacedWithDocumentId: d.documentId }),
+            },
+            (tx, a) => replaceDocumentTx(tx, replaces, stored(a.userId)),
+          );
     if (!attached) {
       await cleanUp();
-      return fail("not_found", APPLICATION_NOT_FOUND);
+      return replaces === undefined ? fail("not_found", APPLICATION_NOT_FOUND) : fail("not_found", REPLACE_GONE);
     }
     return ok({ documentId, applicationId, fileName: check.fileName, mediaType: check.mediaType, sizeBytes: attached.sizeBytes });
   } catch (error) {
@@ -162,6 +180,41 @@ export async function removeDocument(actor: Actor | null, documentId: string): P
 export async function listDocuments(actor: Actor | null, applicationId: string): Promise<DocumentListItem[]> {
   await assertAccess(actor, { permission: "candidate.view", action: "application.viewed", record: { type: "application", id: applicationId } });
   return getDb().transaction((tx) => listDocumentsTx(tx, applicationId));
+}
+
+/** The removed and replaced files, for the people who may erase them. Records no event of its own (as `listDocuments`). */
+export async function listRemovedDocuments(actor: Actor | null, applicationId: string): Promise<RemovedDocument[]> {
+  await assertAccess(actor, { permission: "document.erase", action: "application.viewed", record: { type: "application", id: applicationId } });
+  return getDb().transaction((tx) => listRemovedDocumentsTx(tx, applicationId));
+}
+
+/**
+ * "Erase for good" (admins): deletes a removed document's row, text and name,
+ * then its stored file (a failed delete stays queued for the daily purge).
+ * Refused under a legal hold, on a document still on the profile, and on one a
+ * message uses. Event `document.erased`, ids only.
+ */
+export async function eraseDocument(actor: Actor | null, documentId: string): Promise<ActionResult<{ applicationId: string }>> {
+  const refused = await permissionFirst<{ applicationId: string }>(actor, "document.erase", "document.erased", { type: "document", id: documentId });
+  if (refused) return refused;
+  if (!documentIdSchema.safeParse(documentId).success) return fail("not_found", DOCUMENT_NOT_FOUND);
+  try {
+    const erased = await withAccess<ErasedDocument | null>(
+      actor,
+      {
+        permission: "document.erase",
+        action: "document.erased",
+        record: { type: "document", id: documentId },
+        details: (d) => ({ applicationId: d.applicationId, personId: d.personId }),
+      },
+      (tx, a) => eraseDocumentTx(tx, documentId, a.userId),
+    );
+    if (!erased) return fail("not_found", DOCUMENT_NOT_FOUND);
+    await deleteStoredFilesNow(erased.storageKeys);
+    return ok({ applicationId: erased.applicationId });
+  } catch (error) {
+    return hiringResult(error);
+  }
 }
 
 const dispositionSchema = z.enum(dispositions);

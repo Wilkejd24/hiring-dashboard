@@ -64,13 +64,17 @@ export function describe(h: HistoryItem, first: string): React.ReactNode {
     case "note_edited":
       return "edited a note";
     case "document_added":
+      if (h.from) return h.replacedResume ? `replaced the resume (${h.from}) with ${h.to}` : `replaced ${h.from} with ${h.to}`;
       return h.to ? `uploaded ${h.to}` : "uploaded a document";
     case "document_removed":
+      if (h.erasedDocument) return "erased a document for good";
       return h.from ? `removed ${h.from}` : "removed a document";
     // Epic 4: the kinds exist from story 4.1; later stories write them.
     case "step_sent":
       return h.to ? `sent the step “${h.to}”` : "sent a step";
     case "step_submitted":
+      // With a staff actor it was added for the candidate.
+      if (h.actorUserId) return `${h.from === "corrected" ? "corrected" : "added"} ${h.to ? `“${h.to}”` : "a step"} for ${first}`;
       return h.to ? `sent “${h.to}”` : "sent a step";
     case "step_reopened":
       return h.to ? `asked again for “${h.to}”` : "asked again for a step";

@@ -123,7 +123,7 @@ test("apply-by date and pay: set on the Application step, shown on the job page 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   await expectNoSeriousA11yIssues(page);
   await page.goto("/jobs");
-  await expect(page.getByRole("link", { name: /Apply By Worship Leader/ })).toContainText(`Apply by ${nice}`);
+  await expect(page.getByTestId("job").filter({ hasText: "Apply By Worship Leader" })).toContainText(`Apply by ${nice}`);
 
   // E13-REQ-22: after the date the job is gone from the public pages, and the role stays Open with a chip.
   await pool.query(`UPDATE role SET apply_by = $1::date WHERE id = $2`, [dayFromNow(-1), roleId]);

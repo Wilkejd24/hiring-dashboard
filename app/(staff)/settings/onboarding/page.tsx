@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { button as buttonClass } from "@/app/ui/styles";
 import { Chip } from "@/app/ui/chip";
 import { EmptyState } from "@/app/ui/empty-state";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { usePathname } from "next/navigation";
 import { BriefcaseBusiness, ExternalLink, Inbox, Settings } from "@/app/ui/icons";
 import { isActive, type NavItem } from "./nav-items";

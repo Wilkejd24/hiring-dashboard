@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import type { NeedsYouGroup, NeedsYouRow, NeedsYouScreen } from "@/src/access/needs-you";
 import type { RoleStatus } from "@/src/hiring/model";
 import { Avatar } from "@/app/ui/avatar";

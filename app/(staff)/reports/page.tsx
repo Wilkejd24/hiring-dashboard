@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getReport } from "@/src/access/reports";
 import { PURGE_STARTS_ON, RETENTION_PERIOD_LABEL } from "@/src/hiring/retention";

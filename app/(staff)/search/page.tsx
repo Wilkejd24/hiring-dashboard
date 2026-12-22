@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { Avatar } from "@/app/ui/avatar";
 import { EmptyState } from "@/app/ui/empty-state";
 import { Search } from "@/app/ui/icons";

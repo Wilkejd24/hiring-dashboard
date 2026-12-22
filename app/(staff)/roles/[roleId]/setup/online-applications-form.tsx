@@ -1,7 +1,8 @@
 "use client";
 
 import { Fragment, useRef, useState } from "react";
-import { EMPLOYMENT_TYPES, LISTING_FIELD_MAX_LENGTH, PAY_UNITS } from "@/src/hiring/model";
+import { CARD_PHOTOS } from "@/src/hiring/card-photos";
+import { EMPLOYMENT_TYPES, LISTING_FIELD_MAX_LENGTH, LISTING_HOOK_MAX_LENGTH, PAY_UNITS } from "@/src/hiring/model";
 import { OlderCopyNote, RestoredNote, SaveProblemText, saveProblem, useKeptChanges, type SaveProblem } from "../../../kept-changes";
 import { updateRolePublicAction } from "../../actions";
 import { ErrorBox, FieldError, inputClass, useUnsavedGuard } from "../../ui";
@@ -15,6 +16,8 @@ type Listing = {
   department: string;
   location: string;
   employmentType: string;
+  listingHook: string;
+  cardPhoto: string;
   applyBy: string;
   payMin: string;
   payMax: string;
@@ -29,6 +32,8 @@ function read(formData: FormData): Listing {
     department: text("department"),
     location: text("location"),
     employmentType: text("employmentType"),
+    listingHook: text("listingHook"),
+    cardPhoto: text("cardPhoto"),
     applyBy: text("applyBy"),
     payMin: text("payMin"),
     payMax: text("payMax"),
@@ -64,6 +69,8 @@ export function OnlineApplicationsForm({
     department: string | null;
     location: string | null;
     employmentType: string | null;
+    listingHook: string | null;
+    cardPhoto: string | null;
     applyBy: string | null;
     payMin: number | null;
     payMax: number | null;
@@ -80,6 +87,8 @@ export function OnlineApplicationsForm({
     department: role.department ?? "",
     location: role.location ?? "",
     employmentType: role.employmentType ?? "",
+    listingHook: role.listingHook ?? "",
+    cardPhoto: role.cardPhoto ?? "",
     applyBy: role.applyBy ?? "",
     payMin: payText(role.payMin),
     payMax: payText(role.payMax),
@@ -244,6 +253,53 @@ export function OnlineApplicationsForm({
         <p id="role-listing-hint" className="mt-1 text-sm text-text-muted">
           Shown on the jobs page. Leave blank to hide.
         </p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <div className="sm:col-span-2">
+            <label htmlFor="role-listing-hook" className="mb-1 block text-sm font-semibold">
+              One-line hook
+            </label>
+            <input
+              id="role-listing-hook"
+              name="listingHook"
+              type="text"
+              maxLength={LISTING_HOOK_MAX_LENGTH}
+              autoComplete="off"
+              defaultValue={values.listingHook}
+              aria-invalid={fields.listingHook ? true : undefined}
+              aria-describedby={fields.listingHook ? "role-listingHook-error role-listing-hook-hint" : "role-listing-hook-hint"}
+              className={inputClass}
+            />
+            <p id="role-listing-hook-hint" className="mt-1 text-sm text-text-muted">
+              Under the title on the role&apos;s card, up to {LISTING_HOOK_MAX_LENGTH} characters.
+            </p>
+            <FieldError id="role-listingHook-error" message={fields.listingHook} />
+          </div>
+          <div>
+            <label htmlFor="role-card-photo" className="mb-1 block text-sm font-semibold">
+              Card photo
+            </label>
+            <select
+              id="role-card-photo"
+              name="cardPhoto"
+              defaultValue={values.cardPhoto}
+              aria-invalid={fields.cardPhoto ? true : undefined}
+              aria-describedby={describedBy("cardPhoto")}
+              className={inputClass}
+            >
+              <option value="">Chosen for you</option>
+              {CARD_PHOTOS.map((p) => (
+                <option key={p.key} value={p.key}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+            {values.cardPhoto ? (
+              // eslint-disable-next-line @next/next/no-img-element -- a small built-in static file
+              <img src={`/careers/${values.cardPhoto}.webp`} alt="" width={160} height={107} className="mt-2 h-[107px] w-40 rounded-(--radius) object-cover" />
+            ) : null}
+            <FieldError id="role-cardPhoto-error" message={fields.cardPhoto} />
+          </div>
+        </div>
       </fieldset>
 
       <div className="mt-4 grid gap-4 min-[760px]:grid-cols-2" data-testid="apply-by-and-pay">

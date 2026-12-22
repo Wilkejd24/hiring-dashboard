@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { actorFromSession } from "@/src/access";
-import { issueDocumentLink, removeDocument } from "@/src/access/documents";
+import { eraseDocument, issueDocumentLink, removeDocument } from "@/src/access/documents";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { requireStaffSession } from "@/src/identity/session";
 import { errorFields } from "@/src/core/log";
@@ -34,6 +34,20 @@ export async function removeDocumentAction(documentId: string): Promise<ActionRe
     return ok(null);
   } catch (error) {
     console.error("document remove failed", errorFields(error));
+    return fail("save_failed", FAILED);
+  }
+}
+
+/** "Erase for good" (admins): the file, its text and its name. Can't be undone. */
+export async function eraseDocumentAction(documentId: string): Promise<ActionResult<null>> {
+  const actor = actorFromSession(await requireStaffSession());
+  try {
+    const result = await eraseDocument(actor, documentId);
+    if (!result.ok) return result;
+    revalidatePath("/", "layout");
+    return ok(null);
+  } catch (error) {
+    console.error("document erase failed", errorFields(error));
     return fail("save_failed", FAILED);
   }
 }

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { Card } from "@/app/ui/card";
 import { button, link } from "@/app/ui/styles";
 import type { InterviewAlerts } from "@/src/access/interview-alerts";

@@ -1,8 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import type { RoleStatus } from "@/src/hiring/model";
 import { changeRoleStatusAction, type FormState } from "../actions";
+import { DeleteDraftDialog } from "../delete-draft";
 import { Ellipsis } from "@/app/ui/icons";
 import { iconButton, menu, menuItem } from "@/app/ui/styles";
 import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton } from "../ui";
@@ -56,6 +58,8 @@ export function RoleStatusMenu({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [dialog, setDialog] = useState<Item | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const router = useRouter();
   const wrapper = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const [state, formAction, pending] = useActionState<FormState, FormData>(async (previous, formData) => {
@@ -162,9 +166,38 @@ export function RoleStatusMenu({
               {l.label}
             </a>
           ))}
+          {canChangeStatus && status === "draft" ? (
+            <>
+              <hr className="my-1 border-divider" />
+              <button
+                type="button"
+                role="menuitem"
+                className={`${menuItem} text-danger-text`}
+                onClick={() => {
+                  setMenuOpen(false);
+                  setDeleting(true);
+                }}
+              >
+                Delete draft…
+              </button>
+            </>
+          ) : null}
         </div>
       ) : null}
       {menuError ? <ErrorBox>{menuError}</ErrorBox> : null}
+
+      {status === "draft" ? (
+        <DeleteDraftDialog
+          roleId={roleId}
+          title={title}
+          open={deleting}
+          onClose={() => {
+            setDeleting(false);
+            button.current?.focus();
+          }}
+          onDeleted={() => router.replace("/roles?deleted=draft")}
+        />
+      ) : null}
 
       <StatusDialog
         key={dialog?.label ?? "none"}

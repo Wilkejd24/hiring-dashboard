@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { Chip } from "@/app/ui/chip";
 import { notFound } from "next/navigation";
 import { actorFromSession, isAccessRefused } from "@/src/access";

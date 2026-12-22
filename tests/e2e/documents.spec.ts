@@ -228,6 +228,22 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   await expect(samRow.getByTestId("document-count")).toHaveText("4");
   expect(await hm.content()).not.toMatch(BUCKET_OR_HOST);
 
+  // Replace: choose a file, confirm; the new one takes its place and history says so.
+  await hm.goto(`${samUrl}?tab=application`);
+  const [chooser] = await Promise.all([hm.waitForEvent("filechooser"), card.getByRole("button", { name: "Replace Reference.pdf" }).click()]);
+  await chooser.setFiles({ name: "Reference v2.pdf", mimeType: "application/pdf", buffer: pdf("reference two") });
+  const replace = hm.getByTestId("replace-document-dialog");
+  await expect(replace.getByRole("heading", { name: "Replace Reference.pdf?" })).toBeVisible();
+  await replace.getByRole("button", { name: "Replace", exact: true }).click();
+  await expect(card.getByRole("button", { name: "Reference v2.pdf", exact: true })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Reference.pdf", exact: true })).toHaveCount(0);
+  await expect(card.getByTestId("document-row")).toHaveCount(4);
+  await openTab(hm, "Activity");
+  await expect(hm.getByTestId("activity")).toContainText("replaced Reference.pdf with Reference v2.pdf");
+  await openTab(hm, "Overview");
+  await expect(hm.getByTestId("overview-document").getByRole("button", { name: /^Replace/ })).toBeVisible();
+  await hm.goto(roleUrl);
+
   // E02-REQ-40: adding Sam again with a resume opens Sam's profile; the resume is not attached, and the notice says so.
   await hm.getByRole("button", { name: "+ Add candidate" }).click();
   const again = hm.getByTestId("add-candidate-dialog");
@@ -252,9 +268,9 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   await expect(ianCard.getByTestId("document-row")).toHaveCount(4);
   await expect(ianCard.getByRole("button", { name: "Upload" })).toHaveCount(0);
   await expect(ianCard.getByTestId("drop-target")).toHaveCount(0);
-  await expect(ianCard.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
-  const [ianDownload] = await Promise.all([ian.waitForEvent("download"), ianCard.getByRole("button", { name: "Download Reference.pdf" }).click()]);
-  expect(ianDownload.suggestedFilename()).toBe("Reference.pdf");
+  await expect(ianCard.getByRole("button", { name: /^(Remove|Replace)/ })).toHaveCount(0);
+  const [ianDownload] = await Promise.all([ian.waitForEvent("download"), ianCard.getByRole("button", { name: "Download Reference v2.pdf" }).click()]);
+  expect(ianDownload.suggestedFilename()).toBe("Reference v2.pdf");
   const applicationId = samUrl.split("/").pop()!;
   const attempt = await ian.request.post(`/applications/${applicationId}/documents`, {
     headers: { origin: E2E_BASE_URL },
@@ -263,6 +279,27 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   expect(attempt.status()).toBe(403);
   expect(await attempt.json()).toEqual({ ok: false, error: { code: "forbidden", message: "Only the hiring manager can do that." } });
 
+  // Erase for good: admins only, on a removed file.
+  await expect(ianCard.getByTestId("removed-files")).toHaveCount(0);
+  await hm.goto(`${samUrl}?tab=application`);
+  await expect(card.getByTestId("removed-files")).toHaveCount(0);
+  const adminContext = await browser.newContext();
+  const admin = await adminContext.newPage();
+  await signIn(admin, E2E_ADMIN_EMAIL);
+  await admin.goto(`${samUrl}?tab=application`);
+  const adminCard = admin.getByTestId("documents-card");
+  await adminCard.getByTestId("removed-files").locator("summary").click();
+  await expect(adminCard.getByTestId("removed-file-row")).toHaveCount(2);
+  await adminCard.getByRole("button", { name: "Erase Resume copy.pdf for good" }).click();
+  const erase = admin.getByTestId("erase-document-dialog");
+  await expect(erase).toContainText("The file and its text are deleted from Sam Rivera's records. This can't be undone.");
+  await erase.getByRole("button", { name: "Erase for good" }).click();
+  await expect(adminCard.getByTestId("removed-file-row")).toHaveCount(1);
+  await openTab(admin, "Activity");
+  await expect(admin.getByTestId("activity")).toContainText("erased a document for good");
+  await expect(admin.getByTestId("activity")).not.toContainText("Resume copy.pdf");
+  await adminContext.close();
+
   // E02-REQ-42: the access log holds each step; the interviewer's refusal is recorded.
   const { rows } = await pool.query<{ action: string; outcome: string; email: string }>(
     `SELECT a.action, a.outcome, u.email FROM audit_event a JOIN "user" u ON u.id = a.actor_user_id
@@ -270,8 +307,8 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
     [HM_EMAIL, IAN_EMAIL],
   );
   const hmActions = rows.filter((r) => r.email === HM_EMAIL).map((r) => `${r.action}:${r.outcome}`);
-  expect(hmActions.filter((a) => a === "document.uploaded:allowed")).toHaveLength(5); // the duplicate's resume and Jo's fake were never stored
-  expect(hmActions).toEqual(expect.arrayContaining(["document.previewed:allowed", "document.downloaded:allowed", "document.removed:allowed"]));
+  expect(hmActions.filter((a) => a === "document.uploaded:allowed")).toHaveLength(5); // the replacement is document.replaced; the duplicate's resume and Jo's fake were never stored
+  expect(hmActions).toEqual(expect.arrayContaining(["document.previewed:allowed", "document.downloaded:allowed", "document.removed:allowed", "document.replaced:allowed"]));
   const ianActions = rows.filter((r) => r.email === IAN_EMAIL).map((r) => `${r.action}:${r.outcome}`);
   expect(ianActions).toEqual(["document.downloaded:allowed", "document.uploaded:refused"]);
   const { rows: details } = await pool.query<{ details: string }>(`SELECT details::text FROM audit_event WHERE action LIKE 'document.%'`);

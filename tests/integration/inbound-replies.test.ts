@@ -145,6 +145,19 @@ describe("a reply", () => {
     expect(JSON.stringify(events)).not.toMatch(/sam@|Thursday|r-[a-z2-7]{26}/);
   });
 
+  it("leaves the earlier email out of the staff copy and keeps the stored body whole", async () => {
+    const { hm, sam } = await setup();
+    const address = await written(hm, sam);
+    const text = `Thursday works.\n\nOn Tue, Dec 22, 2026 at 9:14 AM Justin Wilke <${address}> wrote:\n\n> Earlier words from us`;
+    await receive(address, { text });
+    const [copy] = await readEmails();
+    expect(copy.text).toContain("Thursday works.");
+    expect(`${copy.text}${copy.html}`).toContain("is on the candidate");
+    expect(`${copy.text}${copy.html}`).not.toContain("Earlier words from us");
+    expect(`${copy.text}${copy.html}`).not.toContain(address.split("@")[0]);
+    expect((await replies())[0].body).toBe(text);
+  });
+
   it("never sends the candidate a copy of their reply, or anything else, even when a staff address is theirs", async () => {
     const { hm, sam } = await setup();
     const address = await written(hm, sam);

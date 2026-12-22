@@ -1,10 +1,11 @@
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { listMessageTemplates } from "@/src/access/messages";
 import { getRole, ROLE_NOT_FOUND, type RolePage } from "@/src/access/roles";
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { JobMarkdown } from "@/app/ui/markdown";
 import { churchDate } from "@/src/core/church-date";
 import { applyByPassed, employmentTypeLabel, formatDate, formatPay, isListed, roleStatusLabel } from "@/src/hiring/model";
+import { CARD_PHOTOS } from "@/src/hiring/card-photos";
 import { formQuestionsOf, stepsOf } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
@@ -202,6 +203,8 @@ export default async function RoleSetupPage({
                         department: role.department,
                         location: role.location,
                         employmentType: role.employmentType,
+                        listingHook: role.listingHook,
+                        cardPhoto: role.cardPhoto,
                         applyBy: role.applyBy,
                         payMin: role.payMin,
                         payMax: role.payMax,
@@ -219,6 +222,10 @@ export default async function RoleSetupPage({
                       <dd>{role.location ?? <span className="text-text-muted">Not set</span>}</dd>
                       <dt className="eyebrow">Employment type</dt>
                       <dd>{employmentTypeLabel(role.employmentType) ?? <span className="text-text-muted">Not set</span>}</dd>
+                      <dt className="eyebrow">One-line hook</dt>
+                      <dd className="min-w-0 break-words">{role.listingHook ?? <span className="text-text-muted">Not set</span>}</dd>
+                      <dt className="eyebrow">Card photo</dt>
+                      <dd>{CARD_PHOTOS.find((c) => c.key === role.cardPhoto)?.label ?? <span className="text-text-muted">Chosen for you</span>}</dd>
                       <dt className="eyebrow">Apply by</dt>
                       <dd>{formatDate(role.applyBy) ?? <span className="text-text-muted">Not set</span>}</dd>
                       <dt className="eyebrow">Pay</dt>

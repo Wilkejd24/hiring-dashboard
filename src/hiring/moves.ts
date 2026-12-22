@@ -3,6 +3,8 @@ import * as z from "zod";
 import { user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
 import { applicationIdSchema } from "./candidates";
+import { REPLACED_RESUME } from "./documents";
+import { ERASED } from "./erase";
 import { appendHistoryTx } from "./history";
 import { createOnboardingTx, startDateField } from "./onboarding";
 import { HiringInputError } from "./errors";
@@ -268,6 +270,10 @@ export async function reopenTx(tx: Tx, applicationId: string, actorUserId: strin
  * no text (E02-UX-63).
  */
 export type HistoryItem = {
+  /** A `document_removed` entry written by "Erase for good": no file name. */
+  erasedDocument?: boolean;
+  /** A `document_added` entry that replaced the resume. */
+  replacedResume: boolean;
   id: string;
   occurredAt: Date;
   actorUserId: string | null;
@@ -313,6 +319,11 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
     .from(schema.roleSetupVersion)
     .where(eq(schema.roleSetupVersion.id, app.setupVersionId));
   const current = await currentVersionTx(tx, app.roleId);
+  const allVersions = await tx
+    .select({ definition: schema.roleSetupVersion.definition })
+    .from(schema.roleSetupVersion)
+    .where(eq(schema.roleSetupVersion.roleId, app.roleId))
+    .orderBy(desc(schema.roleSetupVersion.version));
   const rows = await tx
     .select({
       id: schema.applicationHistory.id,
@@ -351,6 +362,8 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
     let to: string | null = null;
     let voteBody: VoteBody | null = null;
     let voteAfterHire = false;
+    const replacedResume = r.kind === "document_added" && r.reason === REPLACED_RESUME;
+    const erasedDocument = r.kind === "document_removed" && r.reason === ERASED;
     if (r.kind === "rating_changed") {
       from = rating(r.fromValue);
       to = rating(r.toValue);
@@ -360,12 +373,18 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
       from = stage(r.fromValue);
       to = outcome(r.toValue);
     } else if (r.kind === "document_added") {
+      // `from` is set when the file replaced another one.
+      from = r.fromValue;
       to = r.toValue;
     } else if (r.kind === "document_removed") {
       from = r.fromValue;
     } else if (r.kind === "step_sent" || r.kind === "step_submitted" || r.kind === "step_reopened") {
       // Story 4.3: `to_value` is the step id in the application's own version; shown by its title.
-      to = r.toValue ? (stepsOf(own?.definition ?? { candidateSteps: [] }).find((s) => s.id === r.toValue)?.title ?? null) : null;
+      // A step staff recorded may have joined the role after this candidate; a later version names it.
+      const titled = [...stepsOf(own?.definition ?? { candidateSteps: [] }), ...allVersions.flatMap((v) => stepsOf(v.definition))];
+      to = r.toValue ? (titled.find((s) => s.id === r.toValue)?.title ?? null) : null;
+      // Set when staff corrected what they had added.
+      from = r.fromValue;
     } else if (r.kind === "assessment_recorded") {
       // Story 4.4: `to_value` is the result's label ("DISC", "Other (MBTI)"), never the result itself.
       to = r.toValue;
@@ -397,6 +416,6 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
       from = stage(r.fromValue);
       to = stage(r.toValue);
     }
-    return { id: r.id, occurredAt: r.occurredAt, actorUserId: r.actorUserId, actorName: r.actorName, kind: r.kind, from, to, reason: r.reason, voteBody, voteAfterHire };
+    return { id: r.id, occurredAt: r.occurredAt, actorUserId: r.actorUserId, actorName: r.actorName, kind: r.kind, from, to, reason: replacedResume || erasedDocument ? null : r.reason, replacedResume, erasedDocument, voteBody, voteAfterHire };
   });
 }

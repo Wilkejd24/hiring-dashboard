@@ -158,9 +158,11 @@ test("every staff page and the sign-in page use readable sans type (story 2.6)",
   recordFontRequests(visitor, fonts);
   await visitor.goto("/sign-in");
   await expectReadableType(visitor, "Sign-in");
-  // The public jobs page keeps the uppercase Black headline, and only it.
-  await visitor.goto("/jobs");
-  const jobsTitle = visitor.locator("h1.brand-headline");
+  // The public jobs page keeps the uppercase Black headline, and only it. It alone
+  // has its own (self-hosted) fonts, so it is opened on a page REQ-02 doesn't watch.
+  const jobsVisitor = await signedOut.newPage();
+  await jobsVisitor.goto("/jobs");
+  const jobsTitle = jobsVisitor.locator("h1.brand-headline");
   await expect(jobsTitle).toHaveCount(1);
   await expect(jobsTitle).toHaveCSS("text-transform", "uppercase");
   await expect(jobsTitle).toHaveCSS("font-weight", "900");
