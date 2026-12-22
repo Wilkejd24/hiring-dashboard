@@ -1,0 +1,59 @@
+import { applyLink } from "./board-links";
+
+/**
+ * Short posts for places that are not job boards, built from the role's public
+ * fields by code. A missing field drops its sentence. Pure, so the boards page
+ * can use it in the browser.
+ */
+
+/** Each `key` is a source key (./sources.ts), so applications from the post are counted. */
+export const SHORT_POSTS = [
+  { key: "social", name: "Social", hint: "Facebook, Instagram or a LinkedIn update" },
+  { key: "email", name: "Email", hint: "To a friend or ministry contact" },
+  { key: "bulletin", name: "Bulletin or newsletter", hint: "About 50 words" },
+] as const;
+
+export type ShortPostKey = (typeof SHORT_POSTS)[number]["key"];
+
+export type ShortPostFields = {
+  title: string;
+  church: string;
+  /** The church's town. */
+  town: string;
+  /** The role's location as "Lemont, IL"; left out when it only repeats the town. */
+  location: string;
+  employmentType: string | null;
+  pay: string | null;
+  applyBy: string | null;
+  hook: string | null;
+};
+
+const sentence = (t: string) => (/[.!?…]["'”’)]?$/.test(t) ? t : `${t}.`);
+const lines = (...parts: (string | null)[]) => parts.filter(Boolean).join("\n");
+const paragraphs = (...parts: (string | null)[]) => parts.filter(Boolean).join("\n\n");
+
+export function shortPost(key: ShortPostKey, f: ShortPostFields, origin: string, roleId: string): string {
+  const link = applyLink(origin, roleId, key);
+  const hook = f.hook?.trim() ? sentence(f.hook.trim()) : null;
+  // "Lemont" and "Lemont, IL" are already said; anywhere else is worth a line.
+  const where = f.location === f.town || f.location.startsWith(`${f.town},`) ? null : f.location;
+  const facts = [f.employmentType, where].filter(Boolean).join(", ");
+  const opening = `${f.church} in ${f.town} is hiring: ${f.title}${facts ? ` (${facts})` : ""}.`;
+  const pay = f.pay ? `Pay: ${f.pay}.` : null;
+  const applyBy = f.applyBy ? `Apply by ${f.applyBy}.` : null;
+  if (key === "social") {
+    return paragraphs(opening, hook, lines(pay, applyBy), `Read more and apply: ${link}`, "If someone comes to mind, please pass this on.");
+  }
+  if (key === "email") {
+    return paragraphs(
+      "Hello,",
+      `I wanted you to know that ${opening.replace(/\.$/, "")}.`,
+      hook,
+      lines(pay, applyBy),
+      "Would you, or someone you know, be a good fit? Please feel free to forward this.",
+      `The full description and application are here:\n${link}`,
+      "Thank you, and blessings,",
+    );
+  }
+  return lines([opening, hook, pay, applyBy, "Know someone who would serve well here? Please pass this on."].filter(Boolean).join(" "), `Apply: ${link}`);
+}

@@ -2,6 +2,7 @@
 
 import { startTransition, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { TriangleAlert } from "@/app/ui/icons";
+import Link from "@/app/ui/link";
 import { button, input } from "@/app/ui/styles";
 import { leavingOnPurpose } from "../kept-changes";
 
@@ -103,32 +104,41 @@ export function Dialog({
 
 const SAVED_EVENT = "hiring:saved";
 
+/** An optional next step offered in the saved message. */
+export type SavedAction = { href: string; label: string };
+
 /** E02-UX-100a: shows the short saved message (any component; the page's SavedMessage displays it). */
-export function announceSaved(message: string) {
-  window.dispatchEvent(new CustomEvent<string>(SAVED_EVENT, { detail: message }));
+export function announceSaved(message: string, action?: SavedAction) {
+  window.dispatchEvent(new CustomEvent<{ text: string; action?: SavedAction }>(SAVED_EVENT, { detail: { text: message, action } }));
 }
 
 /**
  * E02-UX-100a, Component patterns "Saved message": bottom-center, Charcoal,
- * white text, 4 seconds, announced politely. Mount once per page.
+ * white text, 4 seconds (12 with a next step to press), announced politely.
+ * Mount once per page.
  */
 export function SavedMessage() {
-  const [message, setMessage] = useState<{ text: string; key: number } | null>(null);
+  const [message, setMessage] = useState<{ text: string; action?: SavedAction; key: number } | null>(null);
   useEffect(() => {
-    const onSaved = (e: Event) => setMessage({ text: (e as CustomEvent<string>).detail, key: Date.now() });
+    const onSaved = (e: Event) => setMessage({ ...(e as CustomEvent<{ text: string; action?: SavedAction }>).detail, key: Date.now() });
     window.addEventListener(SAVED_EVENT, onSaved);
     return () => window.removeEventListener(SAVED_EVENT, onSaved);
   }, []);
   useEffect(() => {
     if (!message) return;
-    const timer = window.setTimeout(() => setMessage(null), 4000);
+    const timer = window.setTimeout(() => setMessage(null), message.action ? 12_000 : 4000);
     return () => window.clearTimeout(timer);
   }, [message]);
   return (
     <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4" style={{ bottom: "calc(1.5rem + var(--tabbar-h))" }}>
       {message ? (
-        <p key={message.key} className="ui-toast rounded-(--radius) bg-text px-4 py-2.5 text-sm font-semibold text-white shadow-pop" data-testid="saved-message">
+        <p key={message.key} className="ui-toast flex flex-wrap items-center justify-center gap-x-3 rounded-(--radius) bg-text px-4 py-2.5 text-sm font-semibold text-white shadow-pop" data-testid="saved-message">
           {message.text}
+          {message.action ? (
+            <Link href={message.action.href} className="pointer-events-auto inline-flex items-center text-white underline underline-offset-4 max-[759px]:min-h-11">
+              {message.action.label}
+            </Link>
+          ) : null}
         </p>
       ) : null}
     </div>

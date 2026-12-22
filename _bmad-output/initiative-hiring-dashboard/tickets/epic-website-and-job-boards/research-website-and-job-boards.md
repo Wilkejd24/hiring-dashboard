@@ -92,3 +92,41 @@ None of these boards mentions XML feeds, ATS import or an API, so treat them all
 | R3 | **Link first, iframe second, no script** for The Church Co. | A link always works. An iframe runs none of our code on their site. Whether scripts are allowed is not verified. |
 | R4 | **Copy-and-post kit, not integrations,** for Indeed, LinkedIn and the church boards. | Every one of them is manual for a small employer. |
 | R5 | **Add an "Apply by" date and a pay range** to the listing. | These are Google's two recommended fields that are still missing (`validThrough`, `baseSalary`). |
+
+## 7. Free places to post, and a recheck of the list (2026-12-22)
+
+Every source below was read on 2026-12-22 from the organisation's own site. No account was created and no form was sent.
+
+### Added to the kit
+
+| Board | Free? | Takes church jobs? | Post page | Not confirmed | Source |
+|---|---|---|---|---|---|
+| Illinois JobLink (state board) | "Create, edit, and manage an unlimited number of job postings for free." FAQ: "this site is absolutely free." | Open to employers in general; churches are not named. | <https://illinoisjoblink.illinois.gov/employer> | How long a post stays up. The FAQ asks for a FEIN and the state unemployment account number; the employer policy lets an employer without the state number post a job before approval. | <https://illinoisjoblink.illinois.gov/employer>, <https://ijl.illinois.gov/faq>, <https://ijl.illinois.gov/employer_policy> |
+| ChurchPosting | "Post a church job with a free account." | Yes, church jobs only. | <https://churchposting.com/jobs/post/> | How long a post stays up; whether featuring a post ever costs money. A young, small site: its reach is unknown. | <https://churchposting.com/jobs/post/>, <https://churchposting.com/jobs/> |
+
+### Looked at and not added
+
+| Candidate | Why not | Source |
+|---|---|---|
+| Calvin Theological Seminary | Takes church jobs for three months by web form, but **no page says it is free**. Worth one email. | <https://calvinseminary.edu/church-resources/post-job/> |
+| Handshake | "Post your job for free", but nothing about churches, and it is for students and recent graduates. | <https://joinhandshake.com/employers/create-a-job/> |
+| Western Theological Seminary | Has a Ministry Job Board (per search results); the site would not serve its page, so cost is unknown. | <https://www.westernsem.edu/about/employment/> |
+| Wheaton College | Uses Handshake (per search results); its pages refused the fetch. | <https://www.wheaton.edu/life-at-wheaton/cvc/for-employers/> |
+| Moody Bible Institute | Its CareerFinder job board could not be read; cost unknown. | <https://www.moody.edu/alumni/services/> |
+| Trinity Christian College | The college announced it ends academic operations after 2025–26. | <https://www.trnty.edu/> |
+| Judson University, Northern Seminary | Sites could not be reached. | — |
+| Olivet Nazarene, Hope College | Their job pages are for working there, not for outside employers. | <https://www.olivet.edu/about/employment/>, <https://hope.edu/jobs/> |
+
+The RCA's own job board was not considered: the hiring manager declined a denomination board on 2026-12-16 (E13-Q1).
+
+### Rechecked
+
+| Board | Result | Source |
+|---|---|---|
+| Indeed | Unchanged: 3 free jobs a month, up to 30 days. | <https://www.indeed.com/hire/faq> |
+| LinkedIn | 1 free job, 14 days. Link now goes straight to the post page its own site uses. | <https://www.linkedin.com/help/linkedin/answer/a517777>, <https://business.linkedin.com/talent-solutions/post-jobs/welcome> |
+| ChurchStaffing | $269 a month, unchanged. The help article returned 503, so the link is now the "Post a Job" page linked from pricing (not opened). | <https://www.churchstaffing.com/employers/pricing> |
+| MinistryJobs | Post page loads. **Price not confirmed today**; kept from 2026-12-16. | <https://ministryjobs.com/post-a-job/> |
+| ChurchJobs.net | **Not confirmed**: the site refused the fetch (403). Kept from 2026-12-16. | <https://www.churchjobs.net/employers/post-church-job-opening/> |
+| ChurchJobFinder | Corrected: $219 buys 60 days (was 30), and the post page is now a direct link. | <https://churchjobfinder.com/employers> |
+| Church Jobs Cafe | Post page confirmed: free "Basic Package", 30 days. Its pages disagree on the cap (unlimited, or 10 jobs). | <https://www.churchjobscafe.com/dashboard/post-a-job/>, <https://www.churchjobscafe.com/pricing/> |

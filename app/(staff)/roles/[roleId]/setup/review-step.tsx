@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import Link from "@/app/ui/link";
 import { useRouter } from "next/navigation";
 import type { RoleStatus } from "@/src/hiring/model";
+import { link as linkClass } from "@/app/ui/styles";
 import { changeRoleStatusAction } from "../../actions";
 import { RoleStatusBadge } from "../../badges";
 import { announceSaved, ErrorBox, primaryButton } from "../../ui";
@@ -89,6 +90,13 @@ export function ReviewStep({
           <span className="text-sm text-text-muted">This role is a Draft. Stages can still be changed after it opens.</span>
         )}
       </p>
+      {status === "open" && canOpen ? (
+        <p className="mt-1">
+          <Link href={`/roles/${roleId}/boards`} className={`${linkClass} inline-flex min-h-11 items-center text-sm`} data-testid="review-post-to-boards">
+            Post it to job boards
+          </Link>
+        </p>
+      ) : null}
 
       {blocked.length > 0 ? (
         <div className="mt-3" data-testid="open-blocked">

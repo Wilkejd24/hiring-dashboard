@@ -46,6 +46,7 @@ export function RoleHeader({
   // E07-REQ-83: each item only when it applies.
   const links: RoleMenuLink[] = [
     ...(manages && (role.status === "open" || role.status === "on_hold") ? [{ href: `/roles/${role.id}/review`, label: "Review new applicants" }] : []),
+    ...(manages && role.status === "open" ? [{ href: `/roles/${role.id}/boards`, label: "Post to job boards", wideOnly: isListed(role, today) }] : []),
     ...(manages ? [{ href: `/roles/${role.id}/setup`, label: "Setup" }] : []),
     ...(canImport ? [{ href: `/roles/${role.id}/import`, label: "Import candidates" }] : []),
     ...(canShare ? [{ href: `/roles/${role.id}/committee?new=1`, label: "Share with committee" }] : []),

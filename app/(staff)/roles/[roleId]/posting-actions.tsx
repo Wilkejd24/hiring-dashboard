@@ -2,7 +2,7 @@
 
 import Link from "@/app/ui/link";
 import { useEffect, useRef, useState } from "react";
-import { Check, ExternalLink, Link as LinkIcon, Share2 } from "@/app/ui/icons";
+import { Check, ExternalLink, Link as LinkIcon, Megaphone, Share2 } from "@/app/ui/icons";
 import { menu as menuLook, menuItem } from "@/app/ui/styles";
 import { announceSaved, Dialog, secondaryButton } from "../ui";
 
@@ -73,6 +73,11 @@ export function PostingActions({
   if (asMenuItems) {
     return (
       <>
+        {canPostToBoards ? (
+          <Link href={`/roles/${roleId}/boards`} role="menuitem" className={menuItem}>
+            Post to job boards
+          </Link>
+        ) : null}
         <a href={`/jobs/${roleId}`} target="_blank" rel="noopener" role="menuitem" className={menuItem}>
           View posting<span className="sr-only"> (opens in a new tab)</span>
         </a>
@@ -80,11 +85,6 @@ export function PostingActions({
           {copied ? "Copied" : "Copy link"}
         </button>
         <ShareMenu roleId={roleId} title={title} asMenuItem />
-        {canPostToBoards ? (
-          <Link href={`/roles/${roleId}/boards`} role="menuitem" className={menuItem}>
-            Post to job boards
-          </Link>
-        ) : null}
         {fallbackDialog}
       </>
     );
@@ -92,6 +92,13 @@ export function PostingActions({
 
   return (
     <>
+      {/* E13-REQ-31: Post to job boards, first, for `role.manage` only. Below 760px it is in the ⋯ menu's links. */}
+      {canPostToBoards ? (
+        <Link href={`/roles/${roleId}/boards`} className={secondaryButton} data-testid="post-to-boards">
+          <Megaphone size={16} />
+          Post to job boards
+        </Link>
+      ) : null}
       <a href={`/jobs/${roleId}`} target="_blank" rel="noopener" className={secondaryButton} data-testid="view-posting">
         <ExternalLink size={16} />
         <span>
@@ -103,12 +110,6 @@ export function PostingActions({
         {copied ? "Copied" : "Copy link"}
       </button>
       <ShareMenu roleId={roleId} title={title} />
-      {/* E13-REQ-31: Post to job boards, for `role.manage` only. */}
-      {canPostToBoards ? (
-        <Link href={`/roles/${roleId}/boards`} className={secondaryButton} data-testid="post-to-boards">
-          Post to job boards
-        </Link>
-      ) : null}
       {fallbackDialog}
     </>
   );
