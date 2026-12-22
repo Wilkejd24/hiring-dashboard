@@ -423,10 +423,10 @@
       "breakpoints": true
     },
     {
-      "idx": 71,
+      "idx": 68,
       "version": "7",
-      "when": 1799700000000,
-      "tag": "0071_jobs_page_card",
+      "when": 1799400000000,
+      "tag": "0068_jobs_page_card",
       "breakpoints": true
     }
   ]
