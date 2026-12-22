@@ -38,7 +38,7 @@ Thank you!
 
 ### Bulletin or newsletter
 
-**We're hiring a Worship Director.** Christ Community is looking for a full-time Worship Director to lead Sunday worship, disciple our worship and tech teams, and raise up young leaders. Know someone who would be a great fit? Send them to jobs.ccconbell.com, and please pray with us for the right person.
+**We're hiring a Worship Director.** Christ Community is looking for a full-time Worship Director to lead Sunday worship, disciple our worship and tech teams, and raise up young leaders. Know someone who would be a great fit? Send them to jobs.ccconbell.com/jobs, and please pray with us for the right person.
 
 ---
 
@@ -76,7 +76,7 @@ Thank you!
 
 ### Bulletin or newsletter
 
-**We're hiring an Engagement & Resources Director.** Christ Community is looking for someone full-time to welcome guests, help volunteers find their fit, and care for our building and resources. Know someone who would be a great fit? Send them to jobs.ccconbell.com, and please pray with us for the right person.
+**We're hiring an Engagement & Resources Director.** Christ Community is looking for someone full-time to welcome guests, help volunteers find their fit, and care for our building and resources. Know someone who would be a great fit? Send them to jobs.ccconbell.com/jobs, and please pray with us for the right person.
 
 ---
 
