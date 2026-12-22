@@ -150,3 +150,12 @@ description = "See a role's candidates as a board by stage and move them by drag
 covers = ["CAP-2", "CAP-7"]
 okrs = ["OKR-1", "OKR-2"]
 after = [{ epic = 16, needs = "bulk selection, scorecards and limited-role access" }]
+
+[[epic]]
+id = 18
+slug = "epic-today"
+title = "Today"
+description = "The staff home shows what is waiting on a person, each with its next step, and how the roles are going; new applicants are reviewed one at a time."
+covers = ["CAP-2", "CAP-7"]
+okrs = ["OKR-1", "OKR-2"]
+after = [{ epic = 17, needs = "the board a role on Today opens" }]

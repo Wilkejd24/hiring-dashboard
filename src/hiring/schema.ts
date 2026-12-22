@@ -1365,3 +1365,24 @@ export const interviewScorecard = pgTable(
     check("interview_scorecard_comment_length", sql`${t.comment} is null or char_length(${t.comment}) <= 2000`),
   ],
 );
+
+/**
+ * Today: "Later" hides one kind of waiting item for one user until the next
+ * morning. Ids, the item's kind and times only. It goes with the application
+ * (the cascade covers purge and permanent delete) and changes nothing about it.
+ */
+export const todayLater = pgTable(
+  "today_later",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    /** The application, job post or (for the user's own calendar) user the item is about. */
+    subjectId: uuid("subject_id").notNull(),
+    applicationId: uuid("application_id").references(() => application.id),
+    hiddenAt: utc("hidden_at").notNull(),
+    until: utc("until").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.kind, t.subjectId] }), index("today_later_application_idx").on(t.applicationId)],
+);

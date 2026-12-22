@@ -103,6 +103,7 @@ test("mention by keyboard and by tap, reply, and the mentioned person opens it",
   const ivyContext = await browser.newContext();
   const ivy = await ivyContext.newPage();
   await signIn(ivy, IVY);
+  await ivy.goto("/roles");
   const rows = ivy.getByTestId("mention-row");
   await expect(rows).toHaveCount(2);
   await rows.first().getByRole("link").click();

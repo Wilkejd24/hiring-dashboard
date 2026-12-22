@@ -29,7 +29,7 @@ import { HiringTeamLine } from "./hiring-team-line";
 
 export const dynamic = "force-dynamic";
 
-type Search = { chip?: string | string[]; sort?: string | string[]; dir?: string | string[]; deleted?: string | string[] };
+type Search = { chip?: string | string[]; sort?: string | string[]; dir?: string | string[]; deleted?: string | string[]; view?: string | string[] };
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 export default async function RoleCandidatesPage({
@@ -109,7 +109,8 @@ export default async function RoleCandidatesPage({
     return `/roles/${role.id}${qs ? `?${qs}` : ""}`;
   };
 
-  const view = (await cookies()).get(viewCookieName(staff.userId))?.value === "board" ? "board" : "list";
+  // Story 18.1: a role opened from Today lands on its board; the person's own choice stands otherwise.
+  const view = one(search.view) === "board" || (await cookies()).get(viewCookieName(staff.userId))?.value === "board" ? "board" : "list";
   const profileQuery = href({}).split("?")[1] ?? "";
   const stages = role.currentVersion.definition.stages.map((s) => ({ id: s.id, name: s.name }));
   // Story 17.3: each row's ⋯ menu, worked out from what the list already holds.

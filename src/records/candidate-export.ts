@@ -33,6 +33,7 @@ import {
   shareLink,
   shareLinkApplication,
   stepSubmission,
+  todayLater,
 } from "@/src/hiring/schema";
 import { stageLabel, stageLabelText } from "@/src/hiring/setup-definition";
 import type { Tx } from "@/src/platform/db";
@@ -88,6 +89,8 @@ export const CANDIDATE_EXPORT_TABLES: readonly PgTable[] = [
   interviewInterviewer,
   interviewSlot,
   interviewScorecard,
+  // Story 18.1: who put this candidate off on their Today screen, and until when.
+  todayLater,
 ];
 
 export const CANDIDATE_EXPORT_TABLE_NAMES: readonly string[] = CANDIDATE_EXPORT_TABLES.map((t) => getTableName(t));
@@ -213,6 +216,7 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
   const interviewers = await (interviews.length ? tx.select().from(interviewInterviewer).where(inArray(interviewInterviewer.interviewId, interviews.map((i) => i.id))).orderBy(asc(interviewInterviewer.createdAt), asc(interviewInterviewer.userId)) : none<typeof interviewInterviewer.$inferSelect>());
   const scorecards = await (forApps ? tx.select().from(interviewScorecard).where(inArray(interviewScorecard.applicationId, appIds)).orderBy(asc(interviewScorecard.submittedAt), asc(interviewScorecard.userId)) : none<typeof interviewScorecard.$inferSelect>());
   const slots = await (interviews.length ? tx.select().from(interviewSlot).where(inArray(interviewSlot.interviewId, interviews.map((i) => i.id))).orderBy(asc(interviewSlot.startsAt), asc(interviewSlot.id)) : none<typeof interviewSlot.$inferSelect>());
+  const putOff = await (forApps ? tx.select().from(todayLater).where(inArray(todayLater.applicationId, appIds)).orderBy(asc(todayLater.hiddenAt), asc(todayLater.userId), asc(todayLater.kind)) : none<typeof todayLater.$inferSelect>());
   const holds = await tx
     .select()
     .from(legalHold)
@@ -251,6 +255,7 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
     [interviewInterviewer, interviewers],
     [interviewSlot, slots],
     [interviewScorecard, scorecards],
+    [todayLater, putOff],
     [legalHold, holds],
     [keepInMind, marks],
   ];
@@ -331,6 +336,7 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
       })),
       shareLinks: picks.filter((x) => x.pick.applicationId === a.id).map((x) => ({ ...ser(shareLinkApplication, x.pick, ["applicationId"]), label: x.label })),
       personalLinks: of(links, a.id).map((x) => ser(applicantLink, x, ["applicationId"])),
+      todayLater: putOff.filter((x) => x.applicationId === a.id).map((x) => ser(todayLater, x, ["applicationId", "subjectId"])),
       documentIds: appDocs.filter((d) => d.applicationId === a.id).map((d) => d.documentId),
     };
   });

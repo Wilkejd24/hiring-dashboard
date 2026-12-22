@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { recordHire } from "@/src/access/moves";
 import { cancelOnboarding, completeOnboardingTask, getOnboarding, sendWelcome, startOnboarding } from "@/src/access/onboarding";
 import { runOnboardingReminders } from "@/src/access/onboarding-reminders";
-import { listNeedsYou } from "@/src/access/needs-you";
+import { getToday } from "@/src/access/today";
 import { archiveCandidate } from "@/src/access/candidates";
 import { message, messageTemplate } from "@/src/comms/schema";
 import { STARTER_TEMPLATES } from "@/src/comms/starter-templates";
@@ -187,27 +187,29 @@ describe("Onboarding in Needs you (story 8.7, E08-REQ-47, 48)", () => {
 
   it("E08-REQ-47, 48: a hire whose onboarding isn't Ready is listed with the tasks due this week and the start date; the manager's own tasks add the reason", async () => {
     const { hm, sam } = await setup(5);
-    const screen = await listNeedsYou(hm);
-    expect(screen.onboarding).toHaveLength(1);
-    const row = screen.onboarding[0];
-    expect(row).toMatchObject({ applicationId: sam, name: "Sam Rivera", roleTitle: "Youth Pastor", startDate: addDays(today(), 5) });
+    const data = await getToday(hm);
+    const row = data.waiting.find((r) => r.person?.applicationId === sam)!;
     // Starter template: everything but the 30-day check-in is due by the start date, and all are due within 7 days of today.
-    expect(row.dueThisWeek).toBe(6);
-    expect(row.mine).toBeGreaterThan(0);
-    expect(screen.total).toBe(screen.groups.reduce((n, g) => n + g.needCount, 0) + 1);
-    const event = (await auditEvents()).find((e) => e.action === "needs_you.listed")!;
-    expect(event.details).toMatchObject({ onboardingCount: 1 });
+    const task = row.lines.find((l) => l.kind === "task_due")!;
+    expect(task.sentence).toBe("An onboarding task for Sam Rivera is due");
+    expect(task.detail).toContain("6 tasks due this week");
+    expect(task.detail).toContain("Youth Pastor");
   });
+
+  const onboardingListed = async (hm: Parameters<typeof getToday>[0]) => {
+    const data = await getToday(hm);
+    return data.waiting.filter((r) => r.lines.some((l) => l.kind === "task_due")).length + data.extras.filter((x) => x.key.startsWith("onboarding:")).length;
+  };
 
   it("E08-REQ-48: a Ready onboarding, a cancelled one and an archived person are not listed", async () => {
     const { hm, sam } = await setup(5);
     for (const t of (await getOnboarding(hm, sam))!.tasks.filter((t) => t.dueDate <= addDays(today(), 5))) {
       await completeOnboardingTask(hm, t.id, { note: "done on paper" });
     }
-    expect((await listNeedsYou(hm)).onboarding).toHaveLength(0);
+    expect(await onboardingListed(hm)).toBe(0);
     await getDb().update(onboardingTask).set({ state: "open", doneAt: null, doneBy: null, doneNote: null }).where(eq(onboardingTask.title, "Send the welcome"));
-    expect((await listNeedsYou(hm)).onboarding).toHaveLength(1);
+    expect(await onboardingListed(hm)).toBe(1);
     await cancelOnboarding(hm, sam, { reason: "Changed their mind" });
-    expect((await listNeedsYou(hm)).onboarding).toHaveLength(0);
+    expect(await onboardingListed(hm)).toBe(0);
   });
 });

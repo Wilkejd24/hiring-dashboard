@@ -8,6 +8,7 @@ import type { ApplicationOutcome, ApplicationRating, CurrentVotes } from "./mode
 import { addDays } from "./start-date";
 import { isListed, type RoleStatus } from "./model";
 import { boardByKey } from "./job-boards";
+import type { Stage } from "./setup-definition";
 
 /**
  * Needs you (story 7.5, E07-REQ-59..68): one read-only rule set that says which
@@ -119,7 +120,10 @@ const notStageRemoval = () =>
 export type HiringFacts = Pick<
   NeedsYouFacts,
   "stageIndex" | "stageCount" | "offeredIndex" | "hasNote" | "lastStepCompletedAt" | "lastStaffActionAt"
->;
+> & {
+  /** The offered stage (Consistory vote) in the role's current stages, for the move Today offers. */
+  offeredStage: Stage | null;
+};
 
 /**
  * Reads, for the given applications of one role or several, the facts the rules need.
@@ -166,6 +170,7 @@ export async function needsYouFactsTx(tx: Tx, roleId: string | readonly string[]
       stageIndex: stages.findIndex((s) => s.id === a.stageId),
       stageCount: stages.length,
       offeredIndex: stages.findIndex((s) => s.name.trim().toLowerCase() === OFFERED_STAGE_NAME),
+      offeredStage: stages.find((s) => s.name.trim().toLowerCase() === OFFERED_STAGE_NAME) ?? null,
       hasNote: hasNote.has(a.id),
       lastStepCompletedAt: stepAt.get(a.id) ?? null,
       lastStaffActionAt: staffAt.get(a.id) ?? a.createdAt,
@@ -176,7 +181,7 @@ export async function needsYouFactsTx(tx: Tx, roleId: string | readonly string[]
 
 
 /** One application an interviewer still owes a note on (story 7.18). */
-export type NoteToWrite = { applicationId: string; roleId: string; roleTitle: string; name: string; stageName: string };
+export type NoteToWrite = { applicationId: string; roleId: string; roleTitle: string; name: string; stageName: string; /** When the interview this is owed after ended, or null. */ interviewEndedAt: Date | null };
 
 /** Story 14.4 (E14-REQ-32): an interview that ended up to this long ago still asks its interviewers for a note. */
 export const INTERVIEW_NOTE_DAYS = 14;
@@ -192,7 +197,7 @@ const DAY_MS = 86_400_000;
  * interview that ended in the last 14 days and wrote no note since it ended.
  * An application is listed once. Reads existing tables only; the rating plays no part.
  */
-export async function notesToWriteTx(tx: Tx, userId: string, now: Date = new Date()): Promise<NoteToWrite[]> {
+export async function notesToWriteTx(tx: Tx, userId: string, now: Date = new Date(), opts: { interviewOnly?: boolean } = {}): Promise<NoteToWrite[]> {
   // E14-REQ-32: the end of each application's newest interview of the user's that ended in the window.
   const ended = sql<Date>`${schema.interview.startsAt} + ${schema.interview.lengthMinutes} * interval '1 minute'`;
   const interviewRows = await tx
@@ -232,7 +237,11 @@ export async function notesToWriteTx(tx: Tx, userId: string, now: Date = new Dat
       and(
         isNull(schema.application.outcome),
         isNull(person.archivedAt),
-        or(inArray(schema.role.status, ["open", "on_hold"]), interviewEnd.size > 0 ? inArray(schema.application.id, [...interviewEnd.keys()]) : undefined),
+        opts.interviewOnly
+          ? interviewEnd.size > 0
+            ? inArray(schema.application.id, [...interviewEnd.keys()])
+            : sql`false`
+          : or(inArray(schema.role.status, ["open", "on_hold"]), interviewEnd.size > 0 ? inArray(schema.application.id, [...interviewEnd.keys()]) : undefined),
       ),
     )
     .orderBy(asc(schema.role.title), asc(schema.application.createdAt), asc(schema.application.id));
@@ -260,6 +269,7 @@ export async function notesToWriteTx(tx: Tx, userId: string, now: Date = new Dat
       const lastNote = wroteAt.get(a.id);
       const stageStart = beganAt.get(a.id) ?? a.createdAt;
       const stageRule =
+        !opts.interviewOnly &&
         live(a) &&
         pastFirst(a) &&
         (!lastNote || lastNote.getTime() < stageStart.getTime());
@@ -273,6 +283,7 @@ export async function notesToWriteTx(tx: Tx, userId: string, now: Date = new Dat
       roleTitle: a.roleTitle,
       name: a.name,
       stageName: stagesOf(a).find((s) => s.id === a.stageId)?.name ?? "",
+      interviewEndedAt: interviewEnd.get(a.id) ?? null,
     }));
 }
 
@@ -297,7 +308,7 @@ export type InterviewThisWeek = {
  * E14-REQ-30: Scheduled interviews starting from `now` to 7 days ahead, soonest first. Archived
  * people are left out. When `all` is false only the interviews the user is an interviewer on (INV-1).
  */
-export async function interviewsThisWeekTx(tx: Tx, userId: string, all: boolean, now: Date): Promise<InterviewThisWeek[]> {
+export async function interviewsThisWeekTx(tx: Tx, userId: string, all: boolean, now: Date, from: Date = now): Promise<InterviewThisWeek[]> {
   const mine = all
     ? undefined
     : sql`exists (select 1 from ${schema.interviewInterviewer} where ${schema.interviewInterviewer.interviewId} = ${schema.interview.id} and ${schema.interviewInterviewer.userId} = ${userId}::uuid)`;
@@ -324,7 +335,7 @@ export async function interviewsThisWeekTx(tx: Tx, userId: string, all: boolean,
       and(
         eq(schema.interview.status, "scheduled"),
         isNotNull(schema.interview.startsAt),
-        gte(schema.interview.startsAt, now),
+        gte(schema.interview.startsAt, from),
         lte(schema.interview.startsAt, new Date(now.getTime() + 7 * DAY_MS)),
         isNull(person.archivedAt),
         isNull(schema.application.outcome),

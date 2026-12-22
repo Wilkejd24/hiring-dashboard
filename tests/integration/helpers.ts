@@ -179,3 +179,15 @@ export function nonIdDetails(details: Record<string, unknown>, enums: ReadonlySe
   visit(details);
   return bad;
 }
+
+/** Every Needs-you reason the actor sees, across their roles: the rules as the role page reads them. */
+export async function needsReasons(actor: UserActor, now: Date = new Date()) {
+  const { getRole, listRoles } = await import("@/src/access/roles");
+  const out: { applicationId: string; key: string; label: string; action: string }[] = [];
+  for (const r of await listRoles(actor)) {
+    for (const [applicationId, reasons] of Object.entries((await getRole(actor, r.id, now))!.needsYou)) {
+      out.push(...reasons.map((x) => ({ applicationId, ...x })));
+    }
+  }
+  return out;
+}
