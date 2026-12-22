@@ -21,6 +21,7 @@ import {
   interview,
   interviewInterviewer,
   interviewSlot,
+  keepInMind,
   legalHold,
   note,
   newHireDetails,
@@ -282,6 +283,12 @@ async function setup() {
     { id: holdRole3, roleId: role3.id, reason: "Role three dispute", placedBy: hm.userId },
   ]);
   add(tokensA, "legal_hold", holdA, holdRole2, "ALPHA hold reason");
+  await db.insert(keepInMind).values([
+    { personId: alma, note: "ALPHA kept in mind", addedBy: hm.userId },
+    { personId: bruno, note: "BRAVO kept in mind", addedBy: hm.userId },
+  ]);
+  add(tokensA, "keep_in_mind", "ALPHA kept in mind");
+  add(tokensB, "keep_in_mind", "BRAVO kept in mind");
   add(tokensB, "legal_hold", holdB, holdRole3, "BRAVO hold reason");
 
   return { hm, admin, chad, store, alma, bruno, a1, a2, b1, tokensA, tokensB, files, seededA, seededB, role1, role2 };

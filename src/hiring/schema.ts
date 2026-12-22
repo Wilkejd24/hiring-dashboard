@@ -1216,3 +1216,24 @@ export const interviewInterviewer = pgTable(
   },
   (t) => [primaryKey({ columns: [t.interviewId, t.userId] }), index("interview_interviewer_user_idx").on(t.userId)],
 );
+
+/**
+ * Story 16.8: the one "keep in mind" list, a mark on a person with an optional
+ * short note. It is not a reason to keep anything: it has no date of its own,
+ * retention is unchanged, and the row goes when the person goes (the purge and
+ * "Delete permanently" both delete it). Applicant data.
+ */
+export const keepInMind = pgTable(
+  "keep_in_mind",
+  {
+    personId: uuid("person_id")
+      .primaryKey()
+      .references(() => person.id),
+    note: text("note"),
+    addedBy: uuid("added_by")
+      .notNull()
+      .references(() => user.id),
+    addedAt: utc("added_at").notNull().defaultNow(),
+  },
+  (t) => [check("keep_in_mind_note_length", sql`${t.note} is null or char_length(${t.note}) <= 300`)],
+);
