@@ -14,6 +14,7 @@ import {
   type Conversation,
   applicationContactTx,
   activeStaffTx,
+  standInsTx,
   takeForwardSlotTx,
 } from "@/src/comms/inbound";
 import { cleanLine, isAutomatic, replyText, type ReceivedEvent } from "@/src/comms/inbound-parse";
@@ -41,7 +42,8 @@ import { isRecordAllowed } from "./role-limit";
  *
  * **The candidate never gets a copy of their own reply** (the hiring manager's rule), nor any "we got it" email: the
  * copy goes only to the staff member who wrote the message, and is not sent at all when the address it would go to is
- * the candidate's own or the one the reply came from. `503` asks the
+ * the candidate's own or the one the reply came from. Someone who can no longer see the candidate (a limited role)
+ * never gets it: the role's hiring lead does, or else an admin, and on a limited role the shared mailbox never does. `503` asks the
  * email service to deliver the event again later: nothing is lost by a failure here.
  */
 
@@ -94,9 +96,17 @@ async function receive(event: ReceivedEvent, domain: string, now: Date): Promise
     return null;
   });
   if (found && !found.conversation.archived) return keepReply(event, found.token, found.conversation, now);
-  // An archived candidate's mail is never sent to their own address, whatever the mailbox is set to.
-  if (found && found.conversation.candidateEmail?.toLowerCase() === process.env.EMAIL_REPLY_TO?.trim().toLowerCase()) return settle(event, "not_forwarded", now);
-  if (found || local.some((l) => l === "jobs" || l.startsWith("r-"))) return forward(event, now);
+  if (found) {
+    const { roleId, userId, applicationId } = found.conversation;
+    // The shared mailbox as before, unless the role is limited: then only someone who may see it.
+    const to = await getDb().transaction(async (tx) =>
+      (await standInsTx(tx, roleId)).limited ? staffAddressTx(tx, userId, roleId, applicationId) : (process.env.EMAIL_REPLY_TO?.trim() ?? ""),
+    );
+    // Never to the candidate's own address, whatever the mailbox or an account is set to.
+    const theirs = to.toLowerCase() === found.conversation.candidateEmail?.toLowerCase();
+    return to && !theirs ? forward(event, now, to) : settle(event, "not_forwarded", now);
+  }
+  if (local.some((l) => l === "jobs" || l.startsWith("r-"))) return forward(event, now, process.env.EMAIL_REPLY_TO?.trim() ?? "");
   return settle(event, "dropped", now);
 }
 
@@ -138,8 +148,7 @@ async function deliver(message: EmailMessage, bare?: EmailMessage): Promise<"sen
   }
 }
 
-async function forward(event: ReceivedEvent, now: Date): Promise<InboundAnswer> {
-  const to = process.env.EMAIL_REPLY_TO?.trim();
+async function forward(event: ReceivedEvent, now: Date, to: string): Promise<InboundAnswer> {
   if (!to) return later;
   // Never send anyone their own mail back (a candidate who shares the mailbox's address included).
   if (event.from === to.toLowerCase()) {
@@ -275,6 +284,29 @@ async function keepReply(event: ReceivedEvent, token: string, conversation: Conv
   return (await sendCopy(event.emailId, now)) ? ok(true) : later;
 }
 
+/**
+ * Where mail about this candidate goes: the writer while they can see them; failing that the hiring lead or an admin.
+ * With no writer, or none who qualifies, the shared mailbox, but never for a limited role. "" means nobody.
+ */
+async function staffAddressTx(tx: Tx, writerId: string | null, roleId: string, applicationId: string): Promise<string> {
+  const mailbox = process.env.EMAIL_REPLY_TO?.trim() ?? "";
+  const eligible = async (userId: string) => {
+    const staff = await activeStaffTx(tx, userId);
+    const allowed =
+      staff && (await isRecordAllowed(tx, staff, { permission: "candidate.view", action: "application.viewed", record: { type: "application", id: applicationId } }));
+    return allowed ? staff.email : null;
+  };
+  const writer = writerId ? await eligible(writerId) : null;
+  if (writer) return writer;
+  const { limited, userIds } = await standInsTx(tx, roleId);
+  if (!writerId && !limited) return mailbox;
+  for (const userId of userIds) {
+    const address = await eligible(userId);
+    if (address) return address;
+  }
+  return limited ? "" : mailbox;
+}
+
 /** Emails the staff member their copy, once. True when nothing is owed any more. */
 async function sendCopy(providerEmailId: string, now: Date): Promise<boolean> {
   const owed = await getDb().transaction(async (tx) => {
@@ -282,11 +314,6 @@ async function sendCopy(providerEmailId: string, now: Date): Promise<boolean> {
     if (!reply || reply.copySentAt) return null;
     const conversation = await applicationContactTx(tx, reply.applicationId);
     if (!conversation || conversation.archived) return null;
-    const writer = reply.userId ? await activeStaffTx(tx, reply.userId) : null;
-    // A writer since taken off a limited role no longer hears from it, and it doesn't go to the shared mailbox either.
-    const shutOut =
-      writer !== null &&
-      !(await isRecordAllowed(tx, writer, { permission: "candidate.view", action: "application.viewed", record: { type: "application", id: reply.applicationId } }));
     const ids = reply.files.flatMap((f) => f.documentId ?? []);
     const documents = [];
     for (const id of ids) {
@@ -295,7 +322,7 @@ async function sendCopy(providerEmailId: string, now: Date): Promise<boolean> {
     }
     // This reply's place in its day, so later ones don't take away a copy that is still owed.
     const count = await repliesTodayTx(tx, reply.applicationId, reply.receivedAt);
-    const address = shutOut ? "" : (writer?.email ?? process.env.EMAIL_REPLY_TO?.trim() ?? "");
+    const address = await staffAddressTx(tx, reply.userId, conversation.roleId, reply.applicationId);
     const theirs = [conversation.candidateEmail?.trim().toLowerCase(), reply.fromEmail].includes(address.toLowerCase());
     return { reply, conversation, to: theirs ? "" : address, documents, overLimit: count > COPIES_PER_APPLICATION_PER_DAY };
   });

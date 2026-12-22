@@ -41,7 +41,7 @@ One PR each; see `tickets/tickets.toml`. Each story's owner fills in its require
 - A reply does not reset the 14-day no-contact flag: that measures when the church last contacted the candidate.
 - Interview emails keep the scheduler's address as Reply-To.
 - Unmatched mail to jobs@, an unknown reply address or an archived candidate's is forwarded to the hiring mailbox (nothing written about them); other addresses are dropped and counted. Limits a day: 20 forwards (beyond that Needs you says so), 30 stored replies and 10 copies per application.
-- A writer since taken off a limited role gets no copy.
+- Someone who can no longer see the role gets no copy and no Needs-you item: the hiring lead gets the copy, or else an admin. On a limited role the shared mailbox never does.
 - Off until the receiving settings are in place; until then replies go where they did before.
 
 **Story 4: bulk actions** (PR #213)

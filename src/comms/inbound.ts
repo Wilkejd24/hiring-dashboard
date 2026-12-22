@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { person, user, type AppRole } from "@/src/core/schema";
 import * as hiring from "@/src/hiring/schema";
@@ -104,6 +104,20 @@ export async function applicationContactTx(tx: Tx, applicationId: string) {
 export async function activeStaffTx(tx: Tx, userId: string): Promise<{ userId: string; email: string; appRole: AppRole } | null> {
   const [row] = await tx.select({ email: user.email, appRole: user.appRole, active: user.active }).from(user).where(eq(user.id, userId));
   return row?.active ? { userId, email: row.email, appRole: row.appRole } : null;
+}
+
+/**
+ * Who hears about a reply in the writer's place: the role's hiring lead, then the admins (who see every role), oldest
+ * account first. Callers still check that each may see the candidate.
+ */
+export async function standInsTx(tx: Tx, roleId: string): Promise<{ limited: boolean; userIds: string[] }> {
+  const [role] = await tx.select({ lead: hiring.role.hiringLeadId, limited: hiring.role.limitedToTeam }).from(hiring.role).where(eq(hiring.role.id, roleId));
+  const admins = await tx
+    .select({ id: user.id })
+    .from(user)
+    .where(and(eq(user.appRole, "admin"), eq(user.active, true)))
+    .orderBy(asc(user.createdAt), asc(user.id));
+  return { limited: role?.limited ?? false, userIds: [...(role?.lead ? [role.lead] : []), ...admins.map((a) => a.id)] };
 }
 
 /** `pending`: seen, not dealt with yet (the service is asked to send it again). `forwarding`: a forward slot is taken. */

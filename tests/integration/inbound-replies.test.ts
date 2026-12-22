@@ -162,15 +162,32 @@ describe("a reply", () => {
     expect(Object.keys(sent[0])).not.toEqual(expect.arrayContaining(["cc", "bcc"]));
   });
 
-  it("sends no copy to a writer since shut out of a limited role", async () => {
+  it("on a limited role, someone shut out gets no copy or Needs-you item: the lead does, or else an admin", async () => {
     const { role } = await setup();
     const other = actorFor(await addUser({ email: "lee@example.org", name: "Lee Manager", appRole: "hiring_manager" }));
     const app = await addCandidateOk(other, role.id, { name: "Ana Diaz", email: "ana@example.org" });
     const address = await written(other, app);
     await ownerDb().execute(sql`update role set limited_to_team = true where id = ${role.id}`);
+    const lead = await addUser({ email: "pat@example.org", name: "Pat Lead", appRole: "hiring_manager" });
+    await addUser({ email: "ada@example.org", name: "Ada Admin", appRole: "admin" });
+    await ownerDb().execute(sql`update role set hiring_lead_id = ${lead.id} where id = ${role.id}`);
+
     await receive(address, {}, { from: "ana@example.org" });
-    expect(await replies()).toHaveLength(1);
-    expect(await readEmails()).toEqual([]);
+    expect((await readEmails()).map((m) => m.to)).toEqual(["pat@example.org"]);
+    const needs = (await listNeedsYou(other)).groups.flatMap((g) => g.rows).flatMap((r) => r.reasons.map((x) => x.key));
+    expect(needs).not.toContain("new_reply");
+
+    await clearEmails();
+    await ownerDb().execute(sql`update role set hiring_lead_id = null where id = ${role.id}`);
+    await receive(address, {}, { from: "ana@example.org" });
+    expect((await readEmails()).map((m) => m.to)).toEqual(["ada@example.org"]);
+
+    // Archived, the mail is passed to the same person and never to the shared mailbox.
+    await clearEmails();
+    const admin = actorFor((await ownerDb().execute<never>(sql`select id, name, email, app_role as "appRole" from "user" where email = 'ada@example.org'`)).rows[0]);
+    expect((await archiveCandidate(admin, app)).ok).toBe(true);
+    await receive(address, {}, { from: "ana@example.org" });
+    expect((await readEmails()).map((m) => m.to)).toEqual(["ada@example.org"]);
   });
 
   it("is matched by the address, not by who it says it is from, and says when that differs", async () => {
