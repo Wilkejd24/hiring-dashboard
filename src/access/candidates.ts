@@ -1,6 +1,7 @@
 import * as z from "zod";
 import { fieldErrors, isUniqueViolation } from "@/src/core/errors";
 import { fail, ok, type ActionResult } from "@/src/core/result";
+import { keepInMindOfTx } from "@/src/hiring/keep-in-mind";
 import {
   addCandidateTx,
   applicationIdSchema,
@@ -77,6 +78,8 @@ export type ApplicationProfile = ApplicationDetail & {
   archived: ArchiveState;
   /** Story 9.1 (E09-REQ-02): true when this view was the application's first open by staff. */
   firstOpen: boolean;
+  /** Story 16.8: the person's keep-in-mind mark; null when not on the list or the viewer doesn't manage candidates. */
+  keptInMind: { note: string | null } | null;
 };
 
 export const APPLICATION_NOT_FOUND = "This candidate isn't available.";
@@ -214,6 +217,7 @@ export async function getApplication(
         shareLinkLabels: await activeLinkLabelsTx(tx, app.id),
         records: await applicationRecordsTx(tx, app, can(viewer.appRole, "record.manage")),
         archived: await archiveStateTx(tx, app.person.id),
+        keptInMind: can(viewer.appRole, "candidate.manage") ? await keepInMindOfTx(tx, app.person.id) : null,
       };
     },
   );

@@ -404,6 +404,14 @@ export default async function CandidateProfilePage({
                   <span className="eyebrow">Reason</span> <q className="whitespace-pre-wrap break-words">{app.outcomeReason}</q>
                 </p>
               ) : null}
+              {app.keptInMind ? (
+                <p className="mt-1 text-sm max-[759px]:col-span-2" data-testid="profile-kept">
+                  <Link href="/keep-in-mind" className="font-semibold underline underline-offset-4">
+                    Kept in mind
+                  </Link>
+                  {app.keptInMind.note ? <span className="break-words"> · {app.keptInMind.note}</span> : null}
+                </p>
+              ) : null}
               {lastContact ? (
                 <p className={`mt-1 text-sm max-[759px]:col-span-2 ${reasons.some((r) => r.key === "no_reply") ? "max-[759px]:hidden" : ""}`} data-testid="profile-last-contact">
                   {lastContact.noContact ? (
@@ -439,7 +447,9 @@ export default async function CandidateProfilePage({
               delete: can(staff.appRole, "candidate.delete"),
               startDate: can(staff.appRole, "onboarding.manage") && !app.archived && app.outcome === "hired",
               interview: sends && !app.outcome,
+              reuse: manages && !app.archived,
             }}
+            kept={app.keptInMind}
             startDate={startDate}
             email={app.person.email}
             templates={templates}

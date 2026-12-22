@@ -60,6 +60,13 @@ export default async function RolesHomePage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1>Roles</h1>
+          {can(staff.appRole, "candidate.manage") ? (
+            <p className="m-0 text-sm">
+              <Link href="/keep-in-mind" className="inline-block underline underline-offset-4 max-[759px]:py-2.5">
+                Keep in mind
+              </Link>
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <a href="/jobs" target="_blank" rel="noopener" className={`${button({ variant: "secondary" })} max-[759px]:border-transparent max-[759px]:bg-transparent max-[759px]:px-2`}>

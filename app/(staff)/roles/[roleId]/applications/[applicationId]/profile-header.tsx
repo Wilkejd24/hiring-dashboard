@@ -12,6 +12,8 @@ import { ChangeStartDateDialog } from "./change-start-date-dialog";
 import { EditDetailsDialog } from "./edit-details-dialog";
 import { HiredDialog } from "./hired-dialog";
 import { DECISION_EVENT, SendMessageDialog, STAGE_MOVE_EVENT, type DecisionAnnounced, type StageMoveAnnounced } from "./messages-card";
+import { AddToRoleDialog } from "../../../../keep-in-mind/add-to-role-dialog";
+import { KeepDialog } from "../../../../keep-in-mind/keep-dialog";
 import { MoreMenu, PanelDialog, type MoreItem } from "./more-menu";
 import { MoveMenu, ReopenButton, type Candidate } from "./move-menu";
 import { NoteDialog } from "./note-dialog";
@@ -41,7 +43,11 @@ export type ProfileActionsProps = {
     startDate: boolean;
     /** Epic 14 (E14-REQ-10): Schedule interview, for an open, unarchived application. */
     interview: boolean;
+    /** Story 16.8: Add to another role, and Keep in mind. */
+    reuse: boolean;
   };
+  /** Story 16.8: the person's keep-in-mind mark, or null. */
+  kept: { note: string | null } | null;
   /** Story 8.1: a Hired application's start date (`YYYY-MM-DD`), or null (a hire from before start dates were asked for). */
   startDate: string | null;
   email: string | null;
@@ -83,6 +89,8 @@ export function ProfileActions(p: ProfileActionsProps) {
   const [hire, setHire] = useState<{ reason: string } | null>(null);
   const [startDateOpen, setStartDateOpen] = useState(false);
   const [interviewOpen, setInterviewOpen] = useState(false);
+  const [addToRole, setAddToRole] = useState(false);
+  const [keep, setKeep] = useState(false);
   const interviewButton = useRef<HTMLButtonElement>(null);
   // E05-REQ-45: the outcome's template, or none (the message opens empty).
   const [prompt, setPrompt] = useState<{ template: TemplateOption | null } | null>(null);
@@ -158,6 +166,10 @@ export function ProfileActions(p: ProfileActionsProps) {
   // E14-REQ-10: on a laptop the header button opens it; the menu carries it on a phone (it is listed on both).
   if (p.can.interview) items.push({ kind: "action", id: "schedule-interview", label: "Schedule interview", onSelect: () => setInterviewOpen(true), testId: "more-schedule-interview" });
   if (p.can.edit) items.push({ kind: "action", id: "edit", label: "Edit details", onSelect: () => setEdit(true), testId: "more-edit" });
+  if (p.can.reuse) {
+    items.push({ kind: "action", id: "add-to-role", label: "Add to another role…", onSelect: () => setAddToRole(true), testId: "more-add-to-role" });
+    items.push({ kind: "action", id: "keep", label: p.kept ? "Keep-in-mind note…" : "Keep in mind…", onSelect: () => setKeep(true), testId: "more-keep" });
+  }
   if (p.can.startDate) {
     items.push({ kind: "action", id: "start-date", label: p.startDate ? "Change start date…" : "Set start date…", onSelect: () => setStartDateOpen(true), testId: "more-start-date" });
   }
@@ -230,6 +242,31 @@ export function ProfileActions(p: ProfileActionsProps) {
           </p>
         }
       />
+
+      {p.can.reuse ? (
+        <>
+          <AddToRoleDialog
+            open={addToRole}
+            onClose={() => {
+              setAddToRole(false);
+              backToMore();
+            }}
+            applicationId={p.applicationId}
+            name={p.name}
+          />
+          <KeepDialog
+            open={keep}
+            onClose={() => {
+              setKeep(false);
+              backToMore();
+            }}
+            applicationId={p.applicationId}
+            personId={p.personId}
+            name={p.name}
+            kept={p.kept}
+          />
+        </>
+      ) : null}
 
       {hire ? (
         <HiredDialog
