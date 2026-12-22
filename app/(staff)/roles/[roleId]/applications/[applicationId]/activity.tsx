@@ -3,11 +3,11 @@
 import { Card } from "@/app/ui/card";
 import { useEffect, useState } from "react";
 import type { HistoryItem, NoteItem, StepView } from "@/src/access/candidates";
-import type { ContactItem, MessageItem } from "@/src/access/messages";
+import type { ContactItem, MessageItem, ReplyItem } from "@/src/access/messages";
 import { secondaryButton, useUnsavedGuard } from "../../../ui";
 import { buildActivity, matchesFilter, type ActivityEntry, type ActivityFilter } from "./activity-model";
 import { HistoryEntryRow } from "./history-card";
-import { ContactRow, LogContactDialog, MessageRow } from "./messages-card";
+import { ContactRow, LogContactDialog, MessageRow, ReplyRow } from "./messages-card";
 import { NoteRow } from "./notes-card";
 import type { Mentionable } from "@/src/hiring/mention-text";
 
@@ -49,6 +49,7 @@ export function ActivityTimeline({
   notes,
   messages,
   contacts,
+  replies,
   history,
   steps,
   canSend,
@@ -70,6 +71,7 @@ export function ActivityTimeline({
   notes: NoteItem[];
   messages: MessageItem[];
   contacts: ContactItem[];
+  replies: ReplyItem[];
   history: HistoryItem[];
   steps: StepView[];
   canSend: boolean;
@@ -91,7 +93,7 @@ export function ActivityTimeline({
   const [editing, setEditing] = useState<string | null>(null);
   useUnsavedGuard(editing !== null, "Discard your unsaved note?");
   // Epic 16: messages set to send later (waiting or held) lead the list, soonest first.
-  const entries = pinScheduled(buildActivity({ notes, messages, contacts, history }).filter((e) => matchesFilter(e, filter)));
+  const entries = pinScheduled(buildActivity({ notes, messages, contacts, history, replies }).filter((e) => matchesFilter(e, filter)));
   // A failed welcome offers a new one only while it is the latest welcome-kind message (a later one may have gone out).
   const latestWelcome = messages.filter((m) => m.kind === "welcome" || m.kind === "welcome_reminder").sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0]?.id;
   const shown = all ? entries : entries.slice(0, FIRST_PAGE);
@@ -165,6 +167,8 @@ export function ActivityTimeline({
                     renewStepId={canSteps && email ? stepOfLink(e.message, steps) : null}
                   />
                 );
+              case "reply":
+                return <ReplyRow key={`reply:${e.reply.id}`} reply={e.reply} />;
               case "contact":
                 return <ContactRow key={`contact:${e.contact.id}`} contact={e.contact} canCorrect={canSend && (e.contact.loggedBy === currentUserId || isAdmin)} />;
               case "change":

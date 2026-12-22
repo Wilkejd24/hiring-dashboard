@@ -252,3 +252,6 @@ export function defaultDecisionTemplate<T extends { name: string; kind?: string 
 
 /** E05-REQ-47: a correction's reason (kept in the history, never in the audit log). */
 export const CORRECTION_REASON_MAX_LENGTH = 1_000;
+
+/** Epic 16, story 3: a file that came with a reply. `documentId` when it was kept; otherwise why it wasn't. */
+export type ReplyFile = { fileName: string; sizeBytes: number; documentId: string | null; refused?: string };

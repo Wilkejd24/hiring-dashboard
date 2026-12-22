@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { strFromU8, unzipSync } from "fflate";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UserActor } from "@/src/access";
@@ -858,12 +858,51 @@ describe("everyone confirms (story 15.3)", () => {
     expect(await googleInserts()).toHaveLength(1);
   });
 
-  it("an interviewer invited into a limited role they aren't on can still answer, and is the one who books", async () => {
+  async function limit(roleId: string, leadId: string) {
+    await getDb().update(role).set({ limitedToTeam: true, hiringLeadId: leadId }).where(eq(role.id, roleId));
+  }
+
+  it("limited role: an invited interviewer outside the team confirms by card and books last; someone not on it is refused", async () => {
     const { hm, pat, interviewId, role: limited } = await two();
-    await getDb().update(role).set({ limitedToTeam: true, hiringLeadId: hm.userId }).where(eq(role.id, limited.id));
+    await limit(limited.id, hm.userId);
+    const outsider = actorFor(await addUser({ email: "lee@example.org", name: "Lee Panel", appRole: "interviewer" }));
+    expect(await answerRequest(outsider, interviewId, "confirmed", { source: "card" })).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    expect(await answerRequest(outsider, interviewId, "declined", { source: "card" })).toMatchObject({ ok: false, error: { code: "forbidden" } });
     expect((await listMyInterviewAsks(actorFor(pat))).map((a) => a.interviewId)).toEqual([interviewId]);
     await answerRequest(hm, interviewId, "confirmed", { source: "card" });
     expect(await answerRequest(actorFor(pat), interviewId, "confirmed", { source: "card" })).toMatchObject({ ok: true, data: { kind: "booked" } });
+  });
+
+  it("limited role: the invited interviewer declines by card", async () => {
+    const { hm, pat, interviewId, role: limited } = await two();
+    await limit(limited.id, hm.userId);
+    expect(await answerRequest(actorFor(pat), interviewId, "declined", { source: "card" })).toMatchObject({ ok: true, data: { kind: "backup" } });
+  });
+
+  it("limited role: the invited interviewer's emailed Confirm and Doesn't work links work, and the last Confirm books", async () => {
+    const { hm, interviewId, role: limited } = await two();
+    await limit(limited.id, hm.userId);
+    const declineLink = await linkOf("pat@example.org", "decline");
+    const declined = await open(declineGet, "decline", declineLink, await signIn("pat@example.org"));
+    expect(declined.headers.get("location")).toContain("notice=answer_backup");
+    await flush();
+    await answerRequest(hm, interviewId, "confirmed", { source: "card" });
+    const confirmLink = await linkOf("pat@example.org", "confirm");
+    const confirmed = await open(confirmGet, "confirm", confirmLink, await signIn("pat@example.org"));
+    expect(confirmed.headers.get("location")).toContain("notice=confirmed");
+    expect((await firstOf()).status).toBe("scheduled");
+    expect(await googleInserts()).toHaveLength(1);
+  });
+
+  it("the calendar's owner sees the request in Needs you even when not listed as an interviewer", async () => {
+    const { hm, pat, hmId, interviewId, role: limited } = await two();
+    const lee = await addUser({ email: "lee@example.org", name: "Lee Panel", appRole: "interviewer" });
+    await getDb().insert(interviewInterviewer).values({ interviewId, userId: lee.id });
+    await getDb().delete(interviewInterviewer).where(and(eq(interviewInterviewer.interviewId, interviewId), eq(interviewInterviewer.userId, hmId)));
+    expect((await listMyInterviewAsks(hm)).map((a) => a.interviewId)).toEqual([interviewId]);
+    // Not when the role is limited and they aren't on its team.
+    await limit(limited.id, pat.id);
+    expect(await listMyInterviewAsks(hm)).toEqual([]);
   });
 
   it("two answers at the same moment book once", async () => {

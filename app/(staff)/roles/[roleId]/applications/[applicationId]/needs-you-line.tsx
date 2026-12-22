@@ -17,6 +17,7 @@ export function NeedsYouLine({
   reasons,
   roleId,
   overviewHref,
+  activityHref,
   candidate,
   canMessage,
   canSendDecisions,
@@ -27,6 +28,7 @@ export function NeedsYouLine({
   roleId: string;
   /** The Overview tab's address with the list order carried (story 20). */
   overviewHref: string;
+  activityHref: string;
   candidate: Candidate;
   canMessage: boolean;
   canSendDecisions: boolean;
@@ -51,6 +53,11 @@ export function NeedsYouLine({
               <button type="button" className={link} onClick={() => openProfileDialog("message")}>
                 Message
               </button>
+            ) : null}
+            {r.action === "activity" ? (
+              <Link href={activityHref} scroll={false} className={link}>
+                See the messages
+              </Link>
             ) : null}
             {r.action === "overview" ? (
               <Link href={overviewHref} scroll={false} className={link}>

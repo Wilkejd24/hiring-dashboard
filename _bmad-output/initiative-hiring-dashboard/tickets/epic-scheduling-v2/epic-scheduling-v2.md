@@ -8,7 +8,7 @@ invariants: [INV-1, INV-5, INV-7, INV-8, INV-9, INV-10]
 sources: [_bmad-output/initiative-hiring-dashboard/tickets/epic-interview-scheduling/epic-interview-scheduling.md]
 after: [epic-interview-scheduling]
 refined: true
-status: in-progress
+status: done
 risk: high
 ---
 

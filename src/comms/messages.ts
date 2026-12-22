@@ -33,6 +33,7 @@ import {
 } from "./model";
 import { MAX_ATTACHMENTS, TOO_MANY_ATTACHMENTS, attachmentSources } from "./attachment-limits";
 import { loadAttachments, resolveAttachmentsTx } from "./attachments";
+import { replyAddressTx } from "./inbound";
 import * as schema from "./schema";
 import { sendLaterInstant, type SendLaterTime } from "./send-later";
 import { isToldTx } from "./told";
@@ -260,7 +261,8 @@ export async function createMessageTx(
   }
   if (input.templateId && !(await activeTemplateTx(tx, input.templateId))) throw new HiringInputError("not_found", TEMPLATE_NOT_FOUND);
   const sentBy = sender.userId;
-  const replyTo = (await senderTx(tx, sender.userId)).email;
+  // Epic 16, story 3: with receiving set up, replies come back to a private address and land on the profile.
+  const replyTo = (await replyAddressTx(tx, applicationId, sender.userId)) ?? (await senderTx(tx, sender.userId)).email;
   const now = options.now ?? new Date();
   // E09-REQ-11: a person's message is held as Scheduled; hold 0 (development and tests only) records it as Sending.
   const holdMs = options.holdMs ?? messageHoldMs();
@@ -972,7 +974,9 @@ export async function queueSystemMessageTx(tx: Tx, actor: SystemSender, input: S
   if (!recipient?.email) return null;
 
   const redacted = storedSubject !== input.subject || storedBody !== input.body;
-  const replyTo = input.replyTo === undefined ? process.env.EMAIL_REPLY_TO?.trim() || null : input.replyTo;
+  // A caller's own Reply-To (an interview's scheduler) stands; otherwise replies go to the profile when set up.
+  const replyTo =
+    input.replyTo === undefined ? ((await replyAddressTx(tx, input.applicationId, null)) ?? (process.env.EMAIL_REPLY_TO?.trim() || null)) : input.replyTo;
   const now = new Date();
   const messageId = uuidv7();
   await tx.insert(schema.message).values({

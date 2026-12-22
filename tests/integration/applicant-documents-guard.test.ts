@@ -7,7 +7,9 @@ import { describe, expect, it } from "vitest";
  * So only applicant-originated paths may attach a document with a null actor. A new caller of `attachDocumentTx`
  * with `actorUserId: null` must either be the applicant's own upload, added here, or give documents a source column first.
  */
-const APPLICANT_UPLOADS = ["src/hiring/intake.ts", "src/hiring/new-hire-tasks.ts", "src/hiring/steps.ts"];
+// `inbound-email.ts` attaches a candidate's emailed files; the applicant's own page leaves those out
+// (`applicantViewTx`), since anyone holding the reply address could have sent them.
+const APPLICANT_UPLOADS = ["src/access/inbound-email.ts", "src/hiring/intake.ts", "src/hiring/new-hire-tasks.ts", "src/hiring/steps.ts"];
 
 describe("INV-8: a document with no uploader is one the applicant sent", () => {
   it("only the applicant's own upload paths attach a document with no actor", () => {

@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, ne, or, sql } from "drizzle-orm";
-import { message, loggedContact } from "@/src/comms/schema";
+import { message, loggedContact, messageReply } from "@/src/comms/schema";
 import { NotPermittedError } from "@/src/core/errors";
 import { person, user, type AppRole } from "@/src/core/schema";
 import * as s from "@/src/hiring/schema";
@@ -36,7 +36,7 @@ export const OPEN_SCOPE: RoleScope = { hiddenRoleIds: new Set(), invitedApplicat
 /** What an invitation to interview allows on that one candidate. */
 const INVITEE_PERMISSIONS: ReadonlySet<Permission> = new Set(["candidate.view", "candidate.search", "note.write_own"]);
 /** Answering one's own interview invitation (only for an interview the viewer is on). */
-const INVITEE_ACTIONS: ReadonlySet<string> = new Set(["interview.confirmed"]);
+const INVITEE_ACTIONS: ReadonlySet<string> = new Set(["interview.confirmed", "interview.time_answered"]);
 
 export async function roleScopeTx(db: DbOrTx, viewer: Viewer): Promise<RoleScope> {
   if (viewer.appRole === "admin") return OPEN_SCOPE;
@@ -108,6 +108,7 @@ const TARGETS: Record<string, (db: DbOrTx, id: string) => Promise<Target[]>> = {
   note: (db, id) => viaApplication(db).innerJoin(s.note, eq(s.note.applicationId, s.application.id)).where(eq(s.note.id, id)),
   interview: (db, id) => viaApplication(db).innerJoin(s.interview, eq(s.interview.applicationId, s.application.id)).where(eq(s.interview.id, id)),
   message: (db, id) => viaApplication(db).innerJoin(message, eq(message.applicationId, s.application.id)).where(eq(message.id, id)),
+  message_reply: (db, id) => viaApplication(db).innerJoin(messageReply, eq(messageReply.applicationId, s.application.id)).where(eq(messageReply.id, id)),
   logged_contact: (db, id) => viaApplication(db).innerJoin(loggedContact, eq(loggedContact.applicationId, s.application.id)).where(eq(loggedContact.id, id)),
   onboarding_task: (db, id) =>
     viaApplication(db)
