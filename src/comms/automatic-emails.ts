@@ -206,6 +206,8 @@ export const AUTO_EMAILS: Readonly<Record<AutoEmailKey, AutoEmailDef>> = {
       "{applicant_link}",
       "",
       "This link is personal. Don't forward it.",
+      "",
+      "{church_name}",
     ].join("\n"),
   },
   interview_offer_withdrawn: {

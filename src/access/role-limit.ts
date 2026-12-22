@@ -36,7 +36,7 @@ export const OPEN_SCOPE: RoleScope = { hiddenRoleIds: new Set(), invitedApplicat
 /** What an invitation to interview allows on that one candidate. */
 const INVITEE_PERMISSIONS: ReadonlySet<Permission> = new Set(["candidate.view", "candidate.search", "note.write_own"]);
 /** Answering one's own interview invitation (only for an interview the viewer is on). */
-const INVITEE_ACTIONS: ReadonlySet<string> = new Set(["interview.confirmed"]);
+const INVITEE_ACTIONS: ReadonlySet<string> = new Set(["interview.confirmed", "interview.time_answered"]);
 
 export async function roleScopeTx(db: DbOrTx, viewer: Viewer): Promise<RoleScope> {
   if (viewer.appRole === "admin") return OPEN_SCOPE;
