@@ -254,8 +254,13 @@ test("every staff page and the sign-in page use readable sans type (story 2.6)",
   await expectReadableType(admin, "Access log");
   const outcomes = await admin.getByTestId("access-log-outcome").allTextContents();
   expect(outcomes).toContain("Allowed");
-  expect(outcomes).toContain("Refused");
-  expect(outcomes.every((o) => o === "Allowed" || o === "Refused")).toBe(true);
+  // Tina's refusal is older than the first page of 50 (E07-REQ-103), so look it up by who did it.
+  const tinaId = (await pool.query(`SELECT id FROM "user" WHERE email = $1`, [TINA_EMAIL])).rows[0].id as string;
+  await admin.goto(`/settings/access-log?user=${tinaId}`);
+  await expectReadableType(admin, "Access log (one person)");
+  const tinaOutcomes = await admin.getByTestId("access-log-outcome").allTextContents();
+  expect(tinaOutcomes).toContain("Refused");
+  expect([...outcomes, ...tinaOutcomes].every((o) => o === "Allowed" || o === "Refused")).toBe(true);
 
   expect(fonts).toEqual([]);
   // REQ-02: the app serves no font file.

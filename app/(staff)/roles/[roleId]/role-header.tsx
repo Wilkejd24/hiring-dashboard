@@ -168,7 +168,7 @@ function TabLink({ href, current, children }: { href: string; current: boolean; 
     <Link
       href={href}
       aria-current={current ? "page" : undefined}
-      className={`-mb-px whitespace-nowrap border-b-2 px-3.5 py-2.5 max-[759px]:min-h-11 text-sm font-semibold no-underline hover:no-underline ${current ? "border-accent text-text" : "border-transparent text-text-muted hover:text-text"}`}
+      className={`-mb-px whitespace-nowrap border-b-2 px-3.5 py-2.5 max-[759px]:min-h-11 text-sm font-semibold no-underline hover:no-underline ${current ? "border-accent text-text hover:bg-surface-subtle" : "border-transparent text-text-muted hover:text-text"}`}
     >
       {children}
     </Link>

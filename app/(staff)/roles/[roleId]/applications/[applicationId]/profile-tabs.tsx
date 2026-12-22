@@ -46,8 +46,8 @@ export function ProfileTabs({ selected, tabs }: { selected: ProfileTab; tabs: { 
             id={`tab-${t.id}`}
             aria-selected={on}
             aria-controls="profile-panel"
-            className={`-mb-px inline-flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-4 text-sm font-semibold no-underline transition-colors duration-[120ms] hover:no-underline ${
-              on ? "border-brand text-text" : "border-transparent text-text-muted hover:text-text"
+            className={`-mb-px inline-flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-4 text-sm font-semibold no-underline hover:no-underline ${
+              on ? "border-brand text-text hover:bg-surface-subtle" : "border-transparent text-text-muted hover:text-text"
             }`}
           >
             {t.label}

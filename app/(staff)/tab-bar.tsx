@@ -26,7 +26,7 @@ export function TabBar({ items }: { items: NavItem[] }) {
             <Link
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`flex h-full flex-col items-center justify-center gap-1 text-[11px] font-semibold no-underline transition-colors duration-[120ms] hover:no-underline ${
+              className={`flex h-full flex-col items-center justify-center gap-1 text-[11px] font-semibold no-underline hover:no-underline ${
                 active ? "text-accent" : "text-text-muted"
               }`}
             >
