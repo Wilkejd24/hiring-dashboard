@@ -386,6 +386,13 @@
       "when": 1798800000000,
       "tag": "0062_applicant_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1799100000000,
+      "tag": "0065_note_replies_mentions",
+      "breakpoints": true
     }
   ]
 }
