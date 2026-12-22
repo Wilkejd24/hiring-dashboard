@@ -70,7 +70,7 @@ describe("short posts", () => {
 
   it("carries the role's fields and its own tagged apply link, without hashtags or emoji", () => {
     for (const [key, text] of posts(full)) {
-      for (const part of ["Christ Community Church in Lemont", "Youth Pastor (Full-time)", "faith.", "Pay: $52,000 a year.", "Apply by Jan 15, 2027.", key === "bulletin" ? "https://x.org/jobs?source=bulletin" : `https://x.org/jobs/abc?source=${key}`]) expect(text).toContain(part);
+      for (const part of ["Christ Community Church in Lemont", "Youth Pastor (Full-time)", "faith.", "Pay: $52,000 a year.", "Apply by Jan 15, 2027.", key === "bulletin" ? "https://x.org/jobs?source=bulletin" : key === "instagram" ? "Apply at x.org/jobs" : `https://x.org/jobs/abc?source=${key}`]) expect(text).toContain(part);
       expect(text).not.toContain("Lemont, IL");
       expect(text).not.toMatch(/#|\p{Extended_Pictographic}/u);
       expect(sourceLabel(key)).not.toMatch(/^Other/);

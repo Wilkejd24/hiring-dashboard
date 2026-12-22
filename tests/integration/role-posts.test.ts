@@ -131,9 +131,15 @@ describe("failure keeps the text built by code", () => {
   const cases: [string, (input: PostsInput) => Promise<string>][] = [
     ["an API failure", async () => Promise.reject(new AiDraftError("timeout"))],
     ["an answer that isn't JSON", async () => "Sure! Here you go."],
-    ["a link in the text", async (i) => JSON.stringify({ ...(await good(i)), social: "Apply at https://evil.example" })],
+    ["a link in the text", async (i) => JSON.stringify({ ...(await good(i)), facebook: "Apply at https://evil.example" })],
     ["HTML in the text", async (i) => JSON.stringify({ ...(await good(i)), opening: "<script>x</script>" })],
-    ["a hashtag", async (i) => JSON.stringify({ ...(await good(i)), email: "Join us #hiring" })],
+    ["a hashtag", async (i) => JSON.stringify({ ...(await good(i)), email: "Come along #hiring" })],
+    ["a bare web address", async (i) => JSON.stringify({ ...(await good(i)), instagram: "See jobs.evil.org today." })],
+    ["a stock word", async (i) => JSON.stringify({ ...(await good(i)), linkedin: "A dynamic role." })],
+    ["an exclamation point", async (i) => JSON.stringify({ ...(await good(i)), facebookAsk: "Apply today!" })],
+    ["a number the job page doesn't have", async (i) => JSON.stringify({ ...(await good(i)), email: "Care for 40 volunteers." })],
+    ["an opening with the church's name", async (i) => JSON.stringify({ ...(await good(i)), facebook: "Christ Community Church needs you." })],
+    ["a post that runs long", async (i) => JSON.stringify({ ...(await good(i)), instagram: "word ".repeat(90) })],
   ];
   for (const [name, answer] of cases) {
     it(name, async () => {
@@ -146,10 +152,29 @@ describe("failure keeps the text built by code", () => {
       expect(texts.facebook.written).toBe(false);
       // Backs off: no loop.
       expect(await writeRolePosts(hm, roleId, auto)).toMatchObject({ ok: true, data: { skip: "backing_off" } });
-      expect(fake.inputs).toHaveLength(1);
+      // The API failing is one call; a refused answer gets one more try.
+      expect(fake.inputs).toHaveLength(name === "an API failure" ? 1 : 2);
       expect(isWritingDue((await getRolePosts(hm, roleId))!)).toBe(false);
     });
   }
+
+  it("sends the reason back once, and uses the answer that fixes it", async () => {
+    const { hm, roleId } = await setup();
+    const problems: (string | undefined)[] = [];
+    setAiPostsServiceForTests({
+      writeOther: fakePostsService.writeOther,
+      writePosts: async (input, _ms, problem) => (problems.push(problem), JSON.stringify(problem ? await good(input) : { ...(await good(input)), bulletin: "A vital job." })),
+    });
+    expect((await writeRolePosts(hm, roleId, auto)).ok).toBe(true);
+    expect(problems).toEqual([undefined, expect.stringContaining('"vital"')]);
+  });
+
+  it("doesn't back off when the short after-response limit cut a run off", async () => {
+    const { hm, roleId } = await setup();
+    setAiPostsServiceForTests(counting(async () => Promise.reject(new AiDraftError("timeout"))).service);
+    expect((await writeRolePosts(hm, roleId, auto, 25_000)).ok).toBe(false);
+    expect(isWritingDue((await getRolePosts(hm, roleId))!)).toBe(true);
+  });
 
   it("refuses a pay figure that isn't the role's or the job page's", async () => {
     const { hm, roleId } = await setup();
@@ -166,7 +191,15 @@ describe("a person's own text", () => {
     const { hm, roleId } = await setup();
     setAiPostsServiceForTests(fakePostsService);
     await writeRolePosts(hm, roleId, auto);
-    expect((await view(hm, roleId)).facebook).toMatchObject({ written: true, edited: false });
+    const first = await view(hm, roleId);
+    expect(first.facebook).toMatchObject({ written: true, edited: false });
+    expect(first.facebook.text).toContain("Youth Pastor, $52,000 a year\nChrist Community Church, Lemont, IL");
+    expect(first.facebook.text).toContain("?source=facebook");
+    expect(first.linkedin.text).toContain("?source=linkedin");
+    expect(first.instagram.text).toContain("Apply at x.org/jobs\n");
+    expect(first.instagram.text).not.toContain("https://");
+    expect(first.email.text).toMatch(/^Subject: .+\?\n\nHi \[name\],/);
+    expect(first.bulletin.text).toContain("send them to https://x.org/jobs?source=bulletin this week");
     expect((await saveRolePostText(hm, roleId, "facebook", "My own words.")).ok).toBe(true);
     await ownerDb().update(role).set({ title: "Youth Director" }).where(eq(role.id, roleId));
     await writeRolePosts(hm, roleId, auto);

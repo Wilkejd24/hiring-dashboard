@@ -6,7 +6,7 @@
  */
 
 /** The pieces a person can copy, edit and ask for again. */
-export const POST_PIECES = ["kit", "summary", "facebook", "email", "bulletin", "extra"] as const;
+export const POST_PIECES = ["kit", "summary", "facebook", "instagram", "linkedin", "email", "bulletin", "extra"] as const;
 export type PostPiece = (typeof POST_PIECES)[number];
 
 /** What one run writes, as validated from the model's answer. */
@@ -18,8 +18,16 @@ export type WrittenText = {
   summary: string;
   /** Only when the real title would be unclear to an outsider. */
   titleSuggestion: string | null;
-  social: string;
+  /** Each post is the words and then its one ask; code puts the facts and the link between them. */
+  facebook: string;
+  facebookAsk: string;
+  instagram: string;
+  instagramAsk: string;
+  linkedin: string;
+  linkedinAsk: string;
+  emailSubject: string;
   email: string;
+  emailAsk: string;
   bulletin: string;
 };
 
@@ -48,6 +56,11 @@ export function kitMarkdown(w: WrittenText, howToApply: string): string {
 }
 
 export type ComposeFields = {
+  title: string;
+  church: string;
+  /** The role's location, "Lemont, IL". */
+  location: string;
+  jobType: string | null;
   /** Formatted as on the job page ("$52,000 a year"), or null. */
   pay: string | null;
   applyBy: string | null;
@@ -57,22 +70,35 @@ export type ComposeFields = {
 
 const lines = (...parts: (string | null)[]) => parts.filter(Boolean).join("\n");
 const paragraphs = (...parts: (string | null)[]) => parts.filter(Boolean).join("\n\n");
-const facts = (f: ComposeFields) => [f.pay ? `Pay: ${f.pay}.` : null, f.applyBy ? `Apply by ${f.applyBy}.` : null];
+const deadline = (f: ComposeFields) => (f.applyBy ? `Apply by ${f.applyBy}.` : null);
+const facts = (f: ComposeFields) => [f.pay ? `Pay: ${f.pay}.` : null, deadline(f)];
 
 export function howToApply(f: ComposeFields): string {
   return paragraphs("## Pay and how to apply", ...facts(f), `Apply online: ${f.link}`);
 }
 
-export function composeSocial(body: string, f: ComposeFields): string {
-  return paragraphs(body, lines(...facts(f)), `Read more and apply: ${f.link}`);
+export function composeFacebook(body: string, ask: string, f: ComposeFields): string {
+  const role = [f.title, f.jobType?.toLowerCase(), f.pay].filter(Boolean).join(", ");
+  return paragraphs(body, lines(role, `${f.church}, ${f.location}`, deadline(f)), `See the full job and apply: ${f.link}`, ask);
 }
 
-export function composeEmail(body: string, f: ComposeFields): string {
-  return paragraphs("Hello,", body, lines(...facts(f)), `The full description and application are here:\n${f.link}`, "Thank you, and blessings,");
+/** A caption can't hold a live link, so `f.link` is the short address of the openings. */
+export function composeInstagram(body: string, ask: string, f: ComposeFields): string {
+  return paragraphs(body, lines([f.pay ? `${f.pay}.` : null, `${f.location}.`].filter(Boolean).join(" "), deadline(f)), lines(`Apply at ${f.link}`, ask));
+}
+
+export function composeLinkedin(body: string, ask: string, f: ComposeFields): string {
+  return paragraphs(body, lines(f.pay ? `Pay is ${f.pay}.` : null, deadline(f)), `Full description and application: ${f.link}`, ask);
+}
+
+export function composeEmail(subject: string, body: string, ask: string, f: ComposeFields): string {
+  const before = [f.pay ? `It pays ${f.pay}.` : null, deadline(f), "Everything else is here:"].filter(Boolean).join(" ");
+  return paragraphs(`Subject: ${subject}`, "Hi [name],", body, `${before}\n${f.link}`, ask, "Thank you,\n[your name]");
 }
 
 export function composeBulletin(body: string, f: ComposeFields): string {
-  return lines([body, ...facts(f)].filter(Boolean).join(" "), `Apply: ${f.link}`);
+  const send = `If a name comes to mind, send them to ${f.link} this week. And please pray with us for the right person.`;
+  return lines([body, ...facts(f)].filter(Boolean).join(" "), send);
 }
 
 export function composeExtra(body: string, f: ComposeFields): string {

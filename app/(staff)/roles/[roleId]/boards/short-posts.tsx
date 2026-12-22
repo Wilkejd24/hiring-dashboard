@@ -15,7 +15,7 @@ export function ShortPosts({ listed, view, counts }: { listed: boolean; view: Po
     <Card title="Short posts" data-testid="short-posts" bodyClassName="p-0">
       <ul>
         {SHORT_POSTS.map((p) => (
-          <ShortPost key={p.key} piece={p.key} name={p.name} hint={p.hint} view={view[p.key]} listed={listed} count={counts[p.key] ?? 0} />
+          <ShortPost key={p.key} piece={p.key} name={p.name} hint={p.hint} view={view[p.key]} listed={listed} count={p.key === "instagram" ? null : (counts[p.key] ?? 0)} />
         ))}
         {view.extra ? <ShortPost piece="extra" name="Something else" hint={view.extra.request} view={view.extra} listed={listed} count={null} /> : null}
       </ul>

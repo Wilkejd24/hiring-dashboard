@@ -124,7 +124,7 @@ test("post to job boards: kit, copy, marks, take-down reminder, access", async (
   await hm.getByTestId("short-bulletin-copy").click();
   await expect(hm.getByTestId("short-bulletin-copy")).toContainText("Copied");
   const bulletin = await hm.evaluate(() => navigator.clipboard.readText());
-  expect(bulletin).toContain(`is hiring a ${TITLE}.`);
+  expect(bulletin).toContain(`do you know our next ${TITLE}?`);
   expect(bulletin).toContain(`${origin}/jobs?source=bulletin`);
   await expect(hm.getByTestId("short-bulletin-value")).toBeHidden();
   await hm.getByTestId("short-bulletin-preview").click();
@@ -157,9 +157,7 @@ test("post to job boards: kit, copy, marks, take-down reminder, access", async (
   await hm.getByTestId("paid-boards").locator("summary").click();
   await expect(hm.getByTestId("board-row-churchstaffing")).toBeVisible();
 
-  // The feed Indeed can pull: public, XML, this listed job with its tagged link.
-  await hm.getByTestId("indeed-feed-copy").click();
-  expect(await hm.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}/jobs/feed.xml`);
+  // The feed is still served, though the page no longer offers it.
   const anyone = await browser.newContext();
   const feed = await anyone.request.get(`${origin}/jobs/feed.xml`);
   expect(feed.status()).toBe(200);
