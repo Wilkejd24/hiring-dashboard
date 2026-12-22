@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { LISTING_HOOK_MAX_LENGTH } from "./model";
 import { WRITTEN_PIECES, type WrittenPiece, type WrittenText } from "./role-posts-model";
 
 /**
@@ -32,6 +33,7 @@ const shapes = {
     titleSuggestion: field(80).nullable().catch(null),
   }),
   summary: z.object({ summary: field(400) }),
+  hook: z.object({ hook: field(400).transform((t) => t.replace(/\s+/g, " ")) }),
   facebook: z.object({ facebook: field(1500), facebookAsk: field(300) }),
   instagram: z.object({ instagram: field(800), instagramAsk: field(200) }),
   linkedin: z.object({ linkedin: field(2000), linkedinAsk: field(300) }),
@@ -64,13 +66,23 @@ export type Source = {
   /** The role's pay, in dollars. */
   payAmounts: number[];
   church: string[];
+  /** Already on the card beside the hook, so the hook doesn't repeat them. */
+  card: { title: string; town: string };
 };
 
 export type Miss = { code: "bad_draft" | "wrong_pay"; reason: string };
 
-type Piece = { name: string; text: string; max: number; /** Its first line must not be a stock opener. */ opens?: boolean };
+type Piece = {
+  name: string;
+  text: string;
+  max: number;
+  /** Its first line must not be a stock opener. */
+  opens?: boolean;
+  /** The line on the `/jobs` card: short, and without what the card already says. */
+  card?: boolean;
+};
 
-function missIn({ name, text, max, opens }: Piece, source: Source, request = ""): Miss | null {
+function missIn({ name, text, max, opens, card }: Piece, source: Source, request = ""): Miss | null {
   const page = source.page.toLowerCase();
   const pay = [...source.payAmounts, ...moneyAmounts(source.page)];
   const known = new Set([...numbers(source.page), ...numbers(request), ...source.payAmounts.map(String)]);
@@ -82,6 +94,11 @@ function missIn({ name, text, max, opens }: Piece, source: Source, request = "")
   const unknown = numbers(text.replace(MONEY, " ")).find((n) => !known.has(n));
   if (unknown) return bad(`${name} has the number ${unknown}, which isn't on the job page.`);
   if (words(text) > max) return bad(`${name} is too long: keep it under ${max} words.`);
+  if (card) {
+    if (text.length > LISTING_HOOK_MAX_LENGTH) return bad(`${name} is too long: keep it under ${LISTING_HOOK_MAX_LENGTH} characters.`);
+    const said = [source.card.title, source.card.town].find((s) => text.toLowerCase().includes(s.toLowerCase()));
+    if (said || moneyAmounts(text).length) return bad(`${name} repeats the job title, the town or the pay, which are already on the card. Leave them out.`);
+  }
   // The reader is the candidate: a piece that describes them from outside isn't talking to them.
   const outside = /\b(this person|(?:the|an) ideal candidate|the (?:right|successful) candidate)\b/i.exec(text);
   if (outside) return bad(`${name} says "${outside[0]}". Talk to the reader as "you".`);
@@ -98,6 +115,7 @@ function missIn({ name, text, max, opens }: Piece, source: Source, request = "")
 const rules = (w: WrittenText): Record<WrittenPiece, Piece> => ({
   kit: { name: "The description", text: [w.opening, w.church, ...w.duties, ...w.lookingFor, w.titleSuggestion ?? ""].join("\n"), max: 600, opens: true },
   summary: { name: "summary", text: w.summary, max: 70 },
+  hook: { name: "hook", text: w.hook, max: 30, card: true },
   facebook: { name: "facebook", text: `${w.facebook}\n${w.facebookAsk}`, max: 160, opens: true },
   instagram: { name: "instagram", text: `${w.instagram}\n${w.instagramAsk}`, max: 80, opens: true },
   linkedin: { name: "linkedin", text: `${w.linkedin}\n${w.linkedinAsk}`, max: 190, opens: true },
@@ -111,6 +129,7 @@ const BLANK: WrittenText = {
   duties: [],
   lookingFor: [],
   summary: "",
+  hook: "",
   titleSuggestion: null,
   facebook: "",
   facebookAsk: "",

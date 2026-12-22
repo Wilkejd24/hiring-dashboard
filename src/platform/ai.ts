@@ -223,6 +223,7 @@ export const POSTS_JSON_SCHEMA = {
     duties: strings("What you'll get to do: 5 to 7 items, each starting with a verb"),
     lookingFor: strings("Endings of \"You might be the one if\", each starting with \"you\""),
     summary: str("The short description that makes the reader open the job: one or two sentences to them"),
+    hook: str("The one line under the job title on our careers page"),
     titleSuggestion: str("A plainer job-board title, or an empty string when the real title is already clear"),
     facebook: str("Facebook post, without its ask"),
     facebookAsk: str("The Facebook post's one ask"),
@@ -235,7 +236,7 @@ export const POSTS_JSON_SCHEMA = {
     emailAsk: str("The email's one ask: a low-pressure conversation"),
     bulletin: str("Bulletin notice to the member who might be the one, without the line that says where to go"),
   },
-  required: ["opening", "church", "duties", "lookingFor", "summary", "titleSuggestion", "facebook", "facebookAsk", "instagram", "instagramAsk", "linkedin", "linkedinAsk", "emailSubject", "email", "emailAsk", "bulletin"],
+  required: ["opening", "church", "duties", "lookingFor", "summary", "hook", "titleSuggestion", "facebook", "facebookAsk", "instagram", "instagramAsk", "linkedin", "linkedinAsk", "emailSubject", "email", "emailAsk", "bulletin"],
   additionalProperties: false,
 };
 
@@ -281,6 +282,7 @@ const POST_EXAMPLES = `An example of the voice, for a made-up job at a made-up c
 
 At our church, that instinct decides whether a tired parent finds a warm room and a working light on a Tuesday night. We'd like you to come and look after the place, as our Facilities Coordinator.</example>
 <example kind="summary">You notice what's about to break before anyone else does. Come use that here, so everyone who walks into our building finds it warm, safe and ready for them.</example>
+<example kind="hook">You fix the loose railing before anyone trips on it. Come look after the place we gather.</example>
 <example kind="duties">Set the rhythm of repairs, so small problems never become a cancelled Sunday</example>
 <example kind="lookingFor">you'd rather fix it now than write it down for later</example>
 <example kind="email">You came to mind when we started talking about who could look after our building. It's a bigger job than it sounds: when the rooms work, everyone who serves here can think about people instead of doors and heat. I don't know if you're open to a change, but I'd kick myself for not asking.</example>`;
@@ -295,6 +297,7 @@ Write these pieces:
 - lookingFor: 4 to 6 items under the heading "You might be the one if". Each continues that sentence, starting with "you". Keep every real requirement (faith, experience, skills, hours) as firm as the job page has it.
 - church: 2 to 4 sentences under the heading "Why here". What it would be like to join us and why this work is needed now, for a reader who has never heard of us.
 - summary: the short description a board shows in its list, often all they read before deciding to open the job. One or two sentences, 20 to 40 words, to the reader: something they'd recognize in themselves, then what they'd change for people here. Not a list of areas, and no plain job facts like hours or town.
+- hook: the one line under the job title on our own careers page. One sentence to the reader, at most 20 words and 160 characters: something they'd recognize in themselves, or what they'd change here. No job title, pay, hours or town, which are already beside it.
 - titleSuggestion: only if a stranger would not understand the real title: a common job title of 2 to 5 words that people really search for and that covers the main part of the job. Otherwise an empty string.
 - facebook: 70 to 120 words in short paragraphs. Points 1 to 4. facebookAsk: one short line inviting them to apply or to look.
 - instagram: 30 to 55 words. instagramAsk: one short line.
@@ -351,6 +354,7 @@ export const fakePostsService: AiPostsService = {
       lookingFor: ["A follower of Jesus who works well with people."],
       summary: `AI draft: serve as ${input.title} in ${input.town}.`,
       titleSuggestion: "",
+      hook: "AI draft: come and do work you'll see in people's lives.",
       facebook: `AI draft: could this be you? ${input.church} needs a ${input.title}.`,
       facebookAsk: "Know someone? Please pass this on.",
       instagram: `AI draft: could you be our ${input.title}?`,

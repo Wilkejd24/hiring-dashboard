@@ -10,7 +10,7 @@ export const POST_PIECES = ["kit", "summary", "facebook", "instagram", "linkedin
 export type PostPiece = (typeof POST_PIECES)[number];
 
 /** The pieces one run writes, each checked and refused on its own. */
-export const WRITTEN_PIECES = ["kit", "summary", "facebook", "instagram", "linkedin", "email", "bulletin"] as const;
+export const WRITTEN_PIECES = ["kit", "summary", "hook", "facebook", "instagram", "linkedin", "email", "bulletin"] as const;
 export type WrittenPiece = (typeof WRITTEN_PIECES)[number];
 
 /** What one run writes, as validated from the model's answer. */
@@ -20,6 +20,8 @@ export type WrittenText = {
   duties: string[];
   lookingFor: string[];
   summary: string;
+  /** The line under the job title on `/jobs`, used when the role has none of its own. */
+  hook: string;
   /** Only when the real title would be unclear to an outsider. */
   titleSuggestion: string | null;
   /** Each post is the words and then its one ask; code puts the facts and the link between them. */

@@ -98,6 +98,7 @@ async function ask(page: PublicPage, kind: RunKind, previous: WrittenPosts | nul
     page: [title, church, town, location, jobType, hook, description].filter(Boolean).join("\n"),
     payAmounts: page.payAmounts,
     church: [church, CHURCH_SHORT_NAME],
+    card: { title, town },
   };
   // "Write something else" needs no rewrite of the rest.
   if (kind.mode === "other" && previous) {

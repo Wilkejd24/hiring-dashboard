@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getJob, listJobs } from "@/src/access/public";
 import { changeRoleStatus, updateRolePublic } from "@/src/access/roles";
 import { getRolePosts, POSTS_WRONG_PAY, saveRolePostText, writeRolePosts } from "@/src/access/role-posts";
 import { isWritingDue, RUNS_PER_ROLE_PER_DAY } from "@/src/hiring/role-posts";
@@ -383,4 +384,63 @@ describe("access, inputs and records", () => {
     expect(await writeRolePosts(hm, roleId, auto)).toMatchObject({ ok: false, error: { code: "unavailable" } });
     expect(await getDb().select().from(rolePosts)).toHaveLength(0);
   });
+});
+
+describe("the line on /jobs", () => {
+  const card = async () => (await listJobs())[0].listingHook;
+  const written = "AI draft: come and do work you'll see in people's lives.";
+
+  it("is the role's own when set, else the written one, kept while the page changes, and gone once closed", async () => {
+    const { hm, roleId } = await setup();
+    setAiPostsServiceForTests(fakePostsService);
+    expect(await card()).toBeNull();
+    await writeRolePosts(hm, roleId, auto);
+    expect(await card()).toBe(written);
+    expect((await getJob(roleId))!.listingHook).toBe(written);
+    // The role itself is never written to, so the hash holds and nothing runs again.
+    expect((await ownerDb().select().from(role).where(eq(role.id, roleId)))[0].listingHook).toBeNull();
+    expect(await writeRolePosts(hm, roleId, auto)).toMatchObject({ ok: true, data: { skip: "current" } });
+    await ownerDb().update(role).set({ listingHook: "Our own line." }).where(eq(role.id, roleId));
+    expect(await card()).toBe("Our own line.");
+    await ownerDb().update(role).set({ listingHook: null, publicDescription: "Changed." }).where(eq(role.id, roleId));
+    expect(await card()).toBe(written);
+    await ownerDb().update(role).set({ status: "on_hold" }).where(eq(role.id, roleId));
+    expect(await listJobs()).toEqual([]);
+    expect(await getJob(roleId)).toBeNull();
+  });
+
+  it("publishes nothing else from the stored row", async () => {
+    const { hm, roleId } = await setup();
+    setAiPostsServiceForTests(fakePostsService);
+    await writeRolePosts(hm, roleId, auto);
+    await saveRolePostText(hm, roleId, "email", "Secret words");
+    expect(JSON.stringify([await listJobs(), await getJob(roleId)])).not.toMatch(/Secret words|please introduce|praying/);
+  });
+
+  it("treats a row written before there was a hook as having none, and due", async () => {
+    const { hm, roleId } = await setup();
+    setAiPostsServiceForTests(fakePostsService);
+    await writeRolePosts(hm, roleId, auto);
+    const old: Record<string, unknown> = { ...(await stored(roleId)).written! };
+    delete old.hook;
+    await ownerDb().update(rolePosts).set({ written: old as never, writtenHash: "from-version-4" }).where(eq(rolePosts.roleId, roleId));
+    expect(await card()).toBeNull();
+    expect(isWritingDue((await getRolePosts(hm, roleId))!)).toBe(true);
+  });
+
+  const bad: [string, string][] = [
+    ["too long", "you ".repeat(45)],
+    ["naming the title", "Be the Youth Pastor they remember."],
+    ["naming the town", "Come serve Lemont."],
+    ["naming the pay", "Earn $52,000 doing what you love."],
+  ];
+  for (const [name, hook] of bad) {
+    it(`shows nothing for a line ${name}`, async () => {
+      const { hm, roleId } = await setup();
+      setAiPostsServiceForTests(counting(async (i) => JSON.stringify({ ...(await good(i)), hook })).service);
+      expect((await writeRolePosts(hm, roleId, auto)).ok).toBe(true);
+      expect(await card()).toBeNull();
+      expect((await view(hm, roleId)).facebook.written).toBe(true);
+    });
+  }
 });

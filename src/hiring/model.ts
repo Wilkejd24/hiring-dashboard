@@ -91,6 +91,9 @@ export function formatApplyBy(value: string | null | undefined): string | null {
 /** The one line under a role's title on its `/jobs` card. */
 export const LISTING_HOOK_MAX_LENGTH = 160;
 
+/** The line under a job's title: the role's own, else the AI-written one (./role-posts.ts), else none. */
+export const shownHook = (own: string | null, written: string | null): string | null => own?.trim() || written?.trim() || null;
+
 export const PUBLIC_DESCRIPTION_MAX_LENGTH = 5000;
 
 /** E11-REQ-05: the fixed employment types, in menu order, with the labels shown to people. */

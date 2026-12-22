@@ -14,8 +14,8 @@ const first = (raw: string | string[] | undefined) => (Array.isArray(raw) ? raw[
 
 /**
  * E13-REQ-10: the compact open-positions list the church website frames. Public
- * role fields only (title, department, location, type): no description, no
- * applicant data, no counts. Every link opens in a new tab and carries the
+ * role fields only (title, the one-line hook, department, location, type): no
+ * description, no applicant data, no counts. Every link opens in a new tab and carries the
  * source (`website`, or the page's own `source` / `utm_source`).
  */
 export default async function EmbedJobsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -50,6 +50,11 @@ export default async function EmbedJobsPage({ searchParams }: { searchParams: Pr
                     {job.title}
                     <span className="sr-only"> (opens in a new tab)</span>
                   </span>
+                  {job.listingHook ? (
+                    <span className="break-words text-sm" data-testid="embed-hook">
+                      {job.listingHook}
+                    </span>
+                  ) : null}
                   {meta ? <span className="break-words text-sm text-text-muted">{meta}</span> : null}
                 </a>
               </li>
