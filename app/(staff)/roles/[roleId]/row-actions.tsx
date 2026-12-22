@@ -60,13 +60,14 @@ export function RowActionsProvider({
     setArchived(null);
     setChosen({ person, action, seq: seq.current });
   }, []);
-  function close() {
-    setChosen(null);
-    // Back to the ⋯ button that opened it, if its row is still there.
-    window.requestAnimationFrame(() => {
-      if (opener.current?.isConnected) opener.current.focus({ preventScroll: true });
-    });
-  }
+  const close = () => setChosen(null);
+  // Back to the ⋯ button that opened it, if its row is still there. After the dialog has left the page: while a
+  // modal is up (a save can hold its removal back), nothing behind it can take focus.
+  useEffect(() => {
+    if (chosen || !opener.current) return;
+    if (opener.current.isConnected) opener.current.focus({ preventScroll: true });
+    opener.current = null;
+  }, [chosen]);
   return (
     <OpenContext value={open}>
       {children}

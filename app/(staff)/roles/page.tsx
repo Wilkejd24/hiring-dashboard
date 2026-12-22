@@ -15,7 +15,7 @@ import { formatDay } from "../format";
 import { Refused } from "../refused";
 import { FlagBadges, NO_CONTACT_CHIP, NOT_OPENED_CHIP, RoleStatusBadge } from "./badges";
 import { Card } from "@/app/ui/card";
-import { BriefcaseBusiness, ChevronRight, ExternalLink } from "@/app/ui/icons";
+import { Bookmark, BriefcaseBusiness, ChartColumn, ChevronRight, ExternalLink } from "@/app/ui/icons";
 import { button } from "@/app/ui/styles";
 import { EmptyState } from "@/app/ui/empty-state";
 import { NewRoleButton } from "./new-role-dialog";
@@ -66,20 +66,13 @@ export default async function RolesHomePage({ searchParams }: { searchParams?: P
     }
   }
   const ended = roles.filter((r) => r.status === "filled" || r.status === "closed");
+  // The Flags column is there only when some role has a flag (one answer for every table, so columns line up).
+  const flags = roles.some((r) => r.worksWithMinors);
 
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1>Roles</h1>
-          {can(staff.appRole, "candidate.manage") ? (
-            <p className="m-0 text-sm">
-              <Link href="/keep-in-mind" className="inline-block underline underline-offset-4 max-[759px]:py-2.5">
-                Keep in mind
-              </Link>
-            </p>
-          ) : null}
-        </div>
+        <h1>Roles</h1>
         <div className="flex flex-wrap items-center gap-3">
           <a href="/jobs" target="_blank" rel="noopener" className={`${button({ variant: "secondary" })} max-[759px]:border-transparent max-[759px]:bg-transparent max-[759px]:px-2`}>
             <ExternalLink size={16} />
@@ -91,14 +84,23 @@ export default async function RolesHomePage({ searchParams }: { searchParams?: P
               <span className="sr-only"> (opens in a new tab)</span>
             </span>
           </a>
-          {can(staff.appRole, "candidate.manage") ? (
-            <Link href="/reports" className={button({ variant: "ghost" })}>
-              Reports
-            </Link>
-          ) : null}
           {manages && roles.length > 0 ? <NewRoleButton /> : null}
         </div>
       </div>
+
+      {/* A phone has no sidebar, and the tab bar stays at four: these two sit here. */}
+      {can(staff.appRole, "candidate.manage") ? (
+        <nav aria-label="More pages" className="-mt-3 flex gap-2 min-[760px]:hidden">
+          <Link href="/reports" className={`${button({ variant: "secondary" })} flex-1`}>
+            <ChartColumn size={16} />
+            Reports
+          </Link>
+          <Link href="/keep-in-mind" className={`${button({ variant: "secondary" })} flex-1`}>
+            <Bookmark size={16} />
+            Keep in mind
+          </Link>
+        </nav>
+      ) : null}
 
       <MentionsCard rows={mentions} />
       <ScorecardsCard rows={scorecards} />
@@ -141,7 +143,7 @@ export default async function RolesHomePage({ searchParams }: { searchParams?: P
             if (rows.length === 0) return null;
             return (
               <Card key={group.label} title={`${group.label} · ${rows.length}`} bodyClassName="p-0">
-                <RoleTable rows={rows} manages={manages} />
+                <RoleTable rows={rows} manages={manages} flags={flags} />
               </Card>
             );
           })}
@@ -149,7 +151,7 @@ export default async function RolesHomePage({ searchParams }: { searchParams?: P
             <details className="rounded-(--radius-lg) border border-border bg-surface shadow-card">
               <summary className="flex min-h-14 cursor-pointer items-center px-5 text-sm font-semibold text-text max-[759px]:px-4">Filled and closed · {ended.length}</summary>
               <div className="border-t border-divider">
-                <RoleTable rows={ended} />
+                <RoleTable rows={ended} flags={flags} />
               </div>
             </details>
           ) : null}
@@ -161,19 +163,20 @@ export default async function RolesHomePage({ searchParams }: { searchParams?: P
   );
 }
 
-function RoleTable({ rows, manages = false }: { rows: RoleListItem[]; manages?: boolean }) {
+function RoleTable({ rows, manages = false, flags }: { rows: RoleListItem[]; manages?: boolean; flags: boolean }) {
   return (
     <div className="overflow-x-auto">
       {/* Below 760px each role is one large row: title, then the counts (DESIGN.md "Phone rules"). */}
       <table className="w-full table-fixed text-left text-sm max-[759px]:block">
         <thead className="max-[759px]:sr-only">
           <tr className="border-b border-divider text-[13px] text-text-muted">
-            {["Role", "Flags", "Candidates", "Opened"].map((h, i) => (
-              <th
-                key={h}
-                scope="col"
-                className={`px-5 py-2.5 font-semibold max-[759px]:px-4 ${i === 0 ? "w-[34%]" : i === 1 ? "w-[22%]" : i === 2 ? "w-[30%]" : "w-[14%]"} ${i === 1 ? "max-[759px]:hidden" : ""} ${i === 3 ? "hidden sm:table-cell" : ""}`}
-              >
+            {[
+              { h: "Role", look: flags ? "w-[30%]" : "w-[36%]" },
+              ...(flags ? [{ h: "Flags", look: "w-[18%] max-[759px]:hidden" }] : []),
+              { h: "Candidates", look: flags ? "w-[40%]" : "w-[52%]" },
+              { h: "Opened", look: "hidden w-[12%] sm:table-cell" },
+            ].map(({ h, look }) => (
+              <th key={h} scope="col" className={`px-5 py-2.5 font-semibold max-[759px]:px-4 ${look}`}>
                 {h}
               </th>
             ))}
@@ -203,11 +206,13 @@ function RoleTable({ rows, manages = false }: { rows: RoleListItem[]; manages?: 
                   <ChevronRight size={20} className="absolute top-1/2 right-4 -translate-y-1/2 text-text-faint min-[760px]:hidden" />
                 )}
               </td>
-              <td className="px-5 py-3 max-[759px]:hidden">
-                <span className="flex flex-wrap gap-1">
-                  <FlagBadges worksWithMinors={r.worksWithMinors} />
-                </span>
-              </td>
+              {flags ? (
+                <td className="px-5 py-3 max-[759px]:hidden">
+                  <span className="flex flex-wrap gap-1">
+                    <FlagBadges worksWithMinors={r.worksWithMinors} />
+                  </span>
+                </td>
+              ) : null}
               <td className="px-5 py-3 tabular-nums max-[759px]:block max-[759px]:p-0" data-testid="role-row-count">
                 {r.status === "draft" ? (
                   <span className="text-text-muted">Open the role to add candidates</span>
@@ -226,6 +231,15 @@ function RoleTable({ rows, manages = false }: { rows: RoleListItem[]; manages?: 
                         <span aria-hidden="true">⚠ </span>
                         {r.noContactCount} with no reply in {NO_CONTACT_DAYS}+ days
                       </span>
+                    ) : null}
+                    {r.stageCounts.length > 0 ? (
+                      <ul aria-label="Active candidates by stage" className="flex basis-full flex-wrap gap-x-3 text-[13px] text-text-muted" data-testid="role-stage-counts">
+                        {r.stageCounts.map((st) => (
+                          <li key={st.stageId} className="whitespace-nowrap">
+                            {st.name} <b className="font-semibold text-text">{st.count}</b>
+                          </li>
+                        ))}
+                      </ul>
                     ) : null}
                   </span>
                 )}

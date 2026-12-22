@@ -1,7 +1,5 @@
 "use client";
 
-import { EmptyState } from "@/app/ui/empty-state";
-import { NotebookPen } from "@/app/ui/icons";
 import { Card } from "@/app/ui/card";
 import Link from "@/app/ui/link";
 import { useState, useTransition } from "react";
@@ -10,7 +8,7 @@ import { mentionedIds, type Mentionable } from "@/src/hiring/mention-text";
 import { noteThreads, type NoteThread } from "@/src/hiring/note-threads";
 import { formatDay, formatDayTime } from "../../../../format";
 import { editNoteAction, replyToNoteAction, type FormState } from "../../../actions";
-import { announceSaved, ErrorBox, FieldError, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../../ui";
+import { announceSaved, ErrorBox, FieldError, primaryButton, textButton, useUnsavedGuard } from "../../../ui";
 import { MentionTextarea } from "./mention-textarea";
 import { openProfileDialog } from "./profile-dialogs";
 
@@ -47,17 +45,11 @@ export function NotesCard({
   return (
     <Card
       title="Notes on this application"
+      bodyClassName={threads.length === 0 ? "px-5 py-3 max-[759px]:px-4" : undefined}
       data-testid="notes-card"
-      actions={
-        canWrite ? (
-          <button type="button" className={secondaryButton} onClick={() => openProfileDialog("note")} data-testid="add-note">
-            Add note
-          </button>
-        ) : null
-      }
     >
       {threads.length === 0 ? (
-        <EmptyState icon={<NotebookPen size={20} />} title="No notes yet." />
+        <p className="text-sm text-text-muted">No notes yet.</p>
       ) : (
         <ul className="mt-2">
           {(limit ? threads.slice(0, limit) : threads).map((n) => (

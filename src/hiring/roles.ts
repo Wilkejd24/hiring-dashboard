@@ -70,7 +70,8 @@ export type RoleSummary = {
 };
 
 /** `notOpenedCount` (story 9.1, E09-REQ-03): active applications no staff user has opened yet. */
-export type RoleListItem = RoleSummary & { activeCount: number; notOpenedCount: number };
+export type RoleListItem = RoleSummary & { activeCount: number; notOpenedCount: number; stageCounts: RoleStageCount[] };
+export type RoleStageCount = { stageId: string; name: string; count: number };
 
 export type SetupVersionSummary = { id: string; version: number; definition: SetupDefinition; lockedAt: Date | null };
 
@@ -621,6 +622,21 @@ export async function listRolesTx(tx: Tx): Promise<RoleListItem[]> {
       ...summaryColumns,
       activeCount: sql<number>`(select count(*)::int from ${schema.application} where ${schema.application.roleId} = ${schema.role.id} and ${schema.application.outcome} is null and ${notArchivedSql})`,
       notOpenedCount: sql<number>`(select count(*)::int from ${schema.application} where ${schema.application.roleId} = ${schema.role.id} and ${schema.application.outcome} is null and ${schema.application.firstOpenedAt} is null and ${notArchivedSql})`,
+      // Active candidates per stage, in stage order. A stage takes its name and place from the newest setup version that has it.
+      stageCounts: sql<RoleStageCount[]>`(
+        select coalesce(json_agg(json_build_object('stageId', c.stage_id, 'name', s.name, 'count', c.n) order by s.position, s.name), '[]'::json)
+        from (
+          select ${schema.application.stageId} as stage_id, count(*)::int as n from ${schema.application}
+          where ${schema.application.roleId} = ${schema.role.id} and ${schema.application.outcome} is null and ${notArchivedSql}
+          group by ${schema.application.stageId}
+        ) c
+        cross join lateral (
+          select e.stage->>'name' as name, e.position
+          from ${schema.roleSetupVersion} v cross join lateral jsonb_array_elements(v.definition->'stages') with ordinality as e(stage, position)
+          where v.role_id = ${schema.role.id} and e.stage->>'id' = c.stage_id::text
+          order by v.version desc limit 1
+        ) s
+      )`,
     })
     .from(schema.role)
     .leftJoin(v1, and(eq(v1.roleId, schema.role.id), eq(v1.version, 1)))

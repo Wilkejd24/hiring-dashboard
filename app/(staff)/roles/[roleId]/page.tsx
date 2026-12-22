@@ -179,8 +179,9 @@ export default async function RoleCandidatesPage({
       ) : (
         <RowActionsProvider roleId={role.id} stages={stages}>
         <ColumnsShell userId={staff.userId} initialView={view}>
-          <div className="flex flex-wrap items-center justify-between gap-3 max-[759px]:gap-2">
-            <div className="flex flex-wrap items-center gap-2">
+          {/* Below 760px: the filters on one line, then the view switch with Select and Add. */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 max-[759px]:w-full">
               <ShowingMenu options={showing.map(({ key, label, count }) => ({ key, label, count }))} current={chip.key} hrefs={Object.fromEntries(showing.map((c) => [c.key, href({ chip: c.key })]))} />
               {needsChip ? (
                 <Link
@@ -194,9 +195,9 @@ export default async function RoleCandidatesPage({
                   Needs you ({needsChip.count})
                 </Link>
               ) : null}
-              <ViewSwitch />
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <ViewSwitch />
+            <div className="ml-auto flex flex-wrap items-center gap-2">
               <ColumnsMenu />
               {bulk ? <SelectToggle /> : null}
               {addsCandidates ? <AddCandidateButton roleId={role.id} roleTitle={role.title} compact /> : null}

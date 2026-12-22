@@ -162,6 +162,9 @@ test("candidates move by dragging and from the card's menu, with the profile's o
     await drag(page, card("Dov Larkin"), () => page.getByTestId("board-end-targets").getByText("Record hire…"));
     await page.getByTestId("hired-dialog").getByRole("button", { name: "Cancel" }).click();
     await drag(page, card("Dov Larkin"), () => page.getByTestId("board-end-targets").getByText("Decline…"));
+    // The same offer as the profile's Decline, off unless chosen.
+    await expect(dialog.getByLabel("Add to the decision batch")).toBeChecked();
+    await expect(dialog.getByLabel("Send the decision message now")).not.toBeChecked();
     await dialog.getByLabel("Reason").fill("Not the right fit.");
     await dialog.getByRole("button", { name: "Decline", exact: true }).click();
     await expect(dialog).toBeHidden();
@@ -212,6 +215,14 @@ test("candidates move by dragging and from the card's menu, with the profile's o
     expect(await small.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     const board = small.getByTestId("stage-board");
     expect(await board.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+    // The toolbar is two tidy lines: + Add sits beside the view switch.
+    const add = small.getByRole("button", { name: /Add/ }).first();
+    const besideSwitch = async () => {
+      const a = (await add.boundingBox())!;
+      const v = (await small.getByTestId("view-list").boundingBox())!;
+      return Math.abs(a.y + a.height / 2 - (v.y + v.height / 2));
+    };
+    await expect.poll(besideSwitch).toBeLessThan(8);
     if (SHOTS) await small.screenshot({ path: `${SHOTS}/board-390.png`, animations: "disabled" });
     await small.getByRole("button", { name: "Actions for Ada Fernsby" }).tap();
     await small.getByRole("menuitem", { name: "Move to stage" }).tap();
@@ -223,7 +234,35 @@ test("candidates move by dragging and from the card's menu, with the profile's o
     await expect(small.getByRole("checkbox", { name: "Select Ada Fernsby" })).toBeHidden();
     await small.getByTestId("select-toggle").tap();
     await expect(small.getByRole("checkbox", { name: "Select Ada Fernsby" })).toBeVisible();
+    await expect.poll(besideSwitch).toBeLessThan(8);
+    // The rating sits beside the name or below it, never over it.
+    const row = small.getByTestId("candidate-row").filter({ hasText: "Ada Fernsby" });
+    const nameBox = (await row.getByRole("link", { name: "Ada Fernsby" }).boundingBox())!;
+    const ratingBox = (await row.getByText("Top candidate").last().boundingBox())!;
+    expect(nameBox.x + nameBox.width <= ratingBox.x || nameBox.y + nameBox.height <= ratingBox.y).toBe(true);
     if (SHOTS) await small.screenshot({ path: `${SHOTS}/list-390-select.png`, animations: "disabled" });
+    // A long name is never covered, at 390 or 360, ticking or not, and the toolbar stays two lines.
+    const long = "Bartholomew Featherstonehaugh-Montgomery";
+    await pool.query(`UPDATE person SET name = $1 WHERE name = 'Ada Fernsby'`, [long]);
+    for (const width of [390, 360]) {
+      await small.setViewportSize({ width, height: 844 });
+      for (const selecting of [false, true]) {
+        await small.goto(roleUrl);
+        await expect(add).toBeVisible();
+        if (selecting) await small.getByTestId("select-toggle").tap();
+        await expect.poll(besideSwitch).toBeLessThan(8);
+        const longRow = small.getByTestId("candidate-row").filter({ hasText: long });
+        const name = (await longRow.getByRole("link", { name: long }).boundingBox())!;
+        for (const other of [longRow.getByText("Top candidate").last(), longRow.getByRole("button", { name: `Actions for ${long}` })]) {
+          const box = (await other.boundingBox())!;
+          expect(name.x + name.width <= box.x || name.y + name.height <= box.y).toBe(true);
+        }
+        // It gets the room it needs: at most three lines, not a sliver.
+        expect(name.height).toBeLessThanOrEqual(64);
+        expect(await small.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        if (SHOTS) await small.screenshot({ path: `${SHOTS}/list-${width}-long-name${selecting ? "-select" : ""}.png`, animations: "disabled" });
+      }
+    }
     await phone.close();
   } finally {
     await pool.end();
