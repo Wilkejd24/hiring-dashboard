@@ -17,6 +17,7 @@ import { listFor, type Sort } from "./list-order";
 import { ShowingMenu } from "./showing-menu";
 import { AddCandidateButton } from "./add-candidate-dialog";
 import { NotAvailable, RoleHeader } from "./role-header";
+import { HiringTeamLine } from "./hiring-team-line";
 
 export const dynamic = "force-dynamic";
 
@@ -100,6 +101,7 @@ export default async function RoleCandidatesPage({
   return (
     <section className="flex flex-col gap-4">
       <RoleHeader role={role} tab="candidates" manages={manages} decisionReadout={page.decisionReadout} sends={can(staff.appRole, "message.send")} canImport={imports} canShare={canShare} waiting={page.decisionWaiting} needYou={needsChip?.count} />
+      <HiringTeamLine team={page.team} />
 
       {one(search.deleted) === "1" ? (
         <p role="status" className="rounded-(--radius) border border-border bg-surface-subtle px-3 py-2.5 text-sm" data-testid="deleted-notice">

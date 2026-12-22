@@ -144,7 +144,7 @@ export async function getOnboardingTx(tx: Tx, applicationId: string): Promise<On
 }
 
 /** E08-REQ-06: another Hired application of the same person. */
-export type PriorHire = { roleTitle: string; hiredOn: string };
+export type PriorHire = { roleId: string; roleTitle: string; hiredOn: string };
 
 /** Everything the Hired dialog needs before it opens (E08-REQ-03, 04, 06). */
 export type HirePrep = {
@@ -170,7 +170,7 @@ export async function hirePrepTx(tx: Tx, applicationId: string, now: Date = new 
     .where(eq(schema.application.id, applicationId));
   if (!app) return null;
   const [prior] = await tx
-    .select({ roleTitle: schema.role.title, decidedAt: schema.application.decidedAt })
+    .select({ roleId: schema.role.id, roleTitle: schema.role.title, decidedAt: schema.application.decidedAt })
     .from(schema.application)
     .innerJoin(schema.role, eq(schema.role.id, schema.application.roleId))
     .where(and(eq(schema.application.personId, app.personId), eq(schema.application.outcome, "hired"), ne(schema.application.id, applicationId)))
@@ -181,7 +181,7 @@ export async function hirePrepTx(tx: Tx, applicationId: string, now: Date = new 
     .from(schema.application)
     .where(eq(schema.application.roleId, app.roleId));
   return {
-    priorHire: prior?.decidedAt ? { roleTitle: prior.roleTitle, hiredOn: churchDate(prior.decidedAt) } : null,
+    priorHire: prior?.decidedAt ? { roleId: prior.roleId, roleTitle: prior.roleTitle, hiredOn: churchDate(prior.decidedAt) } : null,
     roleId: app.roleId,
     roleTitle: app.roleTitle,
     roleStatus: app.roleStatus,
