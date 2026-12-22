@@ -87,6 +87,9 @@ export const role = pgTable(
     department: text("department"),
     location: text("location"),
     employmentType: text("employment_type"),
+    /** The role's card on `/jobs`: one line under the title, and a key from `CARD_PHOTOS` (null: a default). */
+    listingHook: text("listing_hook"),
+    cardPhoto: text("card_photo"),
     /** E13-REQ-20: last day the role is listed (church date), and an optional USD pay range. */
     applyBy: date("apply_by", { mode: "string" }),
     payMin: numeric("pay_min", { precision: 10, scale: 2, mode: "number" }),
@@ -426,7 +429,7 @@ export const candidateStep = pgTable(
     stepId: uuid("step_id").notNull(),
     kind: text("kind").$type<StepKind>().notNull(),
     status: text("status").$type<CandidateStepStatus>().notNull(),
-    /** Null when staff recorded a step that was never sent (migration 0068). */
+    /** Null when staff recorded a step that was never sent (migration 0069). */
     sentAt: utc("sent_at"),
     sentBy: uuid("sent_by").references(() => user.id),
     completedAt: utc("completed_at"),

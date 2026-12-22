@@ -426,7 +426,14 @@
       "idx": 68,
       "version": "7",
       "when": 1799400000000,
-      "tag": "0068_staff_steps",
+      "tag": "0068_jobs_page_card",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1799500000000,
+      "tag": "0069_staff_steps",
       "breakpoints": true
     }
   ]

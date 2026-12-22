@@ -67,7 +67,7 @@ async function noSideways(page: Page) {
 
 const LONG_DESCRIPTION = Array.from({ length: 40 }, (_, i) => `Line ${i + 1} of the listing description for the worship leader.`).join("\n");
 
-test("careers page: listing fields, grouped list, filters, empty states, job page, error summary and accessibility", async ({ browser }) => {
+test("careers page: listing fields, photo cards, filters, empty states, job page, error summary and accessibility", async ({ browser }) => {
   test.setTimeout(420_000);
   const pool = new Pool({ connectionString: E2E_DATABASE_URL });
   const setup = await browser.newPage();
@@ -96,6 +96,8 @@ test("careers page: listing fields, grouped list, filters, empty states, job pag
   await card.getByLabel("Department", { exact: true }).fill(WORSHIP);
   await card.getByLabel("Location").fill(MAIN);
   await card.getByLabel("Employment type").selectOption("full_time");
+  await card.getByLabel("One-line hook").fill("Raise up the next worship leaders.");
+  await card.getByLabel("Card photo").selectOption("worship");
   await hm.getByRole("button", { name: "Save and continue" }).click();
   await expect(hm).toHaveURL(/step=3$/);
   await hm.goto(`/roles/${worshipId}/setup?step=2`);
@@ -103,6 +105,8 @@ test("careers page: listing fields, grouped list, filters, empty states, job pag
   await expect(saved.getByLabel("Department", { exact: true })).toHaveValue(WORSHIP);
   await expect(saved.getByLabel("Location")).toHaveValue(MAIN);
   await expect(saved.getByLabel("Employment type")).toHaveValue("full_time");
+  await expect(saved.getByLabel("One-line hook")).toHaveValue("Raise up the next worship leaders.");
+  await expect(saved.getByLabel("Card photo")).toHaveValue("worship");
   await hmContext.close();
 
   // Three more listed roles, written straight to the database to keep the run short.
@@ -132,14 +136,24 @@ test("careers page: listing fields, grouped list, filters, empty states, job pag
   const response = await visitor.goto("/jobs");
   expect(response?.headers()["x-robots-tag"]).toBeUndefined(); // E12-REQ-10: /jobs may be indexed
   await expect(visitor.getByRole("heading", { name: "Join our team", level: 1 })).toBeVisible();
-  await expect(visitor.getByRole("link", { name: "Christ Community Church" }).first()).toHaveAttribute("href", "/jobs");
-  await expect(visitor.getByTestId("job-count")).toHaveText("4");
-  await expect(visitor.getByRole("heading", { level: 3 })).toHaveText([`${KIDS} (1)`, `${WORSHIP} (2)`, "Other positions (1)"]);
+  // The church's banner: the logo goes to the church's home page, the nav to the list.
+  await expect(visitor.getByRole("banner").getByRole("link", { name: "Christ Community Church" })).toHaveAttribute("href", "https://www.ccconbell.com");
+  await expect(visitor.getByRole("banner").getByRole("link", { name: "Open positions" })).toHaveAttribute("href", "/jobs");
   await expect(visitor.getByTestId("job")).toHaveCount(4);
-  const worshipRow = visitor.getByRole("link", { name: /Listing Worship Leader/ });
-  await expect(worshipRow).toHaveAttribute("href", `/jobs/${worshipId}`);
-  await expect(worshipRow).toContainText(MAIN);
-  await expect(worshipRow).toContainText("Full-time");
+  const worshipCard = visitor.getByTestId("job").filter({ hasText: "Listing Worship Leader" });
+  await expect(worshipCard.getByRole("link", { name: "View position: Listing Worship Leader" })).toHaveAttribute("href", `/jobs/${worshipId}`);
+  await expect(worshipCard).toContainText(MAIN);
+  await expect(worshipCard).toContainText("Full-time");
+  await expect(worshipCard.getByTestId("job-hook")).toHaveText("Raise up the next worship leaders.");
+  await expect(worshipCard.getByRole("img")).toHaveAttribute("src", "/careers/worship.webp");
+  await expect(visitor.getByRole("heading", { level: 1 })).toHaveCount(1);
+  // The church website's footer is not copied: one line, no links.
+  await expect(visitor.getByRole("contentinfo")).toHaveText("Christ Community Church · Careers");
+  await expect(visitor.getByRole("contentinfo").getByRole("link")).toHaveCount(0);
+  // No link to a placeholder address, and nothing sends an applicant to email a resume.
+  await expect(visitor.locator('a[href="#"]')).toHaveCount(0);
+  await visitor.getByText("How do I apply?").press("Enter");
+  await expect(visitor.getByText("Choose a position on this page and click Apply.")).toBeVisible();
   await expect(visitor.getByTestId("job-status")).toHaveText("Showing all 4 positions");
   await expectNoSeriousA11yIssues(visitor);
 
@@ -212,6 +226,15 @@ test("careers page: listing fields, grouped list, filters, empty states, job pag
   await mobile.evaluate(() => window.scrollTo(0, 500));
   await expect(sticky).toBeVisible();
   await expect(sticky.getByRole("link", { name: "Apply for this job" })).toBeVisible();
+  // Scrolled to the end, the footer's line sits above the bar.
+  await mobile.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const barTop = (await sticky.boundingBox())!.y;
+  const lineBottom = await mobile.evaluate(() => {
+    const range = document.createRange();
+    range.selectNodeContents(document.querySelector("footer")!);
+    return range.getBoundingClientRect().bottom;
+  });
+  expect(lineBottom).toBeLessThanOrEqual(barTop);
   await sticky.getByRole("link", { name: "Apply for this job" }).click();
   await expect(mobile).toHaveURL(new RegExp(`/jobs/${worshipId}/apply$`));
   await expectNoSeriousA11yIssues(mobile);
@@ -257,9 +280,9 @@ test("careers page: listing fields, grouped list, filters, empty states, job pag
   // E11-REQ-08: nothing open.
   await pool.query(`UPDATE role SET takes_applications = false`);
   await mobile.goto("/jobs");
-  await expect(mobile.getByTestId("no-jobs")).toContainText("No positions are open right now.");
-  await expect(mobile.getByTestId("no-jobs")).toContainText("New roles are posted here first. Please check back soon.");
-  await expect(mobile.getByTestId("job-count")).toHaveText("0");
+  await expect(mobile.getByTestId("no-jobs")).toContainText("No open positions right now.");
+  await expect(mobile.getByTestId("no-jobs")).toContainText("Please check back soon. New roles are posted here first.");
+  await noSideways(mobile);
   await expect(mobile.getByTestId("filters")).toHaveCount(0);
   await expectNoSeriousA11yIssues(mobile);
   await visitor.goto("/jobs");
