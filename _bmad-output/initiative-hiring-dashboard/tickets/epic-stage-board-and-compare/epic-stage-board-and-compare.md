@@ -15,8 +15,8 @@ risk: medium
 
 ## Why
 
-Approved by the hiring manager on 2026-12-22 ("Start polish and board"). The app has been called bloated before, so both stories replace clicks and add no clutter.
+Approved by the hiring manager on 2026-12-22 ("Start polish and board"). The app has been called bloated before, so these stories replace clicks and add no clutter.
 
 ## Stories
 
-One PR each; see `tickets/tickets.toml`.
+One PR each; see `tickets/tickets.toml`. The ⋯ menu and list rating (approved as "Add menu and ratings") is built before compare.

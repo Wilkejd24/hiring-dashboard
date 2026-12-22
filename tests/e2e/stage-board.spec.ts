@@ -5,7 +5,7 @@ import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 import { expectNoSeriousA11yIssues } from "./axe";
 
-/** Story 17.1: the stage board. Dragging and the Move button move a candidate under the profile's own rules. */
+/** Story 17.1: the stage board. Dragging and "Move to stage" move a candidate under the profile's own rules. */
 
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
 const HM_EMAIL = "bea.board@example.org";
@@ -56,7 +56,7 @@ async function drag(page: Page, card: Locator, to: () => Locator) {
   await page.mouse.up();
 }
 
-test("candidates move by dragging and by the Move button, with the profile's own rules", async ({ browser }) => {
+test("candidates move by dragging and from the card's menu, with the profile's own rules", async ({ browser }) => {
   test.setTimeout(300_000);
   const pool = new Pool({ connectionString: E2E_DATABASE_URL });
   try {
@@ -169,17 +169,19 @@ test("candidates move by dragging and by the Move button, with the profile's own
     await expect(page.getByTestId("board-card")).toHaveCount(4);
     await expect.poll(async () => (await stageOf("Dov Larkin")).outcome).toBe("declined");
 
-    // Without dragging: the keyboard opens the card's Move button, and focus comes back to it.
-    await page.getByRole("button", { name: "Move Esme Holloway" }).focus();
+    // Without dragging: the keyboard opens the card's ⋯ menu, and focus comes back to it.
+    await page.getByRole("button", { name: "Actions for Esme Holloway" }).focus();
     await page.keyboard.press("Enter");
-    const menu = page.getByTestId("board-move-menu");
+    await page.getByRole("menuitem", { name: "Move to stage" }).focus();
+    await page.keyboard.press("Enter");
+    const menu = page.getByTestId("move-to-dialog");
     await expect(menu.getByRole("button", { name: /· current$/ })).toBeDisabled();
     const second = (await column(1).locator("h2 span").first().textContent())!;
     await menu.getByRole("button", { name: second, exact: true }).focus();
     await page.keyboard.press("Enter");
     await dialog.getByRole("button", { name: "Move", exact: true }).click();
     await expect(count(1)).toHaveText("3");
-    await expect(page.getByRole("button", { name: "Move Esme Holloway" })).toBeFocused();
+    await expect(page.getByRole("button", { name: "Actions for Esme Holloway" })).toBeFocused();
 
     // Someone else moved them first: refused in plain words, and the card shows where they are.
     const stale = (await stageOf("Esme Holloway")).stage_id;
@@ -193,11 +195,15 @@ test("candidates move by dragging and by the Move button, with the profile's own
     await page.getByTestId("showing-summary").click();
     await page.getByTestId("stage-chip").filter({ hasText: /^All/ }).click();
     await expect(page.getByTestId("board-card")).toHaveCount(5);
-    await expect(card("Dov Larkin").getByRole("button")).toHaveCount(0);
+    // An ended card keeps its menu, without the moves.
+    await card("Dov Larkin").getByRole("button", { name: "Actions for Dov Larkin" }).click();
+    await expect(page.getByRole("menuitem", { name: "Add note" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Move to stage" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
     await expectNoSeriousA11yIssues(page);
     expect((await pool.query(`SELECT count(*)::int AS n FROM message WHERE to_email LIKE 'dov.%'`)).rows[0].n).toBe(0);
 
-    // Phone: swipe between columns; Move is the way.
+    // Phone: swipe between columns; the ⋯ menu is the way to move.
     const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, storageState: await context.storageState() });
     const small = await phone.newPage();
     await small.goto(roleUrl);
@@ -207,10 +213,11 @@ test("candidates move by dragging and by the Move button, with the profile's own
     const board = small.getByTestId("stage-board");
     expect(await board.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
     if (SHOTS) await small.screenshot({ path: `${SHOTS}/board-390.png`, animations: "disabled" });
-    await small.getByRole("button", { name: "Move Ada Fernsby" }).tap();
-    await expect(small.getByTestId("board-move-menu")).toBeVisible();
+    await small.getByRole("button", { name: "Actions for Ada Fernsby" }).tap();
+    await small.getByRole("menuitem", { name: "Move to stage" }).tap();
+    await expect(small.getByTestId("move-to-dialog")).toBeVisible();
     if (SHOTS) await small.screenshot({ path: `${SHOTS}/board-390-move.png`, animations: "disabled" });
-    await small.getByTestId("board-move-menu").getByRole("button", { name: "Cancel" }).tap();
+    await small.getByTestId("move-to-dialog").getByRole("button", { name: "Cancel" }).tap();
     // In List the tick boxes wait for Select.
     await small.getByTestId("view-list").tap();
     await expect(small.getByRole("checkbox", { name: "Select Ada Fernsby" })).toBeHidden();

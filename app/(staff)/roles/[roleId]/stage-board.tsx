@@ -5,18 +5,19 @@ import { useEffect, useOptimistic, useRef, useState, useTransition } from "react
 import Link from "@/app/ui/link";
 import { Avatar } from "@/app/ui/avatar";
 import { chipClass } from "@/app/ui/chip";
-import { button, menuItem } from "@/app/ui/styles";
 import type { ApplicationOutcome, ApplicationRating } from "@/src/hiring/model";
 import { NeedsYouChip, OutcomeBadge, RatingBadge } from "../badges";
 import { moveAction } from "../actions";
-import { announceSaved, Dialog, ErrorBox, textButton } from "../ui";
+import { announceSaved, ErrorBox } from "../ui";
 import { HiredDialog } from "./applications/[applicationId]/hired-dialog";
 import { moves, ReasonDialog, type Candidate, type Move } from "./applications/[applicationId]/move-menu";
+import { MoveToDialog, stageMove } from "./move-to-dialog";
+import { CandidateActions, useRowActions, type RowPerson } from "./row-actions";
 
 /**
  * Story 17.1: the role's candidates as one column per stage. A card moves by
- * dragging it (mouse or trackpad) or from its Move button; both use the same
- * server action and dialogs as the profile's Move menu. Touch never drags, so
+ * dragging it (mouse or trackpad) or from "Move to stage" in its ⋯ menu; both use
+ * the same server action and dialogs as the profile's Move menu. Touch never drags, so
  * scrolling a phone can't move anyone.
  */
 
@@ -30,6 +31,8 @@ export type BoardCard = {
   setupVersion: number;
   rating: ApplicationRating | null;
   outcome: ApplicationOutcome | null;
+  /** Story 17.3: its ⋯ menu. */
+  person: RowPerson;
   /** Ended and archived candidates don't move. */
   movable: boolean;
   notOpened: boolean;
@@ -61,6 +64,7 @@ export function StageBoard({
   currentVersion: number;
 }) {
   const router = useRouter();
+  const openRow = useRowActions();
   const [, start] = useTransition();
   const [optimistic, moveOptimistically] = useOptimistic(cards, (list, m: { id: string; stageId: string }) =>
     list.map((c) => (c.id === m.id ? { ...c, stageId: m.stageId } : c)),
@@ -84,11 +88,11 @@ export function StageBoard({
 
   useEffect(() => () => stopDrag.current?.(), []);
 
-  // A moved card is drawn again in its new column; put the focus back on its Move button.
+  // A moved card is drawn again in its new column; put the focus back on its ⋯ button.
   useEffect(() => {
     if (!refocus.current || asking || hiring || menuFor) return;
     if (document.activeElement && document.activeElement !== document.body) return;
-    const target = board.current?.querySelector<HTMLElement>(`[data-move="${refocus.current}"]`) ?? board.current;
+    const target = board.current?.querySelector<HTMLElement>(`[data-row-actions="${refocus.current}"]`) ?? board.current;
     target?.focus();
   });
 
@@ -119,16 +123,9 @@ export function StageBoard({
     setAsking({ candidate: candidateOf(card), move });
   }
 
-  function stageMove(card: BoardCard, stageId: string, forward: boolean): Move {
-    const name = stageName(stageId, card.setupVersion);
-    return { ...moves(candidateOf(card)).stage({ id: stageId, name } as Parameters<ReturnType<typeof moves>["stage"]>[0], forward), fromStageId: card.stageId, done: `Moved ${card.name} to ${name}` };
-  }
-
-  const forwardFor = (card: BoardCard, stageId: string) => {
-    const own = versionStages[card.setupVersion] ?? [];
-    const from = own.findIndex((s) => s.id === card.stageId);
-    return from >= 0 && own.findIndex((s) => s.id === stageId) > from;
-  };
+  const ownStages = (card: BoardCard) => (versionStages[card.setupVersion] ?? []).map((x) => ({ id: x.id, name: stageName(x.id, card.setupVersion) }));
+  const moveTo = (card: BoardCard, stageId: string) => stageMove(candidateOf(card), ownStages(card), card.stageId, { id: stageId, name: stageName(stageId, card.setupVersion) });
+  const forwardFor = (card: BoardCard, stageId: string) => moveTo(card, stageId).optionalReason === true;
   const canDrop = (card: BoardCard, target: string) =>
     target === DECLINE || target === HIRE || (target !== card.stageId && (versionStages[card.setupVersion] ?? []).some((s) => s.id === target));
 
@@ -141,15 +138,17 @@ export function StageBoard({
     if (target === HIRE) {
       refocus.current = card.id;
       setHiring(candidateOf(card));
-    } else if (target === DECLINE) ask(card, moves(candidateOf(card)).decline);
+    } else if (target === DECLINE) openRow(card.person, "decline");
     else if (forwardFor(card, target)) moveNow(card, target);
     else {
       setPreview({ id: card.id, stageId: target, basis: cards });
-      ask(card, stageMove(card, target, false));
+      ask(card, moveTo(card, target));
     }
   }
 
   function pointerDown(event: React.PointerEvent, card: BoardCard) {
+    // The ⋯ menu is drawn outside the card, but React still sends its events through it.
+    if (!event.currentTarget.contains(event.target as Node)) return;
     if (!card.movable || event.pointerType !== "mouse" || event.button !== 0) return;
     if ((event.target as Element).closest("button")) return;
     const from = { x: event.clientX, y: event.clientY };
@@ -287,21 +286,15 @@ export function StageBoard({
                       <span className="text-xs text-text-muted tabular-nums">
                         {c.contact ? <>Last contact {c.contact}</> : null}
                       </span>
-                      {c.movable ? (
-                        <button
-                          type="button"
-                          className={`${button({ variant: "ghost", size: "sm" })} relative z-10`}
-                          aria-label={`Move ${c.name}`}
-                          aria-haspopup="dialog"
-                          data-move={c.id}
-                          onClick={() => {
-                            refocus.current = c.id;
-                            setMenuFor(c.id);
-                          }}
-                        >
-                          Move
-                        </button>
-                      ) : null}
+                      <CandidateActions
+                        person={c.person}
+                        onChoose={(action) => {
+                          if (action !== "move") return false;
+                          refocus.current = c.id;
+                          setMenuFor(c.id);
+                          return true;
+                        }}
+                      />
                     </div>
                   </li>
                 ))}
@@ -327,43 +320,21 @@ export function StageBoard({
       ) : null}
 
       {menuCard ? (
-        <Dialog open onClose={() => setMenuFor(null)} title={`Move ${menuCard.name}`} testId="board-move-menu">
-          <div className="flex flex-col gap-1">
-            {(versionStages[menuCard.setupVersion] ?? []).map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                className={`${menuItem} disabled:cursor-default disabled:text-text-muted`}
-                disabled={s.id === menuCard.stageId}
-                onClick={() => {
-                  setMenuFor(null);
-                  ask(menuCard, stageMove(menuCard, s.id, forwardFor(menuCard, s.id)));
-                }}
-              >
-                {stageName(s.id, menuCard.setupVersion)}
-                {s.id === menuCard.stageId ? " · current" : ""}
-              </button>
-            ))}
-            <hr className="my-1 border-divider" />
-            <button type="button" className={menuItem} onClick={() => (setMenuFor(null), ask(menuCard, moves(candidateOf(menuCard)).decline))}>
-              Decline…
-            </button>
-            <button type="button" className={menuItem} onClick={() => (setMenuFor(null), ask(menuCard, moves(candidateOf(menuCard)).withdrew))}>
-              Withdrew…
-            </button>
-            <button type="button" className={menuItem} onClick={() => (setMenuFor(null), setHiring(candidateOf(menuCard)))}>
-              Record hire…
-            </button>
-            {menuCard.setupVersion < currentVersion ? (
-              <p className="m-0 px-3 pt-1.5 text-xs font-semibold text-text-muted">On setup version {menuCard.setupVersion}. Stages added later aren&apos;t available.</p>
-            ) : null}
-            <div className="mt-2 flex justify-end">
-              <button type="button" className={textButton} onClick={() => setMenuFor(null)}>
-                Cancel
-              </button>
-            </div>
-          </div>
-        </Dialog>
+        <MoveToDialog
+          name={menuCard.name}
+          stages={ownStages(menuCard)}
+          currentStageId={menuCard.stageId}
+          setupVersion={menuCard.setupVersion}
+          currentVersion={currentVersion}
+          onStage={(to) => {
+            setMenuFor(null);
+            ask(menuCard, moveTo(menuCard, to.id));
+          }}
+          onDecline={() => (setMenuFor(null), openRow(menuCard.person, "decline"))}
+          onWithdrew={() => (setMenuFor(null), ask(menuCard, moves(candidateOf(menuCard)).withdrew))}
+          onHire={() => (setMenuFor(null), setHiring(candidateOf(menuCard)))}
+          onClose={() => setMenuFor(null)}
+        />
       ) : null}
 
       {asking ? (

@@ -6,6 +6,7 @@ import { getRole, ROLE_NOT_FOUND, type ApplicationListItem, type RolePage } from
 import { listShareLinks } from "@/src/access/share-links";
 import { acceptsCandidates, acceptsImport } from "@/src/hiring/model";
 import { stageLabelText } from "@/src/hiring/setup-definition";
+import { rowActions } from "@/src/hiring/row-actions";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { Card } from "@/app/ui/card";
@@ -20,6 +21,7 @@ import { LazyStageBoard } from "./lazy-stage-board";
 import type { BoardCard } from "./stage-board";
 import { viewCookieName } from "./view-cookie";
 import { listFor, type Sort } from "./list-order";
+import { RowActionsProvider, type RowPerson } from "./row-actions";
 import { ShowingMenu } from "./showing-menu";
 import { AddCandidateButton } from "./add-candidate-dialog";
 import { NotAvailable, RoleHeader } from "./role-header";
@@ -106,6 +108,17 @@ export default async function RoleCandidatesPage({
 
   const view = (await cookies()).get(viewCookieName(staff.userId))?.value === "board" ? "board" : "list";
   const profileQuery = href({}).split("?")[1] ?? "";
+  // Story 17.3: each row's ⋯ menu, worked out from what the list already holds.
+  const resumes = new Set(page.resumeHolders);
+  const personOf = (a: ApplicationListItem): RowPerson => ({
+    id: a.id,
+    name: a.name,
+    hasEmail: a.hasEmail,
+    stageId: a.stage.stageId,
+    stageText: stageLabelText(a.stage),
+    setupVersion: a.setupVersion,
+    actions: rowActions({ appRole: staff.appRole, archived: Boolean(chip.archived), outcome: a.outcome, hasEmail: a.hasEmail, hasResume: resumes.has(a.id) }),
+  });
   // Story 17.1: the board shows the same rows as the list, one column per stage, older stages still holding someone included.
   const stages = role.currentVersion.definition.stages;
   const columns = stages.map((s) => ({ id: s.id, name: s.name }));
@@ -121,6 +134,7 @@ export default async function RoleCandidatesPage({
     rating: a.rating,
     outcome: a.outcome,
     movable: canMove && a.outcome === null && !chip.archived,
+    person: personOf(a),
     notOpened: a.outcome === null && a.firstOpenedAt === null,
     needs: (needsOf(a) ?? []).map((r) => r.label),
     contact: contactOf(a) ? <LastContactCell contact={contactOf(a)} now={now} /> : null,
@@ -165,6 +179,7 @@ export default async function RoleCandidatesPage({
           />
         </Card>
       ) : (
+        <RowActionsProvider roleId={role.id} versionStages={page.versionStages} currentVersion={role.currentVersion.version}>
         <ColumnsShell userId={staff.userId} initialView={view}>
           <div className="flex flex-wrap items-center justify-between gap-3 max-[759px]:gap-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -215,12 +230,15 @@ export default async function RoleCandidatesPage({
                 contactOf={contactOf}
                 votesOf={votesOf}
                 needsOf={needsOf}
+                personOf={personOf}
+                rates={can(staff.appRole, "rating.set") && !chip.archived}
                 bulk={bulk}
                 profileQuery={profileQuery}
               />
                 }
           />
         </ColumnsShell>
+        </RowActionsProvider>
       )}
       <SavedMessage />
     </section>
