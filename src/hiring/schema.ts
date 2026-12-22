@@ -129,6 +129,8 @@ export const roleTeamMember = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => user.id),
+    /** Epic 16 story 1: this member asked to be emailed about new applicants for this role. */
+    newApplicantAlerts: boolean("new_applicant_alerts").notNull().default(false),
     createdAt: utc("created_at").notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.roleId, t.userId] }), index("role_team_member_user_idx").on(t.userId)],

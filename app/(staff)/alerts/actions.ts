@@ -1,0 +1,26 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { actorFromSession } from "@/src/access";
+import { setAllAlerts, setRoleAlerts } from "@/src/access/applicant-alerts";
+import { errorFields } from "@/src/core/log";
+import { fail, ok, type ActionResult } from "@/src/core/result";
+import { requireStaffSession } from "@/src/identity/session";
+
+export async function saveAlertsAction(_previous: ActionResult<{ saved: true }> | null, formData: FormData): Promise<ActionResult<{ saved: true }>> {
+  const actor = actorFromSession(await requireStaffSession());
+  try {
+    const all = await setAllAlerts(actor, formData.get("enabled") === "on");
+    if (!all.ok) return all;
+    const chosen = new Set(formData.getAll("on").map(String));
+    for (const roleId of formData.getAll("memberRole").map(String)) {
+      const one = await setRoleAlerts(actor, roleId, chosen.has(roleId));
+      if (!one.ok) return one;
+    }
+  } catch (error) {
+    console.error("alerts.save_failed", errorFields(error));
+    return fail("failed", "Couldn't save just now. Try again in a moment.");
+  }
+  revalidatePath("/alerts");
+  return ok({ saved: true });
+}
