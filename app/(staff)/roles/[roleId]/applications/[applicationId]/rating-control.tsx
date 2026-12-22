@@ -63,7 +63,7 @@ export function RatingControl({
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 max-[759px]:flex-row max-[759px]:flex-wrap max-[759px]:items-center max-[759px]:gap-x-3">
       <div className="flex flex-wrap items-center gap-2">
         <label className="sr-only" htmlFor="rating-select">
           Rating
@@ -73,7 +73,7 @@ export function RatingControl({
           value={rating ?? ""}
           disabled={pending}
           onChange={(e) => save((e.target.value || null) as ApplicationRating | null)}
-          className={`${select} min-h-8! w-auto! rounded-full! py-0 pl-3 text-[13px] font-semibold disabled:cursor-wait`}
+          className={`${select} min-h-8! w-auto! rounded-full! py-0 pl-3 text-[13px] font-semibold disabled:cursor-wait max-[759px]:min-h-11! pr-9!`}
           data-testid="rating-select"
         >
           <option value="">No rating</option>
@@ -85,7 +85,7 @@ export function RatingControl({
         </select>
       </div>
       {noteOpen ? (
-        <div>
+        <div className="max-[759px]:basis-full">
           <label htmlFor="rating-note" className="mb-1 block text-sm font-semibold">
             Note for the next change <span className="font-normal text-text-muted">(optional)</span>
           </label>
@@ -101,7 +101,8 @@ export function RatingControl({
           <p className="mt-1 text-sm text-text-muted">Up to 300 characters. Saved with the rating and shown on the timeline.</p>
         </div>
       ) : (
-        <div>
+        // On a phone, Note is in the bottom bar.
+        <div className="max-[759px]:hidden">
           <button type="button" className={`${textButton} min-h-11 px-0`} onClick={() => setNoteOpen(true)} data-testid="rating-note-open">
             Add a note
           </button>

@@ -6,6 +6,7 @@ export function Card({
   children,
   className = "",
   bodyClassName = "",
+  headerClassName = "",
   as: Tag = "section",
   ...rest
 }: {
@@ -16,13 +17,15 @@ export function Card({
   className?: string;
   /** Pass `p-0` to let a table or list run edge to edge. */
   bodyClassName?: string;
+  /** Extra classes on the header row (phone layouts). */
+  headerClassName?: string;
   as?: "section" | "div" | "article";
 } & Omit<React.HTMLAttributes<HTMLElement>, "title" | "className" | "children">) {
   const hasHeader = title !== undefined || actions !== undefined;
   return (
     <Tag className={`rounded-(--radius-lg) border border-border bg-surface shadow-card ${className}`.trim()} {...rest}>
       {hasHeader ? (
-        <div className="flex min-h-14 items-center justify-between gap-3 border-b border-divider px-5 py-3 max-[759px]:px-4">
+        <div className={`flex min-h-14 items-center justify-between gap-3 border-b border-divider px-5 py-3 max-[759px]:px-4 ${headerClassName}`}>
           <div className="flex min-w-0 items-center gap-2">
             {title !== undefined ? <h3 className="min-w-0">{title}</h3> : null}
             {count !== undefined ? (

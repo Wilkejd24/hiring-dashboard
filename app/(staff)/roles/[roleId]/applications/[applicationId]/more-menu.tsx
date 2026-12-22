@@ -118,7 +118,7 @@ export function MoreMenu({
           role="menu"
           aria-label="More"
           data-testid="more-menu"
-          className={`absolute top-11 right-0 z-30 max-h-[70vh] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto max-[759px]:right-auto max-[759px]:left-0 ${menuLook}`}
+          className={`absolute top-11 right-0 z-30 max-h-[70vh] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto ${menuLook}`}
           onKeyDown={(e) => {
             if (e.key === "Tab") setOpen(false);
             const all = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[role=menuitem],[role=menuitemcheckbox]"));

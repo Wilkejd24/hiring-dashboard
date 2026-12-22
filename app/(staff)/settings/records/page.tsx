@@ -44,7 +44,7 @@ export default async function RecordsPageView() {
 
       <div className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card" data-testid="retention-settings">
         <h4>Retention</h4>
-        <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-base">
+        <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-base max-[759px]:grid-cols-1 max-[759px]:gap-y-0.5 max-[759px]:[&>dd]:mb-2.5">
           <dt className="eyebrow self-center">Retention period</dt>
           <dd data-testid="retention-period">
             {page.period.label}

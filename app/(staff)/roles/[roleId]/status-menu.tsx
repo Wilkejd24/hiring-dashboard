@@ -42,6 +42,7 @@ export function RoleStatusMenu({
   openCount,
   canChangeStatus = true,
   links = [],
+  phoneItems = null,
 }: {
   roleId: string;
   title: string;
@@ -50,6 +51,8 @@ export function RoleStatusMenu({
   openCount: number;
   canChangeStatus?: boolean;
   links?: RoleMenuLink[];
+  /** Actions that have their own buttons from 760px and move into this menu below it. */
+  phoneItems?: React.ReactNode;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [dialog, setDialog] = useState<Item | null>(null);
@@ -82,11 +85,12 @@ export function RoleStatusMenu({
   }, [menuOpen]);
 
   const items = canChangeStatus ? MENU[status] : [];
-  if (items.length === 0 && links.length === 0) return null;
+  const onlyPhone = items.length === 0 && links.length === 0;
+  if (onlyPhone && !phoneItems) return null;
   const menuError = state && !state.ok ? state.error.message : null;
 
   return (
-    <div ref={wrapper} className="relative flex flex-col items-end gap-2">
+    <div ref={wrapper} className={`relative flex flex-col items-end gap-2 ${onlyPhone ? "min-[760px]:hidden" : ""}`}>
       <button
         ref={button}
         type="button"
@@ -108,9 +112,10 @@ export function RoleStatusMenu({
         <div
           role="menu"
           aria-label="Role menu"
-          className={`absolute top-10 right-0 z-10 min-w-56 ${menu}`}
+          className={`absolute top-10 right-0 z-30 min-w-56 max-[759px]:top-12 max-[759px]:max-h-[60vh] max-[759px]:overflow-y-auto ${menu}`}
           onKeyDown={(e) => {
-            const all = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[role=menuitem]"));
+            // Skip the phone-only items where they are not shown.
+            const all = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[role=menuitem]")).filter((el) => el.getClientRects().length > 0);
             const i = all.indexOf(document.activeElement as HTMLElement);
             if (e.key === "ArrowDown") {
               e.preventDefault();
@@ -121,6 +126,12 @@ export function RoleStatusMenu({
             }
           }}
         >
+          {phoneItems ? (
+            <div className="min-[760px]:hidden">
+              {phoneItems}
+              {onlyPhone ? null : <hr className="my-1 border-divider" />}
+            </div>
+          ) : null}
           {items.map((item) =>
             item.kind === "now" ? (
               <form key={item.label} action={formAction}>

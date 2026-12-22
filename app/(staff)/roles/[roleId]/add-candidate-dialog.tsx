@@ -11,12 +11,14 @@ import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingT
  * Same person notice; the second Add candidate links the application to that
  * person. Editing the email address after the notice asks again.
  */
-export function AddCandidateButton({ roleId, roleTitle }: { roleId: string; roleTitle: string }) {
+export function AddCandidateButton({ roleId, roleTitle, compact = false }: { roleId: string; roleTitle: string; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className={primaryButton} onClick={() => setOpen(true)}>
-        + Add candidate
+        <span>
+          + Add<span className={compact ? "max-[759px]:sr-only" : undefined}> candidate</span>
+        </span>
       </button>
       <Dialog open={open} onClose={() => setOpen(false)} title={`Add a candidate to ${roleTitle}`} testId="add-candidate-dialog">
         {open ? <AddCandidateForm roleId={roleId} onCancel={() => setOpen(false)} /> : null}
