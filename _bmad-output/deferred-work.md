@@ -14,6 +14,6 @@
   note: Left 2026-12-22: still true; the entry says to act only if abuse is seen, and each try needs a solved Turnstile.
 
 - source_plan: `_bmad-output/plan-fix-save-resilience.md`
-  summary: Kept setup copies (hd-staff-draft) are per device and per step, not per tab or per version. Two tabs share a copy, a copy can restore over a colleague's newer save, and focus is not moved after Discard.
-  evidence: Edge-case review of fix/save-resilience. All three are rare for one hiring manager; a fix needs the saved version stored with the copy and a conflict note.
-  note: Left 2026-12-22: still true; needs a UX decision on what to show when a kept copy is older than the saved version.
+  summary: Kept setup copies (hd-staff-draft) are shared between tabs on a device, and focus is not moved after Discard. (A copy older than the role's latest save is no longer restored by itself.)
+  evidence: Edge-case review of fix/save-resilience. Both are rare for one hiring manager.
+  note: Left 2026-12-22: per-tab copies would lose work when a tab is closed.

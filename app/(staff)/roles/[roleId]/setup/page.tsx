@@ -46,6 +46,8 @@ export default async function RoleSetupPage({
   }
   if (!page) return <NotAvailable message={ROLE_NOT_FOUND} />;
   const { role } = page;
+  // What a copy of unsaved typing kept on a device is compared with: one older than this is offered, not restored.
+  const roleSavedAt = role.updatedAt.getTime();
   const manages = can(staff.appRole, "role.manage");
   const editable = manages && role.status !== "filled";
   // Story 6.6: the role's legal hold, for `record.manage` only (E06-REQ-07, 09).
@@ -149,7 +151,7 @@ export default async function RoleSetupPage({
             {step === 1 ? (
 <>
               {editable ? (
-                <RoleDetailsForm role={{ id: role.id, title: role.title, worksWithMinors: role.worksWithMinors }} />
+                <RoleDetailsForm roleSavedAt={roleSavedAt} role={{ id: role.id, title: role.title, worksWithMinors: role.worksWithMinors }} />
               ) : (
                 <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-base" data-testid="role-details-readonly">
                   <dt className="eyebrow self-center">Title</dt>
@@ -184,6 +186,7 @@ export default async function RoleSetupPage({
                   </p>
                   {editable ? (
                     <OnlineApplicationsForm
+                      roleSavedAt={roleSavedAt}
                       role={{
                         id: role.id,
                         publicDescription: role.publicDescription,
@@ -226,6 +229,7 @@ export default async function RoleSetupPage({
                 <hr className="border-border" />
                 <StepsEditor
                   part="questions"
+                  roleSavedAt={roleSavedAt}
                   roleId={role.id}
                   status={role.status}
                   version={role.currentVersion.version}
@@ -238,6 +242,7 @@ export default async function RoleSetupPage({
             ) : null}
             {step === 3 ? (
               <StageEditor
+                roleSavedAt={roleSavedAt}
                 roleId={role.id}
                 status={role.status}
                 version={role.currentVersion.version}
@@ -252,6 +257,7 @@ export default async function RoleSetupPage({
             {step === 4 ? (
               <StepsEditor
                 part="steps"
+                roleSavedAt={roleSavedAt}
                 roleId={role.id}
                 status={role.status}
                 version={role.currentVersion.version}
