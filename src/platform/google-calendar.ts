@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { recordAuditEvent } from "@/src/core/audit";
 import { CHURCH_TIME_ZONE } from "@/src/core/church-date";
-import { calendarConnection } from "@/src/hiring/schema";
+import { calendarConnection, staffCalendarConnection } from "@/src/hiring/schema";
 import { getDb } from "./db";
 import { isKeyUsable, open, seal } from "./secret-box";
 
@@ -22,6 +22,10 @@ import { isKeyUsable, open, seal } from "./secret-box";
 /** The one scope list (E14-REQ-02). If Google refuses attendees or Meet under `calendar.events.owned`, this is the one constant to change. */
 export const GOOGLE_SCOPES = "openid email https://www.googleapis.com/auth/calendar.freebusy https://www.googleapis.com/auth/calendar.events.owned";
 export const REQUIRED_CALENDAR_SCOPES = ["https://www.googleapis.com/auth/calendar.freebusy", "https://www.googleapis.com/auth/calendar.events.owned"] as const;
+
+/** Story 15.1: a staff member connecting their own calendar grants free/busy only. */
+export const FREEBUSY_SCOPE = "https://www.googleapis.com/auth/calendar.freebusy";
+export const SELF_SCOPES = `openid email ${FREEBUSY_SCOPE}`;
 
 /** True when the space-separated `granted` scopes (as Google returned them) hold both calendar scopes. */
 export function hasRequiredScopes(granted: string): boolean {
@@ -147,7 +151,8 @@ export const OAUTH_COOKIE_PATH = "/settings/calendar";
 const COOKIE_PREFIX = "hiring-dashboard.gcal-oauth.v1:";
 const MIN_SECRET_LENGTH = 32;
 
-export type OAuthCookie = { state: string; verifier: string; userId: string; expiresAt: number };
+/** `self`: a staff member connecting their own calendar (story 15.1), not the church one. */
+export type OAuthCookie = { state: string; verifier: string; userId: string; expiresAt: number; self?: boolean };
 
 async function hmacKey(secret: string | undefined): Promise<CryptoKey> {
   if (!secret || secret.length < MIN_SECRET_LENGTH) throw new Error("FILE_LINK_SECRET is not set (at least 32 characters).");
@@ -156,12 +161,12 @@ async function hmacKey(secret: string | undefined): Promise<CryptoKey> {
 
 /** The cookie value: `base64url(JSON)` + "." + `base64url(HMAC-SHA256)`, signed under `FILE_LINK_SECRET` with its own message prefix so no other token can pass as it. */
 export async function signOAuthCookie(
-  payload: { state: string; verifier: string; userId: string },
+  payload: { state: string; verifier: string; userId: string; self?: boolean },
   now: Date,
   secret: string | undefined = process.env.FILE_LINK_SECRET,
 ): Promise<string> {
   const key = await hmacKey(secret);
-  const body = toBase64Url(encoder.encode(JSON.stringify({ s: payload.state, v: payload.verifier, u: payload.userId, e: Math.floor(now.getTime() / 1000) + OAUTH_COOKIE_SECONDS })));
+  const body = toBase64Url(encoder.encode(JSON.stringify({ s: payload.state, v: payload.verifier, u: payload.userId, e: Math.floor(now.getTime() / 1000) + OAUTH_COOKIE_SECONDS, ...(payload.self ? { k: 1 } : {}) })));
   const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(COOKIE_PREFIX + body)));
   return `${body}.${toBase64Url(signature)}`;
 }
@@ -183,10 +188,10 @@ export async function verifyOAuthCookie(
     if (!valid) return null;
     const raw = fromBase64Url(parts[0]);
     if (!raw) return null;
-    const data = JSON.parse(new TextDecoder().decode(raw)) as { s?: unknown; v?: unknown; u?: unknown; e?: unknown };
+    const data = JSON.parse(new TextDecoder().decode(raw)) as { s?: unknown; v?: unknown; u?: unknown; e?: unknown; k?: unknown };
     if (typeof data.s !== "string" || typeof data.v !== "string" || typeof data.u !== "string" || typeof data.e !== "number") return null;
     if (data.e * 1000 <= now.getTime()) return null;
-    return { state: data.s, verifier: data.v, userId: data.u, expiresAt: data.e };
+    return { state: data.s, verifier: data.v, userId: data.u, expiresAt: data.e, ...(data.k === 1 ? { self: true } : {}) };
   } catch {
     return null;
   }
@@ -282,10 +287,12 @@ export type EventPatch = {
 };
 
 export interface GoogleTransport {
-  authorizeUrl(params: { state: string; codeChallenge: string; redirectUri: string }): Promise<string>;
+  authorizeUrl(params: { state: string; codeChallenge: string; redirectUri: string; self?: boolean }): Promise<string>;
   exchangeCode(params: { code: string; codeVerifier: string; redirectUri: string }): Promise<TokenGrant>;
   refresh(refreshToken: string): Promise<{ accessToken: string; refreshToken?: string }>;
   freeBusy(accessToken: string, range: { timeMin: string; timeMax: string }): Promise<{ start: string; end: string }[]>;
+  /** Story 15.1: busy blocks for several calendars; null for one Google won't show. */
+  freeBusyCalendars(accessToken: string, range: { timeMin: string; timeMax: string }, ids: string[]): Promise<Record<string, { start: string; end: string }[] | null>>;
   revoke(token: string): Promise<void>;
   insertEvent(accessToken: string, event: EventInput): Promise<GoogleEvent>;
   getEvent(accessToken: string, eventId: string): Promise<GoogleEvent>;
@@ -345,19 +352,19 @@ async function readJson(response: Response): Promise<Record<string, unknown>> {
 }
 
 const realTransport: GoogleTransport = {
-  async authorizeUrl({ state, codeChallenge, redirectUri: redirect }) {
+  async authorizeUrl({ state, codeChallenge, redirectUri: redirect, self }) {
     const url = new URL(AUTHORIZE_URL);
     const params: Record<string, string> = {
       response_type: "code",
       client_id: requireConfig().clientId,
       redirect_uri: redirect,
-      scope: GOOGLE_SCOPES,
+      scope: self ? SELF_SCOPES : GOOGLE_SCOPES,
       state,
       code_challenge: codeChallenge,
       code_challenge_method: "S256",
       access_type: "offline",
       prompt: "consent",
-      include_granted_scopes: "true",
+      ...(self ? {} : { include_granted_scopes: "true" }),
     };
     for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
     return url.toString();
@@ -406,6 +413,27 @@ const realTransport: GoogleTransport = {
       const block = b as { start?: unknown; end?: unknown };
       return typeof block.start === "string" && typeof block.end === "string" ? [{ start: block.start, end: block.end }] : [];
     });
+  },
+
+  async freeBusyCalendars(accessToken, { timeMin, timeMax }, ids) {
+    const response = await send(FREEBUSY_URL, {
+      method: "POST",
+      headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
+      body: JSON.stringify({ timeMin, timeMax, timeZone: CHURCH_TIME_ZONE, items: ids.map((id) => ({ id })) }),
+    });
+    if (!response.ok) throw await failureOf(response);
+    const body = await readJson(response);
+    const calendars = (body.calendars ?? {}) as Record<string, { busy?: unknown; errors?: unknown[] } | undefined>;
+    return Object.fromEntries(
+      ids.map((id) => {
+        const found = calendars[id];
+        // Missing, errored or unreadable in any part: unknown, never free.
+        if (!found || found.errors?.length || !Array.isArray(found.busy)) return [id, null];
+        const blocks = found.busy.map((b) => b as { start?: unknown; end?: unknown });
+        if (!blocks.every((b) => typeof b.start === "string" && typeof b.end === "string")) return [id, null];
+        return [id, blocks.map((b) => ({ start: b.start as string, end: b.end as string }))];
+      }),
+    );
   },
 
   async revoke(token) {
@@ -518,6 +546,9 @@ export const FAKE_ACCESS_TOKEN = "fake-access-token-3f9a1c";
 export const FAKE_REFRESH_TOKEN = "fake-refresh-token-7b2e4d";
 export const FAKE_ROTATED_REFRESH_TOKEN = "fake-refresh-token-rotated-91c5aa";
 export const FAKE_EMAIL = "calendar.fake@example.org";
+export const FAKE_SELF_CODE = "fake-code-self";
+const FAKE_SELF_REFRESH = "fake-refresh-token-self:";
+const FAKE_SELF_ACCESS = "fake-access-token-self:";
 /** An attendee address holding this makes the fake's event calls answer 503 (story 14.2 uses it). */
 export const FAKE_FAIL_MARKER = "gcal-fail";
 
@@ -547,6 +578,8 @@ export type FakeState = {
   meetNeverReady: boolean;
   /** Story 14.2: the events the fake holds, by id (the interview id without dashes). */
   events: Record<string, FakeEvent>;
+  /** Story 15.1: colleagues by lower-case address. One not listed is readable and free. `revoked` kills their own connection. */
+  calendars: Record<string, { busy?: { start: string; end: string }[]; unreadable?: boolean; revoked?: boolean }>;
   calls: FakeCall[];
 };
 
@@ -576,6 +609,7 @@ export function freshFakeState(): FakeState {
     meetPendingReads: 0,
     meetNeverReady: false,
     events: {},
+    calendars: {},
     calls: [],
   };
 }
@@ -631,10 +665,10 @@ async function withFake<T>(call: FakeCall, step: (state: FakeState) => T | Promi
 }
 
 const fakeTransport: GoogleTransport = {
-  async authorizeUrl({ state, codeChallenge, redirectUri: redirect }) {
-    return withFake({ method: "GET", path: "/authorize", query: { code_challenge: codeChallenge, code_challenge_method: "S256", scope: GOOGLE_SCOPES }, body: null }, () => {
+  async authorizeUrl({ state, codeChallenge, redirectUri: redirect, self }) {
+    return withFake({ method: "GET", path: "/authorize", query: { code_challenge: codeChallenge, code_challenge_method: "S256", scope: self ? SELF_SCOPES : GOOGLE_SCOPES }, body: null }, () => {
       const url = new URL(redirect);
-      url.searchParams.set("code", FAKE_CODE);
+      url.searchParams.set("code", self ? FAKE_SELF_CODE : FAKE_CODE);
       url.searchParams.set("state", state);
       return url.toString();
     });
@@ -642,6 +676,9 @@ const fakeTransport: GoogleTransport = {
 
   async exchangeCode({ code, codeVerifier }) {
     return withFake({ method: "POST", path: "/token", query: {}, body: { grant_type: "authorization_code", code, code_verifier: codeVerifier } }, async (state) => {
+      if (code === FAKE_SELF_CODE) {
+        return { accessToken: FAKE_SELF_ACCESS + state.email.toLowerCase(), refreshToken: FAKE_SELF_REFRESH + state.email.toLowerCase(), scope: SELF_SCOPES, idToken: await fakeIdToken(state.email) };
+      }
       if (code !== FAKE_CODE) throw new GoogleCalendarError("invalid_grant");
       return {
         accessToken: FAKE_ACCESS_TOKEN,
@@ -654,13 +691,19 @@ const fakeTransport: GoogleTransport = {
 
   async refresh(refreshToken) {
     return withFake({ method: "POST", path: "/token", query: {}, body: { grant_type: "refresh_token", refresh_token: refreshToken } }, (state) => {
+      if (refreshToken.startsWith(FAKE_SELF_REFRESH)) {
+        const email = refreshToken.slice(FAKE_SELF_REFRESH.length);
+        if (state.calendars[email]?.revoked) throw new GoogleCalendarError("invalid_grant");
+        return { accessToken: FAKE_SELF_ACCESS + email, refreshToken: undefined };
+      }
       if (state.revoked) throw new GoogleCalendarError("invalid_grant");
       return { accessToken: FAKE_ACCESS_TOKEN, refreshToken: state.rotateRefreshToken ? FAKE_ROTATED_REFRESH_TOKEN : undefined };
     });
   },
 
-  async freeBusy(_accessToken, { timeMin, timeMax }) {
+  async freeBusy(accessToken, { timeMin, timeMax }) {
     return withFake({ method: "POST", path: "/calendar/v3/freeBusy", query: {}, body: { timeMin, timeMax, timeZone: CHURCH_TIME_ZONE, items: [{ id: "primary" }] } }, (state) => {
+      if (accessToken.startsWith(FAKE_SELF_ACCESS)) return state.calendars[accessToken.slice(FAKE_SELF_ACCESS.length)]?.busy ?? [];
       if (state.revoked) throw new GoogleCalendarError("invalid_grant");
       if (state.freeBusyFailures > 0) {
         state.freeBusyFailures -= 1;
@@ -670,11 +713,23 @@ const fakeTransport: GoogleTransport = {
     });
   },
 
+  async freeBusyCalendars(_accessToken, { timeMin, timeMax }, ids) {
+    return withFake({ method: "POST", path: "/calendar/v3/freeBusy", query: {}, body: { timeMin, timeMax, items: ids.map((id) => ({ id })) } }, (state) => {
+      if (state.revoked) throw new GoogleCalendarError("invalid_grant");
+      return Object.fromEntries(
+        ids.map((id) => {
+          const found = state.calendars[id.toLowerCase()];
+          return [id, found?.unreadable ? null : (found?.busy ?? [])];
+        }),
+      );
+    });
+  },
+
   async revoke(token) {
     return withFake({ method: "POST", path: "/revoke", query: {}, body: { token } }, (state) => {
       if (state.revokeStatus >= 500) throw new GoogleCalendarError("unavailable");
       if (state.revokeStatus >= 400) throw new GoogleCalendarError("refused");
-      state.revoked = true;
+      if (!token.startsWith(FAKE_SELF_REFRESH)) state.revoked = true;
     });
   },
 
@@ -820,7 +875,7 @@ async function withRetry<T>(call: () => Promise<T>): Promise<T> {
 }
 
 /** The URL to send the browser to, with the ten parameters of E14-REQ-02. */
-export function authorizeUrl(params: { state: string; codeChallenge: string; redirectUri: string }): Promise<string> {
+export function authorizeUrl(params: { state: string; codeChallenge: string; redirectUri: string; self?: boolean }): Promise<string> {
   return transport().authorizeUrl(params);
 }
 
@@ -988,4 +1043,64 @@ export async function freeBusy(timeMin: Date, timeMax: Date): Promise<BusyBlock[
     const end = new Date(b.end);
     return Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) ? [] : [{ start, end }];
   });
+}
+
+// ---------------------------------------------------------------------------
+// Story 15.1: colleagues' free/busy
+
+function toBlocks(blocks: { start: string; end: string }[]): BusyBlock[] | null {
+  const parsed = blocks.map((b) => ({ start: new Date(b.start), end: new Date(b.end) }));
+  return parsed.some((b) => Number.isNaN(b.start.getTime()) || Number.isNaN(b.end.getTime())) ? null : parsed;
+}
+
+/** Google's limit on calendars in one free/busy request. */
+const FREEBUSY_MAX_CALENDARS = 50;
+
+/** Colleagues' busy blocks by address, read with the church connection. Null: Google won't show that calendar. */
+export async function teamFreeBusy(timeMin: Date, timeMax: Date, emails: string[]): Promise<Map<string, BusyBlock[] | null>> {
+  const result = new Map<string, BusyBlock[] | null>();
+  if (emails.length === 0) return result;
+  const token = await accessToken();
+  const range = { timeMin: timeMin.toISOString(), timeMax: timeMax.toISOString() };
+  for (let i = 0; i < emails.length; i += FREEBUSY_MAX_CALENDARS) {
+    const ids = emails.slice(i, i + FREEBUSY_MAX_CALENDARS);
+    const answer = await withRetry(() => transport().freeBusyCalendars(token, range, ids));
+    for (const id of ids) {
+      const blocks = answer[id];
+      result.set(id, blocks ? toBlocks(blocks) : null);
+    }
+  }
+  return result;
+}
+
+/** The additional data a staff member's sealed token is bound to. */
+export function staffConnectionAad(userId: string): string {
+  return `staff_calendar_connection:${userId}`;
+}
+
+/** A staff member's own busy blocks, read with their own connection. `invalid_grant` marks it Reconnect needed. */
+export async function ownFreeBusy(userId: string, timeMin: Date, timeMax: Date): Promise<BusyBlock[]> {
+  const config = requireConfig();
+  const db = getDb();
+  const [row] = await db.select().from(staffCalendarConnection).where(eq(staffCalendarConnection.userId, userId));
+  if (!row) throw new GoogleCalendarError("not_found");
+  if (row.status !== "connected") throw new GoogleCalendarError("invalid_grant");
+  try {
+    const refreshToken = await open(row.refreshTokenSealed, config.tokenKey, staffConnectionAad(userId));
+    if (!refreshToken) throw new GoogleCalendarError("invalid_grant");
+    const answer = await withRetry(() => transport().refresh(refreshToken));
+    if (answer.refreshToken && answer.refreshToken !== refreshToken) {
+      const sealed = await seal(answer.refreshToken, config.tokenKey, staffConnectionAad(userId));
+      await db.update(staffCalendarConnection).set({ refreshTokenSealed: sealed }).where(eq(staffCalendarConnection.userId, userId));
+    }
+    const blocks = await withRetry(() => transport().freeBusy(answer.accessToken, { timeMin: timeMin.toISOString(), timeMax: timeMax.toISOString() }));
+    const parsed = toBlocks(blocks);
+    if (!parsed) throw new GoogleCalendarError("refused");
+    return parsed;
+  } catch (caught) {
+    if (caught instanceof GoogleCalendarError && caught.kind === "invalid_grant") {
+      await db.update(staffCalendarConnection).set({ status: "reconnect_needed" }).where(eq(staffCalendarConnection.userId, userId));
+    }
+    throw caught;
+  }
 }

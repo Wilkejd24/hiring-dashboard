@@ -177,21 +177,23 @@ function Group({ group: g }: { group: NeedsYouGroup }) {
     <Card
       title={
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Link href={`/roles/${g.roleId}`} className="text-text no-underline hover:underline">
+          {/* On a phone the name is large and its link covers the whole header. */}
+          <Link href={`/roles/${g.roleId}`} className="text-text no-underline hover:underline max-[759px]:text-lg max-[759px]:leading-snug max-[759px]:after:absolute max-[759px]:after:inset-0">
             {g.title}
           </Link>
           <RoleStatusBadge status={g.status as RoleStatus} />
-          <span className="text-[13px] font-normal text-text-muted" data-testid="needs-you-count">
+          <span className="text-[13px] font-normal text-text-muted max-[759px]:basis-full max-[759px]:text-sm" data-testid="needs-you-count">
             {g.activeCount} active · {g.needCount} need you
           </span>
         </span>
       }
       actions={
         <Link href={`/roles/${g.roleId}`} className={`${link} inline-flex items-center gap-0.5 text-[13px]`}>
-          View role
-          <ChevronRight size={14} />
+          <span className="max-[759px]:sr-only">View role</span>
+          <ChevronRight size={14} className="max-[759px]:size-5" />
         </Link>
       }
+      headerClassName="max-[759px]:relative max-[759px]:min-h-[76px]"
       bodyClassName="p-0"
       data-testid="needs-you-group"
     >
@@ -237,7 +239,7 @@ function Row({ roleId, row: r }: { roleId: string; row: NeedsYouRow }) {
         </Link>
       ) : (
         <>
-          <Link href={actionHref(roleId, r)} className={`${button({ variant: "secondary", size: "sm" })} relative z-10 shrink-0`} data-testid="needs-you-action">
+          <Link href={actionHref(roleId, r)} className={`${button({ variant: "secondary", size: "sm" })} relative z-10 shrink-0 max-[759px]:max-w-28 max-[759px]:border-transparent max-[759px]:bg-transparent max-[759px]:px-0 max-[759px]:text-right max-[759px]:leading-snug max-[759px]:whitespace-normal max-[759px]:text-accent`} data-testid="needs-you-action">
             {r.action.label}
           </Link>
           <ChevronRight size={16} className="shrink-0 text-text-faint max-[759px]:hidden" />

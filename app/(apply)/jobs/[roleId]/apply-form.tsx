@@ -11,6 +11,7 @@ import { FILE_UNREADABLE, SEND_FAILED, unreadableFileFields } from "@/src/hiring
 import { answerField } from "@/src/hiring/answers";
 import { SHORT_ANSWER_MAX, type FormQuestion } from "@/src/hiring/setup-definition";
 import { US_STATES } from "@/src/core/us-states";
+import { EmailInput, PhoneInput } from "@/app/ui/contact-inputs";
 
 type Fields = Record<string, string>;
 type Answer = { ok: true; message: string } | { ok: false; error: { code: string; message: string; fields?: Fields } };
@@ -91,6 +92,14 @@ export function ApplyForm({
 }) {
   const startedAt = useRef(0);
   const [fields, setFields] = useState<Fields>({});
+  // Email and phone are also checked when the person leaves the field (never on every keystroke).
+  const [blurred, setBlurred] = useState<Fields>({});
+  const setBlur = (key: string) => (message: string | null) =>
+    setBlurred((cur) => {
+      const rest = { ...cur };
+      delete rest[key];
+      return message ? { ...rest, [key]: message } : rest;
+    });
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState(false);
@@ -208,7 +217,7 @@ export function ApplyForm({
     );
   }
 
-  const describedBy = (key: string, hint?: string) => [hint, fields[key] ? `${key}-error` : null].filter(Boolean).join(" ") || undefined;
+  const describedBy = (key: string, hint?: string) => [hint, fields[key] || blurred[key] ? `${key}-error` : null].filter(Boolean).join(" ") || undefined;
 
   return (
     <form
@@ -284,19 +293,19 @@ export function ApplyForm({
                 Email address
                 <Required />
               </label>
-              <input id="apply-email" name={INTAKE_FIELDS.email} type="email" autoComplete="email" inputMode="email" required maxLength={254} className={input} aria-invalid={fields.email ? true : undefined} aria-describedby={describedBy("email")} />
-              <FieldError id="email-error" message={fields.email} />
+              <EmailInput id="apply-email" name={INTAKE_FIELDS.email} required maxLength={254} onCheck={setBlur("email")} className={input} aria-invalid={fields.email || blurred.email ? true : undefined} aria-describedby={describedBy("email")} />
+              <FieldError id="email-error" message={fields.email ?? blurred.email} />
             </div>
             <div>
               <label htmlFor="apply-phone" className={label}>
                 Phone
                 <Required />
               </label>
-              <input id="apply-phone" name={INTAKE_FIELDS.phone} type="tel" autoComplete="tel" inputMode="tel" required maxLength={40} className={input} aria-invalid={fields.phone ? true : undefined} aria-describedby={describedBy("phone", "phone-hint")} />
+              <PhoneInput id="apply-phone" name={INTAKE_FIELDS.phone} required onCheck={setBlur("phone")} className={input} aria-invalid={fields.phone || blurred.phone ? true : undefined} aria-describedby={describedBy("phone", "phone-hint")} />
               <p id="phone-hint" className="mt-1 text-sm text-text-muted">
                 With area code.
               </p>
-              <FieldError id="phone-error" message={fields.phone} />
+              <FieldError id="phone-error" message={fields.phone ?? blurred.phone} />
             </div>
           </div>
           <fieldset className="m-0 min-w-0 border-0 p-0" data-testid="apply-address">

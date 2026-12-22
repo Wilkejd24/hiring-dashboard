@@ -21,7 +21,9 @@ import { touchesBusy } from "@/src/hiring/slots";
 import { runAfterResponse } from "@/src/http/after-response";
 import { getDb } from "@/src/platform/db";
 import { sendEmail } from "@/src/platform/email";
-import { deleteEvent, freeBusy, googleErrorKind, GoogleCalendarError, insertEvent } from "@/src/platform/google-calendar";
+import { teamBusy } from "./team-availability";
+import { deleteEvent, googleErrorKind, GoogleCalendarError, insertEvent } from "@/src/platform/google-calendar";
+import { automaticTemplateTx } from "@/src/comms/automatic-templates";
 
 /**
  * Epic 14, story 14.5: staff confirm a candidate's requested time (the hiring manager's decision: the
@@ -46,6 +48,8 @@ export type Confirmed = {
   via: "google" | "ics";
   /** The hiring manager or another interviewer has something at that time. */
   busyWarning: boolean;
+  /** Story 15.1: interviewers whose calendar couldn't be read (they were not assumed free). */
+  unreadable: string[];
   fallback: boolean;
 };
 
@@ -97,9 +101,12 @@ export async function confirmRequestedInterview(actor: Actor | null, interviewId
         // The warning: another interview of these staff, or Google's busy blocks. Never a refusal.
         let busyWarning = touchesBusy(startsAt, endsAt, await scheduledBusyTx(tx, interviewerIds, from, to, offer.id), settings.bufferMinutes);
         let googleFailed = false;
+        let unreadable: string[] = [];
         if (calendar.connected) {
           try {
-            if (touchesBusy(startsAt, endsAt, await freeBusy(from, to), settings.bufferMinutes)) busyWarning = true;
+            const team = await teamBusy(tx, interviewerIds, from, to);
+            unreadable = team.unreadable;
+            if (touchesBusy(startsAt, endsAt, [...team.owner, ...team.others], settings.bufferMinutes)) busyWarning = true;
           } catch (error) {
             if (!(error instanceof GoogleCalendarError)) throw error;
             googleFailed = true;
@@ -136,7 +143,7 @@ export async function confirmRequestedInterview(actor: Actor | null, interviewId
               id: eventId,
               summary: interviewSummary(facts),
               description: eventDescription(facts, base),
-              location: offer.placeKind === "meet" ? null : offer.place,
+              location: locationText({ placeKind: offer.placeKind, place: offer.place, meetUrl: null }),
               start: startsAt,
               end: endsAt,
               attendees: [context.email ?? "", ...interviewers.filter((s) => s.id !== ownerId).map((s) => s.email)].filter(Boolean),
@@ -181,15 +188,18 @@ export async function confirmRequestedInterview(actor: Actor | null, interviewId
         if (!offer.interviewerIds.includes(ownerId)) await tx.insert(interviewInterviewer).values({ interviewId, userId: ownerId, createdAt: at });
 
         const withLink: InterviewFacts = { ...facts, meetUrl };
-        const email = candidateInterviewEmail({
-          ...withLink,
-          firstName: firstWord(context.personName),
-          interviewerNames: interviewers.map((s) => s.name),
-          schedulerFirstName: firstWord(scheduler?.name ?? a.name),
-          via,
-          ownerEmail: calendar.googleEmail,
-          base,
-        });
+        const email = candidateInterviewEmail(
+          {
+            ...withLink,
+            firstName: firstWord(context.personName),
+            interviewerNames: interviewers.map((s) => s.name),
+            schedulerFirstName: firstWord(scheduler?.name ?? a.name),
+            via,
+            ownerEmail: calendar.googleEmail,
+            base,
+          },
+          await automaticTemplateTx(tx, "interview_booked"),
+        );
         const organizer = addressOf(process.env.EMAIL_FROM ?? "");
         const invite = (attendeeEmail: string, attendeeName: string): string =>
           buildInvite({
@@ -230,7 +240,7 @@ export async function confirmRequestedInterview(actor: Actor | null, interviewId
                 return { email: s.email, subject: mail.subject, body: mail.body, invite: invite(s.email, s.name) };
               })
             : [];
-        return { interviewId, applicationId: found.applicationId, roleId: context.roleId, startsAt: startsAt.toISOString(), via, busyWarning, fallback, queued, staffSends };
+        return { interviewId, applicationId: found.applicationId, roleId: context.roleId, startsAt: startsAt.toISOString(), via, busyWarning, unreadable, fallback, queued, staffSends };
       },
     );
     if (!prepared) return fail("not_found", "This interview isn't available.");
@@ -278,7 +288,7 @@ async function sendStaffInvites(actor: { userId: string; email: string }, interv
 }
 
 export type TokenConfirm =
-  | { kind: "confirmed"; roleId: string; applicationId: string; busyWarning: boolean }
+  | { kind: "confirmed"; roleId: string; applicationId: string; busyWarning: boolean; unreadable: boolean }
   | { kind: "refused"; reason: "invalid" | "gone" | "passed" | "expired" | "wrong_user" | "forbidden" | "failed"; roleId: string | null; applicationId: string | null };
 
 /**
@@ -294,7 +304,7 @@ export async function confirmWithToken(actor: Actor, token: string, now: Date = 
   if (claims.u !== actor.userId) return refuse("wrong_user");
   if (claims.e <= now.getTime()) return refuse("expired");
   const result = await confirmRequestedInterview(actor, claims.i, { claims, source: "email" }, now);
-  if (result.ok) return { kind: "confirmed", roleId: result.data.roleId, applicationId: result.data.applicationId, busyWarning: result.data.busyWarning };
+  if (result.ok) return { kind: "confirmed", roleId: result.data.roleId, applicationId: result.data.applicationId, busyWarning: result.data.busyWarning, unreadable: result.data.unreadable.length > 0 };
   if (result.error.code === "forbidden") return refuse("forbidden");
   if (result.error.code === "passed") return refuse("passed");
   if (result.error.code === "not_requested" || result.error.code === "not_found") return refuse("gone");

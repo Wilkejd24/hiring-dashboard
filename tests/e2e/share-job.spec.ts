@@ -136,13 +136,19 @@ test("share a job: staff Share menu, phone share sheet, public Share this job, c
   await hm.keyboard.press("Home");
   await expect(items.nth(0)).toBeFocused();
   await hm.keyboard.press("Escape");
+  // Below 760px Share is in the role's menu; its targets open in place and fit a 320px screen.
   await hm.setViewportSize({ width: 320, height: 700 });
-  await share.click();
-  const menuBox = (await menu.boundingBox())!;
+  await expect(share).toBeHidden();
+  await hm.getByRole("button", { name: "Role menu" }).click();
+  const roleMenu = hm.getByRole("menu", { name: "Role menu" });
+  await roleMenu.getByRole("menuitem", { name: "Share this job" }).click();
+  await expect(roleMenu.getByRole("menuitem", { name: /^LinkedIn/ })).toHaveAttribute("href", `https://www.linkedin.com/sharing/share-offsite/?url=${enc}`);
+  const menuBox = (await roleMenu.boundingBox())!;
   expect(menuBox.x).toBeGreaterThanOrEqual(0);
   expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(320);
   await expectNoSeriousA11yIssues(hm);
   await hm.keyboard.press("Escape");
+  await hm.setViewportSize({ width: 1280, height: 720 });
 
   // A draft has no Share control.
   await hm.goto(`/roles/${draftId}/setup`);
@@ -158,7 +164,8 @@ test("share a job: staff Share menu, phone share sheet, public Share this job, c
     };
   });
   await staffPhone.goto(`/roles/${roleId}/setup`);
-  await staffPhone.getByTestId("share-posting").click();
+  await staffPhone.getByRole("button", { name: "Role menu" }).click();
+  await staffPhone.getByRole("menuitem", { name: "Share this job" }).click();
   await expect(staffPhone.getByTestId("share-menu")).toHaveCount(0);
   expect(await staffPhone.evaluate(() => (window as unknown as { __shared: unknown[] }).__shared)).toEqual([{ title: `${TITLE} · Christ Community Church`, url }]);
   await phone.close();

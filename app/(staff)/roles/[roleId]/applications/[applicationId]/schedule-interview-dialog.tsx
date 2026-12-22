@@ -1,8 +1,10 @@
 "use client";
 
+import { PhoneInput } from "@/app/ui/contact-inputs";
+import { formatPhone } from "@/src/core/phone";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import type { ScheduleData } from "@/src/access/interviews";
-import type { InterviewTypeSetting } from "@/src/hiring/scheduling-settings";
+import { INTERVIEW_LENGTHS, INTERVIEW_LENGTH_DEFAULT, INTERVIEW_TYPES, type InterviewTypeId } from "@/src/hiring/scheduling-settings";
 import { CHURCH } from "@/src/core/church";
 import { formatChurchClock, overlapsBusy, suggestSlots, wallToUtc } from "@/src/hiring/slots";
 import { bookInterviewAction, changeInterviewAction, loadScheduleDataAction } from "./interview-actions";
@@ -35,6 +37,13 @@ export type EditInterview = {
   via: "google" | "ics";
 };
 
+const toBlock = (b: { start: string; end: string }) => ({ start: new Date(b.start), end: new Date(b.end) });
+
+/** "Pat Smith's calendar" (the same words the server uses). */
+function calendarsOf(names: string[]): string {
+  return `${names.map((n) => `${n}'s`).join(" and ")} calendar${names.length > 1 ? "s" : ""}`;
+}
+
 /** The church-time date and time boxes' values for a moment. */
 function churchDateTime(at: Date): { date: string; time: string } {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(at);
@@ -43,8 +52,8 @@ function churchDateTime(at: Date): { date: string; time: string } {
 }
 
 /** An interview type's place kind: Video becomes a Google Meet link while the calendar is connected, else a pasted video link. */
-function kindFor(type: InterviewTypeSetting, connected: boolean): PlaceKind {
-  return type.where === "video" ? (connected ? "meet" : "video") : type.where;
+function kindFor(type: InterviewTypeId, connected: boolean): PlaceKind {
+  return type === "video" ? (connected ? "meet" : "video") : type;
 }
 
 type Failure = { kind: "busy" | "unavailable" | "reconnect" | "other"; message: string } | null;
@@ -111,13 +120,14 @@ function ScheduleForm({
   const [now] = useState(() => new Date());
   const [title, setTitle] = useState(edit?.title ?? stageName);
   const [typeId, setTypeId] = useState<string>("");
-  const [length, setLength] = useState(edit ? String(edit.lengthMinutes) : "60");
+  const [length, setLength] = useState(edit ? String(edit.lengthMinutes) : String(INTERVIEW_LENGTH_DEFAULT));
   const [placeKind, setPlaceKind] = useState<PlaceKind>(edit?.placeKind ?? "in_person");
   const [places, setPlaces] = useState<Record<"in_person" | "phone" | "video", string>>({
     in_person: edit?.placeKind === "in_person" ? (edit.place ?? "") : churchAddress(),
-    phone: edit?.placeKind === "phone" ? (edit.place ?? "") : "We'll call you",
+    phone: edit?.placeKind === "phone" ? formatPhone(edit.place) : "",
     video: edit?.placeKind === "video" ? (edit.place ?? "") : "",
   });
+  const [phoneBlur, setPhoneBlur] = useState<string | null>(null);
   const [note, setNote] = useState(edit?.note ?? "");
   const [chosen, setChosen] = useState<Set<string>>(new Set(edit?.interviewerIds ?? []));
   const [slot, setSlot] = useState<string | null>(null);
@@ -138,6 +148,35 @@ function ScheduleForm({
   const [offerMode, setOfferMode] = useState<"open" | "slots">("slots");
   const [windowDays, setWindowDays] = useState<number>(OFFER_WINDOW_DEFAULT);
   const [offerSlots, setOfferSlots] = useState<string[]>([]);
+  const [chosenDelivery, setDeliveredBy] = useState<"email" | "staff" | null>(null);
+  const [sent, setSent] = useState<{ url: string; roleTitle: string } | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  // Remembered per staff user in this browser; the dialog only renders once opened, so storage is read on the client.
+  const deliveryKey = data ? `offer-delivery:${data.schedulerId}` : null;
+  const remembered = useMemo<"email" | "staff">(() => {
+    try {
+      return deliveryKey && window.localStorage.getItem(deliveryKey) === "staff" ? "staff" : "email";
+    } catch {
+      return "email";
+    }
+  }, [deliveryKey]);
+  const deliveredBy = chosenDelivery ?? remembered;
+  function chooseDelivery(value: "email" | "staff") {
+    setDeliveredBy(value);
+    try {
+      if (deliveryKey) window.localStorage.setItem(deliveryKey, value);
+    } catch {
+      // Not remembered; the choice still applies now.
+    }
+  }
+  async function copyText(which: string, text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(which);
+    } catch {
+      setCopied(null);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -153,10 +192,9 @@ function ScheduleForm({
         if (!initialized) {
           setInitialized(true);
           if (!edit) {
-            const first = result.data.settings.interviewTypes[0];
-            setTypeId(first.id);
-            setLength(String(first.lengthMinutes));
-            setPlaceKind(kindFor(first, result.data.connected));
+            setTypeId("video");
+            if (result.data.candidatePhone) setPlaces((p) => ({ ...p, phone: formatPhone(result.data.candidatePhone) }));
+            setPlaceKind(kindFor("video", result.data.connected));
             setChosen(new Set([result.data.ownerId]));
             setCustom(!result.data.connected);
             setOfferMode(result.data.connected ? "open" : "slots");
@@ -176,11 +214,16 @@ function ScheduleForm({
 
   const connected = Boolean(data?.connected) && !emailMode;
   const lengthMinutes = Number(length);
-  const lengthOk = Number.isInteger(lengthMinutes) && ((lengthMinutes >= 15 && lengthMinutes <= 240) || lengthMinutes === edit?.lengthMinutes);
-  const busy = useMemo(() => data?.busy?.map((b) => ({ start: new Date(b.start), end: new Date(b.end) })) ?? null, [data]);
+  const lengthOk = (INTERVIEW_LENGTHS as readonly number[]).includes(lengthMinutes) || lengthMinutes === edit?.lengthMinutes;
+  const lengthChoices: number[] = edit && !(INTERVIEW_LENGTHS as readonly number[]).includes(edit.lengthMinutes) ? [...INTERVIEW_LENGTHS, edit.lengthMinutes] : [...INTERVIEW_LENGTHS];
+  // Story 15.1: the other interviewers ticked. A calendar that couldn't be read is named and never counted as free.
+  const colleagues = useMemo(() => data?.staff.filter((s) => s.id !== data.ownerId && chosen.has(s.id)) ?? [], [data, chosen]);
+  const unreadable = connected && data?.busy ? colleagues.filter((s) => !data.team[s.id]) : [];
+  const ownerBusy = useMemo(() => data?.busy?.map(toBlock) ?? null, [data]);
+  const busy = useMemo(() => (ownerBusy ? [...ownerBusy, ...colleagues.flatMap((s) => data?.team[s.id]?.map(toBlock) ?? [])] : null), [ownerBusy, colleagues, data]);
   const days = useMemo(
-    () => (data && connected && busy && lengthOk ? suggestSlots({ now, busy, settings: data.settings, lengthMinutes }) : []),
-    [data, connected, busy, lengthOk, lengthMinutes, now],
+    () => (data && connected && busy && lengthOk && unreadable.length === 0 ? suggestSlots({ now, busy, settings: data.settings, lengthMinutes }) : []),
+    [data, connected, busy, unreadable.length, lengthOk, lengthMinutes, now],
   );
 
   // The chosen start: a suggestion, or a typed date and time (15-minute steps).
@@ -192,15 +235,24 @@ function ScheduleForm({
   const start = custom ? customStart : slot ? new Date(slot) : null;
   const end = start && lengthOk ? new Date(start.getTime() + lengthMinutes * 60_000) : null;
   // A change would always overlap the interview's own event, so the busy warning is for new bookings only.
-  const busyThen = Boolean(!edit && connected && busy && start && end && overlapsBusy(start, end, busy));
+  // When changing, only people being added are checked: everyone else's calendar already holds this interview.
+  const busyNames =
+    connected && start && end
+      ? colleagues.filter((s) => !(edit?.interviewerIds ?? []).includes(s.id) && overlapsBusy(start, end, data?.team[s.id]?.map(toBlock) ?? [])).map((s) => s.name)
+      : [];
+  const ownerBusyThen = Boolean(!edit && connected && ownerBusy && start && end && overlapsBusy(start, end, ownerBusy));
+  const busyThen = ownerBusyThen || busyNames.length > 0;
+  // A warning on screen (busy, or unreadable) means booking now is the scheduler's own choice.
+  const warned = !edit && (busyThen || Boolean(start && unreadable.length > 0));
 
   const whereOptions: PlaceKind[] = connected ? ["meet", "in_person", "phone"] : ["in_person", "phone", "video"];
   if (edit && !whereOptions.includes(edit.placeKind)) whereOptions.push(edit.placeKind);
   const activeKind = whereOptions.includes(placeKind) ? placeKind : whereOptions[0];
-  const readyToBook = (edit ? true : hasEmail) && data !== null && start !== null && lengthOk && title.trim() !== "";
+  const placeOk = activeKind === "meet" || places[activeKind].trim() !== "";
+  const readyToBook = (edit ? true : hasEmail) && data !== null && start !== null && lengthOk && title.trim() !== "" && placeOk;
   const firstName = candidateName.trim().split(/\s+/)[0] ?? candidateName;
   const readyToOffer =
-    hasEmail && data !== null && lengthOk && title.trim() !== "" && (offerMode === "open" ? data.connected : offerSlots.length >= OFFER_SLOTS_MIN && offerSlots.length <= OFFER_SLOTS_MAX);
+    hasEmail && data !== null && lengthOk && title.trim() !== "" && placeOk && (offerMode === "open" ? data.connected && unreadable.length === 0 : offerSlots.length >= OFFER_SLOTS_MIN && offerSlots.length <= OFFER_SLOTS_MAX);
 
   function offer() {
     setFailure(null);
@@ -218,6 +270,7 @@ function ScheduleForm({
           interviewerIds: [...chosen],
           offerMode,
           windowDays,
+          deliveredBy,
           slots: offerMode === "slots" ? offerSlots : [],
           ...(offerAgain ? { interviewId: offerAgain.interviewId } : {}),
         });
@@ -226,6 +279,11 @@ function ScheduleForm({
         return;
       }
       if (result.ok) {
+        if (result.data.link) {
+          announceSaved("Times saved");
+          setSent(result.data.link);
+          return;
+        }
         announceSaved("Times sent");
         onClose();
         return;
@@ -267,7 +325,7 @@ function ScheduleForm({
       const code = result.error.code;
       if (code === "busy") {
         setForce(true);
-        setFailure({ kind: "busy", message: "You're busy then." });
+        setFailure({ kind: "busy", message: result.error.message });
         setReload((n) => n + 1);
       } else if (code === "google_unavailable") setFailure({ kind: "unavailable", message: "Google Calendar didn't respond." });
       else if (code === "google_disconnected" || code === "gone" || code === "closed" || code === "google_gone") setFailure({ kind: "other", message: result.error.message });
@@ -294,6 +352,35 @@ function ScheduleForm({
 
   const lockedId = edit ? edit.lockedInterviewerId : data ? (emailMode ? data.schedulerId : data.ownerId) : "";
   const ownerFirst = data?.ownerName.trim().split(/\s+/)[0] ?? "";
+
+  if (sent) {
+    const message = `Hi ${firstName}, please pick a time for your ${sent.roleTitle} interview here: ${sent.url}`;
+    return (
+      <div className="flex flex-col gap-3" data-testid="offer-link-panel">
+        <p className="text-base">The times are saved. No email was sent. Send {firstName} this link yourself.</p>
+        <input readOnly aria-label="Scheduling link" className={inputClass} value={sent.url} onFocus={(e) => e.currentTarget.select()} data-testid="offer-link" />
+        <div className="flex items-center gap-3">
+          <button type="button" className={primaryButton} onClick={() => copyText("link", sent.url)} data-testid="offer-copy-link">
+            Copy link
+          </button>
+          {copied === "link" ? <span role="status" className="text-sm font-semibold" data-testid="offer-link-copied">Copied</span> : null}
+        </div>
+        <label htmlFor="offer-message" className="text-sm font-semibold">Suggested message</label>
+        <textarea id="offer-message" readOnly rows={3} className={inputClass} value={message} />
+        <div className="flex items-center gap-3">
+          <button type="button" className={secondaryButton} onClick={() => copyText("message", message)} data-testid="offer-copy-message">
+            Copy message
+          </button>
+          {copied === "message" ? <span role="status" className="text-sm font-semibold">Copied</span> : null}
+        </div>
+        <div className="flex justify-end">
+          <button type="button" className={textButton} onClick={onClose} data-testid="offer-link-done">
+            Done
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (!edit && !hasEmail) {
     return (
@@ -333,7 +420,7 @@ function ScheduleForm({
         e.preventDefault();
         if (pickMode) {
           if (readyToOffer && !pending) offer();
-        } else if (readyToBook && !pending) book({ mode: connected ? "google" : "ics", force: force || busyThen });
+        } else if (readyToBook && !pending) book({ mode: connected ? "google" : "ics", force: force || warned });
       }}
       className="flex max-h-[calc(100dvh-8rem)] flex-col gap-3 overflow-y-auto pr-1"
     >
@@ -356,29 +443,28 @@ function ScheduleForm({
 
       {edit ? null : (
       <div>
-        <label htmlFor="interview-type" className={field}>
+        <span id="interview-type-label" className={field}>
           Interview type
-        </label>
-        <select
-          id="interview-type"
-          className={`${inputClass} min-h-11`}
-          value={typeId}
-          onChange={(e) => {
-            const type = data.settings.interviewTypes.find((t) => t.id === e.target.value);
-            if (!type) return;
-            setTypeId(type.id);
-            setLength(String(type.lengthMinutes));
-            setPlaceKind(emailMode && type.where === "video" ? "video" : kindFor(type, connected));
-            setSlot(null);
-            setForce(false);
-          }}
-        >
-          {data.settings.interviewTypes.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name} ({t.lengthMinutes} min)
-            </option>
+        </span>
+        <div role="radiogroup" aria-labelledby="interview-type-label" className="grid grid-cols-3 gap-2" data-testid="interview-type-picker">
+          {INTERVIEW_TYPES.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="radio"
+              aria-checked={typeId === t.id}
+              className={`${typeId === t.id ? primaryButton : secondaryButton} min-h-11`}
+              onClick={() => {
+                setTypeId(t.id);
+                setPlaceKind(emailMode && t.id === "video" ? "video" : kindFor(t.id, connected));
+                setSlot(null);
+                setForce(false);
+              }}
+            >
+              {t.label}
+            </button>
           ))}
-        </select>
+        </div>
         <FieldError id="interview-type-error" message={fields.typeId} />
       </div>
       )}
@@ -392,25 +478,32 @@ function ScheduleForm({
       </div>
 
       <div>
-        <label htmlFor="interview-length" className={field}>
-          Length (minutes)
-        </label>
-        <input
-          id="interview-length"
-          type="number"
-          inputMode="numeric"
-          min={edit ? 1 : 15}
-          max={edit ? 1440 : 240}
-          className={`${inputClass} min-h-11 sm:w-32`}
-          value={length}
-          onChange={(e) => setLength(e.target.value)}
-          aria-invalid={fields.lengthMinutes || !lengthOk ? true : undefined}
-          aria-describedby={fields.lengthMinutes || !lengthOk ? "interview-length-error" : undefined}
-        />
-        <FieldError id="interview-length-error" message={fields.lengthMinutes ?? (lengthOk ? undefined : "Enter 15 to 240 minutes.")} />
+        <span id="interview-length-label" className={field}>
+          Length
+        </span>
+        <div role="radiogroup" aria-labelledby="interview-length-label" className="grid grid-cols-3 gap-2" data-testid="interview-length-picker">
+          {lengthChoices.map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={lengthMinutes === m}
+              className={`${lengthMinutes === m ? primaryButton : secondaryButton} min-h-11`}
+              onClick={() => {
+                setLength(String(m));
+                setSlot(null);
+              }}
+            >
+              {m} minutes
+            </button>
+          ))}
+        </div>
+        <FieldError id="interview-length-error" message={fields.lengthMinutes ?? (lengthOk ? undefined : "Choose 30, 60 or 90 minutes.")} />
       </div>
 
       <div>
+        {edit ? (
+          <>
         <label htmlFor="interview-where" className={field}>
           Where
         </label>
@@ -421,24 +514,40 @@ function ScheduleForm({
             </option>
           ))}
         </select>
+          </>
+        ) : null}
         <FieldError id="interview-where-error" message={fields.placeKind} />
         {activeKind !== "meet" ? (
           <>
             <label htmlFor="interview-place" className="sr-only">
-              {activeKind === "in_person" ? "Address or room" : activeKind === "phone" ? "Phone details" : "Video link"}
+              {activeKind === "in_person" ? "Address" : activeKind === "phone" ? "Phone number we'll call" : "Video link"}
             </label>
-            <input
-              id="interview-place"
-              className={`${inputClass} mt-2`}
-              value={places[activeKind]}
-              maxLength={500}
-              inputMode={activeKind === "video" ? "url" : undefined}
-              placeholder={activeKind === "in_person" ? "Address or room" : activeKind === "phone" ? "Phone number or who calls whom" : "https://…"}
-              onChange={(e) => setPlaces((p) => ({ ...p, [activeKind]: e.target.value }))}
-              aria-invalid={fields.place ? true : undefined}
-              aria-describedby={fields.place ? "interview-place-error" : undefined}
-            />
-            <FieldError id="interview-place-error" message={fields.place} />
+            {activeKind === "phone" ? (
+              <PhoneInput
+                id="interview-place"
+                className={`${inputClass} mt-2`}
+                value={places.phone}
+                required
+                onValueChange={(next) => setPlaces((p) => ({ ...p, phone: next }))}
+                onCheck={setPhoneBlur}
+                aria-invalid={fields.place || phoneBlur ? true : undefined}
+                aria-describedby={fields.place || phoneBlur ? "interview-place-error" : undefined}
+              />
+            ) : (
+              <input
+                id="interview-place"
+                className={`${inputClass} mt-2`}
+                value={places[activeKind]}
+                maxLength={500}
+                required
+                inputMode={activeKind === "video" ? "url" : undefined}
+                placeholder={activeKind === "video" ? "https://…" : undefined}
+                onChange={(e) => setPlaces((p) => ({ ...p, [activeKind]: e.target.value }))}
+                aria-invalid={fields.place ? true : undefined}
+                aria-describedby={fields.place ? "interview-place-error" : undefined}
+              />
+            )}
+            <FieldError id="interview-place-error" message={fields.place ?? (activeKind === "phone" ? (phoneBlur ?? undefined) : undefined)} />
           </>
         ) : null}
       </div>
@@ -473,8 +582,23 @@ function ScheduleForm({
         <FieldError id="interview-interviewers-error" message={fields.interviewerIds} />
         {connected ? (
           <p className="mt-1 text-xs text-text-muted" data-testid="calendar-checked-note">
-            Only {ownerFirst}&apos;s calendar is checked.
+            {colleagues.length > 0 ? `Times shown are when ${ownerFirst} and everyone ticked are free.` : `Times shown are when ${ownerFirst} is free.`}
           </p>
+        ) : null}
+        {unreadable.length > 0 ? (
+          <div className="mt-2 text-sm text-warning-text" role="status" data-testid="calendar-unreadable">
+            <p className="m-0 font-semibold">Couldn&apos;t read {calendarsOf(unreadable.map((s) => s.name))}, so no times are suggested.</p>
+            <p className="m-0">
+              {unreadable.some((s) => s.id === data.schedulerId) ? "Connect yours" : "Ask them to sign in and connect it"} at{" "}
+              <a href="/my-calendar" target="_blank" rel="noreferrer">
+                Your calendar
+              </a>{" "}
+              (/my-calendar).{" "}
+              <button type="button" className={textButton} onClick={() => setReload((n) => n + 1)}>
+                Check again
+              </button>
+            </p>
+          </div>
         ) : null}
       </fieldset>
 
@@ -493,6 +617,21 @@ function ScheduleForm({
           firstName={firstName}
           errors={{ offerMode: fields.offerMode, windowDays: fields.windowDays, slots: fields.slots }}
         />
+      ) : null}
+      {pickMode ? (
+        <fieldset>
+          <legend className={field}>How should they get the link?</legend>
+          <div className="flex flex-col gap-1">
+            <label className="flex items-center gap-2 text-base">
+              <input type="radio" name="offer-delivery" checked={deliveredBy === "email"} onChange={() => chooseDelivery("email")} data-testid="delivery-email" />
+              Send our email
+            </label>
+            <label className="flex items-center gap-2 text-base">
+              <input type="radio" name="offer-delivery" checked={deliveredBy === "staff"} onChange={() => chooseDelivery("staff")} data-testid="delivery-staff" />
+              I&apos;ll send it myself (copy link)
+            </label>
+          </div>
+        </fieldset>
       ) : null}
       <fieldset hidden={pickMode}>
         <legend className={field}>Time (Central Time)</legend>
@@ -577,7 +716,7 @@ function ScheduleForm({
         ) : null}
         {busyThen ? (
           <p className="mt-1 text-sm font-semibold text-warning-text" role="status" data-testid="busy-warning">
-            You&apos;re busy then.
+            {ownerBusyThen ? "You're busy then." : `${busyNames.join(" and ")} is busy then.`}
           </p>
         ) : null}
       </fieldset>
@@ -606,7 +745,7 @@ function ScheduleForm({
           {failure.kind === "unavailable" || failure.kind === "reconnect" ? (
             <div className="mt-2 flex flex-wrap gap-2">
               {failure.kind === "unavailable" ? (
-                <button type="button" className={secondaryButton} data-testid="try-again" disabled={pending} onClick={() => book({ mode: "google", force: force || busyThen })}>
+                <button type="button" className={secondaryButton} data-testid="try-again" disabled={pending} onClick={() => book({ mode: "google", force: force || warned })}>
                   Try again
                 </button>
               ) : null}
@@ -625,7 +764,7 @@ function ScheduleForm({
           Cancel
         </button>
         <button type="submit" className={primaryButton} disabled={(pickMode ? !readyToOffer : !readyToBook) || pending} data-testid={pickMode ? "offer-times" : "book-interview"}>
-          {pickMode ? (pending ? "Sending…" : `Send times to ${firstName}`) : edit ? (pending ? "Saving…" : "Save changes") : pending ? "Booking…" : failure?.kind === "busy" ? "Book anyway" : connected ? "Book interview" : "Send email invites"}
+          {pickMode ? (pending ? (deliveredBy === "staff" ? "Saving…" : "Sending…") : deliveredBy === "staff" ? "Save times and get link" : `Send times to ${firstName}`) : edit ? (pending ? "Saving…" : "Save changes") : pending ? "Booking…" : failure?.kind === "busy" || (warned && connected) ? "Book anyway" : connected ? "Book interview" : "Send email invites"}
         </button>
       </div>
     </form>

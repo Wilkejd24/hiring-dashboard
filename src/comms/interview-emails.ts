@@ -1,4 +1,9 @@
+import { formatPhone } from "@/src/core/phone";
 import { formatChurchWhen } from "@/src/hiring/slots";
+import { CHURCH_NAME, renderAutoEmail, type AutoEmailKey, type AutoValues } from "./automatic-emails";
+
+/** The church's saved wording for an email, or null for the built-in text (see `./automatic-emails`). */
+export type AutoTemplate = { subject: string; body: string } | null;
 
 /**
  * Epic 14, story 14.2 (E14-REQ-14, 16): the words of an interview's emails and of
@@ -28,13 +33,19 @@ export function interviewSummary(f: Pick<InterviewFacts, "title" | "candidateNam
   return oneLine(`${f.title}: ${f.candidateName} (${f.roleTitle})`);
 }
 
+/** A phone interview's place: the number as "We'll call you at <number>". Older free-text places show as typed. */
+export function phoneLine(place: string | null): string {
+  const text = (place ?? "").trim();
+  return /^[+(\d]/.test(text) ? `We'll call you at ${formatPhone(text)}` : text;
+}
+
 /** Where the interview is, in one line. A Meet interview without its link yet says the invite carries it. */
 export function placeLine(f: Pick<InterviewFacts, "placeKind" | "place" | "meetUrl">): string {
   switch (f.placeKind) {
     case "meet":
       return f.meetUrl ? `Google Meet: ${f.meetUrl}` : "Google Meet (the link is in your calendar invite, or we'll email it to you)";
     case "phone":
-      return `Phone: ${f.place ?? ""}`.trim();
+      return phoneLine(f.place);
     case "video":
       return `Video call: ${f.place ?? ""}`.trim();
     default:
@@ -45,6 +56,7 @@ export function placeLine(f: Pick<InterviewFacts, "placeKind" | "place" | "meetU
 /** The `LOCATION` of an event or `.ics`: the Meet link, the address, the phone details or the video link. */
 export function locationText(f: Pick<InterviewFacts, "placeKind" | "place" | "meetUrl">): string | null {
   if (f.placeKind === "meet") return f.meetUrl;
+  if (f.placeKind === "phone") return phoneLine(f.place) || null;
   return f.place;
 }
 
@@ -74,31 +86,72 @@ export type CandidateEmailInput = InterviewFacts & {
   base: string | null;
 };
 
+/** "Tuesday, March 9, 2027" and "2:00 PM CST" from `formatChurchWhen`'s "<day> at <time> <zone>". */
+function whenParts(at: Date): { date: string; time: string } {
+  const when = formatChurchWhen(at);
+  const i = when.indexOf(" at ");
+  return i < 0 ? { date: when, time: "" } : { date: when.slice(0, i), time: when.slice(i + 4) };
+}
+
+/** The location fields: `{location}` worded for any type, and one raw field per type (empty for the others). */
+function placeValues(f: Pick<InterviewFacts, "placeKind" | "place" | "meetUrl">): AutoValues {
+  return {
+    location: placeLine(f),
+    phone: f.placeKind === "phone" ? formatPhone(f.place) : "",
+    video_link: f.placeKind === "video" ? (f.place ?? "") : "",
+    meet_link: f.placeKind === "meet" ? (f.meetUrl ?? "") : "",
+    address: f.placeKind === "in_person" ? (f.place ?? "") : "",
+  };
+}
+
+const typeValues = (typeName: string | null | undefined, lengthMinutes: number): AutoValues => ({
+  interview_type: typeName ?? "",
+  interview_line: typeName ? `Interview: ${typeName}, ${lengthMinutes} minutes` : "",
+  interview_length: String(lengthMinutes),
+});
+
+const noteValues = (note: string | null, schedulerFirstName: string): AutoValues => ({
+  note: note ?? "",
+  note_section: note ? `A note from ${schedulerFirstName}:\n${note}` : "",
+  scheduler_first_name: schedulerFirstName,
+});
+
+/** The fields shared by the booked, moved and changed emails. */
+function interviewValues(i: CandidateEmailInput, changed: boolean): AutoValues {
+  const when = whenParts(i.startsAt);
+  const calendar = i.via === "google" && i.ownerEmail
+    ? changed ? `Your calendar invite from ${i.ownerEmail} has been updated.` : `You'll also get a calendar invite from ${i.ownerEmail}.`
+    : changed ? "An updated calendar invite is attached. Open it to update the interview in your calendar." : "A calendar invite is attached. Open it to add the interview to your calendar.";
+  return {
+    first_name: i.firstName,
+    role: i.roleTitle,
+    church_name: CHURCH_NAME,
+    interview_date: when.date,
+    interview_time: when.time,
+    ...typeValues(i.typeName, i.lengthMinutes),
+    ...placeValues(i),
+    interviewers: i.interviewerNames.join(", "),
+    who_line: i.interviewerNames.length > 0 ? `Who: ${i.interviewerNames.join(", ")}` : "",
+    ...noteValues(i.note, i.schedulerFirstName),
+    calendar_line: calendar,
+    applicant_link: i.base ? `${i.base}/my` : "",
+    page_line: i.base ? `Your page: ${i.base}/my` : "",
+  };
+}
+
+const render = (key: AutoEmailKey, template: AutoTemplate | undefined, values: AutoValues) => renderAutoEmail(key, template, values);
+
 /** E14-REQ-14, 16: "Your interview is booked". */
-export function candidateInterviewEmail(i: CandidateEmailInput): { subject: string; body: string } {
-  const lines = [
-    `Hello ${i.firstName},`,
-    "",
-    `Your interview for ${i.roleTitle} is booked.`,
-    "",
-    ...(i.typeName ? [`Interview: ${i.typeName}`] : []),
-    `When: ${formatChurchWhen(i.startsAt)} (${i.lengthMinutes} minutes)`,
-    `Where: ${placeLine(i)}`,
-  ];
-  if (i.interviewerNames.length > 0) lines.push(`Who: ${i.interviewerNames.join(", ")}`);
-  if (i.note) lines.push("", `A note from ${i.schedulerFirstName}:`, i.note);
-  lines.push("");
-  if (i.via === "google" && i.ownerEmail) lines.push(`You'll also get a calendar invite from ${i.ownerEmail}.`);
-  else lines.push("A calendar invite is attached. Open it to add the interview to your calendar.");
-  if (i.base) lines.push("", `Your page: ${i.base}/my`);
-  lines.push("", "Reply to this email if you have a question or can't make it.");
-  return { subject: "Your interview is booked", body: lines.join("\n") };
+export function candidateInterviewEmail(i: CandidateEmailInput, template?: AutoTemplate): { subject: string; body: string } {
+  return render("interview_booked", template, interviewValues(i, false));
 }
 
 export type OfferEmailInput = {
   firstName: string;
   roleTitle: string;
   title: string;
+  /** The interview type (Phone, Video or In person), or null. */
+  typeName?: string | null;
   lengthMinutes: number;
   placeKind: InterviewFacts["placeKind"];
   place: string | null;
@@ -113,18 +166,21 @@ export type OfferEmailInput = {
 };
 
 /** E14-REQ-41: "Pick a time for your interview": the offered times (church time) and the personal link. */
-export function offerInterviewEmail(i: OfferEmailInput): { subject: string; body: string } {
-  const lines = [`Hello ${i.firstName},`, "", `We'd like to set up your interview for ${i.roleTitle} (${i.lengthMinutes} minutes). Please pick a time that works for you.`, ""];
-  if (i.offerMode === "slots") {
-    lines.push("The times we can offer (Central Time):");
-    for (const s of i.slots) lines.push(`- ${formatChurchWhen(s)}`);
-  } else {
-    lines.push(`You'll see every open time over the next ${i.windowDays} days, in your own time zone and in Central Time.`);
-  }
-  lines.push("", `Where: ${placeLine({ placeKind: i.placeKind, place: i.place, meetUrl: null })}`);
-  if (i.note) lines.push("", `A note from ${i.schedulerFirstName}:`, i.note);
-  lines.push("", "Pick your time here:", "", i.url, "", "This link is personal. Don't forward it.", "", "If none of the times work, say so on that page and we'll send new ones.");
-  return { subject: "Pick a time for your interview", body: lines.join("\n") };
+export function offerInterviewEmail(i: OfferEmailInput, template?: AutoTemplate): { subject: string; body: string } {
+  const times =
+    i.offerMode === "slots"
+      ? ["The times we can offer (Central Time):", ...i.slots.map((s) => `- ${formatChurchWhen(s)}`)].join("\n")
+      : `You'll see every open time over the next ${i.windowDays} days, in your own time zone and in Central Time.`;
+  return render("interview_offer", template, {
+    first_name: i.firstName,
+    role: i.roleTitle,
+    church_name: CHURCH_NAME,
+    ...typeValues(i.typeName, i.lengthMinutes),
+    ...placeValues({ placeKind: i.placeKind, place: i.place, meetUrl: null }),
+    ...noteValues(i.note, i.schedulerFirstName),
+    offer_times: times,
+    applicant_link: i.url,
+  });
 }
 
 export type RequestEmailInput = {
@@ -175,11 +231,14 @@ export function requestedTimeEmail(i: RequestEmailInput): { subject: string; tex
 }
 
 /** E14-REQ-46: the candidate's offered times are withdrawn. No calendar file, no link. */
-export function withdrawnInterviewEmail(i: { firstName: string; roleTitle: string; note: string | null }): { subject: string; body: string } {
-  const lines = [`Hello ${i.firstName},`, "", `We've withdrawn the interview times we offered for ${i.roleTitle}. You don't need to do anything.`];
-  if (i.note) lines.push("", "A note from us:", i.note);
-  lines.push("", "Reply to this email if you have a question.");
-  return { subject: "Your interview times are withdrawn", body: lines.join("\n") };
+export function withdrawnInterviewEmail(i: { firstName: string; roleTitle: string; note: string | null }, template?: AutoTemplate): { subject: string; body: string } {
+  return render("interview_offer_withdrawn", template, {
+    first_name: i.firstName,
+    role: i.roleTitle,
+    church_name: CHURCH_NAME,
+    note: i.note ?? "",
+    note_section: i.note ? `A note from us:\n${i.note}` : "",
+  });
 }
 
 export type StaffEmailInput = InterviewFacts & {
@@ -194,7 +253,7 @@ export function staffInterviewEmail(i: StaffEmailInput): { subject: string; body
     "",
     `Candidate: ${i.candidateName}`,
     `Role: ${i.roleTitle}`,
-    ...(i.typeName ? [`Interview: ${i.typeName}`] : []),
+    ...(i.typeName ? [`Interview: ${i.typeName}, ${i.lengthMinutes} minutes`] : []),
     `When: ${formatChurchWhen(i.startsAt)} (${i.lengthMinutes} minutes)`,
     `Where: ${placeLine(i)}`,
   ];
@@ -207,11 +266,6 @@ export function staffInterviewEmail(i: StaffEmailInput): { subject: string; body
 // ---------------------------------------------------------------------------
 // Story 14.3 (E14-REQ-20, 21): moved, details changed and cancelled
 
-/** "Tuesday, March 9, 2027" from `formatChurchWhen`'s "<day> at <time> <zone>". */
-function dayOf(at: Date): string {
-  return formatChurchWhen(at).split(" at ")[0];
-}
-
 export type CandidateChangeInput = CandidateEmailInput & {
   /** The start and length before the change, shown as "Was:" when the time moved. */
   was: { startsAt: Date; lengthMinutes: number } | null;
@@ -221,23 +275,11 @@ export type CandidateChangeInput = CandidateEmailInput & {
  * E14-REQ-20: "Your interview has moved" (the start or length changed; "Was:" on its own line above the new time) or
  * "Your interview details changed" (the place, the interviewers, or a note the sender chose to share).
  */
-export function candidateChangedEmail(i: CandidateChangeInput): { subject: string; body: string } {
-  const lines = [`Hello ${i.firstName},`, ""];
-  if (i.was) {
-    lines.push(`Your interview for ${i.roleTitle} has moved.`, "", `Was: ${formatChurchWhen(i.was.startsAt)} (${i.was.lengthMinutes} minutes)`);
-    lines.push(`Now: ${formatChurchWhen(i.startsAt)} (${i.lengthMinutes} minutes)`);
-  } else {
-    lines.push(`The details of your interview for ${i.roleTitle} changed.`, "", `When: ${formatChurchWhen(i.startsAt)} (${i.lengthMinutes} minutes)`);
-  }
-  lines.push(`Where: ${placeLine(i)}`);
-  if (i.interviewerNames.length > 0) lines.push(`Who: ${i.interviewerNames.join(", ")}`);
-  if (i.note) lines.push("", `A note from ${i.schedulerFirstName}:`, i.note);
-  lines.push("");
-  if (i.via === "google" && i.ownerEmail) lines.push(`Your calendar invite from ${i.ownerEmail} has been updated.`);
-  else lines.push("An updated calendar invite is attached. Open it to update the interview in your calendar.");
-  if (i.base) lines.push("", `Your page: ${i.base}/my`);
-  lines.push("", "Reply to this email if you have a question or can't make it.");
-  return { subject: i.was ? "Your interview has moved" : "Your interview details changed", body: lines.join("\n") };
+export function candidateChangedEmail(i: CandidateChangeInput, template?: AutoTemplate): { subject: string; body: string } {
+  const values = interviewValues(i, true);
+  if (!i.was) return render("interview_changed", template, values);
+  const was = whenParts(i.was.startsAt);
+  return render("interview_moved", template, { ...values, previous_date: was.date, previous_time: was.time, previous_length: String(i.was.lengthMinutes) });
 }
 
 export type CandidateCancelInput = {
@@ -251,12 +293,18 @@ export type CandidateCancelInput = {
 };
 
 /** E14-REQ-21: "Your interview on <date> is cancelled", with the optional note. */
-export function candidateCancelledEmail(i: CandidateCancelInput): { subject: string; body: string } {
-  const lines = [`Hello ${i.firstName},`, "", `Your interview for ${i.roleTitle} on ${formatChurchWhen(i.startsAt)} is cancelled.`];
-  if (i.note) lines.push("", `A note from ${i.schedulerFirstName}:`, i.note);
-  if (i.base) lines.push("", `Your page: ${i.base}/my`);
-  lines.push("", "Reply to this email if you have a question.");
-  return { subject: `Your interview on ${dayOf(i.startsAt)} is cancelled`, body: lines.join("\n") };
+export function candidateCancelledEmail(i: CandidateCancelInput, template?: AutoTemplate): { subject: string; body: string } {
+  const when = whenParts(i.startsAt);
+  return render("interview_cancelled", template, {
+    first_name: i.firstName,
+    role: i.roleTitle,
+    church_name: CHURCH_NAME,
+    interview_date: when.date,
+    interview_time: when.time,
+    ...noteValues(i.note, i.schedulerFirstName),
+    applicant_link: i.base ? `${i.base}/my` : "",
+    page_line: i.base ? `Your page: ${i.base}/my` : "",
+  });
 }
 
 /** E14-REQ-20: the `.ics` email to a staff interviewer whose interview changed (a fresh REQUEST with the new SEQUENCE). */

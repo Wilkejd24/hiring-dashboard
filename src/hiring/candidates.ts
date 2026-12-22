@@ -1,3 +1,5 @@
+import { optionalEmailSchema } from "@/src/core/email";
+import { optionalPhoneSchema } from "@/src/core/phone";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
@@ -38,10 +40,6 @@ const optionalText = (max: number, message: string) =>
     z.string().max(max, { error: message }).nullable(),
   );
 
-const emailField = z.preprocess(
-  (v) => (typeof v === "string" ? v.trim().toLowerCase() || null : (v ?? null)),
-  z.email({ error: "Enter a valid email address, or leave it blank." }).max(254).nullable(),
-);
 
 export const candidateSchema = z.object({
   name: z
@@ -49,8 +47,8 @@ export const candidateSchema = z.object({
     .trim()
     .min(1, { error: "Enter the candidate's name." })
     .max(120, { error: "Keep the name under 120 characters." }),
-  email: emailField,
-  phone: optionalText(40, "Keep the phone number under 40 characters."),
+  email: optionalEmailSchema,
+  phone: optionalPhoneSchema,
   source: optionalText(80, "Keep the source under 80 characters."),
 });
 export type CandidateInput = z.infer<typeof candidateSchema>;

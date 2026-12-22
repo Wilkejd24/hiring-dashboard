@@ -48,13 +48,16 @@ import {
   type PlaceKind,
 } from "@/src/hiring/interviews";
 import { applicationIdSchema } from "@/src/hiring/candidates";
-import { readSchedulingSettingsTx, type SchedulingSettings } from "@/src/hiring/scheduling-settings";
+import { interviewTypeLabel, readSchedulingSettingsTx, type SchedulingSettings } from "@/src/hiring/scheduling-settings";
 import { calendarConnection, interview } from "@/src/hiring/schema";
 import { overlapsBusy, slotWindow } from "@/src/hiring/slots";
 import { runAfterResponse } from "@/src/http/after-response";
 import { getDb } from "@/src/platform/db";
 import { sendEmail } from "@/src/platform/email";
+import { calendarsOf, readStaffBusy, teamBusy } from "./team-availability";
+import { OFFER_WINDOW_CHOICES } from "@/src/hiring/offer-model";
 import { deleteEvent, freeBusy, googleErrorKind, GoogleCalendarError, insertEvent, isGoogleConfigured, openEventReader, patchEvent } from "@/src/platform/google-calendar";
+import { automaticTemplateTx } from "@/src/comms/automatic-templates";
 
 /**
  * Epic 14, story 14.2 (E14-REQ-10..19): scheduling an interview through the data
@@ -125,8 +128,14 @@ export type ScheduleData = {
   settings: SchedulingSettings;
   /** The busy blocks over the lookahead window, or null when Google couldn't be read. */
   busy: { start: string; end: string }[] | null;
+  /** Story 15.1: each other staff member's busy blocks by id; null when their calendar can't be read. Empty without the calendar. */
+  team: Record<string, { start: string; end: string }[] | null>;
   staff: { id: string; name: string }[];
+  /** The candidate's phone, to prefill a phone interview. */
+  candidatePhone: string | null;
 };
+
+const isoBlock = (b: { start: Date; end: Date }) => ({ start: b.start.toISOString(), end: b.end.toISOString() });
 
 /** What the Schedule interview dialog needs when it opens. Reads free/busy while the calendar is connected. */
 export async function loadScheduleData(actor: Actor | null, applicationId: string): Promise<ActionResult<ScheduleData>> {
@@ -138,13 +147,17 @@ export async function loadScheduleData(actor: Actor | null, applicationId: strin
   const calendar = await calendarStateTx(db);
   const settings = await db.transaction((tx) => readSchedulingSettingsTx(tx));
   const staff = await db.transaction((tx) => activeStaffTx(tx));
+  const context = await db.transaction((tx) => interviewContextTx(tx, applicationId));
   let busy: ScheduleData["busy"] = null;
   let reconnectNeeded = calendar.reconnectNeeded;
   let connected = calendar.connected;
+  const team: ScheduleData["team"] = {};
   if (calendar.connected) {
-    const { timeMin, timeMax } = slotWindow(new Date(), settings.lookaheadDays);
+    const { timeMin, timeMax } = slotWindow(new Date(), Math.max(settings.lookaheadDays, ...OFFER_WINDOW_CHOICES));
     try {
-      busy = (await freeBusy(timeMin, timeMax)).map((b) => ({ start: b.start.toISOString(), end: b.end.toISOString() }));
+      busy = (await freeBusy(timeMin, timeMax)).map(isoBlock);
+      const others = staff.filter((s) => s.id !== calendar.ownerId);
+      for (const [id, read] of await readStaffBusy(db, others, timeMin, timeMax)) team[id] = read.busy?.map(isoBlock) ?? null;
     } catch (error) {
       if (error instanceof GoogleCalendarError && error.kind === "invalid_grant") {
         connected = false;
@@ -163,7 +176,9 @@ export async function loadScheduleData(actor: Actor | null, applicationId: strin
     schedulerId: who.userId,
     settings,
     busy,
+    team,
     staff: staff.map((s) => ({ id: s.id, name: s.name })),
+    candidatePhone: context?.phone ?? null,
   });
 }
 
@@ -227,12 +242,8 @@ export async function bookInterview(actor: Actor | null, applicationId: string, 
         if (context.outcome) throw new HiringInputError("closed", INTERVIEW_CLOSED);
         if (!context.email) throw new HiringInputError("no_email", INTERVIEW_NO_EMAIL);
 
-        let typeName: string | null = null;
-        if (input.typeId) {
-          const type = (await readSchedulingSettingsTx(tx)).interviewTypes.find((t) => t.id === input.typeId);
-          if (!type) throw new HiringInputError("invalid_input", "Check the highlighted fields.", { typeId: "Choose an interview type from the list." });
-          typeName = type.name;
-        }
+        const typeName = input.typeId ? interviewTypeLabel(input.typeId) : null;
+        if (input.typeId && !typeName) throw new HiringInputError("invalid_input", "Check the highlighted fields.", { typeId: "Choose Phone, Video or In person." });
         const calendar = await calendarStateTx(tx);
         const via: InterviewVia = input.mode === "google" && calendar.connected ? "google" : "ics";
         if (via === "ics" && input.placeKind === "meet") {
@@ -286,14 +297,17 @@ export async function bookInterview(actor: Actor | null, applicationId: string, 
           made.eventId = googleEventId;
           try {
             if (!input.force) {
-              const busy = await freeBusy(input.startsAt, endsAt);
-              if (overlapsBusy(input.startsAt, endsAt, busy)) throw new HiringInputError("busy", INTERVIEW_BUSY);
+              // E15-REQ-01, 03: every interviewer free, and an unreadable calendar is named, never assumed free.
+              const team = await teamBusy(tx, interviewerIds, input.startsAt, endsAt);
+              if (overlapsBusy(input.startsAt, endsAt, team.owner)) throw new HiringInputError("busy", INTERVIEW_BUSY);
+              if (team.unreadable.length > 0) throw new HiringInputError("busy", `Couldn't read ${calendarsOf(team.unreadable)}.`);
+              if (overlapsBusy(input.startsAt, endsAt, team.others)) throw new HiringInputError("busy", `${team.busyNames.join(" and ")} is busy then.`);
             }
             const created = await insertEvent({
               id: googleEventId,
               summary: interviewSummary(facts),
               description: eventDescription(facts, base),
-              location: input.placeKind === "meet" ? null : input.place,
+              location: locationText({ placeKind: input.placeKind, place: input.place, meetUrl: null }),
               start: input.startsAt,
               end: endsAt,
               attendees: [context.email, ...interviewers.filter((s) => s.id !== ownerId).map((s) => s.email)],
@@ -326,15 +340,18 @@ export async function bookInterview(actor: Actor | null, applicationId: string, 
             interviewerIds,
           });
           const withLink: InterviewFacts = { ...facts, meetUrl };
-          const email = candidateInterviewEmail({
-            ...withLink,
-            firstName: firstWord(context.personName),
-            interviewerNames,
-            schedulerFirstName: firstWord(scheduler?.name ?? a.name),
-            via,
-            ownerEmail: calendar.googleEmail,
-            base,
-          });
+          const email = candidateInterviewEmail(
+            {
+              ...withLink,
+              firstName: firstWord(context.personName),
+              interviewerNames,
+              schedulerFirstName: firstWord(scheduler?.name ?? a.name),
+              via,
+              ownerEmail: calendar.googleEmail,
+              base,
+            },
+            await automaticTemplateTx(tx, "interview_booked"),
+          );
           const organizer = addressOf(process.env.EMAIL_FROM ?? "");
           const invite = (attendeeEmail: string, attendeeName: string): string =>
             buildInvite({
@@ -657,17 +674,20 @@ export async function changeInterview(actor: Actor | null, interviewId: string, 
             attendeeName: name,
           });
         if (loud && context.email) {
-          const mail = candidateChangedEmail({
-            ...facts,
-            meetUrl,
-            firstName: firstWord(context.personName),
-            interviewerNames: names,
-            schedulerFirstName: firstWord(scheduler?.name ?? a.name),
-            via,
-            ownerEmail: calendar.googleEmail,
-            base: baseUrl,
-            was: timeMoved ? { startsAt: row.startsAt, lengthMinutes: row.lengthMinutes } : null,
-          });
+          const mail = candidateChangedEmail(
+            {
+              ...facts,
+              meetUrl,
+              firstName: firstWord(context.personName),
+              interviewerNames: names,
+              schedulerFirstName: firstWord(scheduler?.name ?? a.name),
+              via,
+              ownerEmail: calendar.googleEmail,
+              base: baseUrl,
+              was: timeMoved ? { startsAt: row.startsAt, lengthMinutes: row.lengthMinutes } : null,
+            },
+            await automaticTemplateTx(tx, timeMoved ? "interview_moved" : "interview_changed"),
+          );
           queued = await queueSystemMessageTx(
             tx,
             { kind: "system", job: "comms" },
@@ -707,7 +727,7 @@ export async function changeInterview(actor: Actor | null, interviewId: string, 
             const patched = await patchEvent(row.googleEventId, {
               summary: interviewSummary(facts),
               description: eventDescription(facts, baseUrl),
-              location: input.placeKind === "meet" ? null : input.place,
+              location: locationText({ placeKind: input.placeKind, place: input.place, meetUrl: null }),
               start: input.startsAt,
               end: endsAt,
               attendees: [context.email, ...everyone.filter((s) => s.id !== ownerId).map((s) => s.email)].filter((e): e is string => Boolean(e)),
@@ -818,15 +838,18 @@ export async function cancelInterview(actor: Actor | null, interviewId: string, 
           });
         let queued: QueuedSystemMessage | null = null;
         if (context.email) {
-          const mail = candidateCancelledEmail({
-            firstName: firstWord(context.personName),
-            roleTitle: context.roleTitle,
-            startsAt: row.startsAt,
-            note: note.value,
-            schedulerFirstName: firstWord(scheduler?.name ?? a.name),
-            via,
-            base: baseUrl,
-          });
+          const mail = candidateCancelledEmail(
+            {
+              firstName: firstWord(context.personName),
+              roleTitle: context.roleTitle,
+              startsAt: row.startsAt,
+              note: note.value,
+              schedulerFirstName: firstWord(scheduler?.name ?? a.name),
+              via,
+              base: baseUrl,
+            },
+            await automaticTemplateTx(tx, "interview_cancelled"),
+          );
           queued = await queueSystemMessageTx(
             tx,
             { kind: "system", job: "comms" },

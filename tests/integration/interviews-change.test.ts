@@ -204,7 +204,7 @@ describe("change, Google path (E14-REQ-20)", () => {
     const withMeet = await firstInterview();
     expect(withMeet.meetUrl).toMatch(/^https:\/\/meet\.google\.com\//);
     expect(withMeet.place).toBeNull();
-    expect((await changeInterview(w.hm, row.id, changeForm(withMeet, [], { placeKind: "phone", place: "Call Sam at 555-0100" }))).ok).toBe(true);
+    expect((await changeInterview(w.hm, row.id, changeForm(withMeet, [], { placeKind: "phone", place: "(630) 555-0100" }))).ok).toBe(true);
     const cleared = await firstInterview();
     expect(cleared.meetUrl).toBeNull();
     const calls = (await readFakeState()).calls.filter((c) => c.method === "PATCH");

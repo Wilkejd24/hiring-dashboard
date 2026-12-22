@@ -175,7 +175,7 @@ describe("story 4.1: apply for an open role", () => {
     expect(app.setupVersionId).toBe(role.currentVersion.id);
     expect(app.stageId).toBe(role.currentVersion.definition.stages[0].id);
     const [who] = await getDb().select().from(person).where(eq(person.id, app.personId));
-    expect(who).toMatchObject({ name: SAM.name, firstName: "Samantha", lastName: "Quillfeather", email: SAM.email, phone: SAM.phone });
+    expect(who).toMatchObject({ name: SAM.name, firstName: "Samantha", lastName: "Quillfeather", email: SAM.email, phone: "+16305550100" });
 
     const docs = await getDb().select().from(document).orderBy(asc(document.fileName));
     expect(docs.map((d) => [d.fileName, d.uploadedBy])).toEqual([
@@ -213,7 +213,7 @@ describe("story 4.1: apply for an open role", () => {
     const blank = await post(listed.id, { fields: { phone: "", addressLine1: " ", addressCity: "", addressState: "", addressPostalCode: "" } });
     expect(blank.status).toBe(400);
     expect(blank.body.error?.fields).toMatchObject({
-      phone: "Enter your phone number.",
+      phone: "Enter a 10-digit phone number",
       addressLine1: "Enter your street address.",
       addressCity: "Enter your city.",
       addressState: "Choose your state.",
@@ -221,7 +221,7 @@ describe("story 4.1: apply for an open role", () => {
     });
     const bad = await post(listed.id, { fields: { phone: "555-0100", addressState: "ZZ", addressPostalCode: "6043" } });
     expect(bad.body.error?.fields).toMatchObject({
-      phone: "Enter your phone number with its area code.",
+      phone: "Enter a 10-digit phone number",
       addressState: "Choose your state.",
       addressPostalCode: "Enter a 5-digit ZIP code.",
     });
@@ -231,7 +231,7 @@ describe("story 4.1: apply for an open role", () => {
     expect(ok).toEqual({ status: 200, body: OK_BODY });
     const [app] = await getDb().select().from(application);
     expect(app).toMatchObject({
-      contactPhone: APPLY_CONTACT.phone,
+      contactPhone: "+16305550100",
       addressLine1: APPLY_CONTACT.addressLine1,
       addressLine2: "Apt 2",
       addressCity: APPLY_CONTACT.addressCity,
@@ -258,7 +258,7 @@ describe("story 4.1: apply for an open role", () => {
     }
     const missing = await post(listed.id, { resume: null, fields: { firstName: "", lastName: " ", email: "nope" } });
     expect(missing.status).toBe(400);
-    expect(missing.body.error?.fields).toMatchObject({ resume: "Choose your resume.", firstName: "Enter your first name.", lastName: "Enter your last name.", email: "Enter a valid email address." });
+    expect(missing.body.error?.fields).toMatchObject({ resume: "Choose your resume.", firstName: "Enter your first name.", lastName: "Enter your last name.", email: "Enter a valid email address" });
     expect(await counts()).toEqual({ people: 0, applications: 0, documents: 0 });
     expect(store.keys()).toEqual([]);
     const refused = (await auditEvents()).filter((e) => e.action === "intake.refused");
@@ -269,7 +269,7 @@ describe("story 4.1: apply for an open role", () => {
   it("E04-REQ-09: an existing person's email links to them and leaves their details unchanged", async () => {
     const { hm, listed } = await setup();
     const other = await openRole(hm, "Organist");
-    await addCandidateOk(hm, other.id, { name: "Sam Q", email: SAM.email, phone: "555-9999" });
+    await addCandidateOk(hm, other.id, { name: "Sam Q", email: SAM.email, phone: "(616) 555-9999" });
     const [before] = await getDb().select().from(person);
 
     expect(await post(listed.id, {})).toEqual({ status: 200, body: OK_BODY });
@@ -283,7 +283,7 @@ describe("story 4.1: apply for an open role", () => {
   it("Q4 (story 6.11): a new application from an archived person un-archives them; each of their applications records why; the event says so", async () => {
     const { hm, listed } = await setup();
     const other = await openRole(hm, "Organist");
-    const first = await addCandidateOk(hm, other.id, { name: "Sam Q", email: SAM.email, phone: "555-9999" });
+    const first = await addCandidateOk(hm, other.id, { name: "Sam Q", email: SAM.email, phone: "(616) 555-9999" });
     expect((await archiveCandidate(hm, first)).ok).toBe(true);
     expect((await getDb().select().from(person))[0].archivedAt).not.toBeNull();
 
@@ -305,7 +305,7 @@ describe("story 4.1: apply for an open role", () => {
   it("Q4: an application from a person who isn't archived reports unarchived: false and writes no unarchived history", async () => {
     const { hm, listed } = await setup();
     const other = await openRole(hm, "Organist");
-    const first = await addCandidateOk(hm, other.id, { name: "Sam Q", email: SAM.email, phone: "555-9999" });
+    const first = await addCandidateOk(hm, other.id, { name: "Sam Q", email: SAM.email, phone: "(616) 555-9999" });
     expect(await post(listed.id, {})).toEqual({ status: 200, body: OK_BODY });
     expect((await auditEvents()).find((e) => e.action === "application.applied")?.details.unarchived).toBe(false);
     const history = (await getDb().select().from(applicationHistory).where(eq(applicationHistory.applicationId, first))).filter((h) => h.kind === "unarchived");
@@ -477,7 +477,7 @@ describe("story 4.1: apply for an open role", () => {
     const { listed } = await setup();
     const answer = await post(listed.id, { fields: { email: "not-an-email" } });
     expect(answer.status).toBe(400);
-    expect(answer.body.error?.fields).toEqual({ email: "Enter a valid email address." });
+    expect(answer.body.error?.fields).toEqual({ email: "Enter a valid email address" });
     const refused = (await auditEvents()).filter((e) => e.action === "intake.refused");
     expect(refused).toHaveLength(1);
     expect(refused[0].details).toMatchObject({ reason: "invalid_input", fields: ["email"] });

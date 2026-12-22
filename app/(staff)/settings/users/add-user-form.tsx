@@ -1,13 +1,15 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { EmailInput } from "@/app/ui/contact-inputs";
 import { button as buttonClass } from "@/app/ui/styles";
 import { addUserAction, type UserFormState } from "./actions";
 import { RoleSelect, FieldError, inputClass } from "./fields";
 
 export function AddUserForm() {
   const [state, formAction, pending] = useActionState<UserFormState, FormData>(addUserAction, null);
-  const fields = state && !state.ok ? (state.error.fields ?? {}) : {};
+  const [blurred, setBlurred] = useState<string | null>(null);
+  const fields: Record<string, string | undefined> = { ...(blurred ? { email: blurred } : {}), ...(state && !state.ok ? (state.error.fields ?? {}) : {}) };
   const formError = state && !state.ok && !state.error.fields ? state.error.message : null;
 
   return (
@@ -22,12 +24,11 @@ export function AddUserForm() {
         <label htmlFor="add-email" className="eyebrow">
           Email address
         </label>
-        <input
+        <EmailInput
           id="add-email"
           name="email"
-          type="email"
-          autoComplete="off"
           required
+          onCheck={setBlurred}
           aria-invalid={fields.email ? true : undefined}
           aria-describedby={fields.email ? "add-email-error" : undefined}
           className={inputClass}

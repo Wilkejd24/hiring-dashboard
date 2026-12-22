@@ -447,6 +447,28 @@ Bottom centre, `--text` background, white 600 text, `--radius`, `--shadow-pop`,
 4 seconds, announced politely (unchanged behaviour). On phones it sits above the tab
 bar.
 
+## Phone rules (below 760px)
+
+Added 2026-12-22 after the hiring manager's phone review. Desktop is unaffected; use
+`max-[759px]:` for each of these.
+
+- **Lists of roles are large rows.** On Roles, each role is one row at least 76px high:
+  the title at 18px, the counts under it, a chevron, and the whole row tappable (no
+  column headers). On Needs you, a role card's header is the same kind of row and
+  "View role" becomes the chevron.
+- **Content before actions.** A page shows at most one primary button above its list,
+  and it is short ("+ Add"). Every other page action moves into that page's `⋯` menu.
+  On the role page the menu sits beside the title and holds View posting, Copy link,
+  Share this job, Post to job boards, Import candidates and the status changes, and the
+  first candidate is visible without scrolling at 390×844.
+- **A row's own action is a text link**, not a bordered button, on Needs you.
+- **Stat tiles are two lines high**: the number beside the chip and label, two across.
+- **Profile header:** `⋯ More` in the card's top corner; facts run the full width under
+  the avatar and name.
+- **Nothing scrolls sideways to be found.** Settings tabs wrap onto more lines; label
+  and value lists stack.
+- Tap targets stay at least 44px.
+
 ## Screens (layout rules)
 
 - **Staff layout:** sidebar + top bar on laptop; top bar + bottom tab bar on phone.

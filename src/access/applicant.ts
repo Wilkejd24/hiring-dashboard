@@ -1,5 +1,6 @@
+import { emailSchema as emailAddressSchema } from "@/src/core/email";
+import { locationText } from "@/src/comms/interview-emails";
 import { and, asc, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm";
-import * as z from "zod";
 import { recordAuditEvent } from "@/src/core/audit";
 import { NotPermittedError } from "@/src/core/errors";
 import { auditEvent, user } from "@/src/core/schema";
@@ -25,6 +26,8 @@ import {
 import { applicantStepsTx, type ApplicantStep } from "@/src/hiring/steps";
 import { applyKeys, checkLinkAgainRateTx, countRefusalTx, linkAgainKeys, RECORDED_REFUSALS_PER_ADDRESS_PER_HOUR } from "@/src/hiring/intake";
 import { runAfterResponse } from "@/src/http/after-response";
+import { CHURCH_NAME, renderAutoEmail } from "@/src/comms/automatic-emails";
+import { automaticTemplateTx } from "@/src/comms/automatic-templates";
 import { getDb, type Db, type Tx } from "@/src/platform/db";
 import { APPLICANT_LINK_ACTOR, PUBLIC_ACTOR, type ApplicantActor } from "./index";
 import { queueSystemMessageTx, type QueuedSystemMessage } from "./messages";
@@ -106,8 +109,8 @@ export function clearedApplicantCookie(): string {
 }
 
 /** The link email's plain-text body: the role, the link and the personal note. */
-export function linkEmailBody(roleTitle: string, url: string): string {
-  return [`Here is your personal link for your application for ${roleTitle}:`, "", url, "", LINK_PERSONAL_NOTE].join("\n");
+export function linkEmailBody(roleTitle: string, url: string, template?: { subject: string; body: string } | null): string {
+  return renderAutoEmail("application_link", template, { role: roleTitle, church_name: CHURCH_NAME, applicant_link: url }).body;
 }
 
 /**
@@ -131,11 +134,13 @@ export async function emailLinkTx(
   const issued = await issueLinkTx(tx, target.applicationId);
   if (!issued) return null;
   const url = applicantLinkUrl(issued.token);
+  // The plain link email's wording is editable (Settings → Automatic emails); a step or other email passes its own.
+  const linkTemplate = email ? null : await automaticTemplateTx(tx, "application_link");
   const queued = await queueSystemMessageTx(tx, APPLICANT_LINK_ACTOR, {
     applicationId: target.applicationId,
     kind: email?.kind ?? "applicant_link",
-    subject: email?.subject ?? LINK_EMAIL_SUBJECT,
-    body: email ? email.body(url) : linkEmailBody(target.roleTitle, url),
+    subject: email?.subject ?? renderAutoEmail("application_link", linkTemplate, { role: target.roleTitle, church_name: CHURCH_NAME, applicant_link: url }).subject,
+    body: email ? email.body(url) : linkEmailBody(target.roleTitle, url, linkTemplate),
     redact: [issued.token],
     ...(email?.replyTo !== undefined ? { replyTo: email.replyTo } : {}),
   });
@@ -490,7 +495,7 @@ export async function getInterviewIcs(token: string | null | undefined, intervie
         start: row.startsAt,
         end: new Date(row.startsAt.getTime() + row.lengthMinutes * 60_000),
         summary: row.title,
-        location: row.placeKind === "meet" ? row.meetUrl : row.place,
+        location: locationText(row),
         description: row.note,
       });
       return { interviewId: row.id, text };
@@ -507,7 +512,7 @@ export const linkAgainRefusals = ["honeypot", "rate_ip", "rate_email"] as const;
 
 export type LinkAgainAnswer = { status: 200 | 400; body: { ok: true; message: string } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } } };
 
-const emailSchema = z.string().trim().max(254).pipe(z.email());
+const emailSchema = emailAddressSchema;
 
 const sameAnswer = (): LinkAgainAnswer => ({ status: 200, body: { ok: true, message: LINK_AGAIN_CONFIRMATION } });
 

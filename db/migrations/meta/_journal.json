@@ -330,6 +330,27 @@
       "when": 1798000000000,
       "tag": "0054_interview_slot",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798100000000,
+      "tag": "0055_automatic_email_template",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1798200000000,
+      "tag": "0056_normalize_contact",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798300000000,
+      "tag": "0057_staff_calendar",
+      "breakpoints": true
     }
   ]
 }

@@ -33,7 +33,7 @@ import {
 } from "./model";
 import type { AssessmentFields, AssessmentKey, AssessmentSource } from "./assessments";
 import { assigneeKinds, hireTaskKinds, type AssigneeKind, type HireTaskKind } from "./onboarding-template-model";
-import type { InterviewTypeSetting, SchedulingWorkingHours } from "./scheduling-settings";
+import type { SchedulingWorkingHours } from "./scheduling-settings";
 import type { SetupDefinition, StepKind } from "./setup-definition";
 
 // The Hiring module's tables (arch-epic, story 2.1). IDs are UUID v7 generated
@@ -1024,6 +1024,28 @@ export const calendarConnection = pgTable(
 );
 
 /**
+ * Epic 15, story 15.1 (E15-REQ-02): a staff member's own calendar, connected only
+ * when the church connection can't read it. Free/busy permission only. The refresh
+ * token is sealed as `calendar_connection`'s is, bound to the user id.
+ */
+export const staffCalendarConnection = pgTable(
+  "staff_calendar_connection",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => user.id),
+    googleEmail: text("google_email").notNull(),
+    refreshTokenSealed: bytea("refresh_token_sealed").notNull(),
+    status: text("status").$type<"connected" | "reconnect_needed">().notNull(),
+    connectedAt: utc("connected_at").notNull(),
+  },
+  (t) => [
+    check("staff_calendar_connection_email_length", sql`char_length(${t.googleEmail}) between 1 and 254`),
+    check("staff_calendar_connection_status_known", sql`${t.status} in ('connected', 'reconnect_needed')`),
+  ],
+);
+
+/**
  * Epic 14, story 14.1 (E14-REQ-06): the scheduling settings, at most one row
  * (id is always 1). A missing row reads as the defaults
  * (`readSchedulingSettingsTx`). Church configuration, not applicant data.
@@ -1039,7 +1061,7 @@ export const schedulingSettings = pgTable(
     lookaheadDays: integer("lookahead_days").notNull().default(14),
     slotStepMinutes: integer("slot_step_minutes").notNull().default(30),
     /** Story 14.2: the interview types (name, length, where). Null reads as the three starter types. */
-    interviewTypes: jsonb("interview_types").$type<InterviewTypeSetting[]>(),
+    interviewTypes: jsonb("interview_types").$type<unknown[]>(),
     updatedBy: uuid("updated_by").references(() => user.id),
     updatedAt: utc("updated_at").notNull().defaultNow(),
   },

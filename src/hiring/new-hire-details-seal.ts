@@ -1,3 +1,4 @@
+import { phoneSchema } from "@/src/core/phone";
 import * as z from "zod";
 
 /**
@@ -41,7 +42,7 @@ export const newHireDetailsSchema = z
     emergency: z.object({
       name: required(120, "Enter your emergency contact's name."),
       relationship: required(60, "Enter how they are related to you."),
-      phone: required(40, "Enter your emergency contact's phone number.").refine((v) => v.replace(/\D/g, "").length >= 7, "Enter a phone number with at least 7 digits."),
+      phone: phoneSchema,
     }),
   })
   .strip();

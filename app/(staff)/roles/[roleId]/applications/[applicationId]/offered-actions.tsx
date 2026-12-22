@@ -63,7 +63,7 @@ export function OfferedActions({ interviewId, title, context, requested = null }
         setError(result.error.message);
         return;
       }
-      announceSaved(result.data.busyWarning ? "Confirmed. Note: someone is busy then. Invites sent." : "Confirmed. Invites sent.");
+      announceSaved(result.data.busyWarning ? "Confirmed. Note: someone is busy then. Invites sent." : result.data.unreadable.length > 0 ? `Confirmed. Couldn't read ${result.data.unreadable.join(" and ")}'s calendar. Invites sent.` : "Confirmed. Invites sent.");
     });
   }
 

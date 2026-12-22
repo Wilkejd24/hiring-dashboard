@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { saveSchedulingSettings } from "@/src/access/calendar";
-import { defaultSchedulingSettings, parseSchedulingSettings, readSchedulingSettingsTx, type SchedulingSettings } from "@/src/hiring/scheduling-settings";
+import { defaultSchedulingSettings, INTERVIEW_LENGTH_DEFAULT, INTERVIEW_LENGTHS, INTERVIEW_TYPES, parseSchedulingSettings, readSchedulingSettingsTx, type SchedulingSettings } from "@/src/hiring/scheduling-settings";
 import { getDb } from "@/src/platform/db";
 import { actorFor, addUser, auditEvents, ownerDb, resetDatabase } from "./helpers";
 
@@ -107,43 +107,17 @@ describe("saving the settings (E14-REQ-06, 08)", () => {
   });
 });
 
-describe("interview types (story 14.2)", () => {
-  const withTypes = (interviewTypes: unknown) => ({ ...input(), interviewTypes });
-
-  it("start as Phone screen 30, Video interview 60, Lunch interview 90", async () => {
-    expect((await readSchedulingSettingsTx(getDb())).interviewTypes.map((t) => [t.name, t.lengthMinutes, t.where])).toEqual([
-      ["Phone screen", 30, "phone"],
-      ["Video interview", 60, "video"],
-      ["Lunch interview", 90, "in_person"],
-    ]);
+describe("interview types and lengths", () => {
+  it("settings no longer carry a type list; a posted one is ignored", async () => {
+    expect(await readSchedulingSettingsTx(getDb())).not.toHaveProperty("interviewTypes");
+    const parsed = parseSchedulingSettings({ ...input(), interviewTypes: [] });
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) expect(parsed.settings).not.toHaveProperty("interviewTypes");
   });
 
-  it("keeps at least one, refuses duplicate names, bad lengths and unknown places, with a message under each field", () => {
-    expect(parseSchedulingSettings(withTypes([]))).toMatchObject({ ok: false, errors: { interview_types: "Keep at least one interview type." } });
-    const bad = parseSchedulingSettings(
-      withTypes([
-        { name: "Panel", lengthMinutes: "60", where: "video" },
-        { name: " panel ", lengthMinutes: "5", where: "boat" },
-      ]),
-    );
-    expect(bad).toMatchObject({
-      ok: false,
-      errors: { "interview_types.1.name": "Another type already has this name.", "interview_types.1.length": expect.any(String), "interview_types.1.where": expect.any(String) },
-    });
-  });
-
-  it("saves in the order given, with the names, lengths and places; audits only the field name", async () => {
-    const hm = actorFor(await addUser({ email: "hm@example.org", appRole: "hiring_manager" }));
-    const types = [
-      { id: "lunch-interview", name: "Lunch interview", lengthMinutes: 90, where: "in_person" },
-      { id: "", name: "Second look", lengthMinutes: "45", where: "video" },
-    ];
-    const saved = await saveSchedulingSettings(hm, withTypes(types));
-    expect(saved).toEqual({ ok: true, data: { changed: ["interview_types"] } });
-    const read = (await readSchedulingSettingsTx(getDb())).interviewTypes;
-    expect(read.map((t) => [t.name, t.lengthMinutes, t.where])).toEqual([["Lunch interview", 90, "in_person"], ["Second look", 45, "video"]]);
-    expect(read[1].id).toMatch(/^type-[0-9a-f]{8}$/);
-    const [event] = (await auditEvents()).filter((e) => e.action === "scheduling_settings.changed");
-    expect(event.details).toEqual({ fields: ["interview_types"] });
+  it("the fixed types are Phone, Video, In person and the lengths 30, 60, 90 with 60 the default", () => {
+    expect(INTERVIEW_TYPES.map((t) => t.label)).toEqual(["Phone", "Video", "In person"]);
+    expect(INTERVIEW_LENGTHS).toEqual([30, 60, 90]);
+    expect(INTERVIEW_LENGTH_DEFAULT).toBe(60);
   });
 });

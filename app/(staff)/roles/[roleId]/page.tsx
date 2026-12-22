@@ -123,7 +123,7 @@ export default async function RoleCandidatesPage({
         </Card>
       ) : (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 max-[759px]:gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <ShowingMenu options={showing.map(({ key, label, count }) => ({ key, label, count }))} current={chip.key} hrefs={Object.fromEntries(showing.map((c) => [c.key, href({ chip: c.key })]))} />
               {needsChip ? (
@@ -140,8 +140,9 @@ export default async function RoleCandidatesPage({
               ) : null}
             </div>
             <div className="flex flex-wrap gap-2">
-              {addsCandidates ? <AddCandidateButton roleId={role.id} roleTitle={role.title} /> : null}
-              {importButton}
+              {addsCandidates ? <AddCandidateButton roleId={role.id} roleTitle={role.title} compact /> : null}
+              {/* Below 760px, Import candidates is in the role's ⋯ menu. */}
+              <span className="contents max-[759px]:hidden">{importButton}</span>
             </div>
           </div>
           <CandidateList

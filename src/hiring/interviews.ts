@@ -1,8 +1,10 @@
+import { normalizePhone, PHONE_ERROR } from "@/src/core/phone";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { person, user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
 import { applicationIdSchema } from "./candidates";
 import * as schema from "./schema";
+import { INTERVIEW_LENGTHS } from "./scheduling-settings";
 
 /**
  * Epic 14, story 14.2 (E14-REQ-10..19): an application's interviews. Input
@@ -14,8 +16,6 @@ import * as schema from "./schema";
 export const INTERVIEW_TITLE_MAX = 120;
 export const INTERVIEW_NOTE_MAX = 1000;
 export const INTERVIEW_PLACE_MAX = 500;
-export const INTERVIEW_LENGTH_MIN = 15;
-export const INTERVIEW_LENGTH_MAX = 240;
 export const INTERVIEW_INTERVIEWERS_MAX = 20;
 
 export const placeKinds = ["meet", "in_person", "phone", "video"] as const;
@@ -70,8 +70,8 @@ export function parseInterviewInput(raw: unknown, now: Date): { ok: true; value:
   else if (startsAt.getTime() <= now.getTime()) errors.startsAt = "Choose a time that hasn't passed.";
 
   const length = typeof input.lengthMinutes === "number" ? input.lengthMinutes : typeof input.lengthMinutes === "string" && /^\d{1,4}$/.test(input.lengthMinutes.trim()) ? Number(input.lengthMinutes) : Number.NaN;
-  if (!Number.isInteger(length) || length < INTERVIEW_LENGTH_MIN || length > INTERVIEW_LENGTH_MAX) {
-    errors.lengthMinutes = `Enter a whole number from ${INTERVIEW_LENGTH_MIN} to ${INTERVIEW_LENGTH_MAX} minutes.`;
+  if (!(INTERVIEW_LENGTHS as readonly number[]).includes(length)) {
+    errors.lengthMinutes = "Choose 30, 60 or 90 minutes.";
   }
 
   const mode: InterviewVia = input.mode === "ics" ? "ics" : "google";
@@ -87,6 +87,10 @@ export function parseInterviewInput(raw: unknown, now: Date): { ok: true; value:
     errors.place = `Use ${INTERVIEW_PLACE_MAX} characters or fewer.`;
   } else if (placeKind === "video" && !isHttpsUrl(placeText)) {
     errors.place = "The video link must start with https://.";
+  } else if (placeKind === "phone") {
+    // The number to call: stored as E.164 (+15551234567).
+    place = normalizePhone(placeText);
+    if (!place) errors.place = PHONE_ERROR;
   } else place = placeText;
 
   const noteText = typeof input.note === "string" ? input.note.trim() : "";
@@ -105,6 +109,8 @@ export function parseInterviewInput(raw: unknown, now: Date): { ok: true; value:
 }
 
 export type InterviewContext = {
+  /** The phone given on the application, else the person's own. Prefills a phone interview. */
+  phone?: string | null;
   applicationId: string;
   roleId: string;
   roleTitle: string;
@@ -124,6 +130,7 @@ export async function interviewContextTx(tx: Tx, applicationId: string): Promise
       roleTitle: schema.role.title,
       personName: person.name,
       email: person.email,
+      phone: sql<string | null>`coalesce(${schema.application.contactPhone}, ${person.phone})`,
       outcome: schema.application.outcome,
       archivedAt: person.archivedAt,
     })
@@ -360,7 +367,7 @@ export function parseInterviewChange(
   // The mode of a change is the interview's own: Google events stay on Google, `.ics` interviews stay on email.
   // A length or start the interview already has (a move made in Google can leave 10 minutes) may be kept as is.
   const keepLength = existing.lengthMinutes !== undefined && Number(input.lengthMinutes) === existing.lengthMinutes;
-  const parsed = parseInterviewInput({ ...input, mode: existing.via, ...(keepLength ? { lengthMinutes: INTERVIEW_LENGTH_MIN } : {}) }, new Date(0));
+  const parsed = parseInterviewInput({ ...input, mode: existing.via, ...(keepLength ? { lengthMinutes: INTERVIEW_LENGTHS[0] } : {}) }, new Date(0));
   if (!parsed.ok) return parsed;
   if (keepLength) parsed.value.lengthMinutes = existing.lengthMinutes!;
   if (!existing.startsAt || parsed.value.startsAt.getTime() !== existing.startsAt.getTime()) {

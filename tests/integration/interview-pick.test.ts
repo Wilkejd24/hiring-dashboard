@@ -183,7 +183,24 @@ describe("offer times (E14-REQ-40, 41)", () => {
     expect(m).toMatchObject({ kind: "interview", status: "sent" });
     expect(m.body).toContain("[personal link]");
     expect(m.body).not.toMatch(/\/my\/open\/[A-Za-z0-9_-]{10}/);
-    expect((await events("interview.times_offered"))[0].details).toEqual({ applicationId: sam, offerMode: "slots", slotCount: 3 });
+    expect((await events("interview.times_offered"))[0].details).toEqual({ applicationId: sam, offerMode: "slots", slotCount: 3, delivered_by: "email" });
+  });
+
+  it("I'll send it myself: saves the offer, sends no email, returns the link once, audits delivered_by staff", async () => {
+    const { hm, sam } = await world();
+    const result = await offerInterview(hm, sam, slotsForm({ deliveredBy: "staff" }));
+    expect(result.ok, JSON.stringify(result)).toBe(true);
+    await flush();
+    if (!result.ok) return;
+    expect(result.data.deliveredBy).toBe("staff");
+    expect(result.data.link?.url).toMatch(/\/my\/open\/[A-Za-z0-9_-]+/);
+    expect((await emails()).filter((m) => m.to === "sam@example.org")).toEqual([]);
+    expect(await getDb().select().from(message)).toEqual([]);
+    const [row] = await getDb().select().from(interview);
+    expect(row).toMatchObject({ status: "offered", offerMode: "slots" });
+    const details = (await events("interview.times_offered"))[0].details;
+    expect(details).toEqual({ applicationId: sam, offerMode: "slots", slotCount: 3, delivered_by: "staff" });
+    expect(JSON.stringify(details)).not.toContain("/my/open");
   });
 
   it("Any of my open times: saves the window and no slots; needs the connected calendar", async () => {
@@ -206,7 +223,7 @@ describe("offer times (E14-REQ-40, 41)", () => {
     const { hm, chad, sam, role: r } = await world();
     expect(await offerInterview(chad, sam, slotsForm())).toMatchObject({ ok: false, error: { code: "forbidden" } });
     expect((await events("interview.times_offered")).map((e) => e.outcome)).toEqual(["refused"]);
-    const noEmail = await addCandidateOk(hm, r.id, { name: "Dana NoEmail", phone: "555-0101" });
+    const noEmail = await addCandidateOk(hm, r.id, { name: "Dana NoEmail", phone: "(616) 555-0101" });
     expect(await offerInterview(hm, noEmail, slotsForm())).toMatchObject({ ok: false, error: { code: "no_email" } });
     await getDb().update(application).set({ outcome: "declined", outcomeReason: "No fit", decidedAt: new Date() }).where(eq(application.id, sam));
     expect(await offerInterview(hm, sam, slotsForm())).toMatchObject({ ok: false, error: { code: "closed" } });

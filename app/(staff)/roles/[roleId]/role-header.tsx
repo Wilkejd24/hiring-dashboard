@@ -51,14 +51,15 @@ export function RoleHeader({
     ...(sends && waiting > 0 && role.status !== "draft" ? [{ href: `/roles/${role.id}/decisions`, label: "Send decision messages" }] : []),
   ];
   return (
-    <div className="flex flex-col gap-3">
-      <p className="flex items-center gap-1 text-[13px] font-semibold text-text-muted">
-        <Link href="/roles" className="text-text-muted no-underline hover:text-text hover:underline">
+    <div className="flex flex-col gap-3 max-[759px]:gap-2">
+      <p className="flex items-center gap-1 text-[13px] font-semibold text-text-muted max-[759px]:-my-2">
+        <Link href="/roles" className="max-[759px]:inline-flex max-[759px]:min-h-11 max-[759px]:items-center text-text-muted no-underline hover:text-text hover:underline">
           Roles
         </Link>
         <ChevronRight size={14} className="text-text-faint" />
       </p>
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      {/* Below 760px: the title with the ⋯ menu beside it; posting actions live in that menu. */}
+      <div className="flex flex-wrap items-start justify-between gap-3 max-[759px]:grid max-[759px]:grid-cols-[minmax(0,1fr)_auto] max-[759px]:gap-y-1">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1>{role.title}</h1>
@@ -75,9 +76,9 @@ export function RoleHeader({
               .join(" · ")}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-[759px]:contents">
           {applyByPassed(role, today) ? (
-            <span className="inline-flex flex-wrap items-center gap-2" data-testid="apply-by-passed">
+            <span className="inline-flex flex-wrap items-center gap-2 max-[759px]:order-last max-[759px]:col-span-2" data-testid="apply-by-passed">
               <span className={chipClass("warning")}>Apply-by date passed · not listed</span>
               {manages ? (
                 <Link href={`/roles/${role.id}/setup?step=2`} className="inline-flex min-h-11 items-center font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
@@ -86,8 +87,20 @@ export function RoleHeader({
               ) : null}
             </span>
           ) : null}
-          {isListed(role, today) ? <PostingActions roleId={role.id} title={role.title} canPostToBoards={manages} /> : null}
-          <RoleStatusMenu roleId={role.id} title={role.title} status={role.status} openCount={role.openCount} canChangeStatus={manages} links={links} />
+          {isListed(role, today) ? (
+            <div className="contents max-[759px]:hidden">
+              <PostingActions roleId={role.id} title={role.title} canPostToBoards={manages} />
+            </div>
+          ) : null}
+          <RoleStatusMenu
+            roleId={role.id}
+            title={role.title}
+            status={role.status}
+            openCount={role.openCount}
+            canChangeStatus={manages}
+            links={links}
+            phoneItems={isListed(role, today) ? <PostingActions roleId={role.id} title={role.title} canPostToBoards={manages} asMenuItems /> : null}
+          />
         </div>
       </div>
       {ended ? (
@@ -105,7 +118,7 @@ export function RoleHeader({
         </p>
       ) : null}
       {ended && decisionReadout ? <DecisionReadoutLine roleId={role.id} readout={decisionReadout} sends={sends} /> : null}
-      <nav aria-label="Role" className="mt-2 flex gap-1 overflow-x-auto border-b border-border">
+      <nav aria-label="Role" className="mt-2 max-[759px]:mt-0 flex gap-1 overflow-x-auto border-b border-border">
         <TabLink href={`/roles/${role.id}`} current={tab === "candidates"}>
           Candidates
         </TabLink>
@@ -155,7 +168,7 @@ function TabLink({ href, current, children }: { href: string; current: boolean; 
     <Link
       href={href}
       aria-current={current ? "page" : undefined}
-      className={`-mb-px whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-semibold no-underline hover:no-underline ${current ? "border-accent text-text" : "border-transparent text-text-muted hover:text-text"}`}
+      className={`-mb-px whitespace-nowrap border-b-2 px-3.5 py-2.5 max-[759px]:min-h-11 text-sm font-semibold no-underline hover:no-underline ${current ? "border-accent text-text" : "border-transparent text-text-muted hover:text-text"}`}
     >
       {children}
     </Link>

@@ -1,3 +1,4 @@
+import { emailSchema } from "@/src/core/email";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
@@ -37,7 +38,7 @@ const columns = {
 const nameField = z.string().trim().max(120, { error: "Keep the name under 120 characters." });
 
 export const createUserSchema = z.object({
-  email: z.string().trim().toLowerCase().pipe(z.email({ error: "Enter a valid email address." })),
+  email: emailSchema,
   name: nameField.optional(),
   appRole: z.enum(appRoles, { error: "Choose an app role." }),
 });

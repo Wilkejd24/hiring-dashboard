@@ -1,4 +1,6 @@
 import { errorFields, type ErrorFields } from "@/src/core/log";
+import { CHURCH_NAME, renderAutoEmail } from "@/src/comms/automatic-emails";
+import { automaticTemplateTx } from "@/src/comms/automatic-templates";
 import { linkTargetTx } from "@/src/hiring/applicant-links";
 import { appendHistoryTx } from "@/src/hiring/history";
 import type { StepKind } from "@/src/hiring/setup-definition";
@@ -18,16 +20,14 @@ import type { QueuedSystemMessage } from "./messages";
  * and imports never call this.
  */
 
-export const ACKNOWLEDGMENT_CHURCH = "Christ Community Church";
+export const ACKNOWLEDGMENT_CHURCH = CHURCH_NAME;
 
-/** Comms' subject limit (one line, at most 200 characters). */
-const SUBJECT_MAX = 200;
-
-/** The subject on one line (any run of whitespace, line breaks included, is one space), at most 200 characters (cut with "…"). */
-export function acknowledgmentSubject(roleTitle: string): string {
-  const subject = `We received your application for ${roleTitle}`.replace(/\s+/g, " ").trim();
-  const chars = [...subject];
-  return chars.length <= SUBJECT_MAX ? subject : `${chars.slice(0, SUBJECT_MAX - 1).join("").trimEnd()}…`;
+/**
+ * The subject on one line (any run of whitespace, line breaks included, is one space), at most 200 characters (cut with
+ * "…"). `template`: the church's saved wording (Settings → Automatic emails); null for the built-in text.
+ */
+export function acknowledgmentSubject(roleTitle: string, template?: { subject: string; body: string } | null): string {
+  return renderAutoEmail("application_acknowledgment", template, { role: roleTitle, church_name: CHURCH_NAME }).subject;
 }
 
 export type AcknowledgedStep = { id: string; kind: StepKind; title: string };
@@ -46,14 +46,16 @@ export function acknowledgmentText(input: {
   doneStepIds?: string[];
   link: string;
   replies: boolean;
-}): string {
+}, template?: { subject: string; body: string } | null): string {
   // Hiring manager, 2026-12-16: no hiring steps or process in what candidates see. Only whether something is ready to do now.
   const open = new Set(input.openStepIds);
-  const lines = [`Thank you for applying for ${input.roleTitle} at ${ACKNOWLEDGMENT_CHURCH}.`, "", "We have your application and will be in touch."];
-  if (input.steps.some((s) => open.has(s.id))) lines.push("", "There is something for you to do on your application page.");
-  lines.push("", "Your application page (personal; please don't forward it):", input.link);
-  if (input.replies) lines.push("", "Questions? Reply to this email.");
-  return lines.join("\n");
+  return renderAutoEmail("application_acknowledgment", template, {
+    role: input.roleTitle,
+    church_name: CHURCH_NAME,
+    todo_line: input.steps.some((s) => open.has(s.id)) ? "There is something for you to do on your application page." : "",
+    applicant_link: input.link,
+    reply_line: input.replies ? "Questions? Reply to this email." : "",
+  }).body;
 }
 
 /**
@@ -86,18 +88,22 @@ export async function acknowledgeTx(tx: Tx, applicationId: string, now: Date = n
       }
       const steps = await applicantStepsTx(sp, applicationId);
       const replies = Boolean(process.env.EMAIL_REPLY_TO?.trim());
+      const template = await automaticTemplateTx(sp, "application_acknowledgment");
       const issued = await emailLinkTx(sp, { applicationId, roleTitle: target.roleTitle }, "acknowledgment", {
         kind: "acknowledgment",
-        subject: acknowledgmentSubject(target.roleTitle),
+        subject: acknowledgmentSubject(target.roleTitle, template),
         body: (link) =>
-          acknowledgmentText({
-            roleTitle: target.roleTitle,
-            steps,
-            openStepIds: steps.filter((s) => s.state === "to_do").map((s) => s.id),
-            doneStepIds: steps.filter((s) => s.state === "sent").map((s) => s.id),
-            link,
-            replies,
-          }),
+          acknowledgmentText(
+            {
+              roleTitle: target.roleTitle,
+              steps,
+              openStepIds: steps.filter((s) => s.state === "to_do").map((s) => s.id),
+              doneStepIds: steps.filter((s) => s.state === "sent").map((s) => s.id),
+              link,
+              replies,
+            },
+            template,
+          ),
         actor: "public",
       });
       return issued?.queued ?? null;

@@ -1,3 +1,5 @@
+import { emailSchema } from "@/src/core/email";
+import { phoneSchema } from "@/src/core/phone";
 import * as z from "zod";
 import { US_STATE_CODES } from "@/src/core/us-states";
 
@@ -61,19 +63,9 @@ const requiredText = (max: number, empty: string, tooLong: string) =>
 export const intakeFormSchema = z.object({
   firstName: requiredText(60, "Enter your first name.", "Keep your first name under 60 characters."),
   lastName: requiredText(60, "Enter your last name.", "Keep your last name under 60 characters."),
-  email: z.preprocess(
-    (v) => (typeof v === "string" ? v.trim().toLowerCase() : v),
-    z.email({ error: "Enter a valid email address." }).max(254, { error: "Enter a valid email address." }),
-  ),
-  /** Story 15.1: required on the public form; at least 10 digits (a US number with its area code). */
-  phone: z.preprocess(
-    (v) => (typeof v === "string" ? v.trim() : ""),
-    z
-      .string()
-      .min(1, { error: "Enter your phone number." })
-      .max(40, { error: "Keep the phone number under 40 characters." })
-      .refine((v) => v.replace(/\D/g, "").length >= 10, { error: "Enter your phone number with its area code." }),
-  ),
+  email: emailSchema,
+  /** Required on the public form: a US number of exactly 10 digits, stored as E.164 (+15551234567). */
+  phone: phoneSchema,
   addressLine1: requiredText(120, "Enter your street address.", "Keep the street address under 120 characters."),
   addressLine2: optionalText(120, "Keep this line under 120 characters."),
   addressCity: requiredText(80, "Enter your city.", "Keep the city under 80 characters."),

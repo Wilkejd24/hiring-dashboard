@@ -11,7 +11,18 @@ import { announceSaved, Dialog, secondaryButton } from "../ui";
  * takes applications online. The caller decides when to show it (`isListed`).
  * E12-REQ-14: Share, after Copy link.
  */
-export function PostingActions({ roleId, title, canPostToBoards = false }: { roleId: string; title: string; canPostToBoards?: boolean }) {
+export function PostingActions({
+  roleId,
+  title,
+  canPostToBoards = false,
+  asMenuItems = false,
+}: {
+  roleId: string;
+  title: string;
+  canPostToBoards?: boolean;
+  /** Below 760px the same actions are items of the role's ⋯ menu. */
+  asMenuItems?: boolean;
+}) {
   const [copied, setCopied] = useState(false);
   const [fallback, setFallback] = useState<string | null>(null);
   const timer = useRef<number | null>(null);
@@ -41,6 +52,44 @@ export function PostingActions({ roleId, title, canPostToBoards = false }: { rol
     timer.current = window.setTimeout(() => setCopied(false), 4000);
   }
 
+  const fallbackDialog = (
+    <Dialog open={fallback !== null} onClose={() => setFallback(null)} title="Copy this link" testId="copy-link-dialog">
+      <input
+        ref={field}
+        readOnly
+        value={fallback ?? ""}
+        aria-label="Link to the posting"
+        onFocus={(e) => e.currentTarget.select()}
+        className="block min-h-9 w-full rounded-(--radius) border border-border bg-surface px-3 text-sm text-text max-[759px]:min-h-11 max-[759px]:text-base"
+      />
+      <div className="mt-4 flex justify-end">
+        <button type="button" onClick={() => setFallback(null)} className={secondaryButton}>
+          Close
+        </button>
+      </div>
+    </Dialog>
+  );
+
+  if (asMenuItems) {
+    return (
+      <>
+        <a href={`/jobs/${roleId}`} target="_blank" rel="noopener" role="menuitem" className={menuItem}>
+          View posting<span className="sr-only"> (opens in a new tab)</span>
+        </a>
+        <button type="button" role="menuitem" className={menuItem} onClick={copy}>
+          {copied ? "Copied" : "Copy link"}
+        </button>
+        <ShareMenu roleId={roleId} title={title} asMenuItem />
+        {canPostToBoards ? (
+          <Link href={`/roles/${roleId}/boards`} role="menuitem" className={menuItem}>
+            Post to job boards
+          </Link>
+        ) : null}
+        {fallbackDialog}
+      </>
+    );
+  }
+
   return (
     <>
       <a href={`/jobs/${roleId}`} target="_blank" rel="noopener" className={secondaryButton} data-testid="view-posting">
@@ -60,21 +109,7 @@ export function PostingActions({ roleId, title, canPostToBoards = false }: { rol
           Post to job boards
         </Link>
       ) : null}
-      <Dialog open={fallback !== null} onClose={() => setFallback(null)} title="Copy this link" testId="copy-link-dialog">
-        <input
-          ref={field}
-          readOnly
-          value={fallback ?? ""}
-          aria-label="Link to the posting"
-          onFocus={(e) => e.currentTarget.select()}
-          className="block min-h-9 w-full rounded-(--radius) border border-border bg-surface px-3 text-sm text-text max-[759px]:min-h-11 max-[759px]:text-base"
-        />
-        <div className="mt-4 flex justify-end">
-          <button type="button" onClick={() => setFallback(null)} className={secondaryButton}>
-            Close
-          </button>
-        </div>
-      </Dialog>
+      {fallbackDialog}
     </>
   );
 }
@@ -91,7 +126,7 @@ function canShareNatively(): boolean {
  * it opens the phone's own share sheet; elsewhere a menu offers LinkedIn,
  * Facebook, X and Email. Plain URLs only: no tracking parameters, no scripts.
  */
-function ShareMenu({ roleId, title }: { roleId: string; title: string }) {
+function ShareMenu({ roleId, title, asMenuItem = false }: { roleId: string; title: string; asMenuItem?: boolean }) {
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState("");
   const wrapper = useRef<HTMLDivElement>(null);
@@ -99,7 +134,7 @@ function ShareMenu({ roleId, title }: { roleId: string; title: string }) {
   const menu = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || asMenuItem) return;
     menu.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -116,7 +151,7 @@ function ShareMenu({ roleId, title }: { roleId: string; title: string }) {
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("mousedown", onClick);
     };
-  }, [open]);
+  }, [open, asMenuItem]);
 
   async function onClick() {
     const link = `${window.location.origin}/jobs/${roleId}`;
@@ -145,6 +180,29 @@ function ShareMenu({ roleId, title }: { roleId: string; title: string }) {
     { id: "x", label: "X", href: `https://x.com/intent/post?url=${enc(url)}&text=${enc(`${title} at ${SITE}`)}` },
   ];
   const itemClass = `${menuItem} focus:bg-surface-subtle`;
+
+  if (asMenuItem) {
+    return (
+      <div ref={wrapper}>
+        <button ref={button} type="button" role="menuitem" aria-expanded={open} className={itemClass} onClick={() => void onClick()}>
+          Share this job
+        </button>
+        {open ? (
+          <div role="group" aria-label="Share this job" className="pl-3">
+            {targets.map((t) => (
+              <a key={t.id} role="menuitem" href={t.href} target="_blank" rel="noopener noreferrer" className={itemClass}>
+                {t.label}
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            ))}
+            <a role="menuitem" href={`mailto:?subject=${enc(`${title} at ${SITE}`)}&body=${enc(url)}`} className={itemClass}>
+              Email
+            </a>
+          </div>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div ref={wrapper} className="relative">

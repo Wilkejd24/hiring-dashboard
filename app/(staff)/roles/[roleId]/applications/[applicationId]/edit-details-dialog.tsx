@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { updateApplicantAction, type FormState } from "../../../actions";
+import { EmailInput, PhoneInput } from "@/app/ui/contact-inputs";
+import { formatPhone } from "@/src/core/phone";
 import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton } from "../../../ui";
 
 type Details = { applicationId: string; name: string; email: string; phone: string; source: string };
@@ -34,14 +36,15 @@ export function EditDetailsDialog({ details, open, onClose }: { details: Details
 }
 
 function EditDetailsForm({ details, onCancel, onSaved }: { details: Details; onCancel: () => void; onSaved: () => void }) {
-  const [values, setValues] = useState({ name: details.name, email: details.email, phone: details.phone, source: details.source });
+  const [values, setValues] = useState({ name: details.name, email: details.email, phone: formatPhone(details.phone), source: details.source });
+  const [blurred, setBlurred] = useState<Record<string, string | null>>({});
   const [state, formAction, pending] = useActionState<FormState, FormData>(async (previous, formData) => {
     const result = await updateApplicantAction(previous, formData);
     if (result?.ok) onSaved();
     return result;
   }, null);
   const error = state && !state.ok ? state.error : null;
-  const fields = error?.fields ?? {};
+  const fields: Record<string, string | undefined> = { ...(blurred.email ? { email: blurred.email } : {}), ...(blurred.phone ? { phone: blurred.phone } : {}), ...(error?.fields ?? {}) };
   const owner = error?.code === "email_taken" ? error.details : undefined;
 
   const field = (name: keyof typeof values, label: string, type = "text", hint?: string) => (
@@ -49,16 +52,21 @@ function EditDetailsForm({ details, onCancel, onSaved }: { details: Details; onC
       <label htmlFor={`edit-${name}`} className="mt-3 mb-1 block text-sm font-semibold">
         {label}
       </label>
-      <input
-        id={`edit-${name}`}
-        name={name}
-        type={type}
-        value={values[name]}
-        onChange={(e) => setValues((v) => ({ ...v, [name]: e.target.value }))}
-        aria-invalid={fields[name] ? true : undefined}
-        aria-describedby={fields[name] ? `edit-${name}-error` : hint ? `edit-${name}-hint` : undefined}
-        className={inputClass}
-      />
+      {(() => {
+        const shared = {
+          id: `edit-${name}`,
+          name,
+          value: values[name],
+          "aria-invalid": fields[name] ? (true as const) : undefined,
+          "aria-describedby": fields[name] ? `edit-${name}-error` : hint ? `edit-${name}-hint` : undefined,
+          className: inputClass,
+        };
+        const set = (value: string) => setValues((v) => ({ ...v, [name]: value }));
+        const check = (message: string | null) => setBlurred((b) => ({ ...b, [name]: message }));
+        if (type === "email") return <EmailInput {...shared} onValueChange={set} onCheck={check} />;
+        if (type === "tel") return <PhoneInput {...shared} onValueChange={set} onCheck={check} />;
+        return <input {...shared} type={type} onChange={(e) => set(e.target.value)} />;
+      })()}
       {hint ? (
         <p id={`edit-${name}-hint`} className="mt-1 text-sm text-text-muted">
           {hint}
