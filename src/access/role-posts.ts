@@ -13,8 +13,8 @@ import {
   type RunKind,
   type Skip,
 } from "@/src/hiring/role-posts";
-import { missInDraft, missInExtra, otherSchema, writtenSchema, type Miss, type Source } from "@/src/hiring/role-posts-check";
-import { OTHER_REQUEST_MAX, PIECE_TEXT_MAX, POST_PIECES, type PostPiece, type WrittenPosts, type WrittenText } from "@/src/hiring/role-posts-model";
+import { checkDraft, mergeDrafts, missInExtra, otherSchema, type Draft, type Miss, type Source } from "@/src/hiring/role-posts-check";
+import { OTHER_REQUEST_MAX, PIECE_TEXT_MAX, POST_PIECES, WRITTEN_PIECES, type PostPiece, type WrittenPiece, type WrittenPosts } from "@/src/hiring/role-posts-model";
 import { roleIdSchema } from "@/src/hiring/roles";
 import { runAfterResponse } from "@/src/http/after-response";
 import { AiDraftError, aiPostsAvailable, getAiPostsService } from "@/src/platform/ai";
@@ -54,32 +54,43 @@ export type RunResult = { wrote: boolean; skip?: Skip };
 /** Less than this left is not worth a second call. */
 const RETRY_MIN_MS = 8_000;
 
-/** One answer checked, and on a miss one more with the reason. */
-async function checked<T>(call: (timeoutMs: number, problem?: string) => Promise<string>, read: (answer: unknown) => T | Miss, timeoutMs: number): Promise<T> {
-  const deadline = Date.now() + timeoutMs;
-  let miss: Miss | undefined;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const left = attempt === 0 ? timeoutMs : deadline - Date.now();
-    if (attempt > 0 && left < RETRY_MIN_MS) throw new AiDraftError("out_of_time");
-    let answer: unknown = null;
-    try {
-      answer = JSON.parse(await call(left, miss?.reason));
-    } catch (error) {
-      if (!(error instanceof SyntaxError)) throw error;
-    }
-    const result = read(answer);
-    if (!isMiss(result)) return result;
-    miss = result;
+type Call = (timeoutMs: number, problem?: string) => Promise<string>;
+
+const parse = (answer: string): unknown => {
+  try {
+    return JSON.parse(answer);
+  } catch {
+    return null;
   }
-  console.error("role_posts.draft_refused", { code: miss!.code, reason: miss!.reason });
-  throw new AiDraftError(miss!.code);
+};
+
+/**
+ * One answer checked, and on a miss one more with the reasons. With no time or
+ * no second answer, a background run gives up (the boards page will try) and
+ * the page's own run keeps what was right the first time.
+ */
+async function checked<T>(call: Call, read: (answer: unknown) => T, problem: (result: T) => string | undefined, merge: (first: T, second: T) => T, timeoutMs: number, background: boolean): Promise<T> {
+  const deadline = Date.now() + timeoutMs;
+  const first = read(parse(await call(timeoutMs)));
+  const reason = problem(first);
+  if (!reason) return first;
+  const left = deadline - Date.now();
+  if (left < RETRY_MIN_MS) {
+    if (background) throw new AiDraftError("out_of_time");
+    return first;
+  }
+  try {
+    return merge(first, read(parse(await call(left, reason))));
+  } catch (error) {
+    if (background) throw error;
+    return first;
+  }
 }
 
-const isMiss = (v: unknown): v is Miss => typeof v === "object" && v !== null && "reason" in v;
 const BAD_SHAPE: Miss = { code: "bad_draft", reason: "The answer didn't match the format. Fill every field." };
 
 /** The checked answer, or a safe code for why it can't be used. */
-async function ask(page: PublicPage, kind: RunKind, previous: WrittenPosts | null, timeoutMs: number): Promise<WrittenPosts> {
+async function ask(page: PublicPage, kind: RunKind, previous: WrittenPosts | null, timeoutMs: number, background: boolean): Promise<WrittenPosts> {
   const service = getAiPostsService();
   if (!service) throw new AiDraftError("no_key");
   const { title, church, town, location, jobType, hook, description } = page.input;
@@ -90,51 +101,70 @@ async function ask(page: PublicPage, kind: RunKind, previous: WrittenPosts | nul
   };
   // "Write something else" needs no rewrite of the rest.
   if (kind.mode === "other" && previous) {
-    const text = await checked<{ text: string }>(
+    const answer = await checked<{ text: string } | Miss>(
       (ms, problem) => service.writeOther(page.input, kind.request, ms, problem),
-      (answer) => {
-        const parsed = otherSchema.safeParse(answer);
+      (raw) => {
+        const parsed = otherSchema.safeParse(raw);
         return parsed.success ? (missInExtra(parsed.data.text, source, kind.request) ?? parsed.data) : BAD_SHAPE;
       },
+      (result) => ("reason" in result ? result.reason : undefined),
+      (_first, second) => second,
       timeoutMs,
+      background,
     );
-    return { ...previous, extra: { request: kind.request, text: text.text, hash: page.hash } };
+    if ("reason" in answer) throw refused(answer);
+    return { ...previous, extra: { request: kind.request, text: answer.text, hash: page.hash } };
   }
   if (kind.mode === "again" && kind.piece === "extra" && previous?.extra) {
-    return ask(page, { mode: "other", request: previous.extra.request }, previous, timeoutMs);
+    return ask(page, { mode: "other", request: previous.extra.request }, previous, timeoutMs, background);
   }
   const started = Date.now();
-  const written = await checked<WrittenText>(
+  const draft = await checked<Draft>(
     (ms, problem) => service.writePosts(page.input, ms, problem),
-    (answer) => {
-      const parsed = writtenSchema.safeParse(answer);
-      return parsed.success ? (missInDraft(parsed.data, source) ?? parsed.data) : BAD_SHAPE;
-    },
+    (raw) => checkDraft(raw, source),
+    (d) => [...d.misses.values()].map((m) => m.reason).join(" ") || undefined,
+    mergeDrafts,
     timeoutMs,
+    background,
   );
-  const fresh: WrittenPosts = { ...written, extra: previous?.extra ?? null };
-  if (kind.mode === "other") return ask(page, kind, fresh, Math.max(RETRY_MIN_MS, timeoutMs - (Date.now() - started)));
+  const misses = [...draft.misses.values()];
+  const wrongPay = misses.find((m) => m.code === "wrong_pay");
+  // Nothing usable, or not the one piece that was asked for.
+  if (misses.length === WRITTEN_PIECES.length) throw refused(wrongPay ?? misses[0]);
+  const wanted = kind.mode === "again" && kind.piece !== "extra" ? draft.misses.get(kind.piece as WrittenPiece) : undefined;
+  if (wanted) throw refused(wanted);
+  if (misses.length) console.error("role_posts.pieces_refused", { pieces: [...draft.misses.keys()], reasons: misses.map((m) => m.reason) });
+  const fresh: WrittenPosts = { ...draft.written, missing: [...draft.misses.keys()], extra: previous?.extra ?? null };
+  if (kind.mode === "other") return ask(page, kind, fresh, Math.max(RETRY_MIN_MS, timeoutMs - (Date.now() - started)), background);
   return fresh;
+}
+
+function refused(miss: Miss): AiDraftError {
+  console.error("role_posts.draft_refused", { code: miss.code, reason: miss.reason });
+  return new AiDraftError(miss.code);
 }
 
 /** "Write again" on one piece keeps the others' words, when those are still current. */
 function mergeAgain(piece: PostPiece, previous: WrittenPosts, fresh: WrittenPosts): WrittenPosts {
-  if (piece === "kit") return { ...previous, opening: fresh.opening, church: fresh.church, duties: fresh.duties, lookingFor: fresh.lookingFor, titleSuggestion: fresh.titleSuggestion };
-  if (piece === "summary") return { ...previous, summary: fresh.summary };
-  if (piece === "facebook") return { ...previous, facebook: fresh.facebook, facebookAsk: fresh.facebookAsk };
-  if (piece === "instagram") return { ...previous, instagram: fresh.instagram, instagramAsk: fresh.instagramAsk };
-  if (piece === "linkedin") return { ...previous, linkedin: fresh.linkedin, linkedinAsk: fresh.linkedinAsk };
-  if (piece === "email") return { ...previous, emailSubject: fresh.emailSubject, email: fresh.email, emailAsk: fresh.emailAsk };
-  if (piece === "bulletin") return { ...previous, bulletin: fresh.bulletin };
-  return { ...previous, extra: fresh.extra };
+  const kept = { ...previous, missing: previous.missing?.filter((p) => p !== piece) };
+  if (piece === "kit") return { ...kept, opening: fresh.opening, church: fresh.church, duties: fresh.duties, lookingFor: fresh.lookingFor, titleSuggestion: fresh.titleSuggestion };
+  if (piece === "summary") return { ...kept, summary: fresh.summary };
+  if (piece === "facebook") return { ...kept, facebook: fresh.facebook, facebookAsk: fresh.facebookAsk };
+  if (piece === "instagram") return { ...kept, instagram: fresh.instagram, instagramAsk: fresh.instagramAsk };
+  if (piece === "linkedin") return { ...kept, linkedin: fresh.linkedin, linkedinAsk: fresh.linkedinAsk };
+  if (piece === "email") return { ...kept, emailSubject: fresh.emailSubject, email: fresh.email, emailAsk: fresh.emailAsk };
+  if (piece === "bulletin") return { ...kept, bulletin: fresh.bulletin };
+  return { ...kept, extra: fresh.extra };
 }
 
 /**
  * One run: claim in a transaction (event `role_posts.drafted`), call the API
  * with no connection held, save. `skip` says why nothing was due. Failures
- * keep what was there and back off.
+ * keep what was there. A failure from the boards page, or a refused draft, backs
+ * off; a `background` run (after a save) that fails any other way doesn't.
  */
-export async function writeRolePosts(actor: Actor | null, roleId: string, kind: RunKind, timeoutMs: number = REQUEST_TIMEOUT_MS): Promise<ActionResult<RunResult>> {
+export async function writeRolePosts(actor: Actor | null, roleId: string, kind: RunKind, { background = false } = {}): Promise<ActionResult<RunResult>> {
+  const timeoutMs = background ? AFTER_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
   const refused = await permissionFirst<RunResult>(actor, "role.manage", DRAFTED_ACTION, record(roleId));
   if (refused) return refused;
   if (!aiPostsAvailable()) return fail("unavailable", "AI writing isn't set up.");
@@ -170,17 +200,17 @@ export async function writeRolePosts(actor: Actor | null, roleId: string, kind: 
   try {
     const before = await getDb().transaction((tx) => postsStateTx(tx, roleId));
     const previous = before?.row?.written ?? null;
-    let written = await ask(page, kind, previous, timeoutMs);
+    let written = await ask(page, kind, previous, timeoutMs, background);
     if (kind.mode === "again" && previous && before?.row?.writtenHash === page.hash) written = mergeAgain(kind.piece, previous, written);
     const saved = await getDb().transaction((tx) => saveRunTx(tx, roleId, userId, page.hash, kind, written, new Date()));
     return saved ? ok({ wrote: true }) : fail("not_found", ROLE_NOT_FOUND);
   } catch (error) {
     const code = error instanceof AiDraftError ? error.code : "unknown";
     console.error("role_posts.draft_failed", error instanceof AiDraftError ? { code } : errorFields(error));
-    // A failed one-off request says nothing about the job page's own text, and a run cut off by the short
-    // after-response limit can still succeed from the boards page, so neither backs off.
-    const cutOff = timeoutMs < REQUEST_TIMEOUT_MS && (code === "timeout" || code === "out_of_time");
-    await getDb().transaction((tx) => failRunTx(tx, roleId, kind.mode === "other" || cutOff ? null : page.hash, new Date()));
+    // A failed one-off request says nothing about the job page's own text. In the background only a refused
+    // draft backs off: a timeout or a passing fault there leaves the boards page free to try.
+    const rejected = code === "bad_draft" || code === "wrong_pay";
+    await getDb().transaction((tx) => failRunTx(tx, roleId, kind.mode === "other" || (background && !rejected) ? null : page.hash, new Date()));
     return fail("ai_failed", code === "wrong_pay" ? POSTS_WRONG_PAY : POSTS_FAILED);
   }
 }
@@ -194,7 +224,7 @@ export function scheduleRolePosts(actor: UserActor, roleId: string, settle: bool
     if (!aiPostsAvailable()) return;
     runAfterResponse(async () => {
       try {
-        await writeRolePosts(actor, roleId, { mode: "auto", settle }, AFTER_TIMEOUT_MS);
+        await writeRolePosts(actor, roleId, { mode: "auto", settle }, { background: true });
       } catch (error) {
         console.error("role_posts.schedule_failed", errorFields(error));
       }

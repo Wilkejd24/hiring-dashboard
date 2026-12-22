@@ -36,7 +36,7 @@ export function useWriting(): Writing {
   return value;
 }
 
-const BUSY_RETRIES = 12;
+const BUSY_RETRIES = 20;
 const BUSY_WAIT_MS = 5000;
 
 export function WritingProvider({ roleId, available, due, children }: { roleId: string; available: boolean; due: boolean; children: ReactNode }) {
