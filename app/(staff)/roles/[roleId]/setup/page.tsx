@@ -61,7 +61,7 @@ export default async function RoleSetupPage({
     {
       n: 1,
       name: SETUP_STEPS[0].name,
-      summary: `${role.title} · Ministerial: ${yesNo(role.ministerial)} · Works with minors: ${yesNo(role.worksWithMinors)}`,
+      summary: `${role.title} · Works with minors: ${yesNo(role.worksWithMinors)}`,
       done: done[0],
       required: true,
       missing: "Add a title.",
@@ -147,15 +147,13 @@ export default async function RoleSetupPage({
           </div>
           <StepFrame roleId={role.id} step={step} draft={draft} editable={editable}>
             {step === 1 ? (
-              <>
+<>
               {editable ? (
-                <RoleDetailsForm role={{ id: role.id, title: role.title, ministerial: role.ministerial, worksWithMinors: role.worksWithMinors }} />
+                <RoleDetailsForm role={{ id: role.id, title: role.title, worksWithMinors: role.worksWithMinors }} />
               ) : (
                 <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-base" data-testid="role-details-readonly">
                   <dt className="eyebrow self-center">Title</dt>
                   <dd>{role.title}</dd>
-                  <dt className="eyebrow self-center">Ministerial</dt>
-                  <dd>{role.ministerial ? "Yes" : "No"}</dd>
                   <dt className="eyebrow self-center">Works with minors</dt>
                   <dd>{role.worksWithMinors ? "Yes" : "No"}</dd>
                 </dl>
@@ -204,7 +202,7 @@ export default async function RoleSetupPage({
                     <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-base" data-testid="online-applications-readonly">
                       <dt className="eyebrow">Take applications online</dt>
                       <dd>{role.takesApplications ? "Yes" : "No"}</dd>
-                      <dt className="eyebrow">Department or ministry area</dt>
+                      <dt className="eyebrow">Department</dt>
                       <dd>{role.department ?? <span className="text-text-muted">Not set</span>}</dd>
                       <dt className="eyebrow">Location</dt>
                       <dd>{role.location ?? <span className="text-text-muted">Not set</span>}</dd>

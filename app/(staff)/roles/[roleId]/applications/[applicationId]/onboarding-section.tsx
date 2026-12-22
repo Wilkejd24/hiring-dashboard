@@ -95,7 +95,7 @@ function StartDialog({ open, onClose, applicationId, templates, firstName }: { o
             </select>
             <FieldError id="onboarding-template-error" message={fields.templateId} />
             <p className="mt-2 text-sm text-text-muted">
-              Copies the template&apos;s tasks onto {firstName}&apos;s checklist, each due on the start date plus its days. Tasks that don&apos;t apply to this role are left out. Changing the
+              Copies the template&apos;s tasks onto {firstName}&apos;s checklist, each due on the start date plus its days. Tasks that don&apos;t apply to this role are left out, and a role that works with minors always gets a background check task. Changing the
               template later doesn&apos;t change this checklist.
             </p>
           </>

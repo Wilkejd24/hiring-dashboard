@@ -18,7 +18,6 @@ import { listFeedbackTx, listVotesTx, type ApplicationVotes, type FeedbackItem }
 import { listHistoryTx, type HistoryItem } from "@/src/hiring/moves";
 import { listNotesTx, type NoteItem } from "@/src/hiring/notes";
 import { roleIdSchema } from "@/src/hiring/roles";
-import { getChecklistTx, type ChecklistView } from "@/src/hiring/safeguards";
 import type { FormAnswer } from "@/src/hiring/schema";
 import { formAnswersTx, stepsOfApplicationTx, type StepView } from "@/src/hiring/steps";
 import { resultsOfApplicationTx, type ResultView } from "@/src/hiring/assessment-results";
@@ -52,7 +51,7 @@ import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
  */
 
 export type { ArchiveState };
-export type { ApplicationDetail, ApplicationVotes, ChecklistView, FeedbackItem, FormAnswer, HistoryItem, NoteItem, OtherApplication, ResultView, StepView, WriteupView };
+export type { ApplicationDetail, ApplicationVotes, FeedbackItem, FormAnswer, HistoryItem, NoteItem, OtherApplication, ResultView, StepView, WriteupView };
 
 /**
  * The profile: the application with its writeup, committee feedback and votes
@@ -70,8 +69,6 @@ export type ApplicationProfile = ApplicationDetail & {
   assessments: ResultView[];
   /** E03-REQ-25: labels of the Active share links that include this application. */
   shareLinkLabels: string[];
-  /** E06-REQ-24: the works-with-minors checklist; null when the role does not work with minors. */
-  checklist: ChecklistView | null;
   /**
    * Story 6.6 (E06-REQ-06, 08): the purge date state and the active holds
    * covering this application. Hold reasons only for `record.manage`.
@@ -213,7 +210,6 @@ export async function getApplication(
         stepCount: a.steps.length,
         assessmentCount: a.assessments.filter((r) => r.supersededAt === null).length,
         activeShareLinkCount: a.shareLinkLabels.length,
-        ...(a.checklist ? { safeguardOpenCount: a.checklist.open.length } : {}),
         onHold: a.records.holds.length > 0,
         archived: a.archived !== null,
         firstOpen: a.firstOpen,
@@ -240,7 +236,6 @@ export async function getApplication(
         formAnswers: await formAnswersTx(tx, app.id),
         assessments: await resultsOfApplicationTx(tx, app.id),
         shareLinkLabels: await activeLinkLabelsTx(tx, app.id),
-        checklist: await getChecklistTx(tx, app.id),
         records: await applicationRecordsTx(tx, app, can(viewer.appRole, "record.manage")),
         archived: await archiveStateTx(tx, app.person.id),
       };

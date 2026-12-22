@@ -34,7 +34,6 @@ export type TaskFormValues = {
   /** The due day as typed. */
   dueDay: string;
   onlyIfMinors: boolean;
-  onlyIfMinisterial: boolean;
   hireTaskKind: HireTaskKind | "";
   file: { id: string; fileName: string; byteSize: number } | null;
 };
@@ -46,7 +45,6 @@ const EMPTY: TaskFormValues = {
   assigneeUserId: "",
   dueDay: "0",
   onlyIfMinors: false,
-  onlyIfMinisterial: false,
   hireTaskKind: "",
   file: null,
 };
@@ -208,7 +206,6 @@ function TaskDialog({ users, templateId, taskId, values, templateUpdatedAt: open
     assigneeUserId: form.assigneeUserId || null,
     dueDay: form.dueDay,
     onlyIfMinors: form.onlyIfMinors,
-    onlyIfMinisterial: form.onlyIfMinisterial,
     hireTaskKind: form.hireTaskKind || null,
     companyFileId: form.file?.id ?? null,
   });
@@ -419,10 +416,6 @@ function TaskDialog({ users, templateId, taskId, values, templateUpdatedAt: open
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={form.onlyIfMinors} disabled={busy} onChange={(e) => set("onlyIfMinors", e.target.checked)} />
               Only if the role works with minors
-            </label>
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked={form.onlyIfMinisterial} disabled={busy} onChange={(e) => set("onlyIfMinisterial", e.target.checked)} />
-              Only if the role is ministerial
             </label>
           </div>
         </fieldset>

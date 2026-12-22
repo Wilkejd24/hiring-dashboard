@@ -22,7 +22,6 @@ import {
 } from "./model";
 import { currentVersionTx } from "./roles";
 import { safeguardItemLabel, safeguardStateLabel } from "./safeguard-checklist";
-import { assertHireSafeguardsTx } from "./safeguards";
 import * as schema from "./schema";
 import { stageLabel, stageLabelText, stepsOf, type SetupDefinition } from "./setup-definition";
 
@@ -222,8 +221,6 @@ export async function setOutcomeTx(
     });
   }
   if (outcome === "hired") {
-    // E08-REQ-03: the minors gate comes first, then the start date.
-    await assertHireSafeguardsTx(tx, app.roleId, applicationId);
     if (!startDate) throw new HiringInputError("invalid_input", "Check the highlighted fields.", { startDate: "Enter the start date." });
   }
   const now = new Date();

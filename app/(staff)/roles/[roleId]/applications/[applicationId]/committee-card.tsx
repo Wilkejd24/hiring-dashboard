@@ -55,7 +55,6 @@ export function CommitteeCard({
   candidate,
   stages,
   currentStageId,
-  checklistOpen,
 }: {
   applicationId: string;
   feedback: FeedbackItem[];
@@ -68,7 +67,6 @@ export function CommitteeCard({
   stages: Stage[];
   currentStageId: string;
   /** Labels of the works-with-minors items not yet complete (null when the role has no checklist): a blocked hire. */
-  checklistOpen: string[] | null;
 }) {
   const [voting, setVoting] = useState<VoteBody | null>(null);
   const [saved, setSaved] = useState<Saved | null>(null);
@@ -167,7 +165,7 @@ export function CommitteeCard({
           applicationId={applicationId}
           body={voting}
           current={votes[voting]}
-          follow={voteFollowUp(voting, outcome, canMove, stages, currentStageId, checklistOpen)}
+          follow={voteFollowUp(voting, outcome, canMove, stages, currentStageId)}
           onClose={() => setVoting(null)}
           onSaved={(v) => {
             setVoting(null);
@@ -277,7 +275,7 @@ function VoteRow({
 }
 
 /** What recording a first vote can finish in the same dialog (E07-REQ-44..46); a correction offers nothing (E07-REQ-49). */
-type FollowUp = { stage: Stage | null; canHire: boolean; hireBlocked: string | null };
+type FollowUp = { stage: Stage | null; canHire: boolean };
 
 function voteFollowUp(
   body: VoteBody,
@@ -285,15 +283,13 @@ function voteFollowUp(
   canMove: boolean,
   stages: Stage[],
   currentStageId: string,
-  checklistOpen: string[] | null,
 ): FollowUp {
-  if (!canMove || outcome !== null) return { stage: null, canHire: false, hireBlocked: null };
+  if (!canMove || outcome !== null) return { stage: null, canHire: false };
   const target = stages.findIndex((s) => s.name.trim().toLowerCase() === CONSISTORY_STAGE);
   const current = stages.findIndex((s) => s.id === currentStageId);
   return {
     stage: body === "committee" && target >= 0 && current >= 0 && current < target ? stages[target] : null,
     canHire: body === "consistory",
-    hireBlocked: checklistOpen && checklistOpen.length > 0 ? `Not yet: ${checklistOpen.join(", ")} still open.` : null,
   };
 }
 
@@ -326,7 +322,7 @@ function VoteDialog({
   const [saving, startSaving] = useTransition();
   const correcting = current !== null;
   const label = voteBodyLabel(body);
-  // E07-REQ-44..47: the follow-up box is ticked by default; a hire the checklist blocks is unticked and disabled.
+  // E07-REQ-44..47: the follow-up box is ticked by default.
   const [alsoMove, setAlsoMove] = useState(true);
   const [alsoHire, setAlsoHire] = useState(true);
   const [hireReason, setHireReason] = useState<string | null>(null);
@@ -336,7 +332,7 @@ function VoteDialog({
   const hireText = hireReason ?? `Consistory vote: Approved (${formatChurchDate(decidedOn)}).`;
   const moveWanted = !correcting && outcome === "recommended" && follow.stage !== null && alsoMove;
   const hireOffered = !correcting && outcome === "approved" && follow.canHire;
-  const hireWanted = hireOffered && !follow.hireBlocked && alsoHire;
+  const hireWanted = hireOffered && alsoHire;
   // After the vote is saved but its follow-up fails: the vote stays recorded; only the follow-up (fixed when the vote
   // saved, since the page refreshes under the dialog) is tried again.
   const [pendingFollow, setPendingFollow] = useState<{ saved: Saved; plan: FollowPlan; error: string } | null>(null);
@@ -537,17 +533,13 @@ function VoteDialog({
             <label className="flex items-center gap-1.5 text-base">
               <input
                 type="checkbox"
-                checked={alsoHire && !follow.hireBlocked}
-                disabled={saving || follow.hireBlocked !== null}
+                checked={alsoHire}
+                disabled={saving}
                 onChange={(e) => setAlsoHire(e.target.checked)}
               />
               Also record the hire
             </label>
-            {follow.hireBlocked ? (
-              <p className="mt-1 text-sm text-text-muted" data-testid="also-hire-blocked">
-                {follow.hireBlocked} The hire can&apos;t be recorded until the checklist is complete.
-              </p>
-            ) : alsoHire ? (
+            {alsoHire ? (
               <div className="mt-2">
                 <label htmlFor={`${id}-hire-reason`} className="eyebrow block">
                   Reason for the hire

@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { HistoryItem, NoteItem, StepView } from "@/src/access/candidates";
 import type { ContactItem, MessageItem } from "@/src/access/messages";
 import { secondaryButton, useUnsavedGuard } from "../../../ui";
-import { buildActivity, matchesFilter, type ActivityFilter } from "./activity-model";
+import { buildActivity, matchesFilter, type ActivityEntry, type ActivityFilter } from "./activity-model";
 import { HistoryEntryRow } from "./history-card";
 import { ContactRow, LogContactDialog, MessageRow } from "./messages-card";
 import { NoteRow } from "./notes-card";
@@ -31,6 +31,12 @@ function stepOfLink(message: MessageItem, steps: StepView[]): string | null {
  * All, Notes, Messages and Changes. Each event shows once. Log contact sits at
  * the top for users with `message.send`; Edit stays on a note for its author.
  */
+function pinScheduled(entries: ActivityEntry[]): ActivityEntry[] {
+  const due = (e: ActivityEntry) => (e.type === "message" && e.message.status === "scheduled" && e.message.scheduledFor ? e.message.scheduledFor.getTime() : null);
+  const pinned = entries.filter((e) => due(e) !== null).sort((a, b) => due(a)! - due(b)!);
+  return [...pinned, ...entries.filter((e) => due(e) === null)];
+}
+
 export function ActivityTimeline({
   applicationId,
   firstName,
@@ -73,7 +79,8 @@ export function ActivityTimeline({
   const [logging, setLogging] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   useUnsavedGuard(editing !== null, "Discard your unsaved note?");
-  const entries = buildActivity({ notes, messages, contacts, history }).filter((e) => matchesFilter(e, filter));
+  // Epic 16: messages set to send later (waiting or held) lead the list, soonest first.
+  const entries = pinScheduled(buildActivity({ notes, messages, contacts, history }).filter((e) => matchesFilter(e, filter)));
   // A failed welcome offers a new one only while it is the latest welcome-kind message (a later one may have gone out).
   const latestWelcome = messages.filter((m) => m.kind === "welcome" || m.kind === "welcome_reminder").sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0]?.id;
   const shown = all ? entries : entries.slice(0, FIRST_PAGE);
