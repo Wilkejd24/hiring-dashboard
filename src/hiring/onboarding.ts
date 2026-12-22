@@ -314,8 +314,10 @@ function requireActive(ob: LockedOnboarding) {
 export type OnboardingStarted = { applicationId: string; roleId: string; onboardingId: string; templateId: string; taskCount: number; leftOut: number };
 
 export const BACKGROUND_CHECK_TITLE = "Background check";
-/** A template task with a title like this counts as the background check, so a second one is not added. */
+/** A staff-owned template task with a title like this counts as the background check, so a second one is not added. */
 const BACKGROUND_CHECK = /\bbackground[\s-]*check/i;
+/** The new hire's own task never counts: someone on staff must be asked to confirm the check cleared. */
+const isStaffCheck = (t: { title: string; assigneeKind: string }) => t.assigneeKind !== "new_hire" && BACKGROUND_CHECK.test(t.title);
 
 /**
  * E08-REQ-22, 23, 24, AD-E8-2, AD-E8-3: copies the template's tasks onto the application, leaving out tasks whose
@@ -323,8 +325,8 @@ const BACKGROUND_CHECK = /\bbackground[\s-]*check/i;
  * or unknown template is refused. The copy keeps only `copied_from`; later template edits never change it.
  *
  * Hiring manager's decision of 2026-12-22: the background check is an onboarding task, not a hire gate. A role that
- * works with minors always gets one, due on or before the start date: the template's own when it has one (pulled
- * back to the start date if it was due later), otherwise a "Background check" task for the hiring manager.
+ * works with minors always gets one, due on or before the start date: the template's own staff task when it has one
+ * (pulled back to the start date if it was due later), otherwise a "Background check" task for the hiring manager.
  */
 export async function startOnboardingTx(tx: Tx, applicationId: string, actorUserId: string, templateId: string): Promise<OnboardingStarted | null> {
   const ob = await lockByApplication(tx, applicationId);
@@ -342,7 +344,7 @@ export async function startOnboardingTx(tx: Tx, applicationId: string, actorUser
   if (!template || template.retiredAt) throw new HiringInputError("invalid_input", "Check the highlighted fields.", { templateId: TEMPLATE_GONE });
   const all = (await tx.select().from(schema.onboardingTemplateTask).where(eq(schema.onboardingTemplateTask.templateId, templateId))).sort(compareTemplateTasks);
   const kept = all.filter((t) => !t.onlyIfMinors || ob.worksWithMinors);
-  const addCheck = ob.worksWithMinors && !kept.some((t) => BACKGROUND_CHECK.test(t.title));
+  const addCheck = ob.worksWithMinors && !kept.some(isStaffCheck);
   const copies = kept.map((t) => ({
     copiedFrom: t.id as string | null,
     title: t.title,
@@ -351,7 +353,7 @@ export async function startOnboardingTx(tx: Tx, applicationId: string, actorUser
     assigneeUserId: t.assigneeUserId,
     hireTaskKind: t.hireTaskKind,
     companyFileId: t.companyFileId,
-    dueDay: ob.worksWithMinors && BACKGROUND_CHECK.test(t.title) ? Math.min(t.dueDay, 0) : t.dueDay,
+    dueDay: ob.worksWithMinors && isStaffCheck(t) ? Math.min(t.dueDay, 0) : t.dueDay,
   }));
   if (addCheck) {
     copies.push({ copiedFrom: null, title: BACKGROUND_CHECK_TITLE, details: null, assigneeKind: "hiring_manager", assigneeUserId: null, hireTaskKind: null, companyFileId: null, dueDay: 0 });

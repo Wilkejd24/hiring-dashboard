@@ -83,6 +83,20 @@ describe("start onboarding (story 8.4)", () => {
     expect(checks.map((t) => [t.title, t.dueDate])).toEqual([["Run the background check", HIRE_START]]);
   });
 
+  it("the new hire's own background-check task does not count: the staff task is still added, and theirs keeps its date", async () => {
+    const { hm, sam } = await setup({ worksWithMinors: true });
+    await getDb()
+      .update(onboardingTemplateTask)
+      .set({ title: "Submit your background check form", dueDay: 10 })
+      .where(and(eq(onboardingTemplateTask.templateId, STARTER_TEMPLATE_ID), eq(onboardingTemplateTask.title, "Emergency contact")));
+    expect(await startOnboarding(hm, sam, STARTER)).toMatchObject({ ok: true, data: { taskCount: 9 } });
+    const checks = (await tasksOf(sam, hm)).filter((t) => /background check/i.test(t.title));
+    expect(checks.map((t) => [t.title, t.assigneeKind, t.dueDate])).toEqual([
+      ["Background check", "hiring_manager", HIRE_START],
+      ["Submit your background check form", "new_hire", addDays(HIRE_START, 10)],
+    ]);
+  });
+
   it("a role that doesn't work with minors gets no Background check task", async () => {
     const { hm, sam } = await setup();
     await startOnboarding(hm, sam, STARTER);
