@@ -16,9 +16,10 @@ import {
 import { readSchedulingSettingsTx, type SchedulingSettings } from "@/src/hiring/scheduling-settings";
 import { interview } from "@/src/hiring/schema";
 import { slotWindow, touchesBusy, type BusyInterval } from "@/src/hiring/slots";
-import type { Tx } from "@/src/platform/db";
+import { getDb, type Tx } from "@/src/platform/db";
 import { sendEmail } from "@/src/platform/email";
-import { freeBusy, googleErrorKind, GoogleCalendarError } from "@/src/platform/google-calendar";
+import { googleErrorKind, GoogleCalendarError } from "@/src/platform/google-calendar";
+import { teamBusy } from "./team-availability";
 import { recordCappedRefusal, withApplicantAccess } from "./applicant";
 import { calendarStateTx, type CalendarState } from "./interviews";
 
@@ -112,7 +113,10 @@ export async function getPickTimes(token: string | null | undefined, context: Co
     if (bundle.calendar.connected && !unavailable) {
       const span = offerSpan(offer, now);
       try {
-        busy = [...busy, ...(await freeBusy(span.from, span.to))];
+        const team = await teamBusy(getDb(), offer.interviewerIds, span.from, span.to);
+        busy = [...busy, ...team.owner, ...team.others];
+        // E15-REQ-03: open times need every calendar; hand-picked ones were chosen by staff, who see who couldn't be read.
+        if (team.unreadable.length > 0 && offer.offerMode === "open") readFailed = true;
       } catch (error) {
         const kind = googleErrorKind(error);
         console.error("interview.free_busy_failed", { kind });
@@ -208,8 +212,9 @@ export async function pickTime(token: string, interviewId: string, startsAt: Dat
       if (touchesBusy(startsAt, endsAt, others, settings.bufferMinutes)) return refuse("taken");
       if (calendar.connected) {
         try {
-          const busy = await freeBusy(from, to);
-          if (touchesBusy(startsAt, endsAt, busy, settings.bufferMinutes)) return refuse("taken");
+          const team = await teamBusy(tx, interviewerIds, from, to);
+          if (touchesBusy(startsAt, endsAt, [...team.owner, ...team.others], settings.bufferMinutes)) return refuse("taken");
+          if (team.unreadable.length > 0 && offer.offerMode === "open") return refuse("taken");
         } catch (error) {
           if (!(error instanceof GoogleCalendarError)) throw error;
           // Open times were never vetted by the hiring manager: without the calendar they can't be requested.

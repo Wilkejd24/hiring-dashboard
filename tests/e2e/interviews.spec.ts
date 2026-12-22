@@ -157,7 +157,7 @@ test("a hiring manager books interviews on Google and by email; the card, the fa
   await lengthPicker.getByRole("radio", { name: "90 minutes" }).click();
   await typePicker.getByRole("radio", { name: "In person" }).click();
   await expect(lengthPicker.getByRole("radio", { name: "90 minutes" })).toBeChecked();
-  await expect(dialog.getByLabel("Address or room")).toHaveValue(/13400 Bell Road/);
+  await expect(dialog.getByLabel("Address", { exact: true })).toHaveValue(/13400 Bell Road/);
   // E14-REQ-11: the scheduler is checked and can't be removed; other staff can be added.
   await expect(dialog.getByRole("checkbox", { name: HM_NAME })).toBeChecked();
   await expect(dialog.getByRole("checkbox", { name: HM_NAME })).toBeDisabled();
@@ -219,7 +219,17 @@ test("a hiring manager books interviews on Google and by email; the card, the fa
   await expect(dialog.getByTestId("interview-type-picker").getByRole("radio", { name: "Video" })).toBeChecked();
   await expect(dialog.getByTestId("interview-length-picker").getByRole("radio", { name: "60 minutes" })).toBeChecked();
   await expect(dialog.getByLabel("Video link")).toHaveCount(0); // connected: Video is a Google Meet link
-  await expect(dialog.getByTestId("calendar-checked-note")).toHaveText("Only Iris's calendar is checked.");
+  await expect(dialog.getByTestId("calendar-checked-note")).toHaveText("Times shown are when Iris is free.");
+  // E15-REQ-03: a colleague whose calendar can't be read is named, and no times are suggested.
+  const before = JSON.parse(await readFile(E2E_GOOGLE_FAKE_FILE, "utf8"));
+  await writeFile(E2E_GOOGLE_FAKE_FILE, JSON.stringify({ ...before, calendars: { [PAT_EMAIL]: { unreadable: true } } }));
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await hm.getByRole("button", { name: "Schedule interview" }).click();
+  await dialog.getByRole("checkbox", { name: PAT_NAME }).check();
+  await expect(dialog.getByTestId("calendar-unreadable")).toContainText(`Couldn't read ${PAT_NAME}'s calendar`);
+  await expect(dialog.getByTestId("slot")).toHaveCount(0);
+  await expectDialogAccessible(hm);
+  await dialog.getByRole("checkbox", { name: PAT_NAME }).uncheck();
   await expect(dialog.getByRole("checkbox", { name: HM_NAME })).toBeDisabled();
   await expect(dialog.getByText("Time (Central Time)")).toBeVisible();
   // E14-REQ-12: suggestions, at most 3 a day until "Show more".
@@ -272,7 +282,7 @@ test("a hiring manager books interviews on Google and by email; the card, the fa
   await expect(dialog.getByTestId("try-again")).toBeVisible();
   expect((await pool.query(`SELECT 1 FROM interview i JOIN application a ON a.id = i.application_id JOIN person p ON p.id = a.person_id WHERE p.name = 'Fay Failing'`)).rowCount).toBe(0);
   await dialog.getByTestId("send-ics-instead").click();
-  await expect(dialog.getByLabel("Address or room")).toBeVisible();
+  await expect(dialog.getByLabel("Address", { exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "Send email invites" }).click();
   await expect(dialog).toBeHidden();
   await openTab(hm, "Overview");
