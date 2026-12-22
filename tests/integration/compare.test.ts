@@ -41,7 +41,7 @@ describe("story 17.2: compare", () => {
     expect(found.candidates.map((c) => c.name)).toEqual(["Bea Chen", "Sam Rivera"]);
     expect(found.candidates.map((c) => c.documents.map((d) => d.fileName))).toEqual([["Bea resume.pdf"], []]);
     expect(found.candidates.map((c) => c.notes.map((n) => n.body))).toEqual([[], ["Strong on the phone."]]);
-    expect(found.candidates[0].stageName).not.toMatch(/ v\d/);
+    expect(found.candidates[0].stageName).toBe("Applied");
     expect(found.questions.map((q) => [q.label, q.answers])).toEqual([
       ["When can you start?", ["May", null]],
       ["Why us?", ["", "The music."]],

@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { recordAuditEvent } from "@/src/core/audit";
 import { resultsOfApplicationsTx, type ResultView } from "@/src/hiring/assessment-results";
-import { currentByRole, versionsOf } from "@/src/hiring/candidates";
+import { versionsOf } from "@/src/hiring/candidates";
 import { comparedApplicationsTx, comparedDocumentsTx, comparedNotesTx, comparedQuestionnairesTx, markComparedOpenedTx } from "@/src/hiring/compare";
 import { COMPARE_MAX, COMPARE_MIN } from "@/src/hiring/compare-model";
 import type { ApplicationOutcome, ApplicationRating } from "@/src/hiring/model";
 import { scorecardInterviewsOfTx } from "@/src/hiring/scorecards";
-import { stageLabel, stepsOf } from "@/src/hiring/setup-definition";
+import { stageLabel, stageLabelText, stepsOf } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
 import { withAccess, type Actor } from "./index";
 import { canSee, limitedRefusal, roleScopeTx } from "./role-limit";
@@ -56,7 +56,6 @@ export async function getComparison(actor: Actor | null, roleId: string, applica
       const apps = ids.map((id) => found.find((a) => a.id === id)!);
 
       const versions = await versionsOf(tx, [roleId]);
-      const current = currentByRole(versions).get(roleId)!;
       const documents = await comparedDocumentsTx(tx, ids);
       const questionnaires = await comparedQuestionnairesTx(tx, ids);
       const results = await resultsOfApplicationsTx(tx, ids);
@@ -70,7 +69,7 @@ export async function getComparison(actor: Actor | null, roleId: string, applica
         name: a.name,
         rating: a.rating,
         outcome: a.outcome,
-        stageName: stageLabel(a.stageId, versions.get(a.setupVersionId)!, current).name,
+        stageName: stageLabelText(stageLabel(a.stageId, [...versions.values()])),
         documents: documents.filter((d) => d.applicationId === a.id),
         assessments: results.filter((r) => r.applicationId === a.id && r.supersededAt === null),
         scorecards: interviews

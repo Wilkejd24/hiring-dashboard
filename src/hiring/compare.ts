@@ -16,7 +16,6 @@ export async function comparedApplicationsTx(tx: Tx, roleId: string, ids: string
       rating: schema.application.rating,
       outcome: schema.application.outcome,
       stageId: schema.application.stageId,
-      setupVersionId: schema.application.setupVersionId,
       formAnswers: schema.applicationFormAnswer.content,
     })
     .from(schema.application)
