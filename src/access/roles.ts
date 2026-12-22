@@ -1,10 +1,11 @@
 import { fieldErrors } from "@/src/core/errors";
+import * as z from "zod";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { can, type Permission } from "@/src/identity/permissions";
 import { lastContactByApplicationTx, staleCountByRoleTx, type LastContact } from "@/src/comms/contacts";
 import { decisionReadoutTx, type DecisionReadout } from "@/src/comms/decisions";
 import { listTemplatesTx } from "@/src/comms/messages";
-import { listApplicationsWithArchivedTx, type ApplicationListItem, type VersionStages } from "@/src/hiring/candidates";
+import { listApplicationsWithArchivedTx, type ApplicationListItem } from "@/src/hiring/candidates";
 import { votesByApplicationTx } from "@/src/hiring/committee";
 import { documentCountsTx, resumeHoldersTx } from "@/src/hiring/documents";
 import { HiringInputError } from "@/src/hiring/errors";
@@ -27,11 +28,13 @@ import {
   type RoleStatusChange,
   type RoleSummary,
   type StagesSave,
+  type StageRemovalMove,
 } from "@/src/hiring/roles";
+import { changeStageTx, stageChangeSchema, type StageChangeSave } from "@/src/hiring/stage-changes";
 import { getRoleTeamTx, listStaffTx, type RoleTeam } from "@/src/hiring/role-team";
 import { previewRoleTx, type PublicRoleDetail } from "@/src/hiring/intake";
 import type { CurrentVotes, RoleStatus } from "@/src/hiring/model";
-import { setupDefinitionSchema } from "@/src/hiring/setup-definition";
+import { setupDefinitionSchema, stageSchema } from "@/src/hiring/setup-definition";
 import { stepCountsTx } from "@/src/hiring/steps";
 import { needsYouReasonsTx, type NeedsYouReason } from "./needs-you";
 import { AccessRefusedError, assertAccess, withAccess, type Actor, type Tx, type UserActor } from "./index";
@@ -103,8 +106,6 @@ export async function listRoles(actor: Actor | null, now: Date = new Date()): Pr
 export type RolePage = {
   role: RoleDetail;
   applications: ApplicationListItem[];
-  /** Story 17.1: each setup version's stages, for the board's moves. */
-  versionStages: VersionStages;
   /** E02-REQ-61: documents not removed, by application id; absent means 0. */
   documentCounts: Record<string, number>;
   /** E04-REQ-36: completed, total and sent-not-done steps by application id; absent means the application's version has no steps. */
@@ -142,14 +143,13 @@ export type RoleListPage = Omit<RolePage, "decisionReadout" | "listingSuggestion
 async function roleListTx(tx: Tx, viewer: UserActor, roleId: string, now: Date): Promise<RoleListPage | null> {
   const role = await getRoleTx(tx, roleId);
   if (!role) return null;
-  const { applications, archivedApplications, versionStages } = await listApplicationsWithArchivedTx(tx, roleId, { archived: can(viewer.appRole, "candidate.archive") });
+  const { applications, archivedApplications } = await listApplicationsWithArchivedTx(tx, roleId, { archived: can(viewer.appRole, "candidate.archive") });
   const lastContact = await lastContactByApplicationTx(tx, [...applications, ...archivedApplications].map((a) => a.id), now);
   const votes = await votesByApplicationTx(tx, roleId);
   const needsYou = await needsYouReasonsTx(tx, roleId, applications, lastContact, votes, now);
   return {
     role,
     applications,
-    versionStages,
     documentCounts: await documentCountsTx(tx, roleId),
     stepCounts: await stepCountsTx(tx, roleId),
     lastContact: Object.fromEntries(lastContact),
@@ -307,16 +307,35 @@ export async function updateRolePublic(actor: Actor | null, roleId: string, inpu
   }
 }
 
+const stagesEditorSchema = z.object({
+  /** The stages the Setup editor started from, to refuse a save over someone else's change. */
+  loaded: z.array(stageSchema).optional(),
+  removals: z.record(z.uuid(), z.object({ toStageId: z.uuid().optional(), expected: z.number().int().min(0).optional() })).optional(),
+});
+
+/** `role.stages_changed` details: versions and counts, and who a removal moved (ids only). */
+function stagesChanged(r: { version: { id: string; version: number }; previousVersion: number; stageCount: number; moved: StageRemovalMove[] }) {
+  return {
+    setupVersionId: r.version.id,
+    fromVersion: r.previousVersion,
+    toVersion: r.version.version,
+    stageCount: r.stageCount,
+    ...(r.moved.length > 0 ? { movedCount: r.moved.length, movedApplicationIds: r.moved.map((m) => m.applicationId) } : {}),
+  };
+}
+
 /**
  * E02-REQ-05, 08, 09: saves the whole stage list. Draft: edits version 1;
- * past Draft: inserts the next version. Event `role.stages_changed`.
+ * past Draft: inserts the next version. Event `role.stages_changed`. `editor`
+ * holds the stages the editor loaded and where the people in removed stages go.
  */
-export async function saveStages(actor: Actor | null, roleId: string, definition: unknown): Promise<ActionResult<StagesSave>> {
+export async function saveStages(actor: Actor | null, roleId: string, definition: unknown, editor: unknown = {}): Promise<ActionResult<StagesSave>> {
   const refused = await permissionFirst<StagesSave>(actor, "role.manage", "role.stages_changed", { type: "role", id: roleId });
   if (refused) return refused;
   const parsed = setupDefinitionSchema.safeParse(definition);
-  if (!parsed.success) {
-    const message = parsed.error.issues[0]?.message ?? "Check the stages.";
+  const extra = stagesEditorSchema.safeParse(editor);
+  if (!parsed.success || !extra.success) {
+    const message = parsed.error?.issues[0]?.message ?? "Check the stages.";
     return fail("invalid_stages", message, { stages: message });
   }
   if (!roleIdSchema.safeParse(roleId).success) return fail("not_found", ROLE_NOT_FOUND);
@@ -325,23 +344,14 @@ export async function saveStages(actor: Actor | null, roleId: string, definition
     let dropped: string[] = [];
     const result = await withAccess<StagesSave | null>(
       actor,
-      {
-        permission: "role.manage",
-        action: "role.stages_changed",
-        record: { type: "role", id: roleId },
-        details: (r) => ({
-          setupVersionId: r.version.id,
-          fromVersion: r.previousVersion,
-          toVersion: r.version.version,
-          stageCount: r.stageCount,
-        }),
-      },
+      { permission: "role.manage", action: "role.stages_changed", record: { type: "role", id: roleId }, details: stagesChanged },
       async (tx, a) => {
         // Story 9.6 (E09-REQ-23): a suggestion naming a retired or unknown template is dropped; the setup still saves.
         const active = new Set((await listTemplatesTx(tx)).map((t) => t.id));
         dropped = parsed.data.stages.filter((s) => s.suggestedTemplateId && !active.has(s.suggestedTemplateId)).map((s) => s.id);
         const stages = parsed.data.stages.map(({ suggestedTemplateId, ...stage }) => (suggestedTemplateId && active.has(suggestedTemplateId) ? { ...stage, suggestedTemplateId } : stage));
-        const save = await saveStagesTx(tx, roleId, a.userId, { ...parsed.data, stages });
+        const removals = Object.fromEntries(Object.entries(extra.data.removals ?? {}));
+        const save = await saveStagesTx(tx, roleId, a.userId, { ...parsed.data, stages }, { loaded: extra.data.loaded, removals });
         if (save && !save.changed) {
           unchanged = save;
           return null;
@@ -352,6 +362,34 @@ export async function saveStages(actor: Actor | null, roleId: string, definition
     // The editor is told which suggestions were dropped, so it never shows them as saved.
     if (result) return ok({ ...result, droppedSuggestions: dropped });
     return unchanged ? ok({ ...(unchanged as StagesSave), droppedSuggestions: dropped }) : fail("not_found", ROLE_NOT_FOUND);
+  } catch (error) {
+    return hiringResult(error);
+  }
+}
+
+/** Story 17.4: one quick change (add, rename, move, remove, undo) from the board or "Edit stages". Event `role.stages_changed`. */
+export async function changeStage(actor: Actor | null, roleId: string, input: unknown): Promise<ActionResult<StageChangeSave>> {
+  const refused = await permissionFirst<StageChangeSave>(actor, "role.manage", "role.stages_changed", { type: "role", id: roleId });
+  if (refused) return refused;
+  const parsed = stageChangeSchema.safeParse(input);
+  if (!parsed.success) return fail("invalid_stages", parsed.error.issues[0]?.message ?? "Check the stages.");
+  if (!roleIdSchema.safeParse(roleId).success) return fail("not_found", ROLE_NOT_FOUND);
+  try {
+    let unchanged: StageChangeSave | null = null;
+    const result = await withAccess<StageChangeSave | null>(
+      actor,
+      { permission: "role.manage", action: "role.stages_changed", record: { type: "role", id: roleId }, details: stagesChanged },
+      async (tx, a) => {
+        const save = await changeStageTx(tx, roleId, a.userId, parsed.data);
+        if (save && !save.changed) {
+          unchanged = save;
+          return null;
+        }
+        return save;
+      },
+    );
+    const value = result ?? (unchanged as StageChangeSave | null);
+    return value ? ok(value) : fail("not_found", ROLE_NOT_FOUND);
   } catch (error) {
     return hiringResult(error);
   }

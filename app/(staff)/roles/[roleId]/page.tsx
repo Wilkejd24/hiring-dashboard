@@ -111,6 +111,7 @@ export default async function RoleCandidatesPage({
 
   const view = (await cookies()).get(viewCookieName(staff.userId))?.value === "board" ? "board" : "list";
   const profileQuery = href({}).split("?")[1] ?? "";
+  const stages = role.currentVersion.definition.stages.map((s) => ({ id: s.id, name: s.name }));
   // Story 17.3: each row's ⋯ menu, worked out from what the list already holds.
   const resumes = new Set(page.resumeHolders);
   const personOf = (a: ApplicationListItem): RowPerson => ({
@@ -119,11 +120,9 @@ export default async function RoleCandidatesPage({
     hasEmail: a.hasEmail,
     stageId: a.stage.stageId,
     stageText: stageLabelText(a.stage),
-    setupVersion: a.setupVersion,
     actions: rowActions({ appRole: staff.appRole, archived: Boolean(chip.archived), outcome: a.outcome, hasEmail: a.hasEmail, hasResume: resumes.has(a.id) }),
   });
   // Story 17.1: the board shows the same rows as the list, one column per stage, older stages still holding someone included.
-  const stages = role.currentVersion.definition.stages;
   const columns = stages.map((s) => ({ id: s.id, name: s.name }));
   for (const a of [...page.applications.filter((a) => a.outcome === null), ...rows]) {
     if (!columns.some((c) => c.id === a.stage.stageId)) columns.push({ id: a.stage.stageId, name: stageLabelText(a.stage) });
@@ -133,7 +132,6 @@ export default async function RoleCandidatesPage({
     name: a.name,
     href: `/roles/${role.id}/applications/${a.id}${profileQuery ? `?${profileQuery}` : ""}`,
     stageId: a.stage.stageId,
-    setupVersion: a.setupVersion,
     rating: a.rating,
     outcome: a.outcome,
     movable: canMove && a.outcome === null && !chip.archived,
@@ -182,7 +180,7 @@ export default async function RoleCandidatesPage({
           />
         </Card>
       ) : (
-        <RowActionsProvider roleId={role.id} versionStages={page.versionStages} currentVersion={role.currentVersion.version}>
+        <RowActionsProvider roleId={role.id} stages={stages}>
         <ColumnsShell userId={staff.userId} initialView={view}>
           {/* Below 760px: the filters on one line, then the view switch with Select and Add. */}
           <div className="flex flex-wrap items-center gap-2">
@@ -215,9 +213,9 @@ export default async function RoleCandidatesPage({
               <LazyStageBoard
                 roleTitle={role.title}
                 columns={columns}
+                stages={stages}
+                tools={manages && role.status !== "filled" ? { roleId: role.id, open: role.openByStage, archived: role.archivedByStage } : undefined}
                 cards={cards}
-                versionStages={page.versionStages}
-                currentVersion={role.currentVersion.version}
               />
             }
             list={

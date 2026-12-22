@@ -13,6 +13,10 @@ import { HiredDialog } from "./applications/[applicationId]/hired-dialog";
 import { moves, ReasonDialog, type Candidate, type Move } from "./applications/[applicationId]/move-menu";
 import { MoveToDialog, stageMove } from "./move-to-dialog";
 import { CandidateActions, useRowActions, type RowPerson } from "./row-actions";
+import { ColumnMenu, StageDialogs, StageNotice, useStageChanges, type StageDialog } from "./stage-tools";
+import { Plus } from "@/app/ui/icons";
+import { button } from "@/app/ui/styles";
+import { MAX_STAGES } from "@/src/hiring/setup-definition";
 
 /**
  * Story 17.1: the role's candidates as one column per stage. A card moves by
@@ -28,7 +32,6 @@ export type BoardCard = {
   name: string;
   href: string;
   stageId: string;
-  setupVersion: number;
   rating: ApplicationRating | null;
   outcome: ApplicationOutcome | null;
   /** Story 17.3: its ⋯ menu. */
@@ -41,8 +44,6 @@ export type BoardCard = {
   contact: React.ReactNode;
 };
 
-type Stages = Record<number, BoardColumn[]>;
-
 const CONNECTION = "Couldn't reach the dashboard.";
 const DRAG_AFTER_PX = 6;
 const DECLINE = "decline";
@@ -53,19 +54,25 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 export function StageBoard({
   roleTitle,
   columns,
+  stages,
   cards,
-  versionStages,
-  currentVersion,
+  tools,
 }: {
   roleTitle: string;
+  /** The role's stages, then any removed one still shown because someone is in it. */
   columns: BoardColumn[];
+  stages: BoardColumn[];
   cards: BoardCard[];
-  versionStages: Stages;
-  currentVersion: number;
+  /** Story 17.4: given when the user may change stages here, with the open counts by stage. */
+  tools?: { roleId: string; open: Record<string, number>; archived: Record<string, number> };
 }) {
   const router = useRouter();
   const openRow = useRowActions();
   const [, start] = useTransition();
+  const stageChanges = useStageChanges(tools?.roleId ?? "");
+  const [stageDialog, setStageDialog] = useState<StageDialog | null>(null);
+  const stageFocus = useRef<string | null>(null);
+  const list = tools ? { roleId: tools.roleId, stages, open: tools.open, archived: tools.archived } : null;
   const [optimistic, moveOptimistically] = useOptimistic(cards, (list, m: { id: string; stageId: string }) =>
     list.map((c) => (c.id === m.id ? { ...c, stageId: m.stageId } : c)),
   );
@@ -82,9 +89,8 @@ export function StageBoard({
   const stopDrag = useRef<(() => void) | null>(null);
 
   const shown = preview && preview.basis === cards ? optimistic.map((c) => (c.id === preview.id ? { ...c, stageId: preview.stageId } : c)) : optimistic;
-  const stageName = (stageId: string, version: number) =>
-    columns.find((c) => c.id === stageId)?.name ?? versionStages[version]?.find((s) => s.id === stageId)?.name ?? "that stage";
-  const candidateOf = (c: BoardCard): Candidate => ({ applicationId: c.id, name: c.name, firstName: firstName(c.name), stageText: stageName(c.stageId, c.setupVersion) });
+  const stageName = (stageId: string) => columns.find((c) => c.id === stageId)?.name ?? "that stage";
+  const candidateOf = (c: BoardCard): Candidate => ({ applicationId: c.id, name: c.name, firstName: firstName(c.name), stageText: stageName(c.stageId) });
 
   useEffect(() => () => stopDrag.current?.(), []);
 
@@ -96,9 +102,27 @@ export function StageBoard({
     target?.focus();
   });
 
+  // A reordered column is moved in the page, which drops focus: put it back on its ⋯ button.
+  useEffect(() => {
+    if (!stageFocus.current || stageChanges.pending || stageDialog) return;
+    const target = board.current?.querySelector<HTMLElement>(`[data-stage-menu="${stageFocus.current}"]`);
+    stageFocus.current = null;
+    if (document.activeElement === document.body) target?.focus({ preventScroll: true });
+  });
+
+  function chooseStageItem(stage: BoardColumn, item: "rename" | "add" | "left" | "right" | "remove") {
+    if (stageChanges.pending) return;
+    refocus.current = null;
+    stageChanges.clear();
+    stageFocus.current = stage.id;
+    if (item === "left" || item === "right") stageChanges.move(stage, item === "left" ? -1 : 1);
+    else if (item === "add") setStageDialog({ kind: "add", afterStageId: stage.id });
+    else setStageDialog({ kind: item, stageId: stage.id });
+  }
+
   /** A move that needs no reason: shown at once, and put back if the server refuses it. */
   function moveNow(card: BoardCard, stageId: string) {
-    const name = stageName(stageId, card.setupVersion);
+    const name = stageName(stageId);
     setProblem(null);
     start(async () => {
       moveOptimistically({ id: card.id, stageId });
@@ -123,18 +147,15 @@ export function StageBoard({
     setAsking({ candidate: candidateOf(card), move });
   }
 
-  const ownStages = (card: BoardCard) => (versionStages[card.setupVersion] ?? []).map((x) => ({ id: x.id, name: stageName(x.id, card.setupVersion) }));
-  const moveTo = (card: BoardCard, stageId: string) => stageMove(candidateOf(card), ownStages(card), card.stageId, { id: stageId, name: stageName(stageId, card.setupVersion) });
+  const moveTo = (card: BoardCard, stageId: string) => stageMove(candidateOf(card), stages, card.stageId, { id: stageId, name: stageName(stageId) });
   const forwardFor = (card: BoardCard, stageId: string) => moveTo(card, stageId).optionalReason === true;
   const canDrop = (card: BoardCard, target: string) =>
-    target === DECLINE || target === HIRE || (target !== card.stageId && (versionStages[card.setupVersion] ?? []).some((s) => s.id === target));
+    target === DECLINE || target === HIRE || (target !== card.stageId && stages.some((s) => s.id === target));
 
   function drop(card: BoardCard, target: string) {
     if (target === card.stageId) return;
-    if (!canDrop(card, target)) {
-      setProblem(`${card.name} is on setup version ${card.setupVersion}, which doesn't have that stage.`);
-      return;
-    }
+    // A removed stage's column takes no one.
+    if (!canDrop(card, target)) return;
     if (target === HIRE) {
       refocus.current = card.id;
       setHiring(candidateOf(card));
@@ -232,6 +253,7 @@ export function StageBoard({
         data-testid="stage-board"
       >
         {columns.map((column) => {
+          const at = stages.findIndex((s) => s.id === column.id);
           const here = shown.filter((c) => c.stageId === column.id);
           const over = drag?.over === column.id;
           return (
@@ -242,12 +264,15 @@ export function StageBoard({
               aria-label={`${column.name}, ${here.length}`}
               className={`flex w-60 shrink-0 flex-col gap-2 rounded-(--radius-lg) border p-2 max-[759px]:w-[82%] max-[759px]:snap-start ${over ? "border-brand bg-accent-soft" : "border-transparent bg-surface-sunken"}`}
             >
-              <h2 className="flex items-center justify-between gap-2 px-1 py-0.5 text-[13px] font-semibold">
-                <span className="min-w-0 truncate">{column.name}</span>
-                <span className={chipClass("neutral")} data-testid="board-count">
-                  {here.length}
-                </span>
-              </h2>
+              <div className="flex items-center gap-1">
+                <h2 className="flex min-w-0 flex-1 items-center justify-between gap-2 px-1 py-0.5 text-[13px] font-semibold">
+                  <span className="min-w-0 truncate">{column.name}</span>
+                  <span className={chipClass("neutral")} data-testid="board-count">
+                    {here.length}
+                  </span>
+                </h2>
+                {tools && at >= 0 ? <ColumnMenu stage={column} index={at} total={stages.length} onChoose={(item) => chooseStageItem(column, item)} /> : null}
+              </div>
               {here.length === 0 ? <p className="m-0 px-1 pb-2 text-[13px] text-text-muted">No one here</p> : null}
               <ul className="m-0 flex list-none flex-col gap-2 p-0">
                 {here.map((c) => (
@@ -302,7 +327,45 @@ export function StageBoard({
             </section>
           );
         })}
+        {tools ? (
+          <div className="flex shrink-0 flex-col items-start max-[759px]:snap-start">
+            <button
+              type="button"
+              data-testid="add-stage"
+              className={button({ variant: "secondary" })}
+              disabled={stages.length >= MAX_STAGES}
+              title={stages.length >= MAX_STAGES ? `A role can have at most ${MAX_STAGES} stages.` : undefined}
+              onClick={() => {
+                stageChanges.clear();
+                stageFocus.current = null;
+                setStageDialog({ kind: "add" });
+              }}
+            >
+              <Plus size={16} />
+              Add stage
+            </button>
+          </div>
+        ) : null}
       </div>
+
+      {list ? (
+        <>
+          {stageChanges.error && !stageDialog ? <ErrorBox>{stageChanges.error}</ErrorBox> : null}
+          <StageDialogs
+            list={list}
+            changes={stageChanges}
+            open={stageDialog}
+            onClose={() => {
+              const back = stageDialog && stageDialog.kind !== "add" ? `[data-stage-menu="${stageDialog.stageId}"]` : '[data-testid="add-stage"]';
+              setStageDialog(null);
+              requestAnimationFrame(() => {
+                if (document.activeElement === document.body) document.querySelector<HTMLElement>(back)?.focus({ preventScroll: true });
+              });
+            }}
+          />
+          <StageNotice changes={stageChanges} floating />
+        </>
+      ) : null}
 
       {drag && dragged ? (
         <>
@@ -322,10 +385,8 @@ export function StageBoard({
       {menuCard ? (
         <MoveToDialog
           name={menuCard.name}
-          stages={ownStages(menuCard)}
+          stages={stages}
           currentStageId={menuCard.stageId}
-          setupVersion={menuCard.setupVersion}
-          currentVersion={currentVersion}
           onStage={(to) => {
             setMenuFor(null);
             ask(menuCard, moveTo(menuCard, to.id));

@@ -1,4 +1,4 @@
-import { ShieldMark } from "../(staff)/sidebar";
+import { ChurchMark } from "@/app/ui/church-mark";
 import { DEAD_LINK_TEXT, NO_SESSION_TEXT } from "./dead-link-text";
 
 /**
@@ -12,7 +12,7 @@ export function ReviewFrame({ children }: { children: React.ReactNode }) {
       <header className="border-b border-border bg-surface px-4 py-2">
         <div className="mx-auto flex min-h-11 max-w-2xl items-center justify-between gap-3">
           <span className="flex items-center gap-2.5 text-base font-semibold text-text">
-            <ShieldMark />
+            <ChurchMark />
             Christ Community Church
           </span>
           <span className="text-sm font-semibold text-text-muted">Committee review</span>

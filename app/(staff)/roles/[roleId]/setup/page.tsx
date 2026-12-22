@@ -260,10 +260,9 @@ export default async function RoleSetupPage({
                 roleSavedAt={roleSavedAt}
                 roleId={role.id}
                 status={role.status}
-                version={role.currentVersion.version}
                 definition={role.currentVersion.definition}
-                openByStage={role.openOnCurrentVersionByStage}
-                archivedByStage={role.archivedOnCurrentVersionByStage}
+                openByStage={role.openByStage}
+                archivedByStage={role.archivedByStage}
                 applicationCount={role.applicationCount}
                 editable={editable}
                 templates={editable && step === 3 && can(staff.appRole, "message.send") ? await listMessageTemplates(actorFromSession(staff)) : []}

@@ -1,5 +1,5 @@
 import Link from "@/app/ui/link";
-import { ShieldMark } from "../../(staff)/sidebar";
+import { ChurchMark } from "@/app/ui/church-mark";
 
 /**
  * `/my` (the applicant's own page): the header and one 672px column the apply
@@ -11,7 +11,7 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
       <header className="border-b border-border bg-surface px-4 py-2">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
           <Link href="/jobs" className="flex min-h-11 items-center gap-2.5 text-base font-semibold text-text no-underline hover:no-underline">
-            <ShieldMark />
+            <ChurchMark />
             Christ Community Church
           </Link>
           <span className="text-sm font-semibold text-text-muted">Jobs</span>

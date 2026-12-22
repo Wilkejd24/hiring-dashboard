@@ -123,7 +123,8 @@ Dependencies point down only. Pages never call the database directly. Every call
 
 - **Binds:** E02, E04
 - **Prevents:** editing a position's form or steps and changing what past applicants answered.
-- **Rule:** Each position's stages, candidate steps and form questions are saved as a versioned definition. Each application keeps the version it used.
+- **Rule:** Each position's stages, candidate steps and form questions are saved as a versioned definition. Each application keeps the version it used for its candidate steps, form questions and answers, so nobody's past answers change.
+- **Stages (amended 2026-12-22, at the hiring manager's request):** stages belong to the role. An open application can be in, and move to, the stages of the role's newest version, whichever version it used. Stage ids are stable; removing a stage that holds people moves them in the same transaction and records it in their history.
 
 ### AD-6 — Files are private
 

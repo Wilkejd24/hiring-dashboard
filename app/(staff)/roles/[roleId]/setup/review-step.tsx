@@ -86,7 +86,7 @@ export function ReviewStep({
         {openedOn ? (
           <span className="text-sm text-text-muted">Opened {openedOn}</span>
         ) : (
-          <span className="text-sm text-text-muted">This role is a Draft. Opening it saves its stages as setup version 1.</span>
+          <span className="text-sm text-text-muted">This role is a Draft. Stages can still be changed after it opens.</span>
         )}
       </p>
 
