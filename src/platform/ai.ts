@@ -222,7 +222,7 @@ export const POSTS_JSON_SCHEMA = {
     church: str("Why here: what is particular about this church, and why now"),
     duties: strings("What you'll get to do: 5 to 7 items, each starting with a verb"),
     lookingFor: strings("Endings of \"You might be the one if\", each starting with \"you\""),
-    summary: str("One or two sentences to the reader"),
+    summary: str("The short description that makes the reader open the job: one or two sentences to them"),
     titleSuggestion: str("A plainer job-board title, or an empty string when the real title is already clear"),
     facebook: str("Facebook post, without its ask"),
     facebookAsk: str("The Facebook post's one ask"),
@@ -280,6 +280,7 @@ const POST_EXAMPLES = `An example of the voice, for a made-up job at a made-up c
 <example kind="opening">You hear the furnace before anyone else does. You're the one who tightens the loose railing on your way in, and nobody ever knows it was loose.
 
 At our church, that instinct decides whether a tired parent finds a warm room and a working light on a Tuesday night. We'd like you to come and look after the place, as our Facilities Coordinator.</example>
+<example kind="summary">You notice what's about to break before anyone else does. Come use that here, so everyone who walks into our building finds it warm, safe and ready for them.</example>
 <example kind="duties">Set the rhythm of repairs, so small problems never become a cancelled Sunday</example>
 <example kind="lookingFor">you'd rather fix it now than write it down for later</example>
 <example kind="email">You came to mind when we started talking about who could look after our building. It's a bigger job than it sounds: when the rooms work, everyone who serves here can think about people instead of doors and heat. I don't know if you're open to a change, but I'd kick myself for not asking.</example>`;
@@ -293,7 +294,7 @@ Write these pieces:
 - duties: 5 to 7 items under the heading "What you'll get to do". Combine related duties from the job page so that nothing important is left out. Each starts with a verb and says what it makes possible. Under 25 words each.
 - lookingFor: 4 to 6 items under the heading "You might be the one if". Each continues that sentence, starting with "you". Keep every real requirement (faith, experience, skills, hours) as firm as the job page has it.
 - church: 2 to 4 sentences under the heading "Why here". What it would be like to join us and why this work is needed now, for a reader who has never heard of us.
-- summary: one or two sentences to the reader, for boards that ask for a summary.
+- summary: the short description a board shows in its list, often all they read before deciding to open the job. One or two sentences, 20 to 40 words, to the reader: something they'd recognize in themselves, then what they'd change for people here. Not a list of areas, and no plain job facts like hours or town.
 - titleSuggestion: only if a stranger would not understand the real title: a common job title of 2 to 5 words that people really search for and that covers the main part of the job. Otherwise an empty string.
 - facebook: 70 to 120 words in short paragraphs. Points 1 to 4. facebookAsk: one short line inviting them to apply or to look.
 - instagram: 30 to 55 words. instagramAsk: one short line.
