@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { useRef, useState, type DragEvent } from "react";
 import type { ImportOutcome, ImportPreview, PreviewRow } from "@/src/access/import";
 import { formatFileSize } from "@/src/core/document-types";

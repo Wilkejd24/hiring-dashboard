@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { useState, useTransition } from "react";
 import { link } from "@/app/ui/styles";
 import { announceSaved, Dialog, ErrorBox, inputClass, primaryButton, textButton } from "../roles/ui";

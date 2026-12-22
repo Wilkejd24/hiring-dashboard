@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { useEffect, useRef } from "react";
 import { ChevronDown } from "@/app/ui/icons";
 import { button, menu, menuItem } from "@/app/ui/styles";

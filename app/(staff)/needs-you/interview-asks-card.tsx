@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { useState, useTransition } from "react";
 import type { MyAsk } from "@/src/access/interview-answers";
 import { Card } from "@/app/ui/card";

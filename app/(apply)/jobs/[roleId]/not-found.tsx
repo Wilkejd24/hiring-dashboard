@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { BriefcaseBusiness } from "@/app/ui/icons";
 import { button } from "@/app/ui/styles";
 import { NOT_TAKING_APPLICATIONS } from "@/src/access/public";

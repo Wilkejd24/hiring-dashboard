@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { cookies } from "next/headers";
 import { isLinkDead } from "@/src/access";
 import { getReviewList, pendingLinkAlive, reviewCredential, reviewId, type ReviewList } from "@/src/access/review";

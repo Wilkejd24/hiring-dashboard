@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { Card } from "@/app/ui/card";
 import type { ScorecardAsk } from "@/src/access/scorecards";
 import { formatDayTime } from "../format";

@@ -1,7 +1,7 @@
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { listMessageTemplates } from "@/src/access/messages";
 import { getRole, ROLE_NOT_FOUND, type RolePage } from "@/src/access/roles";
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { JobMarkdown } from "@/app/ui/markdown";
 import { churchDate } from "@/src/core/church-date";
 import { applyByPassed, employmentTypeLabel, formatDate, formatPay, isListed, roleStatusLabel } from "@/src/hiring/model";

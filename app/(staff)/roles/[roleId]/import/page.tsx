@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { openImport, type ImportPage } from "@/src/access/import";
 import { ROLE_NOT_FOUND } from "@/src/access/roles";

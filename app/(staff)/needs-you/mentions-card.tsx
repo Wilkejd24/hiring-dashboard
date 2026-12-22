@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { Card } from "@/app/ui/card";
 import type { MentionItem } from "@/src/access/mentions";
 import { formatDayTime } from "../format";

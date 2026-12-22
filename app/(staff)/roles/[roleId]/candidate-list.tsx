@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import type { ApplicationListItem, CurrentVotes, LastContact, NeedsYouReason } from "@/src/access/roles";
 import { voteBodies, voteBodyLabel, voteOutcomeLabel } from "@/src/hiring/model";
 import { stageLabelText } from "@/src/hiring/setup-definition";
