@@ -17,7 +17,7 @@ import * as schema from "./schema";
  */
 
 /** Bump to have every role written again after a prompt change. */
-const PROMPT_VERSION = 5;
+const PROMPT_VERSION = 6;
 /** A run that never came back frees its claim after this. */
 export const CLAIM_MS = 90_000;
 /** After a failure, automatic runs for the same content wait this long. */
@@ -95,7 +95,7 @@ export type Skip = "not_listed" | "current" | "busy" | "backing_off" | "settling
  * Locks the role, decides whether a run is due, and claims it. The claim and
  * the daily count are written before the call, so a run that dies still counts.
  */
-export async function claimRunTx(tx: Tx, roleId: string, userId: string, kind: RunKind, now: Date): Promise<{ page: PublicPage } | { skip: Skip } | null> {
+export async function claimRunTx(tx: Tx, roleId: string, userId: string | null, kind: RunKind, now: Date): Promise<{ page: PublicPage } | { skip: Skip } | null> {
   const [r] = await tx.select().from(schema.role).where(eq(schema.role.id, roleId)).for("update");
   if (!r) return null;
   const page = publicPage(r);
@@ -112,17 +112,20 @@ export async function claimRunTx(tx: Tx, roleId: string, userId: string, kind: R
   const today = churchDate(now);
   const runs = row.runsOn === today ? row.runs : 0;
   if (runs >= RUNS_PER_ROLE_PER_DAY) return { skip: "role_limit" };
-  const [{ n }] = await tx
-    .select({ n: sql<number>`count(*)::int` })
-    .from(auditEvent)
-    .where(and(eq(auditEvent.actorUserId, userId), eq(auditEvent.action, DRAFTED_ACTION), eq(auditEvent.outcome, "allowed"), gte(auditEvent.occurredAt, new Date(now.getTime() - 3_600_000))));
-  if (n >= RUNS_PER_PERSON_PER_HOUR) return { skip: "person_limit" };
+  // The scheduled run is no person: only the role's daily limit applies to it.
+  if (userId !== null) {
+    const [{ n }] = await tx
+      .select({ n: sql<number>`count(*)::int` })
+      .from(auditEvent)
+      .where(and(eq(auditEvent.actorUserId, userId), eq(auditEvent.action, DRAFTED_ACTION), eq(auditEvent.outcome, "allowed"), gte(auditEvent.occurredAt, new Date(now.getTime() - 3_600_000))));
+    if (n >= RUNS_PER_PERSON_PER_HOUR) return { skip: "person_limit" };
+  }
   await tx.update(schema.rolePosts).set({ claimedAt: now, claimedHash: page.hash, runsOn: today, runs: runs + 1 }).where(eq(schema.rolePosts.roleId, roleId));
   return { page };
 }
 
 /** Saves a successful run. A person's edits stay, except on the piece they asked to have written again. */
-export async function saveRunTx(tx: Tx, roleId: string, userId: string, hash: string, kind: RunKind, written: WrittenPosts, now: Date): Promise<boolean> {
+export async function saveRunTx(tx: Tx, roleId: string, userId: string | null, hash: string, kind: RunKind, written: WrittenPosts, now: Date): Promise<boolean> {
   const [row] = await tx.select().from(schema.rolePosts).where(eq(schema.rolePosts.roleId, roleId)).for("update");
   if (!row) return false;
   const edits: PostEdits = { ...row.edits };
@@ -172,4 +175,18 @@ export async function saveEditTx(tx: Tx, roleId: string, userId: string, piece: 
 export function isWritingDue({ page, row }: PostsState, now: Date = new Date()): boolean {
   if (!page.listed || row?.writtenHash === page.hash) return false;
   return !(row?.failedHash === page.hash && row.failedAt && now.getTime() - row.failedAt.getTime() < BACKOFF_MS);
+}
+
+/**
+ * Listed roles with no text for their current job page, the longest unwritten
+ * first: one query. `claimRunTx` still decides whether each one runs.
+ */
+export async function dueRolesTx(tx: Tx, now: Date = new Date()): Promise<string[]> {
+  const rows = await tx
+    .select({ role: schema.role, row: schema.rolePosts })
+    .from(schema.role)
+    .leftJoin(schema.rolePosts, eq(schema.rolePosts.roleId, schema.role.id))
+    .where(and(eq(schema.role.status, "open"), eq(schema.role.takesApplications, true)))
+    .orderBy(sql`${schema.rolePosts.writtenAt} asc nulls first`, schema.role.id);
+  return rows.filter(({ role, row }) => isWritingDue({ page: publicPage(role), row }, now)).map(({ role }) => role.id);
 }

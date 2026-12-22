@@ -261,13 +261,14 @@ Speak to them the whole way through:
 - Say "you" and "you'll". Never describe the reader from outside: not "someone who", "this person", "the right person", "the ideal candidate", "a role for", "Some people", or the job title as the subject ("The Director leads").
 - Speak as the church staff: "we" and "our".
 - Sell the work, not the org chart. Don't list duties where you could show what a good week or a good year looks like. Turn each duty you mention into what they'd get to do and why it counts.
-- Translate insider words. A stranger doesn't know this church's program names, slogans or membership terms: say what they mean, or leave them out.
+- A stranger doesn't know this church's program names, slogans or membership terms. Say what one means only when the job page itself explains it. Otherwise never say what it is or call it something else: use its name with the plain fact the page gives, or leave it out.
 - Be honest about what's hard or asks a lot, if the job page says so. It builds trust.
 - Use the job page's facts, but not its sentences. Reuse its wording only for a line that is truly good, once.
 - Sound like a warm, direct pastor talking over coffee. Short sentences next to longer ones. Contractions. No slogans, no pep talk, no flattery.`;
 
 const POST_RULES = `Rules:
 - Use only facts in the job page. Never invent a duty, requirement, benefit, number, story or fact about the church. A moment you describe must be the kind of thing this job deals with, not something you claim happened.
+- Keep every number attached to exactly what the job page attaches it to.
 - Do not mention pay, the apply-by date or where to apply: those are added afterwards.
 - Never open a piece with "We're hiring", "We are looking for" or the church's name. Open each piece differently.
 - Plain text only: no Markdown, headings, links or addresses. No em dashes, exclamation points, hashtags or emoji.
@@ -299,10 +300,10 @@ Write these pieces:
 - summary: the short description a board shows in its list, often all they read before deciding to open the job. One or two sentences, 20 to 40 words, to the reader: something they'd recognize in themselves, then what they'd change for people here. Not a list of areas, and no plain job facts like hours or town.
 - hook: the one line under the job title on our own careers page. One sentence to the reader, at most 20 words and 160 characters: something they'd recognize in themselves, or what they'd change here. No job title, pay, hours or town, which are already beside it.
 - titleSuggestion: only if a stranger would not understand the real title: a common job title of 2 to 5 words that people really search for and that covers the main part of the job. Otherwise an empty string.
-- facebook: 70 to 120 words in short paragraphs. Points 1 to 4. facebookAsk: one short line inviting them to apply or to look.
-- instagram: 30 to 55 words. instagramAsk: one short line.
-- linkedin: 90 to 140 words for a professional who may never have worked at a church. Name the experience that would carry over. Include 3 to 4 lines starting "- " on what they'd get to lead. linkedinAsk: one short line inviting them to apply or to talk.
-- emailSubject, email, emailAsk: a personal note from a staff member to a person they think should consider this job. 70 to 110 words. Say that they came to mind and why someone would think so, without inventing anything about them. No greeting or sign-off. The subject is short and personal. The ask is a low-pressure conversation.
+- facebook: 70 to 120 words in short paragraphs. Points 1 to 4. facebookAsk: one short line inviting the reader to apply or to look, never to share it or pass it along.
+- instagram: 30 to 55 words, ending on a sentence to the reader, never on a list of duties. instagramAsk: one short line.
+- linkedin: 90 to 140 words for a professional who may never have worked at a church. Name the experience that would carry over. Include 3 to 4 lines starting "- " on what they'd get to lead. linkedinAsk: one short line inviting the reader to apply or to talk, never to share it or pass it along.
+- emailSubject, email, emailAsk: a personal note from a staff member to a person they think should consider this job. 70 to 110 words. Say that they came to mind and why the job made you think of them, without inventing anything about them. Never claim what other people think, notice or say about them. No greeting or sign-off. The subject is short and personal. The ask is a low-pressure conversation.
 - bulletin: about 30 words to a church member who might be the one, naming the job. A line with the address is added afterwards.
 
 ${POST_RULES}
