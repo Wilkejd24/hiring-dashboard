@@ -379,14 +379,14 @@ export type MoveKind = "stage" | "decline" | "withdrew" | "hire" | "reopen";
 /** E02-REQ-27..31, 48, 54..56, E02-UX-68: every item of the Move menu and Reopen… goes through one reason dialog. */
 export async function moveAction(
   applicationId: string,
-  input: { kind: MoveKind; stageId?: string; reason: string; startDate?: string },
+  input: { kind: MoveKind; stageId?: string; fromStageId?: string; reason: string; startDate?: string },
 ): Promise<FormState> {
   const who = await actor();
   const reason = { reason: input.reason };
   const result = await guarded<unknown>(() => {
     switch (input.kind) {
       case "stage":
-        return moveStage(who, applicationId, { stageId: input.stageId, reason: input.reason });
+        return moveStage(who, applicationId, { stageId: input.stageId, fromStageId: input.fromStageId, reason: input.reason });
       case "decline":
         return declineApplication(who, applicationId, reason);
       case "withdrew":

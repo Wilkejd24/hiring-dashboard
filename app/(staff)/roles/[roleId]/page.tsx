@@ -1,9 +1,11 @@
+import { cookies } from "next/headers";
 import Link from "@/app/ui/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { listMessageTemplates } from "@/src/access/messages";
 import { getRole, ROLE_NOT_FOUND, type ApplicationListItem, type RolePage } from "@/src/access/roles";
 import { listShareLinks } from "@/src/access/share-links";
 import { acceptsCandidates, acceptsImport } from "@/src/hiring/model";
+import { stageLabelText } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { Card } from "@/app/ui/card";
@@ -12,7 +14,11 @@ import { Inbox } from "@/app/ui/icons";
 import { button, link } from "@/app/ui/styles";
 import { Refused } from "../../refused";
 import { SavedMessage } from "../ui";
-import { CandidateList } from "./candidate-list";
+import { CandidateList, LastContactCell } from "./candidate-list";
+import { ColumnsMenu, ColumnsShell, SelectToggle, ViewPanes, ViewSwitch } from "./columns-shell";
+import { LazyStageBoard } from "./lazy-stage-board";
+import type { BoardCard } from "./stage-board";
+import { viewCookieName } from "./view-cookie";
 import { listFor, type Sort } from "./list-order";
 import { ShowingMenu } from "./showing-menu";
 import { AddCandidateButton } from "./add-candidate-dialog";
@@ -98,8 +104,30 @@ export default async function RoleCandidatesPage({
     return `/roles/${role.id}${qs ? `?${qs}` : ""}`;
   };
 
+  const view = (await cookies()).get(viewCookieName(staff.userId))?.value === "board" ? "board" : "list";
+  const profileQuery = href({}).split("?")[1] ?? "";
+  // Story 17.1: the board shows the same rows as the list, one column per stage, older stages still holding someone included.
+  const stages = role.currentVersion.definition.stages;
+  const columns = stages.map((s) => ({ id: s.id, name: s.name }));
+  for (const a of [...page.applications.filter((a) => a.outcome === null), ...rows]) {
+    if (!columns.some((c) => c.id === a.stage.stageId)) columns.push({ id: a.stage.stageId, name: stageLabelText(a.stage) });
+  }
+  const cards: BoardCard[] = rows.map((a) => ({
+    id: a.id,
+    name: a.name,
+    href: `/roles/${role.id}/applications/${a.id}${profileQuery ? `?${profileQuery}` : ""}`,
+    stageId: a.stage.stageId,
+    setupVersion: a.setupVersion,
+    rating: a.rating,
+    outcome: a.outcome,
+    movable: canMove && a.outcome === null && !chip.archived,
+    notOpened: a.outcome === null && a.firstOpenedAt === null,
+    needs: (needsOf(a) ?? []).map((r) => r.label),
+    contact: contactOf(a) ? <LastContactCell contact={contactOf(a)} now={now} /> : null,
+  }));
+
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex min-w-0 flex-col gap-4">
       <RoleHeader role={role} tab="candidates" manages={manages} decisionReadout={page.decisionReadout} sends={can(staff.appRole, "message.send")} canImport={imports} canShare={canShare} waiting={page.decisionWaiting} needYou={needsChip?.count} />
       <HiringTeamLine team={page.team} />
 
@@ -137,14 +165,14 @@ export default async function RoleCandidatesPage({
           />
         </Card>
       ) : (
-        <>
+        <ColumnsShell userId={staff.userId} initialView={view}>
           <div className="flex flex-wrap items-center justify-between gap-3 max-[759px]:gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <ShowingMenu options={showing.map(({ key, label, count }) => ({ key, label, count }))} current={chip.key} hrefs={Object.fromEntries(showing.map((c) => [c.key, href({ chip: c.key })]))} />
               {needsChip ? (
                 <Link
                   href={href({ chip: chip.key === "needs-you" ? defaultChip : "needs-you" })}
-                  aria-pressed={chip.key === "needs-you"}
+                  aria-current={chip.key === "needs-you" ? "true" : undefined}
                   className={`inline-flex min-h-8 items-center rounded-full border px-3 text-[13px] font-semibold no-underline hover:no-underline max-[759px]:min-h-10 ${
                     chip.key === "needs-you" ? "border-accent bg-accent text-white" : "border-border-strong bg-surface text-text hover:bg-surface-subtle"
                   }`}
@@ -153,30 +181,46 @@ export default async function RoleCandidatesPage({
                   Needs you ({needsChip.count})
                 </Link>
               ) : null}
+              <ViewSwitch />
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <ColumnsMenu />
+              {bulk ? <SelectToggle /> : null}
               {addsCandidates ? <AddCandidateButton roleId={role.id} roleTitle={role.title} compact /> : null}
               {/* Below 760px, Import candidates is in the role's ⋯ menu. */}
               <span className="contents max-[759px]:hidden">{importButton}</span>
             </div>
           </div>
-          <CandidateList
-            roleId={role.id}
-            roleTitle={role.title}
-            rows={rows}
-            sort={sort}
-            desc={desc}
-            sortHref={(key, dir) => href({ sort: key, dir })}
-            now={now}
-            documentCount={docCount}
-            stepCount={stepCount}
-            contactOf={contactOf}
-            votesOf={votesOf}
-            needsOf={needsOf}
-            bulk={bulk}
-            profileQuery={href({}).split("?")[1] ?? ""}
+          <ViewPanes
+            board={
+              <LazyStageBoard
+                roleTitle={role.title}
+                columns={columns}
+                cards={cards}
+                versionStages={page.versionStages}
+                currentVersion={role.currentVersion.version}
+              />
+            }
+            list={
+              <CandidateList
+                roleId={role.id}
+                roleTitle={role.title}
+                rows={rows}
+                sort={sort}
+                desc={desc}
+                sortHref={(key, dir) => href({ sort: key, dir })}
+                now={now}
+                documentCount={docCount}
+                stepCount={stepCount}
+                contactOf={contactOf}
+                votesOf={votesOf}
+                needsOf={needsOf}
+                bulk={bulk}
+                profileQuery={profileQuery}
+              />
+                }
           />
-        </>
+        </ColumnsShell>
       )}
       <SavedMessage />
     </section>

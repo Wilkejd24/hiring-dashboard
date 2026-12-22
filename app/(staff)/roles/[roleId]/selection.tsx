@@ -37,12 +37,14 @@ export function SelectionProvider({ children }: { children: React.ReactNode }) {
   return <SelectionContext.Provider value={value}>{children}</SelectionContext.Provider>;
 }
 
+export const useSelection = () => useContext(SelectionContext);
+
 /** A tick box for one open candidate; at least 44px to tap. */
 export function RowCheck({ id, name }: { id: string; name: string }) {
   const selection = useContext(SelectionContext);
   if (!selection) return null;
   return (
-    <label className="relative z-10 -my-2 -ml-2 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center">
+    <label className="relative z-10 -my-2 -ml-2 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center max-[759px]:hidden max-[759px]:group-data-[selecting]/list:inline-flex">
       <input type="checkbox" className="size-5" checked={selection.selected.has(id)} onChange={() => selection.toggle(id)} data-testid="row-select" />
       <span className="sr-only">Select {name}</span>
     </label>
