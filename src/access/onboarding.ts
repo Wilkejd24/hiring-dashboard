@@ -47,6 +47,7 @@ import type { Tx } from "@/src/platform/db";
 import { getDb } from "@/src/platform/db";
 import { APPLICATION_NOT_FOUND } from "./candidates";
 import { assertAccess, withAccess, type Actor } from "./index";
+import { canSee, roleScopeTx } from "./role-limit";
 import { hiringResult, permissionFirst } from "./roles";
 
 /**
@@ -66,7 +67,12 @@ export async function getHirePrep(actor: Actor | null, applicationId: string): P
   const refused = await permissionFirst<HirePrep>(actor, "application.move", "application.viewed", { type: "application", id: applicationId });
   if (refused) return refused;
   if (!applicationIdSchema.safeParse(applicationId).success) return fail("not_found", APPLICATION_NOT_FOUND);
-  const prep = await getDb().transaction((tx) => hirePrepTx(tx, applicationId));
+  const prep = await getDb().transaction(async (tx) => {
+    const found = await hirePrepTx(tx, applicationId);
+    // Epic 16 story 2: an earlier hire in a role the user can't see is not mentioned.
+    if (found?.priorHire && actor?.kind === "user" && !canSee(await roleScopeTx(tx, actor), found.priorHire.roleId)) return { ...found, priorHire: null };
+    return found;
+  });
   return prep ? ok(prep) : fail("not_found", APPLICATION_NOT_FOUND);
 }
 

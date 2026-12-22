@@ -17,6 +17,7 @@ import {
   messageIdSchema,
   messageSchema,
   prepareRetryTx,
+  rescheduleTx,
   sendNowTx,
   settleMessageTx,
   ALREADY_SENT_MESSAGE,
@@ -28,13 +29,18 @@ import {
   type MessageDraft,
   type MessageItem,
   type HeldCancelled,
+  type HeldBack,
   type OutgoingMessage,
   type ReleasedMessage,
+  type Rescheduled,
   type RetryPrepared,
   type SettledMessage,
   type TemplateOption,
 } from "@/src/comms/messages";
-import type { MessageStatus } from "@/src/comms/model";
+import { messageHeldText, type MessageStatus } from "@/src/comms/model";
+import { attachableFilesTx, type AttachableFile } from "@/src/comms/attachments";
+import { signalHeldMessage } from "@/src/platform/release-signal";
+import { openRepliesTx, type ReplyItem } from "@/src/comms/inbound";
 import {
   createTemplateTx,
   DUPLICATE_TEMPLATE_NAME,
@@ -98,7 +104,7 @@ import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
  * only ids, enum values and counts: never addresses, subjects or bodies.
  */
 
-export type { ContactItem, LastContact, MessageDraft, MessageItem, TemplateItem, TemplateOption };
+export type { AttachableFile, ContactItem, LastContact, MessageDraft, MessageItem, ReplyItem, TemplateItem, TemplateOption };
 export { DUPLICATE_TEMPLATE_NAME, TEMPLATE_CHANGED, TEMPLATE_GONE };
 
 /**
@@ -127,6 +133,16 @@ export type MessageSent = { messageId: string; status: MessageStatus; sendAfter?
 export async function listMessageTemplates(actor: Actor | null): Promise<TemplateOption[]> {
   await assertAccess(actor, { permission: "message.send", action: "message_template.listed", record: { type: "message_template" } });
   return getDb().transaction((tx) => listTemplatesTx(tx));
+}
+
+/**
+ * Epic 16, story 3: the candidate's emailed replies, newest first, for whoever may view the candidate. `open` marks
+ * them read, which clears "New reply" from Needs you: pass it only when they are on the screen.
+ */
+export async function listReplies(actor: Actor | null, applicationId: string, open: boolean): Promise<ReplyItem[]> {
+  await assertAccess(actor, { permission: "candidate.view", action: "application.viewed", record: { type: "application", id: applicationId } });
+  if (!applicationIdSchema.safeParse(applicationId).success) return [];
+  return getDb().transaction((tx) => openRepliesTx(tx, applicationId, open));
 }
 
 /**
@@ -236,6 +252,8 @@ export async function sendMessage(actor: Actor | null, applicationId: string, in
           kind: m.kind,
           status: m.sendAfter ? "scheduled" : "sending",
           attempts: m.attempts,
+          ...(m.files ? { attachments: m.files } : {}),
+          ...(m.scheduledFor ? { later: true } : {}),
         }),
       },
       async (tx, a) => {
@@ -264,6 +282,55 @@ export async function sendMessage(actor: Actor | null, applicationId: string, in
   }
 }
 
+/**
+ * Epic 16, story 9: the files a message to this candidate may carry: the application's documents and the company
+ * files. Needs `message.send`; no event of its own (`application.viewed` covers the profile).
+ */
+export async function listAttachableFiles(actor: Actor | null, applicationId: string): Promise<AttachableFile[]> {
+  await assertAccess(actor, { permission: "message.send", action: "message.drafted", record: { type: "application", id: applicationId } });
+  if (!applicationIdSchema.safeParse(applicationId).success) return [];
+  return getDb().transaction((tx) => attachableFilesTx(tx, applicationId));
+}
+
+/**
+ * Epic 16, story 9: a new time for a message set to send later (also how a held one is released once its reason has
+ * gone). Event `message.rescheduled`.
+ */
+export async function rescheduleMessage(actor: Actor | null, messageId: string, when: unknown, now: Date = new Date()): Promise<ActionResult<{ messageId: string; sendAfter: Date }>> {
+  type Result = { messageId: string; sendAfter: Date };
+  const refused = await permissionFirst<Result>(actor, "message.send", "message.rescheduled", { type: "message", id: messageId });
+  if (refused) return refused;
+  if (!messageIdSchema.safeParse(messageId).success) return fail("not_found", MESSAGE_NOT_FOUND);
+  const parsed = messageSchema.shape.sendLater.safeParse(when);
+  if (!parsed.success || !parsed.data) return fail("invalid_input", "Choose a day and time.", { sendLater: "Choose a day and time." });
+  const time = parsed.data;
+  try {
+    let gone: MessageStatus | null = null;
+    const changed = await withAccess<Rescheduled | null>(
+      actor,
+      {
+        permission: "message.send",
+        action: "message.rescheduled",
+        record: { type: "message", id: messageId },
+        details: (m) => ({ applicationId: m.applicationId, roleId: m.roleId, kind: m.kind }),
+      },
+      async (tx) => {
+        const result = await rescheduleTx(tx, messageId, time, now);
+        if (result && "gone" in result) {
+          gone = result.gone;
+          return null;
+        }
+        if (result) await assertNotArchivedTx(tx, result.applicationId);
+        return result;
+      },
+    );
+    if (changed) return ok({ messageId, sendAfter: changed.sendAfter });
+    return fail(gone ? "invalid_input" : "not_found", notScheduledMessage(gone));
+  } catch (error) {
+    return hiringResult(error);
+  }
+}
+
 /** E09-REQ-12: what a Cancel or Send now says when the message is no longer Scheduled. */
 function notScheduledMessage(status: MessageStatus | null): string {
   if (status === "cancelled") return CANCELLED_MESSAGE;
@@ -273,6 +340,7 @@ function notScheduledMessage(status: MessageStatus | null): string {
 }
 
 const cancelledDetails = (c: HeldCancelled) => ({ applicationId: c.applicationId, roleId: c.roleId, kind: c.kind, reason: c.reason });
+const heldDetails = (h: HeldBack) => ({ applicationId: h.applicationId, roleId: h.roleId, kind: h.kind, reason: h.reason });
 
 /**
  * E09-REQ-12, 16: cancels a Scheduled message: it becomes Cancelled and is never sent. The sender or any
@@ -314,7 +382,7 @@ export async function sendMessageNow(actor: Actor | null, messageId: string): Pr
   try {
     let senderId = "";
     let gone: MessageStatus | null | undefined;
-    let blocked = false;
+    let blocked: string | null = null;
     const released = await withAccess<ReleasedMessage | null>(
       actor,
       {
@@ -328,7 +396,7 @@ export async function sendMessageNow(actor: Actor | null, messageId: string): Pr
         const result = await sendNowTx(tx, messageId);
         if (result?.kind === "released") return result.message;
         if (result?.kind === "cancelled") {
-          blocked = true;
+          blocked = HELD_CHANGED_MESSAGE;
           await recordAuditEvent(tx, {
             actorUserId: a.userId,
             action: "message.cancelled",
@@ -339,11 +407,23 @@ export async function sendMessageNow(actor: Actor | null, messageId: string): Pr
           });
           return null;
         }
+        if (result?.kind === "held") {
+          blocked = messageHeldText(result.held.reason);
+          await recordAuditEvent(tx, {
+            actorUserId: a.userId,
+            action: "message.held",
+            outcome: "allowed",
+            recordType: "message",
+            recordId: messageId,
+            details: heldDetails(result.held),
+          });
+          return null;
+        }
         gone = result?.kind === "gone" ? result.status : null;
         return null;
       },
     );
-    if (blocked) return fail("invalid_input", HELD_CHANGED_MESSAGE);
+    if (blocked) return fail("invalid_input", blocked);
     if (!released) return fail(gone ? "invalid_input" : "not_found", notScheduledMessage(gone ?? null));
     return ok(await deliverAndSettle(released, settledByUser(senderId), senderId));
   } catch (error) {
@@ -412,9 +492,14 @@ export async function runMessageRelease(
     for (const c of outcome.cancelled) {
       await recordSystemEvent(tx, COMMS_ACTOR, { action: "message.cancelled", record: { type: "message", id: c.messageId }, details: cancelledDetails(c) });
     }
+    for (const h of outcome.held) {
+      await recordSystemEvent(tx, COMMS_ACTOR, { action: "message.held", record: { type: "message", id: h.messageId }, details: heldDetails(h) });
+    }
     return outcome;
   });
   run.cancelled = claimed.cancelled.length;
+  // More may be due than one run takes (several set for the same time): have the next tick carry on.
+  if (claimed.released.length + claimed.cancelled.length + claimed.held.length >= (options.limit ?? RELEASE_LIMIT)) await signalHeldMessage(now);
   let first = true;
   for (const message of claimed.released) {
     if (!first && intervalMs > 0) await sleep(intervalMs);

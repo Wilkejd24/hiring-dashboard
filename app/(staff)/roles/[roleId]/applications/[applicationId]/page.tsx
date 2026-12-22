@@ -5,8 +5,9 @@ import { APPLICATION_NOT_FOUND, getApplication, type ApplicationProfile } from "
 import { listDocuments } from "@/src/access/documents";
 import { getOnboarding } from "@/src/access/onboarding";
 import { listInterviews, type InterviewsView } from "@/src/access/interviews";
+import { listScorecards, type ScorecardView } from "@/src/access/scorecards";
 import { aiDraftAvailable } from "@/src/access/writeups";
-import { listContacts, listMessages, listMessageTemplates } from "@/src/access/messages";
+import { listContacts, listMessages, listMessageTemplates, listReplies } from "@/src/access/messages";
 import { latestStageEntry } from "@/src/hiring/history";
 import { stageLabelText } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
@@ -17,7 +18,6 @@ import { NO_CONTACT_CHIP, OriginBadge, OutcomeBadge, StageName } from "../../../
 import { Avatar } from "@/app/ui/avatar";
 import { Card } from "@/app/ui/card";
 import { ratingLabel, voteBodies, voteBodyLabel, voteOutcomeLabel } from "@/src/hiring/model";
-import { safeguardStateLabel } from "@/src/hiring/safeguard-checklist";
 import { Calendar, Mail, Phone } from "@/app/ui/icons";
 import { SavedMessage } from "../../../ui";
 import { NotAvailable } from "../../role-header";
@@ -39,15 +39,14 @@ import { AddEmailButton, DetailsEditButton } from "./details-edit-button";
 import { OnboardingSection } from "./onboarding-section";
 import { OnboardingSubmissions } from "./onboarding-submissions";
 import { ProfileActions } from "./profile-header";
-import { SAFEGUARD_CHECKLIST } from "@/src/hiring/safeguard-checklist";
 import type { OfferedMove } from "./move-menu";
 import { ActivityTimeline } from "./activity";
 import { buildActivity } from "./activity-model";
 import { NotesCard } from "./notes-card";
+import { MarkMentionsSeen } from "./mark-mentions-seen";
 import { InterviewsCard } from "./interviews-card";
 import { RecordsCard } from "./records-card";
 import { RatingControl } from "./rating-control";
-import { SafeguardChecklistCard } from "./safeguard-checklist-card";
 import { StepsCard } from "./steps-card";
 import { AssessmentsCard } from "./assessments-card";
 import { OverviewAssessments } from "./overview-assessments";
@@ -67,6 +66,11 @@ const REQUEST_NOTICES: Record<string, string> = {
   request_expired: "That Confirm link has expired. Use the buttons on the interview below.",
   request_gone: "That request was already confirmed, changed or withdrawn. Check the interview below.",
   request_passed: "The requested time has passed. Offer other times below.",
+  answer_waiting: "Your answer is saved. It books when everyone has confirmed.",
+  answer_backup: "Saved. Everyone is asked about the backup time.",
+  answer_reopened: "Saved. The candidate will pick a new time.",
+  answer_unbooked: "Everyone confirmed, but it couldn't be booked. A scheduler can confirm it below.",
+  request_answered: "An answer for that time is already recorded. Check the interview below.",
   request_wrong_user: "That Confirm link was sent to someone else. Use the buttons on the interview below.",
   request_forbidden: "You can't confirm interviews. Ask the hiring manager.",
   request_failed: "Couldn't confirm. Try the Confirm button on the interview below.",
@@ -83,7 +87,7 @@ export default async function CandidateProfilePage({
   searchParams,
 }: {
   params: Promise<{ roleId: string; applicationId: string }>;
-  searchParams: Promise<{ notice?: string | string[]; edit?: string | string[]; resume?: string | string[]; tab?: string | string[]; chip?: string | string[]; sort?: string | string[]; dir?: string | string[]; open?: string | string[] }>;
+  searchParams: Promise<{ notice?: string | string[]; edit?: string | string[]; resume?: string | string[]; tab?: string | string[]; chip?: string | string[]; sort?: string | string[]; dir?: string | string[]; open?: string | string[]; note?: string | string[] }>;
 }) {
   const { roleId, applicationId } = await params;
   const search = await searchParams;
@@ -96,18 +100,23 @@ export default async function CandidateProfilePage({
     throw error;
   }
   if (!app) return <NotAvailable message={APPLICATION_NOT_FOUND} />;
+  // Epic 16 story 2: someone here only by invitation to interview gets the interviewer's controls, whatever their app role.
+  const appRole = app.invitedOnly ? "interviewer" : staff.appRole;
   // Story 6.11: an archived candidate's profile stays readable; messages, steps and moves wait for Unarchive.
-  const sends = can(staff.appRole, "message.send") && !app.archived;
+  const sends = can(appRole, "message.send") && !app.archived;
   const now = new Date();
-  const manages = can(staff.appRole, "candidate.manage");
+  const manages = can(appRole, "candidate.manage");
   // Everything below depends only on `app`, so it is read at once, in parallel (each read is its own access check and
   // event, as before). Each database query is a round trip to Neon; reading these one after the other cost about a second.
   // The role read feeds Previous/Next (story 20) and, for the hiring manager, this candidate's Needs-you reasons.
-  const roleRead = getRole(actorFromSession(staff), app.role.id, now).catch((error: unknown) => {
-    if (!isAccessRefused(error)) console.error("profile pager failed", errorFields(error));
-    return null;
-  });
-  const [documents, messages, { contacts, lastContact, decisionTold }, templates, onboardingView, rolePage, interviews] = await Promise.all([
+  // Epic 16 story 2: an invited interviewer can't open the role itself, so there is nothing to page through.
+  const roleRead = app.invitedOnly
+    ? Promise.resolve(null)
+    : getRole(actorFromSession(staff), app.role.id, now).catch((error: unknown) => {
+        if (!isAccessRefused(error)) console.error("profile pager failed", errorFields(error));
+        return null;
+      });
+  const [documents, messages, { contacts, lastContact, decisionTold }, templates, onboardingView, rolePage, interviews, replies] = await Promise.all([
     listDocuments(actorFromSession(staff), app.id),
     listMessages(actorFromSession(staff), app.id),
     listContacts(actorFromSession(staff), app.id, now),
@@ -116,16 +125,22 @@ export default async function CandidateProfilePage({
     app.outcome === "hired" ? getOnboarding(actorFromSession(staff), app.id).catch(() => null) : Promise.resolve(null),
     roleRead,
     // Epic 14 (E14-REQ-18): the Interviews card, for users who may view the candidate.
-    can(staff.appRole, "candidate.view")
+    can(appRole, "candidate.view")
       ? listInterviews(actorFromSession(staff), app.id, now).catch((error: unknown): InterviewsView => {
           console.error("interviews list failed", errorFields(error));
           return { items: [], calendarDisconnected: false };
         })
       : Promise.resolve<InterviewsView>({ items: [], calendarDisconnected: false }),
+    // Epic 16: the candidate's emailed replies. Opening the Activity tab is what marks them read.
+    listReplies(actorFromSession(staff), app.id, one(search.tab) === "activity"),
   ]);
-  const moves = can(staff.appRole, "application.move") && !app.archived;
-  const archives = can(staff.appRole, "candidate.archive");
-  const rates = can(staff.appRole, "rating.set");
+  const scorecards: Record<string, ScorecardView> = await listScorecards(actorFromSession(staff), app.id, now).catch((error: unknown) => {
+    console.error("scorecards list failed", errorFields(error));
+    return {};
+  });
+  const moves = can(appRole, "application.move") && !app.archived;
+  const archives = can(appRole, "candidate.archive");
+  const rates = can(appRole, "rating.set");
   const first = firstName(app.person.name);
   // E07-REQ-32: the Needs-you reasons for the header (the hiring manager's view; none for an archived application).
   // The role read above already ran the same rules over the role's unarchived applications, with the same contact and
@@ -163,7 +178,7 @@ export default async function CandidateProfilePage({
   const initialOpen =
     wanted === "message" && sends && app.person.email
       ? "message"
-      : wanted === "note" && can(staff.appRole, "note.write_own") && !app.archived
+      : wanted === "note" && can(appRole, "note.write_own") && !app.archived
         ? "note"
         : wanted === "move" && moves && !app.outcome
           ? "move"
@@ -239,20 +254,15 @@ export default async function CandidateProfilePage({
         ? `Committee vote: Recommended (${formatChurchDate(app.votes.committee.decidedOn)}).`
         : "";
   // E07-REQ-27..30: a section shows once the stage reaches it, or when it holds data (an ended application shows what holds data).
-  const hasCheckStatus = app.checklist ? app.checklist.items.some((i) => {
-        const start = SAFEGUARD_CHECKLIST.find((c) => c.item === i.item)?.states[0].state;
-        return start !== undefined && i.state !== start;
-      }) : false;
   const showWriteup = stageIndex > 0 || app.writeup !== null;
   const showCommittee = (stageIndex > 0 && stageIndex >= stageCount - 4) || app.committeeFeedback.length > 0 || app.votes.entries.length > 0;
-  const showCheck = (stageIndex > 0 && stageIndex >= stageCount - 2) || hasCheckStatus;
   const tab: ProfileTab = one(search.tab) === "application" ? "application" : one(search.tab) === "activity" ? "activity" : "overview";
   const writeupCard = (
     <WriteupCard
       applicationId={app.id}
       writeup={app.writeup}
-      canWrite={can(staff.appRole, "writeup.manage") && !app.archived}
-      aiAvailable={aiDraftAvailable() && can(staff.appRole, "writeup.manage") && !app.archived}
+      canWrite={can(appRole, "writeup.manage") && !app.archived}
+      aiAvailable={aiDraftAvailable() && can(appRole, "writeup.manage") && !app.archived}
     />
   );
   const committeeCard = (
@@ -261,30 +271,36 @@ export default async function CandidateProfilePage({
       feedback={app.committeeFeedback}
       votes={app.votes}
       outcome={app.outcome}
-      canFeedback={can(staff.appRole, "committee_feedback.manage") && !app.archived}
-      canVote={can(staff.appRole, "vote.record") && !app.archived}
+      canFeedback={can(appRole, "committee_feedback.manage") && !app.archived}
+      canVote={can(appRole, "vote.record") && !app.archived}
       canMove={moves}
       candidate={candidate}
       stages={app.ownStages}
       currentStageId={app.stage.stageId}
-      checklistOpen={app.checklist ? app.checklist.open : null}
     />
   );
 
   // The phone action bar shows only when one of its buttons does (mirrors ProfileActions); the page pads for it only then.
-  const actionBarShown = (moves && !app.outcome) || canReopen || (sends && Boolean(app.person.email)) || (can(staff.appRole, "note.write_own") && !app.archived);
+  const actionBarShown = (moves && !app.outcome) || canReopen || (sends && Boolean(app.person.email)) || (can(appRole, "note.write_own") && !app.archived);
   return (
     <section className={`flex flex-col gap-4 min-[760px]:pb-0 ${actionBarShown ? "pb-[calc(6rem+var(--tabbar-h))]" : "pb-4"}`}>
-      <p className="eyebrow max-[759px]:-my-2">
-        <Link href="/roles" className="underline underline-offset-4 max-[759px]:inline-flex max-[759px]:min-h-11 max-[759px]:items-center">
-          Roles
-        </Link>{" "}
-        ›{" "}
-        <Link href={`/roles/${app.role.id}`} className="underline underline-offset-4 max-[759px]:inline-flex max-[759px]:min-h-11 max-[759px]:items-center">
-          {app.role.title}
-        </Link>{" "}
-        ›
-      </p>
+      <div className="max-[759px]:-my-2 max-[759px]:flex max-[759px]:items-center max-[759px]:justify-between max-[759px]:gap-2">
+        <p className="eyebrow max-[759px]:min-w-0">
+          <Link href="/roles" className="underline underline-offset-4 max-[759px]:inline-flex max-[759px]:min-h-11 max-[759px]:items-center">
+            Roles
+          </Link>{" "}
+          ›{" "}
+          <Link href={`/roles/${app.role.id}`} className="underline underline-offset-4 max-[759px]:inline-flex max-[759px]:min-h-11 max-[759px]:items-center">
+            {app.role.title}
+          </Link>{" "}
+          ›
+        </p>
+        {pager ? (
+          <div className="min-[760px]:hidden">
+            <ProfilePager compact position={pager.position} total={pager.total} previousHref={pagerHref(pager.ids.previous)} nextHref={pagerHref(pager.ids.next)} />
+          </div>
+        ) : null}
+      </div>
 
       {app.archived ? (
         <div
@@ -332,19 +348,24 @@ export default async function CandidateProfilePage({
         </div>
       )}
 
-      <div className="relative rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card max-[759px]:p-4" data-testid="profile-header">
+      <div className="relative rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card max-[759px]:p-3" data-testid="profile-header">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
           {/* Below 760px the facts run the card's full width under the avatar and name. */}
-          <div className="flex min-w-0 items-start gap-4 max-[759px]:grid max-[759px]:w-full max-[759px]:grid-cols-[auto_minmax(0,1fr)] max-[759px]:gap-x-3 max-[759px]:gap-y-0">
-            <Avatar name={app.person.name} id={app.person.id} size={56} />
+          <div className="flex min-w-0 items-start gap-4 max-[759px]:grid max-[759px]:w-full max-[759px]:grid-cols-[auto_minmax(0,1fr)] max-[759px]:gap-x-3 max-[759px]:gap-y-0 max-[759px]:items-start">
+            <span className="max-[759px]:hidden min-[760px]:contents">
+              <Avatar name={app.person.name} id={app.person.id} size={56} />
+            </span>
+            <span className="row-span-2 min-[760px]:hidden">
+              <Avatar name={app.person.name} id={app.person.id} size={40} />
+            </span>
             <div className="min-w-0 max-[759px]:contents">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 max-[759px]:contents">
-                <h1 className="min-w-0 break-words max-[759px]:self-center max-[759px]:pr-12">{app.person.name}</h1>
-                <div className="max-[759px]:col-span-2 max-[759px]:mt-2">
+                <h1 className="min-w-0 break-words max-[759px]:pr-12 max-[759px]:text-xl!">{app.person.name}</h1>
+                <div className="max-[759px]:col-start-2 max-[759px]:mt-1">
                   <RatingControl applicationId={app.id} rating={app.rating} canRate={rates && !app.archived} />
                 </div>
               </div>
-              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-muted max-[759px]:col-span-2 max-[759px]:mt-2">
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-muted max-[759px]:col-span-2 max-[759px]:mt-2 max-[759px]:gap-y-0">
                 {app.outcome ? (
                   <>
                     <span data-testid="profile-outcome">
@@ -364,17 +385,21 @@ export default async function CandidateProfilePage({
                     </b>
                     {stageSince ? (
                       <>
-                        <span aria-hidden="true">·</span>
-                        <span data-testid="stage-since">
+                        <span aria-hidden="true" className="max-[759px]:hidden">
+                          ·
+                        </span>
+                        <span data-testid="stage-since" className="max-[759px]:hidden">
                           {stageSince.moved ? `moved by ${stageSince.by}, ${timeAgo(stageSince.at, now)}` : `since ${formatDay(stageSince.at, now)}`}
                         </span>
                       </>
                     ) : null}
                   </>
                 )}
-                <OriginBadge origin={app.origin} />
+                <span className="contents max-[759px]:hidden">
+                  <OriginBadge origin={app.origin} />
+                </span>
               </div>
-              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-text-muted max-[759px]:col-span-2" data-testid="profile-contact-line">
+              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-text-muted max-[759px]:col-span-2 max-[759px]:gap-x-3 max-[759px]:gap-y-0" data-testid="profile-contact-line">
                 {app.person.email ? (
                   <span className="inline-flex min-w-0 items-center gap-1.5">
                     <Mail size={14} className="shrink-0 text-text-faint" />
@@ -387,7 +412,7 @@ export default async function CandidateProfilePage({
                     {formatPhone(app.person.phone)}
                   </span>
                 ) : null}
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-1.5 max-[759px]:hidden">
                   <Calendar size={14} className="shrink-0 text-text-faint" />
                   {app.origin === "applied" ? "Applied" : "Added"} {formatDay(app.createdAt)}
                 </span>
@@ -397,8 +422,16 @@ export default async function CandidateProfilePage({
                   <span className="eyebrow">Reason</span> <q className="whitespace-pre-wrap break-words">{app.outcomeReason}</q>
                 </p>
               ) : null}
+              {app.keptInMind ? (
+                <p className="mt-1 text-sm max-[759px]:col-span-2" data-testid="profile-kept">
+                  <Link href="/keep-in-mind" className="font-semibold underline underline-offset-4">
+                    Kept in mind
+                  </Link>
+                  {app.keptInMind.note ? <span className="break-words"> · {app.keptInMind.note}</span> : null}
+                </p>
+              ) : null}
               {lastContact ? (
-                <p className="mt-1 text-sm max-[759px]:col-span-2" data-testid="profile-last-contact">
+                <p className={`mt-1 text-sm max-[759px]:col-span-2 ${reasons.some((r) => r.key === "no_reply") ? "max-[759px]:hidden" : ""}`} data-testid="profile-last-contact">
                   {lastContact.noContact ? (
                     <span className={NO_CONTACT_CHIP} data-testid="no-contact-flag">
                       <span aria-hidden="true">⚠ </span>No reply in {dayCount(lastContact.daysSinceContact)}
@@ -414,6 +447,7 @@ export default async function CandidateProfilePage({
             {/* Below 760px ⋯ More sits in the card's top corner. */}
             <div className="flex items-start gap-2 max-[759px]:absolute max-[759px]:top-4 max-[759px]:right-3">
           <ProfileActions
+ mentionable={app.mentionable}
             applicationId={app.id}
             roleId={app.role.id}
             personId={app.person.id}
@@ -424,15 +458,17 @@ export default async function CandidateProfilePage({
               move: moves && !app.outcome,
               reopen: canReopen,
               message: sends,
-              note: can(staff.appRole, "note.write_own") && !app.archived,
+              note: can(appRole, "note.write_own") && !app.archived,
               edit: manages && !app.archived,
-              records: can(staff.appRole, "record.manage"),
-              links: can(staff.appRole, "share_link.manage"),
+              records: can(appRole, "record.manage"),
+              links: can(appRole, "share_link.manage"),
               archive: archives && !app.archived,
-              delete: can(staff.appRole, "candidate.delete"),
-              startDate: can(staff.appRole, "onboarding.manage") && !app.archived && app.outcome === "hired",
+              delete: can(appRole, "candidate.delete"),
+              startDate: can(appRole, "onboarding.manage") && !app.archived && app.outcome === "hired",
               interview: sends && !app.outcome,
+              reuse: manages && !app.archived,
             }}
+            kept={app.keptInMind}
             startDate={startDate}
             email={app.person.email}
             templates={templates}
@@ -444,7 +480,7 @@ export default async function CandidateProfilePage({
             details={details}
             versionLine={`Setup version ${app.setupVersion} · added ${formatDay(app.createdAt)}`}
             recordsPanel={
-              can(staff.appRole, "record.manage") ? <RecordsCard
+              can(appRole, "record.manage") ? <RecordsCard
                 records={app.records}
                 person={{ id: app.person.id, name: app.person.name }}
                 roleId={app.role.id}
@@ -452,7 +488,7 @@ export default async function CandidateProfilePage({
               /> : null
             }
             linksPanel={
-              app.shareLinkLabels.length > 0 && can(staff.appRole, "share_link.manage") ? (
+              app.shareLinkLabels.length > 0 && can(appRole, "share_link.manage") ? (
                 <ul className="flex flex-col gap-1.5 text-base" data-testid="profile-share-links">
                   {app.shareLinkLabels.map((label, i) => (
                     <li key={i} data-testid="profile-share-link">
@@ -486,11 +522,13 @@ export default async function CandidateProfilePage({
           />
             </div>
             {pager ? (
-              <ProfilePager position={pager.position} total={pager.total} previousHref={pagerHref(pager.ids.previous)} nextHref={pagerHref(pager.ids.next)} />
+              <div className="max-[759px]:hidden">
+                <ProfilePager position={pager.position} total={pager.total} previousHref={pagerHref(pager.ids.previous)} nextHref={pagerHref(pager.ids.next)} />
+              </div>
             ) : null}
           </div>
         </div>
-        <div className="mt-4 border-t border-divider pt-4 max-[759px]:mt-3 max-[759px]:pt-3">
+        <div className="mt-4 border-t border-divider pt-4 max-[759px]:mt-2 max-[759px]:pt-2">
           <StageStrip stages={app.ownStages} currentStageId={app.stage.stageId} />
         </div>
       </div>
@@ -498,6 +536,7 @@ export default async function CandidateProfilePage({
         reasons={reasons}
         roleId={app.role.id}
         overviewHref={tabHref("overview")}
+        activityHref={tabHref("activity")}
         candidate={candidate}
         canMessage={sends && Boolean(app.person.email)}
         canSendDecisions={sends}
@@ -519,7 +558,7 @@ export default async function CandidateProfilePage({
         tabs={[
           { id: "overview", label: "Overview" },
           { id: "application", label: "Application" },
-          { id: "activity", label: `Activity · ${buildActivity({ notes: app.notes, messages, contacts, history: app.history }).length}` },
+          { id: "activity", label: `Activity · ${buildActivity({ notes: app.notes, messages, contacts, history: app.history, replies }).length}` },
         ]}
       />
       <div id="profile-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="flex flex-col gap-4">
@@ -531,12 +570,14 @@ export default async function CandidateProfilePage({
               <AnswersCard formAnswers={app.formAnswers} steps={app.steps} testId="overview-answers" />
               <InterviewsCard
                 view={interviews}
+                scorecards={scorecards}
                 offerActions={sends && !app.archived ? { applicationId: app.id, candidateName: app.person.name, hasEmail: Boolean(app.person.email), stageName: stageText } : null}
               />
               <NotesCard
                 currentUserId={staff.userId}
+                people={app.mentionable}
                 notes={app.notes}
-                canWrite={can(staff.appRole, "note.write_own") && !app.archived}
+                canWrite={can(appRole, "note.write_own") && !app.archived}
                 limit={3}
                 allHref={tabHref("activity")}
               />
@@ -583,14 +624,6 @@ export default async function CandidateProfilePage({
                   </dd>
                   <dt className="text-text-muted">Source</dt>
                   <dd>{app.source ?? <span className="text-text-muted">None</span>}</dd>
-                  {app.checklist ? (
-                    <>
-                      <dt className="hidden text-text-muted min-[1280px]:block">Background check</dt>
-                      <dd className="hidden min-[1280px]:block">
-                        {safeguardStateLabel("background_check", app.checklist.items.find((c) => c.item === "background_check")?.state ?? "not_started") ?? "Not started"}
-                      </dd>
-                    </>
-                  ) : null}
                   {app.votes.committee || app.votes.consistory ? (
                     <>
                       <dt className="hidden text-text-muted min-[1280px]:block">Votes</dt>
@@ -620,18 +653,13 @@ export default async function CandidateProfilePage({
                   applicationId={app.id}
                   firstName={first}
                   userId={staff.userId}
-                  canManage={can(staff.appRole, "onboarding.manage")}
+                  canManage={can(appRole, "onboarding.manage")}
                   readOnly={app.archived !== null}
                 />
               ) : null}
-              {onboardingView ? <OnboardingSubmissions actor={actorFromSession(staff)} applicationId={app.id} /> : null}
+              {onboardingView && !app.invitedOnly ? <OnboardingSubmissions actor={actorFromSession(staff)} applicationId={app.id} /> : null}
               <GatedSection show={showWriteup}>{writeupCard}</GatedSection>
               <GatedSection show={showCommittee}>{committeeCard}</GatedSection>
-              {app.checklist ? (
-                <GatedSection show={showCheck}>
-                  <SafeguardChecklistCard applicationId={app.id} checklist={app.checklist} canManage={manages && !app.outcome && !app.archived} />
-                </GatedSection>
-              ) : null}
             </div>
           </div>
         ) : null}
@@ -665,13 +693,13 @@ export default async function CandidateProfilePage({
                 applicationId={app.id}
                 applicantName={app.person.name}
                 documents={documents}
-                canManage={can(staff.appRole, "document.manage") && !app.archived}
+                canManage={can(appRole, "document.manage") && !app.archived}
                 resumeUploadFailed={one(search.notice) === "upload_failed"}
               />
               <AnswersCard formAnswers={app.formAnswers} testId="application-answers" />
             </div>
             <div className="flex flex-col gap-4">
-              {app.steps.length > 0 || app.assessments.length > 0 || (can(staff.appRole, "candidate_step.manage") && !app.archived) ? (
+              {app.steps.length > 0 || app.assessments.length > 0 || (can(appRole, "candidate_step.manage") && !app.archived) ? (
                 <StepsCard
                   applicationId={app.id}
                   steps={app.steps}
@@ -679,11 +707,11 @@ export default async function CandidateProfilePage({
                     <AssessmentsCard
                       applicationId={app.id}
                       results={app.assessments}
-                      canManage={can(staff.appRole, "candidate_step.manage") && !app.archived}
+                      canManage={can(appRole, "candidate_step.manage") && !app.archived}
                       firstName={first}
                     />
                   }
-                  canManage={can(staff.appRole, "candidate_step.manage") && !app.archived}
+                  canManage={can(appRole, "candidate_step.manage") && !app.archived}
                   hasEmail={Boolean(app.person.email)}
                   closed={app.outcome !== null}
                   firstName={first}
@@ -699,22 +727,26 @@ export default async function CandidateProfilePage({
             firstName={first}
             applied={app.origin === "applied"}
             currentUserId={staff.userId}
-            isAdmin={staff.appRole === "admin"}
+            people={app.mentionable}
+            focusNoteId={one(search.note)}
+            isAdmin={appRole === "admin"}
             notes={app.notes}
             messages={messages}
             contacts={contacts}
+            replies={replies}
             history={app.history}
             steps={app.steps}
             canSend={sends}
-            canSteps={can(staff.appRole, "candidate_step.manage") && !app.archived}
+            canSteps={can(appRole, "candidate_step.manage") && !app.archived}
             email={app.person.email}
-            canWriteNotes={can(staff.appRole, "note.write_own") && !app.archived}
+            canWriteNotes={can(appRole, "note.write_own") && !app.archived}
             hasOutcome={app.outcome !== null}
-            canSendWelcome={can(staff.appRole, "onboarding.manage") && !app.archived && onboardingView !== null && onboardingView.status !== "cancelled" && onboardingView.hasEmail}
+            canSendWelcome={can(appRole, "onboarding.manage") && !app.archived && onboardingView !== null && onboardingView.status !== "cancelled" && onboardingView.hasEmail}
           />
         ) : null}
       </div>
       <SavedMessage />
+      {app.unseenMention ? <MarkMentionsSeen applicationId={app.id} /> : null}
     </section>
   );
 }

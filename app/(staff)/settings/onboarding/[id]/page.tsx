@@ -100,7 +100,6 @@ function toFormValues(t: TemplateTaskItem): TaskFormValues {
     assigneeUserId: t.assigneeUserId ?? "",
     dueDay: String(t.dueDay),
     onlyIfMinors: t.onlyIfMinors,
-    onlyIfMinisterial: t.onlyIfMinisterial,
     hireTaskKind: t.hireTaskKind ?? "",
     file: t.file ? { id: t.file.id, fileName: t.file.fileName, byteSize: t.file.byteSize } : null,
   };
@@ -120,7 +119,6 @@ function TaskSummary({ task }: { task: TemplateTaskItem }) {
           {task.title}
         </b>
         {task.onlyIfMinors ? <Chip>Only if the role works with minors</Chip> : null}
-        {task.onlyIfMinisterial ? <Chip>Only if the role is ministerial</Chip> : null}
       </div>
       <p className="text-sm tabular-nums">
         <span className="font-semibold text-text-muted">{dueDayLabel(task.dueDay)}</span> · {who}

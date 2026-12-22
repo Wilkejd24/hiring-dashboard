@@ -4,7 +4,10 @@ import { Card } from "@/app/ui/card";
 import type { InterviewsView } from "@/src/access/interviews";
 import type { InterviewItem } from "@/src/hiring/interviews";
 import { formatChurchWhen } from "@/src/hiring/slots";
+import { InterviewerAnswers } from "./interviewer-answers";
 import { OfferedActions, type OfferedActionsContext } from "./offered-actions";
+import { Scorecards } from "./scorecards";
+import type { ScorecardView } from "@/src/access/scorecards";
 import { InterviewRowActions } from "./interview-row-actions";
 
 const STATUS: Record<string, { label: string; variant: "info" | "neutral" | "warning" | "success" }> = {
@@ -20,15 +23,24 @@ function OfferedDetails({ item }: { item: InterviewItem }) {
   return (
     <div className="flex flex-col gap-1 text-sm" data-testid="offered-details">
       {o.requested ? (
-        <p className="m-0 font-semibold" data-testid="requested-time">
+        <div className="font-semibold" data-testid="requested-time">
           {o.requested.passed ? (
-            <span className="text-warning-text" data-testid="requested-passed">
+            <p className="m-0 text-warning-text" data-testid="requested-passed">
               Requested time has passed ({formatChurchWhen(o.requested.startsAt)})
-            </span>
+            </p>
           ) : (
-            <>Requested: {formatChurchWhen(o.requested.startsAt)}. Nothing is booked until you confirm.</>
+            <p className="m-0">
+              {o.requested.backupRound ? "Asking about the backup" : "Requested"}: {formatChurchWhen(o.requested.startsAt)}.{" "}
+              {o.requested.group ? "It books when everyone has confirmed." : "Nothing is booked until you confirm."}
+            </p>
           )}
-        </p>
+          {o.requested.backup ? (
+            <p className="m-0" data-testid="backup-time">
+              Backup: {formatChurchWhen(o.requested.backup.startsAt)}
+              {o.requested.backup.passed ? " (passed)" : ""}
+            </p>
+          ) : null}
+        </div>
       ) : null}
       {o.requested ? null : o.mode === "open" ? (
         <p className="m-0">Any open time over the next {o.windowDays} days. {item.lengthMinutes} minutes.</p>
@@ -83,7 +95,7 @@ function whereOf(i: InterviewItem) {
  * (church time), where, who, how it was invited and its status. Shown to users
  * with `candidate.view` once the application has an interview.
  */
-export function InterviewsCard({ view, offerActions = null }: { view: InterviewsView; offerActions?: OfferedActionsContext | null }) {
+export function InterviewsCard({ view, offerActions = null, scorecards = {} }: { view: InterviewsView; offerActions?: OfferedActionsContext | null; scorecards?: Record<string, ScorecardView> }) {
   if (view.items.length === 0) return null;
   return (
     <Card title="Interviews" count={view.items.length} data-testid="interviews-card">
@@ -101,9 +113,32 @@ export function InterviewsCard({ view, offerActions = null }: { view: Interviews
               </div>
               {i.startsAt ? <p className="m-0 text-sm">{formatChurchWhen(i.startsAt)}</p> : null}
               {i.offer ? <OfferedDetails item={i} /> : null}
-              {i.offer && offerActions ? <OfferedActions interviewId={i.id} title={i.title} context={offerActions} requested={i.offer.requested ? { passed: i.offer.requested.passed } : null} /> : null}
+              {i.offer?.requested?.group ? <InterviewerAnswers interviewId={i.id} people={i.offer.requested.group} canSchedule={Boolean(view.canManage)} passed={i.offer.requested.passed} replaceWith={view.replaceWith ?? []} /> : null}
+              {i.offer && offerActions ? (
+                <OfferedActions
+                  interviewId={i.id}
+                  title={i.title}
+                  context={offerActions}
+                  requested={
+                    i.offer.requested
+                      ? {
+                          passed: i.offer.requested.passed,
+                          // With two or more, Confirm is only the retry after everyone has answered; the backup is asked, not chosen.
+                          hideConfirm: Boolean(i.offer.requested.group?.some((p) => p.answer !== "confirmed")),
+                          backup: !i.offer.requested.group && Boolean(i.offer.requested.backup && !i.offer.requested.backup.passed),
+                        }
+                      : null
+                  }
+                />
+              ) : null}
               <p className="m-0 text-sm">{whereOf(i)}</p>
               {i.interviewers.length > 0 ? <p className="m-0 text-sm text-text-muted">With {i.interviewers.join(", ")}</p> : null}
+              {i.interviewerNote ? (
+                <p className="m-0 whitespace-pre-wrap break-words text-sm" data-testid="interviewer-note">
+                  <span className="font-semibold">For interviewers:</span> {i.interviewerNote}
+                </p>
+              ) : null}
+              {scorecards[i.id] ? <Scorecards interviewId={i.id} view={scorecards[i.id]} /> : null}
               {i.status === "cancelled" && i.googleChange === "cancelled" && !i.cancelledByName ? (
                 <p className="m-0 text-xs text-text-muted" data-testid="cancelled-in-google">
                   Cancelled in Google Calendar
@@ -124,6 +159,7 @@ export function InterviewsCard({ view, offerActions = null }: { view: Interviews
                     placeKind: i.placeKind,
                     place: i.place,
                     note: i.note,
+                    interviewerNote: i.interviewerNote,
                     interviewerIds: i.interviewerIds,
                     lockedInterviewerId: i.lockedInterviewerId,
                     via: i.via ?? "ics",

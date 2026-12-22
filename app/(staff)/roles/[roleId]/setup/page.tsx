@@ -14,11 +14,15 @@ import { SavedMessage } from "../../ui";
 import { NotAvailable, RoleHeader } from "../role-header";
 import { OnlineApplicationsForm } from "./online-applications-form";
 import { RoleDetailsForm } from "./role-details-form";
+import { HiringTeamForm } from "./hiring-team-form";
+import { HiringTeamLine } from "../hiring-team-line";
 import { ReviewStep, type StepSummary } from "./review-step";
 import { SETUP_STEPS, stepFromParam } from "./setup-model";
 import { PreviewListing, StepFrame, StepList } from "./setup-steps";
 import { StageEditor } from "./stage-editor";
 import { StepsEditor } from "./steps-editor";
+import { getScorecardItems } from "@/src/access/scorecards";
+import { ScorecardItemsForm } from "./scorecard-items-form";
 import { getRoleHold } from "@/src/access/records";
 import { PlaceHoldButton, ReleaseHoldButton } from "../../../records/hold-controls";
 
@@ -44,6 +48,8 @@ export default async function RoleSetupPage({
   }
   if (!page) return <NotAvailable message={ROLE_NOT_FOUND} />;
   const { role } = page;
+  // What a copy of unsaved typing kept on a device is compared with: one older than this is offered, not restored.
+  const roleSavedAt = role.updatedAt.getTime();
   const manages = can(staff.appRole, "role.manage");
   const editable = manages && role.status !== "filled";
   // Story 6.6: the role's legal hold, for `record.manage` only (E06-REQ-07, 09).
@@ -59,7 +65,7 @@ export default async function RoleSetupPage({
     {
       n: 1,
       name: SETUP_STEPS[0].name,
-      summary: `${role.title} · Ministerial: ${yesNo(role.ministerial)} · Works with minors: ${yesNo(role.worksWithMinors)}`,
+      summary: `${role.title} · Works with minors: ${yesNo(role.worksWithMinors)}`,
       done: done[0],
       required: true,
       missing: "Add a title.",
@@ -145,18 +151,26 @@ export default async function RoleSetupPage({
           </div>
           <StepFrame roleId={role.id} step={step} draft={draft} editable={editable}>
             {step === 1 ? (
-              editable ? (
-                <RoleDetailsForm role={{ id: role.id, title: role.title, ministerial: role.ministerial, worksWithMinors: role.worksWithMinors }} />
+<>
+              {editable ? (
+                <RoleDetailsForm roleSavedAt={roleSavedAt} role={{ id: role.id, title: role.title, worksWithMinors: role.worksWithMinors }} />
               ) : (
                 <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-base" data-testid="role-details-readonly">
                   <dt className="eyebrow self-center">Title</dt>
                   <dd>{role.title}</dd>
-                  <dt className="eyebrow self-center">Ministerial</dt>
-                  <dd>{role.ministerial ? "Yes" : "No"}</dd>
                   <dt className="eyebrow self-center">Works with minors</dt>
                   <dd>{role.worksWithMinors ? "Yes" : "No"}</dd>
                 </dl>
-              )
+              )}
+              <hr className="my-5 border-border" />
+              {manages ? <HiringTeamForm roleId={role.id} team={page.team} staff={page.staff} /> : <HiringTeamLine team={page.team} />}
+              {manages ? (
+                <>
+                  <hr className="my-5 border-border" />
+                  <ScorecardItemsForm roleId={role.id} items={await getScorecardItems(actorFromSession(staff), role.id)} />
+                </>
+              ) : null}
+              </>
             ) : null}
             {step === 2 ? (
               <div className="flex flex-col gap-5">
@@ -180,6 +194,7 @@ export default async function RoleSetupPage({
                   </p>
                   {editable ? (
                     <OnlineApplicationsForm
+                      roleSavedAt={roleSavedAt}
                       role={{
                         id: role.id,
                         publicDescription: role.publicDescription,
@@ -198,7 +213,7 @@ export default async function RoleSetupPage({
                     <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-base" data-testid="online-applications-readonly">
                       <dt className="eyebrow">Take applications online</dt>
                       <dd>{role.takesApplications ? "Yes" : "No"}</dd>
-                      <dt className="eyebrow">Department or ministry area</dt>
+                      <dt className="eyebrow">Department</dt>
                       <dd>{role.department ?? <span className="text-text-muted">Not set</span>}</dd>
                       <dt className="eyebrow">Location</dt>
                       <dd>{role.location ?? <span className="text-text-muted">Not set</span>}</dd>
@@ -222,6 +237,7 @@ export default async function RoleSetupPage({
                 <hr className="border-border" />
                 <StepsEditor
                   part="questions"
+                  roleSavedAt={roleSavedAt}
                   roleId={role.id}
                   status={role.status}
                   version={role.currentVersion.version}
@@ -234,6 +250,7 @@ export default async function RoleSetupPage({
             ) : null}
             {step === 3 ? (
               <StageEditor
+                roleSavedAt={roleSavedAt}
                 roleId={role.id}
                 status={role.status}
                 version={role.currentVersion.version}
@@ -248,6 +265,7 @@ export default async function RoleSetupPage({
             {step === 4 ? (
               <StepsEditor
                 part="steps"
+                roleSavedAt={roleSavedAt}
                 roleId={role.id}
                 status={role.status}
                 version={role.currentVersion.version}

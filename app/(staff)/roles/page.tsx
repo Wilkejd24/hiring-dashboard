@@ -1,4 +1,8 @@
 import Link from "next/link";
+import { listMyMentions, type MentionItem } from "@/src/access/mentions";
+import { listMyScorecardAsks, type ScorecardAsk } from "@/src/access/scorecards";
+import { ScorecardsCard } from "../needs-you/scorecards-card";
+import { MentionsCard } from "../needs-you/mentions-card";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { listInterviewsThisWeek, listNotesToWrite } from "@/src/access/needs-you";
 import { listRoles, type RoleListItem } from "@/src/access/roles";
@@ -40,13 +44,18 @@ export default async function RolesHomePage() {
   let notes: NoteToWrite[] = [];
   // Story 14.4 (E14-REQ-30): and the interviews they are on this week.
   let interviews: InterviewThisWeek[] = [];
+  // Epic 16 story 7: interviewers have no Needs you, so their mentions show here too.
+  let mentions: MentionItem[] = [];
+  let scorecards: ScorecardAsk[] = [];
   const now = new Date();
   if (!can(staff.appRole, "candidate.manage")) {
     try {
       const actor = actorFromSession(staff);
-      [notes, interviews] = await Promise.all([
+      [notes, interviews, mentions, scorecards] = await Promise.all([
         can(staff.appRole, "note.write_own") ? listNotesToWrite(actor, now) : Promise.resolve([] as NoteToWrite[]),
         listInterviewsThisWeek(actor, now),
+        listMyMentions(actor),
+        listMyScorecardAsks(actor, now),
       ]);
     } catch (error) {
       if (isAccessRefused(error)) return <Refused />;
@@ -60,6 +69,13 @@ export default async function RolesHomePage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1>Roles</h1>
+          {can(staff.appRole, "candidate.manage") ? (
+            <p className="m-0 text-sm">
+              <Link href="/keep-in-mind" className="inline-block underline underline-offset-4 max-[759px]:py-2.5">
+                Keep in mind
+              </Link>
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <a href="/jobs" target="_blank" rel="noopener" className={`${button({ variant: "secondary" })} max-[759px]:border-transparent max-[759px]:bg-transparent max-[759px]:px-2`}>
@@ -72,9 +88,17 @@ export default async function RolesHomePage() {
               <span className="sr-only"> (opens in a new tab)</span>
             </span>
           </a>
+          {can(staff.appRole, "candidate.manage") ? (
+            <Link href="/reports" className={button({ variant: "ghost" })}>
+              Reports
+            </Link>
+          ) : null}
           {manages && roles.length > 0 ? <NewRoleButton /> : null}
         </div>
       </div>
+
+      <MentionsCard rows={mentions} />
+      <ScorecardsCard rows={scorecards} />
 
       <InterviewsWeekCard rows={interviews} now={now} />
 
@@ -169,7 +193,7 @@ function RoleTable({ rows }: { rows: RoleListItem[] }) {
               </td>
               <td className="px-5 py-3 max-[759px]:hidden">
                 <span className="flex flex-wrap gap-1">
-                  <FlagBadges ministerial={r.ministerial} worksWithMinors={r.worksWithMinors} />
+                  <FlagBadges worksWithMinors={r.worksWithMinors} />
                 </span>
               </td>
               <td className="px-5 py-3 tabular-nums max-[759px]:block max-[759px]:p-0" data-testid="role-row-count">

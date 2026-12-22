@@ -1,5 +1,7 @@
 import { knownEmailIdTx, parseDeliveryEvent, recordDeliveryTx, signedHeaders, verifyDeliverySignature, type DeliveryRecorded } from "@/src/comms/delivery";
+import { parseReceivedEvent } from "@/src/comms/inbound-parse";
 import { getDb } from "@/src/platform/db";
+import { receiveEmail } from "./inbound-email";
 import { COMMS_ACTOR, recordSystemEvent } from "./index";
 
 /**
@@ -34,6 +36,9 @@ export async function recordEmailEvent(
   if (body.length > MAX_EVENT_BYTES) return { status: 413, recorded: false };
   const text = typeof body === "string" ? body : new TextDecoder().decode(body);
   if (!(await verifyDeliverySignature(secret, signedHeaders(headers), body, now))) return { status: 401, recorded: false };
+  // Epic 16, story 3: mail received for the dashboard arrives on the same signed endpoint.
+  const received = parseReceivedEvent(text);
+  if (received) return receiveEmail(received, now);
   const event = parseDeliveryEvent(text, now);
   if (!event) return { status: 200, recorded: false };
   let early = false;

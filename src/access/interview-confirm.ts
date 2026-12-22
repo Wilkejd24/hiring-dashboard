@@ -11,6 +11,7 @@ import { buildInvite, addressOf, ICS_FILENAME, icsContentType } from "@/src/comm
 import { messageEmail } from "@/src/comms/email-body";
 import { appBaseUrl, candidateInterviewEmail, eventDescription, interviewSummary, locationText, staffInterviewEmail, type InterviewFacts } from "@/src/comms/interview-emails";
 import { queueSystemMessageTx, SystemMessageInputError, type QueuedSystemMessage } from "@/src/comms/messages";
+import { answersTx, requiredInterviewersTx } from "@/src/hiring/interview-answers";
 import { readConfirmToken, type ConfirmClaims } from "@/src/hiring/confirm-token";
 import { HiringInputError } from "@/src/hiring/errors";
 import { eventIdOf, interviewContextTx, lockInterviewersTx, staffByIdsTx } from "@/src/hiring/interviews";
@@ -40,6 +41,8 @@ export const REQUEST_PASSED = "The requested time has passed. Offer other times.
 
 type StaffSend = { email: string; subject: string; body: string; invite: string };
 
+export const BACKUP_BY_ANSWER = "With more than one interviewer, the backup is asked about when someone says the first choice doesn't work.";
+
 export type Confirmed = {
   interviewId: string;
   applicationId: string;
@@ -60,15 +63,17 @@ type Prepared = Confirmed & { queued: QueuedSystemMessage; staffSends: StaffSend
  * the very one the token was made for (same time and moment of the request, sent to this user), else nothing
  * is booked.
  */
-export async function confirmRequestedInterview(actor: Actor | null, interviewId: string, options: { claims?: ConfirmClaims; source: "card" | "email" }, now: Date = new Date()): Promise<ActionResult<Confirmed>> {
-  const refused = await permissionFirst<Confirmed>(actor, "message.send", "interview.confirmed", { type: "interview", id: interviewId });
+export async function confirmRequestedInterview(actor: Actor | null, interviewId: string, options: { claims?: ConfirmClaims; source: "card" | "email"; which?: "backup"; asInterviewer?: boolean }, now: Date = new Date()): Promise<ActionResult<Confirmed>> {
+  // Story 15.3: the last interviewer to confirm books, without message.send; the everyone-confirmed check below is what lets them.
+  const permission = options.asInterviewer ? "candidate.view" : "message.send";
+  const refused = await permissionFirst<Confirmed>(actor, permission, "interview.confirmed", { type: "interview", id: interviewId });
   if (refused) return refused;
   const made: { eventId: string | null } = { eventId: null };
   try {
     const prepared = await withAccess<Prepared | null>(
       actor,
       {
-        permission: "message.send",
+        permission,
         action: "interview.confirmed",
         record: { type: "interview", id: (r) => r.interviewId },
         details: (r) => ({ applicationId: r.applicationId, via: r.via, fallback: r.fallback, busyWarning: r.busyWarning, source: options.source }),
@@ -82,7 +87,9 @@ export async function confirmRequestedInterview(actor: Actor | null, interviewId
         if (claims && (claims.i !== interviewId || claims.t !== row.requestedStartsAt.getTime() || claims.r !== row.requestedAt.getTime() || claims.u !== a.userId)) {
           throw new HiringInputError("not_requested", REQUEST_GONE);
         }
-        const startsAt = row.requestedStartsAt;
+        // E15-REQ-10: the scheduler may book the candidate's backup instead of the first choice.
+        const startsAt = options.which === "backup" ? row.backupStartsAt : row.requestedStartsAt;
+        if (!startsAt) throw new HiringInputError("not_requested", REQUEST_GONE);
         if (startsAt.getTime() <= now.getTime()) throw new HiringInputError("passed", REQUEST_PASSED);
         const [offer] = await offeredInterviewsTx(tx, found.applicationId, interviewId);
         const context = await interviewContextTx(tx, found.applicationId);
@@ -94,6 +101,15 @@ export async function confirmRequestedInterview(actor: Actor | null, interviewId
         const ownerId = calendar.connected && calendar.ownerId ? calendar.ownerId : offer.scheduledBy;
         const interviewerIds = [...new Set([...offer.interviewerIds, ownerId])];
         await lockInterviewersTx(tx, interviewerIds);
+
+        // E15-REQ-20: with two or more people on it, it books only when each has confirmed this very request.
+        const required = await requiredInterviewersTx(tx, offer, ownerId);
+        if (required.length >= 2) {
+          if (options.which === "backup") throw new HiringInputError("waiting", BACKUP_BY_ANSWER);
+          const answers = await answersTx(tx, interviewId, row.requestedAt);
+          const waiting = required.filter((s) => answers.get(s.id) !== "confirmed");
+          if (waiting.length > 0) throw new HiringInputError("waiting", `Waiting for ${waiting.map((s) => s.name).join(" and ")} to confirm.`);
+        } else if (options.asInterviewer) throw new HiringInputError("not_requested", REQUEST_GONE);
 
         const endsAt = new Date(startsAt.getTime() + offer.lengthMinutes * 60_000);
         const from = new Date(startsAt.getTime() - settings.bufferMinutes * 60_000);
@@ -175,6 +191,7 @@ export async function confirmRequestedInterview(actor: Actor | null, interviewId
           .set({
             status: "scheduled",
             startsAt,
+            backupStartsAt: null,
             via,
             googleEventId,
             icalUid,

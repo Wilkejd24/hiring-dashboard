@@ -27,12 +27,14 @@ import {
   type RoleSummary,
   type StagesSave,
 } from "@/src/hiring/roles";
+import { getRoleTeamTx, listStaffTx, type RoleTeam } from "@/src/hiring/role-team";
 import { previewRoleTx, type PublicRoleDetail } from "@/src/hiring/intake";
 import type { CurrentVotes, RoleStatus } from "@/src/hiring/model";
 import { setupDefinitionSchema } from "@/src/hiring/setup-definition";
 import { stepCountsTx } from "@/src/hiring/steps";
 import { needsYouReasonsTx, type NeedsYouReason } from "./needs-you";
 import { AccessRefusedError, assertAccess, withAccess, type Actor } from "./index";
+import { canSee, roleScopeTx } from "./role-limit";
 
 /**
  * Roles through the data access layer (E02-REQ-01..09, 41, 46, AD-4).
@@ -88,8 +90,9 @@ export async function listRoles(actor: Actor | null, now: Date = new Date()): Pr
   return withAccess(
     actor,
     { permission: "candidate.view", action: "role.listed", record: { type: "role" }, details: (r) => ({ count: r.length }) },
-    async (tx) => {
-      const roles = await listRolesTx(tx);
+    async (tx, viewer) => {
+      const scope = await roleScopeTx(tx, viewer);
+      const roles = (await listRolesTx(tx)).filter((r) => canSee(scope, r.id));
       const stale = await staleCountByRoleTx(tx, now);
       return roles.map((r) => ({ ...r, noContactCount: stale.get(r.id) ?? 0 }));
     },
@@ -121,6 +124,10 @@ export type RolePage = {
   archivedApplications: ApplicationListItem[];
   /** E11-REQ-05: department and location values already used on roles, for the Application step's suggestions. */
   listingSuggestions: { departments: string[]; locations: string[] };
+  /** Epic 16 story 2: the hiring lead, team and limit. */
+  team: RoleTeam;
+  /** Every active staff account, for the team pickers; empty without `role.manage`. */
+  staff: { userId: string; name: string }[];
 };
 
 /**
@@ -164,6 +171,8 @@ export async function getRole(actor: Actor | null, roleId: string, now: Date = n
         decisionWaiting: [...needsYou.values()].filter((rs) => rs.some((r) => r.key === "not_told")).length,
         archivedApplications,
         listingSuggestions: can(viewer.appRole, "role.manage") ? await listingSuggestionsTx(tx) : { departments: [], locations: [] },
+        team: (await getRoleTeamTx(tx, roleId))!,
+        staff: can(viewer.appRole, "role.manage") ? await listStaffTx(tx) : [],
       };
     },
   );
@@ -184,7 +193,6 @@ export async function createRole(actor: Actor | null, input: unknown): Promise<A
         record: { type: "role", id: (r) => r.id },
         details: (r) => ({
           status: r.status,
-          ministerial: r.ministerial,
           worksWithMinors: r.worksWithMinors,
           setupVersionId: r.currentVersion.id,
           setupVersion: r.currentVersion.version,

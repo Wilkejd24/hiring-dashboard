@@ -35,9 +35,6 @@ export function NewRoleButton() {
           <fieldset className="mt-3">
             <legend className="mb-1 text-sm font-semibold">This role is</legend>
             <label className="flex items-center gap-2 text-base">
-              <input type="checkbox" name="ministerial" /> Ministerial
-            </label>
-            <label className="flex items-center gap-2 text-base">
               <input type="checkbox" name="worksWithMinors" /> Works with minors
             </label>
           </fieldset>

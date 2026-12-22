@@ -31,6 +31,7 @@ export type EditInterview = {
   placeKind: PlaceKind;
   place: string | null;
   note: string | null;
+  interviewerNote: string | null;
   interviewerIds: string[];
   /** The calendar owner (Google) or the scheduler (`.ics`): always an interviewer. */
   lockedInterviewerId: string;
@@ -129,6 +130,8 @@ function ScheduleForm({
   });
   const [phoneBlur, setPhoneBlur] = useState<string | null>(null);
   const [note, setNote] = useState(edit?.note ?? "");
+  const [interviewerNote, setInterviewerNote] = useState(edit?.interviewerNote ?? "");
+  const [templateId, setTemplateId] = useState("");
   const [chosen, setChosen] = useState<Set<string>>(new Set(edit?.interviewerIds ?? []));
   const [slot, setSlot] = useState<string | null>(null);
   const [custom, setCustom] = useState(Boolean(edit));
@@ -180,7 +183,7 @@ function ScheduleForm({
 
   useEffect(() => {
     let cancelled = false;
-    loadScheduleDataAction(applicationId)
+    loadScheduleDataAction(applicationId, offerAgain?.interviewId ?? edit?.id)
       .then((result) => {
         if (cancelled) return;
         if (!result.ok) {
@@ -247,12 +250,34 @@ function ScheduleForm({
 
   const whereOptions: PlaceKind[] = connected ? ["meet", "in_person", "phone"] : ["in_person", "phone", "video"];
   if (edit && !whereOptions.includes(edit.placeKind)) whereOptions.push(edit.placeKind);
+  // Story 16.6: a template's own video link is used even with the calendar connected.
+  if (connected && templateId && placeKind === "video" && places.video.trim()) whereOptions.push("video");
   const activeKind = whereOptions.includes(placeKind) ? placeKind : whereOptions[0];
   const placeOk = activeKind === "meet" || places[activeKind].trim() !== "";
   const readyToBook = (edit ? true : hasEmail) && data !== null && start !== null && lengthOk && title.trim() !== "" && placeOk;
   const firstName = candidateName.trim().split(/\s+/)[0] ?? candidateName;
   const readyToOffer =
     hasEmail && data !== null && lengthOk && title.trim() !== "" && placeOk && (offerMode === "open" ? data.connected && unreadable.length === 0 : offerSlots.length >= OFFER_SLOTS_MIN && offerSlots.length <= OFFER_SLOTS_MAX);
+
+  /** Epic 16 story 6: fills the form from a saved setup; everything stays editable. */
+  function applyTemplate(id: string) {
+    setTemplateId(id);
+    const t = data?.templates.find((x) => x.id === id);
+    if (!t) return;
+    setTypeId(t.typeId);
+    setLength(String(t.lengthMinutes));
+    setPlaces({
+      in_person: t.typeId === "in_person" && t.place ? t.place : churchAddress(),
+      phone: formatPhone(t.typeId === "phone" && t.place ? t.place : data!.candidatePhone),
+      video: t.typeId === "video" && t.place ? t.place : "",
+    });
+    setPlaceKind(t.typeId === "video" && (t.place || emailMode) ? "video" : kindFor(t.typeId, connected));
+    setInterviewerNote(t.interviewerNote ?? "");
+    const active = new Set(data!.staff.map((s) => s.id));
+    setChosen(new Set([data!.ownerId, ...t.interviewerIds.filter((i) => active.has(i))]));
+    setSlot(null);
+    setForce(false);
+  }
 
   function offer() {
     setFailure(null);
@@ -267,6 +292,8 @@ function ScheduleForm({
           placeKind: activeKind,
           place: activeKind === "meet" ? "" : places[activeKind],
           note,
+          interviewerNote,
+          templateId: templateId || undefined,
           interviewerIds: [...chosen],
           offerMode,
           windowDays,
@@ -308,6 +335,8 @@ function ScheduleForm({
           placeKind: activeKind,
           place: activeKind === "meet" ? "" : places[activeKind],
           note,
+          interviewerNote,
+          templateId: templateId || undefined,
           interviewerIds: [...chosen],
         };
         result = edit
@@ -440,6 +469,22 @@ function ScheduleForm({
       ) : emailMode ? (
         <p className="text-sm text-text-muted">Invites will go out by email with a calendar file, not through Google.</p>
       ) : null}
+
+      {edit || data.templates.length === 0 ? null : (
+        <div>
+          <label htmlFor="interview-template" className={field}>
+            Start from a template
+          </label>
+          <select id="interview-template" className={`${inputClass} min-h-11`} value={templateId} onChange={(e) => applyTemplate(e.target.value)}>
+            <option value="">None</option>
+            {data.templates.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {edit ? null : (
       <div>
@@ -727,6 +772,17 @@ function ScheduleForm({
         </label>
         <textarea id="interview-note" rows={3} className={inputClass} value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} aria-invalid={fields.note ? true : undefined} aria-describedby={fields.note ? "interview-note-error" : undefined} />
         <FieldError id="interview-note-error" message={fields.note} />
+      </div>
+
+      <div>
+        <label htmlFor="interview-interviewer-note" className={field}>
+          Notes for interviewers (optional)
+        </label>
+        <textarea id="interview-interviewer-note" rows={2} className={inputClass} value={interviewerNote} maxLength={1000} onChange={(e) => setInterviewerNote(e.target.value)} aria-invalid={fields.interviewerNote ? true : undefined} aria-describedby={fields.interviewerNote ? "interview-interviewer-note-hint interview-interviewer-note-error" : "interview-interviewer-note-hint"} />
+        <p id="interview-interviewer-note-hint" className="mt-1 text-xs text-text-muted">
+          Only staff see this.
+        </p>
+        <FieldError id="interview-interviewer-note-error" message={fields.interviewerNote} />
       </div>
 
       {edit ? (

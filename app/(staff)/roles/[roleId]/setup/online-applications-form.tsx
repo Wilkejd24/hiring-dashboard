@@ -2,7 +2,7 @@
 
 import { Fragment, useRef, useState } from "react";
 import { EMPLOYMENT_TYPES, LISTING_FIELD_MAX_LENGTH, PAY_UNITS } from "@/src/hiring/model";
-import { RestoredNote, SaveProblemText, saveProblem, useKeptChanges, type SaveProblem } from "../../../kept-changes";
+import { OlderCopyNote, RestoredNote, SaveProblemText, saveProblem, useKeptChanges, type SaveProblem } from "../../../kept-changes";
 import { updateRolePublicAction } from "../../actions";
 import { ErrorBox, FieldError, inputClass, useUnsavedGuard } from "../../ui";
 import { DescriptionEditor, FormattingHelp } from "./description-editor";
@@ -54,6 +54,7 @@ function payText(value: number | null): string {
  */
 export function OnlineApplicationsForm({
   role,
+  roleSavedAt,
   suggestions = { departments: [], locations: [] },
 }: {
   role: {
@@ -68,6 +69,7 @@ export function OnlineApplicationsForm({
     payMax: number | null;
     payUnit: string | null;
   };
+  roleSavedAt: number;
   /** E11-REQ-05: values already used on roles, offered as suggestions. */
   suggestions?: { departments: string[]; locations: string[] };
 }) {
@@ -100,9 +102,10 @@ export function OnlineApplicationsForm({
   // Unsaved listing text is kept on this device until it saves (a failed save, a reload, an app update).
   const kept = useKeptChanges<Listing>({
     key: `role:${role.id}:online`,
+    roleSavedAt,
     value: values,
     dirty,
-    restore: (draft) => {
+    restore: (draft, apply) => {
       if (!draft || typeof draft !== "object") return false;
       // Only known fields of the right type; anything else keeps its saved value.
       const next = { ...initial };
@@ -111,6 +114,7 @@ export function OnlineApplicationsForm({
         if (typeof kept === typeof initial[name]) (next as Record<string, unknown>)[name] = kept;
       }
       if (JSON.stringify(next) === savedRef.current) return false;
+      if (!apply) return true;
       setValues(next);
       setGeneration((g) => g + 1);
       setDirty(true);
@@ -159,6 +163,7 @@ export function OnlineApplicationsForm({
           }}
         />
       ) : null}
+      <OlderCopyNote kept={kept} />
       <input type="hidden" name="roleId" value={role.id} />
       <Fragment key={generation}>
       <label className="flex items-center gap-2 text-base">
@@ -170,7 +175,7 @@ export function OnlineApplicationsForm({
         <div className="mt-2 grid gap-3 sm:grid-cols-3">
           <div>
             <label htmlFor="role-department" className="mb-1 block text-sm font-semibold">
-              Department or ministry area
+              Department
             </label>
             <input
               id="role-department"

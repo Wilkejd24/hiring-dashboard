@@ -1,0 +1,1 @@
+ALTER TABLE "interview" ADD COLUMN "backup_starts_at" timestamp with time zone;

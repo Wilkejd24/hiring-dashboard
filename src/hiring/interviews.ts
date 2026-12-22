@@ -1,3 +1,5 @@
+import { templateScorecardItemsTx } from "./scorecards";
+import * as z from "zod";
 import { normalizePhone, PHONE_ERROR } from "@/src/core/phone";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { person, user } from "@/src/core/schema";
@@ -32,6 +34,10 @@ export type InterviewInput = {
   placeKind: PlaceKind;
   place: string | null;
   note: string | null;
+  /** Epic 16 story 6: staff-only. */
+  interviewerNote: string | null;
+  /** Story 16.5: the template it was started from, for that template's scorecard list. */
+  templateId: string | null;
   interviewerIds: string[];
   /** Where the invites come from: Google (the connected calendar) or emailed `.ics` files. */
   mode: InterviewVia;
@@ -96,6 +102,9 @@ export function parseInterviewInput(raw: unknown, now: Date): { ok: true; value:
   const noteText = typeof input.note === "string" ? input.note.trim() : "";
   if ([...noteText].length > INTERVIEW_NOTE_MAX) errors.note = `Use ${INTERVIEW_NOTE_MAX.toLocaleString("en-US")} characters or fewer.`;
 
+  const forInterviewers = typeof input.interviewerNote === "string" ? input.interviewerNote.trim() : "";
+  if ([...forInterviewers].length > INTERVIEW_NOTE_MAX) errors.interviewerNote = `Use ${INTERVIEW_NOTE_MAX.toLocaleString("en-US")} characters or fewer.`;
+
   const ids = Array.isArray(input.interviewerIds) ? input.interviewerIds : [];
   const interviewerIds = [...new Set(ids.filter((id): id is string => typeof id === "string" && UUID.test(id)).map((id) => id.toLowerCase()))];
   if (ids.some((id) => typeof id !== "string" || !UUID.test(id))) errors.interviewerIds = "Choose interviewers from the list.";
@@ -104,7 +113,7 @@ export function parseInterviewInput(raw: unknown, now: Date): { ok: true; value:
   if (Object.keys(errors).length > 0 || !placeKind) return { ok: false, errors };
   return {
     ok: true,
-    value: { title, typeId: typeof input.typeId === "string" && input.typeId.length <= 40 ? input.typeId : null, startsAt, lengthMinutes: length, placeKind, place, note: noteText || null, interviewerIds, mode, force: input.force === true },
+    value: { title, typeId: typeof input.typeId === "string" && input.typeId.length <= 40 ? input.typeId : null, startsAt, lengthMinutes: length, placeKind, place, note: noteText || null, interviewerNote: forInterviewers || null, templateId: z.uuid().safeParse(input.templateId).data ?? null, interviewerIds, mode, force: input.force === true },
   };
 }
 
@@ -208,6 +217,8 @@ export async function insertInterviewTx(tx: Tx, n: NewInterview): Promise<void> 
     place: n.input.placeKind === "meet" ? null : n.input.place,
     meetUrl: n.meetUrl,
     note: n.input.note,
+    scorecardItems: await templateScorecardItemsTx(tx, n.input.templateId),
+    interviewerNote: n.input.interviewerNote,
     via: n.via,
     googleEventId: n.googleEventId,
     icalUid: n.icalUid,
@@ -237,6 +248,8 @@ export type InterviewItem = {
   meetUrl: string | null;
   via: InterviewVia | null;
   interviewers: string[];
+  /** Epic 16 story 6: staff-only notes for the interviewers. */
+  interviewerNote: string | null;
   /** Story 14.3: what Change needs to fill in the dialog, and what the card says about a cancel or a change made in Google. */
   note: string | null;
   interviewerIds: string[];
@@ -260,7 +273,16 @@ export type OfferItem = {
   noneWorkAt: Date | null;
   noneWorkNote: string | null;
   /** `requested`: the candidate asked for this time; nothing is booked until staff confirm. */
-  requested: { startsAt: Date; at: Date; passed: boolean } | null;
+  requested: {
+    startsAt: Date;
+    at: Date;
+    passed: boolean;
+    backup: { startsAt: Date; passed: boolean } | null;
+    /** Story 15.3: the first choice didn't work, so this is the backup. */
+    backupRound: boolean;
+    /** Story 15.3: with two or more interviewers, who has and hasn't answered; null with one. */
+    group: { userId: string; name: string; answer: "confirmed" | "declined" | null; isMe: boolean; replaceable: boolean }[] | null;
+  } | null;
 };
 
 /** E14-REQ-18: the application's interviews, soonest first, with the interviewers' names. */
@@ -315,12 +337,20 @@ export async function listInterviewsTx(tx: Tx, applicationId: string, now: Date)
               noneWorkNote: r.noneWorkNote,
               requested:
                 r.status === "requested" && r.requestedStartsAt && r.requestedAt
-                  ? { startsAt: r.requestedStartsAt, at: r.requestedAt, passed: r.requestedStartsAt.getTime() <= now.getTime() }
+                  ? {
+                      startsAt: r.requestedStartsAt,
+                      at: r.requestedAt,
+                      passed: r.requestedStartsAt.getTime() <= now.getTime(),
+                      backup: r.backupStartsAt ? { startsAt: r.backupStartsAt, passed: r.backupStartsAt.getTime() <= now.getTime() } : null,
+                      backupRound: r.firstDeclinedAt !== null,
+                      group: null,
+                    }
                   : null,
             }
           : null,
       fallbackAt: r.status === "scheduled" && r.fallbackAt && !r.fallbackDismissedAt ? r.fallbackAt : null,
       note: r.note,
+      interviewerNote: r.interviewerNote,
       interviewerIds: people.filter((p) => p.interviewId === r.id).map((p) => p.userId),
       lockedInterviewerId: r.calendarOwnerId ?? r.scheduledBy,
       googleChange: r.googleChange,
@@ -434,6 +464,7 @@ export async function updateInterviewTx(
       place: input.placeKind === "meet" ? null : input.place,
       meetUrl: extra.meetUrl,
       note: input.note,
+      interviewerNote: input.interviewerNote,
       sequence: extra.sequence,
       updatedAt: now,
     })

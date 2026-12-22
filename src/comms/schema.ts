@@ -1,8 +1,8 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, date, index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import { user } from "@/src/core/schema";
-import { application } from "@/src/hiring/schema";
-import { contactWays, messageKinds, messageStatuses } from "./model";
+import { boolean, check, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { document, user } from "@/src/core/schema";
+import { application, companyFile } from "@/src/hiring/schema";
+import { contactWays, messageKinds, messageStatuses, type ReplyFile } from "./model";
 
 // The Comms module's tables (E05 arch-epic, AD-24). IDs are UUID v7 generated
 // in the app; times are stored in UTC. `message` is applicant data that E06
@@ -111,6 +111,10 @@ export const message = pgTable(
     /** Story 9.4 (E09-REQ-12): who cancelled it (null when the dashboard did) and why. */
     cancelledBy: uuid("cancelled_by").references(() => user.id),
     cancelReason: text("cancel_reason"),
+    /** Epic 16, story 9: the time a person picked for a message set to send later; null for the 5-minute undo window. */
+    scheduledFor: utc("scheduled_for"),
+    /** Epic 16, story 9: why a send-later message was not sent at its time. It stays Scheduled until a person acts. */
+    heldReason: text("held_reason"),
   },
   (t) => [
     index("message_application_created_idx").on(t.applicationId, t.createdAt),
@@ -119,7 +123,12 @@ export const message = pgTable(
     index("message_batch_idx").on(t.batchId).where(sql`${t.batchId} is not null`),
     check("message_send_after_when_scheduled", sql`(${t.status}::text = 'scheduled') = (${t.sendAfter} is not null)`),
     check("message_cancel_when_cancelled", sql`(${t.status}::text = 'cancelled') = (${t.cancelReason} is not null)`),
-    check("message_cancel_reason_allowed", sql`${t.cancelReason} is null or ${t.cancelReason} in ('sender', 'archived', 'no_decision', 'decision_changed')`),
+    check("message_cancel_reason_allowed", sql`${t.cancelReason} is null or ${t.cancelReason} in ('sender', 'archived', 'no_decision', 'decision_changed', 'file_removed')`),
+    check("message_held_only_when_scheduled", sql`${t.heldReason} is null or (${t.status}::text = 'scheduled' and ${t.scheduledFor} is not null)`),
+    check(
+      "message_held_reason_allowed",
+      sql`${t.heldReason} is null or ${t.heldReason} in ('archived', 'no_decision', 'decision_changed', 'outcome_changed', 'already_told', 'address_changed', 'file_removed')`,
+    ),
     index("message_provider_id_idx").on(t.providerId).where(sql`${t.providerId} is not null`),
     check("message_delivery_allowed", sql`${t.delivery} is null or ${t.delivery} in ('delivered', 'bounced', 'complained')`),
     check("message_delivery_with_time", sql`(${t.delivery} is null) = (${t.deliveryAt} is null)`),
@@ -129,6 +138,30 @@ export const message = pgTable(
     check("message_failure_allowed", sql`${t.failure} is null or ${t.failure} in ('refused', 'unreachable')`),
     check("message_subject_length", sql`char_length(${t.subject}) between 1 and 200`),
     check("message_body_length", sql`char_length(${t.body}) between 1 and 10000`),
+  ],
+);
+
+/**
+ * A file attached to a message (Epic 16, story 9): exactly one of a document on the application or a company file.
+ * The name, type and size are kept as sent. Applicant data: purged and exported with its message.
+ */
+export const messageAttachment = pgTable(
+  "message_attachment",
+  {
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => message.id),
+    position: integer("position").notNull(),
+    documentId: uuid("document_id").references(() => document.id),
+    companyFileId: uuid("company_file_id").references(() => companyFile.id),
+    fileName: text("file_name").notNull(),
+    mediaType: text("media_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.messageId, t.position] }),
+    index("message_attachment_document_idx").on(t.documentId).where(sql`${t.documentId} is not null`),
+    check("message_attachment_one_source", sql`(${t.documentId} is null) <> (${t.companyFileId} is null)`),
   ],
 );
 
@@ -167,5 +200,74 @@ export const loggedContact = pgTable(
     index("logged_contact_application_idx").on(t.applicationId, t.contactedOn),
     check("logged_contact_note_length", sql`${t.note} is null or char_length(${t.note}) between 1 and 1000`),
     check("logged_contact_decision_marked", sql`${t.decisionMarkedAt} is null or ${t.isDecision}`),
+  ],
+);
+
+/**
+ * Epic 16, story 3: the private reply address of one conversation (a candidate and the staff member who wrote; no
+ * user for automatic emails). `token` is random and unguessable: mail to `r-<token>@<inbound domain>` is matched by
+ * it alone, never by who it says it is from. Applicant data: purged with its application, never exported.
+ */
+export const replyAddress = pgTable(
+  "reply_address",
+  {
+    token: text("token").primaryKey(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => application.id),
+    userId: uuid("user_id").references(() => user.id),
+    createdAt: utc("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("reply_address_conversation_idx").on(t.applicationId, sql`coalesce(${t.userId}, '00000000-0000-0000-0000-000000000000'::uuid)`)],
+);
+
+/**
+ * Epic 16, story 3: a candidate's emailed reply, as plain text. Untrusted: shown escaped, never as HTML.
+ * Applicant data: purged and exported with its application.
+ */
+export const messageReply = pgTable(
+  "message_reply",
+  {
+    id: uuid("id").primaryKey(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => application.id),
+    /** Who wrote the message being answered; null for an automatic email. */
+    userId: uuid("user_id").references(() => user.id),
+    providerEmailId: text("provider_email_id").notNull(),
+    fromEmail: text("from_email").notNull(),
+    subject: text("subject").notNull(),
+    body: text("body").notNull(),
+    /** An out-of-office or other machine answer: shown, but not a "New reply". */
+    automatic: boolean("automatic").notNull().default(false),
+    /** The files that came with it: the ones kept are also documents on the application. */
+    files: jsonb("files").$type<ReplyFile[]>().notNull().default([]),
+    receivedAt: utc("received_at").notNull().defaultNow(),
+    openedAt: utc("opened_at"),
+    /** When the staff copy was emailed (or deliberately not, past the daily limit); null while it is still owed. */
+    copySentAt: utc("copy_sent_at"),
+  },
+  (t) => [
+    uniqueIndex("message_reply_provider_idx").on(t.providerEmailId),
+    index("message_reply_application_idx").on(t.applicationId, t.receivedAt),
+    index("message_reply_unopened_idx").on(t.applicationId).where(sql`${t.openedAt} is null and not ${t.automatic}`),
+    check("message_reply_body_length", sql`char_length(${t.body}) <= 20000`),
+  ],
+);
+
+/**
+ * Epic 16, story 3: one row per received email, so a repeated delivery does nothing twice and the daily limits can be
+ * counted. No applicant data: the email service's id, what was done, and when.
+ */
+export const inboundEmail = pgTable(
+  "inbound_email",
+  {
+    providerEmailId: text("provider_email_id").primaryKey(),
+    outcome: text("outcome").notNull(),
+    receivedAt: utc("received_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("inbound_email_outcome_idx").on(t.outcome, t.receivedAt),
+    check("inbound_email_outcome_allowed", sql`${t.outcome} in ('pending', 'forwarding', 'reply', 'forwarded', 'not_forwarded', 'dropped')`),
   ],
 );

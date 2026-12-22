@@ -48,12 +48,16 @@ import {
   type PlaceKind,
 } from "@/src/hiring/interviews";
 import { applicationIdSchema } from "@/src/hiring/candidates";
+import type { InterviewTemplate } from "@/src/hiring/interview-template-model";
+import { listInterviewTemplatesTx } from "@/src/hiring/interview-templates";
 import { interviewTypeLabel, readSchedulingSettingsTx, type SchedulingSettings } from "@/src/hiring/scheduling-settings";
 import { calendarConnection, interview } from "@/src/hiring/schema";
 import { overlapsBusy, slotWindow } from "@/src/hiring/slots";
 import { runAfterResponse } from "@/src/http/after-response";
 import { getDb } from "@/src/platform/db";
 import { sendEmail } from "@/src/platform/email";
+import { offeredInterviewsTx, scheduledBusyTx } from "@/src/hiring/interview-offers";
+import { answersTx, requiredInterviewersTx } from "@/src/hiring/interview-answers";
 import { calendarsOf, readStaffBusy, teamBusy } from "./team-availability";
 import { OFFER_WINDOW_CHOICES } from "@/src/hiring/offer-model";
 import { deleteEvent, freeBusy, googleErrorKind, GoogleCalendarError, insertEvent, isGoogleConfigured, openEventReader, patchEvent } from "@/src/platform/google-calendar";
@@ -69,6 +73,7 @@ import { automaticTemplateTx } from "@/src/comms/automatic-templates";
  */
 
 const BOOK_ACTION = "interview.scheduled";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** The same words as `APPLICATION_NOT_FOUND` in candidates.ts (not imported: candidates.ts imports this file). */
 const APPLICATION_NOT_FOUND = "This candidate isn't available.";
 
@@ -131,6 +136,8 @@ export type ScheduleData = {
   /** Story 15.1: each other staff member's busy blocks by id; null when their calendar can't be read. Empty without the calendar. */
   team: Record<string, { start: string; end: string }[] | null>;
   staff: { id: string; name: string }[];
+  /** Epic 16 story 6: setups a new interview can start from. */
+  templates: InterviewTemplate[];
   /** The candidate's phone, to prefill a phone interview. */
   candidatePhone: string | null;
 };
@@ -138,7 +145,7 @@ export type ScheduleData = {
 const isoBlock = (b: { start: Date; end: Date }) => ({ start: b.start.toISOString(), end: b.end.toISOString() });
 
 /** What the Schedule interview dialog needs when it opens. Reads free/busy while the calendar is connected. */
-export async function loadScheduleData(actor: Actor | null, applicationId: string): Promise<ActionResult<ScheduleData>> {
+export async function loadScheduleData(actor: Actor | null, applicationId: string, exceptInterviewId: string | null = null): Promise<ActionResult<ScheduleData>> {
   const refused = await permissionFirst<ScheduleData>(actor, "message.send", "interview.form_viewed", { type: "application", id: applicationId });
   if (refused) return refused;
   if (!applicationIdSchema.safeParse(applicationId).success) return fail("not_found", APPLICATION_NOT_FOUND);
@@ -147,6 +154,7 @@ export async function loadScheduleData(actor: Actor | null, applicationId: strin
   const calendar = await calendarStateTx(db);
   const settings = await db.transaction((tx) => readSchedulingSettingsTx(tx));
   const staff = await db.transaction((tx) => activeStaffTx(tx));
+  const templates = await db.transaction((tx) => listInterviewTemplatesTx(tx));
   const context = await db.transaction((tx) => interviewContextTx(tx, applicationId));
   let busy: ScheduleData["busy"] = null;
   let reconnectNeeded = calendar.reconnectNeeded;
@@ -158,6 +166,13 @@ export async function loadScheduleData(actor: Actor | null, applicationId: strin
       busy = (await freeBusy(timeMin, timeMax)).map(isoBlock);
       const others = staff.filter((s) => s.id !== calendar.ownerId);
       for (const [id, read] of await readStaffBusy(db, others, timeMin, timeMax)) team[id] = read.busy?.map(isoBlock) ?? null;
+      // E15-REQ-11: times a candidate holds (first choice and backup) aren't suggested for another interview.
+      const except = exceptInterviewId && UUID.test(exceptInterviewId) ? exceptInterviewId : null;
+      for (const person of staff) {
+        const held = (await db.transaction((tx) => scheduledBusyTx(tx, [person.id], timeMin, timeMax, except, true))).map(isoBlock);
+        if (person.id === calendar.ownerId) busy.push(...held);
+        else team[person.id]?.push(...held);
+      }
     } catch (error) {
       if (error instanceof GoogleCalendarError && error.kind === "invalid_grant") {
         connected = false;
@@ -178,6 +193,7 @@ export async function loadScheduleData(actor: Actor | null, applicationId: strin
     busy,
     team,
     staff: staff.map((s) => ({ id: s.id, name: s.name })),
+    templates,
     candidatePhone: context?.phone ?? null,
   });
 }
@@ -302,6 +318,8 @@ export async function bookInterview(actor: Actor | null, applicationId: string, 
               if (overlapsBusy(input.startsAt, endsAt, team.owner)) throw new HiringInputError("busy", INTERVIEW_BUSY);
               if (team.unreadable.length > 0) throw new HiringInputError("busy", `Couldn't read ${calendarsOf(team.unreadable)}.`);
               if (overlapsBusy(input.startsAt, endsAt, team.others)) throw new HiringInputError("busy", `${team.busyNames.join(" and ")} is busy then.`);
+              const held = await scheduledBusyTx(tx, interviewerIds, input.startsAt, endsAt, null, true);
+              if (held.length > 0) throw new HiringInputError("busy", "Another candidate is holding that time.");
             }
             const created = await insertEvent({
               id: googleEventId,
@@ -466,6 +484,8 @@ async function sendStaffInvites(actor: UserActor, interviewId: string, sends: St
 // The Interviews card (E14-REQ-18)
 
 export type InterviewsView = {
+  /** Story 15.3: who a scheduler may put in an interviewer's place. */
+  replaceWith?: { id: string; name: string }[];
   items: InterviewItem[];
   /** No calendar connection row at all: a Google-made interview then says its changes won't reach Google. */
   calendarDisconnected: boolean;
@@ -489,11 +509,30 @@ export async function listInterviews(actor: Actor | null, applicationId: string,
       if (items.length === 0) return { items, applicationId, calendarDisconnected: false, ...none };
       const [row] = await tx.select({ id: calendarConnection.id, status: calendarConnection.status }).from(calendarConnection).limit(1);
       const context = await interviewContextTx(tx, applicationId);
+      // E15-REQ-21: who has and hasn't answered each pending request with two or more on it.
+      const canManage = can(a.appRole, "message.send");
+      let replaceWith: { id: string; name: string }[] = [];
+      if (items.some((i) => i.offer?.requested)) {
+        const calendar = await calendarStateTx(tx);
+        for (const item of items) {
+          const requested = item.offer?.requested;
+          if (!requested) continue;
+          const [offer] = await offeredInterviewsTx(tx, applicationId, item.id);
+          if (!offer) continue;
+          const ownerId = calendar.connected && calendar.ownerId ? calendar.ownerId : offer.scheduledBy;
+          const required = await requiredInterviewersTx(tx, offer, ownerId);
+          if (required.length < 2) continue;
+          const answers = await answersTx(tx, item.id, requested.at);
+          requested.group = required.map((s) => ({ userId: s.id, name: s.name, answer: answers.get(s.id) ?? null, isMe: s.id === a.userId, replaceable: canManage && s.id !== ownerId && offer.interviewerIds.includes(s.id) }));
+          if (canManage) replaceWith = (await activeStaffTx(tx)).filter((s) => s.id !== ownerId && !offer.interviewerIds.includes(s.id)).map((s) => ({ id: s.id, name: s.name }));
+        }
+      }
       return {
+        replaceWith,
         items,
         applicationId,
         calendarDisconnected: !row,
-        canManage: can(a.appRole, "message.send"),
+        canManage,
         reconnectNeeded: row?.status === "reconnect_needed",
         hasOutcome: Boolean(context?.outcome),
       };
@@ -507,7 +546,8 @@ export async function listInterviews(actor: Actor | null, applicationId: string,
 
 /**
  * After a purge or a delete-candidate commits: deletes each future Google event
- * with `sendUpdates=all`, when a calendar is connected. A failure is logged
+ * with `sendUpdates=none`, so nobody is notified (cancelling an interview is the
+ * way to tell people), when a calendar is connected. A failure is logged
  * (`interview.google_delete_failed`, the error's kind only) and never thrown.
  */
 export async function deleteGoogleEventsAfterCommit(eventIds: string[]): Promise<void> {
@@ -523,7 +563,7 @@ export async function deleteGoogleEventsAfterCommit(eventIds: string[]): Promise
   if (!connected) return;
   for (const id of eventIds) {
     try {
-      await deleteEvent(id, "all");
+      await deleteEvent(id, "none");
     } catch (error) {
       const kind = googleErrorKind(error);
       console.error("interview.google_delete_failed", { kind });
@@ -627,7 +667,13 @@ export async function changeInterview(actor: Actor | null, interviewId: string, 
           { title: input.title, startsAt: input.startsAt, lengthMinutes: input.lengthMinutes, placeKind: input.placeKind, place: input.place, note: input.note, interviewerIds },
         );
         const base: ChangePrepared = { interviewId, applicationId, via, changed: diff.fields, added: diff.added.length, removed: diff.removed.length, emailed: false, meetPending: false, queued: null, staffSends: [] };
-        if (diff.fields.length === 0) return base;
+        // Epic 16 story 6: the interviewers' notes are staff-only, so changing them alone tells nobody.
+        if (diff.fields.length === 0) {
+          if (row.interviewerNote !== input.interviewerNote) {
+            await tx.update(interview).set({ interviewerNote: input.interviewerNote, updatedAt: now }).where(eq(interview.id, interviewId));
+          }
+          return base;
+        }
 
         const loud = diff.fields.some((f) => SIGNIFICANT.includes(f)) || input.notify;
         const timeMoved = diff.fields.includes("time") || diff.fields.includes("length");

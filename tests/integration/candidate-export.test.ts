@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GET } from "@/app/(staff)/records/export/candidates/[personId]/route";
 import type { UserActor } from "@/src/access";
 import { exportCandidate } from "@/src/access/exports";
-import { loggedContact, message } from "@/src/comms/schema";
+import { loggedContact, message, messageAttachment, messageReply, replyAddress } from "@/src/comms/schema";
 import { document, documentText } from "@/src/core/schema";
 import {
   applicantLink,
@@ -21,8 +21,11 @@ import {
   interview,
   interviewInterviewer,
   interviewSlot,
+  interviewScorecard,
+  keepInMind,
   legalHold,
   note,
+  noteMention,
   newHireDetails,
   onboarding,
   onboardingTask,
@@ -77,6 +80,8 @@ async function seedApplication(opts: {
   const noteId = uuidv7();
   await db.insert(note).values({ id: noteId, applicationId, authorUserId: hm.userId, body: `${tag} note body` });
   add(tokens, "note", noteId, `${tag} note body`);
+  await db.insert(noteMention).values({ noteId, userId: hm.userId, applicationId });
+  add(tokens, "note_mention", noteId, noteId);
 
   await db.insert(candidateWriteup).values({
     applicationId,
@@ -199,6 +204,16 @@ async function seedApplication(opts: {
     sentBy: hm.userId,
   });
   add(tokens, "message", messageId, `${tag} message body`);
+  await db.insert(messageAttachment).values({ messageId, position: 0, documentId: docIds[0], fileName: `${tag} attached.pdf`, mediaType: "application/pdf", sizeBytes: 10 });
+  add(tokens, "message_attachment", `${tag} attached.pdf`);
+
+  const replyId = uuidv7();
+  await db.insert(messageReply).values({ id: replyId, applicationId, userId: hm.userId, providerEmailId: `em_${tag}`, fromEmail: "from@example.org", subject: `${tag} re`, body: `${tag} reply body` });
+  add(tokens, "message_reply", replyId, `${tag} reply body`);
+  // The private address is left out of the export; the row is recognised by when it was made.
+  const addressMade = new Date(Date.UTC(2026, 0, 1, 0, 0, 0, tag.charCodeAt(tag.length - 1) + tag.charCodeAt(0) * 10));
+  await db.insert(replyAddress).values({ token: `secret-${tag}`, applicationId, userId: hm.userId, createdAt: addressMade });
+  add(tokens, "reply_address", addressMade.toISOString());
 
   const contactId = uuidv7();
   await db.insert(loggedContact).values({ id: contactId, applicationId, contactedOn: "2026-12-01", way: "phone", note: `${tag} called`, loggedBy: hm.userId });
@@ -226,6 +241,8 @@ async function seedApplication(opts: {
   const slotId = uuidv7();
   await db.insert(interviewSlot).values({ id: slotId, interviewId, startsAt: new Date("2027-02-03T16:30:00Z") });
   add(tokens, "interview_slot", slotId);
+  await db.insert(interviewScorecard).values({ interviewId, userId: hm.userId, applicationId, recommendation: "yes", ratings: [], comment: `${tag} scorecard comment` });
+  add(tokens, "interview_scorecard", `${tag} scorecard comment`);
 
   const personalLinkId = uuidv7();
   const tokenHash = `${tag.toLowerCase()}`.padEnd(64, "f");
@@ -280,6 +297,12 @@ async function setup() {
     { id: holdRole3, roleId: role3.id, reason: "Role three dispute", placedBy: hm.userId },
   ]);
   add(tokensA, "legal_hold", holdA, holdRole2, "ALPHA hold reason");
+  await db.insert(keepInMind).values([
+    { personId: alma, note: "ALPHA kept in mind", addedBy: hm.userId },
+    { personId: bruno, note: "BRAVO kept in mind", addedBy: hm.userId },
+  ]);
+  add(tokensA, "keep_in_mind", "ALPHA kept in mind");
+  add(tokensB, "keep_in_mind", "BRAVO kept in mind");
   add(tokensB, "legal_hold", holdB, holdRole3, "BRAVO hold reason");
 
   return { hm, admin, chad, store, alma, bruno, a1, a2, b1, tokensA, tokensB, files, seededA, seededB, role1, role2 };

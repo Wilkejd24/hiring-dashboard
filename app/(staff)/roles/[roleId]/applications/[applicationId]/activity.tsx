@@ -1,14 +1,15 @@
 "use client";
 
 import { Card } from "@/app/ui/card";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { HistoryItem, NoteItem, StepView } from "@/src/access/candidates";
-import type { ContactItem, MessageItem } from "@/src/access/messages";
+import type { ContactItem, MessageItem, ReplyItem } from "@/src/access/messages";
 import { secondaryButton, useUnsavedGuard } from "../../../ui";
-import { buildActivity, matchesFilter, type ActivityFilter } from "./activity-model";
+import { buildActivity, matchesFilter, type ActivityEntry, type ActivityFilter } from "./activity-model";
 import { HistoryEntryRow } from "./history-card";
-import { ContactRow, LogContactDialog, MessageRow } from "./messages-card";
+import { ContactRow, LogContactDialog, MessageRow, ReplyRow } from "./messages-card";
 import { NoteRow } from "./notes-card";
+import type { Mentionable } from "@/src/hiring/mention-text";
 
 const FIRST_PAGE = 20;
 const FILTERS: { id: ActivityFilter; label: string }[] = [
@@ -31,15 +32,24 @@ function stepOfLink(message: MessageItem, steps: StepView[]): string | null {
  * All, Notes, Messages and Changes. Each event shows once. Log contact sits at
  * the top for users with `message.send`; Edit stays on a note for its author.
  */
+function pinScheduled(entries: ActivityEntry[]): ActivityEntry[] {
+  const due = (e: ActivityEntry) => (e.type === "message" && e.message.status === "scheduled" && e.message.scheduledFor ? e.message.scheduledFor.getTime() : null);
+  const pinned = entries.filter((e) => due(e) !== null).sort((a, b) => due(a)! - due(b)!);
+  return [...pinned, ...entries.filter((e) => due(e) === null)];
+}
+
 export function ActivityTimeline({
   applicationId,
   firstName,
   applied,
   currentUserId,
+  people,
+  focusNoteId,
   isAdmin,
   notes,
   messages,
   contacts,
+  replies,
   history,
   steps,
   canSend,
@@ -53,10 +63,15 @@ export function ActivityTimeline({
   firstName: string;
   applied: boolean;
   currentUserId: string;
+  /** Who "@" offers in replies and edits. */
+  people: Mentionable[];
+  /** Epic 16 story 7: a mention's link names the note or reply to show. */
+  focusNoteId?: string;
   isAdmin: boolean;
   notes: NoteItem[];
   messages: MessageItem[];
   contacts: ContactItem[];
+  replies: ReplyItem[];
   history: HistoryItem[];
   steps: StepView[];
   canSend: boolean;
@@ -69,11 +84,16 @@ export function ActivityTimeline({
   canSendWelcome: boolean;
 }) {
   const [filter, setFilter] = useState<ActivityFilter>("all");
-  const [all, setAll] = useState(false);
+  // A mention's link may point past the first page.
+  const [all, setAll] = useState(Boolean(focusNoteId));
+  useEffect(() => {
+    if (focusNoteId) document.getElementById(`note-${focusNoteId}`)?.scrollIntoView({ block: "center" });
+  }, [focusNoteId]);
   const [logging, setLogging] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   useUnsavedGuard(editing !== null, "Discard your unsaved note?");
-  const entries = buildActivity({ notes, messages, contacts, history }).filter((e) => matchesFilter(e, filter));
+  // Epic 16: messages set to send later (waiting or held) lead the list, soonest first.
+  const entries = pinScheduled(buildActivity({ notes, messages, contacts, history, replies }).filter((e) => matchesFilter(e, filter)));
   // A failed welcome offers a new one only while it is the latest welcome-kind message (a later one may have gone out).
   const latestWelcome = messages.filter((m) => m.kind === "welcome" || m.kind === "welcome_reminder").sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0]?.id;
   const shown = all ? entries : entries.slice(0, FIRST_PAGE);
@@ -127,11 +147,12 @@ export function ActivityTimeline({
                 return (
                   <NoteRow
                     key={`note:${e.note.id}`}
-                    note={e.note}
-                    own={e.note.authorUserId === currentUserId && canWriteNotes}
-                    editing={editing === e.note.id}
-                    onEdit={() => setEditing(e.note.id)}
-                    onDone={() => setEditing(null)}
+                    thread={e.note}
+                    currentUserId={currentUserId}
+                    canWrite={canWriteNotes}
+                    people={people}
+                    editing={editing}
+                    setEditing={setEditing}
                   />
                 );
               case "message":
@@ -146,6 +167,8 @@ export function ActivityTimeline({
                     renewStepId={canSteps && email ? stepOfLink(e.message, steps) : null}
                   />
                 );
+              case "reply":
+                return <ReplyRow key={`reply:${e.reply.id}`} reply={e.reply} />;
               case "contact":
                 return <ContactRow key={`contact:${e.contact.id}`} contact={e.contact} canCorrect={canSend && (e.contact.loggedBy === currentUserId || isAdmin)} />;
               case "change":

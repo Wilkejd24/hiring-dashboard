@@ -207,7 +207,7 @@ describe("story 4.3: role steps and the questionnaire", () => {
   it("E04-REQ-22, 23: the Steps editor saves steps and questions; the stage editor's next save keeps them; field messages for bad input", async () => {
     const { hm } = await people();
     const { createRole } = await import("@/src/access/roles");
-    const created = await createRole(hm, { title: "Worship Leader", ministerial: false, worksWithMinors: false });
+    const created = await createRole(hm, { title: "Worship Leader", worksWithMinors: false });
     if (!created.ok) throw new Error("create");
     const roleId = created.data.id;
     const q = questionnaire();
@@ -343,7 +343,7 @@ describe("story 4.3: role steps and the questionnaire", () => {
     ]);
     await runTasks();
     // Story 4.5: no interim step email; the acknowledgment carries the link.
-    const emails = await readEmails();
+    const emails = (await readEmails()).filter((e) => e.to === SAM.email); // staff alerts aside (Epic 16 story 1)
     expect(emails).toHaveLength(1);
     expect(emails[0]).toMatchObject({ to: SAM.email, subject: "We received your application for Youth Pastor" });
     // Hiring manager, 2026-12-16: no steps in the email; only that something is ready to do.

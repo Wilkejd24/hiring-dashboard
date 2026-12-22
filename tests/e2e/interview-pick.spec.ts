@@ -192,6 +192,10 @@ test("the hiring manager lets candidates pick: open times, hand-picked times, ta
   const chipCount = await chips.count();
   expect(chipCount).toBeGreaterThan(0);
   await chips.first().click();
+  // A backup is required when at least two times are open.
+  await expect(picker.getByTestId("pick-step")).toContainText("backup");
+  await expect(picker.getByTestId("pick-confirm-button")).toBeDisabled();
+  await chips.nth(1).click();
   await expect(picker.getByTestId("pick-confirm")).toContainText("Central Time");
   const events = (await pool.query<{ n: string }>(`SELECT count(*) AS n FROM interview WHERE status = 'scheduled'`)).rows[0].n;
   expect(events).toBe("0");
@@ -208,8 +212,10 @@ test("the hiring manager lets candidates pick: open times, hand-picked times, ta
   await pia.reload();
   await picker.getByTestId("pick-day").nth(1).click();
   await picker.getByTestId("pick-time-chip").first().click();
+  await picker.getByTestId("pick-time-chip").nth(1).click();
   await picker.getByTestId("pick-confirm-button").click();
   await expect(pia.getByTestId("pick-requested")).toContainText("Requested · waiting for confirmation");
+  await expect(pia.getByTestId("pick-requested")).toContainText("Backup:");
   expect(await noHorizontalScroll(pia)).toBe(true);
   await expectNoSeriousA11yIssues(pia);
   // A reload still says Requested (the server holds it), and the candidate can change it.
@@ -264,7 +270,7 @@ test("the hiring manager lets candidates pick: open times, hand-picked times, ta
   await dialog.getByTestId("mode-pick").click();
   await dialog.getByTestId("offer-mode-slots").check();
   await expect(dialog.getByTestId("offer-times")).toBeDisabled();
-  for (const [n, time] of [[3, "10:00"], [4, "14:30"]] as const) {
+  for (const [n, time] of [[3, "11:00"], [4, "14:30"]] as const) {
     await dialog.getByLabel("Add a time: date").fill(churchDayIn(n));
     await dialog.getByLabel("Start time").fill(time);
     await dialog.getByTestId("offer-add-time").click();
@@ -276,9 +282,9 @@ test("the hiring manager lets candidates pick: open times, hand-picked times, ta
   await expect.poll(async () => (await emailsTo("han.handpicked.e2e@example.org")).length).toBe(1);
   const hanMail = (await emailsTo("han.handpicked.e2e@example.org"))[0];
   expect(hanMail.text).toContain("Central Time");
-  expect(hanMail.text).toMatch(/\n- .*(10:00 AM|14:30|2:30 PM)/);
+  expect(hanMail.text).toMatch(/\n- .*(11:00 AM|14:30|2:30 PM)/);
   await openTab(hm, "Overview");
-  await expect(hm.getByTestId("offered-details")).toContainText(/10:00 AM/);
+  await expect(hm.getByTestId("offered-details")).toContainText(/11:00 AM/);
 
   const han = await openCandidate(browser, "han.handpicked.e2e@example.org", 1280);
   const hanPicker = han.getByTestId("pick-time");
@@ -338,7 +344,7 @@ test("the hiring manager lets candidates pick: open times, hand-picked times, ta
   await hm.getByRole("button", { name: "Schedule interview" }).click();
   await dialog.getByTestId("mode-pick").click();
   await dialog.getByTestId("offer-mode-slots").check();
-  for (const [n, time] of [[3, "10:00"], [4, "10:00"]] as const) {
+  for (const [n, time] of [[3, "11:00"], [4, "11:00"]] as const) {
     await dialog.getByLabel("Add a time: date").fill(churchDayIn(n));
     await dialog.getByLabel("Start time").fill(time);
     await dialog.getByTestId("offer-add-time").click();
@@ -347,6 +353,8 @@ test("the hiring manager lets candidates pick: open times, hand-picked times, ta
   await expect(dialog).toBeHidden();
   await expect.poll(async () => (await emailsTo("gcal-fail.fin.e2e@example.org")).length).toBe(1);
   const fin = await openCandidate(browser, "gcal-fail.fin.e2e@example.org", 390);
+  await fin.getByTestId("pick-time-chip").first().click();
+  await fin.getByTestId("pick-day").nth(1).click();
   await fin.getByTestId("pick-time-chip").first().click();
   await fin.getByTestId("pick-confirm-button").click();
   await expect(fin.getByTestId("pick-requested")).toBeVisible();
@@ -368,6 +376,87 @@ test("the hiring manager lets candidates pick: open times, hand-picked times, ta
   expect(JSON.stringify(audit.rows)).not.toContain("Evenings");
   // Leave nothing behind for the specs that count interviews and alerts (they share this database).
   const mine = `SELECT i.id FROM interview i JOIN application a ON a.id = i.application_id JOIN person p ON p.id = a.person_id WHERE p.email LIKE '%.e2e@example.org' AND p.name IN ('Pia Picker', 'Han Handpicked', 'Fin Fallback')`;
+  await pool.query(`DELETE FROM interview_slot WHERE interview_id IN (${mine})`);
+  await pool.query(`DELETE FROM interview_interviewer WHERE interview_id IN (${mine})`);
+  await pool.query(`DELETE FROM interview WHERE id IN (${mine})`);
+  await pool.end();
+});
+
+test("story 15.3: two interviewers each answer; one Doesn't work asks about the backup, and it books when both confirm", async ({ browser }) => {
+  test.setTimeout(150_000);
+  const pool = new Pool({ connectionString: E2E_DATABASE_URL });
+  const hmEmail = "tess.scheduler.e2e@example.org";
+  const panelEmail = "ivo.panel.e2e@example.org";
+  const candidateEmail = "bo.both.e2e@example.org";
+  await pool.query(`DELETE FROM calendar_connection`);
+  await rm(E2E_GOOGLE_FAKE_FILE, { force: true });
+  await addUser(pool, hmEmail, "Tess Scheduler", "hiring_manager");
+  await addUser(pool, panelEmail, "Ivo Panel", "interviewer");
+
+  const hm = await (await browser.newContext()).newPage();
+  await signIn(hm, hmEmail);
+  await hm.goto("/settings/calendar");
+  await hm.getByRole("button", { name: "Connect Google Calendar" }).click();
+  await expect(hm.getByTestId("calendar-status")).toContainText(`Connected as ${FAKE_OWNER}`);
+  await hm.goto("/roles");
+  await hm.getByRole("button", { name: "+ New role" }).click();
+  await hm.getByTestId("new-role-dialog").getByLabel("Title").fill("Youth Director");
+  await hm.getByTestId("new-role-dialog").getByRole("button", { name: "Create draft" }).click();
+  await expect(hm).toHaveURL(/\/setup$/);
+  const roleUrl = hm.url().replace(/\/setup$/, "");
+  await hm.getByRole("button", { name: "Role menu" }).click();
+  await hm.getByRole("menuitem", { name: "Open role…" }).click();
+  await hm.getByTestId("status-dialog").getByRole("button", { name: "Open role" }).click();
+  await expect(hm.getByTestId("role-status").first()).toHaveText("Open");
+  await hm.goto(roleUrl);
+  const url = await addCandidate(hm, "Bo Both", candidateEmail);
+
+  await hm.getByRole("button", { name: "Schedule interview" }).click();
+  const dialog = hm.getByTestId("schedule-interview-dialog");
+  await dialog.getByTestId("mode-pick").click();
+  await dialog.getByTestId("offer-mode-slots").check();
+  await dialog.getByTestId("interviewers").getByLabel("Ivo Panel").check();
+  for (const n of [5, 6]) {
+    await dialog.getByLabel("Add a time: date").fill(churchDayIn(n));
+    await dialog.locator("#offer-time").fill("13:00");
+    await dialog.getByTestId("offer-add-time").click();
+  }
+  await dialog.getByTestId("offer-times").click();
+  await expect(dialog).toBeHidden();
+  await expect.poll(async () => (await emailsTo(candidateEmail)).length).toBe(1);
+  const bo = await openCandidate(browser, candidateEmail, 390);
+  await bo.getByTestId("pick-time-chip").first().click();
+  await bo.getByTestId("pick-day").nth(1).click();
+  await bo.getByTestId("pick-time-chip").first().click();
+  await bo.getByTestId("pick-confirm-button").click();
+  await expect(bo.getByTestId("pick-requested")).toBeVisible();
+  await bo.context().close();
+  await expect.poll(async () => (await emailsTo(panelEmail)).filter((m) => /Can you make/.test(m.subject)).length).toBe(1);
+
+  // The interviewer (no candidate.manage) lands on their own list and says the first choice doesn't work.
+  const panel = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await signIn(panel, panelEmail);
+  await panel.goto("/");
+  await expect(panel.getByTestId("needs-you-ask")).toContainText("Bo Both");
+  await expectNoSeriousA11yIssues(panel);
+  await panel.getByTestId("ask-decline").click();
+  await expect(panel.getByTestId("needs-you-ask")).toContainText("Backup time:");
+
+  // The scheduler sees who has and hasn't answered, and answers for both.
+  await hm.goto(url);
+  await openTab(hm, "Overview");
+  const card = hm.getByTestId("interviews-card");
+  await expect(card.getByTestId("requested-time")).toContainText("Asking about the backup");
+  await expect(card.getByTestId("interviewer-answer")).toHaveCount(2);
+  await expect(card.getByTestId("confirm-request")).toHaveCount(0);
+  await expectNoSeriousA11yIssues(hm, { include: ["[data-testid=interviews-card]"] });
+  await card.getByTestId("behalf-confirm").click();
+  await expect(card.getByTestId("interviewer-answers")).toContainText("Confirmed");
+  await expect(card.getByTestId("interview-status")).toHaveText("Time requested");
+  await card.getByTestId("answer-confirm").click();
+  await expect(card.getByTestId("interview-status")).toHaveText("Scheduled");
+
+  const mine = `SELECT i.id FROM interview i JOIN application a ON a.id = i.application_id JOIN person p ON p.id = a.person_id WHERE p.email = '${candidateEmail}'`;
   await pool.query(`DELETE FROM interview_slot WHERE interview_id IN (${mine})`);
   await pool.query(`DELETE FROM interview_interviewer WHERE interview_id IN (${mine})`);
   await pool.query(`DELETE FROM interview WHERE id IN (${mine})`);

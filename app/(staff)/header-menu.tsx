@@ -74,7 +74,7 @@ export function HeaderMenu({
         aria-controls="header-menu-panel"
         data-testid="header-menu-button"
         onClick={() => setOpen((v) => !v)}
-        className="flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-[120ms] hover:bg-surface-sunken min-[760px]:h-auto min-[760px]:w-full min-[760px]:justify-start min-[760px]:gap-2.5 min-[760px]:rounded-(--radius) min-[760px]:p-1.5 min-[760px]:text-left"
+        className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface-sunken min-[760px]:h-auto min-[760px]:w-full min-[760px]:justify-start min-[760px]:gap-2.5 min-[760px]:rounded-(--radius) min-[760px]:p-1.5 min-[760px]:text-left"
       >
         <span className="sr-only">Menu</span>
         <Avatar name={name} id={userId} size={28} />
@@ -105,6 +105,12 @@ export function HeaderMenu({
           View job listings<span className="sr-only"> (opens in a new tab)</span>
         </a>
         <div className="mb-3 border-t border-divider min-[760px]:hidden" />
+        <a
+          href="/alerts"
+          className="mb-2 flex min-h-11 items-center rounded-(--radius) px-2 text-sm font-semibold text-text no-underline hover:bg-surface-subtle hover:no-underline min-[760px]:min-h-9"
+        >
+          Email alerts
+        </a>
         <form action={signOut}>
           <button type="submit" className={`${buttonClass({ variant: "secondary" })} w-full`}>
             Sign out

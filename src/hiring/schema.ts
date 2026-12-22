@@ -70,6 +70,7 @@ export const role = pgTable(
   {
     id: uuid("id").primaryKey(),
     title: text("title").notNull(),
+    /** Unused since 2026-12-22 (the "Ministerial" tick was removed); kept to avoid a migration. */
     ministerial: boolean("ministerial").notNull().default(false),
     worksWithMinors: boolean("works_with_minors").notNull().default(false),
     status: roleStatus("status").notNull().default("draft"),
@@ -82,7 +83,7 @@ export const role = pgTable(
     publicDescription: text("public_description"),
     /** E04-REQ-01: "Take applications online". Listed on `/jobs` only while Open with this on. */
     takesApplications: boolean("takes_applications").notNull().default(false),
-    /** E11-REQ-05: optional listing fields shown on the public jobs pages (department or ministry area, location, employment type). */
+    /** E11-REQ-05: optional listing fields shown on the public jobs pages (department, location, employment type). */
     department: text("department"),
     location: text("location"),
     employmentType: text("employment_type"),
@@ -91,6 +92,12 @@ export const role = pgTable(
     payMin: numeric("pay_min", { precision: 10, scale: 2, mode: "number" }),
     payMax: numeric("pay_max", { precision: 10, scale: 2, mode: "number" }),
     payUnit: text("pay_unit"),
+    /** Epic 16 story 2: the role's hiring lead, a staff account. */
+    hiringLeadId: uuid("hiring_lead_id").references(() => user.id),
+    /** Epic 16 story 2: "Only the hiring lead, team and admins can see this role" (src/access/role-limit.ts). */
+    limitedToTeam: boolean("limited_to_team").notNull().default(false),
+    /** Epic 16 story 5: what interviewers rate after an interview; empty means no scorecard. */
+    scorecardItems: text("scorecard_items").array().notNull().default(sql`'{}'::text[]`),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => user.id),
@@ -112,6 +119,23 @@ export const role = pgTable(
     check("role_pay_max_not_below_min", sql`${t.payMax} is null or (${t.payMin} is not null and ${t.payMax} >= ${t.payMin})`),
     check("role_pay_unit_with_min", sql`(${t.payUnit} is null) = (${t.payMin} is null)`),
   ],
+);
+
+/** Epic 16 story 2: the staff on a role's hiring team, besides its lead. Staff data only. */
+export const roleTeamMember = pgTable(
+  "role_team_member",
+  {
+    roleId: uuid("role_id")
+      .notNull()
+      .references(() => role.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id),
+    /** Epic 16 story 1: this member asked to be emailed about new applicants for this role. */
+    newApplicantAlerts: boolean("new_applicant_alerts").notNull().default(false),
+    createdAt: utc("created_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.roleId, t.userId] }), index("role_team_member_user_idx").on(t.userId)],
 );
 
 /**
@@ -228,11 +252,40 @@ export const note = pgTable(
       .notNull()
       .references(() => user.id),
     body: text("body").notNull(),
+    /** Epic 16 story 7: the note this one answers. Replies are one level deep: a reply's parent has none. */
+    parentId: uuid("parent_id"),
     createdAt: utc("created_at").notNull().defaultNow(),
     updatedAt: utc("updated_at").notNull().defaultNow(),
     search: tsvector("search").generatedAlwaysAs(sql`to_tsvector('english', "body")`),
   },
-  (t) => [index("note_application_id_idx").on(t.applicationId), index("note_search_idx").using("gin", t.search)],
+  (t) => [
+    index("note_application_id_idx").on(t.applicationId),
+    index("note_search_idx").using("gin", t.search),
+    foreignKey({ columns: [t.parentId], foreignColumns: [t.id], name: "note_parent_id_note_id_fk" }),
+  ],
+);
+
+/**
+ * Epic 16 story 7: a person named in a note or reply. `seenAt` is set when they
+ * open the candidate's profile. `applicationId` is the note's, kept here so
+ * purge and delete reach these rows the same way as the rest.
+ */
+export const noteMention = pgTable(
+  "note_mention",
+  {
+    noteId: uuid("note_id")
+      .notNull()
+      .references(() => note.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => application.id),
+    createdAt: utc("created_at").notNull().defaultNow(),
+    seenAt: utc("seen_at"),
+  },
+  (t) => [primaryKey({ columns: [t.noteId, t.userId] }), index("note_mention_user_id_idx").on(t.userId), index("note_mention_application_id_idx").on(t.applicationId)],
 );
 
 /**
@@ -581,11 +634,10 @@ export const legalHold = pgTable(
 );
 
 /**
- * One works-with-minors checklist item of one application (E06-REQ-24..27,
- * story 6.5): its state, when it was set and who set it, nothing else (no
- * report contents, no files). Items and states come from
- * `SAFEGUARD_CHECKLIST` (safeguard-checklist.ts); a missing row is the item's
- * starting state. Applicant data: purged with the application (E06).
+ * One past works-with-minors checklist item of one application: its state, when
+ * it was set and who set it. Since 2026-12-22 nothing writes here (the
+ * background check is an onboarding task); the rows stay for the history,
+ * exports and the purge. Applicant data: purged with the application (E06).
  */
 export const safeguardCheck = pgTable(
   "safeguard_check",
@@ -933,6 +985,7 @@ export const onboardingTemplateTask = pgTable(
     assigneeUserId: uuid("assignee_user_id").references(() => user.id),
     dueDay: integer("due_day").notNull(),
     onlyIfMinors: boolean("only_if_minors").notNull().default(false),
+    /** Unused since 2026-12-22: such tasks are copied like any other; kept to avoid a migration. */
     onlyIfMinisterial: boolean("only_if_ministerial").notNull().default(false),
     hireTaskKind: text("hire_task_kind").$type<HireTaskKind>(),
     companyFileId: uuid("company_file_id").references(() => companyFile.id),
@@ -1099,6 +1152,10 @@ export const interview = pgTable(
     place: text("place"),
     meetUrl: text("meet_url"),
     note: text("note"),
+    /** Epic 16 story 6: staff-only notes for the interviewers; never in anything a candidate gets. */
+    interviewerNote: text("interviewer_note"),
+    /** Epic 16 story 5: this interview's own list (from a template, or fixed by the first scorecard); null uses the role's. */
+    scorecardItems: text("scorecard_items").array(),
     via: text("via").$type<"google" | "ics">(),
     googleEventId: text("google_event_id"),
     icalUid: text("ical_uid"),
@@ -1123,6 +1180,12 @@ export const interview = pgTable(
     /** Story 14.5: `requested`: the candidate asked for `requestedStartsAt` and staff have not confirmed yet (nothing is booked). */
     requestedStartsAt: utc("requested_starts_at"),
     requestedAt: utc("requested_at"),
+    /** Story 15.2: the candidate's second choice, held with the first while the request is pending. */
+    backupStartsAt: utc("backup_starts_at"),
+    /** Story 15.3: when an interviewer said the first choice doesn't work, so the backup is being asked about. */
+    firstDeclinedAt: utc("first_declined_at"),
+    /** Story 15.3: times an interviewer said don't work; never offered to this candidate again for this interview. */
+    declinedStarts: utc("declined_starts").array(),
     offerMode: text("offer_mode").$type<"open" | "slots">(),
     windowDays: integer("window_days"),
     offeredAt: utc("offered_at"),
@@ -1191,6 +1254,104 @@ export const interviewInterviewer = pgTable(
       .notNull()
       .references(() => user.id),
     createdAt: utc("created_at").notNull().defaultNow(),
+    /** Story 15.3: this interviewer's answer. It counts only while `answeredRequest` equals the interview's `requestedAt`. */
+    answer: text("answer").$type<"confirmed" | "declined">(),
+    answeredAt: utc("answered_at"),
+    answeredRequest: utc("answered_request"),
+    /** Who recorded it: the interviewer, or a scheduler on their behalf. */
+    answeredBy: uuid("answered_by").references(() => user.id),
   },
   (t) => [primaryKey({ columns: [t.interviewId, t.userId] }), index("interview_interviewer_user_idx").on(t.userId)],
+);
+
+/**
+ * Story 16.8: the one "keep in mind" list, a mark on a person with an optional
+ * short note. It is not a reason to keep anything: it has no date of its own,
+ * retention is unchanged, and the row goes when the person goes (the purge and
+ * "Delete permanently" both delete it). Applicant data.
+ */
+export const keepInMind = pgTable(
+  "keep_in_mind",
+  {
+    personId: uuid("person_id")
+      .primaryKey()
+      .references(() => person.id),
+    note: text("note"),
+    addedBy: uuid("added_by")
+      .notNull()
+      .references(() => user.id),
+    addedAt: utc("added_at").notNull().defaultNow(),
+  },
+  (t) => [check("keep_in_mind_note_length", sql`${t.note} is null or char_length(${t.note}) <= 300`)],
+);
+
+/** Epic 16 story 6: a named interview setup, kept in Settings, that a new interview can start from. */
+export const interviewTemplate = pgTable(
+  "interview_template",
+  {
+    id: uuid("id").primaryKey(),
+    name: text("name").notNull(),
+    typeId: text("type_id").notNull(),
+    lengthMinutes: integer("length_minutes").notNull(),
+    /** The phone number, video link or address for its type; null leaves the usual default. */
+    place: text("place"),
+    interviewerNote: text("interviewer_note"),
+    /** Epic 16 story 5: things to rate; empty uses the role's list. */
+    scorecardItems: text("scorecard_items").array().notNull().default(sql`'{}'::text[]`),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => user.id),
+    updatedBy: uuid("updated_by")
+      .notNull()
+      .references(() => user.id),
+    createdAt: utc("created_at").notNull().defaultNow(),
+    updatedAt: utc("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("interview_template_name_lower_idx").on(sql`lower(${t.name})`),
+    check("interview_template_name_length", sql`char_length(${t.name}) between 1 and 60`),
+    check("interview_template_type", sql`${t.typeId} in ('phone', 'video', 'in_person')`),
+    check("interview_template_length", sql`${t.lengthMinutes} in (30, 60, 90)`),
+  ],
+);
+
+export const interviewTemplateInterviewer = pgTable(
+  "interview_template_interviewer",
+  {
+    templateId: uuid("template_id")
+      .notNull()
+      .references(() => interviewTemplate.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id),
+  },
+  (t) => [primaryKey({ columns: [t.templateId, t.userId] })],
+);
+
+/** Epic 16 story 5: one interviewer's scorecard for one interview. Applicant data, staff only. */
+export const interviewScorecard = pgTable(
+  "interview_scorecard",
+  {
+    interviewId: uuid("interview_id")
+      .notNull()
+      .references(() => interview.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => application.id),
+    recommendation: text("recommendation").$type<"strong_yes" | "yes" | "unsure" | "no">().notNull(),
+    ratings: jsonb("ratings").$type<{ item: string; rating: number | null }[]>().notNull(),
+    comment: text("comment"),
+    submittedAt: utc("submitted_at").notNull().defaultNow(),
+    updatedAt: utc("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.interviewId, t.userId] }),
+    index("interview_scorecard_application_idx").on(t.applicationId),
+    index("interview_scorecard_user_idx").on(t.userId),
+    check("interview_scorecard_recommendation", sql`${t.recommendation} in ('strong_yes', 'yes', 'unsure', 'no')`),
+    check("interview_scorecard_comment_length", sql`${t.comment} is null or char_length(${t.comment}) <= 2000`),
+  ],
 );

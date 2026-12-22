@@ -13,7 +13,7 @@ export type OfferedActionsContext = { applicationId: string; candidateName: stri
  * an email. "Offer new times" opens the Schedule interview dialog in pick mode for this interview; "Cancel"
  * withdraws the times and tells the candidate, with an optional note.
  */
-export function OfferedActions({ interviewId, title, context, requested = null }: { interviewId: string; title: string; context: OfferedActionsContext; requested?: { passed: boolean } | null }) {
+export function OfferedActions({ interviewId, title, context, requested = null }: { interviewId: string; title: string; context: OfferedActionsContext; requested?: { passed: boolean; backup: boolean; hideConfirm?: boolean } | null }) {
   const [offerOpen, setOfferOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [note, setNote] = useState("");
@@ -49,12 +49,12 @@ export function OfferedActions({ interviewId, title, context, requested = null }
     });
   }
 
-  function confirm() {
+  function confirm(which?: "backup") {
     setError(null);
     startTransition(async () => {
       let result;
       try {
-        result = await confirmRequestAction(interviewId);
+        result = await confirmRequestAction(interviewId, which);
       } catch {
         setError("Couldn't confirm. Check your connection and try again.");
         return;
@@ -89,9 +89,14 @@ export function OfferedActions({ interviewId, title, context, requested = null }
   return (
     <div className="mt-1 flex flex-col gap-2" data-testid="offered-actions">
       <div className="flex flex-wrap gap-2">
-        {requested && !requested.passed ? (
-          <button type="button" className={primaryButton} onClick={confirm} disabled={pending} data-testid="confirm-request">
+        {requested && !requested.passed && !requested.hideConfirm ? (
+          <button type="button" className={primaryButton} onClick={() => confirm()} disabled={pending} data-testid="confirm-request">
             {pending ? "Confirming…" : "Confirm"}
+          </button>
+        ) : null}
+        {requested?.backup ? (
+          <button type="button" className={secondaryButton} onClick={() => confirm("backup")} disabled={pending} data-testid="confirm-backup">
+            Confirm backup
           </button>
         ) : null}
         {requested ? null : (

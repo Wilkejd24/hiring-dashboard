@@ -8,6 +8,7 @@ export function settingsTabsFor(appRole: AppRole): SettingsTabItem[] {
   return [
     ...(can(appRole, "message.send") ? [{ href: "/settings/templates", label: "Message templates" }] : []),
     ...(can(appRole, "role.manage") ? [{ href: "/settings/calendar", label: "Calendar" }] : []),
+    ...(can(appRole, "role.manage") ? [{ href: "/settings/interviews", label: "Interviews" }] : []),
     ...(can(appRole, "onboarding.manage") ? [{ href: "/settings/onboarding", label: "Onboarding" }] : []),
     ...(can(appRole, "role.manage") ? [{ href: "/settings/website", label: "Website" }] : []),
     ...(can(appRole, "record.manage") ? [{ href: "/settings/records", label: "Records and holds" }] : []),

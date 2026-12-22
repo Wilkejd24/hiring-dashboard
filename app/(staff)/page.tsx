@@ -1,7 +1,11 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { actorFromSession, isAccessRefused } from "@/src/access";
+import { listMyInterviewAsks } from "@/src/access/interview-answers";
+import { InterviewAsksCard } from "./needs-you/interview-asks-card";
 import { listInterviewAlerts } from "@/src/access/interview-alerts";
+import { listMyMentions } from "@/src/access/mentions";
+import { listMyScorecardAsks } from "@/src/access/scorecards";
 import { listInterviewsThisWeek, listNeedsYou } from "@/src/access/needs-you";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
@@ -19,7 +23,17 @@ export const dynamic = "force-dynamic";
  */
 export default async function StaffHome() {
   const staff = await requireStaffSession();
-  if (!can(staff.appRole, "candidate.manage")) redirect("/roles");
+  if (!can(staff.appRole, "candidate.manage")) {
+    // Story 15.3: an interviewer with a time to answer gets that list here; otherwise the Roles list, as before.
+    const asks = can(staff.appRole, "candidate.view") ? await listMyInterviewAsks(actorFromSession(staff)) : [];
+    if (asks.length === 0) redirect("/roles");
+    return (
+      <section className="flex flex-col gap-5">
+        <h1>Needs you</h1>
+        <InterviewAsksCard asks={asks} />
+      </section>
+    );
+  }
   // The redirect above is decided before anything streams (a real 307); the list then streams in behind a skeleton.
   return (
     <Suspense fallback={<ListPageSkeleton label="Loading Needs you" />}>
@@ -40,10 +54,13 @@ async function NeedsYouScreen({ staff }: { staff: StaffSession }) {
   let screen;
   let interviews;
   let alerts;
+  let mentions;
+  let asks;
+  let scorecards;
   const now = new Date();
   try {
     const actor = actorFromSession(staff);
-    [screen, interviews, alerts] = await Promise.all([listNeedsYou(actor), listInterviewsThisWeek(actor, now), listInterviewAlerts(actor)]);
+    [screen, interviews, alerts, mentions, asks, scorecards] = await Promise.all([listNeedsYou(actor), listInterviewsThisWeek(actor, now), listInterviewAlerts(actor), listMyMentions(actor), listMyInterviewAsks(actor, now), listMyScorecardAsks(actor, now)]);
   } catch (error) {
     if (isAccessRefused(error)) return <Refused />;
     throw error;
@@ -62,7 +79,8 @@ async function NeedsYouScreen({ staff }: { staff: StaffSession }) {
           </p>
         ) : null}
       </header>
-      <NeedsYouHome screen={screen} interviews={interviews} alerts={alerts} now={now} />
+      <InterviewAsksCard asks={asks} />
+      <NeedsYouHome screen={screen} interviews={interviews} alerts={alerts} mentions={mentions} scorecards={scorecards} now={now} />
     </section>
   );
 }

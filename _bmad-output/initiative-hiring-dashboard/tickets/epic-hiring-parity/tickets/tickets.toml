@@ -1,0 +1,101 @@
+# Epic 16: Hiring parity. Spec: ../epic-hiring-parity.md. One PR each. Stories 1 and 2 are built first, 2 before 1.
+
+[[entry]]
+id = 1
+type = "story"
+title = "New applicant alerts"
+description = "An online application emails the role's hiring lead and opted-in team; otherwise the hiring managers, then admins."
+verify = "Apply to a role with a lead: the lead gets one email with the name and a profile link, nothing else."
+after = [2]
+risk = "medium"
+size = "M"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Hiring lead and team per role"
+description = "A lead and team per role, shown on the role page, with an off-by-default choice to limit who can see the role."
+verify = "Limit a role: someone outside its team cannot open it or its candidates, even by direct link."
+after = []
+risk = "high"
+size = "L"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Candidate replies on the profile"
+description = "A candidate's email reply is shown on their profile."
+verify = "Reply to a message as the candidate: it appears on the profile."
+after = []
+risk = "high"
+size = "L"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Bulk actions"
+description = "Select several candidates and act on them at once."
+verify = "Select two candidates and apply one action to both."
+after = []
+risk = "medium"
+size = "M"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Interview scorecards"
+description = "Interviewers record structured feedback after an interview."
+verify = "Fill in a scorecard and see it on the profile."
+after = []
+risk = "medium"
+size = "M"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Interview templates"
+description = "Reusable interview setups."
+verify = "Schedule from a template: its details are filled in."
+after = []
+risk = "low"
+size = "M"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Comment replies and @mentions"
+description = "Reply to a comment and mention a colleague, who is told."
+verify = "Mention a colleague: they are notified and can open the comment."
+after = [2]
+risk = "medium"
+size = "M"
+
+[[entry]]
+id = 8
+type = "story"
+title = "Move to another role and keep-in-mind list"
+description = "Move a candidate between roles and keep a list of people to reconsider."
+verify = "Move someone to another role and add someone to the list."
+after = [2]
+risk = "medium"
+size = "M"
+
+[[entry]]
+id = 9
+type = "story"
+title = "Send later and attachments"
+description = "Schedule a message and attach files."
+verify = "Schedule a message with a file for later; it sends once."
+after = []
+risk = "high"
+size = "M"
+
+[[entry]]
+id = 10
+type = "story"
+title = "Simple reports"
+description = "Counts and timings across roles."
+verify = "Open the report: numbers match the role lists."
+after = [2]
+risk = "low"
+size = "M"

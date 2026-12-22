@@ -28,7 +28,7 @@ export function ownerDb(): Db {
 
 export async function resetDatabase() {
   await ownerDb().execute(
-    sql`TRUNCATE TABLE "storage_deletion", "purge_run", "legal_hold", "safeguard_check", "share_link_viewer", "share_link_application", "share_link", "assessment_result", "step_submission", "candidate_step", "application_form_answer", "applicant_link", "intake_attempt", "logged_contact", "message", "message_template", "onboarding_template_task", "onboarding_template", "company_file", "document_text", "application_document", "document", "candidate_writeup", "committee_feedback", "application_vote", "note", "application_history", "application", "role_setup_version", "role", "person", "audit_event", "session", "account", "verification", "user" CASCADE`,
+    sql`TRUNCATE TABLE "inbound_email", "storage_deletion", "purge_run", "legal_hold", "safeguard_check", "share_link_viewer", "share_link_application", "share_link", "assessment_result", "step_submission", "candidate_step", "application_form_answer", "applicant_link", "intake_attempt", "logged_contact", "message", "message_template", "onboarding_template_task", "onboarding_template", "company_file", "document_text", "application_document", "document", "candidate_writeup", "committee_feedback", "application_vote", "note", "application_history", "application", "role_setup_version", "role", "person", "audit_event", "session", "account", "verification", "user" CASCADE`,
   );
   // The starter templates come from migration 0012_messages; put them back as a fresh database has them.
   await ownerDb().insert(messageTemplate).values(STARTER_TEMPLATES.map((t) => ({ ...t })));
@@ -139,9 +139,9 @@ export async function auditEvents() {
 }
 
 /** A role created and opened by `actor` (a hiring manager or admin). */
-export async function openRole(actor: UserActor, title = "Youth Pastor", flags: { ministerial?: boolean; worksWithMinors?: boolean } = {}) {
+export async function openRole(actor: UserActor, title = "Youth Pastor", flags: { worksWithMinors?: boolean } = {}) {
   const { createRole, changeRoleStatus } = await import("@/src/access/roles");
-  const created = await createRole(actor, { title, ministerial: false, worksWithMinors: false, ...flags });
+  const created = await createRole(actor, { title, worksWithMinors: false, ...flags });
   if (!created.ok) throw new Error(`createRole failed: ${created.error.message}`);
   const opened = await changeRoleStatus(actor, created.data.id, { to: "open" });
   if (!opened.ok) throw new Error(`open failed: ${opened.error.message}`);

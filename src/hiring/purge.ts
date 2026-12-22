@@ -1,6 +1,6 @@
 import { and, asc, count, eq, getTableName, inArray, isNotNull, isNull, lt, notInArray, or, sql, type Column, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
-import { loggedContact, message } from "@/src/comms/schema";
+import { loggedContact, message, messageAttachment, messageReply, replyAddress } from "@/src/comms/schema";
 import { churchDate } from "@/src/core/church-date";
 import { document, documentText, person } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
@@ -42,6 +42,8 @@ const APPLICATION_ROWS: ReadonlyArray<readonly [PgTable, Column]> = [
   [schema.purgeFailure, schema.purgeFailure.applicationId],
   [schema.shareLinkApplication, schema.shareLinkApplication.applicationId],
   [schema.applicationHistory, schema.applicationHistory.applicationId],
+  // Epic 16 story 7: mentions before the notes and replies they are in.
+  [schema.noteMention, schema.noteMention.applicationId],
   [schema.note, schema.note.applicationId],
   [schema.candidateWriteup, schema.candidateWriteup.applicationId],
   [schema.committeeFeedback, schema.committeeFeedback.applicationId],
@@ -52,12 +54,17 @@ const APPLICATION_ROWS: ReadonlyArray<readonly [PgTable, Column]> = [
   [schema.safeguardCheck, schema.safeguardCheck.applicationId],
   [schema.applicationFormAnswer, schema.applicationFormAnswer.applicationId],
   [schema.stepSubmission, schema.stepSubmission.applicationId],
+  // Epic 16: the emailed replies and the private reply addresses.
+  [messageReply, messageReply.applicationId],
+  [replyAddress, replyAddress.applicationId],
   [schema.candidateStep, schema.candidateStep.applicationId],
   [schema.assessmentResult, schema.assessmentResult.applicationId],
   [schema.applicationDocument, schema.applicationDocument.applicationId],
   // Epic 8 (AD-E8-5): children of onboarding go above this row as later stories add them.
   [schema.onboarding, schema.onboarding.applicationId],
   // Epic 14 (E14-REQ-19): an application's interviews (their interviewers go first, see `deleteApplicationDataTx`).
+  // Epic 16 story 5: scorecards before the interviews they are for.
+  [schema.interviewScorecard, schema.interviewScorecard.applicationId],
   [schema.interview, schema.interview.applicationId],
 ];
 
@@ -71,6 +78,8 @@ export const PURGE_HANDLED_TABLES: readonly string[] = [
   // Epic 8 (AD-E8-5): rows keyed by the onboarding, not the application; deleted before `onboarding` (see `purgeApplicationTx`).
   getTableName(schema.onboardingTask),
   getTableName(schema.newHireDetails),
+  // Epic 16: rows keyed by the message, deleted before `message`.
+  getTableName(messageAttachment),
   // Epic 14: rows keyed by the interview, deleted before `interview`.
   getTableName(schema.interviewInterviewer),
   getTableName(schema.interviewSlot),
@@ -78,6 +87,8 @@ export const PURGE_HANDLED_TABLES: readonly string[] = [
   getTableName(documentText),
   getTableName(document),
   getTableName(schema.legalHold),
+  // Epic 16: the keep-in-mind mark, deleted with the person.
+  getTableName(schema.keepInMind),
   getTableName(person),
   getTableName(schema.shareLinkViewer),
   getTableName(schema.shareLink),
@@ -221,6 +232,11 @@ export async function deleteApplicationDataTx(
     schema.onboardingTask,
     inArray(schema.onboardingTask.onboardingId, tx.select({ id: schema.onboarding.id }).from(schema.onboarding).where(eq(schema.onboarding.applicationId, applicationId))),
   );
+  result.rows[getTableName(messageAttachment)] = await deleteWhere(
+    tx,
+    messageAttachment,
+    inArray(messageAttachment.messageId, tx.select({ id: message.id }).from(message).where(eq(message.applicationId, applicationId))),
+  );
   for (const [table, column] of APPLICATION_ROWS) result.rows[getTableName(table)] = await deleteWhere(tx, table, eq(column, applicationId));
   result.rows[getTableName(schema.application)] = await deleteWhere(tx, schema.application, eq(schema.application.id, applicationId));
 
@@ -268,6 +284,7 @@ export async function deletePersonIfEmptyTx(tx: Tx, personId: string): Promise<D
     schema.legalHold,
     and(eq(schema.legalHold.personId, personId), isNotNull(schema.legalHold.releasedAt)),
   );
+  result.rows[getTableName(schema.keepInMind)] = await deleteWhere(tx, schema.keepInMind, eq(schema.keepInMind.personId, personId));
   result.rows[getTableName(person)] = await deleteWhere(tx, person, eq(person.id, personId));
   return { ...result, deleted: true };
 }

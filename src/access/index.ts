@@ -6,6 +6,7 @@ import { can, type Permission } from "@/src/identity/permissions";
 import { getActorStateTx } from "@/src/identity/users";
 import type { StaffSession } from "@/src/identity/session";
 import { getDb, type Db, type Tx } from "@/src/platform/db";
+import { isRecordAllowed, LIMITED_MESSAGE, LIMITED_RULE, limitedRefusal } from "./role-limit";
 
 /**
  * The data access layer (AD-4): the one gate for protected data. Every call
@@ -150,13 +151,18 @@ async function recordRefusal(
  * transaction). Refused: writes a `refused` event and throws
  * AccessRefusedError. Allowed: writes nothing (the caller's `withAccess` will).
  * Only users hold permissions: a system or public actor is always refused.
+ * A record in a limited role the actor is not on is refused too (./role-limit).
  */
 export async function assertAccess(
   actor: Actor | null,
   request: Pick<AccessRequest<unknown>, "permission" | "action"> & { record: { type: string; id?: unknown } },
   db: Db = getDb(),
 ): Promise<UserActor> {
-  if (actor?.kind === "user" && can(actor.appRole, request.permission)) return actor;
+  if (actor?.kind === "user" && can(actor.appRole, request.permission)) {
+    if (await isRecordAllowed(db, actor, request)) return actor;
+    await recordRefusal(db, actor, request, LIMITED_RULE);
+    throw new AccessRefusedError(request.permission, request.action, LIMITED_RULE, LIMITED_MESSAGE);
+  }
   await recordRefusal(db, actor, request);
   throw new AccessRefusedError(request.permission, request.action);
 }
@@ -205,13 +211,19 @@ export async function withAccess<T>(
       const result = await run(tx, allowed);
       if (result === null || result === undefined) return result;
       const { id } = request.record;
+      const recordId = typeof id === "function" ? id(result) : (id ?? null);
+      // An id known only now (a new or looked-up record) is checked here, so a refusal rolls the change back.
+      if (typeof id === "function") {
+        const made = { ...request, record: { type: request.record.type, id: recordId } };
+        if (!(await isRecordAllowed(tx, allowed, made))) throw limitedRefusal();
+      }
       const details = typeof request.details === "function" ? request.details(result) : request.details;
       await recordAuditEvent(tx, {
         actorUserId: allowed.userId,
         action: request.allowedAction ? request.allowedAction(result) : request.action,
         outcome: "allowed",
         recordType: request.record.type,
-        recordId: typeof id === "function" ? id(result) : (id ?? null),
+        recordId,
         details: details ?? {},
       });
       return result;

@@ -99,6 +99,8 @@ const CAUSE = {
   date: (d: string) => `decision date ${quoteLabel(d)} can't be read`,
   sort: (s: string) => `screening sort ${quoteLabel(s)} not known`,
   duplicate: "already in this role",
+  // Epic 16 story 2: the person applied only to roles the importer can't see.
+  adminOnly: "only an admin can add this email address",
   // Story 6.11: like a hand add, an import never joins an archived person.
   archived: "matches an archived candidate. Unarchive them first",
 };
@@ -184,7 +186,7 @@ export async function previewImportTx(
   file: ImportFile,
   choices: ImportChoices,
   entries: readonly ZipEntry[],
-  opts: { lock?: boolean } = {},
+  opts: { lock?: boolean; blockedEmails?: ReadonlySet<string> } = {},
 ): Promise<ImportPreview | null> {
   if (!roleIdSchema.safeParse(roleId).success) return null;
   const query = tx
@@ -272,6 +274,7 @@ export async function previewImportTx(
     }
 
     if (base.email) {
+      if (opts.blockedEmails?.has(base.email)) return skip(CAUSE.adminOnly);
       const existing = people.get(base.email);
       if (existing?.inRole || claimed.has(base.email)) return skip(CAUSE.duplicate);
       if (existing?.archived) return skip(CAUSE.archived);
@@ -309,9 +312,16 @@ export type ImportResult = {
 export async function importCandidatesTx(
   tx: Tx,
   roleId: string,
-  input: { file: ImportFile; choices: ImportChoices; entries: readonly ZipEntry[]; assignments: Assignments; actorUserId: string },
+  input: {
+    file: ImportFile;
+    choices: ImportChoices;
+    entries: readonly ZipEntry[];
+    assignments: Assignments;
+    actorUserId: string;
+    blockedEmails?: ReadonlySet<string>;
+  },
 ): Promise<ImportResult | null> {
-  const preview = await previewImportTx(tx, roleId, input.file, input.choices, input.entries, { lock: true });
+  const preview = await previewImportTx(tx, roleId, input.file, input.choices, input.entries, { lock: true, blockedEmails: input.blockedEmails });
   if (!preview) return null;
 
   const creating = new Set(preview.rows.filter((r) => r.status !== "skipped").map((r) => r.index));

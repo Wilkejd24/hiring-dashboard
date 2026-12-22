@@ -3,7 +3,7 @@ import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import { recordAuditEvent } from "@/src/core/audit";
 import { errorFields } from "@/src/core/log";
-import { person, user } from "@/src/core/schema";
+import { document, person, user } from "@/src/core/schema";
 import { applicationIdSchema } from "@/src/hiring/candidates";
 import { HiringInputError } from "@/src/hiring/errors";
 import { appendHistoryTx } from "@/src/hiring/history";
@@ -16,6 +16,7 @@ import { fillInValues, fillTemplate, unfilledFillIns } from "./fill-ins";
 import {
   BODY_MAX_LENGTH,
   MESSAGE_HOLD_MS,
+  messageHeldText,
   retryRule,
   sendableMessageKinds,
   STALE_SENDING_MS,
@@ -24,12 +25,17 @@ import {
   type MessageDelivery,
   type MessageCancelReason,
   type MessageFailure,
+  type MessageHeldReason,
   type MessageKind,
   type MessageStatus,
   type SendableMessageKind,
   type SystemMessageKind,
 } from "./model";
+import { MAX_ATTACHMENTS, TOO_MANY_ATTACHMENTS, attachmentSources } from "./attachment-limits";
+import { loadAttachments, resolveAttachmentsTx } from "./attachments";
+import { replyAddressTx } from "./inbound";
 import * as schema from "./schema";
+import { sendLaterInstant, type SendLaterTime } from "./send-later";
 import { isToldTx } from "./told";
 
 /**
@@ -67,6 +73,13 @@ export const messageSchema = z.object({
     .trim()
     .min(1, { error: "Write the message." })
     .max(BODY_MAX_LENGTH, { error: BODY_TOO_LONG }),
+  /** Epic 16, story 9: files to send with it, from this application's documents or the company files. */
+  attachments: z
+    .array(z.object({ source: z.enum(attachmentSources), id: z.uuid() }), { error: "Reload the page and try again." })
+    .max(MAX_ATTACHMENTS, { error: TOO_MANY_ATTACHMENTS })
+    .optional(),
+  /** Epic 16, story 9: a day and time in church time; absent sends it after the 5-minute undo window. */
+  sendLater: z.object({ date: z.string(), time: z.string() }, { error: "Choose a day and time." }).nullish(),
 });
 export type MessageInput = z.infer<typeof messageSchema>;
 
@@ -98,6 +111,8 @@ export const ALREADY_TOLD_RETRY_MESSAGE = "This candidate was already told.";
 export const DECISION_CHANGED_RETRY_MESSAGE = "The decision changed since this message.";
 /** E05-REQ-43: nor while the application has no decision (never decided, or reopened). */
 export const NO_DECISION_RETRY_MESSAGE = "This application has no decision now. Send a new message instead.";
+/** Epic 16: a message is not sent again without the files it carried. */
+export const REMOVED_FILE_RETRY_MESSAGE = "A file attached to this message was removed. Send a new message instead.";
 /** E09-REQ-12, 13: a Scheduled message that is no longer Scheduled. */
 export const CANCELLED_MESSAGE = "This message was cancelled.";
 export const WAITING_MESSAGE = "This message is waiting to be sent. Cancel it or use Send now.";
@@ -205,6 +220,10 @@ export type OutgoingMessage = {
   sendAfter?: Date | null;
   /** Epic 14: sent with the email, never stored (so a retry has none: `interview` messages are not retried). */
   attachments?: EmailAttachment[];
+  /** Epic 16: how many recorded files (`message_attachment`) are read and sent with it. */
+  files?: number;
+  /** Epic 16: the time picked for a message set to send later. */
+  scheduledFor?: Date | null;
 };
 
 /** The same dialog's Send arrived again: nothing new is recorded or sent. */
@@ -242,11 +261,13 @@ export async function createMessageTx(
   }
   if (input.templateId && !(await activeTemplateTx(tx, input.templateId))) throw new HiringInputError("not_found", TEMPLATE_NOT_FOUND);
   const sentBy = sender.userId;
-  const replyTo = (await senderTx(tx, sender.userId)).email;
+  // Epic 16, story 3: with receiving set up, replies come back to a private address and land on the profile.
+  const replyTo = (await replyAddressTx(tx, applicationId, sender.userId)) ?? (await senderTx(tx, sender.userId)).email;
   const now = options.now ?? new Date();
   // E09-REQ-11: a person's message is held as Scheduled; hold 0 (development and tests only) records it as Sending.
   const holdMs = options.holdMs ?? messageHoldMs();
-  const sendAfter = holdMs > 0 ? new Date(now.getTime() + holdMs) : null;
+  const scheduledFor = input.sendLater ? sendLaterTime(input.sendLater, now) : null;
+  const sendAfter = scheduledFor ?? (holdMs > 0 ? new Date(now.getTime() + holdMs) : null);
   const messageId = input.messageId;
   // A concurrent Send of the same id waits here for the first to commit, then finds it below.
   const inserted = await tx
@@ -262,6 +283,7 @@ export async function createMessageTx(
     body: input.body,
     status: sendAfter ? "scheduled" : "sending",
     sendAfter,
+    scheduledFor,
     batchId: options.batchId ?? null,
     attempts: 1,
     idempotencyKey: messageId,
@@ -279,8 +301,12 @@ export async function createMessageTx(
     if (!existing || existing.applicationId !== applicationId) throw new HiringInputError("not_found", MESSAGE_NOT_FOUND);
     return { alreadyRecorded: true, messageId, status: existing.status };
   }
+  const files = input.attachments?.length ? await resolveAttachmentsTx(tx, applicationId, input.attachments) : [];
+  if (files.length > 0) await tx.insert(schema.messageAttachment).values(files.map((f) => ({ messageId, ...f })));
   // Tells the one-minute tick, without the database, that a held message is due at `sendAfter` (release-signal.ts).
-  if (sendAfter) await signalHeldMessage(sendAfter);
+  // A send-later time needs no signal: the tick's quarter-hour run covers it (send-later.ts), and a far-off time
+  // written there would keep the database awake until then.
+  if (sendAfter && !scheduledFor) await signalHeldMessage(sendAfter);
   return {
     messageId,
     applicationId,
@@ -294,7 +320,15 @@ export async function createMessageTx(
     attempts: 1,
     idempotencyKey: messageId,
     sendAfter,
+    scheduledFor,
+    files: files.length,
   };
+}
+
+function sendLaterTime(input: SendLaterTime, now: Date): Date {
+  const result = sendLaterInstant(input, now);
+  if (!result.ok) throw new HiringInputError("invalid_input", result.message, { sendLater: result.message });
+  return result.at;
 }
 
 export type Delivery = { ok: true; providerId: string | null } | { ok: false; failure: MessageFailure };
@@ -308,7 +342,8 @@ export type Delivery = { ok: true; providerId: string | null } | { ok: false; fa
 export async function deliverMessage(message: OutgoingMessage): Promise<Delivery> {
   try {
     const email = messageEmail(message.toEmail, message.subject, message.body, message.replyTo);
-    const sent = await sendEmail({ ...email, idempotencyKey: message.idempotencyKey, ...(message.attachments?.length ? { attachments: message.attachments } : {}) });
+    const attachments = message.files ? await loadAttachments(message.messageId) : message.attachments;
+    const sent = await sendEmail({ ...email, idempotencyKey: message.idempotencyKey, ...(attachments?.length ? { attachments } : {}) });
     return { ok: true, providerId: sent.id };
   } catch (error) {
     console.error("message.send_failed", { messageId: message.messageId, ...errorFields(error) });
@@ -378,8 +413,11 @@ export type ReleasedMessage = OutgoingMessage & { sentBy: string | null };
 
 export type HeldCancelled = { messageId: string; applicationId: string; roleId: string; kind: MessageKind; reason: MessageCancelReason; batchId: string | null };
 
+/** Epic 16: a send-later message found not fit to send: it stays Scheduled, with the reason. */
+export type HeldBack = { messageId: string; applicationId: string; roleId: string; kind: MessageKind; reason: MessageHeldReason };
+
 /** What `claimHeldTx` found for each message it looked at. */
-export type ClaimOutcome = { released: ReleasedMessage[]; cancelled: HeldCancelled[] };
+export type ClaimOutcome = { released: ReleasedMessage[]; cancelled: HeldCancelled[]; held: HeldBack[] };
 
 type HeldRow = {
   id: string;
@@ -399,19 +437,38 @@ type HeldRow = {
   decidedAt: Date | null;
   archivedAt: Date | null;
   reopenedSince: boolean;
+  scheduledFor: Date | null;
+  heldReason: string | null;
+  currentEmail: string | null;
+  files: number;
+  missingFiles: number;
 };
 
 /**
  * Why a held message must not go out after all, or null. The candidate was archived (story 6.11: no messages to
- * an archived candidate), or a decision message's decision changed during the hold: made again, or reopened.
+ * an archived candidate), an attached file was removed, or a decision message's decision changed during the hold:
+ * made again, or reopened. A message set to send later (Epic 16) has longer to go stale, so it is also held when the
+ * outcome changed under any other message, the candidate was already told, or the address changed.
  */
-function heldBlock(row: HeldRow): Exclude<MessageCancelReason, "sender"> | null {
+async function heldBlock(tx: Tx, row: HeldRow, now: Date): Promise<MessageHeldReason | null> {
   if (row.archivedAt) return "archived";
-  if (row.kind !== "decision") return null;
-  if (row.decidedAt && row.decidedAt.getTime() > row.createdAt.getTime()) return "decision_changed";
-  if (row.reopenedSince) return "no_decision";
-  return null;
+  const decidedSince = row.decidedAt !== null && row.decidedAt.getTime() > row.createdAt.getTime();
+  if (row.kind === "decision") {
+    if (decidedSince) return "decision_changed";
+    if (row.reopenedSince || (row.scheduledFor && !row.decidedAt)) return "no_decision";
+    if (row.scheduledFor && (await isToldTx(tx, row.applicationId, now))) return "already_told";
+  } else if (row.scheduledFor && (decidedSince || row.reopenedSince)) {
+    return "outcome_changed";
+  }
+  if (row.scheduledFor && row.currentEmail !== row.toEmail) return "address_changed";
+  return row.missingFiles > 0 ? "file_removed" : null;
 }
+
+const attachmentCount = sql<number>`(select count(*)::int from ${schema.messageAttachment} a where a.message_id = ${schema.message.id})`;
+const missingAttachmentCount = sql<number>`(select count(*)::int from ${schema.messageAttachment} a
+  left join ${document} d on d.id = a.document_id
+  left join ${hiring.companyFile} c on c.id = a.company_file_id
+  where a.message_id = ${schema.message.id} and (d.removed_at is not null or c.removed_at is not null))`;
 
 /** The held rows matching `where`, oldest due first, locked; a row another transaction holds is skipped. */
 async function lockHeldTx(tx: Tx, where: ReturnType<typeof and>, limit: number): Promise<HeldRow[]> {
@@ -434,6 +491,11 @@ async function lockHeldTx(tx: Tx, where: ReturnType<typeof and>, limit: number):
       decidedAt: hiring.application.decidedAt,
       archivedAt: person.archivedAt,
       reopenedSince: sql<boolean>`exists (select 1 from ${hiring.applicationHistory} h where h.application_id = ${schema.message.applicationId} and h.kind = 'reopened' and h.occurred_at > ${schema.message.createdAt})`,
+      scheduledFor: schema.message.scheduledFor,
+      heldReason: schema.message.heldReason,
+      currentEmail: person.email,
+      files: attachmentCount,
+      missingFiles: missingAttachmentCount,
     })
     .from(schema.message)
     .innerJoin(hiring.application, eq(hiring.application.id, schema.message.applicationId))
@@ -445,25 +507,40 @@ async function lockHeldTx(tx: Tx, where: ReturnType<typeof and>, limit: number):
     .for("update", { skipLocked: true });
 }
 
-/** Moves each locked held row on: Cancelled (with the reason) when its application changed, else Sending for delivery. */
+/**
+ * Moves each locked held row on: Sending for delivery, or, when its application changed, Cancelled with the reason
+ * (the 5-minute window) or held with the reason (a send-later message, which stays Scheduled).
+ */
 async function settleHeldTx(tx: Tx, rows: HeldRow[], now: Date): Promise<ClaimOutcome> {
   const released: ReleasedMessage[] = [];
   const cancelled: HeldCancelled[] = [];
+  const held: HeldBack[] = [];
   for (const row of rows) {
-    const block = heldBlock(row);
-    if (block) {
+    const block = await heldBlock(tx, row, now);
+    if (block && row.scheduledFor) {
       await tx
         .update(schema.message)
-        .set({ status: "cancelled", sendAfter: null, cancelReason: block, updatedAt: now })
+        .set({ heldReason: block, updatedAt: now })
         .where(and(eq(schema.message.id, row.id), eq(schema.message.status, "scheduled")));
-      cancelled.push({ messageId: row.id, applicationId: row.applicationId, roleId: row.roleId, kind: row.kind, reason: block, batchId: row.batchId });
+      held.push({ messageId: row.id, applicationId: row.applicationId, roleId: row.roleId, kind: row.kind, reason: block });
+      continue;
+    }
+    if (block) {
+      // Without a send-later time only these reasons can arise.
+      const reason = block as Exclude<MessageCancelReason, "sender">;
+      await tx
+        .update(schema.message)
+        .set({ status: "cancelled", sendAfter: null, cancelReason: reason, updatedAt: now })
+        .where(and(eq(schema.message.id, row.id), eq(schema.message.status, "scheduled")));
+      cancelled.push({ messageId: row.id, applicationId: row.applicationId, roleId: row.roleId, kind: row.kind, reason, batchId: row.batchId });
       // E09-REQ-12, AD-E9-4: the timeline says it (the dashboard cancelled it; the kind, never the text).
       await appendHistoryTx(tx, { applicationId: row.applicationId, actorUserId: null, kind: "message_cancelled", toValue: row.kind, subjectId: row.id });
       continue;
     }
     const [claimed] = await tx
       .update(schema.message)
-      .set({ status: "sending", sendAfter: null, updatedAt: now })
+      // `scheduled_for` becomes the moment it left: the safe-retry window counts from the first use of the key.
+      .set({ status: "sending", sendAfter: null, heldReason: null, scheduledFor: row.scheduledFor ? now : null, updatedAt: now })
       .where(and(eq(schema.message.id, row.id), eq(schema.message.status, "scheduled")))
       .returning({ id: schema.message.id });
     if (!claimed) continue;
@@ -480,9 +557,10 @@ async function settleHeldTx(tx: Tx, rows: HeldRow[], now: Date): Promise<ClaimOu
       attempts: row.attempts,
       idempotencyKey: row.idempotencyKey,
       sentBy: row.sentBy,
+      files: row.files,
     });
   }
-  return { released, cancelled };
+  return { released, cancelled, held };
 }
 
 /**
@@ -492,11 +570,15 @@ async function settleHeldTx(tx: Tx, rows: HeldRow[], now: Date): Promise<ClaimOu
  * is Cancelled instead. The caller delivers the released ones after the transaction commits.
  */
 export async function claimDueMessagesTx(tx: Tx, now: Date, limit: number): Promise<ClaimOutcome> {
-  const rows = await lockHeldTx(tx, and(eq(schema.message.status, "scheduled"), lte(schema.message.sendAfter, now)), limit);
+  const rows = await lockHeldTx(tx, and(eq(schema.message.status, "scheduled"), isNull(schema.message.heldReason), lte(schema.message.sendAfter, now)), limit);
   return settleHeldTx(tx, rows, now);
 }
 
-export type SendNowResult = { kind: "released"; message: ReleasedMessage } | { kind: "cancelled"; cancelled: HeldCancelled } | { kind: "gone"; status: MessageStatus | null };
+export type SendNowResult =
+  | { kind: "released"; message: ReleasedMessage }
+  | { kind: "cancelled"; cancelled: HeldCancelled }
+  | { kind: "held"; held: HeldBack }
+  | { kind: "gone"; status: MessageStatus | null };
 
 /**
  * E09-REQ-13: sends a Scheduled message at once. Only the first of Send now, Cancel and the tick wins; for any
@@ -512,8 +594,32 @@ export async function sendNowTx(tx: Tx, messageId: string, now: Date = new Date(
   }
   const outcome = await settleHeldTx(tx, rows, now);
   if (outcome.cancelled[0]) return { kind: "cancelled", cancelled: outcome.cancelled[0] };
+  if (outcome.held[0]) return { kind: "held", held: outcome.held[0] };
   if (outcome.released[0]) return { kind: "released", message: outcome.released[0] };
   return { kind: "gone", status: null };
+}
+
+export const NOT_SEND_LATER_MESSAGE = "This message has no send time to change. Cancel it or use Send now.";
+
+export type Rescheduled = { messageId: string; applicationId: string; roleId: string; kind: MessageKind; sendAfter: Date };
+
+/**
+ * Epic 16, story 9: a new time for a send-later message. Refused while the reason it can't be sent still applies
+ * (the message is unchanged); otherwise a held message is waiting again. Null when unknown.
+ */
+export async function rescheduleTx(tx: Tx, messageId: string, when: SendLaterTime, now: Date = new Date()): Promise<Rescheduled | { gone: MessageStatus } | null> {
+  if (!messageIdSchema.safeParse(messageId).success) return null;
+  const at = sendLaterTime(when, now);
+  const [row] = await lockHeldTx(tx, and(eq(schema.message.id, messageId), eq(schema.message.status, "scheduled")), 1);
+  if (!row) {
+    const [existing] = await tx.select({ status: schema.message.status }).from(schema.message).where(eq(schema.message.id, messageId));
+    return existing ? { gone: existing.status === "scheduled" ? "sending" : existing.status } : null;
+  }
+  if (!row.scheduledFor) throw new HiringInputError("invalid_input", NOT_SEND_LATER_MESSAGE);
+  const block = await heldBlock(tx, row, now);
+  if (block) throw new HiringInputError("invalid_input", messageHeldText(block));
+  await tx.update(schema.message).set({ sendAfter: at, scheduledFor: at, heldReason: null, updatedAt: now }).where(eq(schema.message.id, messageId));
+  return { messageId, applicationId: row.applicationId, roleId: row.roleId, kind: row.kind, sendAfter: at };
 }
 
 export type CancelResult = { kind: "cancelled"; cancelled: HeldCancelled } | { kind: "gone"; status: MessageStatus | null };
@@ -527,7 +633,7 @@ export async function cancelHeldTx(tx: Tx, messageId: string, byUserId: string):
   const now = new Date();
   const [row] = await tx
     .update(schema.message)
-    .set({ status: "cancelled", sendAfter: null, cancelledBy: byUserId, cancelReason: "sender", updatedAt: now })
+    .set({ status: "cancelled", sendAfter: null, heldReason: null, cancelledBy: byUserId, cancelReason: "sender", updatedAt: now })
     .where(and(eq(schema.message.id, messageId), eq(schema.message.status, "scheduled")))
     .returning({ id: schema.message.id, applicationId: schema.message.applicationId, kind: schema.message.kind, batchId: schema.message.batchId });
   if (!row) {
@@ -640,6 +746,9 @@ export async function prepareRetryTx(
       failure: schema.message.failure,
       idempotencyKey: schema.message.idempotencyKey,
       decidedAt: hiring.application.decidedAt,
+      scheduledFor: schema.message.scheduledFor,
+      files: attachmentCount,
+      missingFiles: missingAttachmentCount,
     })
     .from(schema.message)
     .innerJoin(hiring.application, eq(hiring.application.id, schema.message.applicationId))
@@ -655,7 +764,8 @@ export async function prepareRetryTx(
     if (block === "decision_changed") throw new HiringInputError("invalid_input", DECISION_CHANGED_RETRY_MESSAGE);
     if (block === "told") throw new HiringInputError("invalid_input", ALREADY_TOLD_RETRY_MESSAGE);
   }
-  const rule = retryRule(found.status, found.updatedAt, found.createdAt, now);
+  if (found.missingFiles > 0) throw new HiringInputError("invalid_input", REMOVED_FILE_RETRY_MESSAGE);
+  const rule = retryRule(found.status, found.updatedAt, found.scheduledFor ?? found.createdAt, now);
   if (found.status === "cancelled") throw new HiringInputError("invalid_input", CANCELLED_MESSAGE);
   if (found.status === "scheduled") throw new HiringInputError("invalid_input", WAITING_MESSAGE);
   if (rule === "none") throw new HiringInputError("invalid_input", STILL_SENDING_MESSAGE);
@@ -681,6 +791,7 @@ export async function prepareRetryTx(
     body: found.body,
     attempts,
     idempotencyKey,
+    files: found.files,
     fromStatus: found.status,
     confirmedUnreceived,
   };
@@ -722,6 +833,12 @@ export type MessageItem = {
   /** Story 9.4 (E09-REQ-12): while Cancelled, who cancelled it (null when the dashboard did) and why. */
   cancelledByName: string | null;
   cancelReason: MessageCancelReason | null;
+  /** Epic 16, story 9: while Scheduled, the time a person picked (null for the 5-minute window). */
+  scheduledFor: Date | null;
+  /** Why a send-later message was not sent at its time; null while it is waiting. */
+  heldReason: MessageHeldReason | null;
+  /** The files it was recorded with, as sent. */
+  attachments: { fileName: string; sizeBytes: number }[];
 };
 
 /** E05-REQ-13: every message on the application, newest first, with its sender's name. */
@@ -747,6 +864,8 @@ export async function listMessagesTx(tx: Tx, applicationId: string, now: Date = 
       sendAfter: schema.message.sendAfter,
       batchId: schema.message.batchId,
       cancelReason: schema.message.cancelReason,
+      scheduledFor: schema.message.scheduledFor,
+      heldReason: schema.message.heldReason,
       cancelledByName: sql<string | null>`(select u.name from "user" u where u.id = ${schema.message.cancelledBy})`,
     })
     .from(schema.message)
@@ -758,8 +877,16 @@ export async function listMessagesTx(tx: Tx, applicationId: string, now: Date = 
     ? await tx.select({ decidedAt: hiring.application.decidedAt }).from(hiring.application).where(eq(hiring.application.id, applicationId))
     : [];
   const told = decisions ? await isToldTx(tx, applicationId, now) : false;
+  const files = rows.length
+    ? await tx
+        .select({ messageId: schema.messageAttachment.messageId, fileName: schema.messageAttachment.fileName, sizeBytes: schema.messageAttachment.sizeBytes })
+        .from(schema.messageAttachment)
+        .innerJoin(schema.message, eq(schema.message.id, schema.messageAttachment.messageId))
+        .where(eq(schema.message.applicationId, applicationId))
+        .orderBy(asc(schema.messageAttachment.position))
+    : [];
   return rows.map(({ updatedAt, ...r }) => {
-    const rule = retryRule(r.status, updatedAt, r.createdAt, now);
+    const rule = retryRule(r.status, updatedAt, r.scheduledFor ?? r.createdAt, now);
     // Only a message that could otherwise go again (Failed, or Sending 10 minutes or more) says why it won't.
     const blocked = rule === "none" ? null : retryBlock(r.kind, r.createdAt, app?.decidedAt ?? null, told);
     return {
@@ -767,6 +894,9 @@ export async function listMessagesTx(tx: Tx, applicationId: string, now: Date = 
       failure: r.failure as MessageFailure | null,
       delivery: r.delivery as MessageDelivery | null,
       cancelReason: r.cancelReason as MessageCancelReason | null,
+      heldReason: r.heldReason as MessageHeldReason | null,
+      scheduledFor: r.status === "scheduled" ? r.scheduledFor : null,
+      attachments: files.filter((f) => f.messageId === r.id).map(({ fileName, sizeBytes }) => ({ fileName, sizeBytes })),
       // Epic 14: an `interview` message is never sent again from its row (its `.ics` is not stored); Change does that.
       retryable: !r.redacted && r.kind !== "interview" && !blocked && rule === "retry",
       resendable: !r.redacted && r.kind !== "interview" && !blocked && rule === "confirm",
@@ -844,7 +974,9 @@ export async function queueSystemMessageTx(tx: Tx, actor: SystemSender, input: S
   if (!recipient?.email) return null;
 
   const redacted = storedSubject !== input.subject || storedBody !== input.body;
-  const replyTo = input.replyTo === undefined ? process.env.EMAIL_REPLY_TO?.trim() || null : input.replyTo;
+  // A caller's own Reply-To (an interview's scheduler) stands; otherwise replies go to the profile when set up.
+  const replyTo =
+    input.replyTo === undefined ? ((await replyAddressTx(tx, input.applicationId, null)) ?? (process.env.EMAIL_REPLY_TO?.trim() || null)) : input.replyTo;
   const now = new Date();
   const messageId = uuidv7();
   await tx.insert(schema.message).values({

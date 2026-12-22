@@ -45,9 +45,10 @@ export function PickTimeForm({ offer }: { offer: PickOffer }) {
   const zone = useSyncExternalStore(subscribeNever, ownZone, serverZone);
   const [dayKey, setDayKey] = useState<string | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
+  const [chosenBackup, setChosenBackup] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [booked, setBooked] = useState<string | null>(null);
+  const [booked, setBooked] = useState<{ first: string; backup: string | null } | null>(null);
   const [changing, setChanging] = useState(false);
   const [noneOpen, setNoneOpen] = useState(false);
   const [note, setNote] = useState("");
@@ -55,7 +56,21 @@ export function PickTimeForm({ offer }: { offer: PickOffer }) {
 
   const day = useMemo(() => offer.days.find((d) => d.date === dayKey) ?? offer.days[0] ?? null, [offer.days, dayKey]);
   // A chosen time that a refresh has taken away is dropped.
-  const start = chosen && offer.days.some((d) => d.starts.includes(chosen)) ? chosen : null;
+  const still = (s: string | null) => (s && offer.days.some((d) => d.starts.includes(s)) ? s : null);
+  const start = still(chosen);
+  const backup = start ? still(chosenBackup) : null;
+  // E15-REQ-10: a second choice is asked for whenever there is a second open time.
+  const needBackup = offer.days.reduce((n, d) => n + d.starts.length, 0) >= 2;
+
+  /** First tap: the first choice. Next: the backup. Tapping a chosen one again takes it off. */
+  function toggle(s: string) {
+    setError(null);
+    if (s === start) {
+      setChosen(backup);
+      setChosenBackup(null);
+    } else if (!start) setChosen(s);
+    else setChosenBackup(s === backup ? null : s);
+  }
   const own = useMemo(() => (zone ? new Intl.DateTimeFormat("en-US", { timeZone: zone, hour: "numeric", minute: "2-digit", timeZoneName: "short" }) : null), [zone]);
   const ownDay = useMemo(() => (zone ? new Intl.DateTimeFormat("en-US", { timeZone: zone, weekday: "long", month: "long", day: "numeric" }) : null), [zone]);
 
@@ -65,13 +80,13 @@ export function PickTimeForm({ offer }: { offer: PickOffer }) {
   }
 
   async function confirm() {
-    if (!start || pending) return;
+    if (!start || (needBackup && !backup) || pending) return;
     setPending(true);
     setError(null);
     try {
-      const { status, answer } = await send({ action: "pick", startsAt: start });
+      const { status, answer } = await send({ action: "pick", startsAt: start, backupStartsAt: backup });
       if (answer?.ok) {
-        setBooked(start);
+        setBooked({ first: start, backup });
         setChanging(false);
         router.refresh();
         return;
@@ -79,6 +94,7 @@ export function PickTimeForm({ offer }: { offer: PickOffer }) {
       if (status === 409) {
         // Taken, passed or no longer offered: show what is free now.
         setChosen(null);
+        setChosenBackup(null);
         setError(answer?.error?.message ?? "That time was just taken. Pick another.");
         router.refresh();
         return;
@@ -111,19 +127,21 @@ export function PickTimeForm({ offer }: { offer: PickOffer }) {
     }
   }
 
+  const both = (iso: string) => {
+    const at = new Date(iso);
+    return `${centralLong.format(at)} at ${centralClock.format(at)} Central Time${own && ownDay ? ` (${ownDay.format(at)}, ${own.format(at)} your time)` : ""}`;
+  };
+
   // Requested (here just now, or from the server): nothing is booked until the church confirms.
-  const requestedAt = booked ?? (offer.requested && !offer.requested.passed ? offer.requested.startsAt : null);
-  if (requestedAt && !changing) {
-    const at = new Date(requestedAt);
+  const requested = booked ?? (offer.requested && !offer.requested.passed ? { first: offer.requested.startsAt, backup: offer.requested.backupStartsAt } : null);
+  if (requested && !changing) {
     return (
       <section className="rounded-(--radius-lg) border border-border border-l-4 border-l-text-muted bg-success-bg p-5 shadow-card" role="status" data-testid="pick-requested">
         <h2 className="text-xl">Requested · waiting for confirmation</h2>
-        <p className="mt-2 text-base">
-          {centralLong.format(at)} at {centralClock.format(at)} Central Time
-          {own && ownDay ? ` (${ownDay.format(at)}, ${own.format(at)} your time)` : ""}.
-        </p>
+        <p className="mt-2 text-base">{requested.backup ? "First choice" : "Requested"}: {both(requested.first)}.</p>
+        {requested.backup ? <p className="mt-1 text-base">Backup: {both(requested.backup)}.</p> : null}
         <p className="mt-1 text-sm text-text-muted">We&apos;ll confirm by email. You can change your request until then.</p>
-        <button type="button" className={`${secondary} mt-3`} onClick={() => { setBooked(null); setChanging(true); }} data-testid="pick-change">
+        <button type="button" className={`${secondary} mt-3`} onClick={() => { setBooked(null); setChosen(null); setChosenBackup(null); setChanging(true); }} data-testid="pick-change">
           Change my request
         </button>
       </section>
@@ -163,6 +181,11 @@ export function PickTimeForm({ offer }: { offer: PickOffer }) {
         </p>
       ) : (
         <div className="mt-4">
+          {needBackup ? (
+            <p className="mb-2 text-base font-semibold" role="status" data-testid="pick-step">
+              {!start ? "Pick your first choice." : !backup ? "Now pick a backup time, in case the first doesn't work." : "Check your two times below."}
+            </p>
+          ) : null}
           <p className="mb-2 text-sm text-text-muted">Days are in Central Time{zone ? `. Times show in your time zone (${zone.replaceAll("_", " ")}) and Central Time.` : "."}</p>
           <div role="group" aria-label="Choose a day" className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-2" data-testid="pick-days">
             {offer.days.map((d) => {
@@ -174,10 +197,7 @@ export function PickTimeForm({ offer }: { offer: PickOffer }) {
                   type="button"
                   aria-pressed={on}
                   data-testid="pick-day"
-                  onClick={() => {
-                    setDayKey(d.date);
-                    setChosen(null);
-                  }}
+                  onClick={() => setDayKey(d.date)}
                   className="flex min-h-16 min-w-16 shrink-0 snap-start flex-col items-center justify-center rounded-(--radius) border border-border bg-surface px-3 text-text hover:border-border-strong aria-[pressed=true]:border-brand aria-[pressed=true]:bg-accent-chip-bg"
                 >
                   <span className="text-xs font-semibold uppercase text-text-muted">{p.weekday}</span>
@@ -197,16 +217,14 @@ export function PickTimeForm({ offer }: { offer: PickOffer }) {
                     <button
                       key={s}
                       type="button"
-                      aria-pressed={start === s}
+                      aria-pressed={start === s || backup === s}
                       data-testid="pick-time-chip"
-                      onClick={() => {
-                        setChosen(s);
-                        setError(null);
-                      }}
+                      onClick={() => toggle(s)}
                       className="flex min-h-11 min-w-[7.5rem] flex-col items-center justify-center rounded-(--radius) border border-border bg-surface px-3 py-1 text-text hover:border-border-strong aria-[pressed=true]:border-brand aria-[pressed=true]:bg-accent-chip-bg"
                     >
                       <span className="text-base font-semibold tabular-nums">{own ? own.format(at) : `${centralClock.format(at)} CT`}</span>
                       {own ? <span className="text-xs text-text-muted tabular-nums">{centralClock.format(at)} Central</span> : null}
+                      {start === s ? <span className="text-xs font-semibold">First choice</span> : backup === s ? <span className="text-xs font-semibold">Backup</span> : null}
                     </button>
                   );
                 })}
@@ -215,17 +233,18 @@ export function PickTimeForm({ offer }: { offer: PickOffer }) {
           ) : null}
           {start ? (
             <div className="mt-4 rounded-(--radius) border border-border bg-surface-subtle p-4" data-testid="pick-confirm">
-              <p className="text-base font-semibold">Request this time</p>
+              <p className="text-base font-semibold">{needBackup ? "Your times" : "Request this time"}</p>
               <p className="mt-1 text-base">
-                {centralLong.format(new Date(start))} at {centralClock.format(new Date(start))} Central Time
-                {own && ownDay ? ` (${ownDay.format(new Date(start))}, ${own.format(new Date(start))} your time)` : ""}
+                {needBackup ? "First choice: " : ""}
+                {both(start)}
               </p>
+              {backup ? <p className="mt-1 text-base">Backup: {both(backup)}</p> : null}
               <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" className={primary} disabled={pending} onClick={confirm} data-testid="pick-confirm-button">
-                  {pending ? "Sending…" : "Request this time"}
+                <button type="button" className={primary} disabled={pending || (needBackup && !backup)} onClick={confirm} data-testid="pick-confirm-button">
+                  {pending ? "Sending…" : needBackup ? "Request these times" : "Request this time"}
                 </button>
-                <button type="button" className={secondary} disabled={pending} onClick={() => setChosen(null)}>
-                  Choose a different time
+                <button type="button" className={secondary} disabled={pending} onClick={() => { setChosen(null); setChosenBackup(null); }}>
+                  Start over
                 </button>
               </div>
             </div>

@@ -1,3 +1,4 @@
+import { plainButton, plainEmailHtml, plainParagraph } from "@/src/core/email-html";
 import { formatPhone } from "@/src/core/phone";
 import { formatChurchWhen } from "@/src/hiring/slots";
 import { CHURCH_NAME, renderAutoEmail, type AutoEmailKey, type AutoValues } from "./automatic-emails";
@@ -190,44 +191,72 @@ export type RequestEmailInput = {
   title: string;
   lengthMinutes: number;
   startsAt: Date;
+  backupStartsAt?: Date | null;
   /** The one-click Confirm link (a signed token), or null when no app secret is set. */
   confirmUrl: string | null;
   profileUrl: string | null;
+  /**
+   * Story 15.3: set when there are two or more interviewers. `answer`: this one of them is asked, with a
+   * "Doesn't work" button; false: the scheduler, who is not on it, is only told. `backupRound`: the first choice didn't work.
+   */
+  group?: { answer: boolean; declineUrl: string | null; backupRound: boolean };
 };
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /**
- * The staff email "<Name> requested <time> for <role>" with a big Confirm button and an "Offer other times"
+ * The staff email "<Name> requested <time> for <role>" with a Confirm button and an "Offer other times"
  * link. Only the candidate's name, the role, the type, the length and the time (no address, no note).
  */
 export function requestedTimeEmail(i: RequestEmailInput): { subject: string; text: string; html: string } {
   const when = formatChurchWhen(i.startsAt);
   const kind = i.typeName ?? i.title;
-  const subject = oneLine(`${i.candidateName} requested ${when} for ${i.roleTitle}`);
+  const backup = i.backupStartsAt ? `Backup choice: ${formatChurchWhen(i.backupStartsAt)}. To book the backup instead, use their profile.` : null;
+  const group = i.group;
+  const round = group?.backupRound ?? false;
+  const asked = round ? `The first choice didn't work, so this is ${i.candidateName}'s backup: ${when}` : `${i.candidateName} asked for ${when}`;
+  const next = !group
+    ? "Nothing is booked yet. Check your calendars, then confirm."
+    : group.answer
+      ? "Can you make it? It books when every interviewer has confirmed."
+      : "It books when every interviewer has confirmed.";
+  const subject = oneLine(
+    round ? `Backup time ${when}: ${i.candidateName} for ${i.roleTitle}` : group?.answer ? `Can you make ${when}? ${i.candidateName} for ${i.roleTitle}` : `${i.candidateName} requested ${when} for ${i.roleTitle}`,
+  );
+  const declineUrl = group?.declineUrl ?? null;
+  const profileLabel = group?.answer ? "See who has answered" : "Offer other times";
   const text = [
-    `${i.candidateName} asked for ${when} (${kind}, ${i.lengthMinutes} minutes) for ${i.roleTitle}.`,
+    `${asked} (${kind}, ${i.lengthMinutes} minutes) for ${i.roleTitle}.`,
+    ...(backup ? [group ? `Backup choice: ${formatChurchWhen(i.backupStartsAt!)}, asked about only if the first doesn't work.` : backup] : []),
     "",
-    "Nothing is booked yet. Check your calendars, then confirm.",
+    next,
     ...(i.confirmUrl ? ["", `Confirm: ${i.confirmUrl}`] : []),
-    ...(i.profileUrl ? ["", `Offer other times: ${i.profileUrl}`] : []),
+    ...(declineUrl ? ["", `Doesn't work: ${declineUrl}`] : []),
+    ...(i.profileUrl ? ["", `${profileLabel}: ${i.profileUrl}`] : []),
   ].join("\n");
-  const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif";
-  const button = i.confirmUrl
-    ? `<p style="margin:0 0 16px;"><a href="${escapeHtml(i.confirmUrl)}" style="display:inline-block;background:#5F483D;color:#ffffff;font-size:18px;font-weight:600;text-decoration:none;padding:14px 32px;border-radius:8px;">Confirm</a></p>`
-    : "";
-  const other = i.profileUrl ? `<p style="font-size:16px;margin:0 0 16px;"><a href="${escapeHtml(i.profileUrl)}" style="color:#5F483D;">Offer other times</a></p>` : "";
-  const html = `<!doctype html>
-<html><body style="margin:0;padding:24px;background:#F7F2EB;color:#302F2E;font-family:${SANS};">
-  <div style="max-width:600px;background:#ffffff;border:1px solid #EBE0C9;border-radius:8px;padding:24px;">
-  <p style="font-size:13px;font-weight:600;color:#5F483D;margin:0 0 16px;">Christ Community Church</p>
-  <p style="font-size:16px;line-height:1.5;margin:0 0 16px;">${escapeHtml(i.candidateName)} asked for <b>${escapeHtml(when)}</b> (${escapeHtml(kind)}, ${i.lengthMinutes} minutes) for ${escapeHtml(i.roleTitle)}.</p>
-  <p style="font-size:16px;line-height:1.5;margin:0 0 16px;">Nothing is booked yet. Check your calendars, then confirm.</p>
-  ${button}
-  ${other}
-  </div>
-</body></html>`;
+  const buttons = [
+    i.confirmUrl ? plainButton(escapeHtml(i.confirmUrl), "Confirm") : "",
+    declineUrl ? plainButton(escapeHtml(declineUrl), "Doesn&#39;t work") : "",
+  ].filter(Boolean);
+  // Each in its own paragraph, so a thumb can't hit the wrong one.
+  const button = buttons.map((b) => plainParagraph(b)).join("\n  ");
+  const other = i.profileUrl ? plainParagraph(`<a href="${escapeHtml(i.profileUrl)}">${profileLabel}</a>`) : "";
+  const opening = `${escapeHtml(asked).replace(escapeHtml(when), `<b>${escapeHtml(when)}</b>`)} (${escapeHtml(kind)}, ${i.lengthMinutes} minutes) for ${escapeHtml(i.roleTitle)}.`;
+  const html = plainEmailHtml(
+    [
+      plainParagraph(opening),
+      plainParagraph(escapeHtml(next)),
+      backup ? plainParagraph(escapeHtml(group ? `Backup choice: ${formatChurchWhen(i.backupStartsAt!)}, asked about only if the first doesn't work.` : backup)) : "",
+      button,
+      other,
+    ].join("\n  "),
+  );
   return { subject, text, html };
+}
+
+/** E15-REQ-22: neither requested time works for the interviewers; the candidate picks again from fresh open times. */
+export function pickAgainEmail(i: { firstName: string; roleTitle: string; url: string }, template?: AutoTemplate): { subject: string; body: string } {
+  return render("interview_pick_again", template, { first_name: i.firstName, role: i.roleTitle, church_name: CHURCH_NAME, applicant_link: i.url });
 }
 
 /** E14-REQ-46: the candidate's offered times are withdrawn. No calendar file, no link. */

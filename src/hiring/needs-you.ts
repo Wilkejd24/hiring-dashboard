@@ -15,11 +15,11 @@ import { boardByKey } from "./job-boards";
  * (E07-REQ-66): it is read only to say whether one has been given.
  */
 
-export const needsYouKeys = ["new", "no_reply", "step_returned", "vote_waiting", "not_told", "check_pending", "message_bounced", "time_not_picked", "times_dont_work", "time_requested"] as const;
+export const needsYouKeys = ["new", "no_reply", "step_returned", "vote_waiting", "not_told", "message_bounced", "time_not_picked", "times_dont_work", "time_requested", "message_held", "new_reply"] as const;
 export type NeedsYouKey = (typeof needsYouKeys)[number];
 
 /** Where a reason's one action leads (story 6 turns these into links). */
-export type NeedsYouAction = "profile" | "message" | "overview" | "move" | "batch";
+export type NeedsYouAction = "profile" | "activity" | "message" | "overview" | "move" | "batch";
 
 export type NeedsYouReason = { key: NeedsYouKey; label: string; action: NeedsYouAction };
 
@@ -29,7 +29,6 @@ export const NEEDS_YOU: Record<NeedsYouKey, { label: string; action: NeedsYouAct
   step_returned: { label: "Step returned", action: "overview" },
   vote_waiting: { label: "Next step waiting", action: "move" },
   not_told: { label: "Not told", action: "batch" },
-  check_pending: { label: "Background check pending", action: "overview" },
   // Story 9.5 (E09-REQ-21): the profile shows "Bounced: check the address" on the message.
   message_bounced: { label: "Message bounced", action: "profile" },
   // Epic 14, story 14.5 (E14-REQ-45): times were offered and the candidate has not picked, or said none work.
@@ -37,6 +36,9 @@ export const NEEDS_YOU: Record<NeedsYouKey, { label: string; action: NeedsYouAct
   times_dont_work: { label: "Times don't work", action: "profile" },
   // A candidate asked for a time; nothing is booked until staff confirm (the hiring manager checks every calendar by hand).
   time_requested: { label: "Confirm interview time", action: "profile" },
+  // Epic 16: a send-later message the dashboard held back; a candidate's emailed reply nobody has opened.
+  message_held: { label: "Message held", action: "activity" },
+  new_reply: { label: "New reply", action: "activity" },
 };
 
 /** The stage a Recommended committee vote offers to move to (E03-REQ-47), matched by name. */
@@ -61,9 +63,6 @@ export type NeedsYouFacts = {
   votes: CurrentVotes | undefined;
   /** E05-REQ-32: a decision message is still owed. */
   notTold: boolean;
-  worksWithMinors: boolean;
-  /** The background check is Cleared. */
-  checkCleared: boolean;
   /** Story 9.5 (E09-REQ-21): the newest message sent to the candidate bounced. */
   bounced?: boolean;
   /** Story 14.5 (E14-REQ-45): an Offered interview nobody picked within 2 business days (and no "none work" answer). */
@@ -72,6 +71,10 @@ export type NeedsYouFacts = {
   timesDontWork?: boolean;
   /** Story 14.5: a candidate requested a time and staff have not confirmed it. */
   timeRequested?: boolean;
+  /** Epic 16, story 9: a send-later message was held back and not cancelled, rescheduled or sent since. */
+  messageHeld?: boolean;
+  /** Epic 16, story 3: a candidate's reply nobody has opened. */
+  newReply?: boolean;
 };
 
 /** E07-REQ-59..65: the application's reasons, in a fixed order. Archived applications are never passed in (E07-REQ-65). */
@@ -88,18 +91,20 @@ export function needsYouReasons(f: NeedsYouFacts): NeedsYouReason[] {
     if (recommendedBeforeOffer || approvedNoOutcome) keys.push("vote_waiting");
   }
   if (f.notTold) keys.push("not_told");
-  if (open && f.worksWithMinors && f.stageCount >= 2 && f.stageIndex >= f.stageCount - 2 && !f.checkCleared) keys.push("check_pending");
   if (open && f.bounced) keys.push("message_bounced");
   if (open && f.timeRequested) keys.push("time_requested");
   if (open && f.timeNotPicked) keys.push("time_not_picked");
   if (open && f.timesDontWork) keys.push("times_dont_work");
+  // Shown whatever the outcome: a held decision message and a reply after a decision still need a person.
+  if (f.messageHeld) keys.push("message_held");
+  if (f.newReply) keys.push("new_reply");
   return keys.map((key) => ({ key, ...NEEDS_YOU[key] }));
 }
 
 /** The facts that come from the hiring tables, by application id. The caller adds the contact and decision facts. */
 export type HiringFacts = Pick<
   NeedsYouFacts,
-  "stageIndex" | "stageCount" | "offeredIndex" | "hasNote" | "lastStepCompletedAt" | "lastStaffActionAt" | "worksWithMinors" | "checkCleared"
+  "stageIndex" | "stageCount" | "offeredIndex" | "hasNote" | "lastStepCompletedAt" | "lastStaffActionAt"
 >;
 
 /**
@@ -117,7 +122,6 @@ export async function needsYouFactsTx(tx: Tx, roleId: string | readonly string[]
       stageId: schema.application.stageId,
       createdAt: schema.application.createdAt,
       definition: schema.roleSetupVersion.definition,
-      worksWithMinors: schema.role.worksWithMinors,
     })
     .from(schema.application)
     .innerJoin(schema.roleSetupVersion, eq(schema.roleSetupVersion.id, schema.application.setupVersionId))
@@ -140,16 +144,9 @@ export async function needsYouFactsTx(tx: Tx, roleId: string | readonly string[]
     .from(schema.candidateStep)
     .where(and(inArray(schema.candidateStep.applicationId, ids), eq(schema.candidateStep.status, "completed")))
     .groupBy(schema.candidateStep.applicationId);
-  const cleared = await tx
-    .select({ applicationId: schema.safeguardCheck.applicationId })
-    .from(schema.safeguardCheck)
-    .where(
-      and(inArray(schema.safeguardCheck.applicationId, ids), eq(schema.safeguardCheck.item, "background_check"), eq(schema.safeguardCheck.state, "cleared")),
-    );
   const hasNote = new Set(notes.map((n) => n.applicationId));
   const staffAt = new Map(staff.map((s) => [s.applicationId, s.at]));
   const stepAt = new Map(steps.map((s) => [s.applicationId, s.at]));
-  const isCleared = new Set(cleared.map((c) => c.applicationId));
   for (const a of apps) {
     const stages = a.definition.stages;
     result.set(a.id, {
@@ -159,8 +156,6 @@ export async function needsYouFactsTx(tx: Tx, roleId: string | readonly string[]
       hasNote: hasNote.has(a.id),
       lastStepCompletedAt: stepAt.get(a.id) ?? null,
       lastStaffActionAt: staffAt.get(a.id) ?? a.createdAt,
-      worksWithMinors: a.worksWithMinors,
-      checkCleared: isCleared.has(a.id),
     });
   }
   return result;
@@ -239,7 +234,8 @@ export async function notesToWriteTx(tx: Tx, userId: string, now: Date = new Dat
   const wrote = await tx
     .select({ applicationId: schema.note.applicationId, at: max(schema.note.createdAt) })
     .from(schema.note)
-    .where(and(inArray(schema.note.applicationId, ids), eq(schema.note.authorUserId, userId)))
+    // Epic 16 story 7: a reply to someone else's note is not the user's own note on the candidate.
+    .where(and(inArray(schema.note.applicationId, ids), eq(schema.note.authorUserId, userId), isNull(schema.note.parentId)))
     .groupBy(schema.note.applicationId);
   const beganAt = new Map(began.map((b) => [b.applicationId, b.at]));
   const wroteAt = new Map(wrote.map((w) => [w.applicationId, w.at]));

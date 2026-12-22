@@ -1,5 +1,6 @@
 import { lastContactByApplicationTx, type LastContact } from "@/src/comms/contacts";
 import { bouncedApplicationsTx } from "@/src/comms/delivery";
+import { heldMessageApplicationsTx, notForwardedTx, unopenedReplyApplicationsTx } from "@/src/comms/inbound";
 import { needsDecisionTx } from "@/src/comms/decisions";
 import { listApplicationsByRoleTx, type ApplicationListItem } from "@/src/hiring/candidates";
 import { votesByApplicationTx } from "@/src/hiring/committee";
@@ -11,6 +12,7 @@ import { offerFactsTx, PICK_BUSINESS_DAYS } from "@/src/hiring/interview-offers"
 import { listRolesTx } from "@/src/hiring/roles";
 import type { Tx } from "@/src/platform/db";
 import { can } from "@/src/identity/permissions";
+import { canSee, roleScopeTx } from "./role-limit";
 import { withAccess, type Actor } from "./index";
 
 /**
@@ -37,6 +39,8 @@ export async function needsYouReasonsTx(
   const toTell = new Set((await needsDecisionTx(tx, roleId, now)).map((r) => r.applicationId));
   const bounced = await bouncedApplicationsTx(tx, applications.map((a) => a.id));
   const offers = await offerFactsTx(tx, applications.map((a) => a.id));
+  const held = await heldMessageApplicationsTx(tx, applications.map((a) => a.id));
+  const replied = await unopenedReplyApplicationsTx(tx, applications.map((a) => a.id));
   const result = new Map<string, NeedsYouReason[]>();
   for (const a of applications) {
     const f = facts.get(a.id);
@@ -49,6 +53,8 @@ export async function needsYouReasonsTx(
       votes: votes.get(a.id),
       notTold: toTell.has(a.id),
       bounced: bounced.has(a.id),
+      messageHeld: held.has(a.id),
+      newReply: replied.has(a.id),
       // E14-REQ-45: offered times nobody picked within 2 business days; times that don't work.
       timeNotPicked: (() => {
         const since = offers.get(a.id)?.unpickedSince;
@@ -92,10 +98,13 @@ export type NeedsYouScreen = {
   onboarding: OnboardingNeedsYou[];
   /** Story 13.4 (E13-REQ-35): job posts to take down or ending soon; empty without `role.manage`. Not part of `total`. */
   jobPosts: JobPostReminder[];
+  /** Epic 16, story 3: emails to the dashboard's address that were not passed on to the normal mailbox lately. */
+  notForwarded: number;
 };
 
 const ACTION_LABEL: Record<NeedsYouReason["action"], string> = {
   profile: "Open profile",
+  activity: "Open messages",
   message: "Send message",
   overview: "Open answers",
   move: "Move",
@@ -116,7 +125,8 @@ export async function listNeedsYou(actor: Actor | null, now: Date = new Date()):
       details: (r) => ({ roleCount: r.groups.length, count: r.total, onboardingCount: r.onboarding.length, jobPostCount: r.jobPosts.length }),
     },
     async (tx, a) => {
-      const roles = (await listRolesTx(tx)).filter((r) => r.status !== "draft");
+      const scope = await roleScopeTx(tx, a);
+      const roles = (await listRolesTx(tx)).filter((r) => r.status !== "draft" && canSee(scope, r.id));
       // Every role's applications, contacts, votes and reasons read at once (a handful of queries, not a set per role).
       const roleIds = roles.map((r) => r.id);
       const applicationsByRole = await listApplicationsByRoleTx(tx, roleIds);
@@ -129,26 +139,28 @@ export async function listNeedsYou(actor: Actor | null, now: Date = new Date()):
         const applications = applicationsByRole.get(role.id) ?? [];
         const ended = role.status === "filled" || role.status === "closed";
         const withReasons = applications.filter((a) => reasons.has(a.id));
-        if (ended) {
-          const notTold = withReasons.filter((a) => reasons.get(a.id)!.some((r) => r.key === "not_told")).length;
-          if (notTold > 0) groups.push({ roleId: role.id, title: role.title, status: role.status, activeCount: role.activeCount, needCount: notTold, rows: [], notTold });
-          continue;
-        }
         if (withReasons.length === 0) continue;
+        // A Filled or Closed role keeps its one "not told" row; a held message or an unopened reply still names the person.
+        const reasonsOf = (id: string) => (ended ? reasons.get(id)!.filter((r) => r.key === "message_held" || r.key === "new_reply") : reasons.get(id)!);
+        const notTold = ended ? withReasons.filter((a) => reasons.get(a.id)!.some((r) => r.key === "not_told")).length : 0;
         const rows = withReasons
+          .filter((a) => reasonsOf(a.id).length > 0)
           .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
           .map((a) => {
-            const rs = reasons.get(a.id)!;
+            const rs = reasonsOf(a.id);
             const first = rs[0];
             const label =
               first.key === "vote_waiting" ? (votes.get(a.id)?.consistory?.outcome === "approved" ? "Record hire" : "Move to Consistory vote") : ACTION_LABEL[first.action];
             return { applicationId: a.id, name: a.name, reasons: rs, action: { kind: first.action, label } };
           });
-        groups.push({ roleId: role.id, title: role.title, status: role.status, activeCount: role.activeCount, needCount: rows.length, rows, notTold: 0 });
+        const needCount = ended ? withReasons.filter((a) => reasonsOf(a.id).length > 0 || reasons.get(a.id)!.some((r) => r.key === "not_told")).length : rows.length;
+        if (needCount > 0) groups.push({ roleId: role.id, title: role.title, status: role.status, activeCount: role.activeCount, needCount, rows, notTold });
       }
-      const onboarding = await onboardingNeedsYouTx(tx, a.userId, churchDate(now));
-      const jobPosts = can(a.appRole, "role.manage") ? await jobPostsNeedsYouTx(tx, churchDate(now)) : [];
+      const onboarding = (await onboardingNeedsYouTx(tx, a.userId, churchDate(now))).filter((o) => canSee(scope, o.roleId, o.applicationId));
+      const jobPosts = (can(a.appRole, "role.manage") ? await jobPostsNeedsYouTx(tx, churchDate(now)) : []).filter((p) => canSee(scope, p.roleId));
+      const notForwarded = await notForwardedTx(tx, now);
       return {
+        notForwarded,
         groups,
         openRoles: roles.filter((r) => r.status === "open" || r.status === "on_hold").map((r) => ({ id: r.id, title: r.title })),
         total: groups.reduce((n, g) => n + g.needCount, 0) + onboarding.filter((o) => o.mine > 0).length,
@@ -167,7 +179,10 @@ export async function listNotesToWrite(actor: Actor | null, now: Date = new Date
   return withAccess(
     actor,
     { permission: "candidate.view", action: "notes_to_write.listed", record: { type: "role" }, details: (r) => ({ count: r.length }) },
-    (tx, a) => notesToWriteTx(tx, a.userId, now),
+    async (tx, a) => {
+      const scope = await roleScopeTx(tx, a);
+      return (await notesToWriteTx(tx, a.userId, now)).filter((n) => canSee(scope, n.roleId, n.applicationId));
+    },
   );
 }
 
@@ -180,6 +195,10 @@ export async function listInterviewsThisWeek(actor: Actor | null, now: Date = ne
   return withAccess(
     actor,
     { permission: "candidate.view", action: "interviews_this_week.listed", record: { type: "role" }, details: (r) => ({ count: r.length }) },
-    (tx, a) => interviewsThisWeekTx(tx, a.userId, can(a.appRole, "candidate.manage"), now),
+    async (tx, a) => {
+      const scope = await roleScopeTx(tx, a);
+      const week = await interviewsThisWeekTx(tx, a.userId, can(a.appRole, "candidate.manage"), now);
+      return week.filter((i) => canSee(scope, i.roleId, i.applicationId));
+    },
   );
 }

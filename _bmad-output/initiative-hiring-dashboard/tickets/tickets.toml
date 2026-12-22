@@ -132,3 +132,12 @@ description = "Several staff interviewers with their availability, a primary and
 covers = ["CAP-14"]
 okrs = ["OKR-1"]
 after = [{ epic = 14, needs = "the interview scheduling it extends" }]
+
+[[epic]]
+id = 16
+slug = "epic-hiring-parity"
+title = "Hiring parity"
+description = "Ten things commercial hiring tools do that this app does not yet: applicant alerts, a hiring team per role, replies, bulk actions, scorecards, interview templates, mentions, moving and keeping in mind, send later, and reports."
+covers = ["CAP-1", "CAP-2", "CAP-7", "CAP-10", "CAP-14"]
+okrs = ["OKR-1", "OKR-2"]
+after = [{ epic = 15, needs = "interviewers on an interview, for scorecards, templates and limited-role access" }]

@@ -3,8 +3,8 @@ import { v7 as uuidv7 } from "uuid";
 
 /** The email adapter (AD-11). Only `src/platform/` talks to the email service. */
 
-/** Epic 14: a file sent with a message (an interview's `invite.ics`). `content` is the file's text. */
-export type EmailAttachment = { filename: string; content: string; contentType: string };
+/** A file sent with a message: text (an interview's `invite.ics`) or bytes (a file attached to a message). */
+export type EmailAttachment = { filename: string; content: string | Uint8Array; contentType: string };
 
 export type EmailMessage = {
   to: string;
@@ -19,6 +19,8 @@ export type EmailMessage = {
    */
   idempotencyKey?: string;
   attachments?: EmailAttachment[];
+  /** Extra mail headers (Epic 16: marks copies and forwards as machine-sent, against mail loops). */
+  headers?: Record<string, string>;
 };
 
 /** What the email service answered: its id for the email, when it gives one. */
@@ -48,7 +50,7 @@ const resendTransport: EmailTransport = async ({ idempotencyKey, replyTo, attach
     {
       ...message,
       ...(replyTo ? { replyTo } : {}),
-      ...(attachments?.length ? { attachments: attachments.map((a) => ({ filename: a.filename, content: Buffer.from(a.content, "utf8"), contentType: a.contentType })) } : {}),
+      ...(attachments?.length ? { attachments: attachments.map((a) => ({ filename: a.filename, content: typeof a.content === "string" ? Buffer.from(a.content, "utf8") : Buffer.from(a.content), contentType: a.contentType })) } : {}),
     },
     idempotencyKey ? { idempotencyKey } : undefined,
   );
@@ -74,7 +76,9 @@ const captureTransport: EmailTransport = async (message) => {
   const file = captureFile();
   const id = `capture-${uuidv7()}`;
   await mkdir(dirname(file), { recursive: true });
-  await appendFile(file, `${JSON.stringify({ ...message, id, sentAt: new Date().toISOString() })}\n`);
+  // A file's bytes are written as base64 (marked), so the capture stays readable JSON.
+  const attachments = message.attachments?.map((a) => (typeof a.content === "string" ? a : { ...a, content: Buffer.from(a.content).toString("base64"), encoding: "base64" }));
+  await appendFile(file, `${JSON.stringify({ ...message, ...(attachments ? { attachments } : {}), id, sentAt: new Date().toISOString() })}\n`);
   return { id };
 };
 

@@ -4,7 +4,7 @@ import { messageTemplate } from "@/src/comms/schema";
 import { document, person, user } from "@/src/core/schema";
 import type { ZipInput } from "@/src/core/zip-stream";
 import { RETENTION_PERIOD_LABEL } from "@/src/hiring/retention";
-import { application, legalHold, role, roleSetupVersion, shareLink, shareLinkViewer } from "@/src/hiring/schema";
+import { application, interviewTemplate, interviewTemplateInterviewer, legalHold, role, roleSetupVersion, roleTeamMember, shareLink, shareLinkViewer } from "@/src/hiring/schema";
 import type { Tx } from "@/src/platform/db";
 import { candidateZipEntries, serialize, type CandidateRecord, type ExportMeta, type Json, type OpenStoredFile, type Row } from "./candidate-export";
 
@@ -20,6 +20,7 @@ import { candidateZipEntries, serialize, type CandidateRecord, type ExportMeta, 
 export type SystemSnapshot = {
   roles: Json[];
   templates: Json[];
+  interviewTemplates: Json[];
   users: Json[];
   personIds: string[];
   counts: { roleCount: number; templateCount: number; userCount: number; candidateCount: number; applicationCount: number; documentCount: number };
@@ -29,6 +30,7 @@ export type SystemSnapshot = {
 export async function systemSnapshotTx(tx: Tx): Promise<SystemSnapshot> {
   const roles = await tx.select().from(role).orderBy(asc(role.createdAt), asc(role.id));
   const roleIds = roles.map((r) => r.id);
+  const team = roleIds.length ? await tx.select().from(roleTeamMember).where(inArray(roleTeamMember.roleId, roleIds)).orderBy(asc(roleTeamMember.userId)) : [];
   const versions = roleIds.length ? await tx.select().from(roleSetupVersion).where(inArray(roleSetupVersion.roleId, roleIds)).orderBy(asc(roleSetupVersion.version)) : [];
   const links = roleIds.length ? await tx.select().from(shareLink).where(inArray(shareLink.roleId, roleIds)).orderBy(asc(shareLink.createdAt), asc(shareLink.id)) : [];
   const linkIds = links.map((l) => l.id);
@@ -37,6 +39,8 @@ export async function systemSnapshotTx(tx: Tx): Promise<SystemSnapshot> {
     : [];
   const holds = roleIds.length ? await tx.select().from(legalHold).where(inArray(legalHold.roleId, roleIds)).orderBy(asc(legalHold.placedAt), asc(legalHold.id)) : [];
   const templates = await tx.select().from(messageTemplate).orderBy(asc(messageTemplate.createdAt), asc(messageTemplate.id));
+  const interviewSetups = await tx.select().from(interviewTemplate).orderBy(asc(interviewTemplate.createdAt), asc(interviewTemplate.id));
+  const setupPeople = await tx.select().from(interviewTemplateInterviewer).orderBy(asc(interviewTemplateInterviewer.userId));
   const users = await tx
     .select({ id: user.id, name: user.name, email: user.email, appRole: user.appRole, active: user.active, createdAt: user.createdAt, updatedAt: user.updatedAt })
     .from(user)
@@ -52,6 +56,7 @@ export async function systemSnapshotTx(tx: Tx): Promise<SystemSnapshot> {
   return {
     roles: roles.map((r) => ({
       ...ser(role, r),
+      teamUserIds: team.filter((t) => t.roleId === r.id).map((t) => t.userId),
       setupVersions: versions.filter((v) => v.roleId === r.id).map((v) => ser(roleSetupVersion, v, ["roleId"])),
       shareLinks: links
         .filter((l) => l.roleId === r.id)
@@ -62,6 +67,7 @@ export async function systemSnapshotTx(tx: Tx): Promise<SystemSnapshot> {
       legalHolds: holds.filter((h) => h.roleId === r.id).map((h) => ser(legalHold, h, ["roleId", "personId"])),
     })),
     templates: templates.map((t) => ser(messageTemplate, t)),
+    interviewTemplates: interviewSetups.map((t) => ({ ...ser(interviewTemplate, t), interviewerIds: setupPeople.filter((p) => p.templateId === t.id).map((p) => p.userId) })),
     users: users.map((u) => ({ ...u, createdAt: u.createdAt.toISOString(), updatedAt: u.updatedAt.toISOString() })),
     personIds: people.map((p) => p.id),
     counts: {
@@ -82,8 +88,9 @@ export function systemReadme(snapshot: SystemSnapshot, meta: ExportMeta): string
     "",
     "This ZIP holds every record of the hiring dashboard as it stood when it was exported:",
     "  roles.json       every role with its setup versions, share links (with the names",
-    "                   viewers typed) and role legal holds",
+    "                   viewers typed), role legal holds and each role's hiring team",
     "  templates.json   every message template, retired ones included",
+    "  interview-templates.json  the saved interview setups",
     "  users.json       staff users: name, email, app role, active (no sign-in data)",
     "  candidates/<id>/ one folder per candidate, the same as a single candidate export:",
     "                   README.txt, record.json and documents/",
@@ -112,6 +119,7 @@ export async function* systemZipEntries(snapshot: SystemSnapshot, meta: ExportMe
   yield { name: "README.txt", text: systemReadme(snapshot, meta) };
   yield { name: "roles.json", text: json(snapshot.roles) };
   yield { name: "templates.json", text: json(snapshot.templates) };
+  yield { name: "interview-templates.json", text: json(snapshot.interviewTemplates) };
   yield { name: "users.json", text: json(snapshot.users) };
   for (const personId of snapshot.personIds) {
     const record = await read(personId);

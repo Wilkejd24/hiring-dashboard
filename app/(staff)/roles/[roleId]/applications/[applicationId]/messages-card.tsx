@@ -1,8 +1,9 @@
 "use client";
 
+import { Chip } from "@/app/ui/chip";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { v7 as uuidv7 } from "uuid";
-import type { ContactItem, MessageItem, TemplateOption } from "@/src/access/messages";
+import type { ContactItem, MessageItem, ReplyItem, TemplateOption } from "@/src/access/messages";
 import {
   CONTACT_MAX_AGE_DAYS,
   CONTACT_NOTE_MAX_LENGTH,
@@ -10,6 +11,7 @@ import {
   contactWays,
   churchDate,
   messageFailureText,
+  messageHeldText,
   messageDeliveryLabel,
   messageCancelText,
   messageKindLabel,
@@ -22,6 +24,10 @@ import {
 } from "@/src/comms/model";
 import { formatChurchDate, formatDayTime } from "../../../../format";
 import { HeldMessageActions } from "../../../held-controls";
+import { AttachmentPicker, SendLaterActions, SendTimeFields } from "./message-compose";
+import type { AttachmentRef } from "@/src/comms/attachment-limits";
+import { fileSizeLabel } from "@/src/comms/attachment-limits";
+import { defaultSendLater, sendLaterLabel, type SendLaterTime } from "@/src/comms/send-later";
 import { stepAction } from "../../../step-actions";
 import {
   draftMessageAction,
@@ -197,8 +203,8 @@ export function MessageRow({
         <b className="break-words text-base" data-testid="message-subject">
           {m.subject}
         </b>
-        <span className={`${BASE} ${STATUS_CLASS[m.status]}`} data-testid="message-status">
-          {messageStatusLabel(m.status)}
+        <span className={`${BASE} ${m.heldReason ? STATUS_CLASS.failed : STATUS_CLASS[m.status]}`} data-testid="message-status">
+          {m.heldReason ? "Held" : messageStatusLabel(m.status)}
         </span>
         {m.status === "sent" && m.delivery ? (
           <span className={`${BASE} ${DELIVERY_CLASS[m.delivery]}`} data-testid="message-delivery">
@@ -211,7 +217,21 @@ export function MessageRow({
         {m.senderName ?? (m.status === "sent" ? "Sent automatically" : "Automatic message")} · <span className="tabular-nums">{formatDayTime(m.sentAt ?? m.createdAt)}</span> · to {m.toEmail}
       </p>
       {m.status === "failed" && m.failure ? <p className="mt-1 text-sm">{messageFailureText(m.failure)}</p> : null}
-      {m.status === "scheduled" && m.sendAfter ? <HeldMessageActions messageId={m.id} sendAfter={m.sendAfter} canSend={canSend} /> : null}
+      {m.attachments.length > 0 ? (
+        <p className="mt-1 break-all text-sm text-text-muted" data-testid="message-attachments">
+          Attached: {m.attachments.map((a) => `${a.fileName} (${fileSizeLabel(a.sizeBytes)})`).join(", ")}
+        </p>
+      ) : null}
+      {m.status === "scheduled" && m.scheduledFor ? (
+        <>
+          <p className="mt-1 text-sm" data-testid="message-send-later">
+            {m.heldReason ? messageHeldText(m.heldReason) : `Scheduled for ${sendLaterLabel(m.scheduledFor)} (Central).`}
+          </p>
+          {canSend ? <SendLaterActions messageId={m.id} scheduledFor={m.scheduledFor} /> : null}
+        </>
+      ) : m.status === "scheduled" && m.sendAfter ? (
+        <HeldMessageActions messageId={m.id} sendAfter={m.sendAfter} canSend={canSend} />
+      ) : null}
       {m.status === "cancelled" ? (
         <p className="mt-1 text-sm" data-testid="message-cancelled">
           {messageCancelText(m.cancelReason)}
@@ -270,6 +290,60 @@ export function MessageRow({
       {shown ? (
         <p id={bodyId} className="mt-2 whitespace-pre-wrap break-words border-l-2 border-divider pl-2 text-base" data-testid="message-body">
           {m.body}
+        </p>
+      ) : null}
+    </li>
+  );
+}
+
+/**
+ * Epic 16, story 3: a candidate's emailed reply. The text is theirs and untrusted: it is put on the page as plain
+ * text only, so no markup, link or picture in it does anything.
+ */
+export function ReplyRow({ reply: r }: { reply: ReplyItem }) {
+  const [shown, setShown] = useState(r.isNew);
+  const bodyId = `reply-body-${r.id}`;
+  const kept = r.files.filter((f) => f.documentId);
+  const notKept = r.files.filter((f) => !f.documentId);
+  return (
+    <li className="border-t border-divider py-3 first:border-t-0" data-testid="reply">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={`${BASE} border-divider bg-porcelain text-espresso`}>{r.automatic ? "Automatic answer" : "Reply"}</span>
+        <b className="break-words text-base" data-testid="reply-subject">
+          {r.subject || "(no subject)"}
+        </b>
+        {r.isNew ? <Chip variant="accent">New</Chip> : null}
+      </div>
+      <p className="mt-1 break-all text-[13px] font-semibold text-text-muted">
+        From {r.fromEmail || "an unknown address"} · <span className="tabular-nums">{formatDayTime(r.receivedAt)}</span>
+      </p>
+      {r.otherAddress ? (
+        <p className="mt-1 text-sm" data-testid="reply-other-address">
+          This isn&apos;t the email address on file.
+        </p>
+      ) : null}
+      {kept.length > 0 ? (
+        <p className="mt-1 break-all text-sm text-text-muted" data-testid="reply-files">
+          Added to Documents: {kept.map((f) => `${f.fileName} (${fileSizeLabel(f.sizeBytes)})`).join(", ")}
+        </p>
+      ) : null}
+      {notKept.length > 0 ? (
+        <p className="mt-1 break-all text-sm" data-testid="reply-files-not-kept">
+          Not kept: {notKept.map((f) => `${f.fileName} (${f.refused})`).join(", ")}
+        </p>
+      ) : null}
+      <button
+        type="button"
+        className="mt-1 min-h-9 px-0 text-[13px] font-semibold text-charcoal underline underline-offset-4 hover:decoration-2 max-[759px]:min-h-11"
+        aria-expanded={shown}
+        aria-controls={bodyId}
+        onClick={() => setShown((v) => !v)}
+      >
+        {shown ? "Hide reply" : "Show reply"}
+      </button>
+      {shown ? (
+        <p id={bodyId} className="mt-1 whitespace-pre-wrap break-words border-l-2 border-divider pl-2 text-base" data-testid="reply-body">
+          {r.body}
         </p>
       ) : null}
     </li>
@@ -530,7 +604,7 @@ const STATUS_ANNOUNCEMENT: Record<MessageStatus, string> = {
   cancelled: "Message cancelled",
 };
 
-type Fields = { subject?: string; body?: string; kind?: string; templateId?: string; messageId?: string };
+type Fields = { subject?: string; body?: string; kind?: string; templateId?: string; messageId?: string; attachments?: string; sendLater?: string };
 
 /** E05-UJ-1: template → server-filled draft → edit → Send. Send is disabled while it runs (no double send). */
 export function SendMessageDialog({
@@ -561,6 +635,9 @@ export function SendMessageDialog({
   const [kind, setKind] = useState<SendableMessageKind>(initialKind);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
+  const [files, setFiles] = useState<AttachmentRef[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [later, setLater] = useState<SendLaterTime | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Fields>({});
   const [loading, startLoading] = useTransition();
@@ -611,24 +688,24 @@ export function SendMessageDialog({
     startSending(async () => {
       let result: SendResult;
       try {
-        result = await sendMessageAction(applicationId, { messageId, templateId: templateId || null, kind, subject, body });
+        result = await sendMessageAction(applicationId, { messageId, templateId: templateId || null, kind, subject, body, attachments: files, sendLater: later });
       } catch {
         setError(CONNECTION);
         return;
       }
       if (result.ok) {
         onClose();
-        announceSaved(STATUS_ANNOUNCEMENT[result.data.status]);
+        announceSaved(later && result.data.sendAfter ? `Scheduled for ${sendLaterLabel(new Date(result.data.sendAfter))}` : STATUS_ANNOUNCEMENT[result.data.status]);
       } else {
         const f: Fields = result.error.fields ?? {};
         setFields(f);
         // A field without its own place on the form (kind, template, id) shows its message in the box.
-        setError(f.subject || f.body ? null : (f.kind ?? f.templateId ?? f.messageId ?? result.error.message));
+        setError(f.subject || f.body || f.sendLater || f.attachments ? null : (f.kind ?? f.templateId ?? f.messageId ?? result.error.message));
       }
     });
   }
 
-  const busy = loading || sending;
+  const busy = loading || sending || uploading;
   return (
     <Dialog open={open} onClose={() => (sending ? undefined : onClose())} title="Send message" testId="send-message-dialog">
       <form
@@ -698,14 +775,33 @@ export function SendMessageDialog({
           />
           <FieldError id="message-body-error" message={fields.body} />
         </div>
+        <AttachmentPicker applicationId={applicationId} chosen={files} onChange={setFiles} disabled={sending} onUploading={setUploading} error={fields.attachments} />
+        <fieldset>
+          <legend className="eyebrow">When</legend>
+          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-base">
+            <label className="flex items-center gap-1.5">
+              <input type="radio" name="message-when" checked={!later} disabled={sending} onChange={() => setLater(null)} />
+              In 5 minutes
+            </label>
+            <label className="flex items-center gap-1.5">
+              <input type="radio" name="message-when" checked={later !== null} disabled={sending} onChange={() => setLater(defaultSendLater())} />
+              Later
+            </label>
+          </div>
+          {later ? <SendTimeFields value={later} onChange={setLater} disabled={sending} error={fields.sendLater} /> : null}
+        </fieldset>
         {error ? <ErrorBox>{error}</ErrorBox> : null}
-        <p className="text-sm text-text-muted">It goes in 5 minutes. Until then you can cancel it or send it now from the Messages list.</p>
+        <p className="text-sm text-text-muted">
+          {later
+            ? "You can change the time, send it now or cancel it from the Messages list. If something changes first, it is held instead of sent."
+            : "It goes in 5 minutes. Until then you can cancel it or send it now from the Messages list."}
+        </p>
         <div className="flex justify-end gap-2">
           <button type="button" className={textButton} disabled={sending} onClick={onClose}>
             Cancel
           </button>
           <button type="submit" className={primaryButton} disabled={busy || subject.trim() === "" || body.trim() === ""}>
-            {sending ? "Sending…" : "Send"}
+            {sending ? "Sending…" : later ? "Schedule" : "Send"}
           </button>
         </div>
       </form>

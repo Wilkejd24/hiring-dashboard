@@ -74,7 +74,7 @@ describe("candidates", () => {
 
   it("E02-REQ-47: adding to a Draft, Filled or Closed role is refused and creates nothing", async () => {
     const { hm } = await people();
-    const draft = await createRole(hm, { title: "Draft role", ministerial: false, worksWithMinors: false });
+    const draft = await createRole(hm, { title: "Draft role", worksWithMinors: false });
     if (!draft.ok) throw new Error("create failed");
     const filled = await openRole(hm, "Filled role");
     await changeRoleStatus(hm, filled.id, { to: "filled", attachmentCount: 0 });

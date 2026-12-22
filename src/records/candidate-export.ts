@@ -1,6 +1,6 @@
 import { asc, eq, getTableColumns, getTableName, inArray, or } from "drizzle-orm";
 import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
-import { loggedContact, message } from "@/src/comms/schema";
+import { loggedContact, message, messageAttachment, messageReply, replyAddress } from "@/src/comms/schema";
 import { document, documentText, person, user } from "@/src/core/schema";
 import { safeZipName, type ZipInput } from "@/src/core/zip-stream";
 import { currentByRole, versionsOf } from "@/src/hiring/candidates";
@@ -12,6 +12,7 @@ import {
   applicationDocument,
   interview,
   interviewInterviewer,
+  interviewScorecard,
   interviewSlot,
   applicationFormAnswer,
   applicationHistory,
@@ -20,8 +21,10 @@ import {
   candidateStep,
   committeeFeedback,
   candidateWriteup,
+  keepInMind,
   legalHold,
   note,
+  noteMention,
   role,
   newHireDetails,
   onboarding,
@@ -58,6 +61,7 @@ export const CANDIDATE_EXPORT_TABLES: readonly PgTable[] = [
   application,
   applicationHistory,
   note,
+  noteMention,
   applicationDocument,
   applicantLink,
   candidateWriteup,
@@ -67,6 +71,7 @@ export const CANDIDATE_EXPORT_TABLES: readonly PgTable[] = [
   assessmentResult,
   shareLinkApplication,
   legalHold,
+  keepInMind,
   safeguardCheck,
   onboarding,
   onboardingTask,
@@ -74,11 +79,15 @@ export const CANDIDATE_EXPORT_TABLES: readonly PgTable[] = [
   committeeFeedback,
   applicationVote,
   message,
+  messageAttachment,
+  messageReply,
+  replyAddress,
   loggedContact,
   // Epic 14 (E14-REQ-19, INV-7): the application's interviews and who interviews.
   interview,
   interviewInterviewer,
   interviewSlot,
+  interviewScorecard,
 ];
 
 export const CANDIDATE_EXPORT_TABLE_NAMES: readonly string[] = CANDIDATE_EXPORT_TABLES.map((t) => getTableName(t));
@@ -168,6 +177,7 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
   const roles = await (roleIds.length ? tx.select({ id: role.id, title: role.title, status: role.status }).from(role).where(inArray(role.id, roleIds)) : none<{ id: string; title: string; status: string }>());
   const history = await (forApps ? tx.select().from(applicationHistory).where(inArray(applicationHistory.applicationId, appIds)).orderBy(asc(applicationHistory.occurredAt), asc(applicationHistory.id)) : none<typeof applicationHistory.$inferSelect>());
   const notes = await (forApps ? tx.select().from(note).where(inArray(note.applicationId, appIds)).orderBy(asc(note.createdAt), asc(note.id)) : none<typeof note.$inferSelect>());
+  const mentions = await (forApps ? tx.select().from(noteMention).where(inArray(noteMention.applicationId, appIds)).orderBy(asc(noteMention.createdAt), asc(noteMention.userId)) : none<typeof noteMention.$inferSelect>());
   const writeups = await (forApps ? tx.select().from(candidateWriteup).where(inArray(candidateWriteup.applicationId, appIds)) : none<typeof candidateWriteup.$inferSelect>());
   const formAnswers = await (forApps ? tx.select().from(applicationFormAnswer).where(inArray(applicationFormAnswer.applicationId, appIds)) : none<typeof applicationFormAnswer.$inferSelect>());
   const steps = await (forApps ? tx.select().from(candidateStep).where(inArray(candidateStep.applicationId, appIds)).orderBy(asc(candidateStep.sentAt), asc(candidateStep.id)) : none<typeof candidateStep.$inferSelect>());
@@ -192,18 +202,23 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
   const openedDetails = new Map<string, unknown>();
   for (const d of detailRows) openedDetails.set(d.onboardingId, await openDetails(d.sealed, d.onboardingId));
   const messages = await (forApps ? tx.select().from(message).where(inArray(message.applicationId, appIds)).orderBy(asc(message.createdAt), asc(message.id)) : none<typeof message.$inferSelect>());
+  const attachments = await (messages.length ? tx.select().from(messageAttachment).where(inArray(messageAttachment.messageId, messages.map((m) => m.id))).orderBy(asc(messageAttachment.messageId), asc(messageAttachment.position)) : none<typeof messageAttachment.$inferSelect>());
+  const replies = await (forApps ? tx.select().from(messageReply).where(inArray(messageReply.applicationId, appIds)).orderBy(asc(messageReply.receivedAt), asc(messageReply.id)) : none<typeof messageReply.$inferSelect>());
+  const addresses = await (forApps ? tx.select().from(replyAddress).where(inArray(replyAddress.applicationId, appIds)).orderBy(asc(replyAddress.createdAt)) : none<typeof replyAddress.$inferSelect>());
   const contacts = await (forApps ? tx.select().from(loggedContact).where(inArray(loggedContact.applicationId, appIds)).orderBy(asc(loggedContact.contactedOn), asc(loggedContact.id)) : none<typeof loggedContact.$inferSelect>());
   const links = await (forApps ? tx.select().from(applicantLink).where(inArray(applicantLink.applicationId, appIds)).orderBy(asc(applicantLink.createdAt), asc(applicantLink.id)) : none<typeof applicantLink.$inferSelect>());
   const feedback = await (forApps ? tx.select().from(committeeFeedback).where(inArray(committeeFeedback.applicationId, appIds)).orderBy(asc(committeeFeedback.recordedAt), asc(committeeFeedback.id)) : none<typeof committeeFeedback.$inferSelect>());
   const votes = await (forApps ? tx.select().from(applicationVote).where(inArray(applicationVote.applicationId, appIds)).orderBy(asc(applicationVote.recordedAt), asc(applicationVote.id)) : none<typeof applicationVote.$inferSelect>());
   const interviews = await (forApps ? tx.select().from(interview).where(inArray(interview.applicationId, appIds)).orderBy(asc(interview.startsAt), asc(interview.id)) : none<typeof interview.$inferSelect>());
   const interviewers = await (interviews.length ? tx.select().from(interviewInterviewer).where(inArray(interviewInterviewer.interviewId, interviews.map((i) => i.id))).orderBy(asc(interviewInterviewer.createdAt), asc(interviewInterviewer.userId)) : none<typeof interviewInterviewer.$inferSelect>());
+  const scorecards = await (forApps ? tx.select().from(interviewScorecard).where(inArray(interviewScorecard.applicationId, appIds)).orderBy(asc(interviewScorecard.submittedAt), asc(interviewScorecard.userId)) : none<typeof interviewScorecard.$inferSelect>());
   const slots = await (interviews.length ? tx.select().from(interviewSlot).where(inArray(interviewSlot.interviewId, interviews.map((i) => i.id))).orderBy(asc(interviewSlot.startsAt), asc(interviewSlot.id)) : none<typeof interviewSlot.$inferSelect>());
   const holds = await tx
     .select()
     .from(legalHold)
     .where(roleIds.length ? or(eq(legalHold.personId, personId), inArray(legalHold.roleId, roleIds)) : eq(legalHold.personId, personId))
     .orderBy(asc(legalHold.placedAt), asc(legalHold.id));
+  const marks = await tx.select().from(keepInMind).where(eq(keepInMind.personId, personId));
   const versions = await versionsOf(tx, roleIds);
   const current = currentByRole(versions);
 
@@ -216,6 +231,7 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
     [application, apps],
     [applicationHistory, history],
     [note, notes],
+    [noteMention, mentions],
     [candidateWriteup, writeups],
     [candidateStep, steps],
     [assessmentResult, assessments],
@@ -227,11 +243,15 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
     [committeeFeedback, feedback],
     [applicationVote, votes],
     [message, messages],
+    [messageReply, replies],
+    [replyAddress, addresses],
     [loggedContact, contacts],
     [interview, interviews],
     [interviewInterviewer, interviewers],
     [interviewSlot, slots],
+    [interviewScorecard, scorecards],
     [legalHold, holds],
+    [keepInMind, marks],
   ];
   for (const [table, rows] of sets) collectStaff(table, rows, staffIds);
   const staffRows = staffIds.size ? await tx.select({ id: user.id, name: user.name }).from(user).where(inArray(user.id, [...staffIds])) : [];
@@ -269,6 +289,8 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
       setupVersion: own?.version ?? null,
       history: of(history, a.id).map((h) => ser(applicationHistory, h, ["applicationId"])),
       notes: of(notes, a.id).map((n) => ser(note, n, ["applicationId"])),
+      // Epic 16 story 7: who was named in those notes and replies (`noteId` says which).
+      noteMentions: of(mentions, a.id).map((m) => ser(noteMention, m, ["applicationId"])),
       writeup: writeups.find((w) => w.applicationId === a.id) ? ser(candidateWriteup, writeups.find((w) => w.applicationId === a.id)!, ["applicationId"]) : null,
       formAnswers: formAnswers.find((f) => f.applicationId === a.id) ? ser(applicationFormAnswer, formAnswers.find((f) => f.applicationId === a.id)!, ["applicationId"]) : null,
       candidateSteps: of(steps, a.id).map((s) => ({
@@ -292,12 +314,19 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
       })(),
       committeeFeedback: of(feedback, a.id).map((x) => ser(committeeFeedback, x, ["applicationId"])),
       votes: of(votes, a.id).map((x) => ser(applicationVote, x, ["applicationId"])),
-      messages: of(messages, a.id).map((x) => ser(message, x, ["applicationId"])),
+      messages: of(messages, a.id).map((x) => ({
+        ...ser(message, x, ["applicationId"]),
+        attachments: attachments.filter((f) => f.messageId === x.id).map((f) => ser(messageAttachment, f, ["messageId"])),
+      })),
+      replies: of(replies, a.id).map((x) => ser(messageReply, x, ["applicationId"])),
+      // The private address itself is left out: it would let anyone post onto this profile.
+      replyAddresses: of(addresses, a.id).map((x) => ser(replyAddress, x, ["applicationId", "token"])),
       loggedContacts: of(contacts, a.id).map((x) => ser(loggedContact, x, ["applicationId"])),
       interviews: of(interviews, a.id).map((x) => ({
         ...ser(interview, x, ["applicationId"]),
         interviewers: interviewers.filter((i) => i.interviewId === x.id).map((i) => ser(interviewInterviewer, i, ["interviewId"])),
         // Story 14.5: the hand-picked times offered ("Only these times"). The none-work note is in the interview's own columns.
+        scorecards: scorecards.filter((c) => c.interviewId === x.id).map((c) => ser(interviewScorecard, c, ["interviewId", "applicationId"])),
         slots: slots.filter((i) => i.interviewId === x.id).map((i) => ser(interviewSlot, i, ["interviewId"])),
       })),
       shareLinks: picks.filter((x) => x.pick.applicationId === a.id).map((x) => ({ ...ser(shareLinkApplication, x.pick, ["applicationId"]), label: x.label })),
@@ -319,7 +348,7 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
     applicationCount: apps.length,
     documentCount: docs.length,
     files,
-    data: { person: ser(person, p), applications, documents, legalHolds },
+    data: { person: ser(person, p), applications, documents, legalHolds, keepInMind: marks[0] ? ser(keepInMind, marks[0], ["personId"]) : null },
   };
 }
 

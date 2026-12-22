@@ -351,6 +351,76 @@
       "when": 1798300000000,
       "tag": "0057_staff_calendar",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1798400000000,
+      "tag": "0058_interview_backup_time",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1798500000000,
+      "tag": "0059_send_later_attachments",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1798600000000,
+      "tag": "0060_role_hiring_team",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1798700000000,
+      "tag": "0061_keep_in_mind",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1798800000000,
+      "tag": "0062_applicant_alerts",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1798900000000,
+      "tag": "0063_interview_answers",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1799000000000,
+      "tag": "0064_inbound_replies",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1799100000000,
+      "tag": "0065_note_replies_mentions",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1799200000000,
+      "tag": "0066_interview_templates",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1799300000000,
+      "tag": "0067_interview_scorecards",
+      "breakpoints": true
     }
   ]
 }

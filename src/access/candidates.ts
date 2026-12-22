@@ -1,6 +1,7 @@
 import * as z from "zod";
-import { fieldErrors, isUniqueViolation } from "@/src/core/errors";
+import { fieldErrors, isUniqueViolation, NotPermittedError } from "@/src/core/errors";
 import { fail, ok, type ActionResult } from "@/src/core/result";
+import { keepInMindOfTx } from "@/src/hiring/keep-in-mind";
 import {
   addCandidateTx,
   applicationIdSchema,
@@ -17,8 +18,8 @@ import {
 import { listFeedbackTx, listVotesTx, type ApplicationVotes, type FeedbackItem } from "@/src/hiring/committee";
 import { listHistoryTx, type HistoryItem } from "@/src/hiring/moves";
 import { listNotesTx, type NoteItem } from "@/src/hiring/notes";
+import { unseenMentionsTx } from "@/src/hiring/mentions";
 import { roleIdSchema } from "@/src/hiring/roles";
-import { getChecklistTx, type ChecklistView } from "@/src/hiring/safeguards";
 import type { FormAnswer } from "@/src/hiring/schema";
 import { formAnswersTx, stepsOfApplicationTx, type StepView } from "@/src/hiring/steps";
 import { resultsOfApplicationTx, type ResultView } from "@/src/hiring/assessment-results";
@@ -41,6 +42,7 @@ import { getDb } from "@/src/platform/db";
 import { getFileStore } from "@/src/platform/files";
 import { can } from "@/src/identity/permissions";
 import { withAccess, type Actor, type Tx } from "./index";
+import { canSee, isEmailHidden, isRecordAllowed, LIMITED_RULE, roleScopeTx, seesAllApplications, staffWhoSeeRoleTx } from "./role-limit";
 import { deleteGoogleEventsAfterCommit } from "./interviews";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
 
@@ -51,7 +53,7 @@ import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
  */
 
 export type { ArchiveState };
-export type { ApplicationDetail, ApplicationVotes, ChecklistView, FeedbackItem, FormAnswer, HistoryItem, NoteItem, OtherApplication, ResultView, StepView, WriteupView };
+export type { ApplicationDetail, ApplicationVotes, FeedbackItem, FormAnswer, HistoryItem, NoteItem, OtherApplication, ResultView, StepView, WriteupView };
 
 /**
  * The profile: the application with its writeup, committee feedback and votes
@@ -63,14 +65,16 @@ export type ApplicationProfile = ApplicationDetail & {
   committeeFeedback: FeedbackItem[];
   votes: ApplicationVotes;
   notes: NoteItem[];
+  /** Epic 16 story 7: the staff "@" may name here, without the viewer. */
+  mentionable: { userId: string; name: string }[];
+  /** The viewer has a mention on this candidate they had not opened. */
+  unseenMention: boolean;
   history: HistoryItem[];
   steps: StepView[];
   formAnswers: FormAnswer[] | null;
   assessments: ResultView[];
   /** E03-REQ-25: labels of the Active share links that include this application. */
   shareLinkLabels: string[];
-  /** E06-REQ-24: the works-with-minors checklist; null when the role does not work with minors. */
-  checklist: ChecklistView | null;
   /**
    * Story 6.6 (E06-REQ-06, 08): the purge date state and the active holds
    * covering this application. Hold reasons only for `record.manage`.
@@ -80,9 +84,17 @@ export type ApplicationProfile = ApplicationDetail & {
   archived: ArchiveState;
   /** Story 9.1 (E09-REQ-02): true when this view was the application's first open by staff. */
   firstOpen: boolean;
+  /** Story 16.8: the person's keep-in-mind mark; null when not on the list or the viewer doesn't manage candidates. */
+  keptInMind: { note: string | null } | null;
+  /** Epic 16 story 2: the viewer is not on this limited role; they see it only because they are invited to interview. */
+  invitedOnly: boolean;
 };
 
 export const APPLICATION_NOT_FOUND = "This candidate isn't available.";
+
+/** Epic 16 story 2: both name nobody and no role. */
+const ADMIN_ADDS = "Only an admin can add this email address here.";
+const ADMIN_EDITS = "Only an admin can change this applicant's name, email or phone.";
 
 export type AddCandidateOutcome =
   | { status: "created"; applicationId: string; roleId: string }
@@ -112,6 +124,9 @@ export async function addCandidate(
   const parsed = addCandidateSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   if (!roleIdSchema.safeParse(roleId).success) return fail("not_found", ROLE_NOT_FOUND);
+  // Epic 16 story 2: a limited role takes candidates only from its team, checked before anything about them is read.
+  const limited = await permissionFirst<AddCandidateOutcome>(actor, "candidate.manage", "application.created", { type: "role", id: roleId });
+  if (limited) return limited;
   const { confirmSamePerson, ...candidate } = parsed.data;
 
   try {
@@ -128,7 +143,15 @@ export async function addCandidate(
             otherApplicationCount: m.otherRoles.length,
           }),
         },
-        (tx) => findSamePersonTx(tx, roleId, candidate.email!),
+        async (tx, a) => {
+          // Epic 16 story 2: an applicant the user can't see is never shown; the add below refuses.
+          if (await isEmailHidden(tx, a, candidate.email!)) return null;
+          const found = await findSamePersonTx(tx, roleId, candidate.email!);
+          if (!found) return null;
+          // Applications in hidden roles are not mentioned.
+          const scope = await roleScopeTx(tx, a);
+          return { ...found, otherRoles: found.otherRoles.filter((r) => canSee(scope, r.roleId)) };
+        },
       );
       if (match?.existingApplicationId) return ok({ status: "duplicate", applicationId: match.existingApplicationId, roleId });
       if (match) return ok({ status: "same_person", personName: match.person.name, otherRoles: match.otherRoles.map((r) => r.title) });
@@ -149,7 +172,11 @@ export async function addCandidate(
           samePerson: a.samePerson,
         }),
       },
-      (tx, a) => addCandidateTx(tx, roleId, candidate, { origin: "added", actorUserId: a.userId, allowSamePerson: confirmSamePerson }),
+      async (tx, a) => {
+        // Linking would show the applicant's name, email and phone to someone outside the hiring team.
+        if (candidate.email && (await isEmailHidden(tx, a, candidate.email))) throw new NotPermittedError(LIMITED_RULE, ADMIN_ADDS);
+        return addCandidateTx(tx, roleId, candidate, { origin: "added", actorUserId: a.userId, allowSamePerson: confirmSamePerson });
+      },
     );
     if (!added) return fail("not_found", ROLE_NOT_FOUND);
     return ok({ status: "created", applicationId: added.applicationId, roleId });
@@ -193,7 +220,6 @@ export async function getApplication(
         stepCount: a.steps.length,
         assessmentCount: a.assessments.filter((r) => r.supersededAt === null).length,
         activeShareLinkCount: a.shareLinkLabels.length,
-        ...(a.checklist ? { safeguardOpenCount: a.checklist.open.length } : {}),
         onHold: a.records.holds.length > 0,
         archived: a.archived !== null,
         firstOpen: a.firstOpen,
@@ -204,21 +230,28 @@ export async function getApplication(
       if (!app) return null;
       // Only this staff view counts as opening; share-link and applicant pages never come through here (E09-REQ-04).
       const firstOpen = await markFirstOpenedTx(tx, app.id, viewer.userId);
+      const scope = await roleScopeTx(tx, viewer);
       return {
         ...app,
+        // Epic 16 story 2: another application in a hidden role is not mentioned.
+        otherApplications: app.otherApplications.filter((o) => canSee(scope, o.roleId, o.id)),
+        invitedOnly: scope.hiddenRoleIds.has(app.role.id),
         firstOpen,
         writeup: await getWriteupTx(tx, app.id),
         committeeFeedback: await listFeedbackTx(tx, app.id),
         votes: await listVotesTx(tx, app.id),
         notes: await listNotesTx(tx, app.id),
+        // Epic 16 story 7: who "@" offers (never oneself), and whether a mention here is still unopened.
+        mentionable: (await staffWhoSeeRoleTx(tx, app.role.id)).filter((p) => p.userId !== viewer.userId),
+        unseenMention: (await unseenMentionsTx(tx, viewer.userId)).some((m) => m.applicationId === app.id),
         history: await listHistoryTx(tx, app.id),
         steps: await stepsOfApplicationTx(tx, app.id),
         formAnswers: await formAnswersTx(tx, app.id),
         assessments: await resultsOfApplicationTx(tx, app.id),
         shareLinkLabels: await activeLinkLabelsTx(tx, app.id),
-        checklist: await getChecklistTx(tx, app.id),
         records: await applicationRecordsTx(tx, app, can(viewer.appRole, "record.manage")),
         archived: await archiveStateTx(tx, app.person.id),
+        keptInMind: can(viewer.appRole, "candidate.manage") && !scope.hiddenRoleIds.has(app.role.id) ? await keepInMindOfTx(tx, app.person.id) : null,
       };
     },
   );
@@ -269,9 +302,13 @@ export async function updateApplicant(
         record: { type: "person", id: (r) => r.personId },
         details: (r) => ({ applicationId: r.applicationId, fields: r.fields }),
       },
-      async (tx) => {
+      async (tx, a) => {
         const change = await updateApplicantTx(tx, applicationId, parsed.data);
         if (!change) return null;
+        // Epic 16 story 2: these are shared with applications the user may not see (the change rolls back).
+        if (change.changed && change.fields.some((f) => f !== "source") && !(await seesAllApplications(tx, a, change.personId))) {
+          throw new NotPermittedError(LIMITED_RULE, ADMIN_EDITS);
+        }
         if (!change.changed) {
           unchanged = { applicationId: change.applicationId, personId: change.personId, changed: false };
           return null;
@@ -284,7 +321,17 @@ export async function updateApplicant(
   } catch (error) {
     // Another edit took the address at the same moment: ask again for the named refusal.
     if (isUniqueViolation(error) && !retried) return updateApplicant(actor, applicationId, input, true);
-    return hiringResult(error);
+    const result = hiringResult<ApplicantUpdated>(error);
+    // Epic 16 story 2: the other applicant is named only to someone who may see them.
+    const otherId = !result.ok && result.error.code === "email_taken" ? result.error.details?.personId : undefined;
+    if (otherId && actor?.kind === "user") {
+      const visible = await isRecordAllowed(getDb(), actor, { permission: "candidate.view", action: "applicant.updated", record: { type: "person", id: otherId } });
+      if (!visible) {
+        const message = "This email address belongs to another applicant.";
+        return fail("email_taken", message, { email: message });
+      }
+    }
+    return result;
   }
 }
 
