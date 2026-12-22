@@ -93,14 +93,14 @@ test("careers page: listing fields, grouped list, filters, empty states, job pag
   await card.getByLabel("Public description").fill(LONG_DESCRIPTION);
   await expect(card.getByLabel("Employment type").locator("option")).toHaveText(["Not set", "Full-time", "Part-time", "Contract", "Temporary", "Internship"]);
   await expect(card.getByText("Shown on the jobs page. Leave blank to hide.")).toBeVisible();
-  await card.getByLabel("Department or ministry area").fill(WORSHIP);
+  await card.getByLabel("Department", { exact: true }).fill(WORSHIP);
   await card.getByLabel("Location").fill(MAIN);
   await card.getByLabel("Employment type").selectOption("full_time");
   await hm.getByRole("button", { name: "Save and continue" }).click();
   await expect(hm).toHaveURL(/step=3$/);
   await hm.goto(`/roles/${worshipId}/setup?step=2`);
   const saved = hm.getByTestId("online-applications");
-  await expect(saved.getByLabel("Department or ministry area")).toHaveValue(WORSHIP);
+  await expect(saved.getByLabel("Department", { exact: true })).toHaveValue(WORSHIP);
   await expect(saved.getByLabel("Location")).toHaveValue(MAIN);
   await expect(saved.getByLabel("Employment type")).toHaveValue("full_time");
   await hmContext.close();

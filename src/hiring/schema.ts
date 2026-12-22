@@ -70,6 +70,7 @@ export const role = pgTable(
   {
     id: uuid("id").primaryKey(),
     title: text("title").notNull(),
+    /** Unused since 2026-12-22 (the "Ministerial" tick was removed); kept to avoid a migration. */
     ministerial: boolean("ministerial").notNull().default(false),
     worksWithMinors: boolean("works_with_minors").notNull().default(false),
     status: roleStatus("status").notNull().default("draft"),
@@ -82,7 +83,7 @@ export const role = pgTable(
     publicDescription: text("public_description"),
     /** E04-REQ-01: "Take applications online". Listed on `/jobs` only while Open with this on. */
     takesApplications: boolean("takes_applications").notNull().default(false),
-    /** E11-REQ-05: optional listing fields shown on the public jobs pages (department or ministry area, location, employment type). */
+    /** E11-REQ-05: optional listing fields shown on the public jobs pages (department, location, employment type). */
     department: text("department"),
     location: text("location"),
     employmentType: text("employment_type"),
@@ -91,6 +92,10 @@ export const role = pgTable(
     payMin: numeric("pay_min", { precision: 10, scale: 2, mode: "number" }),
     payMax: numeric("pay_max", { precision: 10, scale: 2, mode: "number" }),
     payUnit: text("pay_unit"),
+    /** Epic 16 story 2: the role's hiring lead, a staff account. */
+    hiringLeadId: uuid("hiring_lead_id").references(() => user.id),
+    /** Epic 16 story 2: "Only the hiring lead, team and admins can see this role" (src/access/role-limit.ts). */
+    limitedToTeam: boolean("limited_to_team").notNull().default(false),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => user.id),
@@ -112,6 +117,21 @@ export const role = pgTable(
     check("role_pay_max_not_below_min", sql`${t.payMax} is null or (${t.payMin} is not null and ${t.payMax} >= ${t.payMin})`),
     check("role_pay_unit_with_min", sql`(${t.payUnit} is null) = (${t.payMin} is null)`),
   ],
+);
+
+/** Epic 16 story 2: the staff on a role's hiring team, besides its lead. Staff data only. */
+export const roleTeamMember = pgTable(
+  "role_team_member",
+  {
+    roleId: uuid("role_id")
+      .notNull()
+      .references(() => role.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id),
+    createdAt: utc("created_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.roleId, t.userId] }), index("role_team_member_user_idx").on(t.userId)],
 );
 
 /**
@@ -581,11 +601,10 @@ export const legalHold = pgTable(
 );
 
 /**
- * One works-with-minors checklist item of one application (E06-REQ-24..27,
- * story 6.5): its state, when it was set and who set it, nothing else (no
- * report contents, no files). Items and states come from
- * `SAFEGUARD_CHECKLIST` (safeguard-checklist.ts); a missing row is the item's
- * starting state. Applicant data: purged with the application (E06).
+ * One past works-with-minors checklist item of one application: its state, when
+ * it was set and who set it. Since 2026-12-22 nothing writes here (the
+ * background check is an onboarding task); the rows stay for the history,
+ * exports and the purge. Applicant data: purged with the application (E06).
  */
 export const safeguardCheck = pgTable(
   "safeguard_check",
@@ -933,6 +952,7 @@ export const onboardingTemplateTask = pgTable(
     assigneeUserId: uuid("assignee_user_id").references(() => user.id),
     dueDay: integer("due_day").notNull(),
     onlyIfMinors: boolean("only_if_minors").notNull().default(false),
+    /** Unused since 2026-12-22: such tasks are copied like any other; kept to avoid a migration. */
     onlyIfMinisterial: boolean("only_if_ministerial").notNull().default(false),
     hireTaskKind: text("hire_task_kind").$type<HireTaskKind>(),
     companyFileId: uuid("company_file_id").references(() => companyFile.id),

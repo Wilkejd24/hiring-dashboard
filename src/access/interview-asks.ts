@@ -1,3 +1,7 @@
+import { eq } from "drizzle-orm";
+import { isRecordAllowed } from "./role-limit";
+import { user } from "@/src/core/schema";
+import type { Tx } from "@/src/platform/db";
 import { appBaseUrl, requestedTimeEmail } from "@/src/comms/interview-emails";
 import { errorFields } from "@/src/core/log";
 import { confirmExpiry, signConfirmToken } from "@/src/hiring/confirm-token";
@@ -29,6 +33,17 @@ export type Ask = {
   /** Group flow: the scheduler when they are not an interviewer. */
   inform: StaffChoice | null;
 };
+
+/** Epic 16 story 2: these emails name the candidate, so only those of `staff` who may see them are kept. */
+export async function whoMaySeeTx(tx: Tx, applicationId: string, staff: StaffChoice[]): Promise<StaffChoice[]> {
+  const allowed: StaffChoice[] = [];
+  for (const person of staff) {
+    const [row] = await tx.select({ appRole: user.appRole }).from(user).where(eq(user.id, person.id));
+    const viewer = { userId: person.id, appRole: row.appRole };
+    if (await isRecordAllowed(tx, viewer, { permission: "candidate.view", action: "application.viewed", record: { type: "application", id: applicationId } })) allowed.push(person);
+  }
+  return allowed;
+}
 
 export async function sendAsks(ask: Ask): Promise<void> {
   const base = appBaseUrl();

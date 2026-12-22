@@ -1,7 +1,7 @@
 import { and, eq, inArray, lte } from "drizzle-orm";
 import { withAccess, type Actor, type UserActor } from "./index";
 import { canEmailLinks, emailLinkTx, sendAfterResponse } from "./applicant";
-import { sendAsks, type Ask } from "./interview-asks";
+import { sendAsks, whoMaySeeTx, type Ask } from "./interview-asks";
 import { confirmRequestedInterview, REQUEST_GONE, REQUEST_PASSED } from "./interview-confirm";
 import { calendarStateTx, firstWord } from "./interviews";
 import { hiringResult, permissionFirst } from "./roles";
@@ -142,6 +142,8 @@ async function recordAnswerTx(tx: Tx, a: UserActor, interviewId: string, answer:
 
   const at = new Date(Math.max(now.getTime(), row.requestedAt.getTime() + 1));
   const [scheduler] = await staffByIdsTx(tx, [offer.scheduledBy], { activeOnly: true });
+  // Who may be told by email (Epic 16 story 2); the candidate's reply address stays the scheduler's.
+  const [schedulerTold] = await whoMaySeeTx(tx, applicationId, scheduler ? [scheduler] : []);
   const backup = row.backupStartsAt && row.backupStartsAt.getTime() > now.getTime() ? row.backupStartsAt : null;
   if (backup) {
     // E15-REQ-22: the backup becomes the time asked about; the declined one is released. A new `requestedAt` voids every answer and link.
@@ -161,10 +163,10 @@ async function recordAnswerTx(tx: Tx, a: UserActor, interviewId: string, answer:
       startsAt: backup,
       backupStartsAt: null,
       requestedAt: at,
-      recipients: required,
+      recipients: await whoMaySeeTx(tx, applicationId, required),
       group: true,
       backupRound: true,
-      inform: scheduler && !required.some((s) => s.id === scheduler.id) ? scheduler : null,
+      inform: schedulerTold && !required.some((s) => s.id === schedulerTold.id) ? schedulerTold : null,
     };
     return { ...base, next: "backup", ask };
   }
@@ -212,7 +214,7 @@ async function recordAnswerTx(tx: Tx, a: UserActor, interviewId: string, answer:
     ...base,
     next: "reopened",
     queued,
-    tellScheduler: !queued && scheduler ? { to: scheduler, candidateName: context.personName, roleTitle: context.roleTitle, roleId: context.roleId, applicationId } : null,
+    tellScheduler: !queued && schedulerTold ? { to: schedulerTold, candidateName: context.personName, roleTitle: context.roleTitle, roleId: context.roleId, applicationId } : null,
   };
 }
 

@@ -95,7 +95,7 @@ test("listing preview: buttons, staff-only preview page, link card metadata, sha
   const card = hm.getByTestId("online-applications");
   await card.getByLabel("Take applications online").check();
   await card.getByLabel("Public description").fill(DESC);
-  await card.getByLabel("Department or ministry area").fill("Worship and Arts");
+  await card.getByLabel("Department", { exact: true }).fill("Worship and Arts");
   await card.getByLabel("Location").fill("Main campus");
   await card.getByLabel("Employment type").selectOption("full_time");
   const link = hm.getByTestId("setup-step").getByRole("link", { name: "Preview listing (opens in a new tab)" });

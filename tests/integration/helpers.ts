@@ -139,9 +139,9 @@ export async function auditEvents() {
 }
 
 /** A role created and opened by `actor` (a hiring manager or admin). */
-export async function openRole(actor: UserActor, title = "Youth Pastor", flags: { ministerial?: boolean; worksWithMinors?: boolean } = {}) {
+export async function openRole(actor: UserActor, title = "Youth Pastor", flags: { worksWithMinors?: boolean } = {}) {
   const { createRole, changeRoleStatus } = await import("@/src/access/roles");
-  const created = await createRole(actor, { title, ministerial: false, worksWithMinors: false, ...flags });
+  const created = await createRole(actor, { title, worksWithMinors: false, ...flags });
   if (!created.ok) throw new Error(`createRole failed: ${created.error.message}`);
   const opened = await changeRoleStatus(actor, created.data.id, { to: "open" });
   if (!opened.ok) throw new Error(`open failed: ${opened.error.message}`);

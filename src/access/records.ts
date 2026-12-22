@@ -21,6 +21,7 @@ import {
   RETENTION_PERIOD_PENDING_NOTE,
   type DueApplication,
 } from "@/src/hiring/retention";
+import { canSee, roleScopeTx, type RoleScope } from "./role-limit";
 import { withAccess, type Actor } from "./index";
 import { lastPurgeRunTx, type LastPurgeRun } from "./purge";
 import { hiringResult, permissionFirst } from "./roles";
@@ -92,6 +93,12 @@ export type RecordsPage = {
   purge: { lastRun: LastPurgeRun | null; filesPending: number; retryDays: number };
 };
 
+/** A role hold on a hidden role, or a hold on someone whose only application is there, is left out. */
+function holdVisible(scope: RoleScope, hold: ActiveHold): boolean {
+  if (hold.roleId) return canSee(scope, hold.roleId);
+  return !hold.newestApplication || canSee(scope, hold.newestApplication.roleId);
+}
+
 /** E06-REQ-02, 15: the retention period, active holds and purges due soon. Event `records.viewed` (counts). */
 export async function getRecordsPage(actor: Actor | null, now: Date = new Date()): Promise<RecordsPage> {
   return withAccess<RecordsPage>(
@@ -102,15 +109,18 @@ export async function getRecordsPage(actor: Actor | null, now: Date = new Date()
       record: { type: "records" },
       details: (p) => ({ activeHoldCount: p.holds.length, dueCount: p.due.length, keptHiredCount: p.keptHiredCount }),
     },
-    async (tx) => ({
-      period: { label: RETENTION_PERIOD_LABEL, confirmed: RETENTION_PERIOD_CONFIRMED, pendingNote: RETENTION_PERIOD_PENDING_NOTE },
-      purgeStartsOn: PURGE_STARTS_ON,
-      noticeDays: PURGE_NOTICE_DAYS,
-      holds: await listActiveHoldsTx(tx),
-      due: await dueApplicationsTx(tx, now),
-      keptHiredCount: await keptHiredCountTx(tx),
-      purge: await lastPurgeRunTx(tx),
-    }),
+    async (tx, a) => {
+      const scope = await roleScopeTx(tx, a);
+      return {
+        period: { label: RETENTION_PERIOD_LABEL, confirmed: RETENTION_PERIOD_CONFIRMED, pendingNote: RETENTION_PERIOD_PENDING_NOTE },
+        purgeStartsOn: PURGE_STARTS_ON,
+        noticeDays: PURGE_NOTICE_DAYS,
+        holds: (await listActiveHoldsTx(tx)).filter((h) => holdVisible(scope, h)),
+        due: (await dueApplicationsTx(tx, now)).filter((d) => canSee(scope, d.roleId)),
+        keptHiredCount: await keptHiredCountTx(tx),
+        purge: await lastPurgeRunTx(tx),
+      };
+    },
   );
 }
 

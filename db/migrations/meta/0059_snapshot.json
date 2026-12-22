@@ -1,5 +1,5 @@
 {
-  "id": "793e7e00-c0d4-4317-b889-dfa47a7b35de",
+  "id": "93bc7723-1e43-40fe-9188-50051894b2a9",
   "prevId": "e3586458-3acb-46f4-b4d4-8ddf83614943",
   "version": "7",
   "dialect": "postgresql",
@@ -2673,18 +2673,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "first_declined_at": {
-          "name": "first_declined_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "declined_starts": {
-          "name": "declined_starts",
-          "type": "timestamp with time zone[]",
-          "primaryKey": false,
-          "notNull": false
-        },
         "offer_mode": {
           "name": "offer_mode",
           "type": "text",
@@ -2972,30 +2960,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "answer": {
-          "name": "answer",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "answered_at": {
-          "name": "answered_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "answered_request": {
-          "name": "answered_request",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "answered_by": {
-          "name": "answered_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -3035,19 +2999,6 @@
           "tableTo": "user",
           "columnsFrom": [
             "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "interview_interviewer_answered_by_user_id_fk": {
-          "name": "interview_interviewer_answered_by_user_id_fk",
-          "tableFrom": "interview_interviewer",
-          "tableTo": "user",
-          "columnsFrom": [
-            "answered_by"
           ],
           "columnsTo": [
             "id"
@@ -6085,6 +6036,18 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "scheduled_for": {
+          "name": "scheduled_for",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "held_reason": {
+          "name": "held_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -6226,7 +6189,15 @@
         },
         "message_cancel_reason_allowed": {
           "name": "message_cancel_reason_allowed",
-          "value": "\"message\".\"cancel_reason\" is null or \"message\".\"cancel_reason\" in ('sender', 'archived', 'no_decision', 'decision_changed')"
+          "value": "\"message\".\"cancel_reason\" is null or \"message\".\"cancel_reason\" in ('sender', 'archived', 'no_decision', 'decision_changed', 'file_removed')"
+        },
+        "message_held_only_when_scheduled": {
+          "name": "message_held_only_when_scheduled",
+          "value": "\"message\".\"held_reason\" is null or (\"message\".\"status\"::text = 'scheduled' and \"message\".\"scheduled_for\" is not null)"
+        },
+        "message_held_reason_allowed": {
+          "name": "message_held_reason_allowed",
+          "value": "\"message\".\"held_reason\" is null or \"message\".\"held_reason\" in ('archived', 'no_decision', 'decision_changed', 'outcome_changed', 'already_told', 'address_changed', 'file_removed')"
         },
         "message_delivery_allowed": {
           "name": "message_delivery_allowed",
@@ -6259,6 +6230,131 @@
         "message_body_length": {
           "name": "message_body_length",
           "value": "char_length(\"message\".\"body\") between 1 and 10000"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.message_attachment": {
+      "name": "message_attachment",
+      "schema": "",
+      "columns": {
+        "message_id": {
+          "name": "message_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "document_id": {
+          "name": "document_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "company_file_id": {
+          "name": "company_file_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "file_name": {
+          "name": "file_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "media_type": {
+          "name": "media_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "size_bytes": {
+          "name": "size_bytes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "message_attachment_document_idx": {
+          "name": "message_attachment_document_idx",
+          "columns": [
+            {
+              "expression": "document_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"message_attachment\".\"document_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "message_attachment_message_id_message_id_fk": {
+          "name": "message_attachment_message_id_message_id_fk",
+          "tableFrom": "message_attachment",
+          "tableTo": "message",
+          "columnsFrom": [
+            "message_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "message_attachment_document_id_document_id_fk": {
+          "name": "message_attachment_document_id_document_id_fk",
+          "tableFrom": "message_attachment",
+          "tableTo": "document",
+          "columnsFrom": [
+            "document_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "message_attachment_company_file_id_company_file_id_fk": {
+          "name": "message_attachment_company_file_id_company_file_id_fk",
+          "tableFrom": "message_attachment",
+          "tableTo": "company_file",
+          "columnsFrom": [
+            "company_file_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "message_attachment_message_id_position_pk": {
+          "name": "message_attachment_message_id_position_pk",
+          "columns": [
+            "message_id",
+            "position"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "message_attachment_one_source": {
+          "name": "message_attachment_one_source",
+          "value": "(\"message_attachment\".\"document_id\" is null) <> (\"message_attachment\".\"company_file_id\" is null)"
         }
       },
       "isRLSEnabled": false

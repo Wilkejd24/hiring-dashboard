@@ -74,7 +74,7 @@ export function HeaderMenu({
         aria-controls="header-menu-panel"
         data-testid="header-menu-button"
         onClick={() => setOpen((v) => !v)}
-        className="flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-[120ms] hover:bg-surface-sunken min-[760px]:h-auto min-[760px]:w-full min-[760px]:justify-start min-[760px]:gap-2.5 min-[760px]:rounded-(--radius) min-[760px]:p-1.5 min-[760px]:text-left"
+        className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface-sunken min-[760px]:h-auto min-[760px]:w-full min-[760px]:justify-start min-[760px]:gap-2.5 min-[760px]:rounded-(--radius) min-[760px]:p-1.5 min-[760px]:text-left"
       >
         <span className="sr-only">Menu</span>
         <Avatar name={name} id={userId} size={28} />

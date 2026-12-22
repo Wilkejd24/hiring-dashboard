@@ -54,7 +54,6 @@ export type TemplateTaskItem = {
   assigneeActive: boolean | null;
   dueDay: number;
   onlyIfMinors: boolean;
-  onlyIfMinisterial: boolean;
   hireTaskKind: HireTaskKind | null;
   file: { id: string; fileName: string; mediaType: DocumentMediaType; byteSize: number } | null;
 };
@@ -128,7 +127,6 @@ export async function getTemplateTx(tx: Tx, id: string): Promise<TemplateDetail 
       assigneeActive: user.active,
       dueDay: schema.onboardingTemplateTask.dueDay,
       onlyIfMinors: schema.onboardingTemplateTask.onlyIfMinors,
-      onlyIfMinisterial: schema.onboardingTemplateTask.onlyIfMinisterial,
       hireTaskKind: schema.onboardingTemplateTask.hireTaskKind,
       fileId: schema.companyFile.id,
       fileName: schema.companyFile.fileName,
@@ -150,7 +148,6 @@ export async function getTemplateTx(tx: Tx, id: string): Promise<TemplateDetail 
     assigneeActive: t.assigneeActive,
     dueDay: t.dueDay,
     onlyIfMinors: t.onlyIfMinors,
-    onlyIfMinisterial: t.onlyIfMinisterial,
     hireTaskKind: t.hireTaskKind,
     file: t.fileId ? { id: t.fileId, fileName: t.fileName!, mediaType: t.fileMediaType!, byteSize: t.fileByteSize! } : null,
   }));
@@ -206,7 +203,6 @@ export async function createTemplateTx(tx: Tx, userId: string, name: string, cop
         assigneeUserId: t.assigneeUserId,
         dueDay: t.dueDay,
         onlyIfMinors: t.onlyIfMinors,
-        onlyIfMinisterial: t.onlyIfMinisterial,
         hireTaskKind: t.hireTaskKind,
         companyFileId: t.file?.id ?? null,
       })),

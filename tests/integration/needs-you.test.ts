@@ -9,7 +9,6 @@ const { archiveCandidate } = await import("@/src/access/candidates");
 const { declineApplication, moveStage, setRating } = await import("@/src/access/moves");
 const { writeNote } = await import("@/src/access/notes");
 const { getRole } = await import("@/src/access/roles");
-const { setSafeguardCheck } = await import("@/src/access/safeguards");
 const { needsYouReasons } = await import("@/src/hiring/needs-you");
 const { listInterviewsThisWeek, listNotesToWrite } = await import("@/src/access/needs-you");
 const { candidateStep, application, applicationHistory, interview, interviewInterviewer } = await import("@/src/hiring/schema");
@@ -98,14 +97,13 @@ describe("Needs you rules", () => {
     expect(await keysOf(hm, role.id, id)).toEqual(["not_told"]);
   });
 
-  it("E07-REQ-64: Background check pending in the last two stages of a works-with-minors role until Cleared", async () => {
+  it("no background-check reason in any stage of a works-with-minors role (hiring manager, 2026-12-22)", async () => {
     const { hm, role, at } = await setup({ worksWithMinors: true });
     const id = await rated(hm, role.id, "Check Person");
-    expect(await keysOf(hm, role.id, id)).toEqual([]);
-    await moveStage(hm, id, { stageId: at("Committee vote"), reason: "Ready." });
-    expect(await keysOf(hm, role.id, id)).toEqual(["check_pending"]);
-    await setSafeguardCheck(hm, id, { item: "background_check", state: "cleared" });
-    expect(await keysOf(hm, role.id, id)).toEqual([]);
+    for (const stage of ["Committee vote", "Consistory vote"]) {
+      await moveStage(hm, id, { stageId: at(stage), reason: "Ready." });
+      expect(await keysOf(hm, role.id, id)).toEqual([]);
+    }
   });
 
   it("E07-REQ-65: an archived application has no reasons", async () => {
@@ -121,7 +119,7 @@ describe("Needs you rules", () => {
   it("E07-REQ-66: the rating never changes which reasons apply", () => {
     const base = {
       outcome: null, stageIndex: 1, stageCount: 6, offeredIndex: 5, hasNote: true, noContact: true, lastStepCompletedAt: null,
-      lastStaffActionAt: NOW, votes: undefined, notTold: false, worksWithMinors: false, checkCleared: false,
+      lastStaffActionAt: NOW, votes: undefined, notTold: false,
     } as const;
     const keys = (rating: "strong" | "maybe" | null) => needsYouReasons({ ...base, rating }).map((r) => r.key);
     expect(keys("strong")).toEqual(keys("maybe"));

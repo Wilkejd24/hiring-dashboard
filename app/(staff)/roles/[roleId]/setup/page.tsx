@@ -14,6 +14,8 @@ import { SavedMessage } from "../../ui";
 import { NotAvailable, RoleHeader } from "../role-header";
 import { OnlineApplicationsForm } from "./online-applications-form";
 import { RoleDetailsForm } from "./role-details-form";
+import { HiringTeamForm } from "./hiring-team-form";
+import { HiringTeamLine } from "../hiring-team-line";
 import { ReviewStep, type StepSummary } from "./review-step";
 import { SETUP_STEPS, stepFromParam } from "./setup-model";
 import { PreviewListing, StepFrame, StepList } from "./setup-steps";
@@ -59,7 +61,7 @@ export default async function RoleSetupPage({
     {
       n: 1,
       name: SETUP_STEPS[0].name,
-      summary: `${role.title} · Ministerial: ${yesNo(role.ministerial)} · Works with minors: ${yesNo(role.worksWithMinors)}`,
+      summary: `${role.title} · Works with minors: ${yesNo(role.worksWithMinors)}`,
       done: done[0],
       required: true,
       missing: "Add a title.",
@@ -145,18 +147,20 @@ export default async function RoleSetupPage({
           </div>
           <StepFrame roleId={role.id} step={step} draft={draft} editable={editable}>
             {step === 1 ? (
-              editable ? (
-                <RoleDetailsForm role={{ id: role.id, title: role.title, ministerial: role.ministerial, worksWithMinors: role.worksWithMinors }} />
+<>
+              {editable ? (
+                <RoleDetailsForm role={{ id: role.id, title: role.title, worksWithMinors: role.worksWithMinors }} />
               ) : (
                 <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-base" data-testid="role-details-readonly">
                   <dt className="eyebrow self-center">Title</dt>
                   <dd>{role.title}</dd>
-                  <dt className="eyebrow self-center">Ministerial</dt>
-                  <dd>{role.ministerial ? "Yes" : "No"}</dd>
                   <dt className="eyebrow self-center">Works with minors</dt>
                   <dd>{role.worksWithMinors ? "Yes" : "No"}</dd>
                 </dl>
-              )
+              )}
+              <hr className="my-5 border-border" />
+              {manages ? <HiringTeamForm roleId={role.id} team={page.team} staff={page.staff} /> : <HiringTeamLine team={page.team} />}
+              </>
             ) : null}
             {step === 2 ? (
               <div className="flex flex-col gap-5">
@@ -198,7 +202,7 @@ export default async function RoleSetupPage({
                     <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-base" data-testid="online-applications-readonly">
                       <dt className="eyebrow">Take applications online</dt>
                       <dd>{role.takesApplications ? "Yes" : "No"}</dd>
-                      <dt className="eyebrow">Department or ministry area</dt>
+                      <dt className="eyebrow">Department</dt>
                       <dd>{role.department ?? <span className="text-text-muted">Not set</span>}</dd>
                       <dt className="eyebrow">Location</dt>
                       <dd>{role.location ?? <span className="text-text-muted">Not set</span>}</dd>

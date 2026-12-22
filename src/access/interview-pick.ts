@@ -1,10 +1,10 @@
-import { sendAsks, type Ask } from "./interview-asks";
+import { sendAsks, whoMaySeeTx, type Ask } from "./interview-asks";
 import { requiredInterviewersTx } from "@/src/hiring/interview-answers";
 import { eq } from "drizzle-orm";
 import { errorFields } from "@/src/core/log";
 import { placeLine } from "@/src/comms/interview-emails";
 import { runAfterResponse } from "@/src/http/after-response";
-import { interviewContextTx, lockInterviewersTx, staffByIdsTx } from "@/src/hiring/interviews";
+import { interviewContextTx, lockInterviewersTx, staffByIdsTx, type StaffChoice } from "@/src/hiring/interviews";
 import {
   isPickable,
   lockInterviewTx,
@@ -15,7 +15,7 @@ import {
   type OfferedInterview,
 } from "@/src/hiring/interview-offers";
 import { readSchedulingSettingsTx, type SchedulingSettings } from "@/src/hiring/scheduling-settings";
-import { interview } from "@/src/hiring/schema";
+import { interview, role } from "@/src/hiring/schema";
 import { slotWindow, type BusyInterval } from "@/src/hiring/slots";
 import { getDb, type Tx } from "@/src/platform/db";
 import { googleErrorKind, GoogleCalendarError } from "@/src/platform/google-calendar";
@@ -165,6 +165,16 @@ export type PickAnswer =
   | { status: 404; body: { ok: false; error: { code: "not_found"; message: string } } }
   | { status: 409; body: { ok: false; error: { code: PickRule; message: string } } };
 
+/** The first active user of these groups who may see the application; the role's hiring lead comes last. */
+async function firstWhoMaySeeTx(tx: Tx, applicationId: string, roleId: string, groups: string[][]) {
+  const [limit] = await tx.select({ leadId: role.hiringLeadId }).from(role).where(eq(role.id, roleId));
+  for (const ids of [...groups, limit?.leadId ? [limit.leadId] : []]) {
+    const [staff] = await whoMaySeeTx(tx, applicationId, await staffByIdsTx(tx, ids, { activeOnly: true }));
+    if (staff) return staff;
+  }
+  return null;
+}
+
 const notFound = (): PickAnswer => ({ status: 404, body: { ok: false, error: { code: "not_found", message: "Not found" } } });
 
 /**
@@ -243,16 +253,20 @@ export async function pickTime(token: string, interviewId: string, startsAt: Dat
       await tx.update(interview).set({ status: "requested", requestedStartsAt: startsAt, backupStartsAt, requestedAt: at, firstDeclinedAt: null, noneWorkAt: null, noneWorkNote: null, updatedAt: at }).where(eq(interview.id, interviewId));
       // E15-REQ-21: with two or more interviewers each is asked; with one, as before, the staff member who sent
       // the offer is told (else the calendar's connected user, else an interviewer).
+      // Epic 16 story 2: the email names the candidate, so only someone who may see them gets it.
       const required = await requiredInterviewersTx(tx, offer, ownerId);
       const group = required.length >= 2;
-      const [offerer] = await staffByIdsTx(tx, [offer.scheduledBy], { activeOnly: true });
-      let recipients = required;
-      if (!group) {
+      let recipients: StaffChoice[];
+      let inform: StaffChoice | null = null;
+      if (group) {
+        recipients = await whoMaySeeTx(tx, actor.applicationId, required);
+        const offerer = (await staffByIdsTx(tx, [offer.scheduledBy], { activeOnly: true })).filter((o) => !required.some((r) => r.id === o.id));
+        [inform = null] = await whoMaySeeTx(tx, actor.applicationId, offerer);
+      } else {
         const fallbackIds = [calendar.ownerId, ...offer.interviewerIds].filter((id): id is string => Boolean(id));
-        const [other] = offerer ? [offerer] : await staffByIdsTx(tx, fallbackIds, { activeOnly: true });
+        const other = await firstWhoMaySeeTx(tx, actor.applicationId, context2.roleId, [[offer.scheduledBy], fallbackIds]);
         recipients = other ? [other] : [];
       }
-      const inform = group && offerer && !required.some((r) => r.id === offerer.id) ? offerer : null;
       return {
         interviewId,
         offerMode: offer.offerMode,

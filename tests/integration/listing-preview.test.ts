@@ -32,7 +32,7 @@ describe("E12-REQ-06..08 preview read, metadata and share images", () => {
     const hm = actorFor(await addUser({ email: "petra.manager@example.org", name: "Petra Manager" }));
     const listed = await openRole(hm, "Worship Director");
     await updateRolePublic(hm, listed.id, { publicDescription: DESCRIPTION, takesApplications: true, department: "Worship and Arts", location: "Main campus", employmentType: "full_time" });
-    const created = await createRole(hm, { title: SECRET_TITLE, ministerial: false, worksWithMinors: false });
+    const created = await createRole(hm, { title: SECRET_TITLE, worksWithMinors: false });
     if (!created.ok) throw new Error("create failed");
     await updateRolePublic(hm, created.data.id, { publicDescription: "Secret draft text", takesApplications: true });
     return { hm, listed: listed.id, draft: created.data.id };

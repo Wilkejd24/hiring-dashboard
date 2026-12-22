@@ -19,7 +19,7 @@ import { listContacts } from "@/src/access/messages";
 import { exportCandidate } from "@/src/access/exports";
 import { deleteCandidate } from "@/src/access/candidates";
 import { message } from "@/src/comms/schema";
-import { application, calendarConnection, interview, interviewInterviewer, interviewSlot } from "@/src/hiring/schema";
+import { role, application, calendarConnection, interview, interviewInterviewer, interviewSlot } from "@/src/hiring/schema";
 import { pickableDays } from "@/src/hiring/interview-offers";
 import { defaultSchedulingSettings } from "@/src/hiring/scheduling-settings";
 import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
@@ -856,6 +856,14 @@ describe("everyone confirms (story 15.3)", () => {
     expect(await answerRequest(hm, interviewId, "confirmed", { source: "card" })).toMatchObject({ ok: true, data: { kind: "booked" } });
     expect((await firstOf()).startsAt?.toISOString()).toBe(first.toISOString());
     expect(await googleInserts()).toHaveLength(1);
+  });
+
+  it("an interviewer invited into a limited role they aren't on can still answer, and is the one who books", async () => {
+    const { hm, pat, interviewId, role: limited } = await two();
+    await getDb().update(role).set({ limitedToTeam: true, hiringLeadId: hm.userId }).where(eq(role.id, limited.id));
+    expect((await listMyInterviewAsks(actorFor(pat))).map((a) => a.interviewId)).toEqual([interviewId]);
+    await answerRequest(hm, interviewId, "confirmed", { source: "card" });
+    expect(await answerRequest(actorFor(pat), interviewId, "confirmed", { source: "card" })).toMatchObject({ ok: true, data: { kind: "booked" } });
   });
 
   it("two answers at the same moment book once", async () => {

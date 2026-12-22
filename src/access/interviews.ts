@@ -540,7 +540,8 @@ export async function listInterviews(actor: Actor | null, applicationId: string,
 
 /**
  * After a purge or a delete-candidate commits: deletes each future Google event
- * with `sendUpdates=all`, when a calendar is connected. A failure is logged
+ * with `sendUpdates=none`, so nobody is notified (cancelling an interview is the
+ * way to tell people), when a calendar is connected. A failure is logged
  * (`interview.google_delete_failed`, the error's kind only) and never thrown.
  */
 export async function deleteGoogleEventsAfterCommit(eventIds: string[]): Promise<void> {
@@ -556,7 +557,7 @@ export async function deleteGoogleEventsAfterCommit(eventIds: string[]): Promise
   if (!connected) return;
   for (const id of eventIds) {
     try {
-      await deleteEvent(id, "all");
+      await deleteEvent(id, "none");
     } catch (error) {
       const kind = googleErrorKind(error);
       console.error("interview.google_delete_failed", { kind });
