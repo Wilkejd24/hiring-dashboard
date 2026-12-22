@@ -28,6 +28,7 @@ import { AttachmentPicker, SendLaterActions, SendTimeFields } from "./message-co
 import type { AttachmentRef } from "@/src/comms/attachment-limits";
 import { fileSizeLabel } from "@/src/comms/attachment-limits";
 import { defaultSendLater, sendLaterLabel, type SendLaterTime } from "@/src/comms/send-later";
+import { splitReply } from "@/src/comms/reply-split";
 import { stepAction } from "../../../step-actions";
 import {
   draftMessageAction,
@@ -303,6 +304,7 @@ export function MessageRow({
 export function ReplyRow({ reply: r }: { reply: ReplyItem }) {
   const [shown, setShown] = useState(r.isNew);
   const bodyId = `reply-body-${r.id}`;
+  const { reply, quoted } = splitReply(r.body);
   const kept = r.files.filter((f) => f.documentId);
   const notKept = r.files.filter((f) => !f.documentId);
   return (
@@ -342,9 +344,19 @@ export function ReplyRow({ reply: r }: { reply: ReplyItem }) {
         {shown ? "Hide reply" : "Show reply"}
       </button>
       {shown ? (
-        <p id={bodyId} className="mt-1 whitespace-pre-wrap break-words border-l-2 border-divider pl-2 text-base" data-testid="reply-body">
-          {r.body}
-        </p>
+        <div id={bodyId} className="mt-1">
+          <p className="whitespace-pre-wrap break-words border-l-2 border-divider pl-2 text-base" data-testid="reply-body">
+            {reply}
+          </p>
+          {quoted ? (
+            <details data-testid="reply-earlier">
+              <summary className="min-h-9 content-center text-[13px] font-semibold text-charcoal underline underline-offset-4 hover:decoration-2 max-[759px]:min-h-11">
+                Show earlier email
+              </summary>
+              <p className="whitespace-pre-wrap break-words border-l-2 border-divider pl-2 text-sm text-text-muted">{quoted}</p>
+            </details>
+          ) : null}
+        </div>
       ) : null}
     </li>
   );
