@@ -35,6 +35,7 @@ import type { AssessmentFields, AssessmentKey, AssessmentSource } from "./assess
 import { assigneeKinds, hireTaskKinds, type AssigneeKind, type HireTaskKind } from "./onboarding-labels";
 import type { SchedulingWorkingHours } from "./scheduling-settings";
 import type { SetupDefinition, StepKind } from "./setup-definition";
+import type { PostEdits, WrittenPosts } from "./role-posts-model";
 
 // The Hiring module's tables (arch-epic, story 2.1). IDs are UUID v7 generated
 // in the app; times are stored in UTC. Everything here except `role` and
@@ -1386,3 +1387,31 @@ export const todayLater = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.kind, t.subjectId] }), index("today_later_application_idx").on(t.applicationId)],
 );
+
+/**
+ * The posting kit and short posts the AI wrote for a role (./role-posts.ts),
+ * one row per role. All of it is made from the public job page: no applicant
+ * data. `edits` holds what a person changed, which a new run never touches.
+ */
+export const rolePosts = pgTable("role_posts", {
+  roleId: uuid("role_id")
+    .primaryKey()
+    .references(() => role.id, { onDelete: "cascade" }),
+  /** What the last successful run wrote, and the hash of the public fields it was written from. */
+  written: jsonb("written").$type<WrittenPosts>(),
+  writtenHash: text("written_hash"),
+  writtenAt: utc("written_at"),
+  writtenBy: uuid("written_by").references(() => user.id),
+  /** A person's own text per piece, with the public fields' hash it was saved against. */
+  edits: jsonb("edits").$type<PostEdits>().notNull().default({}),
+  editedAt: utc("edited_at"),
+  editedBy: uuid("edited_by").references(() => user.id),
+  /** Set while a run is out, so two saves or tabs make one call. */
+  claimedAt: utc("claimed_at"),
+  claimedHash: text("claimed_hash"),
+  failedAt: utc("failed_at"),
+  failedHash: text("failed_hash"),
+  /** Automatic runs on `runsOn` (church date), capped. */
+  runsOn: date("runs_on", { mode: "string" }),
+  runs: integer("runs").notNull().default(0),
+});

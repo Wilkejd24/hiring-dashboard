@@ -101,7 +101,11 @@ test("post to job boards: kit, copy, marks, take-down reminder, access", async (
   await expect(kit.getByTestId("kit-pay")).toContainText("Not set.");
   await expect(kit.getByRole("link", { name: "Set pay" })).toHaveAttribute("href", `/roles/${roleId}/setup?step=2`);
   await expect(kit.getByTestId("kit-pay-copy")).toHaveCount(0);
-  await expect(kit.getByRole("button", { name: /Description/ })).toHaveCount(1);
+  // The kit is written from the job page without being asked (the fake writer here), and swapped in.
+  await expect(kit.getByTestId("kit-description-value")).toContainText("AI draft:");
+  await expect(kit.getByTestId("kit-summary-value")).toContainText("AI draft:");
+  // The job page's own text is one click away.
+  await kit.getByTestId("kit-full-text").click();
   await kit.getByTestId("kit-description-copy").click();
   await expect(kit.getByTestId("kit-description-copy")).toContainText("Copied");
   const readClip = () =>
@@ -120,11 +124,30 @@ test("post to job boards: kit, copy, marks, take-down reminder, access", async (
   await hm.getByTestId("short-bulletin-copy").click();
   await expect(hm.getByTestId("short-bulletin-copy")).toContainText("Copied");
   const bulletin = await hm.evaluate(() => navigator.clipboard.readText());
-  expect(bulletin).toContain(`is hiring: ${TITLE} (Full-time).`);
+  expect(bulletin).toContain(`is hiring a ${TITLE}.`);
   expect(bulletin).toContain(`${origin}/jobs?source=bulletin`);
   await expect(hm.getByTestId("short-bulletin-value")).toBeHidden();
   await hm.getByTestId("short-bulletin-preview").click();
   await expect(hm.getByTestId("short-bulletin-value")).toHaveText(bulletin);
+
+  // A person can change a text before copying it, and it stays changed.
+  await hm.getByTestId("facebook-menu").click();
+  await hm.getByTestId("facebook-edit").click();
+  await hm.getByTestId("facebook-input").fill("Our own words about this job.");
+  await hm.getByTestId("facebook-save").click();
+  await expect(hm.getByTestId("facebook-input")).toHaveCount(0);
+  await hm.reload();
+  await expect(hm.getByTestId("short-facebook-value")).toHaveText("Our own words about this job.");
+  // Writing it again asks first.
+  await hm.getByTestId("facebook-menu").click();
+  await hm.getByTestId("facebook-again").click();
+  await hm.getByTestId("facebook-confirm-again").click();
+  await hm.getByTestId("short-facebook-preview").click();
+  await expect(hm.getByTestId("short-facebook-value")).toContainText("AI draft:");
+  // One more post, asked for in a sentence.
+  await hm.getByTestId("write-other-input").fill("A Sunday announcement");
+  await hm.getByTestId("write-other-go").click();
+  await expect(hm.getByTestId("short-extra")).toContainText("A Sunday announcement");
 
   // E13-REQ-33: Google and the church website are one line.
   await expect(hm.getByTestId("board-rich-results")).toHaveAttribute("href", `https://search.google.com/test/rich-results?url=${encodeURIComponent(`${origin}/jobs/${roleId}`)}`);
@@ -232,7 +255,7 @@ test("post to job boards: kit, copy, marks, take-down reminder, access", async (
   await expectNoSeriousA11yIssues(hm);
   expect(await hm.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   // 44px targets on a phone.
-  for (const id of ["kit-title-copy", "board-copy-indeed", "board-menu-indeed", "short-facebook-preview", "short-facebook-copy"]) {
+  for (const id of ["kit-title-copy", "board-copy-indeed", "board-menu-indeed", "short-facebook-preview", "short-facebook-copy", "facebook-menu", "kit-description-copy", "kit-menu"]) {
     expect((await hm.getByTestId(id).boundingBox())!.height, id).toBeGreaterThanOrEqual(43.5);
   }
   await context.close();

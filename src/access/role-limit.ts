@@ -117,6 +117,8 @@ const TARGETS: Record<string, (db: DbOrTx, id: string) => Promise<Target[]>> = {
       .where(eq(s.onboardingTask.id, id)),
   share_link: async (db, id) =>
     (await db.select({ roleId: s.shareLink.roleId }).from(s.shareLink).where(eq(s.shareLink.id, id))).map((r) => ({ ...r, applicationId: null })),
+  /** The AI-written posting kit and posts; its id is the role id. */
+  role_posts: async (_db, id) => [{ roleId: id, applicationId: null }],
   job_board_post: async (db, id) =>
     (await db.select({ roleId: s.jobBoardPost.roleId }).from(s.jobBoardPost).where(eq(s.jobBoardPost.id, id))).map((r) => ({ ...r, applicationId: null })),
   legal_hold: async (db, id) => {
