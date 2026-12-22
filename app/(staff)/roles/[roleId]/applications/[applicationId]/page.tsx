@@ -274,12 +274,12 @@ export default async function CandidateProfilePage({
   const actionBarShown = (moves && !app.outcome) || canReopen || (sends && Boolean(app.person.email)) || (can(staff.appRole, "note.write_own") && !app.archived);
   return (
     <section className={`flex flex-col gap-4 min-[760px]:pb-0 ${actionBarShown ? "pb-[calc(6rem+var(--tabbar-h))]" : "pb-4"}`}>
-      <p className="eyebrow">
-        <Link href="/roles" className="underline underline-offset-4">
+      <p className="eyebrow max-[759px]:-my-2">
+        <Link href="/roles" className="underline underline-offset-4 max-[759px]:inline-flex max-[759px]:min-h-11 max-[759px]:items-center">
           Roles
         </Link>{" "}
         ›{" "}
-        <Link href={`/roles/${app.role.id}`} className="underline underline-offset-4">
+        <Link href={`/roles/${app.role.id}`} className="underline underline-offset-4 max-[759px]:inline-flex max-[759px]:min-h-11 max-[759px]:items-center">
           {app.role.title}
         </Link>{" "}
         ›
@@ -331,16 +331,19 @@ export default async function CandidateProfilePage({
         </div>
       )}
 
-      <div className="rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card max-[759px]:p-4" data-testid="profile-header">
+      <div className="relative rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card max-[759px]:p-4" data-testid="profile-header">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-          <div className="flex min-w-0 items-start gap-4">
+          {/* Below 760px the facts run the card's full width under the avatar and name. */}
+          <div className="flex min-w-0 items-start gap-4 max-[759px]:grid max-[759px]:w-full max-[759px]:grid-cols-[auto_minmax(0,1fr)] max-[759px]:gap-x-3 max-[759px]:gap-y-0">
             <Avatar name={app.person.name} id={app.person.id} size={56} />
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <h1 className="min-w-0 break-words">{app.person.name}</h1>
-                <RatingControl applicationId={app.id} rating={app.rating} canRate={rates && !app.archived} />
+            <div className="min-w-0 max-[759px]:contents">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 max-[759px]:contents">
+                <h1 className="min-w-0 break-words max-[759px]:self-center max-[759px]:pr-12">{app.person.name}</h1>
+                <div className="max-[759px]:col-span-2 max-[759px]:mt-2">
+                  <RatingControl applicationId={app.id} rating={app.rating} canRate={rates && !app.archived} />
+                </div>
               </div>
-              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-muted">
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-muted max-[759px]:col-span-2 max-[759px]:mt-2">
                 {app.outcome ? (
                   <>
                     <span data-testid="profile-outcome">
@@ -370,7 +373,7 @@ export default async function CandidateProfilePage({
                 )}
                 <OriginBadge origin={app.origin} />
               </div>
-              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-text-muted" data-testid="profile-contact-line">
+              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-text-muted max-[759px]:col-span-2" data-testid="profile-contact-line">
                 {app.person.email ? (
                   <span className="inline-flex min-w-0 items-center gap-1.5">
                     <Mail size={14} className="shrink-0 text-text-faint" />
@@ -389,12 +392,12 @@ export default async function CandidateProfilePage({
                 </span>
               </div>
               {app.outcome && app.outcomeReason ? (
-                <p className="mt-2 text-sm" data-testid="profile-outcome-reason">
+                <p className="mt-2 text-sm max-[759px]:col-span-2" data-testid="profile-outcome-reason">
                   <span className="eyebrow">Reason</span> <q className="whitespace-pre-wrap break-words">{app.outcomeReason}</q>
                 </p>
               ) : null}
               {lastContact ? (
-                <p className="mt-1 text-sm" data-testid="profile-last-contact">
+                <p className="mt-1 text-sm max-[759px]:col-span-2" data-testid="profile-last-contact">
                   {lastContact.noContact ? (
                     <span className={NO_CONTACT_CHIP} data-testid="no-contact-flag">
                       <span aria-hidden="true">⚠ </span>No reply in {dayCount(lastContact.daysSinceContact)}
@@ -406,8 +409,9 @@ export default async function CandidateProfilePage({
               ) : null}
             </div>
           </div>
-          <div className="flex flex-col items-end gap-2 max-[759px]:w-full max-[759px]:flex-row max-[759px]:items-center max-[759px]:justify-between">
-            <div className="flex items-start gap-2">
+          <div className="flex flex-col items-end gap-2 max-[759px]:w-full">
+            {/* Below 760px ⋯ More sits in the card's top corner. */}
+            <div className="flex items-start gap-2 max-[759px]:absolute max-[759px]:top-4 max-[759px]:right-3">
           <ProfileActions
             applicationId={app.id}
             roleId={app.role.id}
@@ -485,7 +489,7 @@ export default async function CandidateProfilePage({
             ) : null}
           </div>
         </div>
-        <div className="mt-4 border-t border-divider pt-4">
+        <div className="mt-4 border-t border-divider pt-4 max-[759px]:mt-3 max-[759px]:pt-3">
           <StageStrip stages={app.ownStages} currentStageId={app.stage.stageId} />
         </div>
       </div>

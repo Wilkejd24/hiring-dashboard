@@ -11,7 +11,7 @@ import { formatDay } from "../format";
 import { Refused } from "../refused";
 import { FlagBadges, NO_CONTACT_CHIP, NOT_OPENED_CHIP, RoleStatusBadge } from "./badges";
 import { Card } from "@/app/ui/card";
-import { BriefcaseBusiness, ExternalLink } from "@/app/ui/icons";
+import { BriefcaseBusiness, ChevronRight, ExternalLink } from "@/app/ui/icons";
 import { button } from "@/app/ui/styles";
 import { EmptyState } from "@/app/ui/empty-state";
 import { NewRoleButton } from "./new-role-dialog";
@@ -62,10 +62,14 @@ export default async function RolesHomePage() {
           <h1>Roles</h1>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <a href="/jobs" target="_blank" rel="noopener" className={button({ variant: "secondary" })}>
+          <a href="/jobs" target="_blank" rel="noopener" className={`${button({ variant: "secondary" })} max-[759px]:border-transparent max-[759px]:bg-transparent max-[759px]:px-2`}>
             <ExternalLink size={16} />
             <span>
-              View job listings<span className="sr-only"> (opens in a new tab)</span>
+              <span className="max-[759px]:sr-only">View job listings</span>
+              <span aria-hidden="true" className="min-[760px]:hidden">
+                Listings
+              </span>
+              <span className="sr-only"> (opens in a new tab)</span>
             </span>
           </a>
           {manages && roles.length > 0 ? <NewRoleButton /> : null}
@@ -131,8 +135,9 @@ export default async function RolesHomePage() {
 function RoleTable({ rows }: { rows: RoleListItem[] }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full table-fixed text-left text-sm max-[759px]:table-auto">
-        <thead>
+      {/* Below 760px each role is one large row: title, then the counts (DESIGN.md "Phone rules"). */}
+      <table className="w-full table-fixed text-left text-sm max-[759px]:block">
+        <thead className="max-[759px]:sr-only">
           <tr className="border-b border-divider text-[13px] text-text-muted">
             {["Role", "Flags", "Candidates", "Opened"].map((h, i) => (
               <th
@@ -145,13 +150,13 @@ function RoleTable({ rows }: { rows: RoleListItem[] }) {
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-divider">
+        <tbody className="divide-y divide-divider max-[759px]:block">
           {rows.map((r) => (
-            <tr key={r.id} className="relative hover:bg-surface-subtle" data-testid="role-row">
-              <td className="px-5 py-3 max-[759px]:px-4">
+            <tr key={r.id} className="relative hover:bg-surface-subtle max-[759px]:flex max-[759px]:min-h-[76px] max-[759px]:flex-col max-[759px]:justify-center max-[759px]:gap-1 max-[759px]:py-3 max-[759px]:pr-11 max-[759px]:pl-4" data-testid="role-row">
+              <td className="px-5 py-3 max-[759px]:block max-[759px]:p-0">
                 <Link
                   href={r.status === "draft" ? `/roles/${r.id}/setup` : `/roles/${r.id}`}
-                  className="font-semibold text-text no-underline after:absolute after:inset-0 hover:underline"
+                  className="font-semibold text-text no-underline after:absolute after:inset-0 hover:underline max-[759px]:text-lg max-[759px]:leading-snug"
                 >
                   {r.title}
                 </Link>
@@ -160,13 +165,14 @@ function RoleTable({ rows }: { rows: RoleListItem[] }) {
                     <RoleStatusBadge status={r.status} />
                   </span>
                 ) : null}
+                <ChevronRight size={20} className="absolute top-1/2 right-4 -translate-y-1/2 text-text-faint min-[760px]:hidden" />
               </td>
               <td className="px-5 py-3 max-[759px]:hidden">
                 <span className="flex flex-wrap gap-1">
                   <FlagBadges ministerial={r.ministerial} worksWithMinors={r.worksWithMinors} />
                 </span>
               </td>
-              <td className="px-5 py-3 tabular-nums max-[759px]:px-4" data-testid="role-row-count">
+              <td className="px-5 py-3 tabular-nums max-[759px]:block max-[759px]:p-0" data-testid="role-row-count">
                 {r.status === "draft" ? (
                   <span className="text-text-muted">Open the role to add candidates</span>
                 ) : r.status === "filled" || r.status === "closed" ? (
@@ -188,7 +194,7 @@ function RoleTable({ rows }: { rows: RoleListItem[] }) {
                   </span>
                 )}
               </td>
-              <td className="hidden px-5 py-3 tabular-nums text-text-muted sm:table-cell">{r.openedAt ? formatDay(r.openedAt) : ""}</td>
+              <td className="hidden px-5 py-3 tabular-nums text-text-muted max-[759px]:hidden sm:table-cell">{r.openedAt ? formatDay(r.openedAt) : ""}</td>
             </tr>
           ))}
         </tbody>

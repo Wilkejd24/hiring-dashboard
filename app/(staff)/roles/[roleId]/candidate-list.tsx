@@ -130,7 +130,8 @@ export function CandidateList({
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap max-[759px]:col-start-1 max-[759px]:row-start-2 max-[759px]:p-0 max-[759px]:whitespace-normal">
+                  {/* On a phone the stage lines up under the name, past the tick box and avatar. */}
+                  <td className={`px-4 py-3 whitespace-nowrap max-[759px]:col-start-1 max-[759px]:row-start-2 max-[759px]:p-0 max-[759px]:whitespace-normal ${share && a.outcome === null ? "max-[759px]:pl-[84px]!" : "max-[759px]:pl-[38px]!"}`}>
                     {a.outcome ? (
                       <>
                         <OutcomeBadge outcome={a.outcome} /> <span className="text-text-muted">at {stageLabelText(a.stage)}</span>
