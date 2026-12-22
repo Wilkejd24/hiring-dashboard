@@ -25,6 +25,8 @@ function fateText(fate: RecordFate): string {
       return "No deletion date yet: an application is still open";
     case "role_open":
       return "No deletion date yet: kept while the role is open";
+    case "undated":
+      return "No deletion date yet";
   }
 }
 

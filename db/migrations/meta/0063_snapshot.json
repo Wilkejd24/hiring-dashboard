@@ -1,5 +1,5 @@
 {
-  "id": "c50bebdd-c5e7-46f1-b30f-1b2e4feaa52e",
+  "id": "d446e1a8-0e5c-46eb-af98-1e4d46565903",
   "prevId": "b17229d7-0842-43f9-bc95-baf5f8827028",
   "version": "7",
   "dialect": "postgresql",
@@ -2680,6 +2680,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "first_declined_at": {
+          "name": "first_declined_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "declined_starts": {
+          "name": "declined_starts",
+          "type": "timestamp with time zone[]",
+          "primaryKey": false,
+          "notNull": false
+        },
         "offer_mode": {
           "name": "offer_mode",
           "type": "text",
@@ -2967,6 +2979,30 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "answer": {
+          "name": "answer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "answered_at": {
+          "name": "answered_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "answered_request": {
+          "name": "answered_request",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "answered_by": {
+          "name": "answered_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -3006,6 +3042,19 @@
           "tableTo": "user",
           "columnsFrom": [
             "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "interview_interviewer_answered_by_user_id_fk": {
+          "name": "interview_interviewer_answered_by_user_id_fk",
+          "tableFrom": "interview_interviewer",
+          "tableTo": "user",
+          "columnsFrom": [
+            "answered_by"
           ],
           "columnsTo": [
             "id"
@@ -5947,65 +5996,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.inbound_email": {
-      "name": "inbound_email",
-      "schema": "",
-      "columns": {
-        "provider_email_id": {
-          "name": "provider_email_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "outcome": {
-          "name": "outcome",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "received_at": {
-          "name": "received_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "inbound_email_outcome_idx": {
-          "name": "inbound_email_outcome_idx",
-          "columns": [
-            {
-              "expression": "outcome",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "received_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "inbound_email_outcome_allowed": {
-          "name": "inbound_email_outcome_allowed",
-          "value": "\"inbound_email\".\"outcome\" in ('pending', 'forwarding', 'reply', 'forwarded', 'not_forwarded', 'dropped')"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.logged_contact": {
       "name": "logged_contact",
       "schema": "",
@@ -6611,179 +6601,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.message_reply": {
-      "name": "message_reply",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "application_id": {
-          "name": "application_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "provider_email_id": {
-          "name": "provider_email_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "from_email": {
-          "name": "from_email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "subject": {
-          "name": "subject",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "automatic": {
-          "name": "automatic",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "files": {
-          "name": "files",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "received_at": {
-          "name": "received_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "opened_at": {
-          "name": "opened_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "copy_sent_at": {
-          "name": "copy_sent_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "message_reply_provider_idx": {
-          "name": "message_reply_provider_idx",
-          "columns": [
-            {
-              "expression": "provider_email_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "message_reply_application_idx": {
-          "name": "message_reply_application_idx",
-          "columns": [
-            {
-              "expression": "application_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "received_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "message_reply_unopened_idx": {
-          "name": "message_reply_unopened_idx",
-          "columns": [
-            {
-              "expression": "application_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"message_reply\".\"opened_at\" is null and not \"message_reply\".\"automatic\"",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "message_reply_application_id_application_id_fk": {
-          "name": "message_reply_application_id_application_id_fk",
-          "tableFrom": "message_reply",
-          "tableTo": "application",
-          "columnsFrom": [
-            "application_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "message_reply_user_id_user_id_fk": {
-          "name": "message_reply_user_id_user_id_fk",
-          "tableFrom": "message_reply",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "message_reply_body_length": {
-          "name": "message_reply_body_length",
-          "value": "char_length(\"message_reply\".\"body\") <= 20000"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.message_template": {
       "name": "message_template",
       "schema": "",
@@ -6906,93 +6723,6 @@
           "value": "\"message_template\".\"kind\" in ('update', 'decision', 'welcome', 'welcome_reminder')"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.reply_address": {
-      "name": "reply_address",
-      "schema": "",
-      "columns": {
-        "token": {
-          "name": "token",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "application_id": {
-          "name": "application_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "reply_address_conversation_idx": {
-          "name": "reply_address_conversation_idx",
-          "columns": [
-            {
-              "expression": "application_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "coalesce(\"user_id\", '00000000-0000-0000-0000-000000000000'::uuid)",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "reply_address_application_id_application_id_fk": {
-          "name": "reply_address_application_id_application_id_fk",
-          "tableFrom": "reply_address",
-          "tableTo": "application",
-          "columnsFrom": [
-            "application_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "reply_address_user_id_user_id_fk": {
-          "name": "reply_address_user_id_user_id_fk",
-          "tableFrom": "reply_address",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     }
   },

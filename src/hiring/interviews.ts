@@ -260,7 +260,16 @@ export type OfferItem = {
   noneWorkAt: Date | null;
   noneWorkNote: string | null;
   /** `requested`: the candidate asked for this time; nothing is booked until staff confirm. */
-  requested: { startsAt: Date; at: Date; passed: boolean; backup: { startsAt: Date; passed: boolean } | null } | null;
+  requested: {
+    startsAt: Date;
+    at: Date;
+    passed: boolean;
+    backup: { startsAt: Date; passed: boolean } | null;
+    /** Story 15.3: the first choice didn't work, so this is the backup. */
+    backupRound: boolean;
+    /** Story 15.3: with two or more interviewers, who has and hasn't answered; null with one. */
+    group: { userId: string; name: string; answer: "confirmed" | "declined" | null; isMe: boolean; replaceable: boolean }[] | null;
+  } | null;
 };
 
 /** E14-REQ-18: the application's interviews, soonest first, with the interviewers' names. */
@@ -320,6 +329,8 @@ export async function listInterviewsTx(tx: Tx, applicationId: string, now: Date)
                       at: r.requestedAt,
                       passed: r.requestedStartsAt.getTime() <= now.getTime(),
                       backup: r.backupStartsAt ? { startsAt: r.backupStartsAt, passed: r.backupStartsAt.getTime() <= now.getTime() } : null,
+                      backupRound: r.firstDeclinedAt !== null,
+                      group: null,
                     }
                   : null,
             }
