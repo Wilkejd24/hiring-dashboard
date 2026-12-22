@@ -1,6 +1,6 @@
 import { and, asc, count, eq, getTableName, inArray, isNotNull, isNull, lt, notInArray, or, sql, type Column, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
-import { loggedContact, message, messageAttachment } from "@/src/comms/schema";
+import { loggedContact, message, messageAttachment, messageReply, replyAddress } from "@/src/comms/schema";
 import { churchDate } from "@/src/core/church-date";
 import { document, documentText, person } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
@@ -52,6 +52,9 @@ const APPLICATION_ROWS: ReadonlyArray<readonly [PgTable, Column]> = [
   [schema.safeguardCheck, schema.safeguardCheck.applicationId],
   [schema.applicationFormAnswer, schema.applicationFormAnswer.applicationId],
   [schema.stepSubmission, schema.stepSubmission.applicationId],
+  // Epic 16: the emailed replies and the private reply addresses.
+  [messageReply, messageReply.applicationId],
+  [replyAddress, replyAddress.applicationId],
   [schema.candidateStep, schema.candidateStep.applicationId],
   [schema.assessmentResult, schema.assessmentResult.applicationId],
   [schema.applicationDocument, schema.applicationDocument.applicationId],

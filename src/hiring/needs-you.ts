@@ -15,11 +15,11 @@ import { boardByKey } from "./job-boards";
  * (E07-REQ-66): it is read only to say whether one has been given.
  */
 
-export const needsYouKeys = ["new", "no_reply", "step_returned", "vote_waiting", "not_told", "message_bounced", "time_not_picked", "times_dont_work", "time_requested"] as const;
+export const needsYouKeys = ["new", "no_reply", "step_returned", "vote_waiting", "not_told", "message_bounced", "time_not_picked", "times_dont_work", "time_requested", "message_held", "new_reply"] as const;
 export type NeedsYouKey = (typeof needsYouKeys)[number];
 
 /** Where a reason's one action leads (story 6 turns these into links). */
-export type NeedsYouAction = "profile" | "message" | "overview" | "move" | "batch";
+export type NeedsYouAction = "profile" | "activity" | "message" | "overview" | "move" | "batch";
 
 export type NeedsYouReason = { key: NeedsYouKey; label: string; action: NeedsYouAction };
 
@@ -36,6 +36,9 @@ export const NEEDS_YOU: Record<NeedsYouKey, { label: string; action: NeedsYouAct
   times_dont_work: { label: "Times don't work", action: "profile" },
   // A candidate asked for a time; nothing is booked until staff confirm (the hiring manager checks every calendar by hand).
   time_requested: { label: "Confirm interview time", action: "profile" },
+  // Epic 16: a send-later message the dashboard held back; a candidate's emailed reply nobody has opened.
+  message_held: { label: "Message held", action: "activity" },
+  new_reply: { label: "New reply", action: "activity" },
 };
 
 /** The stage a Recommended committee vote offers to move to (E03-REQ-47), matched by name. */
@@ -68,6 +71,10 @@ export type NeedsYouFacts = {
   timesDontWork?: boolean;
   /** Story 14.5: a candidate requested a time and staff have not confirmed it. */
   timeRequested?: boolean;
+  /** Epic 16, story 9: a send-later message was held back and not cancelled, rescheduled or sent since. */
+  messageHeld?: boolean;
+  /** Epic 16, story 3: a candidate's reply nobody has opened. */
+  newReply?: boolean;
 };
 
 /** E07-REQ-59..65: the application's reasons, in a fixed order. Archived applications are never passed in (E07-REQ-65). */
@@ -88,6 +95,9 @@ export function needsYouReasons(f: NeedsYouFacts): NeedsYouReason[] {
   if (open && f.timeRequested) keys.push("time_requested");
   if (open && f.timeNotPicked) keys.push("time_not_picked");
   if (open && f.timesDontWork) keys.push("times_dont_work");
+  // Shown whatever the outcome: a held decision message and a reply after a decision still need a person.
+  if (f.messageHeld) keys.push("message_held");
+  if (f.newReply) keys.push("new_reply");
   return keys.map((key) => ({ key, ...NEEDS_YOU[key] }));
 }
 

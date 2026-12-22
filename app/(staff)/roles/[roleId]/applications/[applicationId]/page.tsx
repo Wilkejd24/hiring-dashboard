@@ -6,7 +6,7 @@ import { listDocuments } from "@/src/access/documents";
 import { getOnboarding } from "@/src/access/onboarding";
 import { listInterviews, type InterviewsView } from "@/src/access/interviews";
 import { aiDraftAvailable } from "@/src/access/writeups";
-import { listContacts, listMessages, listMessageTemplates } from "@/src/access/messages";
+import { listContacts, listMessages, listMessageTemplates, listReplies } from "@/src/access/messages";
 import { latestStageEntry } from "@/src/hiring/history";
 import { stageLabelText } from "@/src/hiring/setup-definition";
 import { can } from "@/src/identity/permissions";
@@ -114,7 +114,7 @@ export default async function CandidateProfilePage({
         if (!isAccessRefused(error)) console.error("profile pager failed", errorFields(error));
         return null;
       });
-  const [documents, messages, { contacts, lastContact, decisionTold }, templates, onboardingView, rolePage, interviews] = await Promise.all([
+  const [documents, messages, { contacts, lastContact, decisionTold }, templates, onboardingView, rolePage, interviews, replies] = await Promise.all([
     listDocuments(actorFromSession(staff), app.id),
     listMessages(actorFromSession(staff), app.id),
     listContacts(actorFromSession(staff), app.id, now),
@@ -129,6 +129,8 @@ export default async function CandidateProfilePage({
           return { items: [], calendarDisconnected: false };
         })
       : Promise.resolve<InterviewsView>({ items: [], calendarDisconnected: false }),
+    // Epic 16: the candidate's emailed replies. Opening the Activity tab is what marks them read.
+    listReplies(actorFromSession(staff), app.id, one(search.tab) === "activity"),
   ]);
   const moves = can(appRole, "application.move") && !app.archived;
   const archives = can(appRole, "candidate.archive");
@@ -527,6 +529,7 @@ export default async function CandidateProfilePage({
         reasons={reasons}
         roleId={app.role.id}
         overviewHref={tabHref("overview")}
+        activityHref={tabHref("activity")}
         candidate={candidate}
         canMessage={sends && Boolean(app.person.email)}
         canSendDecisions={sends}
@@ -548,7 +551,7 @@ export default async function CandidateProfilePage({
         tabs={[
           { id: "overview", label: "Overview" },
           { id: "application", label: "Application" },
-          { id: "activity", label: `Activity · ${buildActivity({ notes: app.notes, messages, contacts, history: app.history }).length}` },
+          { id: "activity", label: `Activity · ${buildActivity({ notes: app.notes, messages, contacts, history: app.history, replies }).length}` },
         ]}
       />
       <div id="profile-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="flex flex-col gap-4">
@@ -719,6 +722,7 @@ export default async function CandidateProfilePage({
             notes={app.notes}
             messages={messages}
             contacts={contacts}
+            replies={replies}
             history={app.history}
             steps={app.steps}
             canSend={sends}

@@ -40,6 +40,7 @@ import {
 import { messageHeldText, type MessageStatus } from "@/src/comms/model";
 import { attachableFilesTx, type AttachableFile } from "@/src/comms/attachments";
 import { signalHeldMessage } from "@/src/platform/release-signal";
+import { openRepliesTx, type ReplyItem } from "@/src/comms/inbound";
 import {
   createTemplateTx,
   DUPLICATE_TEMPLATE_NAME,
@@ -103,7 +104,7 @@ import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
  * only ids, enum values and counts: never addresses, subjects or bodies.
  */
 
-export type { AttachableFile, ContactItem, LastContact, MessageDraft, MessageItem, TemplateItem, TemplateOption };
+export type { AttachableFile, ContactItem, LastContact, MessageDraft, MessageItem, ReplyItem, TemplateItem, TemplateOption };
 export { DUPLICATE_TEMPLATE_NAME, TEMPLATE_CHANGED, TEMPLATE_GONE };
 
 /**
@@ -132,6 +133,16 @@ export type MessageSent = { messageId: string; status: MessageStatus; sendAfter?
 export async function listMessageTemplates(actor: Actor | null): Promise<TemplateOption[]> {
   await assertAccess(actor, { permission: "message.send", action: "message_template.listed", record: { type: "message_template" } });
   return getDb().transaction((tx) => listTemplatesTx(tx));
+}
+
+/**
+ * Epic 16, story 3: the candidate's emailed replies, newest first, for whoever may view the candidate. `open` marks
+ * them read, which clears "New reply" from Needs you: pass it only when they are on the screen.
+ */
+export async function listReplies(actor: Actor | null, applicationId: string, open: boolean): Promise<ReplyItem[]> {
+  await assertAccess(actor, { permission: "candidate.view", action: "application.viewed", record: { type: "application", id: applicationId } });
+  if (!applicationIdSchema.safeParse(applicationId).success) return [];
+  return getDb().transaction((tx) => openRepliesTx(tx, applicationId, open));
 }
 
 /**

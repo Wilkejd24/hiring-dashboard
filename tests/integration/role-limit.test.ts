@@ -252,7 +252,7 @@ describe("an applicant who is also in a limited role", () => {
 
 /** Record types that hold no role's data. A new type must go here or into role-limit's targets. */
 const OPEN_TYPES = [
-  "access_log", "applicant_link", "automatic_email", "calendar_connection", "company_file", "intake_attempt", "message_release",
+  "access_log", "applicant_link", "automatic_email", "calendar_connection", "company_file", "inbound_email", "intake_attempt", "message_release",
   "message_template", "onboarding_reminders", "onboarding_template", "purge_run", "records", "report", "scheduling_settings",
   "staff_calendar_connection", "system", "user", "website_kit",
 ];

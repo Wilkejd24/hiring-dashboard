@@ -1,4 +1,5 @@
 import { bouncedApplicationsTx } from "@/src/comms/delivery";
+import { heldMessageApplicationsTx, unopenedReplyApplicationsTx } from "@/src/comms/inbound";
 import { needsDecisionTx } from "@/src/comms/decisions";
 import { applicationIdSchema } from "@/src/hiring/candidates";
 import type { ApplicationOutcome, ApplicationRating, CurrentVotes } from "@/src/hiring/model";
@@ -41,6 +42,8 @@ export async function getApplicationNeedsYou(
       votes: application.votes,
       notTold: toTell.has(applicationId),
       bounced: (await bouncedApplicationsTx(tx, [applicationId])).has(applicationId),
+      messageHeld: (await heldMessageApplicationsTx(tx, [applicationId])).has(applicationId),
+      newReply: (await unopenedReplyApplicationsTx(tx, [applicationId])).has(applicationId),
     });
   });
 }
