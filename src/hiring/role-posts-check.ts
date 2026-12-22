@@ -24,7 +24,7 @@ const bullet = field(400).transform((t) => t.replace(/^[-*•]\s+/, "").replace(
 
 const shapes = {
   kit: z.object({
-    opening: field(600),
+    opening: field(1200),
     church: field(800),
     duties: z.array(bullet).min(1).max(25),
     lookingFor: z.array(bullet).min(1).max(25),
@@ -82,6 +82,9 @@ function missIn({ name, text, max, opens }: Piece, source: Source, request = "")
   const unknown = numbers(text.replace(MONEY, " ")).find((n) => !known.has(n));
   if (unknown) return bad(`${name} has the number ${unknown}, which isn't on the job page.`);
   if (words(text) > max) return bad(`${name} is too long: keep it under ${max} words.`);
+  // The reader is the candidate: a piece that describes them from outside isn't talking to them.
+  const outside = /\b(this person|(?:the|an) ideal candidate|the (?:right|successful) candidate)\b/i.exec(text);
+  if (outside) return bad(`${name} says "${outside[0]}". Talk to the reader as "you".`);
   if (opens) {
     const first = text.trim().toLowerCase().replace(/\u2019/g, "'");
     if (/^["“]?(we're|we are) (now )?(hiring|looking for)\b/.test(first) || source.church.some((c) => first.startsWith(c.toLowerCase()))) {

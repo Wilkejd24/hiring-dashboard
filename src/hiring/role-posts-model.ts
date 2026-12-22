@@ -52,9 +52,9 @@ export function kitMarkdown(w: WrittenText, howToApply: string): string {
   const list = (items: string[]) => items.map((i) => `- ${i}`).join("\n");
   return [
     w.opening,
-    w.church ? `## About the church\n\n${w.church}` : "",
-    w.duties.length ? `## What you'll do\n\n${list(w.duties)}` : "",
-    w.lookingFor.length ? `## Who we're looking for\n\n${list(w.lookingFor)}` : "",
+    w.duties.length ? `## What you'll get to do\n\n${list(w.duties)}` : "",
+    w.lookingFor.length ? `## You might be the one if\n\n${list(w.lookingFor)}` : "",
+    w.church ? `## Why here\n\n${w.church}` : "",
     howToApply,
   ]
     .filter(Boolean)
@@ -103,7 +103,7 @@ export function composeEmail(subject: string, body: string, ask: string, f: Comp
 }
 
 export function composeBulletin(body: string, f: ComposeFields): string {
-  const send = `If a name comes to mind, send them to ${f.link} this week. And please pray with us for the right person.`;
+  const send = `Read more at ${f.link}. And please pray with us as we look.`;
   return lines([body, ...facts(f)].filter(Boolean).join(" "), send);
 }
 

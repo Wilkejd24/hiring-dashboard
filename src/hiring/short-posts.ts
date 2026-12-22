@@ -11,7 +11,7 @@ export const SHORT_POSTS = [
   { key: "facebook", name: "Facebook", hint: "For the church's Page or your own feed" },
   { key: "instagram", name: "Instagram", hint: "A caption. Links there can't be tapped, so it gives the short address" },
   { key: "linkedin", name: "LinkedIn", hint: "An update from you, not the job listing" },
-  { key: "email", name: "Email", hint: "To a friend or ministry contact" },
+  { key: "email", name: "Email", hint: "To someone you think should consider it" },
   { key: "bulletin", name: "Bulletin or newsletter", hint: "About 50 words" },
 ] as const;
 
