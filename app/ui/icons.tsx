@@ -16,6 +16,7 @@ import {
   Columns3 as LucideColumns3,
   Download as LucideDownload,
   Ellipsis as LucideEllipsis,
+  Trash2 as LucideTrash2,
   ExternalLink as LucideExternalLink,
   Heading as LucideHeading,
   Inbox as LucideInbox,
@@ -59,6 +60,7 @@ export const Clock = make(LucideClock, "Clock");
 export const Columns3 = make(LucideColumns3, "Columns3");
 export const Download = make(LucideDownload, "Download");
 export const Ellipsis = make(LucideEllipsis, "Ellipsis");
+export const Trash2 = make(LucideTrash2, "Trash2");
 export const ExternalLink = make(LucideExternalLink, "ExternalLink");
 export const Heading = make(LucideHeading, "Heading");
 export const Inbox = make(LucideInbox, "Inbox");
