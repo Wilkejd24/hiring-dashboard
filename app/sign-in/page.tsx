@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getStaffSession } from "@/src/identity/session";
 import { safeNext, SIGN_IN_LINK_REFUSED } from "@/src/identity/sign-in";
-import { ShieldMark } from "../(staff)/sidebar";
+import { ChurchMark } from "@/app/ui/church-mark";
 import { SignInForm } from "./sign-in-form";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ export default async function SignInPage({
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-12">
       <div className="flex flex-col gap-5 rounded-(--radius-lg) border border-border bg-surface p-8 shadow-card max-[759px]:p-6">
         <div className="flex flex-col items-center gap-3 text-center">
-          <ShieldMark size={40} />
+          <ChurchMark size={40} />
           <p className="eyebrow">Christ Community Church</p>
           <h1 className="text-2xl">Sign in to Hiring</h1>
         </div>
