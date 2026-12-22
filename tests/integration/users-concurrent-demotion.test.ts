@@ -26,7 +26,8 @@ async function client(): Promise<pg.Client> {
 async function waitUntilBlocked(watcher: pg.Client, blockerPid: number): Promise<void> {
   for (let i = 0; i < 400; i++) {
     const { rows } = await watcher.query(
-      "select count(*)::int as n from pg_stat_activity where wait_event_type = 'Lock' and pid <> $1 and datname = current_database()",
+      // pg_locks, not pg_stat_activity's wait_event: an owner that isn't a superuser can't see another role's wait there.
+      "select count(*)::int as n from pg_locks l join pg_stat_activity a on a.pid = l.pid where not l.granted and l.pid <> $1 and a.datname = current_database()",
       [blockerPid],
     );
     if (rows[0].n > 0) return;

@@ -348,7 +348,8 @@ describe("the daily purge", () => {
     // Wait until the purge is blocked on the hold's lock.
     for (let i = 0; i < 200; i++) {
       const waiting = await ownerDb().execute<{ n: number }>(
-        sql`select count(*)::int as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`,
+        // pg_locks, not pg_stat_activity's wait_event: an owner that isn't a superuser can't see another role's wait there.
+        sql`select count(*)::int as n from pg_locks l join pg_stat_activity a on a.pid = l.pid where not l.granted and a.datname = current_database()`,
       );
       if (waiting.rows[0].n > 0) break;
       await new Promise((resolve) => setTimeout(resolve, 25));
