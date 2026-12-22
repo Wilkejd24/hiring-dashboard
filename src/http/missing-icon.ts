@@ -1,8 +1,8 @@
 /**
- * Browsers ask for `/favicon.ico` and `/apple-touch-icon*.png` on their own. The app has neither file, and no static
- * asset matches, so each of those used to run the whole Next server to render its not-found page. The Worker entry
- * (worker.ts) answers them here instead: the same 404, so tabs and bookmarks look as before, with no app code loaded.
- * A day in the browser's cache: nothing personal, and an icon added later shows by the next day.
+ * Browsers ask for `/favicon.ico` and `/apple-touch-icon*.png` on their own. `favicon.ico` and `apple-touch-icon.png`
+ * are static files (public/), served before the Worker runs; the other sizes have no file, and each used to run the
+ * whole Next server to render its not-found page. The Worker entry (worker.ts) answers those here instead: a 404 with
+ * no app code loaded, kept a day in the browser's cache.
  */
 const ICON_PATHS = /^\/(favicon\.ico|apple-touch-icon(-\d+x\d+)?(-precomposed)?\.png)$/;
 

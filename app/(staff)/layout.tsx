@@ -7,7 +7,8 @@ import { HeaderMenu } from "./header-menu";
 import { HeaderSearch } from "./header-search";
 import type { NavItem } from "./nav-items";
 import { SessionKeepAlive } from "./session-keep-alive";
-import { ShieldMark, Sidebar } from "./sidebar";
+import { ChurchMark } from "@/app/ui/church-mark";
+import { Sidebar } from "./sidebar";
 import { TabBar } from "./tab-bar";
 
 export const dynamic = "force-dynamic";
@@ -44,7 +45,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         <div className="min-w-0 flex-1">
           <header className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center gap-x-3 border-b border-border bg-surface px-4 min-[760px]:min-h-16 min-[760px]:px-8">
             <Link href="/" aria-label="Hiring dashboard home" className="mr-auto flex h-14 items-center min-[760px]:hidden">
-              <ShieldMark size={32} />
+              <ChurchMark size={32} />
             </Link>
             <HeaderSearch />
             <HeaderMenu userId={staff.userId} name={staff.name} roleLabel={appRoleLabel(staff.appRole)} signOut={signOutAction} />

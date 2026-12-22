@@ -19,8 +19,11 @@ describe("public/_headers", () => {
     const cached = [...(await rules())].flatMap(([path, headers]) => headers.filter((h) => h.startsWith("Cache-Control:")).map((h) => [path, h]));
     expect(cached.sort()).toEqual([
       ["/_next/static/*", "Cache-Control: public, max-age=31536000, immutable"],
+      ["/apple-touch-icon.png", "Cache-Control: public, max-age=86400"],
       ["/careers/*", "Cache-Control: public, max-age=86400"],
       ["/church-logo.png", "Cache-Control: public, max-age=86400"],
+      ["/favicon.ico", "Cache-Control: public, max-age=86400"],
+      ["/icon.svg", "Cache-Control: public, max-age=86400"],
     ]);
   });
 });
