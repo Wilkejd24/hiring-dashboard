@@ -1,5 +1,6 @@
 import * as z from "zod";
 import { normalizePhone, PHONE_ERROR } from "@/src/core/phone";
+import { scorecardItemsSchema } from "./scorecard-model";
 import { INTERVIEW_LENGTHS, type InterviewTypeId } from "./scheduling-settings";
 
 /** Epic 16 story 6: what an interview template holds, and its input check. Pure. */
@@ -16,6 +17,8 @@ export type InterviewTemplate = {
   lengthMinutes: number;
   place: string | null;
   interviewerNote: string | null;
+  /** Story 16.5: things to rate; empty uses the role's list. */
+  scorecardItems: string[];
   /** Active staff only. */
   interviewerIds: string[];
 };
@@ -41,6 +44,7 @@ export const interviewTemplateSchema = z
     lengthMinutes: z.coerce.number().refine((n) => (INTERVIEW_LENGTHS as readonly number[]).includes(n), { error: "Choose 30, 60 or 90 minutes." }),
     place: z.string().trim().max(PLACE_MAX, { error: `Use ${PLACE_MAX} characters or fewer.` }).default(""),
     interviewerNote: z.string().trim().max(NOTE_MAX, { error: "Use 1,000 characters or fewer." }).default(""),
+    scorecardItems: z.preprocess((v) => v ?? "", scorecardItemsSchema),
     interviewerIds: z.array(z.uuid({ error: "Choose interviewers from the list." })).max(INTERVIEWERS_MAX, { error: `Choose ${INTERVIEWERS_MAX} interviewers or fewer.` }),
   })
   .transform((t, ctx) => {

@@ -293,6 +293,7 @@ function ScheduleForm({
           place: activeKind === "meet" ? "" : places[activeKind],
           note,
           interviewerNote,
+          templateId: templateId || undefined,
           interviewerIds: [...chosen],
           offerMode,
           windowDays,
@@ -335,6 +336,7 @@ function ScheduleForm({
           place: activeKind === "meet" ? "" : places[activeKind],
           note,
           interviewerNote,
+          templateId: templateId || undefined,
           interviewerIds: [...chosen],
         };
         result = edit

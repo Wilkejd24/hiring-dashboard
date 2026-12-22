@@ -50,7 +50,14 @@ One PR each; see `tickets/tickets.toml`. Each story's owner fills in its require
 - Send and Decline ask first, with the count and names. Send picks a template and previews it for one person; each person gets their own message with the usual undo window; no email address means skipped and said so.
 - Decline sends nothing; afterwards it offers the decision-message flow. On a phone the bar is one Actions button.
 
-**Story 5: interview scorecards.** To be filled in by its owner.
+**Story 5: interview scorecards**
+
+- A short list of things to rate (up to 8), set on the role (Setup → Details) or on an interview template, whose list wins. No list means no scorecard.
+- After a booked interview's end time, each interviewer on it rates each thing (Weak, Fair, Good, Excellent, or not rated), gives an overall recommendation (Strong yes, Yes, Not sure, No) and optional comments. They can change their own later.
+- An interviewer sees others' scorecards only after submitting their own. Hiring managers and admins see all. Staff not on the interview see nothing.
+- The profile's interview card shows how many are in, the tally of recommendations and each scorecard.
+- "Scorecards to fill in" on Needs you (and on Roles for interviewers) lists the viewer's own, for 60 days, while the application is still open.
+- The first scorecard fixes the interview's list. Scorecards are never in emails, candidate pages or share links, are not copied by "Add to another role", and are covered by permanent delete, the purge and the candidate export.
 
 **Story 6: interview templates**
 

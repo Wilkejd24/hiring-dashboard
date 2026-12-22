@@ -63,6 +63,8 @@ const APPLICATION_ROWS: ReadonlyArray<readonly [PgTable, Column]> = [
   // Epic 8 (AD-E8-5): children of onboarding go above this row as later stories add them.
   [schema.onboarding, schema.onboarding.applicationId],
   // Epic 14 (E14-REQ-19): an application's interviews (their interviewers go first, see `deleteApplicationDataTx`).
+  // Epic 16 story 5: scorecards before the interviews they are for.
+  [schema.interviewScorecard, schema.interviewScorecard.applicationId],
   [schema.interview, schema.interview.applicationId],
 ];
 

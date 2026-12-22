@@ -12,6 +12,7 @@ import {
   applicationDocument,
   interview,
   interviewInterviewer,
+  interviewScorecard,
   interviewSlot,
   applicationFormAnswer,
   applicationHistory,
@@ -86,6 +87,7 @@ export const CANDIDATE_EXPORT_TABLES: readonly PgTable[] = [
   interview,
   interviewInterviewer,
   interviewSlot,
+  interviewScorecard,
 ];
 
 export const CANDIDATE_EXPORT_TABLE_NAMES: readonly string[] = CANDIDATE_EXPORT_TABLES.map((t) => getTableName(t));
@@ -209,6 +211,7 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
   const votes = await (forApps ? tx.select().from(applicationVote).where(inArray(applicationVote.applicationId, appIds)).orderBy(asc(applicationVote.recordedAt), asc(applicationVote.id)) : none<typeof applicationVote.$inferSelect>());
   const interviews = await (forApps ? tx.select().from(interview).where(inArray(interview.applicationId, appIds)).orderBy(asc(interview.startsAt), asc(interview.id)) : none<typeof interview.$inferSelect>());
   const interviewers = await (interviews.length ? tx.select().from(interviewInterviewer).where(inArray(interviewInterviewer.interviewId, interviews.map((i) => i.id))).orderBy(asc(interviewInterviewer.createdAt), asc(interviewInterviewer.userId)) : none<typeof interviewInterviewer.$inferSelect>());
+  const scorecards = await (forApps ? tx.select().from(interviewScorecard).where(inArray(interviewScorecard.applicationId, appIds)).orderBy(asc(interviewScorecard.submittedAt), asc(interviewScorecard.userId)) : none<typeof interviewScorecard.$inferSelect>());
   const slots = await (interviews.length ? tx.select().from(interviewSlot).where(inArray(interviewSlot.interviewId, interviews.map((i) => i.id))).orderBy(asc(interviewSlot.startsAt), asc(interviewSlot.id)) : none<typeof interviewSlot.$inferSelect>());
   const holds = await tx
     .select()
@@ -246,6 +249,7 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
     [interview, interviews],
     [interviewInterviewer, interviewers],
     [interviewSlot, slots],
+    [interviewScorecard, scorecards],
     [legalHold, holds],
     [keepInMind, marks],
   ];
@@ -322,6 +326,7 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
         ...ser(interview, x, ["applicationId"]),
         interviewers: interviewers.filter((i) => i.interviewId === x.id).map((i) => ser(interviewInterviewer, i, ["interviewId"])),
         // Story 14.5: the hand-picked times offered ("Only these times"). The none-work note is in the interview's own columns.
+        scorecards: scorecards.filter((c) => c.interviewId === x.id).map((c) => ser(interviewScorecard, c, ["interviewId", "applicationId"])),
         slots: slots.filter((i) => i.interviewId === x.id).map((i) => ser(interviewSlot, i, ["interviewId"])),
       })),
       shareLinks: picks.filter((x) => x.pick.applicationId === a.id).map((x) => ({ ...ser(shareLinkApplication, x.pick, ["applicationId"]), label: x.label })),

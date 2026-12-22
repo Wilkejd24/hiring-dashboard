@@ -29,6 +29,7 @@ export async function listInterviewTemplatesTx(tx: Tx): Promise<InterviewTemplat
     lengthMinutes: r.lengthMinutes,
     place: r.place,
     interviewerNote: r.interviewerNote,
+    scorecardItems: r.scorecardItems,
     interviewerIds: people.filter((p) => p.templateId === r.id).map((p) => p.userId),
   }));
 }
@@ -39,7 +40,7 @@ export async function saveInterviewTemplateTx(tx: Tx, id: string | null, input: 
     const active = await tx.select({ id: user.id }).from(user).where(and(inArray(user.id, input.interviewerIds), eq(user.active, true)));
     if (active.length !== input.interviewerIds.length) return "interviewers";
   }
-  const values = { name: input.name, typeId: input.typeId, lengthMinutes: input.lengthMinutes, place: input.place, interviewerNote: input.interviewerNote, updatedBy: userId, updatedAt: new Date() };
+  const values = { name: input.name, typeId: input.typeId, lengthMinutes: input.lengthMinutes, place: input.place, interviewerNote: input.interviewerNote, scorecardItems: input.scorecardItems, updatedBy: userId, updatedAt: new Date() };
   const templateId = id ?? uuidv7();
   if (id) {
     const changed = await tx.update(schema.interviewTemplate).set(values).where(eq(schema.interviewTemplate.id, id)).returning({ id: schema.interviewTemplate.id });
