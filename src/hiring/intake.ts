@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gte, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { churchDate } from "@/src/core/church-date";
 import type { Tx } from "@/src/platform/db";
@@ -119,6 +119,18 @@ export async function listedRolesTx(tx: Tx, now: Date = new Date()): Promise<Pub
     .where(and(eq(schema.role.status, "open"), eq(schema.role.takesApplications, true), or(isNull(schema.role.applyBy), gte(schema.role.applyBy, today))))
     .orderBy(asc(schema.role.title), asc(schema.role.id));
   return rows.map(toPublic);
+}
+
+/** The listed roles with the day each was first opened, for the job feed (./job-feed.ts). */
+export async function listedFeedJobsTx(tx: Tx, now: Date = new Date()): Promise<(PublicRole & { openedAt: Date | null })[]> {
+  const jobs = await listedRolesTx(tx, now);
+  if (jobs.length === 0) return [];
+  const first = await tx
+    .select({ roleId: schema.roleSetupVersion.roleId, lockedAt: schema.roleSetupVersion.lockedAt })
+    .from(schema.roleSetupVersion)
+    .where(and(inArray(schema.roleSetupVersion.roleId, jobs.map((j) => j.id)), eq(schema.roleSetupVersion.version, 1)));
+  const opened = new Map(first.map((f) => [f.roleId, f.lockedAt]));
+  return jobs.map((j) => ({ ...j, openedAt: opened.get(j.id) ?? null }));
 }
 
 /**

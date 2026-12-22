@@ -9,3 +9,6 @@ export function applyLink(origin: string, roleId: string, boardKey: string): str
 export function richResultsUrl(jobUrl: string): string {
   return `https://search.google.com/test/rich-results?url=${encodeURIComponent(jobUrl)}`;
 }
+
+/** The public job feed Indeed can read (./job-feed.ts). */
+export const FEED_PATH = "/jobs/feed.xml";

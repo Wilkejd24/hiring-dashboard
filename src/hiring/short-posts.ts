@@ -8,7 +8,7 @@ import { applyLink } from "./board-links";
 
 /** Each `key` is a source key (./sources.ts), so applications from the post are counted. */
 export const SHORT_POSTS = [
-  { key: "social", name: "Social", hint: "Facebook, Instagram or a LinkedIn update" },
+  { key: "facebook", name: "Social", hint: "Facebook, Instagram or a LinkedIn update" },
   { key: "email", name: "Email", hint: "To a friend or ministry contact" },
   { key: "bulletin", name: "Bulletin or newsletter", hint: "About 50 words" },
 ] as const;
@@ -32,6 +32,12 @@ const sentence = (t: string) => (/[.!?…]["'”’)]?$/.test(t) ? t : `${t}.`);
 const lines = (...parts: (string | null)[]) => parts.filter(Boolean).join("\n");
 const paragraphs = (...parts: (string | null)[]) => parts.filter(Boolean).join("\n\n");
 
+/**
+ * The bulletin is printed and typed by hand, so it gives the list of openings,
+ * always with `/jobs`: the bare address opens staff sign-in.
+ */
+const listingsLink = (origin: string, key: string) => `${origin.replace(/\/+$/, "")}/jobs?source=${key}`;
+
 export function shortPost(key: ShortPostKey, f: ShortPostFields, origin: string, roleId: string): string {
   const link = applyLink(origin, roleId, key);
   const hook = f.hook?.trim() ? sentence(f.hook.trim()) : null;
@@ -41,7 +47,7 @@ export function shortPost(key: ShortPostKey, f: ShortPostFields, origin: string,
   const opening = `${f.church} in ${f.town} is hiring: ${f.title}${facts ? ` (${facts})` : ""}.`;
   const pay = f.pay ? `Pay: ${f.pay}.` : null;
   const applyBy = f.applyBy ? `Apply by ${f.applyBy}.` : null;
-  if (key === "social") {
+  if (key === "facebook") {
     return paragraphs(opening, hook, lines(pay, applyBy), `Read more and apply: ${link}`, "If someone comes to mind, please pass this on.");
   }
   if (key === "email") {
@@ -55,5 +61,5 @@ export function shortPost(key: ShortPostKey, f: ShortPostFields, origin: string,
       "Thank you, and blessings,",
     );
   }
-  return lines([opening, hook, pay, applyBy, "Know someone who would serve well here? Please pass this on."].filter(Boolean).join(" "), `Apply: ${link}`);
+  return lines([opening, hook, pay, applyBy, "Know someone who would serve well here? Please pass this on."].filter(Boolean).join(" "), `Apply: ${listingsLink(origin, key)}`);
 }

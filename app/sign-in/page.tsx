@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getStaffSession } from "@/src/identity/session";
 import { safeNext, SIGN_IN_LINK_REFUSED } from "@/src/identity/sign-in";
+import Link from "@/app/ui/link";
 import { ChurchMark } from "@/app/ui/church-mark";
 import { SignInForm } from "./sign-in-form";
 
@@ -31,6 +32,13 @@ export default async function SignInPage({
           <p className="text-base">Enter your church email address and we will email you a link to sign in.</p>
         )}
         <SignInForm next={safeNext(next)} />
+        {/* Applicants who type the bare address land here. */}
+        <p className="border-t border-divider pt-4 text-center text-sm text-text-muted">
+          Looking for a job?{" "}
+          <Link href="/jobs" className="inline-flex items-center font-semibold text-accent underline underline-offset-4 max-[759px]:min-h-11">
+            See open positions
+          </Link>
+        </p>
       </div>
     </main>
   );
