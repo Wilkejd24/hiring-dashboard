@@ -1,15 +1,31 @@
 "use client";
 
 import Link from "@/app/ui/link";
-import { Callout } from "@/app/ui/callout";
-import { Chip } from "@/app/ui/chip";
+import { TriangleAlert } from "@/app/ui/icons";
+import { ReasonChip } from "@/app/ui/reason-chip";
 import { link as linkLook } from "@/app/ui/styles";
+import { NO_CONTACT_CHIP } from "../../../badges";
 import type { NeedsYouReason } from "@/src/access/needs-you";
 import { OfferedMoveButton, type Candidate, type OfferedMove } from "./move-menu";
 import { openProfileDialog } from "./profile-dialogs";
 
+/** What to do about each reason, in a few words. */
+const TODO: Record<NeedsYouReason["key"], string> = {
+  new: "Rate them or add a note.",
+  no_reply: "Send them an update.",
+  step_returned: "Read what they sent.",
+  vote_waiting: "Record the next step.",
+  not_told: "Tell them the decision.",
+  message_bounced: "Check the email address.",
+  time_not_picked: "Offer times again.",
+  times_dont_work: "Offer other times.",
+  time_requested: "Confirm or offer another time.",
+  message_held: "Check the held message.",
+  new_reply: "Read their reply.",
+};
+
 /**
- * E07-REQ-32: the application's Needs-you reasons, each with its one action.
+ * E07-REQ-32: the application's Needs-you reasons, one slim row each: the chip, what to do, and its one action.
  * The same rules as the role page (story 7.5); nothing here moves or sends by
  * itself: each action opens the dialog or page where the person decides.
  */
@@ -21,6 +37,9 @@ export function NeedsYouLine({
   candidate,
   canMessage,
   canSendDecisions,
+  canNote,
+  canEdit,
+  noReplyDays,
   offer,
   offerReason,
 }: {
@@ -32,47 +51,71 @@ export function NeedsYouLine({
   candidate: Candidate;
   canMessage: boolean;
   canSendDecisions: boolean;
+  canNote: boolean;
+  canEdit: boolean;
+  /** "15 days", when the candidate has had no reply that long: said here, not in the header too. */
+  noReplyDays: string | null;
   /** The move a waiting vote offers (null when the user can't move or there is none). */
   offer: OfferedMove | null;
   offerReason: string;
 }) {
   if (reasons.length === 0) return null;
-  const link = `text-sm ${linkLook}`;
+  const action = `text-sm ${linkLook} inline-flex min-h-8 items-center max-[759px]:min-h-11`;
   return (
-    <Callout title="Needs you">
-      <ul className="m-0 flex list-none flex-col gap-2 p-0 max-[759px]:-my-1 max-[759px]:gap-0" data-testid="needs-you-line" aria-label="Needs you">
+    <div className="flex items-start gap-2.5 rounded-(--radius-lg) border border-callout-border bg-callout-bg px-4 py-2 max-[759px]:px-3">
+      <TriangleAlert size={16} className="mt-2 shrink-0 text-brand max-[759px]:mt-3.5" />
+      <ul className="m-0 flex min-w-0 flex-1 list-none flex-col p-0" data-testid="needs-you-line" aria-label="Needs you">
         {reasons.map((r) => (
-          // On a phone: one row each, the chip on the left and its action as text on the right.
-          <li
-            key={r.key}
-            className="flex flex-wrap items-center gap-2 max-[759px]:min-h-11 max-[759px]:flex-nowrap max-[759px]:justify-between max-[759px]:gap-3 max-[759px]:[&>a]:inline-flex max-[759px]:[&>a]:min-h-11 max-[759px]:[&>a]:items-center max-[759px]:[&>a]:text-right max-[759px]:[&>button]:min-h-11 max-[759px]:[&>button]:border-transparent max-[759px]:[&>button]:bg-transparent max-[759px]:[&>button]:px-0 max-[759px]:[&>button]:text-right max-[759px]:[&>button]:leading-snug max-[759px]:[&>button]:whitespace-normal max-[759px]:[&>button]:text-accent"
-            data-testid="needs-you-reason"
-          >
-            <Chip variant="accent">{r.label}</Chip>
+          <li key={r.key} className="flex min-h-8 flex-wrap items-center gap-x-3 text-sm max-[759px]:min-h-11" data-testid="needs-you-reason">
+            {r.key === "no_reply" && noReplyDays ? (
+              <span data-testid="profile-last-contact">
+                <span className={NO_CONTACT_CHIP} data-testid="no-contact-flag">
+                  <span aria-hidden="true">⚠ </span>No reply in {noReplyDays}
+                </span>
+              </span>
+            ) : (
+              <ReasonChip label={r.label} />
+            )}
+            <span>{TODO[r.key]}</span>
+            {r.key === "new" && canNote ? (
+              <button type="button" className={action} onClick={() => openProfileDialog("note")}>
+                Add a note
+              </button>
+            ) : null}
+            {r.key === "message_bounced" && canEdit ? (
+              <button type="button" className={action} onClick={() => openProfileDialog("edit")}>
+                Edit email
+              </button>
+            ) : null}
+            {r.key === "time_requested" || r.key === "time_not_picked" || r.key === "times_dont_work" ? (
+              <Link href={overviewHref} scroll={false} className={action}>
+                See the interview
+              </Link>
+            ) : null}
             {r.action === "message" && canMessage ? (
-              <button type="button" className={link} onClick={() => openProfileDialog("message")}>
+              <button type="button" className={action} onClick={() => openProfileDialog("message")}>
                 Message
               </button>
             ) : null}
             {r.action === "activity" ? (
-              <Link href={activityHref} scroll={false} className={link}>
+              <Link href={activityHref} scroll={false} className={action}>
                 See the messages
               </Link>
             ) : null}
             {r.action === "overview" ? (
-              <Link href={overviewHref} scroll={false} className={link}>
+              <Link href={overviewHref} scroll={false} className={action}>
                 See on Overview
               </Link>
             ) : null}
             {r.action === "move" && offer ? <OfferedMoveButton candidate={candidate} offer={offer} reason={offerReason} /> : null}
             {r.action === "batch" && canSendDecisions ? (
-              <Link href={`/roles/${roleId}/decisions`} className={link}>
+              <Link href={`/roles/${roleId}/decisions`} className={action}>
                 Send decision messages
               </Link>
             ) : null}
           </li>
         ))}
       </ul>
-    </Callout>
+    </div>
   );
 }

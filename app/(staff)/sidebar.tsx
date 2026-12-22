@@ -2,10 +2,10 @@
 
 import Link from "@/app/ui/link";
 import { usePathname } from "next/navigation";
-import { BriefcaseBusiness, ExternalLink, Inbox, Settings } from "@/app/ui/icons";
+import { Bookmark, BriefcaseBusiness, ChartColumn, ExternalLink, Inbox, Settings } from "@/app/ui/icons";
 import { isActive, type NavItem } from "./nav-items";
 
-const ICON = { "needs-you": Inbox, roles: BriefcaseBusiness, settings: Settings } as const;
+const ICON = { "needs-you": Inbox, roles: BriefcaseBusiness, reports: ChartColumn, "keep-in-mind": Bookmark, settings: Settings } as const;
 
 /** The simplified shield mark until vector logos exist (DESIGN.md "Logos"). */
 export function ShieldMark({ size = 28 }: { size?: number }) {

@@ -49,8 +49,7 @@ export default async function DecisionMessagesPage({ params }: { params: Promise
         ›{" "}
         <Link href={`/roles/${screen.role.id}`} className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
           {screen.role.title}
-        </Link>{" "}
-        ›
+        </Link>
       </p>
       <h1 className="text-3xl">Send decision messages</h1>
       <DecisionBatch

@@ -139,6 +139,7 @@ describe("roles", () => {
     expect(v1.lockedAt).toBeInstanceOf(Date);
     const listed = (await listRoles(hm)).find((x) => x.id === r.id)!;
     expect(listed.openedAt).toEqual(v1.lockedAt);
+    expect(listed.stageCounts).toEqual([]);
 
     const a = await addCandidateOk(hm, r.id, { name: "Ana Cruz" });
     const def = await current(r.id);
