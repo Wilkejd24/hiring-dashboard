@@ -11,6 +11,8 @@ import { formatDay } from "../../../../format";
 import { Dialog, ErrorBox, primaryButton, secondaryButton, textButton } from "../../../ui";
 import { documentLinkAction, removeDocumentAction } from "./document-actions";
 import { DocumentViewer, type ViewerDocument } from "./document-viewer";
+import { ReplaceDocumentButton } from "./replace-document";
+import { FORBIDDEN, sendFile } from "./send-file";
 
 export type CardDocument = ViewerDocument & {
   uploadedAt: Date;
@@ -20,29 +22,6 @@ export type CardDocument = ViewerDocument & {
 
 type Uploading = { key: string; name: string; percent: number };
 type Refused = { key: string; name: string; cause: string };
-
-const NETWORK_FAILED = "Couldn't upload. Check your connection and try again.";
-const FORBIDDEN = "Only the hiring manager can do that.";
-
-/** Sends one file alone, reporting its progress (E02-REQ-60, E02-UX-41). */
-function sendFile(applicationId: string, file: File, onProgress: (percent: number) => void): Promise<ActionResult<unknown>> {
-  return new Promise((resolve) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", `/applications/${applicationId}/documents`);
-    xhr.responseType = "json";
-    xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable) onProgress(Math.min(99, Math.round((e.loaded / e.total) * 100)));
-    };
-    xhr.onload = () => {
-      const body = xhr.response as ActionResult<unknown> | null;
-      resolve(body && typeof body === "object" && "ok" in body ? body : { ok: false, error: { code: "network", message: NETWORK_FAILED } });
-    };
-    xhr.onerror = () => resolve({ ok: false, error: { code: "network", message: NETWORK_FAILED } });
-    const form = new FormData();
-    form.append("file", file);
-    xhr.send(form);
-  });
-}
 
 let nextKey = 0;
 
@@ -224,6 +203,16 @@ export function DocumentsCard({
               <button type="button" className={textButton} onClick={() => void download(doc)} aria-label={`Download ${doc.fileName}`}>
                 Download
               </button>
+              {canManage ? (
+                <ReplaceDocumentButton
+                  applicationId={applicationId}
+                  applicantName={applicantName}
+                  doc={doc}
+                  label={`Replace ${doc.fileName}`}
+                  className={`${textButton} max-[759px]:min-h-11`}
+                  onReplaced={() => setMessage("Document replaced")}
+                />
+              ) : null}
               {canManage ? (
                 <button type="button" className={textButton} onClick={() => setRemoving(doc)} aria-label={`Remove ${doc.fileName}`}>
                   Remove

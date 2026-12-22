@@ -8,6 +8,7 @@ import { formatFileSize } from "@/src/core/document-types";
 import { secondaryButton } from "../../../ui";
 import { documentLinkAction } from "./document-actions";
 import { DocumentViewer, type ViewerDocument } from "./document-viewer";
+import { AddResumeButton, ReplaceDocumentButton } from "./replace-document";
 
 /**
  * E07-REQ-22: the first document (the resume, when there is one) with Open,
@@ -47,7 +48,17 @@ function InlinePdf({ doc }: { doc: ViewerDocument }) {
   );
 }
 
-export function OverviewDocument({ documents, applicantName }: { documents: ViewerDocument[]; applicantName: string }) {
+export function OverviewDocument({
+  applicationId,
+  documents,
+  applicantName,
+  canManage,
+}: {
+  applicationId: string;
+  documents: ViewerDocument[];
+  applicantName: string;
+  canManage: boolean;
+}) {
   const [viewing, setViewing] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const first = documents[0];
@@ -75,12 +86,26 @@ export function OverviewDocument({ documents, applicantName }: { documents: View
           <span className="min-w-0 break-words text-base" data-testid="overview-document-name">
             {first.fileName} <span className="text-sm text-text-muted">· {formatFileSize(first.sizeBytes)}</span>
           </span>
-          <button type="button" className={secondaryButton} onClick={() => setViewing(0)}>
-            Open
-          </button>
+          <span className="flex flex-wrap items-center gap-2">
+            {canManage ? (
+              <ReplaceDocumentButton
+                applicationId={applicationId}
+                applicantName={applicantName}
+                doc={first}
+                label={`Replace ${first.fileName}`}
+                className={secondaryButton}
+              />
+            ) : null}
+            <button type="button" className={secondaryButton} onClick={() => setViewing(0)}>
+              Open
+            </button>
+          </span>
         </div>
       ) : (
-        <EmptyState icon={<Inbox size={20} />} title="No documents yet." />
+        <>
+          <EmptyState icon={<Inbox size={20} />} title="No resume yet." />
+          {canManage ? <AddResumeButton applicationId={applicationId} className={secondaryButton} /> : null}
+        </>
       )}
       {first && first.mediaType === "application/pdf" ? <InlinePdf doc={first} /> : null}
       {error ? (
