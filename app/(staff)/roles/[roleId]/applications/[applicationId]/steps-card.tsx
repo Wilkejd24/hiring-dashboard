@@ -10,7 +10,7 @@ import { stepAction } from "../../../step-actions";
 import { announceSaved, ErrorBox, secondaryButton, textButton } from "../../../ui";
 import { documentLinkAction } from "./document-actions";
 import { StaffStepButton } from "./staff-step-dialog";
-import Link from "next/link";
+import Link from "@/app/ui/link";
 
 const STATE_LABELS = { not_sent: "Not sent", sent: "To do", completed: "Completed" } as const;
 const STATE_STYLES = {
