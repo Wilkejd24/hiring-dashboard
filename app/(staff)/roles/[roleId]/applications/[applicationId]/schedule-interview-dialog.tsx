@@ -180,7 +180,7 @@ function ScheduleForm({
 
   useEffect(() => {
     let cancelled = false;
-    loadScheduleDataAction(applicationId)
+    loadScheduleDataAction(applicationId, offerAgain?.interviewId ?? edit?.id)
       .then((result) => {
         if (cancelled) return;
         if (!result.ok) {

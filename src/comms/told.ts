@@ -19,7 +19,8 @@ import * as schema from "./schema";
  * so a contact logged after the decision but dated before it still counts as
  * told within 5 business days (AD-29). An application with no decision is
  * never told. Sending decision messages count the same way: only those
- * recorded for the current decision. A Scheduled one (story 9.4, E09-REQ-14) counts as being sent, never as told.
+ * recorded for the current decision. A Scheduled one (story 9.4, E09-REQ-14) counts as being sent, never as told;
+ * one held at its send-later time (Epic 16) is not on its way, so it counts as neither.
  */
 
 export type ToldEvidence = {
@@ -63,7 +64,7 @@ export async function toldEvidenceTx(tx: Tx, applicationIds: string[], now: Date
     .from(schema.message)
     .innerJoin(hiring.application, eq(hiring.application.id, schema.message.applicationId))
     // Story 9.4 (E09-REQ-14): a Scheduled message is on its way (not a second batch's to send) but not yet "told".
-    .where(and(decisionMessage, or(and(eq(schema.message.status, "sending"), gt(schema.message.updatedAt, staleBefore)), eq(schema.message.status, "scheduled"))));
+    .where(and(decisionMessage, or(and(eq(schema.message.status, "sending"), gt(schema.message.updatedAt, staleBefore)), and(eq(schema.message.status, "scheduled"), isNull(schema.message.heldReason)))));
   const stale = await tx
     .selectDistinct({ applicationId: schema.message.applicationId })
     .from(schema.message)

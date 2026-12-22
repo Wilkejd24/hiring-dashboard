@@ -1,6 +1,6 @@
 import { and, asc, count, eq, getTableName, inArray, isNotNull, isNull, lt, notInArray, or, sql, type Column, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
-import { loggedContact, message } from "@/src/comms/schema";
+import { loggedContact, message, messageAttachment } from "@/src/comms/schema";
 import { churchDate } from "@/src/core/church-date";
 import { document, documentText, person } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
@@ -71,6 +71,8 @@ export const PURGE_HANDLED_TABLES: readonly string[] = [
   // Epic 8 (AD-E8-5): rows keyed by the onboarding, not the application; deleted before `onboarding` (see `purgeApplicationTx`).
   getTableName(schema.onboardingTask),
   getTableName(schema.newHireDetails),
+  // Epic 16: rows keyed by the message, deleted before `message`.
+  getTableName(messageAttachment),
   // Epic 14: rows keyed by the interview, deleted before `interview`.
   getTableName(schema.interviewInterviewer),
   getTableName(schema.interviewSlot),
@@ -220,6 +222,11 @@ export async function deleteApplicationDataTx(
     tx,
     schema.onboardingTask,
     inArray(schema.onboardingTask.onboardingId, tx.select({ id: schema.onboarding.id }).from(schema.onboarding).where(eq(schema.onboarding.applicationId, applicationId))),
+  );
+  result.rows[getTableName(messageAttachment)] = await deleteWhere(
+    tx,
+    messageAttachment,
+    inArray(messageAttachment.messageId, tx.select({ id: message.id }).from(message).where(eq(message.applicationId, applicationId))),
   );
   for (const [table, column] of APPLICATION_ROWS) result.rows[getTableName(table)] = await deleteWhere(tx, table, eq(column, applicationId));
   result.rows[getTableName(schema.application)] = await deleteWhere(tx, schema.application, eq(schema.application.id, applicationId));
