@@ -177,7 +177,7 @@ export function ProfileActions(p: ProfileActionsProps) {
   return (
     <>
       <div
-        className={`${hasActions ? "" : "max-[759px]:hidden "}fixed inset-x-0 max-[759px]:bottom-[var(--tabbar-h)] z-20 flex items-start gap-2 border-t border-border bg-surface px-4 py-3 min-[760px]:static min-[760px]:z-auto min-[760px]:border-0 min-[760px]:bg-transparent min-[760px]:p-0`}
+        className={`${hasActions ? "" : "max-[759px]:hidden "}fixed inset-x-0 max-[759px]:bottom-[var(--tabbar-h)] z-20 flex items-start gap-2 border-t border-border bg-surface px-4 py-2 min-[760px]:static min-[760px]:z-auto min-[760px]:border-0 min-[760px]:bg-transparent min-[760px]:p-0`}
         data-testid="profile-actions"
       >
         {p.can.move || moveFlow ? (

@@ -63,7 +63,7 @@ export function RatingControl({
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 max-[759px]:flex-row max-[759px]:flex-wrap max-[759px]:items-center max-[759px]:gap-x-3">
       <div className="flex flex-wrap items-center gap-2">
         <label className="sr-only" htmlFor="rating-select">
           Rating
@@ -85,7 +85,7 @@ export function RatingControl({
         </select>
       </div>
       {noteOpen ? (
-        <div>
+        <div className="max-[759px]:basis-full">
           <label htmlFor="rating-note" className="mb-1 block text-sm font-semibold">
             Note for the next change <span className="font-normal text-text-muted">(optional)</span>
           </label>
