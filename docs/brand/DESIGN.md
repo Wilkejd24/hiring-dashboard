@@ -123,7 +123,8 @@ need to be added to `logos/`.**
   least 0.5" (100px) of clear space on all sides.
 - **Wordmark:** the symbol plus "CHRIST COMMUNITY CHURCH" on one line. Keep at least
   0.25" (50px) of clear space. This is the best fit for an app header.
-- **Symbol:** a shield with a cross cut out of it. Keep at least 0.5" (100px) of
+- **Symbol:** a rounded drop shape with one square corner (top right) and a cross cut out of it.
+  In the app: `ChurchMark` (`app/ui/church-mark.tsx`), Terracotta on the surface, no tile behind it. Keep at least 0.5" (100px) of
   clear space. It may bleed off the outer edges of a page. Use it for the favicon and
   app icon.
 - **Inverse:** two-toned (Terracotta symbol, white type) or single-color white, for
@@ -385,8 +386,7 @@ when the name is next to it.
 
 ### Sidebar (laptop, 760px and wider)
 
-232px, `--surface`, right hairline, full height and sticky. Top: the shield mark (28px,
-`--brand` tile, `--radius`) with "Hiring" and "Christ Community Church" under it.
+232px, `--surface`, right hairline, full height and sticky. Top: the church symbol (`ChurchMark`, 28px) with "Hiring" and "Christ Community Church" under it.
 Then nav items (icon 18px + label, 8px × 10px, `--radius`, 600): Needs you (with a
 count pill in `--accent`), Roles, Settings. Active item: `--accent-soft` background,
 `--accent-soft-text`. Then "Open roles", up to five open roles with active counts as
@@ -396,7 +396,7 @@ shortcuts. At the bottom: the user (avatar, name, app role) opening a menu with 
 
 64px, `--surface`, bottom hairline. Laptop: search field (420px, `Search` icon, `/`
 hint) on the left, the page's primary action on the right where the page has one.
-Phone: the shield mark, a search button and the user's avatar (menu); 56px.
+Phone: the church symbol, a search button and the user's avatar (menu); 56px.
 
 ### Bottom tab bar (phone, below 760px)
 
