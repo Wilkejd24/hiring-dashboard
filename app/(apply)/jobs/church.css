@@ -64,8 +64,8 @@
 /* White focus ring on the photo and the dark panels. */
 .church .on-dark :focus-visible { outline-color: #FFFFFF; }
 
-/* Keep the footer's last links clear of the phone "Apply" bar on a role page. */
+/* Keep the end of a role page clear of the phone "Apply" bar. */
 @media (max-width: 759.98px) {
-  .church:has([data-testid="sticky-apply"]) > footer { margin-bottom: 5.5rem; }
+  .church:has([data-testid="sticky-apply"]) > footer { padding-bottom: 6rem; }
   .church article:has([data-testid="sticky-apply"]) { padding-bottom: 0; }
 }
