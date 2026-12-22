@@ -893,6 +893,9 @@ describe("everyone confirms (story 15.3)", () => {
     expect(starts.length).toBeGreaterThan(0);
     expect(starts).not.toContain(first.toISOString());
     expect(starts).not.toContain(backup.toISOString());
+    // Offering times again starts clean: a time that didn't work before can be hand-picked.
+    expect((await offerInterview(hm, (await firstOf()).applicationId, slotsForm({ interviewId, slots: [first.toISOString(), backup.toISOString()] }))).ok).toBe(true);
+    expect(await firstOf()).toMatchObject({ declinedStarts: null, firstDeclinedAt: null });
   });
 
   it("a changed request voids earlier answers and links", async () => {

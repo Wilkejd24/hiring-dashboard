@@ -383,7 +383,7 @@ test("the hiring manager lets candidates pick: open times, hand-picked times, ta
 });
 
 test("story 15.3: two interviewers each answer; one Doesn't work asks about the backup, and it books when both confirm", async ({ browser }) => {
-  test.setTimeout(100_000);
+  test.setTimeout(150_000);
   const pool = new Pool({ connectionString: E2E_DATABASE_URL });
   const hmEmail = "tess.scheduler.e2e@example.org";
   const panelEmail = "ivo.panel.e2e@example.org";
@@ -395,6 +395,10 @@ test("story 15.3: two interviewers each answer; one Doesn't work asks about the 
 
   const hm = await (await browser.newContext()).newPage();
   await signIn(hm, hmEmail);
+  await hm.goto("/settings/calendar");
+  await hm.getByRole("button", { name: "Connect Google Calendar" }).click();
+  await expect(hm.getByTestId("calendar-status")).toContainText(`Connected as ${FAKE_OWNER}`);
+  await hm.goto("/roles");
   await hm.getByRole("button", { name: "+ New role" }).click();
   await hm.getByTestId("new-role-dialog").getByLabel("Title").fill("Youth Director");
   await hm.getByTestId("new-role-dialog").getByRole("button", { name: "Create draft" }).click();
