@@ -1,0 +1,249 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { eq } from "drizzle-orm";
+import { v7 as uuidv7 } from "uuid";
+import { beforeEach, describe, expect, it } from "vitest";
+import { AccessRefusedError, type UserActor } from "@/src/access";
+import { addCandidate, archiveCandidate, getApplication, updateApplicant } from "@/src/access/candidates";
+import { recordFeedback, recordVote } from "@/src/access/committee";
+import { issueDocumentLink, listDocuments, uploadDocument } from "@/src/access/documents";
+import { exportCandidate } from "@/src/access/exports";
+import { openImport, previewImport } from "@/src/access/import";
+import { listInterviewAlerts } from "@/src/access/interview-alerts";
+import { listInterviews, loadScheduleData } from "@/src/access/interviews";
+import { draftMessage, listContacts, listDecisionRecipients, listMessages } from "@/src/access/messages";
+import { moveStage, setRating } from "@/src/access/moves";
+import { listInterviewsThisWeek, listNeedsYou, listNotesToWrite } from "@/src/access/needs-you";
+import { editNote, writeNote } from "@/src/access/notes";
+import { getRecordsPage, placeLegalHold } from "@/src/access/records";
+import { LIMITED_RECORD_TYPES } from "@/src/access/role-limit";
+import { getRole, getRolePreview, listRoles, updateRole } from "@/src/access/roles";
+import { saveRoleTeam } from "@/src/access/role-team";
+import { searchCandidates } from "@/src/access/search";
+import { createShareLink, listShareLinks, revokeShareLink } from "@/src/access/share-links";
+import { saveWriteup } from "@/src/access/writeups";
+import { person } from "@/src/core/schema";
+import { application, interview, interviewInterviewer } from "@/src/hiring/schema";
+import { getDb } from "@/src/platform/db";
+import { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase } from "./helpers";
+
+/** Epic 16 story 2: a limited role is closed, on the server, to everyone but its lead, team, admins and (for one candidate) invited interviewers. */
+
+const NAME = "Quentin Hidden";
+let admin: UserActor, lead: UserActor, member: UserActor, outsider: UserActor, interviewer: UserActor;
+let roleId: string, openRoleId: string, applicationId: string;
+
+beforeEach(async () => {
+  await resetDatabase();
+  admin = actorFor(await addUser({ email: "a@example.org", name: "Ada Admin", appRole: "admin" }));
+  lead = actorFor(await addUser({ email: "l@example.org", name: "Lee Lead" }));
+  member = actorFor(await addUser({ email: "m@example.org", name: "Mel Member", appRole: "interviewer" }));
+  outsider = actorFor(await addUser({ email: "o@example.org", name: "Ola Outsider" }));
+  interviewer = actorFor(await addUser({ email: "i@example.org", name: "Ivy Interviewer", appRole: "interviewer" }));
+  roleId = (await openRole(admin, "Quiet Role")).id;
+  openRoleId = (await openRole(admin, "Open Role")).id;
+  applicationId = await addCandidateOk(admin, roleId, { name: NAME, email: "quentin@example.com" });
+  expect(await saveRoleTeam(admin, roleId, { leadId: lead.userId, memberIds: [member.userId], limited: true })).toMatchObject({ ok: true });
+});
+
+async function invite(userId: string, status: "scheduled" | "cancelled" = "scheduled") {
+  const id = uuidv7();
+  const startsAt = new Date(Date.now() + 86_400_000);
+  await getDb().insert(interview).values({
+    id,
+    applicationId,
+    title: "Interview",
+    status,
+    startsAt,
+    lengthMinutes: 30,
+    placeKind: "phone",
+    place: "Office phone",
+    via: "ics",
+    scheduledBy: lead.userId,
+    ...(status === "cancelled" ? { cancelledAt: new Date() } : {}),
+  });
+  await getDb().insert(interviewInterviewer).values({ interviewId: id, userId });
+  return id;
+}
+
+/** Every refusal is the same, names nobody and is in the access log. */
+async function refused(run: () => Promise<unknown>) {
+  const before = (await auditEvents()).filter((e) => e.outcome === "refused").length;
+  let message: string;
+  try {
+    const result = (await run()) as { ok: boolean; error?: { code: string; message: string } };
+    expect(result).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    message = result.error!.message;
+  } catch (error) {
+    expect(error).toBeInstanceOf(AccessRefusedError);
+    message = (error as Error).message;
+  }
+  expect(message).not.toContain(NAME);
+  expect(message).not.toContain("Quiet");
+  const events = (await auditEvents()).filter((e) => e.outcome === "refused");
+  expect(events.length).toBeGreaterThan(before);
+  expect(JSON.stringify(events.at(-1)!.details)).toContain("limited_role");
+  expect(JSON.stringify(events)).not.toContain(NAME);
+}
+
+describe("a limited role", () => {
+  it("refuses every record path to someone outside the team", async () => {
+    const stage = (await getRole(admin, roleId))!.role.currentVersion.definition.stages[1].id;
+    const interviewId = await invite(admin.userId);
+    const note = await writeNote(admin, applicationId, { body: "A note" });
+    if (!note.ok) throw new Error("note");
+    const pdf = new TextEncoder().encode("plain text document");
+    const doc = await uploadDocument(admin, applicationId, { name: "cv.txt", bytes: pdf });
+    if (!doc.ok) throw new Error(doc.error.message);
+    const link = await createShareLink(admin, roleId, { label: "Committee", applicationIds: [applicationId] });
+    if (!link.ok) throw new Error(link.error.message);
+
+    for (const run of [
+      () => getRole(outsider, roleId),
+      () => getRolePreview(outsider, roleId),
+      () => updateRole(outsider, roleId, { title: "Taken" }),
+      () => saveRoleTeam(outsider, roleId, { leadId: outsider.userId, memberIds: [], limited: true }),
+      () => getApplication(outsider, applicationId),
+      () => addCandidate(outsider, roleId, { name: "New Person" }),
+      () => updateApplicant(outsider, applicationId, { name: "Changed" }),
+      () => archiveCandidate(outsider, applicationId),
+      () => listDocuments(outsider, applicationId),
+      () => uploadDocument(outsider, applicationId, { name: "cv.txt", bytes: pdf }),
+      () => issueDocumentLink(outsider, doc.data.documentId, "view"),
+      () => listInterviews(outsider, applicationId),
+      () => loadScheduleData(outsider, applicationId),
+      () => listMessages(outsider, applicationId),
+      () => listContacts(outsider, applicationId),
+      () => draftMessage(outsider, applicationId, uuidv7()),
+      () => listDecisionRecipients(outsider, roleId),
+      () => moveStage(outsider, applicationId, { stageId: stage }),
+      () => setRating(outsider, applicationId, { rating: null }),
+      () => writeNote(outsider, applicationId, { body: "x" }),
+      () => editNote(outsider, note.data.noteId, { body: "y" }),
+      () => recordFeedback(outsider, applicationId, {}),
+      () => recordVote(outsider, applicationId, {}),
+      () => saveWriteup(outsider, applicationId, {}),
+      () => createShareLink(outsider, roleId, { label: "x", applicationIds: [applicationId] }),
+      () => listShareLinks(outsider, roleId),
+      () => revokeShareLink(outsider, link.data.id),
+      () => openImport(outsider, roleId),
+      () => previewImport(outsider, roleId, { csv: null }),
+      () => placeLegalHold(outsider, { scope: "role", targetId: roleId, reason: "x" }),
+    ]) {
+      await refused(run);
+    }
+    expect(interviewId).toBeTruthy();
+    const personId = (await getDb().select().from(application).where(eq(application.id, applicationId)))[0].personId;
+    expect(await exportCandidate(outsider, personId)).not.toMatchObject({ ok: true });
+  });
+
+  it("leaves it out of every list for someone outside the team", async () => {
+    // A stage past the first and an interview make the candidate show up in the work lists.
+    const stage = (await getRole(admin, roleId))!.role.currentVersion.definition.stages[1].id;
+    expect(await moveStage(admin, applicationId, { stageId: stage })).toMatchObject({ ok: true });
+    await invite(admin.userId);
+    await placeLegalHold(admin, { scope: "role", targetId: roleId, reason: "Held" });
+
+    expect((await listRoles(outsider)).map((r) => r.id)).toEqual([openRoleId]);
+    const found = await searchCandidates(outsider, { q: "Quentin" });
+    expect(found).toMatchObject({ ok: true, data: { results: [], roles: [{ id: openRoleId }] } });
+    expect(JSON.stringify(await listNeedsYou(outsider))).not.toContain(NAME);
+    expect(await listNotesToWrite(outsider)).toEqual([]);
+    expect(await listInterviewsThisWeek(outsider)).toEqual([]);
+    expect((await listInterviewAlerts(outsider)).changes).toEqual([]);
+    expect((await getRecordsPage(outsider)).holds).toEqual([]);
+
+    expect((await listRoles(lead)).map((r) => r.id).sort()).toEqual([roleId, openRoleId].sort());
+    expect((await listNotesToWrite(lead)).map((n) => n.applicationId)).toEqual([applicationId]);
+    expect((await listInterviewsThisWeek(lead)).map((n) => n.applicationId)).toEqual([applicationId]);
+    expect((await getRecordsPage(lead)).holds).toHaveLength(1);
+  });
+
+  it("is open to the lead, team and admins, within their app role", async () => {
+    for (const actor of [admin, lead, member]) {
+      expect((await getRole(actor, roleId))!.applications).toHaveLength(1);
+      expect(await getApplication(actor, applicationId)).toMatchObject({ id: applicationId, invitedOnly: false });
+      expect(await searchCandidates(actor, { q: "Quentin" })).toMatchObject({ ok: true, data: { results: [{ applicationId }] } });
+    }
+    // A team member who is an interviewer still can't manage.
+    await expect(listDecisionRecipients(member, roleId)).rejects.toBeInstanceOf(AccessRefusedError);
+  });
+
+  it("lets an invited interviewer see that candidate and write a note, and nothing more", async () => {
+    const otherId = await addCandidateOk(admin, roleId, { name: "Second Person" });
+    await invite(interviewer.userId);
+    expect(await getApplication(interviewer, applicationId)).toMatchObject({ invitedOnly: true });
+    expect(await writeNote(interviewer, applicationId, { body: "Good talk" })).toMatchObject({ ok: true });
+    expect(await listDocuments(interviewer, applicationId)).toEqual([]);
+    const found = await searchCandidates(interviewer, { q: "Person" });
+    expect(found).toMatchObject({ ok: true, data: { results: [] } });
+    await refused(() => getApplication(interviewer, otherId));
+    await refused(() => getRole(interviewer, roleId));
+
+    // An invited hiring manager sees, but can't manage.
+    await invite(outsider.userId);
+    expect(await getApplication(outsider, applicationId)).toMatchObject({ invitedOnly: true });
+    await refused(() => updateApplicant(outsider, applicationId, { name: "Changed" }));
+    await refused(() => setRating(outsider, applicationId, { rating: null }));
+  });
+
+  it("does not count a cancelled invitation", async () => {
+    await invite(interviewer.userId, "cancelled");
+    await refused(() => getApplication(interviewer, applicationId));
+  });
+
+  it("never names the hidden application or applicant elsewhere", async () => {
+    // Also applied to an open role: the outsider sees that one, without a word about the other.
+    const otherId = await addCandidateOk(admin, openRoleId, { name: NAME, email: "quentin@example.com" });
+    expect((await getApplication(outsider, otherId))!.otherApplications).toEqual([]);
+    expect((await getApplication(lead, otherId))!.otherApplications).toHaveLength(1);
+
+    // Adding an address known only to the hidden role does not say who it is.
+    const soloId = await addCandidateOk(admin, roleId, { name: "Solo Secret", email: "solo@example.com" });
+    expect(soloId).toBeTruthy();
+    const added = await addCandidate(outsider, openRoleId, { name: "S. S.", email: "solo@example.com" });
+    expect(added).toMatchObject({ ok: true, data: { status: "created" } });
+    expect(JSON.stringify(added)).not.toContain("Solo Secret");
+
+    // Nor does taking someone else's address.
+    await addCandidateOk(admin, roleId, { name: "Third Secret", email: "third@example.com" });
+    const mine = await addCandidateOk(outsider, openRoleId, { name: "Mine", email: "mine@example.com" });
+    const taken = await updateApplicant(outsider, mine, { name: "Mine", email: "third@example.com" });
+    expect(taken).toMatchObject({ ok: false, error: { code: "email_taken" } });
+    expect(JSON.stringify(taken)).not.toContain("Third Secret");
+    expect((await getDb().select().from(person).where(eq(person.email, "third@example.com")))).toHaveLength(1);
+  });
+});
+
+/** Record types that hold no role's data. A new type must go here or into role-limit's targets. */
+const OPEN_TYPES = [
+  "access_log", "applicant_link", "automatic_email", "calendar_connection", "company_file", "intake_attempt", "message_release",
+  "message_template", "onboarding_reminders", "onboarding_template", "purge_run", "records", "scheduling_settings",
+  "staff_calendar_connection", "system", "user", "website_kit",
+];
+
+it("classifies every record type the data access layer uses", () => {
+  const dir = "src/access";
+  const used = new Set(
+    readdirSync(dir).flatMap((f) => [...readFileSync(`${dir}/${f}`, "utf8").matchAll(/type: "([a-z_]+)"/g)].map((m) => m[1])),
+  );
+  expect([...used].filter((t) => !LIMITED_RECORD_TYPES.has(t) && !OPEN_TYPES.includes(t))).toEqual([]);
+});
+
+describe("the hiring team", () => {
+  it("is off by default, and everyone sees every role", async () => {
+    expect((await getRole(outsider, openRoleId))!.team).toEqual({ lead: null, members: [], limited: false });
+  });
+
+  it("refuses a limit that would hide the role from whoever sets it, and records changes by id", async () => {
+    const result = await saveRoleTeam(outsider, openRoleId, { leadId: lead.userId, memberIds: [], limited: true });
+    expect(result).toMatchObject({ ok: false, error: { code: "invalid_input" } });
+    expect(await saveRoleTeam(outsider, openRoleId, { leadId: outsider.userId, memberIds: [outsider.userId, member.userId], limited: true })).toMatchObject({ ok: true });
+    expect((await getRole(outsider, openRoleId))!.team).toMatchObject({ lead: { userId: outsider.userId }, members: [{ userId: member.userId }], limited: true });
+    const event = (await auditEvents()).filter((e) => e.action === "role.team_changed" && e.outcome === "allowed").at(-1)!;
+    expect(event.details).toEqual({ hiringLeadId: outsider.userId, teamUserIds: [member.userId], limited: true });
+  });
+
+  it("is refused to an interviewer", async () => {
+    expect(await saveRoleTeam(member, roleId, { leadId: member.userId, memberIds: [], limited: false })).toMatchObject({ ok: false, error: { code: "forbidden" } });
+  });
+});

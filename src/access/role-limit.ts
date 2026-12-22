@@ -82,6 +82,9 @@ const TARGETS: Record<string, (db: DbOrTx, id: string) => Promise<Target[]>> = {
   person: (db, id) => viaApplication(db).where(eq(s.application.personId, id)),
   document: (db, id) =>
     viaApplication(db).innerJoin(s.applicationDocument, eq(s.applicationDocument.applicationId, s.application.id)).where(eq(s.applicationDocument.documentId, id)),
+  candidate_writeup: (db, id) => viaApplication(db).where(eq(s.application.id, id)),
+  committee_feedback: (db, id) =>
+    viaApplication(db).innerJoin(s.committeeFeedback, eq(s.committeeFeedback.applicationId, s.application.id)).where(eq(s.committeeFeedback.id, id)),
   note: (db, id) => viaApplication(db).innerJoin(s.note, eq(s.note.applicationId, s.application.id)).where(eq(s.note.id, id)),
   interview: (db, id) => viaApplication(db).innerJoin(s.interview, eq(s.interview.applicationId, s.application.id)).where(eq(s.interview.id, id)),
   message: (db, id) => viaApplication(db).innerJoin(message, eq(message.applicationId, s.application.id)).where(eq(message.id, id)),
