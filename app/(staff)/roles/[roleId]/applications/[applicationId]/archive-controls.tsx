@@ -181,6 +181,7 @@ export function DeleteDialog({
             {applicationCount > 1 ? `all ${applicationCount} of their applications` : "their application"}, notes, ratings, steps, messages,
             documents and stored files right away. It can&apos;t be undone. The access log keeps one entry with counts only.
           </p>
+          <p className="mt-2 text-base">Nobody is notified, and any upcoming interview is removed from Google Calendar.</p>
           <label htmlFor="delete-confirm-name" className="mt-3 mb-1 block text-sm font-semibold">
             Type <b>{name}</b> to confirm
           </label>

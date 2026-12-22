@@ -129,6 +129,8 @@ beforeAll(async () => {
     await c.query(`DROP DATABASE IF EXISTS ${TEMPLATE_DB} WITH (FORCE)`);
     await c.query(`DROP ROLE IF EXISTS ${PROBE_USER}`);
     await c.query(`CREATE ROLE ${PROBE_USER} LOGIN PASSWORD '${PROBE_PASSWORD}'`);
+    // An owner that isn't a superuser needs to act as the role to hand it a database (PostgreSQL 16).
+    await c.query(`GRANT ${PROBE_USER} TO CURRENT_USER`);
   });
   await recreate(TEMPLATE_DB);
   // The template is migrated by the CLI itself, from nothing, with --init.

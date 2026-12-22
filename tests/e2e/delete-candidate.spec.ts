@@ -112,6 +112,7 @@ test("an admin deletes a candidate permanently after typing their name; the hiri
     await admin.getByRole("menuitem", { name: "Delete permanently…" }).click();
     const dialog = admin.getByTestId("delete-dialog");
     await expect(dialog).toContainText("can't be undone");
+    await expect(dialog).toContainText("Nobody is notified, and any upcoming interview is removed from Google Calendar.");
     const confirm = dialog.getByTestId("delete-confirm");
     // E07-REQ-15: Clay with white bold text.
     await expect(confirm).toHaveCSS("background-color", "rgb(153, 64, 47)");

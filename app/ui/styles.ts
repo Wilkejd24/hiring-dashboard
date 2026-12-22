@@ -9,11 +9,12 @@ export type ButtonSize = "md" | "sm";
 const BUTTON_BASE =
   "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-(--radius) font-semibold no-underline hover:no-underline disabled:cursor-not-allowed disabled:opacity-50";
 
+// `not-disabled`, not `enabled`: a link or a summary styled as a button is never `:enabled`, and it needs the hover too.
 const BUTTON_VARIANT: Record<ButtonVariant, string> = {
-  primary: "border border-accent bg-accent text-white enabled:hover:border-accent-hover enabled:hover:bg-accent-hover",
-  secondary: "border border-border-strong bg-surface text-text enabled:hover:bg-surface-subtle",
-  ghost: "border border-transparent bg-transparent text-text enabled:hover:bg-surface-sunken",
-  danger: "border border-danger-solid bg-danger-solid text-white enabled:hover:border-danger-solid-hover enabled:hover:bg-danger-solid-hover",
+  primary: "border border-accent bg-accent text-white not-disabled:hover:border-accent-hover not-disabled:hover:bg-accent-hover",
+  secondary: "border border-border-strong bg-surface text-text not-disabled:hover:bg-surface-subtle",
+  ghost: "border border-transparent bg-transparent text-text not-disabled:hover:bg-surface-sunken",
+  danger: "border border-danger-solid bg-danger-solid text-white not-disabled:hover:border-danger-solid-hover not-disabled:hover:bg-danger-solid-hover",
 };
 
 // Below 760px every button is at least 44px high (DESIGN.md "Button").
