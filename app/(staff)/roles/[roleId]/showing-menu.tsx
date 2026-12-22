@@ -32,8 +32,11 @@ export function ShowingMenu({ options, current, hrefs }: { options: ShowingOptio
   return (
     <details ref={ref} className="relative" data-testid="showing-menu">
       <summary className={`${button({ variant: "secondary" })} cursor-pointer list-none`} data-testid="showing-summary">
-        <span className="max-[759px]:sr-only">Showing: </span>
-        {active.label} <b className="tabular-nums">{active.count}</b>
+        <span>
+          <span className="max-[759px]:sr-only">Showing: </span>
+          {active.label}
+        </span>{" "}
+        <b className="tabular-nums">{active.count}</b>
         <ChevronDown size={14} />
       </summary>
       <div className={`absolute left-0 z-10 mt-1 flex min-w-56 flex-col ${menu}`} role="group" aria-label="Show candidates">
