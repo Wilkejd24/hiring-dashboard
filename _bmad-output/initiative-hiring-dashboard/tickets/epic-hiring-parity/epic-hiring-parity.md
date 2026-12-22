@@ -52,7 +52,13 @@ One PR each; see `tickets/tickets.toml`. Each story's owner fills in its require
 
 **Story 5: interview scorecards.** To be filled in by its owner.
 
-**Story 6: interview templates.** To be filled in by its owner.
+**Story 6: interview templates**
+
+- Settings → Interviews (hiring managers and admins): save a named setup with type (phone, video, in person), length (30, 60, 90), interviewers, the address, number or video link, and notes for interviewers. Edit and delete. Names are unique.
+- Schedule interview gets "Start from a template" when any exist. It fills the form, and everything stays editable. A blank place falls back to the usual default (church address, the candidate's phone, Google Meet). Deactivated interviewers are left out.
+- "Notes for interviewers" is a field on every interview, shown on the profile's interview card. It is staff-only: never in candidate or interviewer emails, calendar events, the candidate's page or share links. Changing only this note emails nobody.
+- Templates hold no candidate data. They are in the full system export; an interview's note is in the candidate export.
+- Deleting or editing a template changes no interview already scheduled.
 
 **Story 7: comment replies and @mentions**
 

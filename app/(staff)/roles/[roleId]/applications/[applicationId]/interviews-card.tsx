@@ -131,6 +131,11 @@ export function InterviewsCard({ view, offerActions = null }: { view: Interviews
               ) : null}
               <p className="m-0 text-sm">{whereOf(i)}</p>
               {i.interviewers.length > 0 ? <p className="m-0 text-sm text-text-muted">With {i.interviewers.join(", ")}</p> : null}
+              {i.interviewerNote ? (
+                <p className="m-0 whitespace-pre-wrap break-words text-sm" data-testid="interviewer-note">
+                  <span className="font-semibold">For interviewers:</span> {i.interviewerNote}
+                </p>
+              ) : null}
               {i.status === "cancelled" && i.googleChange === "cancelled" && !i.cancelledByName ? (
                 <p className="m-0 text-xs text-text-muted" data-testid="cancelled-in-google">
                   Cancelled in Google Calendar
@@ -151,6 +156,7 @@ export function InterviewsCard({ view, offerActions = null }: { view: Interviews
                     placeKind: i.placeKind,
                     place: i.place,
                     note: i.note,
+                    interviewerNote: i.interviewerNote,
                     interviewerIds: i.interviewerIds,
                     lockedInterviewerId: i.lockedInterviewerId,
                     via: i.via ?? "ics",

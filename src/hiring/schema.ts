@@ -1150,6 +1150,8 @@ export const interview = pgTable(
     place: text("place"),
     meetUrl: text("meet_url"),
     note: text("note"),
+    /** Epic 16 story 6: staff-only notes for the interviewers; never in anything a candidate gets. */
+    interviewerNote: text("interviewer_note"),
     via: text("via").$type<"google" | "ics">(),
     googleEventId: text("google_event_id"),
     icalUid: text("ical_uid"),
@@ -1277,4 +1279,45 @@ export const keepInMind = pgTable(
     addedAt: utc("added_at").notNull().defaultNow(),
   },
   (t) => [check("keep_in_mind_note_length", sql`${t.note} is null or char_length(${t.note}) <= 300`)],
+);
+
+/** Epic 16 story 6: a named interview setup, kept in Settings, that a new interview can start from. */
+export const interviewTemplate = pgTable(
+  "interview_template",
+  {
+    id: uuid("id").primaryKey(),
+    name: text("name").notNull(),
+    typeId: text("type_id").notNull(),
+    lengthMinutes: integer("length_minutes").notNull(),
+    /** The phone number, video link or address for its type; null leaves the usual default. */
+    place: text("place"),
+    interviewerNote: text("interviewer_note"),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => user.id),
+    updatedBy: uuid("updated_by")
+      .notNull()
+      .references(() => user.id),
+    createdAt: utc("created_at").notNull().defaultNow(),
+    updatedAt: utc("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("interview_template_name_lower_idx").on(sql`lower(${t.name})`),
+    check("interview_template_name_length", sql`char_length(${t.name}) between 1 and 60`),
+    check("interview_template_type", sql`${t.typeId} in ('phone', 'video', 'in_person')`),
+    check("interview_template_length", sql`${t.lengthMinutes} in (30, 60, 90)`),
+  ],
+);
+
+export const interviewTemplateInterviewer = pgTable(
+  "interview_template_interviewer",
+  {
+    templateId: uuid("template_id")
+      .notNull()
+      .references(() => interviewTemplate.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id),
+  },
+  (t) => [primaryKey({ columns: [t.templateId, t.userId] })],
 );

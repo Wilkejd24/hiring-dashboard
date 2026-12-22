@@ -48,6 +48,8 @@ import {
   type PlaceKind,
 } from "@/src/hiring/interviews";
 import { applicationIdSchema } from "@/src/hiring/candidates";
+import type { InterviewTemplate } from "@/src/hiring/interview-template-model";
+import { listInterviewTemplatesTx } from "@/src/hiring/interview-templates";
 import { interviewTypeLabel, readSchedulingSettingsTx, type SchedulingSettings } from "@/src/hiring/scheduling-settings";
 import { calendarConnection, interview } from "@/src/hiring/schema";
 import { overlapsBusy, slotWindow } from "@/src/hiring/slots";
@@ -134,6 +136,8 @@ export type ScheduleData = {
   /** Story 15.1: each other staff member's busy blocks by id; null when their calendar can't be read. Empty without the calendar. */
   team: Record<string, { start: string; end: string }[] | null>;
   staff: { id: string; name: string }[];
+  /** Epic 16 story 6: setups a new interview can start from. */
+  templates: InterviewTemplate[];
   /** The candidate's phone, to prefill a phone interview. */
   candidatePhone: string | null;
 };
@@ -150,6 +154,7 @@ export async function loadScheduleData(actor: Actor | null, applicationId: strin
   const calendar = await calendarStateTx(db);
   const settings = await db.transaction((tx) => readSchedulingSettingsTx(tx));
   const staff = await db.transaction((tx) => activeStaffTx(tx));
+  const templates = await db.transaction((tx) => listInterviewTemplatesTx(tx));
   const context = await db.transaction((tx) => interviewContextTx(tx, applicationId));
   let busy: ScheduleData["busy"] = null;
   let reconnectNeeded = calendar.reconnectNeeded;
@@ -188,6 +193,7 @@ export async function loadScheduleData(actor: Actor | null, applicationId: strin
     busy,
     team,
     staff: staff.map((s) => ({ id: s.id, name: s.name })),
+    templates,
     candidatePhone: context?.phone ?? null,
   });
 }
@@ -661,7 +667,13 @@ export async function changeInterview(actor: Actor | null, interviewId: string, 
           { title: input.title, startsAt: input.startsAt, lengthMinutes: input.lengthMinutes, placeKind: input.placeKind, place: input.place, note: input.note, interviewerIds },
         );
         const base: ChangePrepared = { interviewId, applicationId, via, changed: diff.fields, added: diff.added.length, removed: diff.removed.length, emailed: false, meetPending: false, queued: null, staffSends: [] };
-        if (diff.fields.length === 0) return base;
+        // Epic 16 story 6: the interviewers' notes are staff-only, so changing them alone tells nobody.
+        if (diff.fields.length === 0) {
+          if (row.interviewerNote !== input.interviewerNote) {
+            await tx.update(interview).set({ interviewerNote: input.interviewerNote, updatedAt: now }).where(eq(interview.id, interviewId));
+          }
+          return base;
+        }
 
         const loud = diff.fields.some((f) => SIGNIFICANT.includes(f)) || input.notify;
         const timeMoved = diff.fields.includes("time") || diff.fields.includes("length");
