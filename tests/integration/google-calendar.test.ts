@@ -262,6 +262,7 @@ describe("free/busy and the connection (E14-REQ-02, 04)", () => {
       exchangeCode: async () => ({ accessToken: "a", scope: "" }),
       refresh: async () => ({ accessToken: "swapped" }),
       freeBusy: async () => [{ start: "2026-12-17T15:00:00Z", end: "2026-12-17T16:00:00Z" }],
+      freeBusyCalendars: async () => ({}),
       revoke: async () => {},
       insertEvent: async () => {
         throw new Error("not used");

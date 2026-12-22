@@ -4,6 +4,7 @@ import { Chip } from "@/app/ui/chip";
 import { Card } from "@/app/ui/card";
 import { button } from "@/app/ui/styles";
 import { CALENDAR_NOTICES, getCalendarPage, isCalendarNotice, type CalendarPage } from "@/src/access/calendar";
+import { getTeamCalendars, type TeamCalendar } from "@/src/access/staff-calendar";
 import { CHURCH_TIME_ZONE } from "@/src/core/church-date";
 import { requireStaffSession } from "@/src/identity/session";
 import { Refused } from "../../refused";
@@ -32,6 +33,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     if (isAccessRefused(error)) return <Refused />;
     throw error;
   }
+  const team = await getTeamCalendars(actor);
   const raw = (await searchParams).notice;
   const code = Array.isArray(raw) ? raw[0] : raw;
   const notice = isCalendarNotice(code) ? CALENDAR_NOTICES[code] : null;
@@ -56,11 +58,41 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       <Card title="Google Calendar" data-testid="calendar-connection">
         <ConnectionStatus page={page} />
       </Card>
+      {team ? (
+        <Card title="Interviewers' calendars" data-testid="team-calendars">
+          <TeamCalendars team={team} />
+        </Card>
+      ) : null}
       <Card title="Scheduling settings">
         <SettingsForm initial={page.settings} />
       </Card>
       <SavedMessage />
     </section>
+  );
+}
+
+const READ_BY = { owner: "The church connection", church: "Shared in the church", own: "Connected by them" } as const;
+
+function TeamCalendars({ team }: { team: TeamCalendar[] }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        {team.map((person) => (
+          <li key={person.id} className="flex flex-wrap items-center justify-between gap-2" data-testid="team-calendar">
+            <span className="font-semibold">{person.name}</span>
+            <span className="flex items-center gap-2 text-sm text-text-muted">
+              {person.by ? READ_BY[person.by] : null}
+              {person.status === "read" ? <Chip variant="success">Can be read</Chip> : <Chip variant="warning">Can&apos;t be read</Chip>}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {team.some((p) => p.status === "unreadable") ? (
+        <p className="max-w-[60ch] text-base">
+          Someone whose calendar can&apos;t be read can connect it once: ask them to sign in and open <a href="/my-calendar">Your calendar</a> (add /my-calendar to the dashboard&apos;s address). Until then, no times are suggested for interviews they are on.
+        </p>
+      ) : null}
+    </div>
   );
 }
 

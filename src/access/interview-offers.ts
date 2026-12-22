@@ -3,6 +3,7 @@ import { v7 as uuidv7 } from "uuid";
 import { withAccess, type Actor } from "./index";
 import { applicantLinkUrl, canEmailLinks, emailLinkTx, sendAfterResponse } from "./applicant";
 import { calendarStateTx, firstWord } from "./interviews";
+import { calendarsOf, teamBusy } from "./team-availability";
 import { hiringResult, permissionFirst } from "./roles";
 import { EMAIL_NOT_CONFIGURED } from "./steps";
 import { recordAuditEvent } from "@/src/core/audit";
@@ -18,12 +19,14 @@ import { interviewTypeLabel, readSchedulingSettingsTx } from "@/src/hiring/sched
 import { applicationIdSchema } from "@/src/hiring/candidates";
 import { interview, interviewInterviewer } from "@/src/hiring/schema";
 import { getDb } from "@/src/platform/db";
+import { GoogleCalendarError } from "@/src/platform/google-calendar";
+import { slotWindow } from "@/src/hiring/slots";
 import { automaticTemplateTx } from "@/src/comms/automatic-templates";
 
 /**
  * Epic 14, story 14.5 (E14-REQ-40, 41, 45, 46): the hiring manager offers times and the candidate
  * picks. Staff side: offer (or offer again), withdraw an offer, copy the personal scheduling link.
- * All need `message.send`. Nothing is held on a calendar (D14-6) and no Google call is made here.
+ * All need `message.send`. Nothing is held on a calendar (D14-6); the only Google call reads free/busy.
  * Audit (INV-9): `interview.times_offered` (interview id, application id, mode, slot count, window
  * days), `interview.offer_cancelled`, `interview.link_copied`: ids, enums and counts only, never a
  * time, a note, an address or a token.
@@ -65,6 +68,22 @@ export async function offerInterview(actor: Actor | null, applicationId: string,
   const parsed = parseOfferInput(raw, now, settings);
   if (!parsed.ok) return fail("invalid_input", "Check the highlighted fields.", parsed.errors);
   const input = parsed.value;
+  // E15-REQ-03: "any of my open times" is only sent when every interviewer's calendar can be read.
+  if (input.offerMode === "open") {
+    const calendar = await calendarStateTx(getDb());
+    if (calendar.connected) {
+      const { timeMin, timeMax } = slotWindow(now, input.windowDays);
+      try {
+        const team = await teamBusy(getDb(), input.interviewerIds, timeMin, timeMax);
+        if (team.unreadable.length > 0) {
+          return fail("invalid_input", "Check the highlighted fields.", { offerMode: `Couldn't read ${calendarsOf(team.unreadable)}. Ask them to connect it, or pick times yourself.` });
+        }
+      } catch (error) {
+        if (!(error instanceof GoogleCalendarError)) throw error;
+        // The church calendar itself didn't answer: the candidate's page reads it again before showing any time.
+      }
+    }
+  }
   const deliveredBy: DeliveredBy = raw && typeof raw === "object" && (raw as Record<string, unknown>).deliveredBy === "staff" ? "staff" : "email";
   try {
     const result = await withAccess<(Offered & { queued: Awaited<ReturnType<typeof queueSystemMessageTx>> | null }) | null>(
