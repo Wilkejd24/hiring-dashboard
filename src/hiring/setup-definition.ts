@@ -16,7 +16,7 @@ export * from "./setup-text";
 export const MAX_STAGES = 20;
 export const MAX_STAGE_NAME = 60;
 
-const stageSchema = z.object({
+export const stageSchema = z.object({
   id: z.uuid({ error: "Each stage needs an id." }),
   name: z
     .string()
@@ -220,25 +220,28 @@ export function moveStage<T>(list: readonly T[], from: number, to: number): T[] 
   return next;
 }
 
-/** A stage as shown: its name, and the version tag when it is not in the current version. */
-export type StageLabel = { stageId: string; name: string; versionTag: number | null };
+/** A stage as shown: its name, and whether the role no longer has it. */
+export type StageLabel = { stageId: string; name: string; removed: boolean };
+
+type Version = { version: number; definition: SetupDefinition };
 
 /**
- * AD-13 / E02-UX-19: an application's stage by its name in the role's current
- * version; a stage missing from it shows its own version's name with "vN".
+ * AD-5 (amended 2026-12-22): stages belong to the role. A stage in the role's
+ * current (highest) version shows by its name there; a removed one by the name
+ * it last had. Pass every version of the role.
  */
-export function stageLabel(
-  stageId: string,
-  own: { version: number; definition: SetupDefinition },
-  current: { definition: SetupDefinition },
-): StageLabel {
-  const newest = current.definition.stages.find((s) => s.id === stageId);
-  if (newest) return { stageId, name: newest.name, versionTag: null };
-  const old = own.definition.stages.find((s) => s.id === stageId);
-  return { stageId, name: old?.name ?? "Unknown stage", versionTag: own.version };
+export function stageLabel(stageId: string, versions: readonly Version[]): StageLabel {
+  let current = 0;
+  let found: { version: number; name: string } | null = null;
+  for (const v of versions) {
+    current = Math.max(current, v.version);
+    const stage = v.definition.stages.find((s) => s.id === stageId);
+    if (stage && (!found || v.version > found.version)) found = { version: v.version, name: stage.name };
+  }
+  return { stageId, name: found?.name ?? "Unknown stage", removed: found?.version !== current };
 }
 
-/** "Committee interview v1" for a removed stage; the plain name otherwise. */
+/** "Committee interview (removed)" for a stage the role no longer has; the plain name otherwise. */
 export function stageLabelText(label: StageLabel): string {
-  return label.versionTag === null ? label.name : `${label.name} v${label.versionTag}`;
+  return label.removed ? `${label.name} (removed)` : label.name;
 }

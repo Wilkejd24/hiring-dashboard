@@ -218,7 +218,7 @@ test("the hiring manager sends an edited templated message; it shows Sent and in
   await hm.goto(`${roleUrl}/setup?step=3`);
   await hm.getByLabel("Stage 2 suggested message").selectOption({ label: "Application update" });
   await hm.getByRole("button", { name: "Save stages" }).click();
-  await expect(hm.getByRole("status").filter({ hasText: /Saved as setup version/ })).toBeVisible();
+  await expect(hm.getByRole("status").filter({ hasText: "Stages saved." })).toBeVisible();
   await hm.goto(roleUrl);
   await addCandidate(hm, "Gwen Greet", "gwen.greet.e2e@example.org");
   await hm.getByRole("button", { name: "Move ▾" }).click();

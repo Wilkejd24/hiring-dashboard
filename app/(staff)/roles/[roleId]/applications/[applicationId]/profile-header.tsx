@@ -59,11 +59,9 @@ export type ProfileActionsProps = {
   told: boolean;
   stages: Stage[];
   currentStageId: string;
-  setupVersion: number;
-  currentSetupVersion: number;
   details: { applicationId: string; name: string; email: string; phone: string; source: string };
   /** The "Setup version N · added <date>" line, kept in the More menu. */
-  versionLine: string;
+  addedLine: string;
   recordsPanel: ReactNode | null;
   linksPanel: ReactNode | null;
   otherPanel: ReactNode | null;
@@ -202,8 +200,6 @@ export function ProfileActions(p: ProfileActionsProps) {
             candidate={p.candidate}
             stages={p.stages}
             currentStageId={p.currentStageId}
-            setupVersion={p.setupVersion}
-            currentSetupVersion={p.currentSetupVersion}
             defaultOpen={p.initialOpen === "move"}
             tell={{ canSend: p.can.message, email: p.email, templates: p.templates }}
           />
@@ -241,7 +237,7 @@ export function ProfileActions(p: ProfileActionsProps) {
         danger={danger}
         header={
           <p className="m-0 px-3 py-1.5 text-xs font-semibold text-text-muted" data-testid="profile-version">
-            {p.versionLine}
+            {p.addedLine}
           </p>
         }
       />

@@ -91,9 +91,9 @@ describe("E09-REQ-24, 25: a move offers the suggestion and sends nothing", () =>
     const { hm, role, sam, definition } = await setup();
     await saveStages(hm, role.id, withSuggestion(definition, 1, NEXT_STEP.id));
     const kim = await addCandidateOk(hm, role.id, { name: "Kim Lee", email: "kim@example.org" });
-    const own = (await getApplication(hm, kim, role.id))!.ownStages;
+    const own = (await getApplication(hm, kim, role.id))!.roleStages;
     expect(own[1].suggestedTemplateId).toBe(NEXT_STEP.id);
-    expect((await getApplication(hm, sam, role.id))!.ownStages[1].suggestedTemplateId).toBe(NEXT_STEP.id);
+    expect((await getApplication(hm, sam, role.id))!.roleStages[1].suggestedTemplateId).toBe(NEXT_STEP.id);
     expect(await moveStage(hm, kim, { stageId: own[1].id })).toMatchObject({ ok: true });
     expect(await getDb().select().from(message).where(eq(message.applicationId, kim))).toHaveLength(0);
   });
@@ -101,8 +101,8 @@ describe("E09-REQ-24, 25: a move offers the suggestion and sends nothing", () =>
   it("a suggestion added after an application arrived still applies to it; clearing it removes it", async () => {
     const { hm, role, sam, definition } = await setup();
     await saveStages(hm, role.id, withSuggestion(definition, 1, NEXT_STEP.id));
-    expect((await getApplication(hm, sam, role.id))!.ownStages[1].suggestedTemplateId).toBe(NEXT_STEP.id);
+    expect((await getApplication(hm, sam, role.id))!.roleStages[1].suggestedTemplateId).toBe(NEXT_STEP.id);
     await saveStages(hm, role.id, withSuggestion(definition, 1, null));
-    expect((await getApplication(hm, sam, role.id))!.ownStages[1].suggestedTemplateId ?? null).toBeNull();
+    expect((await getApplication(hm, sam, role.id))!.roleStages[1].suggestedTemplateId ?? null).toBeNull();
   });
 });

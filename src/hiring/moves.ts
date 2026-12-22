@@ -25,7 +25,7 @@ import {
 import { currentVersionTx } from "./roles";
 import { safeguardItemLabel, safeguardStateLabel } from "./safeguard-checklist";
 import * as schema from "./schema";
-import { stageLabel, stageLabelText, stepsOf, type SetupDefinition } from "./setup-definition";
+import { stageLabel, stepsOf, type SetupDefinition } from "./setup-definition";
 
 /**
  * Ratings, stage moves, outcomes and reopening (E02-REQ-25..31, 48, 54..56,
@@ -57,7 +57,7 @@ export const ratingSchema = z.object({
   ),
 });
 /**
- * Story 14 (E07-REQ-56..58): a move to a later stage of the application's own setup version needs no reason; a move
+ * Story 14 (E07-REQ-56..58): a move to a later stage of the role needs no reason; a move
  * back still does (checked in `moveStageTx`, which knows the direction). Empty is stored as no reason.
  */
 export const moveStageSchema = z.object({
@@ -78,14 +78,16 @@ type LockedApplication = {
   id: string;
   roleId: string;
   roleStatus: RoleStatus;
-  setupVersionId: string;
   stageId: string;
   outcome: ApplicationOutcome | null;
   rating: ApplicationRating | null;
   definition: SetupDefinition;
 };
 
-/** The application row, locked for the change, with its role status and own setup version. Null when unknown. */
+/**
+ * The application row, locked for the change, with its role status and the role's current setup version (its stages,
+ * AD-5 as amended). The role lock comes first, so a stage can't be removed while someone is moved into it. Null when unknown.
+ */
 async function lockApplication(tx: Tx, applicationId: string): Promise<LockedApplication | null> {
   if (!applicationIdSchema.safeParse(applicationId).success) return null;
   // Lock the role before the application, in the same order as changeRoleStatusTx
@@ -107,7 +109,6 @@ async function lockApplication(tx: Tx, applicationId: string): Promise<LockedApp
     .select({
       id: schema.application.id,
       roleId: schema.application.roleId,
-      setupVersionId: schema.application.setupVersionId,
       stageId: schema.application.stageId,
       outcome: schema.application.outcome,
       rating: schema.application.rating,
@@ -116,11 +117,8 @@ async function lockApplication(tx: Tx, applicationId: string): Promise<LockedApp
     .where(eq(schema.application.id, applicationId))
     .for("update");
   if (!app || !role || app.roleId !== ref.roleId) return null;
-  const [version] = await tx
-    .select({ definition: schema.roleSetupVersion.definition })
-    .from(schema.roleSetupVersion)
-    .where(eq(schema.roleSetupVersion.id, app.setupVersionId));
-  return { ...app, roleStatus: role.status, definition: version.definition };
+  const { definition } = await currentVersionTx(tx, app.roleId);
+  return { ...app, roleStatus: role.status, definition };
 }
 
 function refuseEnded(app: LockedApplication) {
@@ -163,9 +161,9 @@ export async function setRatingTx(
 export type StageMove = { applicationId: string; roleId: string; fromStageId: string; toStageId: string };
 
 /**
- * E02-REQ-27, 28, 54, E02-UX-65: moves an open application to another stage of
- * its own setup version, with a reason. Ended applications, the same stage and
- * stages outside its version are refused.
+ * E02-REQ-27, 28, 54, E02-UX-65: moves an open application to another of the
+ * role's current stages, whichever setup version it applied under. Ended
+ * applications, the same stage and removed stages are refused.
  */
 export async function moveStageTx(
   tx: Tx,
@@ -182,10 +180,10 @@ export async function moveStageTx(
   }
   const target = app.definition.stages.find((s) => s.id === input.stageId);
   if (!target) {
-    throw new HiringInputError("stage_not_available", "That stage isn't in this candidate's setup version. Reload the page and try again.");
+    throw new HiringInputError("stage_not_available", "That stage was removed. Reload the page and try again.");
   }
   if (target.id === app.stageId) throw new HiringInputError("same_stage", `The candidate is already in ${target.name}.`);
-  // E07-REQ-56, 57: a later stage in the application's own version may go without a reason; a move back (or from a removed stage) may not.
+  // E07-REQ-56, 57: a later stage of the role may go without a reason; a move back (or from a removed stage) may not.
   const reason = input.reason?.trim() ? input.reason.trim() : null;
   const from = app.definition.stages.findIndex((s) => s.id === app.stageId);
   const to = app.definition.stages.findIndex((s) => s.id === target.id);
@@ -271,7 +269,7 @@ export async function reopenTx(tx: Tx, applicationId: string, actorUserId: strin
 
 /**
  * One history entry as the profile shows it (E02-UX-61..63). `from` and `to`
- * are display text: stage names (newest name, "vN" when removed), rating or
+ * are display text: stage names (newest name), rating or
  * outcome labels, or the file name for document entries. Note entries carry
  * no text (E02-UX-63).
  */
@@ -320,13 +318,8 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
     .from(schema.application)
     .where(eq(schema.application.id, applicationId));
   if (!app) return [];
-  const [own] = await tx
-    .select({ version: schema.roleSetupVersion.version, definition: schema.roleSetupVersion.definition })
-    .from(schema.roleSetupVersion)
-    .where(eq(schema.roleSetupVersion.id, app.setupVersionId));
-  const current = await currentVersionTx(tx, app.roleId);
   const allVersions = await tx
-    .select({ definition: schema.roleSetupVersion.definition })
+    .select({ id: schema.roleSetupVersion.id, version: schema.roleSetupVersion.version, definition: schema.roleSetupVersion.definition })
     .from(schema.roleSetupVersion)
     .where(eq(schema.roleSetupVersion.roleId, app.roleId))
     .orderBy(desc(schema.roleSetupVersion.version));
@@ -347,7 +340,8 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
     .where(eq(schema.applicationHistory.applicationId, applicationId))
     .orderBy(desc(schema.applicationHistory.occurredAt), desc(schema.applicationHistory.id));
 
-  const stage = (id: string | null) => (id ? stageLabelText(stageLabel(id, own, current)) : null);
+  // History keeps the name a removed stage had.
+  const stage = (id: string | null) => (id ? stageLabel(id, allVersions).name : null);
   const rating = (v: string | null) => (v && (applicationRatings as readonly string[]).includes(v) ? ratingLabel(v as ApplicationRating) : null);
   const outcome = (v: string | null) => (v === "hired" || v === "declined" || v === "withdrew" ? outcomeLabel(v) : null);
   const voteOutcome = (v: string | null) => (v && (voteOutcomes as readonly string[]).includes(v) ? voteOutcomeLabel(v as VoteOutcome) : null);
@@ -387,7 +381,8 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
     } else if (r.kind === "step_sent" || r.kind === "step_submitted" || r.kind === "step_reopened") {
       // Story 4.3: `to_value` is the step id in the application's own version; shown by its title.
       // A step staff recorded may have joined the role after this candidate; a later version names it.
-      const titled = [...stepsOf(own?.definition ?? { candidateSteps: [] }), ...allVersions.flatMap((v) => stepsOf(v.definition))];
+      // The title in the application's own version first: steps stay as the applicant got them (AD-5).
+      const titled = [...allVersions.filter((v) => v.id === app.setupVersionId), ...allVersions].flatMap((v) => stepsOf(v.definition));
       to = r.toValue ? (titled.find((s) => s.id === r.toValue)?.title ?? null) : null;
       // Set when staff corrected what they had added.
       from = r.fromValue;
