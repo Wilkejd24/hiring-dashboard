@@ -38,9 +38,14 @@ export function NeedsYouLine({
   const link = `text-sm ${linkLook}`;
   return (
     <Callout title="Needs you">
-      <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="needs-you-line" aria-label="Needs you">
+      <ul className="m-0 flex list-none flex-col gap-2 p-0 max-[759px]:-my-1 max-[759px]:gap-0" data-testid="needs-you-line" aria-label="Needs you">
         {reasons.map((r) => (
-          <li key={r.key} className="flex flex-wrap items-center gap-2" data-testid="needs-you-reason">
+          // On a phone: one row each, the chip on the left and its action as text on the right.
+          <li
+            key={r.key}
+            className="flex flex-wrap items-center gap-2 max-[759px]:min-h-11 max-[759px]:flex-nowrap max-[759px]:justify-between max-[759px]:gap-3 max-[759px]:[&>a]:inline-flex max-[759px]:[&>a]:min-h-11 max-[759px]:[&>a]:items-center max-[759px]:[&>a]:text-right max-[759px]:[&>button]:min-h-11 max-[759px]:[&>button]:border-transparent max-[759px]:[&>button]:bg-transparent max-[759px]:[&>button]:px-0 max-[759px]:[&>button]:text-right max-[759px]:[&>button]:leading-snug max-[759px]:[&>button]:whitespace-normal max-[759px]:[&>button]:text-accent"
+            data-testid="needs-you-reason"
+          >
             <Chip variant="accent">{r.label}</Chip>
             {r.action === "message" && canMessage ? (
               <button type="button" className={link} onClick={() => openProfileDialog("message")}>

@@ -16,7 +16,7 @@ export function initials(name: string): string {
   return words.slice(0, 2).map((w) => Array.from(w)[0]!.toLocaleUpperCase()).join("") || "?";
 }
 
-export function Avatar({ name, id, size = 32 }: { name: string; id: string; size?: 28 | 32 | 56 }) {
+export function Avatar({ name, id, size = 32 }: { name: string; id: string; size?: 28 | 32 | 40 | 56 }) {
   const tint = avatarTint(id);
   return (
     <span

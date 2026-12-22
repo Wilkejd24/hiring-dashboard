@@ -73,7 +73,7 @@ export function RatingControl({
           value={rating ?? ""}
           disabled={pending}
           onChange={(e) => save((e.target.value || null) as ApplicationRating | null)}
-          className={`${select} min-h-8! w-auto! rounded-full! py-0 pl-3 text-[13px] font-semibold disabled:cursor-wait`}
+          className={`${select} min-h-8! w-auto! rounded-full! py-0 pl-3 text-[13px] font-semibold disabled:cursor-wait max-[759px]:min-h-11! pr-9!`}
           data-testid="rating-select"
         >
           <option value="">No rating</option>
@@ -101,7 +101,8 @@ export function RatingControl({
           <p className="mt-1 text-sm text-text-muted">Up to 300 characters. Saved with the rating and shown on the timeline.</p>
         </div>
       ) : (
-        <div>
+        // On a phone, Note is in the bottom bar.
+        <div className="max-[759px]:hidden">
           <button type="button" className={`${textButton} min-h-11 px-0`} onClick={() => setNoteOpen(true)} data-testid="rating-note-open">
             Add a note
           </button>
