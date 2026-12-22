@@ -19,6 +19,7 @@ import { getDb } from "@/src/platform/db";
 import { getFileStore } from "@/src/platform/files";
 import { APPLICATION_NOT_FOUND } from "./candidates";
 import { assertAccess, withAccess, type Actor } from "./index";
+import { canSee, roleScopeTx } from "./role-limit";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
 import { extractDocumentText } from "./text-extraction";
 
@@ -44,8 +45,10 @@ export async function otherRoleOptions(actor: Actor | null, applicationId: strin
     const options = await getDb().transaction(async (tx) => {
       const source = await otherRoleSourceTx(tx, applicationId);
       if (!source) return null;
+      // A limited role this user is not on is neither offered nor named.
+      const scope = await roleScopeTx(tx, user);
       const roles = (await listRolesTx(tx))
-        .filter((r) => (r.status === "open" || r.status === "on_hold") && r.id !== source.roleId)
+        .filter((r) => (r.status === "open" || r.status === "on_hold") && r.id !== source.roleId && canSee(scope, r.id))
         .map((r) => ({ id: r.id, title: r.title, applicationId: source.inRoles[r.id] ?? null }));
       const { ended, files, answers, notes, roleId } = source;
       return { roleId, ended, files, answers, notes, roles, canEnd: !ended && can(user.appRole, "application.move") };
@@ -91,6 +94,8 @@ export async function addToOtherRole(actor: Actor | null, applicationId: string,
     const denied = await permissionFirst<Result>(actor, "application.move", "application.withdrew", record);
     if (denied) return denied;
   }
+  const hidden = await permissionFirst<Result>(actor, "candidate.manage", "application.added_to_role", { type: "role", id: parsed.data.roleId });
+  if (hidden) return hidden;
   if (!applicationIdSchema.safeParse(applicationId).success) return fail("not_found", APPLICATION_NOT_FOUND);
 
   const written: string[] = [];

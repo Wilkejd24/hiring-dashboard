@@ -6,7 +6,7 @@ import { keepInMind, listKeepInMind, removeFromKeepInMind } from "@/src/access/k
 import { addToOtherRole, otherRoleOptions } from "@/src/access/other-role";
 import { createRole } from "@/src/access/roles";
 import { document, documentText, person } from "@/src/core/schema";
-import { application, applicationDocument, applicationFormAnswer, applicationVote, keepInMind as keepTable, note } from "@/src/hiring/schema";
+import { application, applicationDocument, applicationFormAnswer, applicationVote, keepInMind as keepTable, note, role } from "@/src/hiring/schema";
 import { deleteApplicationDataTx, deletePersonIfEmptyTx } from "@/src/hiring/purge";
 import { getDb } from "@/src/platform/db";
 import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
@@ -92,6 +92,21 @@ describe("add to another role", () => {
     if (!draft.ok) throw new Error(draft.error.message);
     expect(await addToOtherRole(hm, sam, input(draft.data.id))).toMatchObject({ ok: false, error: { code: "role_not_accepting" } });
     expect(await addToOtherRole(chad, sam, input(youth.id))).toMatchObject({ ok: false, error: { code: "forbidden" } });
+  });
+});
+
+describe("a limited role", () => {
+  it("is not offered, not named on the list, and can't be added to by someone off its team", async () => {
+    const { hm, youth, sam } = await setup();
+    const added = await addToOtherRole(hm, sam, input(youth.id));
+    if (!added.ok) throw new Error(added.error.message);
+    await keepInMind(hm, sam, { note: "Later" });
+    await getDb().update(role).set({ limitedToTeam: true }).where(eq(role.id, youth.id));
+    const options = await otherRoleOptions(hm, sam);
+    expect(options.ok && options.data.roles).toEqual([]);
+    expect((await listKeepInMind(hm))[0].applications.map((a) => a.roleTitle)).toEqual(["Organist"]);
+    const kim = await addCandidateOk(hm, (await openRole(hm, "Janitor")).id, { name: "Kim Lee" });
+    expect(await addToOtherRole(hm, kim, input(youth.id))).toMatchObject({ ok: false, error: { code: "forbidden" } });
   });
 });
 

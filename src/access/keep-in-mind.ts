@@ -3,6 +3,7 @@ import { fail, ok, type ActionResult } from "@/src/core/result";
 import { keepInMindTx, keepSchema, listKeptTx, removeKeepInMindTx, type KeptPerson } from "@/src/hiring/keep-in-mind";
 import { APPLICATION_NOT_FOUND } from "./candidates";
 import { withAccess, type Actor } from "./index";
+import { canSee, roleScopeTx } from "./role-limit";
 import { hiringResult, permissionFirst } from "./roles";
 
 /**
@@ -55,6 +56,9 @@ export async function listKeepInMind(actor: Actor | null): Promise<KeptPerson[]>
   return withAccess<KeptPerson[]>(
     actor,
     { permission: "candidate.manage", action: "keep_in_mind.listed", record: { type: "person" }, details: (r) => ({ count: r.length }) },
-    (tx) => listKeptTx(tx),
+    async (tx, viewer) => {
+      const scope = await roleScopeTx(tx, viewer);
+      return listKeptTx(tx, (roleId) => canSee(scope, roleId));
+    },
   );
 }

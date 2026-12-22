@@ -75,9 +75,15 @@ type TextHitRow = { application_id: string; label: string; rank: number; snippet
  * Step 1 (AD-18): application ids, name or email hits first, then total text rank, then newest; at most 50.
  * Archived people are left out (E06-REQ-28).
  */
-async function rankApplications(tx: Tx, q: string, roleId: string | null): Promise<string[]> {
+async function rankApplications(tx: Tx, q: string, roleId: string | null, except: SearchExcept): Promise<string[]> {
   const pattern = likePattern(q);
   const roleFilter = roleId ? sql`and a.role_id = ${roleId}::uuid` : sql``;
+  const limitFilter =
+    except.roleIds.length === 0
+      ? sql``
+      : except.applicationIdsKept.length === 0
+        ? sql`and a.role_id not in (${idList(except.roleIds)})`
+        : sql`and (a.role_id not in (${idList(except.roleIds)}) or a.id in (${idList(except.applicationIdsKept)}))`;
   const { rows } = await tx.execute<RankedRow>(sql`
     with q as (select websearch_to_tsquery('english', ${q}) as query),
     hits as (
@@ -98,7 +104,7 @@ async function rankApplications(tx: Tx, q: string, roleId: string | null): Promi
     select h.application_id, bool_or(h.name_hit) as name_hit, sum(h.rank)::float8 as rank
       from hits h join application a on a.id = h.application_id
       join person ap on ap.id = a.person_id and ap.archived_at is null
-     where true ${roleFilter}
+     where true ${roleFilter} ${limitFilter}
      group by h.application_id, a.created_at
      order by bool_or(h.name_hit) desc, sum(h.rank) desc, a.created_at desc, h.application_id desc
      limit ${MAX_RESULTS}`);
@@ -132,9 +138,12 @@ function textSnippet(row: TextHitRow): SearchSnippet {
     : { source: "document", label: `In ${name}`, text: row.snippet };
 }
 
+/** Roles whose applications are left out, except those kept (the role limit; the caller decides). */
+export type SearchExcept = { roleIds: string[]; applicationIdsKept: string[] };
+
 /** E02-REQ-37..39: the matching applications with snippets, best first. */
-export async function searchCandidatesTx(tx: Tx, input: SearchInput): Promise<SearchResult[]> {
-  const ids = await rankApplications(tx, input.q, input.roleId);
+export async function searchCandidatesTx(tx: Tx, input: SearchInput, except: SearchExcept = { roleIds: [], applicationIdsKept: [] }): Promise<SearchResult[]> {
+  const ids = await rankApplications(tx, input.q, input.roleId, except);
   if (ids.length === 0) return [];
 
   const apps = await tx

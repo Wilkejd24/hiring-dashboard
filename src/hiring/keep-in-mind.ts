@@ -93,8 +93,12 @@ export type KeptPerson = {
   fate: RecordFate;
 };
 
-/** Everyone on the list, newest mark first. Archived people are left out (E06-REQ-28). */
-export async function listKeptTx(tx: Tx): Promise<KeptPerson[]> {
+/**
+ * Everyone on the list, newest mark first. Archived people are left out
+ * (E06-REQ-28). `sees` hides applications the viewer may not see, and a person
+ * with none left; the deletion date still counts every application.
+ */
+export async function listKeptTx(tx: Tx, sees: (roleId: string) => boolean): Promise<KeptPerson[]> {
   const marks = await tx
     .select({
       personId: schema.keepInMind.personId,
@@ -122,11 +126,13 @@ export async function listKeptTx(tx: Tx): Promise<KeptPerson[]> {
     .where(inArray(schema.application.personId, marks.map((m) => m.personId)))
     .orderBy(desc(schema.application.createdAt), desc(schema.application.id));
   const retention = new Map((await applicationRetentionRowsTx(tx, apps.map((a) => a.applicationId))).map((r) => [r.id, r]));
-  return marks.map((m) => {
+  return marks.flatMap((m) => {
     const own = apps.filter((a) => a.personId === m.personId);
+    const seen = own.filter((a) => sees(a.roleId));
+    if (seen.length === 0) return [];
     return {
       ...m,
-      applications: own.map(({ applicationId, roleId, roleTitle, outcome }) => ({ applicationId, roleId, roleTitle, outcome })),
+      applications: seen.map(({ applicationId, roleId, roleTitle, outcome }) => ({ applicationId, roleId, roleTitle, outcome })),
       fate: recordFate(own.flatMap((a) => retention.get(a.applicationId) ?? [])),
     };
   });

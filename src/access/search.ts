@@ -9,6 +9,7 @@ import {
   type SearchRole,
   type SearchSnippet,
 } from "@/src/hiring/search";
+import { canSee, roleScopeTx } from "./role-limit";
 import { withAccess, type Actor } from "./index";
 import { hiringResult, permissionFirst } from "./roles";
 
@@ -62,10 +63,14 @@ export async function searchCandidates(actor: Actor | null, input: unknown): Pro
           count: r.results.length,
         }),
       },
-      async (tx) => ({
-        results: unknownRole ? [] : await searchCandidatesTx(tx, { q, roleId }),
-        roles: await searchRolesTx(tx),
-      }),
+      async (tx, a) => {
+        const scope = await roleScopeTx(tx, a);
+        const except = { roleIds: [...scope.hiddenRoleIds], applicationIdsKept: [...scope.invitedApplicationIds] };
+        return {
+          results: unknownRole ? [] : await searchCandidatesTx(tx, { q, roleId }, except),
+          roles: (await searchRolesTx(tx)).filter((r) => canSee(scope, r.id)),
+        };
+      },
     );
     return ok({ status: "done", q, roleId: unknownRole ? role : roleId, ...found });
   } catch (error) {

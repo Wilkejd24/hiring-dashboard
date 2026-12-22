@@ -1,3 +1,4 @@
+import { inArray } from "drizzle-orm";
 import * as z from "zod";
 import { MAX_DOCUMENT_BYTES } from "@/src/core/document-types";
 import { htmlToText } from "@/src/core/html-text";
@@ -25,9 +26,11 @@ import {
   type PreviewRow,
 } from "@/src/hiring/import";
 import type { RoleStatus } from "@/src/hiring/model";
+import { role } from "@/src/hiring/schema";
 import { roleIdSchema } from "@/src/hiring/roles";
 import type { Stage } from "@/src/hiring/setup-definition";
-import { withAccess, type Actor } from "./index";
+import { withAccess, type Actor, type Tx } from "./index";
+import { hiddenEmails, roleScopeTx, type Viewer } from "./role-limit";
 import { uploadDocument } from "./documents";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
 import { errorFields } from "@/src/core/log";
@@ -117,6 +120,17 @@ function importResult<T>(error: unknown): ActionResult<T> {
   }
 }
 
+/** Epic 16 story 2: a linked person's roles that are hidden from the importer are not listed. */
+async function maskHiddenTx(tx: Tx, viewer: Viewer, preview: ImportPreview): Promise<ImportPreview> {
+  const scope = await roleScopeTx(tx, viewer);
+  if (scope.hiddenRoleIds.size === 0) return preview;
+  const hiddenTitles = new Set((await tx.select({ title: role.title }).from(role).where(inArray(role.id, [...scope.hiddenRoleIds]))).map((r) => r.title));
+  const rows = preview.rows.map((row) =>
+    row.linkedPerson ? { ...row, linkedPerson: { ...row.linkedPerson, otherRoles: row.linkedPerson.otherRoles.filter((t) => !hiddenTitles.has(t)) } } : row,
+  );
+  return { ...preview, rows };
+}
+
 /**
  * E02-REQ-34, 35, 57, 58, 62..66, 69: what the import would create, link and
  * skip, and where each ZIP file would go, without writing anything. `entries`
@@ -143,7 +157,11 @@ export async function previewImport(
     const preview = await withAccess<ImportPreview | null>(
       actor,
       { permission: "candidate.import", action: "candidate.import_previewed", record: { type: "role", id: roleId }, details: previewCounts },
-      (tx) => previewImportTx(tx, roleId, file.data, choices.data, entries.data),
+      async (tx, a) => {
+        const blockedEmails = await hiddenEmails(tx, a, file.data.rows.map((r) => r.email));
+        const found = await previewImportTx(tx, roleId, file.data, choices.data, entries.data, { blockedEmails });
+        return found && maskHiddenTx(tx, a, found);
+      },
     );
     return preview ? ok(preview) : fail("not_found", ROLE_NOT_FOUND);
   } catch (error) {
@@ -268,13 +286,14 @@ export async function confirmImport(
           filesSkipped: r.preview.files.skipped.length,
         }),
       },
-      (tx, user) =>
+      async (tx, user) =>
         importCandidatesTx(tx, roleId, {
           file: file.data,
           choices: choices.data,
           entries,
           assignments: assignments.data,
           actorUserId: user.userId,
+          blockedEmails: await hiddenEmails(tx, user, file.data.rows.map((r) => r.email)),
         }),
     );
   } catch (error) {
