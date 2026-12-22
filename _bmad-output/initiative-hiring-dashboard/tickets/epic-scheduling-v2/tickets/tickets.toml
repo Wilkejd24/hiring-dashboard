@@ -1,0 +1,37 @@
+# Scheduling v2. Spec: ../epic-scheduling-v2.md (E15-REQ-*). Build order 1 -> 2 -> 3, one PR each.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Team availability"
+description = "Pick interviewers in the schedule and offer-times dialogs; suggested and open times are only those when all of them are free; Settings > Calendar shows whose calendar can be read and lets a person connect their own."
+verify = "Add a colleague as interviewer: a time they are busy is no longer suggested. Add someone whose calendar can't be read: they are named and no times are suggested."
+covers = ["E15-REQ-01", "E15-REQ-02", "E15-REQ-03", "E15-REQ-04"]
+invariants = ["INV-9", "INV-10"]
+after = ["epic-interview-scheduling"]
+risk = "high"
+size = "M"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Primary and backup time"
+description = "On /my the candidate picks a first choice and a backup; both are held while pending."
+verify = "Offer three times; as the candidate you must pick two different ones."
+covers = ["E15-REQ-10", "E15-REQ-11"]
+invariants = ["INV-7", "INV-8"]
+after = [1]
+risk = "medium"
+size = "M"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Everyone confirms"
+description = "Each interviewer confirms or says it doesn't work, by email, on the card or in Needs you; the interview books when all confirm, moves to the backup, then asks the candidate to pick again."
+verify = "With two interviewers, one Confirm leaves it pending and the second books it; one Doesn't work asks both about the backup."
+covers = ["E15-REQ-20", "E15-REQ-21", "E15-REQ-22", "E15-REQ-23", "E15-REQ-24"]
+invariants = ["INV-5", "INV-8", "INV-9"]
+after = [2]
+risk = "high"
+size = "L"
