@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql, inArray } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { document, user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
@@ -147,9 +147,15 @@ export type ResultView = {
 
 /** Every result of the application, newest first (live and superseded). */
 export async function resultsOfApplicationTx(tx: Tx, applicationId: string): Promise<ResultView[]> {
+  return resultsOfApplicationsTx(tx, [applicationId]);
+}
+
+/** The same for several applications at once (the compare page). */
+export async function resultsOfApplicationsTx(tx: Tx, applicationIds: string[]): Promise<(ResultView & { applicationId: string })[]> {
   const rows = await tx
     .select({
       id: schema.assessmentResult.id,
+      applicationId: schema.assessmentResult.applicationId,
       assessment: schema.assessmentResult.assessment,
       otherName: schema.assessmentResult.otherName,
       fields: schema.assessmentResult.fields,
@@ -167,7 +173,7 @@ export async function resultsOfApplicationTx(tx: Tx, applicationId: string): Pro
     .from(schema.assessmentResult)
     .leftJoin(user, eq(user.id, schema.assessmentResult.recordedBy))
     .leftJoin(document, eq(document.id, schema.assessmentResult.documentId))
-    .where(eq(schema.assessmentResult.applicationId, applicationId))
+    .where(inArray(schema.assessmentResult.applicationId, applicationIds))
     .orderBy(desc(schema.assessmentResult.recordedAt), desc(schema.assessmentResult.id));
   return rows.map(({ documentId, fileName, mediaType, sizeBytes, removedAt, ...r }) => ({
     ...r,
