@@ -1,4 +1,5 @@
-import { betterAuth } from "better-auth";
+// "minimal" leaves out Kysely and its adapter, which a Drizzle database never uses (start-up time).
+import { betterAuth } from "better-auth/minimal";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
