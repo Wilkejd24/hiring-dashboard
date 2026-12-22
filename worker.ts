@@ -1,5 +1,6 @@
 // Worker entry: redirects plain HTTP to HTTPS (INV-10) and, after an address change, old workers.dev pages
-// to the new address; answers the icon files browsers ask for by themselves; then runs the OpenNext app.
+// to the new address; answers the icon files browsers ask for by themselves, and stored copies of the public
+// pages; otherwise runs the OpenNext app.
 // The cron handler starts the text sweep through the app's own fetch (story 2.5); the same
 // tick prunes old public intake attempts (story 4.1). A second, daily cron runs the purge (story 6.7).
 // The same 15-minute tick writes the job posts of listed roles that are due (src/access/role-posts.ts).
@@ -13,6 +14,7 @@ import { httpsRedirect } from "./src/http/https-redirect";
 import { missingIcon } from "./src/http/missing-icon";
 import { movedApplyPost } from "./src/http/moved-apply";
 import { oldAddressRedirect } from "./src/http/old-address-redirect";
+import { withPublicPages } from "./src/http/public-cache";
 import { readReleaseSignal, type ReleaseSignal } from "./src/platform/release-signal";
 
 // Launch-check item 9: every log line in this isolate, Next.js's own included,
@@ -124,7 +126,9 @@ type WaitUntil = { waitUntil(promise: Promise<unknown>): void };
 const worker = {
   // ctx is Cloudflare's ExecutionContext, passed through untouched.
   async fetch(request: Request, env: CloudflareEnv, ctx: unknown): Promise<Response> {
-    return httpsRedirect(request) ?? missingIcon(request) ?? oldAddressRedirect(request, env.BETTER_AUTH_URL) ?? movedApplyPost(request) ?? openNext.fetch(request, env, ctx);
+    const early = httpsRedirect(request) ?? missingIcon(request) ?? oldAddressRedirect(request, env.BETTER_AUTH_URL) ?? movedApplyPost(request);
+    // Public pages come from a stored copy when there is one, without loading the app (src/http/public-cache.ts).
+    return early ?? withPublicPages(request, env, ctx as WaitUntil, (r) => openNext.fetch(r, env, ctx));
   },
 
   // Cron triggers (production and preview): the daily purge cron POSTs /internal/purge; the one-minute tick

@@ -20,6 +20,7 @@ import { roleIdSchema } from "@/src/hiring/roles";
 import { runAfterResponse } from "@/src/http/after-response";
 import { AiDraftError, aiPostsAvailable, getAiPostsService } from "@/src/platform/ai";
 import { getDb } from "@/src/platform/db";
+import { markPublicPagesChanged } from "@/src/platform/public-version";
 import { POSTS_WRITE_ACTOR, recordSystemEvent, withAccess, type Actor, type UserActor } from "./index";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
 
@@ -210,6 +211,8 @@ async function finishRun(roleId: string, kind: RunKind, { page, userId }: { page
     let written = await ask(page, kind, previous, timeoutMs, background);
     if (kind.mode === "again" && previous && before?.row?.writtenHash === page.hash) written = mergeAgain(kind.piece, previous, written);
     const saved = await getDb().transaction((tx) => saveRunTx(tx, roleId, userId, page.hash, kind, written, new Date()));
+    // The public pages show the written line under a title, and this can run after the save's response or from the tick.
+    if (saved) await markPublicPagesChanged();
     return saved ? ok({ wrote: true }) : fail("not_found", ROLE_NOT_FOUND);
   } catch (error) {
     const code = error instanceof AiDraftError ? error.code : "unknown";

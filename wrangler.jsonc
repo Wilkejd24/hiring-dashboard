@@ -6,6 +6,8 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // The deployed version's id: a stored public page from an earlier deploy is never used (src/http/public-cache.ts).
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
   // Settings and secrets are set in Cloudflare, not here; keep them on deploy.
   "keep_vars": true,
   "observability": { "enabled": true },
@@ -32,6 +34,7 @@
   "env": {
     "preview": {
       "name": "hiring-dashboard-preview",
+      "version_metadata": { "binding": "CF_VERSION_METADATA" },
       "placement": { "region": "aws:us-east-1" },
       "hyperdrive": [
         {
