@@ -167,3 +167,7 @@ docs.indeed.com refused our reader (403), so the names come from a **third-party
 - That Indeed will accept this church's feed, or show aggregated jobs for free.
 - The exact form for asking: the aggregation page has a "Requesting job aggregation" heading with no steps. Its only links are "Submit a request" (<https://www.indeed.com/help/employers/contact/options?hl=en&co=US>) and "Contact support" (<https://www.indeed.com/help/employers/contact/form>).
 
+
+## Decision, 2026-12-22: the Indeed feed is not advertised
+
+The hiring manager will post to boards by hand ("i'm just going to manually post form now on. No need for automatic"), so Indeed won't be asked to pull the feed. The feed line was removed from the Indeed row on the boards page. `/jobs/feed.xml` is still served, unadvertised.

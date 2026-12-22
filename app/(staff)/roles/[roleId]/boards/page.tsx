@@ -3,10 +3,13 @@ import type { Metadata } from "next";
 import Link from "@/app/ui/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getBoards } from "@/src/access/board-posts";
+import { aiPostsAvailable, getRolePosts } from "@/src/access/role-posts";
 import { getRole, ROLE_NOT_FOUND } from "@/src/access/roles";
-import { descriptionHtml } from "@/src/hiring/description";
-import { descriptionPlain } from "@/src/hiring/board-text";
 import { CHURCH } from "@/src/core/church";
+import { descriptionPlain } from "@/src/hiring/board-text";
+import { descriptionHtml } from "@/src/hiring/description";
+import { CHURCH_SHORT_NAME, isWritingDue } from "@/src/hiring/role-posts";
+import { postsView } from "@/src/hiring/role-posts-view";
 import type { ShortPostFields } from "@/src/hiring/short-posts";
 import { requireStaffSession } from "@/src/identity/session";
 import { Refused } from "../../../refused";
@@ -15,6 +18,7 @@ import { NotAvailable, RoleHeader } from "../role-header";
 import { BoardsList } from "./boards-list";
 import { PostingKit, type KitFields } from "./posting-kit";
 import { ShortPosts } from "./short-posts";
+import { WritingProvider } from "./writing";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Post to job boards", robots: { index: false, follow: false } };
@@ -57,13 +61,11 @@ export default async function BoardsPage({ params }: { params: Promise<{ roleId:
     employmentType: role.employmentType,
     pay: role.pay,
     applyBy: role.applyBy,
-    descriptionPlain: descriptionPlain(role.publicDescription),
-    descriptionHtml: descriptionHtml(role.publicDescription),
   };
   const short: ShortPostFields = {
     title: role.title,
     // The pages say "Christ Community Church"; only Google's data uses the legal name.
-    church: CHURCH.name.replace(/ - RCA$/, ""),
+    church: CHURCH_SHORT_NAME,
     town: CHURCH.address.locality,
     location: role.location,
     employmentType: role.employmentType,
@@ -71,6 +73,22 @@ export default async function BoardsPage({ params }: { params: Promise<{ roleId:
     applyBy: role.applyBy,
     hook: role.hook,
   };
+  const posts = await getRolePosts(actor, roleId);
+  const stored = posts?.row ?? null;
+  const texts = postsView({
+    origin,
+    roleId: role.id,
+    description: role.publicDescription,
+    fields: short,
+    hash: posts?.page.hash ?? "",
+    written: stored?.written ?? null,
+    writtenHash: stored?.writtenHash ?? null,
+    edits: stored?.edits ?? {},
+  });
+  const copyable = (markdown: string) => ({ plain: descriptionPlain(markdown), html: descriptionHtml(markdown) });
+  const available = aiPostsAvailable() && role.listed && Boolean(posts?.page.listed);
+  // A role with no text for today's job page is written once, from the browser.
+  const due = available && posts !== null && isWritingDue(posts);
   return (
     <section className="flex flex-col gap-6">
       <RoleHeader role={page.role} tab="boards" manages />
@@ -88,9 +106,11 @@ export default async function BoardsPage({ params }: { params: Promise<{ roleId:
           </p>
         )}
       </div>
-      <PostingKit roleId={role.id} listed={role.listed} fields={fields} />
-      <BoardsList roleId={role.id} listed={role.listed} origin={origin} posts={view.posts} counts={view.counts} today={view.today} />
-      <ShortPosts roleId={role.id} listed={role.listed} origin={origin} fields={short} counts={view.counts} />
+      <WritingProvider key={role.id} roleId={role.id} available={available} due={due}>
+        <PostingKit roleId={role.id} listed={role.listed} fields={fields} view={texts} shownText={copyable(texts.kit.text)} original={copyable(role.publicDescription)} />
+        <BoardsList roleId={role.id} listed={role.listed} origin={origin} posts={view.posts} counts={view.counts} today={view.today} />
+        <ShortPosts listed={role.listed} view={texts} counts={view.counts} />
+      </WritingProvider>
       <SavedMessage />
     </section>
   );

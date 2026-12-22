@@ -37,6 +37,7 @@ import type { CurrentVotes, RoleStatus } from "@/src/hiring/model";
 import { setupDefinitionSchema, stageSchema } from "@/src/hiring/setup-definition";
 import { stepCountsTx } from "@/src/hiring/steps";
 import { needsYouReasonsTx, type NeedsYouReason } from "./needs-you";
+import { scheduleRolePosts } from "./role-posts";
 import { AccessRefusedError, assertAccess, withAccess, type Actor, type Tx, type UserActor } from "./index";
 import { canSee, roleScopeTx } from "./role-limit";
 
@@ -260,7 +261,11 @@ export async function updateRole(actor: Actor | null, roleId: string, input: unk
         return { role: change.role, fields: change.fields };
       },
     );
-    if (result) return ok(result.role);
+    if (result) {
+      // The AI-written posting kit follows the job page, after this response.
+      scheduleRolePosts(actor as UserActor, roleId, true);
+      return ok(result.role);
+    }
     return unchanged ? ok(unchanged) : fail("not_found", ROLE_NOT_FOUND);
   } catch (error) {
     return hiringResult(error);
@@ -300,7 +305,11 @@ export async function updateRolePublic(actor: Actor | null, roleId: string, inpu
         return { role: change.role, fields: change.fields };
       },
     );
-    if (result) return ok(result.role);
+    if (result) {
+      // The AI-written posting kit follows the job page, after this response.
+      scheduleRolePosts(actor as UserActor, roleId, true);
+      return ok(result.role);
+    }
     return unchanged ? ok(unchanged) : fail("not_found", ROLE_NOT_FOUND);
   } catch (error) {
     return hiringResult(error);
@@ -430,6 +439,7 @@ export async function changeRoleStatus(actor: Actor | null, roleId: string, inpu
           actorUserId: a.userId,
         }),
     );
+    if (result?.to === "open") scheduleRolePosts(actor as UserActor, roleId, false);
     return result ? ok(result) : fail("not_found", ROLE_NOT_FOUND);
   } catch (error) {
     return hiringResult(error);
