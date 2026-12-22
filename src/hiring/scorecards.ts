@@ -23,12 +23,18 @@ export type ScorecardInterview = { interviewId: string; items: string[]; intervi
 
 /** The application's interviews that have happened and have something to rate (or a scorecard already). */
 export async function scorecardInterviewsTx(tx: Tx, applicationId: string, now: Date): Promise<ScorecardInterview[]> {
+  return scorecardInterviewsOfTx(tx, [applicationId], now);
+}
+
+/** The same for several applications at once (the compare page). */
+export async function scorecardInterviewsOfTx(tx: Tx, applicationIds: string[], now: Date): Promise<(ScorecardInterview & { applicationId: string })[]> {
   const rows = await tx
-    .select({ id: interview.id, own: interview.scorecardItems, fromRole: role.scorecardItems })
+    .select({ id: interview.id, applicationId: interview.applicationId, own: interview.scorecardItems, fromRole: role.scorecardItems })
     .from(interview)
     .innerJoin(application, eq(application.id, interview.applicationId))
     .innerJoin(role, eq(role.id, application.roleId))
-    .where(and(eq(interview.applicationId, applicationId), eq(interview.status, "scheduled"), ended(now)));
+    .where(and(inArray(interview.applicationId, applicationIds), eq(interview.status, "scheduled"), ended(now)))
+    .orderBy(asc(interview.startsAt), asc(interview.id));
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id);
   const people = await tx
@@ -54,6 +60,7 @@ export async function scorecardInterviewsTx(tx: Tx, applicationId: string, now: 
   return rows
     .map((r) => ({
       interviewId: r.id,
+      applicationId: r.applicationId,
       items: r.own ?? r.fromRole,
       interviewers: people.filter((p) => p.interviewId === r.id).map((p) => ({ userId: p.userId, name: p.name })),
       cards: cards.filter((c) => c.interviewId === r.id).map(({ interviewId: _, ...c }) => c),

@@ -3,7 +3,7 @@ import { fieldErrors } from "@/src/core/errors";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { assertNotArchivedTx } from "@/src/hiring/archive";
 import { scorecardItemsSchema, scorecardSchema } from "@/src/hiring/scorecard-model";
-import { myScorecardAsksTx, saveScorecardTx, scorecardInterviewsTx, type ScorecardAsk, type ScorecardRow } from "@/src/hiring/scorecards";
+import { myScorecardAsksTx, saveScorecardTx, scorecardInterviewsTx, type ScorecardAsk, type ScorecardInterview, type ScorecardRow } from "@/src/hiring/scorecards";
 import { role } from "@/src/hiring/schema";
 import { can } from "@/src/identity/permissions";
 import { eq } from "drizzle-orm";
@@ -40,6 +40,28 @@ export const SCORECARD_UNAVAILABLE = "You can't fill in a scorecard for this int
 
 const idSchema = z.uuid();
 
+/**
+ * The one rule for who reads what: null when the viewer has no part in the
+ * interview and doesn't manage roles; others' cards only after their own.
+ */
+export function scorecardViewFor(i: ScorecardInterview, userId: string, manages: boolean): ScorecardView | null {
+  const onIt = i.interviewers.some((p) => p.userId === userId);
+  const mine = i.cards.find((c) => c.userId === userId) ?? null;
+  if (!manages && !onIt && !mine) return null;
+  const all = manages || mine !== null;
+  const done = new Set(i.cards.map((c) => c.userId));
+  return {
+    items: i.items,
+    submitted: i.interviewers.filter((p) => done.has(p.userId)).length,
+    expected: i.interviewers.length,
+    canFill: onIt && i.items.length > 0,
+    mine,
+    cards: all ? i.cards : [],
+    hidden: !all && i.cards.length > 0,
+    missing: i.interviewers.filter((p) => !done.has(p.userId)).map((p) => p.name),
+  };
+}
+
 /** By interview id: what this viewer may see. Interviews the viewer has no part in are left out unless they manage roles. */
 export async function listScorecards(actor: Actor | null, applicationId: string, now: Date = new Date()): Promise<Record<string, ScorecardView>> {
   if (!idSchema.safeParse(applicationId).success) return {};
@@ -50,21 +72,8 @@ export async function listScorecards(actor: Actor | null, applicationId: string,
       const manages = can(a.appRole, "role.manage");
       const out: Record<string, ScorecardView> = {};
       for (const i of await scorecardInterviewsTx(tx, applicationId, now)) {
-        const onIt = i.interviewers.some((p) => p.userId === a.userId);
-        const mine = i.cards.find((c) => c.userId === a.userId) ?? null;
-        if (!manages && !onIt && !mine) continue;
-        const all = manages || mine !== null;
-        const done = new Set(i.cards.map((c) => c.userId));
-        out[i.interviewId] = {
-          items: i.items,
-          submitted: i.interviewers.filter((p) => done.has(p.userId)).length,
-          expected: i.interviewers.length,
-          canFill: onIt && i.items.length > 0,
-          mine,
-          cards: all ? i.cards : [],
-          hidden: !all && i.cards.length > 0,
-          missing: i.interviewers.filter((p) => !done.has(p.userId)).map((p) => p.name),
-        };
+        const view = scorecardViewFor(i, a.userId, manages);
+        if (view) out[i.interviewId] = view;
       }
       return out;
     },

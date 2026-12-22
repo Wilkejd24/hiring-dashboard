@@ -77,13 +77,16 @@ export default async function RoleCandidatesPage({
   // Story 16.4: move and decline, and send, on several ticked candidates. Every call is checked again on the server.
   const canMove = can(staff.appRole, "application.move") && role.status !== "draft";
   const canSend = can(staff.appRole, "message.send") && role.status !== "draft";
+  // Story 17.2: two to four ticked candidates can be compared.
+  const compare = can(staff.appRole, "candidate.view") && page.applications.filter((a) => a.outcome === null).length >= 2;
   const bulk =
-    canShare || canMove || canSend
+    canShare || canMove || canSend || compare
       ? {
           people: page.applications.filter((a) => a.outcome === null).map((a) => ({ id: a.id, name: a.name, hasEmail: a.hasEmail })),
           stages: canMove ? role.currentVersion.definition.stages : null,
           templates: canSend ? await listMessageTemplates(actorFromSession(staff)) : null,
           share,
+          compare,
         }
       : null;
   const { chips, defaultChip, chip, sort, desc, rows } = listFor(page, ended, { chip: one(search.chip), sort: one(search.sort), dir: one(search.dir) });
