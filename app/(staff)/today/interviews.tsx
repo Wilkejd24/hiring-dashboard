@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { button, link } from "@/app/ui/styles";
+import { link } from "@/app/ui/styles";
 import Link from "@/app/ui/link";
 import type { TodayInterview } from "@/src/access/today";
 import { formatChurchClock } from "@/src/hiring/slots";

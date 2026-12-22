@@ -77,7 +77,7 @@ test("a manager lands on Today with a new applicant to review; Later is not offe
   await expect(admin.getByTestId("today-greeting")).toBeVisible();
   const line = admin.getByTestId("today-new").filter({ hasText: title });
   await expect(line).toContainText(`1 new applicant for ${title}`);
-  await expect(line.getByTestId("today-review")).toHaveAttribute("href", new RegExp(`/roles/${roleId}\\?chip=stage:`));
+  await expect(line.getByTestId("today-review")).toHaveAttribute("href", `/roles/${roleId}/review`);
   const role = admin.getByTestId("today-role").filter({ hasText: title });
   await expect(role).toContainText("1 active");
   await expect(role).toContainText("1 new this week");

@@ -2,7 +2,6 @@
 
 import { useId, useState } from "react";
 import { button } from "@/app/ui/styles";
-import Link from "@/app/ui/link";
 import type { TodayData } from "@/src/access/today";
 import { useTodayDialogs } from "./dialogs";
 import { actionClass } from "./looks";
