@@ -19,6 +19,8 @@ export type EmailMessage = {
    */
   idempotencyKey?: string;
   attachments?: EmailAttachment[];
+  /** Extra mail headers (Epic 16: marks copies and forwards as machine-sent, against mail loops). */
+  headers?: Record<string, string>;
 };
 
 /** What the email service answered: its id for the email, when it gives one. */

@@ -1,6 +1,6 @@
 import { asc, eq, getTableColumns, getTableName, inArray, or } from "drizzle-orm";
 import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
-import { loggedContact, message, messageAttachment } from "@/src/comms/schema";
+import { loggedContact, message, messageAttachment, messageReply, replyAddress } from "@/src/comms/schema";
 import { document, documentText, person, user } from "@/src/core/schema";
 import { safeZipName, type ZipInput } from "@/src/core/zip-stream";
 import { currentByRole, versionsOf } from "@/src/hiring/candidates";
@@ -75,6 +75,8 @@ export const CANDIDATE_EXPORT_TABLES: readonly PgTable[] = [
   applicationVote,
   message,
   messageAttachment,
+  messageReply,
+  replyAddress,
   loggedContact,
   // Epic 14 (E14-REQ-19, INV-7): the application's interviews and who interviews.
   interview,
@@ -194,6 +196,8 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
   for (const d of detailRows) openedDetails.set(d.onboardingId, await openDetails(d.sealed, d.onboardingId));
   const messages = await (forApps ? tx.select().from(message).where(inArray(message.applicationId, appIds)).orderBy(asc(message.createdAt), asc(message.id)) : none<typeof message.$inferSelect>());
   const attachments = await (messages.length ? tx.select().from(messageAttachment).where(inArray(messageAttachment.messageId, messages.map((m) => m.id))).orderBy(asc(messageAttachment.messageId), asc(messageAttachment.position)) : none<typeof messageAttachment.$inferSelect>());
+  const replies = await (forApps ? tx.select().from(messageReply).where(inArray(messageReply.applicationId, appIds)).orderBy(asc(messageReply.receivedAt), asc(messageReply.id)) : none<typeof messageReply.$inferSelect>());
+  const addresses = await (forApps ? tx.select().from(replyAddress).where(inArray(replyAddress.applicationId, appIds)).orderBy(asc(replyAddress.createdAt)) : none<typeof replyAddress.$inferSelect>());
   const contacts = await (forApps ? tx.select().from(loggedContact).where(inArray(loggedContact.applicationId, appIds)).orderBy(asc(loggedContact.contactedOn), asc(loggedContact.id)) : none<typeof loggedContact.$inferSelect>());
   const links = await (forApps ? tx.select().from(applicantLink).where(inArray(applicantLink.applicationId, appIds)).orderBy(asc(applicantLink.createdAt), asc(applicantLink.id)) : none<typeof applicantLink.$inferSelect>());
   const feedback = await (forApps ? tx.select().from(committeeFeedback).where(inArray(committeeFeedback.applicationId, appIds)).orderBy(asc(committeeFeedback.recordedAt), asc(committeeFeedback.id)) : none<typeof committeeFeedback.$inferSelect>());
@@ -229,6 +233,8 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
     [committeeFeedback, feedback],
     [applicationVote, votes],
     [message, messages],
+    [messageReply, replies],
+    [replyAddress, addresses],
     [loggedContact, contacts],
     [interview, interviews],
     [interviewInterviewer, interviewers],
@@ -298,6 +304,9 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
         ...ser(message, x, ["applicationId"]),
         attachments: attachments.filter((f) => f.messageId === x.id).map((f) => ser(messageAttachment, f, ["messageId"])),
       })),
+      replies: of(replies, a.id).map((x) => ser(messageReply, x, ["applicationId"])),
+      // The private address itself is left out: it would let anyone post onto this profile.
+      replyAddresses: of(addresses, a.id).map((x) => ser(replyAddress, x, ["applicationId", "token"])),
       loggedContacts: of(contacts, a.id).map((x) => ser(loggedContact, x, ["applicationId"])),
       interviews: of(interviews, a.id).map((x) => ({
         ...ser(interview, x, ["applicationId"]),

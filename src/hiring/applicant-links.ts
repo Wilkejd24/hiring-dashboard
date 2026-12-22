@@ -1,4 +1,5 @@
 import { and, asc, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { messageReply } from "@/src/comms/schema";
 import { v7 as uuidv7 } from "uuid";
 import { document, person, user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
@@ -206,7 +207,8 @@ export async function linkTargetTx(tx: Tx, applicationId: string, now: Date = ne
  * they applied, whether the application is closed (never the outcome or its
  * reason), and the names of the documents they sent on this application (the
  * form's files and their step uploads: `uploaded_by` null) that are not
- * removed. Never a document staff uploaded (INV-8). Nothing else: no stage,
+ * removed. Never a document staff uploaded (INV-8), nor one that came in by email (Epic 16: whoever holds the
+ * reply address can send one, so it isn't surely theirs). Nothing else: no stage,
  * rating, note, history or staff name.
  */
 export type ApplicantView = {
@@ -228,7 +230,14 @@ export async function applicantViewTx(tx: Tx, applicationId: string): Promise<Ap
     .select({ name: document.fileName })
     .from(schema.applicationDocument)
     .innerJoin(document, eq(document.id, schema.applicationDocument.documentId))
-    .where(and(eq(schema.applicationDocument.applicationId, applicationId), isNull(document.removedAt), isNull(document.uploadedBy)))
+    .where(
+      and(
+        eq(schema.applicationDocument.applicationId, applicationId),
+        isNull(document.removedAt),
+        isNull(document.uploadedBy),
+        sql`not exists (select 1 from ${messageReply} r, jsonb_array_elements(r.files) f where r.application_id = ${schema.applicationDocument.applicationId} and f->>'documentId' = ${document.id}::text)`,
+      ),
+    )
     .orderBy(asc(document.uploadedAt), asc(document.id));
   return { roleTitle: app.roleTitle, submittedAt: app.submittedAt, closed: app.outcome !== null, documents };
 }

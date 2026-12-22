@@ -28,6 +28,8 @@ export function actionHref(roleId: string, row: NeedsYouRow): string {
       return `${profile}?open=message`;
     case "move":
       return `${profile}?open=move`;
+    case "activity":
+      return `${profile}?tab=activity`;
     case "overview":
       return `${profile}?tab=overview`;
     case "batch":
@@ -117,15 +119,32 @@ function JobPostsList({ rows }: { rows: NeedsYouScreen["jobPosts"] }) {
 
 const NO_ALERTS: InterviewAlerts = { reconnectNeeded: false, changes: [] };
 
+/** Epic 16, story 3: mail that was not passed on is said out loud, never just dropped. */
+function NotForwardedNotice({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <Card data-testid="needs-you-not-forwarded">
+      <p className="text-sm">
+        <b>
+          {count === 1 ? "1 email" : `${count} emails`} to the dashboard&apos;s address {count === 1 ? "was" : "were"} not forwarded
+        </b>{" "}
+        in the last 7 days, because a daily limit was reached or something went wrong. The email service keeps{" "}
+        {count === 1 ? "it" : "them"} for 30 days: in Resend, open Emails, then Receiving.
+      </p>
+    </Card>
+  );
+}
+
 /** Story 14.4: the calendar alerts and the coming week's interviews sit above the role groups. */
 export function NeedsYouHome({ screen, interviews = [], alerts = NO_ALERTS, now = new Date() }: { screen: NeedsYouScreen; interviews?: InterviewThisWeek[]; alerts?: InterviewAlerts; now?: Date }) {
   const top = (
     <>
+      <NotForwardedNotice count={screen.notForwarded} />
       <InterviewAlertsCard alerts={alerts} />
       <InterviewsWeekCard rows={interviews} now={now} />
     </>
   );
-  const hasTop = interviews.length > 0 || hasInterviewAlerts(alerts);
+  const hasTop = screen.notForwarded > 0 || interviews.length > 0 || hasInterviewAlerts(alerts);
   if (screen.groups.length === 0 && (screen.onboarding.length > 0 || screen.jobPosts.length > 0 || hasTop)) {
     return (
       <div className="flex flex-col gap-6">

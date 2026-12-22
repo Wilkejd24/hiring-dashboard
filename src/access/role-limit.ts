@@ -1,5 +1,5 @@
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
-import { message, loggedContact } from "@/src/comms/schema";
+import { message, loggedContact, messageReply } from "@/src/comms/schema";
 import { NotPermittedError } from "@/src/core/errors";
 import { person, type AppRole } from "@/src/core/schema";
 import * as s from "@/src/hiring/schema";
@@ -88,6 +88,7 @@ const TARGETS: Record<string, (db: DbOrTx, id: string) => Promise<Target[]>> = {
   note: (db, id) => viaApplication(db).innerJoin(s.note, eq(s.note.applicationId, s.application.id)).where(eq(s.note.id, id)),
   interview: (db, id) => viaApplication(db).innerJoin(s.interview, eq(s.interview.applicationId, s.application.id)).where(eq(s.interview.id, id)),
   message: (db, id) => viaApplication(db).innerJoin(message, eq(message.applicationId, s.application.id)).where(eq(message.id, id)),
+  message_reply: (db, id) => viaApplication(db).innerJoin(messageReply, eq(messageReply.applicationId, s.application.id)).where(eq(messageReply.id, id)),
   logged_contact: (db, id) => viaApplication(db).innerJoin(loggedContact, eq(loggedContact.applicationId, s.application.id)).where(eq(loggedContact.id, id)),
   onboarding_task: (db, id) =>
     viaApplication(db)

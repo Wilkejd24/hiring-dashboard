@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GET } from "@/app/(staff)/records/export/candidates/[personId]/route";
 import type { UserActor } from "@/src/access";
 import { exportCandidate } from "@/src/access/exports";
-import { loggedContact, message, messageAttachment } from "@/src/comms/schema";
+import { loggedContact, message, messageAttachment, messageReply, replyAddress } from "@/src/comms/schema";
 import { document, documentText } from "@/src/core/schema";
 import {
   applicantLink,
@@ -201,6 +201,14 @@ async function seedApplication(opts: {
   add(tokens, "message", messageId, `${tag} message body`);
   await db.insert(messageAttachment).values({ messageId, position: 0, documentId: docIds[0], fileName: `${tag} attached.pdf`, mediaType: "application/pdf", sizeBytes: 10 });
   add(tokens, "message_attachment", `${tag} attached.pdf`);
+
+  const replyId = uuidv7();
+  await db.insert(messageReply).values({ id: replyId, applicationId, userId: hm.userId, providerEmailId: `em_${tag}`, fromEmail: "from@example.org", subject: `${tag} re`, body: `${tag} reply body` });
+  add(tokens, "message_reply", replyId, `${tag} reply body`);
+  // The private address is left out of the export; the row is recognised by when it was made.
+  const addressMade = new Date(Date.UTC(2026, 0, 1, 0, 0, 0, tag.charCodeAt(tag.length - 1) + tag.charCodeAt(0) * 10));
+  await db.insert(replyAddress).values({ token: `secret-${tag}`, applicationId, userId: hm.userId, createdAt: addressMade });
+  add(tokens, "reply_address", addressMade.toISOString());
 
   const contactId = uuidv7();
   await db.insert(loggedContact).values({ id: contactId, applicationId, contactedOn: "2026-12-01", way: "phone", note: `${tag} called`, loggedBy: hm.userId });
