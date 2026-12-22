@@ -4,6 +4,7 @@ import {
   CHURCH_SHORT_NAME,
   claimRunTx,
   DRAFTED_ACTION,
+  dueRolesTx,
   failRunTx,
   postsStateTx,
   saveEditTx,
@@ -19,7 +20,7 @@ import { roleIdSchema } from "@/src/hiring/roles";
 import { runAfterResponse } from "@/src/http/after-response";
 import { AiDraftError, aiPostsAvailable, getAiPostsService } from "@/src/platform/ai";
 import { getDb } from "@/src/platform/db";
-import { withAccess, type Actor, type UserActor } from "./index";
+import { POSTS_WRITE_ACTOR, recordSystemEvent, withAccess, type Actor, type UserActor } from "./index";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
 
 /**
@@ -198,7 +199,11 @@ export async function writeRolePosts(actor: Actor | null, roleId: string, kind: 
     if (skip === "role_limit" || skip === "person_limit") return fail("rate_limited", POSTS_LIMIT);
     return ok({ wrote: false, skip });
   }
-  const { page, userId } = claim;
+  return finishRun(roleId, kind, claim, timeoutMs, background);
+}
+
+/** The claimed run: the call, then the save, or the failure's mark. */
+async function finishRun(roleId: string, kind: RunKind, { page, userId }: { page: PublicPage; userId: string | null }, timeoutMs: number, background: boolean): Promise<ActionResult<RunResult>> {
   try {
     const before = await getDb().transaction((tx) => postsStateTx(tx, roleId));
     const previous = before?.row?.written ?? null;
@@ -215,6 +220,34 @@ export async function writeRolePosts(actor: Actor | null, roleId: string, kind: 
     await getDb().transaction((tx) => failRunTx(tx, roleId, kind.mode === "other" || (background && !rejected) ? null : page.hash, new Date()));
     return fail("ai_failed", code === "wrong_pay" ? POSTS_WRONG_PAY : POSTS_FAILED);
   }
+}
+
+/** Roles the scheduled run writes in one tick, one after the other. */
+export const ROLES_PER_TICK = 2;
+
+/**
+ * The 15-minute tick's run: writes listed roles whose text is missing or out of
+ * date, with no signed-in person, so nobody has to open a page. The same claim,
+ * backoff, wait after a recent run and daily limit per role as `writeRolePosts`;
+ * each claim is a system `role_posts.drafted` event.
+ */
+export async function writeDueRolePosts(now: Date = new Date()): Promise<{ wrote: number; failed: number }> {
+  const counts = { wrote: 0, failed: 0 };
+  if (!aiPostsAvailable()) return counts;
+  const kind: RunKind = { mode: "auto", settle: true };
+  for (const roleId of await getDb().transaction((tx) => dueRolesTx(tx, now))) {
+    if (counts.wrote + counts.failed >= ROLES_PER_TICK) break;
+    const claim = await getDb().transaction(async (tx) => {
+      const claimed = await claimRunTx(tx, roleId, null, kind, new Date());
+      if (!claimed || !("page" in claimed)) return null;
+      await recordSystemEvent(tx, POSTS_WRITE_ACTOR, { action: DRAFTED_ACTION, record: { type: "role_posts", id: roleId }, details: { roleId, kind: kind.mode } });
+      return { page: claimed.page, userId: null };
+    });
+    if (!claim) continue;
+    const result = await finishRun(roleId, kind, claim, REQUEST_TIMEOUT_MS, false);
+    counts[result.ok ? "wrote" : "failed"] += 1;
+  }
+  return counts;
 }
 
 /**

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import openNext from "./stubs/open-next-worker";
 import { bearerToken, verifyJobToken } from "@/src/core/job-token";
-import worker, { jobForCron, jobsForCron, MESSAGE_RELEASE_URL, PURGE_CRON, PURGE_URL, TICK_CRON, TEXT_SWEEP_URL, INTERVIEW_SYNC_URL } from "@/worker";
+import worker, { jobForCron, jobsForCron, MESSAGE_RELEASE_URL, PURGE_CRON, PURGE_URL, TICK_CRON, TEXT_SWEEP_URL, INTERVIEW_SYNC_URL, POSTS_WRITE_URL } from "@/worker";
 import { readFileSync } from "node:fs";
 import { isLogGuarded } from "@/src/core/log";
 
@@ -72,8 +72,8 @@ describe("story 2.5: the cron handler starts the text sweep through the app's ow
     await worker.scheduled({ cron: TICK_CRON, scheduledTime: at(0) }, cronEnv, ctx);
     await Promise.all(waits);
     const requests = app.mock.calls.map((c) => c[0] as Request);
-    // purge 1 + tick(:07) 1 + tick(:15) 3 + tick(:00) 3 (release, text sweep, interview sync)
-    expect(requests).toHaveLength(8);
+    // purge 1 + tick(:07) 1 + tick(:15) 4 + tick(:00) 4 (release, text sweep, interview sync, posts write)
+    expect(requests).toHaveLength(10);
     const purge = requests.find((r) => r.url === PURGE_URL)!;
     expect(new URL(purge.url).pathname).toBe("/internal/purge");
     const token = bearerToken(purge.headers.get("authorization"));
@@ -88,6 +88,13 @@ describe("story 2.5: the cron handler starts the text sweep through the app's ow
     expect(await verifyJobToken(syncToken, "interview_sync", new Date(), secret)).toBe(true);
     expect(await verifyJobToken(syncToken, "text_sweep", new Date(), secret)).toBe(false);
     expect(await verifyJobToken(token, "interview_sync", new Date(), secret)).toBe(false);
+    expect(requests.filter((r) => r.url === POSTS_WRITE_URL)).toHaveLength(2);
+    const write = requests.find((r) => r.url === POSTS_WRITE_URL)!;
+    expect(new URL(write.url).pathname).toBe("/internal/posts-write");
+    const writeToken = bearerToken(write.headers.get("authorization"));
+    expect(await verifyJobToken(writeToken, "posts_write", new Date(), secret)).toBe(true);
+    expect(await verifyJobToken(writeToken, "text_sweep", new Date(), secret)).toBe(false);
+    expect(await verifyJobToken(token, "posts_write", new Date(), secret)).toBe(false);
     const release = requests.find((r) => r.url === MESSAGE_RELEASE_URL)!;
     expect(new URL(release.url).pathname).toBe("/internal/message-release");
     const releaseToken = bearerToken(release.headers.get("authorization"));
@@ -105,7 +112,7 @@ describe("story 2.5: the cron handler starts the text sweep through the app's ow
     const waits: Promise<unknown>[] = [];
     await worker.scheduled({ cron: TICK_CRON, scheduledTime: Date.UTC(2026, 11, 15, 18, 30) }, { FILE_LINK_SECRET: secret } as CloudflareEnv, { waitUntil: (p) => void waits.push(p) });
     await Promise.all(waits);
-    expect(app).toHaveBeenCalledTimes(3);
+    expect(app).toHaveBeenCalledTimes(4);
     expect(error).toHaveBeenCalledWith("message_release.failed", { error: "Error" });
   });
 
@@ -120,7 +127,7 @@ describe("story 2.5: the cron handler starts the text sweep through the app's ow
     expect(jobForCron(PURGE_CRON)).toEqual({ name: "purge", url: PURGE_URL });
     expect(jobForCron(TICK_CRON)).toEqual({ name: "message_release", url: MESSAGE_RELEASE_URL });
     // The tick's minute-15 branch (AD-E9-1); an unknown cron string still means the text sweep.
-    expect(jobsForCron(TICK_CRON, Date.UTC(2026, 11, 15, 18, 45)).map((j) => j.name)).toEqual(["message_release", "text_sweep", "interview_sync"]);
+    expect(jobsForCron(TICK_CRON, Date.UTC(2026, 11, 15, 18, 45)).map((j) => j.name)).toEqual(["message_release", "text_sweep", "interview_sync", "posts_write"]);
     expect(jobsForCron(TICK_CRON, Date.UTC(2026, 11, 15, 18, 46)).map((j) => j.name)).toEqual(["message_release"]);
     expect(jobsForCron("*/15 * * * *").map((j) => j.name)).toEqual(["text_sweep"]);
     // Story 8.7: the onboarding reminders ride the tick that falls at 08:07 church time (14:07 UTC in winter, 13:07 in summer).

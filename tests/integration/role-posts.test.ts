@@ -1,8 +1,10 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { POST as writeRoute, GET as writeGet } from "@/app/internal/posts-write/route";
+import { signJobToken } from "@/src/core/job-token";
 import { getJob, listJobs } from "@/src/access/public";
 import { changeRoleStatus, updateRolePublic } from "@/src/access/roles";
-import { getRolePosts, POSTS_WRONG_PAY, saveRolePostText, writeRolePosts } from "@/src/access/role-posts";
+import { getRolePosts, POSTS_WRONG_PAY, saveRolePostText, writeDueRolePosts, writeRolePosts } from "@/src/access/role-posts";
 import { isWritingDue, RUNS_PER_ROLE_PER_DAY } from "@/src/hiring/role-posts";
 import { postsView } from "@/src/hiring/role-posts-view";
 import { moneyAmounts } from "@/src/hiring/role-posts-check";
@@ -443,4 +445,86 @@ describe("the line on /jobs", () => {
       expect((await view(hm, roleId)).facebook.written).toBe(true);
     });
   }
+});
+
+describe("the 15-minute tick", () => {
+  const post = (token?: string) => writeRoute(new Request("https://example.test/internal/posts-write", { method: "POST", headers: token ? { authorization: `Bearer ${token}` } : {} }));
+  const run = async () => (await post(await signJobToken("posts_write", new Date()))).json();
+  /** Another listed role, a copy of the first's public page. */
+  const another = async (hm: Awaited<ReturnType<typeof setup>>["hm"], title: string) => {
+    const r = await openRole(hm, title);
+    await ownerDb().update(role).set({ takesApplications: true, publicDescription: DESCRIPTION }).where(eq(role.id, r.id));
+    return r.id;
+  };
+
+  it("writes a due role with nobody signed in, then makes no call while it is current", async () => {
+    const { roleId } = await setup();
+    const fake = counting();
+    setAiPostsServiceForTests(fake.service);
+    expect(await run()).toEqual({ wrote: 1, failed: 0 });
+    expect(await stored(roleId)).toMatchObject({ writtenBy: null, runs: 1 });
+    expect((await stored(roleId)).written?.hook).toBeTruthy();
+    const events = (await auditEvents()).filter((e) => e.action === "role_posts.drafted");
+    expect(events).toMatchObject([{ actorUserId: null, outcome: "allowed", recordId: roleId, details: { actor: "system", roleId, kind: "auto" } }]);
+    expect(await run()).toEqual({ wrote: 0, failed: 0 });
+    expect(fake.inputs).toHaveLength(1);
+  });
+
+  it("starts nothing without its own token", async () => {
+    await setup();
+    const fake = counting();
+    setAiPostsServiceForTests(fake.service);
+    expect((await post()).status).toBe(404);
+    expect((await post(await signJobToken("text_sweep", new Date()))).status).toBe(404);
+    expect((await post(await signJobToken("posts_write", new Date(Date.now() - 120_000)))).status).toBe(404);
+    expect((await writeGet()).status).toBe(404);
+    expect(fake.inputs).toHaveLength(0);
+  });
+
+  it("writes two roles a tick, and leaves unlisted ones alone", async () => {
+    const { hm, roleId } = await setup();
+    const second = await another(hm, "Organist");
+    const third = await another(hm, "Sexton");
+    const closed = await another(hm, "Cantor");
+    await ownerDb().update(role).set({ status: "on_hold" }).where(eq(role.id, closed));
+    const fake = counting();
+    setAiPostsServiceForTests(fake.service);
+    expect(await run()).toEqual({ wrote: 2, failed: 0 });
+    expect(await run()).toEqual({ wrote: 1, failed: 0 });
+    expect(await run()).toEqual({ wrote: 0, failed: 0 });
+    for (const id of [roleId, second, third]) expect((await stored(id)).written).toBeTruthy();
+    expect(await stored(closed)).toBeUndefined();
+    expect(fake.inputs).toHaveLength(3);
+  });
+
+  it("keeps a person's edit, waits out a recent run and backs off after a failure", async () => {
+    const { hm, roleId } = await setup();
+    setAiPostsServiceForTests(fakePostsService);
+    await run();
+    await saveRolePostText(hm, roleId, "email", "My own words.");
+    await ownerDb().update(role).set({ publicDescription: "Changed." }).where(eq(role.id, roleId));
+    expect(await run()).toEqual({ wrote: 0, failed: 0 });
+    await ownerDb().update(rolePosts).set({ writtenAt: new Date(Date.now() - 3_600_000) }).where(eq(rolePosts.roleId, roleId));
+    const fake = counting(async () => Promise.reject(new AiDraftError("timeout")));
+    setAiPostsServiceForTests(fake.service);
+    expect(await run()).toEqual({ wrote: 0, failed: 1 });
+    expect(await run()).toEqual({ wrote: 0, failed: 0 });
+    expect(fake.inputs).toHaveLength(1);
+    setAiPostsServiceForTests(fakePostsService);
+    await ownerDb().update(rolePosts).set({ failedAt: new Date(Date.now() - 2 * 3_600_000) }).where(eq(rolePosts.roleId, roleId));
+    expect(await run()).toEqual({ wrote: 1, failed: 0 });
+    expect((await stored(roleId)).edits.email?.text).toBe("My own words.");
+  });
+
+  it("stops at the role's daily limit, and does nothing without a key", async () => {
+    const { roleId } = await setup();
+    setAiPostsServiceForTests(fakePostsService);
+    await run();
+    await ownerDb().update(rolePosts).set({ runs: RUNS_PER_ROLE_PER_DAY, writtenHash: "old", writtenAt: new Date(0) }).where(eq(rolePosts.roleId, roleId));
+    expect(await writeDueRolePosts()).toEqual({ wrote: 0, failed: 0 });
+    await ownerDb().update(rolePosts).set({ runs: 0 }).where(eq(rolePosts.roleId, roleId));
+    setAiPostsServiceForTests(null);
+    expect(await writeDueRolePosts()).toEqual({ wrote: 0, failed: 0 });
+    expect((await stored(roleId)).writtenHash).toBe("old");
+  });
 });

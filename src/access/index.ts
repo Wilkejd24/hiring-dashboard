@@ -29,7 +29,7 @@ export type UserActor = {
  * no permission, so `withAccess` refuses it; its events are written by
  * `recordSystemEvent` with no user and `details.actor: "system"`.
  */
-export type SystemActor = { kind: "system"; job: "text_extraction" | "comms" | "intake_prune" | "applicant_link" | "purge" | "onboarding_reminders" };
+export type SystemActor = { kind: "system"; job: "text_extraction" | "comms" | "intake_prune" | "applicant_link" | "purge" | "onboarding_reminders" | "posts_write" };
 
 /**
  * Someone not signed in using the public application form (AD-E4-1). It
@@ -65,6 +65,8 @@ export const PUBLIC_ACTOR: PublicActor = { kind: "public" };
 export const APPLICANT_LINK_ACTOR: SystemActor = { kind: "system", job: "applicant_link" };
 /** E04's automatic sends through Comms (`queueSystemMessageTx`). */
 export const COMMS_ACTOR: SystemActor = { kind: "system", job: "comms" };
+/** The 15-minute tick's writing of job posts (src/access/role-posts.ts). */
+export const POSTS_WRITE_ACTOR: SystemActor = { kind: "system", job: "posts_write" };
 /** Story 6.7: the daily purge (E06-REQ-11..15a). */
 export const RETENTION_JOB_ACTOR: SystemActor = { kind: "system", job: "purge" };
 
