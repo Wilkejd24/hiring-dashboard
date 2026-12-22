@@ -26,7 +26,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
   try {
     const result = await confirmWithToken(actorFromSession(staff), token);
     if (result.kind === "confirmed") {
-      return redirect(request, `/roles/${result.roleId}/applications/${result.applicationId}?notice=${result.busyWarning ? "confirmed_busy" : "confirmed"}`);
+      return redirect(request, `/roles/${result.roleId}/applications/${result.applicationId}?notice=${result.busyWarning ? "confirmed_busy" : result.unreadable ? "confirmed_unread" : "confirmed"}`);
     }
     if (result.roleId && result.applicationId) return redirect(request, `/roles/${result.roleId}/applications/${result.applicationId}?notice=request_${result.reason}`);
     return redirect(request, "/?notice=request_invalid");

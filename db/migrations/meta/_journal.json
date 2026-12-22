@@ -344,6 +344,13 @@
       "when": 1798200000000,
       "tag": "0056_normalize_contact",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798300000000,
+      "tag": "0057_staff_calendar",
+      "breakpoints": true
     }
   ]
 }

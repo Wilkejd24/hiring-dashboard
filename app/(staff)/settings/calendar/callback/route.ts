@@ -1,8 +1,9 @@
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { completeCalendarConnection } from "@/src/access/calendar";
+import { completeOwnCalendarConnection } from "@/src/access/staff-calendar";
 import { errorFields } from "@/src/core/log";
 import { staffSessionFrom } from "@/src/identity/session";
-import { oauthCookieFrom, oauthCookieHeader, redirectUri } from "@/src/platform/google-calendar";
+import { oauthCookieFrom, oauthCookieHeader, redirectUri, verifyOAuthCookie } from "@/src/platform/google-calendar";
 
 export const dynamic = "force-dynamic";
 
@@ -28,13 +29,19 @@ export async function GET(request: Request): Promise<Response> {
   const redirect = redirectUri();
   try {
     if (!redirect) return see("/settings/calendar?notice=failed");
-    const { notice } = await completeCalendarConnection(actorFromSession(session), {
+    const input = {
       cookie: oauthCookieFrom(request.headers.get("cookie")),
       code: query.get("code"),
       state: query.get("state"),
       error: query.get("error"),
       redirectUri: redirect,
-    });
+    };
+    // Story 15.1: a person's own calendar comes back to the same registered address; the signed cookie says which.
+    if ((await verifyOAuthCookie(input.cookie, new Date()))?.self) {
+      const own = await completeOwnCalendarConnection(actorFromSession(session), input);
+      return see(`/my-calendar?notice=${own.notice}`);
+    }
+    const { notice } = await completeCalendarConnection(actorFromSession(session), input);
     return see(`/settings/calendar?notice=${notice}`);
   } catch (error) {
     // A refused user lands on the tab, which shows Not allowed (the refusal is recorded).

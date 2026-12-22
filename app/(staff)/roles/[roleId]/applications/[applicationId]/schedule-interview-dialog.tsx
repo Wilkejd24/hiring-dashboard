@@ -37,6 +37,13 @@ export type EditInterview = {
   via: "google" | "ics";
 };
 
+const toBlock = (b: { start: string; end: string }) => ({ start: new Date(b.start), end: new Date(b.end) });
+
+/** "Pat Smith's calendar" (the same words the server uses). */
+function calendarsOf(names: string[]): string {
+  return `${names.map((n) => `${n}'s`).join(" and ")} calendar${names.length > 1 ? "s" : ""}`;
+}
+
 /** The church-time date and time boxes' values for a moment. */
 function churchDateTime(at: Date): { date: string; time: string } {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(at);
@@ -209,10 +216,14 @@ function ScheduleForm({
   const lengthMinutes = Number(length);
   const lengthOk = (INTERVIEW_LENGTHS as readonly number[]).includes(lengthMinutes) || lengthMinutes === edit?.lengthMinutes;
   const lengthChoices: number[] = edit && !(INTERVIEW_LENGTHS as readonly number[]).includes(edit.lengthMinutes) ? [...INTERVIEW_LENGTHS, edit.lengthMinutes] : [...INTERVIEW_LENGTHS];
-  const busy = useMemo(() => data?.busy?.map((b) => ({ start: new Date(b.start), end: new Date(b.end) })) ?? null, [data]);
+  // Story 15.1: the other interviewers ticked. A calendar that couldn't be read is named and never counted as free.
+  const colleagues = useMemo(() => data?.staff.filter((s) => s.id !== data.ownerId && chosen.has(s.id)) ?? [], [data, chosen]);
+  const unreadable = connected && data?.busy ? colleagues.filter((s) => !data.team[s.id]) : [];
+  const ownerBusy = useMemo(() => data?.busy?.map(toBlock) ?? null, [data]);
+  const busy = useMemo(() => (ownerBusy ? [...ownerBusy, ...colleagues.flatMap((s) => data?.team[s.id]?.map(toBlock) ?? [])] : null), [ownerBusy, colleagues, data]);
   const days = useMemo(
-    () => (data && connected && busy && lengthOk ? suggestSlots({ now, busy, settings: data.settings, lengthMinutes }) : []),
-    [data, connected, busy, lengthOk, lengthMinutes, now],
+    () => (data && connected && busy && lengthOk && unreadable.length === 0 ? suggestSlots({ now, busy, settings: data.settings, lengthMinutes }) : []),
+    [data, connected, busy, unreadable.length, lengthOk, lengthMinutes, now],
   );
 
   // The chosen start: a suggestion, or a typed date and time (15-minute steps).
@@ -224,7 +235,15 @@ function ScheduleForm({
   const start = custom ? customStart : slot ? new Date(slot) : null;
   const end = start && lengthOk ? new Date(start.getTime() + lengthMinutes * 60_000) : null;
   // A change would always overlap the interview's own event, so the busy warning is for new bookings only.
-  const busyThen = Boolean(!edit && connected && busy && start && end && overlapsBusy(start, end, busy));
+  // When changing, only people being added are checked: everyone else's calendar already holds this interview.
+  const busyNames =
+    connected && start && end
+      ? colleagues.filter((s) => !(edit?.interviewerIds ?? []).includes(s.id) && overlapsBusy(start, end, data?.team[s.id]?.map(toBlock) ?? [])).map((s) => s.name)
+      : [];
+  const ownerBusyThen = Boolean(!edit && connected && ownerBusy && start && end && overlapsBusy(start, end, ownerBusy));
+  const busyThen = ownerBusyThen || busyNames.length > 0;
+  // A warning on screen (busy, or unreadable) means booking now is the scheduler's own choice.
+  const warned = !edit && (busyThen || Boolean(start && unreadable.length > 0));
 
   const whereOptions: PlaceKind[] = connected ? ["meet", "in_person", "phone"] : ["in_person", "phone", "video"];
   if (edit && !whereOptions.includes(edit.placeKind)) whereOptions.push(edit.placeKind);
@@ -233,7 +252,7 @@ function ScheduleForm({
   const readyToBook = (edit ? true : hasEmail) && data !== null && start !== null && lengthOk && title.trim() !== "" && placeOk;
   const firstName = candidateName.trim().split(/\s+/)[0] ?? candidateName;
   const readyToOffer =
-    hasEmail && data !== null && lengthOk && title.trim() !== "" && placeOk && (offerMode === "open" ? data.connected : offerSlots.length >= OFFER_SLOTS_MIN && offerSlots.length <= OFFER_SLOTS_MAX);
+    hasEmail && data !== null && lengthOk && title.trim() !== "" && placeOk && (offerMode === "open" ? data.connected && unreadable.length === 0 : offerSlots.length >= OFFER_SLOTS_MIN && offerSlots.length <= OFFER_SLOTS_MAX);
 
   function offer() {
     setFailure(null);
@@ -306,7 +325,7 @@ function ScheduleForm({
       const code = result.error.code;
       if (code === "busy") {
         setForce(true);
-        setFailure({ kind: "busy", message: "You're busy then." });
+        setFailure({ kind: "busy", message: result.error.message });
         setReload((n) => n + 1);
       } else if (code === "google_unavailable") setFailure({ kind: "unavailable", message: "Google Calendar didn't respond." });
       else if (code === "google_disconnected" || code === "gone" || code === "closed" || code === "google_gone") setFailure({ kind: "other", message: result.error.message });
@@ -401,7 +420,7 @@ function ScheduleForm({
         e.preventDefault();
         if (pickMode) {
           if (readyToOffer && !pending) offer();
-        } else if (readyToBook && !pending) book({ mode: connected ? "google" : "ics", force: force || busyThen });
+        } else if (readyToBook && !pending) book({ mode: connected ? "google" : "ics", force: force || warned });
       }}
       className="flex max-h-[calc(100dvh-8rem)] flex-col gap-3 overflow-y-auto pr-1"
     >
@@ -563,8 +582,23 @@ function ScheduleForm({
         <FieldError id="interview-interviewers-error" message={fields.interviewerIds} />
         {connected ? (
           <p className="mt-1 text-xs text-text-muted" data-testid="calendar-checked-note">
-            Only {ownerFirst}&apos;s calendar is checked.
+            {colleagues.length > 0 ? `Times shown are when ${ownerFirst} and everyone ticked are free.` : `Times shown are when ${ownerFirst} is free.`}
           </p>
+        ) : null}
+        {unreadable.length > 0 ? (
+          <div className="mt-2 text-sm text-warning-text" role="status" data-testid="calendar-unreadable">
+            <p className="m-0 font-semibold">Couldn&apos;t read {calendarsOf(unreadable.map((s) => s.name))}, so no times are suggested.</p>
+            <p className="m-0">
+              {unreadable.some((s) => s.id === data.schedulerId) ? "Connect yours" : "Ask them to sign in and connect it"} at{" "}
+              <a href="/my-calendar" target="_blank" rel="noreferrer">
+                Your calendar
+              </a>{" "}
+              (/my-calendar).{" "}
+              <button type="button" className={textButton} onClick={() => setReload((n) => n + 1)}>
+                Check again
+              </button>
+            </p>
+          </div>
         ) : null}
       </fieldset>
 
@@ -682,7 +716,7 @@ function ScheduleForm({
         ) : null}
         {busyThen ? (
           <p className="mt-1 text-sm font-semibold text-warning-text" role="status" data-testid="busy-warning">
-            You&apos;re busy then.
+            {ownerBusyThen ? "You're busy then." : `${busyNames.join(" and ")} is busy then.`}
           </p>
         ) : null}
       </fieldset>
@@ -711,7 +745,7 @@ function ScheduleForm({
           {failure.kind === "unavailable" || failure.kind === "reconnect" ? (
             <div className="mt-2 flex flex-wrap gap-2">
               {failure.kind === "unavailable" ? (
-                <button type="button" className={secondaryButton} data-testid="try-again" disabled={pending} onClick={() => book({ mode: "google", force: force || busyThen })}>
+                <button type="button" className={secondaryButton} data-testid="try-again" disabled={pending} onClick={() => book({ mode: "google", force: force || warned })}>
                   Try again
                 </button>
               ) : null}
@@ -730,7 +764,7 @@ function ScheduleForm({
           Cancel
         </button>
         <button type="submit" className={primaryButton} disabled={(pickMode ? !readyToOffer : !readyToBook) || pending} data-testid={pickMode ? "offer-times" : "book-interview"}>
-          {pickMode ? (pending ? (deliveredBy === "staff" ? "Saving…" : "Sending…") : deliveredBy === "staff" ? "Save times and get link" : `Send times to ${firstName}`) : edit ? (pending ? "Saving…" : "Save changes") : pending ? "Booking…" : failure?.kind === "busy" ? "Book anyway" : connected ? "Book interview" : "Send email invites"}
+          {pickMode ? (pending ? (deliveredBy === "staff" ? "Saving…" : "Sending…") : deliveredBy === "staff" ? "Save times and get link" : `Send times to ${firstName}`) : edit ? (pending ? "Saving…" : "Save changes") : pending ? "Booking…" : failure?.kind === "busy" || (warned && connected) ? "Book anyway" : connected ? "Book interview" : "Send email invites"}
         </button>
       </div>
     </form>

@@ -62,6 +62,7 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 /** Story 14.5: what the one-click Confirm link in the "time requested" email says on the profile. */
 const REQUEST_NOTICES: Record<string, string> = {
   confirmed: "Confirmed. The invites are sent.",
+  confirmed_unread: "Confirmed. The invites are sent. Heads up: an interviewer's calendar couldn't be read.",
   confirmed_busy: "Confirmed. The invites are sent. Heads up: you or an interviewer already has something at that time.",
   request_expired: "That Confirm link has expired. Use the buttons on the interview below.",
   request_gone: "That request was already confirmed, changed or withdrawn. Check the interview below.",
