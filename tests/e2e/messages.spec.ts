@@ -390,3 +390,40 @@ test("an open candidate with no contact for 15 days is flagged; logging a call c
 
   await pool.end();
 });
+
+test("Epic 16: a message with an uploaded file is scheduled for later, moved, and sent with the file", async ({ browser }) => {
+  test.setTimeout(120_000);
+  // A phone, to check the dialog fits (docs/brand/DESIGN.md).
+  const hm = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await signIn(hm, HM_EMAIL);
+  await hm.locator("a", { hasText: ROLE }).first().click();
+  const address = "lee.later@example.org";
+  await addCandidate(hm, "Lee Later", address);
+  await openTab(hm, "Activity");
+  await hm.getByRole("button", { name: "Message", exact: true }).click();
+  const dialog = hm.getByTestId("send-message-dialog");
+  await dialog.getByLabel("Subject").fill("Your visit");
+  await dialog.getByLabel("Message", { exact: true }).fill("Details attached.");
+  await dialog.getByRole("button", { name: "Attach files" }).click();
+  await dialog.getByLabel("Upload a file to attach").setInputFiles({ name: "visit.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\nvisit") });
+  await expect(dialog.getByRole("checkbox", { name: /visit\.pdf/ })).toBeChecked();
+  await dialog.getByRole("radio", { name: "Later" }).check();
+  await expect(dialog.getByLabel("Time (Central)")).toHaveValue("09:00");
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await dialog.getByRole("button", { name: "Schedule" }).click();
+  await expect(dialog).toBeHidden();
+
+  const row = hm.getByTestId("activity-list").locator("li").first();
+  await expect(row.getByTestId("message-send-later")).toContainText("at 9:00 AM (Central)");
+  await expect(row.getByTestId("message-attachments")).toContainText("visit.pdf");
+  await row.getByRole("button", { name: "Change time" }).click();
+  const change = hm.getByTestId("change-time-dialog");
+  await change.getByLabel("Time (Central)").selectOption("14:15");
+  await change.getByRole("button", { name: "Save time" }).click();
+  await expect(row.getByTestId("message-send-later")).toContainText("at 2:15 PM (Central)");
+  expect(await emailsTo(address)).toHaveLength(0);
+  await row.getByRole("button", { name: "Send now" }).click();
+  await expect(row.getByTestId("message-status")).toHaveText("Sent");
+  const [mail] = (await emailsTo(address)) as unknown as { attachments: { filename: string }[] }[];
+  expect(mail.attachments.map((a) => a.filename)).toEqual(["visit.pdf"]);
+});
