@@ -52,8 +52,13 @@ One PR each; see `tickets/tickets.toml`. Each story's owner fills in its require
 - Copied files are separate copies, so deleting one application never takes the other's file. Copied notes keep their author and date. The source is carried over.
 - "Keep in mind": a mark on the person with an optional note (300 characters), one list at /keep-in-mind (linked under Roles) with search in the browser. Hiring managers and admins only; archived people are hidden.
 - A mark never changes retention. The list shows each record's deletion date, or why there is none yet. Purge and permanent delete remove the mark; a candidate's export includes it.
-- Limited roles (story 2): someone off the team isn't offered or shown that role, and can't add to it.
+- Limited roles (story 2): someone off the team isn't offered or shown that role, and can't add to it. A limited role isn't named in history ("From another role", "Added to another role"), and the list gives no reason for a missing date that lies in a hidden role.
 
 **Story 9: send later and attachments.** To be filled in by its owner.
 
-**Story 10: simple reports.** To be filled in by its owner.
+**Story 10: simple reports**
+
+- One page, /reports (linked from Roles), for hiring managers and admins; filters by role and date range. Counts only, no candidate names; a small bar on two columns.
+- Time to fill: days from a role first opening to Filled. Sources: candidates, how many had an interview booked here, how many were hired. Stages: how many reached each, average days of finished stays, and how many are there now.
+- The date range picks candidates by the day added and filled roles by the day filled. Across roles, stages with the same name are one row.
+- The page says the oldest record on file and that deleted candidates drop out while hired people stay. Archived candidates aren't counted; a limited role (story 2) counts only for its team and admins.
