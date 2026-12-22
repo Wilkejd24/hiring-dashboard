@@ -23,10 +23,10 @@ import {
   type RoleStatus,
 } from "./model";
 import { notArchivedSql } from "./archive";
-import { stageInUseMessage } from "./stage-removal";
+import { stageInUseMessage, stageRemovedReason } from "./stage-removal";
 import * as schema from "./schema";
 import { revokeRoleLinksTx } from "./share-links";
-import { defaultSetupDefinition, normalizeDefinition, sameDefinition, setupDefinitionSchema, type SetupDefinition } from "./setup-definition";
+import { defaultSetupDefinition, normalizeDefinition, sameDefinition, sameStages, setupDefinitionSchema, type SetupDefinition } from "./setup-definition";
 
 /**
  * Role operations (E02-REQ-01..09, 41, 46). Each takes an open transaction and
@@ -80,10 +80,10 @@ export type RoleDetail = RoleSummary & {
   applicationCount: number;
   /** Applications with no outcome: what a close-out would decline (E02-UX-16). */
   openCount: number;
-  /** Open applications on the current version, by stage id (E02-REQ-09). */
-  openOnCurrentVersionByStage: Record<string, number>;
+  /** Open applications by stage id, whichever setup version they applied under (E02-REQ-09). */
+  openByStage: Record<string, number>;
   /** Of those, the ones whose candidate is archived, by stage id (E07-REQ-107). */
-  archivedOnCurrentVersionByStage: Record<string, number>;
+  archivedByStage: Record<string, number>;
 };
 
 export const roleIdSchema = z.uuid();
@@ -387,7 +387,13 @@ export type StagesSave = {
   stageCount: number;
   /** Stage ids whose suggested message named a retired or unknown template and was dropped by this save (story 9.6). */
   droppedSuggestions?: string[];
+  /** People moved out of removed stages by this save. */
+  moved: StageRemovalMove[];
 };
+
+/** Where the people in a removed stage go, and how many the person who chose that saw there. */
+export type StageRemovals = Record<string, { toStageId?: string; expected?: number }>;
+export type StageRemovalMove = { applicationId: string; fromStageId: string; toStageId: string };
 
 /** What a setup save did (AD-5, AD-E4-6): the version saved into or created, and the definition now current. */
 export type SetupSave = {
@@ -395,6 +401,7 @@ export type SetupSave = {
   version: { id: string; version: number };
   previousVersion: number;
   definition: SetupDefinition;
+  moved: StageRemovalMove[];
 };
 
 /**
@@ -402,8 +409,11 @@ export type SetupSave = {
  * from the current version, so each editor (stages, steps) changes only its
  * own keys and never drops the other's. Draft: edits the unlocked version 1
  * in place. Past Draft: inserts version n+1, already locked; applications
- * keep their own version. A deep-equal definition changes nothing. Refuses
- * removing a stage that holds open applications on the current version.
+ * keep their own version for steps and form questions, and use the newest
+ * stages. A deep-equal definition changes nothing. A removed stage that holds
+ * open applications (archived ones too) needs `removals` to say where they go:
+ * they are moved in this transaction, each with a history entry. The role lock
+ * keeps anyone from being moved or added into it meanwhile.
  * With `expectedVersion` (the version the editor loaded), refuses
  * `stale_setup` when that is no longer the current version. Null when the
  * role is unknown.
@@ -413,7 +423,7 @@ export async function saveSetupTx(
   roleId: string,
   actorUserId: string,
   merge: (current: SetupDefinition) => SetupDefinition,
-  opts: { expectedVersion?: number } = {},
+  opts: { expectedVersion?: number; removals?: StageRemovals } = {},
 ): Promise<SetupSave | null> {
   const role = await lockRole(tx, roleId);
   if (!role) return null;
@@ -423,41 +433,42 @@ export async function saveSetupTx(
     throw new HiringInputError("stale_setup", STALE_SETUP_MESSAGE);
   }
   const parsed = normalizeDefinition(setupDefinitionSchema.parse(merge(current.definition)));
-  const base = { previousVersion: current.version, definition: parsed };
+  const moved: StageRemovalMove[] = [];
+  const base = { previousVersion: current.version, definition: parsed, moved };
   if (sameDefinition(current.definition, parsed)) {
     return { changed: false, version: { id: current.id, version: current.version }, ...base, definition: current.definition };
+  }
+
+  const kept = new Set(parsed.stages.map((s) => s.id));
+  for (const stage of current.definition.stages.filter((s) => !kept.has(s.id))) {
+    const inIt = await tx
+      .select({ id: schema.application.id, archived: sql<boolean>`not ${notArchivedSql}` })
+      .from(schema.application)
+      .where(and(eq(schema.application.roleId, roleId), eq(schema.application.stageId, stage.id), isNull(schema.application.outcome)))
+      .orderBy(asc(schema.application.createdAt), asc(schema.application.id))
+      .for("update", { of: schema.application });
+    const removal = opts.removals?.[stage.id];
+    const count = inIt.length;
+    const archived = inIt.filter((a) => a.archived).length;
+    const details = { stageId: stage.id, count: String(count), archived: String(archived) };
+    if (removal?.expected !== undefined && removal.expected !== count) {
+      const are = count === 1 ? "1 person is" : `${count} people are`;
+      throw new HiringInputError("stage_count_changed", `${are} in "${stage.name}" now. Nothing was changed. Check and try again.`, undefined, details);
+    }
+    if (count === 0) continue;
+    const to = removal?.toStageId;
+    if (!to) throw new HiringInputError("stage_in_use", stageInUseMessage(stage.name, count, archived), undefined, details);
+    if (!kept.has(to)) throw new HiringInputError("stale_setup", "The stage you chose was removed. Nothing was changed. Choose again.");
+    for (const a of inIt) {
+      await tx.update(schema.application).set({ stageId: to, updatedAt: new Date() }).where(eq(schema.application.id, a.id));
+      await appendHistoryTx(tx, { applicationId: a.id, actorUserId, kind: "stage_changed", fromValue: stage.id, toValue: to, reason: stageRemovedReason(stage.name) });
+      moved.push({ applicationId: a.id, fromStageId: stage.id, toStageId: to });
+    }
   }
 
   if (role.status === "draft" && current.lockedAt === null) {
     await tx.update(schema.roleSetupVersion).set({ definition: parsed }).where(eq(schema.roleSetupVersion.id, current.id));
     return { changed: true, version: { id: current.id, version: current.version }, ...base };
-  }
-
-  const kept = new Set(parsed.stages.map((s) => s.id));
-  const removed = current.definition.stages.filter((s) => !kept.has(s.id));
-  if (removed.length > 0) {
-    const rows = await tx
-      .select({
-        stageId: schema.application.stageId,
-        count: sql<number>`count(*)::int`,
-        archived: sql<number>`(count(*) filter (where not ${notArchivedSql}))::int`,
-      })
-      .from(schema.application)
-      .where(and(eq(schema.application.setupVersionId, current.id), isNull(schema.application.outcome)))
-      .groupBy(schema.application.stageId);
-    const open = new Map(rows.map((r) => [r.stageId, r]));
-    for (const stage of removed) {
-      const n = open.get(stage.id)?.count ?? 0;
-      const archived = open.get(stage.id)?.archived ?? 0;
-      if (n > 0) {
-        // Story 6.11 and E07-REQ-107: archived candidates count too (Archived filter); they move once unarchived.
-        throw new HiringInputError("stage_in_use", stageInUseMessage(stage.name, n, archived), undefined, {
-          stageId: stage.id,
-          count: String(n),
-          archived: String(archived),
-        });
-      }
-    }
   }
 
   const id = uuidv7();
@@ -475,21 +486,34 @@ export async function saveSetupTx(
   return { changed: true, version: { id, version: current.version + 1 }, ...base };
 }
 
+export const STALE_STAGES_MESSAGE = "Someone else changed this role's stages. Reload to see their changes.";
+
 /**
- * E02-REQ-05, 08, 09: saves a role's stages. Only `stages` is taken from the
- * posted definition: the steps and form questions come from the current
- * version (AD-E4-6). See `saveSetupTx` for versioning.
+ * E02-REQ-05, 08, 09: saves a role's whole stage list (the Setup editor). Only
+ * `stages` is taken from the posted definition: the steps and form questions
+ * come from the current version (AD-E4-6). With `loaded` (the stages the editor
+ * started from), refuses when they have changed since. See `saveSetupTx`.
  */
 export async function saveStagesTx(
   tx: Tx,
   roleId: string,
   actorUserId: string,
   definition: SetupDefinition,
+  opts: { loaded?: SetupDefinition["stages"]; removals?: StageRemovals } = {},
 ): Promise<StagesSave | null> {
   const stages = setupDefinitionSchema.parse(definition).stages;
-  const save = await saveSetupTx(tx, roleId, actorUserId, (current) => ({ ...current, stages }));
+  const save = await saveSetupTx(
+    tx,
+    roleId,
+    actorUserId,
+    (current) => {
+      if (opts.loaded && !sameStages(current, { ...current, stages: opts.loaded })) throw new HiringInputError("stale_setup", STALE_STAGES_MESSAGE);
+      return { ...current, stages };
+    },
+    { removals: opts.removals },
+  );
   if (!save) return null;
-  return { changed: save.changed, version: save.version, previousVersion: save.previousVersion, stageCount: save.definition.stages.length };
+  return { changed: save.changed, version: save.version, previousVersion: save.previousVersion, stageCount: save.definition.stages.length, moved: save.moved };
 }
 
 export type RoleStatusChange = {
@@ -628,15 +652,15 @@ export async function getRoleTx(tx: Tx, roleId: string): Promise<RoleDetail | nu
       archived: sql<number>`(count(*) filter (where not ${notArchivedSql}))::int`,
     })
     .from(schema.application)
-    .where(and(eq(schema.application.setupVersionId, currentVersion.id), isNull(schema.application.outcome)))
+    .where(and(eq(schema.application.roleId, roleId), isNull(schema.application.outcome)))
     .groupBy(schema.application.stageId);
   return {
     ...role,
     currentVersion,
     applicationCount: count,
     openCount,
-    openOnCurrentVersionByStage: Object.fromEntries(rows.map((r) => [r.stageId, r.count])),
-    archivedOnCurrentVersionByStage: Object.fromEntries(rows.map((r) => [r.stageId, r.archived])),
+    openByStage: Object.fromEntries(rows.map((r) => [r.stageId, r.count])),
+    archivedByStage: Object.fromEntries(rows.map((r) => [r.stageId, r.archived])),
   };
 }
 

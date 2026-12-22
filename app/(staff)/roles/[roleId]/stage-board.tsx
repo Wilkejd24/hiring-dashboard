@@ -28,7 +28,6 @@ export type BoardCard = {
   name: string;
   href: string;
   stageId: string;
-  setupVersion: number;
   rating: ApplicationRating | null;
   outcome: ApplicationOutcome | null;
   /** Story 17.3: its ⋯ menu. */
@@ -41,8 +40,6 @@ export type BoardCard = {
   contact: React.ReactNode;
 };
 
-type Stages = Record<number, BoardColumn[]>;
-
 const CONNECTION = "Couldn't reach the dashboard.";
 const DRAG_AFTER_PX = 6;
 const DECLINE = "decline";
@@ -53,15 +50,14 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 export function StageBoard({
   roleTitle,
   columns,
+  stages,
   cards,
-  versionStages,
-  currentVersion,
 }: {
   roleTitle: string;
+  /** The role's stages, then any removed one still shown because someone is in it. */
   columns: BoardColumn[];
+  stages: BoardColumn[];
   cards: BoardCard[];
-  versionStages: Stages;
-  currentVersion: number;
 }) {
   const router = useRouter();
   const openRow = useRowActions();
@@ -82,9 +78,8 @@ export function StageBoard({
   const stopDrag = useRef<(() => void) | null>(null);
 
   const shown = preview && preview.basis === cards ? optimistic.map((c) => (c.id === preview.id ? { ...c, stageId: preview.stageId } : c)) : optimistic;
-  const stageName = (stageId: string, version: number) =>
-    columns.find((c) => c.id === stageId)?.name ?? versionStages[version]?.find((s) => s.id === stageId)?.name ?? "that stage";
-  const candidateOf = (c: BoardCard): Candidate => ({ applicationId: c.id, name: c.name, firstName: firstName(c.name), stageText: stageName(c.stageId, c.setupVersion) });
+  const stageName = (stageId: string) => columns.find((c) => c.id === stageId)?.name ?? "that stage";
+  const candidateOf = (c: BoardCard): Candidate => ({ applicationId: c.id, name: c.name, firstName: firstName(c.name), stageText: stageName(c.stageId) });
 
   useEffect(() => () => stopDrag.current?.(), []);
 
@@ -98,7 +93,7 @@ export function StageBoard({
 
   /** A move that needs no reason: shown at once, and put back if the server refuses it. */
   function moveNow(card: BoardCard, stageId: string) {
-    const name = stageName(stageId, card.setupVersion);
+    const name = stageName(stageId);
     setProblem(null);
     start(async () => {
       moveOptimistically({ id: card.id, stageId });
@@ -123,18 +118,15 @@ export function StageBoard({
     setAsking({ candidate: candidateOf(card), move });
   }
 
-  const ownStages = (card: BoardCard) => (versionStages[card.setupVersion] ?? []).map((x) => ({ id: x.id, name: stageName(x.id, card.setupVersion) }));
-  const moveTo = (card: BoardCard, stageId: string) => stageMove(candidateOf(card), ownStages(card), card.stageId, { id: stageId, name: stageName(stageId, card.setupVersion) });
+  const moveTo = (card: BoardCard, stageId: string) => stageMove(candidateOf(card), stages, card.stageId, { id: stageId, name: stageName(stageId) });
   const forwardFor = (card: BoardCard, stageId: string) => moveTo(card, stageId).optionalReason === true;
   const canDrop = (card: BoardCard, target: string) =>
-    target === DECLINE || target === HIRE || (target !== card.stageId && (versionStages[card.setupVersion] ?? []).some((s) => s.id === target));
+    target === DECLINE || target === HIRE || (target !== card.stageId && stages.some((s) => s.id === target));
 
   function drop(card: BoardCard, target: string) {
     if (target === card.stageId) return;
-    if (!canDrop(card, target)) {
-      setProblem(`${card.name} is on setup version ${card.setupVersion}, which doesn't have that stage.`);
-      return;
-    }
+    // A removed stage's column takes no one.
+    if (!canDrop(card, target)) return;
     if (target === HIRE) {
       refocus.current = card.id;
       setHiring(candidateOf(card));
@@ -322,10 +314,8 @@ export function StageBoard({
       {menuCard ? (
         <MoveToDialog
           name={menuCard.name}
-          stages={ownStages(menuCard)}
+          stages={stages}
           currentStageId={menuCard.stageId}
-          setupVersion={menuCard.setupVersion}
-          currentVersion={currentVersion}
           onStage={(to) => {
             setMenuFor(null);
             ask(menuCard, moveTo(menuCard, to.id));

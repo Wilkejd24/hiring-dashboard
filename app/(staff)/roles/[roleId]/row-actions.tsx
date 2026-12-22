@@ -22,7 +22,6 @@ export type RowPerson = {
   hasEmail: boolean;
   stageId: string;
   stageText: string;
-  setupVersion: number;
   actions: RowActionKey[];
 };
 
@@ -44,13 +43,11 @@ export const useRowActions = () => useContext(OpenContext);
 
 export function RowActionsProvider({
   roleId,
-  versionStages,
-  currentVersion,
+  stages,
   children,
 }: {
   roleId: string;
-  versionStages: Record<number, StageOption[]>;
-  currentVersion: number;
+  stages: StageOption[];
   children: React.ReactNode;
 }) {
   const [chosen, setChosen] = useState<{ person: RowPerson; action: RowActionKey; seq: number } | null>(null);
@@ -79,8 +76,7 @@ export function RowActionsProvider({
           roleId={roleId}
           person={chosen.person}
           action={chosen.action}
-          stages={versionStages[chosen.person.setupVersion] ?? []}
-          currentVersion={currentVersion}
+          stages={stages}
           onClose={close}
           onArchived={() => setArchived({ id: chosen.person.id, name: chosen.person.name })}
         />

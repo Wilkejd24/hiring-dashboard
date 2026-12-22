@@ -236,10 +236,10 @@ export default async function CandidateProfilePage({
     const qs = q.toString();
     return `/roles/${app.role.id}/applications/${id}${qs ? `?${qs}` : ""}`;
   };
-  const stageIndex = app.ownStages.findIndex((st) => st.id === app.stage.stageId);
-  const stageCount = app.ownStages.length;
+  const stageIndex = app.roleStages.findIndex((st) => st.id === app.stage.stageId);
+  const stageCount = app.roleStages.length;
   // E07-REQ-115 / 32: the move a waiting vote offers, opened in the same reason dialog as Move ▾.
-  const offeredStage = app.ownStages.find((st) => st.name.trim().toLowerCase() === OFFERED_STAGE_NAME && app.ownStages.indexOf(st) > stageIndex);
+  const offeredStage = app.roleStages.find((st) => st.name.trim().toLowerCase() === OFFERED_STAGE_NAME && stageIndex >= 0 && app.roleStages.indexOf(st) > stageIndex);
   const offer: OfferedMove | null =
     !moves || app.outcome
       ? null
@@ -255,7 +255,7 @@ export default async function CandidateProfilePage({
         ? `Committee vote: Recommended (${formatChurchDate(app.votes.committee.decidedOn)}).`
         : "";
   // E07-REQ-27..30: a section shows once the stage reaches it, or when it holds data (an ended application shows what holds data).
-  const showWriteup = stageIndex > 0 || app.writeup !== null;
+  const showWriteup = stageIndex !== 0 || app.writeup !== null;
   const showCommittee = (stageIndex > 0 && stageIndex >= stageCount - 4) || app.committeeFeedback.length > 0 || app.votes.entries.length > 0;
   const tab: ProfileTab = one(search.tab) === "application" ? "application" : one(search.tab) === "activity" ? "activity" : "overview";
   const writeupCard = (
@@ -276,7 +276,7 @@ export default async function CandidateProfilePage({
       canVote={can(appRole, "vote.record") && !app.archived}
       canMove={moves}
       candidate={candidate}
-      stages={app.ownStages}
+      stages={app.roleStages}
       currentStageId={app.stage.stageId}
     />
   );
@@ -474,12 +474,10 @@ export default async function CandidateProfilePage({
             email={app.person.email}
             templates={templates}
             told={decisionTold}
-            stages={app.ownStages}
+            stages={app.roleStages}
             currentStageId={app.stage.stageId}
-            setupVersion={app.setupVersion}
-            currentSetupVersion={app.currentSetupVersion}
             details={details}
-            versionLine={`Setup version ${app.setupVersion} · added ${formatDay(app.createdAt)}`}
+            addedLine={`Added ${formatDay(app.createdAt)}`}
             recordsPanel={
               can(appRole, "record.manage") ? <RecordsCard
                 records={app.records}
@@ -530,7 +528,7 @@ export default async function CandidateProfilePage({
           </div>
         </div>
         <div className="mt-4 border-t border-divider pt-4 max-[759px]:mt-2 max-[759px]:pt-2">
-          <StageStrip stages={app.ownStages} currentStageId={app.stage.stageId} />
+          <StageStrip stages={app.roleStages} stage={app.stage} />
         </div>
       </div>
       <NeedsYouLine

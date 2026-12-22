@@ -119,22 +119,21 @@ describe("stage moves and outcomes", () => {
     });
     expect((await row(sam)).stageId).toBe(stages[2].id);
     expect((await auditEvents()).filter((e) => e.action === "application.stage_changed")).toHaveLength(1);
-    const page = (await getRole(hm, role.id))!;
-    expect(page.versionStages[1].map((st) => st.id)).toEqual(stages.map((st) => st.id));
   });
 
-  it("E02-UX-65: the same stage, or a stage outside the application's own version, is refused", async () => {
+  it("E02-UX-65, AD-5: the same stage or an unknown one is refused; a stage added later can be used by someone who applied before it", async () => {
     const { hm, role, sam, stages } = await setup();
     expect(await moveStage(hm, sam, { stageId: stages[0].id, reason: "r" })).toMatchObject({ ok: false, error: { code: "same_stage" } });
     expect(await moveStage(hm, sam, { stageId: uuidv7(), reason: "r" })).toMatchObject({ ok: false, error: { code: "stage_not_available" } });
     const [v1] = await getDb().select().from(roleSetupVersion).where(eq(roleSetupVersion.roleId, role.id));
     const later = { id: uuidv7(), name: "Reference check" };
     await saveStages(hm, role.id, { ...v1.definition, stages: [...v1.definition.stages, later] });
-    expect(await moveStage(hm, sam, { stageId: later.id, reason: "r" })).toMatchObject({ ok: false, error: { code: "stage_not_available" } });
-    const profile = (await getApplication(hm, sam))!;
-    expect(profile).toMatchObject({ setupVersion: 1, currentSetupVersion: 2 });
-    expect(profile.ownStages.map((s) => s.id)).toEqual(stages.map((s) => s.id));
     expect((await auditEvents()).filter((e) => e.action === "application.stage_changed")).toHaveLength(0);
+    // Later in the role's stages, so no reason is needed.
+    expect(await moveStage(hm, sam, { stageId: later.id })).toMatchObject({ ok: true });
+    const profile = (await getApplication(hm, sam))!;
+    expect(profile).toMatchObject({ setupVersion: 1, currentSetupVersion: 2, stage: { name: "Reference check", removed: false } });
+    expect(profile.roleStages.map((s) => s.id)).toEqual([...stages, later].map((s) => s.id));
   });
 
   it("E02-REQ-29, 30, 54, AD-21: decline needs a reason; Declined sets decided_at; a move is then refused", async () => {

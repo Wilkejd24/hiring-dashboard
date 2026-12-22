@@ -2,7 +2,7 @@ import { asc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import * as z from "zod";
 import { person } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
-import { currentByRole, versionsOf } from "./candidates";
+import { ofRole, versionsOf } from "./candidates";
 import type { ApplicationOutcome } from "./model";
 import * as schema from "./schema";
 import { stageLabel, type StageLabel } from "./setup-definition";
@@ -151,7 +151,6 @@ export async function searchCandidatesTx(tx: Tx, input: SearchInput, except: Sea
       id: schema.application.id,
       roleId: schema.role.id,
       roleTitle: schema.role.title,
-      setupVersionId: schema.application.setupVersionId,
       stageId: schema.application.stageId,
       outcome: schema.application.outcome,
       name: person.name,
@@ -162,7 +161,7 @@ export async function searchCandidatesTx(tx: Tx, input: SearchInput, except: Sea
     .innerJoin(person, eq(person.id, schema.application.personId))
     .where(inArray(schema.application.id, ids));
   const versions = await versionsOf(tx, [...new Set(apps.map((a) => a.roleId))]);
-  const current = currentByRole(versions);
+  const versionsFor = ofRole(versions);
   const hits = await textHits(tx, input.q, ids);
   const lower = input.q.toLowerCase();
 
@@ -180,7 +179,7 @@ export async function searchCandidatesTx(tx: Tx, input: SearchInput, except: Sea
         roleId: a.roleId,
         roleTitle: a.roleTitle,
         name: a.name,
-        stage: stageLabel(a.stageId, versions.get(a.setupVersionId)!, current.get(a.roleId)!),
+        stage: stageLabel(a.stageId, versionsFor(a.roleId)),
         outcome: a.outcome,
         snippets: snippets.slice(0, MAX_SNIPPETS),
       },
