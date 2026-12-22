@@ -6,8 +6,10 @@
 import {
   ArrowRight as LucideArrowRight,
   Bold as LucideBold,
+  Bookmark as LucideBookmark,
   BriefcaseBusiness as LucideBriefcaseBusiness,
   Calendar as LucideCalendar,
+  ChartColumn as LucideChartColumn,
   Check as LucideCheck,
   ChevronDown as LucideChevronDown,
   ChevronLeft as LucideChevronLeft,
@@ -54,6 +56,8 @@ function make(Icon: React.ComponentType<LucideProps>, name: string) {
 
 export const ArrowRight = make(LucideArrowRight, "ArrowRight");
 export const Bold = make(LucideBold, "Bold");
+export const Bookmark = make(LucideBookmark, "Bookmark");
+export const ChartColumn = make(LucideChartColumn, "ChartColumn");
 export const BriefcaseBusiness = make(LucideBriefcaseBusiness, "BriefcaseBusiness");
 export const Calendar = make(LucideCalendar, "Calendar");
 export const Check = make(LucideCheck, "Check");

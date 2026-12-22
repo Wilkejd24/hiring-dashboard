@@ -4,9 +4,9 @@ import { Check } from "./icons";
  * Candidate stage stepper, read-only (DESIGN.md "Stepper"). `current` is the index
  * of the current stage; earlier ones are done. On phones only the current label shows.
  */
-export function Stepper({ stages, current, label = "Stage progress" }: { stages: string[]; current: number; label?: string }) {
+export function Stepper({ stages, current, label = "Stage progress", currentName, currentTestId }: { stages: string[]; current: number; label?: string; currentName?: React.ReactNode; currentTestId?: string }) {
   return (
-    <ol aria-label={label} className="flex items-center overflow-x-auto">
+    <ol aria-label={label} className="relative flex items-center overflow-x-auto">
       {stages.map((name, i) => {
         const done = i < current;
         const isCurrent = i === current;
@@ -26,7 +26,7 @@ export function Stepper({ stages, current, label = "Stage progress" }: { stages:
               <span
                 className={`text-[13px] max-[759px]:whitespace-nowrap ${isCurrent ? "font-semibold text-text" : done ? "font-semibold text-text max-[759px]:sr-only" : "font-semibold text-text-muted max-[759px]:sr-only"}`}
               >
-                {name}
+                {isCurrent ? <span data-testid={currentTestId}>{currentName ?? name}</span> : name}
                 {done ? <span className="sr-only"> (done)</span> : isCurrent ? <span className="sr-only"> (current)</span> : <span className="sr-only"> (upcoming)</span>}
               </span>
             </span>

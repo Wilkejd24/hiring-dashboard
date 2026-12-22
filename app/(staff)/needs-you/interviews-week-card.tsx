@@ -18,6 +18,40 @@ export function interviewDayLabel(startsAt: Date, now: Date): string {
   return weekday.format(startsAt);
 }
 
+const meetLinkOf = (i: InterviewThisWeek): string | null =>
+  i.placeKind === "meet" && i.meetUrl ? i.meetUrl : i.placeKind === "video" && i.place?.startsWith("https://") ? i.place : null;
+
+/** Today's interviews as one slim line each, at the top of Needs you. */
+export function InterviewsToday({ rows, now }: { rows: InterviewThisWeek[]; now: Date }) {
+  if (rows.length === 0) return null;
+  return (
+    <ul className="m-0 list-none divide-y divide-callout-border rounded-(--radius-lg) border border-callout-border bg-callout-bg p-0" aria-label="Interviews today" data-testid="interviews-today">
+      {rows.map((i) => {
+        const meet = meetLinkOf(i);
+        return (
+          <li key={i.interviewId} className="flex min-h-11 flex-wrap items-center gap-x-3 px-4 py-1 text-sm" data-testid="interview-this-week">
+            <span className="font-semibold tabular-nums" data-testid="interview-this-week-when">
+              {interviewDayLabel(i.startsAt, now)}, {clock.format(i.startsAt)}
+            </span>
+            <Link href={`/roles/${i.roleId}/applications/${i.applicationId}`} className="inline-flex min-h-11 items-center font-semibold text-text underline underline-offset-4">
+              {i.name}
+            </Link>
+            <span className="text-text-muted">
+              {i.typeName ?? i.title} · {meet ? i.roleTitle : `${whereOf(i)} · ${i.roleTitle}`}
+            </span>
+            {meet ? (
+              <a href={meet} target="_blank" rel="noopener noreferrer" className="ml-auto inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4" data-testid="interview-this-week-meet">
+                {i.placeKind === "meet" ? "Google Meet link" : "Video link"}
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function whereOf(i: InterviewThisWeek): string {
   switch (i.placeKind) {
     case "meet":
@@ -42,7 +76,7 @@ export function InterviewsWeekCard({ rows, now }: { rows: InterviewThisWeek[]; n
     <Card title="Interviews this week" count={rows.length} bodyClassName="p-0" data-testid="interviews-this-week">
       <ul className="divide-y divide-divider">
         {rows.map((i) => {
-          const meet = i.placeKind === "meet" && i.meetUrl ? i.meetUrl : i.placeKind === "video" && i.place?.startsWith("https://") ? i.place : null;
+          const meet = meetLinkOf(i);
           return (
             <li key={i.interviewId} className="flex flex-col gap-1 px-5 py-3 max-[759px]:px-4 min-[760px]:flex-row min-[760px]:items-center min-[760px]:justify-between" data-testid="interview-this-week">
               <div className="flex min-w-0 flex-col gap-0.5">

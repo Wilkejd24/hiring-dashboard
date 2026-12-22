@@ -232,7 +232,7 @@ export function ProfileActions(p: ProfileActionsProps) {
       {/* Outside the action bar: the bar's buttons are the phone's bottom bar, and this one is laptop-only (the phone has More). */}
       {p.can.interview ? (
         <button ref={interviewButton} type="button" className={`${secondaryButton} max-[759px]:hidden`} onClick={() => setInterviewOpen(true)} data-testid="action-schedule-interview">
-          Schedule interview
+          Schedule<span className="sr-only"> interview</span>
         </button>
       ) : null}
       <MoreMenu

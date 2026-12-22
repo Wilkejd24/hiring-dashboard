@@ -117,7 +117,7 @@ test("a person is kept in mind and added to a second role from the list", async 
     await add.getByLabel("Why").fill("Would suit this one");
     await add.getByLabel("Also end this application").check();
     await add.getByRole("button", { name: "Add to role" }).click();
-    await expect(page.getByTestId("profile-header")).toContainText(SECOND);
+    await expect(page.getByRole("link", { name: SECOND, exact: true })).toBeVisible();
     await expect(page.getByTestId("profile-kept")).toBeVisible();
 
     // On a phone: the same dialog from the profile names the role they are already in, without overflowing.
