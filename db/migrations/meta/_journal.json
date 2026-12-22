@@ -386,6 +386,13 @@
       "when": 1798800000000,
       "tag": "0062_applicant_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1798900000000,
+      "tag": "0063_interview_answers",
+      "breakpoints": true
     }
   ]
 }

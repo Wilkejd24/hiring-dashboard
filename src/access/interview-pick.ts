@@ -1,9 +1,10 @@
+import { sendAsks, whoMaySeeTx, type Ask } from "./interview-asks";
+import { requiredInterviewersTx } from "@/src/hiring/interview-answers";
 import { eq } from "drizzle-orm";
 import { errorFields } from "@/src/core/log";
-import { appBaseUrl, placeLine, requestedTimeEmail } from "@/src/comms/interview-emails";
-import { confirmExpiry, signConfirmToken } from "@/src/hiring/confirm-token";
+import { placeLine } from "@/src/comms/interview-emails";
 import { runAfterResponse } from "@/src/http/after-response";
-import { interviewContextTx, lockInterviewersTx, staffByIdsTx } from "@/src/hiring/interviews";
+import { interviewContextTx, lockInterviewersTx, staffByIdsTx, type StaffChoice } from "@/src/hiring/interviews";
 import {
   isPickable,
   lockInterviewTx,
@@ -14,13 +15,10 @@ import {
   type OfferedInterview,
 } from "@/src/hiring/interview-offers";
 import { readSchedulingSettingsTx, type SchedulingSettings } from "@/src/hiring/scheduling-settings";
-import { user } from "@/src/core/schema";
 import { interview, role } from "@/src/hiring/schema";
 import { slotWindow, type BusyInterval } from "@/src/hiring/slots";
 import { getDb, type Tx } from "@/src/platform/db";
-import { sendEmail } from "@/src/platform/email";
 import { googleErrorKind, GoogleCalendarError } from "@/src/platform/google-calendar";
-import { isRecordAllowed } from "./role-limit";
 import { teamBusy } from "./team-availability";
 import { recordCappedRefusal, withApplicantAccess } from "./applicant";
 import { calendarStateTx, type CalendarState } from "./interviews";
@@ -159,8 +157,7 @@ export type PickRule = "taken" | "passed" | "not_offered" | "need_backup";
 
 export const PICK_NEEDS_BACKUP = "Pick a backup time too: a second time that would also work.";
 
-type Requested = { interviewId: string; offerMode: "open" | "slots"; changed: boolean; email: StaffRequestEmail | null };
-type StaffRequestEmail = { to: string; recipientId: string; candidateName: string; roleTitle: string; roleId: string; typeName: string | null; title: string; lengthMinutes: number; startsAt: Date; backupStartsAt: Date | null; requestedAt: Date };
+type Requested = { interviewId: string; offerMode: "open" | "slots"; changed: boolean; ask: Ask | null };
 
 export type PickAnswer =
   | { status: 200; body: { ok: true; startsAt: string } }
@@ -172,11 +169,8 @@ export type PickAnswer =
 async function firstWhoMaySeeTx(tx: Tx, applicationId: string, roleId: string, groups: string[][]) {
   const [limit] = await tx.select({ leadId: role.hiringLeadId }).from(role).where(eq(role.id, roleId));
   for (const ids of [...groups, limit?.leadId ? [limit.leadId] : []]) {
-    for (const staff of await staffByIdsTx(tx, ids, { activeOnly: true })) {
-      const [row] = await tx.select({ appRole: user.appRole }).from(user).where(eq(user.id, staff.id));
-      const viewer = { userId: staff.id, appRole: row.appRole };
-      if (await isRecordAllowed(tx, viewer, { permission: "candidate.view", action: "application.viewed", record: { type: "application", id: applicationId } })) return staff;
-    }
+    const [staff] = await whoMaySeeTx(tx, applicationId, await staffByIdsTx(tx, ids, { activeOnly: true }));
+    if (staff) return staff;
   }
   return null;
 }
@@ -256,17 +250,29 @@ export async function pickTime(token: string, interviewId: string, startsAt: Dat
       if (!context2 || context2.outcome) return refuse("not_offered");
 
       const at = new Date();
-      await tx.update(interview).set({ status: "requested", requestedStartsAt: startsAt, backupStartsAt, requestedAt: at, noneWorkAt: null, noneWorkNote: null, updatedAt: at }).where(eq(interview.id, interviewId));
-      // Who is told: the staff member who sent the offer, else the calendar's connected user, else an interviewer.
+      await tx.update(interview).set({ status: "requested", requestedStartsAt: startsAt, backupStartsAt, requestedAt: at, firstDeclinedAt: null, noneWorkAt: null, noneWorkNote: null, updatedAt: at }).where(eq(interview.id, interviewId));
+      // E15-REQ-21: with two or more interviewers each is asked; with one, as before, the staff member who sent
+      // the offer is told (else the calendar's connected user, else an interviewer).
       // Epic 16 story 2: the email names the candidate, so only someone who may see them gets it.
-      const fallbackIds = [calendar.ownerId, ...offer.interviewerIds].filter((id): id is string => Boolean(id));
-      const other = await firstWhoMaySeeTx(tx, actor.applicationId, context2.roleId, [[offer.scheduledBy], fallbackIds]);
+      const required = await requiredInterviewersTx(tx, offer, ownerId);
+      const group = required.length >= 2;
+      let recipients: StaffChoice[];
+      let inform: StaffChoice | null = null;
+      if (group) {
+        recipients = await whoMaySeeTx(tx, actor.applicationId, required);
+        const offerer = (await staffByIdsTx(tx, [offer.scheduledBy], { activeOnly: true })).filter((o) => !required.some((r) => r.id === o.id));
+        [inform = null] = await whoMaySeeTx(tx, actor.applicationId, offerer);
+      } else {
+        const fallbackIds = [calendar.ownerId, ...offer.interviewerIds].filter((id): id is string => Boolean(id));
+        const other = await firstWhoMaySeeTx(tx, actor.applicationId, context2.roleId, [[offer.scheduledBy], fallbackIds]);
+        recipients = other ? [other] : [];
+      }
       return {
         interviewId,
         offerMode: offer.offerMode,
         changed: row.status === "requested",
-        email: other
-          ? { to: other.email, recipientId: other.id, candidateName: context2.personName, roleTitle: context2.roleTitle, roleId: context2.roleId, typeName: row.typeName, title: offer.title, lengthMinutes: offer.lengthMinutes, startsAt, backupStartsAt, requestedAt: at }
+        ask: recipients.length
+          ? { interviewId, applicationId: actor.applicationId, roleId: context2.roleId, candidateName: context2.personName, roleTitle: context2.roleTitle, typeName: row.typeName, title: offer.title, lengthMinutes: offer.lengthMinutes, startsAt, backupStartsAt, requestedAt: at, recipients, group, backupRound: false, inform }
           : null,
       };
     },
@@ -290,33 +296,11 @@ export async function pickTime(token: string, interviewId: string, startsAt: Dat
     return { status: 409, body: { ok: false, error: { code: rule, message: rule === "not_offered" ? PICK_NOT_OFFERED : rule === "need_backup" ? PICK_NEEDS_BACKUP : PICK_TAKEN } } };
   }
   const requested = result.value;
-  if (requested.email) {
-    const email = requested.email;
-    runAfterResponse(() => sendRequestEmail(interviewId, result.actor.applicationId, email));
+  if (requested.ask) {
+    const ask = requested.ask;
+    runAfterResponse(() => sendAsks(ask));
   }
   return { status: 200, body: { ok: true, startsAt: startsAt.toISOString() } };
-}
-
-/** Emails the staff member "<Name> requested <time>" with the one-click Confirm. Sent directly (not a row in Messages): staff mail. */
-async function sendRequestEmail(interviewId: string, applicationId: string, e: StaffRequestEmail): Promise<void> {
-  try {
-    const base = appBaseUrl();
-    const secret = await signConfirmToken({ i: interviewId, t: e.startsAt.getTime(), r: e.requestedAt.getTime(), u: e.recipientId, e: confirmExpiry(e.requestedAt, e.startsAt) });
-    const mail = requestedTimeEmail({
-      candidateName: e.candidateName,
-      roleTitle: e.roleTitle,
-      typeName: e.typeName,
-      title: e.title,
-      lengthMinutes: e.lengthMinutes,
-      startsAt: e.startsAt,
-      backupStartsAt: e.backupStartsAt,
-      confirmUrl: base && secret ? `${base}/interviews/confirm/${secret}` : null,
-      profileUrl: base ? `${base}/roles/${e.roleId}/applications/${applicationId}` : null,
-    });
-    await sendEmail({ to: e.to, subject: mail.subject, text: mail.text, html: mail.html });
-  } catch (error) {
-    console.error("interview.request_email_failed", { interviewId, ...errorFields(error) });
-  }
 }
 
 // ---------------------------------------------------------------------------

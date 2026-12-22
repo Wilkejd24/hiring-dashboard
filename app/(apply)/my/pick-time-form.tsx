@@ -138,7 +138,7 @@ export function PickTimeForm({ offer }: { offer: PickOffer }) {
     return (
       <section className="rounded-(--radius-lg) border border-border border-l-4 border-l-text-muted bg-success-bg p-5 shadow-card" role="status" data-testid="pick-requested">
         <h2 className="text-xl">Requested · waiting for confirmation</h2>
-        <p className="mt-2 text-base">First choice: {both(requested.first)}.</p>
+        <p className="mt-2 text-base">{requested.backup ? "First choice" : "Requested"}: {both(requested.first)}.</p>
         {requested.backup ? <p className="mt-1 text-base">Backup: {both(requested.backup)}.</p> : null}
         <p className="mt-1 text-sm text-text-muted">We&apos;ll confirm by email. You can change your request until then.</p>
         <button type="button" className={`${secondary} mt-3`} onClick={() => { setBooked(null); setChosen(null); setChosenBackup(null); setChanging(true); }} data-testid="pick-change">
