@@ -66,6 +66,6 @@
 
 /* Keep the end of a role page clear of the phone "Apply" bar. */
 @media (max-width: 759.98px) {
-  .church:has([data-testid="sticky-apply"]) > footer { padding-bottom: 6rem; }
+  .church:has([data-testid="sticky-apply"]) > main { padding-bottom: 6rem; }
   .church article:has([data-testid="sticky-apply"]) { padding-bottom: 0; }
 }
