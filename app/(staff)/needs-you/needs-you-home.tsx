@@ -6,13 +6,14 @@ import { Card } from "@/app/ui/card";
 import { ChevronRight, Inbox } from "@/app/ui/icons";
 import { EmptyState } from "@/app/ui/empty-state";
 import { StatTile } from "@/app/ui/stat-tile";
+import { reasonVariant } from "@/app/ui/reason-chip";
 import { button, link } from "@/app/ui/styles";
 import { formatChurchDate } from "../format";
 import { NeedsYouChip, RoleStatusBadge } from "../roles/badges";
 import type { InterviewAlerts } from "@/src/access/interview-alerts";
 import type { InterviewThisWeek } from "@/src/hiring/needs-you";
 import { hasInterviewAlerts, InterviewAlertsCard } from "./interview-alerts-card";
-import { InterviewsWeekCard } from "./interviews-week-card";
+import { interviewDayLabel, InterviewsToday, InterviewsWeekCard } from "./interviews-week-card";
 import type { MentionItem } from "@/src/access/mentions";
 import { MentionsCard } from "./mentions-card";
 import type { ScorecardAsk } from "@/src/access/scorecards";
@@ -46,10 +47,10 @@ export function actionHref(roleId: string, row: NeedsYouRow): string {
 /** Story 10.3 (E10-REQ-0302): the four tile counts, each the sum of that reason's chips across the roles, with the first role that has one. */
 export function tileCounts(groups: NeedsYouGroup[]) {
   const kinds = [
-    { key: "new", label: "to review", chip: "New", variant: "accent" },
-    { key: "no_reply", label: "in 14+ days", chip: "No reply", variant: "warning" },
-    { key: "vote_waiting", label: "waiting", chip: "Next step", variant: "info" },
-    { key: "not_told", label: "of decision", chip: "Not told", variant: "danger" },
+    { key: "new", label: "to review", chip: "New", variant: reasonVariant("New") },
+    { key: "no_reply", label: "in 14+ days", chip: "No reply", variant: reasonVariant("No reply") },
+    { key: "vote_waiting", label: "waiting", chip: "Next step", variant: reasonVariant("Next step waiting") },
+    { key: "not_told", label: "of decision", chip: "Not told", variant: reasonVariant("Not told") },
   ] as const;
   return kinds.map((k) => {
     let count = 0;
@@ -139,28 +140,16 @@ function NotForwardedNotice({ count }: { count: number }) {
   );
 }
 
-/** Story 14.4: the calendar alerts and the coming week's interviews sit above the role groups. */
+/**
+ * People first, then the week's interviews, then housekeeping (calendar notices, job posts) as slim rows.
+ * An interview today also leads the page as a slim strip, and is not listed again below.
+ */
 export function NeedsYouHome({ screen, interviews = [], alerts = NO_ALERTS, mentions = [], scorecards = [], now = new Date() }: { screen: NeedsYouScreen; interviews?: InterviewThisWeek[]; alerts?: InterviewAlerts; mentions?: MentionItem[]; scorecards?: ScorecardAsk[]; now?: Date }) {
-  const top = (
-    <>
-      <MentionsCard rows={mentions} />
-      <ScorecardsCard rows={scorecards} />
-      <NotForwardedNotice count={screen.notForwarded} />
-      <InterviewAlertsCard alerts={alerts} />
-      <InterviewsWeekCard rows={interviews} now={now} />
-    </>
-  );
-  const hasTop = mentions.length > 0 || scorecards.length > 0 || screen.notForwarded > 0 || interviews.length > 0 || hasInterviewAlerts(alerts);
-  if (screen.groups.length === 0 && (screen.onboarding.length > 0 || screen.jobPosts.length > 0 || hasTop)) {
-    return (
-      <div className="flex flex-col gap-6">
-        {top}
-        <OnboardingList rows={screen.onboarding} />
-        <JobPostsList rows={screen.jobPosts} />
-      </div>
-    );
-  }
-  if (screen.groups.length === 0) {
+  const today = interviews.filter((i) => interviewDayLabel(i.startsAt, now) === "Today");
+  const later = interviews.filter((i) => !today.includes(i));
+  const hasOther =
+    mentions.length > 0 || scorecards.length > 0 || screen.notForwarded > 0 || interviews.length > 0 || screen.onboarding.length > 0 || screen.jobPosts.length > 0 || hasInterviewAlerts(alerts);
+  if (screen.groups.length === 0 && !hasOther) {
     return (
       <div className="flex flex-col gap-4" data-testid="needs-you-empty">
         <Card bodyClassName="p-0">
@@ -180,18 +169,26 @@ export function NeedsYouHome({ screen, interviews = [], alerts = NO_ALERTS, ment
       </div>
     );
   }
+  const tiles = tileCounts(screen.groups).filter((t) => t.count > 0);
   return (
     <div className="flex flex-col gap-6">
-      {top}
-      <div className="grid grid-cols-4 gap-3 max-[759px]:grid-cols-2 max-[759px]:gap-2.5" data-testid="needs-you-tiles">
-        {tileCounts(screen.groups).map((t) => (
-          <StatTile key={t.key} value={t.count} chip={t.chip} chipVariant={t.variant} label={t.label} href={t.count > 0 ? t.href : undefined} data-testid={`needs-you-tile-${t.key}`} />
-        ))}
-      </div>
+      <InterviewsToday rows={today} now={now} />
+      <MentionsCard rows={mentions} />
+      <ScorecardsCard rows={scorecards} />
+      {tiles.length > 0 ? (
+        <div className="grid grid-cols-4 gap-3 max-[759px]:grid-cols-2 max-[759px]:gap-2.5" data-testid="needs-you-tiles">
+          {tiles.map((t) => (
+            <StatTile key={t.key} value={t.count} chip={t.chip} chipVariant={t.variant} label={t.label} href={t.href} data-testid={`needs-you-tile-${t.key}`} />
+          ))}
+        </div>
+      ) : null}
       {screen.groups.map((g) => (
         <Group key={g.roleId} group={g} />
       ))}
       <OnboardingList rows={screen.onboarding} />
+      <InterviewsWeekCard rows={later} now={now} />
+      <InterviewAlertsCard alerts={alerts} />
+      <NotForwardedNotice count={screen.notForwarded} />
       <JobPostsList rows={screen.jobPosts} />
     </div>
   );

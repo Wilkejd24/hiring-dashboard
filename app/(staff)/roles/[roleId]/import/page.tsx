@@ -36,8 +36,7 @@ export default async function ImportCandidatesPage({ params }: { params: Promise
         ›{" "}
         <Link href={`/roles/${role.id}`} className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
           {role.title}
-        </Link>{" "}
-        ›
+        </Link>
       </p>
       <h1 className="text-3xl">Import candidates</h1>
       {role.status === "draft" ? (

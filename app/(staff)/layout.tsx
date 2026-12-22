@@ -20,6 +20,13 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const items: NavItem[] = [
     ...(can(staff.appRole, "candidate.manage") ? [{ key: "needs-you" as const, href: "/", label: "Needs you" }] : []),
     { key: "roles" as const, href: "/roles", label: "Roles" },
+    // Both pages need `candidate.manage`, as their reads do.
+    ...(can(staff.appRole, "candidate.manage")
+      ? [
+          { key: "reports" as const, href: "/reports", label: "Reports" },
+          { key: "keep-in-mind" as const, href: "/keep-in-mind", label: "Keep in mind" },
+        ]
+      : []),
     ...(settingsTabs[0] ? [{ key: "settings" as const, href: settingsTabs[0].href, label: "Settings" }] : []),
   ];
 

@@ -112,13 +112,14 @@ test("interviews this week, calendar alerts and Your interview with Add to calen
 
     // E14-REQ-30 / 31: the hiring manager's Needs you.
     await hm.goto("/");
-    const week = hm.getByTestId("interviews-this-week");
-    await expect(week).toBeVisible();
-    await expect(week.getByTestId("interview-this-week")).toHaveCount(3);
-    await expect(week.getByTestId("interview-this-week").first()).toContainText(RAE.name);
-    const raeWhen = churchDay(soon) === churchDay(new Date()) ? "Today" : "Tomorrow";
-    await expect(week.getByTestId("interview-this-week-when").first()).toContainText(raeWhen);
-    await expect(week.getByTestId("interview-this-week-meet").first()).toHaveAttribute("href", "https://meet.google.com/abc-defg-hij");
+    // Today's interviews lead the page as slim lines; the later ones are in the week card, and none is listed twice.
+    const rows = hm.getByTestId("interview-this-week");
+    await expect(rows).toHaveCount(3);
+    await expect(rows.first()).toContainText(RAE.name);
+    const raeToday = churchDay(soon) === churchDay(new Date());
+    await expect(hm.getByTestId("interview-this-week-when").first()).toContainText(raeToday ? "Today" : "Tomorrow");
+    await expect(hm.getByTestId("interview-this-week-meet").first()).toHaveAttribute("href", "https://meet.google.com/abc-defg-hij");
+    if (raeToday) await expect(hm.getByTestId("interviews-today")).toContainText(RAE.name);
     await expect(hm.getByTestId("calendar-reconnect-alert")).toHaveCount(0);
     const changes = hm.getByTestId("interview-changes");
     await expect(changes.getByTestId("interview-change")).toHaveCount(2);
@@ -145,7 +146,7 @@ test("interviews this week, calendar alerts and Your interview with Add to calen
     // Interviews only: no candidate needs the manager (all rated), the card still shows and the empty message does not.
     await pool.query(`UPDATE application SET rating = 'strong' WHERE id = ANY($1)`, [[quinn, rae, sam]]);
     await hm.goto("/");
-    await expect(hm.getByTestId("interviews-this-week")).toBeVisible();
+    await expect(hm.getByTestId("interview-this-week").first()).toBeVisible();
     await expect(hm.getByText("Nothing needs you right now")).toHaveCount(0);
     await pool.query(`UPDATE application SET rating = NULL WHERE id = ANY($1)`, [[quinn, rae, sam]]);
 

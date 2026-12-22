@@ -474,12 +474,12 @@ Added 2026-12-22 after the hiring manager's phone review. Desktop is unaffected;
   first candidate is visible without scrolling at 390×844.
 - **A row's own action is a text link**, not a bordered button, on Needs you.
 - **Stat tiles are two lines high**: the number beside the chip and label, two across.
+- **More pages:** the tab bar stays at four. Reports and Keep in mind are two buttons under the Roles title.
 - **Profile header:** short enough that the tabs show on the first screen at 390×844,
   Needs you box included. A 40px avatar beside the name (20px) and rating; `⋯ More` in
   the card's top corner; then one line for role and stage and the contact line. Previous
-  and Next are 44px arrows on the breadcrumb line. When the stage was reached, the
-  Added/Applied chip, the added date and "Add a note" are not shown (Activity, At a
-  glance and the bottom bar's Note cover them).
+  and Next are 44px arrows on the breadcrumb line. When the stage was reached is not
+  shown (Activity covers it).
 - **Needs you on a profile:** one row per item, the chip on the left and its action as
   text on the right. No full-width or stacked buttons.
 - **Nothing scrolls sideways to be found.** Settings tabs wrap onto more lines; label
@@ -495,14 +495,25 @@ Added 2026-12-22 after the hiring manager's phone review. Desktop is unaffected;
   actions on the right (primary last). Settings: one title per page; the tabs are the
   page's sections, so no "Settings" eyebrow above them.
 - **Needs you:** greeting line (600 `--accent-soft-text`: "Good morning, Hannah"),
-  title "Needs you", a muted line "9 candidates across 3 roles", four stat tiles, then
-  one card per role: header (title, status chip, active count, "View role" link), rows
-  with avatar, name, stage, reason chips and at most one action.
-- **Candidate profile:** a header card (avatar 56px, name, rating chip, one muted line
-  "Role · Stage · moved …", contact icons line; actions right: one primary "Move to
-  <next stage>" or "Move", Message, Note, More; pager under), the stepper inside the
-  header card, the Needs-you callout under it, then the tabs. Overview: resume and notes
-  left, At a glance / Writeup / Committee right. **At 1280px and wider** the right
-  column becomes a sticky **Properties** panel (stage, rating, email, phone, applied,
-  source, background check, votes) as label/value rows, with Writeup and Committee
-  under it.
+  title "Needs you", a muted line "9 candidates across 3 roles". Order: an interview
+  today as a slim line, stat tiles (a tile at 0 is not shown), one card per role
+  (header: title, status chip, active count, "View role" link; rows with avatar, name,
+  stage, reason chips and at most one action), onboarding, the week's later interviews,
+  then calendar notices as slim rows.
+- **Candidate profile** (2026-12-22): breadcrumbs (no trailing arrow) with "n of total"
+  and Previous/Next arrows at the right. A header card: avatar 56px, name and rating on
+  one line, one muted line of contact facts, actions on the right (Move, Message, Note,
+  Schedule, More); the stepper under them says the stage. Each fact shows once above the
+  fold. "Note" is the one way to add a note; a note about a rating is a choice in the
+  rating dropdown. Under the card the Needs-you band: one slim row per reason (chip,
+  what to do, its action). Then the tabs. Overview: resume and notes left, At a glance /
+  Writeup / Committee right. **At 1280px and wider** the right column becomes a sticky
+  **Properties** panel (added, source, address, votes, steps), with Writeup and
+  Committee under it. An empty resume or notes card is one line.
+- **Reason chips** (`app/ui/reason-chip.tsx`): one colour per reason everywhere. New and
+  New reply `info`; No reply and time problems `warning`; Next step waiting, Confirm
+  interview time and Onboarding `accent`; Step returned `success`; Not told and message
+  problems `danger`.
+- **Sidebar** also lists Reports and Keep in mind for people who manage candidates.
+- **Roles list:** each open role shows its active candidates by stage in one small
+  line ("Applied 5  Interview 3"). The Flags column shows only when a role has a flag.

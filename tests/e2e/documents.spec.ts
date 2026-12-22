@@ -140,7 +140,7 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   const samUrl = hm.url();
   // E07-REQ-113, 114: at 1440px the Overview has a side panel and shows the PDF resume inline; below 1100px only Open.
   await hm.setViewportSize({ width: 1440, height: 900 });
-  await expect(hm.getByTestId("side-panel")).toContainText("sam.docs@example.org");
+  await expect(hm.getByTestId("profile-contact-line")).toContainText("sam.docs@example.org");
   await expect(hm.getByTestId("side-applied")).toContainText("0 days ago");
   const frame = hm.getByTestId("overview-pdf-frame");
   await expect(frame).toBeVisible();
