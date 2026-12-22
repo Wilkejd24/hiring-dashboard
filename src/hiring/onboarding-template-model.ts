@@ -1,4 +1,6 @@
 import * as z from "zod";
+import { assigneeKinds, hireTaskKinds, type AssigneeKind, type HireTaskKind } from "./onboarding-labels";
+export * from "./onboarding-labels";
 
 /**
  * Onboarding checklist templates (Epic 8, story 8.3, E08-REQ-14..21). One pure
@@ -14,25 +16,6 @@ export const TASK_DETAILS_MAX = 2000;
 /** E08-REQ-16: a whole number of days from the start date. */
 export const DUE_DAY_MIN = -60;
 export const DUE_DAY_MAX = 90;
-
-export const assigneeKinds = ["hiring_manager", "user", "new_hire"] as const;
-export type AssigneeKind = (typeof assigneeKinds)[number];
-/** E08-REQ-17: read and acknowledge a file, upload a file, give your details, or just tick it. */
-export const hireTaskKinds = ["acknowledge", "upload", "details", "tick"] as const;
-export type HireTaskKind = (typeof hireTaskKinds)[number];
-
-export const ASSIGNEE_LABELS: Record<AssigneeKind, string> = {
-  hiring_manager: "Hiring manager",
-  user: "A staff member",
-  new_hire: "New hire",
-};
-
-export const HIRE_TASK_KIND_LABELS: Record<HireTaskKind, string> = {
-  acknowledge: "Read and acknowledge",
-  upload: "Upload a file",
-  details: "Give your details",
-  tick: "Just do it",
-};
 
 export const HIRE_TASK_KIND_HINTS: Record<HireTaskKind, string> = {
   acknowledge: "The new hire opens one attached file and ticks that they have read it.",

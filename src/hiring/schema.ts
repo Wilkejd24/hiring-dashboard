@@ -32,7 +32,7 @@ import {
   voteOutcomes,
 } from "./model";
 import type { AssessmentFields, AssessmentKey, AssessmentSource } from "./assessments";
-import { assigneeKinds, hireTaskKinds, type AssigneeKind, type HireTaskKind } from "./onboarding-template-model";
+import { assigneeKinds, hireTaskKinds, type AssigneeKind, type HireTaskKind } from "./onboarding-labels";
 import type { SchedulingWorkingHours } from "./scheduling-settings";
 import type { SetupDefinition, StepKind } from "./setup-definition";
 

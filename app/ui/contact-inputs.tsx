@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type InputHTMLAttributes } from "react";
-import { normalizeEmail, emailError } from "@/src/core/email";
-import { formatPhone, formatPhoneInput, phoneError } from "@/src/core/phone";
+import { normalizeEmail, emailError } from "@/src/core/email-format";
+import { formatPhone, formatPhoneInput, phoneError } from "@/src/core/phone-format";
 
 type Base = Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "value" | "defaultValue" | "onChange" | "onBlur"> & {
   /** Controlled: the text shown. Leave out (with `defaultValue`) and the field keeps its own text. */

@@ -2,10 +2,29 @@
 
 import { useState, useTransition } from "react";
 import { Card } from "@/app/ui/card";
-import { PLACE_HINT, PLACE_LABEL, TEMPLATE_NAME_MAX, type InterviewTemplate } from "@/src/hiring/interview-template-model";
-import { formatPhone } from "@/src/core/phone";
-import { INTERVIEW_LENGTHS, INTERVIEW_TYPES, interviewTypeLabel, type InterviewTypeId } from "@/src/hiring/scheduling-settings";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../roles/ui";
+import {
+  PLACE_HINT,
+  PLACE_LABEL,
+  TEMPLATE_NAME_MAX,
+  type InterviewTemplate,
+} from "@/src/hiring/interview-template-model";
+import { formatPhone } from "@/src/core/phone-format";
+import {
+  INTERVIEW_LENGTHS,
+  INTERVIEW_TYPES,
+  interviewTypeLabel,
+  type InterviewTypeId,
+} from "@/src/hiring/interview-types";
+import {
+  announceSaved,
+  Dialog,
+  ErrorBox,
+  FieldError,
+  inputClass,
+  primaryButton,
+  secondaryButton,
+  textButton,
+} from "../../roles/ui";
 import { deleteInterviewTemplateAction, saveInterviewTemplateAction } from "./actions";
 
 type Staff = { id: string; name: string };

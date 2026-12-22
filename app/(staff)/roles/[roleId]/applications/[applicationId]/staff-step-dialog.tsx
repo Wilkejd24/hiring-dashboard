@@ -4,9 +4,18 @@ import { useState, useTransition, type FormEvent } from "react";
 import type { StepView } from "@/src/access/candidates";
 import { acceptsByName, formatFileSize, MAX_DOCUMENT_BYTES } from "@/src/core/document-types";
 import { answerField, VIDEO_NOTE_MAX, VIDEO_URL_MAX } from "@/src/hiring/answers";
-import { LONG_ANSWER_MAX, SHORT_ANSWER_MAX } from "@/src/hiring/setup-definition";
+import { LONG_ANSWER_MAX, SHORT_ANSWER_MAX } from "@/src/hiring/setup-text";
 import { recordStepAction } from "../../../step-actions";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
+import {
+  announceSaved,
+  Dialog,
+  ErrorBox,
+  FieldError,
+  inputClass,
+  primaryButton,
+  secondaryButton,
+  textButton,
+} from "../../../ui";
 
 const ACCEPT = ".pdf,.docx,.doc";
 const labelClass = "mb-1 block text-sm font-semibold";

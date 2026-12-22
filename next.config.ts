@@ -43,6 +43,8 @@ export const applicantHeaders = [{ key: "Cache-Control", value: "private, no-sto
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Kept out of Next's server chunks so the Worker build bundles each once (Next copied them per page and per route).
+  serverExternalPackages: ["unpdf", "pdf-lib", "mammoth", "@anthropic-ai/sdk", "resend", "zod", "drizzle-orm", "better-auth", "kysely"],
   experimental: {
     // Add candidate sends an optional resume (up to 25 MB) with the form (E02-REQ-11).
     serverActions: { bodySizeLimit: "26mb" },

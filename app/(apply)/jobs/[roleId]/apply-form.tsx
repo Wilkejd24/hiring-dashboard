@@ -2,14 +2,27 @@
 
 import Script from "next/script";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { acceptsApplicationFileByName, acceptsResultFileByName, APPLICATION_FILE_ACCEPT, APPLICATION_FILE_HINT } from "@/src/core/document-types";
+import {
+  acceptsApplicationFileByName,
+  acceptsResultFileByName,
+  APPLICATION_FILE_ACCEPT,
+  APPLICATION_FILE_HINT,
+} from "@/src/core/document-types";
 import { assessmentFileField, assessmentKeys } from "@/src/hiring/assessments";
 import { AssessmentFields, dropEmptyFiles } from "../../assessment-fields";
 import { readStoredSource } from "../source-capture";
-import { BODY_TOO_LARGE, filesTooLarge, INTAKE_CONFIRMATION, INTAKE_FIELDS, intakeFormSchema, PRIVACY_NOTICE } from "@/src/hiring/intake-form";
+import {
+  BODY_TOO_LARGE,
+  filesTooLarge,
+  INTAKE_CONFIRMATION,
+  INTAKE_FIELDS,
+  intakeFormSchema,
+  PRIVACY_NOTICE,
+} from "@/src/hiring/intake-form";
 import { FILE_UNREADABLE, SEND_FAILED, unreadableFileFields } from "@/src/hiring/form-files";
 import { answerField } from "@/src/hiring/answers";
-import { SHORT_ANSWER_MAX, type FormQuestion } from "@/src/hiring/setup-definition";
+import { SHORT_ANSWER_MAX } from "@/src/hiring/setup-text";
+import type { FormQuestion } from "@/src/hiring/setup-definition";
 import { US_STATES } from "@/src/core/us-states";
 import { EmailInput, PhoneInput } from "@/app/ui/contact-inputs";
 

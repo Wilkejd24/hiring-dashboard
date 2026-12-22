@@ -4,7 +4,7 @@ import { Card } from "@/app/ui/card";
 import { useState, useTransition, type ReactNode } from "react";
 import type { StepView } from "@/src/access/candidates";
 import { assessmentSummary, assessmentTitle } from "@/src/hiring/assessments";
-import { stepKindLabel } from "@/src/hiring/setup-definition";
+import { stepKindLabel } from "@/src/hiring/setup-text";
 import { formatDay } from "../../../../format";
 import { stepAction } from "../../../step-actions";
 import { announceSaved, ErrorBox, secondaryButton, textButton } from "../../../ui";

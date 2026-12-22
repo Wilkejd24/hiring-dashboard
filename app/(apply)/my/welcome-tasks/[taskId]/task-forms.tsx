@@ -1,7 +1,7 @@
 "use client";
 
 import { PhoneInput } from "@/app/ui/contact-inputs";
-import { formatPhone } from "@/src/core/phone";
+import { formatPhone } from "@/src/core/phone-format";
 import Link from "@/app/ui/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";

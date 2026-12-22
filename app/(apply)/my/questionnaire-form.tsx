@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { answerField } from "@/src/hiring/answers";
-import { LONG_ANSWER_MAX, SHORT_ANSWER_MAX, type StepQuestion } from "@/src/hiring/setup-definition";
+import { LONG_ANSWER_MAX, SHORT_ANSWER_MAX } from "@/src/hiring/setup-text";
+import type { StepQuestion } from "@/src/hiring/setup-definition";
 import { readDraft, writeDraft } from "./drafts";
 
 type Answer = { ok: true } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
