@@ -246,6 +246,8 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   // E07-REQ-06, 07: /roles is the Roles list; the Roles link and a role's breadcrumb point there; no "Staff home" eyebrow.
   await chad.goto("/roles");
   await expect(chad.getByRole("heading", { name: "Roles", level: 1 })).toBeVisible();
+  // The only role is Filled by now, so its row is inside the collapsed group.
+  await chad.getByText(/^Filled and closed · \d+$/).click();
   await expect(chad.getByTestId("role-row").first()).toBeVisible();
   await expect(chad.getByText("Staff home")).toHaveCount(0);
   await expect(chad.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Roles" })).toHaveAttribute("href", "/roles");
