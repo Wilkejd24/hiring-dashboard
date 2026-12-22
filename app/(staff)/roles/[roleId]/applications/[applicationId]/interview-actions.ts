@@ -15,10 +15,10 @@ import { requireStaffSession } from "@/src/identity/session";
 const FAILED = "Couldn't schedule the interview. Check your connection and try again.";
 
 /** What the dialog needs when it opens: settings, free/busy, staff. */
-export async function loadScheduleDataAction(applicationId: string): Promise<ActionResult<ScheduleData>> {
+export async function loadScheduleDataAction(applicationId: string, exceptInterviewId?: string): Promise<ActionResult<ScheduleData>> {
   const who = actorFromSession(await requireStaffSession());
   try {
-    return await loadScheduleData(who, applicationId);
+    return await loadScheduleData(who, applicationId, exceptInterviewId ?? null);
   } catch (error) {
     console.error("interview.load_failed", errorFields(error));
     return fail("save_failed", "Couldn't open the scheduler. Try again.");

@@ -1124,6 +1124,8 @@ export const interview = pgTable(
     /** Story 14.5: `requested`: the candidate asked for `requestedStartsAt` and staff have not confirmed yet (nothing is booked). */
     requestedStartsAt: utc("requested_starts_at"),
     requestedAt: utc("requested_at"),
+    /** Story 15.2: the candidate's second choice, held with the first while the request is pending. */
+    backupStartsAt: utc("backup_starts_at"),
     offerMode: text("offer_mode").$type<"open" | "slots">(),
     windowDays: integer("window_days"),
     offeredAt: utc("offered_at"),

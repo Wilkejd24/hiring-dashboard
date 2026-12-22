@@ -60,7 +60,7 @@ type Prepared = Confirmed & { queued: QueuedSystemMessage; staffSends: StaffSend
  * the very one the token was made for (same time and moment of the request, sent to this user), else nothing
  * is booked.
  */
-export async function confirmRequestedInterview(actor: Actor | null, interviewId: string, options: { claims?: ConfirmClaims; source: "card" | "email" }, now: Date = new Date()): Promise<ActionResult<Confirmed>> {
+export async function confirmRequestedInterview(actor: Actor | null, interviewId: string, options: { claims?: ConfirmClaims; source: "card" | "email"; which?: "backup" }, now: Date = new Date()): Promise<ActionResult<Confirmed>> {
   const refused = await permissionFirst<Confirmed>(actor, "message.send", "interview.confirmed", { type: "interview", id: interviewId });
   if (refused) return refused;
   const made: { eventId: string | null } = { eventId: null };
@@ -82,7 +82,9 @@ export async function confirmRequestedInterview(actor: Actor | null, interviewId
         if (claims && (claims.i !== interviewId || claims.t !== row.requestedStartsAt.getTime() || claims.r !== row.requestedAt.getTime() || claims.u !== a.userId)) {
           throw new HiringInputError("not_requested", REQUEST_GONE);
         }
-        const startsAt = row.requestedStartsAt;
+        // E15-REQ-10: the scheduler may book the candidate's backup instead of the first choice.
+        const startsAt = options.which === "backup" ? row.backupStartsAt : row.requestedStartsAt;
+        if (!startsAt) throw new HiringInputError("not_requested", REQUEST_GONE);
         if (startsAt.getTime() <= now.getTime()) throw new HiringInputError("passed", REQUEST_PASSED);
         const [offer] = await offeredInterviewsTx(tx, found.applicationId, interviewId);
         const context = await interviewContextTx(tx, found.applicationId);
@@ -175,6 +177,7 @@ export async function confirmRequestedInterview(actor: Actor | null, interviewId
           .set({
             status: "scheduled",
             startsAt,
+            backupStartsAt: null,
             via,
             googleEventId,
             icalUid,
