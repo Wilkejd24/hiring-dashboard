@@ -225,7 +225,7 @@ describe("story 4.5: acknowledgment", () => {
     // OKR-1: within a minute of the application.
     expect(stored.sentAt!.getTime() - app.createdAt.getTime()).toBeLessThan(60_000);
 
-    const emails = await readEmails();
+    const emails = (await readEmails()).filter((e) => e.to === SAM.email); // staff alerts aside (Epic 16 story 1)
     expect(emails).toHaveLength(1);
     expect(emails[0]).toMatchObject({ to: SAM.email, subject: "We received your application for Youth Pastor" });
     const text = emails[0].text;
@@ -256,7 +256,7 @@ describe("story 4.5: acknowledgment", () => {
     await applied(role.id);
     await runTasks();
     expect((await getDb().select().from(message)).map((m) => m.kind)).toEqual(["acknowledgment"]);
-    const emails = await readEmails();
+    const emails = (await readEmails()).filter((e) => e.to === SAM.email); // staff alerts aside (Epic 16 story 1)
     expect(emails.map((e) => e.subject)).toEqual(["We received your application for Youth Pastor"]);
     // EMAIL_REPLY_TO is unset here: no reply line.
     expect(emails[0].text).not.toContain("Reply to this email");

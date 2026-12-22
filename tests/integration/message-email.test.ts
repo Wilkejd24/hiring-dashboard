@@ -14,20 +14,20 @@ describe("E05-REQ-17: the message email (AD-27)", () => {
     expect(mail.html).toContain("Hi &lt;b&gt;Sam&lt;/b&gt;,<br>see https://example.org/x?a=1&amp;b=2");
     expect(mail.html).not.toContain("<b>");
     expect(mail.html).not.toMatch(/<a\b/);
-    expect(mail.html.match(/<p style="font-size:16px/g)).toHaveLength(2);
+    expect(mail.html.match(/<p style="margin/g)).toHaveLength(2);
     expect(mail.html).toContain("Second paragraph &quot;quoted&quot; &amp; &#39;single&#39;.");
   });
 
-  it("uses the brand frame and sans type only", () => {
-    expect(mail.html).toContain("background:#F7F2EB");
-    expect(mail.html).toContain("color:#5F483D");
+  it("looks like an ordinary email: no colours, card or header", () => {
+    expect(mail.html).not.toMatch(/background|color:|border|#[0-9a-f]{6}|<img/i);
+    expect(mail.html).not.toContain("Christ Community Church");
+    expect(mail.html).toContain("font-size:15px");
     expect(mail.html).not.toContain("Roboto Mono");
-    expect(mail.html).not.toMatch(/uppercase|letter-spacing/i);
   });
 
   it("CRLF and extra blank lines make the same paragraphs; no Reply-To when none is given", () => {
     const crlf = messageEmail("a@example.org", "s", "One\r\n\r\n\r\nTwo\r\nthree", null);
-    expect(crlf.html.match(/<p style="font-size:16px/g)).toHaveLength(2);
+    expect(crlf.html.match(/<p style="margin/g)).toHaveLength(2);
     expect(crlf.html).toContain("Two<br>three");
     expect(crlf).not.toHaveProperty("replyTo");
   });
@@ -51,7 +51,7 @@ describe("fill-ins (E05-REQ-02, 04)", () => {
 describe("E05-REQ-17: blank lines holding spaces", () => {
   it("make one paragraph break with no stray <br>", () => {
     const { html } = messageEmail("a@example.org", "s", "One\n  \n\t\n\nTwo\n \nThree", null);
-    expect(html.match(/<p style="font-size:16px/g)).toHaveLength(3);
+    expect(html.match(/<p style="margin/g)).toHaveLength(3);
     expect(html).not.toMatch(/>\s*<br>|<br>\s*</);
     expect(html).toContain(">One</p>");
     expect(html).toContain(">Two</p>");

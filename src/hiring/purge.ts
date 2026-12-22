@@ -80,6 +80,8 @@ export const PURGE_HANDLED_TABLES: readonly string[] = [
   getTableName(documentText),
   getTableName(document),
   getTableName(schema.legalHold),
+  // Epic 16: the keep-in-mind mark, deleted with the person.
+  getTableName(schema.keepInMind),
   getTableName(person),
   getTableName(schema.shareLinkViewer),
   getTableName(schema.shareLink),
@@ -275,6 +277,7 @@ export async function deletePersonIfEmptyTx(tx: Tx, personId: string): Promise<D
     schema.legalHold,
     and(eq(schema.legalHold.personId, personId), isNotNull(schema.legalHold.releasedAt)),
   );
+  result.rows[getTableName(schema.keepInMind)] = await deleteWhere(tx, schema.keepInMind, eq(schema.keepInMind.personId, personId));
   result.rows[getTableName(person)] = await deleteWhere(tx, person, eq(person.id, personId));
   return { ...result, deleted: true };
 }

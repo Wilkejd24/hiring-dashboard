@@ -14,6 +14,7 @@ import { application, applicationHistory, intakeAttempt } from "@/src/hiring/sch
 import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
 import { setHumanCheckForTests, type HumanCheck } from "@/src/platform/captcha";
 import { getDb } from "@/src/platform/db";
+import * as email from "@/src/platform/email";
 import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
 import { actorFor, addCandidateOk, addUser, auditEvents, nonIdDetails, openRole, ownerDb, resetDatabase } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
@@ -107,6 +108,20 @@ describe("story 4.1: apply for an open role", () => {
     return { hm, interviewer, listed };
   }
 
+  it("Epic 16 story 1: a new application emails staff once, after the answer; a repeat does not", async () => {
+    const { listed } = await setup();
+    const send = vi.spyOn(email, "sendEmail").mockResolvedValue({ id: "x" });
+    const toStaff = () => send.mock.calls.filter(([m]) => m.to === "hm@example.org");
+    expect((await post(listed.id, {})).body).toMatchObject(OK_BODY);
+    expect(toStaff()).toHaveLength(0);
+    for (const task of tasks.splice(0)) await task();
+    expect(toStaff()).toHaveLength(1);
+    expect((await post(listed.id, {})).body).toMatchObject(OK_BODY);
+    for (const task of tasks.splice(0)) await task();
+    expect(toStaff()).toHaveLength(1);
+    send.mockRestore();
+  });
+
   it("E04-REQ-02, 03: only an Open role with online applications on is listed", async () => {
     const { hm, listed } = await setup();
     const offline = await openRole(hm, "Organist");
@@ -185,7 +200,7 @@ describe("story 4.1: apply for an open role", () => {
     expect(store.keys().sort()).toEqual(docs.map((d) => `documents/${d.id}`).sort());
     const history = await getDb().select().from(applicationHistory).where(eq(applicationHistory.applicationId, app.id));
     expect(history.map((h) => h.kind).sort()).toEqual(["applied", "document_added", "document_added"]);
-    expect(tasks).toHaveLength(3); // the acknowledgment (story 4.5) and text extraction of both documents, after the answer
+    expect(tasks).toHaveLength(4); // the staff alert (Epic 16 story 1), the acknowledgment (story 4.5) and text extraction of both documents, after the answer
 
     const events = (await auditEvents()).filter((e) => e.actorUserId === null);
     const applied = events.find((e) => e.action === "application.applied")!;
