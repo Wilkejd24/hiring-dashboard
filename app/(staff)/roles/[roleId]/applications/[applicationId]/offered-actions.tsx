@@ -13,7 +13,7 @@ export type OfferedActionsContext = { applicationId: string; candidateName: stri
  * an email. "Offer new times" opens the Schedule interview dialog in pick mode for this interview; "Cancel"
  * withdraws the times and tells the candidate, with an optional note.
  */
-export function OfferedActions({ interviewId, title, context, requested = null }: { interviewId: string; title: string; context: OfferedActionsContext; requested?: { passed: boolean; backup: boolean } | null }) {
+export function OfferedActions({ interviewId, title, context, requested = null }: { interviewId: string; title: string; context: OfferedActionsContext; requested?: { passed: boolean; backup: boolean; hideConfirm?: boolean } | null }) {
   const [offerOpen, setOfferOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [note, setNote] = useState("");
@@ -89,7 +89,7 @@ export function OfferedActions({ interviewId, title, context, requested = null }
   return (
     <div className="mt-1 flex flex-col gap-2" data-testid="offered-actions">
       <div className="flex flex-wrap gap-2">
-        {requested && !requested.passed ? (
+        {requested && !requested.passed && !requested.hideConfirm ? (
           <button type="button" className={primaryButton} onClick={() => confirm()} disabled={pending} data-testid="confirm-request">
             {pending ? "Confirming…" : "Confirm"}
           </button>

@@ -1125,6 +1125,10 @@ export const interview = pgTable(
     requestedAt: utc("requested_at"),
     /** Story 15.2: the candidate's second choice, held with the first while the request is pending. */
     backupStartsAt: utc("backup_starts_at"),
+    /** Story 15.3: when an interviewer said the first choice doesn't work, so the backup is being asked about. */
+    firstDeclinedAt: utc("first_declined_at"),
+    /** Story 15.3: times an interviewer said don't work; never offered to this candidate again for this interview. */
+    declinedStarts: utc("declined_starts").array(),
     offerMode: text("offer_mode").$type<"open" | "slots">(),
     windowDays: integer("window_days"),
     offeredAt: utc("offered_at"),
@@ -1193,6 +1197,12 @@ export const interviewInterviewer = pgTable(
       .notNull()
       .references(() => user.id),
     createdAt: utc("created_at").notNull().defaultNow(),
+    /** Story 15.3: this interviewer's answer. It counts only while `answeredRequest` equals the interview's `requestedAt`. */
+    answer: text("answer").$type<"confirmed" | "declined">(),
+    answeredAt: utc("answered_at"),
+    answeredRequest: utc("answered_request"),
+    /** Who recorded it: the interviewer, or a scheduler on their behalf. */
+    answeredBy: uuid("answered_by").references(() => user.id),
   },
   (t) => [primaryKey({ columns: [t.interviewId, t.userId] }), index("interview_interviewer_user_idx").on(t.userId)],
 );

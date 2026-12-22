@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { actorFromSession } from "@/src/access";
+import { answerRequest, replaceInterviewer, type AnswerOutcome } from "@/src/access/interview-answers";
 import { confirmRequestedInterview, type Confirmed } from "@/src/access/interview-confirm";
 import { cancelOffer, copySchedulingLink, offerInterview, type OfferCancelled, type Offered } from "@/src/access/interview-offers";
 import { errorFields } from "@/src/core/log";
@@ -49,6 +50,32 @@ export async function copySchedulingLinkAction(interviewId: string): Promise<Act
   } catch (error) {
     console.error("interview.link_copy_failed", errorFields(error));
     return fail("save_failed", "Couldn't make the link. Try again.");
+  }
+}
+
+/** Story 15.3: Confirm or "Doesn't work" for the signed-in interviewer, or for someone else by a scheduler. */
+export async function answerRequestAction(interviewId: string, answer: "confirmed" | "declined", forUserId?: string): Promise<ActionResult<AnswerOutcome>> {
+  const who = actorFromSession(await requireStaffSession());
+  try {
+    const result = await answerRequest(who, interviewId, answer === "declined" ? "declined" : "confirmed", { source: "card", forUserId });
+    revalidatePath("/", "layout");
+    return result;
+  } catch (error) {
+    console.error("interview.answer_failed", errorFields(error));
+    return fail("save_failed", "Couldn't save the answer. Try again.");
+  }
+}
+
+/** Story 15.3: a scheduler swaps one interviewer of a pending request for another. */
+export async function replaceInterviewerAction(interviewId: string, outUserId: string, inUserId: string): Promise<ActionResult<{ applicationId: string }>> {
+  const who = actorFromSession(await requireStaffSession());
+  try {
+    const result = await replaceInterviewer(who, interviewId, outUserId, inUserId);
+    if (result.ok) revalidatePath("/", "layout");
+    return result;
+  } catch (error) {
+    console.error("interview.replace_failed", errorFields(error));
+    return fail("save_failed", "Couldn't replace them. Try again.");
   }
 }
 

@@ -8,6 +8,8 @@ import type { UserActor } from "@/src/access";
 import { listNeedsYou } from "@/src/access/needs-you";
 import { cancelOffer, copySchedulingLink, offerInterview } from "@/src/access/interview-offers";
 import { confirmRequestedInterview, confirmWithToken } from "@/src/access/interview-confirm";
+import { answerRequest, answerWithToken, listMyInterviewAsks, replaceInterviewer } from "@/src/access/interview-answers";
+import { GET as declineGet } from "@/app/(staff)/interviews/decline/[token]/route";
 import { GET as confirmGet } from "@/app/(staff)/interviews/confirm/[token]/route";
 import { readConfirmToken } from "@/src/hiring/confirm-token";
 import { getPickTimes, noneWork, pickTime as pickTwo } from "@/src/access/interview-pick";
@@ -356,11 +358,12 @@ describe("the candidate requests a time; nothing is booked (E14-REQ-43)", () => 
     expect(row.requestedAt).toBeInstanceOf(Date);
     expect(await googleInserts()).toEqual([]);
     expect(await getDb().select().from(message)).toHaveLength(1); // only the earlier offer email
-    const sent = await emails();
-    expect(sent).toHaveLength(1);
-    expect(sent[0]).toMatchObject({ to: "hm@example.org", subject: expect.stringMatching(/^Sam Rivera requested .* for Organist$/) });
+    const all = await emails();
+    expect(all.map((m) => m.to).sort()).toEqual(["hm@example.org", "pat@example.org"]);
+    const sent = all.filter((m) => m.to === "hm@example.org");
+    expect(sent[0]).toMatchObject({ subject: expect.stringMatching(/^Can you make .*\? Sam Rivera for Organist$/) });
     expect(sent[0].text).toMatch(/Confirm: http:\/\/localhost:3000\/interviews\/confirm\/[A-Za-z0-9_.-]+/);
-    expect(sent[0].text).toMatch(/Offer other times: http:\/\/localhost:3000\/roles\/.*\/applications\//);
+    expect(sent[0].text).toMatch(/See who has answered: http:\/\/localhost:3000\/roles\/.*\/applications\//);
     expect(sent[0].text).not.toContain("sam@example.org");
     expect((sent[0] as unknown as { html: string }).html).toContain(">Confirm</a>");
     const [event] = await events("interview.time_requested");
@@ -516,7 +519,9 @@ describe("staff confirm the request (the card's Confirm)", () => {
     const row0 = await firstOf();
     await getDb().insert(interviewInterviewer).values({ interviewId, userId: pat.id });
     void row0;
-    expect((await confirm(hm, interviewId)).ok).toBe(true);
+    expect(await confirm(hm, interviewId)).toMatchObject({ ok: false, error: { code: "waiting" } });
+    expect(await answerRequest(actorFor(pat), interviewId, "confirmed", { source: "card" })).toMatchObject({ ok: true, data: { kind: "waiting" } });
+    expect(await answerRequest(hm, interviewId, "confirmed", { source: "card" })).toMatchObject({ ok: true, data: { kind: "booked" } });
     await flush();
     const row = await firstOf();
     expect(row).toMatchObject({ status: "scheduled", via: "ics", googleEventId: null, sequence: 0, calendarOwnerId: null, fallbackAt: null });
@@ -812,6 +817,109 @@ describe("primary and backup", () => {
     const row = await firstOf();
     expect(row).toMatchObject({ status: "scheduled", backupStartsAt: null });
     expect(row.startsAt?.toISOString()).toBe(backup.toISOString());
+  });
+});
+
+describe("everyone confirms (story 15.3)", () => {
+  async function two() {
+    const w = await world();
+    const [first, backup] = [startIn(3), startIn(4)];
+    const { interviewId } = await offer(w.hm, w.sam, { interviewerIds: [w.pat.id], slots: [first.toISOString(), backup.toISOString()] });
+    await pickTwo(await tokenFor2(), interviewId, first, ctx, backup);
+    await flush();
+    return { ...w, first, backup, interviewId };
+  }
+  const linkOf = async (to: string, kind: "confirm" | "decline") => (await emails()).filter((m) => m.to === to && m.text.includes(`/interviews/${kind}/`)).at(-1)!.text.match(new RegExp(`/interviews/${kind}/([A-Za-z0-9_.-]+)`))![1];
+  const open = (get: typeof confirmGet, path: string, token: string, cookie?: string) =>
+    get(new Request(`http://localhost:3000/interviews/${path}/${token}`, cookie ? { headers: { cookie } } : undefined), { params: Promise.resolve({ token }) });
+
+  it("books only when both have confirmed; an emailed link never acts without a session", async () => {
+    const { hm, pat, sam, first, interviewId } = await two();
+    for (const to of ["hm@example.org", "pat@example.org"]) {
+      for (const [kind, get] of [["confirm", confirmGet], ["decline", declineGet]] as const) {
+        expect((await open(get, kind, await linkOf(to, kind))).headers.get("location")).toContain("/sign-in?next=");
+      }
+    }
+    expect(await firstOf()).toMatchObject({ status: "requested", firstDeclinedAt: null });
+    expect((await listMyInterviewAsks(actorFor(pat))).map((a) => a.interviewId)).toEqual([interviewId]);
+    const patLink = await linkOf("pat@example.org", "confirm");
+    const patDecline = await linkOf("pat@example.org", "decline");
+    const response = await open(confirmGet, "confirm", patLink, await signIn("pat@example.org"));
+    expect(response.headers.get("location")).toContain("notice=answer_waiting");
+    expect(await listMyInterviewAsks(actorFor(pat))).toEqual([]);
+    expect(await googleInserts()).toEqual([]);
+    const card = await listInterviews(hm, sam, new Date());
+    expect(card.items[0].offer?.requested?.group?.map((p) => [p.name, p.answer])).toEqual([["Hana Manager", null], ["Pat Panel", "confirmed"]]);
+    expect(await confirm(hm, interviewId)).toMatchObject({ ok: false, error: { code: "waiting" } });
+    // A second click on a used link changes nothing.
+    expect(await answerWithToken(actorFor(pat), patDecline, "declined")).toMatchObject({ kind: "refused", reason: "answered" });
+    expect(await answerRequest(hm, interviewId, "confirmed", { source: "card" })).toMatchObject({ ok: true, data: { kind: "booked" } });
+    expect((await firstOf()).startsAt?.toISOString()).toBe(first.toISOString());
+    expect(await googleInserts()).toHaveLength(1);
+  });
+
+  it("two answers at the same moment book once", async () => {
+    const { hm, pat, interviewId } = await two();
+    const results = await Promise.all([answerRequest(hm, interviewId, "confirmed", { source: "card" }), answerRequest(actorFor(pat), interviewId, "confirmed", { source: "card" })]);
+    expect(results.every((r) => r.ok)).toBe(true);
+    expect((await firstOf()).status).toBe("scheduled");
+    expect(await googleInserts()).toHaveLength(1);
+    expect(await events("interview.confirmed")).toHaveLength(1);
+  });
+
+  it("one Doesn't work asks everyone about the backup; a second asks the candidate to pick again", async () => {
+    const { hm, pat, first, backup, interviewId } = await two();
+    const oldHmLink = await linkOf("hm@example.org", "confirm");
+    await clearEmails();
+    expect(await answerRequest(actorFor(pat), interviewId, "declined", { source: "card" })).toMatchObject({ ok: true, data: { kind: "backup" } });
+    await flush();
+    let row = await firstOf();
+    expect(row).toMatchObject({ status: "requested", backupStartsAt: null });
+    expect(row.requestedStartsAt?.toISOString()).toBe(backup.toISOString());
+    expect(row.declinedStarts?.map((d) => d.toISOString())).toEqual([first.toISOString()]);
+    expect((await emails()).map((m) => m.to).sort()).toEqual(["hm@example.org", "pat@example.org"]);
+    expect(await answerWithToken(hm, oldHmLink, "confirmed")).toMatchObject({ kind: "refused", reason: "gone" });
+
+    await clearEmails();
+    expect(await answerRequest(hm, interviewId, "declined", { source: "card" })).toMatchObject({ ok: true, data: { kind: "reopened" } });
+    await flush();
+    row = await firstOf();
+    expect(row).toMatchObject({ status: "offered", requestedStartsAt: null, requestedAt: null, offerMode: "open" });
+    const sent = await emails();
+    expect(sent.map((m) => [m.to, m.subject])).toEqual([["sam@example.org", "Please pick another interview time"]]);
+    const page = await getPickTimes(await tokenFor2(), ctx);
+    if (page.state !== "ok") throw new Error("no page");
+    const starts = page.offers[0].days.flatMap((d) => d.starts);
+    expect(starts.length).toBeGreaterThan(0);
+    expect(starts).not.toContain(first.toISOString());
+    expect(starts).not.toContain(backup.toISOString());
+  });
+
+  it("a changed request voids earlier answers and links", async () => {
+    const { hm, pat, first, backup, interviewId } = await two();
+    const oldHmLink = await linkOf("hm@example.org", "confirm");
+    await answerRequest(actorFor(pat), interviewId, "confirmed", { source: "card" });
+    expect((await pickTwo(await tokenFor2(), interviewId, backup, ctx, first)).status).toBe(200);
+    await flush();
+    expect(await answerWithToken(hm, oldHmLink, "confirmed")).toMatchObject({ kind: "refused", reason: "gone" });
+    expect(await answerRequest(hm, interviewId, "confirmed", { source: "card" })).toMatchObject({ ok: true, data: { kind: "waiting" } });
+    expect(await googleInserts()).toEqual([]);
+  });
+
+  it("a scheduler answers for someone or replaces them (audited); an interviewer can't", async () => {
+    const { hm, hmId, pat, sam, interviewId } = await two();
+    expect(await answerRequest(actorFor(pat), interviewId, "confirmed", { source: "card", forUserId: hmId })).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    const lee = await addUser({ email: "lee@example.org", name: "Lee Panel", appRole: "interviewer" });
+    expect(await replaceInterviewer(actorFor(pat), interviewId, pat.id, lee.id)).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    expect(await replaceInterviewer(hm, interviewId, hmId, lee.id)).toMatchObject({ ok: false, error: { code: "invalid_input" } });
+    await clearEmails();
+    expect((await replaceInterviewer(hm, interviewId, pat.id, lee.id)).ok).toBe(true);
+    await flush();
+    expect((await emails()).map((m) => m.to)).toEqual(["lee@example.org"]);
+    expect((await events("interview.interviewer_replaced")).at(-1)!.details).toMatchObject({ applicationId: sam, fromUserId: pat.id, toUserId: lee.id });
+    expect(await answerRequest(hm, interviewId, "confirmed", { source: "card", forUserId: lee.id })).toMatchObject({ ok: true, data: { kind: "waiting" } });
+    expect((await events("interview.time_answered")).at(-1)!.details).toMatchObject({ answer: "confirmed", onBehalf: true });
+    expect(await answerRequest(hm, interviewId, "confirmed", { source: "card" })).toMatchObject({ ok: true, data: { kind: "booked" } });
   });
 });
 
