@@ -14,6 +14,8 @@ import { SavedMessage } from "../../ui";
 import { NotAvailable, RoleHeader } from "../role-header";
 import { OnlineApplicationsForm } from "./online-applications-form";
 import { RoleDetailsForm } from "./role-details-form";
+import { HiringTeamForm } from "./hiring-team-form";
+import { HiringTeamLine } from "../hiring-team-line";
 import { ReviewStep, type StepSummary } from "./review-step";
 import { SETUP_STEPS, stepFromParam } from "./setup-model";
 import { PreviewListing, StepFrame, StepList } from "./setup-steps";
@@ -145,7 +147,8 @@ export default async function RoleSetupPage({
           </div>
           <StepFrame roleId={role.id} step={step} draft={draft} editable={editable}>
             {step === 1 ? (
-              editable ? (
+              <>
+              {editable ? (
                 <RoleDetailsForm role={{ id: role.id, title: role.title, ministerial: role.ministerial, worksWithMinors: role.worksWithMinors }} />
               ) : (
                 <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-base" data-testid="role-details-readonly">
@@ -156,7 +159,10 @@ export default async function RoleSetupPage({
                   <dt className="eyebrow self-center">Works with minors</dt>
                   <dd>{role.worksWithMinors ? "Yes" : "No"}</dd>
                 </dl>
-              )
+              )}
+              <hr className="my-5 border-border" />
+              {manages ? <HiringTeamForm roleId={role.id} team={page.team} staff={page.staff} /> : <HiringTeamLine team={page.team} />}
+              </>
             ) : null}
             {step === 2 ? (
               <div className="flex flex-col gap-5">

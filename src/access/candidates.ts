@@ -41,6 +41,7 @@ import { getDb } from "@/src/platform/db";
 import { getFileStore } from "@/src/platform/files";
 import { can } from "@/src/identity/permissions";
 import { withAccess, type Actor, type Tx } from "./index";
+import { canSee, isEmailHidden, isRecordAllowed, roleScopeTx } from "./role-limit";
 import { deleteGoogleEventsAfterCommit } from "./interviews";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
 
@@ -80,6 +81,8 @@ export type ApplicationProfile = ApplicationDetail & {
   archived: ArchiveState;
   /** Story 9.1 (E09-REQ-02): true when this view was the application's first open by staff. */
   firstOpen: boolean;
+  /** Epic 16 story 2: the viewer is not on this limited role; they see it only because they are invited to interview. */
+  invitedOnly: boolean;
 };
 
 export const APPLICATION_NOT_FOUND = "This candidate isn't available.";
@@ -114,6 +117,7 @@ export async function addCandidate(
   if (!roleIdSchema.safeParse(roleId).success) return fail("not_found", ROLE_NOT_FOUND);
   const { confirmSamePerson, ...candidate } = parsed.data;
 
+  let hiddenMatch = false;
   try {
     if (candidate.email && !confirmSamePerson) {
       const match = await withAccess<SamePerson | null>(
@@ -128,7 +132,18 @@ export async function addCandidate(
             otherApplicationCount: m.otherRoles.length,
           }),
         },
-        (tx) => findSamePersonTx(tx, roleId, candidate.email!),
+        async (tx, a) => {
+          const found = await findSamePersonTx(tx, roleId, candidate.email!);
+          if (!found) return null;
+          // Epic 16 story 2: applications in hidden roles are not mentioned; with none to mention, don't ask.
+          const scope = await roleScopeTx(tx, a);
+          const otherRoles = found.otherRoles.filter((r) => canSee(scope, r.roleId));
+          if (!found.existingApplicationId && found.otherRoles.length > 0 && otherRoles.length === 0) {
+            hiddenMatch = true;
+            return null;
+          }
+          return { ...found, otherRoles };
+        },
       );
       if (match?.existingApplicationId) return ok({ status: "duplicate", applicationId: match.existingApplicationId, roleId });
       if (match) return ok({ status: "same_person", personName: match.person.name, otherRoles: match.otherRoles.map((r) => r.title) });
@@ -149,7 +164,7 @@ export async function addCandidate(
           samePerson: a.samePerson,
         }),
       },
-      (tx, a) => addCandidateTx(tx, roleId, candidate, { origin: "added", actorUserId: a.userId, allowSamePerson: confirmSamePerson }),
+      (tx, a) => addCandidateTx(tx, roleId, candidate, { origin: "added", actorUserId: a.userId, allowSamePerson: confirmSamePerson || hiddenMatch }),
     );
     if (!added) return fail("not_found", ROLE_NOT_FOUND);
     return ok({ status: "created", applicationId: added.applicationId, roleId });
@@ -159,6 +174,11 @@ export async function addCandidate(
     const result = hiringResult<AddCandidateOutcome>(error);
     if (!result.ok && result.error.code === "duplicate_application" && result.error.details?.applicationId) {
       return ok({ status: "duplicate", applicationId: result.error.details.applicationId, roleId });
+    }
+    // Epic 16 story 2: never name an applicant the user can't see.
+    if (!result.ok && result.error.code === "person_archived" && candidate.email && actor?.kind === "user" && (await isEmailHidden(getDb(), actor, candidate.email))) {
+      const message = "That email address belongs to an archived applicant.";
+      return fail("person_archived", message, { email: message });
     }
     return result;
   }
@@ -204,8 +224,12 @@ export async function getApplication(
       if (!app) return null;
       // Only this staff view counts as opening; share-link and applicant pages never come through here (E09-REQ-04).
       const firstOpen = await markFirstOpenedTx(tx, app.id, viewer.userId);
+      const scope = await roleScopeTx(tx, viewer);
       return {
         ...app,
+        // Epic 16 story 2: another application in a hidden role is not mentioned.
+        otherApplications: app.otherApplications.filter((o) => canSee(scope, o.roleId, o.id)),
+        invitedOnly: scope.hiddenRoleIds.has(app.role.id),
         firstOpen,
         writeup: await getWriteupTx(tx, app.id),
         committeeFeedback: await listFeedbackTx(tx, app.id),
@@ -284,7 +308,17 @@ export async function updateApplicant(
   } catch (error) {
     // Another edit took the address at the same moment: ask again for the named refusal.
     if (isUniqueViolation(error) && !retried) return updateApplicant(actor, applicationId, input, true);
-    return hiringResult(error);
+    const result = hiringResult<ApplicantUpdated>(error);
+    // Epic 16 story 2: the other applicant is named only to someone who may see them.
+    const otherId = !result.ok && result.error.code === "email_taken" ? result.error.details?.personId : undefined;
+    if (otherId && actor?.kind === "user") {
+      const visible = await isRecordAllowed(getDb(), actor, { permission: "candidate.view", action: "applicant.updated", record: { type: "person", id: otherId } });
+      if (!visible) {
+        const message = "This email address belongs to another applicant.";
+        return fail("email_taken", message, { email: message });
+      }
+    }
+    return result;
   }
 }
 

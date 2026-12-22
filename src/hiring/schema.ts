@@ -91,6 +91,10 @@ export const role = pgTable(
     payMin: numeric("pay_min", { precision: 10, scale: 2, mode: "number" }),
     payMax: numeric("pay_max", { precision: 10, scale: 2, mode: "number" }),
     payUnit: text("pay_unit"),
+    /** Epic 16 story 2: the role's hiring lead, a staff account. */
+    hiringLeadId: uuid("hiring_lead_id").references(() => user.id),
+    /** Epic 16 story 2: "Only the hiring lead, team and admins can see this role" (src/access/role-limit.ts). */
+    limitedToTeam: boolean("limited_to_team").notNull().default(false),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => user.id),
@@ -112,6 +116,21 @@ export const role = pgTable(
     check("role_pay_max_not_below_min", sql`${t.payMax} is null or (${t.payMin} is not null and ${t.payMax} >= ${t.payMin})`),
     check("role_pay_unit_with_min", sql`(${t.payUnit} is null) = (${t.payMin} is null)`),
   ],
+);
+
+/** Epic 16 story 2: the staff on a role's hiring team, besides its lead. Staff data only. */
+export const roleTeamMember = pgTable(
+  "role_team_member",
+  {
+    roleId: uuid("role_id")
+      .notNull()
+      .references(() => role.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id),
+    createdAt: utc("created_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.roleId, t.userId] }), index("role_team_member_user_idx").on(t.userId)],
 );
 
 /**

@@ -1,3 +1,4 @@
+import { inArray } from "drizzle-orm";
 import * as z from "zod";
 import { MAX_DOCUMENT_BYTES } from "@/src/core/document-types";
 import { htmlToText } from "@/src/core/html-text";
@@ -25,9 +26,11 @@ import {
   type PreviewRow,
 } from "@/src/hiring/import";
 import type { RoleStatus } from "@/src/hiring/model";
+import { role } from "@/src/hiring/schema";
 import { roleIdSchema } from "@/src/hiring/roles";
 import type { Stage } from "@/src/hiring/setup-definition";
-import { withAccess, type Actor } from "./index";
+import { withAccess, type Actor, type Tx } from "./index";
+import { isRecordAllowed, roleScopeTx, type Viewer } from "./role-limit";
 import { uploadDocument } from "./documents";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
 import { errorFields } from "@/src/core/log";
@@ -117,6 +120,24 @@ function importResult<T>(error: unknown): ActionResult<T> {
   }
 }
 
+/** Epic 16 story 2: a linked person's name and roles from hidden roles are not shown; the file's own name is. */
+async function maskHiddenTx(tx: Tx, viewer: Viewer, preview: ImportPreview): Promise<ImportPreview> {
+  const scope = await roleScopeTx(tx, viewer);
+  if (scope.hiddenRoleIds.size === 0) return preview;
+  const hiddenTitles = new Set((await tx.select({ title: role.title }).from(role).where(inArray(role.id, [...scope.hiddenRoleIds]))).map((r) => r.title));
+  const rows: typeof preview.rows = [];
+  for (const row of preview.rows) {
+    const linked = row.linkedPerson;
+    if (!linked) {
+      rows.push(row);
+      continue;
+    }
+    const visible = await isRecordAllowed(tx, viewer, { permission: "candidate.view", action: "candidate.import_previewed", record: { type: "person", id: linked.id } });
+    rows.push({ ...row, linkedPerson: { id: linked.id, name: visible ? linked.name : row.name, otherRoles: linked.otherRoles.filter((t) => !hiddenTitles.has(t)) } });
+  }
+  return { ...preview, rows };
+}
+
 /**
  * E02-REQ-34, 35, 57, 58, 62..66, 69: what the import would create, link and
  * skip, and where each ZIP file would go, without writing anything. `entries`
@@ -143,7 +164,10 @@ export async function previewImport(
     const preview = await withAccess<ImportPreview | null>(
       actor,
       { permission: "candidate.import", action: "candidate.import_previewed", record: { type: "role", id: roleId }, details: previewCounts },
-      (tx) => previewImportTx(tx, roleId, file.data, choices.data, entries.data),
+      async (tx, a) => {
+        const found = await previewImportTx(tx, roleId, file.data, choices.data, entries.data);
+        return found && maskHiddenTx(tx, a, found);
+      },
     );
     return preview ? ok(preview) : fail("not_found", ROLE_NOT_FOUND);
   } catch (error) {

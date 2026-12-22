@@ -1,0 +1,145 @@
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
+import { message, loggedContact } from "@/src/comms/schema";
+import { NotPermittedError } from "@/src/core/errors";
+import { person, type AppRole } from "@/src/core/schema";
+import * as s from "@/src/hiring/schema";
+import type { Permission } from "@/src/identity/permissions";
+import type { DbOrTx } from "@/src/core/audit";
+
+/**
+ * Epic 16 story 2: who may see a limited role. This is the one place the rule
+ * lives. A role with `limited_to_team` is seen only by its hiring lead, its
+ * team and admins. A person invited to interview a candidate in it may also
+ * see that candidate (and write their own note), but nothing else of the role.
+ * App-role permissions (src/identity/permissions.ts) still decide what anyone
+ * may do; this only narrows.
+ *
+ * Record reads and writes are checked by `withAccess` and `assertAccess`
+ * (./index); list reads filter with `roleScopeTx`.
+ */
+
+export const LIMITED_RULE = "limited_role";
+/** Names no role and no candidate. */
+export const LIMITED_MESSAGE = "Only this role's hiring team and admins can see that.";
+
+export type Viewer = { userId: string; appRole: AppRole };
+
+export type RoleScope = {
+  /** Limited roles the viewer is not on. Empty for admins. */
+  hiddenRoleIds: ReadonlySet<string>;
+  /** Applications in those roles the viewer is invited to interview. */
+  invitedApplicationIds: ReadonlySet<string>;
+};
+
+export const OPEN_SCOPE: RoleScope = { hiddenRoleIds: new Set(), invitedApplicationIds: new Set() };
+
+/** What an invitation to interview allows on that one candidate. */
+const INVITEE_PERMISSIONS: ReadonlySet<Permission> = new Set(["candidate.view", "candidate.search", "note.write_own"]);
+/** Answering one's own interview invitation. */
+const INVITEE_ACTIONS: ReadonlySet<string> = new Set(["interview.confirmed"]);
+
+export async function roleScopeTx(db: DbOrTx, viewer: Viewer): Promise<RoleScope> {
+  if (viewer.appRole === "admin") return OPEN_SCOPE;
+  const hidden = await db
+    .select({ id: s.role.id })
+    .from(s.role)
+    .where(
+      and(
+        eq(s.role.limitedToTeam, true),
+        sql`${s.role.hiringLeadId} is distinct from ${viewer.userId}`,
+        sql`not exists (select 1 from ${s.roleTeamMember} where ${s.roleTeamMember.roleId} = ${s.role.id} and ${s.roleTeamMember.userId} = ${viewer.userId})`,
+      ),
+    );
+  if (hidden.length === 0) return OPEN_SCOPE;
+  const hiddenRoleIds = new Set(hidden.map((r) => r.id));
+  const invited = await db
+    .selectDistinct({ id: s.interview.applicationId })
+    .from(s.interview)
+    .innerJoin(s.interviewInterviewer, eq(s.interviewInterviewer.interviewId, s.interview.id))
+    .innerJoin(s.application, eq(s.application.id, s.interview.applicationId))
+    .where(and(eq(s.interviewInterviewer.userId, viewer.userId), ne(s.interview.status, "cancelled"), inArray(s.application.roleId, [...hiddenRoleIds])));
+  return { hiddenRoleIds, invitedApplicationIds: new Set(invited.map((r) => r.id)) };
+}
+
+/** Whether the viewer may see this role (no `applicationId`) or this candidate in it. */
+export function canSee(scope: RoleScope, roleId: string, applicationId?: string | null): boolean {
+  return !scope.hiddenRoleIds.has(roleId) || (applicationId != null && scope.invitedApplicationIds.has(applicationId));
+}
+
+type Target = { roleId: string; applicationId: string | null };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The application rows behind a record of another type (the join condition picks them). */
+function viaApplication(db: DbOrTx) {
+  return db.select({ roleId: s.application.roleId, applicationId: s.application.id }).from(s.application).$dynamic();
+}
+
+/** Record type → the role (and application) it belongs to. Types not here hold no role's data. */
+const TARGETS: Record<string, (db: DbOrTx, id: string) => Promise<Target[]>> = {
+  role: async (_db, id) => [{ roleId: id, applicationId: null }],
+  application: (db, id) => viaApplication(db).where(eq(s.application.id, id)),
+  person: (db, id) => viaApplication(db).where(eq(s.application.personId, id)),
+  document: (db, id) =>
+    viaApplication(db).innerJoin(s.applicationDocument, eq(s.applicationDocument.applicationId, s.application.id)).where(eq(s.applicationDocument.documentId, id)),
+  note: (db, id) => viaApplication(db).innerJoin(s.note, eq(s.note.applicationId, s.application.id)).where(eq(s.note.id, id)),
+  interview: (db, id) => viaApplication(db).innerJoin(s.interview, eq(s.interview.applicationId, s.application.id)).where(eq(s.interview.id, id)),
+  message: (db, id) => viaApplication(db).innerJoin(message, eq(message.applicationId, s.application.id)).where(eq(message.id, id)),
+  logged_contact: (db, id) => viaApplication(db).innerJoin(loggedContact, eq(loggedContact.applicationId, s.application.id)).where(eq(loggedContact.id, id)),
+  onboarding_task: (db, id) =>
+    viaApplication(db)
+      .innerJoin(s.onboarding, eq(s.onboarding.applicationId, s.application.id))
+      .innerJoin(s.onboardingTask, eq(s.onboardingTask.onboardingId, s.onboarding.id))
+      .where(eq(s.onboardingTask.id, id)),
+  share_link: async (db, id) =>
+    (await db.select({ roleId: s.shareLink.roleId }).from(s.shareLink).where(eq(s.shareLink.id, id))).map((r) => ({ ...r, applicationId: null })),
+  job_board_post: async (db, id) =>
+    (await db.select({ roleId: s.jobBoardPost.roleId }).from(s.jobBoardPost).where(eq(s.jobBoardPost.id, id))).map((r) => ({ ...r, applicationId: null })),
+  legal_hold: async (db, id) => {
+    const [hold] = await db.select({ roleId: s.legalHold.roleId, personId: s.legalHold.personId }).from(s.legalHold).where(eq(s.legalHold.id, id));
+    if (!hold) return [];
+    if (hold.roleId) return [{ roleId: hold.roleId, applicationId: null }];
+    return viaApplication(db).where(eq(s.application.personId, hold.personId!));
+  },
+};
+
+/** Record types checked against the limit (the rest hold no role's data). */
+export const LIMITED_RECORD_TYPES: ReadonlySet<string> = new Set(Object.keys(TARGETS));
+
+/**
+ * Actions on a person that reach every application they have (archive, delete,
+ * export, hold) need every one to be visible; the rest need one.
+ */
+const WHOLE_PERSON: ReadonlySet<Permission> = new Set(["candidate.archive", "candidate.delete", "record.manage"]);
+
+export async function isRecordAllowed(
+  db: DbOrTx,
+  viewer: Viewer,
+  request: { permission: Permission; action: string; record: { type: string; id?: unknown } },
+): Promise<boolean> {
+  const { type, id } = request.record;
+  if (viewer.appRole === "admin" || typeof id !== "string" || !LIMITED_RECORD_TYPES.has(type) || !UUID.test(id)) return true;
+  const scope = await roleScopeTx(db, viewer);
+  if (scope.hiddenRoleIds.size === 0) return true;
+  const targets = await TARGETS[type](db, id);
+  if (targets.length === 0) return true;
+  const invitee = INVITEE_PERMISSIONS.has(request.permission) || INVITEE_ACTIONS.has(request.action);
+  const visible = (t: Target) => canSee(scope, t.roleId, invitee ? t.applicationId : null);
+  if (type === "person" || type === "legal_hold") return WHOLE_PERSON.has(request.permission) ? targets.every(visible) : targets.some(visible);
+  return targets.every(visible);
+}
+
+/** Whether the applicant with this email address applied only to roles the viewer can't see. */
+export async function isEmailHidden(db: DbOrTx, viewer: Viewer, email: string): Promise<boolean> {
+  const scope = await roleScopeTx(db, viewer);
+  if (scope.hiddenRoleIds.size === 0) return false;
+  const apps = await viaApplication(db)
+    .innerJoin(person, eq(person.id, s.application.personId))
+    .where(sql`lower(${person.email}) = ${email.trim().toLowerCase()}`);
+  return apps.length > 0 && !apps.some((a) => canSee(scope, a.roleId, a.applicationId));
+}
+
+/** Refuses the domain-rule way (AD-20): `withAccess` records it and throws `AccessRefusedError`. */
+export function limitedRefusal(): NotPermittedError {
+  return new NotPermittedError(LIMITED_RULE, LIMITED_MESSAGE);
+}

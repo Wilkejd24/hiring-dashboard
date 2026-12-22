@@ -11,6 +11,7 @@ import { offerFactsTx, PICK_BUSINESS_DAYS } from "@/src/hiring/interview-offers"
 import { listRolesTx } from "@/src/hiring/roles";
 import type { Tx } from "@/src/platform/db";
 import { can } from "@/src/identity/permissions";
+import { canSee, roleScopeTx } from "./role-limit";
 import { withAccess, type Actor } from "./index";
 
 /**
@@ -116,7 +117,8 @@ export async function listNeedsYou(actor: Actor | null, now: Date = new Date()):
       details: (r) => ({ roleCount: r.groups.length, count: r.total, onboardingCount: r.onboarding.length, jobPostCount: r.jobPosts.length }),
     },
     async (tx, a) => {
-      const roles = (await listRolesTx(tx)).filter((r) => r.status !== "draft");
+      const scope = await roleScopeTx(tx, a);
+      const roles = (await listRolesTx(tx)).filter((r) => r.status !== "draft" && canSee(scope, r.id));
       // Every role's applications, contacts, votes and reasons read at once (a handful of queries, not a set per role).
       const roleIds = roles.map((r) => r.id);
       const applicationsByRole = await listApplicationsByRoleTx(tx, roleIds);
@@ -146,8 +148,8 @@ export async function listNeedsYou(actor: Actor | null, now: Date = new Date()):
           });
         groups.push({ roleId: role.id, title: role.title, status: role.status, activeCount: role.activeCount, needCount: rows.length, rows, notTold: 0 });
       }
-      const onboarding = await onboardingNeedsYouTx(tx, a.userId, churchDate(now));
-      const jobPosts = can(a.appRole, "role.manage") ? await jobPostsNeedsYouTx(tx, churchDate(now)) : [];
+      const onboarding = (await onboardingNeedsYouTx(tx, a.userId, churchDate(now))).filter((o) => canSee(scope, o.roleId, o.applicationId));
+      const jobPosts = (can(a.appRole, "role.manage") ? await jobPostsNeedsYouTx(tx, churchDate(now)) : []).filter((p) => canSee(scope, p.roleId));
       return {
         groups,
         openRoles: roles.filter((r) => r.status === "open" || r.status === "on_hold").map((r) => ({ id: r.id, title: r.title })),
@@ -167,7 +169,10 @@ export async function listNotesToWrite(actor: Actor | null, now: Date = new Date
   return withAccess(
     actor,
     { permission: "candidate.view", action: "notes_to_write.listed", record: { type: "role" }, details: (r) => ({ count: r.length }) },
-    (tx, a) => notesToWriteTx(tx, a.userId, now),
+    async (tx, a) => {
+      const scope = await roleScopeTx(tx, a);
+      return (await notesToWriteTx(tx, a.userId, now)).filter((n) => canSee(scope, n.roleId, n.applicationId));
+    },
   );
 }
 
@@ -180,6 +185,10 @@ export async function listInterviewsThisWeek(actor: Actor | null, now: Date = ne
   return withAccess(
     actor,
     { permission: "candidate.view", action: "interviews_this_week.listed", record: { type: "role" }, details: (r) => ({ count: r.length }) },
-    (tx, a) => interviewsThisWeekTx(tx, a.userId, can(a.appRole, "candidate.manage"), now),
+    async (tx, a) => {
+      const scope = await roleScopeTx(tx, a);
+      const week = await interviewsThisWeekTx(tx, a.userId, can(a.appRole, "candidate.manage"), now);
+      return week.filter((i) => canSee(scope, i.roleId, i.applicationId));
+    },
   );
 }

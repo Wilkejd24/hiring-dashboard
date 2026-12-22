@@ -1,5 +1,6 @@
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { dismissInterviewAlertTx, interviewAlertsTx, type InterviewAlerts } from "@/src/hiring/interview-alerts";
+import { canSee, roleScopeTx } from "./role-limit";
 import { withAccess, type Actor } from "./index";
 import { hiringResult, permissionFirst } from "./roles";
 
@@ -25,7 +26,11 @@ export async function listInterviewAlerts(actor: Actor | null): Promise<Intervie
       record: { type: "interview" },
       details: (r) => ({ reconnectNeeded: r.reconnectNeeded, changeCount: r.changes.length }),
     },
-    (tx) => interviewAlertsTx(tx),
+    async (tx, a) => {
+      const scope = await roleScopeTx(tx, a);
+      const alerts = await interviewAlertsTx(tx);
+      return { ...alerts, changes: alerts.changes.filter((c) => canSee(scope, c.roleId, c.applicationId)) };
+    },
   );
 }
 

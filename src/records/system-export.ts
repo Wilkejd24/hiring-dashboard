@@ -4,7 +4,7 @@ import { messageTemplate } from "@/src/comms/schema";
 import { document, person, user } from "@/src/core/schema";
 import type { ZipInput } from "@/src/core/zip-stream";
 import { RETENTION_PERIOD_LABEL } from "@/src/hiring/retention";
-import { application, legalHold, role, roleSetupVersion, shareLink, shareLinkViewer } from "@/src/hiring/schema";
+import { application, legalHold, role, roleSetupVersion, roleTeamMember, shareLink, shareLinkViewer } from "@/src/hiring/schema";
 import type { Tx } from "@/src/platform/db";
 import { candidateZipEntries, serialize, type CandidateRecord, type ExportMeta, type Json, type OpenStoredFile, type Row } from "./candidate-export";
 
@@ -29,6 +29,7 @@ export type SystemSnapshot = {
 export async function systemSnapshotTx(tx: Tx): Promise<SystemSnapshot> {
   const roles = await tx.select().from(role).orderBy(asc(role.createdAt), asc(role.id));
   const roleIds = roles.map((r) => r.id);
+  const team = roleIds.length ? await tx.select().from(roleTeamMember).where(inArray(roleTeamMember.roleId, roleIds)).orderBy(asc(roleTeamMember.userId)) : [];
   const versions = roleIds.length ? await tx.select().from(roleSetupVersion).where(inArray(roleSetupVersion.roleId, roleIds)).orderBy(asc(roleSetupVersion.version)) : [];
   const links = roleIds.length ? await tx.select().from(shareLink).where(inArray(shareLink.roleId, roleIds)).orderBy(asc(shareLink.createdAt), asc(shareLink.id)) : [];
   const linkIds = links.map((l) => l.id);
@@ -52,6 +53,7 @@ export async function systemSnapshotTx(tx: Tx): Promise<SystemSnapshot> {
   return {
     roles: roles.map((r) => ({
       ...ser(role, r),
+      teamUserIds: team.filter((t) => t.roleId === r.id).map((t) => t.userId),
       setupVersions: versions.filter((v) => v.roleId === r.id).map((v) => ser(roleSetupVersion, v, ["roleId"])),
       shareLinks: links
         .filter((l) => l.roleId === r.id)
@@ -82,7 +84,7 @@ export function systemReadme(snapshot: SystemSnapshot, meta: ExportMeta): string
     "",
     "This ZIP holds every record of the hiring dashboard as it stood when it was exported:",
     "  roles.json       every role with its setup versions, share links (with the names",
-    "                   viewers typed) and role legal holds",
+    "                   viewers typed), role legal holds and each role's hiring team",
     "  templates.json   every message template, retired ones included",
     "  users.json       staff users: name, email, app role, active (no sign-in data)",
     "  candidates/<id>/ one folder per candidate, the same as a single candidate export:",
