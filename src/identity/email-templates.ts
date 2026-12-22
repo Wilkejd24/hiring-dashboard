@@ -17,7 +17,7 @@ export function signInLinkEmail(to: string, url: string): EmailMessage {
   const href = escapeHtml(url);
   const html = plainEmailHtml(
     [
-      plainParagraph("Use this button to sign in to the Christ Community Church hiring dashboard."),
+      plainParagraph("Use this link to sign in to the Christ Community Church hiring dashboard."),
       plainParagraph(`<a href="${href}">Sign in</a>`),
       plainParagraph("The link works once and expires in 15 minutes. You can open it on any device."),
       plainParagraph("If you did not ask for it, you can ignore this email."),
