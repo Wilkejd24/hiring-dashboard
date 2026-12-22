@@ -71,4 +71,9 @@ One PR each; see `tickets/tickets.toml`. Each story's owner fills in its require
 - It is held, not sent, if it no longer makes sense: the candidate archived, the decision or outcome changed, already told, the address changed, or a file removed.
 - Up to 5 files and 15 MB, from the candidate's documents or the company files.
 
-**Story 10: simple reports.** To be filled in by its owner.
+**Story 10: simple reports**
+
+- One page, /reports (linked from Roles), for hiring managers and admins; filters by role and date range. Counts only, no candidate names; a small bar on two columns.
+- Time to fill: days from a role first opening to Filled. Sources: candidates, how many had an interview booked here, how many were hired. Stages: how many reached each, average days of finished stays, and how many are there now.
+- The date range picks candidates by the day added and filled roles by the day filled. Across roles, stages with the same name are one row.
+- The page says the oldest record on file and that deleted candidates drop out while hired people stay. Archived candidates aren't counted; a limited role (story 2) counts only for its team and admins.
