@@ -4,7 +4,7 @@ import { can, type Permission } from "@/src/identity/permissions";
 import { lastContactByApplicationTx, staleCountByRoleTx, type LastContact } from "@/src/comms/contacts";
 import { decisionReadoutTx, type DecisionReadout } from "@/src/comms/decisions";
 import { listTemplatesTx } from "@/src/comms/messages";
-import { listApplicationsTx, type ApplicationListItem } from "@/src/hiring/candidates";
+import { listApplicationsWithArchivedTx, type ApplicationListItem } from "@/src/hiring/candidates";
 import { votesByApplicationTx } from "@/src/hiring/committee";
 import { documentCountsTx } from "@/src/hiring/documents";
 import { HiringInputError } from "@/src/hiring/errors";
@@ -34,7 +34,7 @@ import type { CurrentVotes, RoleStatus } from "@/src/hiring/model";
 import { setupDefinitionSchema } from "@/src/hiring/setup-definition";
 import { stepCountsTx } from "@/src/hiring/steps";
 import { needsYouReasonsTx, type NeedsYouReason } from "./needs-you";
-import { AccessRefusedError, assertAccess, withAccess, type Actor } from "./index";
+import { AccessRefusedError, assertAccess, withAccess, type Actor, type Tx, type UserActor } from "./index";
 import { canSee, roleScopeTx } from "./role-limit";
 
 /**
@@ -131,52 +131,72 @@ export type RolePage = {
   staff: { userId: string; name: string }[];
 };
 
+/** What the candidate list is built from (and the profile's Previous and Next): a `RolePage` without the role page's own extras. */
+export type RoleListPage = Omit<RolePage, "decisionReadout" | "listingSuggestions" | "team" | "staff">;
+
+/** The role read `getRole` and `getRoleList` share; one round trip after another, as a transaction is one connection. */
+async function roleListTx(tx: Tx, viewer: UserActor, roleId: string, now: Date): Promise<RoleListPage | null> {
+  const role = await getRoleTx(tx, roleId);
+  if (!role) return null;
+  const { applications, archivedApplications } = await listApplicationsWithArchivedTx(tx, roleId, { archived: can(viewer.appRole, "candidate.archive") });
+  const lastContact = await lastContactByApplicationTx(tx, [...applications, ...archivedApplications].map((a) => a.id), now);
+  const votes = await votesByApplicationTx(tx, roleId);
+  const needsYou = await needsYouReasonsTx(tx, roleId, applications, lastContact, votes, now);
+  return {
+    role,
+    applications,
+    documentCounts: await documentCountsTx(tx, roleId),
+    stepCounts: await stepCountsTx(tx, roleId),
+    lastContact: Object.fromEntries(lastContact),
+    votes: Object.fromEntries(votes),
+    needsYou: Object.fromEntries(needsYou),
+    decisionWaiting: [...needsYou.values()].filter((rs) => rs.some((r) => r.key === "not_told")).length,
+    archivedApplications,
+  };
+}
+
+/** `role.viewed`, for both reads of a role. */
+function roleViewed(roleId: string) {
+  return {
+    permission: "candidate.view",
+    action: "role.viewed",
+    record: { type: "role", id: roleId },
+    details: (r: RoleListPage) => ({
+      status: r.role.status,
+      setupVersionId: r.role.currentVersion.id,
+      setupVersion: r.role.currentVersion.version,
+      applicationCount: r.applications.length,
+      archivedCount: r.archivedApplications.length,
+      needsYouCount: Object.keys(r.needsYou).length,
+    }),
+  } as const;
+}
+
+/**
+ * The same view as `getRole` (same permission, same `role.viewed` event) without the reads only the role's own pages
+ * show: the team, the staff pickers, the listing suggestions and the decision readout. The candidate profile uses it.
+ */
+export async function getRoleList(actor: Actor | null, roleId: string, now: Date = new Date()): Promise<RoleListPage | null> {
+  return withAccess<RoleListPage | null>(actor, roleViewed(roleId), (tx, viewer) => roleListTx(tx, viewer, roleId, now));
+}
+
 /**
  * One role with its current setup version and its applications, or null when
  * unknown (no event then). Event `role.viewed`.
  */
 export async function getRole(actor: Actor | null, roleId: string, now: Date = new Date()): Promise<RolePage | null> {
-  return withAccess<RolePage | null>(
-    actor,
-    {
-      permission: "candidate.view",
-      action: "role.viewed",
-      record: { type: "role", id: roleId },
-      details: (r) => ({
-        status: r.role.status,
-        setupVersionId: r.role.currentVersion.id,
-        setupVersion: r.role.currentVersion.version,
-        applicationCount: r.applications.length,
-        archivedCount: r.archivedApplications.length,
-        needsYouCount: Object.keys(r.needsYou).length,
-      }),
-    },
-    async (tx, viewer) => {
-      const role = await getRoleTx(tx, roleId);
-      if (!role) return null;
-      const applications = await listApplicationsTx(tx, roleId);
-      const archivedApplications = can(viewer.appRole, "candidate.archive") ? await listApplicationsTx(tx, roleId, { archived: true }) : [];
-      const lastContact = await lastContactByApplicationTx(tx, [...applications, ...archivedApplications].map((a) => a.id), now);
-      const ended = role.status === "filled" || role.status === "closed";
-      const votes = await votesByApplicationTx(tx, roleId);
-      const needsYou = await needsYouReasonsTx(tx, roleId, applications, lastContact, votes, now);
-      return {
-        role,
-        applications,
-        documentCounts: await documentCountsTx(tx, roleId),
-        stepCounts: await stepCountsTx(tx, roleId),
-        lastContact: Object.fromEntries(lastContact),
-        votes: Object.fromEntries(votes),
-        decisionReadout: ended ? await decisionReadoutTx(tx, roleId, now) : null,
-        needsYou: Object.fromEntries(needsYou),
-        decisionWaiting: [...needsYou.values()].filter((rs) => rs.some((r) => r.key === "not_told")).length,
-        archivedApplications,
-        listingSuggestions: can(viewer.appRole, "role.manage") ? await listingSuggestionsTx(tx) : { departments: [], locations: [] },
-        team: (await getRoleTeamTx(tx, roleId))!,
-        staff: can(viewer.appRole, "role.manage") ? await listStaffTx(tx) : [],
-      };
-    },
-  );
+  return withAccess<RolePage | null>(actor, roleViewed(roleId), async (tx, viewer) => {
+    const list = await roleListTx(tx, viewer, roleId, now);
+    if (!list) return null;
+    const ended = list.role.status === "filled" || list.role.status === "closed";
+    return {
+      ...list,
+      decisionReadout: ended ? await decisionReadoutTx(tx, roleId, now) : null,
+      listingSuggestions: can(viewer.appRole, "role.manage") ? await listingSuggestionsTx(tx) : { departments: [], locations: [] },
+      team: (await getRoleTeamTx(tx, roleId))!,
+      staff: can(viewer.appRole, "role.manage") ? await listStaffTx(tx) : [],
+    };
+  });
 }
 
 /** E02-REQ-01, 02, 04: creates a Draft role with the default stages. Event `role.created`. */
