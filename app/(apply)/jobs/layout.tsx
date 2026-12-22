@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { churchSans, churchSerif } from "./fonts";
-import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 import { SourceCapture } from "./source-capture";
 import "./church.css";
@@ -11,7 +10,7 @@ export const metadata: Metadata = { robots: { index: true, follow: true } };
 
 /**
  * E11-REQ-11: the careers pages' frame, in the church website's look: banner,
- * `main#main` (the skip link's target) and footer. A role's pages are 960px
+ * `main#main` (the skip link's target) and a one-line footer. A role's pages are 960px
  * wide; the list's sections are wider.
  */
 export default function JobsLayout({ children }: { children: React.ReactNode }) {
@@ -26,7 +25,7 @@ export default function JobsLayout({ children }: { children: React.ReactNode }) 
       >
         {children}
       </main>
-      <SiteFooter />
+      <footer className="px-4 py-6 text-center text-[13px] text-text-muted min-[760px]:px-8">Christ Community Church · Careers</footer>
     </div>
   );
 }
