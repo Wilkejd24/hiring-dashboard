@@ -29,6 +29,8 @@ export const permissions = [
   // Story 6.11: archive (hide) an applicant added by mistake; delete one permanently (admin only).
   "candidate.archive",
   "candidate.delete",
+  // Erase a removed document for good: the file, its text and its name. Admins only.
+  "document.erase",
   // Epic 8, story 8.3: keep the onboarding checklist templates (Settings → Onboarding). Not interviewers.
   "onboarding.manage",
 ] as const;
@@ -64,7 +66,7 @@ const HIRING_MANAGER: readonly Permission[] = [
  * (story 2.5, E02-REQ-37, 43) + write own notes.
  */
 export const ROLE_PERMISSIONS: Readonly<Record<AppRole, readonly Permission[]>> = {
-  admin: ["user.manage", "access_log.read", "record.export_all", "candidate.delete", ...HIRING_MANAGER],
+  admin: ["user.manage", "access_log.read", "record.export_all", "candidate.delete", "document.erase", ...HIRING_MANAGER],
   hiring_manager: HIRING_MANAGER,
   interviewer: ["candidate.view", "note.write_own", "candidate.search"],
 };
