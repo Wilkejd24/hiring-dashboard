@@ -16,6 +16,9 @@ export function SiteHeader() {
         {/* eslint-disable-next-line @next/next/no-img-element -- a resized static file */}
         <img
           src={hero ? "/careers/lobby.webp" : "/careers/banner.webp"}
+          // The short bar is as wide as the screen and short, so a phone needs far fewer pixels. The tall hero photo is
+          // cropped from a much wider one, which needs every pixel it has.
+          {...(hero ? null : { srcSet: "/careers/banner-800.webp 800w, /careers/banner-1200.webp 1200w, /careers/banner.webp 1600w", sizes: "(min-width: 1264px) 1216px, 100vw" })}
           alt={hero ? "Two people laughing together in the church lobby" : ""}
           width={1600}
           height={hero ? 1066 : 1022}

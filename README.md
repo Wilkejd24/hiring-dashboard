@@ -290,6 +290,10 @@ Names only; values live in your local `.env.local` / `.dev.vars` (both git-ignor
 | `EMAIL_REPLY_TO` | Optional Reply-To for automatic (system) messages to applicants, for example the hiring inbox. Unset: no Reply-To. Messages a staff member sends reply to that staff member's own address. With candidate replies on (see `EMAIL_INBOUND_DOMAIN`) both use a private address instead, and this mailbox receives unmatched mail. | no |
 | `EMAIL_TRANSPORT`, `EMAIL_CAPTURE_FILE` | Local and test only: `EMAIL_TRANSPORT=capture` writes emails as JSON lines to the file instead of sending. Never set on a deployed environment. | no |
 
+## Stored public pages
+
+A visitor with no cookie gets `/jobs`, a job page, their share images, `/embed/jobs` and `/sign-in` (only with no query) from a stored copy in the Worker's R2 bucket, without loading the app (`src/http/public-cache.ts`). A copy is used only while the deployed version, the data version and the church's date are unchanged, and for at most an hour. The data version is renewed after every request that can save something (`src/platform/public-version.ts`), so a closed or changed role stops showing at once. **A change made straight in the database is not seen by the app: it shows within an hour, or at once after any save in the app.** Stored copies are rendered with none of the visitor's headers; `?source=` stays in the browser's address and is read there as before. A response served from a copy carries `x-public-page: stored`.
+
 ## Local development
 
 Needs Node 22.18 or later and a local Postgres 16.
