@@ -176,13 +176,16 @@ only** (class `.brand-headline`). Every other title in the app is sentence case.
 
 ### Public careers pages
 
-`/jobs`, a role's page and its application page **follow the church website**
-([ccconbell.com/jobs](https://www.ccconbell.com/jobs)), not the tokens below: the photo
-banner (not its footer: these pages have none), self-hosted Inter, upright Instrument Serif for headings (never
-italic), Porcelain `#F7F2EB` with cream `#EFE9DA` and Espresso `#5F483D` panels, links
-`#955733`. `/jobs` carries the church's own sections, words and photos; the church owns
-them, so change them here when the church changes its page. All of it is scoped to
-`.church` (`app/(apply)/jobs/church.css`). **Staff pages, `/my` and the website embed
+`/jobs`, a role's page and its application page **follow the church website's redesigned
+pages** ([About](https://www.ccconbell.com/about), [Serve](https://www.ccconbell.com/serve)),
+not the tokens below. A people photo banner (no footer: these pages have none), then
+full-width bands: Porcelain `#F7F2EB`, sand `#EBE0C9`, Espresso `#5F483D`, and green
+`#526753` for the closing band. Everything is left-aligned. Headings are self-hosted Inter
+900 in capitals; card and list titles are Inter 700 to 800. Instrument Serif is for the one
+`.church-metric` line, never a heading. Buttons are sand with charcoal text
+(`.church-button`), leaf-shaped photos are `.church-leaf`, links are `#955733`. The words
+and photos are the church's own, so change them here when the church changes its site. All
+of it is scoped to `.church` (`app/(apply)/jobs/church.css`). **Staff pages, `/my` and the website embed
 don't change.**
 
 ## Tokens

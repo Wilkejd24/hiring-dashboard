@@ -21,7 +21,7 @@ export default function JobsLayout({ children }: { children: React.ReactNode }) 
       <main
         id="main"
         tabIndex={-1}
-        className="mx-auto w-full max-w-[960px] flex-1 px-4 py-6 text-base outline-none has-[[data-careers]]:max-w-[1264px] has-[[data-careers]]:px-3 min-[760px]:px-8 min-[760px]:py-10 min-[760px]:has-[[data-careers]]:px-6"
+        className="mx-auto w-full max-w-[960px] flex-1 px-4 py-6 text-base outline-none has-[[data-careers]]:max-w-[1264px] has-[[data-careers]]:px-3 has-[[data-careers]]:pb-3 has-[[data-careers]]:pt-0 min-[760px]:px-8 min-[760px]:py-10 min-[760px]:has-[[data-careers]]:px-6 min-[760px]:has-[[data-careers]]:pb-6 min-[760px]:has-[[data-careers]]:pt-0"
       >
         {children}
       </main>
