@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<{ roleId: s
     };
   }
   const title = `${job.title} · ${SITE}`;
-  const description = descriptionText(job.publicDescription, 160) || `Open position at ${SITE}.`;
+  const description = job.listingHook || descriptionText(job.publicDescription, 160) || `Open position at ${SITE}.`;
   const image = `/jobs/${job.id}/opengraph-image`;
   return {
     metadataBase,

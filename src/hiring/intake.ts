@@ -6,7 +6,7 @@ import { addCandidateTx, type AddedCandidate } from "./candidates";
 import { attachDocumentTx, type StoredFile } from "./documents";
 import type { IntakeFormInput } from "./intake-form";
 import { person as personTable } from "@/src/core/schema";
-import { employmentTypeLabel, isListed, PAY_UNITS, type EmploymentType, type PayUnit, type RoleStatus } from "./model";
+import { employmentTypeLabel, isListed, PAY_UNITS, shownHook, type EmploymentType, type PayUnit, type RoleStatus } from "./model";
 import { currentVersionTx, roleIdSchema } from "./roles";
 import { formQuestionsOf, type FormQuestion } from "./setup-definition";
 import { recordResultsTx } from "./assessment-results";
@@ -44,7 +44,7 @@ export type PublicRole = {
   department: string | null;
   location: string | null;
   employmentType: EmploymentType | null;
-  /** The `/jobs` card: one line under the title, and the chosen built-in photo (null: a default). */
+  /** The `/jobs` card: one line under the title (`shownHook`), and the chosen built-in photo (null: a default). */
   listingHook: string | null;
   cardPhoto: string | null;
   /** E13-REQ-20: last day the role is listed (`YYYY-MM-DD`, church date), and the optional USD pay range. */
@@ -64,6 +64,8 @@ const publicColumns = {
   location: schema.role.location,
   employmentType: schema.role.employmentType,
   listingHook: schema.role.listingHook,
+  // Of everything in `role_posts`, only this line is public.
+  writtenHook: sql<string | null>`${schema.rolePosts.written} ->> 'hook'`,
   cardPhoto: schema.role.cardPhoto,
   applyBy: schema.role.applyBy,
   payMin: schema.role.payMin,
@@ -74,6 +76,9 @@ const publicColumns = {
   takesApplications: schema.role.takesApplications,
 };
 
+/** A role's public fields, with the AI-written hook joined in: one query. */
+const selectPublic = (tx: Tx) => tx.select(publicColumns).from(schema.role).leftJoin(schema.rolePosts, eq(schema.rolePosts.roleId, schema.role.id));
+
 function toPublic(r: {
   id: string;
   title: string;
@@ -82,6 +87,7 @@ function toPublic(r: {
   location: string | null;
   employmentType: string | null;
   listingHook: string | null;
+  writtenHook: string | null;
   cardPhoto: string | null;
   applyBy: string | null;
   payMin: number | null;
@@ -96,7 +102,7 @@ function toPublic(r: {
     department: r.department,
     location: r.location,
     employmentType: employmentTypeLabel(r.employmentType) ? (r.employmentType as EmploymentType) : null,
-    listingHook: r.listingHook,
+    listingHook: shownHook(r.listingHook, r.writtenHook),
     cardPhoto: r.cardPhoto,
     applyBy: r.applyBy,
     payMin: r.payMin,
@@ -113,9 +119,7 @@ function toPublic(r: {
  */
 export async function listedRolesTx(tx: Tx, now: Date = new Date()): Promise<PublicRole[]> {
   const today = churchDate(now);
-  const rows = await tx
-    .select(publicColumns)
-    .from(schema.role)
+  const rows = await selectPublic(tx)
     .where(and(eq(schema.role.status, "open"), eq(schema.role.takesApplications, true), or(isNull(schema.role.applyBy), gte(schema.role.applyBy, today))))
     .orderBy(asc(schema.role.title), asc(schema.role.id));
   return rows.map(toPublic);
@@ -143,7 +147,7 @@ export type PublicRoleDetail = PublicRole & { steps: PublicStep[]; formQuestions
 /** E04-REQ-03, 04, 24: one role's public page, or null when unknown or not listed (the page says it isn't taking applications). */
 export async function publicRoleTx(tx: Tx, roleId: string, now: Date = new Date()): Promise<PublicRoleDetail | null> {
   if (!roleIdSchema.safeParse(roleId).success) return null;
-  const [row] = await tx.select(publicColumns).from(schema.role).where(eq(schema.role.id, roleId));
+  const [row] = await selectPublic(tx).where(eq(schema.role.id, roleId));
   if (!row || !isListed(row, churchDate(now))) return null;
   return detailTx(tx, row);
 }
@@ -165,7 +169,7 @@ async function detailTx(tx: Tx, row: Parameters<typeof toPublic>[0]): Promise<Pu
  */
 export async function previewRoleTx(tx: Tx, roleId: string, now: Date = new Date()): Promise<(PublicRoleDetail & { status: RoleStatus; listed: boolean }) | null> {
   if (!roleIdSchema.safeParse(roleId).success) return null;
-  const [row] = await tx.select(publicColumns).from(schema.role).where(eq(schema.role.id, roleId));
+  const [row] = await selectPublic(tx).where(eq(schema.role.id, roleId));
   if (!row) return null;
   return { ...(await detailTx(tx, row)), status: row.status as RoleStatus, listed: isListed(row, churchDate(now)) };
 }

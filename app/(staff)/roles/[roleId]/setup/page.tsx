@@ -1,5 +1,6 @@
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { listMessageTemplates } from "@/src/access/messages";
+import { getRolePosts } from "@/src/access/role-posts";
 import { getRole, ROLE_NOT_FOUND, type RolePage } from "@/src/access/roles";
 import Link from "@/app/ui/link";
 import { JobMarkdown } from "@/app/ui/markdown";
@@ -55,6 +56,9 @@ export default async function RoleSetupPage({
   const editable = manages && role.status !== "filled";
   // Story 6.6: the role's legal hold, for `record.manage` only (E06-REQ-07, 09).
   const roleHold = can(staff.appRole, "record.manage") ? await getRoleHold(actorFromSession(staff), role.id) : null;
+
+  // The line `/jobs` shows while the role has none of its own, offered as the field's placeholder.
+  const writtenHook = editable ? ((await getRolePosts(actorFromSession(staff), role.id))?.row?.written?.hook ?? null) : null;
 
   const stages = role.currentVersion.definition.stages;
   const candidateSteps = stepsOf(role.currentVersion.definition);
@@ -211,6 +215,7 @@ export default async function RoleSetupPage({
                         payUnit: role.payUnit,
                       }}
                       suggestions={page.listingSuggestions}
+                      writtenHook={writtenHook}
                     />
                   ) : (
                     <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-base" data-testid="online-applications-readonly">

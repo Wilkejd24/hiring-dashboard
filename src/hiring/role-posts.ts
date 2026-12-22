@@ -17,7 +17,7 @@ import * as schema from "./schema";
  */
 
 /** Bump to have every role written again after a prompt change. */
-const PROMPT_VERSION = 4;
+const PROMPT_VERSION = 5;
 /** A run that never came back frees its claim after this. */
 export const CLAIM_MS = 90_000;
 /** After a failure, automatic runs for the same content wait this long. */
