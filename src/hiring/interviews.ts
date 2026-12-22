@@ -260,7 +260,7 @@ export type OfferItem = {
   noneWorkAt: Date | null;
   noneWorkNote: string | null;
   /** `requested`: the candidate asked for this time; nothing is booked until staff confirm. */
-  requested: { startsAt: Date; at: Date; passed: boolean } | null;
+  requested: { startsAt: Date; at: Date; passed: boolean; backup: { startsAt: Date; passed: boolean } | null } | null;
 };
 
 /** E14-REQ-18: the application's interviews, soonest first, with the interviewers' names. */
@@ -315,7 +315,12 @@ export async function listInterviewsTx(tx: Tx, applicationId: string, now: Date)
               noneWorkNote: r.noneWorkNote,
               requested:
                 r.status === "requested" && r.requestedStartsAt && r.requestedAt
-                  ? { startsAt: r.requestedStartsAt, at: r.requestedAt, passed: r.requestedStartsAt.getTime() <= now.getTime() }
+                  ? {
+                      startsAt: r.requestedStartsAt,
+                      at: r.requestedAt,
+                      passed: r.requestedStartsAt.getTime() <= now.getTime(),
+                      backup: r.backupStartsAt ? { startsAt: r.backupStartsAt, passed: r.backupStartsAt.getTime() <= now.getTime() } : null,
+                    }
                   : null,
             }
           : null,

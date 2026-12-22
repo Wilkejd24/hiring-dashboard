@@ -10,7 +10,7 @@ import { cancelOffer, copySchedulingLink, offerInterview } from "@/src/access/in
 import { confirmRequestedInterview, confirmWithToken } from "@/src/access/interview-confirm";
 import { GET as confirmGet } from "@/app/(staff)/interviews/confirm/[token]/route";
 import { readConfirmToken } from "@/src/hiring/confirm-token";
-import { getPickTimes, noneWork, pickTime } from "@/src/access/interview-pick";
+import { getPickTimes, noneWork, pickTime as pickTwo } from "@/src/access/interview-pick";
 import { listInterviews } from "@/src/access/interviews";
 import { dismissInterviewAlert, listInterviewAlerts } from "@/src/access/interview-alerts";
 import { listContacts } from "@/src/access/messages";
@@ -139,6 +139,13 @@ async function offer(hm: UserActor, applicationId: string, over: Record<string, 
 }
 
 const ctx = { ip: null };
+
+/** A pick with a backup: another offered time (or the next day, when open), as the page requires when two are open. */
+async function pickTime(token: string, interviewId: string, startsAt: Date, context: typeof ctx) {
+  const slots = await getDb().select().from(interviewSlot).where(eq(interviewSlot.interviewId, interviewId));
+  const other = slots.map((s) => s.startsAt).find((s) => s.getTime() !== startsAt.getTime() && s.getTime() > Date.now());
+  return pickTwo(token, interviewId, startsAt, context, other ?? new Date(startsAt.getTime() + 86_400_000));
+}
 
 describe("offer times (E14-REQ-40, 41)", () => {
   it("refuses 1 time, 7 times and a time inside the minimum notice, with field messages; nothing is saved", async () => {
@@ -361,7 +368,7 @@ describe("the candidate requests a time; nothing is booked (E14-REQ-43)", () => 
     // The page says Requested; the card shows it; Needs you lists "Confirm interview time".
     const page = await getPickTimes(token, ctx);
     if (page.state !== "ok") throw new Error("no page");
-    expect(page.offers[0].requested).toEqual({ startsAt: picked.toISOString(), passed: false });
+    expect(page.offers[0].requested).toEqual({ startsAt: picked.toISOString(), backupStartsAt: startIn(3).toISOString(), passed: false });
     const card = await listInterviews(hm, sam, new Date());
     expect(card.items[0]).toMatchObject({ status: "requested", offer: { requested: { passed: false } } });
     const screen = await listNeedsYou(hm, new Date());
@@ -771,6 +778,40 @@ describe("the scheduling link (copy)", () => {
     expect((await events("applicant_link.issued")).at(-1)!.details).toMatchObject({ reason: "interview_copy" });
     // The copy path makes no email.
     expect(await emails()).toHaveLength(1);
+  });
+});
+
+describe("primary and backup", () => {
+  it("needs a backup when two times are open; the backup is held for this candidate too", async () => {
+    const { hm, sam, kim } = await world({ connected: false });
+    const [first, backup, third] = [startIn(3), startIn(4), startIn(5)];
+    const slots = [first, backup, third].map((d) => d.toISOString());
+    const a = await offer(hm, sam, { placeKind: "in_person", place: "Hall", slots });
+    const b = await offer(hm, kim, { placeKind: "in_person", place: "Hall", slots });
+    const samToken = await tokenFor2();
+    expect(await pickTwo(samToken, a.interviewId, first, ctx)).toMatchObject({ status: 409, body: { error: { code: "need_backup" } } });
+    expect(await pickTwo(samToken, a.interviewId, first, ctx, first)).toMatchObject({ status: 409, body: { error: { code: "need_backup" } } });
+    expect((await pickTwo(samToken, a.interviewId, first, ctx, backup)).status).toBe(200);
+    expect((await getDb().select().from(interview).where(eq(interview.id, a.interviewId)))[0].backupStartsAt?.toISOString()).toBe(backup.toISOString());
+    const kimToken = await tokenFor2("kim@example.org");
+    const page = await getPickTimes(kimToken, ctx);
+    if (page.state !== "ok") throw new Error("no page");
+    expect(page.offers[0].days.flatMap((d) => d.starts)).toEqual([third.toISOString()]);
+    expect(await pickTwo(kimToken, b.interviewId, backup, ctx)).toMatchObject({ status: 409, body: { error: { code: "taken" } } });
+    // Only one time is left open to Kim: no backup needed.
+    expect((await pickTwo(kimToken, b.interviewId, third, ctx)).status).toBe(200);
+  });
+
+  it("staff can confirm the backup instead; the backup is then released", async () => {
+    const { hm, sam } = await world();
+    const [first, backup] = [startIn(3), startIn(4)];
+    const { interviewId } = await offer(hm, sam, { slots: [first.toISOString(), backup.toISOString()] });
+    expect((await pickTwo(await tokenFor2(), interviewId, first, ctx, backup)).status).toBe(200);
+    await flush();
+    expect((await confirmRequestedInterview(hm, interviewId, { source: "card", which: "backup" })).ok).toBe(true);
+    const row = await firstOf();
+    expect(row).toMatchObject({ status: "scheduled", backupStartsAt: null });
+    expect(row.startsAt?.toISOString()).toBe(backup.toISOString());
   });
 });
 

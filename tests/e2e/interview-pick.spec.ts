@@ -192,6 +192,10 @@ test("the hiring manager lets candidates pick: open times, hand-picked times, ta
   const chipCount = await chips.count();
   expect(chipCount).toBeGreaterThan(0);
   await chips.first().click();
+  // A backup is required when at least two times are open.
+  await expect(picker.getByTestId("pick-step")).toContainText("backup");
+  await expect(picker.getByTestId("pick-confirm-button")).toBeDisabled();
+  await chips.nth(1).click();
   await expect(picker.getByTestId("pick-confirm")).toContainText("Central Time");
   const events = (await pool.query<{ n: string }>(`SELECT count(*) AS n FROM interview WHERE status = 'scheduled'`)).rows[0].n;
   expect(events).toBe("0");
@@ -208,8 +212,10 @@ test("the hiring manager lets candidates pick: open times, hand-picked times, ta
   await pia.reload();
   await picker.getByTestId("pick-day").nth(1).click();
   await picker.getByTestId("pick-time-chip").first().click();
+  await picker.getByTestId("pick-time-chip").nth(1).click();
   await picker.getByTestId("pick-confirm-button").click();
   await expect(pia.getByTestId("pick-requested")).toContainText("Requested · waiting for confirmation");
+  await expect(pia.getByTestId("pick-requested")).toContainText("Backup:");
   expect(await noHorizontalScroll(pia)).toBe(true);
   await expectNoSeriousA11yIssues(pia);
   // A reload still says Requested (the server holds it), and the candidate can change it.
@@ -264,7 +270,7 @@ test("the hiring manager lets candidates pick: open times, hand-picked times, ta
   await dialog.getByTestId("mode-pick").click();
   await dialog.getByTestId("offer-mode-slots").check();
   await expect(dialog.getByTestId("offer-times")).toBeDisabled();
-  for (const [n, time] of [[3, "10:00"], [4, "14:30"]] as const) {
+  for (const [n, time] of [[3, "11:00"], [4, "14:30"]] as const) {
     await dialog.getByLabel("Add a time: date").fill(churchDayIn(n));
     await dialog.getByLabel("Start time").fill(time);
     await dialog.getByTestId("offer-add-time").click();
@@ -276,9 +282,9 @@ test("the hiring manager lets candidates pick: open times, hand-picked times, ta
   await expect.poll(async () => (await emailsTo("han.handpicked.e2e@example.org")).length).toBe(1);
   const hanMail = (await emailsTo("han.handpicked.e2e@example.org"))[0];
   expect(hanMail.text).toContain("Central Time");
-  expect(hanMail.text).toMatch(/\n- .*(10:00 AM|14:30|2:30 PM)/);
+  expect(hanMail.text).toMatch(/\n- .*(11:00 AM|14:30|2:30 PM)/);
   await openTab(hm, "Overview");
-  await expect(hm.getByTestId("offered-details")).toContainText(/10:00 AM/);
+  await expect(hm.getByTestId("offered-details")).toContainText(/11:00 AM/);
 
   const han = await openCandidate(browser, "han.handpicked.e2e@example.org", 1280);
   const hanPicker = han.getByTestId("pick-time");
@@ -338,7 +344,7 @@ test("the hiring manager lets candidates pick: open times, hand-picked times, ta
   await hm.getByRole("button", { name: "Schedule interview" }).click();
   await dialog.getByTestId("mode-pick").click();
   await dialog.getByTestId("offer-mode-slots").check();
-  for (const [n, time] of [[3, "10:00"], [4, "10:00"]] as const) {
+  for (const [n, time] of [[3, "11:00"], [4, "11:00"]] as const) {
     await dialog.getByLabel("Add a time: date").fill(churchDayIn(n));
     await dialog.getByLabel("Start time").fill(time);
     await dialog.getByTestId("offer-add-time").click();
@@ -347,6 +353,8 @@ test("the hiring manager lets candidates pick: open times, hand-picked times, ta
   await expect(dialog).toBeHidden();
   await expect.poll(async () => (await emailsTo("gcal-fail.fin.e2e@example.org")).length).toBe(1);
   const fin = await openCandidate(browser, "gcal-fail.fin.e2e@example.org", 390);
+  await fin.getByTestId("pick-time-chip").first().click();
+  await fin.getByTestId("pick-day").nth(1).click();
   await fin.getByTestId("pick-time-chip").first().click();
   await fin.getByTestId("pick-confirm-button").click();
   await expect(fin.getByTestId("pick-requested")).toBeVisible();
