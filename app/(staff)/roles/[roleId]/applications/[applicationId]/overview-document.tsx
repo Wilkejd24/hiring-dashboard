@@ -8,6 +8,20 @@ import { documentLinkAction } from "./document-actions";
 import { DocumentViewer, type ViewerDocument } from "./document-viewer";
 import { AddResumeButton, ReplaceDocumentButton } from "./replace-document";
 
+/** Downloads one document; returns what to tell the person when it fails. */
+export async function downloadDocument(doc: ViewerDocument): Promise<string | null> {
+  const result = await documentLinkAction(doc.id, "attachment").catch(() => null);
+  if (!result?.ok) return result?.error.message ?? "Couldn't open this document. Try again.";
+  const a = document.createElement("a");
+  a.href = result.data.url;
+  a.download = doc.fileName;
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  return null;
+}
+
 /**
  * E07-REQ-22: the first document (the resume, when there is one) with Open,
  * so a reviewer reads it from the first screen. Open uses the same viewer as
@@ -63,18 +77,7 @@ export function OverviewDocument({
 
   async function download(doc: ViewerDocument) {
     setError(null);
-    const result = await documentLinkAction(doc.id, "attachment").catch(() => null);
-    if (!result?.ok) {
-      setError(result?.error.message ?? "Couldn't open this document. Try again.");
-      return;
-    }
-    const a = document.createElement("a");
-    a.href = result.data.url;
-    a.download = doc.fileName;
-    a.rel = "noopener";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    setError(await downloadDocument(doc));
   }
 
   return (

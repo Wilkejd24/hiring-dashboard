@@ -15,9 +15,9 @@ import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton,
 export type Candidate = { applicationId: string; name: string; firstName: string; stageText: string };
 
 /** E02-UX-68: one reason dialog for every move. */
-type Move = { kind: MoveKind; stageId?: string; title: string; placeholder: string; verb: string; done: string; optionalReason?: boolean };
+export type Move = { kind: MoveKind; stageId?: string; fromStageId?: string; title: string; placeholder: string; verb: string; done: string; optionalReason?: boolean };
 
-function moves(c: Candidate) {
+export function moves(c: Candidate) {
   const first = c.firstName;
   return {
     // Story 14 (E07-REQ-56): a move to a later stage of the application's own version needs no reason.
@@ -302,21 +302,27 @@ const CONNECTION = "Couldn't reach the dashboard. Check your connection and try 
  * first, then the message goes through the existing send action; if the send fails the decline stays and Retry
  * tries the message again.
  */
-function ReasonDialog({
+export function ReasonDialog({
+  onMoved,
   move,
   candidate,
   onClose,
   initialReason = "",
   tell,
   onFlow,
+  defaultChoice = "now",
 }: {
   move: Move | null;
   candidate: Candidate;
   onClose: () => void;
+  /** Story 17.1: the move was saved (before `onClose`); the board keeps the card where it is. */
+  onMoved?: () => void;
   /** E03-REQ-47: a reason prefilled from the vote that offered this move. */
   initialReason?: string;
   tell?: TellInfo;
   onFlow?: (active: boolean) => void;
+  /** Story 17.3: from the list nothing is sent unless the person chooses to send. */
+  defaultChoice?: "now" | "batch";
 }) {
   const [reason, setReason] = useState(initialReason);
   // The server decided this move needs a reason after all (the stage changed under the menu): the box turns required.
@@ -325,7 +331,7 @@ function ReasonDialog({
   const [pending, startTransition] = useTransition();
   const declining = move?.kind === "decline" && tell !== undefined;
   const mayTell = declining && tell.canSend && tell.email !== null;
-  const [choice, setChoice] = useState<"now" | "batch">("now");
+  const [choice, setChoice] = useState<"now" | "batch">(defaultChoice);
   const [messageId] = useState(() => uuidv7());
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [subject, setSubject] = useState("");
@@ -380,12 +386,13 @@ function ReasonDialog({
     startTransition(async () => {
       let result: FormState;
       try {
-        result = await moveAction(candidate.applicationId, { kind: move.kind, stageId: move.stageId, reason });
+        result = await moveAction(candidate.applicationId, { kind: move.kind, stageId: move.stageId, fromStageId: move.fromStageId, reason });
       } catch {
         setError({ message: "Couldn't save. Check your connection and try again." });
         return;
       }
       if (result?.ok) {
+        onMoved?.();
         if (writing) {
           const failed = await sendNow(false);
           if (failed) {

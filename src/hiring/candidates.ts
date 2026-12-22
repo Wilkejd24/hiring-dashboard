@@ -63,6 +63,9 @@ export type OtherApplication = {
   createdAt: Date;
 };
 
+/** The stages of each setup version of one role, by version number: where each application may move. */
+export type VersionStages = Record<number, { id: string; name: string }[]>;
+
 export type ApplicationListItem = {
   id: string;
   personId: string;
@@ -445,20 +448,24 @@ export async function listApplicationsWithArchivedTx(
   tx: Tx,
   roleId: string,
   opts: { archived: boolean },
-): Promise<{ applications: ApplicationListItem[]; archivedApplications: ApplicationListItem[] }> {
-  const rows = (await applicationRowsTx(tx, [roleId], opts.archived ? "both" : "current")).get(roleId) ?? [];
-  return { applications: rows.filter((r) => !r.archived).map((r) => r.item), archivedApplications: rows.filter((r) => r.archived).map((r) => r.item) };
+): Promise<{ applications: ApplicationListItem[]; archivedApplications: ApplicationListItem[]; versionStages: VersionStages }> {
+  const versionStages: VersionStages = {};
+  const rows = (await applicationRowsTx(tx, [roleId], opts.archived ? "both" : "current", versionStages)).get(roleId) ?? [];
+  return { applications: rows.filter((r) => !r.archived).map((r) => r.item), archivedApplications: rows.filter((r) => r.archived).map((r) => r.item), versionStages };
 }
 
 async function applicationRowsTx(
   tx: Tx,
   roleIds: readonly string[],
   which: "current" | "archived" | "both",
+  /** Filled with every setup version's stages, when the caller wants them. */
+  versionStages?: VersionStages,
 ): Promise<Map<string, { item: ApplicationListItem; archived: boolean }[]>> {
   const ids = roleIds.filter((id) => roleIdSchema.safeParse(id).success);
   const result = new Map<string, { item: ApplicationListItem; archived: boolean }[]>(ids.map((id) => [id, []]));
   const versions = await versionsOf(tx, ids);
   if (versions.size === 0) return result;
+  if (versionStages) for (const v of versions.values()) versionStages[v.version] = v.definition.stages.map((s) => ({ id: s.id, name: s.name }));
   const currentOf = currentByRole(versions);
   const rows = await tx
     .select({
