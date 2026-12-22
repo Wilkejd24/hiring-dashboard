@@ -22,6 +22,7 @@ import {
   interviewInterviewer,
   interviewSlot,
   interviewScorecard,
+  todayLater,
   keepInMind,
   legalHold,
   note,
@@ -243,6 +244,8 @@ async function seedApplication(opts: {
   add(tokens, "interview_slot", slotId);
   await db.insert(interviewScorecard).values({ interviewId, userId: hm.userId, applicationId, recommendation: "yes", ratings: [], comment: `${tag} scorecard comment` });
   add(tokens, "interview_scorecard", `${tag} scorecard comment`);
+  await db.insert(todayLater).values({ userId: hm.userId, kind: "new_reply", subjectId: applicationId, applicationId, hiddenAt: new Date(), until: new Date(Date.now() + 3_600_000) });
+  add(tokens, "today_later");
 
   const personalLinkId = uuidv7();
   const tokenHash = `${tag.toLowerCase()}`.padEnd(64, "f");

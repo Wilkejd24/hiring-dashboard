@@ -89,9 +89,10 @@ test("a scorecard is asked for after the interview and summed up on the profile,
   await pool.query(`UPDATE interview SET starts_at = now() - interval '1 day' WHERE application_id = $1`, [profileUrl.match(/applications\/([0-9a-f-]+)/)![1]]);
   await pool.end();
 
-  await page.goto("/roles");
-  await expect(page.getByTestId("scorecard-asks")).toContainText("Cora Scorecard");
-  await page.getByTestId("scorecard-ask-row").getByRole("link").click();
+  await page.goto("/");
+  const ask = page.getByTestId("today-row").filter({ hasText: "Cora Scorecard" });
+  await expect(ask).toContainText("Fill in your scorecard for Cora Scorecard");
+  await ask.getByRole("link", { name: "Fill it in" }).click();
   await page.getByRole("button", { name: "Fill in scorecard" }).click();
   const card = page.getByTestId("scorecard-dialog");
   await card.getByLabel("Musicianship").selectOption({ label: "Good" });
