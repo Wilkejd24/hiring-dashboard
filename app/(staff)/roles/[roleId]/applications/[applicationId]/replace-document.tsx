@@ -108,7 +108,7 @@ export function ReplaceDocumentButton({
           <div>
             <p className="text-base break-words">
               <b>{file.name}</b> takes its place. The old file leaves {firstName}&apos;s profile, search and share links. The church keeps a copy
-              for its records.
+              for its records. An admin can erase it.
             </p>
             <p className="mt-1 text-sm text-text-muted">{DOCUMENT_HINT}</p>
             {error ? (

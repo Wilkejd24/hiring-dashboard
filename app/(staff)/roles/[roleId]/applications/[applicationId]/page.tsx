@@ -2,7 +2,7 @@ import { formatPhone } from "@/src/core/phone";
 import Link from "@/app/ui/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { APPLICATION_NOT_FOUND, getApplication, type ApplicationProfile } from "@/src/access/candidates";
-import { listDocuments } from "@/src/access/documents";
+import { listDocuments, listRemovedDocuments } from "@/src/access/documents";
 import { getOnboarding } from "@/src/access/onboarding";
 import { listInterviews, type InterviewsView } from "@/src/access/interviews";
 import { listScorecards, type ScorecardView } from "@/src/access/scorecards";
@@ -116,8 +116,9 @@ export default async function CandidateProfilePage({
         if (!isAccessRefused(error)) console.error("profile pager failed", errorFields(error));
         return null;
       });
-  const [documents, messages, { contacts, lastContact, decisionTold }, templates, onboardingView, rolePage, interviews, replies] = await Promise.all([
+  const [documents, removedFiles, messages, { contacts, lastContact, decisionTold }, templates, onboardingView, rolePage, interviews, replies] = await Promise.all([
     listDocuments(actorFromSession(staff), app.id),
+    can(appRole, "document.erase") ? listRemovedDocuments(actorFromSession(staff), app.id) : Promise.resolve([]),
     listMessages(actorFromSession(staff), app.id),
     listContacts(actorFromSession(staff), app.id, now),
     sends ? listMessageTemplates(actorFromSession(staff)) : Promise.resolve([]),
@@ -698,6 +699,7 @@ export default async function CandidateProfilePage({
                 applicationId={app.id}
                 applicantName={app.person.name}
                 documents={documents}
+                removed={removedFiles}
                 canManage={can(appRole, "document.manage") && !app.archived}
                 resumeUploadFailed={one(search.notice) === "upload_failed"}
               />

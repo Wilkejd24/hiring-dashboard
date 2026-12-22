@@ -67,6 +67,7 @@ export function describe(h: HistoryItem, first: string): React.ReactNode {
       if (h.from) return h.replacedResume ? `replaced the resume (${h.from}) with ${h.to}` : `replaced ${h.from} with ${h.to}`;
       return h.to ? `uploaded ${h.to}` : "uploaded a document";
     case "document_removed":
+      if (h.erasedDocument) return "erased a document for good";
       return h.from ? `removed ${h.from}` : "removed a document";
     // Epic 4: the kinds exist from story 4.1; later stories write them.
     case "step_sent":
