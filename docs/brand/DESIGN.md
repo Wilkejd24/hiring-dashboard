@@ -177,7 +177,7 @@ only** (class `.brand-headline`). Every other title in the app is sentence case.
 
 `/jobs`, a role's page and its application page **follow the church website**
 ([ccconbell.com/jobs](https://www.ccconbell.com/jobs)), not the tokens below: the photo
-banner (not its footer: these pages end with one line), self-hosted Inter, upright Instrument Serif for headings (never
+banner (not its footer: these pages have none), self-hosted Inter, upright Instrument Serif for headings (never
 italic), Porcelain `#F7F2EB` with cream `#EFE9DA` and Espresso `#5F483D` panels, links
 `#955733`. `/jobs` carries the church's own sections, words and photos; the church owns
 them, so change them here when the church changes its page. All of it is scoped to
