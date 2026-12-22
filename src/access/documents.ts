@@ -12,9 +12,11 @@ import {
   documentIdSchema,
   listDocumentsTx,
   removeDocumentTx,
+  replaceDocumentTx,
   storageKeyFor,
   type AttachedDocument,
   type DocumentListItem,
+  type ReplacedDocument,
 } from "@/src/hiring/documents";
 import { getDb } from "@/src/platform/db";
 import { getFileStore, type FileStore } from "@/src/platform/files";
@@ -33,6 +35,7 @@ import { errorFields } from "@/src/core/log";
 export type { DocumentListItem };
 
 export const DOCUMENT_NOT_FOUND = "This document isn't available.";
+export const REPLACE_GONE = "That document was already replaced or removed. Reload the page.";
 /** E02-UX-43. */
 export const STORAGE_FAILED_MESSAGE =
   "Upload failed. File storage didn't accept the files, so nothing was saved. Try again in a few minutes.";
@@ -66,18 +69,25 @@ export async function checkUploadAccess(actor: Actor | null, applicationId: stri
  * (document, link, history, `document.uploaded`). Storage refusing saves no
  * record; a missing application or a failed transaction deletes the stored
  * object (best effort).
+ *
+ * With `replaces`, the new file takes that document's place in the same
+ * transaction (`document.replaced`, on the old document's id), so a refused or
+ * failed upload leaves the old one as it was.
  */
 export async function uploadDocument(
   actor: Actor | null,
   applicationId: string,
   file: { name: string; bytes: Uint8Array },
+  replaces?: string,
 ): Promise<ActionResult<UploadedDocument>> {
-  const refused = await permissionFirst<UploadedDocument>(actor, "document.manage", "document.uploaded", {
+  const action = replaces === undefined ? "document.uploaded" : "document.replaced";
+  const refused = await permissionFirst<UploadedDocument>(actor, "document.manage", action, {
     type: "application",
     id: applicationId,
   });
   if (refused) return refused;
   if (!applicationIdSchema.safeParse(applicationId).success) return fail("not_found", APPLICATION_NOT_FOUND);
+  if (replaces !== undefined && !documentIdSchema.safeParse(replaces).success) return fail("not_found", REPLACE_GONE);
   const check = checkDocumentFile(file.name, file.bytes.byteLength, file.bytes);
   if (!check.ok) return fail("file_refused", check.message, { file: check.message }, { reason: check.reason });
 
@@ -102,30 +112,37 @@ export async function uploadDocument(
     }
   };
 
+  const stored = (actorUserId: string) => ({
+    documentId,
+    applicationId,
+    storageKey,
+    fileName: check.fileName,
+    mediaType: check.mediaType,
+    sizeBytes: file.bytes.byteLength,
+    sha256,
+    actorUserId,
+  });
   try {
-    const attached = await withAccess<AttachedDocument | null>(
-      actor,
-      {
-        permission: "document.manage",
-        action: "document.uploaded",
-        record: { type: "document", id: documentId },
-        details: auditDetails,
-      },
-      (tx, a) =>
-        attachDocumentTx(tx, {
-          documentId,
-          applicationId,
-          storageKey,
-          fileName: check.fileName,
-          mediaType: check.mediaType,
-          sizeBytes: file.bytes.byteLength,
-          sha256,
-          actorUserId: a.userId,
-        }),
-    );
+    const attached =
+      replaces === undefined
+        ? await withAccess<AttachedDocument | null>(
+            actor,
+            { permission: "document.manage", action, record: { type: "document", id: documentId }, details: auditDetails },
+            (tx, a) => attachDocumentTx(tx, stored(a.userId)),
+          )
+        : await withAccess<ReplacedDocument | null>(
+            actor,
+            {
+              permission: "document.manage",
+              action,
+              record: { type: "document", id: replaces },
+              details: (d) => ({ ...auditDetails(d), replacedWithDocumentId: d.documentId }),
+            },
+            (tx, a) => replaceDocumentTx(tx, replaces, stored(a.userId)),
+          );
     if (!attached) {
       await cleanUp();
-      return fail("not_found", APPLICATION_NOT_FOUND);
+      return replaces === undefined ? fail("not_found", APPLICATION_NOT_FOUND) : fail("not_found", REPLACE_GONE);
     }
     return ok({ documentId, applicationId, fileName: check.fileName, mediaType: check.mediaType, sizeBytes: attached.sizeBytes });
   } catch (error) {

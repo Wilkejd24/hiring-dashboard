@@ -11,6 +11,7 @@ import { HiringInputError } from "@/src/hiring/errors";
 import {
   changeRoleStatusTx,
   createRoleTx,
+  deleteDraftRoleTx,
   getRoleTx,
   listRolesTx,
   roleDetailsSchema,
@@ -366,6 +367,27 @@ export async function changeRoleStatus(actor: Actor | null, roleId: string, inpu
         }),
     );
     return result ? ok(result) : fail("not_found", ROLE_NOT_FOUND);
+  } catch (error) {
+    return hiringResult(error);
+  }
+}
+
+/**
+ * Deletes a Draft role (never one with candidates or under a legal hold).
+ * Needs `role.manage`; refused for a limited role the user is not on. Event
+ * `role.deleted` with the role id and status only; earlier events stay.
+ */
+export async function deleteDraftRole(actor: Actor | null, roleId: string): Promise<ActionResult<null>> {
+  const refused = await permissionFirst<null>(actor, "role.manage", "role.deleted", { type: "role", id: roleId });
+  if (refused) return refused;
+  if (!roleIdSchema.safeParse(roleId).success) return fail("not_found", ROLE_NOT_FOUND);
+  try {
+    const result = await withAccess<{ status: "draft" } | null>(
+      actor,
+      { permission: "role.manage", action: "role.deleted", record: { type: "role", id: roleId }, details: (r) => ({ status: r.status }) },
+      (tx) => deleteDraftRoleTx(tx, roleId),
+    );
+    return result ? ok(null) : fail("not_found", ROLE_NOT_FOUND);
   } catch (error) {
     return hiringResult(error);
   }

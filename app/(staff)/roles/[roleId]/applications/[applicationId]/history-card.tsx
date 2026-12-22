@@ -64,6 +64,7 @@ export function describe(h: HistoryItem, first: string): React.ReactNode {
     case "note_edited":
       return "edited a note";
     case "document_added":
+      if (h.from) return h.replacedResume ? `replaced the resume (${h.from}) with ${h.to}` : `replaced ${h.from} with ${h.to}`;
       return h.to ? `uploaded ${h.to}` : "uploaded a document";
     case "document_removed":
       return h.from ? `removed ${h.from}` : "removed a document";
