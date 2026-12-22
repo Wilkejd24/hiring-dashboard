@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { archiveCandidate, deleteCandidate, getApplication } from "@/src/access/candidates";
 import { recordHire } from "@/src/access/moves";
@@ -14,7 +14,6 @@ import {
 } from "@/src/access/onboarding";
 import { placeLegalHold } from "@/src/access/records";
 import { changeRoleStatus } from "@/src/access/roles";
-import { setSafeguardCheck } from "@/src/access/safeguards";
 import { historyKinds } from "@/src/hiring/model";
 import { STARTER_TEMPLATE_ID } from "@/src/hiring/onboarding-template-model";
 import { addDays } from "@/src/hiring/start-date";
@@ -32,7 +31,6 @@ async function setup(flags: { worksWithMinors?: boolean } = {}) {
   const ivy = actorFor(ivyRow);
   const role = await openRole(hm, "Youth Pastor", flags);
   const sam = await addCandidateOk(hm, role.id, { name: "Sam Rivera", email: "sam@example.org" });
-  if (flags.worksWithMinors) await setSafeguardCheck(hm, sam, { item: "background_check", state: "cleared" });
   const hired = await recordHire(hm, sam, { reason: "Vote", startDate: HIRE_START });
   if (!hired.ok) throw new Error(hired.error.message);
   return { hm, ivy, ivyId: ivyRow.id, role, sam };
@@ -61,8 +59,41 @@ describe("start onboarding (story 8.4)", () => {
 
   it("E08-REQ-23: a role that works with minors keeps the minors-only task", async () => {
     const { hm, sam } = await setup({ worksWithMinors: true });
-    expect(await startOnboarding(hm, sam, STARTER)).toMatchObject({ ok: true, data: { taskCount: 8, leftOut: 0 } });
+    expect(await startOnboarding(hm, sam, STARTER)).toMatchObject({ ok: true, data: { taskCount: 9, leftOut: 0 } });
     expect((await tasksOf(sam, hm)).map((t) => t.title)).toContain("Child-safety policy acknowledged");
+  });
+
+  it("a works-with-minors role gets one Background check task for the hiring manager, due on the start date, when the template has none", async () => {
+    const { hm, sam } = await setup({ worksWithMinors: true });
+    await startOnboarding(hm, sam, STARTER);
+    const checks = (await tasksOf(sam, hm)).filter((t) => t.title === "Background check");
+    expect(checks).toHaveLength(1);
+    expect(checks[0]).toMatchObject({ assigneeKind: "hiring_manager", assigneeUserId: null, hireTaskKind: null, dueDate: HIRE_START, state: "open" });
+    expect((await getOnboarding(hm, sam))!.readiness.ready).toBe(false);
+  });
+
+  it("a template that already has a background-check task gets no second one, and a late one is due by the start date", async () => {
+    const { hm, sam } = await setup({ worksWithMinors: true });
+    await getDb()
+      .update(onboardingTemplateTask)
+      .set({ title: "Run the background check", dueDay: 10 })
+      .where(and(eq(onboardingTemplateTask.templateId, STARTER_TEMPLATE_ID), eq(onboardingTemplateTask.title, "First-day welcome")));
+    expect(await startOnboarding(hm, sam, STARTER)).toMatchObject({ ok: true, data: { taskCount: 8 } });
+    const checks = (await tasksOf(sam, hm)).filter((t) => /background check/i.test(t.title));
+    expect(checks.map((t) => [t.title, t.dueDate])).toEqual([["Run the background check", HIRE_START]]);
+  });
+
+  it("a role that doesn't work with minors gets no Background check task", async () => {
+    const { hm, sam } = await setup();
+    await startOnboarding(hm, sam, STARTER);
+    expect((await tasksOf(sam, hm)).map((t) => t.title)).not.toContain("Background check");
+  });
+
+  it("a template task once marked \"only if ministerial\" is copied like any other", async () => {
+    const { hm, sam } = await setup();
+    await getDb().update(onboardingTemplateTask).set({ onlyIfMinisterial: true }).where(eq(onboardingTemplateTask.templateId, STARTER_TEMPLATE_ID));
+    expect(await startOnboarding(hm, sam, STARTER)).toMatchObject({ ok: true, data: { taskCount: 7, leftOut: 1 } });
+    expect((await tasksOf(sam, hm)).map((t) => t.title)).toContain("Send the welcome");
   });
 
   it("E08-REQ-24: a second start, a retired or unknown template, a candidate who isn't hired and an interviewer are refused", async () => {

@@ -62,7 +62,7 @@ Adopted verbatim from the [epic PRD](prd-epic-welcome-and-onboarding/prd-epic-we
 
 - **E08-REQ-01 — Start date asked:** WHEN a user with `application.move` marks an application Hired, the hiring dashboard shall require a start date.
 - **E08-REQ-02 — Start date range:** The hiring dashboard shall accept a start date from 30 days before today to 365 days after today, as a calendar date in the church's time zone.
-- **E08-REQ-03 — Minors gate first:** The hiring dashboard shall show the works-with-minors check, where the role has one, before the start date. It shall still refuse Hired while the check is not Cleared (E06-REQ-26, unchanged).
+- **E08-REQ-03 — Minors gate first:** The hiring dashboard shall show the works-with-minors check, where the role has one, before the start date. It shall still refuse Hired while the check is not Cleared (E06-REQ-26, unchanged). **Superseded 2026-12-22 (hiring manager's decision):** there is no minors check or gate at hire; the background check is an onboarding task.
 - **E08-REQ-04 — Close this role:** The Hired dialog shall offer "Close this role", ticked by default. WHEN it is ticked, after Hired is saved the hiring dashboard shall open the role's existing Filled close-out, with its emailed-attachment count (OKR-3), the one decline reason for the other open applications, and its share-link revocation (E02-REQ-49, E03-REQ-20). The close-out keeps its own rules unchanged. Cancelling it leaves the candidate Hired and the role as it was.
 - **E08-REQ-05 — Keep hiring:** WHEN "Close this role" is unticked, the hiring dashboard shall leave the role's status unchanged.
 - **E08-REQ-06 — Repeat hire warning:** IF the person already has a Hired application for another role, THEN the hiring dashboard shall warn, naming that role and its hire date, and still allow Hired.
@@ -108,7 +108,7 @@ Adopted verbatim from the [epic PRD](prd-epic-welcome-and-onboarding/prd-epic-we
 **Start onboarding (story 4)**
 
 - **E08-REQ-22 — Start:** WHEN a user with `onboarding.manage` chooses Start onboarding on a Hired application and picks a template, the hiring dashboard shall copy the template's tasks onto that application. Each copied task's due date shall be the start date plus its due day.
-- **E08-REQ-23 — Applies-if:** The hiring dashboard shall leave out tasks whose flags do not match the role. For example, a minors-only task is left out on a role that does not work with minors.
+- **E08-REQ-23 — Applies-if:** The hiring dashboard shall leave out tasks whose flags do not match the role. For example, a minors-only task is left out on a role that does not work with minors. **Added 2026-12-22 (hiring manager's decision, replacing the earlier gate):** a works-with-minors role always gets a staff-owned "Background check" task due on or before the start date, unless the template already has a background-check task. The "only if the role is ministerial" option is removed; tasks that had it are always included.
 - **E08-REQ-24 — One at a time:** An application shall have at most one onboarding.
 - **E08-REQ-25 — Per-person edits:** The hiring dashboard shall let a user with `onboarding.manage` add, edit, reassign and remove tasks on one person's checklist without changing the template. A removed task shall be kept as Skipped with a reason, never deleted.
 - **E08-REQ-26 — Task states:** A copied task shall be Open, Done or Skipped. Done and Skipped shall record who and when, and Skipped a reason.
@@ -228,3 +228,4 @@ Epic 8 starts when Epic 7 is finished. Stories 1, 2 and 3 run in parallel, one b
 - Decision: 2026-12-15: Winston's [arch-epic](arch-epic-welcome-and-onboarding/arch-epic-welcome-and-onboarding.md) (AD-E8-1 to AD-E8-8) governs the tables, the details storage, the reminder job and the applicant-link reuse. Every story's `context` includes it.
 - Parked: offboarding (same checklist, counted from the last day); a later epic if asked.
 - Checks owed (2026-12-16): all 7 stories (8.1 to 8.7) are merged and marked built. Every one still owes its dated Safari and iPhone check, and the Done-when walk-through is owed too (see the [Safari and iPhone checklist](../../../../docs/checklists/safari-iphone-checks.md)). The hiring manager skipped these for now; each story is marked done once its check is recorded.
+- Decision: 2026-12-22, hiring manager: the background check moves from the hire step to onboarding (replaces E08-REQ-03 and E06-REQ-26), and the ministerial flag is removed from roles and templates.

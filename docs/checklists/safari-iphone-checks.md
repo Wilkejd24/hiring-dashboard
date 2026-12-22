@@ -107,14 +107,13 @@ Epic 7's iPhone walk-through (Needs you first, open a flagged candidate, read th
 
 ### 7.11 Profile follows the stage
 
-1. [ ] (iPhone) On the minors role, an Applied candidate's Overview shows only Resume, Answers and Notes. A candidate at Committee vote also shows Writeup, Committee and Background check.
-2. [ ] (iPhone) Change that candidate's background check to Cleared. The badge changes at once.
-3. [ ] (iPhone) Turn on **⋯ More → Show all sections**, then reopen the Applied candidate. Every section is there.
+1. [ ] (iPhone) On the minors role, an Applied candidate's Overview shows only Resume, Answers and Notes. A candidate at Committee vote also shows Writeup and Committee.
+2. [ ] (iPhone) Turn on **⋯ More → Show all sections**, then reopen the Applied candidate. Every section is there.
 
 ### 7.12 Record a vote and finish the step
 
 1. [ ] (iPhone) On a candidate at Committee vote, record a Recommended committee vote and leave "Also move to …" ticked. The dialog fits the screen, the date picker is Safari's own, and afterwards the stage shows Consistory vote.
-2. [ ] (iPhone) On the minors role, record an Approved consistory vote for a candidate whose background check is **not** Cleared. "Also record the hire" is greyed out, with the reason shown.
+2. [ ] (iPhone) On the minors role, record an Approved consistory vote. "Also record the hire" is available; no background check is asked for.
 
 ### 7.13 Decline and tell in one dialog
 

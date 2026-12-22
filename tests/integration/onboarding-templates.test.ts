@@ -31,7 +31,7 @@ async function setup() {
   return { hm, admin, chad, staffId: staffRow.id };
 }
 
-const TASK = { title: "Order a name badge", details: "From the office.", assigneeKind: "hiring_manager", dueDay: -5, onlyIfMinors: false, onlyIfMinisterial: false };
+const TASK = { title: "Order a name badge", details: "From the office.", assigneeKind: "hiring_manager", dueDay: -5, onlyIfMinors: false };
 const templateEvents = async () => (await auditEvents()).filter((e) => e.action.startsWith("onboarding."));
 const tasksOf = async (templateId: string) => (await getDb().select().from(onboardingTemplateTask).where(eq(onboardingTemplateTask.templateId, templateId))).sort(model.compareTemplateTasks);
 
@@ -221,10 +221,10 @@ describe("onboarding templates", () => {
     expect(await bad({ title: "Max", details: "d".repeat(2000), dueDay: 7 })).toMatchObject({ ok: true });
     expect(await bad({ title: "t".repeat(120), dueDay: 8 })).toMatchObject({ ok: true });
 
-    const named = await bad({ title: "Pat sets up the sound desk", assigneeKind: "user", assigneeUserId: staffId, onlyIfMinors: true, onlyIfMinisterial: true });
+    const named = await bad({ title: "Pat sets up the sound desk", assigneeKind: "user", assigneeUserId: staffId, onlyIfMinors: true });
     expect(named.ok).toBe(true);
     const detail = await access.getOnboardingTemplate(hm, id);
-    expect(detail?.tasks.find((t) => t.title === "Pat sets up the sound desk")).toMatchObject({ assigneeKind: "user", assigneeUserId: staffId, assigneeName: "Pat Staff", onlyIfMinors: true, onlyIfMinisterial: true, hireTaskKind: null });
+    expect(detail?.tasks.find((t) => t.title === "Pat sets up the sound desk")).toMatchObject({ assigneeKind: "user", assigneeUserId: staffId, assigneeName: "Pat Staff", onlyIfMinors: true, hireTaskKind: null });
     // A staff member who is not an active user is refused.
     expect(await bad({ assigneeKind: "user", assigneeUserId: uuidv7() })).toMatchObject({ ok: false, error: { fields: { assigneeUserId: model.ASSIGNEE_GONE } } });
     await ownerDb().execute(sql`update "user" set active = false where id = ${staffId}`);

@@ -72,9 +72,9 @@ Role safeguards (CAP-9)
 
 - **E06-REQ-22 — Dropped:** (ministerial duties record; dropped 2026-12-15 by the hiring manager, see Notes).
 - **E06-REQ-23 — Dropped:** (ministerial duties before hire; dropped 2026-12-15 by the hiring manager, see Notes).
-- **E06-REQ-24 — Background check shown:** WHERE a role works with minors, each application's profile shall show the works-with-minors checklist: the background check with its status (Not started, Submitted, Cleared, Not cleared), the date it was set and who set it.
-- **E06-REQ-25 — Background check changes recorded:** WHEN a user with `candidate.manage` changes the background-check status, the hiring dashboard shall record the new status, who and when.
-- **E06-REQ-26 — Minors gate:** IF a works-with-minors role's application has a background check that is not Cleared, THEN the hiring dashboard shall refuse to mark it Hired and name the open item.
+- **E06-REQ-24 — Background check shown:** WHERE a role works with minors, each application's profile shall show the works-with-minors checklist: the background check with its status (Not started, Submitted, Cleared, Not cleared), the date it was set and who set it. **Superseded 2026-12-22 (hiring manager's decision):** the background check no longer gates a hire or appears in hiring; it is an onboarding task added when onboarding starts on a works-with-minors role (see Notes).
+- **E06-REQ-25 — Background check changes recorded:** WHEN a user with `candidate.manage` changes the background-check status, the hiring dashboard shall record the new status, who and when. **Superseded 2026-12-22 (hiring manager's decision):** the background check no longer gates a hire or appears in hiring; it is an onboarding task added when onboarding starts on a works-with-minors role (see Notes).
+- **E06-REQ-26 — Minors gate:** IF a works-with-minors role's application has a background check that is not Cleared, THEN the hiring dashboard shall refuse to mark it Hired and name the open item. **Superseded 2026-12-22 (hiring manager's decision):** the background check no longer gates a hire or appears in hiring; it is an onboarding task added when onboarding starts on a works-with-minors role (see Notes).
 - **E06-REQ-27 — No report contents:** The checklist shall store the background check's status, date and who set it, never background-check report contents.
 
 Remove an applicant added by mistake (story 6.11)
@@ -109,7 +109,7 @@ Remove an applicant added by mistake (story 6.11)
 
 ## Done when
 
-- A role that works with minors cannot be marked hired until the candidate's background check is Cleared (integration test and a preview check).
+- A role that works with minors cannot be marked hired until the candidate's background check is Cleared (integration test and a preview check). (Replaced 2026-12-22 by the hiring manager's decision: the hire is never blocked by a background check.)
 - On the preview, a test application past its purge date is gone after the daily run, one with a hold is not, and the access log shows `record.purged` with counts only.
 - An exported candidate ZIP opens on the hiring manager's Mac and holds the record and every document.
 - Automated tests show interviewers refused every hold, export and checklist change, each refusal recorded.
@@ -139,6 +139,7 @@ Remove an applicant added by mistake (story 6.11)
 - Open question: which hiring-manager-facing choices in the HQ question batch of 2026-12-15 are confirmed (first-purge notice, export permissions, stuck-message retry). Building on the recommendations meanwhile.
 - Decision: 2026-12-15 the hiring manager narrowed the works-with-minors checklist to the background check (Not started / Submitted / Cleared / Not cleared); complete = Cleared; the list stays easy to extend.
 - Dropped: 2026-12-15 the ministerial duties record, by the hiring manager; revisit with the church's employment lawyer if the ministerial exception matters.
+- Decision: 2026-12-22, hiring manager: "Background checks are an onboarding thing." A background check never blocks a hire (replaces E06-REQ-24..26 and the 2026-12-15 checklist rule). The profile card and the "Background check pending" reason (E07-REQ-64) are gone. Starting onboarding on a works-with-minors role adds a staff-owned "Background check" task due on or before the start date, unless the template already has one. Stored check states and history are kept and still purged. The Ministerial role tick is removed.
 - Decision: 2026-12-15 the hiring manager added story 6.11 (relayed by BMad HQ).
 - Decision: 2026-12-15 (hiring manager, via BMad HQ) Epic 6 retro Q1: the integration tests close story 6.7; the preview purge check becomes a dated person step on or after 2027-02-01.
 - Decision: 2026-12-15 (hiring manager, via BMad HQ) Epic 6 retro Q2: `PURGE_STARTS_ON` stays 2027-02-01 on the one-year placeholder; the employment lawyer's answer to PRD OQ-4 is the hiring manager's person step before that date. No code change.

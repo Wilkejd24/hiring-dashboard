@@ -29,7 +29,6 @@ import {
   type TaskState,
 } from "./onboarding-model";
 import { START_DATE_DAYS_BEFORE, addDays, daysBetween, startDateRange } from "./start-date";
-import { getChecklistTx, type ChecklistView } from "./safeguards";
 import * as schema from "./schema";
 import type { RoleStatus } from "./model";
 
@@ -149,8 +148,6 @@ export type PriorHire = { roleTitle: string; hiredOn: string };
 
 /** Everything the Hired dialog needs before it opens (E08-REQ-03, 04, 06). */
 export type HirePrep = {
-  /** E08-REQ-03: the works-with-minors checklist, or null when the role has none. */
-  checklist: ChecklistView | null;
   /** E08-REQ-06: the person's earlier Hired application for another role, if any. */
   priorHire: PriorHire | null;
   roleId: string;
@@ -184,7 +181,6 @@ export async function hirePrepTx(tx: Tx, applicationId: string, now: Date = new 
     .from(schema.application)
     .where(eq(schema.application.roleId, app.roleId));
   return {
-    checklist: await getChecklistTx(tx, applicationId),
     priorHire: prior?.decidedAt ? { roleTitle: prior.roleTitle, hiredOn: churchDate(prior.decidedAt) } : null,
     roleId: app.roleId,
     roleTitle: app.roleTitle,
@@ -262,7 +258,6 @@ type LockedOnboarding = {
   roleId: string;
   outcome: string | null;
   worksWithMinors: boolean;
-  ministerial: boolean;
   welcomeSentAt: Date | null;
 };
 
@@ -276,7 +271,6 @@ async function lockOnboardingWhere(tx: Tx, where: ReturnType<typeof eq>): Promis
       roleId: schema.application.roleId,
       outcome: schema.application.outcome,
       worksWithMinors: schema.role.worksWithMinors,
-      ministerial: schema.role.ministerial,
       welcomeSentAt: schema.onboarding.welcomeSentAt,
     })
     .from(schema.onboarding)
@@ -319,10 +313,18 @@ function requireActive(ob: LockedOnboarding) {
 
 export type OnboardingStarted = { applicationId: string; roleId: string; onboardingId: string; templateId: string; taskCount: number; leftOut: number };
 
+export const BACKGROUND_CHECK_TITLE = "Background check";
+/** A template task with a title like this counts as the background check, so a second one is not added. */
+const BACKGROUND_CHECK = /\bbackground[\s-]*check/i;
+
 /**
  * E08-REQ-22, 23, 24, AD-E8-2, AD-E8-3: copies the template's tasks onto the application, leaving out tasks whose
  * flags don't match the role, each due on the start date plus its due day. A second start is refused; a retired
  * or unknown template is refused. The copy keeps only `copied_from`; later template edits never change it.
+ *
+ * Hiring manager's decision of 2026-12-22: the background check is an onboarding task, not a hire gate. A role that
+ * works with minors always gets one, due on or before the start date: the template's own when it has one (pulled
+ * back to the start date if it was due later), otherwise a "Background check" task for the hiring manager.
  */
 export async function startOnboardingTx(tx: Tx, applicationId: string, actorUserId: string, templateId: string): Promise<OnboardingStarted | null> {
   const ob = await lockByApplication(tx, applicationId);
@@ -339,31 +341,37 @@ export async function startOnboardingTx(tx: Tx, applicationId: string, actorUser
   const [template] = await tx.select().from(schema.onboardingTemplate).where(eq(schema.onboardingTemplate.id, templateId));
   if (!template || template.retiredAt) throw new HiringInputError("invalid_input", "Check the highlighted fields.", { templateId: TEMPLATE_GONE });
   const all = (await tx.select().from(schema.onboardingTemplateTask).where(eq(schema.onboardingTemplateTask.templateId, templateId))).sort(compareTemplateTasks);
-  const kept = all.filter((t) => (!t.onlyIfMinors || ob.worksWithMinors) && (!t.onlyIfMinisterial || ob.ministerial));
-  if (kept.length === 0) {
+  const kept = all.filter((t) => !t.onlyIfMinors || ob.worksWithMinors);
+  const addCheck = ob.worksWithMinors && !kept.some((t) => BACKGROUND_CHECK.test(t.title));
+  const copies = kept.map((t) => ({
+    copiedFrom: t.id as string | null,
+    title: t.title,
+    details: t.details,
+    assigneeKind: t.assigneeKind,
+    assigneeUserId: t.assigneeUserId,
+    hireTaskKind: t.hireTaskKind,
+    companyFileId: t.companyFileId,
+    dueDay: ob.worksWithMinors && BACKGROUND_CHECK.test(t.title) ? Math.min(t.dueDay, 0) : t.dueDay,
+  }));
+  if (addCheck) {
+    copies.push({ copiedFrom: null, title: BACKGROUND_CHECK_TITLE, details: null, assigneeKind: "hiring_manager", assigneeUserId: null, hireTaskKind: null, companyFileId: null, dueDay: 0 });
+  }
+  if (copies.length === 0) {
     throw new HiringInputError("invalid_input", "Check the highlighted fields.", { templateId: "This template has no tasks that apply to this role. Choose another or add tasks in Settings → Onboarding." });
   }
   const now = new Date();
-  if (kept.length > 0) {
-    await tx.insert(schema.onboardingTask).values(
-      kept.map((t, i) => ({
-        id: uuidv7(),
-        onboardingId: ob.id,
-        copiedFrom: t.id,
-        position: i,
-        title: t.title,
-        details: t.details,
-        assigneeKind: t.assigneeKind,
-        assigneeUserId: t.assigneeUserId,
-        hireTaskKind: t.hireTaskKind,
-        companyFileId: t.companyFileId,
-        dueDate: addDays(ob.startDate, t.dueDay),
-      })),
-    );
-  }
+  await tx.insert(schema.onboardingTask).values(
+    copies.map(({ dueDay, ...t }, i) => ({
+      ...t,
+      id: uuidv7(),
+      onboardingId: ob.id,
+      position: i,
+      dueDate: addDays(ob.startDate, dueDay),
+    })),
+  );
   await tx.update(schema.onboarding).set({ status: "active", templateId, updatedAt: now }).where(eq(schema.onboarding.id, ob.id));
   await appendHistoryTx(tx, { applicationId, actorUserId, kind: "onboarding_started", fromValue: null, toValue: templateId });
-  return { applicationId, roleId: ob.roleId, onboardingId: ob.id, templateId, taskCount: kept.length, leftOut: all.length - kept.length };
+  return { applicationId, roleId: ob.roleId, onboardingId: ob.id, templateId, taskCount: copies.length, leftOut: all.length - kept.length };
 }
 
 async function assertAssignee(tx: Tx, input: ChecklistTaskInput) {

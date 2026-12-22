@@ -15,7 +15,7 @@ import { boardByKey } from "./job-boards";
  * (E07-REQ-66): it is read only to say whether one has been given.
  */
 
-export const needsYouKeys = ["new", "no_reply", "step_returned", "vote_waiting", "not_told", "check_pending", "message_bounced", "time_not_picked", "times_dont_work", "time_requested"] as const;
+export const needsYouKeys = ["new", "no_reply", "step_returned", "vote_waiting", "not_told", "message_bounced", "time_not_picked", "times_dont_work", "time_requested"] as const;
 export type NeedsYouKey = (typeof needsYouKeys)[number];
 
 /** Where a reason's one action leads (story 6 turns these into links). */
@@ -29,7 +29,6 @@ export const NEEDS_YOU: Record<NeedsYouKey, { label: string; action: NeedsYouAct
   step_returned: { label: "Step returned", action: "overview" },
   vote_waiting: { label: "Next step waiting", action: "move" },
   not_told: { label: "Not told", action: "batch" },
-  check_pending: { label: "Background check pending", action: "overview" },
   // Story 9.5 (E09-REQ-21): the profile shows "Bounced: check the address" on the message.
   message_bounced: { label: "Message bounced", action: "profile" },
   // Epic 14, story 14.5 (E14-REQ-45): times were offered and the candidate has not picked, or said none work.
@@ -61,9 +60,6 @@ export type NeedsYouFacts = {
   votes: CurrentVotes | undefined;
   /** E05-REQ-32: a decision message is still owed. */
   notTold: boolean;
-  worksWithMinors: boolean;
-  /** The background check is Cleared. */
-  checkCleared: boolean;
   /** Story 9.5 (E09-REQ-21): the newest message sent to the candidate bounced. */
   bounced?: boolean;
   /** Story 14.5 (E14-REQ-45): an Offered interview nobody picked within 2 business days (and no "none work" answer). */
@@ -88,7 +84,6 @@ export function needsYouReasons(f: NeedsYouFacts): NeedsYouReason[] {
     if (recommendedBeforeOffer || approvedNoOutcome) keys.push("vote_waiting");
   }
   if (f.notTold) keys.push("not_told");
-  if (open && f.worksWithMinors && f.stageCount >= 2 && f.stageIndex >= f.stageCount - 2 && !f.checkCleared) keys.push("check_pending");
   if (open && f.bounced) keys.push("message_bounced");
   if (open && f.timeRequested) keys.push("time_requested");
   if (open && f.timeNotPicked) keys.push("time_not_picked");
@@ -99,7 +94,7 @@ export function needsYouReasons(f: NeedsYouFacts): NeedsYouReason[] {
 /** The facts that come from the hiring tables, by application id. The caller adds the contact and decision facts. */
 export type HiringFacts = Pick<
   NeedsYouFacts,
-  "stageIndex" | "stageCount" | "offeredIndex" | "hasNote" | "lastStepCompletedAt" | "lastStaffActionAt" | "worksWithMinors" | "checkCleared"
+  "stageIndex" | "stageCount" | "offeredIndex" | "hasNote" | "lastStepCompletedAt" | "lastStaffActionAt"
 >;
 
 /**
@@ -117,7 +112,6 @@ export async function needsYouFactsTx(tx: Tx, roleId: string | readonly string[]
       stageId: schema.application.stageId,
       createdAt: schema.application.createdAt,
       definition: schema.roleSetupVersion.definition,
-      worksWithMinors: schema.role.worksWithMinors,
     })
     .from(schema.application)
     .innerJoin(schema.roleSetupVersion, eq(schema.roleSetupVersion.id, schema.application.setupVersionId))
@@ -140,16 +134,9 @@ export async function needsYouFactsTx(tx: Tx, roleId: string | readonly string[]
     .from(schema.candidateStep)
     .where(and(inArray(schema.candidateStep.applicationId, ids), eq(schema.candidateStep.status, "completed")))
     .groupBy(schema.candidateStep.applicationId);
-  const cleared = await tx
-    .select({ applicationId: schema.safeguardCheck.applicationId })
-    .from(schema.safeguardCheck)
-    .where(
-      and(inArray(schema.safeguardCheck.applicationId, ids), eq(schema.safeguardCheck.item, "background_check"), eq(schema.safeguardCheck.state, "cleared")),
-    );
   const hasNote = new Set(notes.map((n) => n.applicationId));
   const staffAt = new Map(staff.map((s) => [s.applicationId, s.at]));
   const stepAt = new Map(steps.map((s) => [s.applicationId, s.at]));
-  const isCleared = new Set(cleared.map((c) => c.applicationId));
   for (const a of apps) {
     const stages = a.definition.stages;
     result.set(a.id, {
@@ -159,8 +146,6 @@ export async function needsYouFactsTx(tx: Tx, roleId: string | readonly string[]
       hasNote: hasNote.has(a.id),
       lastStepCompletedAt: stepAt.get(a.id) ?? null,
       lastStaffActionAt: staffAt.get(a.id) ?? a.createdAt,
-      worksWithMinors: a.worksWithMinors,
-      checkCleared: isCleared.has(a.id),
     });
   }
   return result;
