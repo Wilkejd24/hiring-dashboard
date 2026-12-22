@@ -123,3 +123,12 @@ description = "The hiring manager connects their Google Calendar; scheduling sug
 covers = ["CAP-14"]
 okrs = ["OKR-1"]
 after = [{ epic = 13, needs = "build order; 13.4 owns needs-you files first" }]
+
+[[epic]]
+id = 15
+slug = "epic-scheduling-v2"
+title = "Scheduling v2"
+description = "Several staff interviewers with their availability, a primary and backup time from the candidate, and a booking only once every interviewer confirms."
+covers = ["CAP-14"]
+okrs = ["OKR-1"]
+after = [{ epic = 14, needs = "the interview scheduling it extends" }]
