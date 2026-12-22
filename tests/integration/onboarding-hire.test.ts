@@ -5,7 +5,6 @@ import { recordHire } from "@/src/access/moves";
 import { changeStartDate, getHirePrep, getOnboardingSummary } from "@/src/access/onboarding";
 import { placeLegalHold } from "@/src/access/records";
 import { changeRoleStatus } from "@/src/access/roles";
-import { setSafeguardCheck } from "@/src/access/safeguards";
 import { historyKinds } from "@/src/hiring/model";
 import { startDateRange, START_DATE_DAYS_AFTER, START_DATE_DAYS_BEFORE, addDays, daysBetween } from "@/src/hiring/start-date";
 import { churchDate } from "@/src/core/church-date";
@@ -75,25 +74,19 @@ describe("Hired asks for a start date (story 8.1)", () => {
     expect(await getOnboardingSummary(chad, sam)).toEqual({ startDate: HIRE_START, status: "not_started" });
   });
 
-  it("E08-REQ-03: the minors gate still refuses Hired, with its own message, even with a good start date", async () => {
+  it("a works-with-minors role records the hire with no background check (hiring manager, 2026-12-22)", async () => {
     const { hm, sam } = await setup({ worksWithMinors: true });
-    await setSafeguardCheck(hm, sam, { item: "background_check", state: "submitted" });
-    const refused = await recordHire(hm, sam, { reason: "Vote", startDate: HIRE_START });
-    expect(refused).toMatchObject({ ok: false, error: { code: "safeguards_incomplete" } });
-    expect(!refused.ok && refused.error.message).toBe("Finish the works-with-minors checklist before marking anyone hired. Still open: Background check.");
-    expect(await onboardingRow(sam)).toBeUndefined();
-    // The dialog shows the check first: the prep carries it.
     const prep = await getHirePrep(hm, sam);
-    expect(prep).toMatchObject({ ok: true, data: { checklist: { complete: false, open: ["Background check"] } } });
-    await setSafeguardCheck(hm, sam, { item: "background_check", state: "cleared" });
-    expect(await recordHire(hm, sam, { reason: "Vote", startDate: HIRE_START })).toMatchObject({ ok: true });
+    expect(prep.ok && Object.keys(prep.data)).not.toContain("checklist");
+    expect(await recordHire(hm, sam, { reason: "Vote", startDate: HIRE_START })).toMatchObject({ ok: true, data: { outcome: "hired" } });
+    expect(await onboardingRow(sam)).toMatchObject({ startDate: HIRE_START });
   });
 
   it("E08-REQ-04, 05: the Hired step leaves the role's status alone; the Filled close-out stays its own step", async () => {
     const { hm, role, sam } = await setup();
     const other = await addCandidateOk(hm, role.id, { name: "Tia Brooks", email: "tia@example.org" });
     const prep = await getHirePrep(hm, sam);
-    expect(prep).toMatchObject({ ok: true, data: { roleId: role.id, roleTitle: "Youth Pastor", roleStatus: "open", openCount: 2, checklist: null, priorHire: null } });
+    expect(prep).toMatchObject({ ok: true, data: { roleId: role.id, roleTitle: "Youth Pastor", roleStatus: "open", openCount: 2, priorHire: null } });
     await recordHire(hm, sam, { reason: "Vote", startDate: HIRE_START });
     const [r] = await getDb().select().from(roleTable).where(eq(roleTable.id, role.id));
     expect(r.status).toBe("open");

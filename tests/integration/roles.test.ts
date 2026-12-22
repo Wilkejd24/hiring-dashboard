@@ -51,10 +51,10 @@ describe("roles", () => {
 
   it("E02-REQ-01, 02, 04: creates a Draft role with both flags and an unlocked v1 of the six default stages", async () => {
     const { hm } = await people();
-    const result = await createRole(hm, { title: "  Youth Pastor ", ministerial: true, worksWithMinors: true });
+    const result = await createRole(hm, { title: "  Youth Pastor ", worksWithMinors: true });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.data).toMatchObject({ title: "Youth Pastor", status: "draft", ministerial: true, worksWithMinors: true, openedAt: null });
+    expect(result.data).toMatchObject({ title: "Youth Pastor", status: "draft", worksWithMinors: true, openedAt: null });
     const [v1] = await versions(result.data.id);
     expect(v1).toMatchObject({ version: 1, lockedAt: null });
     expect(v1.definition.formatVersion).toBe(1);
@@ -63,12 +63,12 @@ describe("roles", () => {
     expect(created).toEqual([
       expect.objectContaining({ actorUserId: hm.userId, outcome: "allowed", recordType: "role", recordId: result.data.id }),
     ]);
-    expect(created[0].details).toMatchObject({ status: "draft", ministerial: true, worksWithMinors: true, setupVersion: 1, stageCount: 6 });
+    expect(created[0].details).toMatchObject({ status: "draft", worksWithMinors: true, setupVersion: 1, stageCount: 6 });
   });
 
   it("an empty title is a field error: nothing saved, no event", async () => {
     const { hm } = await people();
-    const result = await createRole(hm, { title: "   ", ministerial: false, worksWithMinors: false });
+    const result = await createRole(hm, { title: "   ", worksWithMinors: false });
     expect(result).toMatchObject({ ok: false, error: { code: "invalid_input", fields: { title: "Enter a title." } } });
     expect(await getDb().select().from(role)).toHaveLength(0);
     expect(await auditEvents()).toHaveLength(0);
@@ -76,7 +76,7 @@ describe("roles", () => {
 
   it("E02-REQ-05: Draft stage edits (rename, add, remove, reorder) save in order into v1, no new version", async () => {
     const { hm } = await people();
-    const created = await createRole(hm, { title: "Youth Pastor", ministerial: false, worksWithMinors: false });
+    const created = await createRole(hm, { title: "Youth Pastor", worksWithMinors: false });
     if (!created.ok) throw new Error("create failed");
     const id = created.data.id;
     const def = await current(id);
@@ -112,7 +112,7 @@ describe("roles", () => {
 
   it("E02-REQ-05: empty or duplicate (any case) names, no stages and more than 20 stages are refused", async () => {
     const { hm } = await people();
-    const created = await createRole(hm, { title: "Youth Pastor", ministerial: false, worksWithMinors: false });
+    const created = await createRole(hm, { title: "Youth Pastor", worksWithMinors: false });
     if (!created.ok) throw new Error("create failed");
     const id = created.data.id;
     const def = await current(id);
@@ -249,7 +249,7 @@ describe("roles", () => {
       const allowed = ROLE_STATUS_CHANGES[from].includes(to);
       it(`${from} → ${to}: ${allowed ? "applies" : "refused"}`, async () => {
         const { hm } = await people();
-        const created = await createRole(hm, { title: "Custodian", ministerial: false, worksWithMinors: false });
+        const created = await createRole(hm, { title: "Custodian", worksWithMinors: false });
         if (!created.ok) throw new Error("create failed");
         const id = created.data.id;
         if (from !== "draft") {
@@ -388,18 +388,18 @@ describe("roles", () => {
   it("role details: title and flags save on an Open role with no new version; a Filled role refuses", async () => {
     const { hm } = await people();
     const r = await openRole(hm);
-    const saved = await updateRole(hm, r.id, { title: "Youth Director", ministerial: true, worksWithMinors: false });
-    expect(saved).toMatchObject({ ok: true, data: { title: "Youth Director", ministerial: true, status: "open" } });
+    const saved = await updateRole(hm, r.id, { title: "Youth Director", worksWithMinors: false });
+    expect(saved).toMatchObject({ ok: true, data: { title: "Youth Director", status: "open" } });
     expect(await versions(r.id)).toHaveLength(1);
     const [updated] = (await auditEvents()).filter((e) => e.action === "role.updated");
-    expect(updated).toMatchObject({ recordId: r.id, outcome: "allowed", details: { fields: ["title", "ministerial"] } });
+    expect(updated).toMatchObject({ recordId: r.id, outcome: "allowed", details: { fields: ["title"] } });
 
     // The same values again: no event.
-    await updateRole(hm, r.id, { title: "Youth Director", ministerial: true, worksWithMinors: false });
+    await updateRole(hm, r.id, { title: "Youth Director", worksWithMinors: false });
     expect((await auditEvents()).filter((e) => e.action === "role.updated")).toHaveLength(1);
 
     await changeRoleStatus(hm, r.id, { to: "filled", attachmentCount: 0 });
-    const refused = await updateRole(hm, r.id, { title: "Other", ministerial: false, worksWithMinors: false });
+    const refused = await updateRole(hm, r.id, { title: "Other", worksWithMinors: false });
     expect(refused).toMatchObject({ ok: false, error: { code: "role_filled" } });
     const def = await current(r.id);
     expect(await saveStages(hm, r.id, withStages(def, def.stages.slice(0, 3)))).toMatchObject({ ok: false, error: { code: "role_filled" } });
@@ -426,8 +426,8 @@ describe("roles", () => {
     const before = (await auditEvents()).length;
 
     const attempts = [
-      ["role.created", await createRole(interviewer, { title: "Sneaky", ministerial: false, worksWithMinors: false })],
-      ["role.updated", await updateRole(interviewer, r.id, { title: "Sneaky", ministerial: false, worksWithMinors: false })],
+      ["role.created", await createRole(interviewer, { title: "Sneaky", worksWithMinors: false })],
+      ["role.updated", await updateRole(interviewer, r.id, { title: "Sneaky", worksWithMinors: false })],
       ["role.stages_changed", await saveStages(interviewer, r.id, withStages(def, def.stages.slice(0, 2)))],
       ["role.status_changed", await changeRoleStatus(interviewer, r.id, { to: "on_hold" })],
       // Invalid input is still refused for permission first, and recorded.
@@ -453,7 +453,7 @@ describe("roles", () => {
     expect(permissions).toContain("role.manage");
     const r = await openRole(admin);
     const def = await current(r.id);
-    expect(await updateRole(admin, r.id, { title: "Youth Director", ministerial: true, worksWithMinors: true })).toMatchObject({ ok: true });
+    expect(await updateRole(admin, r.id, { title: "Youth Director", worksWithMinors: true })).toMatchObject({ ok: true });
     expect(await saveStages(admin, r.id, withStages(def, [...def.stages, { id: uuidv7(), name: "Reference check" }]))).toMatchObject({ ok: true });
     expect(await changeRoleStatus(admin, r.id, { to: "on_hold" })).toMatchObject({ ok: true });
     expect(await changeRoleStatus(admin, r.id, { to: "closed", attachmentCount: 0 })).toMatchObject({ ok: true });
@@ -472,14 +472,14 @@ describe("roles", () => {
 
   it("E02-REQ-42, AD-15: role events carry ids, enum values and counts only — never the title", async () => {
     const { hm, interviewer } = await people();
-    const r = await openRole(hm, "Worship Director Secret Title", { ministerial: true });
+    const r = await openRole(hm, "Worship Director Secret Title", { worksWithMinors: true });
     const def = await current(r.id);
-    await updateRole(hm, r.id, { title: "Another Secret Title", ministerial: false, worksWithMinors: true });
+    await updateRole(hm, r.id, { title: "Another Secret Title", worksWithMinors: true });
     await saveStages(hm, r.id, withStages(def, [...def.stages, { id: uuidv7(), name: "Secret Stage Name" }]));
     await changeRoleStatus(hm, r.id, { to: "closed", attachmentCount: 4 });
     await listRoles(hm);
     await getRole(interviewer, r.id);
-    await createRole(interviewer, { title: "Refused Secret", ministerial: false, worksWithMinors: false });
+    await createRole(interviewer, { title: "Refused Secret", worksWithMinors: false });
 
     const events = await auditEvents();
     expect(new Set(events.map((e) => e.action))).toEqual(
@@ -491,7 +491,6 @@ describe("roles", () => {
       ...historyKinds,
       ...permissions,
       "title",
-      "ministerial",
       "worksWithMinors",
     ]);
     for (const e of events) {
@@ -509,7 +508,7 @@ describe("roles", () => {
 
   it("only one unlocked setup version can exist per role (database index)", async () => {
     const { hm } = await people();
-    const created = await createRole(hm, { title: "Custodian", ministerial: false, worksWithMinors: false });
+    const created = await createRole(hm, { title: "Custodian", worksWithMinors: false });
     if (!created.ok) throw new Error("create failed");
     const def = await current(created.data.id);
     await expect(

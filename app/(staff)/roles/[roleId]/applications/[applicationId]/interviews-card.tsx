@@ -20,15 +20,21 @@ function OfferedDetails({ item }: { item: InterviewItem }) {
   return (
     <div className="flex flex-col gap-1 text-sm" data-testid="offered-details">
       {o.requested ? (
-        <p className="m-0 font-semibold" data-testid="requested-time">
+        <div className="font-semibold" data-testid="requested-time">
           {o.requested.passed ? (
-            <span className="text-warning-text" data-testid="requested-passed">
+            <p className="m-0 text-warning-text" data-testid="requested-passed">
               Requested time has passed ({formatChurchWhen(o.requested.startsAt)})
-            </span>
+            </p>
           ) : (
-            <>Requested: {formatChurchWhen(o.requested.startsAt)}. Nothing is booked until you confirm.</>
+            <p className="m-0">Requested: {formatChurchWhen(o.requested.startsAt)}. Nothing is booked until you confirm.</p>
           )}
-        </p>
+          {o.requested.backup ? (
+            <p className="m-0" data-testid="backup-time">
+              Backup: {formatChurchWhen(o.requested.backup.startsAt)}
+              {o.requested.backup.passed ? " (passed)" : ""}
+            </p>
+          ) : null}
+        </div>
       ) : null}
       {o.requested ? null : o.mode === "open" ? (
         <p className="m-0">Any open time over the next {o.windowDays} days. {item.lengthMinutes} minutes.</p>
@@ -101,7 +107,7 @@ export function InterviewsCard({ view, offerActions = null }: { view: Interviews
               </div>
               {i.startsAt ? <p className="m-0 text-sm">{formatChurchWhen(i.startsAt)}</p> : null}
               {i.offer ? <OfferedDetails item={i} /> : null}
-              {i.offer && offerActions ? <OfferedActions interviewId={i.id} title={i.title} context={offerActions} requested={i.offer.requested ? { passed: i.offer.requested.passed } : null} /> : null}
+              {i.offer && offerActions ? <OfferedActions interviewId={i.id} title={i.title} context={offerActions} requested={i.offer.requested ? { passed: i.offer.requested.passed, backup: Boolean(i.offer.requested.backup && !i.offer.requested.backup.passed) } : null} /> : null}
               <p className="m-0 text-sm">{whereOf(i)}</p>
               {i.interviewers.length > 0 ? <p className="m-0 text-sm text-text-muted">With {i.interviewers.join(", ")}</p> : null}
               {i.status === "cancelled" && i.googleChange === "cancelled" && !i.cancelledByName ? (

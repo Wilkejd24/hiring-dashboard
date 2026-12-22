@@ -94,27 +94,38 @@ export function parseNoneWorkNote(raw: unknown): { ok: true; note: string | null
   return { ok: true, note: text || null };
 }
 
-/** A busy block for every other Scheduled interview of any of these staff, overlapping [from, to) (E14-REQ-42, 43). */
-export async function scheduledBusyTx(tx: Tx, userIds: readonly string[], from: Date, to: Date, exceptInterviewId: string | null = null): Promise<BusyInterval[]> {
+/**
+ * A busy block for every other Scheduled interview of any of these staff, overlapping [from, to) (E14-REQ-42, 43),
+ * and for both times of a pending request (E15-REQ-11: first choice and backup are held). `heldOnly` leaves out
+ * the Scheduled ones, which are already on the calendar.
+ */
+export async function scheduledBusyTx(tx: Tx, userIds: readonly string[], from: Date, to: Date, exceptInterviewId: string | null = null, heldOnly = false): Promise<BusyInterval[]> {
   if (userIds.length === 0) return [];
-  // A Scheduled interview, or a time a candidate has requested and staff have not yet confirmed (the request holds the slot).
-  const at = sql<Date | null>`case when ${schema.interview.status} = 'requested' then ${schema.interview.requestedStartsAt} else ${schema.interview.startsAt} end`;
   const rows = await tx
-    .selectDistinct({ id: schema.interview.id, startsAt: at, lengthMinutes: schema.interview.lengthMinutes })
+    .selectDistinct({
+      id: schema.interview.id,
+      status: schema.interview.status,
+      startsAt: schema.interview.startsAt,
+      requestedStartsAt: schema.interview.requestedStartsAt,
+      backupStartsAt: schema.interview.backupStartsAt,
+      lengthMinutes: schema.interview.lengthMinutes,
+    })
     .from(schema.interview)
     .innerJoin(schema.interviewInterviewer, eq(schema.interviewInterviewer.interviewId, schema.interview.id))
     .where(
       and(
-        inArray(schema.interview.status, ["scheduled", "requested"]),
+        inArray(schema.interview.status, heldOnly ? ["requested"] : ["scheduled", "requested"]),
         inArray(schema.interviewInterviewer.userId, [...userIds]),
         exceptInterviewId ? ne(schema.interview.id, exceptInterviewId) : undefined,
-        sql`${at} < ${to.toISOString()}::timestamptz`,
-        sql`${at} + make_interval(mins => ${schema.interview.lengthMinutes}) > ${from.toISOString()}::timestamptz`,
       ),
     );
   return rows.flatMap((r) => {
-    const start = r.startsAt ? new Date(r.startsAt) : null;
-    return start ? [{ start, end: new Date(start.getTime() + r.lengthMinutes * 60_000) }] : [];
+    const starts = r.status === "requested" ? [r.requestedStartsAt, r.backupStartsAt] : [r.startsAt];
+    return starts.flatMap((start) => {
+      if (!start) return [];
+      const end = new Date(start.getTime() + r.lengthMinutes * 60_000);
+      return start < to && end > from ? [{ start, end }] : [];
+    });
   });
 }
 
@@ -135,6 +146,7 @@ export type OfferedInterview = {
   status: "offered" | "requested";
   requestedStartsAt: Date | null;
   requestedAt: Date | null;
+  backupStartsAt: Date | null;
   scheduledBy: string;
   interviewerIds: string[];
   /** `slots` only, soonest first. */
@@ -168,6 +180,7 @@ export async function offeredInterviewsTx(tx: Tx, applicationId: string, only: s
     status: r.status === "requested" ? "requested" : "offered",
     requestedStartsAt: r.requestedStartsAt,
     requestedAt: r.requestedAt,
+    backupStartsAt: r.backupStartsAt,
     scheduledBy: r.scheduledBy,
     interviewerIds: people.filter((p) => p.interviewId === r.id).map((p) => p.userId).sort(),
     slots: slots.filter((s) => s.interviewId === r.id).map((s) => s.startsAt),

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
+import { listMessageTemplates } from "@/src/access/messages";
 import { getRole, ROLE_NOT_FOUND, type ApplicationListItem, type RolePage } from "@/src/access/roles";
 import { listShareLinks } from "@/src/access/share-links";
 import { acceptsCandidates, acceptsImport } from "@/src/hiring/model";
@@ -64,6 +65,18 @@ export default async function RoleCandidatesPage({
         links: (shareLinks?.links ?? []).filter((l) => l.status === "active").map((l) => ({ id: l.id, label: l.label })),
       }
     : null;
+  // Story 16.4: move and decline, and send, on several ticked candidates. Every call is checked again on the server.
+  const canMove = can(staff.appRole, "application.move") && role.status !== "draft";
+  const canSend = can(staff.appRole, "message.send") && role.status !== "draft";
+  const bulk =
+    canShare || canMove || canSend
+      ? {
+          people: page.applications.filter((a) => a.outcome === null).map((a) => ({ id: a.id, name: a.name, hasEmail: a.hasEmail })),
+          stages: canMove ? role.currentVersion.definition.stages : null,
+          templates: canSend ? await listMessageTemplates(actorFromSession(staff)) : null,
+          share,
+        }
+      : null;
   const { chips, defaultChip, chip, sort, desc, rows } = listFor(page, ended, { chip: one(search.chip), sort: one(search.sort), dir: one(search.dir) });
   const showing = chips.filter((c) => c.key !== "needs-you");
   const needsChip = chips.find((c) => c.key === "needs-you");
@@ -158,7 +171,7 @@ export default async function RoleCandidatesPage({
             contactOf={contactOf}
             votesOf={votesOf}
             needsOf={needsOf}
-            share={share}
+            bulk={bulk}
             profileQuery={href({}).split("?")[1] ?? ""}
           />
         </>

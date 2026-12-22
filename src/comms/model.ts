@@ -52,7 +52,7 @@ export const MESSAGE_HOLD_MS = 5 * 60 * 1000;
  * Why a Scheduled message was cancelled (`cancel_reason`): the sender or a user with message.send (`sender`), or the
  * release found the application changed during the hold: archived, or its decision reopened or made again.
  */
-export const messageCancelReasons = ["sender", "archived", "no_decision", "decision_changed"] as const;
+export const messageCancelReasons = ["sender", "archived", "no_decision", "decision_changed", "file_removed"] as const;
 export type MessageCancelReason = (typeof messageCancelReasons)[number];
 
 const CANCEL_TEXT: Record<MessageCancelReason, string> = {
@@ -60,9 +60,30 @@ const CANCEL_TEXT: Record<MessageCancelReason, string> = {
   archived: "Cancelled: the candidate was archived",
   no_decision: "Cancelled: the decision was reopened",
   decision_changed: "Cancelled: the decision changed",
+  file_removed: "Cancelled: an attached file was removed",
 };
 export function messageCancelText(reason: MessageCancelReason | null): string {
   return CANCEL_TEXT[reason ?? "sender"];
+}
+
+/**
+ * Epic 16, story 9: why a message set to send later was not sent at its time (`held_reason`). It stays Scheduled and
+ * is never sent on its own; a person cancels it, or changes its time once the reason no longer applies.
+ */
+export const messageHeldReasons = ["archived", "no_decision", "decision_changed", "outcome_changed", "already_told", "address_changed", "file_removed"] as const;
+export type MessageHeldReason = (typeof messageHeldReasons)[number];
+
+const HELD_TEXT: Record<MessageHeldReason, string> = {
+  archived: "the candidate is archived",
+  no_decision: "the decision was reopened",
+  decision_changed: "the decision changed",
+  outcome_changed: "the candidate's outcome changed after you wrote it",
+  already_told: "this candidate was already told",
+  address_changed: "the candidate's email address changed",
+  file_removed: "an attached file was removed",
+};
+export function messageHeldText(reason: MessageHeldReason): string {
+  return `Held, not sent: ${HELD_TEXT[reason]}.`;
 }
 
 /**

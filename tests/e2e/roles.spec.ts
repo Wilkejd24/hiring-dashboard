@@ -94,13 +94,13 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   await expect(hm.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Roles" })).toBeVisible();
   await expect(hm.getByTestId("app-role")).toHaveText("Hiring manager");
 
-  // E02-REQ-01, 02, 04: a new Draft role with both flags opens on its Setup tab.
+  // E02-REQ-01, 02, 04: a new Draft role with its flag opens on its Setup tab.
   await hm.getByRole("button", { name: "+ New role" }).click();
   const newRole = hm.getByTestId("new-role-dialog");
   await newRole.getByRole("button", { name: "Create draft" }).click();
   await expect(newRole.getByText("Enter a title.")).toBeVisible();
   await newRole.getByLabel("Title").fill("Youth Pastor");
-  await newRole.getByLabel("Ministerial").check();
+  await expect(newRole.getByLabel("Ministerial")).toHaveCount(0);
   await newRole.getByLabel("Works with minors").check();
   await newRole.getByRole("button", { name: "Create draft" }).click();
   await expect(hm).toHaveURL(/\/roles\/[0-9a-f-]+\/setup$/);

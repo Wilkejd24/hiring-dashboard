@@ -7,18 +7,23 @@ import {
   cancelMessage,
   correctContact,
   draftMessage,
+  listAttachableFiles,
   logContact,
+  rescheduleMessage,
   resendMessage,
   retryMessage,
   sendDecisionBatch,
   sendMessage,
   sendMessageNow,
+  type AttachableFile,
   type DecisionBatchResult,
   type MessageDraft,
 } from "@/src/access/messages";
 import { errorFields } from "@/src/core/log";
 import { fail, type ActionResult } from "@/src/core/result";
+import type { AttachmentRef } from "@/src/comms/attachment-limits";
 import type { MessageStatus } from "@/src/comms/model";
+import type { SendLaterTime } from "@/src/comms/send-later";
 import { roleIdSchema } from "@/src/hiring/roles";
 import { requireStaffSession } from "@/src/identity/session";
 
@@ -46,17 +51,38 @@ export async function draftMessageAction(applicationId: string, templateId: stri
   return guarded(() => draftMessage(who, applicationId, templateId));
 }
 
-export type SendResult = ActionResult<{ status: MessageStatus }>;
+export type SendResult = ActionResult<{ status: MessageStatus; sendAfter?: Date | null }>;
 
 /** E05-REQ-01..11: Send. A failed send is ok with status `failed`. */
 export async function sendMessageAction(
   applicationId: string,
-  input: { messageId: string; templateId: string | null; kind: string; subject: string; body: string },
+  input: {
+    messageId: string;
+    templateId: string | null;
+    kind: string;
+    subject: string;
+    body: string;
+    attachments?: AttachmentRef[];
+    sendLater?: SendLaterTime | null;
+  },
 ): Promise<SendResult> {
   const who = await actor();
   const result = await guarded(() => sendMessage(who, applicationId, input));
   if (result.ok) revalidatePath("/", "layout");
-  return result.ok ? { ok: true, data: { status: result.data.status } } : result;
+  return result.ok ? { ok: true, data: { status: result.data.status, sendAfter: result.data.sendAfter } } : result;
+}
+
+/** Epic 16: the files the dialog can attach. */
+export async function attachableFilesAction(applicationId: string): Promise<AttachableFile[]> {
+  return listAttachableFiles(await actor(), applicationId);
+}
+
+/** Epic 16: a new time for a message set to send later. */
+export async function rescheduleMessageAction(messageId: string, when: SendLaterTime): Promise<ActionResult<{ messageId: string; sendAfter: Date }>> {
+  const who = await actor();
+  const result = await guarded(() => rescheduleMessage(who, messageId, when));
+  revalidatePath("/", "layout");
+  return result;
 }
 
 /** E05-REQ-12: Try again on a Failed message. */

@@ -15,7 +15,7 @@ import {
 } from "@/src/hiring/interview-offers";
 import { readSchedulingSettingsTx, type SchedulingSettings } from "@/src/hiring/scheduling-settings";
 import { interview } from "@/src/hiring/schema";
-import { slotWindow, touchesBusy, type BusyInterval } from "@/src/hiring/slots";
+import { slotWindow, type BusyInterval } from "@/src/hiring/slots";
 import { getDb, type Tx } from "@/src/platform/db";
 import { sendEmail } from "@/src/platform/email";
 import { googleErrorKind, GoogleCalendarError } from "@/src/platform/google-calendar";
@@ -28,7 +28,7 @@ import { calendarStateTx, type CalendarState } from "./interviews";
  * application from the personal link's cookie, never from the request (INV-8): another application's
  * interview id is "not found". Audit (INV-9, applicant actor): `interview.offer_viewed`,
  * `interview.time_picked`, `interview.none_work` and, on a refusal, `interview.pick_refused` with the
- * rule `taken`, `passed` or `not_offered`: ids, enums and counts only, never a time, a note or an address.
+ * rule `taken`, `passed`, `not_offered` or `need_backup`: ids, enums and counts only, never a time, a note or an address.
  */
 
 export const PICK_TAKEN = "That time was just taken. Pick another.";
@@ -53,7 +53,7 @@ export type PickOffer = {
   unavailable: boolean;
   noneWorkSent: boolean;
   /** The time the candidate asked for, waiting for the church to confirm (nothing is booked yet). */
-  requested: { startsAt: string; passed: boolean } | null;
+  requested: { startsAt: string; backupStartsAt: string | null; passed: boolean } | null;
 };
 
 export type PickPage = { state: "ok"; offers: PickOffer[] } | { state: "none" } | { state: "refused" };
@@ -136,7 +136,15 @@ export async function getPickTimes(token: string | null | undefined, context: Co
       days: unavailable ? [] : toDays(pickableDays(offer, bundle.settings, now, busy)),
       unavailable,
       noneWorkSent: offer.noneWorkAt !== null,
-      requested: offer.status === "requested" && offer.requestedStartsAt ? { startsAt: offer.requestedStartsAt.toISOString(), passed: offer.requestedStartsAt.getTime() <= now.getTime() } : null,
+      requested:
+        offer.status === "requested" && offer.requestedStartsAt
+          ? {
+              startsAt: offer.requestedStartsAt.toISOString(),
+              backupStartsAt: offer.backupStartsAt?.toISOString() ?? null,
+              // Still waiting while either time is ahead.
+              passed: Math.max(offer.requestedStartsAt.getTime(), offer.backupStartsAt?.getTime() ?? 0) <= now.getTime(),
+            }
+          : null,
     });
   }
   return { state: "ok", offers };
@@ -145,10 +153,12 @@ export async function getPickTimes(token: string | null | undefined, context: Co
 // ---------------------------------------------------------------------------
 // The pick (E14-REQ-43)
 
-export type PickRule = "taken" | "passed" | "not_offered";
+export type PickRule = "taken" | "passed" | "not_offered" | "need_backup";
+
+export const PICK_NEEDS_BACKUP = "Pick a backup time too: a second time that would also work.";
 
 type Requested = { interviewId: string; offerMode: "open" | "slots"; changed: boolean; email: StaffRequestEmail | null };
-type StaffRequestEmail = { to: string; recipientId: string; candidateName: string; roleTitle: string; roleId: string; typeName: string | null; title: string; lengthMinutes: number; startsAt: Date; requestedAt: Date };
+type StaffRequestEmail = { to: string; recipientId: string; candidateName: string; roleTitle: string; roleId: string; typeName: string | null; title: string; lengthMinutes: number; startsAt: Date; backupStartsAt: Date | null; requestedAt: Date };
 
 export type PickAnswer =
   | { status: 200; body: { ok: true; startsAt: string } }
@@ -160,7 +170,7 @@ const notFound = (): PickAnswer => ({ status: 404, body: { ok: false, error: { c
 
 /**
  * E14-REQ-43 (the hiring manager's decision: the candidate REQUESTS a time and a person confirms it): the
- * candidate asks for `startsAt` of one Offered (or already Requested) interview. One transaction: the interview
+ * candidate asks for `startsAt` (and, E15-REQ-10, `backupStartsAt`) of one Offered (or already Requested) interview. One transaction: the interview
  * row is locked (`for update`), then the interviewers' advisory locks are taken in user-id order, so two requests
  * that share a staff member, or one candidate twice, cannot both hold the same time. The request is refused
  * (nothing saved, `interview.pick_refused` recorded with the rule) when the interview is no longer open
@@ -171,7 +181,7 @@ const notFound = (): PickAnswer => ({ status: 404, body: { ok: false, error: { c
  * "<Name> requested <time>" with a one-click Confirm; Needs you lists "Confirm interview time". The candidate
  * may change the request until staff confirm.
  */
-export async function pickTime(token: string, interviewId: string, startsAt: Date, context: Context): Promise<PickAnswer> {
+export async function pickTime(token: string, interviewId: string, startsAt: Date, context: Context, backupStartsAt: Date | null = null): Promise<PickAnswer> {
   const now = context.now ?? new Date();
   const state: { notFound: boolean; rule: PickRule | null } = { notFound: false, rule: null };
   const result = await withApplicantAccess<Requested | null>(
@@ -191,29 +201,30 @@ export async function pickTime(token: string, interviewId: string, startsAt: Dat
         return null;
       };
       if (row.status !== "offered" && row.status !== "requested") return refuse("not_offered");
-      if (startsAt.getTime() <= now.getTime()) return refuse("passed");
+      const times = backupStartsAt ? [startsAt, backupStartsAt] : [startsAt];
+      if (times.some((t) => t.getTime() <= now.getTime())) return refuse("passed");
+      if (backupStartsAt && backupStartsAt.getTime() === startsAt.getTime()) return refuse("need_backup");
       const [offer] = await offeredInterviewsTx(tx, actor.applicationId, interviewId);
       if (!offer) return refuse("not_offered");
       const settings = await readSchedulingSettingsTx(tx);
       const calendar = await calendarStateTx(tx);
       if (offer.offerMode === "open" && !calendar.connected) return refuse("taken");
       // Only the offered or open starts can be requested: the working hours, the step, the notice and the window.
-      if (!isPickable(pickableDays(offer, settings, now, []), startsAt)) return refuse("taken");
+      const offered = pickableDays(offer, settings, now, []);
+      if (times.some((t) => !isPickable(offered, t))) return refuse("taken");
 
       const ownerId = calendar.connected && calendar.ownerId ? calendar.ownerId : offer.scheduledBy;
       const interviewerIds = [...new Set([...offer.interviewerIds, ownerId])];
       await lockInterviewersTx(tx, interviewerIds);
 
-      const endsAt = new Date(startsAt.getTime() + offer.lengthMinutes * 60_000);
-      const from = new Date(startsAt.getTime() - settings.bufferMinutes * 60_000);
-      const to = new Date(endsAt.getTime() + settings.bufferMinutes * 60_000);
-      // The interviewers' other Scheduled interviews and other candidates' requested times, read after the locks.
-      const others = await scheduledBusyTx(tx, interviewerIds, from, to, offer.id);
-      if (touchesBusy(startsAt, endsAt, others, settings.bufferMinutes)) return refuse("taken");
+      // Everything that is busy over the whole offer, read after the locks: the interviewers' other interviews,
+      // other candidates' held times, and the calendars.
+      const span = offerSpan(offer, now);
+      let busy = await scheduledBusyTx(tx, interviewerIds, span.from, span.to, offer.id);
       if (calendar.connected) {
         try {
-          const team = await teamBusy(tx, interviewerIds, from, to);
-          if (touchesBusy(startsAt, endsAt, [...team.owner, ...team.others], settings.bufferMinutes)) return refuse("taken");
+          const team = await teamBusy(tx, interviewerIds, span.from, span.to);
+          busy = [...busy, ...team.owner, ...team.others];
           if (team.unreadable.length > 0 && offer.offerMode === "open") return refuse("taken");
         } catch (error) {
           if (!(error instanceof GoogleCalendarError)) throw error;
@@ -222,11 +233,15 @@ export async function pickTime(token: string, interviewId: string, startsAt: Dat
           if (offer.offerMode === "open") return refuse("taken");
         }
       }
+      const open = pickableDays(offer, settings, now, busy);
+      if (times.some((t) => !isPickable(open, t))) return refuse("taken");
+      // E15-REQ-10: with a second open time to choose from, a backup is required.
+      if (!backupStartsAt && open.reduce((n, d) => n + d.starts.length, 0) >= 2) return refuse("need_backup");
       const context2 = await interviewContextTx(tx, actor.applicationId);
       if (!context2 || context2.outcome) return refuse("not_offered");
 
       const at = new Date();
-      await tx.update(interview).set({ status: "requested", requestedStartsAt: startsAt, requestedAt: at, noneWorkAt: null, noneWorkNote: null, updatedAt: at }).where(eq(interview.id, interviewId));
+      await tx.update(interview).set({ status: "requested", requestedStartsAt: startsAt, backupStartsAt, requestedAt: at, noneWorkAt: null, noneWorkNote: null, updatedAt: at }).where(eq(interview.id, interviewId));
       // Who is told: the staff member who sent the offer, else the calendar's connected user, else an interviewer.
       const [offerer] = await staffByIdsTx(tx, [offer.scheduledBy], { activeOnly: true });
       const fallbackIds = [calendar.ownerId, ...offer.interviewerIds].filter((id): id is string => Boolean(id));
@@ -236,7 +251,7 @@ export async function pickTime(token: string, interviewId: string, startsAt: Dat
         offerMode: offer.offerMode,
         changed: row.status === "requested",
         email: other
-          ? { to: other.email, recipientId: other.id, candidateName: context2.personName, roleTitle: context2.roleTitle, roleId: context2.roleId, typeName: row.typeName, title: offer.title, lengthMinutes: offer.lengthMinutes, startsAt, requestedAt: at }
+          ? { to: other.email, recipientId: other.id, candidateName: context2.personName, roleTitle: context2.roleTitle, roleId: context2.roleId, typeName: row.typeName, title: offer.title, lengthMinutes: offer.lengthMinutes, startsAt, backupStartsAt, requestedAt: at }
           : null,
       };
     },
@@ -257,7 +272,7 @@ export async function pickTime(token: string, interviewId: string, startsAt: Dat
       },
       now,
     );
-    return { status: 409, body: { ok: false, error: { code: rule, message: rule === "not_offered" ? PICK_NOT_OFFERED : PICK_TAKEN } } };
+    return { status: 409, body: { ok: false, error: { code: rule, message: rule === "not_offered" ? PICK_NOT_OFFERED : rule === "need_backup" ? PICK_NEEDS_BACKUP : PICK_TAKEN } } };
   }
   const requested = result.value;
   if (requested.email) {
@@ -279,6 +294,7 @@ async function sendRequestEmail(interviewId: string, applicationId: string, e: S
       title: e.title,
       lengthMinutes: e.lengthMinutes,
       startsAt: e.startsAt,
+      backupStartsAt: e.backupStartsAt,
       confirmUrl: base && secret ? `${base}/interviews/confirm/${secret}` : null,
       profileUrl: base ? `${base}/roles/${e.roleId}/applications/${applicationId}` : null,
     });

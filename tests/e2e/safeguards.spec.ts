@@ -3,19 +3,18 @@ import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
-import { openTab, showAllSections } from "./profile-tabs";
+import { showAllSections } from "./profile-tabs";
 import { recordHireDialog } from "./hired-dialog";
 
 /**
- * Story 6.5 (E06-REQ-24..26): the works-with-minors checklist on a profile. Hired
- * is refused while the background check is not Cleared; an interviewer reads
- * the checklist without a control.
+ * The background check after 2026-12-22 (hiring manager's decision, replacing
+ * E06-REQ-24..26): a works-with-minors role records a hire with no check, and
+ * starting onboarding adds a "Background check" task.
  */
 
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
 const HM_EMAIL = "sasha.safeguards@example.org";
 const HM_NAME = "Sasha Safeguards";
-const IVY_EMAIL = "ines.interviewer@example.org";
 const ROLE = "Nursery Coordinator (safeguards e2e)";
 
 type Captured = { to: string; text: string };
@@ -64,18 +63,10 @@ async function addUser(email: string, name: string, appRole: string) {
   }
 }
 
-/** Story 8.1: Move ▾ → Record hire… opens the Hired dialog, which shows the works-with-minors check first. */
-async function openHiredDialog(page: Page) {
-  await page.getByRole("button", { name: "Move ▾" }).click();
-  await page.getByRole("menuitem", { name: "Record hire…" }).click();
-  return page.getByTestId("hired-dialog");
-}
-
-test("works-with-minors checklist: the background check gates Record hire", async ({ browser }) => {
+test("works-with-minors role: the hire needs no background check; onboarding adds the task", async ({ browser }) => {
   // Sign-in link opens are rate-limited across the run: allow for the waits.
   test.setTimeout(240_000);
   await addUser(HM_EMAIL, HM_NAME, "hiring_manager");
-  await addUser(IVY_EMAIL, "Ines Interviewer", "interviewer");
 
   const hmContext = await browser.newContext();
   const hm = await hmContext.newPage();
@@ -98,18 +89,11 @@ test("works-with-minors checklist: the background check gates Record hire", asyn
   await add.getByLabel("Name").fill("Sam Rivera");
   await add.getByRole("button", { name: "Add candidate" }).click();
   await expect(hm.getByRole("heading", { name: "Sam Rivera", level: 1 })).toBeVisible();
-  const samUrl = hm.url();
   await showAllSections(hm);
 
-  // E06-REQ-24: the card shows the background check, not started.
-  const card = hm.getByTestId("safeguard-checklist");
-  await expect(card.getByRole("heading", { name: "Works-with-minors checklist" })).toBeVisible();
-  await expect(card.getByTestId("safeguard-status")).toHaveText("Not complete");
-  const check = card.getByLabel("Background check");
-  await expect(check).toHaveValue("not_started");
-  await expect(card.getByTestId("safeguard-set")).toHaveText("Not set yet");
+  await expect(hm.getByTestId("safeguard-checklist")).toHaveCount(0);
 
-  // E07-REQ-46: an Approved consistory vote can't also record the hire while the background check is open.
+  // An Approved consistory vote can record the hire at once.
   const committee = hm.getByTestId("committee-card");
   const voteDialog = hm.getByTestId("vote-dialog");
   await committee.getByTestId("vote-committee").getByRole("button", { name: "Record…" }).click();
@@ -119,51 +103,17 @@ test("works-with-minors checklist: the background check gates Record hire", asyn
   await expect(committee.getByTestId("vote-committee-current")).toContainText("Recommended");
   await committee.getByTestId("vote-consistory").getByRole("button", { name: "Record…" }).click();
   await voteDialog.getByLabel("Approved").check();
-  await expect(voteDialog.getByLabel("Also record the hire")).toBeDisabled();
-  await expect(voteDialog.getByLabel("Also record the hire")).not.toBeChecked();
-  await expect(voteDialog.getByTestId("also-hire-blocked")).toContainText("Background check still open");
+  await expect(voteDialog.getByLabel("Also record the hire")).toBeEnabled();
+  await voteDialog.getByLabel("Also record the hire").uncheck();
   await voteDialog.getByRole("button", { name: "Save vote" }).click();
-  await expect(hm.getByTestId("profile-outcome")).toHaveCount(0);
 
-  // E06-REQ-26, E08-REQ-03: the Hired dialog shows the check first and won't record the hire, naming the open item.
-  const refused = await openHiredDialog(hm);
-  await expect(refused.getByTestId("hired-minors")).toContainText("Background check");
-  await expect(refused.getByTestId("hired-blocked")).toContainText("Still open: Background check.");
-  await expect(refused.getByRole("button", { name: "Record hire", exact: true })).toBeDisabled();
-  await refused.getByRole("button", { name: "Cancel" }).click();
-  await expect(refused).toBeHidden();
-
-  // E06-REQ-25: Submitted, then Cleared; each saves at once with who and when.
-  await check.selectOption("submitted");
-  await expect(card.getByTestId("safeguard-set")).toContainText(`by ${HM_NAME}`);
-  await check.selectOption("cleared");
-  await expect(card.getByTestId("safeguard-status")).toHaveText("Complete");
-  await hm.reload();
-  await expect(hm.getByTestId("safeguard-checklist").getByLabel("Background check")).toHaveValue("cleared");
-  // E07-REQ-33, 34: the badge follows a change at once; when the save fails, status and badge go back and the error box shows.
-  await hm.route("**/*", (route) => (route.request().method() === "POST" && route.request().headers()["next-action"] ? route.abort() : route.continue()));
-  await hm.getByTestId("safeguard-checklist").getByLabel("Background check").selectOption("not_cleared");
-  await expect(hm.getByTestId("safeguard-checklist").getByRole("alert")).toContainText("Couldn't save");
-  await expect(hm.getByTestId("safeguard-checklist").getByLabel("Background check")).toHaveValue("cleared");
-  await expect(hm.getByTestId("safeguard-status")).toHaveText("Complete");
-  await hm.unroute("**/*");
-  await openTab(hm, "Activity");
-  await expect(hm.getByTestId("activity")).toContainText("set Background check to Cleared");
-
-  // An interviewer reads the checklist without a control.
-  const ivyContext = await browser.newContext();
-  const ivy = await ivyContext.newPage();
-  await signIn(ivy, IVY_EMAIL);
-  await ivy.goto(samUrl);
-  await showAllSections(ivy);
-  const ivyCard = ivy.getByTestId("safeguard-checklist");
-  await expect(ivyCard.getByTestId("safeguard-state")).toHaveText("Cleared");
-  await expect(ivyCard.getByRole("combobox")).toHaveCount(0);
-  await ivyContext.close();
-
-  // Cleared: the hire is recorded.
   const done = await recordHireDialog(hm, { reason: "Approved by the consistory." });
   await expect(done).toBeHidden();
   await expect(hm.getByTestId("profile-outcome")).toContainText("Hired");
+
+  const section = hm.getByTestId("onboarding-section");
+  await section.getByRole("button", { name: "Start onboarding…" }).click();
+  await hm.locator("[data-testid=onboarding-start-dialog][open]").getByRole("button", { name: "Start onboarding" }).click();
+  await expect(section.getByTestId("onboarding-task").filter({ hasText: "Background check" })).toHaveCount(1);
   await hmContext.close();
 });

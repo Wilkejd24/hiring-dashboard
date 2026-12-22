@@ -54,6 +54,7 @@ import { overlapsBusy, slotWindow } from "@/src/hiring/slots";
 import { runAfterResponse } from "@/src/http/after-response";
 import { getDb } from "@/src/platform/db";
 import { sendEmail } from "@/src/platform/email";
+import { scheduledBusyTx } from "@/src/hiring/interview-offers";
 import { calendarsOf, readStaffBusy, teamBusy } from "./team-availability";
 import { OFFER_WINDOW_CHOICES } from "@/src/hiring/offer-model";
 import { deleteEvent, freeBusy, googleErrorKind, GoogleCalendarError, insertEvent, isGoogleConfigured, openEventReader, patchEvent } from "@/src/platform/google-calendar";
@@ -69,6 +70,7 @@ import { automaticTemplateTx } from "@/src/comms/automatic-templates";
  */
 
 const BOOK_ACTION = "interview.scheduled";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** The same words as `APPLICATION_NOT_FOUND` in candidates.ts (not imported: candidates.ts imports this file). */
 const APPLICATION_NOT_FOUND = "This candidate isn't available.";
 
@@ -138,7 +140,7 @@ export type ScheduleData = {
 const isoBlock = (b: { start: Date; end: Date }) => ({ start: b.start.toISOString(), end: b.end.toISOString() });
 
 /** What the Schedule interview dialog needs when it opens. Reads free/busy while the calendar is connected. */
-export async function loadScheduleData(actor: Actor | null, applicationId: string): Promise<ActionResult<ScheduleData>> {
+export async function loadScheduleData(actor: Actor | null, applicationId: string, exceptInterviewId: string | null = null): Promise<ActionResult<ScheduleData>> {
   const refused = await permissionFirst<ScheduleData>(actor, "message.send", "interview.form_viewed", { type: "application", id: applicationId });
   if (refused) return refused;
   if (!applicationIdSchema.safeParse(applicationId).success) return fail("not_found", APPLICATION_NOT_FOUND);
@@ -158,6 +160,13 @@ export async function loadScheduleData(actor: Actor | null, applicationId: strin
       busy = (await freeBusy(timeMin, timeMax)).map(isoBlock);
       const others = staff.filter((s) => s.id !== calendar.ownerId);
       for (const [id, read] of await readStaffBusy(db, others, timeMin, timeMax)) team[id] = read.busy?.map(isoBlock) ?? null;
+      // E15-REQ-11: times a candidate holds (first choice and backup) aren't suggested for another interview.
+      const except = exceptInterviewId && UUID.test(exceptInterviewId) ? exceptInterviewId : null;
+      for (const person of staff) {
+        const held = (await db.transaction((tx) => scheduledBusyTx(tx, [person.id], timeMin, timeMax, except, true))).map(isoBlock);
+        if (person.id === calendar.ownerId) busy.push(...held);
+        else team[person.id]?.push(...held);
+      }
     } catch (error) {
       if (error instanceof GoogleCalendarError && error.kind === "invalid_grant") {
         connected = false;
@@ -302,6 +311,8 @@ export async function bookInterview(actor: Actor | null, applicationId: string, 
               if (overlapsBusy(input.startsAt, endsAt, team.owner)) throw new HiringInputError("busy", INTERVIEW_BUSY);
               if (team.unreadable.length > 0) throw new HiringInputError("busy", `Couldn't read ${calendarsOf(team.unreadable)}.`);
               if (overlapsBusy(input.startsAt, endsAt, team.others)) throw new HiringInputError("busy", `${team.busyNames.join(" and ")} is busy then.`);
+              const held = await scheduledBusyTx(tx, interviewerIds, input.startsAt, endsAt, null, true);
+              if (held.length > 0) throw new HiringInputError("busy", "Another candidate is holding that time.");
             }
             const created = await insertEvent({
               id: googleEventId,
