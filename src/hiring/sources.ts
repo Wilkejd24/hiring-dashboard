@@ -25,6 +25,11 @@ export const KNOWN_SOURCES: readonly KnownSource[] = [
   { key: "churchjobfinder", label: "ChurchJobFinder", domains: ["churchjobfinder.com", "churchleaders.com"] },
   { key: "churchjobscafe", label: "Church Jobs Cafe", domains: [] },
   { key: "email", label: "Email", domains: [] },
+  { key: "illinoisjoblink", label: "Illinois JobLink", domains: ["illinoisjoblink.illinois.gov", "ijl.illinois.gov", "illinoisjoblink.com"] },
+  { key: "churchposting", label: "ChurchPosting", domains: ["churchposting.com"] },
+  // Short posts from the boards page (./short-posts.ts).
+  { key: "social", label: "Social media", domains: [] },
+  { key: "bulletin", label: "Bulletin or newsletter", domains: [] },
 ];
 
 export const MAX_SOURCE_LENGTH = 40;

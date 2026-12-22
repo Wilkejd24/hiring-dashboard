@@ -9,7 +9,7 @@ import { DeleteDraftDialog } from "../delete-draft";
 import type { StageList } from "./stage-tools";
 import { Ellipsis } from "@/app/ui/icons";
 import { iconButton, menu, menuItem } from "@/app/ui/styles";
-import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton } from "../ui";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton } from "../ui";
 
 const EditStagesDialog = dynamic(() => import("./stage-tools").then((m) => m.EditStagesDialog));
 
@@ -34,7 +34,8 @@ const MENU: Record<RoleStatus, Item[]> = {
 };
 
 /** One link of the role menu (E07-REQ-83). */
-export type RoleMenuLink = { href: string; label: string };
+/** `wideOnly`: below 760px the phone items already have it, at the top. */
+export type RoleMenuLink = { href: string; label: string; wideOnly?: boolean };
 
 /**
  * The role header's ⋯ menu (E07-REQ-83): the status changes the diagram allows
@@ -184,7 +185,7 @@ export function RoleStatusMenu({
           ) : null}
           {(items.length > 0 || stages) && links.length > 0 ? <hr className="my-1 border-divider" /> : null}
           {links.map((l) => (
-            <a key={l.href} href={l.href} role="menuitem" className={menuItem}>
+            <a key={l.href} href={l.href} role="menuitem" className={l.wideOnly ? `${menuItem} max-[759px]:hidden` : menuItem}>
               {l.label}
             </a>
           ))}
@@ -237,7 +238,10 @@ export function RoleStatusMenu({
         roleId={roleId}
         title={title}
         openCount={openCount}
-        onDone={() => setDialog(null)}
+        onDone={() => {
+          if (dialog?.kind === "open") announceSaved("Role opened.", { href: `/roles/${roleId}/boards`, label: "Post it to job boards" });
+          setDialog(null);
+        }}
         onClose={() => {
           setDialog(null);
           button.current?.focus();

@@ -156,6 +156,13 @@ Epic 12 already does the following. This epic does not repeat any of it:
 
 **Story 4: Post to job boards**
 
+*Changed 2026-12-22 (the hiring manager asked for quicker posting by hand; research section 7). Where REQ-30 to 34 below differ, this note wins:*
+
+- *The page has one **posting kit** (title, location, job type, pay, apply by, description with one Copy for formatted and plain text), then one row per board, then **short posts** (social, email, bulletin) built in code, with source keys `social`, `email` and `bulletin`.*
+- *A board row shows name, cost, one tip, status, applications, "Copy apply link" and "Open post page". Marking, editing, take down and undo are in its ⋯ menu; after "Open post page" the row also offers "Mark as posted".*
+- *Free boards first (now with Illinois JobLink and ChurchPosting); paid boards under a collapsed "Paid boards". Google and the church website are one line.*
+- *"Post to job boards" is first in the role's header actions, in the ⋯ menu of every open role, and offered when a role is opened.*
+
 - **E13-REQ-30** — The boards shall be one list in code (`src/hiring/job-boards.ts`). Each board has a key, a name, a post-page URL, a cost line, a default post length in days, and an "automatic" flag. The list:
   - Google for Jobs (automatic)
   - Church website (automatic)
