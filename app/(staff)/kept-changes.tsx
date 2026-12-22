@@ -51,6 +51,15 @@ export function writeKept(key: string, value: unknown, base?: number): void {
   }
 }
 
+/** Removes every kept copy whose key starts with `start` (a deleted role's). */
+export function forgetKept(start: string): void {
+  try {
+    for (const k of Object.keys(window.localStorage)) if (k.startsWith(PREFIX + start)) window.localStorage.removeItem(k);
+  } catch {
+    // Storage unavailable: nothing was kept.
+  }
+}
+
 /** Writes a copy to its own slot beside `key`, where later typing can't overwrite it. False when storage refused. */
 function setAside(key: string, copy: Stored): boolean {
   try {
