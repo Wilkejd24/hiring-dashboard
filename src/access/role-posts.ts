@@ -13,7 +13,7 @@ import {
   type RunKind,
   type Skip,
 } from "@/src/hiring/role-posts";
-import { checkDraft, mergeDrafts, missInExtra, otherSchema, type Draft, type Miss, type Source } from "@/src/hiring/role-posts-check";
+import { checkDraft, mergeDrafts, missInExtra, otherSchema, pieceFields, type Draft, type Miss, type Source } from "@/src/hiring/role-posts-check";
 import { OTHER_REQUEST_MAX, PIECE_TEXT_MAX, POST_PIECES, WRITTEN_PIECES, type PostPiece, type WrittenPiece, type WrittenPosts } from "@/src/hiring/role-posts-model";
 import { roleIdSchema } from "@/src/hiring/roles";
 import { runAfterResponse } from "@/src/http/after-response";
@@ -54,7 +54,7 @@ export type RunResult = { wrote: boolean; skip?: Skip };
 /** Less than this left is not worth a second call. */
 const RETRY_MIN_MS = 8_000;
 
-type Call = (timeoutMs: number, problem?: string) => Promise<string>;
+type Call<T> = (timeoutMs: number, problem?: string, first?: T) => Promise<string>;
 
 const parse = (answer: string): unknown => {
   try {
@@ -69,7 +69,7 @@ const parse = (answer: string): unknown => {
  * no second answer, a background run gives up (the boards page will try) and
  * the page's own run keeps what was right the first time.
  */
-async function checked<T>(call: Call, read: (answer: unknown) => T, problem: (result: T) => string | undefined, merge: (first: T, second: T) => T, timeoutMs: number, background: boolean): Promise<T> {
+async function checked<T>(call: Call<T>, read: (answer: unknown) => T, problem: (result: T) => string | undefined, merge: (first: T, second: T) => T, timeoutMs: number, background: boolean): Promise<T> {
   const deadline = Date.now() + timeoutMs;
   const first = read(parse(await call(timeoutMs)));
   const reason = problem(first);
@@ -80,7 +80,7 @@ async function checked<T>(call: Call, read: (answer: unknown) => T, problem: (re
     return first;
   }
   try {
-    return merge(first, read(parse(await call(left, reason))));
+    return merge(first, read(parse(await call(left, reason, first))));
   } catch (error) {
     if (background) throw error;
     return first;
@@ -120,7 +120,7 @@ async function ask(page: PublicPage, kind: RunKind, previous: WrittenPosts | nul
   }
   const started = Date.now();
   const draft = await checked<Draft>(
-    (ms, problem) => service.writePosts(page.input, ms, problem),
+    (ms, problem, first) => service.writePosts(page.input, ms, problem && first ? { problem, fields: pieceFields([...first.misses.keys()]) } : undefined),
     (raw) => checkDraft(raw, source),
     (d) => [...d.misses.values()].map((m) => m.reason).join(" ") || undefined,
     mergeDrafts,
@@ -133,14 +133,15 @@ async function ask(page: PublicPage, kind: RunKind, previous: WrittenPosts | nul
   if (misses.length === WRITTEN_PIECES.length) throw refused(wrongPay ?? misses[0]);
   const wanted = kind.mode === "again" && kind.piece !== "extra" ? draft.misses.get(kind.piece as WrittenPiece) : undefined;
   if (wanted) throw refused(wanted);
-  if (misses.length) console.error("role_posts.pieces_refused", { pieces: [...draft.misses.keys()], reasons: misses.map((m) => m.reason) });
+  // Names and codes only: a reason can quote the draft.
+  if (misses.length) console.error("role_posts.pieces_refused", [...draft.misses].map(([piece, m]) => ({ piece, code: m.code })));
   const fresh: WrittenPosts = { ...draft.written, missing: [...draft.misses.keys()], extra: previous?.extra ?? null };
   if (kind.mode === "other") return ask(page, kind, fresh, Math.max(RETRY_MIN_MS, timeoutMs - (Date.now() - started)), background);
   return fresh;
 }
 
 function refused(miss: Miss): AiDraftError {
-  console.error("role_posts.draft_refused", { code: miss.code, reason: miss.reason });
+  console.error("role_posts.draft_refused", { code: miss.code });
   return new AiDraftError(miss.code);
 }
 
