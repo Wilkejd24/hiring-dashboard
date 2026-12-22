@@ -1,34 +1,43 @@
 import * as z from "zod";
-import type { WrittenText } from "./role-posts-model";
+import { WRITTEN_PIECES, type WrittenPiece, type WrittenText } from "./role-posts-model";
 
 /**
- * The strict check of the model's answer: the shape, then the house rules. A
- * miss names the reason, which is sent back to the model once; a second miss
- * keeps the text built by code. Links and addresses are never accepted (code
- * adds them).
+ * The check of the model's answer, piece by piece: what can safely be repaired
+ * is, then the shape and the house rules. A miss names the reason, which is
+ * sent back to the model once; a piece that misses twice keeps the text built
+ * by code. Links and addresses are never accepted (code adds them).
  */
 
-const field = (max: number) => z.string().trim().min(1).max(max);
+/** Safe repairs: em dashes, exclamation points, emoji and bold marks. */
+function repair(text: string): string {
+  return text
+    .replace(/\s*[—―]\s*/g, ", ")
+    .replace(/([?.])!+|!+([?.])/g, "$1$2")
+    .replace(/!+/g, ".")
+    .replace(/[^\S\n]*[\p{Extended_Pictographic}\uFE0F\u200D]+/gu, "")
+    .replace(/\*\*/g, "")
+    .trim();
+}
+
+const field = (max: number) => z.string().max(max).transform(repair).pipe(z.string().min(1));
 const bullet = field(400).transform((t) => t.replace(/^[-*•]\s+/, "").replace(/\s*\n\s*/g, " "));
 
-export const writtenSchema = z.object({
-  opening: field(600),
-  church: field(800),
-  duties: z.array(bullet).min(1).max(25),
-  lookingFor: z.array(bullet).min(1).max(25),
-  summary: field(400),
-  titleSuggestion: z.union([field(80), z.literal("").transform(() => null), z.null()]),
-  facebook: field(1500),
-  facebookAsk: field(300),
-  instagram: field(800),
-  instagramAsk: field(200),
-  linkedin: field(2000),
-  linkedinAsk: field(300),
-  emailSubject: field(150),
-  email: field(2000),
-  emailAsk: field(300),
-  bulletin: field(600),
-});
+const shapes = {
+  kit: z.object({
+    opening: field(600),
+    church: field(800),
+    duties: z.array(bullet).min(1).max(25),
+    lookingFor: z.array(bullet).min(1).max(25),
+    // A bad suggestion is just left out.
+    titleSuggestion: field(80).nullable().catch(null),
+  }),
+  summary: z.object({ summary: field(400) }),
+  facebook: z.object({ facebook: field(1500), facebookAsk: field(300) }),
+  instagram: z.object({ instagram: field(800), instagramAsk: field(200) }),
+  linkedin: z.object({ linkedin: field(2000), linkedinAsk: field(300) }),
+  email: z.object({ emailSubject: field(150), email: field(2000), emailAsk: field(300) }),
+  bulletin: z.object({ bulletin: field(600) }),
+};
 
 export const otherSchema = z.object({ text: field(3000) });
 
@@ -61,47 +70,85 @@ export type Miss = { code: "bad_draft" | "wrong_pay"; reason: string };
 
 type Piece = { name: string; text: string; max: number; /** Its first line must not be a stock opener. */ opens?: boolean };
 
-function missIn(pieces: Piece[], source: Source, request = ""): Miss | null {
+function missIn({ name, text, max, opens }: Piece, source: Source, request = ""): Miss | null {
   const page = source.page.toLowerCase();
   const pay = [...source.payAmounts, ...moneyAmounts(source.page)];
   const known = new Set([...numbers(source.page), ...numbers(request), ...source.payAmounts.map(String)]);
   const bad = (reason: string): Miss => ({ code: "bad_draft", reason });
-  for (const { name, text, max, opens } of pieces) {
-    if (NOT_PLAIN.test(text) || ADDRESS.test(text)) return bad(`${name} has a link, address, markup, emoji or hashtag. Write plain words only.`);
-    if (/[—―!]/.test(text)) return bad(`${name} has an em dash or an exclamation point. Use neither.`);
-    const stock = [...text.matchAll(STOCK)].find((m) => !page.includes(m[0].toLowerCase()));
-    if (stock) return bad(`${name} uses the stock phrase "${stock[0]}". Say it plainly.`);
-    if (moneyAmounts(text).some((n) => !pay.includes(n))) return { code: "wrong_pay", reason: `${name} states a pay figure that isn't the job's. Leave pay out.` };
-    const unknown = numbers(text.replace(MONEY, " ")).find((n) => !known.has(n));
-    if (unknown) return bad(`${name} has the number ${unknown}, which isn't on the job page.`);
-    if (words(text) > max) return bad(`${name} is too long: keep it under ${max} words.`);
-    if (opens) {
-      const first = text.trim().toLowerCase().replace(/\u2019/g, "'");
-      if (/^["“]?(we're|we are) (now )?(hiring|looking for)\b/.test(first) || source.church.some((c) => first.startsWith(c.toLowerCase()))) {
-        return bad(`${name} opens with "we're hiring", "we are looking for" or the church's name. Open with the person, a question, or the job page's own best line.`);
-      }
+  if (NOT_PLAIN.test(text) || ADDRESS.test(text)) return bad(`${name} has a link, address, markup or hashtag. Write plain words only.`);
+  const stock = [...text.matchAll(STOCK)].find((m) => !page.includes(m[0].toLowerCase()));
+  if (stock) return bad(`${name} uses the stock phrase "${stock[0]}". Say it plainly.`);
+  if (moneyAmounts(text).some((n) => !pay.includes(n))) return { code: "wrong_pay", reason: `${name} states a pay figure that isn't the job's. Leave pay out.` };
+  const unknown = numbers(text.replace(MONEY, " ")).find((n) => !known.has(n));
+  if (unknown) return bad(`${name} has the number ${unknown}, which isn't on the job page.`);
+  if (words(text) > max) return bad(`${name} is too long: keep it under ${max} words.`);
+  if (opens) {
+    const first = text.trim().toLowerCase().replace(/\u2019/g, "'");
+    if (/^["“]?(we're|we are) (now )?(hiring|looking for)\b/.test(first) || source.church.some((c) => first.startsWith(c.toLowerCase()))) {
+      return bad(`${name} opens with "we're hiring", "we are looking for" or the church's name. Open with the person, a question, or the job page's own best line.`);
     }
   }
   return null;
 }
 
-export function missInDraft(w: WrittenText, source: Source): Miss | null {
-  return missIn(
-    [
-      { name: "The description", text: [w.opening, w.church, ...w.duties, ...w.lookingFor].join("\n"), max: 600, opens: true },
-      { name: "summary", text: w.summary, max: 70 },
-      { name: "titleSuggestion", text: w.titleSuggestion ?? "", max: 12 },
-      { name: "facebook", text: `${w.facebook}\n${w.facebookAsk}`, max: 160, opens: true },
-      { name: "instagram", text: `${w.instagram}\n${w.instagramAsk}`, max: 80, opens: true },
-      { name: "linkedin", text: `${w.linkedin}\n${w.linkedinAsk}`, max: 190, opens: true },
-      { name: "emailSubject", text: w.emailSubject, max: 20 },
-      { name: "email", text: `${w.email}\n${w.emailAsk}`, max: 150, opens: true },
-      { name: "bulletin", text: w.bulletin, max: 60, opens: true },
-    ],
-    source,
-  );
+/** What the house rules read of each piece, and its word limit. */
+const rules = (w: WrittenText): Record<WrittenPiece, Piece> => ({
+  kit: { name: "The description", text: [w.opening, w.church, ...w.duties, ...w.lookingFor, w.titleSuggestion ?? ""].join("\n"), max: 600, opens: true },
+  summary: { name: "summary", text: w.summary, max: 70 },
+  facebook: { name: "facebook", text: `${w.facebook}\n${w.facebookAsk}`, max: 160, opens: true },
+  instagram: { name: "instagram", text: `${w.instagram}\n${w.instagramAsk}`, max: 80, opens: true },
+  linkedin: { name: "linkedin", text: `${w.linkedin}\n${w.linkedinAsk}`, max: 190, opens: true },
+  email: { name: "email", text: `${w.emailSubject}\n${w.email}\n${w.emailAsk}`, max: 170 },
+  bulletin: { name: "bulletin", text: w.bulletin, max: 60, opens: true },
+});
+
+const BLANK: WrittenText = {
+  opening: "",
+  church: "",
+  duties: [],
+  lookingFor: [],
+  summary: "",
+  titleSuggestion: null,
+  facebook: "",
+  facebookAsk: "",
+  instagram: "",
+  instagramAsk: "",
+  linkedin: "",
+  linkedinAsk: "",
+  emailSubject: "",
+  email: "",
+  emailAsk: "",
+  bulletin: "",
+};
+
+export type Draft = { written: WrittenText; misses: Map<WrittenPiece, Miss> };
+
+export function checkDraft(answer: unknown, source: Source): Draft {
+  let written = BLANK;
+  const misses = new Map<WrittenPiece, Miss>();
+  for (const piece of WRITTEN_PIECES) {
+    const parsed = shapes[piece].safeParse(answer);
+    const filled = parsed.success ? ({ ...BLANK, ...parsed.data } as WrittenText) : null;
+    const miss: Miss | null = filled ? missIn(rules(filled)[piece], source) : { code: "bad_draft", reason: `The ${piece} fields are missing or far too long.` };
+    if (miss) misses.set(piece, miss);
+    else written = { ...written, ...parsed.data };
+  }
+  return { written, misses };
+}
+
+/** The second answer, with any piece it got wrong taken from the first where that one was right. */
+export function mergeDrafts(first: Draft, second: Draft): Draft {
+  let written = second.written;
+  const misses = new Map(second.misses);
+  for (const piece of second.misses.keys()) {
+    if (first.misses.has(piece)) continue;
+    const keys = Object.keys(shapes[piece].shape) as (keyof WrittenText)[];
+    written = { ...written, ...Object.fromEntries(keys.map((k) => [k, first.written[k]])) };
+    misses.delete(piece);
+  }
+  return { written, misses };
 }
 
 export function missInExtra(text: string, source: Source, request: string): Miss | null {
-  return missIn([{ name: "The piece", text, max: 300 }], source, request);
+  return missIn({ name: "The piece", text, max: 300 }, source, request);
 }

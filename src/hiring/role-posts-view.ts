@@ -11,6 +11,7 @@ import {
   type ComposeFields,
   type PostEdits,
   type PostPiece,
+  type WrittenPiece,
   type WrittenPosts,
 } from "./role-posts-model";
 import { listingsAddress, shortPost, type ShortPostFields, type ShortPostKey } from "./short-posts";
@@ -64,18 +65,27 @@ export function postsView(v: ViewInput): PostsView {
     if (edit) return { text: edit.text, written: false, edited: true, stale: edit.hash !== v.hash };
     return { text: written ?? fallback, written: written !== null, edited: false, stale: false };
   };
+  /** The current run's words for a piece, or null when it has none. */
+  const ai = (key: WrittenPiece) => (current?.missing?.includes(key) ? null : current);
+  const kit = ai("kit");
+  const summary = ai("summary")?.summary ?? null;
+  const facebook = ai("facebook");
+  const instagram = ai("instagram");
+  const linkedin = ai("linkedin");
+  const email = ai("email");
+  const bulletin = ai("bulletin");
   const short = (key: ShortPostKey) => shortPost(key, v.fields, v.origin, v.roleId);
 
   const extra = v.written?.extra ?? null;
   return {
-    kit: piece("kit", current && kitMarkdown(current, howToApply(fields(`${base}/jobs/${v.roleId}`))), v.description),
-    summary: current || v.edits.summary ? piece("summary", current?.summary ?? null, "") : null,
-    titleSuggestion: current?.titleSuggestion && current.titleSuggestion.toLowerCase() !== v.fields.title.toLowerCase() ? current.titleSuggestion : null,
-    facebook: piece("facebook", current && composeFacebook(current.facebook, current.facebookAsk, tagged("facebook")), short("facebook")),
-    instagram: piece("instagram", current && composeInstagram(current.instagram, current.instagramAsk, fields(listingsAddress(v.origin))), short("instagram")),
-    linkedin: piece("linkedin", current && composeLinkedin(current.linkedin, current.linkedinAsk, tagged("linkedin")), short("linkedin")),
-    email: piece("email", current && composeEmail(current.emailSubject, current.email, current.emailAsk, tagged("email")), short("email")),
-    bulletin: piece("bulletin", current && composeBulletin(current.bulletin, fields(`${base}/jobs?source=bulletin`)), short("bulletin")),
+    kit: piece("kit", kit && kitMarkdown(kit, howToApply(fields(`${base}/jobs/${v.roleId}`))), v.description),
+    summary: summary !== null || v.edits.summary ? piece("summary", summary, "") : null,
+    titleSuggestion: kit?.titleSuggestion && kit.titleSuggestion.toLowerCase() !== v.fields.title.toLowerCase() ? kit.titleSuggestion : null,
+    facebook: piece("facebook", facebook && composeFacebook(facebook.facebook, facebook.facebookAsk, tagged("facebook")), short("facebook")),
+    instagram: piece("instagram", instagram && composeInstagram(instagram.instagram, instagram.instagramAsk, fields(listingsAddress(v.origin))), short("instagram")),
+    linkedin: piece("linkedin", linkedin && composeLinkedin(linkedin.linkedin, linkedin.linkedinAsk, tagged("linkedin")), short("linkedin")),
+    email: piece("email", email && composeEmail(email.emailSubject, email.email, email.emailAsk, tagged("email")), short("email")),
+    bulletin: piece("bulletin", bulletin && composeBulletin(bulletin.bulletin, fields(`${base}/jobs?source=bulletin`)), short("bulletin")),
     extra: extra
       ? {
           request: extra.request,

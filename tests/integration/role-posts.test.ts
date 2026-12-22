@@ -126,20 +126,12 @@ describe("when the kit is written", () => {
   });
 });
 
-describe("failure keeps the text built by code", () => {
-  const good = async (input: PostsInput) => JSON.parse(await fakePostsService.writePosts(input, 1000));
-  const cases: [string, (input: PostsInput) => Promise<string>][] = [
+const good = async (input: PostsInput) => JSON.parse(await fakePostsService.writePosts(input, 1000));
+
+describe("a run that gives nothing keeps the text built by code", () => {
+  const cases: [string, () => Promise<string>][] = [
     ["an API failure", async () => Promise.reject(new AiDraftError("timeout"))],
     ["an answer that isn't JSON", async () => "Sure! Here you go."],
-    ["a link in the text", async (i) => JSON.stringify({ ...(await good(i)), facebook: "Apply at https://evil.example" })],
-    ["HTML in the text", async (i) => JSON.stringify({ ...(await good(i)), opening: "<script>x</script>" })],
-    ["a hashtag", async (i) => JSON.stringify({ ...(await good(i)), email: "Come along #hiring" })],
-    ["a bare web address", async (i) => JSON.stringify({ ...(await good(i)), instagram: "See jobs.evil.org today." })],
-    ["a stock word", async (i) => JSON.stringify({ ...(await good(i)), linkedin: "A dynamic role." })],
-    ["an exclamation point", async (i) => JSON.stringify({ ...(await good(i)), facebookAsk: "Apply today!" })],
-    ["a number the job page doesn't have", async (i) => JSON.stringify({ ...(await good(i)), email: "Care for 40 volunteers." })],
-    ["an opening with the church's name", async (i) => JSON.stringify({ ...(await good(i)), facebook: "Christ Community Church needs you." })],
-    ["a post that runs long", async (i) => JSON.stringify({ ...(await good(i)), instagram: "word ".repeat(90) })],
   ];
   for (const [name, answer] of cases) {
     it(name, async () => {
@@ -157,7 +149,97 @@ describe("failure keeps the text built by code", () => {
       expect(isWritingDue((await getRolePosts(hm, roleId))!)).toBe(false);
     });
   }
+});
 
+describe("a refused piece", () => {
+  const cases: [string, "facebook" | "email" | "instagram" | "linkedin" | "kit" | "bulletin", Record<string, unknown>][] = [
+    ["a link", "facebook", { facebook: "Apply at https://evil.example" }],
+    ["HTML", "kit", { opening: "<script>x</script>" }],
+    ["a hashtag", "email", { email: "Come along #hiring" }],
+    ["a bare web address", "instagram", { instagram: "See jobs.evil.org today." }],
+    ["a stock word", "linkedin", { linkedin: "A dynamic role." }],
+    ["a number the job page doesn't have", "email", { email: "Care for 40 volunteers." }],
+    ["a pay figure that isn't the job's", "bulletin", { bulletin: "Pays $60k." }],
+    ["an opening with the church's name", "facebook", { facebook: "Christ Community Church needs you." }],
+    ["too many words", "instagram", { instagram: "word ".repeat(90) }],
+  ];
+  for (const [name, piece, broken] of cases) {
+    it(`for ${name} falls back alone`, async () => {
+      const { hm, roleId } = await setup();
+      const fake = counting(async (i) => JSON.stringify({ ...(await good(i)), ...broken }));
+      setAiPostsServiceForTests(fake.service);
+      expect((await writeRolePosts(hm, roleId, auto)).ok).toBe(true);
+      expect(fake.inputs).toHaveLength(2);
+      const texts = await view(hm, roleId);
+      for (const key of ["kit", "facebook", "instagram", "linkedin", "email", "bulletin"] as const) expect([key, texts[key].written]).toEqual([key, key !== piece]);
+    });
+  }
+
+  it("keeps the first answer's good pieces when the retry breaks them", async () => {
+    const { hm, roleId } = await setup();
+    setAiPostsServiceForTests({
+      writeOther: fakePostsService.writeOther,
+      writePosts: async (input, _ms, problem) => JSON.stringify({ ...(await good(input)), ...(problem ? { facebook: "A vital job." } : { email: "A vital job." }) }),
+    });
+    await writeRolePosts(hm, roleId, auto);
+    const texts = await view(hm, roleId);
+    expect([texts.facebook.written, texts.email.written]).toEqual([true, true]);
+  });
+
+  it("repairs dashes, exclamation points and emoji without asking again", async () => {
+    const { hm, roleId } = await setup();
+    const fake = counting(async (i) => JSON.stringify({ ...(await good(i)), facebookAsk: "Know someone \u2014 anyone? Send it on! \u{1F64C}" }));
+    setAiPostsServiceForTests(fake.service);
+    await writeRolePosts(hm, roleId, auto);
+    expect(fake.inputs).toHaveLength(1);
+    expect((await view(hm, roleId)).facebook.text).toContain("Know someone, anyone? Send it on.");
+  });
+
+  it("leaves the old text when \"Write again\" is refused", async () => {
+    const { hm, roleId } = await setup();
+    setAiPostsServiceForTests(fakePostsService);
+    await writeRolePosts(hm, roleId, auto);
+    const before = await view(hm, roleId);
+    setAiPostsServiceForTests(counting(async (i) => JSON.stringify({ ...(await good(i)), bulletin: "Pays $60k." })).service);
+    expect(await writeRolePosts(hm, roleId, { mode: "again", piece: "bulletin" })).toMatchObject({ ok: false, error: { message: POSTS_WRONG_PAY } });
+    expect((await view(hm, roleId)).bulletin).toEqual(before.bulletin);
+  });
+});
+
+describe("a run in the background", () => {
+  for (const code of ["timeout", "overloaded"]) {
+    it(`doesn't back off the boards page after ${code}`, async () => {
+      const { hm, roleId } = await setup();
+      setAiPostsServiceForTests(counting(async () => Promise.reject(new AiDraftError(code))).service);
+      expect((await writeRolePosts(hm, roleId, auto, { background: true })).ok).toBe(false);
+      expect(isWritingDue((await getRolePosts(hm, roleId))!)).toBe(true);
+      setAiPostsServiceForTests(fakePostsService);
+      expect(await writeRolePosts(hm, roleId, auto)).toMatchObject({ ok: true, data: { wrote: true } });
+    });
+  }
+
+  it("backs off after a refused draft", async () => {
+    const { hm, roleId } = await setup();
+    setAiPostsServiceForTests(counting(async () => "{}").service);
+    await writeRolePosts(hm, roleId, auto, { background: true });
+    expect(isWritingDue((await getRolePosts(hm, roleId))!)).toBe(false);
+  });
+
+  it("records nothing when a draft or unlisted role is saved", async () => {
+    const { hm, roleId } = await setup();
+    const fake = counting();
+    setAiPostsServiceForTests(fake.service);
+    const form = { publicDescription: "A new description.", takesApplications: false, location: "", department: "", employmentType: "", listingHook: "", cardPhoto: "", applyBy: "", payMin: "", payMax: "", payUnit: "" };
+    expect((await updateRolePublic(hm, roleId, form)).ok).toBe(true);
+    await ownerDb().update(role).set({ status: "draft" }).where(eq(role.id, roleId));
+    expect((await updateRolePublic(hm, roleId, { ...form, takesApplications: true })).ok).toBe(true);
+    await runTasks();
+    expect(fake.inputs).toHaveLength(0);
+    expect((await auditEvents()).filter((e) => e.action.startsWith("role_posts."))).toEqual([]);
+  });
+});
+
+describe("the one retry", () => {
   it("sends the reason back once, and uses the answer that fixes it", async () => {
     const { hm, roleId } = await setup();
     const problems: (string | undefined)[] = [];
@@ -169,19 +251,7 @@ describe("failure keeps the text built by code", () => {
     expect(problems).toEqual([undefined, expect.stringContaining('"vital"')]);
   });
 
-  it("doesn't back off when the short after-response limit cut a run off", async () => {
-    const { hm, roleId } = await setup();
-    setAiPostsServiceForTests(counting(async () => Promise.reject(new AiDraftError("timeout"))).service);
-    expect((await writeRolePosts(hm, roleId, auto, 25_000)).ok).toBe(false);
-    expect(isWritingDue((await getRolePosts(hm, roleId))!)).toBe(true);
-  });
-
-  it("refuses a pay figure that isn't the role's or the job page's", async () => {
-    const { hm, roleId } = await setup();
-    setAiPostsServiceForTests(counting(async (i) => JSON.stringify({ ...(await good(i)), bulletin: "Pays $60k." })).service);
-    expect(await writeRolePosts(hm, roleId, auto)).toMatchObject({ ok: false, error: { message: POSTS_WRONG_PAY } });
-    setAiPostsServiceForTests(counting(async (i) => JSON.stringify({ ...(await good(i)), bulletin: "A $500 book allowance, $52,000 a year." })).service);
-    expect((await writeRolePosts(hm, roleId, { mode: "again", piece: "bulletin" })).ok).toBe(true);
+  it("reads money amounts", () => {
     expect(moneyAmounts("$52k, $18.50 an hour, 40,000 dollars, 30 hours")).toEqual([52000, 18.5, 40000]);
   });
 });

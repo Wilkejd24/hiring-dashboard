@@ -9,6 +9,10 @@
 export const POST_PIECES = ["kit", "summary", "facebook", "instagram", "linkedin", "email", "bulletin", "extra"] as const;
 export type PostPiece = (typeof POST_PIECES)[number];
 
+/** The pieces one run writes, each checked and refused on its own. */
+export const WRITTEN_PIECES = ["kit", "summary", "facebook", "instagram", "linkedin", "email", "bulletin"] as const;
+export type WrittenPiece = (typeof WRITTEN_PIECES)[number];
+
 /** What one run writes, as validated from the model's answer. */
 export type WrittenText = {
   opening: string;
@@ -32,6 +36,8 @@ export type WrittenText = {
 };
 
 export type WrittenPosts = WrittenText & {
+  /** Pieces refused twice: their fields are empty and the text built by code shows. */
+  missing?: WrittenPiece[];
   /** The one more post a person asked for in "Write something else". */
   extra: { request: string; text: string; hash: string } | null;
 };
