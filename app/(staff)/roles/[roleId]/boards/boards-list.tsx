@@ -7,7 +7,7 @@ import { Card } from "@/app/ui/card";
 import { Chip } from "@/app/ui/chip";
 import { ChevronDown, ExternalLink, Plus } from "@/app/ui/icons";
 import { link as linkClass } from "@/app/ui/styles";
-import { applyLink, richResultsUrl } from "@/src/hiring/board-links";
+import { applyLink, FEED_PATH, richResultsUrl } from "@/src/hiring/board-links";
 import { postStatus } from "@/src/hiring/board-post-status";
 import type { BoardPostRow } from "@/src/hiring/board-posts";
 import { JOB_BOARDS, MANUAL_BOARDS, type JobBoard } from "@/src/hiring/job-boards";
@@ -15,7 +15,7 @@ import { addDays } from "@/src/hiring/start-date";
 import { formatChurchDate } from "../../../format";
 import { announceSaved, ErrorBox, primaryButton, secondaryButton } from "../../ui";
 import { editPostAction, markOtherPostedAction, markPostedAction, takeDownPostAction, undoPostAction } from "./actions";
-import { CopyButton, useCopy } from "./copy";
+import { CopyButton, CopyFailed, useCopy } from "./copy";
 import { DatesDialog } from "./dates-dialog";
 import { RowMenu, type RowMenuItem } from "./row-menu";
 
@@ -192,6 +192,7 @@ function BoardRow({
           <span className="text-[13px] text-text-muted">{board.cost}</span>
         </p>
         <p className="text-[13px] text-text-muted">{board.tip}</p>
+        {board.key === "indeed" ? <FeedLine origin={origin} /> : null}
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-2 min-[900px]:w-64">
         <StatusChip post={post} today={today} />
@@ -254,6 +255,35 @@ function BoardRow({
         postDays={dialog === "edit" ? null : board.postDays}
       />
     </li>
+  );
+}
+
+/** Indeed can also read the site's own job feed, if they approve it. We cannot tell whether they have. */
+function FeedLine({ origin }: { origin: string }) {
+  const { copied, failed, shown, copy } = useCopy(`${origin}${FEED_PATH}`);
+  const action = `${linkClass} inline-flex cursor-pointer items-center max-[759px]:min-h-11`;
+  return (
+    <div className="mt-1 text-[13px] text-text-muted" data-testid="indeed-feed">
+      <p>Indeed can pull your jobs automatically once they approve the feed.</p>
+      <p className="flex flex-wrap items-center gap-x-4">
+        <button type="button" className={action} onClick={() => void copy()} data-testid="indeed-feed-copy">
+          {copied ? "Copied" : "Copy feed link"}
+        </button>
+        <a href="https://www.indeed.com/help/employers/articles/what-is-aggregation?hl=en&co=US" target="_blank" rel="noopener noreferrer" className={action}>
+          Indeed&apos;s page
+          <span className="sr-only"> about this (opens in a new tab)</span>
+        </a>
+      </p>
+      {failed ? (
+        <>
+          <div ref={shown} className="[overflow-wrap:anywhere]">
+            {origin}
+            {FEED_PATH}
+          </div>
+          <CopyFailed />
+        </>
+      ) : null}
+    </div>
   );
 }
 

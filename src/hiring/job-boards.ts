@@ -33,7 +33,7 @@ export const JOB_BOARDS: readonly JobBoard[] = [
   automatic("google", "Google for Jobs"),
   automatic("website", "Church website"),
   manual("indeed", "Indeed", "https://indeed.com/hire/post-job", "Free, 3 posts a month", 30, "Choose 'Apply on company site'."),
-  manual("linkedin", "LinkedIn", "https://www.linkedin.com/talent/job-posting/post", "Free, 1 job at a time", 14, "Choose an external apply link. Needs the church's LinkedIn Page."),
+  manual("linkedin", "LinkedIn", "https://www.linkedin.com/talent/job-posting/post", "Free, 1 job at a time", 14, "Needs the church's LinkedIn Page. Free posts stop at about 10–30 applications."),
   manual("illinoisjoblink", "Illinois JobLink", "https://illinoisjoblink.illinois.gov/employer", "Free", null, "State job board. Needs the church's tax ID; approval takes 1–3 business days."),
   manual("churchjobscafe", "Church Jobs Cafe", "https://www.churchjobscafe.com/dashboard/post-a-job/", "Free basic post", 30, "Pick the free Basic package."),
   manual("churchposting", "ChurchPosting", "https://churchposting.com/jobs/post/", "Free", null, "Church job board. Needs a free account."),

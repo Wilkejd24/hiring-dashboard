@@ -121,7 +121,7 @@ test("post to job boards: kit, copy, marks, take-down reminder, access", async (
   await expect(hm.getByTestId("short-bulletin-copy")).toContainText("Copied");
   const bulletin = await hm.evaluate(() => navigator.clipboard.readText());
   expect(bulletin).toContain(`is hiring: ${TITLE} (Full-time).`);
-  expect(bulletin).toContain(`${origin}/jobs/${roleId}?source=bulletin`);
+  expect(bulletin).toContain(`${origin}/jobs?source=bulletin`);
   await expect(hm.getByTestId("short-bulletin-value")).toBeHidden();
   await hm.getByTestId("short-bulletin-preview").click();
   await expect(hm.getByTestId("short-bulletin-value")).toHaveText(bulletin);
@@ -133,6 +133,23 @@ test("post to job boards: kit, copy, marks, take-down reminder, access", async (
   await expect(hm.getByTestId("board-row-churchstaffing")).toBeHidden();
   await hm.getByTestId("paid-boards").locator("summary").click();
   await expect(hm.getByTestId("board-row-churchstaffing")).toBeVisible();
+
+  // The feed Indeed can pull: public, XML, this listed job with its tagged link.
+  await hm.getByTestId("indeed-feed-copy").click();
+  expect(await hm.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}/jobs/feed.xml`);
+  const anyone = await browser.newContext();
+  const feed = await anyone.request.get(`${origin}/jobs/feed.xml`);
+  expect(feed.status()).toBe(200);
+  expect(feed.headers()["content-type"]).toBe("application/xml; charset=utf-8");
+  expect(feed.headers()["cache-control"]).toContain("max-age=600");
+  expect(feed.headers()["x-robots-tag"]).toBeUndefined();
+  expect(await feed.text()).toContain(`<url><![CDATA[${origin}/jobs/${roleId}?source=indeed]]></url>`);
+  // The sign-in page points an applicant to the openings.
+  const signInPage = await anyone.newPage();
+  await signInPage.goto("/sign-in");
+  await expect(signInPage.getByRole("link", { name: "See open positions" })).toHaveAttribute("href", "/jobs");
+  await expectNoSeriousA11yIssues(signInPage);
+  await anyone.close();
 
   // E13-REQ-32: one row a board: copy its link, open its post page, then mark it.
   const indeed = hm.getByTestId("board-row-indeed");
@@ -215,7 +232,7 @@ test("post to job boards: kit, copy, marks, take-down reminder, access", async (
   await expectNoSeriousA11yIssues(hm);
   expect(await hm.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   // 44px targets on a phone.
-  for (const id of ["kit-title-copy", "board-copy-indeed", "board-menu-indeed", "short-social-preview", "short-social-copy"]) {
+  for (const id of ["kit-title-copy", "board-copy-indeed", "board-menu-indeed", "short-facebook-preview", "short-facebook-copy"]) {
     expect((await hm.getByTestId(id).boundingBox())!.height, id).toBeGreaterThanOrEqual(43.5);
   }
   await context.close();
