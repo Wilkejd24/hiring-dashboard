@@ -29,3 +29,13 @@ verify = "Select two candidates and choose Compare: their answers line up questi
 after = [3]
 risk = "medium"
 size = "M"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Easy stage changes"
+description = "Stages belong to the role, so a new stage works for everyone already in it; add, rename, reorder and remove them from the board or the role's ⋯ menu."
+verify = "Add a stage from the board and move someone who applied long ago into it. Remove a stage with people in it: choose where they go; their history shows the move."
+after = [3]
+risk = "medium"
+size = "M"

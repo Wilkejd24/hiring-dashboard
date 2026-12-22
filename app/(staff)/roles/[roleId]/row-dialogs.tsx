@@ -32,7 +32,6 @@ export function RowDialogs({
   person,
   action,
   stages,
-  currentVersion,
   onClose,
   onArchived,
 }: {
@@ -40,7 +39,6 @@ export function RowDialogs({
   person: RowPerson;
   action: RowActionKey;
   stages: StageOption[];
-  currentVersion: number;
   onClose: () => void;
   onArchived: () => void;
 }) {
@@ -52,7 +50,7 @@ export function RowDialogs({
       <ScheduleInterviewDialog open onClose={onClose} applicationId={person.id} stageName={person.stageText} candidateName={person.name} hasEmail={person.hasEmail} />
     );
   }
-  if (action === "move") return <MoveFlow roleId={roleId} person={person} stages={stages} currentVersion={currentVersion} onClose={onClose} />;
+  if (action === "move") return <MoveFlow roleId={roleId} person={person} stages={stages} onClose={onClose} />;
   if (action === "remove" && !removing) {
     const choice = "flex w-full flex-col items-start gap-1 rounded-(--radius) border border-border-strong p-3 text-left hover:bg-surface-subtle";
     return (
@@ -160,7 +158,7 @@ function Fetched({
 }
 
 /** Move to stage: the stage list, then the same reason or hire dialog as the candidate page. */
-function MoveFlow({ roleId, person, stages, currentVersion, onClose }: { roleId: string; person: RowPerson; stages: StageOption[]; currentVersion: number; onClose: () => void }) {
+function MoveFlow({ roleId, person, stages, onClose }: { roleId: string; person: RowPerson; stages: StageOption[]; onClose: () => void }) {
   const [move, setMove] = useState<Move | null>(null);
   const [hiring, setHiring] = useState(false);
   const [declining, setDeclining] = useState(false);
@@ -173,8 +171,6 @@ function MoveFlow({ roleId, person, stages, currentVersion, onClose }: { roleId:
       name={person.name}
       stages={stages}
       currentStageId={person.stageId}
-      setupVersion={person.setupVersion}
-      currentVersion={currentVersion}
       onStage={(to) => setMove(stageMove(candidate, stages, person.stageId, to))}
       onDecline={() => setDeclining(true)}
       onWithdrew={() => setMove(moves(candidate).withdrew)}

@@ -3,7 +3,7 @@ import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
 import { loggedContact, message, messageAttachment, messageReply, replyAddress } from "@/src/comms/schema";
 import { document, documentText, person, user } from "@/src/core/schema";
 import { safeZipName, type ZipInput } from "@/src/core/zip-stream";
-import { currentByRole, versionsOf } from "@/src/hiring/candidates";
+import { ofRole, versionsOf } from "@/src/hiring/candidates";
 import { openDetails } from "@/src/hiring/new-hire-details-seal";
 import { RETENTION_PERIOD_LABEL } from "@/src/hiring/retention";
 import {
@@ -224,7 +224,7 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
     .orderBy(asc(legalHold.placedAt), asc(legalHold.id));
   const marks = await tx.select().from(keepInMind).where(eq(keepInMind.personId, personId));
   const versions = await versionsOf(tx, roleIds);
-  const current = currentByRole(versions);
+  const versionsFor = ofRole(versions);
 
   // Every staff user the record names, then their names in one read.
   const staffIds = new Set<string>();
@@ -286,12 +286,11 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
 
   const applications = apps.map((a) => {
     const own = versions.get(a.setupVersionId);
-    const newest = current.get(a.roleId);
     const r = roleById.get(a.roleId);
     return {
       ...ser(application, a),
       role: r ? { id: r.id, title: r.title, status: r.status } : null,
-      stage: own && newest ? { id: a.stageId, name: stageLabelText(stageLabel(a.stageId, own, newest)) } : { id: a.stageId, name: null },
+      stage: own ? { id: a.stageId, name: stageLabelText(stageLabel(a.stageId, versionsFor(a.roleId))) } : { id: a.stageId, name: null },
       setupVersion: own?.version ?? null,
       history: of(history, a.id).map((h) => ser(applicationHistory, h, ["applicationId"])),
       notes: of(notes, a.id).map((n) => ser(note, n, ["applicationId"])),

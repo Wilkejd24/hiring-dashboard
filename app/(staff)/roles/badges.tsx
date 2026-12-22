@@ -88,19 +88,16 @@ export function RatingBadge({ rating }: { rating: ApplicationRating | null }) {
   );
 }
 
-/** A stage by its newest name; a removed stage shows its own version's name and a "vN" tag (AD-13). */
+/** A stage by its newest name; a stage the role no longer has keeps its name and says so (AD-5). */
 export function StageName({ stage }: { stage: StageLabel }) {
   return (
     <span data-testid="stage-name">
       {stage.name}
-      {stage.versionTag !== null ? (
+      {stage.removed ? (
         <>
           {" "}
-          <span
-            className={chipClass("neutral")}
-            title={`From setup version ${stage.versionTag}. This stage was removed in a later version.`}
-          >
-            v{stage.versionTag}
+          <span className={chipClass("neutral")} title="This role no longer has this stage.">
+            removed
           </span>
         </>
       ) : null}

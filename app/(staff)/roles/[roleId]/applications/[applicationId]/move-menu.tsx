@@ -20,7 +20,7 @@ export type Move = { kind: MoveKind; stageId?: string; fromStageId?: string; tit
 export function moves(c: Candidate) {
   const first = c.firstName;
   return {
-    // Story 14 (E07-REQ-56): a move to a later stage of the application's own version needs no reason.
+    // Story 14 (E07-REQ-56): a move to a later stage of the role needs no reason.
     stage: (stage: Stage, forward = false): Move => ({
       kind: "stage",
       optionalReason: forward,
@@ -56,16 +56,13 @@ export function moves(c: Candidate) {
 }
 
 /**
- * E02-UX-65..67: Move ▾ for an active application: the stages of its own setup
- * version (the current one shown, not selectable), then the end items, then
- * the older-version hint.
+ * E02-UX-65, 66: Move ▾ for an active application: the role's stages (the
+ * current one shown, not selectable), then the end items.
  */
 export function MoveMenu({
   candidate,
   stages,
   currentStageId,
-  setupVersion,
-  currentSetupVersion,
   defaultOpen = false,
   tell,
   visible = true,
@@ -74,8 +71,6 @@ export function MoveMenu({
   candidate: Candidate;
   stages: Stage[];
   currentStageId: string;
-  setupVersion: number;
-  currentSetupVersion: number;
   /** E07-REQ-17: open=move opens the menu on load. */
   defaultOpen?: boolean;
   /** Story 13: lets Decline tell the candidate in the same dialog. */
@@ -201,11 +196,6 @@ export function MoveMenu({
               Record hire…
             </button>
           </div>
-          {setupVersion < currentSetupVersion ? (
-            <p className="m-0 px-3 pt-1.5 text-xs font-semibold text-text-muted" data-testid="older-version-hint">
-              On setup version {setupVersion}. Stages added later aren&apos;t available.
-            </p>
-          ) : null}
         </div>
       ) : null}
       <ReasonDialog

@@ -5,16 +5,16 @@ import { Dialog, textButton } from "../ui";
 import { moves, type Candidate, type Move } from "./applications/[applicationId]/move-menu";
 
 /**
- * Story 17.1: "Move to stage" for a board card or a list row: the stages of
- * the application's own setup version, then the ways it ends.
+ * Story 17.1: "Move to stage" for a board card or a list row: the role's
+ * stages, then the ways it ends.
  */
 
 export type StageOption = { id: string; name: string };
 
-/** The move to `to`; a later stage of the application's own version needs no reason. */
-export function stageMove(candidate: Candidate, own: StageOption[], fromStageId: string, to: StageOption): Move {
-  const from = own.findIndex((s) => s.id === fromStageId);
-  const forward = from >= 0 && own.findIndex((s) => s.id === to.id) > from;
+/** The move to `to`; a later stage needs no reason. */
+export function stageMove(candidate: Candidate, stages: StageOption[], fromStageId: string, to: StageOption): Move {
+  const from = stages.findIndex((s) => s.id === fromStageId);
+  const forward = from >= 0 && stages.findIndex((s) => s.id === to.id) > from;
   const move = moves(candidate).stage(to as Parameters<ReturnType<typeof moves>["stage"]>[0], forward);
   return { ...move, fromStageId, done: `Moved ${candidate.name} to ${to.name}` };
 }
@@ -23,8 +23,6 @@ export function MoveToDialog({
   name,
   stages,
   currentStageId,
-  setupVersion,
-  currentVersion,
   onStage,
   onDecline,
   onWithdrew,
@@ -34,8 +32,6 @@ export function MoveToDialog({
   name: string;
   stages: StageOption[];
   currentStageId: string;
-  setupVersion: number;
-  currentVersion: number;
   onStage: (to: StageOption) => void;
   onDecline: () => void;
   onWithdrew: () => void;
@@ -67,9 +63,6 @@ export function MoveToDialog({
         <button type="button" className={menuItem} onClick={onHire}>
           Record hire…
         </button>
-        {setupVersion < currentVersion ? (
-          <p className="m-0 px-3 pt-1.5 text-xs font-semibold text-text-muted">On setup version {setupVersion}. Stages added later aren&apos;t available.</p>
-        ) : null}
         <div className="mt-2 flex justify-end">
           <button type="button" className={textButton} onClick={onClose}>
             Cancel

@@ -50,6 +50,16 @@ export function RoleHeader({
     ...(canShare ? [{ href: `/roles/${role.id}/committee?new=1`, label: "Share with committee" }] : []),
     ...(sends && waiting > 0 && role.status !== "draft" ? [{ href: `/roles/${role.id}/decisions`, label: "Send decision messages" }] : []),
   ];
+  // Story 17.4: Setup has the full stage editor; filled roles are as before.
+  const stageList =
+    manages && role.status !== "filled" && tab !== "setup"
+      ? {
+          roleId: role.id,
+          stages: role.currentVersion.definition.stages.map((s) => ({ id: s.id, name: s.name })),
+          open: role.openByStage,
+          archived: role.archivedByStage,
+        }
+      : undefined;
   return (
     <div className="flex flex-col gap-3 max-[759px]:gap-2">
       <p className="flex items-center gap-1 text-[13px] font-semibold text-text-muted max-[759px]:-my-2">
@@ -99,6 +109,7 @@ export function RoleHeader({
             openCount={role.openCount}
             canChangeStatus={manages}
             links={links}
+            stages={stageList}
             phoneItems={isListed(role, today) ? <PostingActions roleId={role.id} title={role.title} canPostToBoards={manages} asMenuItems /> : null}
           />
         </div>
