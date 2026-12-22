@@ -410,6 +410,32 @@ test("the hiring manager sets up a questionnaire; a phone applicant applies, get
   await hm.goto(`/roles/${roleId}`);
   await expect(hm.getByTestId("step-count").first()).toHaveText("3 of 3 done");
 
+  // Staff record a candidate they typed in: answers (one required left blank) with the file, and a video link.
+  await hm.getByRole("button", { name: "+ Add candidate" }).click();
+  const add = hm.getByTestId("add-candidate-dialog");
+  await add.getByLabel("Name").fill("Orla Penhallow");
+  await add.getByRole("button", { name: "Add candidate" }).click();
+  await expect(hm).toHaveURL(/\/applications\/[0-9a-f-]+/);
+  await openTab(hm, "Application");
+  await card.getByRole("button", { name: /^Add answers/ }).click();
+  const staffStep = hm.getByTestId("staff-step-dialog");
+  await staffStep.getByRole("textbox").nth(1).fill("Sent to us on paper.");
+  await expect(staffStep.getByTestId("blank-required")).toBeVisible();
+  await staffStep.getByLabel("Completed questionnaire (PDF or Word)").setInputFiles(`${FIXTURES}/${RESULT_NAME}`);
+  await staffStep.getByRole("button", { name: "Save" }).click();
+  const qRow = card.getByTestId("step-row").first();
+  await expect(qRow.getByTestId("step-state")).toHaveText("Completed");
+  await expect(qRow.getByTestId("added-by")).toContainText(`Added by ${HM_NAME}`);
+  await expect(qRow.getByRole("button", { name: `Download ${RESULT_NAME}` })).toBeVisible();
+  await qRow.getByRole("button", { name: /^Correct/ }).click();
+  await staffStep.getByRole("textbox").nth(1).fill("Corrected from the paper.");
+  await staffStep.getByRole("button", { name: "Save" }).click();
+  await expect(qRow.getByTestId("step-answers")).toContainText("Corrected from the paper.");
+  await card.getByRole("button", { name: /^Add video/ }).click();
+  await staffStep.getByLabel("Video link").fill("https://youtu.be/orla");
+  await staffStep.getByRole("button", { name: "Save" }).click();
+  await expect(card.getByTestId("video-link")).toHaveText("https://youtu.be/orla");
+
   // E04-REQ-40: the server logged nothing about the applicant or their answers.
   const log = await readFile(E2E_SERVER_LOG, "utf8").catch(() => "");
   for (const secret of [APPLICANT.email, "Fernsby", token, "Be Thou My Vision", "six years", LOOM, VIDEO_NOTE, "Achiever"]) expect(log).not.toContain(secret);

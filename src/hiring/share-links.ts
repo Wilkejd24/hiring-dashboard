@@ -1,4 +1,5 @@
-import { and, asc, count, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, not, sql } from "drizzle-orm";
+import { isQuestionnaireFileSql } from "./questionnaire-file";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import { recordAuditEvent } from "@/src/core/audit";
@@ -561,7 +562,8 @@ export async function reviewCandidateTx(tx: Tx, link: LinkState, applicationId: 
     .select({ id: document.id, fileName: document.fileName, mediaType: document.mediaType, sizeBytes: document.sizeBytes })
     .from(schema.applicationDocument)
     .innerJoin(document, eq(document.id, schema.applicationDocument.documentId))
-    .where(and(eq(schema.applicationDocument.applicationId, applicationId), isNull(document.removedAt)))
+    // Step answers are not shown to link holders, so neither is a questionnaire attached as a file.
+    .where(and(eq(schema.applicationDocument.applicationId, applicationId), isNull(document.removedAt), not(isQuestionnaireFileSql)))
     .orderBy(asc(document.uploadedAt), asc(document.id));
   return {
     roleTitle: link.roleTitle,
@@ -583,7 +585,7 @@ export async function reviewDocumentTx(
     .select({ documentId: document.id, applicationId: schema.applicationDocument.applicationId, mediaType: document.mediaType })
     .from(document)
     .innerJoin(schema.applicationDocument, eq(schema.applicationDocument.documentId, document.id))
-    .where(and(eq(document.id, documentId), isNull(document.removedAt)));
+    .where(and(eq(document.id, documentId), isNull(document.removedAt), not(isQuestionnaireFileSql)));
   if (!row) return null;
   return (await applicationOnLinkTx(tx, linkId, row.applicationId)) ? row : null;
 }

@@ -1,13 +1,13 @@
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import { NotPermittedError } from "@/src/core/errors";
-import { user } from "@/src/core/schema";
+import { document, user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
 import { ANSWER_REQUIRED, answerField, checkAnswers, checkIntroVideo } from "./answers";
 import { recordResultsTx, resultsOfApplicationTx, supersedeStepResultsTx, type ResultView } from "./assessment-results";
 import { assessmentSummary, assessmentTitle, type AssessmentKey, type CheckedAssessment } from "./assessments";
-import { attachDocumentTx, type StoredFile } from "./documents";
+import { attachDocumentTx, removeDocumentTx, type StoredFile } from "./documents";
 import { HiringInputError } from "./errors";
 import { appendHistoryTx } from "./history";
 import { saveSetupTx, type SetupSave } from "./roles";
@@ -84,6 +84,42 @@ async function ownApplicationTx(tx: Tx, applicationId: string, opts: { lock?: bo
     .where(eq(schema.application.id, applicationId));
   const [row] = opts.lock ? await query.for("update", { of: schema.application }) : await query;
   return row ?? null;
+}
+
+/** The role's setup versions' definitions, newest first. */
+async function roleDefinitionsTx(tx: Tx, roleId: string): Promise<SetupDefinition[]> {
+  const rows = await tx
+    .select({ definition: schema.roleSetupVersion.definition })
+    .from(schema.roleSetupVersion)
+    .where(eq(schema.roleSetupVersion.roleId, roleId))
+    .orderBy(desc(schema.roleSetupVersion.version));
+  return rows.map((r) => r.definition);
+}
+
+/** The step kinds staff can record for a candidate. */
+export type RecordableKind = "questionnaire" | "intro_video";
+const isRecordable = (kind: StepKind): kind is RecordableKind => kind === "questionnaire" || kind === "intro_video";
+
+/**
+ * Steps that reached the role after this application was entered. An
+ * application keeps its own setup version (AD-5), so these are never sent to
+ * the candidate; staff can record them. `recorded` are those with a
+ * `candidate_step` row (from any version, so one stays after the role drops
+ * it); `open` are the current version's questionnaire and intro video steps
+ * with nothing recorded.
+ */
+async function laterStepsTx(tx: Tx, app: { roleId: string; definition: SetupDefinition }, rowStepIds: readonly string[]) {
+  const own = new Set(stepsOf(app.definition).map((s) => s.id));
+  const versions = await roleDefinitionsTx(tx, app.roleId);
+  const recorded: CandidateStep[] = [];
+  for (const id of rowStepIds) {
+    if (own.has(id)) continue;
+    const step = versions.flatMap((d) => stepsOf(d)).find((s) => s.id === id);
+    if (step) recorded.push(step);
+  }
+  const have = new Set([...own, ...rowStepIds]);
+  const open = versions.length ? stepsOf(versions[0]).filter((s) => isRecordable(s.kind) && !have.has(s.id)) : [];
+  return { recorded, open };
 }
 
 async function stepRowTx(tx: Tx, applicationId: string, stepId: string) {
@@ -271,7 +307,13 @@ export async function submitStepTx(tx: Tx, applicationId: string, stepId: string
   if (app.outcome) throw new NotPermittedError("application_closed", "This application is closed.");
   const row = await stepRowTx(tx, applicationId, stepId);
   if (!row) throw new NotPermittedError("step_not_sent", "This step isn't ready for you yet.");
-  if (row.status === "completed") throw new NotPermittedError("step_completed", "You already sent this step.");
+  if (row.status === "completed") {
+    const [staff] = await tx
+      .select({ id: schema.stepSubmission.id })
+      .from(schema.stepSubmission)
+      .where(and(eq(schema.stepSubmission.candidateStepId, row.id), isNull(schema.stepSubmission.supersededAt), sql`${schema.stepSubmission.addedBy} is not null`));
+    throw new NotPermittedError("step_completed", staff ? "This step is already done." : "You already sent this step.");
+  }
 
   const base = { candidateStepId: row.id, stepId, kind: step.kind, answerCount: 0, questionCount: 0, assessmentCount: 0, fileCount: 0, documentIds: [] as string[] };
   let content: schema.StepSubmissionContent;
@@ -334,6 +376,141 @@ export function submitQuestionnaireTx(tx: Tx, applicationId: string, stepId: str
   return submitStepTx(tx, applicationId, stepId, { kind: "questionnaire", answers }, now);
 }
 
+export type StaffStepInput =
+  | { kind: "questionnaire"; answers: Record<string, unknown>; file: StoredFile | null; removeFile: boolean }
+  | { kind: "intro_video"; url: unknown; note: unknown };
+
+export type StaffStepRecorded = {
+  applicationId: string;
+  roleId: string;
+  candidateStepId: string;
+  stepId: string;
+  submissionId: string;
+  kind: RecordableKind;
+  corrected: boolean;
+  answerCount: number;
+  questionCount: number;
+  /** The newly attached file, for text extraction after the response. */
+  documentId: string | null;
+};
+
+export const STEP_DONE_BY_CANDIDATE = "The candidate already sent this step, so it can't be changed here. Use Ask again to have it answered again.";
+export const STEP_CHANGED = "Someone else changed this step. Reload the page and try again.";
+export const NOTHING_ANSWERED = "Type at least one answer, or attach the completed questionnaire.";
+export const NOT_RECORDABLE = "This step can't be filled in here. Reload the page.";
+
+/**
+ * Staff record a questionnaire or intro video for a candidate who answered by
+ * email or on paper. Sends nothing. The step may never have been sent, and may
+ * be one added to the role after the candidate was entered. What the candidate
+ * sent is never replaced: a completed step is changed only when its live
+ * submission was added by staff and is the one named by `corrects`. The new
+ * submission supersedes it (kept under earlier answers). Required questions may
+ * be left blank. History `step_submitted` with the staff member
+ * (`from_value` "corrected" for a correction). Null when the application is
+ * unknown.
+ */
+export async function staffRecordStepTx(
+  tx: Tx,
+  applicationId: string,
+  stepId: string,
+  actorUserId: string,
+  input: StaffStepInput,
+  corrects: string | null,
+  now: Date = new Date(),
+): Promise<StaffStepRecorded | null> {
+  const app = await ownApplicationTx(tx, applicationId, { lock: true });
+  if (!app) return null;
+  if (!stepIdSchema.safeParse(stepId).success) throw new HiringInputError("unknown_step", STEP_GONE);
+  const row = await stepRowTx(tx, applicationId, stepId);
+  let step = stepsOf(app.definition).find((s) => s.id === stepId);
+  if (!step) {
+    const later = await laterStepsTx(tx, app, row ? [stepId] : []);
+    step = [...later.recorded, ...later.open].find((s) => s.id === stepId);
+  }
+  if (!step) throw new HiringInputError("unknown_step", STEP_GONE);
+  if (step.kind !== input.kind || !isRecordable(step.kind)) throw new HiringInputError("step_not_answerable", NOT_RECORDABLE);
+
+  const [live] = row
+    ? await tx
+        .select()
+        .from(schema.stepSubmission)
+        .where(and(eq(schema.stepSubmission.candidateStepId, row.id), isNull(schema.stepSubmission.supersededAt)))
+    : [];
+  if (corrects === null) {
+    if (row?.status === "completed") throw new HiringInputError("step_completed", live?.addedBy ? STEP_CHANGED : STEP_DONE_BY_CANDIDATE);
+  } else {
+    if (!live || live.id !== corrects) throw new HiringInputError("step_changed", STEP_CHANGED);
+    if (!live.addedBy) throw new HiringInputError("step_completed", STEP_DONE_BY_CANDIDATE);
+  }
+
+  let content: schema.StepSubmissionContent;
+  let documentId: string | null = null;
+  let newDocumentId: string | null = null;
+  let dropDocumentId: string | null = null;
+  let answerCount = 0;
+  let questionCount = 0;
+  if (step.kind === "questionnaire" && input.kind === "questionnaire") {
+    const questions = withEarlierQuestions(step.questions, live?.content.kind === "questionnaire" ? live.content.answers : []);
+    // Staff copy what they were sent: a required question may be blank. Length limits still apply.
+    const checked = checkAnswers<StepQuestion>(questions.map((q) => ({ ...q, required: false })), input.answers);
+    if (!checked.ok) throw new HiringInputError("invalid_input", "Check the highlighted answers.", checked.fields);
+    const kept = live?.documentId && !input.file && !input.removeFile ? await currentDocumentTx(tx, live.documentId) : null;
+    if (live?.documentId && (input.file || input.removeFile)) dropDocumentId = live.documentId;
+    answerCount = checked.answers.filter((a) => a.answer !== "").length;
+    questionCount = questions.length;
+    if (answerCount === 0 && !input.file && !kept) throw new HiringInputError("invalid_input", NOTHING_ANSWERED);
+    if (input.file) {
+      const attached = await attachDocumentTx(tx, { ...input.file, applicationId, actorUserId });
+      if (!attached) throw new Error("steps: the application vanished");
+      newDocumentId = attached.documentId;
+    }
+    documentId = newDocumentId ?? kept;
+    content = {
+      kind: "questionnaire",
+      // With the file only, no blank answers are listed.
+      answers: answerCount === 0 ? [] : checked.answers.map((a, i) => ({ questionId: a.id, label: a.label, long: a.long, answer: a.answer, ...(questions[i].required && a.answer === "" ? { requiredBlank: true } : {}) })),
+    };
+  } else if (input.kind === "intro_video") {
+    const checked = checkIntroVideo(input.url, input.note);
+    if (!checked.ok) throw new HiringInputError("invalid_input", "Check the highlighted fields.", checked.fields);
+    content = { kind: "intro_video", url: checked.url, note: checked.note };
+  } else {
+    throw new HiringInputError("step_not_answerable", NOT_RECORDABLE);
+  }
+  // The file a correction replaces or takes off goes the way Remove does.
+  if (dropDocumentId) await removeDocumentTx(tx, dropDocumentId, actorUserId);
+
+  let candidateStepId: string;
+  if (!row) {
+    candidateStepId = uuidv7();
+    await tx.insert(schema.candidateStep).values({ id: candidateStepId, applicationId, stepId, kind: step.kind, status: "completed", sentAt: null, sentBy: null, completedAt: now });
+  } else {
+    candidateStepId = row.id;
+    if (row.status !== "completed") await tx.update(schema.candidateStep).set({ status: "completed", completedAt: now }).where(eq(schema.candidateStep.id, row.id));
+  }
+  if (live) await tx.update(schema.stepSubmission).set({ supersededAt: now }).where(eq(schema.stepSubmission.id, live.id));
+  const submissionId = uuidv7();
+  await tx
+    .insert(schema.stepSubmission)
+    .values({ id: submissionId, candidateStepId, applicationId, content, submittedAt: now, supersededAt: null, addedBy: actorUserId, documentId });
+  await appendHistoryTx(tx, { applicationId, actorUserId, kind: "step_submitted", fromValue: corrects ? "corrected" : null, toValue: stepId, subjectId: candidateStepId });
+  return { applicationId, roleId: app.roleId, candidateStepId, stepId, submissionId, kind: step.kind, corrected: corrects !== null, answerCount, questionCount, documentId: newDocumentId };
+}
+
+/** A correction also covers what was answered before under a question the role has since taken out. */
+function withEarlierQuestions(questions: readonly StepQuestion[], answers: readonly schema.QuestionnaireAnswer[]): StepQuestion[] {
+  const have = new Set(questions.map((q) => q.id));
+  const earlier = answers.filter((a) => a.answer !== "" && !have.has(a.questionId));
+  return [...questions, ...earlier.map((a) => ({ id: a.questionId, label: a.label, help: "", required: false, long: a.long }))];
+}
+
+/** `documentId` while it is still on the profile, else null. */
+async function currentDocumentTx(tx: Tx, documentId: string): Promise<string | null> {
+  const [row] = await tx.select({ id: document.id }).from(document).where(and(eq(document.id, documentId), isNull(document.removedAt)));
+  return row?.id ?? null;
+}
+
 export type StepState = "not_sent" | "sent" | "completed";
 
 export type SubmissionView = {
@@ -346,6 +523,12 @@ export type SubmissionView = {
   video: { url: string; note: string } | null;
   /** An assessments step's results, in the order recorded. */
   results: ResultView[];
+  /** Staff recorded it for the candidate: who. Null when the candidate sent it. */
+  addedByName: string | null;
+  /** Staff replaced this one with a correction. */
+  corrected: boolean;
+  /** The completed questionnaire staff attached, while it is still on the profile. */
+  file: { id: string; fileName: string } | null;
 };
 
 /** One step of an application as the profile shows it (E04-REQ-36). */
@@ -359,14 +542,19 @@ export type StepView = {
   completedAt: Date | null;
   /** Every submission, newest first; superseded ones are kept (E04-REQ-32). */
   submissions: SubmissionView[];
+  /** Added to the role after this candidate was entered: it can be recorded, never sent. */
+  later: boolean;
 };
 
-/** E04-REQ-36: every step of the application's own version, in order, with its state and submissions. */
+/**
+ * E04-REQ-36: every step of the application's own version, in order, with its
+ * state and submissions, then the steps added to the role later (`later`):
+ * those staff recorded, and the current questionnaire and intro video steps
+ * that can still be recorded.
+ */
 export async function stepsOfApplicationTx(tx: Tx, applicationId: string): Promise<StepView[]> {
   const app = await ownApplicationTx(tx, applicationId);
   if (!app) return [];
-  const steps = stepsOf(app.definition);
-  if (steps.length === 0) return [];
   const rows = await tx
     .select({
       id: schema.candidateStep.id,
@@ -378,36 +566,44 @@ export async function stepsOfApplicationTx(tx: Tx, applicationId: string): Promi
     })
     .from(schema.candidateStep)
     .leftJoin(user, eq(user.id, schema.candidateStep.sentBy))
-    .where(eq(schema.candidateStep.applicationId, applicationId));
+    .where(eq(schema.candidateStep.applicationId, applicationId))
+    .orderBy(asc(schema.candidateStep.completedAt), asc(schema.candidateStep.id));
+  const later = await laterStepsTx(tx, app, rows.map((r) => r.stepId));
+  const steps = [...stepsOf(app.definition).map((step) => ({ step, later: false })), ...[...later.recorded, ...later.open].map((step) => ({ step, later: true }))];
+  if (steps.length === 0) return [];
   const submissions = await tx
-    .select()
+    .select({ s: schema.stepSubmission, addedByName: user.name, fileName: document.fileName, removedAt: document.removedAt })
     .from(schema.stepSubmission)
+    .leftJoin(user, eq(user.id, schema.stepSubmission.addedBy))
+    .leftJoin(document, eq(document.id, schema.stepSubmission.documentId))
     .where(eq(schema.stepSubmission.applicationId, applicationId))
     .orderBy(desc(schema.stepSubmission.submittedAt), desc(schema.stepSubmission.id));
   const results = new Map(
-    submissions.some((s) => s.content.kind === "assessments") ? (await resultsOfApplicationTx(tx, applicationId)).map((r) => [r.id, r]) : [],
+    submissions.some(({ s }) => s.content.kind === "assessments") ? (await resultsOfApplicationTx(tx, applicationId)).map((r) => [r.id, r]) : [],
   );
-  return steps.map((step) => {
+  return steps.map(({ step, later }) => {
     const row = rows.find((r) => r.stepId === step.id);
+    const own = row ? submissions.filter(({ s }) => s.candidateStepId === row.id) : [];
     return {
       step,
+      later,
       state: row?.status ?? "not_sent",
       candidateStepId: row?.id ?? null,
       sentAt: row?.sentAt ?? null,
       sentByName: row?.sentByName ?? null,
       completedAt: row?.completedAt ?? null,
-      submissions: row
-        ? submissions
-            .filter((s) => s.candidateStepId === row.id)
-            .map((s) => ({
-              id: s.id,
-              submittedAt: s.submittedAt,
-              supersededAt: s.supersededAt,
-              answers: s.content.kind === "questionnaire" ? s.content.answers : [],
-              video: s.content.kind === "intro_video" ? { url: s.content.url, note: s.content.note } : null,
-              results: s.content.kind === "assessments" ? s.content.resultIds.map((id) => results.get(id)).filter((r): r is ResultView => Boolean(r)) : [],
-            }))
-        : [],
+      submissions: own.map(({ s, addedByName, fileName, removedAt }) => ({
+        id: s.id,
+        submittedAt: s.submittedAt,
+        supersededAt: s.supersededAt,
+        answers: s.content.kind === "questionnaire" ? s.content.answers : [],
+        video: s.content.kind === "intro_video" ? { url: s.content.url, note: s.content.note } : null,
+        results: s.content.kind === "assessments" ? s.content.resultIds.map((id) => results.get(id)).filter((r): r is ResultView => Boolean(r)) : [],
+        addedByName: s.addedBy ? (addedByName ?? "staff") : null,
+        // A correction supersedes and inserts at the same instant; Ask again inserts nothing.
+        corrected: s.supersededAt !== null && own.some((o) => o.s.addedBy !== null && o.s.submittedAt.getTime() === s.supersededAt!.getTime()),
+        file: s.documentId && fileName && !removedAt ? { id: s.documentId, fileName } : null,
+      })),
     };
   });
 }
@@ -419,17 +615,20 @@ export async function stepCountsTx(tx: Tx, roleId: string): Promise<Record<strin
     .from(schema.application)
     .innerJoin(schema.roleSetupVersion, eq(schema.roleSetupVersion.id, schema.application.setupVersionId))
     .where(eq(schema.application.roleId, roleId));
-  const answerable = (d: SetupDefinition) => stepsOf(d).length;
-  const withSteps = apps.filter((a) => answerable(a.definition) > 0);
-  if (withSteps.length === 0) return {};
+  if (apps.length === 0) return {};
   const rows = await tx
-    .select({ applicationId: schema.candidateStep.applicationId, status: schema.candidateStep.status, n: sql<number>`count(*)::int` })
+    .select({ applicationId: schema.candidateStep.applicationId, stepId: schema.candidateStep.stepId, status: schema.candidateStep.status })
     .from(schema.candidateStep)
-    .where(inArray(schema.candidateStep.applicationId, withSteps.map((a) => a.id)))
-    .groupBy(schema.candidateStep.applicationId, schema.candidateStep.status);
-  const count = (id: string, status: string) => rows.find((r) => r.applicationId === id && r.status === status)?.n ?? 0;
+    .where(inArray(schema.candidateStep.applicationId, apps.map((a) => a.id)));
   return Object.fromEntries(
-    withSteps.map((a) => [a.id, { completed: count(a.id, "completed"), total: answerable(a.definition), sent: count(a.id, "sent") }]),
+    apps.flatMap((a) => {
+      const mine = rows.filter((r) => r.applicationId === a.id);
+      // A step recorded after being added to the role counts for this candidate too.
+      const total = new Set([...stepsOf(a.definition).map((s) => s.id), ...mine.map((r) => r.stepId)]).size;
+      if (total === 0) return [];
+      const count = (status: string) => mine.filter((r) => r.status === status).length;
+      return [[a.id, { completed: count("completed"), total, sent: count("sent") }]];
+    }),
   );
 }
 
@@ -463,11 +662,15 @@ export async function applicantStepsTx(tx: Tx, applicationId: string): Promise<A
   const views = await stepsOfApplicationTx(tx, applicationId);
   const app = await ownApplicationTx(tx, applicationId);
   const closed = Boolean(app?.outcome);
-  return views.map((v) => {
+  // Steps added to the role later were never the candidate's to see.
+  return views.filter((v) => !v.later).map((v) => {
     // A closed application can't be answered: a sent step waits rather than showing To do.
+    // A step staff recorded without ever sending it was never asked of them, so it stays unlisted.
     const state: ApplicantStepState =
-      v.state === "not_sent" || (v.state === "sent" && closed) ? "waiting" : v.state === "sent" ? "to_do" : "sent";
-    const live = v.submissions.find((s) => s.supersededAt === null);
+      v.state === "not_sent" || v.sentAt === null || (v.state === "sent" && closed) ? "waiting" : v.state === "sent" ? "to_do" : "sent";
+    const submitted = v.submissions.find((s) => s.supersededAt === null);
+    // What staff typed in for them shows as done, without its content.
+    const live = submitted?.addedByName ? undefined : submitted;
     return {
       id: v.step.id,
       kind: v.step.kind,

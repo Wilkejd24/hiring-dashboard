@@ -316,6 +316,11 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
     .from(schema.roleSetupVersion)
     .where(eq(schema.roleSetupVersion.id, app.setupVersionId));
   const current = await currentVersionTx(tx, app.roleId);
+  const allVersions = await tx
+    .select({ definition: schema.roleSetupVersion.definition })
+    .from(schema.roleSetupVersion)
+    .where(eq(schema.roleSetupVersion.roleId, app.roleId))
+    .orderBy(desc(schema.roleSetupVersion.version));
   const rows = await tx
     .select({
       id: schema.applicationHistory.id,
@@ -371,7 +376,11 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
       from = r.fromValue;
     } else if (r.kind === "step_sent" || r.kind === "step_submitted" || r.kind === "step_reopened") {
       // Story 4.3: `to_value` is the step id in the application's own version; shown by its title.
-      to = r.toValue ? (stepsOf(own?.definition ?? { candidateSteps: [] }).find((s) => s.id === r.toValue)?.title ?? null) : null;
+      // A step staff recorded may have joined the role after this candidate; a later version names it.
+      const titled = [...stepsOf(own?.definition ?? { candidateSteps: [] }), ...allVersions.flatMap((v) => stepsOf(v.definition))];
+      to = r.toValue ? (titled.find((s) => s.id === r.toValue)?.title ?? null) : null;
+      // Set when staff corrected what they had added.
+      from = r.fromValue;
     } else if (r.kind === "assessment_recorded") {
       // Story 4.4: `to_value` is the result's label ("DISC", "Other (MBTI)"), never the result itself.
       to = r.toValue;

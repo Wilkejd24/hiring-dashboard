@@ -1,4 +1,5 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, not } from "drizzle-orm";
+import { isQuestionnaireFileSql } from "./questionnaire-file";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import { document, documentText, person } from "@/src/core/schema";
@@ -87,13 +88,13 @@ export async function otherRoleSourceTx(tx: Tx, applicationId: string): Promise<
   };
 }
 
-/** The application's documents that are not removed. */
+/** The application's documents that are not removed. A questionnaire answers this role's step, so it stays here. */
 export async function filesOfTx(tx: Tx, applicationId: string) {
   return tx
     .select({ id: document.id, key: document.storageKey, mediaType: document.mediaType, size: document.sizeBytes })
     .from(schema.applicationDocument)
     .innerJoin(document, eq(document.id, schema.applicationDocument.documentId))
-    .where(and(eq(schema.applicationDocument.applicationId, applicationId), isNull(document.removedAt)))
+    .where(and(eq(schema.applicationDocument.applicationId, applicationId), isNull(document.removedAt), not(isQuestionnaireFileSql)))
     .orderBy(asc(document.uploadedAt), asc(document.id));
 }
 

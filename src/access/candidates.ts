@@ -217,7 +217,7 @@ export async function getApplication(
         voteCount: a.votes.entries.length,
         noteCount: a.notes.length,
         historyCount: a.history.length,
-        stepCount: a.steps.length,
+        stepCount: a.steps.filter((v) => !v.later || v.candidateStepId).length,
         assessmentCount: a.assessments.filter((r) => r.supersededAt === null).length,
         activeShareLinkCount: a.shareLinkLabels.length,
         onHold: a.records.holds.length > 0,

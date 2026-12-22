@@ -317,7 +317,12 @@ describe("story 4.3: role steps and the questionnaire", () => {
     const [{ setupVersionId: after }] = await getDb().select().from(application).where(eq(application.id, applicationId));
     expect(after).toBe(before);
     const profile = await getApplication(hm, applicationId);
-    expect(profile!.steps.map((s) => s.step.title)).toEqual(["First questionnaire"]);
+    expect(profile!.steps.filter((s) => !s.later).map((s) => s.step.title)).toEqual(["First questionnaire"]);
+    // Steps added since are offered to staff to record, never as this candidate's own.
+    expect(profile!.steps.filter((s) => s.later).map((s) => [s.step.title, s.state])).toEqual([
+      ["Second questionnaire", "not_sent"],
+      ["Intro video", "not_sent"],
+    ]);
     // A new applicant gets the new version's steps.
     expect((await apply(role.id, {}, { name: "Ned New", email: "ned.new@example.org" })).status).toBe(200);
     const [ned] = (await getDb().select().from(application).where(eq(application.roleId, role.id))).filter((a) => a.id !== applicationId);
