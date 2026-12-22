@@ -279,6 +279,27 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   expect(attempt.status()).toBe(403);
   expect(await attempt.json()).toEqual({ ok: false, error: { code: "forbidden", message: "Only the hiring manager can do that." } });
 
+  // Erase for good: admins only, on a removed file.
+  await expect(ianCard.getByTestId("removed-files")).toHaveCount(0);
+  await hm.goto(`${samUrl}?tab=application`);
+  await expect(card.getByTestId("removed-files")).toHaveCount(0);
+  const adminContext = await browser.newContext();
+  const admin = await adminContext.newPage();
+  await signIn(admin, E2E_ADMIN_EMAIL);
+  await admin.goto(`${samUrl}?tab=application`);
+  const adminCard = admin.getByTestId("documents-card");
+  await adminCard.getByTestId("removed-files").locator("summary").click();
+  await expect(adminCard.getByTestId("removed-file-row")).toHaveCount(2);
+  await adminCard.getByRole("button", { name: "Erase Resume copy.pdf for good" }).click();
+  const erase = admin.getByTestId("erase-document-dialog");
+  await expect(erase).toContainText("The file and its text are deleted from Sam Rivera's records. This can't be undone.");
+  await erase.getByRole("button", { name: "Erase for good" }).click();
+  await expect(adminCard.getByTestId("removed-file-row")).toHaveCount(1);
+  await openTab(admin, "Activity");
+  await expect(admin.getByTestId("activity")).toContainText("erased a document for good");
+  await expect(admin.getByTestId("activity")).not.toContainText("Resume copy.pdf");
+  await adminContext.close();
+
   // E02-REQ-42: the access log holds each step; the interviewer's refusal is recorded.
   const { rows } = await pool.query<{ action: string; outcome: string; email: string }>(
     `SELECT a.action, a.outcome, u.email FROM audit_event a JOIN "user" u ON u.id = a.actor_user_id

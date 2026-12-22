@@ -4,6 +4,7 @@ import { user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
 import { applicationIdSchema } from "./candidates";
 import { REPLACED_RESUME } from "./documents";
+import { ERASED } from "./erase";
 import { appendHistoryTx } from "./history";
 import { createOnboardingTx, startDateField } from "./onboarding";
 import { HiringInputError } from "./errors";
@@ -269,6 +270,8 @@ export async function reopenTx(tx: Tx, applicationId: string, actorUserId: strin
  * no text (E02-UX-63).
  */
 export type HistoryItem = {
+  /** A `document_removed` entry written by "Erase for good": no file name. */
+  erasedDocument?: boolean;
   /** A `document_added` entry that replaced the resume. */
   replacedResume: boolean;
   id: string;
@@ -360,6 +363,7 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
     let voteBody: VoteBody | null = null;
     let voteAfterHire = false;
     const replacedResume = r.kind === "document_added" && r.reason === REPLACED_RESUME;
+    const erasedDocument = r.kind === "document_removed" && r.reason === ERASED;
     if (r.kind === "rating_changed") {
       from = rating(r.fromValue);
       to = rating(r.toValue);
@@ -412,6 +416,6 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
       from = stage(r.fromValue);
       to = stage(r.toValue);
     }
-    return { id: r.id, occurredAt: r.occurredAt, actorUserId: r.actorUserId, actorName: r.actorName, kind: r.kind, from, to, reason: replacedResume ? null : r.reason, replacedResume, voteBody, voteAfterHire };
+    return { id: r.id, occurredAt: r.occurredAt, actorUserId: r.actorUserId, actorName: r.actorName, kind: r.kind, from, to, reason: replacedResume || erasedDocument ? null : r.reason, replacedResume, erasedDocument, voteBody, voteAfterHire };
   });
 }

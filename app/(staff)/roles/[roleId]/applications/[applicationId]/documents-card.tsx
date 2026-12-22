@@ -11,6 +11,7 @@ import { formatDay } from "../../../../format";
 import { Dialog, ErrorBox, primaryButton, secondaryButton, textButton } from "../../../ui";
 import { documentLinkAction, removeDocumentAction } from "./document-actions";
 import { DocumentViewer, type ViewerDocument } from "./document-viewer";
+import { RemovedFiles, type RemovedFile } from "./removed-files";
 import { ReplaceDocumentButton } from "./replace-document";
 import { FORBIDDEN, sendFile } from "./send-file";
 
@@ -36,6 +37,7 @@ export function DocumentsCard({
   documents,
   canManage,
   resumeUploadFailed,
+  removed = [],
 }: {
   applicationId: string;
   applicantName: string;
@@ -43,6 +45,8 @@ export function DocumentsCard({
   canManage: boolean;
   /** E02-REQ-11: the resume chosen on Add candidate could not be stored. */
   resumeUploadFailed: boolean;
+  /** Removed and replaced files; only admins are given any. */
+  removed?: RemovedFile[];
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -243,6 +247,8 @@ export function DocumentsCard({
         </div>
       ) : null}
 
+      <RemovedFiles applicantName={applicantName} files={removed} onErased={() => setMessage("File erased")} />
+
       <div aria-live="polite" className="mt-2 flex flex-col gap-2 empty:hidden">
         {refused.length > 0 ? (
           <div data-testid="refused-files">
@@ -363,8 +369,8 @@ function RemoveDocumentForm({
   return (
     <div>
       <p className="text-base">
-        It disappears from {applicantFirstName}&apos;s profile and the document count. The church keeps a copy for its records, and the history
-        shows the removal.
+        It disappears from {applicantFirstName}&apos;s profile and the document count. The church keeps a copy for its records (an admin can erase
+        it), and the history shows the removal.
       </p>
       {error ? (
         <div className="mt-3">

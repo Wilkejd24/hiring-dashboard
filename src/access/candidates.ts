@@ -388,7 +388,7 @@ const deleteSchema = z.object({ confirmName: z.string().max(500).default("") });
  * stays in `storage_deletion` for the daily purge to retry (E06-REQ-15a).
  * Logs the error's kind and code only.
  */
-async function deleteStoredFilesNow(keys: string[]): Promise<number> {
+export async function deleteStoredFilesNow(keys: string[]): Promise<number> {
   let deleted = 0;
   for (const key of keys) {
     try {

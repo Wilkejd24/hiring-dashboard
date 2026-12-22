@@ -1,4 +1,4 @@
-import type { ApplicationListItem, CurrentVotes, LastContact, NeedsYouReason, RolePage } from "@/src/access/roles";
+import type { ApplicationListItem, CurrentVotes, LastContact, NeedsYouReason, RoleListPage } from "@/src/access/roles";
 import { applicationRatings } from "@/src/hiring/model";
 import { stageLabelText } from "@/src/hiring/setup-definition";
 import type { ListSort } from "./candidate-list";
@@ -22,7 +22,7 @@ export type Chip = {
  * applications, Ended, All; then Archived (E06-REQ-29) when the viewer may
  * archive and the role has archived candidates.
  */
-export function chipsFor(page: RolePage): Chip[] {
+export function chipsFor(page: RoleListPage): Chip[] {
   const apps = page.applications;
   const open = (a: ApplicationListItem) => a.outcome === null;
   // Story 7.5 (E07-REQ-68): only applications with a Needs-you reason.
@@ -109,7 +109,7 @@ function compare(
 }
 
 /** The chosen Showing choice, sort and direction of a role page address, and the rows they give, in order. */
-export function listFor(page: RolePage, ended: boolean, params: { chip?: string; sort?: string; dir?: string }) {
+export function listFor(page: RoleListPage, ended: boolean, params: { chip?: string; sort?: string; dir?: string }) {
   const chips = chipsFor(page);
   // E07-REQ-74: a Filled or Closed role opens on All; every other role on Active.
   const defaultChip = ended ? "all" : "active";

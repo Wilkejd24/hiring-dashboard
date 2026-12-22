@@ -148,8 +148,8 @@ export async function dueForPurgeTx(
   return opts.lock ? query.for("update", { of: schema.application }) : query;
 }
 
-/** Queues the documents' stored files and deletes their text and rows. Returns counts. */
-async function deleteDocumentsTx(tx: Tx, documentIds: string[]): Promise<{ texts: number; documents: number; filesQueued: number }> {
+/** Queues the documents' stored files and deletes their text and rows. Returns counts. The purge and "Erase for good" use it. */
+export async function deleteDocumentsTx(tx: Tx, documentIds: string[]): Promise<{ texts: number; documents: number; filesQueued: number }> {
   if (documentIds.length === 0) return { texts: 0, documents: 0, filesQueued: 0 };
   const keys = await tx.select({ storageKey: document.storageKey }).from(document).where(inArray(document.id, documentIds));
   if (keys.length > 0) {

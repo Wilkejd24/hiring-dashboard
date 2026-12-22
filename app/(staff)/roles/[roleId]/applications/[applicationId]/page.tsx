@@ -2,7 +2,7 @@ import { formatPhone } from "@/src/core/phone";
 import Link from "@/app/ui/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { APPLICATION_NOT_FOUND, getApplication, type ApplicationProfile } from "@/src/access/candidates";
-import { listDocuments } from "@/src/access/documents";
+import { listDocuments, listRemovedDocuments } from "@/src/access/documents";
 import { getOnboarding } from "@/src/access/onboarding";
 import { listInterviews, type InterviewsView } from "@/src/access/interviews";
 import { listScorecards, type ScorecardView } from "@/src/access/scorecards";
@@ -26,7 +26,7 @@ import { OFFERED_STAGE_NAME } from "@/src/hiring/needs-you";
 import { NeedsYouLine } from "./needs-you-line";
 import { GatedSection } from "./show-all-sections";
 import { StageStrip } from "./stage-strip";
-import { getRole } from "@/src/access/roles";
+import { getRoleList } from "@/src/access/roles";
 import { errorFields } from "@/src/core/log";
 import { listFor } from "../../list-order";
 import { ProfilePager } from "./profile-pager";
@@ -112,12 +112,13 @@ export default async function CandidateProfilePage({
   // Epic 16 story 2: an invited interviewer can't open the role itself, so there is nothing to page through.
   const roleRead = app.invitedOnly
     ? Promise.resolve(null)
-    : getRole(actorFromSession(staff), app.role.id, now).catch((error: unknown) => {
+    : getRoleList(actorFromSession(staff), app.role.id, now).catch((error: unknown) => {
         if (!isAccessRefused(error)) console.error("profile pager failed", errorFields(error));
         return null;
       });
-  const [documents, messages, { contacts, lastContact, decisionTold }, templates, onboardingView, rolePage, interviews, replies] = await Promise.all([
+  const [documents, removedFiles, messages, { contacts, lastContact, decisionTold }, templates, onboardingView, rolePage, interviews, replies, scorecards] = await Promise.all([
     listDocuments(actorFromSession(staff), app.id),
+    can(appRole, "document.erase") ? listRemovedDocuments(actorFromSession(staff), app.id) : Promise.resolve([]),
     listMessages(actorFromSession(staff), app.id),
     listContacts(actorFromSession(staff), app.id, now),
     sends ? listMessageTemplates(actorFromSession(staff)) : Promise.resolve([]),
@@ -133,11 +134,11 @@ export default async function CandidateProfilePage({
       : Promise.resolve<InterviewsView>({ items: [], calendarDisconnected: false }),
     // Epic 16: the candidate's emailed replies. Opening the Activity tab is what marks them read.
     listReplies(actorFromSession(staff), app.id, one(search.tab) === "activity"),
+    listScorecards(actorFromSession(staff), app.id, now).catch((error: unknown): Record<string, ScorecardView> => {
+      console.error("scorecards list failed", errorFields(error));
+      return {};
+    }),
   ]);
-  const scorecards: Record<string, ScorecardView> = await listScorecards(actorFromSession(staff), app.id, now).catch((error: unknown) => {
-    console.error("scorecards list failed", errorFields(error));
-    return {};
-  });
   const moves = can(appRole, "application.move") && !app.archived;
   const archives = can(appRole, "candidate.archive");
   const rates = can(appRole, "rating.set");
@@ -698,6 +699,7 @@ export default async function CandidateProfilePage({
                 applicationId={app.id}
                 applicantName={app.person.name}
                 documents={documents}
+                removed={removedFiles}
                 canManage={can(appRole, "document.manage") && !app.archived}
                 resumeUploadFailed={one(search.notice) === "upload_failed"}
               />
