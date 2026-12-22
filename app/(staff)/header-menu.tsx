@@ -105,6 +105,12 @@ export function HeaderMenu({
           View job listings<span className="sr-only"> (opens in a new tab)</span>
         </a>
         <div className="mb-3 border-t border-divider min-[760px]:hidden" />
+        <a
+          href="/alerts"
+          className="mb-2 flex min-h-11 items-center rounded-(--radius) px-2 text-sm font-semibold text-text no-underline hover:bg-surface-subtle hover:no-underline min-[760px]:min-h-9"
+        >
+          Email alerts
+        </a>
         <form action={signOut}>
           <button type="submit" className={`${buttonClass({ variant: "secondary" })} w-full`}>
             Sign out

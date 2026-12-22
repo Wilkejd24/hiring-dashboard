@@ -381,10 +381,17 @@
       "breakpoints": true
     },
     {
-      "idx": 62,
+      "idx": 55,
       "version": "7",
       "when": 1798800000000,
-      "tag": "0062_inbound_replies",
+      "tag": "0062_applicant_alerts",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1798900000000,
+      "tag": "0063_inbound_replies",
       "breakpoints": true
     }
   ]

@@ -32,6 +32,8 @@ import { answerField, checkAnswers } from "@/src/hiring/steps";
 import { assessmentFileField, assessmentKeys, checkAssessments, type AssessmentKey, type CheckedAssessment } from "@/src/hiring/assessments";
 import { asStoredFile, deleteStored, storeUploads, type CheckedUpload } from "./stored-files";
 import { acknowledgeTx, recordMisconfiguredTx } from "./acknowledgment";
+import { runAfterResponse } from "@/src/http/after-response";
+import { sendNewApplicantAlerts } from "./applicant-alerts";
 import { canEmailLinks, sendAfterResponse } from "./applicant";
 import type { QueuedSystemMessage } from "./messages";
 import { INTAKE_PRUNE_ACTOR, PUBLIC_ACTOR, recordSystemEvent } from "./index";
@@ -370,6 +372,8 @@ export async function submitApplication(request: IntakeRequest, now: Date = new 
     }
     // OKR-1: sent in this request's after-response step; a failed send shows on the profile (Epic 5).
     sendAfterResponse([saved.acknowledgment]);
+    // Epic 16 story 1: staff are told about a new application only, never a repeat; it can't fail this answer.
+    runAfterResponse(() => sendNewApplicantAlerts(saved.applicationId));
     return accepted(saved.documentIds);
   } catch (error) {
     await cleanUp();
