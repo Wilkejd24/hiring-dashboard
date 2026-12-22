@@ -357,6 +357,20 @@ Migration `0012_messages` (story 5.1) adds the `message_kind` (all five kinds, E
 
 Migration `0005_notes_and_close_out` adds the `note` table (with a generated `search` tsvector and its GIN index, for story 2.5) and the role close-out columns (`closed_at`, `closed_by`, `close_out_reason`, `close_out_declined_count`). Number `0004` was reserved for story 2.2, which merged second and took `0006_documents` instead, so there is no `0004` file.
 
+## Changing the public address
+
+Moving from the `workers.dev` address to a custom domain (for example `jobs.ccconbell.com`). A Cloudflare Pages project on the domain passes each request unchanged to the Worker through a service binding. `BETTER_AUTH_URL` is the switch: until it names the new address, nothing changes. Do the steps in order.
+
+1. **Pages custom domain:** add the domain to the Pages project.
+2. **DNS record:** add the record Pages asks for (at Hover) and wait until the domain serves HTTPS. Check that a page, its styles and `/church-logo.png` load there. Do not announce it yet: until step 5 the bot check refuses applications sent from the new address.
+3. **Turnstile hostname:** add the new host to the widget. Keep the old one.
+4. **Google redirect URI:** add `https://<new host>/settings/calendar/callback` to the OAuth client. Keep the old one.
+5. **`BETTER_AUTH_URL`:** set it to `https://<new host>` (Worker secret, as in the deploy steps). From now on, emails, links, the sitemap and the bot check use the new address, and `GET`/`HEAD` requests on the `workers.dev` host are redirected there with 302 (not `POST`, not `/internal/*`). Everyone signs in again, and applicants reopen their emailed link, because cookies belong to one host. Forms left open on the old address may be refused by the bot check: reload and send again. Invites already sent keep their stored calendar ID.
+6. **Resend webhook:** change its URL to `https://<new host>/internal/email-events`. If Resend gives a new signing secret, save it as `EMAIL_WEBHOOK_SECRET`. The old URL keeps working meanwhile.
+7. **Website embed snippet:** copy the link, button and embed again from Settings > Website into the church website. Old ones keep working through the redirect.
+
+**Rollback:** set `BETTER_AUTH_URL` back to the old address; the redirect stops at once (302 with `no-store`, so browsers do not remember it). Keep the Pages domain and DNS record: links emailed since the switch point there. Until the switch is made again, applications sent from the new address are refused by the bot check. Point the Resend webhook and the website snippet back if wanted.
+
 ## Deploy the preview (one step at a time)
 
 Do these in order. Keys go into Cloudflare or the environment's secure settings, never into chat or the repository.
