@@ -95,7 +95,7 @@ Lint fails if code outside `src/platform/` imports `pg`, `resend` or the Drizzle
 
 ## Posting kit and short posts written by AI
 
-On **Post to job boards** the posting kit (a board-friendly description of about 250–400 words, a one or two sentence summary, and a plainer title only when the real one would puzzle an outsider) and the Facebook, Instagram, LinkedIn, email and bulletin posts are written by the same Claude client, key and model as Draft with AI (`src/platform/ai.ts`), in one request.
+On **Post to job boards** the posting kit (a board-friendly description of about 250–400 words, a one or two sentence summary, and a plainer title only when the real one would puzzle an outsider) and the Facebook, Instagram, LinkedIn, email and bulletin posts are written to the person who might take the job, by the same Claude client, key and model as Draft with AI (`src/platform/ai.ts`), in one request.
 
 - **When.** Without being asked: after a role is opened, and after its title or public job page is saved while it is open (both after the response, so saving is never slower and never fails because of this). A save within 10 minutes of the last run waits. A role with no text for its current job page is written when a manager opens the boards page; the text built by code shows meanwhile. There is no cron job.
 - **Once.** A hash of the public fields is stored with the text, and a claim on the `role_posts` row (migration 0071) makes two saves or tabs one call. A failure from the boards page's own request, or a refused draft, backs off for an hour; a timeout or other fault in the background run doesn't. Limits: 12 runs per role per day, 30 per person per hour.

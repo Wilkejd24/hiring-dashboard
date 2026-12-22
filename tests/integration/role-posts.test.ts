@@ -161,6 +161,7 @@ describe("a refused piece", () => {
     ["a number the job page doesn't have", "email", { email: "Care for 40 volunteers." }],
     ["a pay figure that isn't the job's", "bulletin", { bulletin: "Pays $60k." }],
     ["an opening with the church's name", "facebook", { facebook: "Christ Community Church needs you." }],
+    ["words about the candidate instead of to them", "linkedin", { linkedin: "This person welcomes guests." }],
     ["too many words", "instagram", { instagram: "word ".repeat(90) }],
   ];
   for (const [name, piece, broken] of cases) {
@@ -306,7 +307,7 @@ describe("a person's own text", () => {
     expect(first.instagram.text).toContain("Apply at x.org/jobs\n");
     expect(first.instagram.text).not.toContain("https://");
     expect(first.email.text).toMatch(/^Subject: .+\?\n\nHi \[name\],/);
-    expect(first.bulletin.text).toContain("send them to https://x.org/jobs?source=bulletin this week");
+    expect(first.bulletin.text).toContain("Read more at https://x.org/jobs?source=bulletin.");
     expect((await saveRolePostText(hm, roleId, "facebook", "My own words.")).ok).toBe(true);
     await ownerDb().update(role).set({ title: "Youth Director" }).where(eq(role.id, roleId));
     await writeRolePosts(hm, roleId, auto);
