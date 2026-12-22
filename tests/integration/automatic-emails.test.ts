@@ -50,14 +50,17 @@ const variants = places.flatMap((p) =>
   ),
 );
 
-describe("untouched automatic emails come out exactly as before", () => {
+/** The defaults now end with the church's name as a sign-off; the rest is as before. */
+const signed = (mail: { subject: string; body: string }) => ({ subject: mail.subject, body: `${mail.body}\n\nChrist Community Church` });
+
+describe("untouched automatic emails come out as before, plus the sign-off", () => {
   it("booked, moved, details changed", () => {
     expect(variants.length).toBeGreaterThan(200);
     for (const v of variants) {
-      expect(now.candidateInterviewEmail(v)).toEqual(legacy.candidateInterviewEmail(v));
+      expect(now.candidateInterviewEmail(v)).toEqual(signed(legacy.candidateInterviewEmail(v)));
       const moved = { ...v, was: { startsAt: WAS, lengthMinutes: 45 } };
-      expect(now.candidateChangedEmail(moved)).toEqual(legacy.candidateChangedEmail(moved));
-      expect(now.candidateChangedEmail({ ...v, was: null })).toEqual(legacy.candidateChangedEmail({ ...v, was: null }));
+      expect(now.candidateChangedEmail(moved)).toEqual(signed(legacy.candidateChangedEmail(moved)));
+      expect(now.candidateChangedEmail({ ...v, was: null })).toEqual(signed(legacy.candidateChangedEmail({ ...v, was: null })));
     }
   });
 
@@ -65,12 +68,12 @@ describe("untouched automatic emails come out exactly as before", () => {
     for (const v of variants) {
       for (const offerMode of ["open", "slots"] as const) {
         const offer = { ...v, offerMode, windowDays: 14, slots: [START, WAS], url: "https://x.example/my/open/T" };
-        expect(now.offerInterviewEmail(offer)).toEqual(legacy.offerInterviewEmail(offer));
+        expect(now.offerInterviewEmail(offer)).toEqual(signed(legacy.offerInterviewEmail(offer)));
       }
       const cancel = { firstName: v.firstName, roleTitle: v.roleTitle, startsAt: START, note: v.note, schedulerFirstName: "Alex", via: v.via, base: v.base };
-      expect(now.candidateCancelledEmail(cancel)).toEqual(legacy.candidateCancelledEmail(cancel));
+      expect(now.candidateCancelledEmail(cancel)).toEqual(signed(legacy.candidateCancelledEmail(cancel)));
       const withdrawn = { firstName: "Jordan", roleTitle: "Youth Pastor", note: v.note };
-      expect(now.withdrawnInterviewEmail(withdrawn)).toEqual(legacy.withdrawnInterviewEmail(withdrawn));
+      expect(now.withdrawnInterviewEmail(withdrawn)).toEqual(signed(legacy.withdrawnInterviewEmail(withdrawn)));
     }
   });
 
@@ -89,9 +92,9 @@ describe("untouched automatic emails come out exactly as before", () => {
       const old = `We received your application for ${roleTitle}`.replace(/\s+/g, " ").trim();
       const chars = [...old];
       expect(acknowledgmentSubject(roleTitle)).toBe(chars.length <= 200 ? old : `${chars.slice(0, 199).join("").trimEnd()}…`);
-      expect(linkEmailBody(roleTitle, "U")).toBe([`Here is your personal link for your application for ${roleTitle}:`, "", "U", "", "This link is personal. Don't forward it."].join("\n"));
+      expect(linkEmailBody(roleTitle, "U")).toBe([`Here is your personal link for your application for ${roleTitle}:`, "", "U", "", "This link is personal. Don't forward it.", "", "Christ Community Church"].join("\n"));
       expect(stepEmailBody(roleTitle, "Step", "U")).toBe(
-        [`There is a next step in your application for ${roleTitle}: Step.`, "", "Open your personal page to complete it:", "", "U", "", "This link is personal. Don't forward it."].join("\n"),
+        [`There is a next step in your application for ${roleTitle}: Step.`, "", "Open your personal page to complete it:", "", "U", "", "This link is personal. Don't forward it.", "", "Christ Community Church"].join("\n"),
       );
     }
   });

@@ -1,3 +1,4 @@
+import { plainButton, plainEmailHtml, plainParagraph } from "@/src/core/email-html";
 import { formatPhone } from "@/src/core/phone";
 import { formatChurchWhen } from "@/src/hiring/slots";
 import { CHURCH_NAME, renderAutoEmail, type AutoEmailKey, type AutoValues } from "./automatic-emails";
@@ -204,7 +205,7 @@ export type RequestEmailInput = {
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /**
- * The staff email "<Name> requested <time> for <role>" with a big Confirm button and an "Offer other times"
+ * The staff email "<Name> requested <time> for <role>" with a Confirm button and an "Offer other times"
  * link. Only the candidate's name, the role, the type, the length and the time (no address, no note).
  */
 export function requestedTimeEmail(i: RequestEmailInput): { subject: string; text: string; html: string } {
@@ -233,28 +234,22 @@ export function requestedTimeEmail(i: RequestEmailInput): { subject: string; tex
     ...(declineUrl ? ["", `Doesn't work: ${declineUrl}`] : []),
     ...(i.profileUrl ? ["", `${profileLabel}: ${i.profileUrl}`] : []),
   ].join("\n");
-  const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif";
-  const bigButton = (url: string, label: string, style: string) =>
-    `<a href="${escapeHtml(url)}" style="display:inline-block;${style}font-size:18px;font-weight:600;text-decoration:none;padding:12px 30px;border:2px solid #5F483D;border-radius:8px;margin:0 8px 8px 0;">${label}</a>`;
   const buttons = [
-    i.confirmUrl ? bigButton(i.confirmUrl, "Confirm", "background:#5F483D;color:#ffffff;") : "",
-    declineUrl ? bigButton(declineUrl, "Doesn&#39;t work", "background:#ffffff;color:#5F483D;") : "",
-  ].join("");
-  const button = buttons ? `<p style="margin:0 0 8px;">${buttons}</p>` : "";
-  const other = i.profileUrl ? `<p style="font-size:16px;margin:0 0 16px;"><a href="${escapeHtml(i.profileUrl)}" style="color:#5F483D;">${profileLabel}</a></p>` : "";
-  const paragraph = (inner: string) => `<p style="font-size:16px;line-height:1.5;margin:0 0 16px;">${inner}</p>`;
+    i.confirmUrl ? plainButton(escapeHtml(i.confirmUrl), "Confirm") : "",
+    declineUrl ? plainButton(escapeHtml(declineUrl), "Doesn&#39;t work") : "",
+  ].filter(Boolean);
+  const button = buttons.length ? plainParagraph(buttons.join(" &nbsp; ")) : "";
+  const other = i.profileUrl ? plainParagraph(`<a href="${escapeHtml(i.profileUrl)}">${profileLabel}</a>`) : "";
   const opening = `${escapeHtml(asked).replace(escapeHtml(when), `<b>${escapeHtml(when)}</b>`)} (${escapeHtml(kind)}, ${i.lengthMinutes} minutes) for ${escapeHtml(i.roleTitle)}.`;
-  const html = `<!doctype html>
-<html><body style="margin:0;padding:24px;background:#F7F2EB;color:#302F2E;font-family:${SANS};">
-  <div style="max-width:600px;background:#ffffff;border:1px solid #EBE0C9;border-radius:8px;padding:24px;">
-  <p style="font-size:13px;font-weight:600;color:#5F483D;margin:0 0 16px;">Christ Community Church</p>
-  ${paragraph(opening)}
-  ${paragraph(escapeHtml(next))}
-  ${backup ? paragraph(escapeHtml(group ? `Backup choice: ${formatChurchWhen(i.backupStartsAt!)}, asked about only if the first doesn't work.` : backup)) : ""}
-  ${button}
-  ${other}
-  </div>
-</body></html>`;
+  const html = plainEmailHtml(
+    [
+      plainParagraph(opening),
+      plainParagraph(escapeHtml(next)),
+      backup ? plainParagraph(escapeHtml(group ? `Backup choice: ${formatChurchWhen(i.backupStartsAt!)}, asked about only if the first doesn't work.` : backup)) : "",
+      button,
+      other,
+    ].join("\n  "),
+  );
   return { subject, text, html };
 }
 

@@ -33,7 +33,11 @@ One PR each; see `tickets/tickets.toml`. Each story's owner fills in its require
 
 **Story 3: candidate replies on the profile.** To be filled in by its owner.
 
-**Story 4: bulk actions.** To be filled in by its owner.
+**Story 4: bulk actions** (PR #213)
+
+- The selection bar gets Move to stage, Send message and Decline. Each runs once per candidate through the profile's own function, so permissions, rules, history and audit are unchanged, and the result names who was done and who wasn't, and why.
+- Send and Decline ask first, with the count and names. Send picks a template and previews it for one person; each person gets their own message with the usual undo window; no email address means skipped and said so.
+- Decline sends nothing; afterwards it offers the decision-message flow. On a phone the bar is one Actions button.
 
 **Story 5: interview scorecards.** To be filled in by its owner.
 
@@ -41,7 +45,14 @@ One PR each; see `tickets/tickets.toml`. Each story's owner fills in its require
 
 **Story 7: comment replies and @mentions.** To be filled in by its owner.
 
-**Story 8: move to another role, and a keep-in-mind list.** To be filled in by its owner.
+**Story 8: move to another role, and a keep-in-mind list**
+
+- "Add to another role" (profile ⋯ More and the list): an Open or On hold role and a reason; tick résumé and files, application answers (with phone and address), notes. It creates a new application in the first stage of that role. Ratings, votes, committee feedback, the writeup, messages, interviews and onboarding stay behind.
+- The original is left alone unless "Also end this application" is ticked, which records Withdrew with the reason and sends nothing. A role the person is already in can't be chosen and is linked instead.
+- Copied files are separate copies, so deleting one application never takes the other's file. Copied notes keep their author and date. The source is carried over.
+- "Keep in mind": a mark on the person with an optional note (300 characters), one list at /keep-in-mind (linked under Roles) with search in the browser. Hiring managers and admins only; archived people are hidden.
+- A mark never changes retention. The list shows each record's deletion date, or why there is none yet. Purge and permanent delete remove the mark; a candidate's export includes it.
+- Limited roles (story 2): someone off the team isn't offered or shown that role, and can't add to it.
 
 **Story 9: send later and attachments.** To be filled in by its owner.
 

@@ -141,7 +141,7 @@ export const AUTO_EMAILS: Readonly<Record<AutoEmailKey, AutoEmailDef>> = {
     fields: ["role", "church_name", "applicant_link"],
     needsLink: true,
     subject: "Your application link",
-    body: ["Here is your personal link for your application for {role}:", "", "{applicant_link}", "", "This link is personal. Don't forward it."].join("\n"),
+    body: ["Here is your personal link for your application for {role}:", "", "{applicant_link}", "", "This link is personal. Don't forward it.", "", "{church_name}"].join("\n"),
   },
   step_sent: {
     label: "A next step",
@@ -157,6 +157,8 @@ export const AUTO_EMAILS: Readonly<Record<AutoEmailKey, AutoEmailDef>> = {
       "{applicant_link}",
       "",
       "This link is personal. Don't forward it.",
+      "",
+      "{church_name}",
     ].join("\n"),
   },
   interview_offer: {
@@ -186,6 +188,8 @@ export const AUTO_EMAILS: Readonly<Record<AutoEmailKey, AutoEmailDef>> = {
       "This link is personal. Don't forward it.",
       "",
       "If none of the times work, say so on that page and we'll send new ones.",
+      "",
+      "{church_name}",
     ].join("\n"),
   },
   interview_pick_again: {
@@ -209,7 +213,7 @@ export const AUTO_EMAILS: Readonly<Record<AutoEmailKey, AutoEmailDef>> = {
     when: "When staff take back the times they offered.",
     fields: ["first_name", "role", "church_name", "note", "note_section"],
     subject: "Your interview times are withdrawn",
-    body: ["Hello {first_name},", "", "We've withdrawn the interview times we offered for {role}. You don't need to do anything.", "", "{note_section}", "", "Reply to this email if you have a question."].join("\n"),
+    body: ["Hello {first_name},", "", "We've withdrawn the interview times we offered for {role}. You don't need to do anything.", "", "{note_section}", "", "Reply to this email if you have a question.", "", "{church_name}"].join("\n"),
   },
   interview_booked: {
     label: "Interview scheduled",
@@ -234,6 +238,8 @@ export const AUTO_EMAILS: Readonly<Record<AutoEmailKey, AutoEmailDef>> = {
       "{page_line}",
       "",
       "Reply to this email if you have a question or can't make it.",
+      "",
+      "{church_name}",
     ].join("\n"),
   },
   interview_moved: {
@@ -259,6 +265,8 @@ export const AUTO_EMAILS: Readonly<Record<AutoEmailKey, AutoEmailDef>> = {
       "{page_line}",
       "",
       "Reply to this email if you have a question or can't make it.",
+      "",
+      "{church_name}",
     ].join("\n"),
   },
   interview_changed: {
@@ -283,6 +291,8 @@ export const AUTO_EMAILS: Readonly<Record<AutoEmailKey, AutoEmailDef>> = {
       "{page_line}",
       "",
       "Reply to this email if you have a question or can't make it.",
+      "",
+      "{church_name}",
     ].join("\n"),
   },
   interview_cancelled: {
@@ -300,6 +310,8 @@ export const AUTO_EMAILS: Readonly<Record<AutoEmailKey, AutoEmailDef>> = {
       "{page_line}",
       "",
       "Reply to this email if you have a question.",
+      "",
+      "{church_name}",
     ].join("\n"),
   },
 };
