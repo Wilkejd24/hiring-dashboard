@@ -96,6 +96,8 @@ export const role = pgTable(
     hiringLeadId: uuid("hiring_lead_id").references(() => user.id),
     /** Epic 16 story 2: "Only the hiring lead, team and admins can see this role" (src/access/role-limit.ts). */
     limitedToTeam: boolean("limited_to_team").notNull().default(false),
+    /** Epic 16 story 5: what interviewers rate after an interview; empty means no scorecard. */
+    scorecardItems: text("scorecard_items").array().notNull().default(sql`'{}'::text[]`),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => user.id),
@@ -1152,6 +1154,8 @@ export const interview = pgTable(
     note: text("note"),
     /** Epic 16 story 6: staff-only notes for the interviewers; never in anything a candidate gets. */
     interviewerNote: text("interviewer_note"),
+    /** Epic 16 story 5: this interview's own list (from a template, or fixed by the first scorecard); null uses the role's. */
+    scorecardItems: text("scorecard_items").array(),
     via: text("via").$type<"google" | "ics">(),
     googleEventId: text("google_event_id"),
     icalUid: text("ical_uid"),
@@ -1292,6 +1296,8 @@ export const interviewTemplate = pgTable(
     /** The phone number, video link or address for its type; null leaves the usual default. */
     place: text("place"),
     interviewerNote: text("interviewer_note"),
+    /** Epic 16 story 5: things to rate; empty uses the role's list. */
+    scorecardItems: text("scorecard_items").array().notNull().default(sql`'{}'::text[]`),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => user.id),
@@ -1320,4 +1326,32 @@ export const interviewTemplateInterviewer = pgTable(
       .references(() => user.id),
   },
   (t) => [primaryKey({ columns: [t.templateId, t.userId] })],
+);
+
+/** Epic 16 story 5: one interviewer's scorecard for one interview. Applicant data, staff only. */
+export const interviewScorecard = pgTable(
+  "interview_scorecard",
+  {
+    interviewId: uuid("interview_id")
+      .notNull()
+      .references(() => interview.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => application.id),
+    recommendation: text("recommendation").$type<"strong_yes" | "yes" | "unsure" | "no">().notNull(),
+    ratings: jsonb("ratings").$type<{ item: string; rating: number | null }[]>().notNull(),
+    comment: text("comment"),
+    submittedAt: utc("submitted_at").notNull().defaultNow(),
+    updatedAt: utc("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.interviewId, t.userId] }),
+    index("interview_scorecard_application_idx").on(t.applicationId),
+    index("interview_scorecard_user_idx").on(t.userId),
+    check("interview_scorecard_recommendation", sql`${t.recommendation} in ('strong_yes', 'yes', 'unsure', 'no')`),
+    check("interview_scorecard_comment_length", sql`${t.comment} is null or char_length(${t.comment}) <= 2000`),
+  ],
 );

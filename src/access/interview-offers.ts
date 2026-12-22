@@ -1,3 +1,4 @@
+import { templateScorecardItemsTx } from "@/src/hiring/scorecards";
 import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { withAccess, type Actor } from "./index";
@@ -140,6 +141,7 @@ export async function offerInterview(actor: Actor | null, applicationId: string,
               place: input.placeKind === "meet" ? null : input.place,
               note: input.note,
               interviewerNote: input.interviewerNote,
+              scorecardItems: await templateScorecardItemsTx(tx, input.templateId),
               offerMode: input.offerMode,
               windowDays: input.offerMode === "open" ? input.windowDays : null,
               offeredAt: at,
@@ -164,6 +166,7 @@ export async function offerInterview(actor: Actor | null, applicationId: string,
             place: input.placeKind === "meet" ? null : input.place,
             note: input.note,
             interviewerNote: input.interviewerNote,
+              scorecardItems: await templateScorecardItemsTx(tx, input.templateId),
             via: null,
             scheduledBy: a.userId,
             offerMode: input.offerMode,

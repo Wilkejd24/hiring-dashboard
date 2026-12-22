@@ -6,6 +6,8 @@ import type { InterviewItem } from "@/src/hiring/interviews";
 import { formatChurchWhen } from "@/src/hiring/slots";
 import { InterviewerAnswers } from "./interviewer-answers";
 import { OfferedActions, type OfferedActionsContext } from "./offered-actions";
+import { Scorecards } from "./scorecards";
+import type { ScorecardView } from "@/src/access/scorecards";
 import { InterviewRowActions } from "./interview-row-actions";
 
 const STATUS: Record<string, { label: string; variant: "info" | "neutral" | "warning" | "success" }> = {
@@ -93,7 +95,7 @@ function whereOf(i: InterviewItem) {
  * (church time), where, who, how it was invited and its status. Shown to users
  * with `candidate.view` once the application has an interview.
  */
-export function InterviewsCard({ view, offerActions = null }: { view: InterviewsView; offerActions?: OfferedActionsContext | null }) {
+export function InterviewsCard({ view, offerActions = null, scorecards = {} }: { view: InterviewsView; offerActions?: OfferedActionsContext | null; scorecards?: Record<string, ScorecardView> }) {
   if (view.items.length === 0) return null;
   return (
     <Card title="Interviews" count={view.items.length} data-testid="interviews-card">
@@ -136,6 +138,7 @@ export function InterviewsCard({ view, offerActions = null }: { view: Interviews
                   <span className="font-semibold">For interviewers:</span> {i.interviewerNote}
                 </p>
               ) : null}
+              {scorecards[i.id] ? <Scorecards interviewId={i.id} view={scorecards[i.id]} /> : null}
               {i.status === "cancelled" && i.googleChange === "cancelled" && !i.cancelledByName ? (
                 <p className="m-0 text-xs text-text-muted" data-testid="cancelled-in-google">
                   Cancelled in Google Calendar

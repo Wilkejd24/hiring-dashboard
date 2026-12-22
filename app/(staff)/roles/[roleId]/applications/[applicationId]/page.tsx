@@ -5,6 +5,7 @@ import { APPLICATION_NOT_FOUND, getApplication, type ApplicationProfile } from "
 import { listDocuments } from "@/src/access/documents";
 import { getOnboarding } from "@/src/access/onboarding";
 import { listInterviews, type InterviewsView } from "@/src/access/interviews";
+import { listScorecards, type ScorecardView } from "@/src/access/scorecards";
 import { aiDraftAvailable } from "@/src/access/writeups";
 import { listContacts, listMessages, listMessageTemplates, listReplies } from "@/src/access/messages";
 import { latestStageEntry } from "@/src/hiring/history";
@@ -133,6 +134,10 @@ export default async function CandidateProfilePage({
     // Epic 16: the candidate's emailed replies. Opening the Activity tab is what marks them read.
     listReplies(actorFromSession(staff), app.id, one(search.tab) === "activity"),
   ]);
+  const scorecards: Record<string, ScorecardView> = await listScorecards(actorFromSession(staff), app.id, now).catch((error: unknown) => {
+    console.error("scorecards list failed", errorFields(error));
+    return {};
+  });
   const moves = can(appRole, "application.move") && !app.archived;
   const archives = can(appRole, "candidate.archive");
   const rates = can(appRole, "rating.set");
@@ -565,6 +570,7 @@ export default async function CandidateProfilePage({
               <AnswersCard formAnswers={app.formAnswers} steps={app.steps} testId="overview-answers" />
               <InterviewsCard
                 view={interviews}
+                scorecards={scorecards}
                 offerActions={sends && !app.archived ? { applicationId: app.id, candidateName: app.person.name, hasEmail: Boolean(app.person.email), stageName: stageText } : null}
               />
               <NotesCard

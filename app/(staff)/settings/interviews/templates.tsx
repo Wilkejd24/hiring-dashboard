@@ -81,6 +81,7 @@ function TemplateForm({ template, staff, onClose }: { template: InterviewTemplat
   const [length, setLength] = useState(template?.lengthMinutes ?? 60);
   const [place, setPlace] = useState(template ? (template.typeId === "phone" ? formatPhone(template.place) : (template.place ?? "")) : "");
   const [note, setNote] = useState(template?.interviewerNote ?? "");
+  const [items, setItems] = useState(template?.scorecardItems.join("\n") ?? "");
   const [chosen, setChosen] = useState(() => new Set(template?.interviewerIds ?? []));
   const [error, setError] = useState<{ message: string; fields: Record<string, string> } | null>(null);
   const [pending, startTransition] = useTransition();
@@ -104,6 +105,7 @@ function TemplateForm({ template, staff, onClose }: { template: InterviewTemplat
             lengthMinutes: length,
             place,
             interviewerNote: note,
+            scorecardItems: items,
             interviewerIds: [...chosen].filter((id) => staff.some((s) => s.id === id)),
           }).catch(() => null);
           if (result?.ok) {
@@ -190,6 +192,16 @@ function TemplateForm({ template, staff, onClose }: { template: InterviewTemplat
           Only staff see this.
         </p>
         <FieldError id="template-interviewerNote-error" message={fields.interviewerNote} />
+      </div>
+      <div>
+        <label htmlFor="template-items" className={label}>
+          Things to rate (optional)
+        </label>
+        <textarea id="template-items" rows={3} className={inputClass} value={items} onChange={(e) => setItems(e.target.value)} {...described("scorecardItems", "template-items-hint")} />
+        <p id="template-items-hint" className="mt-1 text-[13px] text-text-muted">
+          One per line, for the interviewers&apos; scorecard. Left empty, the role&apos;s list is used.
+        </p>
+        <FieldError id="template-scorecardItems-error" message={fields.scorecardItems} />
       </div>
       {error ? <ErrorBox>{error.message}</ErrorBox> : null}
       <div className="flex justify-end gap-2">

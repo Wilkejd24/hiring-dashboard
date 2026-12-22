@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { listMyMentions, type MentionItem } from "@/src/access/mentions";
+import { listMyScorecardAsks, type ScorecardAsk } from "@/src/access/scorecards";
+import { ScorecardsCard } from "../needs-you/scorecards-card";
 import { MentionsCard } from "../needs-you/mentions-card";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { listInterviewsThisWeek, listNotesToWrite } from "@/src/access/needs-you";
@@ -44,14 +46,16 @@ export default async function RolesHomePage() {
   let interviews: InterviewThisWeek[] = [];
   // Epic 16 story 7: interviewers have no Needs you, so their mentions show here too.
   let mentions: MentionItem[] = [];
+  let scorecards: ScorecardAsk[] = [];
   const now = new Date();
   if (!can(staff.appRole, "candidate.manage")) {
     try {
       const actor = actorFromSession(staff);
-      [notes, interviews, mentions] = await Promise.all([
+      [notes, interviews, mentions, scorecards] = await Promise.all([
         can(staff.appRole, "note.write_own") ? listNotesToWrite(actor, now) : Promise.resolve([] as NoteToWrite[]),
         listInterviewsThisWeek(actor, now),
         listMyMentions(actor),
+        listMyScorecardAsks(actor, now),
       ]);
     } catch (error) {
       if (isAccessRefused(error)) return <Refused />;
@@ -94,6 +98,7 @@ export default async function RolesHomePage() {
       </div>
 
       <MentionsCard rows={mentions} />
+      <ScorecardsCard rows={scorecards} />
 
       <InterviewsWeekCard rows={interviews} now={now} />
 

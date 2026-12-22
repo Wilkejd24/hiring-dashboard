@@ -21,6 +21,8 @@ import { SETUP_STEPS, stepFromParam } from "./setup-model";
 import { PreviewListing, StepFrame, StepList } from "./setup-steps";
 import { StageEditor } from "./stage-editor";
 import { StepsEditor } from "./steps-editor";
+import { getScorecardItems } from "@/src/access/scorecards";
+import { ScorecardItemsForm } from "./scorecard-items-form";
 import { getRoleHold } from "@/src/access/records";
 import { PlaceHoldButton, ReleaseHoldButton } from "../../../records/hold-controls";
 
@@ -162,6 +164,12 @@ export default async function RoleSetupPage({
               )}
               <hr className="my-5 border-border" />
               {manages ? <HiringTeamForm roleId={role.id} team={page.team} staff={page.staff} /> : <HiringTeamLine team={page.team} />}
+              {manages ? (
+                <>
+                  <hr className="my-5 border-border" />
+                  <ScorecardItemsForm roleId={role.id} items={await getScorecardItems(actorFromSession(staff), role.id)} />
+                </>
+              ) : null}
               </>
             ) : null}
             {step === 2 ? (

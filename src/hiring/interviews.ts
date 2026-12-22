@@ -1,3 +1,5 @@
+import { templateScorecardItemsTx } from "./scorecards";
+import * as z from "zod";
 import { normalizePhone, PHONE_ERROR } from "@/src/core/phone";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { person, user } from "@/src/core/schema";
@@ -34,6 +36,8 @@ export type InterviewInput = {
   note: string | null;
   /** Epic 16 story 6: staff-only. */
   interviewerNote: string | null;
+  /** Story 16.5: the template it was started from, for that template's scorecard list. */
+  templateId: string | null;
   interviewerIds: string[];
   /** Where the invites come from: Google (the connected calendar) or emailed `.ics` files. */
   mode: InterviewVia;
@@ -109,7 +113,7 @@ export function parseInterviewInput(raw: unknown, now: Date): { ok: true; value:
   if (Object.keys(errors).length > 0 || !placeKind) return { ok: false, errors };
   return {
     ok: true,
-    value: { title, typeId: typeof input.typeId === "string" && input.typeId.length <= 40 ? input.typeId : null, startsAt, lengthMinutes: length, placeKind, place, note: noteText || null, interviewerNote: forInterviewers || null, interviewerIds, mode, force: input.force === true },
+    value: { title, typeId: typeof input.typeId === "string" && input.typeId.length <= 40 ? input.typeId : null, startsAt, lengthMinutes: length, placeKind, place, note: noteText || null, interviewerNote: forInterviewers || null, templateId: z.uuid().safeParse(input.templateId).data ?? null, interviewerIds, mode, force: input.force === true },
   };
 }
 
@@ -213,6 +217,7 @@ export async function insertInterviewTx(tx: Tx, n: NewInterview): Promise<void> 
     place: n.input.placeKind === "meet" ? null : n.input.place,
     meetUrl: n.meetUrl,
     note: n.input.note,
+    scorecardItems: await templateScorecardItemsTx(tx, n.input.templateId),
     interviewerNote: n.input.interviewerNote,
     via: n.via,
     googleEventId: n.googleEventId,
