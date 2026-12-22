@@ -111,9 +111,15 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   await admin.getByRole("button", { name: "Filter" }).click();
   await expect(admin).toHaveURL(/user=/);
   const rows = admin.getByTestId("access-log-row");
-  // Landing on the roles home lists the roles (role.listed) and the interviewer's notes to write (story 7.18) after sign-in.
-  await expect(rows.getByTestId("access-log-action")).toHaveText(["access_log.viewed", "user.listed", "notes_to_write.listed", "role.listed", "sign_in.succeeded"]);
-  await expect(rows.getByTestId("access-log-outcome")).toHaveText(["Refused", "Refused", "Allowed", "Allowed", "Allowed"]);
+  // Sign-in lands on Home and then Roles, each view logged. Home's reads run side by side, so their order varies.
+  await expect(rows).toHaveCount(9);
+  const logged = await rows.getByTestId("access-log-action").allTextContents();
+  expect(logged.slice(0, 2)).toEqual(["access_log.viewed", "user.listed"]);
+  expect(logged.at(-1)).toBe("sign_in.succeeded");
+  expect(logged.slice(2, -1).sort()).toEqual(
+    ["interview.asks_listed", "interviews_this_week.listed", "mentions.listed", "notes_to_write.listed", "role.listed", "scorecard.asks_listed"],
+  );
+  await expect(rows.getByTestId("access-log-outcome")).toHaveText(["Refused", "Refused", ...Array<string>(7).fill("Allowed")]);
   for (const r of await rows.all()) await expect(r).toContainText(INTERVIEWER_NAME);
   const times = await rows.locator("time").evaluateAll((els) => els.map((e) => Date.parse(e.getAttribute("datetime")!)));
   expect([...times].sort((a, b) => b - a)).toEqual(times);

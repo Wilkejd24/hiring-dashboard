@@ -106,7 +106,9 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   await card.getByLabel("Take applications online").check();
   await hm.getByRole("button", { name: "Save and continue" }).click();
   await expect(card.getByText("Write the public description before taking applications online.")).toBeVisible();
-  await card.getByLabel("Public description").fill("Lead Sunday worship.\nPart time, 20 hours a week.");
+  // Long enough that a 360x360 screen can scroll the top Apply link out of view (checked below).
+  const duties = Array.from({ length: 12 }, (_, i) => `Plan and lead service ${i + 1} with the volunteer team.`).join("\n");
+  await card.getByLabel("Public description").fill(`Lead Sunday worship.\nPart time, 20 hours a week.\n${duties}`);
   await hm.getByRole("button", { name: "Save and continue" }).click();
   await expect(hm).toHaveURL(/step=3$/);
   await hm.goto(`/roles/${listedId}/setup?step=2`);
@@ -144,6 +146,7 @@ test("a phone applicant finds an open role on /jobs, applies with a resume, and 
   await applicant.setViewportSize({ width: 360, height: 360 });
   // E11-REQ-09: the bar shows only once the "Apply for this job" link under the title has scrolled out of view.
   await applicant.evaluate(() => window.scrollTo(0, document.getElementById("apply-top")!.getBoundingClientRect().bottom + window.scrollY + 8));
+  await expect(applicant.locator("#apply-top")).not.toBeInViewport();
   await expect(sticky).toBeVisible();
   await sticky.getByRole("link", { name: "Apply for this job" }).click();
   await expect(applicant).toHaveURL(new RegExp(`/jobs/${listedId}/apply$`));
