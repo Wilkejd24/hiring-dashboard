@@ -72,6 +72,11 @@ export default async function RolesHomePage() {
               <span className="sr-only"> (opens in a new tab)</span>
             </span>
           </a>
+          {can(staff.appRole, "candidate.manage") ? (
+            <Link href="/reports" className={button({ variant: "ghost" })}>
+              Reports
+            </Link>
+          ) : null}
           {manages && roles.length > 0 ? <NewRoleButton /> : null}
         </div>
       </div>
