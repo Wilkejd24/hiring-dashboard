@@ -207,7 +207,7 @@ export async function writeRolePosts(actor: Actor | null, roleId: string, kind: 
     return saved ? ok({ wrote: true }) : fail("not_found", ROLE_NOT_FOUND);
   } catch (error) {
     const code = error instanceof AiDraftError ? error.code : "unknown";
-    console.error("role_posts.draft_failed", error instanceof AiDraftError ? { code } : errorFields(error));
+    console.error("role_posts.draft_failed", { code, ...errorFields(error) });
     // A failed one-off request says nothing about the job page's own text. In the background only a refused
     // draft backs off: a timeout or a passing fault there leaves the boards page free to try.
     const rejected = code === "bad_draft" || code === "wrong_pay";
