@@ -1,5 +1,6 @@
 import type { HistoryItem, NoteItem } from "@/src/access/candidates";
 import type { ContactItem, MessageItem, ReplyItem } from "@/src/access/messages";
+import { noteThreads, type NoteThread } from "@/src/hiring/note-threads";
 import { churchDate } from "@/src/comms/model";
 
 /**
@@ -9,7 +10,7 @@ import { churchDate } from "@/src/comms/model";
  * contact logged) are left out. Everything else in the history is a change.
  */
 export type ActivityEntry =
-  | { type: "note"; day: string; at: number; note: NoteItem }
+  | { type: "note"; day: string; at: number; note: NoteThread }
   | { type: "message"; day: string; at: number; message: MessageItem }
   | { type: "reply"; day: string; at: number; reply: ReplyItem }
   | { type: "contact"; day: string; at: number; contact: ContactItem }
@@ -42,7 +43,7 @@ function shownAsOwnRow(h: HistoryItem, own: { notes: NoteItem[]; messages: Messa
 /** Newest first by church date; the same day, the later recorded first (E05-REQ-29). */
 export function buildActivity(input: { notes: NoteItem[]; messages: MessageItem[]; contacts: ContactItem[]; history: HistoryItem[]; replies?: ReplyItem[] }): ActivityEntry[] {
   const all: ActivityEntry[] = [
-    ...input.notes.map((note): ActivityEntry => ({ type: "note", day: churchDate(note.createdAt), at: note.createdAt.getTime(), note })),
+    ...noteThreads(input.notes).map((note): ActivityEntry => ({ type: "note", day: churchDate(note.createdAt), at: note.createdAt.getTime(), note })),
     ...input.messages.map((message): ActivityEntry => {
       const when = message.sentAt ?? message.createdAt;
       return { type: "message", day: churchDate(when), at: when.getTime(), message };

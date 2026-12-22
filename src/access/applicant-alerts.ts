@@ -6,6 +6,7 @@ import {
   alertSettingsTx,
   newApplicantTx,
   setAllAlertsTx,
+  setMentionEmailsTx,
   setRoleAlertsTx,
   type AlertRecipient,
   type AlertSettings,
@@ -113,6 +114,19 @@ export async function setAllAlerts(actor: Actor | null, enabled: boolean): Promi
     actor,
     { permission: "candidate.view", action: "alerts.changed", record: { type: "user", id: userId }, details: (r) => ({ applicantAlerts: r.enabled }) },
     async (tx, a) => ((await setAllAlertsTx(tx, a.userId, enabled)) ? { enabled } : null),
+  );
+  return ok({ enabled });
+}
+
+/** Turns mention emails on or off for oneself (Epic 16 story 7). Event `alerts.changed`; no change records nothing. */
+export async function setMentionEmails(actor: Actor | null, enabled: boolean): Promise<ActionResult<{ enabled: boolean }>> {
+  const userId = actor?.kind === "user" ? actor.userId : null;
+  const refused = await permissionFirst<{ enabled: boolean }>(actor, "candidate.view", "alerts.changed", { type: "user", id: userId ?? undefined });
+  if (refused) return refused;
+  await withAccess<{ enabled: boolean } | null>(
+    actor,
+    { permission: "candidate.view", action: "alerts.changed", record: { type: "user", id: userId }, details: (r) => ({ mentionEmails: r.enabled }) },
+    async (tx, a) => ((await setMentionEmailsTx(tx, a.userId, enabled)) ? { enabled } : null),
   );
   return ok({ enabled });
 }

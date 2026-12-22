@@ -42,6 +42,8 @@ const APPLICATION_ROWS: ReadonlyArray<readonly [PgTable, Column]> = [
   [schema.purgeFailure, schema.purgeFailure.applicationId],
   [schema.shareLinkApplication, schema.shareLinkApplication.applicationId],
   [schema.applicationHistory, schema.applicationHistory.applicationId],
+  // Epic 16 story 7: mentions before the notes and replies they are in.
+  [schema.noteMention, schema.noteMention.applicationId],
   [schema.note, schema.note.applicationId],
   [schema.candidateWriteup, schema.candidateWriteup.applicationId],
   [schema.committeeFeedback, schema.committeeFeedback.applicationId],

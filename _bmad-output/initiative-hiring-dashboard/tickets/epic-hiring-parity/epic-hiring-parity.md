@@ -54,7 +54,14 @@ One PR each; see `tickets/tickets.toml`. Each story's owner fills in its require
 
 **Story 6: interview templates.** To be filled in by its owner.
 
-**Story 7: comment replies and @mentions.** To be filled in by its owner.
+**Story 7: comment replies and @mentions**
+
+- A note can be answered. Replies sit under it, one level deep, with author and time. Anyone who can write notes on the candidate can reply. As with notes, only the author edits, and nothing is deleted.
+- Typing "@" in a note or reply offers the active staff who may see the role (never oneself). The server refuses anyone else. Someone invited to interview one candidate in a limited role is not offered.
+- A mentioned person gets one email with who, the candidate, the role and a link; never the note's text. Editing notifies only newly added names. A failed send never fails the save. Each person can turn these emails off on /alerts.
+- Unopened mentions show in a "Mentions" card on Needs you, and on Roles for interviewers. Opening the candidate's profile clears them (recorded after the page loads, not by the link itself).
+- A reply does not count as the replier's own note in "Notes to write".
+- Replies and mentions are staff-only and are covered by permanent delete, the purge and the candidate export. "Add to another role" copies replies with their notes and notifies nobody.
 
 **Story 8: move to another role, and a keep-in-mind list**
 

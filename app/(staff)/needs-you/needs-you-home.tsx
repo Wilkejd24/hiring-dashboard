@@ -13,6 +13,8 @@ import type { InterviewAlerts } from "@/src/access/interview-alerts";
 import type { InterviewThisWeek } from "@/src/hiring/needs-you";
 import { hasInterviewAlerts, InterviewAlertsCard } from "./interview-alerts-card";
 import { InterviewsWeekCard } from "./interviews-week-card";
+import type { MentionItem } from "@/src/access/mentions";
+import { MentionsCard } from "./mentions-card";
 
 /**
  * Story 7.6 (E07-REQ-77..81): Needs you, grouped by role. Server markup only:
@@ -136,15 +138,16 @@ function NotForwardedNotice({ count }: { count: number }) {
 }
 
 /** Story 14.4: the calendar alerts and the coming week's interviews sit above the role groups. */
-export function NeedsYouHome({ screen, interviews = [], alerts = NO_ALERTS, now = new Date() }: { screen: NeedsYouScreen; interviews?: InterviewThisWeek[]; alerts?: InterviewAlerts; now?: Date }) {
+export function NeedsYouHome({ screen, interviews = [], alerts = NO_ALERTS, mentions = [], now = new Date() }: { screen: NeedsYouScreen; interviews?: InterviewThisWeek[]; alerts?: InterviewAlerts; mentions?: MentionItem[]; now?: Date }) {
   const top = (
     <>
+      <MentionsCard rows={mentions} />
       <NotForwardedNotice count={screen.notForwarded} />
       <InterviewAlertsCard alerts={alerts} />
       <InterviewsWeekCard rows={interviews} now={now} />
     </>
   );
-  const hasTop = screen.notForwarded > 0 || interviews.length > 0 || hasInterviewAlerts(alerts);
+  const hasTop = mentions.length > 0 || screen.notForwarded > 0 || interviews.length > 0 || hasInterviewAlerts(alerts);
   if (screen.groups.length === 0 && (screen.onboarding.length > 0 || screen.jobPosts.length > 0 || hasTop)) {
     return (
       <div className="flex flex-col gap-6">

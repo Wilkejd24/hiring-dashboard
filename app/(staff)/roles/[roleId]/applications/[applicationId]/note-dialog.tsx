@@ -2,7 +2,9 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { writeNoteAction, type FormState } from "../../../actions";
-import { announceSaved, ErrorBox, FieldError, inputClass, primaryButton, textButton } from "../../../ui";
+import { announceSaved, ErrorBox, FieldError, primaryButton, textButton } from "../../../ui";
+import { mentionedIds, type Mentionable } from "@/src/hiring/mention-text";
+import { MentionTextarea } from "./mention-textarea";
 
 const SAVE_FAILED = "Couldn't save. Check your connection and try again.";
 
@@ -10,7 +12,7 @@ const SAVE_FAILED = "Couldn't save. Check your connection and try again.";
  * E07-REQ-12: the note composer in a dialog, or a bottom sheet below 760px.
  * It saves through the existing note action; the note is never deleted.
  */
-export function NoteDialog({ open, onClose, applicationId }: { open: boolean; onClose: () => void; applicationId: string }) {
+export function NoteDialog({ open, onClose, applicationId, people }: { open: boolean; onClose: () => void; applicationId: string; people: Mentionable[] }) {
   // Escape asks first when there is unsaved text, and waits while a save runs.
   const state = useRef({ dirty: false, pending: false });
   const ref = useRef<HTMLDialogElement>(null);
@@ -39,7 +41,7 @@ export function NoteDialog({ open, onClose, applicationId }: { open: boolean; on
           <h2 id={titleId} className="mb-2">
             Add a note
           </h2>
-          <NoteForm applicationId={applicationId} onClose={onClose} state={state} />
+          <NoteForm applicationId={applicationId} people={people} onClose={onClose} state={state} />
         </>
       ) : null}
     </dialog>
@@ -48,14 +50,17 @@ export function NoteDialog({ open, onClose, applicationId }: { open: boolean; on
 
 function NoteForm({
   applicationId,
+  people,
   onClose,
   state,
 }: {
   applicationId: string;
+  people: Mentionable[];
   onClose: () => void;
   state: { current: { dirty: boolean; pending: boolean } };
 }) {
   const [body, setBody] = useState("");
+  const [picked] = useState(() => new Set<string>());
   const [error, setError] = useState<{ message: string; field?: string } | null>(null);
   const [pending, startTransition] = useTransition();
   useEffect(() => {
@@ -73,7 +78,7 @@ function NoteForm({
     startTransition(async () => {
       let result: FormState;
       try {
-        result = await writeNoteAction(applicationId, body);
+        result = await writeNoteAction(applicationId, body, mentionedIds(body, people, picked));
       } catch {
         setError({ message: SAVE_FAILED });
         return;
@@ -102,16 +107,17 @@ function NoteForm({
       <label htmlFor="note-composer" className="sr-only">
         Write a note
       </label>
-      <textarea
+      <MentionTextarea
         id="note-composer"
         rows={5}
         value={body}
         autoFocus
-        onChange={(e) => setBody(e.target.value)}
+        onChange={setBody}
+        onPick={(id) => picked.add(id)}
+        people={people}
         placeholder="Write a note for the team…"
-        aria-invalid={error?.field ? true : undefined}
-        aria-describedby={error?.field ? "note-composer-error" : undefined}
-        className={inputClass}
+        invalid={Boolean(error?.field)}
+        describedBy={error?.field ? "note-composer-error" : undefined}
       />
       <FieldError id="note-composer-error" message={error?.field} />
       {error && !error.field ? (

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { listMyMentions, type MentionItem } from "@/src/access/mentions";
+import { MentionsCard } from "../needs-you/mentions-card";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { listInterviewsThisWeek, listNotesToWrite } from "@/src/access/needs-you";
 import { listRoles, type RoleListItem } from "@/src/access/roles";
@@ -40,13 +42,16 @@ export default async function RolesHomePage() {
   let notes: NoteToWrite[] = [];
   // Story 14.4 (E14-REQ-30): and the interviews they are on this week.
   let interviews: InterviewThisWeek[] = [];
+  // Epic 16 story 7: interviewers have no Needs you, so their mentions show here too.
+  let mentions: MentionItem[] = [];
   const now = new Date();
   if (!can(staff.appRole, "candidate.manage")) {
     try {
       const actor = actorFromSession(staff);
-      [notes, interviews] = await Promise.all([
+      [notes, interviews, mentions] = await Promise.all([
         can(staff.appRole, "note.write_own") ? listNotesToWrite(actor, now) : Promise.resolve([] as NoteToWrite[]),
         listInterviewsThisWeek(actor, now),
+        listMyMentions(actor),
       ]);
     } catch (error) {
       if (isAccessRefused(error)) return <Refused />;
@@ -87,6 +92,8 @@ export default async function RolesHomePage() {
           {manages && roles.length > 0 ? <NewRoleButton /> : null}
         </div>
       </div>
+
+      <MentionsCard rows={mentions} />
 
       <InterviewsWeekCard rows={interviews} now={now} />
 

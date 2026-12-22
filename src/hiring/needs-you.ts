@@ -234,7 +234,8 @@ export async function notesToWriteTx(tx: Tx, userId: string, now: Date = new Dat
   const wrote = await tx
     .select({ applicationId: schema.note.applicationId, at: max(schema.note.createdAt) })
     .from(schema.note)
-    .where(and(inArray(schema.note.applicationId, ids), eq(schema.note.authorUserId, userId)))
+    // Epic 16 story 7: a reply to someone else's note is not the user's own note on the candidate.
+    .where(and(inArray(schema.note.applicationId, ids), eq(schema.note.authorUserId, userId), isNull(schema.note.parentId)))
     .groupBy(schema.note.applicationId);
   const beganAt = new Map(began.map((b) => [b.applicationId, b.at]));
   const wroteAt = new Map(wrote.map((w) => [w.applicationId, w.at]));

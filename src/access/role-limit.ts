@@ -1,7 +1,7 @@
-import { and, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { message, loggedContact, messageReply } from "@/src/comms/schema";
 import { NotPermittedError } from "@/src/core/errors";
-import { person, type AppRole } from "@/src/core/schema";
+import { person, user, type AppRole } from "@/src/core/schema";
 import * as s from "@/src/hiring/schema";
 import type { Permission } from "@/src/identity/permissions";
 import type { DbOrTx } from "@/src/core/audit";
@@ -59,6 +59,26 @@ export async function roleScopeTx(db: DbOrTx, viewer: Viewer): Promise<RoleScope
     .innerJoin(s.application, eq(s.application.id, s.interview.applicationId))
     .where(and(eq(s.interviewInterviewer.userId, viewer.userId), ne(s.interview.status, "cancelled"), inArray(s.application.roleId, [...hiddenRoleIds])));
   return { hiddenRoleIds, invitedApplicationIds: new Set(invited.map((r) => r.id)) };
+}
+
+/** Epic 16 story 7: the active staff who may see this role, by name: the same rule as `roleScopeTx`, asked the other way round. */
+export async function staffWhoSeeRoleTx(db: DbOrTx, roleId: string): Promise<{ userId: string; name: string }[]> {
+  return db
+    .select({ userId: user.id, name: user.name })
+    .from(user)
+    .innerJoin(s.role, eq(s.role.id, roleId))
+    .where(
+      and(
+        eq(user.active, true),
+        or(
+          eq(s.role.limitedToTeam, false),
+          eq(user.appRole, "admin"),
+          eq(user.id, s.role.hiringLeadId),
+          sql`exists (select 1 from ${s.roleTeamMember} where ${s.roleTeamMember.roleId} = ${s.role.id} and ${s.roleTeamMember.userId} = ${user.id})`,
+        ),
+      ),
+    )
+    .orderBy(asc(user.name), asc(user.id));
 }
 
 /** Whether the viewer may see this role (no `applicationId`) or this candidate in it. */

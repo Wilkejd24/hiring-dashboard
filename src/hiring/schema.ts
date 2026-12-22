@@ -250,11 +250,40 @@ export const note = pgTable(
       .notNull()
       .references(() => user.id),
     body: text("body").notNull(),
+    /** Epic 16 story 7: the note this one answers. Replies are one level deep: a reply's parent has none. */
+    parentId: uuid("parent_id"),
     createdAt: utc("created_at").notNull().defaultNow(),
     updatedAt: utc("updated_at").notNull().defaultNow(),
     search: tsvector("search").generatedAlwaysAs(sql`to_tsvector('english', "body")`),
   },
-  (t) => [index("note_application_id_idx").on(t.applicationId), index("note_search_idx").using("gin", t.search)],
+  (t) => [
+    index("note_application_id_idx").on(t.applicationId),
+    index("note_search_idx").using("gin", t.search),
+    foreignKey({ columns: [t.parentId], foreignColumns: [t.id], name: "note_parent_id_note_id_fk" }),
+  ],
+);
+
+/**
+ * Epic 16 story 7: a person named in a note or reply. `seenAt` is set when they
+ * open the candidate's profile. `applicationId` is the note's, kept here so
+ * purge and delete reach these rows the same way as the rest.
+ */
+export const noteMention = pgTable(
+  "note_mention",
+  {
+    noteId: uuid("note_id")
+      .notNull()
+      .references(() => note.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => application.id),
+    createdAt: utc("created_at").notNull().defaultNow(),
+    seenAt: utc("seen_at"),
+  },
+  (t) => [primaryKey({ columns: [t.noteId, t.userId] }), index("note_mention_user_id_idx").on(t.userId), index("note_mention_application_id_idx").on(t.applicationId)],
 );
 
 /**

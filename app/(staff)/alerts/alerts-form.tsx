@@ -31,6 +31,9 @@ export function AlertsForm({ settings }: { settings: AlertSettings }) {
           )}
         </fieldset>
       ) : null}
+      <label className={choice}>
+        <input type="checkbox" name="mentions" defaultChecked={settings.mentions} /> Email me when someone mentions me in a note
+      </label>
       {state && !state.ok ? <ErrorBox>{state.error.message}</ErrorBox> : null}
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" className={secondaryButton} disabled={pending}>
