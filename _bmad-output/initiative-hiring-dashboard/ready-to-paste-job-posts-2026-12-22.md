@@ -1,90 +1,158 @@
 # Ready-to-paste job posts
 
-Written December 22, 2026 from your two public job pages. Each link is tagged, so the app counts where applicants came from. Pay is what your job pages show today.
+Version 2, December 22, 2026. Every fact comes from your two public job pages. Each link is tagged, so the app counts where applicants came from.
 
 ---
 
-## Worship Director
+# Worship Director
 
-### Facebook, Instagram or LinkedIn update
+## Facebook
 
-We're looking for a Worship Director!
+"Our church is an aircraft carrier, not a cruise ship."
 
-Christ Community Church in Lemont, IL is a growing, multigenerational church in Chicago's southwest suburbs. We're looking for someone to lead Sunday worship, disciple and grow our team of musicians and tech volunteers, and help raise up the next generation of worship leaders.
+Sunday worship is where our people refuel before they go back out to the places they live, work and play. We're looking for the person who will lead it.
 
-You'd be a great fit if you can lead a band from guitar or keys, love every generation in the church, and would rather train three new leaders than be the best on the team.
+You'd plan and lead Sundays with our pastors. You'd disciple a team of musicians and tech volunteers, not just schedule them. And you'd help teenagers find their place on the platform and behind the soundboard.
 
-Full-time, $55,000 a year.
+If you'd rather train three new leaders than be the best one on the team, we should talk.
 
-Read more and apply: https://jobs.ccconbell.com/jobs/01a285b6-b970-70a9-8587-363cdb26eb23?source=facebook
+Worship Director, full-time, $55,000 a year
+Christ Community Church, Lemont, IL
 
-Know someone who would be great at this? Please share it with them.
+See the full job and apply: https://jobs.ccconbell.com/jobs/01a285b6-b970-70a9-8587-363cdb26eb23?source=facebook
 
-### Email to a friend or ministry contact
+Is there a worship leader you keep thinking of? Tag them or send them this.
 
-**Subject:** Do you know a worship leader?
+## Instagram
+
+Would you rather train three new leaders than be the best one on the team?
+
+We're looking for a full-time Worship Director who leads from guitar or keys, loves every generation in the room, and disciples the people who serve.
+
+$55,000 a year. Lemont, IL.
+
+Apply at jobs.ccconbell.com/jobs
+Send this to the worship leader you're thinking of.
+
+## LinkedIn
+
+Most worship jobs ask who can lead the band. We're also asking who can build the next one.
+
+Christ Community Church in Lemont, Illinois is hiring a full-time Worship Director. About 70% of the work is Sunday worship. The other 30% is shaped around your gifts.
+
+What the job involves:
+- Leading and planning Sunday worship with our pastors
+- Recruiting, training and discipling musicians, vocalists and tech volunteers
+- Building a student worship team with our Youth Director
+- Improving our sound, slides, lighting and livestream
+
+Pay is $55,000 a year.
+
+Full description and application: https://jobs.ccconbell.com/jobs/01a285b6-b970-70a9-8587-363cdb26eb23?source=linkedin
+
+If someone comes to mind, I'd be grateful for an introduction.
+
+## Email to a friend or ministry contact
+
+**Subject:** Who's the worship leader you'd recommend?
 
 Hi [name],
 
-Our church, Christ Community in Lemont, IL, is looking for a full-time Worship Director. About 70% of the job is Sunday worship. The rest is shaped around the person's gifts, including discipling our team and building a student worship team.
+We're hiring a full-time Worship Director at Christ Community in Lemont, and I'd trust your recommendation.
 
-We're hoping to find someone who can lead a band from guitar or keys, chooses songs every generation can sing, and loves developing people. Pay is $55,000 a year.
+The right person can lead a band from guitar or keys and pick songs that every generation can sing. But what we care about most is that they love developing people. They'd be discipling our team and helping us build a student worship team, not only leading on Sunday.
 
-Does anyone come to mind? Here's the full description and application, and you're welcome to pass it along:
+It pays $55,000 a year. Everything else is here:
 https://jobs.ccconbell.com/jobs/01a285b6-b970-70a9-8587-363cdb26eb23?source=email
 
-Thank you!
+Is there one person you'd want me to call?
+
+Thank you,
 [your name]
 
-### Bulletin or newsletter
+## Bulletin or newsletter
 
-**We're hiring a Worship Director.** Christ Community is looking for a full-time Worship Director to lead Sunday worship, disciple our worship and tech teams, and raise up young leaders. Know someone who would be a great fit? Send them to jobs.ccconbell.com/jobs, and please pray with us for the right person.
+**Do you know our next Worship Director?** We're looking for someone to lead us on Sundays, disciple our worship and tech teams, and raise up young leaders. It's a full-time position. If a name comes to mind, send them to jobs.ccconbell.com/jobs this week. And please pray with us for the right person.
 
 ---
 
-## Engagement & Resources Director
+# Engagement & Resources Director
 
-### Facebook, Instagram or LinkedIn update
+## Facebook
 
-We're looking for an Engagement & Resources Director!
+Some people always notice who's standing alone.
 
-Christ Community Church in Lemont, IL is a growing church in Chicago's southwest suburbs. We're looking for someone to help every person belong and every volunteer find their fit. You'd lead our hospitality and Next Steps teams, build up volunteers across every ministry, and help us take good care of our building and resources.
+They remember names. They walk over. And before long, that person has a place to belong and a place to serve.
 
-You'd be a great fit if you remember names, notice who's standing alone, and turn plans into results.
+We're looking for someone like that to join our staff full-time.
 
-Full-time, $65,000 a year.
+You'd lead our hospitality and Next Steps teams, help volunteers find the spot they're wired for, and make sure our building is ready for whoever walks in. More than 70 people are on our Growth Track right now, and we need help making room for the people God keeps sending.
 
-Read more and apply: https://jobs.ccconbell.com/jobs/01a27f29-75b0-7064-a103-53bde8be2be1?source=facebook
+Engagement & Resources Director, full-time, $65,000 a year
+Christ Community Church, Lemont, IL
 
-Know someone who would be great at this? Please share it with them.
+See the full job and apply: https://jobs.ccconbell.com/jobs/01a27f29-75b0-7064-a103-53bde8be2be1?source=facebook
 
-### Email to a friend or ministry contact
+You probably thought of someone while reading this. Tag them or send it their way.
 
-**Subject:** Do you know a great connector?
+## Instagram
+
+You remember names. You notice who's standing alone. You turn plans into results.
+
+That could be your full-time job.
+
+We're looking for an Engagement & Resources Director to welcome guests, help volunteers find their fit, and care for our building.
+
+$65,000 a year. Lemont, IL.
+
+Apply at jobs.ccconbell.com/jobs
+Send this to the person you just thought of.
+
+## LinkedIn
+
+Can you build a system that still feels like a warm welcome?
+
+Christ Community Church in Lemont, Illinois is hiring a full-time Engagement & Resources Director. If you've worked in volunteer management, operations, hospitality or community engagement, take a look.
+
+What the job involves:
+- Helping first-time guests take a clear next step
+- Recruiting and developing volunteer leaders across every ministry
+- Overseeing building use, scheduling and facility projects
+- Keeping our people and volunteer systems in order in Planning Center
+
+Pay is $65,000 a year.
+
+Full description and application: https://jobs.ccconbell.com/jobs/01a27f29-75b0-7064-a103-53bde8be2be1?source=linkedin
+
+If someone comes to mind, I'd be grateful for an introduction.
+
+## Email to a friend or ministry contact
+
+**Subject:** Who's the best connector you know?
 
 Hi [name],
 
-Our church, Christ Community in Lemont, IL, is looking for a full-time Engagement & Resources Director. The role covers three things: welcoming guests and helping them take a next step, helping volunteers find the right place to serve, and overseeing our building and resources.
+I'm looking for someone who remembers names, notices who's standing alone, and also gets things done. That's a rare mix, so I'm asking people I trust.
 
-We're hoping to find an organized, natural connector who develops leaders and gets things done. Pay is $65,000 a year.
+We're hiring a full-time Engagement & Resources Director at Christ Community in Lemont. They'd welcome guests, help volunteers find the right place to serve, and look after our building and resources.
 
-Does anyone come to mind? Here's the full description and application, and you're welcome to pass it along:
+It pays $65,000 a year. Everything else is here:
 https://jobs.ccconbell.com/jobs/01a27f29-75b0-7064-a103-53bde8be2be1?source=email
 
-Thank you!
+Is there one person you'd want me to call?
+
+Thank you,
 [your name]
 
-### Bulletin or newsletter
+## Bulletin or newsletter
 
-**We're hiring an Engagement & Resources Director.** Christ Community is looking for someone full-time to welcome guests, help volunteers find their fit, and care for our building and resources. Know someone who would be a great fit? Send them to jobs.ccconbell.com/jobs, and please pray with us for the right person.
+**Who always notices the person standing alone?** We're hiring an Engagement & Resources Director to welcome guests, help volunteers find their fit, and care for our building. It's a full-time position. If a name comes to mind, send them to jobs.ccconbell.com/jobs this week. And please pray with us for the right person.
 
 ---
 
 ## Links for posting by hand
 
-On Indeed, choose to have people apply on your own site, then paste the link.
-
 | Board | Worship Director | Engagement & Resources Director |
 |---|---|---|
 | Indeed | https://jobs.ccconbell.com/jobs/01a285b6-b970-70a9-8587-363cdb26eb23?source=indeed | https://jobs.ccconbell.com/jobs/01a27f29-75b0-7064-a103-53bde8be2be1?source=indeed |
-| LinkedIn | https://jobs.ccconbell.com/jobs/01a285b6-b970-70a9-8587-363cdb26eb23?source=linkedin | https://jobs.ccconbell.com/jobs/01a27f29-75b0-7064-a103-53bde8be2be1?source=linkedin |
+| LinkedIn job post | https://jobs.ccconbell.com/jobs/01a285b6-b970-70a9-8587-363cdb26eb23?source=linkedin | https://jobs.ccconbell.com/jobs/01a27f29-75b0-7064-a103-53bde8be2be1?source=linkedin |
