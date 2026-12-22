@@ -74,7 +74,7 @@ export type TodayData = {
   later: TodayInterview[];
   waiting: TodayRow[];
   /** New applicants (first stage, no rating or note), one line per role. */
-  newByRole: { roleId: string; title: string; count: number; stageId: string }[];
+  newByRole: { roleId: string; title: string; count: number }[];
   /** Not contacted for 14 days or more, and nothing else waiting on them. */
   quiet: { applicationId: string; name: string; roleTitle: string; hasEmail: boolean }[];
   extras: { key: string; sentence: string; detail: string; href: string; label: string }[];
@@ -361,7 +361,7 @@ export async function getToday(actor: Actor | null, now: Date = new Date()): Pro
         later: left.filter((i) => churchDate(i.startsAt) !== today).map(interview),
         waiting,
         newByRole: [...newByRole]
-          .map(([roleId, count]) => ({ roleId, title: roleById.get(roleId)!.title, count, stageId: stages.get(roleId)?.[0]?.id ?? "" }))
+          .map(([roleId, count]) => ({ roleId, title: roleById.get(roleId)!.title, count }))
           .sort((x, y) => (order.get(x.roleId) ?? 0) - (order.get(y.roleId) ?? 0)),
         quiet: quiet
           .filter((id) => !waitingOn.has(id))
