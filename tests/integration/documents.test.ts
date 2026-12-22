@@ -301,6 +301,66 @@ describe("documents", () => {
     expect(await removeDocument(hm, "not-a-uuid")).toMatchObject({ ok: false, error: { code: "not_found" } });
   });
 
+  it("replace: the new file takes the old one's place; the old one is removed like any removal; history and audit record it", async () => {
+    const { hm, applicationId } = await samProfile();
+    const resume = await uploadOk(hm, applicationId, RESUME);
+    await uploadOk(hm, applicationId, COVER);
+    const oldLink = await issueDocumentLink(hm, resume.documentId, "inline");
+    if (!oldLink.ok) throw new Error("no link");
+
+    const replaced = await uploadDocument(hm, applicationId, REFERENCE, resume.documentId);
+    if (!replaced.ok) throw new Error(JSON.stringify(replaced));
+    const newId = replaced.data.documentId;
+
+    // Still first, so it is the resume on the profile.
+    expect((await listDocuments(hm, applicationId)).map((d) => d.fileName)).toEqual(["Reference.pdf", "Cover letter.docx"]);
+    expect(await openDocumentLink(oldLink.data.url.slice("/files/".length))).toMatchObject({ ok: false, status: 404 });
+    expect(await issueDocumentLink(hm, resume.documentId, "inline")).toMatchObject({ ok: false, error: { code: "not_found" } });
+    const [old] = await getDb().select().from(document).where(eq(document.id, resume.documentId));
+    expect(old.removedBy).toBe(hm.userId);
+    expect(old.removedAt).not.toBeNull();
+
+    const app = await getApplication(hm, applicationId);
+    if (!app) throw new Error("no application");
+    const entry = app.history.find((h) => h.replacedResume);
+    expect(entry).toMatchObject({ kind: "document_added", from: "Resume.pdf", to: "Reference.pdf", reason: null, actorUserId: hm.userId });
+
+    const events = (await auditEvents()).filter((e) => e.action === "document.replaced");
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({ outcome: "allowed", actorUserId: hm.userId, recordId: resume.documentId });
+    expect(events[0].details).toMatchObject({ applicationId, replacedWithDocumentId: newId });
+    expect(JSON.stringify(events[0].details)).not.toContain(".pdf");
+  });
+
+  it("replace: a refused or failed file, a gone document, another application's document or an interviewer changes nothing", async () => {
+    const { hm, interviewer, role, applicationId } = await samProfile();
+    const resume = await uploadOk(hm, applicationId, RESUME);
+    const other = await addCandidateOk(hm, role.id, { name: "Jo Park", email: "jo@example.org" });
+    const stored = store.keys();
+    const unchanged = async () => {
+      expect((await listDocuments(hm, applicationId)).map((d) => d.id)).toEqual([resume.documentId]);
+      expect(store.keys()).toEqual(stored);
+    };
+
+    expect(await uploadDocument(hm, applicationId, EXE_AS_PDF, resume.documentId)).toMatchObject({ ok: false, error: { code: "file_refused" } });
+    await unchanged();
+    expect(await uploadDocument(hm, other, REFERENCE, resume.documentId)).toMatchObject({ ok: false, error: { code: "not_found" } });
+    await unchanged();
+    expect(await uploadDocument(hm, applicationId, REFERENCE, uuidv7())).toMatchObject({ ok: false, error: { code: "not_found" } });
+    await unchanged();
+    expect(await uploadDocument(interviewer, applicationId, REFERENCE, resume.documentId)).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    await unchanged();
+    setFileStoreForTests({
+      ...store,
+      put: async () => {
+        throw new Error("R2 unavailable");
+      },
+    });
+    expect(await uploadDocument(hm, applicationId, REFERENCE, resume.documentId)).toMatchObject({ ok: false, error: { code: "storage_failed" } });
+    setFileStoreForTests(store);
+    await unchanged();
+  });
+
   it("E02-REQ-43: an interviewer's upload and removal are refused and recorded; the interviewer can list and download", async () => {
     const { hm, interviewer, applicationId } = await samProfile();
     const pdf = await uploadOk(hm, applicationId, RESUME);
