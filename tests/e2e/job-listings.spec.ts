@@ -147,9 +147,8 @@ test("careers page: listing fields, photo cards, filters, empty states, job page
   await expect(worshipCard.getByTestId("job-hook")).toHaveText("Raise up the next worship leaders.");
   await expect(worshipCard.getByRole("img")).toHaveAttribute("src", "/careers/worship.webp");
   await expect(visitor.getByRole("heading", { level: 1 })).toHaveCount(1);
-  // The church website's footer is not copied: one line, no links.
-  await expect(visitor.getByRole("contentinfo")).toHaveText("Christ Community Church · Careers");
-  await expect(visitor.getByRole("contentinfo").getByRole("link")).toHaveCount(0);
+  // No footer: the church website has its own.
+  await expect(visitor.getByRole("contentinfo")).toHaveCount(0);
   // No link to a placeholder address, and nothing sends an applicant to email a resume.
   await expect(visitor.locator('a[href="#"]')).toHaveCount(0);
   await visitor.getByText("How do I apply?").press("Enter");
@@ -226,15 +225,11 @@ test("careers page: listing fields, photo cards, filters, empty states, job page
   await mobile.evaluate(() => window.scrollTo(0, 500));
   await expect(sticky).toBeVisible();
   await expect(sticky.getByRole("link", { name: "Apply for this job" })).toBeVisible();
-  // Scrolled to the end, the footer's line sits above the bar.
+  // Scrolled to the end, the posting sits above the bar.
   await mobile.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const barTop = (await sticky.boundingBox())!.y;
-  const lineBottom = await mobile.evaluate(() => {
-    const range = document.createRange();
-    range.selectNodeContents(document.querySelector("footer")!);
-    return range.getBoundingClientRect().bottom;
-  });
-  expect(lineBottom).toBeLessThanOrEqual(barTop);
+  const postingBottom = await mobile.evaluate(() => document.querySelector("main article")!.getBoundingClientRect().bottom);
+  expect(postingBottom).toBeLessThanOrEqual(barTop);
   await sticky.getByRole("link", { name: "Apply for this job" }).click();
   await expect(mobile).toHaveURL(new RegExp(`/jobs/${worshipId}/apply$`));
   await expectNoSeriousA11yIssues(mobile);
