@@ -18,6 +18,7 @@ import {
 import { listFeedbackTx, listVotesTx, type ApplicationVotes, type FeedbackItem } from "@/src/hiring/committee";
 import { listHistoryTx, type HistoryItem } from "@/src/hiring/moves";
 import { listNotesTx, type NoteItem } from "@/src/hiring/notes";
+import { unseenMentionsTx } from "@/src/hiring/mentions";
 import { roleIdSchema } from "@/src/hiring/roles";
 import type { FormAnswer } from "@/src/hiring/schema";
 import { formAnswersTx, stepsOfApplicationTx, type StepView } from "@/src/hiring/steps";
@@ -41,7 +42,7 @@ import { getDb } from "@/src/platform/db";
 import { getFileStore } from "@/src/platform/files";
 import { can } from "@/src/identity/permissions";
 import { withAccess, type Actor, type Tx } from "./index";
-import { canSee, isEmailHidden, isRecordAllowed, LIMITED_RULE, roleScopeTx, seesAllApplications } from "./role-limit";
+import { canSee, isEmailHidden, isRecordAllowed, LIMITED_RULE, roleScopeTx, seesAllApplications, staffWhoSeeRoleTx } from "./role-limit";
 import { deleteGoogleEventsAfterCommit } from "./interviews";
 import { hiringResult, permissionFirst, ROLE_NOT_FOUND } from "./roles";
 
@@ -64,6 +65,10 @@ export type ApplicationProfile = ApplicationDetail & {
   committeeFeedback: FeedbackItem[];
   votes: ApplicationVotes;
   notes: NoteItem[];
+  /** Epic 16 story 7: the staff "@" may name here, without the viewer. */
+  mentionable: { userId: string; name: string }[];
+  /** The viewer has a mention on this candidate they had not opened. */
+  unseenMention: boolean;
   history: HistoryItem[];
   steps: StepView[];
   formAnswers: FormAnswer[] | null;
@@ -236,6 +241,9 @@ export async function getApplication(
         committeeFeedback: await listFeedbackTx(tx, app.id),
         votes: await listVotesTx(tx, app.id),
         notes: await listNotesTx(tx, app.id),
+        // Epic 16 story 7: who "@" offers (never oneself), and whether a mention here is still unopened.
+        mentionable: (await staffWhoSeeRoleTx(tx, app.role.id)).filter((p) => p.userId !== viewer.userId),
+        unseenMention: (await unseenMentionsTx(tx, viewer.userId)).some((m) => m.applicationId === app.id),
         history: await listHistoryTx(tx, app.id),
         steps: await stepsOfApplicationTx(tx, app.id),
         formAnswers: await formAnswersTx(tx, app.id),

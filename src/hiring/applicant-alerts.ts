@@ -60,12 +60,14 @@ export type AlertRole = { roleId: string; title: string; lead: boolean; on: bool
 export type AlertSettings = {
   /** The person's own switch for every role. */
   enabled: boolean;
+  /** Epic 16 story 7: emails when someone mentions them in a note. */
+  mentions: boolean;
   /** Roles still hiring that the person leads or is on. */
   roles: AlertRole[];
 };
 
 export async function alertSettingsTx(tx: Tx, userId: string): Promise<AlertSettings> {
-  const [me] = await tx.select({ enabled: user.applicantAlerts }).from(user).where(eq(user.id, userId));
+  const [me] = await tx.select({ enabled: user.applicantAlerts, mentions: user.mentionEmails }).from(user).where(eq(user.id, userId));
   const rows = await tx
     .select({
       roleId: schema.role.id,
@@ -79,6 +81,7 @@ export async function alertSettingsTx(tx: Tx, userId: string): Promise<AlertSett
     .orderBy(asc(schema.role.title), asc(schema.role.id));
   return {
     enabled: me?.enabled ?? true,
+    mentions: me?.mentions ?? true,
     roles: rows.map((r) => ({ roleId: r.roleId, title: r.title, lead: r.lead, on: r.lead || r.asked === true })),
   };
 }
@@ -89,6 +92,16 @@ export async function setAllAlertsTx(tx: Tx, userId: string, enabled: boolean): 
     .update(user)
     .set({ applicantAlerts: enabled, updatedAt: new Date() })
     .where(and(eq(user.id, userId), eq(user.applicantAlerts, !enabled)))
+    .returning({ id: user.id });
+  return changed.length > 0;
+}
+
+/** True when it changed. */
+export async function setMentionEmailsTx(tx: Tx, userId: string, enabled: boolean): Promise<boolean> {
+  const changed = await tx
+    .update(user)
+    .set({ mentionEmails: enabled, updatedAt: new Date() })
+    .where(and(eq(user.id, userId), eq(user.mentionEmails, !enabled)))
     .returning({ id: user.id });
   return changed.length > 0;
 }

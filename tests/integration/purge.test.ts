@@ -23,6 +23,7 @@ import {
   committeeFeedback,
   legalHold,
   note,
+  noteMention,
   role,
   safeguardCheck,
   shareLink,
@@ -83,7 +84,12 @@ async function seedEverything(hm: UserActor, roleId: string, applicationId: stri
   const db = getDb();
   const resume = await addDocument(applicationId, personId);
   const report = await addDocument(applicationId, personId);
-  await db.insert(note).values({ id: uuidv7(), applicationId, authorUserId: hm.userId, body: "Strong preacher" });
+  const noteId = uuidv7();
+  await db.insert(note).values({ id: noteId, applicationId, authorUserId: hm.userId, body: "Strong preacher" });
+  // Epic 16 story 7: a reply and a mention in it go with the application.
+  const replyId = uuidv7();
+  await db.insert(note).values({ id: replyId, applicationId, parentId: noteId, authorUserId: hm.userId, body: "Agreed" });
+  await db.insert(noteMention).values({ noteId: replyId, userId: hm.userId, applicationId });
   await db.insert(candidateWriteup).values({ applicationId, summary: "s", strengths: "s", concerns: "c", questions: "q", version: 1, updatedBy: hm.userId });
   await db.insert(applicantLink).values({ id: uuidv7(), applicationId, tokenHash: uuidv7() });
   await db.insert(committeeFeedback).values({ id: uuidv7(), applicationId, receivedOn: "2025-05-02", source: "Committee chair", body: "Warm and clear", recordedBy: hm.userId, updatedBy: hm.userId });
@@ -182,7 +188,8 @@ describe("the daily purge", () => {
     const rows = (purged.details as { rows: Record<string, number> }).rows;
     expect(rows).toMatchObject({
       application: 1,
-      note: 1,
+      note: 2,
+      note_mention: 1,
       candidate_writeup: 1,
       committee_feedback: 1,
       application_vote: 1,
@@ -238,7 +245,7 @@ describe("the daily purge", () => {
     const run = await runDailyPurge(AFTER);
     expect(run).toMatchObject({ applicationsPurged: 1, applicationsFailed: 0 });
     const kept = await rowsHolding([hal, halSeed.personId, ...halSeed.documentIds]);
-    expect(kept).toMatchObject({ "application.id": 1, "person.id": 1, "document.id": 2, "note.application_id": 1, "message.application_id": 1, "application_vote.application_id": 1, "candidate_step.application_id": 1, "document_text.document_id": 2 });
+    expect(kept).toMatchObject({ "application.id": 1, "person.id": 1, "document.id": 2, "note.application_id": 2, "message.application_id": 1, "application_vote.application_id": 1, "candidate_step.application_id": 1, "document_text.document_id": 2 });
     expect(await rowsHolding([dana])).toEqual({});
     expect(store.keys().length).toBe(filesBefore - 2); // only Dana's two files went
     for (const id of halSeed.documentIds) expect(store.keys()).toContain(`documents/${id}`);

@@ -42,6 +42,7 @@ import type { OfferedMove } from "./move-menu";
 import { ActivityTimeline } from "./activity";
 import { buildActivity } from "./activity-model";
 import { NotesCard } from "./notes-card";
+import { MarkMentionsSeen } from "./mark-mentions-seen";
 import { InterviewsCard } from "./interviews-card";
 import { RecordsCard } from "./records-card";
 import { RatingControl } from "./rating-control";
@@ -80,7 +81,7 @@ export default async function CandidateProfilePage({
   searchParams,
 }: {
   params: Promise<{ roleId: string; applicationId: string }>;
-  searchParams: Promise<{ notice?: string | string[]; edit?: string | string[]; resume?: string | string[]; tab?: string | string[]; chip?: string | string[]; sort?: string | string[]; dir?: string | string[]; open?: string | string[] }>;
+  searchParams: Promise<{ notice?: string | string[]; edit?: string | string[]; resume?: string | string[]; tab?: string | string[]; chip?: string | string[]; sort?: string | string[]; dir?: string | string[]; open?: string | string[]; note?: string | string[] }>;
 }) {
   const { roleId, applicationId } = await params;
   const search = await searchParams;
@@ -434,6 +435,7 @@ export default async function CandidateProfilePage({
             {/* Below 760px ⋯ More sits in the card's top corner. */}
             <div className="flex items-start gap-2 max-[759px]:absolute max-[759px]:top-4 max-[759px]:right-3">
           <ProfileActions
+ mentionable={app.mentionable}
             applicationId={app.id}
             roleId={app.role.id}
             personId={app.person.id}
@@ -559,6 +561,7 @@ export default async function CandidateProfilePage({
               />
               <NotesCard
                 currentUserId={staff.userId}
+                people={app.mentionable}
                 notes={app.notes}
                 canWrite={can(appRole, "note.write_own") && !app.archived}
                 limit={3}
@@ -710,6 +713,8 @@ export default async function CandidateProfilePage({
             firstName={first}
             applied={app.origin === "applied"}
             currentUserId={staff.userId}
+            people={app.mentionable}
+            focusNoteId={one(search.note)}
             isAdmin={appRole === "admin"}
             notes={app.notes}
             messages={messages}
@@ -726,6 +731,7 @@ export default async function CandidateProfilePage({
         ) : null}
       </div>
       <SavedMessage />
+      {app.unseenMention ? <MarkMentionsSeen applicationId={app.id} /> : null}
     </section>
   );
 }

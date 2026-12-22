@@ -6,7 +6,7 @@ import { AlertsForm } from "./alerts-form";
 
 export const dynamic = "force-dynamic";
 
-/** Epic 16 story 1: each person's own new-applicant emails. */
+/** Epic 16 stories 1 and 7: each person's own new-applicant and mention emails. */
 export default async function AlertsPage() {
   const staff = await requireStaffSession();
   let settings: AlertSettings;

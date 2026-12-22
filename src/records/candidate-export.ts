@@ -23,6 +23,7 @@ import {
   keepInMind,
   legalHold,
   note,
+  noteMention,
   role,
   newHireDetails,
   onboarding,
@@ -59,6 +60,7 @@ export const CANDIDATE_EXPORT_TABLES: readonly PgTable[] = [
   application,
   applicationHistory,
   note,
+  noteMention,
   applicationDocument,
   applicantLink,
   candidateWriteup,
@@ -171,6 +173,7 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
   const roles = await (roleIds.length ? tx.select({ id: role.id, title: role.title, status: role.status }).from(role).where(inArray(role.id, roleIds)) : none<{ id: string; title: string; status: string }>());
   const history = await (forApps ? tx.select().from(applicationHistory).where(inArray(applicationHistory.applicationId, appIds)).orderBy(asc(applicationHistory.occurredAt), asc(applicationHistory.id)) : none<typeof applicationHistory.$inferSelect>());
   const notes = await (forApps ? tx.select().from(note).where(inArray(note.applicationId, appIds)).orderBy(asc(note.createdAt), asc(note.id)) : none<typeof note.$inferSelect>());
+  const mentions = await (forApps ? tx.select().from(noteMention).where(inArray(noteMention.applicationId, appIds)).orderBy(asc(noteMention.createdAt), asc(noteMention.userId)) : none<typeof noteMention.$inferSelect>());
   const writeups = await (forApps ? tx.select().from(candidateWriteup).where(inArray(candidateWriteup.applicationId, appIds)) : none<typeof candidateWriteup.$inferSelect>());
   const formAnswers = await (forApps ? tx.select().from(applicationFormAnswer).where(inArray(applicationFormAnswer.applicationId, appIds)) : none<typeof applicationFormAnswer.$inferSelect>());
   const steps = await (forApps ? tx.select().from(candidateStep).where(inArray(candidateStep.applicationId, appIds)).orderBy(asc(candidateStep.sentAt), asc(candidateStep.id)) : none<typeof candidateStep.$inferSelect>());
@@ -221,6 +224,7 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
     [application, apps],
     [applicationHistory, history],
     [note, notes],
+    [noteMention, mentions],
     [candidateWriteup, writeups],
     [candidateStep, steps],
     [assessmentResult, assessments],
@@ -275,6 +279,8 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
       setupVersion: own?.version ?? null,
       history: of(history, a.id).map((h) => ser(applicationHistory, h, ["applicationId"])),
       notes: of(notes, a.id).map((n) => ser(note, n, ["applicationId"])),
+      // Epic 16 story 7: who was named in those notes and replies (`noteId` says which).
+      noteMentions: of(mentions, a.id).map((m) => ser(noteMention, m, ["applicationId"])),
       writeup: writeups.find((w) => w.applicationId === a.id) ? ser(candidateWriteup, writeups.find((w) => w.applicationId === a.id)!, ["applicationId"]) : null,
       formAnswers: formAnswers.find((f) => f.applicationId === a.id) ? ser(applicationFormAnswer, formAnswers.find((f) => f.applicationId === a.id)!, ["applicationId"]) : null,
       candidateSteps: of(steps, a.id).map((s) => ({

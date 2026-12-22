@@ -17,6 +17,7 @@ import { KeepDialog } from "../../../../keep-in-mind/keep-dialog";
 import { MoreMenu, PanelDialog, type MoreItem } from "./more-menu";
 import { MoveMenu, ReopenButton, type Candidate } from "./move-menu";
 import { NoteDialog } from "./note-dialog";
+import type { Mentionable } from "@/src/hiring/mention-text";
 import { ScheduleInterviewDialog } from "./schedule-interview-dialog";
 import { onOpenProfileDialog } from "./profile-dialogs";
 import { useShowAllSections } from "./show-all-sections";
@@ -48,6 +49,8 @@ export type ProfileActionsProps = {
   };
   /** Story 16.8: the person's keep-in-mind mark, or null. */
   kept: { note: string | null } | null;
+  /** Who "@" offers in the note dialog. */
+  mentionable: Mentionable[];
   /** Story 8.1: a Hired application's start date (`YYYY-MM-DD`), or null (a hire from before start dates were asked for). */
   startDate: string | null;
   email: string | null;
@@ -304,7 +307,7 @@ export function ProfileActions(p: ProfileActionsProps) {
           hasEmail={hasEmail}
         />
       ) : null}
-      {p.can.note ? <NoteDialog open={note} onClose={() => { setNote(false); noteButton.current?.focus(); }} applicationId={p.applicationId} /> : null}
+      {p.can.note ? <NoteDialog open={note} onClose={() => { setNote(false); noteButton.current?.focus(); }} applicationId={p.applicationId} people={p.mentionable} /> : null}
       {p.can.message && p.email ? (
         <SendMessageDialog
           key={message ? `open:${startWith ? `${startWith.kind}:${startWith.templateId ?? ""}` : ""}` : "closed"}

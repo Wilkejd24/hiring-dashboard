@@ -15,7 +15,8 @@ import {
   reopenApplication,
   setRating,
 } from "@/src/access/moves";
-import { editNote, writeNote } from "@/src/access/notes";
+import { markMentionsSeen } from "@/src/access/mentions";
+import { editNote, replyToNote, writeNote } from "@/src/access/notes";
 import {
   addOnboardingTask,
   cancelOnboarding,
@@ -286,20 +287,38 @@ export async function updateApplicantAction(
   return bare(result);
 }
 
-/** E02-REQ-21: the Notes card's Save note. */
-export async function writeNoteAction(applicationId: string, body: string): Promise<FormState> {
+/** E02-REQ-21: the Notes card's Save note. `mentions` are the people named with "@" (Epic 16 story 7). */
+export async function writeNoteAction(applicationId: string, body: string, mentions: string[] = []): Promise<FormState> {
   const who = await actor();
-  const result = await guarded(() => writeNote(who, applicationId, { body }));
+  const result = await guarded(() => writeNote(who, applicationId, { body, mentions }));
   if (result.ok) revalidateHiring();
   return bare(result);
 }
 
-/** E02-REQ-23, 24: Save on the author's own note. */
-export async function editNoteAction(noteId: string, body: string): Promise<FormState> {
+/** Epic 16 story 7: a reply under a note. */
+export async function replyToNoteAction(noteId: string, body: string, mentions: string[] = []): Promise<FormState> {
   const who = await actor();
-  const result = await guarded(() => editNote(who, noteId, { body }));
+  const result = await guarded(() => replyToNote(who, noteId, { body, mentions }));
   if (result.ok) revalidateHiring();
   return bare(result);
+}
+
+/** E02-REQ-23, 24: Save on the author's own note or reply. */
+export async function editNoteAction(noteId: string, body: string, mentions: string[] = []): Promise<FormState> {
+  const who = await actor();
+  const result = await guarded(() => editNote(who, noteId, { body, mentions }));
+  if (result.ok) revalidateHiring();
+  return bare(result);
+}
+
+/** Epic 16 story 7: the profile was opened, so the user's mentions there are done. */
+export async function markMentionsSeenAction(applicationId: string): Promise<void> {
+  const who = await actor();
+  try {
+    await markMentionsSeen(who, applicationId);
+  } catch (error) {
+    console.error("mentions.seen_failed", errorFields(error));
+  }
 }
 
 export type WriteupResult = ActionResult<WriteupSaveResult>;

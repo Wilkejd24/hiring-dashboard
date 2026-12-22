@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { actorFromSession } from "@/src/access";
-import { setAllAlerts, setRoleAlerts } from "@/src/access/applicant-alerts";
+import { setAllAlerts, setMentionEmails, setRoleAlerts } from "@/src/access/applicant-alerts";
 import { errorFields } from "@/src/core/log";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { requireStaffSession } from "@/src/identity/session";
@@ -12,6 +12,8 @@ export async function saveAlertsAction(_previous: ActionResult<{ saved: true }> 
   try {
     const all = await setAllAlerts(actor, formData.get("enabled") === "on");
     if (!all.ok) return all;
+    const mentions = await setMentionEmails(actor, formData.get("mentions") === "on");
+    if (!mentions.ok) return mentions;
     const chosen = new Set(formData.getAll("on").map(String));
     for (const roleId of formData.getAll("memberRole").map(String)) {
       const one = await setRoleAlerts(actor, roleId, chosen.has(roleId));

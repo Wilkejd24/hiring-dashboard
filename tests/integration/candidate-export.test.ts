@@ -24,6 +24,7 @@ import {
   keepInMind,
   legalHold,
   note,
+  noteMention,
   newHireDetails,
   onboarding,
   onboardingTask,
@@ -78,6 +79,8 @@ async function seedApplication(opts: {
   const noteId = uuidv7();
   await db.insert(note).values({ id: noteId, applicationId, authorUserId: hm.userId, body: `${tag} note body` });
   add(tokens, "note", noteId, `${tag} note body`);
+  await db.insert(noteMention).values({ noteId, userId: hm.userId, applicationId });
+  add(tokens, "note_mention", noteId, noteId);
 
   await db.insert(candidateWriteup).values({
     applicationId,

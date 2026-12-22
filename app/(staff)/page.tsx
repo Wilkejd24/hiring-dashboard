@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { listInterviewAlerts } from "@/src/access/interview-alerts";
+import { listMyMentions } from "@/src/access/mentions";
 import { listInterviewsThisWeek, listNeedsYou } from "@/src/access/needs-you";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
@@ -40,10 +41,11 @@ async function NeedsYouScreen({ staff }: { staff: StaffSession }) {
   let screen;
   let interviews;
   let alerts;
+  let mentions;
   const now = new Date();
   try {
     const actor = actorFromSession(staff);
-    [screen, interviews, alerts] = await Promise.all([listNeedsYou(actor), listInterviewsThisWeek(actor, now), listInterviewAlerts(actor)]);
+    [screen, interviews, alerts, mentions] = await Promise.all([listNeedsYou(actor), listInterviewsThisWeek(actor, now), listInterviewAlerts(actor), listMyMentions(actor)]);
   } catch (error) {
     if (isAccessRefused(error)) return <Refused />;
     throw error;
@@ -62,7 +64,7 @@ async function NeedsYouScreen({ staff }: { staff: StaffSession }) {
           </p>
         ) : null}
       </header>
-      <NeedsYouHome screen={screen} interviews={interviews} alerts={alerts} now={now} />
+      <NeedsYouHome screen={screen} interviews={interviews} alerts={alerts} mentions={mentions} now={now} />
     </section>
   );
 }

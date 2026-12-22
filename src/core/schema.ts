@@ -23,6 +23,8 @@ export const user = pgTable("user", {
   active: boolean("active").notNull().default(true),
   /** Epic 16 story 1: off when this person turned every new-applicant email off. */
   applicantAlerts: boolean("applicant_alerts").notNull().default(true),
+  /** Epic 16 story 7: off when this person turned mention emails off. */
+  mentionEmails: boolean("mention_emails").notNull().default(true),
   createdAt: utc("created_at").notNull().defaultNow(),
   updatedAt: utc("updated_at").notNull().defaultNow(),
 });

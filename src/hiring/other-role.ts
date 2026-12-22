@@ -226,9 +226,11 @@ export async function addToRoleTx(
   let notes = 0;
   if (input.notes) {
     const found = await tx.select().from(schema.note).where(eq(schema.note.applicationId, applicationId)).orderBy(asc(schema.note.createdAt));
-    for (const n of found) {
+    // Replies go with their notes (Epic 16 story 7), so notes first; mentions are not copied and nobody is notified.
+    const copies = new Map(found.map((n) => [n.id, uuidv7()]));
+    for (const n of [...found.filter((x) => !x.parentId), ...found.filter((x) => x.parentId)]) {
       // The author and dates stay, so the note reads as theirs.
-      await tx.insert(schema.note).values({ id: uuidv7(), applicationId: id, authorUserId: n.authorUserId, body: n.body, createdAt: n.createdAt, updatedAt: n.updatedAt });
+      await tx.insert(schema.note).values({ id: copies.get(n.id)!, applicationId: id, parentId: n.parentId ? copies.get(n.parentId)! : null, authorUserId: n.authorUserId, body: n.body, createdAt: n.createdAt, updatedAt: n.updatedAt });
       notes++;
     }
   }

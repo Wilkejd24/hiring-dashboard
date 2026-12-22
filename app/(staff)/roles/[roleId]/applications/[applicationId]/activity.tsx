@@ -1,7 +1,7 @@
 "use client";
 
 import { Card } from "@/app/ui/card";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { HistoryItem, NoteItem, StepView } from "@/src/access/candidates";
 import type { ContactItem, MessageItem } from "@/src/access/messages";
 import { secondaryButton, useUnsavedGuard } from "../../../ui";
@@ -9,6 +9,7 @@ import { buildActivity, matchesFilter, type ActivityEntry, type ActivityFilter }
 import { HistoryEntryRow } from "./history-card";
 import { ContactRow, LogContactDialog, MessageRow } from "./messages-card";
 import { NoteRow } from "./notes-card";
+import type { Mentionable } from "@/src/hiring/mention-text";
 
 const FIRST_PAGE = 20;
 const FILTERS: { id: ActivityFilter; label: string }[] = [
@@ -42,6 +43,8 @@ export function ActivityTimeline({
   firstName,
   applied,
   currentUserId,
+  people,
+  focusNoteId,
   isAdmin,
   notes,
   messages,
@@ -59,6 +62,10 @@ export function ActivityTimeline({
   firstName: string;
   applied: boolean;
   currentUserId: string;
+  /** Who "@" offers in replies and edits. */
+  people: Mentionable[];
+  /** Epic 16 story 7: a mention's link names the note or reply to show. */
+  focusNoteId?: string;
   isAdmin: boolean;
   notes: NoteItem[];
   messages: MessageItem[];
@@ -75,7 +82,11 @@ export function ActivityTimeline({
   canSendWelcome: boolean;
 }) {
   const [filter, setFilter] = useState<ActivityFilter>("all");
-  const [all, setAll] = useState(false);
+  // A mention's link may point past the first page.
+  const [all, setAll] = useState(Boolean(focusNoteId));
+  useEffect(() => {
+    if (focusNoteId) document.getElementById(`note-${focusNoteId}`)?.scrollIntoView({ block: "center" });
+  }, [focusNoteId]);
   const [logging, setLogging] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   useUnsavedGuard(editing !== null, "Discard your unsaved note?");
@@ -134,11 +145,12 @@ export function ActivityTimeline({
                 return (
                   <NoteRow
                     key={`note:${e.note.id}`}
-                    note={e.note}
-                    own={e.note.authorUserId === currentUserId && canWriteNotes}
-                    editing={editing === e.note.id}
-                    onEdit={() => setEditing(e.note.id)}
-                    onDone={() => setEditing(null)}
+                    thread={e.note}
+                    currentUserId={currentUserId}
+                    canWrite={canWriteNotes}
+                    people={people}
+                    editing={editing}
+                    setEditing={setEditing}
                   />
                 );
               case "message":
