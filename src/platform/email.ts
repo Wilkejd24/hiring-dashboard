@@ -1,4 +1,3 @@
-import { Resend } from "resend";
 import { v7 as uuidv7 } from "uuid";
 
 /** The email adapter (AD-11). Only `src/platform/` talks to the email service. */
@@ -46,6 +45,8 @@ export class EmailRefusedError extends Error {
 const resendTransport: EmailTransport = async ({ idempotencyKey, replyTo, attachments, ...message }) => {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) throw new Error("RESEND_API_KEY is not set");
+  // Loaded when an email is sent: the auth code imports this module, so every signed-in page loaded the SDK.
+  const { Resend } = await import("resend");
   const { data, error } = await new Resend(apiKey).emails.send(
     {
       ...message,

@@ -6,19 +6,36 @@ import type { ActionResult } from "@/src/core/result";
 import {
   ASSIGNEE_LABELS,
   assigneeKinds,
+  HIRE_TASK_KIND_LABELS,
+  hireTaskKinds,
+  type AssigneeKind,
+  type HireTaskKind,
+} from "@/src/hiring/onboarding-labels";
+import {
   DUE_DAY_MAX,
   DUE_DAY_MIN,
   HIRE_TASK_KIND_HINTS,
-  HIRE_TASK_KIND_LABELS,
-  hireTaskKinds,
   TASK_DETAILS_MAX,
   TASK_TITLE_MAX,
   templateTaskFieldErrors,
-  type AssigneeKind,
-  type HireTaskKind,
 } from "@/src/hiring/onboarding-template-model";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../roles/ui";
-import { addTaskAction, discardCompanyFileAction, moveTaskAction, removeTaskAction, updateTaskAction } from "../actions";
+import {
+  announceSaved,
+  Dialog,
+  ErrorBox,
+  FieldError,
+  inputClass,
+  primaryButton,
+  secondaryButton,
+  textButton,
+} from "../../../roles/ui";
+import {
+  addTaskAction,
+  discardCompanyFileAction,
+  moveTaskAction,
+  removeTaskAction,
+  updateTaskAction,
+} from "../actions";
 
 /** The template editor's controls (story 8.3, E08-REQ-16..19): the task dialog, Move up/down and Remove. */
 

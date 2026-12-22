@@ -1,5 +1,6 @@
 import { schedulingSettings } from "./schema";
 import type { DbOrTx } from "@/src/core/audit";
+export * from "./interview-types";
 
 /**
  * Epic 14, story 14.1 (E14-REQ-06): the scheduling settings, kept on Settings >
@@ -24,21 +25,6 @@ export const WEEKDAY_LABELS: Record<Weekday, string> = {
 /** A day off is `null`; an open day has a start before its end, both `HH:MM`. */
 export type DayHours = { start: string; end: string } | null;
 export type SchedulingWorkingHours = Record<Weekday, DayHours>;
-
-/** The fixed interview types: Phone, Video, In person. The stored `interview.type_name` is the label. */
-export const INTERVIEW_TYPES = [
-  { id: "phone", label: "Phone" },
-  { id: "video", label: "Video" },
-  { id: "in_person", label: "In person" },
-] as const;
-export type InterviewTypeId = (typeof INTERVIEW_TYPES)[number]["id"];
-export function interviewTypeLabel(id: unknown): string | null {
-  return INTERVIEW_TYPES.find((t) => t.id === id)?.label ?? null;
-}
-
-/** The only interview lengths, in minutes. */
-export const INTERVIEW_LENGTHS = [30, 60, 90] as const;
-export const INTERVIEW_LENGTH_DEFAULT = 60;
 
 export type SchedulingSettings = {
   workingHours: SchedulingWorkingHours;

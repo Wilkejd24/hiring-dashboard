@@ -1,4 +1,4 @@
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import * as z from "zod";
 
@@ -127,26 +127,28 @@ export function draftUserMessage(input: DraftInput): string {
 }
 
 /** A safe code for an SDK or network failure: its kind and status only. */
-function codeFor(error: unknown): string {
-  if (error instanceof Anthropic.APIConnectionTimeoutError) return "timeout";
-  if (error instanceof Anthropic.APIUserAbortError) return "aborted";
-  if (error instanceof Anthropic.APIConnectionError) return "network";
-  if (error instanceof Anthropic.APIError) return typeof error.status === "number" ? `http_${error.status}` : "api_error";
+function codeFor(sdk: typeof Anthropic, error: unknown): string {
+  if (error instanceof sdk.APIConnectionTimeoutError) return "timeout";
+  if (error instanceof sdk.APIUserAbortError) return "aborted";
+  if (error instanceof sdk.APIConnectionError) return "network";
+  if (error instanceof sdk.APIError) return typeof error.status === "number" ? `http_${error.status}` : "api_error";
   return "unknown";
 }
 
 /** The Claude API. `fetchImpl` lets tests replay responses through the real adapter. */
 export function anthropicDraftService(apiKey: string, fetchImpl?: typeof fetch, timeoutMs: number = AI_DRAFT_TIMEOUT_MS): AiDraftService {
-  const client = new Anthropic({
-    apiKey,
-    timeout: timeoutMs,
-    maxRetries: 1,
-    // The SDK's own logging is off: nothing about a request reaches the console.
-    logLevel: "off",
-    ...(fetchImpl ? { fetch: fetchImpl } : {}),
-  });
   return {
     async draftWriteup(input) {
+      // Loaded here, not at the top: every page that only asks whether drafting is on would load the SDK too.
+      const { default: Sdk } = await import("@anthropic-ai/sdk");
+      const client = new Sdk({
+        apiKey,
+        timeout: timeoutMs,
+        maxRetries: 1,
+        // The SDK's own logging is off: nothing about a request reaches the console.
+        logLevel: "off",
+        ...(fetchImpl ? { fetch: fetchImpl } : {}),
+      });
       let response: Anthropic.Beta.BetaMessage;
       // E03-REQ-13: one bound on the whole request, retry included.
       const signal = AbortSignal.timeout(timeoutMs);
@@ -164,7 +166,7 @@ export function anthropicDraftService(apiKey: string, fetchImpl?: typeof fetch, 
           { signal },
         );
       } catch (error) {
-        throw new AiDraftError(signal.aborted ? "timeout" : codeFor(error));
+        throw new AiDraftError(signal.aborted ? "timeout" : codeFor(Sdk, error));
       }
       // The whole fallback chain declined, or the answer was cut off: not a usable draft.
       if (response.stop_reason === "refusal") throw new AiDraftError("refusal");

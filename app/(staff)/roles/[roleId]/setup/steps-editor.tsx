@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition, type PointerEvent as ReactPointerEvent } from "react";
 import { flushSync } from "react-dom";
 import type { RoleStatus } from "@/src/hiring/model";
+import { stepKindLabel, type StepKind } from "@/src/hiring/setup-text";
 import {
   MAX_FORM_QUESTIONS,
   MAX_STEP_QUESTIONS,
@@ -12,18 +13,31 @@ import {
   QUESTION_LABEL_MAX,
   STEP_INSTRUCTIONS_MAX,
   STEP_TITLE_MAX,
-  stepKindLabel,
   type CandidateStep,
   type FormQuestion,
-  type StepKind,
   type StepQuestion,
 } from "@/src/hiring/setup-definition";
 import { input } from "@/app/ui/styles";
 import { saveStepsAction } from "../../step-actions";
-import { ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../ui";
+import {
+  ErrorBox,
+  FieldError,
+  inputClass,
+  primaryButton,
+  secondaryButton,
+  textButton,
+  useUnsavedGuard,
+} from "../../ui";
 import { ArrowDown, ArrowUp, GripVertical, X } from "./row-icons";
 import { useStepSaver } from "./setup-steps";
-import { OlderCopyNote, RestoredNote, SaveProblemText, saveProblem, useKeptChanges, type SaveProblem } from "../../../kept-changes";
+import {
+  OlderCopyNote,
+  RestoredNote,
+  SaveProblemText,
+  saveProblem,
+  useKeptChanges,
+  type SaveProblem,
+} from "../../../kept-changes";
 
 const DISCARD = "Discard your step changes?";
 

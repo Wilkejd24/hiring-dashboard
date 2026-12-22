@@ -1,5 +1,6 @@
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
+export * from "./setup-text";
 
 /**
  * The setup definition (AD-13): one value per role setup version, validated by
@@ -34,23 +35,6 @@ export const QUESTION_LABEL_MAX = 200;
 export const QUESTION_HELP_MAX = 500;
 export const STEP_TITLE_MAX = 80;
 export const STEP_INSTRUCTIONS_MAX = 2000;
-/** AD-E4-6: answer lengths (a short answer, and a questionnaire's long answer). */
-export const SHORT_ANSWER_MAX = 2000;
-export const LONG_ANSWER_MAX = 10_000;
-
-/** E04-REQ-22: the kinds of candidate step a role can have. */
-export const stepKinds = ["questionnaire", "intro_video", "assessments"] as const;
-export type StepKind = (typeof stepKinds)[number];
-
-const STEP_KIND_LABELS: Record<StepKind, string> = {
-  questionnaire: "Questionnaire",
-  intro_video: "Intro video",
-  assessments: "Assessments",
-};
-export function stepKindLabel(kind: StepKind): string {
-  return STEP_KIND_LABELS[kind];
-}
-
 const id = (what: string) => z.uuid({ error: `Each ${what} needs an id.` });
 const labelText = z
   .string({ error: "Give every question a label." })

@@ -1,7 +1,7 @@
 import * as z from "zod";
-import { normalizePhone, PHONE_ERROR } from "@/src/core/phone";
+import { normalizePhone, PHONE_ERROR } from "@/src/core/phone-format";
 import { scorecardItemsSchema } from "./scorecard-model";
-import { INTERVIEW_LENGTHS, type InterviewTypeId } from "./scheduling-settings";
+import { INTERVIEW_LENGTHS, type InterviewTypeId } from "./interview-types";
 
 /** Epic 16 story 6: what an interview template holds, and its input check. Pure. */
 

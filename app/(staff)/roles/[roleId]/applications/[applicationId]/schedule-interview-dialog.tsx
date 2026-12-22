@@ -1,17 +1,31 @@
 "use client";
 
 import { PhoneInput } from "@/app/ui/contact-inputs";
-import { formatPhone } from "@/src/core/phone";
+import { formatPhone } from "@/src/core/phone-format";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import type { ScheduleData } from "@/src/access/interviews";
-import { INTERVIEW_LENGTHS, INTERVIEW_LENGTH_DEFAULT, INTERVIEW_TYPES, type InterviewTypeId } from "@/src/hiring/scheduling-settings";
+import {
+  INTERVIEW_LENGTHS,
+  INTERVIEW_LENGTH_DEFAULT,
+  INTERVIEW_TYPES,
+  type InterviewTypeId,
+} from "@/src/hiring/interview-types";
 import { CHURCH } from "@/src/core/church";
 import { formatChurchClock, overlapsBusy, suggestSlots, wallToUtc } from "@/src/hiring/slots";
 import { bookInterviewAction, changeInterviewAction, loadScheduleDataAction } from "./interview-actions";
 import { OfferTimesFields } from "./offer-times-fields";
 import { offerInterviewAction } from "./offer-actions";
 import { OFFER_SLOTS_MAX, OFFER_SLOTS_MIN, OFFER_WINDOW_DEFAULT } from "@/src/hiring/offer-model";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
+import {
+  announceSaved,
+  Dialog,
+  ErrorBox,
+  FieldError,
+  inputClass,
+  primaryButton,
+  secondaryButton,
+  textButton,
+} from "../../../ui";
 
 type PlaceKind = "meet" | "in_person" | "phone" | "video";
 const WHERE_LABEL: Record<PlaceKind, string> = { meet: "Google Meet", in_person: "In person", phone: "Phone", video: "Video link" };
