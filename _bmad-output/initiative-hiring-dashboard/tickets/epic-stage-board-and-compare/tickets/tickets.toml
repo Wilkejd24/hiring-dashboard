@@ -11,11 +11,21 @@ risk = "medium"
 size = "M"
 
 [[entry]]
+id = 3
+type = "story"
+title = "Quick actions menu and rating in the list"
+description = "A ⋯ menu on each list row and board card opens the candidate page's dialogs over the list; the rating is chosen in the row."
+verify = "Open a row's ⋯ menu and add a note: the list stays put. Choose a rating in the row: it shows at once and is on the profile."
+after = [1]
+risk = "medium"
+size = "M"
+
+[[entry]]
 id = 2
 type = "story"
 title = "Compare candidates"
 description = "Two to four candidates of one role side by side, with no score or rank."
 verify = "Select two candidates and choose Compare: their answers line up question by question."
-after = [1]
+after = [3]
 risk = "medium"
 size = "M"

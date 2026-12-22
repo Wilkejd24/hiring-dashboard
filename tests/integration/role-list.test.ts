@@ -22,7 +22,7 @@ describe("getRoleList", () => {
     const list = (await getRoleList(hm, role.id, now))!;
 
     const shared: Record<string, unknown> = { ...full };
-    for (const extra of ["decisionReadout", "listingSuggestions", "team", "staff"]) delete shared[extra];
+    for (const extra of ["decisionReadout", "listingSuggestions", "team", "staff", "resumeHolders"]) delete shared[extra];
     expect(list).toEqual(shared);
     expect(list.applications.map((a) => a.name)).toEqual(["Kept Person"]);
     expect(list.archivedApplications.map((a) => a.name)).toEqual(["Gone Person"]);

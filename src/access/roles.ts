@@ -6,7 +6,7 @@ import { decisionReadoutTx, type DecisionReadout } from "@/src/comms/decisions";
 import { listTemplatesTx } from "@/src/comms/messages";
 import { listApplicationsWithArchivedTx, type ApplicationListItem, type VersionStages } from "@/src/hiring/candidates";
 import { votesByApplicationTx } from "@/src/hiring/committee";
-import { documentCountsTx } from "@/src/hiring/documents";
+import { documentCountsTx, resumeHoldersTx } from "@/src/hiring/documents";
 import { HiringInputError } from "@/src/hiring/errors";
 import {
   changeRoleStatusTx,
@@ -131,10 +131,12 @@ export type RolePage = {
   team: RoleTeam;
   /** Every active staff account, for the team pickers; empty without `role.manage`. */
   staff: { userId: string; name: string }[];
+  /** Story 17.3: applications with a resume, for the list's "View resume". */
+  resumeHolders: string[];
 };
 
 /** What the candidate list is built from (and the profile's Previous and Next): a `RolePage` without the role page's own extras. */
-export type RoleListPage = Omit<RolePage, "decisionReadout" | "listingSuggestions" | "team" | "staff">;
+export type RoleListPage = Omit<RolePage, "decisionReadout" | "listingSuggestions" | "team" | "staff" | "resumeHolders">;
 
 /** The role read `getRole` and `getRoleList` share; one round trip after another, as a transaction is one connection. */
 async function roleListTx(tx: Tx, viewer: UserActor, roleId: string, now: Date): Promise<RoleListPage | null> {
@@ -198,6 +200,7 @@ export async function getRole(actor: Actor | null, roleId: string, now: Date = n
       listingSuggestions: can(viewer.appRole, "role.manage") ? await listingSuggestionsTx(tx) : { departments: [], locations: [] },
       team: (await getRoleTeamTx(tx, roleId))!,
       staff: can(viewer.appRole, "role.manage") ? await listStaffTx(tx) : [],
+      resumeHolders: await resumeHoldersTx(tx, roleId),
     };
   });
 }

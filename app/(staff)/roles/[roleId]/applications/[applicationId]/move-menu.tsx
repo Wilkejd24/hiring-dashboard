@@ -310,6 +310,7 @@ export function ReasonDialog({
   initialReason = "",
   tell,
   onFlow,
+  defaultChoice = "now",
 }: {
   move: Move | null;
   candidate: Candidate;
@@ -320,6 +321,8 @@ export function ReasonDialog({
   initialReason?: string;
   tell?: TellInfo;
   onFlow?: (active: boolean) => void;
+  /** Story 17.3: from the list nothing is sent unless the person chooses to send. */
+  defaultChoice?: "now" | "batch";
 }) {
   const [reason, setReason] = useState(initialReason);
   // The server decided this move needs a reason after all (the stage changed under the menu): the box turns required.
@@ -328,7 +331,7 @@ export function ReasonDialog({
   const [pending, startTransition] = useTransition();
   const declining = move?.kind === "decline" && tell !== undefined;
   const mayTell = declining && tell.canSend && tell.email !== null;
-  const [choice, setChoice] = useState<"now" | "batch">("now");
+  const [choice, setChoice] = useState<"now" | "batch">(defaultChoice);
   const [messageId] = useState(() => uuidv7());
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [subject, setSubject] = useState("");

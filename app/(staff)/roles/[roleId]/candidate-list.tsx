@@ -7,6 +7,8 @@ import { chipClass } from "@/app/ui/chip";
 import { TriangleAlert } from "@/app/ui/icons";
 import { dayCount, formatChurchDate, formatDay } from "../../format";
 import { NeedsYouChip, NO_CONTACT_CHIP, OutcomeBadge, RatingBadge, StageName } from "../badges";
+import { RatingCell } from "./rating-cell";
+import { CandidateActions, type RowPerson } from "./row-actions";
 import { RowCheck, SelectionBar, type BulkOptions } from "./selection";
 
 /**
@@ -49,6 +51,8 @@ export function CandidateList({
   contactOf,
   votesOf,
   needsOf,
+  personOf,
+  rates,
   bulk = null,
   profileQuery = "",
 }: {
@@ -64,6 +68,10 @@ export function CandidateList({
   contactOf: (a: ApplicationListItem) => LastContact | undefined;
   votesOf: (a: ApplicationListItem) => CurrentVotes | undefined;
   needsOf: (a: ApplicationListItem) => NeedsYouReason[] | undefined;
+  /** Story 17.3: what the row's ⋯ menu offers. */
+  personOf: (a: ApplicationListItem) => RowPerson;
+  /** Story 17.3: the viewer may set ratings on these rows. */
+  rates: boolean;
   /** Stories 7.15 and 16.4: set for users with at least one action on several candidates. */
   bulk?: BulkOptions | null;
   /** Story 20 (E07-REQ-117): the list's Showing choice and sort, carried in each profile link so Previous and Next follow this list. */
@@ -94,6 +102,9 @@ export function CandidateList({
                   </th>
                 );
               })}
+              <th scope="col" className="w-0 px-2 py-2.5">
+                <span className="sr-only">Actions</span>
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-divider max-[759px]:block">
@@ -103,7 +114,7 @@ export function CandidateList({
               return (
                 <tr
                   key={a.id}
-                  className={`relative hover:bg-surface-subtle max-[759px]:grid max-[759px]:grid-cols-[minmax(0,1fr)_auto] max-[759px]:items-center max-[759px]:gap-x-3 max-[759px]:gap-y-1 max-[759px]:px-4 max-[759px]:py-3 ${a.outcome ? "text-text-muted" : ""}`}
+                  className={`relative hover:bg-surface-subtle max-[759px]:grid max-[759px]:grid-cols-[minmax(0,1fr)_auto_auto] max-[759px]:items-center max-[759px]:gap-x-3 max-[759px]:gap-y-1 max-[759px]:py-3 max-[759px]:pr-1.5 max-[759px]:pl-4 ${a.outcome ? "text-text-muted" : ""}`}
                   data-testid="candidate-row"
                 >
                   <td className="flex items-center gap-2.5 whitespace-nowrap px-4 py-3 max-[759px]:p-0">
@@ -139,7 +150,7 @@ export function CandidateList({
                     )}
                   </td>
                   <td className="px-4 py-3 max-[759px]:col-start-2 max-[759px]:row-start-1 max-[759px]:p-0 max-[759px]:justify-self-end">
-                    <RatingBadge rating={a.rating} />
+                    {rates ? <RatingCell applicationId={a.id} name={a.name} rating={a.rating} keepOrder={sort === "rating"} /> : <RatingBadge rating={a.rating} />}
                   </td>
                   <td
                     className={`px-4 py-3 max-[759px]:col-start-2 max-[759px]:row-start-2 max-[759px]:justify-self-end max-[759px]:p-0 ${needs.length === 0 ? PHONE_HIDDEN : ""}`}
@@ -171,6 +182,9 @@ export function CandidateList({
                     {a.source ?? <span className="text-text-muted">—</span>}
                   </td>
                   <td className={`px-4 py-3 tabular-nums text-text-muted ${PHONE_HIDDEN}`}>{formatDay(a.createdAt)}</td>
+                  <td className="px-2 py-1.5 text-right max-[759px]:col-start-3 max-[759px]:row-span-2 max-[759px]:row-start-1 max-[759px]:p-0">
+                    <CandidateActions person={personOf(a)} />
+                  </td>
                 </tr>
               );
             })}

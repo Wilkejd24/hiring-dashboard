@@ -23,12 +23,15 @@ export function ArchiveDialog({
   applicationId,
   name,
   applicationCount,
+  onArchived,
 }: {
   open: boolean;
   onClose: () => void;
   applicationId: string;
   name: string;
   applicationCount: number;
+  /** Story 17.3: the list announces the archive itself, with Undo. */
+  onArchived?: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -45,7 +48,8 @@ export function ArchiveDialog({
       try {
         const result = await setArchivedAction(applicationId, true);
         if (result.ok) {
-          announceSaved(`${name} archived.`);
+          if (onArchived) onArchived();
+          else announceSaved(`${name} archived.`);
           close();
           router.refresh();
         } else {
@@ -61,7 +65,7 @@ export function ArchiveDialog({
     <>
       <Dialog open={open} onClose={pending ? ignore : close} title={`Archive ${name}?`} testId="archive-dialog">
         <p className="text-base">
-          For someone added by mistake.{" "}
+          For someone added by mistake.{onArchived ? ` This hides ${name} from every role they applied for.` : ""}{" "}
           {applicationCount > 1 ? `All ${applicationCount} of their applications are` : "Their application is"} hidden from candidate lists,
           search, the roles home and committee links. Nothing is deleted, and the purge date stays the same. You can unarchive from this page or
           the role&apos;s Archived filter.
