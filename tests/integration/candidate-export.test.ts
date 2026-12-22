@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GET } from "@/app/(staff)/records/export/candidates/[personId]/route";
 import type { UserActor } from "@/src/access";
 import { exportCandidate } from "@/src/access/exports";
-import { loggedContact, message } from "@/src/comms/schema";
+import { loggedContact, message, messageAttachment } from "@/src/comms/schema";
 import { document, documentText } from "@/src/core/schema";
 import {
   applicantLink,
@@ -199,6 +199,8 @@ async function seedApplication(opts: {
     sentBy: hm.userId,
   });
   add(tokens, "message", messageId, `${tag} message body`);
+  await db.insert(messageAttachment).values({ messageId, position: 0, documentId: docIds[0], fileName: `${tag} attached.pdf`, mediaType: "application/pdf", sizeBytes: 10 });
+  add(tokens, "message_attachment", `${tag} attached.pdf`);
 
   const contactId = uuidv7();
   await db.insert(loggedContact).values({ id: contactId, applicationId, contactedOn: "2026-12-01", way: "phone", note: `${tag} called`, loggedBy: hm.userId });
