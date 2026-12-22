@@ -151,6 +151,8 @@ export type OfferedInterview = {
   interviewerIds: string[];
   /** `slots` only, soonest first. */
   slots: Date[];
+  /** E15-REQ-22: times an interviewer said don't work; never offered again. */
+  declinedStarts: Date[];
 };
 
 /** The application's Offered interviews, oldest offer first, with their interviewers' ids and hand-picked slots. */
@@ -184,6 +186,7 @@ export async function offeredInterviewsTx(tx: Tx, applicationId: string, only: s
     scheduledBy: r.scheduledBy,
     interviewerIds: people.filter((p) => p.interviewId === r.id).map((p) => p.userId).sort(),
     slots: slots.filter((s) => s.interviewId === r.id).map((s) => s.startsAt),
+    declinedStarts: r.declinedStarts ?? [],
   }));
 }
 
@@ -218,13 +221,16 @@ export type OfferSettings = Pick<SchedulingSettings, "workingHours" | "bufferMin
  * in the future that no busy block (with the buffer) touches. `busy` is Google's blocks plus the interviewers'
  * other Scheduled interviews; when Google couldn't be read it holds only the second kind and the pick re-checks.
  */
-export function pickableDays(offer: Pick<OfferedInterview, "offerMode" | "windowDays" | "lengthMinutes" | "slots">, settings: OfferSettings, now: Date, busy: readonly BusyInterval[]): SlotDay[] {
+export function pickableDays(offer: Pick<OfferedInterview, "offerMode" | "windowDays" | "lengthMinutes" | "slots"> & { declinedStarts?: Date[] }, settings: OfferSettings, now: Date, busy: readonly BusyInterval[]): SlotDay[] {
+  const declined = new Set((offer.declinedStarts ?? []).map((d) => d.getTime()));
   if (offer.offerMode === "open") {
-    return suggestSlots({ now, busy, settings: { ...settings, lookaheadDays: offer.windowDays }, lengthMinutes: offer.lengthMinutes });
+    const days = suggestSlots({ now, busy, settings: { ...settings, lookaheadDays: offer.windowDays }, lengthMinutes: offer.lengthMinutes });
+    if (declined.size === 0) return days;
+    return days.map((d) => ({ ...d, starts: d.starts.filter((s) => !declined.has(s.getTime())) })).filter((d) => d.starts.length > 0);
   }
   const days = new Map<string, Date[]>();
   for (const start of offer.slots) {
-    if (start.getTime() < now.getTime() + settings.minNoticeHours * 3_600_000) continue;
+    if (start.getTime() < now.getTime() + settings.minNoticeHours * 3_600_000 || declined.has(start.getTime())) continue;
     const end = new Date(start.getTime() + offer.lengthMinutes * 60_000);
     if (touchesBusy(start, end, busy, settings.bufferMinutes)) continue;
     const date = churchWallClock(start).date;

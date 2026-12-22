@@ -4,6 +4,7 @@ import { Card } from "@/app/ui/card";
 import type { InterviewsView } from "@/src/access/interviews";
 import type { InterviewItem } from "@/src/hiring/interviews";
 import { formatChurchWhen } from "@/src/hiring/slots";
+import { InterviewerAnswers } from "./interviewer-answers";
 import { OfferedActions, type OfferedActionsContext } from "./offered-actions";
 import { InterviewRowActions } from "./interview-row-actions";
 
@@ -26,7 +27,10 @@ function OfferedDetails({ item }: { item: InterviewItem }) {
               Requested time has passed ({formatChurchWhen(o.requested.startsAt)})
             </p>
           ) : (
-            <p className="m-0">Requested: {formatChurchWhen(o.requested.startsAt)}. Nothing is booked until you confirm.</p>
+            <p className="m-0">
+              {o.requested.backupRound ? "Asking about the backup" : "Requested"}: {formatChurchWhen(o.requested.startsAt)}.{" "}
+              {o.requested.group ? "It books when everyone has confirmed." : "Nothing is booked until you confirm."}
+            </p>
           )}
           {o.requested.backup ? (
             <p className="m-0" data-testid="backup-time">
@@ -107,7 +111,24 @@ export function InterviewsCard({ view, offerActions = null }: { view: Interviews
               </div>
               {i.startsAt ? <p className="m-0 text-sm">{formatChurchWhen(i.startsAt)}</p> : null}
               {i.offer ? <OfferedDetails item={i} /> : null}
-              {i.offer && offerActions ? <OfferedActions interviewId={i.id} title={i.title} context={offerActions} requested={i.offer.requested ? { passed: i.offer.requested.passed, backup: Boolean(i.offer.requested.backup && !i.offer.requested.backup.passed) } : null} /> : null}
+              {i.offer?.requested?.group ? <InterviewerAnswers interviewId={i.id} people={i.offer.requested.group} canSchedule={Boolean(view.canManage)} passed={i.offer.requested.passed} replaceWith={view.replaceWith ?? []} /> : null}
+              {i.offer && offerActions ? (
+                <OfferedActions
+                  interviewId={i.id}
+                  title={i.title}
+                  context={offerActions}
+                  requested={
+                    i.offer.requested
+                      ? {
+                          passed: i.offer.requested.passed,
+                          // With two or more, Confirm is only the retry after everyone has answered; the backup is asked, not chosen.
+                          hideConfirm: Boolean(i.offer.requested.group?.some((p) => p.answer !== "confirmed")),
+                          backup: !i.offer.requested.group && Boolean(i.offer.requested.backup && !i.offer.requested.backup.passed),
+                        }
+                      : null
+                  }
+                />
+              ) : null}
               <p className="m-0 text-sm">{whereOf(i)}</p>
               {i.interviewers.length > 0 ? <p className="m-0 text-sm text-text-muted">With {i.interviewers.join(", ")}</p> : null}
               {i.status === "cancelled" && i.googleChange === "cancelled" && !i.cancelledByName ? (

@@ -1,6 +1,6 @@
 {
-  "id": "b70b5bff-125d-47eb-80b8-e095f619ea4e",
-  "prevId": "b17229d7-0842-43f9-bc95-baf5f8827028",
+  "id": "e571802c-f06a-416c-8ec0-5d3d6aa42400",
+  "prevId": "d446e1a8-0e5c-46eb-af98-1e4d46565903",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2687,6 +2687,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "first_declined_at": {
+          "name": "first_declined_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "declined_starts": {
+          "name": "declined_starts",
+          "type": "timestamp with time zone[]",
+          "primaryKey": false,
+          "notNull": false
+        },
         "offer_mode": {
           "name": "offer_mode",
           "type": "text",
@@ -2974,6 +2986,30 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "answer": {
+          "name": "answer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "answered_at": {
+          "name": "answered_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "answered_request": {
+          "name": "answered_request",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "answered_by": {
+          "name": "answered_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -3013,6 +3049,19 @@
           "tableTo": "user",
           "columnsFrom": [
             "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "interview_interviewer_answered_by_user_id_fk": {
+          "name": "interview_interviewer_answered_by_user_id_fk",
+          "tableFrom": "interview_interviewer",
+          "tableTo": "user",
+          "columnsFrom": [
+            "answered_by"
           ],
           "columnsTo": [
             "id"

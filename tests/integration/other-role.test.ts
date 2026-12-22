@@ -6,7 +6,7 @@ import { keepInMind, listKeepInMind, removeFromKeepInMind } from "@/src/access/k
 import { addToOtherRole, otherRoleOptions } from "@/src/access/other-role";
 import { createRole } from "@/src/access/roles";
 import { document, documentText, person } from "@/src/core/schema";
-import { application, applicationDocument, applicationFormAnswer, applicationVote, keepInMind as keepTable, note, role } from "@/src/hiring/schema";
+import { application, applicationDocument, applicationHistory, applicationFormAnswer, applicationVote, keepInMind as keepTable, note, role } from "@/src/hiring/schema";
 import { deleteApplicationDataTx, deletePersonIfEmptyTx } from "@/src/hiring/purge";
 import { getDb } from "@/src/platform/db";
 import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
@@ -105,8 +105,37 @@ describe("a limited role", () => {
     const options = await otherRoleOptions(hm, sam);
     expect(options.ok && options.data.roles).toEqual([]);
     expect((await listKeepInMind(hm))[0].applications.map((a) => a.roleTitle)).toEqual(["Organist"]);
+    // The hidden application is the open one: the list doesn't say that one is open.
+    await getDb().update(application).set({ outcome: "withdrew", outcomeReason: "x", decidedAt: new Date() }).where(eq(application.id, sam));
+    expect((await listKeepInMind(hm))[0].fate).toEqual({ kind: "undated" });
     const kim = await addCandidateOk(hm, (await openRole(hm, "Janitor")).id, { name: "Kim Lee" });
     expect(await addToOtherRole(hm, kim, input(youth.id))).toMatchObject({ ok: false, error: { code: "forbidden" } });
+  });
+});
+
+describe("history lines", () => {
+  const reasonsOf = async (id: string) =>
+    (await getDb().select().from(applicationHistory).where(eq(applicationHistory.applicationId, id))).map((h) => h.reason).filter(Boolean);
+  const limit = (id: string) => getDb().update(role).set({ limitedToTeam: true, hiringLeadId: null }).where(eq(role.id, id));
+
+  it("don't name a limited role to the other role's team", async () => {
+    const { organ, youth, sam } = await setup();
+    const admin = actorFor(await addUser({ email: "admin@example.org", name: "Ada Admin", appRole: "admin" }));
+    await limit(organ.id);
+    await limit(youth.id);
+    const added = await addToOtherRole(admin, sam, input(youth.id, { endOriginal: true }));
+    if (!added.ok) throw new Error(added.error.message);
+    expect(await reasonsOf(added.data.applicationId)).toContain("From another role: Better fit");
+    expect(await reasonsOf(sam)).toContain("Added to another role: Better fit");
+    expect((await rowOf(sam)).outcomeReason).toBe("Added to another role: Better fit");
+  });
+
+  it("name the roles when neither is limited", async () => {
+    const { hm, youth, sam } = await setup();
+    const added = await addToOtherRole(hm, sam, input(youth.id, { endOriginal: true }));
+    if (!added.ok) throw new Error(added.error.message);
+    expect(await reasonsOf(added.data.applicationId)).toContain("From Organist: Better fit");
+    expect(await reasonsOf(sam)).toContain("Added to Youth Pastor: Better fit");
   });
 });
 

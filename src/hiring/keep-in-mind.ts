@@ -32,7 +32,15 @@ export type RecordFate =
   | { kind: "on_hold" }
   | { kind: "kept_hired" }
   | { kind: "application_open" }
-  | { kind: "role_open" };
+  | { kind: "role_open" }
+  /** No date, for a reason that lies in a role the viewer can't see. */
+  | { kind: "undated" };
+
+/** Pure: the fate to show when some applications are hidden. The date is the true one, but no hidden application is hinted at. */
+export function shownFate(all: RetentionRow[], seen: RetentionRow[]): RecordFate {
+  const fate = recordFate(all);
+  return fate.kind === "dated" || fate.kind === recordFate(seen).kind ? fate : { kind: "undated" };
+}
 
 /** Pure: the fate of a person from their applications' retention rows. */
 export function recordFate(rows: RetentionRow[]): RecordFate {
@@ -96,7 +104,7 @@ export type KeptPerson = {
 /**
  * Everyone on the list, newest mark first. Archived people are left out
  * (E06-REQ-28). `sees` hides applications the viewer may not see, and a person
- * with none left; the deletion date still counts every application.
+ * with none left; the deletion date still counts every application (`shownFate`).
  */
 export async function listKeptTx(tx: Tx, sees: (roleId: string) => boolean): Promise<KeptPerson[]> {
   const marks = await tx
@@ -133,7 +141,10 @@ export async function listKeptTx(tx: Tx, sees: (roleId: string) => boolean): Pro
     return {
       ...m,
       applications: seen.map(({ applicationId, roleId, roleTitle, outcome }) => ({ applicationId, roleId, roleTitle, outcome })),
-      fate: recordFate(own.flatMap((a) => retention.get(a.applicationId) ?? [])),
+      fate: shownFate(
+        own.flatMap((a) => retention.get(a.applicationId) ?? []),
+        seen.flatMap((a) => retention.get(a.applicationId) ?? []),
+      ),
     };
   });
 }
