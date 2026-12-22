@@ -1,11 +1,16 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { listMyScorecardAsks, listScorecards, saveScorecard, saveScorecardItems } from "@/src/access/scorecards";
+import { applicantInterviewsTx } from "@/src/access/applicant";
+import { getReviewCandidate, getReviewList, nameViewer, openShareLink } from "@/src/access/review";
+import { createShareLink } from "@/src/access/share-links";
 import { bookInterview } from "@/src/access/interviews";
 import { saveInterviewTemplate, getInterviewTemplates } from "@/src/access/interview-templates";
 import { interview, interviewScorecard } from "@/src/hiring/schema";
 import { getDb } from "@/src/platform/db";
-import { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase } from "./helpers";
+import { actorFor, addCandidateOk, addUser, auditEvents, openRole, readEmails, resetDatabase } from "./helpers";
 
 /** Epic 16 story 5: interview scorecards. Every person here is made up. */
 
@@ -105,5 +110,36 @@ describe("scorecards", () => {
     expect(await listScorecards(w.hm, w.sam, i.after)).toEqual({});
     expect(await saveScorecardItems(w.pat, w.roleId, "Mine")).toMatchObject({ ok: false, error: { code: "forbidden" } });
     expect((await saveScorecardItems(w.hm, w.roleId, "a\nb\nc\nd\ne\nf\ng\nh\ni")).ok).toBe(false);
+  });
+
+  it("never reaches candidate emails, the candidate's page or committee share links", async () => {
+    const w = await world();
+    await saveScorecardItems(w.hm, w.roleId, "Zebra handling");
+    const i = await book(w);
+    expect((await saveScorecard(w.pat, i.id, card({ comment: "Zebra comment", ratings: [{ item: "Zebra handling", rating: 4 }] }), i.after)).ok).toBe(true);
+
+    const link = await createShareLink(w.hm, w.roleId, { label: "Committee", applicationIds: [w.sam] });
+    if (!link.ok) throw new Error(link.error.message);
+    const opened = await openShareLink(link.data.token, null);
+    if (opened.kind !== "open") throw new Error("not open");
+    const named = await nameViewer({ kind: "pending", linkId: opened.linkId }, "Ruth Elder");
+    if (!named.ok) throw new Error(named.message);
+    const holder = { kind: "link" as const, shareLinkId: opened.linkId, viewerId: named.viewerId };
+
+    const seen = JSON.stringify([
+      await readEmails(),
+      await getDb().transaction((tx) => applicantInterviewsTx(tx, w.sam, new Date())),
+      await getReviewList(holder),
+      await getReviewCandidate(holder, w.sam),
+    ]);
+    expect(seen).toContain("Sam Rivera");
+    expect(seen).not.toMatch(/zebra|scorecard/i);
+  });
+
+  it("is not read by anything that writes to a candidate or a calendar", () => {
+    const files = (path: string): string[] => (statSync(path).isDirectory() ? readdirSync(path).flatMap((n) => files(join(path, n))) : [path]);
+    const outward = ["app/(apply)", "app/(review)", "src/comms", "src/platform", "src/access/applicant.ts", "src/access/review.ts", "src/access/interviews.ts"].flatMap(files);
+    expect(outward.length).toBeGreaterThan(10);
+    expect(outward.filter((f) => /scorecard/i.test(readFileSync(f, "utf8")))).toEqual([]);
   });
 });

@@ -18,6 +18,7 @@ import { getRecordsPage, placeLegalHold } from "@/src/access/records";
 import { isRecordAllowed, LIMITED_RECORD_TYPES } from "@/src/access/role-limit";
 import { getRole, getRolePreview, listRoles, updateRole } from "@/src/access/roles";
 import { saveRoleTeam } from "@/src/access/role-team";
+import { listScorecards, saveScorecard, saveScorecardItems } from "@/src/access/scorecards";
 import { searchCandidates } from "@/src/access/search";
 import { createShareLink, listShareLinks, revokeShareLink } from "@/src/access/share-links";
 import { saveWriteup } from "@/src/access/writeups";
@@ -111,6 +112,9 @@ describe("a limited role", () => {
       () => uploadDocument(outsider, applicationId, { name: "cv.txt", bytes: pdf }),
       () => issueDocumentLink(outsider, doc.data.documentId, "view"),
       () => listInterviews(outsider, applicationId),
+      () => listScorecards(outsider, applicationId),
+      () => saveScorecard(outsider, interviewId, { recommendation: "yes", ratings: [], comment: "" }),
+      () => saveScorecardItems(outsider, roleId, "x"),
       () => loadScheduleData(outsider, applicationId),
       () => listMessages(outsider, applicationId),
       () => listContacts(outsider, applicationId),
