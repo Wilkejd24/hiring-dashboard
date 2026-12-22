@@ -169,7 +169,7 @@ function RoleTable({ rows }: { rows: RoleListItem[] }) {
               </td>
               <td className="px-5 py-3 max-[759px]:hidden">
                 <span className="flex flex-wrap gap-1">
-                  <FlagBadges ministerial={r.ministerial} worksWithMinors={r.worksWithMinors} />
+                  <FlagBadges worksWithMinors={r.worksWithMinors} />
                 </span>
               </td>
               <td className="px-5 py-3 tabular-nums max-[759px]:block max-[759px]:p-0" data-testid="role-row-count">

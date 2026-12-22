@@ -170,7 +170,7 @@ export function OnlineApplicationsForm({
         <div className="mt-2 grid gap-3 sm:grid-cols-3">
           <div>
             <label htmlFor="role-department" className="mb-1 block text-sm font-semibold">
-              Department or ministry area
+              Department
             </label>
             <input
               id="role-department"

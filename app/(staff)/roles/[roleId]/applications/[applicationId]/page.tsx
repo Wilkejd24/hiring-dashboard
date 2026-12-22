@@ -17,7 +17,6 @@ import { NO_CONTACT_CHIP, OriginBadge, OutcomeBadge, StageName } from "../../../
 import { Avatar } from "@/app/ui/avatar";
 import { Card } from "@/app/ui/card";
 import { ratingLabel, voteBodies, voteBodyLabel, voteOutcomeLabel } from "@/src/hiring/model";
-import { safeguardStateLabel } from "@/src/hiring/safeguard-checklist";
 import { Calendar, Mail, Phone } from "@/app/ui/icons";
 import { SavedMessage } from "../../../ui";
 import { NotAvailable } from "../../role-header";
@@ -39,7 +38,6 @@ import { AddEmailButton, DetailsEditButton } from "./details-edit-button";
 import { OnboardingSection } from "./onboarding-section";
 import { OnboardingSubmissions } from "./onboarding-submissions";
 import { ProfileActions } from "./profile-header";
-import { SAFEGUARD_CHECKLIST } from "@/src/hiring/safeguard-checklist";
 import type { OfferedMove } from "./move-menu";
 import { ActivityTimeline } from "./activity";
 import { buildActivity } from "./activity-model";
@@ -47,7 +45,6 @@ import { NotesCard } from "./notes-card";
 import { InterviewsCard } from "./interviews-card";
 import { RecordsCard } from "./records-card";
 import { RatingControl } from "./rating-control";
-import { SafeguardChecklistCard } from "./safeguard-checklist-card";
 import { StepsCard } from "./steps-card";
 import { AssessmentsCard } from "./assessments-card";
 import { OverviewAssessments } from "./overview-assessments";
@@ -239,13 +236,8 @@ export default async function CandidateProfilePage({
         ? `Committee vote: Recommended (${formatChurchDate(app.votes.committee.decidedOn)}).`
         : "";
   // E07-REQ-27..30: a section shows once the stage reaches it, or when it holds data (an ended application shows what holds data).
-  const hasCheckStatus = app.checklist ? app.checklist.items.some((i) => {
-        const start = SAFEGUARD_CHECKLIST.find((c) => c.item === i.item)?.states[0].state;
-        return start !== undefined && i.state !== start;
-      }) : false;
   const showWriteup = stageIndex > 0 || app.writeup !== null;
   const showCommittee = (stageIndex > 0 && stageIndex >= stageCount - 4) || app.committeeFeedback.length > 0 || app.votes.entries.length > 0;
-  const showCheck = (stageIndex > 0 && stageIndex >= stageCount - 2) || hasCheckStatus;
   const tab: ProfileTab = one(search.tab) === "application" ? "application" : one(search.tab) === "activity" ? "activity" : "overview";
   const writeupCard = (
     <WriteupCard
@@ -267,7 +259,6 @@ export default async function CandidateProfilePage({
       candidate={candidate}
       stages={app.ownStages}
       currentStageId={app.stage.stageId}
-      checklistOpen={app.checklist ? app.checklist.open : null}
     />
   );
 
@@ -601,14 +592,6 @@ export default async function CandidateProfilePage({
                   </dd>
                   <dt className="text-text-muted">Source</dt>
                   <dd>{app.source ?? <span className="text-text-muted">None</span>}</dd>
-                  {app.checklist ? (
-                    <>
-                      <dt className="hidden text-text-muted min-[1280px]:block">Background check</dt>
-                      <dd className="hidden min-[1280px]:block">
-                        {safeguardStateLabel("background_check", app.checklist.items.find((c) => c.item === "background_check")?.state ?? "not_started") ?? "Not started"}
-                      </dd>
-                    </>
-                  ) : null}
                   {app.votes.committee || app.votes.consistory ? (
                     <>
                       <dt className="hidden text-text-muted min-[1280px]:block">Votes</dt>
@@ -645,11 +628,6 @@ export default async function CandidateProfilePage({
               {onboardingView ? <OnboardingSubmissions actor={actorFromSession(staff)} applicationId={app.id} /> : null}
               <GatedSection show={showWriteup}>{writeupCard}</GatedSection>
               <GatedSection show={showCommittee}>{committeeCard}</GatedSection>
-              {app.checklist ? (
-                <GatedSection show={showCheck}>
-                  <SafeguardChecklistCard applicationId={app.id} checklist={app.checklist} canManage={manages && !app.outcome && !app.archived} />
-                </GatedSection>
-              ) : null}
             </div>
           </div>
         ) : null}

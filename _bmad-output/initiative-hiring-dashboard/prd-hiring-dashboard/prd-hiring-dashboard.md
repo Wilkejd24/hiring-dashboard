@@ -48,7 +48,7 @@ sources:
 
 **Volume.** The church makes 2 to 3 hires a year at most.
 
-**Roles differ.** Some roles are ministerial, and some work with minors. This depends on the role.
+**Roles differ.** Some roles are ministerial, and some work with minors. This depends on the role. *(2026-12-22: the hiring manager removed the ministerial flag.)*
 
 ## OKRs
 
@@ -92,7 +92,7 @@ sources:
   - Assessments, with a place to record each assessment and its results.
 - Assessment fields in the application form, for assessments the candidate has already completed. The major ones are Enneagram, DISC, Working Genius and StrengthsFinder (CliftonStrengths). Each role chooses which ones to ask about. [ASSUMPTION: each assessment gets structured result fields plus an optional result-file upload, and the hiring manager can add other assessments.]
 
-- Roles with ministerial and works-with-minors flags.
+- Roles with ministerial and works-with-minors flags. *(2026-12-22: works-with-minors only; the ministerial flag was removed.)*
 - Candidate profiles with documents, notes from the hiring manager and Chad, and stages.
 - The candidate writeup, committee feedback and both votes.
 - A public application form with an automatic acknowledgment.
@@ -237,7 +237,7 @@ flowchart LR
 | **CAP-6 — Candidate steps** | Customizable questionnaire, intro video link, assessments and their results | E04 | OKR-3 |
 | **CAP-7 — Candidate messages** | Editable templates, update and decision messages, no-contact flag | E05 | OKR-1, OKR-2 |
 | **CAP-8 — Records and export** | Retention, purge, legal hold, full export | E06 | — |
-| **CAP-9 — Role safeguards** | Works-with-minors checklist: background-check status gates the hire (ministerial duties record dropped 2026-12-15) | E06 | — |
+| **CAP-9 — Role safeguards** | Works-with-minors roles get a background-check onboarding task; no hire gate (hiring manager, 2026-12-22, replacing the gate; ministerial duties record dropped 2026-12-15) | E06, E08 | — |
 | **CAP-10 — Accounts and permissions** | Sign-in by emailed link (Google later), user accounts and permissions by role | E01 | OKR-3 |
 | **CAP-11 — Onboarding** | Hired step with a start date; checklist templates copied per new hire with due dates from the start date; a welcome page for the new hire; reminders | E08 | OKR-4 |
 | **CAP-12 — Hiring polish** | Not-yet-opened marker, who moved a candidate, optional note on a move, undo window and delivery detail on messages, suggested template after a stage change | E09 | OKR-1, OKR-2 |
@@ -293,7 +293,7 @@ flowchart LR
 
 - Owns CAP-8 and CAP-9.
 - Retention and purge, legal hold, full export, and the works-with-minors checklist: each application's background-check status (Not started, Submitted, Cleared, Not cleared).
-- Done when a role that works with minors cannot be marked hired until its background check is Cleared.
+- Done when a role that works with minors cannot be marked hired until its background check is Cleared. *(Replaced 2026-12-22 by the hiring manager's decision: a background check never blocks a hire; it is an onboarding task.)*
 - Dropped: 2026-12-15 the ministerial duties record, by the hiring manager; revisit with the church's employment lawyer if the ministerial exception matters.
 - Moves no OKR directly; it carries INV-6 and INV-7. Needs E02.
 - Retention (2026-12-15): the period is 1 year, a placeholder set by the hiring manager until the church's employment lawyer answers OQ-4; it is one setting in code. An application's clock starts when its role is marked Filled or Closed (closing a role decides every open application, so that is the role's hiring decision); an imported application's clock starts at its imported decision date. Reopening a Closed role clears the clock. A legal hold on a candidate or a role stops the purge.

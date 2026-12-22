@@ -38,10 +38,9 @@ export function RoleStatusBadge({ status }: { status: RoleStatus }) {
   );
 }
 
-export function FlagBadges({ ministerial, worksWithMinors }: { ministerial: boolean; worksWithMinors: boolean }) {
+export function FlagBadges({ worksWithMinors }: { worksWithMinors: boolean }) {
   return (
     <>
-      {ministerial ? <span className={chipClass("neutral")}>Ministerial</span> : null}
       {worksWithMinors ? <span className={chipClass("neutral")}>Works with minors</span> : null}
     </>
   );

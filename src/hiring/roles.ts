@@ -37,7 +37,6 @@ export { HiringInputError };
 export type RoleSummary = {
   id: string;
   title: string;
-  ministerial: boolean;
   worksWithMinors: boolean;
   status: RoleStatus;
   attachmentCount: number | null;
@@ -54,7 +53,7 @@ export type RoleSummary = {
   publicDescription: string | null;
   /** E04-REQ-01: "Take applications online". */
   takesApplications: boolean;
-  /** E11-REQ-05: optional listing fields (department or ministry area, location, employment type). */
+  /** E11-REQ-05: optional listing fields (department, location, employment type). */
   department: string | null;
   location: string | null;
   employmentType: string | null;
@@ -90,7 +89,6 @@ export const roleDetailsSchema = z.object({
     .trim()
     .min(1, { error: "Enter a title." })
     .max(120, { error: "Keep the title under 120 characters." }),
-  ministerial: z.boolean().default(false),
   worksWithMinors: z.boolean().default(false),
 });
 export type RoleDetailsInput = z.infer<typeof roleDetailsSchema>;
@@ -210,7 +208,6 @@ const v1 = alias(schema.roleSetupVersion, "v1");
 const summaryColumns = {
   id: schema.role.id,
   title: schema.role.title,
-  ministerial: schema.role.ministerial,
   worksWithMinors: schema.role.worksWithMinors,
   status: schema.role.status,
   attachmentCount: schema.role.attachmentCount,
@@ -275,7 +272,6 @@ export async function createRoleTx(tx: Tx, actorUserId: string, input: RoleDetai
   await tx.insert(schema.role).values({
     id,
     title: input.title,
-    ministerial: input.ministerial,
     worksWithMinors: input.worksWithMinors,
     status: "draft",
     createdBy: actorUserId,
@@ -305,11 +301,11 @@ export async function updateRoleTx(tx: Tx, roleId: string, input: RoleDetailsInp
   const before = await lockRole(tx, roleId);
   if (!before) return null;
   if (before.status === "filled") throw new HiringInputError("role_filled", FILLED_MESSAGE);
-  const fields = (["title", "ministerial", "worksWithMinors"] as const).filter((k) => before[k] !== input[k]);
+  const fields = (["title", "worksWithMinors"] as const).filter((k) => before[k] !== input[k]);
   if (fields.length === 0) return { changed: false, role: await summary(tx, roleId) };
   await tx
     .update(schema.role)
-    .set({ title: input.title, ministerial: input.ministerial, worksWithMinors: input.worksWithMinors, updatedAt: new Date() })
+    .set({ title: input.title, worksWithMinors: input.worksWithMinors, updatedAt: new Date() })
     .where(eq(schema.role.id, roleId));
   return { changed: true, role: await summary(tx, roleId), fields: [...fields] };
 }

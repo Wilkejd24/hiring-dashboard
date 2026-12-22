@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useTransition } from "react";
 import type { HirePrep } from "@/src/hiring/onboarding";
-import { checklistIncompleteMessage } from "@/src/hiring/safeguard-checklist";
 import { formatChurchDate } from "../../../../format";
 import { hirePrepAction, moveAction } from "../../../actions";
 import { StatusDialog, type Item } from "../../status-menu";
@@ -14,8 +13,7 @@ const CLOSE_OUT: Item = { kind: "closeOut", label: "Mark filled…", to: "filled
 const CONNECTION = "Couldn't reach the dashboard. Check your connection and try again.";
 
 /**
- * Story 8.1 (E08-REQ-01..06, AD-E8-8): marking someone Hired. The works-with-minors check comes first (where the
- * role has one), then the start date, the reason (as before, E02-REQ-48), a warning when the person was hired
+ * Story 8.1 (E08-REQ-01..06, AD-E8-8): marking someone Hired: the start date, the reason (as before, E02-REQ-48), a warning when the person was hired
  * before, and "Close this role". The hire is saved first. When "Close this role" is ticked the role's own Filled
  * close-out then opens, with its own checks; cancelling it leaves the candidate Hired and the role as it was.
  * The decision-message prompt follows once the dialogs are done.
@@ -60,9 +58,8 @@ export function HiredDialog({
     };
   }, [open, candidate.applicationId]);
 
-  const blocked = prep?.checklist && !prep.checklist.complete ? checklistIncompleteMessage(prep.checklist.open) : null;
   const offersClose = prep !== null && prep.roleStatus === "open";
-  const ready = prep !== null && blocked === null && startDate !== "" && reason.trim() !== "";
+  const ready = prep !== null && startDate !== "" && reason.trim() !== "";
 
   function finish() {
     onFlow?.(false);
@@ -135,24 +132,6 @@ export function HiredDialog({
           <p className="text-sm text-text-muted">
             {candidate.name} · from {candidate.stageText}
           </p>
-          {prep.checklist ? (
-            <div className="mt-3" data-testid="hired-minors">
-              <p className="eyebrow">Works with minors</p>
-              <ul className="m-0 mt-1 list-none p-0 text-base">
-                {prep.checklist.items.map((item) => (
-                  <li key={item.item}>
-                    {item.label}: <b>{item.stateLabel}</b>
-                  </li>
-                ))}
-              </ul>
-              {blocked ? (
-                <p className="mt-2 text-sm font-semibold" data-testid="hired-blocked">
-                  <span aria-hidden="true">⚠ </span>
-                  {blocked}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
           {prep.priorHire ? (
             <div
               className="mt-3 rounded-md border border-l-4 border-wheat border-l-[#a88f5c] bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,white)] px-3 py-2.5 text-sm"

@@ -184,7 +184,6 @@ export async function createRole(actor: Actor | null, input: unknown): Promise<A
         record: { type: "role", id: (r) => r.id },
         details: (r) => ({
           status: r.status,
-          ministerial: r.ministerial,
           worksWithMinors: r.worksWithMinors,
           setupVersionId: r.currentVersion.id,
           setupVersion: r.currentVersion.version,
