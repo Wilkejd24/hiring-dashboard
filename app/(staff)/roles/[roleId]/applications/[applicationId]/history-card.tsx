@@ -72,6 +72,8 @@ export function describe(h: HistoryItem, first: string): React.ReactNode {
     case "step_sent":
       return h.to ? `sent the step “${h.to}”` : "sent a step";
     case "step_submitted":
+      // With a staff actor it was added for the candidate.
+      if (h.actorUserId) return `${h.from === "corrected" ? "corrected" : "added"} ${h.to ? `“${h.to}”` : "a step"} for ${first}`;
       return h.to ? `sent “${h.to}”` : "sent a step";
     case "step_reopened":
       return h.to ? `asked again for “${h.to}”` : "asked again for a step";

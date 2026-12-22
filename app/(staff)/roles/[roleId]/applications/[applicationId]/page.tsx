@@ -568,7 +568,7 @@ export default async function CandidateProfilePage({
               <OverviewAssessments results={app.assessments} applicantName={app.person.name} />
               <OverviewDocument
                 applicationId={app.id}
-                documents={documents}
+                documents={documents.filter((d) => !d.questionnaire)}
                 applicantName={app.person.name}
                 canManage={can(appRole, "document.manage") && !app.archived}
               />
@@ -640,11 +640,11 @@ export default async function CandidateProfilePage({
                       </dd>
                     </>
                   ) : null}
-                  {app.steps.length > 0 ? (
+                  {app.steps.some((v) => !v.later || v.candidateStepId) ? (
                     <>
                       <dt className="text-text-muted">Steps</dt>
                       <dd data-testid="side-steps">
-                        {app.steps.filter((v) => v.state === "completed").length} of {app.steps.length} done
+                        {app.steps.filter((v) => v.state === "completed").length} of {app.steps.filter((v) => !v.later || v.candidateStepId).length} done
                       </dd>
                     </>
                   ) : null}
@@ -707,6 +707,7 @@ export default async function CandidateProfilePage({
               {app.steps.length > 0 || app.assessments.length > 0 || (can(appRole, "candidate_step.manage") && !app.archived) ? (
                 <StepsCard
                   applicationId={app.id}
+                  roleId={app.role.id}
                   steps={app.steps}
                   assessmentsPanel={
                     <AssessmentsCard

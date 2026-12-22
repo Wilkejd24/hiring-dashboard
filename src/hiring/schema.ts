@@ -426,7 +426,8 @@ export const candidateStep = pgTable(
     stepId: uuid("step_id").notNull(),
     kind: text("kind").$type<StepKind>().notNull(),
     status: text("status").$type<CandidateStepStatus>().notNull(),
-    sentAt: utc("sent_at").notNull(),
+    /** Null when staff recorded a step that was never sent (migration 0068). */
+    sentAt: utc("sent_at"),
     sentBy: uuid("sent_by").references(() => user.id),
     completedAt: utc("completed_at"),
   },
@@ -434,12 +435,13 @@ export const candidateStep = pgTable(
     unique("candidate_step_application_step_unique").on(t.applicationId, t.stepId),
     check("candidate_step_kind_allowed", sql`${t.kind} in ('questionnaire', 'intro_video', 'assessments')`),
     check("candidate_step_status_allowed", sql`${t.status} in ('sent', 'completed')`),
+    check("candidate_step_sent_at_until_completed", sql`${t.sentAt} is not null or ${t.status} = 'completed'`),
     check("candidate_step_completed_at_when_completed", sql`(${t.status} = 'completed') = (${t.completedAt} is not null)`),
   ],
 );
 
 /** One questionnaire answer as submitted, with its question's label and length copied (AD-E4-7). */
-export type QuestionnaireAnswer = { questionId: string; label: string; long: boolean; answer: string };
+export type QuestionnaireAnswer = { questionId: string; label: string; long: boolean; answer: string; /** Staff left a required question blank. */ requiredBlank?: boolean };
 /** An intro video as submitted (E04-REQ-33): an `https` link and an optional note. */
 export type IntroVideoContent = { kind: "intro_video"; url: string; note: string };
 /** An assessments step as submitted (E04-REQ-34): the `assessment_result` rows it recorded. */
@@ -466,8 +468,13 @@ export const stepSubmission = pgTable(
     content: jsonb("content").$type<StepSubmissionContent>().notNull(),
     submittedAt: utc("submitted_at").notNull(),
     supersededAt: utc("superseded_at"),
+    /** The staff member who recorded it for the candidate; null when the candidate sent it. */
+    addedBy: uuid("added_by").references(() => user.id),
+    /** A completed questionnaire attached by staff as a file. */
+    documentId: uuid("document_id").references(() => document.id),
   },
   (t) => [
+    index("step_submission_document_idx").on(t.documentId).where(sql`${t.documentId} is not null`),
     index("step_submission_candidate_step_idx").on(t.candidateStepId),
     index("step_submission_application_idx").on(t.applicationId),
     uniqueIndex("step_submission_one_live_idx").on(t.candidateStepId).where(sql`${t.supersededAt} is null`),

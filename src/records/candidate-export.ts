@@ -234,6 +234,7 @@ export async function candidateRecordTx(tx: Tx, personId: string): Promise<Candi
     [noteMention, mentions],
     [candidateWriteup, writeups],
     [candidateStep, steps],
+    [stepSubmission, submissions],
     [assessmentResult, assessments],
     [shareLinkApplication, picks.map((r) => r.pick)],
     [safeguardCheck, checks],
