@@ -6,7 +6,7 @@ import { flushSync } from "react-dom";
 import type { RoleStatus } from "@/src/hiring/model";
 import { stageInUseMessage } from "@/src/hiring/stage-removal";
 import { MAX_STAGES, moveStage, sameStages, type SetupDefinition, type Stage } from "@/src/hiring/setup-definition";
-import { RestoredNote, SaveProblemText, leavingOnPurpose, saveProblem, useKeptChanges, type SaveProblem } from "../../../kept-changes";
+import { OlderCopyNote, RestoredNote, SaveProblemText, leavingOnPurpose, saveProblem, useKeptChanges, type SaveProblem } from "../../../kept-changes";
 import { saveStagesAction } from "../../actions";
 import { select as selectClass } from "@/app/ui/styles";
 import { ErrorBox, inputClass, primaryButton, secondaryButton, textButton } from "../../ui";
@@ -80,6 +80,7 @@ export function StageEditor({
   applicationCount,
   editable,
   templates = [],
+  roleSavedAt,
 }: {
   roleId: string;
   status: RoleStatus;
@@ -92,6 +93,7 @@ export function StageEditor({
   archivedByStage: Record<string, number>;
   applicationCount: number;
   editable: boolean;
+  roleSavedAt: number;
 }) {
   const draft = status === "draft";
   const [saved, setSaved] = useState<SetupDefinition>(definition);
@@ -137,16 +139,17 @@ export function StageEditor({
   // A Draft saves each change at once, so there is nothing held to keep.
   const kept = useKeptChanges<Stage[]>({
     key: editable && !draft ? `role:${roleId}:stages` : null,
+    roleSavedAt,
     value: stages,
     dirty,
-    restore: (draft) => {
+    restore: (draft, apply) => {
       const usable =
         Array.isArray(draft) &&
         draft.length > 0 &&
         draft.length <= MAX_STAGES &&
         draft.every((s) => s && typeof s.id === "string" && typeof s.name === "string" && (s.suggestedTemplateId === undefined || typeof s.suggestedTemplateId === "string"));
       if (!usable || sameStages(saved, { ...saved, stages: draft })) return false;
-      setStages(draft);
+      if (apply) setStages(draft);
       return true;
     },
   });
@@ -319,6 +322,7 @@ export function StageEditor({
           }}
         />
       ) : null}
+      <OlderCopyNote kept={kept} />
       <div className="flex flex-wrap items-center justify-end gap-2">
         <span className="rounded-full bg-neutral-bg px-2 py-0.5 text-xs font-semibold text-neutral-text" data-testid="setup-version">
           Setup version {currentVersion}

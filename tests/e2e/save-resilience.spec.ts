@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { E2E_ADMIN_EMAIL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { Pool } from "pg";
+import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 
 /**
  * Save resilience (fix/save-resilience): a page opened before a deploy calls a
@@ -132,6 +133,38 @@ test("a save after an app update keeps the typed text, restores it after Reload,
   await expect(step.getByTestId("save-problem")).toContainText("Check your connection");
   await expect(step.getByTestId("save-problem").getByRole("button", { name: "Reload" })).toHaveCount(0);
   await page.unroute(`**/roles/${roleId}/setup**`);
+
+  // Someone else saves the role: the copy kept here is now older, so it is offered and the saved title stays.
+  const pool = new Pool({ connectionString: E2E_DATABASE_URL });
+  const colleagueSaves = async (title: string) => {
+    await pool.query(`UPDATE role SET title = $1, updated_at = now() WHERE id = $2`, [title, roleId]);
+    page.removeAllListeners("dialog");
+    page.on("dialog", (dialog) => void dialog.accept());
+    await page.reload();
+  };
+  const title = page.getByLabel("Title", { exact: true });
+  const offer = step.getByTestId("older-copy-note");
+  await colleagueSaves("Newer title");
+  await expect(offer).toContainText(/You have unsaved changes from .+\./);
+  await expect(title).toHaveValue("Newer title");
+  await expect(step.getByTestId("restored-note")).toHaveCount(0);
+  // It is still offered after another load, and typing meanwhile doesn't replace it.
+  await title.fill("Typed meanwhile");
+  await colleagueSaves("Newer still");
+  await expect(title).toHaveValue("Newer still");
+  await expect(offer).toBeVisible();
+  // Two copies wait, newest first: restore it, then discard the one behind it.
+  await offer.getByRole("button", { name: "Restore" }).click();
+  await expect(title).toHaveValue("Typed meanwhile");
+  await offer.getByRole("button", { name: "Discard" }).click();
+  await expect(offer).toHaveCount(0);
+  await expect(title).toHaveValue("Typed meanwhile");
+  // What was restored now sits on the latest save, so it comes back by itself.
+  await page.reload();
+  await expect(title).toHaveValue("Typed meanwhile");
+  await expect(step.getByTestId("restored-note")).toBeVisible();
+  await expect(offer).toHaveCount(0);
+  await pool.end();
 
   await context.close();
 });

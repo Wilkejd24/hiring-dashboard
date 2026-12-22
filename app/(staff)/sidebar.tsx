@@ -23,7 +23,7 @@ export function Sidebar({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
   return (
     <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-r border-border bg-surface min-[760px]:flex">
-      <Link href="/" className="flex items-center gap-2.5 px-4 py-4 text-text no-underline hover:no-underline">
+      <Link href="/" className="flex items-center gap-2.5 px-4 py-4 text-text no-underline hover:bg-surface-sunken hover:no-underline">
         <ShieldMark />
         <span className="flex flex-col leading-tight">
           <span className="text-sm font-semibold">Hiring</span>
@@ -40,8 +40,8 @@ export function Sidebar({ items }: { items: NavItem[] }) {
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex items-center gap-2.5 rounded-(--radius) px-2.5 py-2 text-sm font-semibold no-underline transition-colors duration-[120ms] hover:no-underline ${
-                    active ? "bg-accent-soft text-accent-soft-text" : "text-text hover:bg-surface-sunken"
+                  className={`flex items-center gap-2.5 rounded-(--radius) px-2.5 py-2 text-sm font-semibold no-underline hover:no-underline ${
+                    active ? "bg-accent-soft text-accent-soft-text hover:bg-surface-sunken" : "text-text hover:bg-surface-sunken"
                   }`}
                 >
                   <Icon size={18} />
@@ -57,7 +57,7 @@ export function Sidebar({ items }: { items: NavItem[] }) {
           href="/jobs"
           target="_blank"
           rel="noopener"
-          className="flex items-center gap-2.5 rounded-(--radius) px-2.5 py-2 text-sm font-semibold text-text no-underline transition-colors duration-[120ms] hover:bg-surface-sunken hover:no-underline"
+          className="flex items-center gap-2.5 rounded-(--radius) px-2.5 py-2 text-sm font-semibold text-text no-underline hover:bg-surface-sunken hover:no-underline"
         >
           <ExternalLink size={18} className="text-text-muted" />
           View job listings<span className="sr-only"> (opens in a new tab)</span>

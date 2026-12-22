@@ -85,6 +85,12 @@ async function mouseDrag(page: Page, from: number, over: number, at: number) {
   await page.mouse.up();
 }
 
+/** Scrolls `target` to the middle of the screen, once it is showing. */
+async function centre(target: Locator) {
+  await expect(target).toBeVisible();
+  await target.evaluate((el) => el.scrollIntoView({ block: "center" }));
+}
+
 /** A touch drag through the DevTools protocol (touchStart, touchMove, then touchEnd or touchCancel). */
 async function touchDrag(page: Page, from: number, over: number, at: number, finish: "touchEnd" | "touchCancel" = "touchEnd",
   beforeFinish?: () => Promise<void>,
@@ -237,6 +243,9 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
     const touch = await touchContext.newPage();
     await touch.goto(setupUrl);
     await expect(touch.getByTestId("stage-row")).toHaveCount(6);
+    // Touch events land on whatever is on screen at that point: centre the handle first (the lower ones start
+    // below the fold, and after a scroll the upper ones can sit under the sticky header).
+    await centre(touch.getByTestId("stage-drag-handle").nth(3));
     const scrollBefore = await touch.evaluate(() => window.scrollY);
     await touchDrag(touch, 4, 2, 0.2);
     await expect.poll(() => order(touch)).toEqual(afterTouch);
@@ -250,6 +259,7 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
     touch.on("request", (r) => {
       if (r.method() === "POST") cancelPosts.push(r.url());
     });
+    await centre(touch.getByTestId("stage-drag-handle").nth(0));
     const scrollBeforeCancel = await touch.evaluate(() => window.scrollY);
     await touchDrag(touch, 1, 3, 0.8, "touchCancel", async () => {
       // Mid-drag the row has moved locally.

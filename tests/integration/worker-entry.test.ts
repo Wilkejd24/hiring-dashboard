@@ -96,7 +96,11 @@ describe("story 2.5: the cron handler starts the text sweep through the app's ow
   });
 
   it("story 9.4: one failing job on the tick never stops the other", async () => {
-    const app = vi.spyOn(openNext, "fetch").mockRejectedValueOnce(new Error("boom"));
+    // Fail by URL, not by call order: each job signs its token first (WebCrypto), so which one fetches first is not fixed.
+    const app = vi.spyOn(openNext, "fetch").mockImplementation(async (request) => {
+      if (request.url === MESSAGE_RELEASE_URL) throw new Error("boom");
+      return new Response("app");
+    });
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const waits: Promise<unknown>[] = [];
     await worker.scheduled({ cron: TICK_CRON, scheduledTime: Date.UTC(2026, 11, 15, 18, 30) }, { FILE_LINK_SECRET: secret } as CloudflareEnv, { waitUntil: (p) => void waits.push(p) });

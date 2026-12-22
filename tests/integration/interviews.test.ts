@@ -516,7 +516,7 @@ describe("purge and delete candidate (E14-REQ-19)", () => {
     return { future: future.data.interviewId, past: past.data.interviewId };
   }
 
-  it("the daily purge deletes the rows, and after the commit the one future Google event with sendUpdates=all", async () => {
+  it("the daily purge deletes the rows, and after the commit the one future Google event silently (sendUpdates=none)", async () => {
     const { hm, hmId, sam, role: r } = await world();
     const { future } = await seedTwo(hm, sam);
     const before = (await readFakeState()).calls.length;
@@ -529,12 +529,12 @@ describe("purge and delete candidate (E14-REQ-19)", () => {
     expect(await getDb().select().from(interviewInterviewer)).toEqual([]);
     const deletes = (await readFakeState()).calls.slice(before).filter((c) => c.method === "DELETE");
     expect(deletes).toHaveLength(1);
-    expect(deletes[0]).toMatchObject({ path: expect.stringContaining(eventIdOf(future)), query: { sendUpdates: "all" } });
+    expect(deletes[0]).toMatchObject({ path: expect.stringContaining(eventIdOf(future)), query: { sendUpdates: "none" } });
     // The audit of the purge never holds an event id (ids and counts only).
     expect(JSON.stringify((await events("record.purged"))[0].details)).not.toContain(eventIdOf(future));
   });
 
-  it("delete candidate deletes the same future event after the commit", async () => {
+  it("delete candidate deletes the same future event after the commit, silently", async () => {
     const { hm, sam } = await world();
     const admin = actorFor(await addUser({ email: "admin@example.org", name: "Ada Admin", appRole: "admin" }));
     const { future } = await seedTwo(hm, sam);
@@ -544,7 +544,7 @@ describe("purge and delete candidate (E14-REQ-19)", () => {
     expect(await getDb().select().from(interview)).toEqual([]);
     const deletes = (await readFakeState()).calls.slice(before).filter((c) => c.method === "DELETE");
     expect(deletes).toHaveLength(1);
-    expect(deletes[0]).toMatchObject({ path: expect.stringContaining(eventIdOf(future)), query: { sendUpdates: "all" } });
+    expect(deletes[0]).toMatchObject({ path: expect.stringContaining(eventIdOf(future)), query: { sendUpdates: "none" } });
   });
 
   it("a failing delete is logged by kind only; nothing is deleted when no calendar is connected", async () => {
