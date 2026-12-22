@@ -73,7 +73,7 @@ export function RatingControl({
           value={rating ?? ""}
           disabled={pending}
           onChange={(e) => save((e.target.value || null) as ApplicationRating | null)}
-          className={`${select} min-h-8! w-auto! rounded-full! py-0 pl-3 text-[13px] font-semibold disabled:cursor-wait max-[759px]:min-h-11! max-[759px]:pr-9!`}
+          className={`${select} min-h-8! w-auto! rounded-full! py-0 pl-3 text-[13px] font-semibold disabled:cursor-wait max-[759px]:min-h-11! pr-9!`}
           data-testid="rating-select"
         >
           <option value="">No rating</option>
