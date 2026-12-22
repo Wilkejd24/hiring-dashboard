@@ -114,10 +114,10 @@ export function CandidateList({
               return (
                 <tr
                   key={a.id}
-                  className={`relative hover:bg-surface-subtle max-[759px]:grid max-[759px]:grid-cols-[minmax(0,1fr)_auto_auto] max-[759px]:items-center max-[759px]:gap-x-3 max-[759px]:gap-y-1 max-[759px]:py-3 max-[759px]:pr-1.5 max-[759px]:pl-4 ${a.outcome ? "text-text-muted" : ""}`}
+                  className={`relative hover:bg-surface-subtle max-[759px]:flex max-[759px]:flex-wrap max-[759px]:items-center max-[759px]:gap-x-3 max-[759px]:py-3 max-[759px]:pr-14 max-[759px]:pl-4 max-[759px]:before:order-3 max-[759px]:before:basis-full max-[759px]:before:content-[''] ${a.outcome ? "text-text-muted" : ""}`}
                   data-testid="candidate-row"
                 >
-                  <td className="flex items-center gap-2.5 whitespace-nowrap px-4 py-3 max-[759px]:p-0 max-[759px]:whitespace-normal">
+                  <td className="flex items-center gap-2.5 whitespace-nowrap px-4 py-3 max-[759px]:order-1 max-[759px]:max-w-full max-[759px]:min-w-0 max-[759px]:p-0 max-[759px]:whitespace-normal">
                     {bulk && a.outcome === null ? <RowCheck id={a.id} name={a.name} /> : null}
                     <Avatar name={a.name} id={a.id} size={28} />
                     <Link
@@ -140,7 +140,7 @@ export function CandidateList({
                     )}
                   </td>
                   {/* On a phone the stage lines up under the name, past the tick box and avatar. */}
-                  <td className={`px-4 py-3 whitespace-nowrap max-[759px]:col-start-1 max-[759px]:row-start-2 max-[759px]:p-0 max-[759px]:whitespace-normal max-[759px]:pl-[38px]! ${bulk && a.outcome === null ? "max-[759px]:group-data-[selecting]/list:pl-[84px]!" : ""}`}>
+                  <td className={`px-4 py-3 whitespace-nowrap max-[759px]:order-4 max-[759px]:p-0 max-[759px]:whitespace-normal max-[759px]:pl-[38px]! ${bulk && a.outcome === null ? "max-[759px]:group-data-[selecting]/list:pl-[84px]!" : ""}`}>
                     {a.outcome ? (
                       <>
                         <OutcomeBadge outcome={a.outcome} /> <span className="text-text-muted">at {stageLabelText(a.stage)}</span>
@@ -149,11 +149,11 @@ export function CandidateList({
                       <StageName stage={a.stage} />
                     )}
                   </td>
-                  <td className="px-4 py-3 max-[759px]:col-start-2 max-[759px]:row-start-1 max-[759px]:p-0 max-[759px]:justify-self-end">
+                  <td className="px-4 py-3 max-[759px]:order-2 max-[759px]:ml-auto max-[759px]:p-0">
                     {rates ? <RatingCell applicationId={a.id} name={a.name} rating={a.rating} keepOrder={sort === "rating"} /> : <RatingBadge rating={a.rating} />}
                   </td>
                   <td
-                    className={`px-4 py-3 max-[759px]:col-start-2 max-[759px]:row-start-2 max-[759px]:justify-self-end max-[759px]:p-0 ${needs.length === 0 ? PHONE_HIDDEN : ""}`}
+                    className={`px-4 py-3 max-[759px]:order-5 max-[759px]:ml-auto max-[759px]:p-0 ${needs.length === 0 ? PHONE_HIDDEN : ""}`}
                     data-testid="needs-you"
                   >
                     <span className="flex flex-wrap gap-1 max-[759px]:justify-end">
@@ -170,7 +170,7 @@ export function CandidateList({
                     {steps ? stepProgressText(steps) : <span className="text-text-muted">—</span>}
                   </td>
                   <td
-                    className={`px-4 py-3 tabular-nums max-[759px]:col-start-2 max-[759px]:row-start-2 max-[759px]:justify-self-end max-[759px]:p-0 ${needs.length > 0 ? PHONE_HIDDEN : ""}`}
+                    className={`px-4 py-3 tabular-nums max-[759px]:order-5 max-[759px]:ml-auto max-[759px]:p-0 ${needs.length > 0 ? PHONE_HIDDEN : ""}`}
                     data-testid="last-contact"
                   >
                     <LastContactCell contact={contactOf(a)} now={now} />
@@ -182,7 +182,7 @@ export function CandidateList({
                     {a.source ?? <span className="text-text-muted">—</span>}
                   </td>
                   <td className={`px-4 py-3 tabular-nums text-text-muted ${PHONE_HIDDEN}`}>{formatDay(a.createdAt)}</td>
-                  <td className="px-2 py-1.5 text-right max-[759px]:col-start-3 max-[759px]:row-span-2 max-[759px]:row-start-1 max-[759px]:p-0">
+                  <td className="px-2 py-1.5 text-right max-[759px]:absolute max-[759px]:top-1/2 max-[759px]:right-1.5 max-[759px]:-translate-y-1/2 max-[759px]:p-0">
                     <CandidateActions person={personOf(a)} />
                   </td>
                 </tr>
