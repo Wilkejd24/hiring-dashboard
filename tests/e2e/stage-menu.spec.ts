@@ -188,6 +188,12 @@ test("a row's menu opens the candidate page's dialogs over the list, and the rat
     expect(await archivedOf("Gil Hartwell")).toBe(false);
     expect(await messages()).toBe(0);
 
+    // Without an address there is nothing to send, and the dialog says so.
+    await pick("Hana Voss", "Decline…");
+    await expect(move.getByTestId("decline-no-email")).toBeVisible();
+    await expect(move.getByTestId("decline-tell")).toHaveCount(0);
+    await move.getByRole("button", { name: "Cancel" }).click();
+
     // The second way: added by mistake. Archived, with Undo.
     await pick("Ivo Penrose", "Remove…");
     await remove.getByRole("button", { name: /Added by mistake/ }).click();
@@ -212,6 +218,15 @@ test("a row's menu opens the candidate page's dialogs over the list, and the rat
     await expect(remove.getByRole("button", { name: /No longer being considered/ })).toHaveCount(0);
     await remove.getByRole("button", { name: "Cancel" }).click();
     expect(await messages()).toBe(0);
+
+    // Choosing Send is the only way a message goes: it waits five minutes, as from the profile.
+    await pick("Ivo Penrose", "Decline…");
+    await move.getByLabel("Send the decision message now").check();
+    await expect(move.getByLabel("Message", { exact: true })).not.toHaveValue("");
+    await move.getByLabel("Reason").fill("Role filled.");
+    await move.getByRole("button", { name: "Decline", exact: true }).click();
+    await expect(page.getByTestId("saved-message")).toContainText("goes in 5 minutes");
+    await expect.poll(messages).toBe(1);
 
     // Board and phone.
     await page.getByTestId("view-board").click();

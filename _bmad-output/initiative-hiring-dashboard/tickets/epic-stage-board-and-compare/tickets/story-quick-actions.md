@@ -9,6 +9,14 @@ A ⋯ button at the end of every list row and board card, always visible: Messag
 - Dialog code and data load when the item is chosen. A dialog that needs more than the row has makes one read, the candidate page's own (`application.viewed`, and it counts as opened).
 - On the board it replaces the Move button.
 
+## Decline
+
+One person declined from a row, a card or a drag gets the candidate page's Decline dialog: the decision message is offered with permission and an address, off unless chosen, with the 5 minute undo. Bulk decline is unchanged.
+
+## Phone toolbar
+
+Below 760px the filters are one line; the List | Board switch, Select (Done) and + Add are the next.
+
 ## Remove…
 
 Asks which is meant:
