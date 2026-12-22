@@ -190,6 +190,7 @@ export type RequestEmailInput = {
   title: string;
   lengthMinutes: number;
   startsAt: Date;
+  backupStartsAt?: Date | null;
   /** The one-click Confirm link (a signed token), or null when no app secret is set. */
   confirmUrl: string | null;
   profileUrl: string | null;
@@ -204,9 +205,11 @@ const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", 
 export function requestedTimeEmail(i: RequestEmailInput): { subject: string; text: string; html: string } {
   const when = formatChurchWhen(i.startsAt);
   const kind = i.typeName ?? i.title;
+  const backup = i.backupStartsAt ? `Backup choice: ${formatChurchWhen(i.backupStartsAt)}. To book the backup instead, use their profile.` : null;
   const subject = oneLine(`${i.candidateName} requested ${when} for ${i.roleTitle}`);
   const text = [
     `${i.candidateName} asked for ${when} (${kind}, ${i.lengthMinutes} minutes) for ${i.roleTitle}.`,
+    ...(backup ? [backup] : []),
     "",
     "Nothing is booked yet. Check your calendars, then confirm.",
     ...(i.confirmUrl ? ["", `Confirm: ${i.confirmUrl}`] : []),
@@ -223,6 +226,7 @@ export function requestedTimeEmail(i: RequestEmailInput): { subject: string; tex
   <p style="font-size:13px;font-weight:600;color:#5F483D;margin:0 0 16px;">Christ Community Church</p>
   <p style="font-size:16px;line-height:1.5;margin:0 0 16px;">${escapeHtml(i.candidateName)} asked for <b>${escapeHtml(when)}</b> (${escapeHtml(kind)}, ${i.lengthMinutes} minutes) for ${escapeHtml(i.roleTitle)}.</p>
   <p style="font-size:16px;line-height:1.5;margin:0 0 16px;">Nothing is booked yet. Check your calendars, then confirm.</p>
+  ${backup ? `<p style="font-size:16px;line-height:1.5;margin:0 0 16px;">${escapeHtml(backup)}</p>` : ""}
   ${button}
   ${other}
   </div>
