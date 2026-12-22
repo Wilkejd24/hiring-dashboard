@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { listKeepInMind, type KeptPerson } from "@/src/access/keep-in-mind";
 import type { RecordFate } from "@/src/hiring/keep-in-mind";

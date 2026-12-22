@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { EmptyState } from "@/app/ui/empty-state";
 import { Inbox } from "@/app/ui/icons";
 import { button as buttonClass } from "@/app/ui/styles";
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { listAccessLogPage, ACCESS_LOG_PAGE_SIZE, type AccessLogEntry } from "@/src/access/access-log";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { requireStaffSession } from "@/src/identity/session";

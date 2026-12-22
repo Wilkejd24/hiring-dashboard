@@ -1,5 +1,5 @@
 import { phoneLine } from "@/src/comms/interview-emails";
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { Card } from "@/app/ui/card";
 import { churchDate } from "@/src/core/church-date";
 import type { InterviewThisWeek } from "@/src/hiring/needs-you";

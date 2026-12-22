@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import type { ChipVariant } from "./chip";
 import { Chip } from "./chip";
 

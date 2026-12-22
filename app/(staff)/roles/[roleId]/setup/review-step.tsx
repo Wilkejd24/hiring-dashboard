@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { useRouter } from "next/navigation";
 import type { RoleStatus } from "@/src/hiring/model";
 import { changeRoleStatusAction } from "../../actions";

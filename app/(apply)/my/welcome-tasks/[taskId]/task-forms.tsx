@@ -2,7 +2,7 @@
 
 import { PhoneInput } from "@/app/ui/contact-inputs";
 import { formatPhone } from "@/src/core/phone";
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { DOCUMENT_ACCEPT, DOCUMENT_HINT } from "@/src/core/document-types";

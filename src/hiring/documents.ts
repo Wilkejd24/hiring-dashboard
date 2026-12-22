@@ -5,6 +5,7 @@ import type { Tx } from "@/src/platform/db";
 import { appendHistoryTx, applicationIdSchema } from "./candidates";
 import { insertPendingTextTx } from "./document-text";
 import { roleIdSchema } from "./roles";
+import { isQuestionnaireFileSql } from "./questionnaire-file";
 import * as schema from "./schema";
 
 /**
@@ -25,6 +26,8 @@ export type DocumentListItem = {
   uploadedAt: Date;
   /** Story 2.5: `pending` until text extraction finishes; null for a document with no text row. */
   textStatus: DocumentTextStatus | null;
+  /** A completed questionnaire staff attached to a step: never taken for the resume. */
+  questionnaire: boolean;
 };
 
 export type NewDocument = {
@@ -149,7 +152,7 @@ export async function replaceDocumentTx(tx: Tx, oldDocumentId: string, input: Ne
     .for("update", { of: document });
   if (!old) return null;
   // The resume is the first document on the profile.
-  const wasResume = (await listDocumentsTx(tx, app.id))[0]?.id === old.id;
+  const wasResume = (await listDocumentsTx(tx, app.id)).find((d) => !d.questionnaire)?.id === old.id;
   const now = new Date();
   await tx.update(document).set({ removedAt: now, removedBy: input.actorUserId }).where(eq(document.id, old.id));
   await tx.insert(document).values({
@@ -167,6 +170,7 @@ export async function replaceDocumentTx(tx: Tx, oldDocumentId: string, input: Ne
   await insertPendingTextTx(tx, input.documentId, now);
   await tx.update(schema.assessmentResult).set({ documentId: input.documentId }).where(eq(schema.assessmentResult.documentId, old.id));
   await tx.update(schema.onboardingTask).set({ documentId: input.documentId }).where(eq(schema.onboardingTask.documentId, old.id));
+  await tx.update(schema.stepSubmission).set({ documentId: input.documentId }).where(eq(schema.stepSubmission.documentId, old.id));
   await appendHistoryTx(tx, {
     applicationId: app.id,
     actorUserId: input.actorUserId,
@@ -200,6 +204,7 @@ export async function listDocumentsTx(tx: Tx, applicationId: string): Promise<Do
       sizeBytes: document.sizeBytes,
       uploadedAt: document.uploadedAt,
       textStatus: documentText.status,
+      questionnaire: isQuestionnaireFileSql,
     })
     .from(schema.applicationDocument)
     .innerJoin(document, eq(document.id, schema.applicationDocument.documentId))

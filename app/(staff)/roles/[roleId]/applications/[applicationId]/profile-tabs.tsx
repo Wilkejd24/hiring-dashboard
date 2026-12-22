@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/app/ui/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 
