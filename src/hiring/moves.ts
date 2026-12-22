@@ -3,6 +3,7 @@ import * as z from "zod";
 import { user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
 import { applicationIdSchema } from "./candidates";
+import { REPLACED_RESUME } from "./documents";
 import { appendHistoryTx } from "./history";
 import { createOnboardingTx, startDateField } from "./onboarding";
 import { HiringInputError } from "./errors";
@@ -268,6 +269,8 @@ export async function reopenTx(tx: Tx, applicationId: string, actorUserId: strin
  * no text (E02-UX-63).
  */
 export type HistoryItem = {
+  /** A `document_added` entry that replaced the resume. */
+  replacedResume: boolean;
   id: string;
   occurredAt: Date;
   actorUserId: string | null;
@@ -351,6 +354,7 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
     let to: string | null = null;
     let voteBody: VoteBody | null = null;
     let voteAfterHire = false;
+    const replacedResume = r.kind === "document_added" && r.reason === REPLACED_RESUME;
     if (r.kind === "rating_changed") {
       from = rating(r.fromValue);
       to = rating(r.toValue);
@@ -360,6 +364,8 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
       from = stage(r.fromValue);
       to = outcome(r.toValue);
     } else if (r.kind === "document_added") {
+      // `from` is set when the file replaced another one.
+      from = r.fromValue;
       to = r.toValue;
     } else if (r.kind === "document_removed") {
       from = r.fromValue;
@@ -397,6 +403,6 @@ export async function listHistoryTx(tx: Tx, applicationId: string): Promise<Hist
       from = stage(r.fromValue);
       to = stage(r.toValue);
     }
-    return { id: r.id, occurredAt: r.occurredAt, actorUserId: r.actorUserId, actorName: r.actorName, kind: r.kind, from, to, reason: r.reason, voteBody, voteAfterHire };
+    return { id: r.id, occurredAt: r.occurredAt, actorUserId: r.actorUserId, actorName: r.actorName, kind: r.kind, from, to, reason: replacedResume ? null : r.reason, replacedResume, voteBody, voteAfterHire };
   });
 }

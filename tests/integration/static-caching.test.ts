@@ -15,10 +15,11 @@ describe("public/_headers", () => {
     return found;
   };
 
-  it("caches the hashed build files for a year and the logo for a day, and nothing else", async () => {
+  it("caches the hashed build files for a year and the images for a day, and nothing else", async () => {
     const cached = [...(await rules())].flatMap(([path, headers]) => headers.filter((h) => h.startsWith("Cache-Control:")).map((h) => [path, h]));
     expect(cached.sort()).toEqual([
       ["/_next/static/*", "Cache-Control: public, max-age=31536000, immutable"],
+      ["/careers/*", "Cache-Control: public, max-age=86400"],
       ["/church-logo.png", "Cache-Control: public, max-age=86400"],
     ]);
   });

@@ -14,3 +14,7 @@
 # them and never asks again. Only public static files get long caching: pages and files are served by the Worker.
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
+
+# The careers pages' photos and logo (E12). No hash in their address either, so a day.
+/careers/*
+  Cache-Control: public, max-age=86400

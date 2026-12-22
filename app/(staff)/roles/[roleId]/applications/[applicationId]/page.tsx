@@ -566,7 +566,12 @@ export default async function CandidateProfilePage({
           <div className="flex flex-col gap-4 min-[1100px]:grid min-[1100px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] min-[1100px]:items-start min-[1100px]:gap-5">
             <div className="flex flex-col gap-4 min-[1100px]:col-start-1 min-[1100px]:row-span-2 min-[1100px]:row-start-1 min-[1280px]:row-span-1">
               <OverviewAssessments results={app.assessments} applicantName={app.person.name} />
-              <OverviewDocument documents={documents} applicantName={app.person.name} />
+              <OverviewDocument
+                applicationId={app.id}
+                documents={documents}
+                applicantName={app.person.name}
+                canManage={can(appRole, "document.manage") && !app.archived}
+              />
               <AnswersCard formAnswers={app.formAnswers} steps={app.steps} testId="overview-answers" />
               <InterviewsCard
                 view={interviews}
