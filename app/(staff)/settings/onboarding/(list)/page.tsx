@@ -6,9 +6,9 @@ import { Inbox } from "@/app/ui/icons";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { listOnboardingTemplates, type TemplateSummary } from "@/src/access/onboarding-templates";
 import { requireStaffSession } from "@/src/identity/session";
-import { Refused } from "../../refused";
-import { SavedMessage } from "../../roles/ui";
-import { NewTemplateButton, RetireRestoreButton } from "./template-controls";
+import { Refused } from "../../../refused";
+import { SavedMessage } from "../../../roles/ui";
+import { NewTemplateButton, RetireRestoreButton } from "../template-controls";
 
 export const dynamic = "force-dynamic";
 

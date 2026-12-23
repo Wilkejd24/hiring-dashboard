@@ -21,3 +21,8 @@
 - source_plan: `https://github.com/Wilkejd24/hiring-dashboard/pull/263`
   summary: Submitting `/sign-in` with JavaScript off gives a 500, whether the page was stored or rendered (`Referrer-Policy: no-referrer` sends `Origin: null`, which Next refuses for a server action).
   evidence: Seen 2026-12-22 against a local Worker; older than the stored pages. BMad HQ: leave it.
+
+- source_plan: `https://github.com/Wilkejd24/hiring-dashboard/pull/268`
+  summary: Do not reopen cold-request CPU or server minification without new evidence. First-request CPU on a fresh Worker (local, median of 7, about ±60 ms): Today 400-461 ms, `/roles` 324-362, `/roles/[id]` 395-476, a 404 231, get-session 268. It goes on app chunks, Next, the chunk runtime, GC, drizzle, zod and better-auth; the PDF, docx, AI and email libraries already load only when used. Nothing deferrable would save 100 ms. `"minify": true` in wrangler.jsonc shrank the upload (21.5 to 13.9 MB, gzip 4.77 to 4.14 MB) and made first requests slower (Today 602, `/roles` 595, role 655).
+  evidence: Measured 2026-12-23, perf round 3: a fresh `wrangler dev` for each request, CPU profile with idle gaps capped at 1 ms (uncapped, waiting is charged to whatever ran last).
+  note: Production looked about twice as slow as local.

@@ -6,10 +6,10 @@ import { churchDate } from "@/src/core/church-date";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import type { StaffSession } from "@/src/identity/session";
-import { CHURCH_TIME_ZONE } from "./format";
-import { Refused } from "./refused";
-import { ListPageSkeleton } from "./skeletons";
-import { TodayView } from "./today/today-view";
+import { CHURCH_TIME_ZONE } from "../format";
+import { Refused } from "../refused";
+import { TodaySkeleton } from "../skeletons";
+import { TodayView } from "../today/today-view";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +19,7 @@ export default async function StaffHome() {
   // Decided before anything streams (a real 307); the page then streams in behind a skeleton.
   if (!can(staff.appRole, "candidate.view")) redirect("/roles");
   return (
-    <Suspense fallback={<ListPageSkeleton label="Loading Today" />}>
+    <Suspense fallback={<TodaySkeleton />}>
       <TodayScreen staff={staff} />
     </Suspense>
   );

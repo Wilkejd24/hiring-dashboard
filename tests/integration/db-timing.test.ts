@@ -10,7 +10,7 @@ describe("staff route patterns", () => {
   it("lists every staff page", () => {
     const pages = readdirSync("app/(staff)", { recursive: true, encoding: "utf8" })
       .filter((f) => f === "page.tsx" || f.endsWith("/page.tsx"))
-      .map((f) => `/${f.slice(0, -"page.tsx".length)}`.replace(/(.)\/$/, "$1"));
+      .map((f) => `/${f.replace(/\([^/]*\)\//g, "").slice(0, -"page.tsx".length)}`.replace(/(.)\/$/, "$1"));
     expect([...STAFF_ROUTES].sort()).toEqual(pages.sort());
   });
 
