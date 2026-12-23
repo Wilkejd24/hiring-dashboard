@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, ne, sql, notInArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, sql, notInArray } from "drizzle-orm";
 import * as z from "zod";
 import { v7 as uuidv7 } from "uuid";
 import { churchDate } from "@/src/core/church-date";
@@ -11,6 +11,7 @@ import { CANDIDATE_VIEWERS } from "@/src/identity/permissions";
 import { NotPermittedError } from "@/src/core/errors";
 import {
   ASSIGNEE_GONE,
+  FILE_GONE,
   TASK_DETAILS_MAX,
   TASK_TITLE_MAX,
   TEMPLATE_GONE,
@@ -30,6 +31,7 @@ import {
   type TaskState,
 } from "./onboarding-model";
 import { NOTE_MAX } from "./hire-page-model";
+import { discardCompanyFileTx } from "./onboarding-templates";
 import { START_DATE_DAYS_BEFORE, addDays, daysBetween, startDateRange } from "./start-date";
 import * as schema from "./schema";
 import type { RoleStatus } from "./model";
@@ -226,6 +228,8 @@ export const checklistTaskSchema = z
     assigneeUserId: z.uuid({ error: "Choose a staff member." }).nullish().transform((v) => v ?? null),
     hireTaskKind: z.enum(hireTaskKinds, { error: "Choose what the new hire does." }).nullish().transform((v) => v ?? null),
     dueDate: ISO_DAY,
+    /** The file to read: left out keeps what the task has, null takes it off. */
+    companyFileId: z.uuid({ error: FILE_GONE }).nullable().optional(),
   })
   .superRefine((t, ctx) => {
     if (t.assigneeKind === "user" && !t.assigneeUserId) ctx.addIssue({ code: "custom", path: ["assigneeUserId"], message: "Choose a staff member." });
@@ -389,12 +393,20 @@ async function assertAssignee(tx: Tx, input: ChecklistTaskInput) {
 
 export type TaskChange = { applicationId: string; roleId: string; onboardingId: string; taskId: string; change: "added" | "edited" | "reassigned" | "done" | "skipped" };
 
+async function assertFile(tx: Tx, fileId: string | null) {
+  if (!fileId) return;
+  const [file] = await tx.select({ id: schema.companyFile.id }).from(schema.companyFile).where(and(eq(schema.companyFile.id, fileId), isNull(schema.companyFile.removedAt)));
+  if (!file) throw new HiringInputError("invalid_input", FILE_GONE, { companyFileId: FILE_GONE });
+}
+
 /** E08-REQ-25: adds a task to this person's checklist only. */
 export async function addTaskTx(tx: Tx, applicationId: string, _actorUserId: string, input: ChecklistTaskInput): Promise<TaskChange | null> {
   const ob = await lockByApplication(tx, applicationId);
   if (!ob) return null;
   requireActive(ob);
   await assertAssignee(tx, input);
+  const companyFileId = input.hireTaskKind === "acknowledge" ? (input.companyFileId ?? null) : null;
+  await assertFile(tx, companyFileId);
   const [{ next }] = await tx
     .select({ next: sql<number>`coalesce(max(${schema.onboardingTask.position}), -1) + 1` })
     .from(schema.onboardingTask)
@@ -409,6 +421,7 @@ export async function addTaskTx(tx: Tx, applicationId: string, _actorUserId: str
     assigneeKind: input.assigneeKind,
     assigneeUserId: input.assigneeUserId,
     hireTaskKind: input.hireTaskKind,
+    companyFileId,
     dueDate: input.dueDate,
   });
   return { applicationId, roleId: ob.roleId, onboardingId: ob.id, taskId: id, change: "added" };
@@ -422,6 +435,9 @@ export async function editTaskTx(tx: Tx, taskId: string, _actorUserId: string, i
   requireActive(ob);
   if (task.state !== "open") throw new HiringInputError("task_not_open", TASK_NOT_OPEN);
   await assertAssignee(tx, input);
+  // The attached file only makes sense for "Read and acknowledge".
+  const companyFileId = input.hireTaskKind !== "acknowledge" ? null : input.companyFileId === undefined ? task.companyFileId : input.companyFileId;
+  if (companyFileId !== task.companyFileId) await assertFile(tx, companyFileId);
   const reassigned = task.assigneeKind !== input.assigneeKind || task.assigneeUserId !== input.assigneeUserId;
   await tx
     .update(schema.onboardingTask)
@@ -431,12 +447,13 @@ export async function editTaskTx(tx: Tx, taskId: string, _actorUserId: string, i
       assigneeKind: input.assigneeKind,
       assigneeUserId: input.assigneeUserId,
       hireTaskKind: input.hireTaskKind,
-      // The attached file only makes sense for "Read and acknowledge".
-      companyFileId: input.hireTaskKind === "acknowledge" ? task.companyFileId : null,
+      companyFileId,
       dueDate: input.dueDate,
       updatedAt: new Date(),
     })
     .where(eq(schema.onboardingTask.id, taskId));
+  // A file that was replaced or taken off is let go when nothing else uses it.
+  if (task.companyFileId && task.companyFileId !== companyFileId) await discardCompanyFileTx(tx, task.companyFileId);
   return { applicationId: ob.applicationId, roleId: ob.roleId, onboardingId: ob.id, taskId, change: reassigned ? "reassigned" : "edited" };
 }
 
@@ -518,6 +535,8 @@ export type TaskView = {
   doneNote: string | null;
   skipReason: string | null;
   skippedByName: string | null;
+  /** The file to read, unless its copy was removed. */
+  file: { id: string; fileName: string; byteSize: number } | null;
 };
 
 export type WelcomeDetails = {
@@ -599,6 +618,17 @@ export async function getOnboardingViewTx(tx: Tx, applicationId: string, forMana
   const names = new Map(
     userIds.size ? (await tx.select({ id: user.id, name: user.name }).from(user).where(inArray(user.id, [...userIds]))).map((u) => [u.id, u.name] as const) : [],
   );
+  const fileIds = rows.flatMap((r) => r.companyFileId ?? []);
+  const files = new Map(
+    fileIds.length
+      ? (
+          await tx
+            .select({ id: schema.companyFile.id, fileName: schema.companyFile.fileName, byteSize: schema.companyFile.byteSize })
+            .from(schema.companyFile)
+            .where(and(inArray(schema.companyFile.id, fileIds), isNull(schema.companyFile.removedAt)))
+        ).map((f) => [f.id, f] as const)
+      : [],
+  );
   const today = churchDate(now);
   const tasks: TaskView[] = rows.map((r) => ({
     id: r.id,
@@ -616,6 +646,7 @@ export async function getOnboardingViewTx(tx: Tx, applicationId: string, forMana
     doneNote: r.doneNote,
     skipReason: r.skipReason,
     skippedByName: r.skippedBy ? (names.get(r.skippedBy) ?? null) : null,
+    file: files.get(r.companyFileId ?? "") ?? null,
   }));
   let templateName: string | null = null;
   if (ob.templateId) {

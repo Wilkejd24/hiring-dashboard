@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "@/app/ui/link";
-import { NOTE_MAX } from "@/src/hiring/hire-page-model";
+import { nothingToRead, NOTE_MAX } from "@/src/hiring/hire-page-model";
 import type { OnboardingView } from "@/src/hiring/onboarding";
 import { formatDay } from "../../../../format";
 import { saveWelcomeDetailsAction, sendWelcomeAction, type FormState, type WelcomeForm } from "../../../actions";
@@ -150,7 +150,16 @@ function DetailsDialog({ open, onClose, applicationId, firstName, welcome, staff
   );
 }
 
-function SendDialog({ open, onClose, applicationId, firstName, again }: { open: boolean; onClose: () => void; applicationId: string; firstName: string; again: boolean }) {
+/** What the hire's page would be missing if the welcome went now. A warning only: sending is never blocked. */
+function pageWarning(view: OnboardingView, firstName: string): string | null {
+  if (view.status === "not_started") return `Onboarding hasn't been started, so ${firstName}'s page will show no tasks.`;
+  const empty = view.tasks.filter((t) => t.assigneeKind === "new_hire" && t.state === "open" && nothingToRead({ kind: t.hireTaskKind, hasFile: t.file !== null, details: t.details }));
+  if (empty.length === 0) return null;
+  const names = new Intl.ListFormat("en-US").format(empty.map((t) => `“${t.title}”`));
+  return `${names} ${empty.length === 1 ? "has" : "have"} nothing to read yet, so ${firstName} can't tick ${empty.length === 1 ? "it" : "them"}. Add a file or instructions first.`;
+}
+
+function SendDialog({ open, onClose, applicationId, firstName, again, warning }: { open: boolean; onClose: () => void; applicationId: string; firstName: string; again: boolean; warning: string | null }) {
   const { error, pending, run } = useCall("Welcome sent", onClose);
   return (
     <Dialog open={open} onClose={() => (pending ? undefined : onClose())} title={again ? "Send the welcome again?" : "Send the welcome?"} testId="welcome-send-dialog">
@@ -158,6 +167,11 @@ function SendDialog({ open, onClose, applicationId, firstName, again }: { open: 
         {firstName} gets an email from the Welcome template with a private link to their welcome page.
         {again ? " Sending again makes a new link; the old one stops working once the new one is opened." : ""} You can change the email in Settings → Templates.
       </p>
+      {warning ? (
+        <div role="status" className="mt-3 break-words rounded-(--radius) border border-border bg-warning-bg px-3 py-2 text-sm text-warning-text" data-testid="welcome-send-warning">
+          {warning}
+        </div>
+      ) : null}
       {error ? (
         <div className="mt-3">
           <ErrorBox>{error.message}</ErrorBox>
@@ -211,7 +225,7 @@ export function WelcomeEditor({ view, applicationId, firstName, readOnly }: { vi
         </div>
       ) : null}
       {dialog === "details" ? <DetailsDialog open onClose={() => setDialog(null)} applicationId={applicationId} firstName={firstName} welcome={w} staff={view.contacts} /> : null}
-      {dialog === "send" ? <SendDialog open onClose={() => setDialog(null)} applicationId={applicationId} firstName={firstName} again={w.sentAt !== null} /> : null}
+      {dialog === "send" ? <SendDialog open onClose={() => setDialog(null)} applicationId={applicationId} firstName={firstName} again={w.sentAt !== null} warning={pageWarning(view, firstName)} /> : null}
     </div>
   );
 }

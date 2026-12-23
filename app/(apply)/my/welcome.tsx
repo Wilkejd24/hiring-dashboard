@@ -34,6 +34,8 @@ function Summary({ children, testId }: { children: React.ReactNode; testId?: str
 function NextForYou({ tasks, firstName, preview }: { tasks: HireTaskView[]; firstName: string; preview: boolean }) {
   const next = nextTask(tasks);
   const done = tasks.filter((t) => t.state === "done").length;
+  // Open tasks the hire can't do yet still count as not done.
+  const waiting = !next && done < tasks.length;
   return (
     <section className={card} aria-labelledby="welcome-tasks-title" data-testid="welcome-tasks">
       {next ? (
@@ -56,6 +58,13 @@ function NextForYou({ tasks, firstName, preview }: { tasks: HireTaskView[]; firs
               </Link>
             )}
           </div>
+        </div>
+      ) : waiting ? (
+        <div data-testid="welcome-nothing-now">
+          <h2 id="welcome-tasks-title" className="text-xl">
+            Nothing to do right now
+          </h2>
+          <p className="mt-1">We&apos;re still getting the rest ready. We&apos;ll let you know when it&apos;s here.</p>
         </div>
       ) : (
         <div data-testid="welcome-all-done">

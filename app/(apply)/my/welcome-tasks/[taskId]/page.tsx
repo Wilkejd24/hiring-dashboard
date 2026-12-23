@@ -2,6 +2,7 @@ import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { APPLICANT_COOKIE } from "@/src/access/applicant";
 import { getWelcomeTask } from "@/src/access/new-hire-tasks";
+import { TASK_NOT_READY } from "@/src/hiring/hire-page-model";
 import { formatChurchDate } from "../../../../(staff)/format";
 import { AcknowledgeForm, BackLink, DetailsForm, TickForm, UploadForm } from "./task-forms";
 
@@ -34,7 +35,13 @@ export default async function WelcomeTaskPage({ params }: { params: Promise<{ ta
         <p className="mt-2 text-text-muted">Due {formatChurchDate(task.dueDate)}</p>
         {task.details ? <p className="mt-3 whitespace-pre-line break-words">{task.details}</p> : null}
       </div>
-      {task.kind === "acknowledge" ? <AcknowledgeForm taskId={task.id} hasFile={task.file !== null} done={done} /> : null}
+      {task.notReady ? (
+        <p className="m-0" data-testid="welcome-task-not-ready">
+          {TASK_NOT_READY}
+        </p>
+      ) : task.kind === "acknowledge" ? (
+        <AcknowledgeForm taskId={task.id} hasFile={task.file !== null} done={done} />
+      ) : null}
       {task.kind === "tick" ? <TickForm taskId={task.id} done={done} /> : null}
       {task.kind === "upload" ? <UploadForm taskId={task.id} done={done} fileName={task.uploadedFileName} /> : null}
       {task.kind === "details" ? <DetailsForm taskId={task.id} done={done} canCorrect={task.canCorrect} initial={details} /> : null}
