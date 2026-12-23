@@ -123,7 +123,7 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   // E02-REQ-06: open the role (version 1 locks).
   await hm.getByRole("button", { name: "Role menu" }).click();
   await hm.getByRole("menuitem", { name: "Open role…" }).click();
-  await expect(hm.getByText("Opening saves these stages as setup version 1.")).toBeVisible();
+  await expect(hm.getByText("You can still change stages after it opens.")).toBeVisible();
   await hm.getByTestId("status-dialog").getByRole("button", { name: "Open role" }).click();
   await expect(hm.getByTestId("role-status").first()).toHaveText("Open");
 
@@ -137,7 +137,7 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   await expect(hm.getByTestId("profile-stage")).toHaveText("Applied");
   await expect(hm.getByTestId("origin-badge")).toHaveText("Added");
   await hm.getByRole("button", { name: "More", exact: true }).click();
-  await expect(hm.getByTestId("profile-version")).toContainText("Setup version 1");
+  await expect(hm.getByTestId("profile-version")).toContainText("Added ");
   await hm.keyboard.press("Escape");
   await openTab(hm, "Application");
   await expect(hm.getByTestId("details-card")).toContainText("Referral");
@@ -202,10 +202,9 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   await hm.goto(`${roleUrl}/setup?step=3`);
   await hm.getByRole("button", { name: "+ Add stage" }).click();
   await hm.getByLabel("Stage 7 name").fill("Reference check");
-  await expect(hm.getByTestId("version-banner")).toContainText("Saving creates setup version 2. The 2 candidates already in this role keep version 1.");
+  await expect(hm.getByTestId("unsaved-banner")).toContainText("Once saved, they apply to everyone in this role.");
   await hm.getByRole("button", { name: "Save stages" }).click();
-  await expect(hm.getByText("Saved as setup version 2.")).toBeVisible();
-  await expect(hm.getByTestId("setup-version")).toContainText("Setup version 2");
+  await expect(hm.getByText("Stages saved.")).toBeVisible();
 
   // E02-REQ-41, 49, OKR-3: Mark filled needs the count and, with 2 open applications, one decline reason;
   // the summary on the role page says who and when; the count shows on the home row.
@@ -246,6 +245,8 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   // E07-REQ-06, 07: /roles is the Roles list; the Roles link and a role's breadcrumb point there; no "Staff home" eyebrow.
   await chad.goto("/roles");
   await expect(chad.getByRole("heading", { name: "Roles", level: 1 })).toBeVisible();
+  // The only role is Filled by now, so its row is inside the collapsed group.
+  await chad.getByText(/^Filled and closed · \d+$/).click();
   await expect(chad.getByTestId("role-row").first()).toBeVisible();
   await expect(chad.getByText("Staff home")).toHaveCount(0);
   await expect(chad.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Roles" })).toHaveAttribute("href", "/roles");

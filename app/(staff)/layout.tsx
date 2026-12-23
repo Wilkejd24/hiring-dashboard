@@ -7,7 +7,8 @@ import { HeaderMenu } from "./header-menu";
 import { HeaderSearch } from "./header-search";
 import type { NavItem } from "./nav-items";
 import { SessionKeepAlive } from "./session-keep-alive";
-import { ShieldMark, Sidebar } from "./sidebar";
+import { ChurchMark } from "@/app/ui/church-mark";
+import { Sidebar } from "./sidebar";
 import { TabBar } from "./tab-bar";
 
 export const dynamic = "force-dynamic";
@@ -18,8 +19,15 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   // One Settings item for anyone with a tab; it opens the first tab (E07-REQ-100, 104).
   const settingsTabs = settingsTabsFor(staff.appRole);
   const items: NavItem[] = [
-    ...(can(staff.appRole, "candidate.manage") ? [{ key: "needs-you" as const, href: "/", label: "Needs you" }] : []),
+    ...(can(staff.appRole, "candidate.view") ? [{ key: "needs-you" as const, href: "/", label: "Today" }] : []),
     { key: "roles" as const, href: "/roles", label: "Roles" },
+    // Both pages need `candidate.manage`, as their reads do.
+    ...(can(staff.appRole, "candidate.manage")
+      ? [
+          { key: "reports" as const, href: "/reports", label: "Reports" },
+          { key: "keep-in-mind" as const, href: "/keep-in-mind", label: "Keep in mind" },
+        ]
+      : []),
     ...(settingsTabs[0] ? [{ key: "settings" as const, href: settingsTabs[0].href, label: "Settings" }] : []),
   ];
 
@@ -37,7 +45,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         <div className="min-w-0 flex-1">
           <header className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center gap-x-3 border-b border-border bg-surface px-4 min-[760px]:min-h-16 min-[760px]:px-8">
             <Link href="/" aria-label="Hiring dashboard home" className="mr-auto flex h-14 items-center min-[760px]:hidden">
-              <ShieldMark size={32} />
+              <ChurchMark size={32} />
             </Link>
             <HeaderSearch />
             <HeaderMenu userId={staff.userId} name={staff.name} roleLabel={appRoleLabel(staff.appRole)} signOut={signOutAction} />

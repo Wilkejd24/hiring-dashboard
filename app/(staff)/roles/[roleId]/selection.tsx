@@ -5,6 +5,8 @@ import { createContext, useContext, useState, useTransition } from "react";
 import { setShareLinkCandidatesAction } from "../share-link-actions";
 import type { TemplateOption } from "@/src/access/messages";
 import type { Stage } from "@/src/hiring/setup-definition";
+import { COMPARE_MAX, COMPARE_MIN } from "@/src/hiring/compare-model";
+import Link from "@/app/ui/link";
 import { button } from "@/app/ui/styles";
 import { announceSaved, Dialog, ErrorBox, inputClass, secondaryButton, textButton } from "../ui";
 import { DeclineDialog, MoveDialog, SendDialog, type Person } from "./bulk-dialogs";
@@ -37,12 +39,14 @@ export function SelectionProvider({ children }: { children: React.ReactNode }) {
   return <SelectionContext.Provider value={value}>{children}</SelectionContext.Provider>;
 }
 
+export const useSelection = () => useContext(SelectionContext);
+
 /** A tick box for one open candidate; at least 44px to tap. */
 export function RowCheck({ id, name }: { id: string; name: string }) {
   const selection = useContext(SelectionContext);
   if (!selection) return null;
   return (
-    <label className="relative z-10 -my-2 -ml-2 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center">
+    <label className="relative z-10 -my-2 -ml-2 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center max-[759px]:hidden max-[759px]:group-data-[selecting]/list:inline-flex">
       <input type="checkbox" className="size-5" checked={selection.selected.has(id)} onChange={() => selection.toggle(id)} data-testid="row-select" />
       <span className="sr-only">Select {name}</span>
     </label>
@@ -59,11 +63,13 @@ export type BulkOptions = {
   /** Active message templates, or null when the user can't send. */
   templates: TemplateOption[] | null;
   share: { candidates: PickableCandidate[]; links: ActiveLink[] } | null;
+  /** Two or more candidates are open, so two to four can be compared. */
+  compare: boolean;
 };
 
 type Open = { kind: "move" | "send" | "decline"; picked: Person[] };
 
-export function SelectionBar({ roleId, people, stages, templates, share }: { roleId: string } & BulkOptions) {
+export function SelectionBar({ roleId, people, stages, templates, share, compare }: { roleId: string } & BulkOptions) {
   const selection = useContext(SelectionContext);
   const router = useRouter();
   const [creating, setCreating] = useState(false);
@@ -130,8 +136,18 @@ export function SelectionBar({ roleId, people, stages, templates, share }: { rol
     };
     const look = where === "sheet" ? `${secondaryButton} w-full` : secondaryButton;
     const testId = (name: string) => (where === "bar" ? `selection-${name}` : `sheet-${name}`);
+    const comparable = ids.length >= COMPARE_MIN && ids.length <= COMPARE_MAX;
     return (
       <>
+        {!compare ? null : comparable ? (
+          <Link href={`/roles/${roleId}/compare?ids=${ids.join(",")}`} className={`${look} inline-flex items-center justify-center no-underline hover:no-underline`} data-testid={testId("compare")}>
+            Compare
+          </Link>
+        ) : (
+          <button type="button" className={look} disabled data-testid={testId("compare")}>
+            Compare {COMPARE_MIN} to {COMPARE_MAX}
+          </button>
+        )}
         {stages ? (
           <button type="button" className={look} onClick={() => act("move")} data-testid={testId("move")}>
             Move to stage

@@ -1,0 +1,2 @@
+ALTER TABLE "intake_attempt" DROP CONSTRAINT "intake_attempt_kind_allowed";--> statement-breakpoint
+ALTER TABLE "intake_attempt" ADD CONSTRAINT "intake_attempt_kind_allowed" CHECK ("intake_attempt"."kind" in ('apply', 'link_again', 'refused', 'share_link_miss', 'share_link_name', 'share_link_open', 'sign_in_email', 'sign_in_address'));

@@ -18,6 +18,9 @@ export function interviewDayLabel(startsAt: Date, now: Date): string {
   return weekday.format(startsAt);
 }
 
+const meetLinkOf = (i: InterviewThisWeek): string | null =>
+  i.placeKind === "meet" && i.meetUrl ? i.meetUrl : i.placeKind === "video" && i.place?.startsWith("https://") ? i.place : null;
+
 function whereOf(i: InterviewThisWeek): string {
   switch (i.placeKind) {
     case "meet":
@@ -32,8 +35,7 @@ function whereOf(i: InterviewThisWeek): string {
 }
 
 /**
- * Epic 14, story 14.4 (E14-REQ-30): the coming week's interviews. Needs you shows
- * all of them to the hiring manager; the Roles page shows an interviewer their own.
+ * Epic 14, story 14.4 (E14-REQ-30): the coming week's interviews, on the Roles page for an interviewer.
  * Renders nothing when there are none. Each row opens the candidate's profile.
  */
 export function InterviewsWeekCard({ rows, now }: { rows: InterviewThisWeek[]; now: Date }) {
@@ -42,7 +44,7 @@ export function InterviewsWeekCard({ rows, now }: { rows: InterviewThisWeek[]; n
     <Card title="Interviews this week" count={rows.length} bodyClassName="p-0" data-testid="interviews-this-week">
       <ul className="divide-y divide-divider">
         {rows.map((i) => {
-          const meet = i.placeKind === "meet" && i.meetUrl ? i.meetUrl : i.placeKind === "video" && i.place?.startsWith("https://") ? i.place : null;
+          const meet = meetLinkOf(i);
           return (
             <li key={i.interviewId} className="flex flex-col gap-1 px-5 py-3 max-[759px]:px-4 min-[760px]:flex-row min-[760px]:items-center min-[760px]:justify-between" data-testid="interview-this-week">
               <div className="flex min-w-0 flex-col gap-0.5">

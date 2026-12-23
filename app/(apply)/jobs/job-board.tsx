@@ -63,7 +63,7 @@ function Card({ role, eager }: { role: ListedRole; eager: boolean }) {
   return (
     <li
       data-testid="job"
-      className="on-dark relative isolate flex min-h-[420px] w-full max-w-[380px] flex-col justify-end overflow-hidden rounded-[18px] bg-charcoal text-center text-white shadow-card has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-brand min-[760px]:min-h-[460px] min-[760px]:w-[calc(50%-0.5rem)] min-[1100px]:w-[calc(33.333%-0.75rem)]"
+      className="on-dark relative isolate flex min-h-[420px] flex-col justify-end overflow-hidden rounded-[8px] bg-charcoal text-left text-white shadow-card has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-brand min-[760px]:min-h-[480px]"
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- a resized static file */}
       <img
@@ -75,15 +75,15 @@ function Card({ role, eager }: { role: ListedRole; eager: boolean }) {
         className="absolute inset-0 -z-20 size-full object-cover"
       />
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(20,14,10,0.35)_0%,rgba(20,14,10,0.66)_40%,rgba(20,14,10,0.9)_100%)]" />
-      <div className="flex flex-col items-center gap-3 px-5 pb-4 pt-24">
-        <h3 className="church-serif break-words text-[2rem] leading-[1.1] [overflow-wrap:anywhere]">{role.title}</h3>
+      <div className="flex flex-col items-start gap-3 px-6 pb-7 pt-24 min-[760px]:px-8 min-[760px]:pb-8">
+        <h3 className="break-words text-[1.75rem] font-extrabold leading-[1.15] [overflow-wrap:anywhere]">{role.title}</h3>
         {role.listingHook ? (
           <p className="max-w-full text-[17px] leading-snug [overflow-wrap:anywhere]" data-testid="job-hook">
             {role.listingHook}
           </p>
         ) : null}
         {type || role.location || applyBy ? (
-          <p className="flex max-w-full flex-wrap justify-center gap-x-4 gap-y-1 text-sm font-semibold text-[#E8E6DC]" data-testid="job-meta-line">
+          <p className="flex max-w-full flex-wrap gap-x-4 gap-y-1 text-base font-semibold text-[#E8E6DC]" data-testid="job-meta-line">
             {type ? (
               <span className="inline-flex items-center gap-1.5">
                 <Clock size={14} className="shrink-0" />
@@ -102,7 +102,7 @@ function Card({ role, eager }: { role: ListedRole; eager: boolean }) {
         <Link
           href={`/jobs/${role.id}`}
           aria-label={`View position: ${role.title}`}
-          className="inline-flex min-h-11 items-center border-b-2 border-[#BF6F42] px-4 text-sm font-extrabold uppercase text-[#E4BF8B] no-underline after:absolute after:inset-0 hover:no-underline focus-visible:outline-none"
+          className="church-button mt-2 after:absolute after:inset-0 hover:no-underline focus-visible:outline-none"
         >
           View position
         </Link>
@@ -112,7 +112,7 @@ function Card({ role, eager }: { role: ListedRole; eager: boolean }) {
 }
 
 /**
- * E11-REQ-06..08: the open positions as photo cards, under the church's heading. Filters run in the browser, in
+ * E11-REQ-06..08: the open positions as photo cards, under the heading. Filters run in the browser, in
  * place (no navigation); the URL keeps the choice with `history.replaceState`
  * so a filtered link can be shared. With JavaScript off every role shows.
  */
@@ -184,17 +184,15 @@ export function JobBoard({ jobs }: { jobs: ListedRole[] }) {
   );
 
   return (
-    <section aria-labelledby="open-positions-title" className="flex flex-col items-center gap-4 pt-2 text-center" data-testid="job-board">
+    <section aria-labelledby="open-positions-title" id="open-positions" className="church-band flex scroll-mt-4 flex-col gap-5" data-testid="job-board">
       <h2 id="open-positions-title" className="church-title">
-        Job Opportunities
+        Open positions
       </h2>
-      <p className="max-w-[760px] text-base min-[760px]:text-lg">
-        Looking to be part of what God is doing here on an employment level? We may have an opportunity for you!
-      </p>
+      {jobs.length > 0 ? <p className="church-lead max-w-[34em]">Choose a role to read what it involves and how to apply.</p> : null}
 
       {jobs.length === 0 ? (
-        <div className="w-full max-w-[640px] rounded-[18px] bg-[#EFE9DA] px-5 py-10" data-testid="no-jobs">
-          <p className="church-serif text-[1.75rem] leading-tight">No open positions right now.</p>
+        <div className="w-full max-w-[640px] rounded-[8px] bg-[#EBE0C9] px-6 py-10" data-testid="no-jobs">
+          <p className="text-2xl font-extrabold leading-tight">No open positions right now.</p>
           <p className="mt-2 text-base">Please check back soon. New roles are posted here first.</p>
         </div>
       ) : (
@@ -208,13 +206,13 @@ export function JobBoard({ jobs }: { jobs: ListedRole[] }) {
               className="w-full text-left"
               data-testid="filters"
             >
-              <summary className="flex min-h-11 cursor-pointer items-center justify-center gap-2 text-sm font-semibold min-[760px]:hidden">
+              <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold min-[760px]:hidden">
                 Filter positions
                 {active > 0 ? (
-                  <span className="rounded-(--radius-full) bg-[#EFE9DA] px-2 py-0.5 text-[13px] tabular-nums text-accent-soft-text">{active} active</span>
+                  <span className="rounded-(--radius-full) bg-[#EBE0C9] px-2 py-0.5 text-[13px] tabular-nums text-accent-soft-text">{active} active</span>
                 ) : null}
               </summary>
-              <form role="search" aria-label="Filter positions" onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-3 pb-2 pt-1 min-[760px]:flex-row min-[760px]:flex-wrap min-[760px]:items-end min-[760px]:justify-center min-[760px]:pb-0 min-[760px]:pt-0">
+              <form role="search" aria-label="Filter positions" onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-3 pb-2 pt-1 min-[760px]:flex-row min-[760px]:flex-wrap min-[760px]:items-end min-[760px]:pb-0 min-[760px]:pt-0">
                 {showDepartment ? (
                   <div className="min-[760px]:w-56">
                     <label htmlFor="filter-department" className="mb-1 block text-sm font-semibold">
@@ -272,7 +270,7 @@ export function JobBoard({ jobs }: { jobs: ListedRole[] }) {
           ) : null}
 
           {shown.length === 0 ? (
-            <div className="flex flex-col items-center gap-1 px-5 py-10" data-testid="no-matches">
+            <div className="flex flex-col items-start gap-1 py-8" data-testid="no-matches">
               <p className="text-base font-semibold">No positions match these filters.</p>
               <div className="mt-3">
                 <button type="button" onClick={clearAll} className={button({ variant: "secondary" })}>
@@ -281,7 +279,7 @@ export function JobBoard({ jobs }: { jobs: ListedRole[] }) {
               </div>
             </div>
           ) : (
-            <ul className="m-0 flex w-full list-none flex-wrap justify-center gap-4 p-0" data-testid="job-list">
+            <ul className="m-0 mt-3 grid w-full list-none gap-5 p-0 min-[760px]:grid-cols-2" data-testid="job-list">
               {shown.map((role, index) => (
                 <Card key={role.id} role={role} eager={index < 2} />
               ))}

@@ -5,6 +5,12 @@ import { cancelOfferAction, confirmRequestAction, copySchedulingLinkAction } fro
 import { ScheduleInterviewDialog } from "./schedule-interview-dialog";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
 
+/** What Confirm says afterwards, the calendar warnings included (also used on Today). */
+export function confirmedMessage(result: { busyWarning: boolean; unreadable: string[] }): string {
+  if (result.busyWarning) return "Confirmed. Note: someone is busy then. Invites sent.";
+  return result.unreadable.length > 0 ? `Confirmed. Couldn't read ${result.unreadable.join(" and ")}'s calendar. Invites sent.` : "Confirmed. Invites sent.";
+}
+
 export type OfferedActionsContext = { applicationId: string; candidateName: string; hasEmail: boolean; stageName: string };
 
 /**
@@ -63,7 +69,7 @@ export function OfferedActions({ interviewId, title, context, requested = null }
         setError(result.error.message);
         return;
       }
-      announceSaved(result.data.busyWarning ? "Confirmed. Note: someone is busy then. Invites sent." : result.data.unreadable.length > 0 ? `Confirmed. Couldn't read ${result.data.unreadable.join(" and ")}'s calendar. Invites sent.` : "Confirmed. Invites sent.");
+      announceSaved(confirmedMessage(result.data));
     });
   }
 

@@ -4,7 +4,7 @@ import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 
-/** Story 7.6 (E07-REQ-76..82): the Needs you home for a manager, and /roles for an interviewer. */
+/** Story 18.1 (was 7.6): Today, the staff home, for a manager and for an interviewer. */
 
 const HM_EMAIL = "nora.needs.e2e@example.org";
 
@@ -34,7 +34,7 @@ async function signIn(page: Page, email: string) {
   await expect(page).toHaveURL(/\/(roles)?$/);
 }
 
-test("a manager lands on Needs you with a new candidate and its action; the nav starts with Needs you", async ({ browser }) => {
+test("a manager lands on Today with a new applicant to review; Later is not offered on it; the nav starts with Today", async ({ browser }) => {
   test.setTimeout(240_000);
   // A hiring manager added straight to the database, so this spec leaves the admin's sign-in limit to the others.
   const seed = new Pool({ connectionString: E2E_DATABASE_URL });
@@ -72,20 +72,22 @@ test("a manager lands on Needs you with a new candidate and its action; the nav 
   await add.getByRole("button", { name: "Add candidate" }).click();
   await expect(admin.getByRole("heading", { name: "Nina Needs", level: 1 })).toBeVisible();
 
-  // E07-REQ-76, 77, 78: / shows Needs you, grouped by role, with the person, a chip and an action.
+  // Story 18.1: / shows Today: a greeting, the new applicant as one line for the role, and the role with its stages.
   await admin.goto("/");
-  await expect(admin.getByRole("heading", { name: "Needs you", level: 1 })).toBeVisible();
-  const group = admin.getByTestId("needs-you-group").filter({ hasText: title });
-  await expect(group.getByTestId("needs-you-count")).toHaveText("1 active · 1 need you");
-  const row = group.getByTestId("needs-you-row").filter({ hasText: "Nina Needs" });
-  await expect(row.getByTestId("needs-you-chip")).toHaveText("New");
-  await expect(row.getByTestId("needs-you-action")).toHaveText("Open profile");
+  await expect(admin.getByTestId("today-greeting")).toBeVisible();
+  const line = admin.getByTestId("today-new").filter({ hasText: title });
+  await expect(line).toContainText(`1 new applicant for ${title}`);
+  // The link names the first new applicant, so Review opens without a redirect.
+  await expect(line.getByTestId("today-review")).toHaveAttribute("href", new RegExp(`^/roles/${roleId}/review\\?a=[0-9a-f-]+&n=1$`));
+  const role = admin.getByTestId("today-role").filter({ hasText: title });
+  await expect(role).toContainText("1 active");
+  await expect(role).toContainText("1 new this week");
 
-  // E07-REQ-82: Needs you is the first navigation item.
-  await expect(admin.getByRole("navigation", { name: "Main" }).getByRole("link").first()).toHaveText("Needs you");
+  // Today is the first navigation item.
+  await expect(admin.getByRole("navigation", { name: "Main" }).getByRole("link").first()).toHaveText("Today");
 
-  // E07-REQ-66 note: nothing on the page is a rating or a score.
-  await expect(admin.getByTestId("needs-you-row").first()).not.toContainText(/top candidate|strong|maybe/i);
+  // Nothing on the page is a rating or a score.
+  await expect(admin.getByTestId("today")).not.toContainText(/top candidate|strong|maybe/i);
 
   // No sideways scroll on a phone (E07-REQ-70 spirit, D6).
   await admin.setViewportSize({ width: 390, height: 844 });
@@ -110,12 +112,14 @@ test("a manager lands on Needs you with a new candidate and its action; the nav 
   const ivyContext = await browser.newContext();
   const ivy = await ivyContext.newPage();
   await signIn(ivy, "ivy.needs.e2e@example.org");
-  await expect(ivy).toHaveURL(/\/roles$/);
+  await expect(ivy.getByTestId("today-greeting")).toBeVisible();
+  await expect(ivy.getByTestId("today-new")).toHaveCount(0);
+  await ivy.goto("/roles");
   await expect(ivy.getByRole("heading", { name: "Roles", level: 1 })).toBeVisible();
   const todo = ivy.getByTestId("note-to-write").filter({ hasText: "Nina Needs" });
   await expect(todo).toHaveCount(1);
   await expect(todo.getByRole("link")).toHaveAttribute("href", /\/applications\/[0-9a-f-]+\?open=note$/);
-  await expect(ivy.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Needs you" })).toHaveCount(0);
+  await expect(ivy.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Today" })).toBeVisible();
   await ivyContext.close();
   await context.close();
 

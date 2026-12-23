@@ -34,7 +34,7 @@ describe("not yet opened", () => {
     expect((await row(kim)).firstOpenedAt).toBeNull();
     const page = await getRole(hm, role.id);
     expect(page!.applications.map((a) => a.firstOpenedAt)).toEqual([null, null]);
-    expect((await listRoles(hm)).find((r) => r.id === role.id)).toMatchObject({ notOpenedCount: 2 });
+    expect((await listRoles(hm)).find((r) => r.id === role.id)).toMatchObject({ notOpenedCount: 2, stageCounts: [{ name: "Applied", count: 2 }] });
 
     await getApplication(hm, kim, role.id);
     expect((await listRoles(hm)).find((r) => r.id === role.id)).toMatchObject({ notOpenedCount: 1 });
@@ -80,7 +80,7 @@ describe("not yet opened", () => {
     expect(await getApplicantPage(issued!.token, { ip: null })).toMatchObject({ state: "ok" });
 
     expect((await row(kim)).firstOpenedAt).toBeNull();
-    expect((await listRoles(hm)).find((r) => r.id === role.id)).toMatchObject({ notOpenedCount: 2 });
+    expect((await listRoles(hm)).find((r) => r.id === role.id)).toMatchObject({ notOpenedCount: 2, stageCounts: [{ name: "Applied", count: 2 }] });
   });
 
   it("E09-REQ-03: declined and archived applications are not counted", async () => {

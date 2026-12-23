@@ -90,8 +90,9 @@ test("a scorecard is asked for after the interview and summed up on the profile,
   await pool.end();
 
   await page.goto("/");
-  await expect(page.getByTestId("scorecard-asks")).toContainText("Cora Scorecard");
-  await page.getByTestId("scorecard-ask-row").getByRole("link").click();
+  const ask = page.getByTestId("today-row").filter({ hasText: "Cora Scorecard" });
+  await expect(ask).toContainText("Fill in your scorecard for Cora Scorecard");
+  await ask.getByRole("link", { name: "Fill it in" }).click();
   await page.getByRole("button", { name: "Fill in scorecard" }).click();
   const card = page.getByTestId("scorecard-dialog");
   await card.getByLabel("Musicianship").selectOption({ label: "Good" });

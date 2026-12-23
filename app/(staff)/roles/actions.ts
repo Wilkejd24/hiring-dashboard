@@ -36,12 +36,14 @@ import {
   createRole,
   deleteDraftRole,
   saveStages,
+  changeStage,
   updateRole,
   updateRolePublic,
 } from "@/src/access/roles";
 import { checkDocumentFile } from "@/src/core/document-types";
 import { fieldErrors } from "@/src/core/errors";
 import { fail, type ActionResult } from "@/src/core/result";
+import type { StageChange } from "@/src/hiring/stage-changes";
 import { candidateSchema } from "@/src/hiring/candidates";
 import type { HirePrep } from "@/src/hiring/onboarding";
 import { requireStaffSession } from "@/src/identity/session";
@@ -183,9 +185,10 @@ export type StagesResult = ActionResult<{ version: number; changed: boolean; dro
 export async function saveStagesAction(
   roleId: string,
   definition: unknown,
+  editor?: unknown,
 ): Promise<StagesResult> {
   const who = await actor();
-  const result = await guarded(() => saveStages(who, roleId, definition));
+  const result = await guarded(() => saveStages(who, roleId, definition, editor));
   if (!result.ok) return result;
   revalidateHiring();
   return {
@@ -367,26 +370,38 @@ export async function draftWriteupAction(applicationId: string): Promise<Writeup
 }
 
 /** E02-REQ-25, E02-UX-57, 58: one click sets the rating; null clears it. */
-export async function setRatingAction(applicationId: string, rating: string | null, note = ""): Promise<FormState> {
+export async function setRatingAction(applicationId: string, rating: string | null, note = "", { keepOrder = false } = {}): Promise<FormState> {
   const who = await actor();
   const result = await guarded(() => setRating(who, applicationId, { rating, note }));
-  if (result.ok) revalidateHiring();
+  // Story 17.3: a list sorted by rating keeps its order until the next refresh, so the row doesn't jump away.
+  if (result.ok && !keepOrder) revalidateHiring();
   return bare(result);
 }
 
 export type MoveKind = "stage" | "decline" | "withdrew" | "hire" | "reopen";
 
+/** Story 17.4: one quick stage change. What comes back is what Undo needs. */
+export async function changeStageAction(roleId: string, change: StageChange) {
+  const who = await actor();
+  const result = await guarded(() => changeStage(who, roleId, change));
+  // A refusal can mean the page is out of date, so it is drawn again either way.
+  revalidateHiring();
+  if (!result.ok) return { ok: false as const, error: { code: result.error.code, message: result.error.message, details: result.error.details } };
+  const { changed, stage, index, moved } = result.data;
+  return { ok: true as const, data: { changed, stage, index, movedCount: moved.length } };
+}
+
 /** E02-REQ-27..31, 48, 54..56, E02-UX-68: every item of the Move menu and Reopen… goes through one reason dialog. */
 export async function moveAction(
   applicationId: string,
-  input: { kind: MoveKind; stageId?: string; reason: string; startDate?: string },
+  input: { kind: MoveKind; stageId?: string; fromStageId?: string; reason: string; startDate?: string },
 ): Promise<FormState> {
   const who = await actor();
   const reason = { reason: input.reason };
   const result = await guarded<unknown>(() => {
     switch (input.kind) {
       case "stage":
-        return moveStage(who, applicationId, { stageId: input.stageId, reason: input.reason });
+        return moveStage(who, applicationId, { stageId: input.stageId, fromStageId: input.fromStageId, reason: input.reason });
       case "decline":
         return declineApplication(who, applicationId, reason);
       case "withdrew":

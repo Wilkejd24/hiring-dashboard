@@ -5,6 +5,8 @@ import { actorFromSession } from "@/src/access";
 import { editPost, markOtherPosted, markPosted, takeDownPost, undoPost } from "@/src/access/board-posts";
 import { errorFields } from "@/src/core/log";
 import { fail, ok, type ActionResult } from "@/src/core/result";
+import { saveRolePostText } from "@/src/access/role-posts";
+import type { PostPiece } from "@/src/hiring/role-posts-model";
 import { requireStaffSession } from "@/src/identity/session";
 
 const FAILED = "Couldn't save. Check your connection and try again.";
@@ -42,4 +44,17 @@ export async function takeDownPostAction(postId: string): Promise<ActionResult<n
 
 export async function undoPostAction(postId: string, expect: "posted" | "taken_down"): Promise<ActionResult<null>> {
   return run("undo", (a) => undoPost(a, postId, expect));
+}
+
+/** A person's own text for one piece of the posting kit; null goes back to the written one. */
+export async function savePostTextAction(roleId: string, piece: PostPiece, text: string | null): Promise<ActionResult<null>> {
+  const actor = actorFromSession(await requireStaffSession());
+  try {
+    const result = await saveRolePostText(actor, roleId, piece, text);
+    if (result.ok) revalidatePath(`/roles/${roleId}/boards`);
+    return result;
+  } catch (error) {
+    console.error("role_posts.save_failed", errorFields(error));
+    return fail("save_failed", FAILED);
+  }
 }

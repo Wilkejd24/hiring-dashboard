@@ -8,7 +8,7 @@ import { RoleStatusBadge } from "@/app/(staff)/roles/badges";
 import { Refused } from "@/app/(staff)/refused";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getRolePreview } from "@/src/access/roles";
-import { descriptionText } from "@/src/hiring/description";
+import { linkDescription } from "@/src/hiring/description";
 import { requireStaffSession } from "@/src/identity/session";
 import { button } from "@/app/ui/styles";
 
@@ -57,7 +57,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ roleId
   }
 
   const origin = await appOrigin();
-  const excerpt = descriptionText(job.publicDescription, 160);
+  const description = linkDescription(job);
   return (
     <ApplyLayout>
       <div role="region" aria-label="Preview" className="bg-text text-white" data-testid="preview-banner">
@@ -91,7 +91,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ roleId
             <div className="px-3.5 pb-3 pt-2.5">
               <div className="text-xs text-text-muted">{new URL(origin).host}</div>
               <div className="mt-0.5 break-words text-sm font-[650]">{job.title} · Christ Community Church</div>
-              {excerpt ? <div className="mt-0.5 text-[13px] text-text-muted">{excerpt}</div> : null}
+              <div className="mt-0.5 break-words text-[13px] text-text-muted">{description}</div>
             </div>
           </div>
         </section>

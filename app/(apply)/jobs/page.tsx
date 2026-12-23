@@ -30,8 +30,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * E11-REQ-06: the careers page, in the sections and words of the church
- * website's own jobs page. The banner is the layout's. Open positions are the
+ * E11-REQ-06: the careers page, in the look of the church website's
+ * redesigned pages (About, Serve): full-width bands under one photo banner. The banner is the layout's. Open positions are the
  * listed roles (`listJobs`); `JobBoard` filters them in the browser and shows
  * every one without JavaScript.
  */
@@ -48,7 +48,7 @@ export default async function JobsPage() {
     cardPhoto,
   }));
   return (
-    <div data-careers className="flex flex-col gap-12 min-[760px]:gap-20">
+    <div data-careers>
       <JobBoard jobs={roles} />
       <ChurchStory />
     </div>

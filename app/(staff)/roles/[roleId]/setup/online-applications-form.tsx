@@ -61,6 +61,7 @@ export function OnlineApplicationsForm({
   role,
   roleSavedAt,
   suggestions = { departments: [], locations: [] },
+  writtenHook = null,
 }: {
   role: {
     id: string;
@@ -77,6 +78,8 @@ export function OnlineApplicationsForm({
     payUnit: string | null;
   };
   roleSavedAt: number;
+  /** The AI-written line `/jobs` shows while the hook field is empty. */
+  writtenHook?: string | null;
   /** E11-REQ-05: values already used on roles, offered as suggestions. */
   suggestions?: { departments: string[]; locations: string[] };
 }) {
@@ -265,10 +268,16 @@ export function OnlineApplicationsForm({
               maxLength={LISTING_HOOK_MAX_LENGTH}
               autoComplete="off"
               defaultValue={values.listingHook}
+              placeholder={writtenHook ?? undefined}
               aria-invalid={fields.listingHook ? true : undefined}
-              aria-describedby={fields.listingHook ? "role-listingHook-error role-listing-hook-hint" : "role-listing-hook-hint"}
-              className={inputClass}
+              aria-describedby={[fields.listingHook && "role-listingHook-error", writtenHook && "role-listing-hook-ai", "role-listing-hook-hint"].filter(Boolean).join(" ")}
+              className={`${inputClass} peer`}
             />
+            {writtenHook ? (
+              <p id="role-listing-hook-ai" className="mt-1 hidden text-sm text-text-muted peer-placeholder-shown:block" data-testid="listing-hook-ai">
+                Claude wrote this line. Type your own to replace it.
+              </p>
+            ) : null}
             <p id="role-listing-hook-hint" className="mt-1 text-sm text-text-muted">
               Under the title on the role&apos;s card, up to {LISTING_HOOK_MAX_LENGTH} characters.
             </p>

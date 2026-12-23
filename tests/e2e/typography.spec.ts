@@ -214,7 +214,8 @@ test("every staff page and the sign-in page use readable sans type (story 2.6)",
   await expectReadableType(admin, "Role");
   const candidateRow = admin.getByTestId("candidate-row").filter({ hasText: "Ruth Ortega" });
   await expect(candidateRow.getByTestId("document-count")).toHaveCSS("font-variant-numeric", "tabular-nums");
-  await expect(candidateRow.locator("td").last()).toHaveCSS("font-variant-numeric", "tabular-nums");
+  // The date added; the cell after it holds the row's menu.
+  await expect(candidateRow.locator("td").nth(-2)).toHaveCSS("font-variant-numeric", "tabular-nums");
 
   // The import page (story 2.4), step 1 with the published columns.
   await admin.goto(`${roleUrl}/import`);

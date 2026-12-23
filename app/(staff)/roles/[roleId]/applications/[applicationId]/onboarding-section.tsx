@@ -5,7 +5,7 @@ import { Chip } from "@/app/ui/chip";
 import { useState, useTransition } from "react";
 import type { OnboardingView, TaskView } from "@/src/hiring/onboarding";
 import { readinessText, TASK_STATE_LABELS } from "@/src/hiring/onboarding-model";
-import { ASSIGNEE_LABELS, HIRE_TASK_KIND_LABELS, assigneeKinds, hireTaskKinds } from "@/src/hiring/onboarding-template-model";
+import { ASSIGNEE_LABELS, HIRE_TASK_KIND_LABELS, assigneeKinds, hireTaskKinds } from "@/src/hiring/onboarding-labels";
 import { formatChurchDate, formatDay } from "../../../../format";
 import {
   addOnboardingTaskAction,
@@ -18,7 +18,16 @@ import {
   type FormState,
 } from "../../../actions";
 import { WelcomeEditor } from "./welcome-editor";
-import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton } from "../../../ui";
+import {
+  announceSaved,
+  Dialog,
+  ErrorBox,
+  FieldError,
+  inputClass,
+  primaryButton,
+  secondaryButton,
+  textButton,
+} from "../../../ui";
 
 type Errors = { message: string; fields: Record<string, string> } | null;
 

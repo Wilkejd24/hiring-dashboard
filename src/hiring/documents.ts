@@ -1,4 +1,4 @@
-import { and, asc, count, eq, isNull } from "drizzle-orm";
+import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
 import { document, documentText, type DocumentTextStatus } from "@/src/core/schema";
 import type { DocumentMediaType } from "@/src/core/document-types";
 import type { Tx } from "@/src/platform/db";
@@ -236,6 +236,18 @@ export type DocumentForLink = {
   storageKey: string;
   removed: boolean;
 };
+
+/** The role's applications that have a resume: a document that is not removed and not a questionnaire. */
+export async function resumeHoldersTx(tx: Tx, roleId: string): Promise<string[]> {
+  if (!roleIdSchema.safeParse(roleId).success) return [];
+  const rows = await tx
+    .selectDistinct({ applicationId: schema.applicationDocument.applicationId })
+    .from(schema.applicationDocument)
+    .innerJoin(document, eq(document.id, schema.applicationDocument.documentId))
+    .innerJoin(schema.application, eq(schema.application.id, schema.applicationDocument.applicationId))
+    .where(and(eq(schema.application.roleId, roleId), isNull(document.removedAt), sql`not ${isQuestionnaireFileSql}`));
+  return rows.map((r) => r.applicationId);
+}
 
 /** What a file link needs: the stored object, its type and name, and whether it was removed. Null when unknown. */
 export async function documentForLinkTx(tx: Tx, documentId: string): Promise<DocumentForLink | null> {

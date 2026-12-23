@@ -1,3 +1,4 @@
+import { CHURCH_MARK_PATH } from "@/app/ui/church-mark";
 import { ImageResponse } from "next/og";
 import { shareFonts } from "./fonts";
 
@@ -41,11 +42,9 @@ function Card(card: ShareCard) {
     <div style={{ width: 1200, height: 630, display: "flex", flexDirection: "column", background: PORCELAIN, color: TEXT, fontFamily: "Inter", position: "relative" }}>
       <div style={{ display: "flex", flexDirection: "column", padding: "64px 72px 0 72px" }}>
         <div style={{ display: "flex", alignItems: "center", fontSize: 30, fontWeight: 800 }}>
-          <div style={{ display: "flex", width: 56, height: 56, borderRadius: 8, background: BRAND, alignItems: "center", justifyContent: "center", marginRight: 18 }}>
-            <svg viewBox="0 0 24 24" width={34} height={34}>
-              <path d="M12 2.5 4.5 5.5v5.8c0 4.6 3.1 8.7 7.5 10.2 4.4-1.5 7.5-5.6 7.5-10.2V5.5L12 2.5Z" fill="#FFFFFF" />
-            </svg>
-          </div>
+          <svg viewBox="0 0 800 800" width={56} height={56} style={{ marginRight: 18 }}>
+            <path fillRule="evenodd" d={CHURCH_MARK_PATH} fill={BRAND} />
+          </svg>
           <span>Christ Community Church</span>
           <span style={{ color: MUTED, fontWeight: 500, marginLeft: 12 }}>· Careers</span>
         </div>

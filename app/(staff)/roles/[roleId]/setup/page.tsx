@@ -1,5 +1,6 @@
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { listMessageTemplates } from "@/src/access/messages";
+import { getRolePosts } from "@/src/access/role-posts";
 import { getRole, ROLE_NOT_FOUND, type RolePage } from "@/src/access/roles";
 import Link from "@/app/ui/link";
 import { JobMarkdown } from "@/app/ui/markdown";
@@ -53,8 +54,16 @@ export default async function RoleSetupPage({
   const roleSavedAt = role.updatedAt.getTime();
   const manages = can(staff.appRole, "role.manage");
   const editable = manages && role.status !== "filled";
-  // Story 6.6: the role's legal hold, for `record.manage` only (E06-REQ-07, 09).
-  const roleHold = can(staff.appRole, "record.manage") ? await getRoleHold(actorFromSession(staff), role.id) : null;
+  // Each is asked only of someone allowed it and only for the step that shows it; they are read at once.
+  const [roleHold, rolePosts, scorecardItems, templates] = await Promise.all([
+    // Story 6.6: the role's legal hold, for `record.manage` only (E06-REQ-07, 09).
+    can(staff.appRole, "record.manage") ? getRoleHold(actorFromSession(staff), role.id) : null,
+    editable ? getRolePosts(actorFromSession(staff), role.id) : null,
+    step === 1 && manages ? getScorecardItems(actorFromSession(staff), role.id) : null,
+    step === 3 && editable && can(staff.appRole, "message.send") ? listMessageTemplates(actorFromSession(staff)) : null,
+  ]);
+  // The line `/jobs` shows while the role has none of its own, offered as the field's placeholder.
+  const writtenHook = rolePosts?.row?.written?.hook ?? null;
 
   const stages = role.currentVersion.definition.stages;
   const candidateSteps = stepsOf(role.currentVersion.definition);
@@ -168,7 +177,7 @@ export default async function RoleSetupPage({
               {manages ? (
                 <>
                   <hr className="my-5 border-border" />
-                  <ScorecardItemsForm roleId={role.id} items={await getScorecardItems(actorFromSession(staff), role.id)} />
+                  <ScorecardItemsForm roleId={role.id} items={scorecardItems!} />
                 </>
               ) : null}
               </>
@@ -211,6 +220,7 @@ export default async function RoleSetupPage({
                         payUnit: role.payUnit,
                       }}
                       suggestions={page.listingSuggestions}
+                      writtenHook={writtenHook}
                     />
                   ) : (
                     <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-base" data-testid="online-applications-readonly">
@@ -260,13 +270,12 @@ export default async function RoleSetupPage({
                 roleSavedAt={roleSavedAt}
                 roleId={role.id}
                 status={role.status}
-                version={role.currentVersion.version}
                 definition={role.currentVersion.definition}
-                openByStage={role.openOnCurrentVersionByStage}
-                archivedByStage={role.archivedOnCurrentVersionByStage}
+                openByStage={role.openByStage}
+                archivedByStage={role.archivedByStage}
                 applicationCount={role.applicationCount}
                 editable={editable}
-                templates={editable && step === 3 && can(staff.appRole, "message.send") ? await listMessageTemplates(actorFromSession(staff)) : []}
+                templates={templates ?? []}
               />
             ) : null}
             {step === 4 ? (

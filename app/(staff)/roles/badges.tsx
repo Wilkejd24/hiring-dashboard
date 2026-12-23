@@ -10,6 +10,7 @@ import {
 } from "@/src/hiring/model";
 import type { StageLabel } from "@/src/hiring/setup-definition";
 import { chipClass } from "@/app/ui/chip";
+import { ReasonChip } from "@/app/ui/reason-chip";
 import { Star } from "@/app/ui/icons";
 
 /** Badges carry their meaning in words (EXPERIENCE.md: Component patterns, Accessibility floor); the colour is a second signal (DESIGN.md "Chip"). */
@@ -87,19 +88,16 @@ export function RatingBadge({ rating }: { rating: ApplicationRating | null }) {
   );
 }
 
-/** A stage by its newest name; a removed stage shows its own version's name and a "vN" tag (AD-13). */
+/** A stage by its newest name; a stage the role no longer has keeps its name and says so (AD-5). */
 export function StageName({ stage }: { stage: StageLabel }) {
   return (
     <span data-testid="stage-name">
       {stage.name}
-      {stage.versionTag !== null ? (
+      {stage.removed ? (
         <>
           {" "}
-          <span
-            className={chipClass("neutral")}
-            title={`From setup version ${stage.versionTag}. This stage was removed in a later version.`}
-          >
-            v{stage.versionTag}
+          <span className={chipClass("neutral")} title="This role no longer has this stage.">
+            removed
           </span>
         </>
       ) : null}
@@ -109,9 +107,5 @@ export function StageName({ stage }: { stage: StageLabel }) {
 
 /** Story 7.5 (E07-REQ-68): one Needs-you reason as a chip; the words carry the meaning. */
 export function NeedsYouChip({ label }: { label: string }) {
-  return (
-    <span className={chipClass("accent")} data-testid="needs-you-chip">
-      {label}
-    </span>
-  );
+  return <ReasonChip label={label} data-testid="needs-you-chip" />;
 }

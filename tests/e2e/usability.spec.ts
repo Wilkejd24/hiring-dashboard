@@ -174,7 +174,9 @@ async function sweep(page: Page, name: string): Promise<string[]> {
     if (rest.hovered) problems.push(`${label}: hovered at rest`);
     if (rest.cursor !== "pointer") problems.push(`${label}: cursor ${rest.cursor}`);
     if (!hover.hovered) problems.push(`${label}: not hovered`);
-    if (changed(rest, hover).length === 0) problems.push(`${label}: no hover change`);
+    // The selected part of a segmented control does nothing when clicked, so it has no hover look.
+    const selected = await control.evaluate((el) => el.matches('[role="group"] > button[aria-pressed="true"]'));
+    if (!selected && changed(rest, hover).length === 0) problems.push(`${label}: no hover change`);
   }
   return problems;
 }
@@ -317,18 +319,17 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
   await admin.getByTestId("status-dialog").getByRole("button", { name: "Open role" }).click();
   await expect(admin.getByTestId("role-status").first()).toHaveText("Open");
   await admin.goto(setupUrl);
-  await expect(admin.getByTestId("setup-version")).toContainText("Setup version 1");
   const afterOpenDrag = ["Committee review", "Committee interview", ...afterKeys.slice(2)];
   await mouseDrag(admin, 1, 2, 0.8);
   await expect.poll(() => order(admin)).toEqual(afterOpenDrag);
-  await expect(admin.getByTestId("version-banner")).toContainText("Saving creates setup version 2.");
+  await expect(admin.getByTestId("unsaved-banner")).toContainText("unsaved stage changes");
   // Discard changes restores the saved order.
   await admin.getByRole("button", { name: "Discard changes" }).click();
-  await expect(admin.getByTestId("version-banner")).toHaveCount(0);
+  await expect(admin.getByTestId("unsaved-banner")).toHaveCount(0);
   expect(await order(admin)).toEqual(afterKeys);
   await mouseDrag(admin, 1, 2, 0.8);
   await expect.poll(() => order(admin)).toEqual(afterOpenDrag);
-  await expect(admin.getByTestId("version-banner")).toBeVisible();
+  await expect(admin.getByTestId("unsaved-banner")).toBeVisible();
 
   // Text button ("Discard changes"): underline thickens to 2px on hover, colour unchanged.
   const text = await restAndHover(admin, admin.getByRole("button", { name: "Discard changes" }));
@@ -344,11 +345,9 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
   expect(primary.hover["border-top-color"]).toBe(ACCENT_HOVER);
 
   await admin.getByRole("button", { name: "Save stages" }).click();
-  await expect(admin.getByText("Saved as setup version 2.")).toBeVisible();
-  await expect(admin.getByTestId("setup-version")).toContainText("Setup version 2");
+  await expect(admin.getByText("Stages saved.")).toBeVisible();
   await admin.reload();
   expect(await order(admin)).toEqual(afterOpenDrag);
-  await expect(admin.getByTestId("setup-version")).toContainText("Setup version 2");
 
   // Secondary ("Role status ▾"): Alabaster background on hover.
   const secondary = await restAndHover(admin, admin.getByRole("button", { name: "Role menu" }));

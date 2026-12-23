@@ -116,8 +116,9 @@ test("a bounced message shows on the profile and in Needs you; an unsigned event
 
     // E09-REQ-21: Needs you says so.
     await hm.goto("/");
-    const row = hm.getByTestId("needs-you-group").filter({ hasText: title }).getByTestId("needs-you-row").filter({ hasText: CANDIDATE });
-    await expect(row.getByTestId("needs-you-chip").filter({ hasText: "Message bounced" })).toBeVisible();
+    const row = hm.getByTestId("today-row").filter({ hasText: CANDIDATE });
+    await expect(row).toContainText("bounced");
+    await expect(row).toContainText(title);
     // Phone: no sideways scroll.
     expect(await hm.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   } finally {

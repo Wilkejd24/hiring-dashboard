@@ -132,13 +132,14 @@ describe("roles", () => {
     expect((await auditEvents()).filter((e) => e.action === "role.stages_changed")).toHaveLength(0);
   });
 
-  it("E02-REQ-06, 08, 07: opening locks v1; a later stage change inserts v2; candidates keep the version they joined", async () => {
+  it("E02-REQ-06, 08, 07: opening locks v1; a later stage change inserts v2; applications keep the version they joined", async () => {
     const { hm } = await people();
     const r = await openRole(hm);
     const [v1] = await versions(r.id);
     expect(v1.lockedAt).toBeInstanceOf(Date);
     const listed = (await listRoles(hm)).find((x) => x.id === r.id)!;
     expect(listed.openedAt).toEqual(v1.lockedAt);
+    expect(listed.stageCounts).toEqual([]);
 
     const a = await addCandidateOk(hm, r.id, { name: "Ana Cruz" });
     const def = await current(r.id);
@@ -162,7 +163,7 @@ describe("roles", () => {
     expect(await versions(r.id)).toHaveLength(2);
   });
 
-  it("E02-REQ-09: removing a stage with an open current-version application is refused; only ended ones: allowed", async () => {
+  it("E02-REQ-09: removing a stage with open applications and no destination is refused; only ended ones: allowed", async () => {
     const { hm } = await people();
     const r = await openRole(hm);
     const def = await current(r.id);
@@ -208,37 +209,29 @@ describe("roles", () => {
       },
     });
     const page = (await getRole(hm, r.id))!;
-    expect(page.role.archivedOnCurrentVersionByStage[review.id]).toBe(1);
+    expect(page.role.archivedByStage[review.id]).toBe(1);
   });
 
-  it("newest stage name and removed stage name: v1 applications show the current name, or the old name with v1", async () => {
+  it("newest stage name and removed stage name: everyone shows the current name; an ended application keeps its removed stage", async () => {
     const { hm } = await people();
     const r = await openRole(hm);
     const def1 = await current(r.id);
     const interview = def1.stages[1];
     const committeeInterview = def1.stages[3];
     const inInterview = await addCandidateOk(hm, r.id, { name: "Ana Cruz" });
-    const inCommittee = await addCandidateOk(hm, r.id, { name: "Ben Hale" });
+    const ended = await addCandidateOk(hm, r.id, { name: "Ben Hale" });
     await moveTo(inInterview, interview.id);
-    await moveTo(inCommittee, committeeInterview.id);
+    await moveTo(ended, committeeInterview.id);
+    await decline(ended);
 
-    // While v1 is current, its open application keeps Committee interview from being removed.
     const renamed = def1.stages.filter((s) => s.id !== committeeInterview.id).map((s) => (s.id === interview.id ? { ...s, name: "First interview" } : s));
-    expect(await saveStages(hm, r.id, withStages(def1, renamed))).toMatchObject({ ok: false, error: { code: "stage_in_use" } });
-
-    // v2 adds a stage; v3 renames Interview and removes Committee interview (its application is on v1, so allowed).
-    const reference = { id: uuidv7(), name: "Reference check" };
-    expect(await saveStages(hm, r.id, withStages(def1, [...def1.stages, reference]))).toMatchObject({ ok: true, data: { version: { version: 2 } } });
-    expect(await saveStages(hm, r.id, withStages(def1, [...renamed, reference]))).toMatchObject({ ok: true, data: { version: { version: 3 } } });
+    expect(await saveStages(hm, r.id, withStages(def1, renamed))).toMatchObject({ ok: true, data: { version: { version: 2 } } });
 
     const page = (await getRole(hm, r.id))!;
     const label = (id: string) => page.applications.find((a) => a.id === id)!.stage;
-    expect(label(inInterview)).toEqual({ stageId: interview.id, name: "First interview", versionTag: null });
-    expect(label(inCommittee)).toEqual({ stageId: committeeInterview.id, name: "Committee interview", versionTag: 1 });
-    const profile = (await getApplication(hm, inCommittee))!;
-    expect(profile.stage).toMatchObject({ name: "Committee interview", versionTag: 1 });
-    expect(profile.setupVersion).toBe(1);
-    expect((await getApplication(hm, inInterview))!.stage).toMatchObject({ name: "First interview", versionTag: null });
+    expect(label(inInterview)).toEqual({ stageId: interview.id, name: "First interview", removed: false });
+    expect(label(ended)).toEqual({ stageId: committeeInterview.id, name: "Committee interview", removed: true });
+    expect((await getApplication(hm, ended))!.stage).toMatchObject({ name: "Committee interview", removed: true });
   });
 
   describe("E02-REQ-03, 46: status changes follow the diagram", () => {

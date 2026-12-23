@@ -48,7 +48,7 @@ Source: <https://developers.google.com/search/docs/appearance/structured-data/jo
 - **Indeed still scrapes public career sites.** HR Dive quotes an Indeed spokesperson saying so. How reliably it reaches a small site is not documented.
 - **Job Sync XML and Indeed Apply are for ATS partners only.** Source: <https://docs.indeed.com/job-sync-xml/xml-feed>.
 
-**Implication:** don't build an Indeed XML feed. The free routes are a crawlable careers page (Epic 12) and up to 3 posts a month made by hand, which the copy-and-post kit speeds up.
+**Corrected 2026-12-22 (section 8):** the single-source change does not cover a homegrown system with no Indeed integration, so a feed is worth offering. The older "don't build a feed" conclusion here was wrong. Hand posting (up to 3 free a month) stays.
 
 ## 4. LinkedIn
 
@@ -87,8 +87,87 @@ None of these boards mentions XML feeds, ATS import or an API, so treat them all
 
 | # | Decision | Why |
 |---|---|---|
-| R1 | **No XML job feed.** | Indeed's single-source feeds lost free visibility on 2026-03-31. LinkedIn's feeds are set up by partners. No church board takes a feed. |
+| R1 | ~~No XML job feed.~~ **Replaced 2026-12-22: a public feed for Indeed** (section 8). | Indeed's single-source change does not cover homegrown systems without an Indeed integration. LinkedIn's feeds are still set up by partners; no church board takes a feed. |
 | R2 | **No Google Indexing API.** | Volume is 2–3 hires a year, and the sitemap from Epic 12 is enough. It would need a Google Cloud service account and approval. Revisit if Google takes more than a week to show a job. |
 | R3 | **Link first, iframe second, no script** for The Church Co. | A link always works. An iframe runs none of our code on their site. Whether scripts are allowed is not verified. |
 | R4 | **Copy-and-post kit, not integrations,** for Indeed, LinkedIn and the church boards. | Every one of them is manual for a small employer. |
 | R5 | **Add an "Apply by" date and a pay range** to the listing. | These are Google's two recommended fields that are still missing (`validThrough`, `baseSalary`). |
+
+## 7. Free places to post, and a recheck of the list (2026-12-22)
+
+Every source below was read on 2026-12-22 from the organisation's own site. No account was created and no form was sent.
+
+### Added to the kit
+
+| Board | Free? | Takes church jobs? | Post page | Not confirmed | Source |
+|---|---|---|---|---|---|
+| Illinois JobLink (state board) | "Create, edit, and manage an unlimited number of job postings for free." FAQ: "this site is absolutely free." | Open to employers in general; churches are not named. | <https://illinoisjoblink.illinois.gov/employer> | How long a post stays up. The FAQ asks for a FEIN and the state unemployment account number; the employer policy lets an employer without the state number post a job before approval. | <https://illinoisjoblink.illinois.gov/employer>, <https://ijl.illinois.gov/faq>, <https://ijl.illinois.gov/employer_policy> |
+| ChurchPosting | "Post a church job with a free account." | Yes, church jobs only. | <https://churchposting.com/jobs/post/> | How long a post stays up; whether featuring a post ever costs money. A young, small site: its reach is unknown. | <https://churchposting.com/jobs/post/>, <https://churchposting.com/jobs/> |
+
+### Looked at and not added
+
+| Candidate | Why not | Source |
+|---|---|---|
+| Calvin Theological Seminary | Takes church jobs for three months by web form, but **no page says it is free**. Worth one email. | <https://calvinseminary.edu/church-resources/post-job/> |
+| Handshake | "Post your job for free", but nothing about churches, and it is for students and recent graduates. | <https://joinhandshake.com/employers/create-a-job/> |
+| Western Theological Seminary | Has a Ministry Job Board (per search results); the site would not serve its page, so cost is unknown. | <https://www.westernsem.edu/about/employment/> |
+| Wheaton College | Uses Handshake (per search results); its pages refused the fetch. | <https://www.wheaton.edu/life-at-wheaton/cvc/for-employers/> |
+| Moody Bible Institute | Its CareerFinder job board could not be read; cost unknown. | <https://www.moody.edu/alumni/services/> |
+| Trinity Christian College | The college announced it ends academic operations after 2025–26. | <https://www.trnty.edu/> |
+| Judson University, Northern Seminary | Sites could not be reached. | — |
+| Olivet Nazarene, Hope College | Their job pages are for working there, not for outside employers. | <https://www.olivet.edu/about/employment/>, <https://hope.edu/jobs/> |
+
+The RCA's own job board was not considered: the hiring manager declined a denomination board on 2026-12-16 (E13-Q1).
+
+### Rechecked
+
+| Board | Result | Source |
+|---|---|---|
+| Indeed | Unchanged: 3 free jobs a month, up to 30 days. | <https://www.indeed.com/hire/faq> |
+| LinkedIn | 1 free job, 14 days. Link now goes straight to the post page its own site uses. | <https://www.linkedin.com/help/linkedin/answer/a517777>, <https://business.linkedin.com/talent-solutions/post-jobs/welcome> |
+| ChurchStaffing | $269 a month, unchanged. The help article returned 503, so the link is now the "Post a Job" page linked from pricing (not opened). | <https://www.churchstaffing.com/employers/pricing> |
+| MinistryJobs | Post page loads. **Price not confirmed today**; kept from 2026-12-16. | <https://ministryjobs.com/post-a-job/> |
+| ChurchJobs.net | **Not confirmed**: the site refused the fetch (403). Kept from 2026-12-16. | <https://www.churchjobs.net/employers/post-church-job-opening/> |
+| ChurchJobFinder | Corrected: $219 buys 60 days (was 30), and the post page is now a direct link. | <https://churchjobfinder.com/employers> |
+| Church Jobs Cafe | Post page confirmed: free "Basic Package", 30 days. Its pages disagree on the cap (unlimited, or 10 jobs). | <https://www.churchjobscafe.com/dashboard/post-a-job/>, <https://www.churchjobscafe.com/pricing/> |
+
+## 8. The Indeed job feed (2026-12-22)
+
+### What Indeed says
+
+- **Who the single-source change hits.** "Feeds from ATSs without an Indeed integration (for example, Taleo or homegrown systems) are not affected." Jobs from an ATS that is integrated with Indeed must use that integration. Source: <https://www.indeed.com/help/employers/articles/single-source-feed-policy-effective-march-31-2026?hl=en&co=US>.
+- **Aggregation.** "You can ask us to pull jobs from your career site or Applicant Tracking System (ATS)." Source: <https://www.indeed.com/help/employers/articles/what-is-aggregation?hl=en&co=US>.
+  - Every job post must include the five things below.
+  - "Meeting these requirements does not guarantee that your jobs will be aggregated on Indeed. We'll review all jobs and websites before they are posted."
+  - No review time: "it may take some time".
+  - For an XML feed it points to <https://docs.indeed.com/indeed-apply/direct-employer>.
+- **Free posting by hand:** up to 3 free jobs per calendar month across the whole company, each shown up to 30 days. Source: <https://www.indeed.com/help/employers/articles/free-job-post-limit?hl=en&co=US>.
+- **LinkedIn free post:** one at a time, up to 14 days, tied to the company's LinkedIn Page, with an application limit that "typically ranges from 10 to 30". Source: <https://www.linkedin.com/help/linkedin/answer/a517777>.
+
+### Our pages against the five requirements
+
+| Indeed asks for | Job pages and feed |
+|---|---|
+| "A clear, complete job title" | The role's title. Its wording is the hiring manager's. |
+| "A full job description" | The public description. A role with none is left out of the feed. A very short one could still be judged not full. |
+| "One job location per job" | One location field, but it is free text: don't type two places in it. |
+| "A way for job seekers to apply, like an email address or application link" | The job page's Apply button; the feed gives the page's address. |
+| "A unique, valid job URL for each job post" | `/jobs/<role id>`, indexable, in the sitemap; a 404 once not listed. |
+
+### Field names
+
+docs.indeed.com refused our reader (403), so the names come from a **third-party copy** of Indeed's XML format: <https://docs.qhse-professionals.nl/job-feeds/xml-feeds/indeed>. Not checked against Indeed's own page. Differences and choices:
+
+- `salary` has no commas and names the period ("$52000 - $60000 per year"); `expirationdate` has no time; a remote job sends city "Remote" with blank state and postal code.
+- `sourcename` is sent (listed as required). `requisitionid` is not listed there, so it is not sent (Indeed's Job Sync guide, as summarised by search, mentions it: <https://docs.indeed.com/job-sync-xml/xml-feed>).
+- **No `email` element.** The copy's table calls it optional; its FAQ says Indeed wants a contact email. We publish no address.
+
+### Not confirmed
+
+- That Indeed will accept this church's feed, or show aggregated jobs for free.
+- The exact form for asking: the aggregation page has a "Requesting job aggregation" heading with no steps. Its only links are "Submit a request" (<https://www.indeed.com/help/employers/contact/options?hl=en&co=US>) and "Contact support" (<https://www.indeed.com/help/employers/contact/form>).
+
+
+## Decision, 2026-12-22: the Indeed feed is not advertised
+
+The hiring manager will post to boards by hand ("i'm just going to manually post form now on. No need for automatic"), so Indeed won't be asked to pull the feed. The feed line was removed from the Indeed row on the boards page. `/jobs/feed.xml` is still served, unadvertised.

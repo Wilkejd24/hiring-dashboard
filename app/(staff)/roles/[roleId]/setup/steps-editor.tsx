@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition, type PointerEvent as ReactPointerEvent } from "react";
 import { flushSync } from "react-dom";
 import type { RoleStatus } from "@/src/hiring/model";
+import type { CandidateStep, FormQuestion, StepQuestion } from "@/src/hiring/setup-definition";
 import {
   MAX_FORM_QUESTIONS,
   MAX_STEP_QUESTIONS,
@@ -13,17 +14,29 @@ import {
   STEP_INSTRUCTIONS_MAX,
   STEP_TITLE_MAX,
   stepKindLabel,
-  type CandidateStep,
-  type FormQuestion,
   type StepKind,
-  type StepQuestion,
-} from "@/src/hiring/setup-definition";
+} from "@/src/hiring/setup-text";
 import { input } from "@/app/ui/styles";
 import { saveStepsAction } from "../../step-actions";
-import { ErrorBox, FieldError, inputClass, primaryButton, secondaryButton, textButton, useUnsavedGuard } from "../../ui";
+import {
+  ErrorBox,
+  FieldError,
+  inputClass,
+  primaryButton,
+  secondaryButton,
+  textButton,
+  useUnsavedGuard,
+} from "../../ui";
 import { ArrowDown, ArrowUp, GripVertical, X } from "./row-icons";
 import { useStepSaver } from "./setup-steps";
-import { OlderCopyNote, RestoredNote, SaveProblemText, saveProblem, useKeptChanges, type SaveProblem } from "../../../kept-changes";
+import {
+  OlderCopyNote,
+  RestoredNote,
+  SaveProblemText,
+  saveProblem,
+  useKeptChanges,
+  type SaveProblem,
+} from "../../../kept-changes";
 
 const DISCARD = "Discard your step changes?";
 
@@ -157,7 +170,7 @@ function QuestionFields<Q extends FormQuestion & { long?: boolean }>({
  * role's candidate steps (questionnaire, intro video, assessments: add,
  * remove, rename, describe, reorder by ↑/↓ or drag, open right after
  * applying) and the application form's own short questions. Changes wait for
- * Save steps; past Draft saving makes the next setup version (AD-5). Only the
+ * Save steps; past Draft, candidates keep the steps they were given (AD-5). Only the
  * steps and form questions are sent: the server keeps the stages as they are.
  * Interviewers and Filled roles see a read-only list.
  */
@@ -259,7 +272,7 @@ export function StepsEditor({
           setSteps(result.data.candidateSteps);
           setSaved(snapshot(result.data.formQuestions, result.data.candidateSteps));
           setCurrentVersion(result.data.version);
-          setMessage(result.data.changed ? (draft ? "Saved." : `Saved as setup version ${result.data.version}.`) : "No changes to save.");
+          setMessage(result.data.changed ? "Saved." : "No changes to save.");
           resolve(true);
         } else {
           setErrors(result.error.fields ?? {});
@@ -383,11 +396,6 @@ export function StepsEditor({
       <OlderCopyNote kept={kept} />
       {part === "steps" ? (
         <>
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <span className="rounded-full bg-neutral-bg px-2 py-0.5 text-xs font-semibold text-neutral-text" data-testid="steps-version">
-          Setup version {currentVersion}
-        </span>
-      </div>
       <p className="mt-1 text-sm text-text-muted">
         Applicants see these steps, in order, before they apply. You send each step from the candidate&apos;s profile, or it opens right after
         applying.
@@ -582,10 +590,10 @@ export function StepsEditor({
           {!draft ? (
             <div
               className="mt-4 rounded-(--radius) border border-warning-text/25 border-l-4 border-l-warning-text bg-warning-bg px-3 py-2.5 text-sm text-text"
-              data-testid="steps-version-banner"
+              data-testid="steps-unsaved-banner"
             >
-              You have unsaved step changes. Saving creates <b>setup version {currentVersion + 1}</b>. The {applicationCount}{" "}
-              {applicationCount === 1 ? "candidate" : "candidates"} already in this role keep version {currentVersion}.
+              You have unsaved {part === "steps" ? "step" : "question"} changes.
+              {applicationCount > 0 ? ` Candidates already in this role keep the ${part === "steps" ? "steps" : "questions"} they were given.` : ""}
             </div>
           ) : null}
           <div className="mt-2.5 flex gap-2">

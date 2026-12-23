@@ -25,6 +25,12 @@ export const KNOWN_SOURCES: readonly KnownSource[] = [
   { key: "churchjobfinder", label: "ChurchJobFinder", domains: ["churchjobfinder.com", "churchleaders.com"] },
   { key: "churchjobscafe", label: "Church Jobs Cafe", domains: [] },
   { key: "email", label: "Email", domains: [] },
+  { key: "illinoisjoblink", label: "Illinois JobLink", domains: ["illinoisjoblink.illinois.gov", "ijl.illinois.gov", "illinoisjoblink.com"] },
+  { key: "churchposting", label: "ChurchPosting", domains: ["churchposting.com"] },
+  // Short posts from the boards page (./short-posts.ts). "social" was that post's key for a day; links already shared still count.
+  { key: "social", label: "Social media", domains: [] },
+  { key: "bulletin", label: "Bulletin or newsletter", domains: [] },
+  { key: "instagram", label: "Instagram", domains: ["instagram.com"] },
 ];
 
 export const MAX_SOURCE_LENGTH = 40;

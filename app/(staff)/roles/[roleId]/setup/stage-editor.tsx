@@ -3,32 +3,19 @@
 import { useEffect, useRef, useState, useTransition, type PointerEvent as ReactPointerEvent } from "react";
 import Link from "@/app/ui/link";
 import { flushSync } from "react-dom";
+import { useRouter } from "next/navigation";
 import type { RoleStatus } from "@/src/hiring/model";
-import { stageInUseMessage } from "@/src/hiring/stage-removal";
-import { MAX_STAGES, moveStage, sameStages, type SetupDefinition, type Stage } from "@/src/hiring/setup-definition";
+import type { SetupDefinition, Stage } from "@/src/hiring/setup-definition";
+import { MAX_STAGES, moveStage, sameStages } from "@/src/hiring/setup-text";
 import { OlderCopyNote, RestoredNote, SaveProblemText, leavingOnPurpose, saveProblem, useKeptChanges, type SaveProblem } from "../../../kept-changes";
 import { saveStagesAction } from "../../actions";
 import { select as selectClass } from "@/app/ui/styles";
-import { ErrorBox, inputClass, primaryButton, secondaryButton, textButton } from "../../ui";
+import { Dialog, ErrorBox, inputClass, primaryButton, secondaryButton, textButton } from "../../ui";
+import { RemoveStageForm } from "../stage-tools";
 import { ArrowDown, ArrowUp, GripVertical, X } from "./row-icons";
 import { useStepSaver } from "./setup-steps";
 
 const DISCARD = "Discard your stage changes?";
-
-/** E07-REQ-107: "…, 1 of them archived. …" with "archived" linking to the role's Archived filter. */
-function withArchivedLink(message: string, roleId: string): React.ReactNode {
-  const m = /^(.*? of them )(archived)(\..*)$/.exec(message);
-  if (!m) return message;
-  return (
-    <>
-      {m[1]}
-      <Link href={`/roles/${roleId}?chip=archived`} className="font-semibold text-accent no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
-        {m[2]}
-      </Link>
-      {m[3]}
-    </>
-  );
-}
 
 function newStageName(stages: Stage[]): string {
   const taken = new Set(stages.map((s) => s.name.toLowerCase()));
@@ -67,13 +54,13 @@ function sameOrder(a: Stage[], b: Stage[]) {
 
 /**
  * E02-UX-09..15: the stage editor. Draft: each add, rename, remove or reorder
- * saves at once into version 1. Past Draft: changes wait for Save stages,
- * which creates the next setup version. Interviewers see the list only.
+ * saves at once. Past Draft: changes wait for Save stages. Interviewers see
+ * the list only. Story 17.4: removing a stage with people in it asks where
+ * they go; they move when the removal is saved.
  */
 export function StageEditor({
   roleId,
   status,
-  version,
   definition,
   openByStage,
   archivedByStage,
@@ -84,7 +71,6 @@ export function StageEditor({
 }: {
   roleId: string;
   status: RoleStatus;
-  version: number;
   definition: SetupDefinition;
   /** Story 9.6 (E09-REQ-23): the active message templates a stage can suggest after a move. */
   templates?: { id: string; name: string }[];
@@ -98,9 +84,13 @@ export function StageEditor({
   const draft = status === "draft";
   const [saved, setSaved] = useState<SetupDefinition>(definition);
   const [stages, setStages] = useState<Stage[]>(definition.stages);
-  const [currentVersion, setCurrentVersion] = useState(version);
+  const router = useRouter();
+  /** Where the people in each removed stage go when the removal is saved. */
+  const [removals, setRemovals] = useState<Record<string, { toStageId: string; expected: number }>>({});
+  const [removing, setRemoving] = useState<Stage | null>(null);
+  /** The stages the server has, counting a save still on its way. */
+  const sent = useRef(definition.stages);
   const [error, setError] = useState<string | SaveProblem | null>(null);
-  const [removeError, setRemoveError] = useState<{ stageId: string; message: string } | null>(null);
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
   const list = useRef<HTMLOListElement>(null);
@@ -158,14 +148,23 @@ export function StageEditor({
   useEffect(() => () => drag.current?.stop(), []);
 
   /** Saves `next`; resolves true when stored, false when refused or the request failed (the editor shows why). */
-  function save(next: Stage[]): Promise<boolean> {
+  function save(next: Stage[], chosen = removals): Promise<boolean> {
     setError(null);
+    // A removed stage with people and nowhere chosen for them (changes restored after a reload): ask.
+    const unplaced = saved.stages.find((s) => !next.some((n) => n.id === s.id) && (openByStage[s.id] ?? 0) > 0 && !chosen[s.id]);
+    if (unplaced) {
+      setRemoving(unplaced);
+      return Promise.resolve(false);
+    }
+    const loaded = sent.current;
+    sent.current = next;
     return new Promise<boolean>((resolve) => {
       startTransition(async () => {
         let result: Awaited<ReturnType<typeof saveStagesAction>>;
         try {
-          result = await saveStagesAction(roleId, { ...saved, stages: next });
+          result = await saveStagesAction(roleId, { ...saved, stages: next }, { loaded, removals: chosen });
         } catch (failure) {
+          sent.current = loaded;
           // E02-UX-99: never show a failed save as saved. Draft reverts to the
           // saved list; past Draft the edits stay unsaved with the banner (and kept on this device).
           setError(saveProblem(failure));
@@ -179,13 +178,20 @@ export function StageEditor({
           const stored = dropped.size ? next.map((s) => (dropped.has(s.id) ? { id: s.id, name: s.name } : s)) : next;
           setSaved({ ...saved, stages: stored });
           setStages(stored);
-          setCurrentVersion(result.data.version);
-          const base = result.data.changed ? (draft ? "Stages saved." : `Saved as setup version ${result.data.version}.`) : "No changes to save.";
+          sent.current = stored;
+          setRemovals({});
+          const base = result.data.changed ? "Stages saved." : "No changes to save.";
           const lost = next.filter((s) => dropped.has(s.id)).map((s) => s.name);
           setMessage(lost.length ? `${base} But the suggested message was removed from ${lost.join(", ")}: that template was retired. Choose another.` : base);
           resolve(true);
         } else {
+          sent.current = loaded;
           setError(result.error.message);
+          // The people in a removed stage changed: forget the choice so Save asks again with the new count.
+          if (result.error.code === "stage_count_changed" || result.error.code === "stage_in_use") {
+            setRemovals({});
+            router.refresh();
+          }
           if (draft) setStages(saved.stages);
           resolve(false);
         }
@@ -201,7 +207,6 @@ export function StageEditor({
 
   /** Draft: save now. Past Draft: hold until Save stages. */
   function change(next: Stage[]) {
-    setRemoveError(null);
     setMessage("");
     if (draft) save(next);
     else setStages(next);
@@ -284,13 +289,23 @@ export function StageEditor({
     setDraggingId(stage.id);
   }
 
+  /** The people who would be in this stage after the removals already chosen. */
+  const peopleIn = (stageId: string) =>
+    (openByStage[stageId] ?? 0) + Object.entries(removals).reduce((n, [from, r]) => (r.toStageId === stageId ? n + (openByStage[from] ?? 0) : n), 0);
+
   function remove(stage: Stage) {
-    const inUse = saved.stages.some((s) => s.id === stage.id) ? (openByStage[stage.id] ?? 0) : 0;
-    if (inUse > 0) {
-      setRemoveError({ stageId: stage.id, message: stageInUseMessage(stage.name, inUse, archivedByStage[stage.id] ?? 0) });
-      return;
-    }
+    if (peopleIn(stage.id) > 0) return setRemoving(stage);
     change(stages.filter((s) => s.id !== stage.id));
+  }
+
+  function confirmRemoval(stage: Stage, to: { id: string }) {
+    // Anyone already bound for this stage goes on to the new one.
+    const next = Object.fromEntries(Object.entries(removals).map(([from, r]) => [from, r.toStageId === stage.id ? { ...r, toStageId: to.id } : r]));
+    if ((openByStage[stage.id] ?? 0) > 0) next[stage.id] = { toStageId: to.id, expected: openByStage[stage.id] };
+    setRemovals(next);
+    setRemoving(null);
+    setMessage("");
+    setStages(stages.filter((s) => s.id !== stage.id));
   }
 
   function add() {
@@ -318,17 +333,12 @@ export function StageEditor({
           onDiscard={() => {
             kept.discard();
             setStages(saved.stages);
+            setRemovals({});
             setError(null);
           }}
         />
       ) : null}
       <OlderCopyNote kept={kept} />
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <span className="rounded-full bg-neutral-bg px-2 py-0.5 text-xs font-semibold text-neutral-text" data-testid="setup-version">
-          Setup version {currentVersion}
-          {draft ? " · draft" : " · current"}
-        </span>
-      </div>
       <p className="mt-1 text-sm text-text-muted">Hired, Declined and Withdrew are outcomes, not stages.</p>
 
       <ol ref={list} className="mt-3 flex flex-col gap-1.5" aria-label="Stages in order">
@@ -422,11 +432,6 @@ export function StageEditor({
                 </select>
               </label>
             ) : null}
-            {removeError?.stageId === stage.id ? (
-              <div className="mt-1.5">
-                <ErrorBox>{withArchivedLink(removeError.message, roleId)}</ErrorBox>
-              </div>
-            ) : null}
           </li>
         ))}
       </ol>
@@ -439,7 +444,7 @@ export function StageEditor({
 
       {error ? (
         <div className="mt-3">
-          <ErrorBox>{typeof error === "string" ? withArchivedLink(error, roleId) : <SaveProblemText problem={error} />}</ErrorBox>
+          <ErrorBox>{typeof error === "string" ? error : <SaveProblemText problem={error} />}</ErrorBox>
         </div>
       ) : null}
 
@@ -447,11 +452,11 @@ export function StageEditor({
         <>
           <div
             className="mt-4 rounded-(--radius) border border-warning-text/25 border-l-4 border-l-warning-text bg-warning-bg px-3 py-2.5 text-sm text-text"
-            data-testid="version-banner"
+            data-testid="unsaved-banner"
           >
-            You have unsaved stage changes. Saving creates <b>setup version {currentVersion + 1}</b>. The {applicationCount}{" "}
-            {applicationCount === 1 ? "candidate" : "candidates"} already in this role keep version {currentVersion}. New candidates use
-            version {currentVersion + 1}.
+            You have unsaved stage changes.
+            {applicationCount > 0 ? " Once saved, they apply to everyone in this role." : ""}
+            {Object.keys(removals).length > 0 ? " People in a removed stage move when you save." : ""}
           </div>
           <div className="mt-2.5 flex gap-2">
             <button type="button" className={primaryButton} disabled={pending} onClick={() => save(stages)}>
@@ -464,8 +469,8 @@ export function StageEditor({
               onClick={() => {
                 kept.discard();
                 setStages(saved.stages);
+                setRemovals({});
                 setError(null);
-                setRemoveError(null);
               }}
             >
               Discard changes
@@ -479,6 +484,24 @@ export function StageEditor({
       <p role="status" aria-live="polite" className="mt-2 text-sm">
         {message}
       </p>
+      {removing ? (
+        <Dialog open onClose={() => setRemoving(null)} title={`Remove “${removing.name}”`} testId="stage-dialog">
+          <RemoveStageForm
+            stage={removing}
+            others={{
+              stages: stages.filter((s) => s.id !== removing.id),
+              // Where it stood: its place now, or in the saved list once it is already gone.
+              at: Math.max(0, (stages.some((s) => s.id === removing.id) ? stages : saved.stages).findIndex((s) => s.id === removing.id)),
+            }}
+            count={peopleIn(removing.id)}
+            archived={archivedByStage[removing.id] ?? 0}
+            pending={pending}
+            note="They move when you save. Their history will show the move. No email is sent."
+            onConfirm={(to) => confirmRemoval(removing, to!)}
+            onCancel={() => setRemoving(null)}
+          />
+        </Dialog>
+      ) : null}
     </div>
   );
 }

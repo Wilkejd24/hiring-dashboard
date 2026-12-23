@@ -53,6 +53,11 @@ async function createOpenRole(hm: Page, title: string): Promise<string> {
   await hm.getByRole("menuitem", { name: "Open role…" }).click();
   await hm.getByTestId("status-dialog").getByRole("button", { name: "Open role" }).click();
   await expect(hm.getByTestId("role-status").first()).toHaveText("Open");
+  await expect(hm.getByTestId("saved-message").getByRole("link", { name: "Post it to job boards" })).toHaveAttribute("href", `/roles/${roleId}/boards`);
+  // And the role's ⋯ menu has it for an open role, listed or not.
+  await hm.getByRole("button", { name: "Role menu" }).click();
+  await expect(hm.getByRole("menuitem", { name: "Post to job boards" })).toBeVisible();
+  await hm.keyboard.press("Escape");
   return roleId;
 }
 
@@ -90,32 +95,19 @@ test("post to job boards: kit, copy, marks, take-down reminder, access", async (
   await expect(hm).toHaveURL(new RegExp(`/roles/${roleId}/boards$`));
   await expect(hm.getByRole("heading", { name: "Post to job boards" })).toBeVisible();
 
-  // E13-REQ-33: automatic boards have no copy fields; Rich Results link is encoded.
-  const google = hm.getByTestId("board-row-google");
-  await expect(google).toContainText("Shows in Google's job search while the role is listed.");
-  await expect(google.getByRole("button")).toHaveCount(0);
-  await expect(google.getByTestId("board-rich-results")).toHaveAttribute("href", `https://search.google.com/test/rich-results?url=${encodeURIComponent(`${origin}/jobs/${roleId}`)}`);
-  await expect(hm.getByTestId("board-row-website")).toContainText("Shows on the church website through the Website kit.");
-
-  // E13-REQ-32: expand Indeed and copy the apply link and the formatted description.
-  const indeed = hm.getByTestId("board-row-indeed");
-  await expect(indeed.getByTestId("board-status")).toHaveText("Not posted");
-  const toggle = hm.getByTestId("board-toggle-indeed");
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  const open = indeed.getByRole("link", { name: /Open Indeed's post page/ });
-  await expect(open).toHaveAttribute("href", "https://indeed.com/hire/post-job");
-  await expect(open).toHaveAttribute("target", "_blank");
-  await expect(open).toHaveAttribute("rel", "noopener noreferrer");
-  await expect(indeed.getByText("Choose 'Apply on company site' and paste the apply link.")).toBeVisible();
-  await expect(indeed.getByTestId("indeed-pay")).toContainText("Not set");
-  await expect(indeed.getByTestId("indeed-pay-copy")).toHaveCount(0);
-  await indeed.getByTestId("indeed-apply-link-copy").click();
-  await expect(hm.getByRole("status").filter({ hasText: "Copied" })).toBeVisible();
-  expect(await hm.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}/jobs/${roleId}?source=indeed`);
-  await indeed.getByTestId("indeed-description-html-copy").click();
-  await expect(hm.getByTestId("indeed-description-html-copy")).toContainText("Copied");
+  // The posting kit: each field once, not hidden; what is missing links to where it is set.
+  const kit = hm.getByTestId("posting-kit");
+  await expect(kit.getByTestId("kit-title-value")).toHaveText(TITLE);
+  await expect(kit.getByTestId("kit-pay")).toContainText("Not set.");
+  await expect(kit.getByRole("link", { name: "Set pay" })).toHaveAttribute("href", `/roles/${roleId}/setup?step=2`);
+  await expect(kit.getByTestId("kit-pay-copy")).toHaveCount(0);
+  // The kit is written from the job page without being asked (the fake writer here), and swapped in.
+  await expect(kit.getByTestId("kit-description-value")).toContainText("AI draft:");
+  await expect(kit.getByTestId("kit-summary-value")).toContainText("AI draft:");
+  // The job page's own text is one click away.
+  await kit.getByTestId("kit-full-text").click();
+  await kit.getByTestId("kit-description-copy").click();
+  await expect(kit.getByTestId("kit-description-copy")).toContainText("Copied");
   const readClip = () =>
     hm.evaluate(async () => {
       const [item] = await navigator.clipboard.read();
@@ -127,10 +119,77 @@ test("post to job boards: kit, copy, marks, take-down reminder, access", async (
   expect(clip.html).toContain("<strong>youth</strong>");
   expect(clip.html).toContain("<li>Mentor</li>");
   expect(clip.text).toContain("Lead youth ministry.");
+
+  // Short posts carry their own tagged link.
+  await hm.getByTestId("short-bulletin-copy").click();
+  await expect(hm.getByTestId("short-bulletin-copy")).toContainText("Copied");
+  const bulletin = await hm.evaluate(() => navigator.clipboard.readText());
+  expect(bulletin).toContain(`do you know our next ${TITLE}?`);
+  expect(bulletin).toContain(`${origin}/jobs?source=bulletin`);
+  await expect(hm.getByTestId("short-bulletin-value")).toBeHidden();
+  await hm.getByTestId("short-bulletin-preview").click();
+  await expect(hm.getByTestId("short-bulletin-value")).toHaveText(bulletin);
+
+  // A person can change a text before copying it, and it stays changed.
+  await hm.getByTestId("facebook-menu").click();
+  await hm.getByTestId("facebook-edit").click();
+  await hm.getByTestId("facebook-input").fill("Our own words about this job.");
+  await hm.getByTestId("facebook-save").click();
+  await expect(hm.getByTestId("facebook-input")).toHaveCount(0);
+  await hm.reload();
+  await expect(hm.getByTestId("short-facebook-value")).toHaveText("Our own words about this job.");
+  // Writing it again asks first.
+  await hm.getByTestId("facebook-menu").click();
+  await hm.getByTestId("facebook-again").click();
+  await hm.getByTestId("facebook-confirm-again").click();
+  await hm.getByTestId("short-facebook-preview").click();
+  await expect(hm.getByTestId("short-facebook-value")).toContainText("AI draft:");
+  // One more post, asked for in a sentence.
+  await hm.getByTestId("write-other-input").fill("A Sunday announcement");
+  await hm.getByTestId("write-other-go").click();
+  await expect(hm.getByTestId("short-extra")).toContainText("A Sunday announcement");
+
+  // E13-REQ-33: Google and the church website are one line.
+  await expect(hm.getByTestId("board-rich-results")).toHaveAttribute("href", `https://search.google.com/test/rich-results?url=${encodeURIComponent(`${origin}/jobs/${roleId}`)}`);
+
+  // Paid boards are closed away until asked for.
+  await expect(hm.getByTestId("board-row-churchstaffing")).toBeHidden();
+  await hm.getByTestId("paid-boards").locator("summary").click();
+  await expect(hm.getByTestId("board-row-churchstaffing")).toBeVisible();
+
+  // The feed is still served, though the page no longer offers it.
+  const anyone = await browser.newContext();
+  const feed = await anyone.request.get(`${origin}/jobs/feed.xml`);
+  expect(feed.status()).toBe(200);
+  expect(feed.headers()["content-type"]).toBe("application/xml; charset=utf-8");
+  expect(feed.headers()["cache-control"]).toContain("max-age=600");
+  expect(feed.headers()["x-robots-tag"]).toBeUndefined();
+  expect(await feed.text()).toContain(`<url><![CDATA[${origin}/jobs/${roleId}?source=indeed]]></url>`);
+  // The sign-in page points an applicant to the openings.
+  const signInPage = await anyone.newPage();
+  await signInPage.goto("/sign-in");
+  await expect(signInPage.getByRole("link", { name: "See open positions" })).toHaveAttribute("href", "/jobs");
+  await expectNoSeriousA11yIssues(signInPage);
+  await anyone.close();
+
+  // E13-REQ-32: one row a board: copy its link, open its post page, then mark it.
+  const indeed = hm.getByTestId("board-row-indeed");
+  await expect(indeed.getByTestId("board-status")).toHaveText("Not posted");
+  await indeed.getByTestId("board-copy-indeed").click();
+  await expect(indeed.getByTestId("board-copy-indeed")).toContainText("Copied");
+  expect(await hm.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}/jobs/${roleId}?source=indeed`);
+  const open = indeed.getByTestId("board-open-indeed");
+  await expect(open).toHaveAttribute("href", "https://indeed.com/hire/post-job");
+  await expect(open).toHaveAttribute("rel", "noopener noreferrer");
+  await context.route("https://indeed.com/**", (route) => route.fulfill({ body: "stub" }));
+  const popup = context.waitForEvent("page");
+  await open.click();
+  await (await popup).close();
+  await expect(indeed.getByTestId("board-offer-indeed")).toBeVisible();
   await expectNoSeriousA11yIssues(hm);
 
   // E13-REQ-34: mark Indeed posted with the default dates; validation message.
-  await indeed.getByTestId("board-mark-indeed").click();
+  await indeed.getByTestId("board-offer-indeed").click();
   const dialog = hm.getByTestId("board-dialog-indeed");
   await dialog.getByTestId("post-ends-on").fill("2000-01-01");
   await dialog.getByTestId("post-save").click();
@@ -142,6 +201,12 @@ test("post to job boards: kit, copy, marks, take-down reminder, access", async (
   await expect(indeed.getByTestId("board-status")).toContainText("Posted");
   await expect(indeed.getByTestId("board-status")).toContainText("ends");
   await expect.poll(async () => (await pool.query(`SELECT count(*)::int AS n FROM audit_event WHERE action = 'board_post.marked' AND outcome = 'allowed'`)).rows[0].n).toBe(1);
+
+  await hm.getByTestId("board-menu-linkedin").focus();
+  await hm.keyboard.press("Enter");
+  await expect(hm.getByTestId("board-mark-linkedin")).toBeFocused();
+  await hm.keyboard.press("Escape");
+  await expect(hm.getByTestId("board-menu-linkedin")).toBeFocused();
 
   // E13-REQ-32: applications whose source is the board's label are counted.
   await pool.query(`UPDATE application SET source = 'Indeed' WHERE role_id = $1`, [roleId]);
@@ -156,27 +221,30 @@ test("post to job boards: kit, copy, marks, take-down reminder, access", async (
   await other.getByTestId("post-save").click();
   await expect(hm.getByTestId("other-post")).toContainText("Diocese list");
 
-  // E13-REQ-35: close the role; Needs you shows a Take down item that links back.
+  // E13-REQ-35: close the role; Today shows a Take down item that links back.
   await pool.query(`UPDATE role SET status = 'filled', attachment_count = 0 WHERE id = $1`, [roleId]);
   await hm.goto("/");
-  const card = hm.getByTestId("needs-you-job-posts");
-  await expect(card).toContainText(TITLE);
-  await expect(card.getByTestId("needs-you-job-post").first()).toContainText("Take down");
+  const card = hm.getByTestId("today-row").filter({ hasText: TITLE });
+  await expect(card.first()).toContainText("Take down");
   await expectNoSeriousA11yIssues(hm);
   await hm.setViewportSize({ width: 390, height: 844 });
   await expectNoSeriousA11yIssues(hm);
   await hm.setViewportSize({ width: 1280, height: 800 });
-  await card.getByTestId("needs-you-job-post-action").first().click();
+  await card.first().getByTestId("today-action").click();
   await expect(hm).toHaveURL(new RegExp(`/roles/${roleId}/boards$`));
 
   // E13-REQ-31 unlisted: the note shows; copy and Mark as posted are off; Mark taken down is on.
-  await expect(hm.getByTestId("boards-unlisted-note")).toHaveText("Open the role and take applications online to post it.");
+  await expect(hm.getByTestId("boards-unlisted-note")).toContainText("Open the role and take applications online to post it.");
+  await expect(hm.getByTestId("board-copy-indeed")).toBeDisabled();
+  await expect(hm.getByTestId("kit-description-copy")).toBeDisabled();
+  await hm.getByTestId("board-menu-linkedin").click();
   await expect(hm.getByTestId("board-mark-linkedin")).toBeDisabled();
-  await hm.getByTestId("board-toggle-indeed").click();
-  await expect(hm.getByTestId("indeed-apply-link-copy")).toBeDisabled();
+  await hm.keyboard.press("Escape");
+  await hm.getByTestId("board-menu-indeed").click();
   await hm.getByTestId("board-takedown-indeed").click();
   await expect(hm.getByTestId("board-row-indeed").getByTestId("board-status")).toContainText("Taken down");
   // A taken-down board can be marked again (disabled here: the role is not listed).
+  await hm.getByTestId("board-menu-indeed").click();
   await expect(hm.getByTestId("board-mark-indeed")).toBeDisabled();
   await hm.getByTestId("board-undo-indeed").click();
   await expect(hm.getByTestId("board-row-indeed").getByTestId("board-status")).toContainText("Posted");
@@ -184,6 +252,10 @@ test("post to job boards: kit, copy, marks, take-down reminder, access", async (
   await hm.setViewportSize({ width: 390, height: 844 });
   await expectNoSeriousA11yIssues(hm);
   expect(await hm.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  // 44px targets on a phone.
+  for (const id of ["kit-title-copy", "board-copy-indeed", "board-menu-indeed", "short-facebook-preview", "short-facebook-copy", "facebook-menu", "kit-description-copy", "kit-menu"]) {
+    expect((await hm.getByTestId(id).boundingBox())!.height, id).toBeGreaterThanOrEqual(43.5);
+  }
   await context.close();
 
   // E13-REQ-31 / 36: an interviewer has no link, is refused on the page, and it is recorded.
@@ -196,7 +268,7 @@ test("post to job boards: kit, copy, marks, take-down reminder, access", async (
   await expect(ivy.getByRole("heading", { name: "Post to job boards" })).toHaveCount(0);
   await expect.poll(async () => (await pool.query(`SELECT count(*)::int AS n FROM audit_event WHERE action = 'job_boards.viewed' AND outcome = 'refused'`)).rows[0].n).toBe(1);
   await ivy.goto("/");
-  await expect(ivy.getByTestId("needs-you-job-posts")).toHaveCount(0);
+  await expect(ivy.getByTestId("today-row").filter({ hasText: "Take down" })).toHaveCount(0);
   await staff.close();
   await pool.end();
 });

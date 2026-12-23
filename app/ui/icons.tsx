@@ -6,8 +6,10 @@
 import {
   ArrowRight as LucideArrowRight,
   Bold as LucideBold,
+  Bookmark as LucideBookmark,
   BriefcaseBusiness as LucideBriefcaseBusiness,
   Calendar as LucideCalendar,
+  ChartColumn as LucideChartColumn,
   Check as LucideCheck,
   ChevronDown as LucideChevronDown,
   ChevronLeft as LucideChevronLeft,
@@ -16,6 +18,7 @@ import {
   Columns3 as LucideColumns3,
   Download as LucideDownload,
   Ellipsis as LucideEllipsis,
+  Megaphone as LucideMegaphone,
   Trash2 as LucideTrash2,
   ExternalLink as LucideExternalLink,
   Hammer as LucideHammer,
@@ -54,6 +57,8 @@ function make(Icon: React.ComponentType<LucideProps>, name: string) {
 
 export const ArrowRight = make(LucideArrowRight, "ArrowRight");
 export const Bold = make(LucideBold, "Bold");
+export const Bookmark = make(LucideBookmark, "Bookmark");
+export const ChartColumn = make(LucideChartColumn, "ChartColumn");
 export const BriefcaseBusiness = make(LucideBriefcaseBusiness, "BriefcaseBusiness");
 export const Calendar = make(LucideCalendar, "Calendar");
 export const Check = make(LucideCheck, "Check");
@@ -64,6 +69,7 @@ export const Clock = make(LucideClock, "Clock");
 export const Columns3 = make(LucideColumns3, "Columns3");
 export const Download = make(LucideDownload, "Download");
 export const Ellipsis = make(LucideEllipsis, "Ellipsis");
+export const Megaphone = make(LucideMegaphone, "Megaphone");
 export const Trash2 = make(LucideTrash2, "Trash2");
 export const ExternalLink = make(LucideExternalLink, "ExternalLink");
 export const Heading = make(LucideHeading, "Heading");

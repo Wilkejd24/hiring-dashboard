@@ -4,7 +4,7 @@ import Link from "@/app/ui/link";
 import { useActionState, useState } from "react";
 import { updateApplicantAction, type FormState } from "../../../actions";
 import { EmailInput, PhoneInput } from "@/app/ui/contact-inputs";
-import { formatPhone } from "@/src/core/phone";
+import { formatPhone } from "@/src/core/phone-format";
 import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton } from "../../../ui";
 
 type Details = { applicationId: string; name: string; email: string; phone: string; source: string };

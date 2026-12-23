@@ -14,11 +14,11 @@ import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { dayCount, formatChurchDate, formatDay, formatMonthYear, timeAgo } from "../../../../format";
 import { Refused } from "../../../../refused";
-import { NO_CONTACT_CHIP, OriginBadge, OutcomeBadge, StageName } from "../../../badges";
+import { NO_CONTACT_CHIP, OutcomeBadge, StageName } from "../../../badges";
 import { Avatar } from "@/app/ui/avatar";
 import { Card } from "@/app/ui/card";
-import { ratingLabel, voteBodies, voteBodyLabel, voteOutcomeLabel } from "@/src/hiring/model";
-import { Calendar, Mail, Phone } from "@/app/ui/icons";
+import { voteBodies, voteBodyLabel, voteOutcomeLabel } from "@/src/hiring/model";
+import { Mail, Phone } from "@/app/ui/icons";
 import { SavedMessage } from "../../../ui";
 import { NotAvailable } from "../../role-header";
 import { getApplicationNeedsYou } from "@/src/access/application-needs";
@@ -26,7 +26,7 @@ import { OFFERED_STAGE_NAME } from "@/src/hiring/needs-you";
 import { NeedsYouLine } from "./needs-you-line";
 import { GatedSection } from "./show-all-sections";
 import { StageStrip } from "./stage-strip";
-import { getRoleList } from "@/src/access/roles";
+import { getRoleListBeside } from "@/src/access/roles";
 import { errorFields } from "@/src/core/log";
 import { listFor } from "../../list-order";
 import { ProfilePager } from "./profile-pager";
@@ -92,30 +92,34 @@ export default async function CandidateProfilePage({
   const { roleId, applicationId } = await params;
   const search = await searchParams;
   const staff = await requireStaffSession();
-  let app: ApplicationProfile | null;
+  const now = new Date();
+  // Previous/Next's list, read beside the profile but kept (and recorded as viewed) only when the profile is shown to
+  // someone who may open the role.
+  const pageable = Promise.withResolvers<boolean>();
+  const roleBeside = getRoleListBeside(actorFromSession(staff), roleId, pageable.promise, now).catch((error: unknown) => {
+    if (!isAccessRefused(error)) console.error("profile pager failed", errorFields(error));
+    return null;
+  });
+  let app: ApplicationProfile | null = null;
   try {
     app = await getApplication(actorFromSession(staff), applicationId, roleId);
   } catch (error) {
     if (isAccessRefused(error)) return <Refused />;
     throw error;
+  } finally {
+    // Epic 16 story 2: an invited interviewer can't open the role itself, so there is nothing to page through.
+    pageable.resolve(app !== null && !app.invitedOnly);
+    if (!app) await roleBeside;
   }
   if (!app) return <NotAvailable message={APPLICATION_NOT_FOUND} />;
   // Epic 16 story 2: someone here only by invitation to interview gets the interviewer's controls, whatever their app role.
   const appRole = app.invitedOnly ? "interviewer" : staff.appRole;
   // Story 6.11: an archived candidate's profile stays readable; messages, steps and moves wait for Unarchive.
   const sends = can(appRole, "message.send") && !app.archived;
-  const now = new Date();
   const manages = can(appRole, "candidate.manage");
   // Everything below depends only on `app`, so it is read at once, in parallel (each read is its own access check and
   // event, as before). Each database query is a round trip to Neon; reading these one after the other cost about a second.
   // The role read feeds Previous/Next (story 20) and, for the hiring manager, this candidate's Needs-you reasons.
-  // Epic 16 story 2: an invited interviewer can't open the role itself, so there is nothing to page through.
-  const roleRead = app.invitedOnly
-    ? Promise.resolve(null)
-    : getRoleList(actorFromSession(staff), app.role.id, now).catch((error: unknown) => {
-        if (!isAccessRefused(error)) console.error("profile pager failed", errorFields(error));
-        return null;
-      });
   const [documents, removedFiles, messages, { contacts, lastContact, decisionTold }, templates, onboardingView, rolePage, interviews, replies, scorecards] = await Promise.all([
     listDocuments(actorFromSession(staff), app.id),
     can(appRole, "document.erase") ? listRemovedDocuments(actorFromSession(staff), app.id) : Promise.resolve([]),
@@ -124,7 +128,7 @@ export default async function CandidateProfilePage({
     sends ? listMessageTemplates(actorFromSession(staff)) : Promise.resolve([]),
     // Story 8.1 (E08-REQ-08): a Hired application's start date, for the header and ⋯ More → Change start date.
     app.outcome === "hired" ? getOnboarding(actorFromSession(staff), app.id).catch(() => null) : Promise.resolve(null),
-    roleRead,
+    roleBeside,
     // Epic 14 (E14-REQ-18): the Interviews card, for users who may view the candidate.
     can(appRole, "candidate.view")
       ? listInterviews(actorFromSession(staff), app.id, now).catch((error: unknown): InterviewsView => {
@@ -166,6 +170,7 @@ export default async function CandidateProfilePage({
           now,
         ).catch(() => []);
   const startDate = onboardingView?.startDate ?? null;
+  const noReplyInBand = Boolean(lastContact?.noContact) && reasons.some((r) => r.key === "no_reply");
   const stageText = stageLabelText(app.stage);
   const candidate = { applicationId: app.id, name: app.person.name, firstName: first, stageText };
   // E02-UX-33: the ended header's actor is the newest history entry of that outcome.
@@ -236,10 +241,10 @@ export default async function CandidateProfilePage({
     const qs = q.toString();
     return `/roles/${app.role.id}/applications/${id}${qs ? `?${qs}` : ""}`;
   };
-  const stageIndex = app.ownStages.findIndex((st) => st.id === app.stage.stageId);
-  const stageCount = app.ownStages.length;
+  const stageIndex = app.roleStages.findIndex((st) => st.id === app.stage.stageId);
+  const stageCount = app.roleStages.length;
   // E07-REQ-115 / 32: the move a waiting vote offers, opened in the same reason dialog as Move ▾.
-  const offeredStage = app.ownStages.find((st) => st.name.trim().toLowerCase() === OFFERED_STAGE_NAME && app.ownStages.indexOf(st) > stageIndex);
+  const offeredStage = app.roleStages.find((st) => st.name.trim().toLowerCase() === OFFERED_STAGE_NAME && stageIndex >= 0 && app.roleStages.indexOf(st) > stageIndex);
   const offer: OfferedMove | null =
     !moves || app.outcome
       ? null
@@ -255,7 +260,7 @@ export default async function CandidateProfilePage({
         ? `Committee vote: Recommended (${formatChurchDate(app.votes.committee.decidedOn)}).`
         : "";
   // E07-REQ-27..30: a section shows once the stage reaches it, or when it holds data (an ended application shows what holds data).
-  const showWriteup = stageIndex > 0 || app.writeup !== null;
+  const showWriteup = stageIndex !== 0 || app.writeup !== null;
   const showCommittee = (stageIndex > 0 && stageIndex >= stageCount - 4) || app.committeeFeedback.length > 0 || app.votes.entries.length > 0;
   const tab: ProfileTab = one(search.tab) === "application" ? "application" : one(search.tab) === "activity" ? "activity" : "overview";
   const writeupCard = (
@@ -276,7 +281,7 @@ export default async function CandidateProfilePage({
       canVote={can(appRole, "vote.record") && !app.archived}
       canMove={moves}
       candidate={candidate}
-      stages={app.ownStages}
+      stages={app.roleStages}
       currentStageId={app.stage.stageId}
     />
   );
@@ -285,22 +290,17 @@ export default async function CandidateProfilePage({
   const actionBarShown = (moves && !app.outcome) || canReopen || (sends && Boolean(app.person.email)) || (can(appRole, "note.write_own") && !app.archived);
   return (
     <section className={`flex flex-col gap-4 min-[760px]:pb-0 ${actionBarShown ? "pb-[calc(6rem+var(--tabbar-h))]" : "pb-4"}`}>
-      <div className="max-[759px]:-my-2 max-[759px]:flex max-[759px]:items-center max-[759px]:justify-between max-[759px]:gap-2">
-        <p className="eyebrow max-[759px]:min-w-0">
+      <div className="-my-2 flex items-center justify-between gap-2">
+        <p className="eyebrow min-w-0">
           <Link href="/roles" className="underline underline-offset-4 max-[759px]:inline-flex max-[759px]:min-h-11 max-[759px]:items-center">
             Roles
           </Link>{" "}
           ›{" "}
           <Link href={`/roles/${app.role.id}`} className="underline underline-offset-4 max-[759px]:inline-flex max-[759px]:min-h-11 max-[759px]:items-center">
             {app.role.title}
-          </Link>{" "}
-          ›
+          </Link>
         </p>
-        {pager ? (
-          <div className="min-[760px]:hidden">
-            <ProfilePager compact position={pager.position} total={pager.total} previousHref={pagerHref(pager.ids.previous)} nextHref={pagerHref(pager.ids.next)} />
-          </div>
-        ) : null}
+        {pager ? <ProfilePager position={pager.position} total={pager.total} previousHref={pagerHref(pager.ids.previous)} nextHref={pagerHref(pager.ids.next)} /> : null}
       </div>
 
       {app.archived ? (
@@ -350,103 +350,73 @@ export default async function CandidateProfilePage({
       )}
 
       <div className="relative rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card max-[759px]:p-3" data-testid="profile-header">
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-          {/* Below 760px the facts run the card's full width under the avatar and name. */}
-          <div className="flex min-w-0 items-start gap-4 max-[759px]:grid max-[759px]:w-full max-[759px]:grid-cols-[auto_minmax(0,1fr)] max-[759px]:gap-x-3 max-[759px]:gap-y-0 max-[759px]:items-start">
-            <span className="max-[759px]:hidden min-[760px]:contents">
-              <Avatar name={app.person.name} id={app.person.id} size={56} />
-            </span>
-            <span className="row-span-2 min-[760px]:hidden">
-              <Avatar name={app.person.name} id={app.person.id} size={40} />
-            </span>
-            <div className="min-w-0 max-[759px]:contents">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 max-[759px]:contents">
-                <h1 className="min-w-0 break-words max-[759px]:pr-12 max-[759px]:text-xl!">{app.person.name}</h1>
-                <div className="max-[759px]:col-start-2 max-[759px]:mt-1">
-                  <RatingControl applicationId={app.id} rating={app.rating} canRate={rates && !app.archived} />
-                </div>
-              </div>
-              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-muted max-[759px]:col-span-2 max-[759px]:mt-2 max-[759px]:gap-y-0">
-                {app.outcome ? (
-                  <>
-                    <span data-testid="profile-outcome">
-                      <OutcomeBadge outcome={app.outcome} detail={startDate ? `starts ${formatChurchDate(startDate)}` : undefined} />
-                    </span>
-                    <span data-testid="profile-decided">
-                      at {stageText}
-                      {app.decidedAt ? ` · ${formatDay(app.decidedAt)}` : ""}
-                      {decidedBy ? ` by ${decidedBy}` : ""}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span>{app.role.title} ·</span>
-                    <b className="font-semibold text-text" data-testid="profile-stage">
-                      <StageName stage={app.stage} />
-                    </b>
-                    {stageSince ? (
-                      <>
-                        <span aria-hidden="true" className="max-[759px]:hidden">
-                          ·
-                        </span>
-                        <span data-testid="stage-since" className="max-[759px]:hidden">
-                          {stageSince.moved ? `moved by ${stageSince.by}, ${timeAgo(stageSince.at, now)}` : `since ${formatDay(stageSince.at, now)}`}
-                        </span>
-                      </>
-                    ) : null}
-                  </>
-                )}
-                <span className="contents max-[759px]:hidden">
-                  <OriginBadge origin={app.origin} />
+        {/* One row from 760px: avatar, name and rating over one line of facts, actions on the right. */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <span className="self-start max-[759px]:hidden">
+            <Avatar name={app.person.name} id={app.person.id} size={56} />
+          </span>
+          <span className="self-start min-[760px]:hidden">
+            <Avatar name={app.person.name} id={app.person.id} size={40} />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-1 min-[760px]:min-w-80">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 max-[759px]:pr-12">
+              <h1 className="min-w-0 break-words max-[759px]:text-xl!">{app.person.name}</h1>
+              <RatingControl applicationId={app.id} rating={app.rating} canRate={rates && !app.archived} />
+            </div>
+            {app.outcome ? (
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-muted">
+                <span data-testid="profile-outcome">
+                  <OutcomeBadge outcome={app.outcome} detail={startDate ? `starts ${formatChurchDate(startDate)}` : undefined} />
+                </span>
+                <span data-testid="profile-decided">
+                  at {stageText}
+                  {app.decidedAt ? ` · ${formatDay(app.decidedAt)}` : ""}
+                  {decidedBy ? ` by ${decidedBy}` : ""}
                 </span>
               </div>
-              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-text-muted max-[759px]:col-span-2 max-[759px]:gap-x-3 max-[759px]:gap-y-0" data-testid="profile-contact-line">
-                {app.person.email ? (
-                  <span className="inline-flex min-w-0 items-center gap-1.5">
-                    <Mail size={14} className="shrink-0 text-text-faint" />
-                    <span className="break-all">{app.person.email}</span>
-                  </span>
-                ) : null}
-                {app.person.phone ? (
-                  <span className="inline-flex items-center gap-1.5">
-                    <Phone size={14} className="shrink-0 text-text-faint" />
-                    {formatPhone(app.person.phone)}
-                  </span>
-                ) : null}
-                <span className="inline-flex items-center gap-1.5 max-[759px]:hidden">
-                  <Calendar size={14} className="shrink-0 text-text-faint" />
-                  {app.origin === "applied" ? "Applied" : "Added"} {formatDay(app.createdAt)}
+            ) : null}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-text-muted max-[759px]:-ml-14 max-[759px]:mt-1 max-[759px]:gap-x-3" data-testid="profile-contact-line">
+              {app.person.email ? (
+                <span className="inline-flex min-w-0 items-center gap-1.5">
+                  <Mail size={14} className="shrink-0 text-text-faint" />
+                  <span className="break-all">{app.person.email}</span>
                 </span>
-              </div>
-              {app.outcome && app.outcomeReason ? (
-                <p className="mt-2 text-sm max-[759px]:col-span-2" data-testid="profile-outcome-reason">
-                  <span className="eyebrow">Reason</span> <q className="whitespace-pre-wrap break-words">{app.outcomeReason}</q>
-                </p>
               ) : null}
-              {app.keptInMind ? (
-                <p className="mt-1 text-sm max-[759px]:col-span-2" data-testid="profile-kept">
-                  <Link href="/keep-in-mind" className="font-semibold underline underline-offset-4">
-                    Kept in mind
-                  </Link>
-                  {app.keptInMind.note ? <span className="break-words"> · {app.keptInMind.note}</span> : null}
-                </p>
+              {app.person.phone ?? app.contactPhone ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Phone size={14} className="shrink-0 text-text-faint" />
+                  {formatPhone((app.person.phone ?? app.contactPhone)!)}
+                </span>
               ) : null}
-              {lastContact ? (
-                <p className={`mt-1 text-sm max-[759px]:col-span-2 ${reasons.some((r) => r.key === "no_reply") ? "max-[759px]:hidden" : ""}`} data-testid="profile-last-contact">
+              {/* A "No reply" that needs the manager is said in the band below instead. */}
+              {lastContact && !noReplyInBand ? (
+                <span data-testid="profile-last-contact">
                   {lastContact.noContact ? (
                     <span className={NO_CONTACT_CHIP} data-testid="no-contact-flag">
                       <span aria-hidden="true">⚠ </span>No reply in {dayCount(lastContact.daysSinceContact)}
                     </span>
                   ) : (
-                    <span className="text-text-muted">Last contact {formatChurchDate(lastContact.lastContactOn, now)}</span>
+                    <>Last contact {formatChurchDate(lastContact.lastContactOn, now)}</>
                   )}
-                </p>
+                </span>
               ) : null}
             </div>
+            {app.outcome && app.outcomeReason ? (
+              <p className="mt-1 text-sm" data-testid="profile-outcome-reason">
+                <span className="eyebrow">Reason</span> <q className="whitespace-pre-wrap break-words">{app.outcomeReason}</q>
+              </p>
+            ) : null}
+            {app.keptInMind ? (
+              <p className="text-sm" data-testid="profile-kept">
+                <Link href="/keep-in-mind" className="font-semibold underline underline-offset-4">
+                  Kept in mind
+                </Link>
+                {app.keptInMind.note ? <span className="break-words"> · {app.keptInMind.note}</span> : null}
+              </p>
+            ) : null}
           </div>
-          <div className="flex flex-col items-end gap-2 max-[759px]:w-full">
-            {/* Below 760px ⋯ More sits in the card's top corner. */}
-            <div className="flex items-start gap-2 max-[759px]:absolute max-[759px]:top-4 max-[759px]:right-3">
+          {/* Below 760px ⋯ More sits in the card's top corner and the other actions in the bottom bar. */}
+          <div className="flex shrink-0 items-start gap-2 max-[759px]:absolute max-[759px]:top-3 max-[759px]:right-3">
           <ProfileActions
  mentionable={app.mentionable}
             applicationId={app.id}
@@ -474,12 +444,10 @@ export default async function CandidateProfilePage({
             email={app.person.email}
             templates={templates}
             told={decisionTold}
-            stages={app.ownStages}
+            stages={app.roleStages}
             currentStageId={app.stage.stageId}
-            setupVersion={app.setupVersion}
-            currentSetupVersion={app.currentSetupVersion}
             details={details}
-            versionLine={`Setup version ${app.setupVersion} · added ${formatDay(app.createdAt)}`}
+            addedLine={`Added ${formatDay(app.createdAt)}`}
             recordsPanel={
               can(appRole, "record.manage") ? <RecordsCard
                 records={app.records}
@@ -521,16 +489,20 @@ export default async function CandidateProfilePage({
             }
             initialOpen={initialOpen}
           />
-            </div>
-            {pager ? (
-              <div className="max-[759px]:hidden">
-                <ProfilePager position={pager.position} total={pager.total} previousHref={pagerHref(pager.ids.previous)} nextHref={pagerHref(pager.ids.next)} />
-              </div>
-            ) : null}
           </div>
         </div>
-        <div className="mt-4 border-t border-divider pt-4 max-[759px]:mt-2 max-[759px]:pt-2">
-          <StageStrip stages={app.ownStages} currentStageId={app.stage.stageId} />
+        <div className="mt-4 border-t border-divider pt-3 max-[759px]:mt-2 max-[759px]:pt-2">
+          <StageStrip
+            stages={app.roleStages}
+            stage={app.stage}
+            currentName={<StageName stage={app.stage} />}
+            currentTestId={app.outcome ? undefined : "profile-stage"}
+          />
+          {!app.outcome && stageSince ? (
+            <p className="mt-1 text-[13px] font-semibold text-text-muted max-[759px]:hidden" data-testid="stage-since">
+              {stageSince.moved ? `moved by ${stageSince.by}, ${timeAgo(stageSince.at, now)}` : `since ${formatDay(stageSince.at, now)}`}
+            </p>
+          ) : null}
         </div>
       </div>
       <NeedsYouLine
@@ -541,6 +513,9 @@ export default async function CandidateProfilePage({
         candidate={candidate}
         canMessage={sends && Boolean(app.person.email)}
         canSendDecisions={sends}
+        canNote={can(appRole, "note.write_own") && !app.archived}
+        canEdit={manages && !app.archived}
+        noReplyDays={noReplyInBand && lastContact ? dayCount(lastContact.daysSinceContact) : null}
         offer={offer}
         offerReason={offerReason}
         />
@@ -601,17 +576,12 @@ export default async function CandidateProfilePage({
                 }
               >
                 <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2 text-sm">
-                  {/* Properties (E10-REQ-0703): these rows show from 1280px wide. */}
-                  <dt className="hidden text-text-muted min-[1280px]:block">Stage</dt>
-                  <dd className="hidden min-[1280px]:block">{stageText}</dd>
-                  <dt className="hidden text-text-muted min-[1280px]:block">Rating</dt>
-                  <dd className="hidden min-[1280px]:block">{app.rating ? ratingLabel(app.rating) : <span className="text-text-muted">No rating</span>}</dd>
-                  <dt className="text-text-muted">Email</dt>
-                  <dd className="break-all" data-testid="side-email">{app.person.email ?? <span className="text-text-muted">None</span>}</dd>
-                  <dt className="text-text-muted">Phone</dt>
-                  <dd>
-                    <PhoneLines person={app.person.phone} given={app.contactPhone} />
-                  </dd>
+                  {app.contactPhone && app.person.phone && app.contactPhone !== app.person.phone ? (
+                    <>
+                      <dt className="text-text-muted">Phone on application</dt>
+                      <dd data-testid="phone-on-application">{formatPhone(app.contactPhone)}</dd>
+                    </>
+                  ) : null}
                   {app.address ? (
                     <>
                       <dt className="text-text-muted">Address</dt>
@@ -624,7 +594,9 @@ export default async function CandidateProfilePage({
                       </dd>
                     </>
                   ) : null}
-                  <dt className="text-text-muted">{app.origin === "applied" ? "Applied" : "Added"}</dt>
+                  <dt className="text-text-muted" data-testid="origin-badge">
+                    {app.origin === "applied" ? "Applied" : "Added"}
+                  </dt>
                   <dd data-testid="side-applied">
                     {formatDay(app.createdAt)} <span className="text-text-muted">· {dayCount(Math.max(0, Math.floor((now.getTime() - app.createdAt.getTime()) / 86_400_000)))} ago</span>
                   </dd>

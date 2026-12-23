@@ -44,7 +44,7 @@ describe("candidates", () => {
       person: { name: "Sam Rivera", email: "sam.rivera@example.org" },
       origin: "added",
       setupVersion: 1,
-      stage: { name: "Applied", versionTag: null },
+      stage: { name: "Applied", removed: false },
       otherApplications: [],
     });
     const [created] = (await auditEvents()).filter((e) => e.action === "application.created");

@@ -1,4 +1,5 @@
-import { LONG_ANSWER_MAX, SHORT_ANSWER_MAX, type FormQuestion } from "./setup-definition";
+import { LONG_ANSWER_MAX, SHORT_ANSWER_MAX } from "./setup-text";
+import type { FormQuestion } from "./setup-definition";
 
 /**
  * Answers to form and questionnaire questions (E04-REQ-24, 29, AD-E4-6).

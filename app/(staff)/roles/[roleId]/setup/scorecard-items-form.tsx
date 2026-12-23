@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { SCORECARD_ITEMS_MAX } from "@/src/hiring/scorecard-model";
+import { SCORECARD_ITEMS_MAX } from "@/src/hiring/scorecard-text";
 import { announceSaved, ErrorBox, inputClass, secondaryButton } from "../../ui";
 import { saveScorecardItemsAction } from "./scorecard-actions";
 
@@ -31,7 +31,7 @@ export function ScorecardItemsForm({ roleId, items }: { roleId: string; items: s
           Things to rate
         </label>
         <textarea id="scorecard-list" rows={5} className={inputClass} value={text} onChange={(e) => setText(e.target.value)} aria-describedby="scorecard-list-hint" />
-        <p id="scorecard-list-hint" className="m-0 text-[13px] text-text-muted">
+        <p id="scorecard-list-hint" className="m-0 text-sm text-text-muted">
           One per line, up to {SCORECARD_ITEMS_MAX}. Each interviewer rates these after the interview. Leave empty for no scorecard.
         </p>
         {error ? <ErrorBox>{error}</ErrorBox> : null}

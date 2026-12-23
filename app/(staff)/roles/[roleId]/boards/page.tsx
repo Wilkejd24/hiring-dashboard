@@ -3,14 +3,22 @@ import type { Metadata } from "next";
 import Link from "@/app/ui/link";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getBoards } from "@/src/access/board-posts";
+import { aiPostsAvailable, getRolePosts } from "@/src/access/role-posts";
 import { getRole, ROLE_NOT_FOUND } from "@/src/access/roles";
-import { descriptionHtml } from "@/src/hiring/description";
+import { CHURCH } from "@/src/core/church";
 import { descriptionPlain } from "@/src/hiring/board-text";
+import { descriptionHtml } from "@/src/hiring/description";
+import { CHURCH_SHORT_NAME, isWritingDue } from "@/src/hiring/role-posts";
+import { postsView } from "@/src/hiring/role-posts-view";
+import type { ShortPostFields } from "@/src/hiring/short-posts";
 import { requireStaffSession } from "@/src/identity/session";
 import { Refused } from "../../../refused";
 import { SavedMessage } from "../../ui";
 import { NotAvailable, RoleHeader } from "../role-header";
-import { BoardsList, type KitFields } from "./boards-list";
+import { BoardsList } from "./boards-list";
+import { PostingKit, type KitFields } from "./posting-kit";
+import { ShortPosts } from "./short-posts";
+import { WritingProvider } from "./writing";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Post to job boards", robots: { index: false, follow: false } };
@@ -37,9 +45,11 @@ export default async function BoardsPage({ params }: { params: Promise<{ roleId:
   const actor = actorFromSession(staff);
   let view;
   let page;
+  let posts;
   try {
+    // getBoards is the permission check: the rest is read, at once, only when it lets the person in.
     view = await getBoards(actor, roleId);
-    page = view ? await getRole(actor, roleId) : null;
+    [page, posts] = view ? await Promise.all([getRole(actor, roleId), getRolePosts(actor, roleId)]) : [null, null];
   } catch (error) {
     if (isAccessRefused(error)) return <Refused />;
     throw error;
@@ -53,30 +63,55 @@ export default async function BoardsPage({ params }: { params: Promise<{ roleId:
     employmentType: role.employmentType,
     pay: role.pay,
     applyBy: role.applyBy,
-    descriptionPlain: descriptionPlain(role.publicDescription),
-    descriptionHtml: descriptionHtml(role.publicDescription),
   };
+  const short: ShortPostFields = {
+    title: role.title,
+    // The pages say "Christ Community Church"; only Google's data uses the legal name.
+    church: CHURCH_SHORT_NAME,
+    town: CHURCH.address.locality,
+    location: role.location,
+    employmentType: role.employmentType,
+    pay: role.pay,
+    applyBy: role.applyBy,
+    hook: role.hook,
+  };
+  const stored = posts?.row ?? null;
+  const texts = postsView({
+    origin,
+    roleId: role.id,
+    description: role.publicDescription,
+    fields: short,
+    hash: posts?.page.hash ?? "",
+    written: stored?.written ?? null,
+    writtenHash: stored?.writtenHash ?? null,
+    edits: stored?.edits ?? {},
+  });
+  const copyable = (markdown: string) => ({ plain: descriptionPlain(markdown), html: descriptionHtml(markdown) });
+  const available = aiPostsAvailable() && role.listed && Boolean(posts?.page.listed);
+  // A role with no text for today's job page is written once, from the browser.
+  const due = available && posts !== null && isWritingDue(posts);
   return (
     <section className="flex flex-col gap-6">
       <RoleHeader role={page.role} tab="boards" manages />
       <div className="flex flex-col gap-2">
         <h2>Post to job boards</h2>
         <p className="max-w-[65ch] text-sm text-text-muted">
-          Each board has the job ready to copy. Nothing is posted for you: open the board, paste, then mark it posted here so we can remind you to take it down.
+          Nothing is posted for you: copy, paste on a board, then mark it posted.
         </p>
         {role.listed ? null : (
           <p className="max-w-[65ch] rounded-(--radius-lg) border border-border bg-surface px-4 py-3 text-sm shadow-card" data-testid="boards-unlisted-note">
-            Open the role and take applications online to post it.
+            Open the role and take applications online to post it.{" "}
+            <Link href={`/roles/${role.id}/setup?step=2`} className="font-semibold text-accent underline underline-offset-4">
+              Go to Setup
+            </Link>
           </p>
         )}
       </div>
-      <BoardsList roleId={role.id} listed={role.listed} origin={origin} fields={fields} posts={view.posts} counts={view.counts} today={view.today} />
-      <p className="text-sm text-text-muted">
-        Vanderbloemen: a search firm; contact them for a paid search.{" "}
-        <Link href="https://vanderbloemen.com/jobs" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent underline underline-offset-4">
-          Vanderbloemen<span className="sr-only"> (opens in a new tab)</span>
-        </Link>
-      </p>
+      <WritingProvider key={role.id} roleId={role.id} available={available} due={due}>
+        <PostingKit roleId={role.id} listed={role.listed} fields={fields} view={texts} shownText={copyable(texts.kit.text)} original={copyable(role.publicDescription)} />
+        <BoardsList roleId={role.id} listed={role.listed} origin={origin} posts={view.posts} counts={view.counts} today={view.today} />
+        <ShortPosts listed={role.listed} view={texts} counts={view.counts} />
+      </WritingProvider>
       <SavedMessage />
     </section>
   );

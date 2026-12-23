@@ -69,9 +69,8 @@ export type ApplicationListItem = {
   name: string;
   hasEmail: boolean;
   stage: StageLabel;
-  /** Sort key for stage order: position in the current version; removed stages after. */
+  /** Sort key for stage order: position in the role's stages; removed stages after. */
   stageOrder: number;
-  setupVersion: number;
   origin: ApplicationOrigin;
   source: string | null;
   outcome: ApplicationOutcome | null;
@@ -100,8 +99,8 @@ export type ApplicationDetail = {
   setupVersion: number;
   /** The role's newest setup version number (E02-UX-67). */
   currentSetupVersion: number;
-  /** The stages of the application's own setup version, for the Move menu (E02-UX-65). */
-  ownStages: Stage[];
+  /** The role's current stages, for the Move menu (E02-UX-65; AD-5 as amended: stages belong to the role). */
+  roleStages: Stage[];
   createdAt: Date;
   otherApplications: OtherApplication[];
 };
@@ -121,6 +120,13 @@ export async function versionsOf(tx: Tx, roleIds: string[]): Promise<Map<string,
     .from(schema.roleSetupVersion)
     .where(inArray(schema.roleSetupVersion.roleId, roleIds));
   return new Map(rows.map((r) => [r.id, r]));
+}
+
+/** A role's versions among rows `versionsOf` returned, for `stageLabel`. */
+export function ofRole(versions: Map<string, VersionRow>): (roleId: string) => VersionRow[] {
+  const byRole = new Map<string, VersionRow[]>();
+  for (const v of versions.values()) byRole.set(v.roleId, [...(byRole.get(v.roleId) ?? []), v]);
+  return (roleId) => byRole.get(roleId) ?? [];
 }
 
 /** The highest version per role, from rows `versionsOf` returned. */
@@ -467,7 +473,6 @@ async function applicationRowsTx(
       personId: person.id,
       name: person.name,
       email: person.email,
-      setupVersionId: schema.application.setupVersionId,
       stageId: schema.application.stageId,
       origin: schema.application.origin,
       source: schema.application.source,
@@ -486,19 +491,17 @@ async function applicationRowsTx(
       ),
     )
     .orderBy(asc(schema.application.createdAt), asc(schema.application.id));
+  const versionsFor = ofRole(versions);
   const positions = new Map([...currentOf].map(([roleId, current]) => [roleId, new Map(current.definition.stages.map((s, i) => [s.id, i]))]));
   for (const r of rows) {
-    const current = currentOf.get(r.roleId)!;
-    const own = versions.get(r.setupVersionId)!;
-    const ownIndex = own.definition.stages.findIndex((s) => s.id === r.stageId);
+    const stage = stageLabel(r.stageId, versionsFor(r.roleId));
     result.get(r.roleId)!.push({ archived: r.archivedAt !== null, item: {
       id: r.id,
       personId: r.personId,
       name: r.name,
       hasEmail: Boolean(r.email),
-      stage: stageLabel(r.stageId, own, current),
-      stageOrder: positions.get(r.roleId)!.get(r.stageId) ?? 1000 + own.version * 100 + Math.max(ownIndex, 0),
-      setupVersion: own.version,
+      stage,
+      stageOrder: positions.get(r.roleId)!.get(r.stageId) ?? 1000,
       origin: r.origin,
       source: r.source,
       outcome: r.outcome,
@@ -582,7 +585,6 @@ export async function getApplicationTx(tx: Tx, applicationId: string, roleId?: s
       id: schema.application.id,
       roleId: schema.role.id,
       roleTitle: schema.role.title,
-      setupVersionId: schema.application.setupVersionId,
       stageId: schema.application.stageId,
       outcome: schema.application.outcome,
       createdAt: schema.application.createdAt,
@@ -594,8 +596,8 @@ export async function getApplicationTx(tx: Tx, applicationId: string, roleId?: s
 
   const versions = await versionsOf(tx, [app.roleId, ...others.map((o) => o.roleId)]);
   const current = currentByRole(versions);
-  const label = (roleId: string, setupVersionId: string, stageId: string) =>
-    stageLabel(stageId, versions.get(setupVersionId)!, current.get(roleId)!);
+  const versionsFor = ofRole(versions);
+  const label = (roleId: string, stageId: string) => stageLabel(stageId, versionsFor(roleId));
 
   return {
     id: app.id,
@@ -609,23 +611,16 @@ export async function getApplicationTx(tx: Tx, applicationId: string, roleId?: s
     outcomeReason: app.outcomeReason,
     decidedAt: app.decidedAt,
     rating: app.rating,
-    stage: label(app.roleId, app.setupVersionId, app.stageId),
+    stage: label(app.roleId, app.stageId),
     setupVersion: versions.get(app.setupVersionId)!.version,
     currentSetupVersion: current.get(app.roleId)!.version,
-    // Story 9.6: the suggested template of a stage is the role's current one (a suggestion added after this application
-    // arrived still applies); a stage no longer in the current version keeps the suggestion of its own.
-    ownStages: versions.get(app.setupVersionId)!.definition.stages.map((s) => {
-      const now = current.get(app.roleId)!.definition.stages.find((c) => c.id === s.id);
-      const { suggestedTemplateId: own, ...rest } = s;
-      const suggested = now ? now.suggestedTemplateId : own;
-      return suggested ? { ...rest, suggestedTemplateId: suggested } : rest;
-    }),
+    roleStages: current.get(app.roleId)!.definition.stages,
     createdAt: app.createdAt,
     otherApplications: others.map((o) => ({
       id: o.id,
       roleId: o.roleId,
       roleTitle: o.roleTitle,
-      stage: label(o.roleId, o.setupVersionId, o.stageId),
+      stage: label(o.roleId, o.stageId),
       outcome: o.outcome,
       createdAt: o.createdAt,
     })),

@@ -173,7 +173,11 @@ test("the hiring manager adds, edits, retires and restores templates; Send messa
   // Automatic emails: edit the wording, see the preview, get the validation error and the location warning, reset to default.
   await hm.goto("/settings/templates");
   const auto = hm.getByTestId("automatic-emails");
-  await expect(auto.getByTestId("automatic-email-row")).toHaveCount(9);
+  await expect(auto.getByTestId("automatic-email-row")).toHaveCount(10);
+  await expect(auto.locator('[data-key="interview_pick_again"]')).toContainText("Please pick another time");
+  await auto.getByRole("button", { name: "Edit Please pick another time" }).click();
+  await expect(hm.getByTestId("automatic-email-dialog").getByLabel("Subject")).toHaveValue("Please pick another interview time");
+  await hm.getByTestId("automatic-email-dialog").getByRole("button", { name: "Cancel" }).click();
   await auto.getByRole("button", { name: "Edit Interview cancelled" }).click();
   const autoDialog = hm.getByTestId("automatic-email-dialog");
   await autoDialog.getByLabel("Message").fill("Hi {first_name}, {nickname}");

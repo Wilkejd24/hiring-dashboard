@@ -10,7 +10,7 @@
 
 export const JOB_TOKEN_SECONDS = 60;
 
-export const jobs = ["text_sweep", "purge", "message_release", "onboarding_reminders", "interview_sync"] as const;
+export const jobs = ["text_sweep", "purge", "message_release", "onboarding_reminders", "interview_sync", "posts_write"] as const;
 export type Job = (typeof jobs)[number];
 
 const MESSAGE_PREFIX = "hiring-dashboard.job-token.v1:";

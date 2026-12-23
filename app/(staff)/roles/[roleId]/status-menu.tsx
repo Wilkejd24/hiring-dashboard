@@ -1,13 +1,17 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import type { RoleStatus } from "@/src/hiring/model";
 import { changeRoleStatusAction, type FormState } from "../actions";
 import { DeleteDraftDialog } from "../delete-draft";
+import type { StageList } from "./stage-tools";
 import { Ellipsis } from "@/app/ui/icons";
 import { iconButton, menu, menuItem } from "@/app/ui/styles";
-import { Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton } from "../ui";
+import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, submitKeepingText, textButton } from "../ui";
+
+const EditStagesDialog = dynamic(() => import("./stage-tools").then((m) => m.EditStagesDialog));
 
 export type Item =
   | { kind: "now"; label: string; to: RoleStatus }
@@ -30,12 +34,14 @@ const MENU: Record<RoleStatus, Item[]> = {
 };
 
 /** One link of the role menu (E07-REQ-83). */
-export type RoleMenuLink = { href: string; label: string };
+/** `wideOnly`: below 760px the phone items already have it, at the top. */
+export type RoleMenuLink = { href: string; label: string; wideOnly?: boolean };
 
 /**
  * The role header's ⋯ menu (E07-REQ-83): the status changes the diagram allows
  * from here (hiring managers only), then links to Setup, Import, Share with
  * committee, Send decision messages and View public page, each only when it applies.
+ * Story 17.4: "Edit stages", for the hiring manager.
  */
 export function RoleStatusMenu({
   roleId,
@@ -45,6 +51,7 @@ export function RoleStatusMenu({
   canChangeStatus = true,
   links = [],
   phoneItems = null,
+  stages,
 }: {
   roleId: string;
   title: string;
@@ -55,7 +62,10 @@ export function RoleStatusMenu({
   links?: RoleMenuLink[];
   /** Actions that have their own buttons from 760px and move into this menu below it. */
   phoneItems?: React.ReactNode;
+  /** Given when the user may change the role's stages here. */
+  stages?: StageList;
 }) {
+  const [editingStages, setEditingStages] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [dialog, setDialog] = useState<Item | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -89,7 +99,7 @@ export function RoleStatusMenu({
   }, [menuOpen]);
 
   const items = canChangeStatus ? MENU[status] : [];
-  const onlyPhone = items.length === 0 && links.length === 0;
+  const onlyPhone = items.length === 0 && links.length === 0 && !stages;
   if (onlyPhone && !phoneItems) return null;
   const menuError = state && !state.ok ? state.error.message : null;
 
@@ -160,9 +170,22 @@ export function RoleStatusMenu({
               </button>
             ),
           )}
-          {items.length > 0 && links.length > 0 ? <hr className="my-1 border-divider" /> : null}
+          {stages ? (
+            <button
+              type="button"
+              role="menuitem"
+              className={menuItem}
+              onClick={() => {
+                setMenuOpen(false);
+                setEditingStages(true);
+              }}
+            >
+              Edit stages
+            </button>
+          ) : null}
+          {(items.length > 0 || stages) && links.length > 0 ? <hr className="my-1 border-divider" /> : null}
           {links.map((l) => (
-            <a key={l.href} href={l.href} role="menuitem" className={menuItem}>
+            <a key={l.href} href={l.href} role="menuitem" className={l.wideOnly ? `${menuItem} max-[759px]:hidden` : menuItem}>
               {l.label}
             </a>
           ))}
@@ -199,13 +222,26 @@ export function RoleStatusMenu({
         />
       ) : null}
 
+      {editingStages && stages ? (
+        <EditStagesDialog
+          list={stages}
+          onClose={() => {
+            setEditingStages(false);
+            button.current?.focus();
+          }}
+        />
+      ) : null}
+
       <StatusDialog
         key={dialog?.label ?? "none"}
         item={dialog}
         roleId={roleId}
         title={title}
         openCount={openCount}
-        onDone={() => setDialog(null)}
+        onDone={() => {
+          if (dialog?.kind === "open") announceSaved("Role opened.", { href: `/roles/${roleId}/boards`, label: "Post it to job boards" });
+          setDialog(null);
+        }}
         onClose={() => {
           setDialog(null);
           button.current?.focus();
@@ -261,7 +297,7 @@ export function StatusDialog({
         <input type="hidden" name="roleId" value={roleId} />
         <input type="hidden" name="to" value={item?.to ?? ""} />
         {item?.kind === "open" ? (
-          <p className="text-base">Opening saves these stages as setup version 1. You can still change stages later.</p>
+          <p className="text-base">You can still change stages after it opens.</p>
         ) : null}
         {item?.kind === "reopenClosed" ? (
           <p className="text-base">

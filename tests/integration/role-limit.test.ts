@@ -12,7 +12,8 @@ import { listInterviewAlerts } from "@/src/access/interview-alerts";
 import { listInterviews, loadScheduleData } from "@/src/access/interviews";
 import { draftMessage, listContacts, listDecisionRecipients, listMessages } from "@/src/access/messages";
 import { moveStage, setRating } from "@/src/access/moves";
-import { listInterviewsThisWeek, listNeedsYou, listNotesToWrite } from "@/src/access/needs-you";
+import { getToday, setLater } from "@/src/access/today";
+import { listInterviewsThisWeek, listNotesToWrite } from "@/src/access/needs-you";
 import { editNote, writeNote } from "@/src/access/notes";
 import { getRecordsPage, placeLegalHold } from "@/src/access/records";
 import { isRecordAllowed, LIMITED_RECORD_TYPES } from "@/src/access/role-limit";
@@ -102,6 +103,7 @@ describe("a limited role", () => {
     for (const run of [
       () => getRole(outsider, roleId),
       () => getRolePreview(outsider, roleId),
+      () => setLater(outsider, { subject: "application", id: applicationId, kinds: ["new_reply"] }, false),
       () => updateRole(outsider, roleId, { title: "Taken" }),
       () => saveRoleTeam(outsider, roleId, { leadId: outsider.userId, memberIds: [], limited: true }),
       () => getApplication(outsider, applicationId),
@@ -151,7 +153,8 @@ describe("a limited role", () => {
     expect((await listRoles(outsider)).map((r) => r.id)).toEqual([openRoleId]);
     const found = await searchCandidates(outsider, { q: "Quentin" });
     expect(found).toMatchObject({ ok: true, data: { results: [], roles: [{ id: openRoleId }] } });
-    expect(JSON.stringify(await listNeedsYou(outsider))).not.toContain(NAME);
+    expect(JSON.stringify(await getToday(outsider))).not.toContain(NAME);
+    expect(JSON.stringify(await getToday(lead))).toContain(NAME);
     expect(await listNotesToWrite(outsider)).toEqual([]);
     expect(await listInterviewsThisWeek(outsider)).toEqual([]);
     expect((await listInterviewAlerts(outsider)).changes).toEqual([]);
@@ -256,7 +259,8 @@ describe("an applicant who is also in a limited role", () => {
 
 /** Record types that hold no role's data. A new type must go here or into role-limit's targets. */
 const OPEN_TYPES = [
-  "access_log", "applicant_link", "automatic_email", "calendar_connection", "company_file", "inbound_email", "intake_attempt", "interview_template", "message_release",
+  // "comparison" is refusal-only; getComparison applies the limit to each candidate itself.
+  "access_log", "applicant_link", "automatic_email", "calendar_connection", "company_file", "comparison", "inbound_email", "intake_attempt", "interview_template", "message_release",
   "message_template", "onboarding_reminders", "onboarding_template", "purge_run", "records", "report", "scheduling_settings",
   "staff_calendar_connection", "system", "user", "website_kit",
 ];

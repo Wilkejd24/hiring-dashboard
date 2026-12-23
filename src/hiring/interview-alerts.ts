@@ -21,6 +21,8 @@ export type InterviewAlert = {
   change: "moved" | "cancelled" | "email_fallback";
   /** The interview's start: the new time when it was moved. */
   startsAt: Date | null;
+  /** When the change was seen, so Today can bring back an item hidden with "Later". */
+  at: Date | null;
 };
 
 export type InterviewAlerts = { reconnectNeeded: boolean; changes: InterviewAlert[] };
@@ -36,6 +38,7 @@ export async function interviewAlertsTx(tx: Tx): Promise<InterviewAlerts> {
       name: person.name,
       change: schema.interview.googleChange,
       startsAt: schema.interview.startsAt,
+      at: schema.interview.googleChangeAt,
     })
     .from(schema.interview)
     .innerJoin(schema.application, eq(schema.application.id, schema.interview.applicationId))
@@ -51,6 +54,7 @@ export async function interviewAlertsTx(tx: Tx): Promise<InterviewAlerts> {
       roleTitle: schema.role.title,
       name: person.name,
       startsAt: schema.interview.startsAt,
+      at: schema.interview.fallbackAt,
     })
     .from(schema.interview)
     .innerJoin(schema.application, eq(schema.application.id, schema.interview.applicationId))

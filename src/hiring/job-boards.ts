@@ -1,90 +1,50 @@
 /**
- * E13-REQ-30 (D13-6): the job boards the kit knows, in code. Each `key` is a
- * source key (src/hiring/sources.ts, story 1) so counts match. Prices are "as
- * of Dec 2026". Adding a board is one entry here and one in `sources.ts`.
+ * E13-REQ-30 (D13-6): the boards the kit knows, in code. Each `key` is a source
+ * key (src/hiring/sources.ts) so counts match. Prices are "as of Dec 2026"; the
+ * source and date for each are in the epic's research file. Adding a board is
+ * one entry here and one in `sources.ts`.
  */
 export type JobBoard = {
   key: string;
   name: string;
-  /** Where the board's post page is, or null when it has none (automatic boards) or none is confirmed yet. */
+  /** Where the board's post page is, or null for the automatic boards. */
   postUrl: string | null;
   cost: string;
-  /** Default days a post stays up; null for automatic boards. */
+  /** Default days a post stays up; null when automatic or the board does not say. */
   postDays: number | null;
-  /** True when the app already puts the job there (no copy fields, no marks). */
+  /** True when the app already puts the job there (no actions, no marks). */
   automatic: boolean;
-  tips: string[];
+  /** Listed under "Paid boards". */
+  paid: boolean;
+  /** One short line. */
+  tip: string;
 };
 
-const CHURCH_TIP = "Paste the apply link where the board asks how to apply.";
+const CHURCH_TIP = "Paste the apply link where it asks how to apply.";
+
+function manual(key: string, name: string, postUrl: string, cost: string, postDays: number | null, tip: string, paid = false): JobBoard {
+  return { key, name, postUrl, cost, postDays, automatic: false, paid, tip };
+}
+function automatic(key: string, name: string): JobBoard {
+  return { key, name, postUrl: null, cost: "Free", postDays: null, automatic: true, paid: false, tip: "" };
+}
 
 export const JOB_BOARDS: readonly JobBoard[] = [
-  { key: "google", name: "Google for Jobs", postUrl: null, cost: "Free", postDays: null, automatic: true, tips: [] },
-  { key: "website", name: "Church website", postUrl: null, cost: "Free", postDays: null, automatic: true, tips: [] },
-  {
-    key: "indeed",
-    name: "Indeed",
-    postUrl: "https://indeed.com/hire/post-job",
-    cost: "Free, up to 3 posts a month (as of Dec 2026)",
-    postDays: 30,
-    automatic: false,
-    tips: ["Choose 'Apply on company site' and paste the apply link."],
-  },
-  {
-    key: "linkedin",
-    name: "LinkedIn",
-    postUrl: "https://business.linkedin.com/talent-solutions/post-jobs/welcome",
-    cost: "Free, 1 post at a time (as of Dec 2026)",
-    postDays: 14,
-    automatic: false,
-    tips: ["Paste the apply link as the external apply URL. Free posts can't repeat the same title within 7 days."],
-  },
-  {
-    key: "churchstaffing",
-    name: "ChurchStaffing",
-    postUrl: "https://help.churchstaffing.com/support/solutions/articles/19792-how-do-i-post-a-job-",
-    cost: "$269 a month (as of Dec 2026)",
-    postDays: 30,
-    automatic: false,
-    tips: [CHURCH_TIP],
-  },
-  {
-    key: "ministryjobs",
-    name: "MinistryJobs",
-    postUrl: "https://ministryjobs.com/post-a-job/",
-    cost: "$199 for 30 days (as of Dec 2026)",
-    postDays: 30,
-    automatic: false,
-    tips: [CHURCH_TIP],
-  },
-  {
-    key: "churchjobsnet",
-    name: "ChurchJobs.net",
-    postUrl: "https://www.churchjobs.net/employers/post-church-job-opening/",
-    cost: "From $199 (as of Dec 2026)",
-    postDays: 30,
-    automatic: false,
-    tips: [CHURCH_TIP],
-  },
-  {
-    key: "churchjobfinder",
-    name: "ChurchJobFinder / ChurchLeaders",
-    postUrl: "https://churchjobfinder.com",
-    cost: "About $219 (as of Dec 2026)",
-    postDays: 30,
-    automatic: false,
-    tips: [CHURCH_TIP],
-  },
-  // The post-page address is not confirmed; the row shows no "Open post page" link until a person confirms it.
-  { key: "churchjobscafe", name: "Church Jobs Cafe", postUrl: null, cost: "Basic post free (as of Dec 2026)", postDays: 30, automatic: false, tips: [CHURCH_TIP] },
+  automatic("google", "Google for Jobs"),
+  automatic("website", "Church website"),
+  manual("indeed", "Indeed", "https://indeed.com/hire/post-job", "Free, 3 posts a month", 30, "Choose 'Apply on company site'."),
+  manual("linkedin", "LinkedIn", "https://www.linkedin.com/talent/job-posting/post", "Free, 1 job at a time", 14, "Needs the church's LinkedIn Page. Free posts stop at about 10–30 applications."),
+  manual("illinoisjoblink", "Illinois JobLink", "https://illinoisjoblink.illinois.gov/employer", "Free", null, "State job board. Needs the church's tax ID; approval takes 1–3 business days."),
+  manual("churchjobscafe", "Church Jobs Cafe", "https://www.churchjobscafe.com/dashboard/post-a-job/", "Free basic post", 30, "Pick the free Basic package."),
+  manual("churchposting", "ChurchPosting", "https://churchposting.com/jobs/post/", "Free", null, "Church job board. Needs a free account."),
+  manual("churchstaffing", "ChurchStaffing", "https://www.churchstaffing.com/employers/job-posting-process", "$269 a month", 30, CHURCH_TIP, true),
+  manual("ministryjobs", "MinistryJobs", "https://ministryjobs.com/post-a-job/", "$199 for 30 days", 30, CHURCH_TIP, true),
+  manual("churchjobsnet", "ChurchJobs.net", "https://www.churchjobs.net/employers/post-church-job-opening/", "From $199", 30, CHURCH_TIP, true),
+  manual("churchjobfinder", "ChurchJobFinder / ChurchLeaders", "https://churchjobfinder.com/employers/jobs/create", "$219 for 60 days", 60, CHURCH_TIP, true),
 ];
 
 export const MANUAL_BOARDS = JOB_BOARDS.filter((b) => !b.automatic);
-export const VANDERBLOEMEN = { text: "Vanderbloemen: a search firm; contact them for a paid search.", url: "https://vanderbloemen.com/jobs" } as const;
 
 export function boardByKey(key: string): JobBoard | undefined {
   return JOB_BOARDS.find((b) => b.key === key);
-}
-export function manualBoardKeys(): string[] {
-  return MANUAL_BOARDS.map((b) => b.key);
 }

@@ -123,7 +123,8 @@ need to be added to `logos/`.**
   least 0.5" (100px) of clear space on all sides.
 - **Wordmark:** the symbol plus "CHRIST COMMUNITY CHURCH" on one line. Keep at least
   0.25" (50px) of clear space. This is the best fit for an app header.
-- **Symbol:** a shield with a cross cut out of it. Keep at least 0.5" (100px) of
+- **Symbol:** a rounded drop shape with one square corner (top right) and a cross cut out of it.
+  In the app: `ChurchMark` (`app/ui/church-mark.tsx`), Terracotta on the surface, no tile behind it. Keep at least 0.5" (100px) of
   clear space. It may bleed off the outer edges of a page. Use it for the favicon and
   app icon.
 - **Inverse:** two-toned (Terracotta symbol, white type) or single-color white, for
@@ -175,13 +176,16 @@ only** (class `.brand-headline`). Every other title in the app is sentence case.
 
 ### Public careers pages
 
-`/jobs`, a role's page and its application page **follow the church website**
-([ccconbell.com/jobs](https://www.ccconbell.com/jobs)), not the tokens below: the photo
-banner (not its footer: these pages have none), self-hosted Inter, upright Instrument Serif for headings (never
-italic), Porcelain `#F7F2EB` with cream `#EFE9DA` and Espresso `#5F483D` panels, links
-`#955733`. `/jobs` carries the church's own sections, words and photos; the church owns
-them, so change them here when the church changes its page. All of it is scoped to
-`.church` (`app/(apply)/jobs/church.css`). **Staff pages, `/my` and the website embed
+`/jobs`, a role's page and its application page **follow the church website's redesigned
+pages** ([About](https://www.ccconbell.com/about), [Serve](https://www.ccconbell.com/serve)),
+not the tokens below. A people photo banner (no footer: these pages have none), then
+full-width bands: Porcelain `#F7F2EB`, sand `#EBE0C9`, Espresso `#5F483D`, and green
+`#526753` for the closing band. Everything is left-aligned. Headings are self-hosted Inter
+900 in capitals; card and list titles are Inter 700 to 800. Instrument Serif is for the one
+`.church-metric` line, never a heading. Buttons are sand with charcoal text
+(`.church-button`), leaf-shaped photos are `.church-leaf`, links are `#955733`. The words
+and photos are the church's own, so change them here when the church changes its site. All
+of it is scoped to `.church` (`app/(apply)/jobs/church.css`). **Staff pages, `/my` and the website embed
 don't change.**
 
 ## Tokens
@@ -385,8 +389,7 @@ when the name is next to it.
 
 ### Sidebar (laptop, 760px and wider)
 
-232px, `--surface`, right hairline, full height and sticky. Top: the shield mark (28px,
-`--brand` tile, `--radius`) with "Hiring" and "Christ Community Church" under it.
+232px, `--surface`, right hairline, full height and sticky. Top: the church symbol (`ChurchMark`, 28px) with "Hiring" and "Christ Community Church" under it.
 Then nav items (icon 18px + label, 8px × 10px, `--radius`, 600): Needs you (with a
 count pill in `--accent`), Roles, Settings. Active item: `--accent-soft` background,
 `--accent-soft-text`. Then "Open roles", up to five open roles with active counts as
@@ -396,7 +399,7 @@ shortcuts. At the bottom: the user (avatar, name, app role) opening a menu with 
 
 64px, `--surface`, bottom hairline. Laptop: search field (420px, `Search` icon, `/`
 hint) on the left, the page's primary action on the right where the page has one.
-Phone: the shield mark, a search button and the user's avatar (menu); 56px.
+Phone: the church symbol, a search button and the user's avatar (menu); 56px.
 
 ### Bottom tab bar (phone, below 760px)
 
@@ -474,12 +477,12 @@ Added 2026-12-22 after the hiring manager's phone review. Desktop is unaffected;
   first candidate is visible without scrolling at 390×844.
 - **A row's own action is a text link**, not a bordered button, on Needs you.
 - **Stat tiles are two lines high**: the number beside the chip and label, two across.
+- **More pages:** the tab bar stays at four. Reports and Keep in mind are two buttons under the Roles title.
 - **Profile header:** short enough that the tabs show on the first screen at 390×844,
   Needs you box included. A 40px avatar beside the name (20px) and rating; `⋯ More` in
   the card's top corner; then one line for role and stage and the contact line. Previous
-  and Next are 44px arrows on the breadcrumb line. When the stage was reached, the
-  Added/Applied chip, the added date and "Add a note" are not shown (Activity, At a
-  glance and the bottom bar's Note cover them).
+  and Next are 44px arrows on the breadcrumb line. When the stage was reached is not
+  shown (Activity covers it).
 - **Needs you on a profile:** one row per item, the chip on the left and its action as
   text on the right. No full-width or stacked buttons.
 - **Nothing scrolls sideways to be found.** Settings tabs wrap onto more lines; label
@@ -495,14 +498,25 @@ Added 2026-12-22 after the hiring manager's phone review. Desktop is unaffected;
   actions on the right (primary last). Settings: one title per page; the tabs are the
   page's sections, so no "Settings" eyebrow above them.
 - **Needs you:** greeting line (600 `--accent-soft-text`: "Good morning, Hannah"),
-  title "Needs you", a muted line "9 candidates across 3 roles", four stat tiles, then
-  one card per role: header (title, status chip, active count, "View role" link), rows
-  with avatar, name, stage, reason chips and at most one action.
-- **Candidate profile:** a header card (avatar 56px, name, rating chip, one muted line
-  "Role · Stage · moved …", contact icons line; actions right: one primary "Move to
-  <next stage>" or "Move", Message, Note, More; pager under), the stepper inside the
-  header card, the Needs-you callout under it, then the tabs. Overview: resume and notes
-  left, At a glance / Writeup / Committee right. **At 1280px and wider** the right
-  column becomes a sticky **Properties** panel (stage, rating, email, phone, applied,
-  source, background check, votes) as label/value rows, with Writeup and Committee
-  under it.
+  title "Needs you", a muted line "9 candidates across 3 roles". Order: an interview
+  today as a slim line, stat tiles (a tile at 0 is not shown), one card per role
+  (header: title, status chip, active count, "View role" link; rows with avatar, name,
+  stage, reason chips and at most one action), onboarding, the week's later interviews,
+  then calendar notices as slim rows.
+- **Candidate profile** (2026-12-22): breadcrumbs (no trailing arrow) with "n of total"
+  and Previous/Next arrows at the right. A header card: avatar 56px, name and rating on
+  one line, one muted line of contact facts, actions on the right (Move, Message, Note,
+  Schedule, More); the stepper under them says the stage. Each fact shows once above the
+  fold. "Note" is the one way to add a note; a note about a rating is a choice in the
+  rating dropdown. Under the card the Needs-you band: one slim row per reason (chip,
+  what to do, its action). Then the tabs. Overview: resume and notes left, At a glance /
+  Writeup / Committee right. **At 1280px and wider** the right column becomes a sticky
+  **Properties** panel (added, source, address, votes, steps), with Writeup and
+  Committee under it. An empty resume or notes card is one line.
+- **Reason chips** (`app/ui/reason-chip.tsx`): one colour per reason everywhere. New and
+  New reply `info`; No reply and time problems `warning`; Next step waiting, Confirm
+  interview time and Onboarding `accent`; Step returned `success`; Not told and message
+  problems `danger`.
+- **Sidebar** also lists Reports and Keep in mind for people who manage candidates.
+- **Roles list:** each open role shows its active candidates by stage in one small
+  line ("Applied 5  Interview 3"). The Flags column shows only when a role has a flag.

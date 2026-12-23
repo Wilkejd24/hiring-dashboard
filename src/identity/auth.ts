@@ -1,4 +1,5 @@
-import { betterAuth } from "better-auth";
+// "minimal" leaves out Kysely and its adapter, which a Drizzle database never uses (start-up time).
+import { betterAuth } from "better-auth/minimal";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
@@ -11,15 +12,14 @@ import * as schema from "@/src/core/schema";
 import { getDb, type Db } from "@/src/platform/db";
 import { sendEmail } from "@/src/platform/email";
 import { signInLinkEmail } from "./email-templates";
+import { SESSION_TTL_SECONDS, SESSION_UPDATE_AGE_SECONDS } from "./session-times";
 import { ensureFirstAdmin } from "./first-admin";
+import { maySendSignInLink } from "./sign-in-limit";
 import { errorFields } from "@/src/core/log";
 
+export { SESSION_TTL_SECONDS, SESSION_UPDATE_AGE_SECONDS };
 /** Sign-in links last 15 minutes and work once (AD-2, E01-REQ-04). */
 export const SIGN_IN_LINK_TTL_SECONDS = 15 * 60;
-/** Sessions end after 7 idle days (E01-REQ-06)... */
-export const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
-/** ...and slide forward at most once an hour while in use. */
-export const SESSION_UPDATE_AGE_SECONDS = 60 * 60;
 
 /** The user with this (lowercased) address, active or not, or null. */
 async function findUserForLink(db: Db, email: string) {
@@ -85,13 +85,15 @@ async function recordInactiveUserRefusal(db: Db, userId: string) {
   });
 }
 
-export function createAuth(db: Db) {
+/** `rateLimit` is for tests; left out, Better Auth limits in production only. */
+export function createAuth(db: Db, { rateLimit }: { rateLimit?: { enabled: boolean } } = {}) {
   return betterAuth({
     appName: "Hiring dashboard",
     baseURL: process.env.BETTER_AUTH_URL,
     secret: process.env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(db, { provider: "pg", schema }),
     emailAndPassword: { enabled: false },
+    rateLimit,
     user: {
       additionalFields: {
         appRole: { type: "string", required: false, input: false, defaultValue: "interviewer" },
@@ -104,11 +106,21 @@ export function createAuth(db: Db) {
     },
     advanced: {
       database: { generateId: () => uuidv7() },
+      // The limit is per address, and the only header to trust for it is the one Cloudflare sets (as in
+      // src/http/client-address.ts). A visitor can send any `x-forwarded-for`.
+      ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         // E01-REQ-07: "at start" means before each link request on Workers.
-        if (ctx.path === "/sign-in/magic-link") await ensureFirstAdmin(db);
+        if (ctx.path !== "/sign-in/magic-link") return;
+        await ensureFirstAdmin(db);
+        // Here, so the form and the /api/auth endpoint are both held to it. Over a limit: the usual answer,
+        // and nothing else happens (no token, no email, no audit row).
+        const email = (ctx.body as { email?: unknown } | undefined)?.email;
+        if (typeof email === "string" && !(await maySendSignInLink(db, email, ctx.headers ?? ctx.request?.headers))) {
+          return ctx.json({ status: true });
+        }
       }),
       after: createAuthMiddleware(async (ctx) => {
         // E01-REQ-17: a reused, expired or otherwise refused link. An inactive
@@ -137,7 +149,8 @@ export function createAuth(db: Db) {
         create: {
           // A user switched off after their link was sent gets no session.
           before: async (session) => {
-            if (await isActiveUser(db, session.userId)) return undefined;
+            // The app has no use for the address, so the session row does not keep it.
+            if (await isActiveUser(db, session.userId)) return { data: { ipAddress: null } };
             await recordInactiveUserRefusal(db, session.userId);
             return false;
           },

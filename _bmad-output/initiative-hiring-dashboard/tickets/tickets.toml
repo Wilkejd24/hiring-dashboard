@@ -141,3 +141,21 @@ description = "Ten things commercial hiring tools do that this app does not yet:
 covers = ["CAP-1", "CAP-2", "CAP-7", "CAP-10", "CAP-14"]
 okrs = ["OKR-1", "OKR-2"]
 after = [{ epic = 15, needs = "interviewers on an interview, for scorecards, templates and limited-role access" }]
+
+[[epic]]
+id = 17
+slug = "epic-stage-board-and-compare"
+title = "Stage board and compare"
+description = "See a role's candidates as a board by stage and move them by dragging or from a card menu, and read two to four candidates side by side."
+covers = ["CAP-2", "CAP-7"]
+okrs = ["OKR-1", "OKR-2"]
+after = [{ epic = 16, needs = "bulk selection, scorecards and limited-role access" }]
+
+[[epic]]
+id = 18
+slug = "epic-today"
+title = "Today"
+description = "The staff home shows what is waiting on a person, each with its next step, and how the roles are going; new applicants are reviewed one at a time."
+covers = ["CAP-2", "CAP-7"]
+okrs = ["OKR-1", "OKR-2"]
+after = [{ epic = 17, needs = "the board a role on Today opens" }]

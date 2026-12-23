@@ -236,7 +236,7 @@ test("the hiring manager lets candidates pick: open times, hand-picked times, ta
   await expect(hm.getByTestId("confirm-request")).toBeVisible();
   await expect(hm.getByTestId("offer-new-times")).toHaveText("Offer other times");
   await hm.goto("/");
-  await expect(hm.getByTestId("needs-you-row").filter({ hasText: "Pia Picker" }).getByTestId("needs-you-chip").filter({ hasText: "Confirm interview time" })).toBeVisible();
+  await expect(hm.getByTestId("today-row").filter({ hasText: "Pia Picker" }).getByTestId("today-confirm")).toBeVisible();
 
   // An email scanner has no session: opening the link goes to sign-in and books nothing.
   const anonymous = await playwrightRequest.newContext();
@@ -296,11 +296,11 @@ test("the hiring manager lets candidates pick: open times, hand-picked times, ta
   await expect(hanPicker.getByTestId("none-sent")).toBeVisible();
   await han.context().close();
 
-  // Needs you: "Times don't work", action opens the profile; the card shows the note.
+  // Today: none of the times work, with other times offered from the row; the card shows the note.
   await hm.goto("/");
-  const row = hm.getByTestId("needs-you-row").filter({ hasText: "Han Handpicked" });
-  await expect(row.getByTestId("needs-you-chip").filter({ hasText: "Times don't work" })).toBeVisible();
-  await expect(row.getByTestId("needs-you-action")).toHaveText("Open profile");
+  const row = hm.getByTestId("today-row").filter({ hasText: "Han Handpicked" });
+  await expect(row).toContainText("None of the times work for Han Handpicked");
+  await expect(row.getByTestId("today-action")).toHaveText("Offer other times");
   await hm.goto(hanUrl);
   await openTab(hm, "Overview");
   await expect(hm.getByTestId("none-work-note")).toContainText("Evenings after 6 work best.");
@@ -365,7 +365,7 @@ test("the hiring manager lets candidates pick: open times, hand-picked times, ta
   await expect.poll(async () => (await pool.query(`SELECT via, fallback_at IS NOT NULL AS fallback FROM interview i JOIN application a ON a.id = i.application_id JOIN person p ON p.id = a.person_id WHERE p.name = 'Fin Fallback'`)).rows[0]).toEqual({ via: "ics", fallback: true });
   await expect.poll(async () => (await emailsTo("gcal-fail.fin.e2e@example.org")).filter((m) => m.attachments?.length).length).toBe(1);
   await hm.goto("/");
-  await expect(hm.getByTestId("interview-change-what").filter({ hasText: "Booked by email invite: Google didn't respond" })).toBeVisible();
+  await expect(hm.getByTestId("today-row").filter({ hasText: "Fin Fallback" })).toContainText("booked by email invite: Google didn’t respond");
 
   // ---- INV-9: ids, counts and enums only.
   const audit = await pool.query<{ action: string; details: string }>(
@@ -437,10 +437,11 @@ test("story 15.3: two interviewers each answer; one Doesn't work asks about the 
   const panel = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   await signIn(panel, panelEmail);
   await panel.goto("/");
-  await expect(panel.getByTestId("needs-you-ask")).toContainText("Bo Both");
+  const askRow = panel.getByTestId("today-row").filter({ hasText: "Bo Both" });
+  await expect(askRow).toContainText("Can you make Bo Both");
   await expectNoSeriousA11yIssues(panel);
   await panel.getByTestId("ask-decline").click();
-  await expect(panel.getByTestId("needs-you-ask")).toContainText("Backup time:");
+  await expect(askRow).toContainText("Backup time");
 
   // The scheduler sees who has and hasn't answered, and answers for both.
   await hm.goto(url);

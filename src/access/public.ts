@@ -15,6 +15,7 @@ import {
   INTAKE_CONFIRMATION,
   INTAKE_FIELDS,
   intakeFormSchema,
+  listedFeedJobsTx,
   listedRolesTx,
   pruneAttemptsTx,
   publicRoleTx,
@@ -118,6 +119,11 @@ async function recordRefused(request: { roleId: string; ip: string | null }, rea
 /** E04-REQ-02: the `/jobs` list. Role titles and public descriptions only; no applicant data, so no event. */
 export async function listJobs(now: Date = new Date()): Promise<PublicRole[]> {
   return getDb().transaction((tx) => listedRolesTx(tx, now));
+}
+
+/** The job feed's jobs: what `/jobs` lists, with each role's first opening day. Public fields only, so no event. */
+export async function listFeedJobs(now: Date = new Date()) {
+  return getDb().transaction((tx) => listedFeedJobsTx(tx, now));
 }
 
 /** E04-REQ-03, 04, 24: one listed role with its steps and form questions, or null (unknown, Draft, closed or offline all look the same). No event. */

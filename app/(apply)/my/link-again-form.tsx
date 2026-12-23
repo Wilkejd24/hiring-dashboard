@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { EmailInput } from "@/app/ui/contact-inputs";
-import { emailError } from "@/src/core/email";
+import { emailError } from "@/src/core/email-format";
 
 type Answer = { ok: true; message: string } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
 

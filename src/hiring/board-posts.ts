@@ -6,6 +6,7 @@ import type { Tx } from "@/src/platform/db";
 import { churchDate } from "@/src/core/church-date";
 import { sourceLabel } from "./sources";
 import { boardByKey, JOB_BOARDS, MANUAL_BOARDS } from "./job-boards";
+import { SHORT_POSTS } from "./short-posts";
 import { HiringInputError } from "./errors";
 import { employmentTypeLabel, formatDate, formatPay, isListed, type RoleStatus } from "./model";
 import { roleIdSchema } from "./roles";
@@ -115,6 +116,8 @@ export type BoardKitRole = {
   employmentType: string | null;
   pay: string | null;
   applyBy: string | null;
+  /** The one line under the title on `/jobs`. */
+  hook: string | null;
 };
 
 export type BoardsView = {
@@ -149,7 +152,7 @@ export async function boardsViewTx(tx: Tx, roleId: string): Promise<BoardsView |
     .groupBy(schema.application.source);
   const bySource = new Map(sourceRows.map((s) => [s.source, s.n]));
   const counts: Record<string, number> = {};
-  for (const b of JOB_BOARDS) counts[b.key] = bySource.get(sourceLabel(b.key)) ?? 0;
+  for (const b of [...JOB_BOARDS, ...SHORT_POSTS]) counts[b.key] = bySource.get(sourceLabel(b.key)) ?? 0;
   return {
     role: {
       id: r.id,
@@ -161,6 +164,7 @@ export async function boardsViewTx(tx: Tx, roleId: string): Promise<BoardsView |
       employmentType: employmentTypeLabel(r.employmentType),
       pay: formatPay({ min: r.payMin, max: r.payMax, unit: r.payUnit }),
       applyBy: formatDate(r.applyBy),
+      hook: r.listingHook?.trim() || null,
     },
     posts,
     counts,

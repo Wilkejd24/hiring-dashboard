@@ -1,24 +1,6 @@
 import { z } from "zod";
-
-/** Interview scorecards (Epic 16 story 5): the shapes and limits the server and the forms share. */
-
-export const SCORECARD_ITEMS_MAX = 8;
-export const SCORECARD_ITEM_MAX = 80;
-export const SCORECARD_COMMENT_MAX = 2000;
-
-export const RECOMMENDATIONS = [
-  { id: "strong_yes", label: "Strong yes" },
-  { id: "yes", label: "Yes" },
-  { id: "unsure", label: "Not sure" },
-  { id: "no", label: "No" },
-] as const;
-export type RecommendationId = (typeof RECOMMENDATIONS)[number]["id"];
-
-export const RATING_LABELS = ["Weak", "Fair", "Good", "Excellent"] as const;
-
-export type Rating = { item: string; rating: number | null };
-
-export const recommendationLabel = (id: RecommendationId) => RECOMMENDATIONS.find((r) => r.id === id)!.label;
+import { SCORECARD_ITEMS_MAX, SCORECARD_ITEM_MAX, SCORECARD_COMMENT_MAX } from "./scorecard-text";
+export * from "./scorecard-text";
 
 /** One thing per line; blank lines and repeats are dropped. */
 export function scorecardItemLines(text: string): string[] {

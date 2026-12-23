@@ -1,7 +1,5 @@
 "use client";
 
-import { EmptyState } from "@/app/ui/empty-state";
-import { Inbox } from "@/app/ui/icons";
 import { Card } from "@/app/ui/card";
 import { useEffect, useState } from "react";
 import { formatFileSize } from "@/src/core/document-types";
@@ -9,6 +7,20 @@ import { secondaryButton } from "../../../ui";
 import { documentLinkAction } from "./document-actions";
 import { DocumentViewer, type ViewerDocument } from "./document-viewer";
 import { AddResumeButton, ReplaceDocumentButton } from "./replace-document";
+
+/** Downloads one document; returns what to tell the person when it fails. */
+export async function downloadDocument(doc: ViewerDocument): Promise<string | null> {
+  const result = await documentLinkAction(doc.id, "attachment").catch(() => null);
+  if (!result?.ok) return result?.error.message ?? "Couldn't open this document. Try again.";
+  const a = document.createElement("a");
+  a.href = result.data.url;
+  a.download = doc.fileName;
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  return null;
+}
 
 /**
  * E07-REQ-22: the first document (the resume, when there is one) with Open,
@@ -65,22 +77,11 @@ export function OverviewDocument({
 
   async function download(doc: ViewerDocument) {
     setError(null);
-    const result = await documentLinkAction(doc.id, "attachment").catch(() => null);
-    if (!result?.ok) {
-      setError(result?.error.message ?? "Couldn't open this document. Try again.");
-      return;
-    }
-    const a = document.createElement("a");
-    a.href = result.data.url;
-    a.download = doc.fileName;
-    a.rel = "noopener";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    setError(await downloadDocument(doc));
   }
 
   return (
-    <Card title="Resume" data-testid="overview-document">
+    <Card title="Resume" data-testid="overview-document" bodyClassName={first ? undefined : "px-5 py-3 max-[759px]:px-4"}>
       {first ? (
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
           <span className="min-w-0 break-words text-base" data-testid="overview-document-name">
@@ -102,10 +103,10 @@ export function OverviewDocument({
           </span>
         </div>
       ) : (
-        <>
-          <EmptyState icon={<Inbox size={20} />} title="No resume yet." />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-text-muted">No resume yet.</p>
           {canManage ? <AddResumeButton applicationId={applicationId} className={secondaryButton} /> : null}
-        </>
+        </div>
       )}
       {first && first.mediaType === "application/pdf" ? <InlinePdf doc={first} /> : null}
       {error ? (

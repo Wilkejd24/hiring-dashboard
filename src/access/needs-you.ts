@@ -1,11 +1,12 @@
 import { lastContactByApplicationTx, type LastContact } from "@/src/comms/contacts";
+import { inTurn, type ReadTogether } from "@/src/platform/db";
 import { bouncedApplicationsTx } from "@/src/comms/delivery";
 import { heldMessageApplicationsTx, notForwardedTx, unopenedReplyApplicationsTx } from "@/src/comms/inbound";
-import { needsDecisionTx } from "@/src/comms/decisions";
+import { needsDecisionTx, type DecisionRecipient } from "@/src/comms/decisions";
 import { listApplicationsByRoleTx, type ApplicationListItem } from "@/src/hiring/candidates";
 import { votesByApplicationTx } from "@/src/hiring/committee";
 import type { CurrentVotes } from "@/src/hiring/model";
-import { needsYouFactsTx, needsYouReasons, notesToWriteTx, interviewsThisWeekTx, jobPostsNeedsYouTx, onboardingNeedsYouTx, type InterviewThisWeek, type JobPostReminder, type NeedsYouReason, type NoteToWrite, type OnboardingNeedsYou } from "@/src/hiring/needs-you";
+import { needsYouFactsTx, needsYouReasons, notesToWriteTx, interviewsThisWeekTx, jobPostsNeedsYouTx, onboardingNeedsYouTx, type HiringFacts, type InterviewThisWeek, type JobPostReminder, type NeedsYouReason, type NoteToWrite, type OnboardingNeedsYou } from "@/src/hiring/needs-you";
 import { churchDate, CHURCH_TIME_ZONE } from "@/src/core/church-date";
 import { withinBusinessDays } from "@/src/comms/business-days";
 import { offerFactsTx, PICK_BUSINESS_DAYS } from "@/src/hiring/interview-offers";
@@ -23,6 +24,8 @@ import { withAccess, type Actor } from "./index";
 
 export type { NeedsYouReason };
 
+export type NeedsYouCollected = { facts?: Map<string, HiringFacts>; decisions?: Map<string, DecisionRecipient> };
+
 /**
  * The reasons of each listed application, by application id; applications with none are left out. `roleId` is the
  * role of the applications, or every role they come from (Needs you reads all its roles at once: fewer round trips).
@@ -34,13 +37,21 @@ export async function needsYouReasonsTx(
   lastContact: ReadonlyMap<string, LastContact>,
   votes: ReadonlyMap<string, CurrentVotes>,
   now: Date,
+  /** Today also reads the facts behind the reasons, so it asks for them here rather than reading twice. */
+  collect?: NeedsYouCollected,
+  read: ReadTogether = inTurn(tx),
 ): Promise<Map<string, NeedsYouReason[]>> {
-  const facts = await needsYouFactsTx(tx, roleId, applications.map((a) => a.id));
-  const toTell = new Set((await needsDecisionTx(tx, roleId, now)).map((r) => r.applicationId));
-  const bounced = await bouncedApplicationsTx(tx, applications.map((a) => a.id));
-  const offers = await offerFactsTx(tx, applications.map((a) => a.id));
-  const held = await heldMessageApplicationsTx(tx, applications.map((a) => a.id));
-  const replied = await unopenedReplyApplicationsTx(tx, applications.map((a) => a.id));
+  const ids = applications.map((a) => a.id);
+  const [facts, decisions, bounced, offers, held, replied] = await read(
+    (on) => needsYouFactsTx(on, roleId, ids),
+    (on) => needsDecisionTx(on, roleId, now),
+    (on) => bouncedApplicationsTx(on, ids),
+    (on) => offerFactsTx(on, ids),
+    (on) => heldMessageApplicationsTx(on, ids),
+    (on) => unopenedReplyApplicationsTx(on, ids),
+  );
+  const toTell = new Set(decisions.map((r) => r.applicationId));
+  if (collect) Object.assign(collect, { facts, decisions: new Map(decisions.map((d) => [d.applicationId, d])) });
   const result = new Map<string, NeedsYouReason[]>();
   for (const a of applications) {
     const f = facts.get(a.id);
@@ -66,109 +77,6 @@ export async function needsYouReasonsTx(
     if (reasons.length > 0) result.set(a.id, reasons);
   }
   return result;
-}
-
-/** One person who needs the hiring manager, with their reasons (never ordered by rating, E07-REQ-66). */
-export type NeedsYouRow = {
-  applicationId: string;
-  name: string;
-  reasons: NeedsYouReason[];
-  /** The first reason's action and its words (E07-REQ-78). */
-  action: { kind: NeedsYouReason["action"]; label: string };
-};
-
-export type NeedsYouGroup = {
-  roleId: string;
-  title: string;
-  status: string;
-  activeCount: number;
-  /** People who need the user; for a Filled or Closed role, the number not told. */
-  needCount: number;
-  /** An open role's people, newest added first. Empty for a Filled or Closed role. */
-  rows: NeedsYouRow[];
-  /** E07-REQ-80: a Filled or Closed role's one "N not told" row. */
-  notTold: number;
-};
-
-/** `onboarding`: story 8.7 (E08-REQ-47, 48), the hires whose onboarding is not Ready. `total` counts the groups' people and the onboarding rows with a task of the user's own due. */
-export type NeedsYouScreen = {
-  groups: NeedsYouGroup[];
-  openRoles: { id: string; title: string }[];
-  total: number;
-  onboarding: OnboardingNeedsYou[];
-  /** Story 13.4 (E13-REQ-35): job posts to take down or ending soon; empty without `role.manage`. Not part of `total`. */
-  jobPosts: JobPostReminder[];
-  /** Epic 16, story 3: emails to the dashboard's address that were not passed on to the normal mailbox lately. */
-  notForwarded: number;
-};
-
-const ACTION_LABEL: Record<NeedsYouReason["action"], string> = {
-  profile: "Open profile",
-  activity: "Open messages",
-  message: "Send message",
-  overview: "Open answers",
-  move: "Move",
-  batch: "Send decision message",
-};
-
-/**
- * Story 7.6 (E07-REQ-76..82): every role with people who need the hiring
- * manager. Needs `candidate.manage`. Event `needs_you.listed` with counts only.
- */
-export async function listNeedsYou(actor: Actor | null, now: Date = new Date()): Promise<NeedsYouScreen> {
-  return withAccess(
-    actor,
-    {
-      permission: "candidate.manage",
-      action: "needs_you.listed",
-      record: { type: "role" },
-      details: (r) => ({ roleCount: r.groups.length, count: r.total, onboardingCount: r.onboarding.length, jobPostCount: r.jobPosts.length }),
-    },
-    async (tx, a) => {
-      const scope = await roleScopeTx(tx, a);
-      const roles = (await listRolesTx(tx)).filter((r) => r.status !== "draft" && canSee(scope, r.id));
-      // Every role's applications, contacts, votes and reasons read at once (a handful of queries, not a set per role).
-      const roleIds = roles.map((r) => r.id);
-      const applicationsByRole = await listApplicationsByRoleTx(tx, roleIds);
-      const allApplications = [...applicationsByRole.values()].flat();
-      const lastContact = await lastContactByApplicationTx(tx, allApplications.map((a) => a.id), now);
-      const votes = await votesByApplicationTx(tx, roleIds);
-      const reasons = await needsYouReasonsTx(tx, roleIds, allApplications, lastContact, votes, now);
-      const groups: NeedsYouGroup[] = [];
-      for (const role of roles) {
-        const applications = applicationsByRole.get(role.id) ?? [];
-        const ended = role.status === "filled" || role.status === "closed";
-        const withReasons = applications.filter((a) => reasons.has(a.id));
-        if (withReasons.length === 0) continue;
-        // A Filled or Closed role keeps its one "not told" row; a held message or an unopened reply still names the person.
-        const reasonsOf = (id: string) => (ended ? reasons.get(id)!.filter((r) => r.key === "message_held" || r.key === "new_reply") : reasons.get(id)!);
-        const notTold = ended ? withReasons.filter((a) => reasons.get(a.id)!.some((r) => r.key === "not_told")).length : 0;
-        const rows = withReasons
-          .filter((a) => reasonsOf(a.id).length > 0)
-          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-          .map((a) => {
-            const rs = reasonsOf(a.id);
-            const first = rs[0];
-            const label =
-              first.key === "vote_waiting" ? (votes.get(a.id)?.consistory?.outcome === "approved" ? "Record hire" : "Move to Consistory vote") : ACTION_LABEL[first.action];
-            return { applicationId: a.id, name: a.name, reasons: rs, action: { kind: first.action, label } };
-          });
-        const needCount = ended ? withReasons.filter((a) => reasonsOf(a.id).length > 0 || reasons.get(a.id)!.some((r) => r.key === "not_told")).length : rows.length;
-        if (needCount > 0) groups.push({ roleId: role.id, title: role.title, status: role.status, activeCount: role.activeCount, needCount, rows, notTold });
-      }
-      const onboarding = (await onboardingNeedsYouTx(tx, a.userId, churchDate(now))).filter((o) => canSee(scope, o.roleId, o.applicationId));
-      const jobPosts = (can(a.appRole, "role.manage") ? await jobPostsNeedsYouTx(tx, churchDate(now)) : []).filter((p) => canSee(scope, p.roleId));
-      const notForwarded = await notForwardedTx(tx, now);
-      return {
-        notForwarded,
-        groups,
-        openRoles: roles.filter((r) => r.status === "open" || r.status === "on_hold").map((r) => ({ id: r.id, title: r.title })),
-        total: groups.reduce((n, g) => n + g.needCount, 0) + onboarding.filter((o) => o.mine > 0).length,
-        onboarding,
-        jobPosts,
-      };
-    },
-  );
 }
 
 /**

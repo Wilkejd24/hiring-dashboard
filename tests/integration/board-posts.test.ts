@@ -2,9 +2,11 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { editPost, getBoards, markOtherPosted, markPosted, takeDownPost, undoPost } from "@/src/access/board-posts";
 import { changeRoleStatus } from "@/src/access/roles";
-import { listNeedsYou } from "@/src/access/needs-you";
+import { getToday } from "@/src/access/today";
 import { applyLink, defaultEndsOn } from "@/src/hiring/board-posts";
 import { descriptionPlain } from "@/src/hiring/board-text";
+import { SHORT_POSTS, shortPost, type ShortPostFields } from "@/src/hiring/short-posts";
+import { sourceLabel } from "@/src/hiring/sources";
 import { JOB_BOARDS, MANUAL_BOARDS } from "@/src/hiring/job-boards";
 import { jobPostReminders } from "@/src/hiring/needs-you";
 import { application, jobBoardPost, role } from "@/src/hiring/schema";
@@ -29,12 +31,18 @@ const ENUMS = new Set(["indeed", "linkedin", "other", "board_post.marked", "role
 
 describe("board list (E13-REQ-30)", () => {
   it("is in the specified order and every key is unique", () => {
-    expect(JOB_BOARDS.map((b) => b.key)).toEqual(["google", "website", "indeed", "linkedin", "churchstaffing", "ministryjobs", "churchjobsnet", "churchjobfinder", "churchjobscafe"]);
+    expect(JOB_BOARDS.map((b) => b.key)).toEqual(["google", "website", "indeed", "linkedin", "illinoisjoblink", "churchjobscafe", "churchposting", "churchstaffing", "ministryjobs", "churchjobsnet", "churchjobfinder"]);
     expect(new Set(JOB_BOARDS.map((b) => b.key)).size).toBe(JOB_BOARDS.length);
     for (const b of MANUAL_BOARDS) expect(b.key).toMatch(/^[a-z0-9_-]{1,40}$/);
   });
-  it("gives Church Jobs Cafe no post page until a person confirms one", () => {
-    expect(JOB_BOARDS.find((b) => b.key === "churchjobscafe")!.postUrl).toBeNull();
+  it("lists free boards before paid ones, each with a post page, a one-line tip and a source label", () => {
+    const paid = MANUAL_BOARDS.map((b) => b.paid);
+    expect(paid).toEqual([...paid].sort((a, b) => Number(a) - Number(b)));
+    for (const b of MANUAL_BOARDS) {
+      expect(b.postUrl).toMatch(/^https:\/\//);
+      expect(b.tip).not.toBe("");
+      expect(sourceLabel(b.key)).not.toMatch(/^Other/);
+    }
   });
   it("builds the apply link and the default end date", () => {
     expect(applyLink("https://x.org/", "abc", "indeed")).toBe("https://x.org/jobs/abc?source=indeed");
@@ -43,6 +51,42 @@ describe("board list (E13-REQ-30)", () => {
   });
   it("copies the description as plain text with paragraphs and list lines", () => {
     expect(descriptionPlain("# Title\n\nA **bold** job.\n\n- one\n- two\n\n1. a\n2. b")).toBe("Title\n\nA bold job.\n\n- one\n- two\n\n1. a\n2. b");
+  });
+});
+
+describe("short posts", () => {
+  const full: ShortPostFields = {
+    title: "Youth Pastor",
+    church: "Christ Community Church",
+    town: "Lemont",
+    location: "Lemont, IL",
+    employmentType: "Full-time",
+    pay: "$52,000 a year",
+    applyBy: "Jan 15, 2027",
+    hook: "Walk with teenagers as they grow in faith",
+  };
+  const bare: ShortPostFields = { ...full, employmentType: null, pay: null, applyBy: null, hook: null };
+  const posts = (f: ShortPostFields) => SHORT_POSTS.map((p) => [p.key, shortPost(p.key, f, "https://x.org", "abc")] as const);
+
+  it("carries the role's fields and its own tagged apply link, without hashtags or emoji", () => {
+    for (const [key, text] of posts(full)) {
+      for (const part of ["Christ Community Church in Lemont", "Youth Pastor (Full-time)", "faith.", "Pay: $52,000 a year.", "Apply by Jan 15, 2027.", key === "bulletin" ? "https://x.org/jobs?source=bulletin" : key === "instagram" ? "Apply at x.org/jobs" : `https://x.org/jobs/abc?source=${key}`]) expect(text).toContain(part);
+      expect(text).not.toContain("Lemont, IL");
+      expect(text).not.toMatch(/#|\p{Extended_Pictographic}/u);
+      expect(sourceLabel(key)).not.toMatch(/^Other/);
+    }
+  });
+  it("leaves out the sentences for missing fields", () => {
+    for (const [, text] of posts(bare)) {
+      expect(text).toContain("is hiring: Youth Pastor.");
+      expect(text).not.toMatch(/Pay:|Apply by|null|undefined|\(\)|\n\n\n| {2}/);
+    }
+  });
+  it("names a location that is not the church's town, and keeps the bulletin short", () => {
+    for (const [, text] of posts({ ...full, location: "Remote" })) expect(text).toContain("(Full-time, Remote)");
+    const words = shortPost("bulletin", full, "https://x.org", "abc").split(/\s+/).length;
+    expect(words).toBeGreaterThan(30);
+    expect(words).toBeLessThan(65);
   });
 });
 
@@ -185,15 +229,12 @@ describe("Needs you: Job posts (E13-REQ-35)", () => {
     expect(run(post(null), roles("open"))).toEqual([]);
   });
 
-  it("reads through listNeedsYou: Filled role shows a Take down item; the count of people is unchanged; details carry a count only", async () => {
+  it("reads through Today: a role on hold shows a Take down item and no person", async () => {
     const { hm, role: r } = await setup();
     await markPosted(hm, r.id, { boardKey: "indeed", postedOn: TODAY, endsOn: "" });
-    expect((await listNeedsYou(hm)).jobPosts).toEqual([]);
+    const takeDown = async () => (await getToday(hm)).waiting.filter((w) => w.lines.some((l) => l.kind === "post_take_down"));
+    expect(await takeDown()).toEqual([]);
     expect((await changeRoleStatus(hm, r.id, { to: "on_hold" })).ok).toBe(true);
-    const screen = await listNeedsYou(hm);
-    expect(screen.jobPosts).toMatchObject([{ roleId: r.id, boardName: "Indeed", kind: "take_down" }]);
-    expect(screen.total).toBe(0);
-    const listed = (await events("needs_you.listed")).at(-1)!;
-    expect(listed.details).toMatchObject({ jobPostCount: 1 });
+    expect(await takeDown()).toMatchObject([{ person: null, lines: [{ sentence: `Take down the Indeed post for ${r.title}` }] }]);
   });
 });

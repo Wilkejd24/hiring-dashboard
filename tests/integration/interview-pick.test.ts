@@ -5,7 +5,6 @@ import { and, eq, sql } from "drizzle-orm";
 import { strFromU8, unzipSync } from "fflate";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UserActor } from "@/src/access";
-import { listNeedsYou } from "@/src/access/needs-you";
 import { cancelOffer, copySchedulingLink, offerInterview } from "@/src/access/interview-offers";
 import { confirmRequestedInterview, confirmWithToken } from "@/src/access/interview-confirm";
 import { answerRequest, answerWithToken, listMyInterviewAsks, replaceInterviewer } from "@/src/access/interview-answers";
@@ -26,7 +25,7 @@ import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/aft
 import { getDb } from "@/src/platform/db";
 import { GOOGLE_SCOPES, connectionAad, freshFakeState, readFakeState, setMeetPollMsForTests, setRetryDelaysForTests, writeFakeState } from "@/src/platform/google-calendar";
 import { seal } from "@/src/platform/secret-box";
-import { actorFor, addCandidateOk, addUser, auditEvents, clearEmails, openRole, ownerDb, readEmails, resetDatabase, signIn } from "./helpers";
+import { needsReasons, actorFor, addCandidateOk, addUser, auditEvents, clearEmails, openRole, ownerDb, readEmails, resetDatabase, signIn } from "./helpers";
 
 /**
  * Epic 14, story 14.5: the hiring manager offers times, the candidate picks. "Any of my open times"
@@ -374,8 +373,7 @@ describe("the candidate requests a time; nothing is booked (E14-REQ-43)", () => 
     expect(page.offers[0].requested).toEqual({ startsAt: picked.toISOString(), backupStartsAt: startIn(3).toISOString(), passed: false });
     const card = await listInterviews(hm, sam, new Date());
     expect(card.items[0]).toMatchObject({ status: "requested", offer: { requested: { passed: false } } });
-    const screen = await listNeedsYou(hm, new Date());
-    expect(screen.groups.flatMap((g) => g.rows).find((r) => r.applicationId === sam)!.reasons.find((r) => r.key === "time_requested")).toMatchObject({ label: "Confirm interview time", action: "profile" });
+    expect((await needsReasons(hm)).find((r) => r.applicationId === sam && r.key === "time_requested")).toMatchObject({ label: "Confirm interview time", action: "profile" });
   });
 
   it("the request holds the slot: another candidate of the same hiring manager can't request it, and the page hides it", async () => {
@@ -676,8 +674,7 @@ describe("none of these work (E14-REQ-44)", () => {
 
 describe("Needs you and the card (E14-REQ-45)", () => {
   async function flagsAt(hm: UserActor, now: Date) {
-    const screen = await listNeedsYou(hm, now);
-    return screen.groups.flatMap((g) => g.rows.flatMap((r) => r.reasons.map((x) => `${r.applicationId}:${x.key}`)));
+    return (await needsReasons(hm, now)).map((r) => `${r.applicationId}:${r.key}`);
   }
 
   it("Time not picked: offered Friday 09:00 Central is not flagged the next Tuesday morning, flagged Wednesday", async () => {
@@ -687,8 +684,7 @@ describe("Needs you and the card (E14-REQ-45)", () => {
     await getDb().update(interview).set({ offeredAt: friday });
     expect(await flagsAt(hm, new Date("2027-01-12T15:00:00Z"))).not.toContain(`${sam}:time_not_picked`);
     expect(await flagsAt(hm, new Date("2027-01-13T15:00:00Z"))).toContain(`${sam}:time_not_picked`);
-    const screen = await listNeedsYou(hm, new Date("2027-01-13T15:00:00Z"));
-    expect(screen.groups[0].rows.find((r) => r.applicationId === sam)!.reasons.find((r) => r.key === "time_not_picked")).toMatchObject({ label: "Time not picked", action: "profile" });
+    expect((await needsReasons(hm, new Date("2027-01-13T15:00:00Z"))).find((r) => r.applicationId === sam && r.key === "time_not_picked")).toMatchObject({ label: "Time not picked", action: "profile" });
   });
 
   it("Times don't work: a none-work answer shows that chip (not Time not picked); picking clears both", async () => {
@@ -700,8 +696,7 @@ describe("Needs you and the card (E14-REQ-45)", () => {
     const flags = await flagsAt(hm, new Date("2027-02-01T15:00:00Z"));
     expect(flags).toContain(`${sam}:times_dont_work`);
     expect(flags).not.toContain(`${sam}:time_not_picked`);
-    const screen = await listNeedsYou(hm, new Date("2027-02-01T15:00:00Z"));
-    expect(screen.groups[0].rows.find((r) => r.applicationId === sam)!.reasons.find((r) => r.key === "times_dont_work")).toMatchObject({ label: "Times don't work", action: "profile" });
+    expect((await needsReasons(hm, new Date("2027-02-01T15:00:00Z"))).find((r) => r.applicationId === sam && r.key === "times_dont_work")).toMatchObject({ label: "Times don't work", action: "profile" });
   });
 
   it("an offer to an application with an outcome is not flagged", async () => {

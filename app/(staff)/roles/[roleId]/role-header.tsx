@@ -24,6 +24,7 @@ export function RoleHeader({
   canShare = false,
   waiting = 0,
   needYou,
+  reviewHref,
 }: {
   role: RoleDetail;
   tab: "candidates" | "committee" | "setup" | "boards";
@@ -40,16 +41,30 @@ export function RoleHeader({
   waiting?: number;
   /** Story 10.4: people who need the user, for the facts line (Candidates tab only). */
   needYou?: number;
+  /** Review opened on the first new applicant, where the page knows who that is. */
+  reviewHref?: string;
 }) {
   const ended = role.status === "filled" || role.status === "closed";
   const today = churchDate(new Date());
   // E07-REQ-83: each item only when it applies.
   const links: RoleMenuLink[] = [
+    ...(manages && (role.status === "open" || role.status === "on_hold") ? [{ href: reviewHref ?? `/roles/${role.id}/review`, label: "Review new applicants" }] : []),
+    ...(manages && role.status === "open" ? [{ href: `/roles/${role.id}/boards`, label: "Post to job boards", wideOnly: isListed(role, today) }] : []),
     ...(manages ? [{ href: `/roles/${role.id}/setup`, label: "Setup" }] : []),
     ...(canImport ? [{ href: `/roles/${role.id}/import`, label: "Import candidates" }] : []),
     ...(canShare ? [{ href: `/roles/${role.id}/committee?new=1`, label: "Share with committee" }] : []),
     ...(sends && waiting > 0 && role.status !== "draft" ? [{ href: `/roles/${role.id}/decisions`, label: "Send decision messages" }] : []),
   ];
+  // Story 17.4: Setup has the full stage editor; filled roles are as before.
+  const stageList =
+    manages && role.status !== "filled" && tab !== "setup"
+      ? {
+          roleId: role.id,
+          stages: role.currentVersion.definition.stages.map((s) => ({ id: s.id, name: s.name })),
+          open: role.openByStage,
+          archived: role.archivedByStage,
+        }
+      : undefined;
   return (
     <div className="flex flex-col gap-3 max-[759px]:gap-2">
       <p className="flex items-center gap-1 text-[13px] font-semibold text-text-muted max-[759px]:-my-2">
@@ -99,6 +114,7 @@ export function RoleHeader({
             openCount={role.openCount}
             canChangeStatus={manages}
             links={links}
+            stages={stageList}
             phoneItems={isListed(role, today) ? <PostingActions roleId={role.id} title={role.title} canPostToBoards={manages} asMenuItems /> : null}
           />
         </div>

@@ -1,5 +1,8 @@
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
+import { MAX_FORM_QUESTIONS, MAX_STAGES, MAX_STAGE_NAME, MAX_STEPS, MAX_STEP_QUESTIONS, QUESTION_HELP_MAX, QUESTION_LABEL_MAX, STEP_INSTRUCTIONS_MAX, STEP_TITLE_MAX } from "./setup-text";
+
+export * from "./setup-text";
 
 /**
  * The setup definition (AD-13): one value per role setup version, validated by
@@ -12,10 +15,7 @@ import * as z from "zod";
  * application's `stage_id` can be shown by its newest name (E02-UX-19).
  */
 
-export const MAX_STAGES = 20;
-export const MAX_STAGE_NAME = 60;
-
-const stageSchema = z.object({
+export const stageSchema = z.object({
   id: z.uuid({ error: "Each stage needs an id." }),
   name: z
     .string()
@@ -25,31 +25,6 @@ const stageSchema = z.object({
   /** Story 9.6 (E09-REQ-23): the message template offered after a move to this stage; absent or null means none. Never sent on its own (E09-REQ-25). */
   suggestedTemplateId: z.uuid({ error: "Choose a template." }).nullish(),
 });
-
-/** AD-E4-6: limits on the role's own form questions and candidate steps. */
-export const MAX_FORM_QUESTIONS = 10;
-export const MAX_STEPS = 10;
-export const MAX_STEP_QUESTIONS = 40;
-export const QUESTION_LABEL_MAX = 200;
-export const QUESTION_HELP_MAX = 500;
-export const STEP_TITLE_MAX = 80;
-export const STEP_INSTRUCTIONS_MAX = 2000;
-/** AD-E4-6: answer lengths (a short answer, and a questionnaire's long answer). */
-export const SHORT_ANSWER_MAX = 2000;
-export const LONG_ANSWER_MAX = 10_000;
-
-/** E04-REQ-22: the kinds of candidate step a role can have. */
-export const stepKinds = ["questionnaire", "intro_video", "assessments"] as const;
-export type StepKind = (typeof stepKinds)[number];
-
-const STEP_KIND_LABELS: Record<StepKind, string> = {
-  questionnaire: "Questionnaire",
-  intro_video: "Intro video",
-  assessments: "Assessments",
-};
-export function stepKindLabel(kind: StepKind): string {
-  return STEP_KIND_LABELS[kind];
-}
 
 const id = (what: string) => z.uuid({ error: `Each ${what} needs an id.` });
 const labelText = z
@@ -215,46 +190,28 @@ export function defaultSetupDefinition(): SetupDefinition {
   return { formatVersion: 1, stages: DEFAULT_STAGE_NAMES.map((name) => ({ id: uuidv7(), name })) };
 }
 
-/** True when both definitions list the same stages, names and order. */
-export function sameStages(a: SetupDefinition, b: SetupDefinition): boolean {
-  return (
-    a.stages.length === b.stages.length &&
-    a.stages.every((s, i) => s.id === b.stages[i].id && s.name === b.stages[i].name && (s.suggestedTemplateId ?? null) === (b.stages[i].suggestedTemplateId ?? null))
-  );
-}
+/** A stage as shown: its name, and whether the role no longer has it. */
+export type StageLabel = { stageId: string; name: string; removed: boolean };
+
+type Version = { version: number; definition: SetupDefinition };
 
 /**
- * Moves the item at `from` to position `to` (the stage editor's ↑/↓ and drag).
- * Always returns a new array; an out-of-range or equal index returns a copy.
+ * AD-5 (amended 2026-12-22): stages belong to the role. A stage in the role's
+ * current (highest) version shows by its name there; a removed one by the name
+ * it last had. Pass every version of the role.
  */
-export function moveStage<T>(list: readonly T[], from: number, to: number): T[] {
-  const next = [...list];
-  const inRange = (i: number) => Number.isInteger(i) && i >= 0 && i < list.length;
-  if (from === to || !inRange(from) || !inRange(to)) return next;
-  const [item] = next.splice(from, 1);
-  next.splice(to, 0, item);
-  return next;
+export function stageLabel(stageId: string, versions: readonly Version[]): StageLabel {
+  let current = 0;
+  let found: { version: number; name: string } | null = null;
+  for (const v of versions) {
+    current = Math.max(current, v.version);
+    const stage = v.definition.stages.find((s) => s.id === stageId);
+    if (stage && (!found || v.version > found.version)) found = { version: v.version, name: stage.name };
+  }
+  return { stageId, name: found?.name ?? "Unknown stage", removed: found?.version !== current };
 }
 
-/** A stage as shown: its name, and the version tag when it is not in the current version. */
-export type StageLabel = { stageId: string; name: string; versionTag: number | null };
-
-/**
- * AD-13 / E02-UX-19: an application's stage by its name in the role's current
- * version; a stage missing from it shows its own version's name with "vN".
- */
-export function stageLabel(
-  stageId: string,
-  own: { version: number; definition: SetupDefinition },
-  current: { definition: SetupDefinition },
-): StageLabel {
-  const newest = current.definition.stages.find((s) => s.id === stageId);
-  if (newest) return { stageId, name: newest.name, versionTag: null };
-  const old = own.definition.stages.find((s) => s.id === stageId);
-  return { stageId, name: old?.name ?? "Unknown stage", versionTag: own.version };
-}
-
-/** "Committee interview v1" for a removed stage; the plain name otherwise. */
+/** "Committee interview (removed)" for a stage the role no longer has; the plain name otherwise. */
 export function stageLabelText(label: StageLabel): string {
-  return label.versionTag === null ? label.name : `${label.name} v${label.versionTag}`;
+  return label.removed ? `${label.name} (removed)` : label.name;
 }

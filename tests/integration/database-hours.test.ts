@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import openNext from "./stubs/open-next-worker";
-import worker, { DATABASE_HOURS, isDatabaseHours, jobsForCron, MESSAGE_RELEASE_URL, ONBOARDING_REMINDERS_URL, PURGE_CRON, RELEASE_GRACE_MS, TEXT_SWEEP_URL, TICK_CRON, INTERVIEW_SYNC_URL } from "@/worker";
+import worker, { DATABASE_HOURS, isDatabaseHours, jobsForCron, MESSAGE_RELEASE_URL, ONBOARDING_REMINDERS_URL, PURGE_CRON, RELEASE_GRACE_MS, TEXT_SWEEP_URL, TICK_CRON, INTERVIEW_SYNC_URL, POSTS_WRITE_URL } from "@/worker";
 import { readReleaseSignal, RELEASE_SIGNAL_KEY, signalHeldMessage } from "@/src/platform/release-signal";
 import type { R2BucketLike } from "@/src/platform/files";
 
@@ -60,10 +60,11 @@ describe("the tick skips the database when nothing is due", () => {
   });
 
   it("inside the hours, every 15th minute sweeps text and releases (a catch-all while the database is awake)", () => {
-    expect(names(jobsForCron(TICK_CRON, cst(15, 7, 0), null))).toEqual(["message_release", "text_sweep", "interview_sync"]);
-    expect(names(jobsForCron(TICK_CRON, cst(15, 21, 45), null))).toEqual(["message_release", "text_sweep", "interview_sync"]);
+    expect(names(jobsForCron(TICK_CRON, cst(15, 7, 0), null))).toEqual(["message_release", "text_sweep", "interview_sync", "posts_write"]);
+    expect(names(jobsForCron(TICK_CRON, cst(15, 21, 45), null))).toEqual(["message_release", "text_sweep", "interview_sync", "posts_write"]);
     // E14-REQ-23: not at 03:00 church time, not on minute 7.
     expect(names(jobsForCron(TICK_CRON, cst(16, 3, 0), null))).not.toContain("interview_sync");
+    expect(names(jobsForCron(TICK_CRON, cst(16, 3, 0), null))).not.toContain("posts_write");
     expect(names(jobsForCron(TICK_CRON, cst(15, 12, 7), null))).not.toContain("interview_sync");
   });
 
@@ -157,6 +158,6 @@ describe("the scheduled handler reads the signal from the DOCUMENTS bucket", () 
   it("the reminders tick and a daytime sweep still run with an empty bucket", async () => {
     expect((await fire(TICK_CRON, cst(15, 8, 7), fakeBucket())).sort()).toEqual([MESSAGE_RELEASE_URL, ONBOARDING_REMINDERS_URL].sort());
     vi.restoreAllMocks();
-    expect((await fire(TICK_CRON, cst(15, 12, 30), fakeBucket())).sort()).toEqual([MESSAGE_RELEASE_URL, TEXT_SWEEP_URL, INTERVIEW_SYNC_URL].sort());
+    expect((await fire(TICK_CRON, cst(15, 12, 30), fakeBucket())).sort()).toEqual([MESSAGE_RELEASE_URL, TEXT_SWEEP_URL, INTERVIEW_SYNC_URL, POSTS_WRITE_URL].sort());
   });
 });

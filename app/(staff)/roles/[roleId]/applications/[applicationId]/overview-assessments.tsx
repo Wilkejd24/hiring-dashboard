@@ -162,7 +162,7 @@ function Tile({ r, onView }: { r: ResultView; onView: (docId: string) => void })
  * View report opens the result file in the document viewer. Shown only when
  * there are results; recording and correcting stay on the Application tab.
  */
-export function OverviewAssessments({ results, applicantName }: { results: ResultView[]; applicantName: string }) {
+export function OverviewAssessments({ results, applicantName, bare = false }: { results: ResultView[]; applicantName: string; bare?: boolean }) {
   const live = liveResults(results);
   const [viewing, setViewing] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -185,9 +185,9 @@ export function OverviewAssessments({ results, applicantName }: { results: Resul
     a.remove();
   }
 
-  return (
-    <Card title="Assessments" count={live.length} data-testid="overview-assessments">
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-3 max-[759px]:grid-cols-1">
+  const body = (
+    <>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))] gap-3 max-[759px]:grid-cols-1">
         {live.map((r) => (
           <Tile
             key={r.id}
@@ -207,6 +207,14 @@ export function OverviewAssessments({ results, applicantName }: { results: Resul
       {viewing !== null && viewing < docs.length ? (
         <DocumentViewer documents={docs} index={viewing} applicantName={applicantName} onIndex={setViewing} onClose={() => setViewing(null)} onDownload={download} />
       ) : null}
+    </>
+  );
+  // The compare page has its own section heading.
+  return bare ? (
+    body
+  ) : (
+    <Card title="Assessments" count={live.length} data-testid="overview-assessments">
+      {body}
     </Card>
   );
 }

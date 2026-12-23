@@ -15,12 +15,12 @@ import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton,
 export type Candidate = { applicationId: string; name: string; firstName: string; stageText: string };
 
 /** E02-UX-68: one reason dialog for every move. */
-type Move = { kind: MoveKind; stageId?: string; title: string; placeholder: string; verb: string; done: string; optionalReason?: boolean };
+export type Move = { kind: MoveKind; stageId?: string; fromStageId?: string; title: string; placeholder: string; verb: string; done: string; optionalReason?: boolean };
 
-function moves(c: Candidate) {
+export function moves(c: Candidate) {
   const first = c.firstName;
   return {
-    // Story 14 (E07-REQ-56): a move to a later stage of the application's own version needs no reason.
+    // Story 14 (E07-REQ-56): a move to a later stage of the role needs no reason.
     stage: (stage: Stage, forward = false): Move => ({
       kind: "stage",
       optionalReason: forward,
@@ -56,16 +56,13 @@ function moves(c: Candidate) {
 }
 
 /**
- * E02-UX-65..67: Move ▾ for an active application: the stages of its own setup
- * version (the current one shown, not selectable), then the end items, then
- * the older-version hint.
+ * E02-UX-65, 66: Move ▾ for an active application: the role's stages (the
+ * current one shown, not selectable), then the end items.
  */
 export function MoveMenu({
   candidate,
   stages,
   currentStageId,
-  setupVersion,
-  currentSetupVersion,
   defaultOpen = false,
   tell,
   visible = true,
@@ -74,8 +71,6 @@ export function MoveMenu({
   candidate: Candidate;
   stages: Stage[];
   currentStageId: string;
-  setupVersion: number;
-  currentSetupVersion: number;
   /** E07-REQ-17: open=move opens the menu on load. */
   defaultOpen?: boolean;
   /** Story 13: lets Decline tell the candidate in the same dialog. */
@@ -201,11 +196,6 @@ export function MoveMenu({
               Record hire…
             </button>
           </div>
-          {setupVersion < currentSetupVersion ? (
-            <p className="m-0 px-3 pt-1.5 text-xs font-semibold text-text-muted" data-testid="older-version-hint">
-              On setup version {setupVersion}. Stages added later aren&apos;t available.
-            </p>
-          ) : null}
         </div>
       ) : null}
       <ReasonDialog
@@ -302,21 +292,27 @@ const CONNECTION = "Couldn't reach the dashboard. Check your connection and try 
  * first, then the message goes through the existing send action; if the send fails the decline stays and Retry
  * tries the message again.
  */
-function ReasonDialog({
+export function ReasonDialog({
+  onMoved,
   move,
   candidate,
   onClose,
   initialReason = "",
   tell,
   onFlow,
+  defaultChoice = "now",
 }: {
   move: Move | null;
   candidate: Candidate;
   onClose: () => void;
+  /** Story 17.1: the move was saved (before `onClose`); the board keeps the card where it is. */
+  onMoved?: () => void;
   /** E03-REQ-47: a reason prefilled from the vote that offered this move. */
   initialReason?: string;
   tell?: TellInfo;
   onFlow?: (active: boolean) => void;
+  /** Story 17.3: from the list nothing is sent unless the person chooses to send. */
+  defaultChoice?: "now" | "batch";
 }) {
   const [reason, setReason] = useState(initialReason);
   // The server decided this move needs a reason after all (the stage changed under the menu): the box turns required.
@@ -325,7 +321,7 @@ function ReasonDialog({
   const [pending, startTransition] = useTransition();
   const declining = move?.kind === "decline" && tell !== undefined;
   const mayTell = declining && tell.canSend && tell.email !== null;
-  const [choice, setChoice] = useState<"now" | "batch">("now");
+  const [choice, setChoice] = useState<"now" | "batch">(defaultChoice);
   const [messageId] = useState(() => uuidv7());
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [subject, setSubject] = useState("");
@@ -380,12 +376,13 @@ function ReasonDialog({
     startTransition(async () => {
       let result: FormState;
       try {
-        result = await moveAction(candidate.applicationId, { kind: move.kind, stageId: move.stageId, reason });
+        result = await moveAction(candidate.applicationId, { kind: move.kind, stageId: move.stageId, fromStageId: move.fromStageId, reason });
       } catch {
         setError({ message: "Couldn't save. Check your connection and try again." });
         return;
       }
       if (result?.ok) {
+        onMoved?.();
         if (writing) {
           const failed = await sendNow(false);
           if (failed) {

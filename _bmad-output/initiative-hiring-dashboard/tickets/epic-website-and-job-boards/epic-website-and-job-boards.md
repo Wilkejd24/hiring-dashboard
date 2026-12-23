@@ -92,7 +92,7 @@ Epic 12 already does the following. This epic does not repeat any of it:
 
 | Cut | Why | Revisit when |
 |---|---|---|
-| XML job feed (Indeed-style) | Indeed dropped free visibility for single-source feeds on 2026-03-31. LinkedIn feeds go through partners. No church board takes a feed (R1). | A board the church uses offers a free feed |
+| ~~XML job feed (Indeed-style)~~ **Built 2026-12-22**: `/jobs/feed.xml` | The reason for cutting it was wrong: Indeed's single-source change does not cover homegrown systems (research section 8). Indeed must still approve it, and free placement is not confirmed. | — |
 | Google Indexing API | Needs a Google Cloud service account and approval. The sitemap is enough for 2–3 hires a year (R2). | Google takes more than a week to show a job |
 | A script embed for The Church Co | Not verified that the block allows it, and an iframe runs none of our code on their site (R3). | The iframe proves too limited |
 | Posting to boards through their APIs | No board offers one to a small employer (R4). | — |
@@ -155,6 +155,14 @@ Epic 12 already does the following. This epic does not repeat any of it:
 - **E13-REQ-24** — Changing the apply-by date or pay shall be recorded in the audit like the other listing fields (INV-9).
 
 **Story 4: Post to job boards**
+
+*Changed 2026-12-22 (the hiring manager asked for quicker posting by hand; research section 7). Where REQ-30 to 34 below differ, this note wins:*
+
+- *The page has one **posting kit** (title, location, job type, pay, apply by, description with one Copy for formatted and plain text), then one row per board, then **short posts** (social, email, bulletin) built in code, with source keys `social`, `email` and `bulletin`.*
+- *A board row shows name, cost, one tip, status, applications, "Copy apply link" and "Open post page". Marking, editing, take down and undo are in its ⋯ menu; after "Open post page" the row also offers "Mark as posted".*
+- *Free boards first (now with Illinois JobLink and ChurchPosting); paid boards under a collapsed "Paid boards". Google and the church website are one line.*
+- *"Post to job boards" is first in the role's header actions, in the ⋯ menu of every open role, and offered when a role is opened.*
+- *`/jobs/feed.xml` offers the listed jobs in Indeed's XML format; the Indeed row has Copy feed link. The social post's source key is `facebook`; the bulletin prints the `/jobs` address. The sign-in page links to the openings.*
 
 - **E13-REQ-30** — The boards shall be one list in code (`src/hiring/job-boards.ts`). Each board has a key, a name, a post-page URL, a cost line, a default post length in days, and an "automatic" flag. The list:
   - Google for Jobs (automatic)

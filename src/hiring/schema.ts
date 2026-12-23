@@ -32,9 +32,10 @@ import {
   voteOutcomes,
 } from "./model";
 import type { AssessmentFields, AssessmentKey, AssessmentSource } from "./assessments";
-import { assigneeKinds, hireTaskKinds, type AssigneeKind, type HireTaskKind } from "./onboarding-template-model";
+import { assigneeKinds, hireTaskKinds, type AssigneeKind, type HireTaskKind } from "./onboarding-labels";
 import type { SchedulingWorkingHours } from "./scheduling-settings";
 import type { SetupDefinition, StepKind } from "./setup-definition";
+import type { PostEdits, WrittenPosts } from "./role-posts-model";
 
 // The Hiring module's tables (arch-epic, story 2.1). IDs are UUID v7 generated
 // in the app; times are stored in UTC. Everything here except `role` and
@@ -309,14 +310,15 @@ export const applicationDocument = pgTable(
 );
 
 /** What an intake attempt counted against (AD-E4-4). */
-export const intakeAttemptKinds = ["apply", "link_again", "refused", "share_link_miss", "share_link_name", "share_link_open"] as const;
+export const intakeAttemptKinds = ["apply", "link_again", "refused", "share_link_miss", "share_link_name", "share_link_open", "sign_in_email", "sign_in_address"] as const;
 export type IntakeAttemptKind = (typeof intakeAttemptKinds)[number];
 
 /**
  * One counted public intake attempt, for the rate limits (E04-REQ-13,
  * AD-E4-4), one unknown share link token from an address (kind
  * `share_link_miss`, story 3.3, AD-28 as amended 2026-12-15), or one refused request (kind `refused`, keyed by the address), so
- * refusals recorded in the audit log are capped per address. `key_hash` is an HMAC of the network address or of the email
+ * refusals recorded in the audit log are capped per address; a sign-in link request is counted per email asked for
+ * and per address (`sign_in_email`, `sign_in_address`, src/identity/sign-in-limit.ts). `key_hash` is an HMAC of the network address or of the email
  * and role: no address or email is stored in clear. Rows older than 2 days
  * are deleted by the cron tick. Holds no applicant data.
  */
@@ -331,7 +333,7 @@ export const intakeAttempt = pgTable(
   (t) => [
     index("intake_attempt_kind_key_created_idx").on(t.kind, t.keyHash, t.createdAt),
     index("intake_attempt_created_idx").on(t.createdAt),
-    check("intake_attempt_kind_allowed", sql`${t.kind} in ('apply', 'link_again', 'refused', 'share_link_miss', 'share_link_name', 'share_link_open')`),
+    check("intake_attempt_kind_allowed", sql`${t.kind} in ('apply', 'link_again', 'refused', 'share_link_miss', 'share_link_name', 'share_link_open', 'sign_in_email', 'sign_in_address')`),
   ],
 );
 
@@ -1365,3 +1367,52 @@ export const interviewScorecard = pgTable(
     check("interview_scorecard_comment_length", sql`${t.comment} is null or char_length(${t.comment}) <= 2000`),
   ],
 );
+
+/**
+ * Today: "Later" hides one kind of waiting item for one user until the next
+ * morning. Ids, the item's kind and times only. It goes with the application
+ * (the cascade covers purge and permanent delete) and changes nothing about it.
+ */
+export const todayLater = pgTable(
+  "today_later",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    /** The application, job post or (for the user's own calendar) user the item is about. */
+    subjectId: uuid("subject_id").notNull(),
+    applicationId: uuid("application_id").references(() => application.id),
+    hiddenAt: utc("hidden_at").notNull(),
+    until: utc("until").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.kind, t.subjectId] }), index("today_later_application_idx").on(t.applicationId)],
+);
+
+/**
+ * The posting kit and short posts the AI wrote for a role (./role-posts.ts),
+ * one row per role. All of it is made from the public job page: no applicant
+ * data. `edits` holds what a person changed, which a new run never touches.
+ */
+export const rolePosts = pgTable("role_posts", {
+  roleId: uuid("role_id")
+    .primaryKey()
+    .references(() => role.id, { onDelete: "cascade" }),
+  /** What the last successful run wrote, and the hash of the public fields it was written from. */
+  written: jsonb("written").$type<WrittenPosts>(),
+  writtenHash: text("written_hash"),
+  writtenAt: utc("written_at"),
+  writtenBy: uuid("written_by").references(() => user.id),
+  /** A person's own text per piece, with the public fields' hash it was saved against. */
+  edits: jsonb("edits").$type<PostEdits>().notNull().default({}),
+  editedAt: utc("edited_at"),
+  editedBy: uuid("edited_by").references(() => user.id),
+  /** Set while a run is out, so two saves or tabs make one call. */
+  claimedAt: utc("claimed_at"),
+  claimedHash: text("claimed_hash"),
+  failedAt: utc("failed_at"),
+  failedHash: text("failed_hash"),
+  /** Automatic runs on `runsOn` (church date), capped. */
+  runsOn: date("runs_on", { mode: "string" }),
+  runs: integer("runs").notNull().default(0),
+});
