@@ -111,7 +111,7 @@ test("interviews this week, calendar alerts and Your interview with Add to calen
     await interview(sam, { title: "Gone one", startsAt: new Date(Date.now() + 4 * 86_400_000), google: "cancelled", status: "cancelled", cancelledAt: new Date(), interviewers: [hmId] });
 
     // E14-REQ-30 / 31: the hiring manager's Today. Today's interviews lead; the rest of the week is one tap away.
-    await hm.goto("/");
+    await hm.goto("/today");
     const rows = hm.getByTestId("today-interview");
     const raeToday = churchDay(soon) === churchDay(new Date());
     if (raeToday) await expect(rows.first()).toContainText(RAE.name);
@@ -129,7 +129,7 @@ test("interviews this week, calendar alerts and Your interview with Add to calen
     await hm.getByTestId("today-waiting").getByRole("button", { name: /^Tell / }).first().click();
     await expect(hm.getByTestId("send-message-dialog")).toBeVisible();
     await hm.keyboard.press("Escape");
-    await hm.goto("/");
+    await hm.goto("/today");
     await hm.getByTestId("interview-alert-dismiss").first().click();
     await expect(changes).toHaveCount(1);
 
@@ -138,13 +138,13 @@ test("interviews this week, calendar alerts and Your interview with Add to calen
       `INSERT INTO calendar_connection (id, provider, google_email, scopes, refresh_token_sealed, status, reconnect_needed_at, connected_by, connected_at) VALUES ($1, 'google', 'cal@gmail.example', 'x', $2, 'reconnect_needed', now(), $3, now())`,
       [uuidv7(), Buffer.from("x"), hmId],
     );
-    await hm.goto("/");
+    await hm.goto("/today");
     const reconnect = hm.getByTestId("today-row").filter({ hasText: "Your calendar needs reconnecting" });
     await expect(reconnect.getByRole("link", { name: "Open calendar settings" })).toHaveAttribute("href", "/settings/calendar");
 
     // All rated: nobody is new, and the interviews still show.
     await pool.query(`UPDATE application SET rating = 'strong' WHERE id = ANY($1)`, [[quinn, rae, sam]]);
-    await hm.goto("/");
+    await hm.goto("/today");
     await expect(hm.getByTestId("today-interviews")).toBeVisible();
     await expect(hm.getByTestId("today-caught-up")).toHaveCount(0);
     await pool.query(`UPDATE application SET rating = NULL WHERE id = ANY($1)`, [[quinn, rae, sam]]);

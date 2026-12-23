@@ -61,15 +61,16 @@ test("Add user starts on Staff; a Staff person sees Home only, on a computer and
     await signIn(page, STAFF_EMAIL);
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByTestId("home")).toContainText("Nothing needs you right now.");
-    const nav = page.getByRole("navigation", { name: viewport.width < 760 ? "Sections" : "Main" });
-    await expect(nav.getByRole("link")).toHaveText(["Home"]);
+    if (viewport.width < 760) await expect(page.getByRole("navigation", { name: "Sections" })).toHaveCount(0);
+    else await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Home"]);
+    await expect(page.getByTestId("home-tile")).toHaveCount(0);
     await expect(page.getByRole("search")).toHaveCount(0);
     await page.getByTestId("header-menu-button").click();
     await expect(page.getByTestId("header-menu")).toContainText("Sign out");
     await expect(page.getByText("Email alerts")).toHaveCount(0);
     expect(await chromeText(page)).not.toMatch(/hiring/i);
 
-    for (const path of ["/roles", "/search?q=sam", "/alerts", "/my-calendar", "/settings"]) {
+    for (const path of ["/today", "/roles", "/search?q=sam", "/alerts", "/my-calendar", "/settings"]) {
       await page.goto(path);
       await expect(page.getByText(REFUSED)).toBeVisible();
       expect(await chromeText(page)).not.toMatch(/hiring/i);

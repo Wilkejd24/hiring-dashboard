@@ -224,7 +224,7 @@ test("find a candidate: header search, minimum length, results across roles, sni
   );
 
   // E02-REQ-43, E02-UX-95: Chad gets the same results and snippets.
-  await chad.goto("/");
+  await chad.goto("/roles");
   await headerSearch(chad, WORD);
   const chadResults = await resultsOf(chad);
   await hm.goto(`/search?q=${WORD}`);

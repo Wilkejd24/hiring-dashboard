@@ -115,7 +115,7 @@ test("a bounced message shows on the profile and in Needs you; an unsigned event
     await expect(bounced.getByTestId("message-delivery")).toHaveText("⚠ Bounced: check the address");
 
     // E09-REQ-21: Needs you says so.
-    await hm.goto("/");
+    await hm.goto("/today");
     const row = hm.getByTestId("today-row").filter({ hasText: CANDIDATE });
     await expect(row).toContainText("bounced");
     await expect(row).toContainText(title);

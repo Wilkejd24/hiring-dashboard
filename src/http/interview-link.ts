@@ -37,15 +37,15 @@ export async function interviewLink(request: Request, token: string, path: "conf
       const result = await answerWithToken(actor, token, path === "decline" ? "declined" : "confirmed");
       if (result.kind === "answered") return redirect(request, profile(result.outcome.roleId, result.outcome.applicationId, noticeOf(result.outcome)));
       if (result.roleId && result.applicationId) return redirect(request, profile(result.roleId, result.applicationId, `request_${result.reason}`));
-      return redirect(request, "/?notice=request_invalid");
+      return redirect(request, "/today?notice=request_invalid");
     }
     const result = await confirmWithToken(actor, token);
     if (result.kind === "confirmed") return redirect(request, profile(result.roleId, result.applicationId, result.busyWarning ? "confirmed_busy" : result.unreadable ? "confirmed_unread" : "confirmed"));
     if (result.roleId && result.applicationId) return redirect(request, profile(result.roleId, result.applicationId, `request_${result.reason}`));
-    return redirect(request, "/?notice=request_invalid");
+    return redirect(request, "/today?notice=request_invalid");
   } catch (error) {
     if (isAccessRefused(error)) return new Response("You do not have permission to do that.", { status: 403, headers: NO_STORE });
     console.error("interview.confirm_link_failed", errorFields(error));
-    return redirect(request, "/?notice=request_failed");
+    return redirect(request, "/today?notice=request_failed");
   }
 }

@@ -203,8 +203,8 @@ test("Start onboarding from the starter template, skip a task with a reason, fin
   await expect(section.getByTestId("onboarding-task")).toHaveCount(7);
   await expect(section.getByTestId("onboarding-readout")).toHaveText("0 of 7 done · Not ready");
 
-  // Story 8.7 (E08-REQ-47, 48): the home page lists this onboarding, with its tasks due this week and the start date.
-  await hm.goto("/");
+  // Story 8.7 (E08-REQ-47, 48): Today lists this onboarding, with its tasks due this week and the start date.
+  await hm.goto("/today");
   const homeRow = hm.getByTestId("today-row").filter({ hasText: "Ned Newstaff" });
   await expect(homeRow).toContainText("onboarding task for Ned Newstaff");
   await expect(homeRow).toContainText("starts");

@@ -215,8 +215,8 @@ test("E01-REQ-06 / retro A10: client-side navigation between staff pages calls t
 
   // Past the hour, the next navigation asks.
   await page.clock.fastForward("01:01:00");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Roles" }).click();
-  await expect(page).toHaveURL(/\/roles$/);
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Hiring" }).click();
+  await expect(page).toHaveURL(/\/today$/);
   await expect.poll(() => refreshes).toBe(1);
   // Both moves were client-side navigations, not full page loads.
   expect(documents).toBe(0);

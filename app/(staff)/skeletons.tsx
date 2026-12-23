@@ -62,14 +62,39 @@ function CardRows({ rows, title = false }: { rows: number; title?: boolean }) {
   );
 }
 
+function GreetingBlocks() {
+  return (
+    <div className="flex flex-col gap-1">
+      <Block className="h-7 w-72 max-w-full" />
+      <Block className="h-5 w-56" />
+    </div>
+  );
+}
+
+/** Home while it is on its way: the greeting and date. */
+export function HomeSkeleton() {
+  return (
+    <section className="flex flex-col gap-7 min-[760px]:px-2" aria-busy="true" aria-label="Loading Home" data-testid="page-loading">
+      <GreetingBlocks />
+    </section>
+  );
+}
+
+/** "Needs you today" while its read is on the way. */
+export function HomeListSkeleton() {
+  return (
+    <div className="flex flex-col gap-2.5" aria-busy="true" aria-label="Loading what needs you" data-testid="page-loading">
+      <Block className="h-6 w-40" />
+      <CardRows rows={2} />
+    </div>
+  );
+}
+
 /** Today: the greeting and date, then two headed cards. */
 export function TodaySkeleton() {
   return (
     <section className="flex flex-col gap-7" aria-busy="true" aria-label="Loading Today" data-testid="page-loading">
-      <div className="flex flex-col gap-1">
-        <Block className="h-7 w-72 max-w-full" />
-        <Block className="h-5 w-56" />
-      </div>
+      <GreetingBlocks />
       {[2, 3].map((rows) => (
         <div key={rows} className="flex flex-col gap-2.5">
           <Block className="h-6 w-40" />

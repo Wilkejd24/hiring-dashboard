@@ -41,11 +41,7 @@ export function Interviews({ today, later }: { today: TodayInterview[]; later: T
 }
 
 function Interview({ i, day }: { i: TodayInterview; day?: string }) {
-  const [viewing, setViewing] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const video = videoLink(i);
-  const where = i.placeKind === "phone" ? (i.place ? `Call ${i.place}` : "Phone") : video ? null : i.placeKind === "in_person" ? (i.place ?? "In person") : i.placeKind === "meet" ? "Google Meet" : (i.place ?? "Video call");
-  const phoneHref = i.placeKind === "phone" && i.place && /\d{3}/.test(i.place) ? `tel:${i.place.replace(/[^\d+]/g, "")}` : null;
+  const files = useInterviewFiles(i);
   return (
     <li className="flex flex-col gap-3 px-5 py-3.5 max-[759px]:px-4 min-[760px]:flex-row min-[760px]:items-center" data-testid="today-interview">
       <div className="flex min-w-0 flex-1 gap-4">
@@ -61,35 +57,25 @@ function Interview({ i, day }: { i: TodayInterview; day?: string }) {
             </Link>
           </p>
           <p className="m-0 break-words text-sm text-text-muted">{[i.typeName ?? i.title, i.roleTitle, i.withNames.length ? `with ${list(i.withNames)}` : null].filter(Boolean).join(" · ")}</p>
-          {where ? (
-            <p className="m-0 break-words text-sm text-text-muted">
-              {phoneHref ? (
-                <a href={phoneHref} className={link}>
-                  {where}
-                </a>
-              ) : (
-                where
-              )}
-            </p>
-          ) : null}
-          {error ? <ErrorBox>{error}</ErrorBox> : null}
+          <InterviewWhere i={i} />
+          {files.error}
         </div>
       </div>
-      {i.documents.length > 0 || video ? (
-        <div className="flex shrink-0 gap-2">
-          {i.documents.length > 0 ? (
-            <button type="button" className={actionClass()} onClick={() => setViewing(0)} data-testid="today-resume">
-              Resume<span className="sr-only"> of {i.name}</span>
-            </button>
-          ) : null}
-          {video ? (
-            <a href={video} target="_blank" rel="noopener noreferrer" className={day ? actionClass() : primaryClass()} data-testid="today-join">
-              Join video<span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          ) : null}
-        </div>
-      ) : null}
-      {viewing !== null ? (
+      <InterviewButtons i={i} later={Boolean(day)} onResume={files.open} />
+      {files.viewer}
+    </li>
+  );
+}
+
+/** The resume viewer of one interview row, and what went wrong with a download. */
+export function useInterviewFiles(i: TodayInterview) {
+  const [viewing, setViewing] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  return {
+    open: () => setViewing(0),
+    error: error ? <ErrorBox>{error}</ErrorBox> : null,
+    viewer:
+      viewing !== null ? (
         <DocumentViewer
           documents={i.documents}
           index={viewing}
@@ -98,8 +84,44 @@ function Interview({ i, day }: { i: TodayInterview; day?: string }) {
           onClose={() => setViewing(null)}
           onDownload={async (doc) => setError(await downloadDocument(doc))}
         />
+      ) : null,
+  };
+}
+
+/** Where to go or whom to call; a video link is the Join button instead. */
+export function InterviewWhere({ i }: { i: TodayInterview }) {
+  const where = i.placeKind === "phone" ? (i.place ? `Call ${i.place}` : "Phone") : videoLink(i) ? null : i.placeKind === "in_person" ? (i.place ?? "In person") : i.placeKind === "meet" ? "Google Meet" : (i.place ?? "Video call");
+  const phoneHref = i.placeKind === "phone" && i.place && /\d{3}/.test(i.place) ? `tel:${i.place.replace(/[^\d+]/g, "")}` : null;
+  if (!where) return null;
+  return (
+    <p className="m-0 break-words text-sm text-text-muted">
+      {phoneHref ? (
+        <a href={phoneHref} className={link}>
+          {where}
+        </a>
+      ) : (
+        where
+      )}
+    </p>
+  );
+}
+
+export function InterviewButtons({ i, later = false, onResume }: { i: TodayInterview; later?: boolean; onResume: () => void }) {
+  const video = videoLink(i);
+  if (i.documents.length === 0 && !video) return null;
+  return (
+    <div className="flex shrink-0 gap-2">
+      {i.documents.length > 0 ? (
+        <button type="button" className={actionClass()} onClick={onResume} data-testid="today-resume">
+          Resume<span className="sr-only"> of {i.name}</span>
+        </button>
       ) : null}
-    </li>
+      {video ? (
+        <a href={video} target="_blank" rel="noopener noreferrer" className={later ? actionClass() : primaryClass()} data-testid="today-join">
+          Join video<span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      ) : null}
+    </div>
   );
 }
 

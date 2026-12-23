@@ -143,6 +143,7 @@ export async function sendDecisionBatchAction(
   // (re-rendering it would also record a second message.batch_opened).
   revalidatePath(`/roles/${roleId}`);
   revalidatePath("/");
+  revalidatePath("/today");
   return result;
 }
 
@@ -176,5 +177,6 @@ export async function cancelBatchAction(batchIds: string[], roleId: string): Pro
   // The batch screen keeps its own results; the role page and the roles home update.
   if (roleIdSchema.safeParse(roleId).success) revalidatePath(`/roles/${roleId}`);
   revalidatePath("/");
+  revalidatePath("/today");
   return { ok: true, data: { cancelled, remaining } };
 }

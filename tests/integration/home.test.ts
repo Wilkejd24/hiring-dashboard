@@ -1,0 +1,105 @@
+// Story 19.2: the portal home, rendered as the server sends it. Every person is made up.
+import { renderToReadableStream } from "react-dom/server.edge";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { UserActor } from "@/src/access";
+import { writeNote } from "@/src/access/notes";
+import { saveRoleTeam } from "@/src/access/role-team";
+import Home from "@/app/(staff)/(home)/page";
+import TodayPage from "@/app/(staff)/today/page";
+import { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase, signIn } from "./helpers";
+
+const request = vi.hoisted(() => ({ cookie: "" }));
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ cookie: request.cookie }),
+  cookies: async () => ({ get: () => undefined, set: () => undefined }),
+}));
+
+let admin: UserActor, hm: UserActor, interviewer: UserActor;
+let roleId: string;
+
+beforeEach(async () => {
+  await resetDatabase();
+  admin = actorFor(await addUser({ email: "admin@example.org", name: "Ada Admin", appRole: "admin" }));
+  hm = actorFor(await addUser({ email: "hm@example.org", name: "Taylor Moss" }));
+  interviewer = actorFor(await addUser({ email: "ivy@example.org", name: "Ivy Interviewer", appRole: "interviewer" }));
+  await addUser({ email: "sam@example.org", name: "Sam Staff", appRole: "staff" });
+  roleId = (await openRole(admin, "Worship Director")).id;
+});
+
+async function html(page: () => Promise<React.ReactNode>): Promise<string> {
+  const stream = await renderToReadableStream(await page());
+  await stream.allReady;
+  // Server rendering splits adjacent text with empty comments.
+  return (await new Response(stream).text()).replaceAll("<!-- -->", "");
+}
+
+async function as(email: string, page: () => Promise<React.ReactNode> = Home) {
+  request.cookie = await signIn(email);
+  return html(page);
+}
+
+const listed = async () => (await auditEvents()).filter((e) => e.action === "today.listed");
+const count = (text: string, what: string) => text.split(what).length - 1;
+
+describe("Home", () => {
+  it("shows a manager the counts and new applicants, from one Today read", async () => {
+    await addCandidateOk(admin, roleId, { name: "Nia New", email: "nia@example.com" });
+    const home = await as("hm@example.org");
+    expect(home).toMatch(/Good (morning|afternoon|evening), Taylor/);
+    expect(home).toContain("1 open role · 1 new applicant");
+    expect(home).toContain("Needs you today");
+    expect(home).toContain("1 new applicant for Worship Director");
+    expect(home).not.toContain("See all in Hiring");
+    expect(await listed()).toHaveLength(1);
+  });
+
+  it("gives an interviewer a plain line, and no section until something waits", async () => {
+    const sam = await addCandidateOk(admin, roleId, { name: "Sam Rivera", email: "sam@example.com" });
+    const quiet = await as("ivy@example.org");
+    expect(quiet).toContain("Candidates and your interviews");
+    expect(quiet).not.toContain("Needs you today");
+    expect(quiet).not.toContain("new applicant");
+
+    expect(await writeNote(admin, sam, { body: "What do you think, @Ivy Interviewer?", mentions: [interviewer.userId] })).toMatchObject({ ok: true });
+    const waiting = await as("ivy@example.org");
+    expect(waiting).toContain("Needs you today");
+    expect(waiting).toContain("Ada Admin mentioned you about Sam Rivera");
+    expect(waiting).toContain("Hiring · Worship Director");
+  });
+
+  it("shows five rows at most, then the link to Hiring", async () => {
+    for (let n = 1; n <= 6; n++) {
+      const role = await openRole(admin, `Role ${n}`);
+      await addCandidateOk(admin, role.id, { name: `Person ${n}`, email: `p${n}@example.com` });
+    }
+    const home = await as("hm@example.org");
+    expect(count(home, 'data-testid="today-new"')).toBe(5);
+    expect(home).toContain("See all in Hiring");
+    expect(home).toContain('href="/today"');
+  });
+
+  it("never counts a limited role for someone outside it", async () => {
+    await addCandidateOk(admin, roleId, { name: "Lim Hidden", email: "lim@example.com" });
+    expect(await saveRoleTeam(admin, roleId, { leadId: admin.userId, memberIds: [], limited: true })).toMatchObject({ ok: true });
+    const home = await as("hm@example.org");
+    expect(home).toContain("No open roles");
+    expect(home).not.toContain("new applicant");
+    expect(home).not.toContain("Worship Director");
+  });
+
+  it("gives Staff the greeting only and reads nothing of hiring", async () => {
+    await addCandidateOk(admin, roleId, { name: "Nia New", email: "nia@example.com" });
+    const home = await as("sam@example.org");
+    expect(home).toContain("Nothing needs you right now.");
+    expect(home).not.toMatch(/hiring|candidate|interview|applicant/i);
+    expect(await listed()).toEqual([]);
+  });
+
+  it("leaves Today, unchanged, at /today", async () => {
+    await addCandidateOk(admin, roleId, { name: "Nia New", email: "nia@example.com" });
+    const today = await as("hm@example.org", TodayPage);
+    expect(today).toContain('data-testid="today"');
+    expect(today).toContain("When you have time");
+    expect(today).toContain("Your roles");
+  });
+});
