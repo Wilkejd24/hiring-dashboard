@@ -64,7 +64,7 @@ function NextForYou({ tasks, firstName, preview }: { tasks: HireTaskView[]; firs
           <h2 id="welcome-tasks-title" className="text-xl">
             Nothing to do right now
           </h2>
-          <p className="mt-1">We&apos;re still getting the rest ready. We&apos;ll let you know when it&apos;s here.</p>
+          <p className="mt-1">We&apos;re still getting the rest ready. Please check back in a few days.</p>
         </div>
       ) : (
         <div data-testid="welcome-all-done">
