@@ -7,7 +7,7 @@ function Block({ className }: { className: string }) {
   return <div className={`animate-pulse rounded bg-surface-sunken ${className}`} />;
 }
 
-/** A page title over a few rows: Needs you, Roles, a role and its sub-pages. */
+/** A page title over a few rows: Roles, a role and its sub-pages, search. */
 export function ListPageSkeleton({ label = "Loading" }: { label?: string }) {
   return (
     <section className="flex flex-col gap-4" aria-busy="true" aria-label={label} data-testid="page-loading">
@@ -37,6 +37,109 @@ export function ProfileSkeleton() {
           <Block className="h-4 w-5/6" />
         </div>
       ))}
+    </section>
+  );
+}
+
+const panel = "rounded-(--radius-lg) border border-border bg-surface shadow-card";
+
+/** A card of rows, as the lists on Today, Reports, Keep in mind and Settings are drawn. */
+function CardRows({ rows, title = false }: { rows: number; title?: boolean }) {
+  return (
+    <div className={`${panel} divide-y divide-divider`}>
+      {title ? (
+        <div className="flex min-h-14 items-center px-5 py-3 max-[759px]:px-4">
+          <Block className="h-5 w-40" />
+        </div>
+      ) : null}
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="flex flex-col gap-2 px-5 py-3.5 max-[759px]:px-4">
+          <Block className="h-5 w-48 max-w-full" />
+          <Block className="h-4 w-full" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Today: the greeting and date, then two headed cards. */
+export function TodaySkeleton() {
+  return (
+    <section className="flex flex-col gap-7" aria-busy="true" aria-label="Loading Today" data-testid="page-loading">
+      <div className="flex flex-col gap-1">
+        <Block className="h-7 w-72 max-w-full" />
+        <Block className="h-5 w-56" />
+      </div>
+      {[2, 3].map((rows) => (
+        <div key={rows} className="flex flex-col gap-2.5">
+          <Block className="h-6 w-40" />
+          <CardRows rows={rows} />
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** The "Roles" link and title that open Reports and Keep in mind. */
+function BackAndTitle() {
+  return (
+    <>
+      <Block className="my-0.5 h-4 w-10" />
+      <Block className="h-7 w-56" />
+    </>
+  );
+}
+
+/** Reports: the title, the filter row, the note, then the three tables. */
+export function ReportsSkeleton() {
+  return (
+    <section className="flex flex-col gap-4" aria-busy="true" aria-label="Loading reports" data-testid="page-loading">
+      <div>
+        <BackAndTitle />
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        {["w-48 max-[759px]:w-full", "w-40", "w-40", "w-20"].map((width, i) => (
+          <div key={i} className={`flex flex-col gap-1 ${width}`}>
+            {i < 3 ? <Block className="h-5 w-12" /> : null}
+            <Block className="h-11 w-full" />
+          </div>
+        ))}
+      </div>
+      <Block className="h-10 w-full max-w-prose" />
+      {[0, 1, 2].map((i) => (
+        <CardRows key={i} rows={2} title />
+      ))}
+    </section>
+  );
+}
+
+/** Keep in mind: the title and its line, the search box, the list. */
+export function KeptSkeleton() {
+  return (
+    <section className="flex flex-col gap-4" aria-busy="true" aria-label="Loading Keep in mind" data-testid="page-loading">
+      <div>
+        <BackAndTitle />
+        <Block className="my-0.5 h-4 w-full max-w-md" />
+      </div>
+      <Block className="h-11 w-full max-w-md" />
+      <CardRows rows={4} />
+    </section>
+  );
+}
+
+/** A Settings tab, under the tabs: title and description (with its button), then a card. */
+export function SettingsSkeleton({ gap = "gap-8", button = false, panel: filter = false }: { gap?: "gap-4" | "gap-6" | "gap-8"; button?: boolean; panel?: boolean }) {
+  return (
+    <section className={`flex flex-col ${gap}`} aria-busy="true" aria-label="Loading settings" data-testid="page-loading">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex w-full max-w-[60ch] flex-col gap-2">
+          <Block className="h-7 w-56" />
+          <Block className="h-5 w-full" />
+        </div>
+        {button ? <Block className="h-11 w-36" /> : null}
+      </div>
+      {filter ? <Block className="h-28 w-full" /> : null}
+      <CardRows rows={4} />
     </section>
   );
 }

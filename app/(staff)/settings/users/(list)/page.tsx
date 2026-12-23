@@ -3,9 +3,9 @@ import { actorFromSession, isAccessRefused } from "@/src/access";
 import { requireStaffSession } from "@/src/identity/session";
 import { appRoleLabel } from "@/src/identity/permissions";
 import { listUsers, type UserSummary } from "@/src/access/users";
-import { Refused } from "../../refused";
-import { AddUserForm } from "./add-user-form";
-import { StatusBadge } from "./fields";
+import { Refused } from "../../../refused";
+import { AddUserForm } from "../add-user-form";
+import { StatusBadge } from "../fields";
 
 export const dynamic = "force-dynamic";
 
