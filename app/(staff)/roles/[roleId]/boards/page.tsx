@@ -45,9 +45,11 @@ export default async function BoardsPage({ params }: { params: Promise<{ roleId:
   const actor = actorFromSession(staff);
   let view;
   let page;
+  let posts;
   try {
+    // getBoards is the permission check: the rest is read, at once, only when it lets the person in.
     view = await getBoards(actor, roleId);
-    page = view ? await getRole(actor, roleId) : null;
+    [page, posts] = view ? await Promise.all([getRole(actor, roleId), getRolePosts(actor, roleId)]) : [null, null];
   } catch (error) {
     if (isAccessRefused(error)) return <Refused />;
     throw error;
@@ -73,7 +75,6 @@ export default async function BoardsPage({ params }: { params: Promise<{ roleId:
     applyBy: role.applyBy,
     hook: role.hook,
   };
-  const posts = await getRolePosts(actor, roleId);
   const stored = posts?.row ?? null;
   const texts = postsView({
     origin,

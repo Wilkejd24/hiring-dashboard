@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { Ellipsis } from "@/app/ui/icons";
 import { iconButton, menu as menuLook, menuItem, select as selectClass } from "@/app/ui/styles";
 import type { StageChange } from "@/src/hiring/stage-changes";
-import { MAX_STAGE_NAME, MAX_STAGES } from "@/src/hiring/setup-definition";
+import { MAX_STAGE_NAME, MAX_STAGES } from "@/src/hiring/setup-text";
 import { changeStageAction } from "../actions";
 import { Dialog, ErrorBox, inputClass, primaryButton, secondaryButton, textButton } from "../ui";
 

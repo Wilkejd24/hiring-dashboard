@@ -16,7 +16,7 @@ import { CandidateActions, useRowActions, type RowPerson } from "./row-actions";
 import { ColumnMenu, StageDialogs, StageNotice, useStageChanges, type StageDialog } from "./stage-tools";
 import { Plus } from "@/app/ui/icons";
 import { button } from "@/app/ui/styles";
-import { MAX_STAGES } from "@/src/hiring/setup-definition";
+import { MAX_STAGES } from "@/src/hiring/setup-text";
 
 /**
  * Story 17.1: the role's candidates as one column per stage. A card moves by

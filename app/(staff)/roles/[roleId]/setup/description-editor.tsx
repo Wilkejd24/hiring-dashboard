@@ -1,8 +1,8 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Bold, Heading, Link as LinkIcon, List, ListOrdered } from "@/app/ui/icons";
-import { JobMarkdown } from "@/app/ui/markdown";
 import { PUBLIC_DESCRIPTION_MAX_LENGTH } from "@/src/hiring/model";
 
 type ToolId = "heading" | "bold" | "bullets" | "numbers" | "link";
@@ -15,6 +15,10 @@ const TOOLS: { id: ToolId; label: string; title: string; Icon: typeof Bold }[] =
 ];
 
 const LINE_LIMIT_NEAR = 200;
+
+// The Markdown renderer is needed only for the Preview tab: fetched when the tabs are pointed at or focused.
+const loadMarkdown = () => import("@/app/ui/markdown");
+const JobMarkdown = dynamic(() => loadMarkdown().then((m) => m.JobMarkdown), { ssr: false });
 
 /** Replaces `start..end` with `text` as one undoable edit that also fires `input`, then selects `selStart..selEnd`. */
 function edit(ta: HTMLTextAreaElement, start: number, end: number, text: string, selStart: number, selEnd: number) {
@@ -150,7 +154,7 @@ export function DescriptionEditor({
   return (
     <div className="overflow-hidden rounded-(--radius) border border-border bg-surface" data-testid="description-editor">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-divider bg-surface-subtle pl-1 pr-1.5">
-        <div role="tablist" aria-label="Description" className="flex" onKeyDown={onTabKey}>
+        <div role="tablist" aria-label="Description" className="flex" onKeyDown={onTabKey} onPointerEnter={loadMarkdown} onFocus={loadMarkdown}>
           {(["write", "preview"] as const).map((id) => (
             <button
               key={id}
