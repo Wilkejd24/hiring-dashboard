@@ -233,7 +233,7 @@ function RoleTable({ rows, manages = false, flags }: { rows: RoleListItem[]; man
                       </span>
                     ) : null}
                     {r.stageCounts.length > 0 ? (
-                      <ul aria-label="Active candidates by stage" className="flex basis-full flex-wrap gap-x-3 text-[13px] text-text-muted" data-testid="role-stage-counts">
+                      <ul aria-label="Active candidates by stage" className="flex basis-full flex-wrap gap-x-3 text-[13px] font-semibold text-text-muted" data-testid="role-stage-counts">
                         {r.stageCounts.map((st) => (
                           <li key={st.stageId} className="whitespace-nowrap">
                             {st.name} <b className="font-semibold text-text">{st.count}</b>

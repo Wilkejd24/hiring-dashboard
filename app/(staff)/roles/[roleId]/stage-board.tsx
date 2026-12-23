@@ -273,7 +273,7 @@ export function StageBoard({
                 </h2>
                 {tools && at >= 0 ? <ColumnMenu stage={column} index={at} total={stages.length} onChoose={(item) => chooseStageItem(column, item)} /> : null}
               </div>
-              {here.length === 0 ? <p className="m-0 px-1 pb-2 text-[13px] text-text-muted">No one here</p> : null}
+              {here.length === 0 ? <p className="m-0 px-1 pb-2 text-[13px] font-semibold text-text-muted">No one here</p> : null}
               <ul className="m-0 flex list-none flex-col gap-2 p-0">
                 {here.map((c) => (
                   <li
@@ -308,7 +308,7 @@ export function StageBoard({
                       ) : null}
                     </div>
                     <div className="flex min-h-[30px] items-center justify-between gap-2 max-[759px]:min-h-11">
-                      <span className="text-xs text-text-muted tabular-nums">
+                      <span className="text-xs font-semibold text-text-muted tabular-nums">
                         {c.contact ? <>Last contact {c.contact}</> : null}
                       </span>
                       <CandidateActions
