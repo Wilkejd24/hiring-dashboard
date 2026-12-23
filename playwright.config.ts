@@ -42,6 +42,8 @@ export default defineConfig({
       BETTER_AUTH_URL: E2E_BASE_URL,
       BETTER_AUTH_SECRET: "e2e-only-secret-0123456789abcdefghijklmnopqrstuvwxyz",
       EMAIL_TRANSPORT: "capture",
+      // The specs sign the same few people in far more often than the sign-in limit allows.
+      SIGN_IN_LIMIT: "off",
       EMAIL_CAPTURE_FILE: E2E_EMAIL_FILE,
       EMAIL_FROM: "Hiring dashboard <test@example.org>",
       FIRST_ADMIN_EMAIL: E2E_ADMIN_EMAIL,

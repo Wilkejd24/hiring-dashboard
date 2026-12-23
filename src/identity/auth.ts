@@ -14,6 +14,7 @@ import { sendEmail } from "@/src/platform/email";
 import { signInLinkEmail } from "./email-templates";
 import { SESSION_TTL_SECONDS, SESSION_UPDATE_AGE_SECONDS } from "./session-times";
 import { ensureFirstAdmin } from "./first-admin";
+import { maySendSignInLink } from "./sign-in-limit";
 import { errorFields } from "@/src/core/log";
 
 export { SESSION_TTL_SECONDS, SESSION_UPDATE_AGE_SECONDS };
@@ -112,7 +113,14 @@ export function createAuth(db: Db, { rateLimit }: { rateLimit?: { enabled: boole
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         // E01-REQ-07: "at start" means before each link request on Workers.
-        if (ctx.path === "/sign-in/magic-link") await ensureFirstAdmin(db);
+        if (ctx.path !== "/sign-in/magic-link") return;
+        await ensureFirstAdmin(db);
+        // Here, so the form and the /api/auth endpoint are both held to it. Over a limit: the usual answer,
+        // and nothing else happens (no token, no email, no audit row).
+        const email = (ctx.body as { email?: unknown } | undefined)?.email;
+        if (typeof email === "string" && !(await maySendSignInLink(db, email, ctx.headers ?? ctx.request?.headers))) {
+          return ctx.json({ status: true });
+        }
       }),
       after: createAuthMiddleware(async (ctx) => {
         // E01-REQ-17: a reused, expired or otherwise refused link. An inactive
