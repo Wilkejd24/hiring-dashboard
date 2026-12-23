@@ -10,8 +10,10 @@ export type PublishInput = {
   uid: string;
   sequence: number;
   stamp: Date;
-  start: Date;
-  end: Date;
+  /** A timed event, or `allDay` with calendar dates (`until` is the day after). */
+  start?: Date;
+  end?: Date;
+  allDay?: { from: string; until: string };
   summary: string;
   location?: string | null;
   description?: string | null;
@@ -30,8 +32,9 @@ export function buildPublishIcs(input: PublishInput): string {
     `UID:${input.uid.replace(/[^\w.@+-]/g, "")}`,
     `SEQUENCE:${input.sequence}`,
     `DTSTAMP:${icsTime(input.stamp)}`,
-    `DTSTART:${icsTime(input.start)}`,
-    `DTEND:${icsTime(input.end)}`,
+    ...(input.allDay
+      ? [`DTSTART;VALUE=DATE:${input.allDay.from.replace(/-/g, "")}`, `DTEND;VALUE=DATE:${input.allDay.until.replace(/-/g, "")}`]
+      : [`DTSTART:${icsTime(input.start!)}`, `DTEND:${icsTime(input.end!)}`]),
     `SUMMARY:${escapeIcsText(input.summary)}`,
   ];
   if (input.location) lines.push(`LOCATION:${escapeIcsText(input.location)}`);

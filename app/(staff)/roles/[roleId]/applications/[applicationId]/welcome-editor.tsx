@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "@/app/ui/link";
+import { NOTE_MAX } from "@/src/hiring/hire-page-model";
 import type { OnboardingView } from "@/src/hiring/onboarding";
 import { formatDay } from "../../../../format";
 import { saveWelcomeDetailsAction, sendWelcomeAction, type FormState, type WelcomeForm } from "../../../actions";
@@ -38,17 +40,38 @@ function useCall(done: string, onDone: () => void) {
 }
 
 /** E08-REQ-33: the welcome details form. */
-function DetailsDialog({ open, onClose, applicationId, welcome, staff }: { open: boolean; onClose: () => void; applicationId: string; welcome: OnboardingView["welcome"]; staff: { id: string; name: string }[] }) {
+function DetailsDialog({ open, onClose, applicationId, firstName, welcome, staff }: { open: boolean; onClose: () => void; applicationId: string; firstName: string; welcome: OnboardingView["welcome"]; staff: { id: string; name: string }[] }) {
+  // Someone who is no longer active is dropped, so saving doesn't send a stale id.
+  const active = (id: string | null) => (id && staff.some((u) => u.id === id) ? id : "");
   const [form, setForm] = useState<WelcomeForm>({
     arrivalTime: welcome.arrivalTime ?? "",
     place: welcome.place ?? "",
-    // A contact who is no longer active is dropped, so saving doesn't send a stale id.
-    contactUserId: staff.some((u) => u.id === welcome.contactUserId) ? (welcome.contactUserId ?? "") : "",
+    contactUserId: active(welcome.contactUserId),
+    note: welcome.note ?? "",
+    noteFromUserId: active(welcome.noteFromUserId),
+    buddyUserId: active(welcome.buddyUserId),
+    supervisorUserId: active(welcome.supervisorUserId),
     bring: welcome.bring ?? "",
     schedule: welcome.schedule,
   });
   const { error, pending, run, fields } = useCall("Welcome details saved", onClose);
   const set = (patch: Partial<WelcomeForm>) => setForm((f) => ({ ...f, ...patch }));
+  const picker = (id: string, label: string, key: "contactUserId" | "buddyUserId" | "supervisorUserId" | "noteFromUserId") => (
+    <>
+      <label htmlFor={id} className="mt-3 mb-1 block text-sm font-semibold">
+        {label}
+      </label>
+      <select id={id} className={inputClass} value={form[key]} disabled={pending} onChange={(e) => set({ [key]: e.target.value })} aria-invalid={fields[key] ? true : undefined}>
+        <option value="">No one</option>
+        {staff.map((u) => (
+          <option key={u.id} value={u.id}>
+            {u.name}
+          </option>
+        ))}
+      </select>
+      <FieldError id={`${id}-error`} message={fields[key]} />
+    </>
+  );
   const setItem = (i: number, patch: Partial<{ time: string; title: string }>) => set({ schedule: form.schedule.map((it, j) => (j === i ? { ...it, ...patch } : it)) });
   return (
     <Dialog open={open} onClose={() => (pending ? undefined : onClose())} title="Welcome details" testId="welcome-dialog">
@@ -70,18 +93,18 @@ function DetailsDialog({ open, onClose, applicationId, welcome, staff }: { open:
         </label>
         <input id="welcome-place" className={inputClass} value={form.place} maxLength={300} disabled={pending} onChange={(e) => set({ place: e.target.value })} aria-invalid={fields.place ? true : undefined} />
         <FieldError id="welcome-place-error" message={fields.place} />
-        <label htmlFor="welcome-contact" className="mt-3 mb-1 block text-sm font-semibold">
-          Who to ask for
+        {picker("welcome-contact", "Who to ask for", "contactUserId")}
+        {picker("welcome-buddy", "Buddy", "buddyUserId")}
+        {picker("welcome-supervisor", "Supervisor", "supervisorUserId")}
+        <label htmlFor="welcome-note" className="mt-3 mb-1 block text-sm font-semibold">
+          A note for them
         </label>
-        <select id="welcome-contact" className={inputClass} value={form.contactUserId} disabled={pending} onChange={(e) => set({ contactUserId: e.target.value })} aria-invalid={fields.contactUserId ? true : undefined}>
-          <option value="">No one</option>
-          {staff.map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.name}
-            </option>
-          ))}
-        </select>
-        <FieldError id="welcome-contact-error" message={fields.contactUserId} />
+        <textarea id="welcome-note" rows={4} maxLength={NOTE_MAX} className={inputClass} value={form.note} disabled={pending} onChange={(e) => set({ note: e.target.value })} aria-invalid={fields.note ? true : undefined} aria-describedby="welcome-note-hint welcome-note-error" />
+        <p id="welcome-note-hint" className="mt-1 text-sm text-text-muted">
+          Up to {NOTE_MAX} characters. {firstName} reads this at the top of their page.
+        </p>
+        <FieldError id="welcome-note-error" message={fields.note} />
+        {picker("welcome-note-from", "The note is from", "noteFromUserId")}
         <label htmlFor="welcome-bring" className="mt-3 mb-1 block text-sm font-semibold">
           What to bring
         </label>
@@ -92,7 +115,7 @@ function DetailsDialog({ open, onClose, applicationId, welcome, staff }: { open:
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {form.schedule.map((item, i) => (
               <li key={i} className="flex flex-wrap items-center gap-2" data-testid="welcome-schedule-row">
-                <input type="time" aria-label={`Time ${i + 1}`} className={`${inputClass} min-h-11 w-36`} value={item.time} disabled={pending} onChange={(e) => setItem(i, { time: e.target.value })} />
+                <input type="time" aria-label={`Time ${i + 1}`} className={`${inputClass} min-h-11 w-36!`} value={item.time} disabled={pending} onChange={(e) => setItem(i, { time: e.target.value })} />
                 <input aria-label={`What happens ${i + 1}`} className={`${inputClass} min-h-11 min-w-0 flex-1`} value={item.title} maxLength={120} disabled={pending} onChange={(e) => setItem(i, { title: e.target.value })} />
                 <button type="button" className={`${textButton} min-h-11`} disabled={pending} onClick={() => set({ schedule: form.schedule.filter((_, j) => j !== i) })}>
                   Remove<span className="sr-only"> item {i + 1}</span>
@@ -159,13 +182,13 @@ function SendDialog({ open, onClose, applicationId, firstName, again }: { open: 
 export function WelcomeEditor({ view, applicationId, firstName, readOnly }: { view: OnboardingView; applicationId: string; firstName: string; readOnly: boolean }) {
   const [dialog, setDialog] = useState<"details" | "send" | null>(null);
   const w = view.welcome;
-  const filled = Boolean(w.arrivalTime || w.place || w.contactName || w.bring || w.schedule.length > 0);
+  const filled = Boolean(w.arrivalTime || w.place || w.contactName || w.bring || w.schedule.length > 0 || w.note || w.buddyName || w.supervisorName);
   return (
     <div className="mt-4 border-t border-divider pt-4" data-testid="welcome-editor">
       <h5 className="m-0 text-base font-semibold">Welcome page</h5>
       <p className="mt-1 text-sm text-text-muted" data-testid="welcome-summary">
         {filled
-          ? [w.arrivalTime ? `Arrive ${clock(w.arrivalTime)}` : null, w.place, w.contactName ? `Ask for ${w.contactName}` : null, w.schedule.length ? `${w.schedule.length} schedule ${w.schedule.length === 1 ? "item" : "items"}` : null]
+          ? [w.arrivalTime ? `Arrive ${clock(w.arrivalTime)}` : null, w.place, w.contactName ? `Ask for ${w.contactName}` : null, w.buddyName ? `Buddy ${w.buddyName}` : null, w.supervisorName ? `Supervisor ${w.supervisorName}` : null, w.note ? `Note from ${w.noteFromName ?? "someone"}` : null, w.schedule.length ? `${w.schedule.length} schedule ${w.schedule.length === 1 ? "item" : "items"}` : null]
               .filter(Boolean)
               .join(" · ")
           : "No welcome details yet."}
@@ -174,6 +197,9 @@ export function WelcomeEditor({ view, applicationId, firstName, readOnly }: { vi
         {w.sentAt ? `Sent ${formatDay(w.sentAt)}.` : "Not sent yet."}
         {!view.hasEmail ? " Add an email address to send it." : ""}
       </p>
+      <Link href={`/applications/${applicationId}/their-page`} className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-text underline underline-offset-4" data-testid="welcome-preview">
+        See their page
+      </Link>
       {!readOnly ? (
         <div className="mt-2 flex flex-wrap gap-2">
           <button type="button" className={`${secondaryButton} min-h-11`} onClick={() => setDialog("details")} data-testid="welcome-edit">
@@ -184,7 +210,7 @@ export function WelcomeEditor({ view, applicationId, firstName, readOnly }: { vi
           </button>
         </div>
       ) : null}
-      {dialog === "details" ? <DetailsDialog open onClose={() => setDialog(null)} applicationId={applicationId} welcome={w} staff={view.contacts} /> : null}
+      {dialog === "details" ? <DetailsDialog open onClose={() => setDialog(null)} applicationId={applicationId} firstName={firstName} welcome={w} staff={view.contacts} /> : null}
       {dialog === "send" ? <SendDialog open onClose={() => setDialog(null)} applicationId={applicationId} firstName={firstName} again={w.sentAt !== null} /> : null}
     </div>
   );

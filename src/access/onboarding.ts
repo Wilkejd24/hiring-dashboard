@@ -33,6 +33,8 @@ import {
   type TaskChange,
   type WelcomeSaved,
 } from "@/src/hiring/onboarding";
+import { previewContextTx, welcomeViewTx, type WelcomeView } from "@/src/hiring/hire-page";
+import { hireTasksTx, type HireTaskView } from "@/src/hiring/new-hire-tasks";
 import { activeWelcomeTemplateTx, ensureWelcomeTemplateTx } from "@/src/comms/templates";
 import { fillInValues, fillTemplate, unfilledFillIns } from "@/src/comms/fill-ins";
 import { HiringInputError } from "@/src/hiring/errors";
@@ -131,6 +133,24 @@ export async function getOnboarding(actor: Actor | null, applicationId: string):
   const a = await assertAccess(actor, { permission: "candidate.view", action: "application.viewed", record: { type: "application", id: applicationId } });
   const manage = a.kind === "user" && can(a.appRole, "onboarding.manage");
   return getDb().transaction((tx) => getOnboardingViewTx(tx, applicationId, manage));
+}
+
+export type HirePagePreview = { roleId: string; welcome: WelcomeView; tasks: HireTaskView[]; sent: boolean };
+
+/**
+ * Story 20.1, "See their page": the new hire's page as they will see it, before or after the welcome is sent. Needs
+ * `onboarding.manage` on an application the user may see (limited roles). It reads the same view the hire's link
+ * opens, without that link: nothing is issued, ended or marked opened, and no task or detail can be written here.
+ * No event of its own, like `getOnboarding`. Null when there is no page to show.
+ */
+export async function getHirePagePreview(actor: Actor | null, applicationId: string): Promise<HirePagePreview | null> {
+  await assertAccess(actor, { permission: "onboarding.manage", action: "application.viewed", record: { type: "application", id: applicationId } });
+  if (!applicationIdSchema.safeParse(applicationId).success) return null;
+  return getDb().transaction(async (tx) => {
+    const welcome = await welcomeViewTx(tx, applicationId, { beforeSent: true });
+    const context = welcome ? await previewContextTx(tx, applicationId) : null;
+    return welcome && context ? { ...context, welcome, tasks: await hireTasksTx(tx, applicationId) } : null;
+  });
 }
 
 /**

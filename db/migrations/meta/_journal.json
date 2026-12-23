@@ -470,6 +470,13 @@
       "when": 1800000000000,
       "tag": "0074_portal",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1800100000000,
+      "tag": "0075_hire_page",
+      "breakpoints": true
     }
   ]
 }

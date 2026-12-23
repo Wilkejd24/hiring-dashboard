@@ -171,7 +171,7 @@ describe("welcome page (story 8.5)", () => {
       startDate: HIRE_START,
       arrivalTime: "08:30",
       place: "Main office",
-      contact: { name: "Pat Contact", email: "pat@example.org" },
+      people: [{ name: "Pat Contact", email: "pat@example.org", roles: ["contact"] }],
       bring: "A photo ID",
       schedule: [{ time: "09:00", title: "Coffee" }],
     });

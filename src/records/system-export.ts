@@ -4,7 +4,7 @@ import { messageTemplate } from "@/src/comms/schema";
 import { document, person, portalLink, portalNotice, user } from "@/src/core/schema";
 import type { ZipInput } from "@/src/core/zip-stream";
 import { RETENTION_PERIOD_LABEL } from "@/src/hiring/retention";
-import { application, interviewTemplate, interviewTemplateInterviewer, legalHold, role, roleSetupVersion, roleTeamMember, shareLink, shareLinkViewer } from "@/src/hiring/schema";
+import { application, interviewTemplate, interviewTemplateInterviewer, legalHold, role, roleSetupVersion, roleTeamMember, shareLink, shareLinkViewer, onboardingGoodToKnow } from "@/src/hiring/schema";
 import type { Tx } from "@/src/platform/db";
 import { candidateZipEntries, serialize, type CandidateRecord, type ExportMeta, type Json, type OpenStoredFile, type Row } from "./candidate-export";
 
@@ -24,6 +24,8 @@ export type SystemSnapshot = {
   users: Json[];
   /** Story 19.3: the portal home's links and pinned notice. */
   portal: { links: Json[]; notice: Json | null };
+  /** Story 20.1: the questions and answers on every new hire's page. */
+  goodToKnow: Json | null;
   personIds: string[];
   counts: { roleCount: number; templateCount: number; userCount: number; candidateCount: number; applicationCount: number; documentCount: number };
 };
@@ -45,6 +47,7 @@ export async function systemSnapshotTx(tx: Tx): Promise<SystemSnapshot> {
   const setupPeople = await tx.select().from(interviewTemplateInterviewer).orderBy(asc(interviewTemplateInterviewer.userId));
   const portalLinks = await tx.select().from(portalLink).orderBy(asc(portalLink.place), asc(portalLink.position), asc(portalLink.id));
   const [notice] = await tx.select().from(portalNotice);
+  const [goodToKnow] = await tx.select().from(onboardingGoodToKnow);
   const users = await tx
     .select({ id: user.id, name: user.name, email: user.email, appRole: user.appRole, active: user.active, createdAt: user.createdAt, updatedAt: user.updatedAt })
     .from(user)
@@ -73,6 +76,7 @@ export async function systemSnapshotTx(tx: Tx): Promise<SystemSnapshot> {
     templates: templates.map((t) => ser(messageTemplate, t)),
     interviewTemplates: interviewSetups.map((t) => ({ ...ser(interviewTemplate, t), interviewerIds: setupPeople.filter((p) => p.templateId === t.id).map((p) => p.userId) })),
     portal: { links: portalLinks.map((l) => ser(portalLink, l)), notice: notice ? ser(portalNotice, notice, ["id"]) : null },
+    goodToKnow: goodToKnow ? ser(onboardingGoodToKnow, goodToKnow, ["id"]) : null,
     users: users.map((u) => ({ ...u, createdAt: u.createdAt.toISOString(), updatedAt: u.updatedAt.toISOString() })),
     personIds: people.map((p) => p.id),
     counts: {
@@ -97,6 +101,7 @@ export function systemReadme(snapshot: SystemSnapshot, meta: ExportMeta): string
     "  templates.json   every message template, retired ones included",
     "  interview-templates.json  the saved interview setups",
     "  portal.json       the staff portal home: its links and pinned notice",
+    "  good-to-know.json the questions and answers on every new hire's page",
     "  users.json       staff users: name, email, app role, active (no sign-in data)",
     "  candidates/<id>/ one folder per candidate, the same as a single candidate export:",
     "                   README.txt, record.json and documents/",
@@ -127,6 +132,7 @@ export async function* systemZipEntries(snapshot: SystemSnapshot, meta: ExportMe
   yield { name: "templates.json", text: json(snapshot.templates) };
   yield { name: "interview-templates.json", text: json(snapshot.interviewTemplates) };
   yield { name: "portal.json", text: json(snapshot.portal) };
+  yield { name: "good-to-know.json", text: json(snapshot.goodToKnow) };
   yield { name: "users.json", text: json(snapshot.users) };
   for (const personId of snapshot.personIds) {
     const record = await read(personId);
