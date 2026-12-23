@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { recordHire } from "@/src/access/moves";
 import { cancelOnboarding, completeOnboardingTask, getOnboarding, sendWelcome, startOnboarding } from "@/src/access/onboarding";
@@ -9,8 +10,8 @@ import { message, messageTemplate } from "@/src/comms/schema";
 import { STARTER_TEMPLATES } from "@/src/comms/starter-templates";
 import { churchDate } from "@/src/core/church-date";
 import { STARTER_TEMPLATE_ID } from "@/src/hiring/onboarding-template-model";
-import { reminderDue } from "@/src/hiring/onboarding-reminders";
-import { onboarding, onboardingTask } from "@/src/hiring/schema";
+import { claimReminderTx, reminderDue } from "@/src/hiring/onboarding-reminders";
+import { companyFile, onboarding, onboardingTask } from "@/src/hiring/schema";
 import { addDays } from "@/src/hiring/start-date";
 import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
 import { getDb } from "@/src/platform/db";
@@ -87,6 +88,26 @@ describe("daily onboarding reminders (story 8.7)", () => {
     setAfterResponseForTests((task) => tasks.push(task));
   });
   afterEach(() => setAfterResponseForTests(null));
+
+  it("a task with nothing to read earns no reminder, until it has a file", async () => {
+    await setup();
+    // Only the file-less starter handbook task is left open.
+    await getDb().update(onboardingTask).set({ state: "done", doneAt: new Date() }).where(eq(onboardingTask.title, "Emergency contact"));
+    const [ob] = await getDb().select().from(onboarding);
+    expect(await run()).toMatchObject({ sent: 0 });
+    expect(await getDb().transaction((tx) => claimReminderTx(tx, ob.id, 7, new Date()))).toBe(false);
+    expect(await reminderMessages()).toHaveLength(0);
+
+    const fileId = uuidv7();
+    await getDb().insert(companyFile).values({ id: fileId, storageKey: `company/${fileId}`, fileName: "Handbook.pdf", mediaType: "application/pdf", byteSize: 17 });
+    await getDb().update(onboardingTask).set({ companyFileId: fileId }).where(eq(onboardingTask.title, "Staff handbook acknowledged"));
+    // A removed copy counts as no file.
+    await getDb().update(companyFile).set({ removedAt: new Date() }).where(eq(companyFile.id, fileId));
+    expect(await run()).toMatchObject({ sent: 0 });
+    await getDb().update(companyFile).set({ removedAt: null }).where(eq(companyFile.id, fileId));
+    expect(await run()).toMatchObject({ sent: 1 });
+    expect(await reminderMessages()).toHaveLength(1);
+  });
 
   it("E08-REQ-49: 7 days before the start, with open tasks, one welcome_reminder message is recorded and emailed with a private link", async () => {
     const { sam } = await setup(7);

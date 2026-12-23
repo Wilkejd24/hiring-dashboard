@@ -10,6 +10,7 @@ import {
   type ChecklistTaskForm,
   type FormState,
 } from "../roles/actions";
+import { TaskFileField } from "../roles/[roleId]/applications/[applicationId]/task-file-field";
 import { announceSaved, Dialog, ErrorBox, FieldError, inputClass, primaryButton, textButton } from "../roles/ui";
 
 /** The onboarding dialogs (stories 8.4): start, add or edit a task, and a required reason or note. */
@@ -126,6 +127,7 @@ export function TaskDialog({
   );
   const set = (patch: Partial<ChecklistTaskForm>) => setForm((f) => ({ ...f, ...patch }));
   const { error, pending, run, fields } = useSubmit(task ? "Task saved" : "Task added", onClose);
+  const [uploading, setUploading] = useState(false);
   const fieldProps = (name: string, hint?: string) => ({
     "aria-invalid": fields[name] ? true : undefined,
     "aria-describedby": fields[name] ? `task-${name}-error` : hint,
@@ -192,13 +194,21 @@ export function TaskDialog({
             <FieldError id="task-hireTaskKind-error" message={fields.hireTaskKind} />
           </>
         ) : null}
+        <TaskFileField
+          shown={form.assigneeKind === "new_hire" && form.hireTaskKind === "acknowledge"}
+          current={task?.file ?? null}
+          disabled={pending || uploading}
+          error={fields.companyFileId}
+          onChange={(companyFileId) => set({ companyFileId })}
+          onBusy={setUploading}
+        />
         <label htmlFor="task-due" className="mt-3 mb-1 block text-sm font-semibold">
           Due date
         </label>
         <input id="task-due" type="date" className={`${inputClass} min-h-11 sm:w-56`} value={form.dueDate} disabled={pending} onChange={(e) => set({ dueDate: e.target.value })} {...fieldProps("dueDate")} />
         <FieldError id="task-dueDate-error" message={fields.dueDate} />
         <FormError error={error} />
-        <Actions onClose={onClose} pending={pending} verb="Save" disabled={form.title.trim() === "" || form.dueDate === ""} />
+        <Actions onClose={onClose} pending={pending} verb="Save" disabled={uploading || form.title.trim() === "" || form.dueDate === ""} />
       </form>
     </Dialog>
   );

@@ -94,6 +94,8 @@ test("the new hire acknowledges, uploads and gives details on an iPhone; the hir
       `INSERT INTO onboarding_task (id, onboarding_id, position, title, assignee_kind, hire_task_kind, due_date) VALUES ($1, $2, 99, 'Photo for your badge', 'new_hire', 'upload', current_date)`,
       [uploadId, onboardingId],
     );
+    // Something to read, or the starter handbook task can't be ticked.
+    await pool.query(`UPDATE onboarding_task SET details = 'Ask at the office for a copy.' WHERE onboarding_id = $1 AND title = 'Staff handbook acknowledged'`, [onboardingId]);
     const taskId = async (title: string) => (await pool.query(`SELECT id FROM onboarding_task WHERE onboarding_id = $1 AND title = $2`, [onboardingId, title])).rows[0].id as string;
 
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });

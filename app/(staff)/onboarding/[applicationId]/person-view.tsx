@@ -19,7 +19,7 @@ import { announceSaved, ErrorBox, primaryButton, secondaryButton, textButton } f
 import { ChangeStartDateDialog } from "../../roles/[roleId]/applications/[applicationId]/change-start-date-dialog";
 import { SendMessageDialog } from "../../roles/[roleId]/applications/[applicationId]/messages-card";
 import { MoreMenu, type MoreItem } from "../../roles/[roleId]/applications/[applicationId]/more-menu";
-import { SendDialog, WelcomeEditor } from "../../roles/[roleId]/applications/[applicationId]/welcome-editor";
+import { pageWarning, SendDialog, WelcomeEditor } from "../../roles/[roleId]/applications/[applicationId]/welcome-editor";
 import { ReasonDialog, StartDialog, TaskDialog } from "../dialogs";
 
 type Open =
@@ -301,7 +301,7 @@ export function PersonView({
         />
       ) : null}
       {dialog?.kind === "date" ? <ChangeStartDateDialog open onClose={close} applicationId={hire.applicationId} current={startDate} /> : null}
-      {dialog?.kind === "welcome" ? <SendDialog open onClose={close} applicationId={hire.applicationId} firstName={first} again={false} /> : null}
+      {dialog?.kind === "welcome" ? <SendDialog open onClose={close} applicationId={hire.applicationId} firstName={first} again={false} warning={pageWarning(view, first)} /> : null}
       {dialog?.kind === "note" && hire.email ? <SendMessageDialog open onClose={close} applicationId={hire.applicationId} templates={templates} email={hire.email} /> : null}
     </section>
   );

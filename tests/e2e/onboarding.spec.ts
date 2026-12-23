@@ -314,7 +314,22 @@ test("Welcome details, Send welcome, and the new hire reads the welcome page on 
 
   // E08-REQ-34: Send welcome emails the private link.
   const before = (await emailsTo(email)).length;
+  // The starter handbook task has nothing to read: the dialog names it, and a file is attached on the hire's own task.
   await section.getByRole("button", { name: "Send welcome", exact: true }).click();
+  const send = hm.locator("[data-testid=welcome-send-dialog][open]");
+  await expect(send.getByTestId("welcome-send-warning")).toContainText("“Staff handbook acknowledged” has nothing to read yet");
+  await expect(send.getByRole("button", { name: "Send welcome" })).toBeEnabled();
+  await send.getByRole("button", { name: "Cancel" }).click();
+  await section.getByTestId("onboarding-task").filter({ hasText: "Staff handbook acknowledged" }).getByRole("button", { name: /^More for/ }).click();
+  await hm.getByRole("menuitem", { name: "Edit" }).click();
+  const taskDialog = hm.locator("[data-testid=onboarding-task-dialog][open]");
+  await taskDialog.locator("#task-file-input").setInputFiles({ name: "Handbook.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 made-up handbook") });
+  await expect(taskDialog.getByTestId("onboarding-task-file")).toContainText("Handbook.pdf");
+  await taskDialog.getByRole("button", { name: "Save" }).click();
+  await expect(hm.locator("[data-testid=onboarding-task-dialog][open]")).toHaveCount(0);
+  await section.getByRole("button", { name: "Send welcome", exact: true }).click();
+  await expect(send.getByTestId("welcome-send-confirm")).toBeVisible();
+  await expect(send.getByTestId("welcome-send-warning")).toHaveCount(0);
   await hm.locator("[data-testid=welcome-send-dialog][open]").getByRole("button", { name: "Send welcome" }).click();
   await expect(editor.getByTestId("welcome-sent")).toContainText("Sent");
   await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);

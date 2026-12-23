@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { createElement } from "react";
+import { v7 as uuidv7 } from "uuid";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Welcome } from "@/app/(apply)/my/welcome";
@@ -7,14 +8,14 @@ import { GET as firstDayRoute } from "@/app/(apply)/my/first-day/ics/route";
 import { APPLICANT_COOKIE, getApplicantPage, getFirstDayIcs, openApplicantLink } from "@/src/access/applicant";
 import { recordHire } from "@/src/access/moves";
 import { acknowledgeTask, getWelcomeTasks, tickTask } from "@/src/access/new-hire-tasks";
-import { cancelOnboarding, getHirePagePreview, getOnboarding, saveWelcomeDetails, sendWelcome, startOnboarding } from "@/src/access/onboarding";
+import { addOnboardingTask, cancelOnboarding, editOnboardingTask, getHirePagePreview, getOnboarding, saveWelcomeDetails, sendWelcome, startOnboarding } from "@/src/access/onboarding";
 import { getGoodToKnow, saveGoodToKnow } from "@/src/access/onboarding-templates";
 import { saveRoleTeam } from "@/src/access/role-team";
 import { user } from "@/src/core/schema";
 import { countdownLabel, nextTask } from "@/src/hiring/hire-page-model";
 import { STARTER_TEMPLATE_ID } from "@/src/hiring/onboarding-template-model";
 import { deleteApplicationDataTx } from "@/src/hiring/purge";
-import { applicantLink, application, onboarding } from "@/src/hiring/schema";
+import { applicantLink, application, companyFile, onboarding, onboardingTask } from "@/src/hiring/schema";
 import { addDays } from "@/src/hiring/start-date";
 import { churchDate } from "@/src/core/church-date";
 import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
@@ -110,6 +111,8 @@ describe("the new hire's page (story 20.1)", () => {
   it("Hired to finished tasks: every starter task of the new hire's can be done, and the page follows along", async () => {
     const { hm, id } = await setup();
     expect((await startOnboarding(hm, id, { templateId: STARTER_TEMPLATE_ID })).ok).toBe(true);
+    // Something to read, or the starter handbook task can't be ticked.
+    await getDb().update(onboardingTask).set({ details: "Ask at the office for a copy." }).where(eq(onboardingTask.title, "Staff handbook acknowledged"));
     const token = await welcome(hm, id);
     const own = async () => {
       const page = await getWelcomeTasks(token, context);
@@ -127,6 +130,87 @@ describe("the new hire's page (story 20.1)", () => {
     const html = await render(token);
     const done = (await own()).filter((t) => t.state === "done").length;
     expect(html).toContain(`${done} of ${all.length} done`);
+  });
+
+  it("a read-and-sign task with nothing to read can't be ticked, is never next, and is not done", async () => {
+    const { hm, id } = await setup();
+    await startOnboarding(hm, id, { templateId: STARTER_TEMPLATE_ID });
+    const token = await welcome(hm, id);
+    const own = async () => {
+      const page = await getWelcomeTasks(token, context);
+      if (page.state !== "ok") throw new Error("refused");
+      return page.tasks;
+    };
+    const handbook = (await own()).find((t) => t.title === "Staff handbook acknowledged")!;
+    expect(handbook.notReady).toBe(true);
+    expect(nextTask(await own())?.title).toBe("Emergency contact");
+    expect(await render(token)).toContain("Not ready yet");
+    const refused = await acknowledgeTask(token, handbook.id, true, context);
+    expect(refused).toMatchObject({ status: 409, body: { error: { code: "task_not_ready" } } });
+
+    await getDb().update(onboardingTask).set({ state: "done", doneAt: new Date() }).where(eq(onboardingTask.title, "Emergency contact"));
+    const waiting = await render(token);
+    expect(waiting).toContain("Nothing to do right now");
+    expect(waiting).toContain("1 of 2 done");
+    expect(waiting).not.toContain("All done");
+    expect(waiting).not.toContain('data-testid="welcome-next-start"');
+
+    // Written instructions are enough.
+    await getDb().update(onboardingTask).set({ details: "Ask at the office for a copy." }).where(eq(onboardingTask.id, handbook.id));
+    expect((await own()).find((t) => t.id === handbook.id)!.notReady).toBe(false);
+    expect((await acknowledgeTask(token, handbook.id, true, context)).status).toBe(200);
+    expect(await render(token)).toContain("All done");
+  });
+
+  it("staff attach a file to a task already on a hire's list; a removed copy counts as no file", async () => {
+    const { hm, ivy, id } = await setup();
+    await startOnboarding(hm, id, { templateId: STARTER_TEMPLATE_ID });
+    const token = await welcome(hm, id);
+    const task = async () => (await getOnboarding(hm, id))!.tasks.find((t) => t.title === "Staff handbook acknowledged")!;
+    const hireView = async () => {
+      const page = await getWelcomeTasks(token, context);
+      if (page.state !== "ok") throw new Error("refused");
+      return page.tasks.find((t) => t.title === "Staff handbook acknowledged")!;
+    };
+    const addFile = async () => {
+      const fileId = uuidv7();
+      await getDb().insert(companyFile).values({ id: fileId, storageKey: `company/${fileId}`, fileName: "Handbook.pdf", mediaType: "application/pdf", byteSize: 17 });
+      return fileId;
+    };
+    const stored = async (fileId: string) => (await getDb().select().from(companyFile).where(eq(companyFile.id, fileId)))[0];
+    const { id: taskId, dueDate } = await task();
+    const form = { title: "Staff handbook acknowledged", assigneeKind: "new_hire", hireTaskKind: "acknowledge", dueDate };
+    const first = await addFile();
+
+    expect(await editOnboardingTask(ivy, taskId, { ...form, companyFileId: first })).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    expect(await editOnboardingTask(hm, taskId, { ...form, companyFileId: uuidv7() })).toMatchObject({ ok: false, error: { fields: { companyFileId: expect.any(String) } } });
+    expect(await editOnboardingTask(hm, taskId, { ...form, companyFileId: first })).toMatchObject({ ok: true });
+    expect((await task()).file).toMatchObject({ id: first, fileName: "Handbook.pdf" });
+    expect(await hireView()).toMatchObject({ notReady: false, file: { fileName: "Handbook.pdf" } });
+
+    // An edit that says nothing about the file keeps it.
+    expect(await editOnboardingTask(hm, taskId, form)).toMatchObject({ ok: true });
+    expect((await task()).file?.id).toBe(first);
+
+    await getDb().update(companyFile).set({ removedAt: new Date() }).where(eq(companyFile.id, first));
+    expect((await task()).file).toBeNull();
+    expect(await hireView()).toMatchObject({ notReady: true, file: null });
+    expect((await acknowledgeTask(token, taskId, true, context)).status).toBe(409);
+    expect(await editOnboardingTask(hm, taskId, form)).toMatchObject({ ok: true });
+
+    // Replacing or taking off a file lets the old one go.
+    const second = await addFile();
+    const third = await addFile();
+    expect(await editOnboardingTask(hm, taskId, { ...form, companyFileId: second })).toMatchObject({ ok: true });
+    expect(await editOnboardingTask(hm, taskId, { ...form, companyFileId: third })).toMatchObject({ ok: true });
+    expect((await stored(second)).removedAt).toBeInstanceOf(Date);
+    expect(await editOnboardingTask(hm, taskId, { ...form, companyFileId: null })).toMatchObject({ ok: true });
+    expect((await stored(third)).removedAt).toBeInstanceOf(Date);
+    expect((await task()).file).toBeNull();
+
+    const fourth = await addFile();
+    expect(await addOnboardingTask(hm, id, { ...form, title: "Another policy", companyFileId: fourth })).toMatchObject({ ok: true });
+    expect((await getOnboarding(hm, id))!.tasks.find((t) => t.title === "Another policy")!.file?.id).toBe(fourth);
   });
 
   it("shows the note, the people once each and good to know; an inactive person is dropped, with their note", async () => {

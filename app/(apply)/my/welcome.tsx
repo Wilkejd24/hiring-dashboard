@@ -34,6 +34,8 @@ function Summary({ children, testId }: { children: React.ReactNode; testId?: str
 function NextForYou({ tasks, firstName, preview }: { tasks: HireTaskView[]; firstName: string; preview: boolean }) {
   const next = nextTask(tasks);
   const done = tasks.filter((t) => t.state === "done").length;
+  // Open tasks the hire can't do yet still count as not done.
+  const waiting = !next && done < tasks.length;
   return (
     <section className={card} aria-labelledby="welcome-tasks-title" data-testid="welcome-tasks">
       {next ? (
@@ -56,6 +58,13 @@ function NextForYou({ tasks, firstName, preview }: { tasks: HireTaskView[]; firs
               </Link>
             )}
           </div>
+        </div>
+      ) : waiting ? (
+        <div data-testid="welcome-nothing-now">
+          <h2 id="welcome-tasks-title" className="text-xl">
+            Nothing to do right now
+          </h2>
+          <p className="mt-1">We&apos;re still getting the rest ready. Please check back in a few days.</p>
         </div>
       ) : (
         <div data-testid="welcome-all-done">
@@ -94,9 +103,9 @@ export function Welcome({ welcome, tasks, preview = false, now = new Date() }: {
   const firstDay = Boolean(arrivalTime || place || bring || schedule.length > 0);
   return (
     <article className="flex flex-col gap-4" data-testid="welcome-page">
-      <header className="relative isolate -mx-4 -mt-6 flex min-h-[20rem] flex-col items-start justify-end overflow-hidden px-6 pt-24 pb-6 text-white sm:mx-0 sm:mt-0 sm:min-h-[22rem] sm:rounded-(--radius-lg)">
+      <header className="relative isolate -mx-4 -mt-6 flex min-h-[23rem] flex-col items-start justify-end overflow-hidden px-6 pt-24 pb-6 text-white sm:mx-0 sm:mt-0 sm:min-h-[22rem] sm:rounded-(--radius-lg)">
         {/* eslint-disable-next-line @next/next/no-img-element -- a fixed file already sized for the web, as on /jobs */}
-        <img src="/careers/conversation.webp" alt="" className="absolute inset-0 -z-20 size-full object-cover object-[50%_30%]" />
+        <img src="/careers/lobby.webp" alt="" className="absolute inset-0 -z-20 size-full object-cover object-[65%_20%]" />
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-t from-charcoal/95 via-charcoal/65 to-charcoal/10" />
         {countdown ? (
           <p className="mb-3 rounded-full bg-surface px-4 py-1.5 font-semibold text-accent-soft-text" data-testid="welcome-countdown">
