@@ -327,37 +327,37 @@ describe("import (story 2.4)", () => {
     expect(Object.keys(by)).toHaveLength(3);
   });
 
-  it("E02-REQ-63, 64, 67: either-order files attach; the Victoria page is assigned by hand and stored as its visible text", async () => {
+  it("E02-REQ-63, 64, 67: either-order files attach; the Marina page is assigned by hand and stored as its visible text", async () => {
     const { hm, role } = await setup();
     const zip = zipOf([
       { path: "Applications/Sam Rivera resume.pdf", bytes: PDF("Sam") },
       { path: "Applications/sam_rivera-cover.docx", bytes: ZIPPED("Sam") },
-      { path: "Applications/Perri-Buechner, Victoria - Resume.pdf", bytes: PDF("Victoria") },
-      { path: "Applications/victoria-buechner-original-application.HTML", bytes: indeedPage("Victoria Buechner") },
+      { path: "Applications/Solis-Hartwell, Marina - Resume.pdf", bytes: PDF("Marina") },
+      { path: "Applications/marina-hartwell-original-application.HTML", bytes: indeedPage("Marina Hartwell") },
     ]);
-    const csv = csvOf("Sam Rivera,,,,,,,", "Victoria Perri-Buechner,,,,,,,");
+    const csv = csvOf("Sam Rivera,,,,,,,", "Marina Solis-Hartwell,,,,,,,");
     const preview = await previewOk(hm, role.id, csv, {}, zip);
     expect(preview.files.matched.map((f) => [f.name, f.rowIndex])).toEqual([
       ["Sam Rivera resume.pdf", 0],
       ["sam_rivera-cover.docx", 0],
-      ["Perri-Buechner, Victoria - Resume.pdf", 1],
+      ["Solis-Hartwell, Marina - Resume.pdf", 1],
     ]);
-    expect(preview.files.unmatched).toEqual([{ name: "victoria-buechner-original-application.HTML", path: "Applications/victoria-buechner-original-application.HTML", size: expect.any(Number), rowIndexes: [] }]);
+    expect(preview.files.unmatched).toEqual([{ name: "marina-hartwell-original-application.HTML", path: "Applications/marina-hartwell-original-application.HTML", size: expect.any(Number), rowIndexes: [] }]);
 
-    const done = await confirmOk(hm, role.id, csv, {}, zip, { "victoria-buechner-original-application.HTML": 1 });
+    const done = await confirmOk(hm, role.id, csv, {}, zip, { "marina-hartwell-original-application.HTML": 1 });
     expect(done.files).toEqual({ attached: 4, skipped: [], leftOut: 0 });
     const rows = await getDb().select({ id: application.id, name: person.name }).from(application).innerJoin(person, eq(person.id, application.personId));
     const idOf = (name: string) => rows.find((r) => r.name === name)!.id;
     expect((await listDocuments(hm, idOf("Sam Rivera"))).map((d) => d.fileName)).toEqual(["Sam Rivera resume.pdf", "sam_rivera-cover.docx"]);
-    const victoria = await listDocuments(hm, idOf("Victoria Perri-Buechner"));
-    expect(victoria.map((d) => [d.fileName, d.mediaType])).toEqual([
-      ["Perri-Buechner, Victoria - Resume.pdf", "application/pdf"],
-      ["victoria-buechner-original-application (Indeed application).txt", "text/plain"],
+    const marina = await listDocuments(hm, idOf("Marina Solis-Hartwell"));
+    expect(marina.map((d) => [d.fileName, d.mediaType])).toEqual([
+      ["Solis-Hartwell, Marina - Resume.pdf", "application/pdf"],
+      ["marina-hartwell-original-application (Indeed application).txt", "text/plain"],
     ]);
-    const [page] = await getDb().select().from(document).where(eq(document.fileName, "victoria-buechner-original-application (Indeed application).txt"));
+    const [page] = await getDb().select().from(document).where(eq(document.fileName, "marina-hartwell-original-application (Indeed application).txt"));
     const stored = await store.get(page.storageKey);
     const text = await new Response(stored!.body).text();
-    expect(text).toBe("Victoria Buechner\n\nApplied for Worship Director & Music\n\nLed worship for 6 years\nFluent in Spanish\n");
+    expect(text).toBe("Marina Hartwell\n\nApplied for Worship Director & Music\n\nLed worship for 6 years\nFluent in Spanish\n");
     expect(text).not.toMatch(/<|script|dataLayer/);
   });
 
@@ -524,7 +524,7 @@ describe("import (story 2.4)", () => {
     expect(logged).not.toMatch(/Ana|Cruz|ana-cruz/);
   });
 
-  it("the Drive folder: 64 files, 61 matched, 3 to assign or leave out; Victoria's page assigned; profiles hold their documents", async () => {
+  it("the Drive folder: 64 files, 61 matched, 3 to assign or leave out; Marina's page assigned; profiles hold their documents", async () => {
     const { hm, role, stages } = await setup();
     const zip = driveZip();
     const csv = { text: driveCsv(), name: "export.csv" };
@@ -534,8 +534,8 @@ describe("import (story 2.4)", () => {
     expect(preview.files.matched).toHaveLength(61);
     expect(preview.files.unmatched.map((f) => f.name).sort()).toEqual([...UNMATCHED_FILES].sort());
     expect(preview.files.skipped).toEqual([]);
-    const victoria = preview.rows.find((r) => r.name === "Victoria Perri-Buechner")!;
-    const done = await confirmOk(hm, role.id, csv, choices, zip, { "victoria-buechner-original-application.HTML": victoria.index });
+    const marina = preview.rows.find((r) => r.name === "Marina Solis-Hartwell")!;
+    const done = await confirmOk(hm, role.id, csv, choices, zip, { "marina-hartwell-original-application.HTML": marina.index });
     expect(done).toMatchObject({ imported: 38, skippedRows: 0, files: { attached: 62, skipped: [], leftOut: 2 } });
     expect(await docs()).toHaveLength(62);
     expect((await docs()).filter((d) => d.mediaType === "text/plain")).toHaveLength(33); // 32 Indeed pages + 1 .txt

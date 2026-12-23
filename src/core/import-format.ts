@@ -297,7 +297,7 @@ export function ratingForSort(raw: string): ImportRating | null | "invalid" {
 
 /**
  * AD-22: NFKC, lowercase, runs of spaces, `_`, `-`, `.` and `,` become one
- * space, trimmed. "Perri-Buechner, Victoria - Resume" → "perri buechner victoria resume".
+ * space, trimmed. "Solis-Hartwell, Marina - Resume" → "solis hartwell marina resume".
  */
 export function normalizeName(text: string): string {
   return text
