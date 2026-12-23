@@ -11,8 +11,10 @@ import { markPublicPagesChanged, PUBLIC_VERSION_KEY } from "@/src/platform/publi
  * stored page cannot hold anything about anyone.
  *
  * A stored copy is used only while all of these are unchanged: the deployed version, the data version
- * (public-version.ts, renewed by every save) and the church's date (a role stops showing after its apply-by date);
- * and never for longer than MAX_AGE_MS. Any failure here falls through to the app.
+ * (public-version.ts, renewed by every save) and the church's date (a role stops showing after its apply-by date).
+ * A copy older than MAX_AGE_MS is still answered with at once, and rendered again behind the answer; if that render
+ * is not a page worth keeping, the copy is dropped. The 15-minute tick visits the pages too (`warmPublicPages`), so
+ * one is usually ready before a visitor asks. Any failure here falls through to the app.
  */
 export const MAX_AGE_MS = 60 * 60 * 1000;
 
@@ -80,14 +82,34 @@ function storable(response: Response, body: Uint8Array): boolean {
 
 async function publicPage(request: Request, path: string, bucket: R2BucketLike, deploy: string, ctx: Ctx, app: App, now: Date): Promise<Response> {
   const key = `${PAGE_PREFIX}${path}`;
+  const origin = new URL(request.url).origin;
   let stamp: string;
+  /** The app's answer for this path, asked for with none of the visitor's headers, and stored if it may be. */
+  const render = async (accept: string) => {
+    const response = await app(new Request(`${origin}${path}`, { headers: { accept, "user-agent": RENDER_AGENT } }));
+    const body = new Uint8Array(await response.arrayBuffer());
+    const meta: Stored | null = storable(response, body) ? { stamp, at: now.getTime(), headers: [...response.headers] } : null;
+    return { response, body, meta };
+  };
+  const keep = (meta: Stored, body: Uint8Array) => bucket.put(key, pack(meta, body)).catch((error: unknown) => console.error("public_pages.write_failed", errorFields(error)));
   try {
     const [version, stored] = await Promise.all([bytesAt(bucket, PUBLIC_VERSION_KEY), bytesAt(bucket, key)]);
     // Read before the render: a save that lands during it makes the copy stale, never current.
     stamp = `${deploy} ${version ? new TextDecoder().decode(version) : ""} ${churchDate(now)}`;
     if (stored) {
       const { meta, body } = unpack(stored);
-      if (meta.stamp === stamp && now.getTime() - meta.at < MAX_AGE_MS) {
+      if (meta.stamp === stamp) {
+        if (now.getTime() - meta.at >= MAX_AGE_MS) {
+          ctx.waitUntil(
+            render("*/*")
+              // A role gone from the database, or a failed render: the old copy must not outlive this.
+              .then((made) => (made.meta ? keep(made.meta, made.body) : bucket.delete(key)))
+              .catch(async (error: unknown) => {
+                console.error("public_pages.refresh_failed", errorFields(error));
+                await bucket.delete(key).catch(() => {});
+              }),
+          );
+        }
         return new Response(body, { headers: [...meta.headers, ["x-public-page", "stored"]] });
       }
     }
@@ -96,16 +118,32 @@ async function publicPage(request: Request, path: string, bucket: R2BucketLike, 
     return app(request);
   }
 
-  const origin = new URL(request.url).origin;
-  const response = await app(new Request(`${origin}${path}`, { headers: { accept: request.headers.get("accept") ?? "*/*", "user-agent": RENDER_AGENT } }));
-  const body = new Uint8Array(await response.arrayBuffer());
-  if (storable(response, body)) {
-    const meta: Stored = { stamp, at: now.getTime(), headers: [...response.headers] };
-    ctx.waitUntil(
-      bucket.put(key, pack(meta, body)).catch((error: unknown) => console.error("public_pages.write_failed", errorFields(error))),
-    );
-  }
+  const { response, body, meta } = await render(request.headers.get("accept") ?? "*/*");
+  if (meta) ctx.waitUntil(keep(meta, body));
   return new Response(response.status === 204 || response.status === 304 ? null : body, response);
+}
+
+/** The most job pages one tick visits. */
+const WARM_JOB_PAGES = 20;
+
+/**
+ * The tick's visit (worker.ts, inside DATABASE_HOURS): `/jobs`, `/embed/jobs` and the job pages the list links to,
+ * each as a visitor would get it. A copy that is current costs two reads of the bucket; anything else is rendered.
+ */
+export async function warmPublicPages(origin: string, env: Env, ctx: Ctx, app: App, now: Date = new Date()): Promise<void> {
+  const visit = async (path: string) => {
+    try {
+      return await (await withPublicPages(new Request(`${origin}${path}`), env, ctx, app, now)).text();
+    } catch (error) {
+      console.error("public_pages.warm_failed", errorFields(error));
+      return "";
+    }
+  };
+  const list = await visit("/jobs");
+  await visit("/embed/jobs");
+  const jobs = new Set(list.match(new RegExp(`(?<=href=")/jobs/${UUID}(?=["?])`, "g")));
+  // One at a time: nobody is waiting, and the database is small.
+  for (const path of [...jobs].slice(0, WARM_JOB_PAGES)) await visit(path);
 }
 
 /** The Worker entry's way into the app: a stored public page when there is one, and a renewed data version after a save. */

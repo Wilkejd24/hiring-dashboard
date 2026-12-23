@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { MAX_AGE_MS, storedPath, withPublicPages } from "@/src/http/public-cache";
+import { MAX_AGE_MS, storedPath, warmPublicPages, withPublicPages } from "@/src/http/public-cache";
 import { markPublicPagesChanged, PUBLIC_VERSION_KEY } from "@/src/platform/public-version";
 import type { R2BucketLike } from "@/src/platform/files";
 
@@ -36,7 +36,11 @@ function setup(answer: (request: Request) => Response = () => page("<html>v1</ht
     await Promise.all(waits.splice(0));
     return response;
   };
-  return { objects, app, send };
+  const warm = async (now = NOW) => {
+    await warmPublicPages("https://jobs.example.org", env, ctx, app, now);
+    await Promise.all(waits.splice(0));
+  };
+  return { objects, app, send, warm };
 }
 
 const page = (body: string, headers: Record<string, string> = {}, status = 200) =>
@@ -83,7 +87,7 @@ describe("stored pages", () => {
     expect(app).toHaveBeenCalledTimes(1);
   });
 
-  it("is stale after a save, a deploy, a new church day and MAX_AGE_MS", async () => {
+  it("is never used after a save, a deploy or a new church day", async () => {
     const { app, send } = setup();
     await send("/jobs");
     await send("/roles/x", { method: "POST" });
@@ -91,11 +95,56 @@ describe("stored pages", () => {
     expect(app).toHaveBeenCalledTimes(3);
     await send("/jobs", {}, NOW, "deploy-2");
     expect(app).toHaveBeenCalledTimes(4);
-    await send("/jobs", {}, new Date(NOW.getTime() + MAX_AGE_MS), "deploy-2");
-    expect(app).toHaveBeenCalledTimes(5);
+    // Old but otherwise current: see below.
     // 05:30 and 06:30 UTC are either side of midnight in Chicago.
     await send("/jobs", {}, new Date("2026-12-23T05:30:00Z"), "deploy-2");
     await send("/jobs", {}, new Date("2026-12-23T06:15:00Z"), "deploy-2");
+    expect(app).toHaveBeenCalledTimes(6);
+  });
+
+  it("older than MAX_AGE_MS: answered with at once, and rendered again behind the answer", async () => {
+    let version = 1;
+    const { app, send } = setup(() => page(`<html>v${version}</html>`));
+    await send("/jobs");
+    version = 2;
+    const later = new Date(NOW.getTime() + MAX_AGE_MS);
+    const old = await send("/jobs", { headers: { referer: "https://facebook.com/" } }, later);
+    expect(await old.text()).toBe("<html>v1</html>");
+    expect(old.headers.get("x-public-page")).toBe("stored");
+    expect([...app.mock.calls[1]![0].headers.keys()].sort()).toEqual(["accept", "user-agent"]);
+    expect(await (await send("/jobs", {}, later)).text()).toBe("<html>v2</html>");
+    expect(app).toHaveBeenCalledTimes(2);
+  });
+
+  it("drops an old copy when its new render is a 404, an error page or a throw", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const broken of [
+      () => page("gone", {}, 404),
+      () => page('<template data-dgst="1"></template>'),
+      (): Response => {
+        throw new Error("down");
+      },
+    ]) {
+      let now = () => page("<html>open</html>");
+      const { objects, send } = setup(() => now());
+      await send(`/jobs/${ROLE}`);
+      now = broken;
+      await send(`/jobs/${ROLE}`, {}, new Date(NOW.getTime() + MAX_AGE_MS));
+      expect([...objects.keys()]).toEqual([]);
+    }
+    vi.restoreAllMocks();
+  });
+
+  it("the tick's visit renders the list, the embed and the listed job pages once, and again only after a change", async () => {
+    const { app, warm, send } = setup((r) => page(new URL(r.url).pathname === "/jobs" ? `<a href="/jobs/${ROLE}">a</a><a href="/jobs/${ROLE}?source=x">b</a>` : "<html>job</html>"));
+    await warm();
+    const paths = () => app.mock.calls.map((c) => new URL(c[0].url).pathname);
+    expect(paths()).toEqual(["/jobs", "/embed/jobs", `/jobs/${ROLE}`]);
+    await warm();
+    expect((await send(`/jobs/${ROLE}`)).headers.get("x-public-page")).toBe("stored");
+    expect(app).toHaveBeenCalledTimes(3);
+    await send("/roles/x", { method: "POST" });
+    await warm();
     expect(app).toHaveBeenCalledTimes(7);
   });
 
