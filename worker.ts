@@ -16,7 +16,6 @@ import { movedApplyPost } from "./src/http/moved-apply";
 import { oldAddressRedirect } from "./src/http/old-address-redirect";
 import { withPublicPages } from "./src/http/public-cache";
 import { startTiming } from "./src/platform/db-timing";
-import { isProbeTick, runPipelineProbe } from "./src/platform/pipeline-probe";
 import { readReleaseSignal, type ReleaseSignal } from "./src/platform/release-signal";
 
 // Launch-check item 9: every log line in this isolate, Next.js's own included,
@@ -153,11 +152,7 @@ const worker = {
     };
     // The tick reads the held-message signal from R2 first (no database); the daily cron does not need it.
     const release = fired?.cron === TICK_CRON ? await readReleaseSignal(env.DOCUMENTS) : "unknown";
-    const jobs = Promise.all(jobsForCron(fired?.cron, fired?.scheduledTime, release).map(runJob));
-    // TEMPORARY (src/platform/pipeline-probe.ts): after the jobs, a few times a day.
-    const database = (env as { HYPERDRIVE?: { connectionString: string } }).HYPERDRIVE?.connectionString;
-    const probed = fired?.cron === TICK_CRON && database && isProbeTick(fired.scheduledTime) ? jobs.then(() => runPipelineProbe(database)) : jobs;
-    ctx.waitUntil(probed);
+    ctx.waitUntil(Promise.all(jobsForCron(fired?.cron, fired?.scheduledTime, release).map(runJob)));
   },
 };
 

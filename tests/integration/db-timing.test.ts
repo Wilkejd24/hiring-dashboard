@@ -1,10 +1,9 @@
 import { readdirSync } from "node:fs";
 import { Pool } from "pg";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isProbeTick, probe } from "@/src/platform/pipeline-probe";
-import { STAFF_ROUTES, staffRoute, startTiming, timeQueries } from "@/src/platform/db-timing";
+import { countRead, STAFF_ROUTES, staffRoute, startTiming, timeQueries } from "@/src/platform/db-timing";
 
-/** Perf measuring (temporary): the timing line carries a route pattern and numbers only; the probe reads no table. */
+/** Perf measuring (temporary): the timing line carries a route pattern and numbers only. */
 const url = process.env.DATABASE_URL!;
 
 describe("staff route patterns", () => {
@@ -37,6 +36,9 @@ describe("the timing line", () => {
     await client.query("select 2");
     await expect(client.query("select 1 / 0")).rejects.toThrow();
     client.release();
+    countRead(pool, "beside");
+    countRead(pool, "beside");
+    countRead(pool, "turn");
 
     const response = timing.finish(new Response("the page"));
     expect(await response.text()).toBe("the page");
@@ -46,8 +48,8 @@ describe("the timing line", () => {
     expect(log).toHaveBeenCalledTimes(1);
     expect(log.mock.calls[0][0]).toBe("page_timing");
     const line = log.mock.calls[0][1] as Record<string, unknown>;
-    expect(line).toMatchObject({ route: "/roles/[roleId]", kind: "click", statements: 4, connections: 2 });
-    expect(Object.keys(line).sort()).toEqual(["connections", "dbWaitMs", "kind", "longestChainMs", "route", "statements", "totalMs"]);
+    expect(line).toMatchObject({ route: "/roles/[roleId]", kind: "click", statements: 4, connections: 2, peakOpen: 2, readsBeside: 2, readsInTurn: 1 });
+    expect(Object.keys(line).sort()).toEqual(["busiestConnectionMs", "connections", "dbWaitMs", "kind", "peakOpen", "readsBeside", "readsInTurn", "route", "statements", "totalMs"]);
     expect(JSON.stringify(log.mock.calls)).not.toMatch(/SECRET|Sam|sam@|select/);
   });
 
@@ -58,23 +60,5 @@ describe("the timing line", () => {
     await timing.finish(new Response("skeleton")).text();
     await Promise.all(waiting);
     expect(log).not.toHaveBeenCalled();
-  });
-});
-
-describe("the pipeline probe", () => {
-  it("runs a few times a day, at a quarter past, church time", () => {
-    // 2026-07-06 14:15 UTC is 09:15 in Chicago.
-    expect(isProbeTick(Date.UTC(2026, 6, 6, 14, 15))).toBe(true);
-    expect(isProbeTick(Date.UTC(2026, 6, 6, 14, 30))).toBe(false);
-    expect(isProbeTick(Date.UTC(2026, 6, 6, 15, 15))).toBe(false);
-    expect(isProbeTick(undefined)).toBe(false);
-  });
-
-  it("answers yes to all three against Postgres itself", async () => {
-    expect(await probe(url)).toMatchObject({ sequentialOk: true, pipelinedOk: true, errorCaseOk: true, timedOut: false });
-  });
-
-  it("a database that cannot be reached is reported, not thrown", async () => {
-    expect(await probe("postgres://nobody:nothing@127.0.0.1:1/none")).toMatchObject({ sequentialOk: false, pipelinedOk: false, errorCaseOk: false, code: "ECONNREFUSED" });
   });
 });

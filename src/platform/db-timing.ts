@@ -50,19 +50,33 @@ export function staffRoute(pathname: string): string | null {
   );
 }
 
-type Stats = { statements: number; connections: number[]; waitMs: number };
+/** `connections` holds each connection's summed statement time, by the order it was opened. */
+type Stats = { statements: number; connections: number[]; waitMs: number; beside: number; turn: number; open: number; peakOpen: number };
 
 // worker.ts and the app are bundled apart, so the list they share sits on the isolate's global object.
 const global_ = globalThis as typeof globalThis & { __dbTiming?: WeakMap<object, Stats> };
 const requests = (global_.__dbTiming ??= new WeakMap<object, Stats>());
+// Filled and read by db.ts's own bundle only.
+const pools = new WeakMap<object, Stats>();
+
+/** A read of an access check: sent on a spare connection, or left to take its turn on the transaction's. */
+export function countRead(pool: object, where: "beside" | "turn"): void {
+  const stats = pools.get(pool);
+  if (stats) stats[where] += 1;
+}
 
 type Client = { query: (...args: unknown[]) => unknown };
 
 /** Counts the statements of this request's pool, when its request is being timed. */
-export function timeQueries(pool: { on(event: "connect", listener: (client: never) => void): unknown }, ctx: object): void {
+export function timeQueries(pool: { on(event: "connect" | "remove", listener: (client: never) => void): unknown }, ctx: object): void {
   const stats = requests.get(ctx);
   if (!stats) return;
+  pools.set(pool, stats);
+  pool.on("remove", () => {
+    stats.open -= 1;
+  });
   pool.on("connect", (client: Client) => {
+    stats.peakOpen = Math.max(stats.peakOpen, (stats.open += 1));
     const connection = stats.connections.push(0) - 1;
     const query = client.query.bind(client);
     client.query = (...args: unknown[]) => {
@@ -95,7 +109,7 @@ export function timeQueries(pool: { on(event: "connect", listener: (client: neve
 export function startTiming(request: Request, ctx: { waitUntil(promise: Promise<unknown>): void }) {
   const route = staffRoute(new URL(request.url).pathname);
   if (!route) return null;
-  const stats: Stats = { statements: 0, connections: [], waitMs: 0 };
+  const stats: Stats = { statements: 0, connections: [], waitMs: 0, beside: 0, turn: 0, open: 0, peakOpen: 0 };
   requests.set(ctx, stats);
   const kind = request.method !== "GET" ? "action" : request.headers.has("rsc") ? "click" : "load";
   const start = Date.now();
@@ -106,8 +120,12 @@ export function startTiming(request: Request, ctx: { waitUntil(promise: Promise<
       kind,
       statements: stats.statements,
       connections: stats.connections.length,
+      peakOpen: stats.peakOpen,
+      readsBeside: stats.beside,
+      readsInTurn: stats.turn,
       dbWaitMs: stats.waitMs,
-      longestChainMs: Math.max(0, ...stats.connections),
+      // One connection's statements run one after another. This is the busiest one, not the longest chain across them.
+      busiestConnectionMs: Math.max(0, ...stats.connections),
       totalMs: Date.now() - start,
     });
   };

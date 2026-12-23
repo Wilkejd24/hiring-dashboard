@@ -174,7 +174,9 @@ async function sweep(page: Page, name: string): Promise<string[]> {
     if (rest.hovered) problems.push(`${label}: hovered at rest`);
     if (rest.cursor !== "pointer") problems.push(`${label}: cursor ${rest.cursor}`);
     if (!hover.hovered) problems.push(`${label}: not hovered`);
-    if (changed(rest, hover).length === 0) problems.push(`${label}: no hover change`);
+    // The selected part of a segmented control does nothing when clicked, so it has no hover look.
+    const selected = await control.evaluate((el) => el.matches('[role="group"] > button[aria-pressed="true"]'));
+    if (!selected && changed(rest, hover).length === 0) problems.push(`${label}: no hover change`);
   }
   return problems;
 }

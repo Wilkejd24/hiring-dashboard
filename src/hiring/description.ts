@@ -143,6 +143,14 @@ export function descriptionText(markdown: string, max = 160): string {
   return `${cut.replace(/[\s.,;:!?-]+$/, "")}…`;
 }
 
+/**
+ * The words under the title on a job link's card: the line shown for the role (`listingHook`: its own, else the
+ * AI-written one), else the start of its description. The public job page and the staff preview both use this.
+ */
+export function linkDescription(job: { listingHook: string | null; publicDescription: string }): string {
+  return job.listingHook || descriptionText(job.publicDescription, 160) || "Open position at Christ Community Church.";
+}
+
 function cleanHast(nodes: RootContent[]): RootContent[] {
   const out: RootContent[] = [];
   for (const node of nodes) {

@@ -196,10 +196,17 @@ test("listing preview: buttons, staff-only preview page, link card metadata, sha
   await expect(page).toHaveTitle(`${TITLE} · Christ Community Church`);
   const meta = (selector: string) => page.locator(selector).first().getAttribute("content");
   expect(await meta('meta[property="og:title"]')).toBe(`${TITLE} · Christ Community Church`);
+  // Opening the role writes the posts; their one line then describes the link (the role has no line of its own).
+  const hook = "AI draft: come and do work you'll see in people's lives.";
+  await expect
+    .poll(async () => {
+      await page.reload();
+      return meta('meta[property="og:description"]');
+    })
+    .toBe(hook);
   const description = (await meta('meta[property="og:description"]'))!;
   expect(description.length).toBeLessThanOrEqual(160);
   expect(description).not.toMatch(/[*#[\]]/);
-  expect(description).toContain("Duties Lead Sunday worship");
   expect(await meta('meta[name="description"]')).toBe(description);
   expect(await meta('meta[property="og:type"]')).toBe("website");
   expect(await meta('meta[property="og:site_name"]')).toBe("Christ Community Church");
@@ -216,6 +223,10 @@ test("listing preview: buttons, staff-only preview page, link card metadata, sha
   expect(og.headers()["content-type"]).toBe("image/png");
   expect(og.headers()["cache-control"]).toContain("max-age=600");
   expect((await og.body()).equals(listImage)).toBe(false);
+
+  // The staff preview shows the card with the same words as the link itself.
+  await hm.goto(`/roles/${roleId}/preview`);
+  await expect(hm.getByTestId("share-card")).toContainText(hook);
 
   // The list page's card.
   await page.goto("/jobs");
