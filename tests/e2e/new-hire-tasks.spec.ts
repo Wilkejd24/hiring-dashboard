@@ -5,6 +5,7 @@ import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_BASE_URL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 import { recordHireDialog } from "./hired-dialog";
+import { openOnboarding } from "./open-onboarding";
 
 /**
  * Epic 8 story 8.6 (E08-REQ-40..46): the new hire does their own tasks on an iPhone-sized screen (acknowledge,
@@ -73,7 +74,8 @@ test("the new hire acknowledges, uploads and gives details on an iPhone; the hir
     await recordHireDialog(hm, { closeRole: false });
     await expect(hm.getByTestId("profile-outcome")).toContainText("Hired");
     await hm.getByTestId("decision-prompt").getByRole("button", { name: "Not now" }).click();
-    const section = hm.getByTestId("onboarding-section");
+    const section = await openOnboarding(hm);
+    const person = hm.url();
     await section.getByRole("button", { name: "Start onboarding…" }).click();
     await hm.locator("[data-testid=onboarding-start-dialog][open]").getByRole("button", { name: "Start onboarding" }).click();
     await expect(section.getByTestId("onboarding-task")).toHaveCount(7);
@@ -144,8 +146,8 @@ test("the new hire acknowledges, uploads and gives details on an iPhone; the hir
     const stored = (await pool.query(`SELECT encode(sealed, 'escape') AS s FROM new_hire_details WHERE onboarding_id = $1`, [onboardingId])).rows[0].s as string;
     expect(stored).not.toContain(ADDRESS);
 
-    // E08-REQ-44: the hiring manager sees them on the profile; the task list shows the three Done.
-    await hm.goto(profileUrl);
+    // E08-REQ-44: the hiring manager sees them on the person page (story 20.2), with the tasks Done.
+    await hm.goto(person);
     const submitted = hm.getByTestId("onboarding-submissions");
     await expect(submitted.getByTestId("submitted-address")).toContainText(ADDRESS);
     await expect(submitted.getByTestId("submitted-contact")).toContainText("Orsolya Tarnowski");

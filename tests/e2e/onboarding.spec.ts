@@ -4,6 +4,7 @@ import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { E2E_ADMIN_EMAIL, E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 import { recordHireDialog, startDateIn } from "./hired-dialog";
+import { openOnboarding } from "./open-onboarding";
 import { openTab } from "./profile-tabs";
 
 /**
@@ -195,13 +196,14 @@ test("Start onboarding from the starter template, skip a task with a reason, fin
   await hm.getByTestId("decision-prompt").getByRole("button", { name: "Not now" }).click();
 
   // E08-REQ-22, 23: the starter template copies seven tasks here (the minors-only one is left out).
-  const section = hm.getByTestId("onboarding-section");
+  await expect(hm.getByTestId("onboarding-start")).toContainText("Starts ");
+  const section = await openOnboarding(hm);
   await section.getByRole("button", { name: "Start onboarding…" }).click();
   const start = hm.locator("[data-testid=onboarding-start-dialog][open]");
   await expect(start.getByLabel("Template")).toHaveValue(/.+/);
   await start.getByRole("button", { name: "Start onboarding" }).click();
   await expect(section.getByTestId("onboarding-task")).toHaveCount(7);
-  await expect(section.getByTestId("onboarding-readout")).toHaveText("0 of 7 done · Not ready");
+  await expect(section.getByTestId("new-hire-bar")).toHaveAttribute("aria-label", "0 of 7 tasks done");
 
   // Story 8.7 (E08-REQ-47, 48): Today lists this onboarding, with its tasks due this week and the start date.
   await hm.goto("/today");
@@ -210,11 +212,12 @@ test("Start onboarding from the starter template, skip a task with a reason, fin
   await expect(homeRow).toContainText("starts");
   await expect(homeRow).toContainText(/tasks? due this week/);
   await homeRow.getByRole("link", { name: "Open onboarding" }).click();
-  await expect(hm.getByTestId("onboarding-section")).toBeVisible();
+  await expect(section).toBeVisible();
 
   // E08-REQ-25: skip one with a reason; it stays on the list as Skipped.
   const first = section.getByTestId("onboarding-task").filter({ hasText: "Send the welcome" });
-  await first.getByRole("button", { name: "Skip…" }).click();
+  await first.getByRole("button", { name: /^More for/ }).click();
+  await hm.getByRole("menuitem", { name: "Skip…" }).click();
   const skip = hm.locator("[data-testid=onboarding-skip-dialog][open]");
   await expect(skip.getByRole("button", { name: "Skip task" })).toBeDisabled();
   await skip.getByLabel("Reason").fill("Sent by phone");
@@ -242,10 +245,11 @@ test("Start onboarding from the starter template, skip a task with a reason, fin
   }
   await expect(open).toHaveCount(0);
   expect(forThem).toBeGreaterThan(0);
-  await expect(section.getByTestId("onboarding-readout")).toHaveText("5 of 6 done · Ready");
+  await expect(section.getByTestId("new-hire-bar")).toHaveAttribute("aria-label", "5 of 6 tasks done");
 
   // E08-REQ-30: cancel keeps the tasks.
-  await section.getByRole("button", { name: "Cancel onboarding…" }).click();
+  await section.getByTestId("new-hire-head").getByRole("button", { name: "More", exact: true }).click();
+  await hm.getByRole("menuitem", { name: "Cancel onboarding…" }).click();
   const cancel = hm.locator("[data-testid=onboarding-cancel-dialog][open]");
   await cancel.getByLabel("Reason").fill("Took another job");
   await cancel.getByRole("button", { name: "Cancel onboarding" }).click();
@@ -264,7 +268,8 @@ test("Welcome details, Send welcome, and the new hire reads the welcome page on 
   await hm.getByTestId("decision-prompt").getByRole("button", { name: "Not now" }).click();
 
   // Start onboarding first, so the new hire's own tasks are on the welcome page (story 8.6 lists them).
-  const section = hm.getByTestId("onboarding-section");
+  const section = await openOnboarding(hm);
+  const person = hm.url();
   await section.getByRole("button", { name: "Start onboarding…" }).click();
   await hm.locator("[data-testid=onboarding-start-dialog][open]").getByRole("button", { name: "Start onboarding" }).click();
   await expect(section.getByTestId("onboarding-task").first()).toBeVisible();
@@ -297,31 +302,32 @@ test("Welcome details, Send welcome, and the new hire reads the welcome page on 
   await know.getByLabel("Answer 1").fill("The east lot, by the east entrance.");
   await know.getByRole("button", { name: "Save Good to know" }).click();
   await expect(hm.getByText("Good to know saved")).toBeVisible();
-  await hm.goto(profile);
-  await editor.getByRole("link", { name: "See their page" }).click();
+  await hm.goto(person);
+  await section.getByRole("link", { name: "See Wanda's page" }).click();
   await expect(hm.getByTestId("preview-banner")).toContainText("hasn't been sent yet");
   await expect(hm.getByTestId("welcome-heading")).toHaveText("Welcome, Wanda!");
   await expect(hm.getByRole("button", { name: "Start", exact: true })).toBeDisabled();
   await expect(hm.getByRole("button", { name: "Add to my calendar" })).toBeDisabled();
   await expect(hm.locator('a[href^="/my/"]')).toHaveCount(0);
-  await hm.getByRole("link", { name: "Back to profile" }).click();
+  await hm.getByRole("link", { name: "Back to onboarding" }).click();
   await expect(editor.getByTestId("welcome-sent")).toContainText("Not sent yet");
 
   // E08-REQ-34: Send welcome emails the private link.
   const before = (await emailsTo(email)).length;
   // The starter handbook task has nothing to read: the dialog names it, and a file is attached on the hire's own task.
-  await editor.getByRole("button", { name: "Send welcome…" }).click();
+  await section.getByRole("button", { name: "Send welcome", exact: true }).click();
   const send = hm.locator("[data-testid=welcome-send-dialog][open]");
   await expect(send.getByTestId("welcome-send-warning")).toContainText("“Staff handbook acknowledged” has nothing to read yet");
   await expect(send.getByRole("button", { name: "Send welcome" })).toBeEnabled();
   await send.getByRole("button", { name: "Cancel" }).click();
-  await section.getByTestId("onboarding-task").filter({ hasText: "Staff handbook acknowledged" }).getByRole("button", { name: "Edit" }).click();
+  await section.getByTestId("onboarding-task").filter({ hasText: "Staff handbook acknowledged" }).getByRole("button", { name: /^More for/ }).click();
+  await hm.getByRole("menuitem", { name: "Edit" }).click();
   const taskDialog = hm.locator("[data-testid=onboarding-task-dialog][open]");
   await taskDialog.locator("#task-file-input").setInputFiles({ name: "Handbook.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 made-up handbook") });
   await expect(taskDialog.getByTestId("onboarding-task-file")).toContainText("Handbook.pdf");
   await taskDialog.getByRole("button", { name: "Save" }).click();
   await expect(hm.locator("[data-testid=onboarding-task-dialog][open]")).toHaveCount(0);
-  await editor.getByRole("button", { name: "Send welcome…" }).click();
+  await section.getByRole("button", { name: "Send welcome", exact: true }).click();
   await expect(send.getByTestId("welcome-send-confirm")).toBeVisible();
   await expect(send.getByTestId("welcome-send-warning")).toHaveCount(0);
   await hm.locator("[data-testid=welcome-send-dialog][open]").getByRole("button", { name: "Send welcome" }).click();
@@ -387,8 +393,9 @@ test("Welcome details, Send welcome, and the new hire reads the welcome page on 
   await phone.close();
 
   // E08-REQ-38: cancelling onboarding ends the link.
-  await hm.goto(profile);
-  await section.getByRole("button", { name: "Cancel onboarding…" }).click();
+  await hm.goto(person);
+  await section.getByTestId("new-hire-head").getByRole("button", { name: "More", exact: true }).click();
+  await hm.getByRole("menuitem", { name: "Cancel onboarding…" }).click();
   const cancel = hm.locator("[data-testid=onboarding-cancel-dialog][open]");
   await cancel.getByLabel("Reason").fill("Changed their mind");
   await cancel.getByRole("button", { name: "Cancel onboarding" }).click();

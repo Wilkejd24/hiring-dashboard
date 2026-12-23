@@ -1,0 +1,139 @@
+import Link from "@/app/ui/link";
+import { actorFromSession, isAccessRefused } from "@/src/access";
+import { listNewHires, type NewHires } from "@/src/access/onboarding-staff";
+import { Avatar } from "@/app/ui/avatar";
+import { chipClass } from "@/app/ui/chip";
+import { EmptyState } from "@/app/ui/empty-state";
+import { ChevronRight, Users } from "@/app/ui/icons";
+import { button } from "@/app/ui/styles";
+import { dayWords, longDayWords } from "@/src/hiring/onboarding-model";
+import type { NewHireRow } from "@/src/hiring/onboarding-staff";
+import { can } from "@/src/identity/permissions";
+import { requireStaffSession } from "@/src/identity/session";
+import { Refused } from "../../refused";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * Story 20.2, New hires: everyone hired with a start date whose onboarding is not cancelled, soonest start first, each
+ * with one next step. Those past 90 days, or with everything done after their start, are under Finished.
+ */
+export default async function NewHiresPage() {
+  const staff = await requireStaffSession();
+  let hires: NewHires;
+  try {
+    hires = await listNewHires(actorFromSession(staff));
+  } catch (error) {
+    if (isAccessRefused(error)) return <Refused />;
+    throw error;
+  }
+  const manages = can(staff.appRole, "onboarding.manage");
+  const { current, finished, today } = hires;
+  return (
+    <section className="flex flex-col gap-6" data-testid="new-hires">
+      <div className="flex flex-col gap-2">
+        <h1>New hires</h1>
+        {/* On a laptop these sit in the menu; a phone's tab bar has no room for them. */}
+        {manages ? (
+          <p className="m-0 flex flex-wrap gap-x-5 min-[760px]:hidden" data-testid="onboarding-settings-links">
+            <Link href="/settings/onboarding" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
+              Checklists
+            </Link>
+            <Link href="/settings/onboarding#good-to-know" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
+              Good to know
+            </Link>
+          </p>
+        ) : null}
+      </div>
+      {current.length > 0 ? (
+        <Rows rows={current} today={today} manages={manages} testId="new-hires-current" />
+      ) : (
+        <div className="rounded-(--radius-lg) border border-border bg-surface shadow-card" data-testid="new-hires-empty">
+          <EmptyState icon={<Users size={20} />} title="No one is starting right now." hint="Someone shows here once they are marked Hired with a start date." />
+        </div>
+      )}
+      {finished.length > 0 ? (
+        <details className="group flex flex-col gap-3" data-testid="new-hires-finished">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-semibold [&::-webkit-details-marker]:hidden">
+            <span className="transition-transform group-open:rotate-90">
+              <ChevronRight size={16} />
+            </span>
+            Finished ({finished.length})
+          </summary>
+          <div className="mt-2">
+            <Rows rows={finished} today={today} manages={manages} testId="new-hires-finished-rows" />
+          </div>
+        </details>
+      ) : null}
+    </section>
+  );
+}
+
+function Rows({ rows, today, manages, testId }: { rows: NewHireRow[]; today: string; manages: boolean; testId: string }) {
+  return (
+    <ul className="m-0 list-none divide-y divide-divider rounded-(--radius-lg) border border-border bg-surface p-0 shadow-card" data-testid={testId}>
+      {rows.map((r) => (
+        <li
+          key={r.applicationId}
+          className="relative grid items-center gap-x-4 gap-y-1.5 px-5 py-3.5 hover:bg-surface-subtle max-[759px]:px-4 min-[900px]:grid-cols-[minmax(0,1.5fr)_minmax(0,0.6fr)_minmax(0,1.5fr)]"
+          data-testid="new-hire-row"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <Avatar name={r.name} id={r.personId} size={40} />
+            <div className="min-w-0">
+              {/* The link covers the whole row. */}
+              <Link href={`/onboarding/${r.applicationId}`} prefetch={false} className="break-words font-semibold text-text no-underline after:absolute after:inset-0 after:content-[''] hover:underline">
+                {r.name}
+              </Link>
+              <p className="m-0 break-words text-sm text-text-muted">
+                {r.roleTitle} · {r.startDate < today ? "started" : "starts"} {longDayWords(r.startDate, today)}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-sm max-[899px]:pl-[52px]">
+            <span className="text-text-muted" data-testid="new-hire-done">
+              {r.next.kind === "start" ? "Not started" : r.total === 0 ? "No checklist" : `${r.done} of ${r.total} done`}
+            </span>
+            {r.late.length > 0 ? (
+              <span className={chipClass("danger")} data-testid="new-hire-late">
+                {r.late.length} late
+              </span>
+            ) : null}
+          </div>
+          <div className="min-w-0 text-sm max-[899px]:pl-[52px] min-[900px]:justify-self-end min-[900px]:text-right">
+            {r.late.length > 0 ? (
+              <p className="m-0 break-words text-danger-text" data-testid="new-hire-late-tasks">
+                Late: {r.late[0]}
+                {r.late.length > 1 ? ` and ${r.late.length - 1} more` : ""}
+              </p>
+            ) : null}
+            <NextStepLine row={r} today={today} manages={manages} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function NextStepLine({ row, today, manages }: { row: NewHireRow; today: string; manages: boolean }) {
+  const { next } = row;
+  if (row.finished) return null;
+  if (next.kind === "start" || next.kind === "welcome") {
+    const words = next.kind === "start" ? "Start onboarding" : "Send welcome";
+    return manages ? (
+      // Drawn as a button; the row's link is what is pressed, and nothing is sent from here.
+      <span className={button({ variant: "secondary", size: "sm" })} data-testid="new-hire-next">
+        {words}
+      </span>
+    ) : (
+      <p className="m-0 text-text-muted" data-testid="new-hire-next">
+        {next.kind === "start" ? "Onboarding not started" : "Welcome not sent"}
+      </p>
+    );
+  }
+  return (
+    <p className="m-0 break-words text-text-muted" data-testid="new-hire-next">
+      {next.kind === "task" ? `Next: ${next.title}, due ${dayWords(next.dueDate, today)}` : "Nothing left to do"}
+    </p>
+  );
+}

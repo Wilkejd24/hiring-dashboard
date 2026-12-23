@@ -33,9 +33,19 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         ]
       : []),
   ];
+  // Story 20.2: Checklists and Good to know are the Settings pages that exist, for those who keep them.
+  const onboardingPages: NavItem[] = [
+    { key: "new-hires", href: "/onboarding", label: "New hires" },
+    ...(can(staff.appRole, "onboarding.manage")
+      ? [
+          { key: "checklists" as const, href: "/settings/onboarding", label: "Checklists" },
+          { key: "good-to-know" as const, href: "/settings/onboarding#good-to-know", label: "Good to know" },
+        ]
+      : []),
+  ];
   const items: NavItem[] = [
     { key: "home", href: "/", label: "Home" },
-    ...modulesFor(staff.appRole).map((m) => ({ key: m.key, href: m.href, label: m.title, pages: hiringPages })),
+    ...modulesFor(staff.appRole).map((m) => ({ key: m.key, href: m.href, label: m.title, pages: m.key === "hiring" ? hiringPages : onboardingPages })),
     ...(settingsTabs[0] ? [{ key: "settings" as const, href: settingsTabs[0].href, label: "Settings" }] : []),
   ];
   // Someone with Home only has nothing to switch between, so no tab bar (story 19.2).

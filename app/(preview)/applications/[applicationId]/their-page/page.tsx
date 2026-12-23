@@ -58,10 +58,10 @@ export default async function TheirPage({ params }: { params: Promise<{ applicat
             {page.welcome.firstName}&apos;s page. Buttons are turned off.{page.sent ? "" : " The welcome hasn't been sent yet."}
           </span>
           <Link
-            href={`/roles/${page.roleId}/applications/${applicationId}`}
+            href={`/onboarding/${applicationId}`}
             className="inline-flex min-h-11 items-center rounded-(--radius) border border-white/45 px-3.5 text-sm font-semibold text-white no-underline hover:bg-white/10 hover:no-underline"
           >
-            Back to profile
+            Back to onboarding
           </Link>
         </div>
       </div>

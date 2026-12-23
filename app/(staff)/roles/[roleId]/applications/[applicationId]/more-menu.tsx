@@ -20,12 +20,15 @@ export function MoreMenu({
   danger,
   header,
   buttonRef,
+  label = "More",
 }: {
   items: MoreItem[];
   danger: MoreItem[];
   header?: ReactNode;
   /** Lets the owner of a dialog opened from the menu return focus to ⋯ More when it closes. */
   buttonRef?: React.RefObject<HTMLButtonElement | null>;
+  /** The button's and menu's name, where a page has several menus. */
+  label?: string;
 }) {
   const [open, setOpen] = useState(false);
   const wrapper = useRef<HTMLDivElement>(null);
@@ -99,7 +102,7 @@ export function MoreMenu({
         className={iconButton()}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="More"
+        aria-label={label}
         data-testid="more-menu-button"
         onClick={() => setOpen((v) => !v)}
         onKeyDown={(e) => {
@@ -110,13 +113,13 @@ export function MoreMenu({
         }}
       >
         <Ellipsis size={18} />
-        <span className="sr-only">More</span>
+        <span className="sr-only">{label}</span>
       </button>
       {open ? (
         <div
           ref={menu}
           role="menu"
-          aria-label="More"
+          aria-label={label}
           data-testid="more-menu"
           className={`absolute top-11 right-0 z-30 max-h-[70vh] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto ${menuLook}`}
           onKeyDown={(e) => {

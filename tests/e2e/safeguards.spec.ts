@@ -5,6 +5,7 @@ import { v7 as uuidv7 } from "uuid";
 import { E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 import { showAllSections } from "./profile-tabs";
 import { recordHireDialog } from "./hired-dialog";
+import { openOnboarding } from "./open-onboarding";
 
 /**
  * The background check after 2026-12-22 (hiring manager's decision, replacing
@@ -111,7 +112,7 @@ test("works-with-minors role: the hire needs no background check; onboarding add
   await expect(done).toBeHidden();
   await expect(hm.getByTestId("profile-outcome")).toContainText("Hired");
 
-  const section = hm.getByTestId("onboarding-section");
+  const section = await openOnboarding(hm);
   await section.getByRole("button", { name: "Start onboarding…" }).click();
   await hm.locator("[data-testid=onboarding-start-dialog][open]").getByRole("button", { name: "Start onboarding" }).click();
   await expect(section.getByTestId("onboarding-task").filter({ hasText: "Background check" })).toHaveCount(1);

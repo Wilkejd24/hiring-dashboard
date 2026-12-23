@@ -86,6 +86,9 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/alerts/page.tsx": "refused",
   "app/(staff)/keep-in-mind/page.tsx": "refused",
   "app/(staff)/my-calendar/page.tsx": "refused",
+  // Story 20.2: the Onboarding module. `candidate.view`, so nothing of it for Staff (their own tasks are story 20.3).
+  "app/(staff)/onboarding/(list)/page.tsx": "refused",
+  "app/(staff)/onboarding/[applicationId]/page.tsx": "refused",
   "app/(staff)/records/page.tsx": { redirect: "/settings/records" },
   "app/(staff)/reports/page.tsx": "refused",
   "app/(staff)/roles/page.tsx": "refused",

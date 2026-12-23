@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { readPortal } from "@/src/access/portal";
+import { listNewHires, type NewHires } from "@/src/access/onboarding-staff";
 import { getToday, type TodayData } from "@/src/access/today";
 import Link from "@/app/ui/link";
-import { Users } from "@/app/ui/icons";
+import { ClipboardCheck, Users } from "@/app/ui/icons";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession, type StaffSession } from "@/src/identity/session";
 import { greeting, longDate } from "../greeting";
@@ -22,6 +23,7 @@ type Read = Promise<TodayData | null>;
  * Story 19.2: the staff portal home. The greeting and tiles show at once and "Needs you today" streams in. It is the
  * Today read, made once and shared by the tile and the list; someone with no module causes no hiring read at all.
  * Story 19.3: the notice and links, read once, for everyone signed in. A section with nothing in it is not drawn.
+ * Story 20.2: the Onboarding tile's counts are the New hires list's own read.
  */
 export default async function Home() {
   const staff = await requireStaffSession();
@@ -30,6 +32,8 @@ export default async function Home() {
   const read = modules.some((m) => m.key === "hiring") ? readToday(staff, now) : null;
   // Awaited by the tile and the list further down; marked handled here so a failed portal read below is the one reported.
   read?.catch(() => {});
+  const hires = modules.some((m) => m.key === "onboarding") ? readNewHires(staff, now) : null;
+  hires?.catch(() => {});
   const { links, notice } = await readPortal(actorFromSession(staff), now);
   const buttons = links.filter((l) => l.place === "button");
   const tiles = modules.length + buttons.length;
@@ -44,7 +48,7 @@ export default async function Home() {
         // One tile alone keeps its own width; two or more share the row.
         <ul className={`m-0 grid list-none grid-cols-1 gap-3 p-0 min-[760px]:gap-4 ${tiles > 1 ? "min-[760px]:grid-cols-[repeat(auto-fit,minmax(260px,1fr))]" : "min-[760px]:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]"}`} data-testid="home-modules">
           {modules.map((m) => (
-            <Tile key={m.key} module={m} line={<HiringLine staff={staff} read={read!} />} />
+            <Tile key={m.key} module={m} line={m.key === "hiring" ? <HiringLine staff={staff} read={read!} /> : <OnboardingLine read={hires!} />} />
           ))}
           {buttons.map((l) => (
             <ButtonTile key={l.id} link={l} />
@@ -71,11 +75,26 @@ async function readToday(staff: StaffSession, now: Date): Read {
   }
 }
 
+async function readNewHires(staff: StaffSession, now: Date): Promise<NewHires | null> {
+  try {
+    return await listNewHires(actorFromSession(staff), now);
+  } catch (error) {
+    if (isAccessRefused(error)) return null;
+    throw error;
+  }
+}
+
+const TILE = {
+  hiring: { Icon: Users, tone: "bg-accent" },
+  onboarding: { Icon: ClipboardCheck, tone: "bg-sage" },
+} as const;
+
 function Tile({ module, line }: { module: PortalModule; line: React.ReactNode }) {
+  const { Icon, tone } = TILE[module.key];
   return (
     <li className="relative flex gap-4 max-[759px]:items-center rounded-(--radius-lg) border border-border bg-surface p-4 shadow-card hover:bg-surface-subtle" data-testid="home-tile">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-(--radius) bg-accent text-white">
-        <Users size={20} />
+      <span className={`flex size-10 shrink-0 items-center justify-center rounded-(--radius) text-white ${tone}`}>
+        <Icon size={20} />
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
         {/* The link covers the whole tile; its name is the module's, and the line below is read after it. */}
@@ -107,6 +126,22 @@ async function HiringCounts({ read }: { read: Read }) {
   const open = data.roles.filter((r) => !r.onHold).length;
   const fresh = data.newByRole.reduce((n, r) => n + r.count, 0);
   return [open === 1 ? "1 open role" : `${open || "No"} open roles`, fresh === 0 ? null : fresh === 1 ? "1 new applicant" : `${fresh} new applicants`].filter(Boolean).join(" · ");
+}
+
+function OnboardingLine({ read }: { read: Promise<NewHires | null> }) {
+  return (
+    <Suspense fallback={<span className="my-0.5 block h-4 w-40 animate-pulse rounded bg-surface-sunken" />}>
+      <OnboardingCounts read={read} />
+    </Suspense>
+  );
+}
+
+async function OnboardingCounts({ read }: { read: Promise<NewHires | null> }) {
+  const data = await read;
+  if (!data) return null;
+  const people = data.current.length;
+  if (people === 0) return "No new hires right now";
+  return [people === 1 ? "1 new hire" : `${people} new hires`, data.late === 0 ? "nothing late" : data.late === 1 ? "1 task late" : `${data.late} tasks late`].join(" · ");
 }
 
 async function List({ read }: { read: Read }) {

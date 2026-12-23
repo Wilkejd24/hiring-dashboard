@@ -37,7 +37,9 @@ export function GoodToKnowForm({ items: saved, updatedAt }: { items: GoodToKnowI
 
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-3" data-testid="good-to-know">
-      <h2 className="m-0">Good to know</h2>
+      <h2 id="good-to-know" className="m-0 scroll-mt-20">
+        Good to know
+      </h2>
       <p className="max-w-[60ch] text-sm text-text-muted">
         Up to {GOOD_TO_KNOW_MAX} short questions with answers, shown on every new hire&apos;s page. For example: where to park and which door to use.
       </p>
