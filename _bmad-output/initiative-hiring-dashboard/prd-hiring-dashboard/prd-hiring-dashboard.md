@@ -107,8 +107,8 @@ sources:
 
 1. **Portal home (E19):** access levels, Google sign-in, quick links, resources, and a Receipts tile that links to the existing receipt app.
 2. **Onboarding** as the first module to make great, from the approved mockups (`ux-portal-2026-12/`).
-3. **Communications requests** (placed here by the hiring manager, 2026-12-23): our own request system in place of today's monday.com form.
-4. **Receipts and mileage** moved in as a module.
+3. **Receipts and mileage** moved in as a module.
+4. **Communications requests** (placed here by the hiring manager, 2026-12-23): our own request system in place of today's monday.com form.
 5. **Staff records and directory**, then **time off**. Later: documents and reminders, yearly check-ins, offboarding.
 
 Payroll, taxes, benefits and time clocks stay with the current provider. Permanent staff files wait for the lawyer's answer (OQ-4).
