@@ -7,7 +7,7 @@ Planning documents live in `_bmad-output/`; the architecture is in `_bmad-output
 ## Layout
 
 ```text
-app/(staff)/            signed-in staff pages (roles home, users, access log); the header holds the candidate search box
+app/(staff)/            signed-in staff pages (portal home, Today, roles, settings); inside Hiring the header holds the candidate search box
 app/r/, app/(review)/   share links: `/r#<token>` (static opener), `/r/open` (POST), the link holders' pages `/review/<linkId>/…` (no sign-in)
 app/(apply)/jobs/       public job list and apply pages (no sign-in); `jobs/[roleId]/apply/route.ts` is the application intake (one multipart POST)
 app/(apply)/my/         the applicant's own page: `open/[token]/route.ts` (personal link → cookie → /my), `expired/`, `forget/route.ts` (clears a stale cookie), `link-again/route.ts`
@@ -75,7 +75,8 @@ Lint fails if code outside `src/platform/` imports `pg`, `resend` or the Drizzle
 
 ## Roles and candidates
 
-- **Roles home** (`/`): roles grouped Open, On hold, Draft, then a collapsed "Filled and closed" group. Hiring managers and admins (`role.manage`) see **New role**; interviewers see the same list read-only.
+- **Home and Today** (story 19.2): `/` is the staff portal home (greeting, one tile per module the viewer may use, and "Needs you today": at most five rows from the Today read, made once). Today is at `/today`. The modules are one list in `app/(staff)/modules.ts`, each with its permission; candidate search and the pages Today, Roles, Reports and Keep in mind belong to Hiring. Someone with no module reads nothing of hiring and has no tab bar on a phone.
+- **Roles home** (`/roles`): roles grouped Open, On hold, Draft, then a collapsed "Filled and closed" group. Hiring managers and admins (`role.manage`) see **New role**; interviewers see the same list read-only.
 - **Role status:** Draft -> Open; Open -> On hold, Filled, Closed; On hold -> Open, Closed; Closed -> Open (reopening clears the attachment count and the close-out record); Filled is final. Marking Filled or Closed asks how many attachments were emailed during the hire and, when applications are still open, one reason (up to 500 characters): every open application becomes Declined with it, in the same transaction; Hired ones are untouched. The role page then shows "Filled Dec 14 by <name> · Emailed attachments during this hire: 2 · 3 open applications declined: "Position filled."". Candidates can be added only while Open or On hold.
 - **Stages and setup versions:** a new role starts with Applied, Interview, Committee review, Committee interview, Committee vote, Consistory vote. **Stages belong to the role** (changed 2026-12-22 at the hiring manager's request): an open application can be in, and move to, the stages of the role's newest setup version, whichever version it was submitted under. Form questions, answers and candidate steps stay pinned to the application's own version. The interface never says "version". While Draft, edits save into setup version 1; opening the role locks it, and later saves create the next one. Stage ids are stable; history and ended applications keep the stage's last name, and someone still in a stage the role no longer has shows it as "removed" and can be moved out.
   - **Changing stages** (`role.manage`; draft, open, on hold and closed roles): on the **Board**, **+ Add stage** and each column's ⋯ menu (Rename, Add stage after this, Move left, Move right, Remove…); elsewhere on the role page, **Edit stages** in the ⋯ menu; and the Setup tab's editor. Quick changes save at once, with Undo where that is safe.

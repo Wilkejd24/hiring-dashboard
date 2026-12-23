@@ -223,7 +223,7 @@ test("post to job boards: kit, copy, marks, take-down reminder, access", async (
 
   // E13-REQ-35: close the role; Today shows a Take down item that links back.
   await pool.query(`UPDATE role SET status = 'filled', attachment_count = 0 WHERE id = $1`, [roleId]);
-  await hm.goto("/");
+  await hm.goto("/today");
   const card = hm.getByTestId("today-row").filter({ hasText: TITLE });
   await expect(card.first()).toContainText("Take down");
   await expectNoSeriousA11yIssues(hm);
@@ -267,7 +267,7 @@ test("post to job boards: kit, copy, marks, take-down reminder, access", async (
   await ivy.goto(`/roles/${roleId}/boards`);
   await expect(ivy.getByRole("heading", { name: "Post to job boards" })).toHaveCount(0);
   await expect.poll(async () => (await pool.query(`SELECT count(*)::int AS n FROM audit_event WHERE action = 'job_boards.viewed' AND outcome = 'refused'`)).rows[0].n).toBe(1);
-  await ivy.goto("/");
+  await ivy.goto("/today");
   await expect(ivy.getByTestId("today-row").filter({ hasText: "Take down" })).toHaveCount(0);
   await staff.close();
   await pool.end();

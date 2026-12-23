@@ -108,7 +108,8 @@ sources:
 1. **Portal home (E19):** access levels, Google sign-in, quick links, resources, and a Receipts tile that links to the existing receipt app.
 2. **Onboarding** as the first module to make great, from the approved mockups (`ux-portal-2026-12/`).
 3. **Receipts and mileage** moved in as a module.
-4. **Staff records and directory**, then **time off**. Later: documents and reminders, yearly check-ins, offboarding.
+4. **Communications requests** (placed here by the hiring manager, 2026-12-23): our own request system in place of today's monday.com form.
+5. **Staff records and directory**, then **time off**. Later: documents and reminders, yearly check-ins, offboarding.
 
 Payroll, taxes, benefits and time clocks stay with the current provider. Permanent staff files wait for the lawyer's answer (OQ-4).
 
@@ -116,7 +117,7 @@ Payroll, taxes, benefits and time clocks stay with the current provider. Permane
 
 - More roles and finer permissions. These come in as the software grows into full HR management.
 - Per-role access: choosing which interviewers see which role.
-- Basic staff records (a person file kept after onboarding: job history, documents, notes). Out on 2026-12-15; back in on 2026-12-23 as step 4 of the staff portal.
+- Basic staff records (a person file kept after onboarding: job history, documents, notes). Out on 2026-12-15; back in on 2026-12-23 as step 5 of the staff portal.
 
 **Planned next (hiring manager, 2026-12-16)**
 
@@ -365,7 +366,7 @@ Closed: OQ-1 — Link expiry (hiring manager, 2026-12-15: no time-based expiry; 
 | **OQ-4 — Retention and state law** | Employee count (federal thresholds), state rules, retention period. Placeholder in use: 1 year (hiring manager, 2026-12-15). Added 2026-12-15: what a hired person's record must keep, and for how long; until answered, Hired applications are exempt from the purge. Also: how long a new hire's emergency contact (a third party's name and phone, E08) may be kept | Church's employment lawyer | Before real purges matter (E06 ships with the placeholder) |
 | **OQ-6 — Hosting and stack** | Where the app runs, and how email and files are handled | Winston (architect) | Before E01 |
 | **OQ-7 — Hanging limit** | Whether 14 days is the right no-contact limit | Hiring manager | Before E05 |
-| **OQ-8 — HR program** | Answered 2026-12-23: the app grows into a staff portal with modules, and basic staff records come in (step 4 of the build order under Scope). Replaces the 2026-12-15 answer, hiring plus onboarding only | Hiring manager | Closed |
+| **OQ-8 — HR program** | Answered 2026-12-23: the app grows into a staff portal with modules, and basic staff records come in (step 5 of the build order under Scope). Replaces the 2026-12-15 answer, hiring plus onboarding only | Hiring manager | Closed |
 
 **Risks to the whole**
 

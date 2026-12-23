@@ -326,7 +326,7 @@ Borrow these structural ideas, not BambooHR's breadth:
 
 | # | Question | Decision | Where it went |
 |---|---|---|---|
-| 1 | Scope of "in-house alternative" | **Hiring plus onboarding only.** Never payroll, benefits, time clocks, performance reviews, compensation or e-signature. Basic staff records are out for now. **Replaced 2026-12-23:** a staff portal with modules; onboarding first, then receipts, staff records and directory, time off. Payroll, taxes, benefits and time clocks stay with the current provider. | PRD Scope (In now / Later / Never) |
+| 1 | Scope of "in-house alternative" | **Hiring plus onboarding only.** Never payroll, benefits, time clocks, performance reviews, compensation or e-signature. Basic staff records are out for now. **Replaced 2026-12-23:** a staff portal with modules; onboarding first, then receipts, communications requests, staff records and directory, time off. Payroll, taxes, benefits and time clocks stay with the current provider. | PRD Scope (In now / Later / Never) |
 | 2 | When to start onboarding | **Plan it now**, so it is ready to build straight after Epic 7. | Epic 8, Welcome and onboarding |
 | 3 | Offer letters | **Keep them in Word.** Upload the signed copy to the candidate's profile; the existing document upload already accepts PDF and Word. | PRD Scope; no story needed |
 | 4 | Stage-change emails | **Suggest the template only. Never auto-send.** | Epic 9, Hiring polish |

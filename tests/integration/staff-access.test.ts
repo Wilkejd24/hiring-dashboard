@@ -76,11 +76,12 @@ const staffEvents = async () => (await auditEvents()).filter((e) => e.actorUserI
 
 /**
  * `refused`: renders <Refused/>. `redirect`: an old address that only sends on to a
- * refused page. `home`: the plain greeting. `public`: has no staff session at all.
+ * refused page. `home`: the portal home, which for Staff is the greeting with nothing of hiring. `public`: has no staff session at all.
  */
 type PageDecision = "refused" | "home" | "public" | { redirect: string };
 const PAGES: Record<string, PageDecision> = {
-  "app/(staff)/(today)/page.tsx": "home",
+  "app/(staff)/(home)/page.tsx": "home",
+  "app/(staff)/today/page.tsx": "refused",
   "app/(staff)/access-log/page.tsx": { redirect: "/settings/access-log" },
   "app/(staff)/alerts/page.tsx": "refused",
   "app/(staff)/keep-in-mind/page.tsx": "refused",

@@ -22,7 +22,7 @@ The hiring manager on 2026-12-23: "I imagine the app becoming a full on dashboar
 One PR each, in this order; see `tickets/tickets.toml`.
 
 1. **Staff access level.** Nothing of hiring, checked on the server. First, because no one new can be invited before it.
-2. **Home and modules.** `ux-portal-2026-12/home.jpg`, without the "Later" tiles.
+2. **Home and modules.** As the pictures approved on 2026-12-23: `ux-portal-2026-12/home-hiring.jpg`, `home-staff.jpg`, `home-staff-phone.jpg`.
 3. **Links, resources and news.** Kept by an admin in Settings. The Receipts tile is one of them.
 4. **Sign in with Google.** Needs settings only a person can make.
 
@@ -35,11 +35,17 @@ One PR each, in this order; see `tickets/tickets.toml`.
 - Web addresses of church tools are entered in the app, not written in this public repository.
 - No paid services.
 
+## What staff use today (2026-12-23)
+
+The church website has a staff page. Story 3 replaces it, so Home starts with the same six things: Communications request (a monday.com form), staff passwords, expense accounts, promotion guide, communication policies, brand resources. Receipts joins them. The passwords document stays where it is, linked, with its own access.
+
+A "Communications request" button opens the monday.com form until our own requests exist (a later epic). It replaces the "I need something" button: today there is only one kind of request to send.
+
 ## Not decided
 
 - An address such as staff.<church domain>. It needs one DNS record made by a person.
 - Who keeps the links and news. Admins, until someone is named.
-- How requests (communications, facilities, IT, purchases) arrive today. Story 3 waits for this only for its "I need something" button.
+- How facilities, IT and purchase requests arrive today.
 
 ## Done when
 

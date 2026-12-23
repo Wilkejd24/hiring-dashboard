@@ -91,6 +91,8 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   const ivan = await ivanContext.newPage();
   await signIn(ivan, INTERVIEWER_EMAIL);
   await expect(ivan.getByTestId("app-role")).toHaveText("Interviewer");
+  // Story 19.2: Hiring's pages show under it once one of them is open.
+  await nav(ivan).getByRole("link", { name: "Hiring" }).click();
   await expect(nav(ivan).getByRole("link", { name: "Roles" })).toBeVisible();
   // E07-REQ-104: no Settings item for an interviewer.
   await expect(nav(ivan).getByRole("link", { name: "Settings" })).toHaveCount(0);
@@ -111,13 +113,13 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   await admin.getByRole("button", { name: "Filter" }).click();
   await expect(admin).toHaveURL(/user=/);
   const rows = admin.getByTestId("access-log-row");
-  // Sign-in lands on Today, which is one read and one event.
-  await expect(rows).toHaveCount(4);
+  // Sign-in lands on Home, then Hiring opens Today: the Today read once each, one event each.
+  await expect(rows).toHaveCount(5);
   const logged = await rows.getByTestId("access-log-action").allTextContents();
   expect(logged.slice(0, 2)).toEqual(["access_log.viewed", "user.listed"]);
   expect(logged.at(-1)).toBe("sign_in.succeeded");
-  expect(logged.slice(2, -1)).toEqual(["today.listed"]);
-  await expect(rows.getByTestId("access-log-outcome")).toHaveText(["Refused", "Refused", ...Array<string>(2).fill("Allowed")]);
+  expect(logged.slice(2, -1)).toEqual(["today.listed", "today.listed"]);
+  await expect(rows.getByTestId("access-log-outcome")).toHaveText(["Refused", "Refused", ...Array<string>(3).fill("Allowed")]);
   for (const r of await rows.all()) await expect(r).toContainText(INTERVIEWER_NAME);
   const times = await rows.locator("time").evaluateAll((els) => els.map((e) => Date.parse(e.getAttribute("datetime")!)));
   expect([...times].sort((a, b) => b - a)).toEqual(times);
