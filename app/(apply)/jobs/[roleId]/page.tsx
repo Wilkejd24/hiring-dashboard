@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getJob } from "@/src/access/public";
 import { CHURCH } from "@/src/core/church";
 import { jobPostingJsonLd, jsonLdScript } from "@/src/hiring/job-posting-schema";
-import { descriptionText } from "@/src/hiring/description";
+import { linkDescription } from "@/src/hiring/description";
 import { appOrigin } from "../og/origin";
 import { JobPosting } from "./job-posting";
 
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<{ roleId: s
     };
   }
   const title = `${job.title} · ${SITE}`;
-  const description = job.listingHook || descriptionText(job.publicDescription, 160) || `Open position at ${SITE}.`;
+  const description = linkDescription(job);
   const image = `/jobs/${job.id}/opengraph-image`;
   return {
     metadataBase,

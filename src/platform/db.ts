@@ -3,6 +3,7 @@ import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool, type PoolConfig } from "pg";
 import * as schema from "@/src/core/schema";
 import { connectionStringFor } from "./connection";
+import { countRead, timeQueries } from "./db-timing";
 
 /** The database adapter (AD-11). Only `src/platform/` talks to Postgres. */
 export type Db = NodePgDatabase<typeof schema>;
@@ -43,12 +44,14 @@ export function readsBeside(db: Db, tx: Tx): ReadTogether {
       // A spare connection that will not open costs this read its head start, not the page.
       const client = await pool.connect().catch(() => null);
       if (client) try {
+        countRead(pool, "beside"); // TEMPORARY: db-timing.ts
         // No `schema`: these are `select` reads, and describing the whole schema again costs CPU on every connection.
         return await read(drizzle({ client }) as unknown as Tx);
       } finally {
         client.release();
       }
     }
+    countRead(pool, "turn"); // TEMPORARY: db-timing.ts
     const turn = turns.then(() => read(tx));
     turns = turn.catch(() => {});
     return turn;
@@ -100,7 +103,9 @@ export function getDb(): Db {
   if (cf) {
     let db = perRequest.get(cf.ctx);
     if (!db) {
-      db = createDb({ ...REQUEST_POOL, connectionString: cf.hyperdrive.connectionString }).db;
+      const made = createDb({ ...REQUEST_POOL, connectionString: cf.hyperdrive.connectionString });
+      timeQueries(made.pool, cf.ctx); // TEMPORARY: src/platform/db-timing.ts
+      db = made.db;
       perRequest.set(cf.ctx, db);
     }
     return db;
