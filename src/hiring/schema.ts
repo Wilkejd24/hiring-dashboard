@@ -310,14 +310,15 @@ export const applicationDocument = pgTable(
 );
 
 /** What an intake attempt counted against (AD-E4-4). */
-export const intakeAttemptKinds = ["apply", "link_again", "refused", "share_link_miss", "share_link_name", "share_link_open"] as const;
+export const intakeAttemptKinds = ["apply", "link_again", "refused", "share_link_miss", "share_link_name", "share_link_open", "sign_in_email", "sign_in_address"] as const;
 export type IntakeAttemptKind = (typeof intakeAttemptKinds)[number];
 
 /**
  * One counted public intake attempt, for the rate limits (E04-REQ-13,
  * AD-E4-4), one unknown share link token from an address (kind
  * `share_link_miss`, story 3.3, AD-28 as amended 2026-12-15), or one refused request (kind `refused`, keyed by the address), so
- * refusals recorded in the audit log are capped per address. `key_hash` is an HMAC of the network address or of the email
+ * refusals recorded in the audit log are capped per address; a sign-in link request is counted per email asked for
+ * and per address (`sign_in_email`, `sign_in_address`, src/identity/sign-in-limit.ts). `key_hash` is an HMAC of the network address or of the email
  * and role: no address or email is stored in clear. Rows older than 2 days
  * are deleted by the cron tick. Holds no applicant data.
  */
@@ -332,7 +333,7 @@ export const intakeAttempt = pgTable(
   (t) => [
     index("intake_attempt_kind_key_created_idx").on(t.kind, t.keyHash, t.createdAt),
     index("intake_attempt_created_idx").on(t.createdAt),
-    check("intake_attempt_kind_allowed", sql`${t.kind} in ('apply', 'link_again', 'refused', 'share_link_miss', 'share_link_name', 'share_link_open')`),
+    check("intake_attempt_kind_allowed", sql`${t.kind} in ('apply', 'link_again', 'refused', 'share_link_miss', 'share_link_name', 'share_link_open', 'sign_in_email', 'sign_in_address')`),
   ],
 );
 
