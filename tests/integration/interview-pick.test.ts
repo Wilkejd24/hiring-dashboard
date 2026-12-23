@@ -18,6 +18,7 @@ import { listContacts } from "@/src/access/messages";
 import { exportCandidate } from "@/src/access/exports";
 import { deleteCandidate } from "@/src/access/candidates";
 import { message } from "@/src/comms/schema";
+import { user } from "@/src/core/schema";
 import { role, application, calendarConnection, interview, interviewInterviewer, interviewSlot } from "@/src/hiring/schema";
 import { pickableDays } from "@/src/hiring/interview-offers";
 import { defaultSchedulingSettings } from "@/src/hiring/scheduling-settings";
@@ -1021,5 +1022,24 @@ describe("INV-5, INV-7, INV-9", () => {
     expect(await getDb().select().from(interview)).toEqual([]);
     // Never a Google call for a time that was only offered (D14-6).
     expect((await readFakeState()).calls.filter((c) => c.method === "DELETE")).toEqual([]);
+  });
+});
+
+describe("an interviewer who loses candidate.view while times are offered (story 19.1)", () => {
+  it("is not asked to confirm and is not invited", async () => {
+    const { hm, pat, sam } = await world({ connected: false });
+    const picked = startIn(4);
+    const { interviewId } = await offer(hm, sam, { interviewerIds: [pat.id], slots: [startIn(3).toISOString(), picked.toISOString()], placeKind: "video", place: "https://meet.example.org/x" });
+    const token = await tokenFor2();
+    await getDb().update(user).set({ appRole: "staff" }).where(eq(user.id, pat.id));
+    await clearEmails();
+    expect(await pickTime(token, interviewId, picked, ctx)).toMatchObject({ status: 200, body: { ok: true } });
+    await flush();
+    expect((await emails()).map((m) => m.to)).toEqual(["hm@example.org"]);
+    // The manager is now the only one who must answer, so the plain Confirm books it.
+    const confirmed = await confirmRequestedInterview(hm, interviewId, { source: "card" });
+    expect(confirmed.ok, JSON.stringify(confirmed)).toBe(true);
+    await flush();
+    expect((await emails()).map((m) => m.to)).not.toContain("pat@example.org");
   });
 });

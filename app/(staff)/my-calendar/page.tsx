@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { Card } from "@/app/ui/card";
 import { Chip } from "@/app/ui/chip";
 import { button } from "@/app/ui/styles";
-import { actorFromSession } from "@/src/access";
-import { getOwnCalendar, isOwnCalendarNotice, OWN_CALENDAR_NOTICES } from "@/src/access/staff-calendar";
+import { actorFromSession, isAccessRefused } from "@/src/access";
+import { getOwnCalendar, isOwnCalendarNotice, OWN_CALENDAR_NOTICES, type OwnCalendar } from "@/src/access/staff-calendar";
 import { requireStaffSession } from "@/src/identity/session";
+import { Refused } from "../refused";
 import { disconnectOwnCalendarAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +15,14 @@ export const metadata: Metadata = { title: "Your calendar" };
 /** Epic 15, story 15.1 (E15-REQ-02): the one-time connect for someone the church connection can't read. */
 export default async function MyCalendarPage({ searchParams }: { searchParams: Promise<{ notice?: string | string[] }> }) {
   const actor = actorFromSession(await requireStaffSession());
-  const { configured, connection } = await getOwnCalendar(actor);
+  let own: OwnCalendar;
+  try {
+    own = await getOwnCalendar(actor);
+  } catch (error) {
+    if (isAccessRefused(error)) return <Refused />;
+    throw error;
+  }
+  const { configured, connection } = own;
   const raw = (await searchParams).notice;
   const code = Array.isArray(raw) ? raw[0] : raw;
   const notice = isOwnCalendarNotice(code) ? OWN_CALENDAR_NOTICES[code] : null;

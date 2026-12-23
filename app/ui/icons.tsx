@@ -24,6 +24,7 @@ import {
   Hammer as LucideHammer,
   Heading as LucideHeading,
   Heart as LucideHeart,
+  House as LucideHouse,
   Inbox as LucideInbox,
   Link as LucideLink,
   List as LucideList,
@@ -73,6 +74,7 @@ export const Megaphone = make(LucideMegaphone, "Megaphone");
 export const Trash2 = make(LucideTrash2, "Trash2");
 export const ExternalLink = make(LucideExternalLink, "ExternalLink");
 export const Heading = make(LucideHeading, "Heading");
+export const House = make(LucideHouse, "House");
 export const Inbox = make(LucideInbox, "Inbox");
 export const Link = make(LucideLink, "Link");
 export const List = make(LucideList, "List");

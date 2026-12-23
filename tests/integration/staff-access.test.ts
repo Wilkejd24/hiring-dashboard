@@ -1,0 +1,492 @@
+// Story 19.1: the Staff role signs in and sees nothing of hiring. This file
+// reads app/ and src/ from disk, so a new page, route or server action fails
+// here until someone decides whether Staff may reach it.
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { isValidElement, type ReactNode } from "react";
+import { sql } from "drizzle-orm";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { AccessRefusedError } from "@/src/access";
+import { Refused } from "@/app/(staff)/refused";
+import { ROLE_PERMISSIONS } from "@/src/identity/permissions";
+import { actorFor, addCandidateOk, addUser, auditEvents, openRole, ownerDb, resetDatabase, signIn } from "./helpers";
+import { TEST_BASE_URL } from "./test-env";
+
+const request = vi.hoisted(() => ({ cookie: "" }));
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ cookie: request.cookie }),
+  cookies: async () => ({ get: () => undefined, set: () => undefined }),
+}));
+// The church fonts are build-time only; the preview page imports them.
+vi.mock("next/font/local", () => ({ default: () => ({ className: "", variable: "", style: {} }) }));
+vi.mock("next/cache", () => ({ revalidatePath: () => undefined, revalidateTag: () => undefined }));
+
+const root = path.resolve(__dirname, "../..");
+const files = (dir: string) =>
+  readdirSync(path.join(root, dir), { recursive: true, encoding: "utf8" }).map((f) => `${dir}/${f.split(path.sep).join("/")}`);
+
+/** Real records, and ids that name nothing: the answer to Staff must not differ. */
+type Ids = { roleId: string; applicationId: string; personId: string; id: string; token: string; linkId: string };
+const missing: Ids = {
+  roleId: "0193e0a0-0000-7000-8000-0000000000a1",
+  applicationId: "0193e0a0-0000-7000-8000-0000000000a2",
+  personId: "0193e0a0-0000-7000-8000-0000000000a3",
+  id: "0193e0a0-0000-7000-8000-0000000000a4",
+  token: "not-a-token",
+  linkId: "0193e0a0-0000-7000-8000-0000000000a5",
+};
+let real: Ids;
+let staffId: string;
+let documentId: string;
+/** Text that only hiring data holds. */
+const SECRETS = ["Zebedee Quillfeather", "zebedee.q@example.org", "Night Shift Sexton"];
+
+beforeAll(async () => {
+  await resetDatabase();
+  const admin = actorFor(await addUser({ email: "admin@example.org", appRole: "admin", name: "Ada Admin" }));
+  const staff = await addUser({ email: "sam@example.org", appRole: "staff", name: "Sam Staff" });
+  staffId = staff.id;
+  const role = await openRole(admin, SECRETS[2]);
+  const applicationId = await addCandidateOk(admin, role.id, { name: SECRETS[0], email: SECRETS[1] });
+  const { uploadDocument } = await import("@/src/access/documents");
+  const uploaded = await uploadDocument(admin, applicationId, { name: "resume.txt", bytes: new TextEncoder().encode("Sexton since 1999.") });
+  if (!uploaded.ok) throw new Error(uploaded.error.message);
+  documentId = uploaded.data.documentId;
+  const person = await ownerDb().execute(sql`SELECT person_id FROM application WHERE id = ${applicationId}`);
+  real = { ...missing, roleId: role.id, applicationId, personId: String(person.rows[0].person_id), id: admin.userId };
+  request.cookie = await signIn("sam@example.org");
+});
+
+/** Every row of every table but the sign-in ones and the audit log. */
+async function snapshot() {
+  const tables = await ownerDb().execute(
+    sql`SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('audit_event', 'session', 'verification') ORDER BY tablename`,
+  );
+  const out: Record<string, string> = {};
+  for (const { tablename } of tables.rows as { tablename: string }[]) {
+    const rows = await ownerDb().execute(sql.raw(`SELECT md5(coalesce(string_agg(t::text, '|' ORDER BY t::text), '')) AS h FROM "${tablename}" t`));
+    out[tablename] = String(rows.rows[0].h);
+  }
+  return out;
+}
+
+const staffEvents = async () => (await auditEvents()).filter((e) => e.actorUserId === staffId);
+
+// Pages -------------------------------------------------------------------
+
+/**
+ * `refused`: renders <Refused/>. `redirect`: an old address that only sends on to a
+ * refused page. `home`: the plain greeting. `public`: has no staff session at all.
+ */
+type PageDecision = "refused" | "home" | "public" | { redirect: string };
+const PAGES: Record<string, PageDecision> = {
+  "app/(staff)/(today)/page.tsx": "home",
+  "app/(staff)/access-log/page.tsx": { redirect: "/settings/access-log" },
+  "app/(staff)/alerts/page.tsx": "refused",
+  "app/(staff)/keep-in-mind/page.tsx": "refused",
+  "app/(staff)/my-calendar/page.tsx": "refused",
+  "app/(staff)/records/page.tsx": { redirect: "/settings/records" },
+  "app/(staff)/reports/page.tsx": "refused",
+  "app/(staff)/roles/page.tsx": "refused",
+  "app/(staff)/roles/[roleId]/page.tsx": "refused",
+  "app/(staff)/roles/[roleId]/applications/[applicationId]/page.tsx": "refused",
+  "app/(staff)/roles/[roleId]/boards/page.tsx": "refused",
+  "app/(staff)/roles/[roleId]/committee/page.tsx": "refused",
+  "app/(staff)/roles/[roleId]/compare/page.tsx": "refused",
+  "app/(staff)/roles/[roleId]/decisions/page.tsx": "refused",
+  "app/(staff)/roles/[roleId]/import/page.tsx": "refused",
+  "app/(staff)/roles/[roleId]/review/page.tsx": "refused",
+  "app/(staff)/roles/[roleId]/setup/page.tsx": "refused",
+  "app/(staff)/search/page.tsx": "refused",
+  "app/(staff)/settings/page.tsx": "refused",
+  "app/(staff)/settings/access-log/page.tsx": "refused",
+  "app/(staff)/settings/calendar/page.tsx": "refused",
+  "app/(staff)/settings/interviews/page.tsx": "refused",
+  "app/(staff)/settings/onboarding/(list)/page.tsx": "refused",
+  "app/(staff)/settings/onboarding/[id]/page.tsx": "refused",
+  "app/(staff)/settings/records/page.tsx": "refused",
+  "app/(staff)/settings/templates/page.tsx": "refused",
+  "app/(staff)/settings/users/(list)/page.tsx": "refused",
+  "app/(staff)/settings/users/[id]/page.tsx": "refused",
+  "app/(staff)/settings/website/page.tsx": "refused",
+  "app/(staff)/templates/page.tsx": { redirect: "/settings/templates" },
+  "app/(staff)/users/page.tsx": { redirect: "/settings/users" },
+  "app/(staff)/users/[id]/page.tsx": { redirect: "/settings/users/" },
+  "app/(preview)/roles/[roleId]/preview/page.tsx": "refused",
+  "app/(apply)/jobs/page.tsx": "public",
+  "app/(apply)/jobs/[roleId]/page.tsx": "public",
+  "app/(apply)/jobs/[roleId]/apply/page.tsx": "public",
+  "app/(apply)/my/page.tsx": "public",
+  "app/(apply)/my/expired/page.tsx": "public",
+  "app/(apply)/my/welcome-tasks/[taskId]/page.tsx": "public",
+  "app/(embed)/embed/jobs/page.tsx": "public",
+  "app/(review)/review/[linkId]/page.tsx": "public",
+  "app/(review)/review/[linkId]/[applicationId]/page.tsx": "public",
+  "app/r/page.tsx": "public",
+  "app/sign-in/page.tsx": "public",
+};
+
+/** Walks a rendered (not yet mounted) element tree. */
+function contains(node: ReactNode, type: unknown): boolean {
+  if (Array.isArray(node)) return node.some((child) => contains(child, type));
+  if (!isValidElement<{ children?: ReactNode }>(node)) return false;
+  return node.type === type || contains(node.props.children, type);
+}
+
+async function renderPage(file: string, ids: Ids) {
+  const page = (await import(path.join(root, file))) as { default: (props: unknown) => Promise<ReactNode> };
+  try {
+    const tree = await page.default({ params: Promise.resolve(ids), searchParams: Promise.resolve({ q: "Zebedee" }) });
+    return { tree, redirect: null as string | null };
+  } catch (error) {
+    const digest = (error as { digest?: string }).digest ?? "";
+    if (!digest.startsWith("NEXT_REDIRECT")) throw error;
+    return { tree: null, redirect: digest.split(";")[2] };
+  }
+}
+
+describe("staff role", () => {
+  it("holds no permission at all", () => {
+    expect(ROLE_PERMISSIONS.staff).toEqual([]);
+  });
+});
+
+describe("pages, as Staff", () => {
+  it("every page has a decision", () => {
+    const found = files("app").filter((f) => /\/page\.tsx?$/.test(f));
+    expect(found.sort()).toEqual(Object.keys(PAGES).sort());
+  });
+
+  for (const [file, decision] of Object.entries(PAGES)) {
+    if (decision === "public") continue;
+    it(file, async () => {
+      for (const ids of [real, missing]) {
+        const { tree, redirect } = await renderPage(file, ids);
+        const shown = JSON.stringify(tree ?? "");
+        for (const secret of SECRETS) expect(shown).not.toContain(secret);
+        if (decision === "refused") {
+          expect(redirect).toBeNull();
+          expect(contains(tree, Refused)).toBe(true);
+        } else if (decision === "home") {
+          expect(redirect).toBeNull();
+          expect(shown).not.toMatch(/hiring|candidate|interview/i);
+        } else {
+          // Old addresses carry the query along.
+          expect(redirect?.split("?")[0]).toBe(decision.redirect.endsWith("/") ? decision.redirect + ids.id : decision.redirect);
+        }
+      }
+      // Only signing in was ever allowed.
+      expect((await staffEvents()).filter((e) => e.outcome === "allowed" && !e.action.startsWith("sign_in"))).toEqual([]);
+    });
+  }
+
+  it("every old address sends on to a page listed as refused", () => {
+    for (const decision of Object.values(PAGES)) {
+      if (typeof decision !== "object") continue;
+      const target = decision.redirect.replace(/\/$/, "/[id]");
+      const match = Object.entries(PAGES).find(([file]) => file.replace("app/(staff)", "").replace("/(list)", "").replace("/page.tsx", "") === target);
+      expect(match?.[1], target).toBe("refused");
+    }
+  });
+});
+
+// Routes ------------------------------------------------------------------
+
+/**
+ * `status`: the one answer Staff gets, for a real id and a made-up one.
+ * `open`: sign-in, sign-out and keep-alive. `public` and `worker`: never read a staff session.
+ */
+type RouteDecision =
+  | { method: "GET" | "POST"; status: number; location?: string; body?: unknown }
+  | "open"
+  | "public"
+  | "worker";
+const ROUTES: Record<string, RouteDecision> = {
+  "app/(preview)/roles/[roleId]/preview/share-image/route.tsx": { method: "GET", status: 403 },
+  "app/(staff)/interviews/confirm/[token]/route.ts": { method: "GET", status: 403 },
+  "app/(staff)/interviews/decline/[token]/route.ts": { method: "GET", status: 403 },
+  "app/(staff)/my-calendar/connect/route.ts": { method: "POST", status: 403 },
+  "app/(staff)/records/export/candidates/[personId]/route.ts": { method: "GET", status: 403 },
+  "app/(staff)/records/export/system/route.ts": { method: "GET", status: 403 },
+  "app/(staff)/roles/[roleId]/boards/write/route.ts": { method: "POST", status: 200, body: { mode: "auto" } },
+  "app/(staff)/settings/calendar/callback/route.ts": { method: "GET", status: 303, location: "/settings/calendar" },
+  "app/(staff)/settings/calendar/connect/route.ts": { method: "POST", status: 403 },
+  "app/(staff)/settings/onboarding/files/route.ts": { method: "POST", status: 403 },
+  "app/(staff)/settings/onboarding/files/[id]/route.ts": { method: "GET", status: 403 },
+  "app/applications/[applicationId]/documents/route.ts": { method: "POST", status: 403 },
+  "app/imports/[roleId]/route.ts": { method: "POST", status: 403 },
+  // A signed five-minute link, checked against the person it was made for: tested below.
+  "app/files/[token]/route.ts": { method: "GET", status: 403 },
+  "app/api/auth/[...all]/route.ts": "open",
+  "app/(apply)/jobs/[roleId]/apply/send/route.ts": "public",
+  "app/(apply)/jobs/[roleId]/opengraph-image/route.tsx": "public",
+  "app/(apply)/jobs/feed.xml/route.ts": "public",
+  "app/(apply)/jobs/opengraph-image/route.tsx": "public",
+  "app/(apply)/my/forget/route.ts": "public",
+  "app/(apply)/my/interview/[interviewId]/ics/route.ts": "public",
+  "app/(apply)/my/interview/[interviewId]/pick/route.ts": "public",
+  "app/(apply)/my/link-again/route.ts": "public",
+  "app/(apply)/my/open/[token]/route.ts": "public",
+  "app/(apply)/my/steps/[stepId]/route.ts": "public",
+  "app/(apply)/my/welcome-tasks/[taskId]/file/route.ts": "public",
+  "app/(apply)/my/welcome-tasks/[taskId]/submit/route.ts": "public",
+  "app/(review)/review/[linkId]/session/route.ts": "public",
+  "app/r/open/route.ts": "public",
+  "app/internal/email-events/route.ts": "worker",
+  "app/internal/interview-sync/route.ts": "worker",
+  "app/internal/message-release/route.ts": "worker",
+  "app/internal/onboarding-reminders/route.ts": "worker",
+  "app/internal/posts-write/route.ts": "worker",
+  "app/internal/purge/route.ts": "worker",
+  "app/internal/text-sweep/route.ts": "worker",
+};
+
+async function callRoute(file: string, decision: Exclude<RouteDecision, string>, ids: Ids) {
+  const route = (await import(path.join(root, file))) as Record<string, (r: Request, c: unknown) => Promise<Response>>;
+  const headers: Record<string, string> = {
+    cookie: request.cookie,
+    origin: TEST_BASE_URL,
+    "sec-fetch-site": "same-origin",
+  };
+  if (decision.body) headers["content-type"] = "application/json";
+  const req = new Request(`${TEST_BASE_URL}/x`, {
+    method: decision.method,
+    headers,
+    body: decision.body ? JSON.stringify(decision.body) : undefined,
+  });
+  const response = await route[decision.method](req, { params: Promise.resolve(ids) });
+  return { status: response.status, location: response.headers.get("location"), text: await response.text() };
+}
+
+describe("routes, as Staff", () => {
+  it("every route has a decision", () => {
+    const found = files("app").filter((f) => /\/route\.tsx?$/.test(f));
+    expect(found.sort()).toEqual(Object.keys(ROUTES).sort());
+  });
+
+  it("a page or route listed as public or worker-only reads no staff session", () => {
+    for (const [file, decision] of [...Object.entries(PAGES), ...Object.entries(ROUTES)]) {
+      // Sign-in reads the session only to send someone already signed in on their way.
+      if ((decision !== "public" && decision !== "worker") || file === "app/sign-in/page.tsx") continue;
+      expect(readFileSync(path.join(root, file), "utf8"), file).not.toMatch(/StaffSession|staffSessionFrom/);
+    }
+  });
+
+  for (const [file, decision] of Object.entries(ROUTES)) {
+    if (typeof decision === "string") continue;
+    it(file, async () => {
+      const before = await snapshot();
+      const answers = [await callRoute(file, decision, real), await callRoute(file, decision, missing)];
+      for (const answer of answers) {
+        expect(answer.status).toBe(decision.status);
+        if (decision.location) expect(answer.location).toContain(decision.location);
+        for (const secret of SECRETS) expect(answer.text).not.toContain(secret);
+      }
+      // The same words either way: a refusal must not say whether the record exists.
+      expect(answers[0].text).toBe(answers[1].text);
+      // The boards writer answers in its own shape, with a 200.
+      if (decision.status === 200) expect(JSON.parse(answers[0].text)).toMatchObject({ ok: false, error: { code: "forbidden" } });
+      expect(await snapshot()).toEqual(before);
+    });
+  }
+});
+
+// Server actions ----------------------------------------------------------
+
+const form = (fields: Record<string, string>) => {
+  const data = new FormData();
+  for (const [key, value] of Object.entries(fields)) data.set(key, value);
+  return data;
+};
+
+/** For each "use server" file: the arguments to call each export with as Staff, or why it is not a staff action. */
+type Call = () => unknown[];
+const A = () => real.applicationId;
+const R = () => real.roleId;
+const X = () => missing.id;
+const AT = () => new Date().toISOString();
+const APP = "app/(staff)";
+const TASK = { title: "t", details: "", assigneeKind: "hire", assigneeUserId: "", hireTaskKind: "", dueDate: "2027-01-05" };
+const PROFILE = `${APP}/roles/[roleId]/applications/[applicationId]`;
+const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
+  "app/(review)/review/[linkId]/actions.ts": "public",
+  "src/identity/actions.ts": "open",
+  [`${APP}/alerts/actions.ts`]: { saveAlertsAction: () => [null, form({ enabled: "on", mentions: "on" })] },
+  [`${APP}/keep-in-mind/actions.ts`]: {
+    otherRoleOptionsAction: () => [A()],
+    addToOtherRoleAction: () => [A(), { roleId: R(), reason: "x", files: true, answers: true, notes: true, endOriginal: false }],
+    keepInMindAction: () => [A(), "note"],
+    removeFromKeepInMindAction: () => [real.personId],
+  },
+  [`${APP}/my-calendar/actions.ts`]: { disconnectOwnCalendarAction: () => [] },
+  [`${APP}/needs-you/alert-actions.ts`]: { dismissInterviewAlertAction: () => [X()] },
+  [`${APP}/records/actions.ts`]: {
+    placeLegalHoldAction: () => [{ scope: "person", targetId: real.personId, reason: "x" }],
+    releaseLegalHoldAction: () => [X()],
+  },
+  [`${PROFILE}/document-actions.ts`]: {
+    documentLinkAction: () => [documentId, "inline"],
+    removeDocumentAction: () => [documentId],
+    eraseDocumentAction: () => [documentId],
+  },
+  [`${PROFILE}/interview-actions.ts`]: {
+    loadScheduleDataAction: () => [A()],
+    bookInterviewAction: () => [A(), {}],
+    changeInterviewAction: () => [X(), {}],
+    cancelInterviewAction: () => [X(), ""],
+  },
+  [`${PROFILE}/offer-actions.ts`]: {
+    offerInterviewAction: () => [A(), {}],
+    cancelOfferAction: () => [X(), ""],
+    copySchedulingLinkAction: () => [X()],
+    answerRequestAction: () => [X(), "confirmed"],
+    replaceInterviewerAction: () => [X(), X(), X()],
+    confirmRequestAction: () => [X()],
+  },
+  [`${PROFILE}/scorecard-actions.ts`]: { saveScorecardAction: () => [X(), {}] },
+  [`${APP}/roles/[roleId]/boards/actions.ts`]: {
+    markPostedAction: () => [R(), { boardKey: "indeed", postedOn: "2026-01-05", endsOn: "2026-02-05" }],
+    markOtherPostedAction: () => [R(), { boardName: "Board", boardUrl: "https://example.org", postedOn: "2026-01-05", endsOn: "2026-02-05" }],
+    editPostAction: () => [X(), { postedOn: "2026-01-05", endsOn: "2026-02-05" }],
+    takeDownPostAction: () => [X()],
+    undoPostAction: () => [X(), "posted"],
+    savePostTextAction: () => [R(), "description", "text"],
+  },
+  [`${APP}/roles/[roleId]/bulk-actions.ts`]: {
+    bulkMoveAction: () => [A(), { stageId: "interview", reason: "x" }],
+    bulkDeclineAction: () => [A(), "x"],
+    bulkSendAction: () => [A(), { messageId: X(), templateId: X() }],
+    bulkDoneAction: () => [],
+  },
+  [`${APP}/roles/[roleId]/row-actions-server.ts`]: { openRowDialogAction: () => [R(), A(), "decline"] },
+  [`${APP}/roles/[roleId]/setup/scorecard-actions.ts`]: { saveScorecardItemsAction: () => [R(), "Care\nCraft"] },
+  [`${APP}/roles/[roleId]/setup/team-actions.ts`]: { saveRoleTeamAction: () => [null, form({ roleId: R(), leadId: staffId })] },
+  [`${APP}/roles/actions.ts`]: {
+    createRoleAction: () => [null, form({ title: "Made by staff" })],
+    deleteDraftRoleAction: () => [R()],
+    updateRoleAction: () => [null, form({ roleId: R(), title: "Renamed" })],
+    updateRolePublicAction: () => [null, form({ roleId: R(), publicDescription: "x" })],
+    changeRoleStatusAction: () => [null, form({ roleId: R(), to: "closed" })],
+    saveStagesAction: () => [R(), {}],
+    addCandidateAction: () => [null, form({ roleId: R(), name: "New Person", email: "new@example.org" })],
+    updateApplicantAction: () => [null, form({ applicationId: A(), name: "Renamed" })],
+    writeNoteAction: () => [A(), "a note"],
+    replyToNoteAction: () => [X(), "a reply"],
+    editNoteAction: () => [X(), "an edit"],
+    markMentionsSeenAction: () => [A()],
+    saveWriteupAction: () => [A(), { summary: "s", strengths: "", concerns: "", questions: "", baseVersion: 0 }],
+    draftWriteupAction: () => [A()],
+    recordFeedbackAction: () => [A(), { receivedOn: "2026-01-05", source: "Board", body: "x" }],
+    editFeedbackAction: () => [X(), { receivedOn: "2026-01-05", source: "Board", body: "x" }],
+    recordVoteAction: () => [A(), { body: "committee", outcome: "approved", decidedOn: "2026-01-05", note: "", correctionReason: "" }],
+    setArchivedAction: () => [A(), true],
+    deleteCandidateAction: () => [A(), "Zebedee Quillfeather"],
+    setRatingAction: () => [A(), "yes"],
+    changeStageAction: () => [R(), { kind: "add", name: "Extra" }],
+    moveAction: () => [A(), { kind: "decline", reason: "x" }],
+    hirePrepAction: () => [A()],
+    changeStartDateAction: () => [A(), { startDate: "2027-01-05", reason: "x" }],
+    startOnboardingAction: () => [A(), { templateId: X() }],
+    addOnboardingTaskAction: () => [A(), TASK],
+    editOnboardingTaskAction: () => [X(), TASK],
+    skipOnboardingTaskAction: () => [X(), { reason: "x" }],
+    completeOnboardingTaskAction: () => [X(), {}],
+    saveWelcomeDetailsAction: () => [A(), { arrivalTime: "09:00", place: "x", contactUserId: staffId, bring: "", schedule: [] }],
+    sendWelcomeAction: () => [A()],
+    cancelOnboardingAction: () => [A(), { reason: "x" }],
+  },
+  [`${APP}/roles/assessment-actions.ts`]: { recordAssessmentAction: () => [A(), "disc", {}] },
+  [`${APP}/roles/message-actions.ts`]: {
+    draftMessageAction: () => [A(), X()],
+    sendMessageAction: () => [A(), { messageId: X(), templateId: null, kind: "other", subject: "s", body: "b" }],
+    attachableFilesAction: () => [A()],
+    rescheduleMessageAction: () => [X(), { date: "2027-01-05", time: "09:00" }],
+    retryMessageAction: () => [X()],
+    resendMessageAction: () => [X(), true],
+    logContactAction: () => [A(), { contactedOn: "2026-01-05", way: "phone", note: "x", isDecision: false }],
+    correctContactAction: () => [X(), { contactedOn: "2026-01-05", isDecision: false, reason: "x" }],
+    sendDecisionBatchAction: () => [R(), { outcome: "declined", templateId: null, subject: "s", body: "b", recipients: [{ applicationId: A(), messageId: X() }] }],
+    cancelMessageAction: () => [X()],
+    sendNowAction: () => [X()],
+    cancelBatchAction: () => [[X()], R()],
+  },
+  [`${APP}/roles/share-link-actions.ts`]: {
+    createShareLinkAction: () => [R(), { label: "x", applicationIds: [A()] }],
+    setShareLinkCandidatesAction: () => [X(), { add: [A()], remove: [] }],
+    revokeShareLinkAction: () => [X()],
+  },
+  [`${APP}/roles/step-actions.ts`]: {
+    saveStepsAction: () => [R(), {}],
+    stepAction: () => ["send", A(), "step"],
+    recordStepAction: () => [A(), "step", form({ kind: "intro_video", url: "https://example.org/v" })],
+  },
+  [`${APP}/settings/calendar/actions.ts`]: { saveSchedulingSettingsAction: () => [{}], disconnectCalendarAction: () => [] },
+  [`${APP}/settings/interviews/actions.ts`]: { saveInterviewTemplateAction: () => [null, {}], deleteInterviewTemplateAction: () => [X()] },
+  [`${APP}/settings/onboarding/actions.ts`]: {
+    createTemplateAction: () => ["Made by staff", null],
+    renameTemplateAction: () => [X(), "x", AT()],
+    retireTemplateAction: () => [X(), AT()],
+    restoreTemplateAction: () => [X(), AT()],
+    addTaskAction: () => [X(), {}],
+    updateTaskAction: () => [X(), {}, AT()],
+    discardCompanyFileAction: () => [X()],
+    removeTaskAction: () => [X()],
+    moveTaskAction: () => [X(), "up"],
+  },
+  [`${APP}/settings/templates/actions.ts`]: {
+    createTemplateAction: () => [{ name: "n", kind: "other", subject: "s", body: "b" }],
+    updateTemplateAction: () => [X(), { name: "n", kind: "other", subject: "s", body: "b" }, AT()],
+    retireTemplateAction: () => [X(), AT()],
+    restoreTemplateAction: () => [X(), AT()],
+  },
+  [`${APP}/settings/templates/automatic-actions.ts`]: {
+    saveAutomaticEmailAction: () => ["application_received", { subject: "s", body: "b" }],
+    resetAutomaticEmailAction: () => ["application_received"],
+  },
+  [`${APP}/settings/users/actions.ts`]: {
+    addUserAction: () => [null, form({ email: "made@example.org", appRole: "admin" })],
+    updateUserAction: () => [null, form({ id: staffId, appRole: "admin" })],
+    setUserActiveAction: () => [null, form({ id: real.id, active: "false" })],
+  },
+  [`${APP}/today/actions.ts`]: {
+    laterAction: () => [{ subject: "application", id: A(), kinds: ["answer_needed"] }, false],
+    todayDialogAction: () => [A()],
+  },
+};
+
+describe("server actions, as Staff", () => {
+  const found = [...files("app"), ...files("src")].filter((f) => /\.tsx?$/.test(f) && /^\s*["']use server["']/m.test(readFileSync(path.join(root, f), "utf8")));
+
+  it("every server action file has a decision", () => {
+    expect(found.sort()).toEqual(Object.keys(ACTIONS).sort());
+  });
+
+  for (const [file, decision] of Object.entries(ACTIONS)) {
+    if (typeof decision === "string") continue;
+    it(file, async () => {
+      const exported = (await import(path.join(root, file))) as Record<string, (...args: unknown[]) => Promise<unknown>>;
+      expect(Object.keys(exported).sort()).toEqual(Object.keys(decision).sort());
+      const problems: string[] = [];
+      for (const [name, args] of Object.entries(decision)) {
+        const before = await snapshot();
+        const events = (await staffEvents()).length;
+        let outcome: unknown;
+        try {
+          outcome = await exported[name](...args());
+        } catch (error) {
+          // A thrown refusal is a refusal; so is nothing else.
+          outcome = error instanceof AccessRefusedError ? "refused" : `threw ${String(error)}`;
+        }
+        const added = (await staffEvents()).slice(events);
+        const said = JSON.stringify(outcome ?? null);
+        // The gate, not a form check, turned it down: it is in the access log as refused.
+        if (!added.some((e) => e.outcome === "refused")) problems.push(`${name}: no refusal recorded (${said})`);
+        if (added.some((e) => e.outcome === "allowed")) problems.push(`${name}: recorded as allowed`);
+        if (/"ok":true/.test(said) || said.startsWith('"threw')) problems.push(`${name}: ${said}`);
+        if (SECRETS.some((secret) => said.includes(secret))) problems.push(`${name}: returned hiring data`);
+        if (JSON.stringify(await snapshot()) !== JSON.stringify(before)) problems.push(`${name}: changed the database`);
+      }
+      expect(problems).toEqual([]);
+    });
+  }
+});

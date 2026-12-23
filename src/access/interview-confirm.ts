@@ -162,7 +162,7 @@ export async function confirmRequestedInterview(actor: Actor | null, interviewId
               location: locationText({ placeKind: offer.placeKind, place: offer.place, meetUrl: null }),
               start: startsAt,
               end: endsAt,
-              attendees: [context.email ?? "", ...interviewers.filter((s) => s.id !== ownerId).map((s) => s.email)].filter(Boolean),
+              attendees: [context.email ?? "", ...interviewers.filter((s) => s.id !== ownerId && s.hiring).map((s) => s.email)].filter(Boolean),
               meet: offer.placeKind === "meet",
             });
             meetUrl = created.meetUrl;
@@ -241,14 +241,14 @@ export async function confirmRequestedInterview(actor: Actor | null, interviewId
             kind: "interview",
             subject: email.subject,
             body: email.body,
-            replyTo: scheduler?.email ?? a.email,
+            replyTo: scheduler?.hiring ? scheduler.email : a.email,
             ...(via === "ics" && context.email ? { attachments: [{ filename: ICS_FILENAME, content: invite(context.email, context.personName), contentType: icsContentType("REQUEST") }] } : {}),
           },
         );
         if (!queued) throw new HiringInputError("no_email", "This candidate has no email address, so the interview can't be booked.");
         const staffSends: StaffSend[] =
           via === "ics"
-            ? interviewers.map((s) => {
+            ? interviewers.filter((s) => s.hiring).map((s) => {
                 const mail = staffInterviewEmail({
                   ...withLink,
                   schedulerName: scheduler?.name ?? a.name,

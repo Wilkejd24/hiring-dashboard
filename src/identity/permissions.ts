@@ -63,12 +63,14 @@ const HIRING_MANAGER: readonly Permission[] = [
  * (story 6.9, decision 2026-12-15) + delete an applicant permanently (story 6.11,
  * hiring manager's decision of 2026-12-15) + every hiring manager permission;
  * hiring manager = all hiring work; interviewer = view candidates, search them
- * (story 2.5, E02-REQ-37, 43) + write own notes.
+ * (story 2.5, E02-REQ-37, 43) + write own notes; staff (story 19.1) = nothing of
+ * hiring at all, so everyone at the church can sign in.
  */
 export const ROLE_PERMISSIONS: Readonly<Record<AppRole, readonly Permission[]>> = {
   admin: ["user.manage", "access_log.read", "record.export_all", "candidate.delete", "document.erase", ...HIRING_MANAGER],
   hiring_manager: HIRING_MANAGER,
   interviewer: ["candidate.view", "note.write_own", "candidate.search"],
+  staff: [],
 };
 
 export function can(role: AppRole | null | undefined, permission: Permission): boolean {
@@ -76,10 +78,27 @@ export function can(role: AppRole | null | undefined, permission: Permission): b
   return ROLE_PERMISSIONS[role]?.includes(permission) ?? false;
 }
 
+/**
+ * The app roles that may view candidates. Only these people may be picked for
+ * hiring work and emailed about roles or candidates: queries that choose people
+ * filter on this list as well as `user.active`, and it is read when sending, so
+ * an old row naming someone who lost access reaches nobody (story 19.1).
+ */
+export const CANDIDATE_VIEWERS: AppRole[] = appRoles.filter((role) => can(role, "candidate.view"));
+
 const APP_ROLE_LABELS: Record<AppRole, string> = {
   admin: "Admin",
   hiring_manager: "Hiring manager",
   interviewer: "Interviewer",
+  staff: "Staff",
+};
+
+/** What each app role can see, in one line, for whoever is choosing one (Settings → Users). */
+export const APP_ROLE_SUMMARIES: Record<AppRole, string> = {
+  admin: "All of hiring, plus users, the access log and full export.",
+  hiring_manager: "All of hiring: roles, candidates, messages and reports.",
+  interviewer: "Roles and candidates, to read and add their own notes.",
+  staff: "The home page only. Nothing about hiring.",
 };
 
 export function appRoleLabel(role: AppRole): string {

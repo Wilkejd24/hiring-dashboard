@@ -1,7 +1,8 @@
-import { and, asc, count, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNull, ne, sql, inArray } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import { user } from "@/src/core/schema";
+import { CANDIDATE_VIEWERS } from "@/src/identity/permissions";
 import type { DocumentMediaType } from "@/src/core/document-types";
 import type { Tx } from "@/src/platform/db";
 import { HiringInputError } from "./errors";
@@ -52,6 +53,8 @@ export type TemplateTaskItem = {
   /** The named staff member's name, for display (a deactivated one keeps their name). */
   assigneeName: string | null;
   assigneeActive: boolean | null;
+  /** The named person has lost hiring access, so the task can't be saved with them (story 19.1). */
+  assigneeNoAccess: boolean;
   dueDay: number;
   onlyIfMinors: boolean;
   hireTaskKind: HireTaskKind | null;
@@ -99,9 +102,9 @@ export async function listActiveTemplatesTx(tx: Tx): Promise<{ id: string; name:
     .orderBy(asc(sql`lower(${schema.onboardingTemplate.name})`));
 }
 
-/** The staff a task may be assigned to by name: active dashboard users (E08-OQ-1, D14). */
+/** The staff a task may be assigned to by name: active users who may view candidates (E08-OQ-1, D14; story 19.1). */
 export async function listAssignableUsersTx(tx: Tx): Promise<AssignableUser[]> {
-  return tx.select({ id: user.id, name: user.name }).from(user).where(eq(user.active, true)).orderBy(asc(sql`lower(${user.name})`), asc(user.id));
+  return tx.select({ id: user.id, name: user.name }).from(user).where(and(eq(user.active, true), inArray(user.appRole, CANDIDATE_VIEWERS))).orderBy(asc(sql`lower(${user.name})`), asc(user.id));
 }
 
 async function templateRowTx(tx: Tx, id: string, lock = false) {
@@ -125,6 +128,7 @@ export async function getTemplateTx(tx: Tx, id: string): Promise<TemplateDetail 
       assigneeUserId: schema.onboardingTemplateTask.assigneeUserId,
       assigneeName: user.name,
       assigneeActive: user.active,
+      assigneeRole: user.appRole,
       dueDay: schema.onboardingTemplateTask.dueDay,
       onlyIfMinors: schema.onboardingTemplateTask.onlyIfMinors,
       hireTaskKind: schema.onboardingTemplateTask.hireTaskKind,
@@ -146,6 +150,7 @@ export async function getTemplateTx(tx: Tx, id: string): Promise<TemplateDetail 
     assigneeUserId: t.assigneeUserId,
     assigneeName: t.assigneeName,
     assigneeActive: t.assigneeActive,
+    assigneeNoAccess: t.assigneeRole !== null && !CANDIDATE_VIEWERS.includes(t.assigneeRole),
     dueDay: t.dueDay,
     onlyIfMinors: t.onlyIfMinors,
     hireTaskKind: t.hireTaskKind,
@@ -250,9 +255,11 @@ async function touchTemplateTx(tx: Tx, id: string, userId: string): Promise<void
 /** The task's references must exist: a named assignee is an active user, a file is a stored company file. */
 async function assertReferencesTx(tx: Tx, input: TemplateTaskInput, current?: { assigneeUserId: string | null }): Promise<void> {
   // A named staff member who has since left may stay on a task being edited; a new choice must be active.
-  if (input.assigneeUserId && input.assigneeUserId !== current?.assigneeUserId) {
-    const [u] = await tx.select({ id: user.id }).from(user).where(and(eq(user.id, input.assigneeUserId), eq(user.active, true)));
-    if (!u) throw new HiringInputError("invalid_input", ASSIGNEE_GONE, { assigneeUserId: ASSIGNEE_GONE });
+  // One who has lost hiring access may not stay (story 19.1).
+  if (input.assigneeUserId) {
+    const [u] = await tx.select({ active: user.active, appRole: user.appRole }).from(user).where(eq(user.id, input.assigneeUserId));
+    const kept = input.assigneeUserId === current?.assigneeUserId;
+    if (!u || !CANDIDATE_VIEWERS.includes(u.appRole) || (!u.active && !kept)) throw new HiringInputError("invalid_input", ASSIGNEE_GONE, { assigneeUserId: ASSIGNEE_GONE });
   }
   if (input.companyFileId) {
     const [f] = await tx.select({ id: schema.companyFile.id }).from(schema.companyFile).where(eq(schema.companyFile.id, input.companyFileId));
