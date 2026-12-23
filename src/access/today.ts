@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { reviewHref } from "@/src/hiring/review-queue";
 import { lastContactByApplicationTx } from "@/src/comms/contacts";
 import { notForwardedTx } from "@/src/comms/inbound";
 import { churchDate, CHURCH_TIME_ZONE } from "@/src/core/church-date";
@@ -74,7 +75,8 @@ export type TodayData = {
   later: TodayInterview[];
   waiting: TodayRow[];
   /** New applicants (first stage, no rating or note), one line per role. */
-  newByRole: { roleId: string; title: string; count: number }[];
+  /** `href` opens Review on the role's first new applicant. */
+  newByRole: { roleId: string; title: string; count: number; href: string }[];
   /** Not contacted for 14 days or more, and nothing else waiting on them. */
   quiet: { applicationId: string; name: string; roleTitle: string; hasEmail: boolean }[];
   extras: { key: string; sentence: string; detail: string; href: string; label: string }[];
@@ -150,7 +152,7 @@ export async function getToday(actor: Actor | null, now: Date = new Date()): Pro
       const inputs: RowInput[] = [];
       const person = (applicationId: string, roleId: string, name: string) => ({ person: { applicationId, roleId, name }, mine: mine.has(roleId), subjectId: applicationId });
       const href = (roleId: string, applicationId: string, query = "") => `/roles/${roleId}/applications/${applicationId}${query}`;
-      const newByRole = new Map<string, number>();
+      const newByRole = new Map<string, ApplicationListItem[]>();
       const quiet: string[] = [];
       const notTold = new Map<string, string[]>();
 
@@ -166,7 +168,7 @@ export async function getToday(actor: Actor | null, now: Date = new Date()): Pro
         for (const { key } of rs) {
           // A Filled or Closed role keeps only its not-told line, a held message and an unopened reply.
           if (ended && key !== "not_told" && key !== "message_held" && key !== "new_reply") continue;
-          if (key === "new") newByRole.set(app.roleId, (newByRole.get(app.roleId) ?? 0) + 1);
+          if (key === "new") newByRole.set(app.roleId, [...(newByRole.get(app.roleId) ?? []), app]);
           else if (key === "no_reply") quiet.push(id);
           else if (key === "not_told") notTold.set(app.roleId, [...(notTold.get(app.roleId) ?? []), id]);
           else if (key === "time_requested") {
@@ -361,7 +363,7 @@ export async function getToday(actor: Actor | null, now: Date = new Date()): Pro
         later: left.filter((i) => churchDate(i.startsAt) !== today).map(interview),
         waiting,
         newByRole: [...newByRole]
-          .map(([roleId, count]) => ({ roleId, title: roleById.get(roleId)!.title, count }))
+          .map(([roleId, rows]) => ({ roleId, title: roleById.get(roleId)!.title, count: rows.length, href: reviewHref(roleId, rows) }))
           .sort((x, y) => (order.get(x.roleId) ?? 0) - (order.get(y.roleId) ?? 0)),
         quiet: quiet
           .filter((id) => !waitingOn.has(id))

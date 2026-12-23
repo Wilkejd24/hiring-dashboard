@@ -7,6 +7,7 @@ import { listShareLinks } from "@/src/access/share-links";
 import { acceptsCandidates, acceptsImport } from "@/src/hiring/model";
 import { stageLabelText } from "@/src/hiring/setup-definition";
 import { rowActions } from "@/src/hiring/row-actions";
+import { reviewHref } from "@/src/hiring/review-queue";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { Card } from "@/app/ui/card";
@@ -148,7 +149,7 @@ export default async function RoleCandidatesPage({
 
   return (
     <section className="flex min-w-0 flex-col gap-4">
-      <RoleHeader role={role} tab="candidates" manages={manages} decisionReadout={page.decisionReadout} sends={can(staff.appRole, "message.send")} canImport={imports} canShare={canShare} waiting={page.decisionWaiting} needYou={needsChip?.count} />
+      <RoleHeader role={role} tab="candidates" manages={manages} decisionReadout={page.decisionReadout} sends={can(staff.appRole, "message.send")} canImport={imports} canShare={canShare} waiting={page.decisionWaiting} needYou={needsChip?.count} reviewHref={reviewHref(role.id, page.applications.filter((a) => needsOf(a)?.some((x) => x.key === "new")))} />
       <HiringTeamLine team={page.team} />
 
       {one(search.deleted) === "1" ? (

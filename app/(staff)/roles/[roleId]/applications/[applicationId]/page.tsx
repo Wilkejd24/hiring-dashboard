@@ -26,7 +26,7 @@ import { OFFERED_STAGE_NAME } from "@/src/hiring/needs-you";
 import { NeedsYouLine } from "./needs-you-line";
 import { GatedSection } from "./show-all-sections";
 import { StageStrip } from "./stage-strip";
-import { getRoleList } from "@/src/access/roles";
+import { getRoleListBeside } from "@/src/access/roles";
 import { errorFields } from "@/src/core/log";
 import { listFor } from "../../list-order";
 import { ProfilePager } from "./profile-pager";
@@ -92,30 +92,34 @@ export default async function CandidateProfilePage({
   const { roleId, applicationId } = await params;
   const search = await searchParams;
   const staff = await requireStaffSession();
-  let app: ApplicationProfile | null;
+  const now = new Date();
+  // Previous/Next's list, read beside the profile but kept (and recorded as viewed) only when the profile is shown to
+  // someone who may open the role.
+  const pageable = Promise.withResolvers<boolean>();
+  const roleBeside = getRoleListBeside(actorFromSession(staff), roleId, pageable.promise, now).catch((error: unknown) => {
+    if (!isAccessRefused(error)) console.error("profile pager failed", errorFields(error));
+    return null;
+  });
+  let app: ApplicationProfile | null = null;
   try {
     app = await getApplication(actorFromSession(staff), applicationId, roleId);
   } catch (error) {
     if (isAccessRefused(error)) return <Refused />;
     throw error;
+  } finally {
+    // Epic 16 story 2: an invited interviewer can't open the role itself, so there is nothing to page through.
+    pageable.resolve(app !== null && !app.invitedOnly);
+    if (!app) await roleBeside;
   }
   if (!app) return <NotAvailable message={APPLICATION_NOT_FOUND} />;
   // Epic 16 story 2: someone here only by invitation to interview gets the interviewer's controls, whatever their app role.
   const appRole = app.invitedOnly ? "interviewer" : staff.appRole;
   // Story 6.11: an archived candidate's profile stays readable; messages, steps and moves wait for Unarchive.
   const sends = can(appRole, "message.send") && !app.archived;
-  const now = new Date();
   const manages = can(appRole, "candidate.manage");
   // Everything below depends only on `app`, so it is read at once, in parallel (each read is its own access check and
   // event, as before). Each database query is a round trip to Neon; reading these one after the other cost about a second.
   // The role read feeds Previous/Next (story 20) and, for the hiring manager, this candidate's Needs-you reasons.
-  // Epic 16 story 2: an invited interviewer can't open the role itself, so there is nothing to page through.
-  const roleRead = app.invitedOnly
-    ? Promise.resolve(null)
-    : getRoleList(actorFromSession(staff), app.role.id, now).catch((error: unknown) => {
-        if (!isAccessRefused(error)) console.error("profile pager failed", errorFields(error));
-        return null;
-      });
   const [documents, removedFiles, messages, { contacts, lastContact, decisionTold }, templates, onboardingView, rolePage, interviews, replies, scorecards] = await Promise.all([
     listDocuments(actorFromSession(staff), app.id),
     can(appRole, "document.erase") ? listRemovedDocuments(actorFromSession(staff), app.id) : Promise.resolve([]),
@@ -124,7 +128,7 @@ export default async function CandidateProfilePage({
     sends ? listMessageTemplates(actorFromSession(staff)) : Promise.resolve([]),
     // Story 8.1 (E08-REQ-08): a Hired application's start date, for the header and ⋯ More → Change start date.
     app.outcome === "hired" ? getOnboarding(actorFromSession(staff), app.id).catch(() => null) : Promise.resolve(null),
-    roleRead,
+    roleBeside,
     // Epic 14 (E14-REQ-18): the Interviews card, for users who may view the candidate.
     can(appRole, "candidate.view")
       ? listInterviews(actorFromSession(staff), app.id, now).catch((error: unknown): InterviewsView => {

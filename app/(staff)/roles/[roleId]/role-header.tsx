@@ -24,6 +24,7 @@ export function RoleHeader({
   canShare = false,
   waiting = 0,
   needYou,
+  reviewHref,
 }: {
   role: RoleDetail;
   tab: "candidates" | "committee" | "setup" | "boards";
@@ -40,12 +41,14 @@ export function RoleHeader({
   waiting?: number;
   /** Story 10.4: people who need the user, for the facts line (Candidates tab only). */
   needYou?: number;
+  /** Review opened on the first new applicant, where the page knows who that is. */
+  reviewHref?: string;
 }) {
   const ended = role.status === "filled" || role.status === "closed";
   const today = churchDate(new Date());
   // E07-REQ-83: each item only when it applies.
   const links: RoleMenuLink[] = [
-    ...(manages && (role.status === "open" || role.status === "on_hold") ? [{ href: `/roles/${role.id}/review`, label: "Review new applicants" }] : []),
+    ...(manages && (role.status === "open" || role.status === "on_hold") ? [{ href: reviewHref ?? `/roles/${role.id}/review`, label: "Review new applicants" }] : []),
     ...(manages && role.status === "open" ? [{ href: `/roles/${role.id}/boards`, label: "Post to job boards", wideOnly: isListed(role, today) }] : []),
     ...(manages ? [{ href: `/roles/${role.id}/setup`, label: "Setup" }] : []),
     ...(canImport ? [{ href: `/roles/${role.id}/import`, label: "Import candidates" }] : []),
