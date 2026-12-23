@@ -1,4 +1,5 @@
 import { lastContactByApplicationTx, type LastContact } from "@/src/comms/contacts";
+import { inTurn, type ReadTogether } from "@/src/platform/db";
 import { bouncedApplicationsTx } from "@/src/comms/delivery";
 import { heldMessageApplicationsTx, notForwardedTx, unopenedReplyApplicationsTx } from "@/src/comms/inbound";
 import { needsDecisionTx, type DecisionRecipient } from "@/src/comms/decisions";
@@ -38,15 +39,19 @@ export async function needsYouReasonsTx(
   now: Date,
   /** Today also reads the facts behind the reasons, so it asks for them here rather than reading twice. */
   collect?: NeedsYouCollected,
+  read: ReadTogether = inTurn(tx),
 ): Promise<Map<string, NeedsYouReason[]>> {
-  const facts = await needsYouFactsTx(tx, roleId, applications.map((a) => a.id));
-  const decisions = await needsDecisionTx(tx, roleId, now);
+  const ids = applications.map((a) => a.id);
+  const [facts, decisions, bounced, offers, held, replied] = await read(
+    (on) => needsYouFactsTx(on, roleId, ids),
+    (on) => needsDecisionTx(on, roleId, now),
+    (on) => bouncedApplicationsTx(on, ids),
+    (on) => offerFactsTx(on, ids),
+    (on) => heldMessageApplicationsTx(on, ids),
+    (on) => unopenedReplyApplicationsTx(on, ids),
+  );
   const toTell = new Set(decisions.map((r) => r.applicationId));
   if (collect) Object.assign(collect, { facts, decisions: new Map(decisions.map((d) => [d.applicationId, d])) });
-  const bounced = await bouncedApplicationsTx(tx, applications.map((a) => a.id));
-  const offers = await offerFactsTx(tx, applications.map((a) => a.id));
-  const held = await heldMessageApplicationsTx(tx, applications.map((a) => a.id));
-  const replied = await unopenedReplyApplicationsTx(tx, applications.map((a) => a.id));
   const result = new Map<string, NeedsYouReason[]>();
   for (const a of applications) {
     const f = facts.get(a.id);

@@ -39,6 +39,7 @@ import { stepCountsTx } from "@/src/hiring/steps";
 import { needsYouReasonsTx, type NeedsYouReason } from "./needs-you";
 import { scheduleRolePosts } from "./role-posts";
 import { AccessRefusedError, assertAccess, withAccess, type Actor, type Tx, type UserActor } from "./index";
+import type { ReadTogether } from "@/src/platform/db";
 import { getDb } from "@/src/platform/db";
 import { canSee, isRecordAllowed, roleScopeTx } from "./role-limit";
 
@@ -141,19 +142,23 @@ export type RolePage = {
 /** What the candidate list is built from (and the profile's Previous and Next): a `RolePage` without the role page's own extras. */
 export type RoleListPage = Omit<RolePage, "decisionReadout" | "listingSuggestions" | "team" | "staff" | "resumeHolders">;
 
-/** The role read `getRole` and `getRoleList` share; one round trip after another, as a transaction is one connection. */
-async function roleListTx(tx: Tx, viewer: UserActor, roleId: string, now: Date): Promise<RoleListPage | null> {
+/** The role read `getRole` and `getRoleList` share. */
+async function roleListTx(tx: Tx, viewer: UserActor, roleId: string, now: Date, read: ReadTogether): Promise<RoleListPage | null> {
   const role = await getRoleTx(tx, roleId);
   if (!role) return null;
-  const { applications, archivedApplications } = await listApplicationsWithArchivedTx(tx, roleId, { archived: can(viewer.appRole, "candidate.archive") });
+  const [{ applications, archivedApplications }, votes, documentCounts, stepCounts] = await read(
+    (on) => listApplicationsWithArchivedTx(on, roleId, { archived: can(viewer.appRole, "candidate.archive") }),
+    (on) => votesByApplicationTx(on, roleId),
+    (on) => documentCountsTx(on, roleId),
+    (on) => stepCountsTx(on, roleId),
+  );
   const lastContact = await lastContactByApplicationTx(tx, [...applications, ...archivedApplications].map((a) => a.id), now);
-  const votes = await votesByApplicationTx(tx, roleId);
-  const needsYou = await needsYouReasonsTx(tx, roleId, applications, lastContact, votes, now);
+  const needsYou = await needsYouReasonsTx(tx, roleId, applications, lastContact, votes, now, undefined, read);
   return {
     role,
     applications,
-    documentCounts: await documentCountsTx(tx, roleId),
-    stepCounts: await stepCountsTx(tx, roleId),
+    documentCounts,
+    stepCounts,
     lastContact: Object.fromEntries(lastContact),
     votes: Object.fromEntries(votes),
     needsYou: Object.fromEntries(needsYou),
@@ -184,7 +189,7 @@ function roleViewed(roleId: string) {
  * show: the team, the staff pickers, the listing suggestions and the decision readout. The candidate profile uses it.
  */
 export async function getRoleList(actor: Actor | null, roleId: string, now: Date = new Date()): Promise<RoleListPage | null> {
-  return withAccess<RoleListPage | null>(actor, roleViewed(roleId), (tx, viewer) => roleListTx(tx, viewer, roleId, now));
+  return withAccess<RoleListPage | null>(actor, roleViewed(roleId), (tx, viewer, read) => roleListTx(tx, viewer, roleId, now, read));
 }
 
 /**
@@ -196,8 +201,8 @@ export async function getRoleListBeside(actor: Actor | null, roleId: string, wan
   const request = roleViewed(roleId);
   const allowed = actor?.kind === "user" && can(actor.appRole, request.permission) && (await isRecordAllowed(getDb(), actor, request));
   if (!allowed) return (await wanted) ? getRoleList(actor, roleId, now) : null;
-  return withAccess<RoleListPage | null>(actor, request, async (tx, viewer) => {
-    const list = await roleListTx(tx, viewer, roleId, now);
+  return withAccess<RoleListPage | null>(actor, request, async (tx, viewer, read) => {
+    const list = await roleListTx(tx, viewer, roleId, now, read);
     return (await wanted) ? list : null;
   });
 }
@@ -207,18 +212,19 @@ export async function getRoleListBeside(actor: Actor | null, roleId: string, wan
  * unknown (no event then). Event `role.viewed`.
  */
 export async function getRole(actor: Actor | null, roleId: string, now: Date = new Date()): Promise<RolePage | null> {
-  return withAccess<RolePage | null>(actor, roleViewed(roleId), async (tx, viewer) => {
-    const list = await roleListTx(tx, viewer, roleId, now);
+  return withAccess<RolePage | null>(actor, roleViewed(roleId), async (tx, viewer, read) => {
+    const list = await roleListTx(tx, viewer, roleId, now, read);
     if (!list) return null;
     const ended = list.role.status === "filled" || list.role.status === "closed";
-    return {
-      ...list,
-      decisionReadout: ended ? await decisionReadoutTx(tx, roleId, now) : null,
-      listingSuggestions: can(viewer.appRole, "role.manage") ? await listingSuggestionsTx(tx) : { departments: [], locations: [] },
-      team: (await getRoleTeamTx(tx, roleId))!,
-      staff: can(viewer.appRole, "role.manage") ? await listStaffTx(tx) : [],
-      resumeHolders: await resumeHoldersTx(tx, roleId),
-    };
+    const manages = can(viewer.appRole, "role.manage");
+    const [decisionReadout, listingSuggestions, team, staff, resumeHolders] = await read(
+      (on) => (ended ? decisionReadoutTx(on, roleId, now) : null),
+      (on) => (manages ? listingSuggestionsTx(on) : { departments: [], locations: [] }),
+      (on) => getRoleTeamTx(on, roleId),
+      (on) => (manages ? listStaffTx(on) : []),
+      (on) => resumeHoldersTx(on, roleId),
+    );
+    return { ...list, decisionReadout, listingSuggestions, team: team!, staff, resumeHolders };
   });
 }
 

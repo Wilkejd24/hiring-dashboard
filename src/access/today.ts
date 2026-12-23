@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import type { CurrentVotes } from "@/src/hiring/model";
 import { reviewHref } from "@/src/hiring/review-queue";
 import { lastContactByApplicationTx } from "@/src/comms/contacts";
 import { notForwardedTx } from "@/src/comms/inbound";
@@ -120,8 +121,8 @@ export async function getToday(actor: Actor | null, now: Date = new Date()): Pro
       record: { type: "role" },
       details: (r) => ({ waitingCount: r.waiting.length, interviewCount: r.today.length + r.later.length, newCount: r.newByRole.reduce((n, x) => n + x.count, 0), quietCount: r.quiet.length, roleCount: r.roles.length }),
     },
-    async (tx, a) => {
-      // One after the other throughout: a transaction is one connection.
+    async (tx, a, read) => {
+      // What does not depend on anything else is read at once (`read`).
       const manages = can(a.appRole, "candidate.manage");
       const sends = can(a.appRole, "message.send");
       const moves = can(a.appRole, "application.move");
@@ -130,24 +131,43 @@ export async function getToday(actor: Actor | null, now: Date = new Date()): Pro
       const roles = (await listRolesTx(tx)).filter((r) => r.status !== "draft" && canSee(scope, r.id));
       const roleIds = roles.map((r) => r.id);
       const roleById = new Map(roles.map((r) => [r.id, r]));
-      const applicationsByRole = await listApplicationsByRoleTx(tx, roleIds);
+      const today = churchDate(now);
+      const open = roles.filter((r) => r.status === "open" || r.status === "on_hold");
+      const [applicationsByRole, mine, votes, myAsks, scorecardAsks, noteAsks, mentions, alerts, onboardingAsks, postAsks, lost, records, weekAll, stages] = await read(
+        (on) => listApplicationsByRoleTx(on, roleIds),
+        (on) => myRoleIdsTx(on, a.userId),
+        (on) => (manages ? votesByApplicationTx(on, roleIds) : new Map<string, CurrentVotes>()),
+        (on) => myInterviewAsksTx(on, a.userId, now),
+        (on) => myScorecardAsksTx(on, a.userId, now),
+        (on) => (can(a.appRole, "note.write_own") ? notesToWriteTx(on, a.userId, now, { interviewOnly: true }) : []),
+        (on) => unseenMentionsTx(on, a.userId),
+        (on) => (manages ? interviewAlertsTx(on) : null),
+        (on) => (manages ? onboardingNeedsYouTx(on, a.userId, today) : []),
+        (on) => (can(a.appRole, "role.manage") ? jobPostsNeedsYouTx(on, today) : []),
+        (on) => (manages ? notForwardedTx(on, now) : 0),
+        (on) => laterRecordsTx(on, a.userId, now),
+        (on) => interviewsThisWeekTx(on, a.userId, manages, now, new Date(now.getTime() - DAY_MS)),
+        (on) => currentStagesTx(on, open.map((r) => r.id)),
+      );
+      open.sort((x, y) => Number(mine.has(y.id)) - Number(mine.has(x.id)));
       const applications = [...applicationsByRole.values()].flat();
       const appById = new Map<string, ApplicationListItem & { roleId: string }>();
       for (const [roleId, list] of applicationsByRole) for (const x of list) appById.set(x.id, { ...x, roleId });
-      const mine = await myRoleIdsTx(tx, a.userId);
 
       // The role page's rules (Needs you), for those who act on candidates.
       const lastContact = manages ? await lastContactByApplicationTx(tx, applications.map((x) => x.id), now) : new Map();
-      const votes = manages ? await votesByApplicationTx(tx, roleIds) : new Map();
       const collected: NeedsYouCollected = {};
-      const reasons = manages ? await needsYouReasonsTx(tx, roleIds, applications, lastContact, votes, now, collected) : new Map();
+      const reasons = manages ? await needsYouReasonsTx(tx, roleIds, applications, lastContact, votes, now, collected, read) : new Map();
       const has = (key: string) => [...reasons].filter(([, rs]) => rs.some((r: { key: string }) => r.key === key)).map(([id]) => id as string);
 
-      const asks = (await myInterviewAsksTx(tx, a.userId, now)).filter(sees);
-      const timed = await timeInterviewsTx(tx, [...new Set([...has("time_requested"), ...has("times_dont_work"), ...has("time_not_picked"), ...asks.map((x) => x.applicationId)])]);
-      const replies = await latestRepliesTx(tx, has("new_reply"));
-      const trouble = await messageTroubleTimesTx(tx, [...new Set([...has("message_bounced"), ...has("message_held")])]);
-      const calendar = has("time_requested").length > 0 ? await calendarStateTx(tx) : null;
+      const asks = myAsks.filter(sees);
+      const timedIds = [...new Set([...has("time_requested"), ...has("times_dont_work"), ...has("time_not_picked"), ...asks.map((x) => x.applicationId)])];
+      const [timed, replies, trouble, calendar] = await read(
+        (on) => timeInterviewsTx(on, timedIds),
+        (on) => latestRepliesTx(on, has("new_reply")),
+        (on) => messageTroubleTimesTx(on, [...new Set([...has("message_bounced"), ...has("message_held")])]),
+        (on) => (has("time_requested").length > 0 ? calendarStateTx(on) : null),
+      );
 
       const inputs: RowInput[] = [];
       const person = (applicationId: string, roleId: string, name: string) => ({ person: { applicationId, roleId, name }, mine: mine.has(roleId), subjectId: applicationId });
@@ -271,8 +291,7 @@ export async function getToday(actor: Actor | null, now: Date = new Date()): Pro
         });
       }
 
-      if (manages) {
-        const alerts = await interviewAlertsTx(tx);
+      if (alerts) {
         for (const c of alerts.changes.filter(sees)) {
           const what = c.change === "email_fallback" ? "was booked by email invite: Google didn’t respond" : c.change === "moved" ? `was moved in Google Calendar${c.startsAt ? ` to ${whenWords(c.startsAt, now)}` : ""}` : "was cancelled in Google Calendar";
           inputs.push({
@@ -289,26 +308,23 @@ export async function getToday(actor: Actor | null, now: Date = new Date()): Pro
         }
       }
 
-      for (const s of (await myScorecardAsksTx(tx, a.userId, now)).filter(sees)) {
+      for (const s of scorecardAsks.filter(sees)) {
         inputs.push({ ...person(s.applicationId, s.roleId, s.candidateName), kind: "scorecard_owed", since: s.startsAt, sentence: `Fill in your scorecard for ${s.candidateName}`, detail: `${s.roleTitle} · interviewed ${ago(s.startsAt, now)}`, actions: [{ act: "link", label: "Fill it in", href: href(s.roleId, s.applicationId, "?tab=overview") }] });
       }
-      if (can(a.appRole, "note.write_own")) {
-        for (const n of (await notesToWriteTx(tx, a.userId, now, { interviewOnly: true })).filter(sees)) {
-          inputs.push({ ...person(n.applicationId, n.roleId, n.name), kind: "note_owed", since: n.interviewEndedAt, sentence: `Add your note on ${n.name}`, detail: `${n.roleTitle}${n.interviewEndedAt ? ` · interviewed ${ago(n.interviewEndedAt, now)}` : ""}`, actions: [{ act: "note" }] });
-        }
+      for (const n of noteAsks.filter(sees)) {
+        inputs.push({ ...person(n.applicationId, n.roleId, n.name), kind: "note_owed", since: n.interviewEndedAt, sentence: `Add your note on ${n.name}`, detail: `${n.roleTitle}${n.interviewEndedAt ? ` · interviewed ${ago(n.interviewEndedAt, now)}` : ""}`, actions: [{ act: "note" }] });
       }
       // Several mentions about one candidate are one line, the newest (they come newest first).
       const mentioned = new Set<string>();
-      for (const m of (await unseenMentionsTx(tx, a.userId)).filter(sees)) {
+      for (const m of mentions.filter(sees)) {
         if (mentioned.has(m.applicationId)) continue;
         mentioned.add(m.applicationId);
         inputs.push({ ...person(m.applicationId, m.roleId, m.candidateName), kind: "mention", since: m.createdAt, sentence: `${m.authorName} mentioned you about ${m.candidateName}`, detail: m.roleTitle, actions: [{ act: "link", label: "Read it", href: href(m.roleId, m.applicationId, `?tab=activity&note=${m.noteId}`), prefetch: false }] });
       }
 
       const extras: TodayData["extras"] = [];
-      const today = churchDate(now);
       if (manages) {
-        for (const o of (await onboardingNeedsYouTx(tx, a.userId, today)).filter(sees)) {
+        for (const o of onboardingAsks.filter(sees)) {
           const open = href(o.roleId, o.applicationId, "?tab=overview");
           const due = o.dueThisWeek === 0 ? "no tasks due this week" : o.dueThisWeek === 1 ? "1 task due this week" : `${o.dueThisWeek} tasks due this week`;
           const starts = `${o.started ? "started" : "starts"} ${formatDay(o.startDate)}`;
@@ -316,34 +332,34 @@ export async function getToday(actor: Actor | null, now: Date = new Date()): Pro
           else extras.push({ key: `onboarding:${o.applicationId}`, sentence: `${o.name} ${starts}`, detail: `${o.roleTitle} onboarding · ${due}`, href: open, label: "Open onboarding" });
         }
       }
-      if (can(a.appRole, "role.manage")) {
-        for (const p of (await jobPostsNeedsYouTx(tx, today)).filter((x) => canSee(scope, x.roleId))) {
-          const boards = `/roles/${p.roleId}/boards`;
-          if (p.kind === "take_down") inputs.push({ person: null, mine: mine.has(p.roleId), subjectId: p.postId, kind: "post_take_down", since: null, sentence: `Take down the ${p.boardName} post for ${p.roleTitle}`, detail: "The role isn’t taking applications", actions: [{ act: "link", label: "Open boards", href: boards }] });
-          else extras.push({ key: `post:${p.postId}`, sentence: `The ${p.boardName} post for ${p.roleTitle} ends ${formatDay(p.endsOn!)}`, detail: "Job post", href: boards, label: "Open boards" });
-        }
+      for (const p of postAsks.filter((x) => canSee(scope, x.roleId))) {
+        const boards = `/roles/${p.roleId}/boards`;
+        if (p.kind === "take_down") inputs.push({ person: null, mine: mine.has(p.roleId), subjectId: p.postId, kind: "post_take_down", since: null, sentence: `Take down the ${p.boardName} post for ${p.roleTitle}`, detail: "The role isn’t taking applications", actions: [{ act: "link", label: "Open boards", href: boards }] });
+        else extras.push({ key: `post:${p.postId}`, sentence: `The ${p.boardName} post for ${p.roleTitle} ends ${formatDay(p.endsOn!)}`, detail: "Job post", href: boards, label: "Open boards" });
       }
+
       if (manages) {
-        const lost = await notForwardedTx(tx, now);
         if (lost > 0) extras.push({ key: "not-forwarded", sentence: `${lost === 1 ? "1 email" : `${lost} emails`} to the dashboard’s address ${lost === 1 ? "was" : "were"} not forwarded`, detail: `In the last 7 days. The email service keeps ${lost === 1 ? "it" : "them"} for 30 days: in Resend, open Emails, then Receiving.`, href: "", label: "" });
       }
 
-      const records = await laterRecordsTx(tx, a.userId, now);
       const waiting = todayRows(visibleInputs(inputs, records, now));
 
       // Interviews: what's left of today, then the rest of the coming week.
-      const week = (await interviewsThisWeekTx(tx, a.userId, manages, now, new Date(now.getTime() - DAY_MS))).filter(sees);
+      const week = weekAll.filter(sees);
       const left = week.filter((i) => i.startsAt.getTime() + i.lengthMinutes * 60_000 > now.getTime());
-      const names = await interviewerNamesTx(tx, left.map((i) => i.interviewId));
       const todays = left.filter((i) => churchDate(i.startsAt) === today);
-      const documents = todays.length
-        ? await tx
-            .select({ applicationId: applicationDocument.applicationId, id: document.id, fileName: document.fileName, mediaType: document.mediaType, sizeBytes: document.sizeBytes })
-            .from(applicationDocument)
-            .innerJoin(document, eq(document.id, applicationDocument.documentId))
-            .where(and(inArray(applicationDocument.applicationId, todays.map((i) => i.applicationId)), isNull(document.removedAt)))
-            .orderBy(asc(document.uploadedAt), asc(document.id))
-        : [];
+      const [names, documents] = await read(
+        (on) => interviewerNamesTx(on, left.map((i) => i.interviewId)),
+        (on) =>
+          todays.length
+            ? on
+                .select({ applicationId: applicationDocument.applicationId, id: document.id, fileName: document.fileName, mediaType: document.mediaType, sizeBytes: document.sizeBytes })
+                .from(applicationDocument)
+                .innerJoin(document, eq(document.id, applicationDocument.documentId))
+                .where(and(inArray(applicationDocument.applicationId, todays.map((i) => i.applicationId)), isNull(document.removedAt)))
+                .orderBy(asc(document.uploadedAt), asc(document.id))
+            : [],
+      );
       const interview = (i: InterviewThisWeek): TodayInterview => {
         const on = names.filter((n) => n.interviewId === i.interviewId);
         return {
@@ -353,8 +369,6 @@ export async function getToday(actor: Actor | null, now: Date = new Date()): Pro
         };
       };
 
-      const open = roles.filter((r) => r.status === "open" || r.status === "on_hold").sort((x, y) => Number(mine.has(y.id)) - Number(mine.has(x.id)));
-      const stages = await currentStagesTx(tx, open.map((r) => r.id));
       const weekAgo = now.getTime() - 7 * DAY_MS;
       const waitingOn = new Set(inputs.flatMap((i) => (i.person ? [i.person.applicationId] : [])));
       const order = new Map(open.map((r, i) => [r.id, i]));
