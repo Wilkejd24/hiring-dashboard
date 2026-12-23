@@ -58,7 +58,7 @@ BambooHR's help centre shows none of these, and its background checks come from 
 
 **What not to build.** Payroll, benefits enrollment, tax filing, time clocks and performance reviews. These are large, heavily regulated or both. A church of our size is better served by buying them or keeping its current provider. Our own PRD already says "never" to payroll, benefits and a full HR system.
 
-**Decided 2026-12-15:** hiring plus onboarding only; onboarding planned now as Epic 8; offer letters stay in Word; stage emails are suggested, never sent automatically; replies keep going to the sender; a hire's record is kept out of the applicant purge until the lawyer answers. See [Decisions made](#decisions-made-hiring-manager-2026-12-15-relayed-by-bmad-hq).
+**Decided 2026-12-15** (scope replaced 2026-12-23, see the decision table)**:** hiring plus onboarding only; onboarding planned now as Epic 8; offer letters stay in Word; stage emails are suggested, never sent automatically; replies keep going to the sender; a hire's record is kept out of the applicant purge until the lawyer answers. See [Decisions made](#decisions-made-hiring-manager-2026-12-15-relayed-by-bmad-hq).
 
 **The questions as they were put** (details in [Decisions for the hiring manager](#decisions-for-the-hiring-manager)):
 
@@ -326,7 +326,7 @@ Borrow these structural ideas, not BambooHR's breadth:
 
 | # | Question | Decision | Where it went |
 |---|---|---|---|
-| 1 | Scope of "in-house alternative" | **Hiring plus onboarding only.** Never payroll, benefits, time clocks, performance reviews, compensation or e-signature. Basic staff records are out for now. | PRD Scope (In now / Later / Never) |
+| 1 | Scope of "in-house alternative" | **Hiring plus onboarding only.** Never payroll, benefits, time clocks, performance reviews, compensation or e-signature. Basic staff records are out for now. **Replaced 2026-12-23:** a staff portal with modules; onboarding first, then receipts, staff records and directory, time off. Payroll, taxes, benefits and time clocks stay with the current provider. | PRD Scope (In now / Later / Never) |
 | 2 | When to start onboarding | **Plan it now**, so it is ready to build straight after Epic 7. | Epic 8, Welcome and onboarding |
 | 3 | Offer letters | **Keep them in Word.** Upload the signed copy to the candidate's profile; the existing document upload already accepts PDF and Word. | PRD Scope; no story needed |
 | 4 | Stage-change emails | **Suggest the template only. Never auto-send.** | Epic 9, Hiring polish |

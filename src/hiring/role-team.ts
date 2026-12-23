@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, notInArray } from "drizzle-orm";
 import * as z from "zod";
 import { user } from "@/src/core/schema";
+import { CANDIDATE_VIEWERS } from "@/src/identity/permissions";
 import type { Tx } from "@/src/platform/db";
 import { HiringInputError } from "./errors";
 import * as schema from "./schema";
@@ -45,9 +46,9 @@ export async function getRoleTeamTx(tx: Tx, roleId: string): Promise<RoleTeam | 
   return { lead: lead ?? null, members, limited: role.limited };
 }
 
-/** The people who can be picked: every active staff account. */
+/** The people who can be picked: every active account that may view candidates. */
 export async function listStaffTx(tx: Tx): Promise<{ userId: string; name: string }[]> {
-  return tx.select({ userId: user.id, name: user.name }).from(user).where(eq(user.active, true)).orderBy(asc(user.name), asc(user.id));
+  return tx.select({ userId: user.id, name: user.name }).from(user).where(and(eq(user.active, true), inArray(user.appRole, CANDIDATE_VIEWERS))).orderBy(asc(user.name), asc(user.id));
 }
 
 export type RoleTeamChange = { changed: boolean; leadId: string | null; memberIds: string[]; limited: boolean };
@@ -69,6 +70,13 @@ export async function saveRoleTeamTx(tx: Tx, roleId: string, input: RoleTeamInpu
   const before = (await tx.select({ id: schema.roleTeamMember.userId }).from(schema.roleTeamMember).where(eq(schema.roleTeamMember.roleId, roleId)))
     .map((r) => r.id)
     .sort();
+
+  // Someone who lost hiring access is refused even if already on the team (story 19.1). A deactivated person already there stays.
+  const chosen = [...memberIds, ...(leadId ? [leadId] : [])];
+  if (chosen.length > 0) {
+    const barred = await tx.select({ id: user.id, active: user.active }).from(user).where(and(inArray(user.id, chosen), notInArray(user.appRole, CANDIDATE_VIEWERS)));
+    if (barred.some((p) => p.active || (p.id !== role.leadId && !before.includes(p.id)))) throw new HiringInputError("invalid_input", "Choose someone from the list.");
+  }
 
   const added = [...memberIds, ...(leadId ? [leadId] : [])].filter((id) => id !== role.leadId && !before.includes(id));
   if (added.length > 0) {

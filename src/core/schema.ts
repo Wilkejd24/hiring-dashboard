@@ -19,7 +19,7 @@ export const user = pgTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
-  appRole: appRole("app_role").notNull().default("interviewer"),
+  appRole: appRole("app_role").notNull(),
   active: boolean("active").notNull().default(true),
   /** Epic 16 story 1: off when this person turned every new-applicant email off. */
   applicantAlerts: boolean("applicant_alerts").notNull().default(true),

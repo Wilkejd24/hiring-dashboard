@@ -3,7 +3,7 @@ import { message, loggedContact, messageReply } from "@/src/comms/schema";
 import { NotPermittedError } from "@/src/core/errors";
 import { person, user, type AppRole } from "@/src/core/schema";
 import * as s from "@/src/hiring/schema";
-import type { Permission } from "@/src/identity/permissions";
+import { CANDIDATE_VIEWERS, type Permission } from "@/src/identity/permissions";
 import type { DbOrTx } from "@/src/core/audit";
 
 /**
@@ -70,6 +70,7 @@ export async function staffWhoSeeRoleTx(db: DbOrTx, roleId: string): Promise<{ u
     .where(
       and(
         eq(user.active, true),
+        inArray(user.appRole, CANDIDATE_VIEWERS),
         or(
           eq(s.role.limitedToTeam, false),
           eq(user.appRole, "admin"),

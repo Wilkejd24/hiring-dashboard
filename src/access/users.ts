@@ -1,3 +1,7 @@
+import { eq } from "drizzle-orm";
+import { calendarConnection } from "@/src/hiring/schema";
+import { upcomingInterviewCountTx } from "@/src/hiring/interviews";
+import { can, type AppRole } from "@/src/identity/permissions";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import {
   createUserSchema,
@@ -89,12 +93,15 @@ export async function createUser(actor: Actor | null, input: unknown): Promise<A
   }
 }
 
+/** `upcomingInterviews`: set when this change took away hiring access from someone still on interviews ahead. */
+export type UpdatedUser = UserSummary & { upcomingInterviews?: number; connectedHiringCalendar?: true };
+
 /**
  * E01-REQ-09/10: changes name and app role. Event `user.updated` with from/to.
  * Saving the same name and app role returns the user unchanged, with no event.
  */
-export async function updateUser(actor: Actor | null, id: string, input: unknown): Promise<ActionResult<UserSummary>> {
-  const permitted = await permissionFirst<UserSummary>(actor, "user.updated", id);
+export async function updateUser(actor: Actor | null, id: string, input: unknown): Promise<ActionResult<UpdatedUser>> {
+  const permitted = await permissionFirst<UpdatedUser>(actor, "user.updated", id);
   if (permitted) return permitted;
   const parsed = updateUserSchema.safeParse(input);
   if (!parsed.success) return fail("invalid_input", "Check the highlighted fields.", fieldErrors(parsed.error));
@@ -104,6 +111,8 @@ export async function updateUser(actor: Actor | null, id: string, input: unknown
     // As in setUserActive: a no-op returns null from `run` (no event) and
     // hands the user back through `unchanged`.
     let unchanged: UserSummary | null = null;
+    let upcomingInterviews = 0;
+    let connectedHiringCalendar = false;
     const result = await withAccess<UserChange<Record<string, unknown>> | null>(
       actor,
       {
@@ -119,10 +128,20 @@ export async function updateUser(actor: Actor | null, id: string, input: unknown
           unchanged = change.user;
           return null;
         }
+        // Story 19.1: losing hiring access leaves their interviews as they are, and the admin is told so.
+        const from = change.from.appRole as AppRole | undefined;
+        if (from && can(from, "candidate.view") && !can(change.user.appRole, "candidate.view")) {
+          upcomingInterviews = await upcomingInterviewCountTx(tx, id);
+          // New interviews go on the connected calendar, which may be their own Google account.
+          const [own] = await tx.select({ id: calendarConnection.id }).from(calendarConnection).where(eq(calendarConnection.connectedBy, id)).limit(1);
+          connectedHiringCalendar = own !== undefined;
+        }
         return { user: change.user, from: change.from, to: change.to };
       },
     );
-    if (result) return ok(result.user);
+    if (result) {
+      return ok({ ...result.user, ...(upcomingInterviews > 0 ? { upcomingInterviews } : {}), ...(connectedHiringCalendar ? { connectedHiringCalendar: true as const } : {}) });
+    }
     return unchanged ? ok(unchanged) : fail("not_found", NOT_FOUND);
   } catch (error) {
     return toResult(error);

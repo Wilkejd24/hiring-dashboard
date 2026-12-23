@@ -1,0 +1,11 @@
+import { neon } from './neontest/node_modules/@neondatabase/serverless/index.mjs';
+import fs from 'fs';
+const sql = neon(fs.readFileSync(process.argv[2],'utf8').trim());
+const t=(await sql`select table_name from information_schema.tables where table_schema='public' and table_type='BASE TABLE' order by 1`).map(r=>r.table_name);
+const out=await Promise.all(t.map(async n=>[n,(await sql.query(`select count(*)::int n from "${n}"`))[0].n]));
+console.log(out.map(([a,b])=>a+'='+b).join('  '));
+const c=(await sql`select column_name from information_schema.columns where table_name='audit_event'`).map(r=>r.column_name);const at=c.find(x=>/_at$/.test(x));
+console.log('actions', (await sql.query(`select action, count(*)::int n, count(distinct actor_user_id)::int people, max(${at})::date::text last from audit_event group by 1 order by 2 desc limit 60`)).map(r=>`${r.action} ${r.n}/${r.people}p ${r.last.slice(5)}`).join(' ; '));
+const rc=(await sql`select column_name from information_schema.columns where table_name='role'`).map(r=>r.column_name);
+console.log(JSON.stringify(await sql.query(`select title,status from role order by 2,1`)));
+console.log(JSON.stringify(await sql.query(`select app_role, active, count(*)::int n from "user" group by 1,2`)));

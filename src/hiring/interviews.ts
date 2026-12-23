@@ -1,8 +1,9 @@
 import { templateScorecardItemsTx } from "./scorecards";
 import * as z from "zod";
 import { normalizePhone, PHONE_ERROR } from "@/src/core/phone";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { person, user } from "@/src/core/schema";
+import { CANDIDATE_VIEWERS, type AppRole } from "@/src/identity/permissions";
 import type { Tx } from "@/src/platform/db";
 import { applicationIdSchema } from "./candidates";
 import * as schema from "./schema";
@@ -150,25 +151,32 @@ export async function interviewContextTx(tx: Tx, applicationId: string): Promise
   return row ?? null;
 }
 
-export type StaffChoice = { id: string; name: string; email: string };
+/** `hiring`: they may view candidates, so they may be asked and emailed about one (story 19.1). Checked again when sending. */
+export type StaffChoice = { id: string; name: string; email: string; hiring: boolean };
 
-/** The active staff users, by name: who can be an interviewer (E14-REQ-11). */
+const staffChoice = { id: user.id, name: user.name, email: user.email, appRole: user.appRole };
+const choices = (rows: { id: string; name: string; email: string; appRole: AppRole }[]): StaffChoice[] =>
+  rows.map(({ appRole, ...row }) => ({ ...row, hiring: CANDIDATE_VIEWERS.includes(appRole) }));
+
+/** The active users who may view candidates, by name: who can be an interviewer (E14-REQ-11; story 19.1). */
 export async function activeStaffTx(tx: Tx): Promise<StaffChoice[]> {
-  return tx
-    .select({ id: user.id, name: user.name, email: user.email })
+  const rows = await tx
+    .select(staffChoice)
     .from(user)
-    .where(eq(user.active, true))
+    .where(and(eq(user.active, true), inArray(user.appRole, CANDIDATE_VIEWERS)))
     .orderBy(asc(sql`lower(${user.name})`), asc(user.id));
+  return choices(rows);
 }
 
-/** The staff users with these ids (only the active ones with `activeOnly`), in id order (the order their locks are taken in). */
+/** The staff users with these ids (only the active ones who may view candidates with `activeOnly`), in id order (the order their locks are taken in). */
 export async function staffByIdsTx(tx: Tx, ids: string[], options: { activeOnly?: boolean } = {}): Promise<StaffChoice[]> {
   if (ids.length === 0) return [];
-  return tx
-    .select({ id: user.id, name: user.name, email: user.email })
+  const rows = await tx
+    .select(staffChoice)
     .from(user)
-    .where(options.activeOnly ? and(inArray(user.id, ids), eq(user.active, true)) : inArray(user.id, ids))
+    .where(options.activeOnly ? and(inArray(user.id, ids), eq(user.active, true), inArray(user.appRole, CANDIDATE_VIEWERS)) : inArray(user.id, ids))
     .orderBy(asc(user.id));
+  return choices(rows);
 }
 
 /**
@@ -493,4 +501,14 @@ export async function markCancelledTx(tx: Tx, interviewId: string, by: { userId:
       updatedAt: now,
     })
     .where(eq(schema.interview.id, interviewId));
+}
+
+/** Story 19.1: how many interviews still ahead this person is on: asked for, offered, or booked and not yet over. */
+export async function upcomingInterviewCountTx(tx: Tx, userId: string, now: Date = new Date()): Promise<number> {
+  const rows = await tx
+    .select({ status: schema.interview.status, startsAt: schema.interview.startsAt, lengthMinutes: schema.interview.lengthMinutes })
+    .from(schema.interview)
+    .innerJoin(schema.interviewInterviewer, eq(schema.interviewInterviewer.interviewId, schema.interview.id))
+    .where(and(eq(schema.interviewInterviewer.userId, userId), ne(schema.interview.status, "cancelled")));
+  return rows.filter((r) => r.status !== "scheduled" || (r.startsAt !== null && r.startsAt.getTime() + r.lengthMinutes * 60_000 > now.getTime())).length;
 }

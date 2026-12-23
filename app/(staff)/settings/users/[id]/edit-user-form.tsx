@@ -10,6 +10,15 @@ function formError(state: UserFormState): string | null {
   return state && !state.ok && !state.error.fields ? state.error.message : null;
 }
 
+const CALENDAR_NOTICE = " They connected the hiring calendar, and new interviews still go on it. Connect another account in Settings › Calendar.";
+
+/** Story 19.1: what happens to the interviews of someone who just lost hiring access. */
+function interviewNotice(count: number | undefined): string {
+  if (!count) return "";
+  const what = count === 1 ? "1 upcoming interview. It is" : `${count} upcoming interviews. They are`;
+  return ` They are still on ${what} left as it is, and they get no more email about it.`;
+}
+
 export function EditUserForm({ id, name, appRole }: { id: string; name: string; appRole: AppRole }) {
   const [state, formAction, pending] = useActionState<UserFormState, FormData>(updateUserAction, null);
   const fields = state && !state.ok ? (state.error.fields ?? {}) : {};
@@ -48,7 +57,7 @@ export function EditUserForm({ id, name, appRole }: { id: string; name: string; 
         {pending ? "Saving…" : "Save changes"}
       </button>
       <p role="status" aria-live="polite" className="text-base">
-        {state?.ok ? "Saved." : ""}
+        {state?.ok ? `Saved.${interviewNotice(state.data.upcomingInterviews)}${state.data.connectedHiringCalendar ? CALENDAR_NOTICE : ""}` : ""}
       </p>
     </form>
   );

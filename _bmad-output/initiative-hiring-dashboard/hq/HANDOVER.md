@@ -1,0 +1,65 @@
+# BMad HQ handover, 2026-12-23
+
+For the session that takes over as BMad HQ. This repository is **public**: keep real applicants, staff emails, account ids and secrets out of every file, commit and PR.
+
+## The job
+HQ is the hiring manager's one place for planning, status and questions. It starts builder sessions, answers or relays their questions, reviews and merges their PRs, confirms the deploy, then reports in plain words. It asks the hiring manager only about UX, usability or the purpose of the app.
+
+## Decisions of 2026-12-23
+These replace the 2026-12-15 decision "hiring plus onboarding only" (PRD OQ-8; the BambooHR study's decision table; E08 D1 and D6). **The PRD, initiative file and study still say the old thing and need updating.**
+
+1. The app grows into the church's **staff portal**, with modules. People see only the modules they have access to. Hiring manager: "I imagine the app becoming a full on dashboard where you can jump between modules depending on what you have access to"; "a full staff portal with helpful links ot everything our staff need even connections to communications requests and shared reousrces".
+2. Onboarding is the first module to make great.
+3. Payroll, taxes, benefits and time clocks stay with the current provider.
+4. Approved build order ("yes." to the proposal):
+   1. **Small portal home**: access levels, Google sign-in, quick links, resources, a Receipts tile that links to the existing receipt app.
+   2. **Onboarding**, from the mockups.
+   3. **Receipts and mileage** moved in as a module.
+   4. Staff records and directory, then time off. Later: documents and reminders, yearly check-ins, offboarding.
+
+## Portal home: what was proposed
+- Home with module tiles, plus one "Needs you today" list across modules (`ux-portal-2026-12/home.jpg`). Do not show modules that are not built.
+- Links chosen by job; requests (communications, facilities, IT, purchases) behind one "I need something" button; resources; people; pinned news. Link to the tools in use; build our own only where nothing works well.
+- **Access first.** The lowest app role today, `interviewer`, can view and search candidates. A plain staff level must see nothing of hiring. App roles are a Postgres enum (`app_role`); permissions are decided only in `src/identity/permissions.ts`; the menu is built in `app/(staff)/layout.tsx`.
+- **Sign in with Google** for church Workspace accounts, beside the emailed link. It needs OAuth settings only a person can make. Accounts stay invite-only: a Google sign-in must match an existing active user.
+- A portal address such as staff.ccconbell.com would need one record at Hover. Not decided. DNS cannot move; nothing may be bought.
+- Still to ask, without blocking the build: which tools staff use most, how communications requests arrive today, who will own the links and news.
+
+## Onboarding: what was proposed
+Mockups with made-up people: `ux-portal-2026-12/{hire,staff,home}.jpg`, source `mockups.py`. The hiring manager did not ask for changes to them.
+- New hire's page: countdown, a personal note, one next task at a time, first day by the hour with a calendar file, people they will meet with a buddy, good-to-know answers.
+- Staff side: an Onboarding module listing every new hire; phases before day one, first day, first week, first 90 days; tasks owned by a person; background check as an onboarding task; 30, 60 and 90-day check-ins; a quick question to the hire.
+- Epic 8 already built the base (checklist, welcome page, hire's tasks, two reminders). It has never been used with a real hire. Its open items are in its retrospective; F6 there (welcome link deleted early) reads as fixed in `pruneApplicantLinksTx`. No company files are uploaded, so the two "read and acknowledge" tasks have nothing to read.
+- Needed from the hiring manager: staff handbook, child-safety policy, a welcome note, a normal first-day schedule. HQ offered to draft the last two.
+
+## Receipts app
+`Wilkejd24/receipt-tracker` (public, read only so far). Next 15, SQLite and files on a Railway volume, own email and password logins, admin and user roles, Claude reads receipts, mileage, PDF and spreadsheet exports, about 11,500 lines. Moving it means Postgres instead of `better-sqlite3`, R2 instead of disk, replacements for `sharp` and `heic-convert` (native modules do not run on Workers), and a careful data move. Each person must see only their own receipts and trips.
+
+## Privacy finding
+One real applicant's name was used in import examples, tests and planning notes. Replaced on main in #273. It **remains in the git history and in old branches**. Not cleaned: rewriting history needs the hiring manager's go-ahead. Making the repository private would hide it, but check first what that does to the `preview` GitHub environment and to free Actions minutes; the hiring manager was told not to switch it yet.
+
+## Standing rules
+- "I want this built with as little input form me as possible. Unless it effects UX, usability, or the purpsoe fo the application".
+- HQ merges PRs itself. Builders run on **Sonnet**, with tests limited to what they change: typecheck, lint, touched tests, touched e2e specs once in the foreground, never the full e2e suite, no polling loops, at most one edge-case review, screenshots only for UX work. Full vitest once for migrations or access-layer work. HQ may make small changes itself.
+- No paid services. The database sleeps after hours by choice: no keep-warm pings.
+- Candidates never see hiring steps or stages, never get copies of their replies. No email goes out unless a person presses Send, except the agreed automatic ones. No AI scoring of people. The AI post writer gets public job text only.
+- No SSN, bank, tax or health data.
+- Real people's data now lives in production. Take care with migrations.
+- Migrations reach production only through CI. HQ gives each builder its number. Last applied: 0072. Next: 0073, `when` 1799900000000. Never edit a merged migration.
+- Builders never touch Cloudflare, Neon, Google, Resend, Hover or GitHub settings, and send questions to HQ, never to the hiring manager.
+- Secrets are never pasted in chat or printed; the hiring manager puts them into Cloudflare.
+- The hiring manager likes to see mockups before a new look is built, and short, plain messages.
+
+## How HQ works
+- Merge: `gh api -X PUT repos/Wilkejd24/hiring-dashboard/pulls/N/merge -f merge_method=merge -f sha=<head>`. Push to main runs test, migrate, deploy, about 8 to 15 minutes; a new merge cancels a pending run.
+- `hq/tools/waitmain.sh <sha> "<label>"` waits for a deploy (run in the background). `pt.py <account> <hours>` reads page times. `use.mjs` counts feature use, given a connection string file that is deleted afterwards.
+- Local tests: `pg_ctlcluster 16 main start`, then stop. After moving pages run `npx next typegen` before `tsc`. Two vitest runs share one database: run them in one command.
+- Run `tests/integration/log-fields.test.ts` when a console line changes.
+
+## Open
+- **Speed round 3 close-out**, on 24 December after staff have used the app: compare with 22 December (two figures per page, in ms: candidate 547/1062, role 529/1101, Today 563/984), then have the temporary `page_timing` log removed (`src/platform/db-timing.ts`, its calls in `worker.ts` and `db.ts`, its test).
+- Lawyer's answer on keeping hired records (OQ-4), needed before permanent staff files.
+- Check that the free database plan holds once all staff sign in.
+- Not approved, only proposed: go-live practice run, backup and restore check including files, interview guide, reference checks.
+- Small: `interview.synced` audit events with no actor are noise.
+- With the hiring manager: post both jobs, add a second admin, upload policies, Safari checks.

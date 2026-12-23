@@ -15,7 +15,7 @@ risk: high
 
 ## Description
 
-The church runs every hire in one standalone web app: candidates apply and complete each role's steps, staff sign in to track them, and the personnel committee and consistory review hand-picked candidates through a private link. This is the first initiative of a later HR program. Full intent is in the [PRD](_bmad-output/initiative-hiring-dashboard/prd-hiring-dashboard/prd-hiring-dashboard.md); the technical plan is in the [architecture spine](_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md).
+The church runs every hire in one standalone web app: candidates apply and complete each role's steps, staff sign in to track them, and the personnel committee and consistory review hand-picked candidates through a private link. Since 2026-12-23 it is growing into the church's staff portal, one module at a time. Full intent is in the [PRD](_bmad-output/initiative-hiring-dashboard/prd-hiring-dashboard/prd-hiring-dashboard.md); the technical plan is in the [architecture spine](_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/arch-spine-hiring-dashboard.md).
 
 ## Outcome
 
@@ -48,6 +48,7 @@ The hiring manager, Chad, the personnel committee and the consistory run each hi
 | CAP-12 | Hiring polish: not-opened marker, who moved, note on a move, message undo window and delivery detail, suggested template | E09 | OKR-1, OKR-2 |
 | CAP-13 | Job distribution: website link and embed, apply-by date and pay on listings, copy-and-post kit for job boards with a posted-on checklist, applicant source | E13 | — |
 | CAP-14 | Interview scheduling: the hiring manager's Google Calendar connected, suggested open times from free/busy, events with Meet links and Google invites (.ics email fallback), candidate picks from offered times, reschedule and cancel, interviews in Needs you and on the applicant page | E14 | OKR-1 |
+| CAP-15 | Staff portal home: a staff access level with nothing of hiring, module tiles by access, one list of what needs you, links and resources, Google sign-in for existing accounts | E19 | — |
 
 ## Invariants
 
@@ -62,6 +63,7 @@ The hiring manager, Chad, the personnel committee and the consistory run each hi
 - **INV-9 — Every access recorded:** The hiring dashboard shall record who viewed or changed each applicant record, and when.
 - **INV-10 — Data protected:** The hiring dashboard shall encrypt applicant data in transit and at rest.
 - **INV-11 — Recoverable:** The hiring dashboard shall keep daily backups that the church can restore.
+- **INV-12 — Modules by access (2026-12-23):** The app shall show a signed-in person only the modules their access allows. A plain staff account shall see no role, candidate, or count of either.
 
 ## Done when
 
@@ -74,10 +76,10 @@ The hiring manager, Chad, the personnel committee and the consistory run each hi
 
 - Non-goal: scoring candidates against criteria or interview scorecards, automated screening or AI ranking of candidates. A general rating that records the team's judgment is allowed (E02).
 - Non-goal (Later): per-role access, choosing which interviewers see which role; until then interviewers see every role's candidates.
-- Non-goal: payroll, benefits, onboarding and employee records; these belong to later HR initiatives.
+- Non-goal: payroll, taxes, benefits and time clocks; they stay with the current provider. (Onboarding moved in on 2026-12-15 as E08; staff records on 2026-12-23, after the portal home, onboarding and receipts.)
 - Non-goal: offer letters with e-signature. (Interview scheduling and job-board posting moved in on 2026-12-16 as E14 and E13.)
 - Non-goal: XML job feeds and automatic posting to job boards (decided 2026-12-16; see E13 research). Reading any calendar but the hiring manager's, and inviting people without app accounts (hiring manager, 2026-12-16).
-- Non-goal: Google sign-in until the church chooses to register the app with Google Workspace.
+- Google sign-in moved in on 2026-12-23 (E19). Accounts stay invite-only.
 
 ## References
 
@@ -103,3 +105,5 @@ The hiring manager, Chad, the personnel committee and the consistory run each hi
 - Decision: 2026-12-15 (hiring manager): a Hired application is exempt from the applicant purge until the employment lawyer answers OQ-4.
 - Decision: 2026-12-16 (hiring manager, via BMad HQ): next priorities are connecting to the church website (The Church Co) and posting to job boards (Indeed, church boards, LinkedIn, Google for Jobs), then interview scheduling with Google Calendar. Planned as E13 Website and job boards and E14 Interview scheduling, both after E12. Search engines may index /jobs and open job pages only (INV-3, applied in E12).
 - Decision: 2026-12-16 (hiring manager, via BMad HQ): E14 replanned around a Calendly-like connection to the hiring manager's Google Calendar (Workspace, Internal OAuth app, free/busy and events on their calendar only, Meet links, Google invites; .ics email as fallback). Staff interviewers only; committee members get invites forwarded by hand. Candidates pick from offered times in the app.
+
+- Decision: 2026-12-23 (hiring manager, via BMad HQ): the app grows into a staff portal with modules shown by access. This replaces the 2026-12-15 scope decision. Order: portal home (E19), onboarding, receipts and mileage, staff records and directory, time off; later documents and reminders, yearly check-ins, offboarding. Payroll, taxes, benefits and time clocks stay with the current provider.

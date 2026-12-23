@@ -55,7 +55,7 @@ This is a lean epic PRD, written by John (PM) headless at BMad HQ's request. Dec
 
 | # | Decision | Source |
 |---|---|---|
-| D1 | Scope is hiring plus onboarding only. Payroll, benefits, time clocks, performance, compensation, e-signature and basic staff records are out. | HM, 2026-12-15 |
+| D1 | Scope is hiring plus onboarding only. Payroll, benefits, time clocks, performance, compensation, e-signature and basic staff records are out. *(Scope replaced 2026-12-23: staff portal; staff records come in later. See the parent PRD.)* | HM, 2026-12-15 |
 | D2 | Plan now; build straight after Epic 7. | HM, 2026-12-15 |
 | D3 | A Hired application is exempt from the applicant purge until the employment lawyer answers OQ-4. Legal holds are unchanged. | HM, 2026-12-15 |
 | D4 | Offer letters stay in Word; the signed copy is uploaded with the existing document upload. Nothing in this epic generates an offer. | HM, 2026-12-15 |

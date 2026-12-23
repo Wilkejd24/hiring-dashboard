@@ -159,3 +159,12 @@ description = "The staff home shows what is waiting on a person, each with its n
 covers = ["CAP-2", "CAP-7"]
 okrs = ["OKR-1", "OKR-2"]
 after = [{ epic = 17, needs = "the board a role on Today opens" }]
+
+[[epic]]
+id = 19
+slug = "epic-portal-home"
+title = "Portal home"
+description = "The first step from hiring app to staff portal: a staff access level that sees nothing of hiring, a home with module tiles and one list of what needs you, links and resources, and Google sign-in for existing accounts."
+covers = ["CAP-15"]
+okrs = []
+after = [{ epic = 18, needs = "the Today list the portal home shows" }]
