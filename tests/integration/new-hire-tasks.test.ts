@@ -52,6 +52,8 @@ async function setup() {
     const [ob] = await ownerDb().select().from(onboarding).where(eq(onboarding.applicationId, applicationId));
     return ownerDb().select().from(onboardingTask).where(eq(onboardingTask.onboardingId, ob.id));
   };
+  // Something to read, or the starter handbook task can't be ticked.
+  await ownerDb().update(onboardingTask).set({ details: "Ask at the office for a copy." }).where(eq(onboardingTask.title, "Staff handbook acknowledged"));
   const tasks = await rows(sam);
   const byTitle = (t: string) => tasks.find((r) => r.title === t)!;
   return {

@@ -450,6 +450,8 @@ export type ChecklistTaskForm = {
   assigneeUserId: string;
   hireTaskKind: string;
   dueDate: string;
+  /** Sent only when the file was changed in the dialog; null takes it off. */
+  companyFileId?: string | null;
 };
 const taskInput = (i: ChecklistTaskForm) => ({ ...i, assigneeUserId: i.assigneeUserId || null, hireTaskKind: i.hireTaskKind || null });
 export async function addOnboardingTaskAction(applicationId: string, input: ChecklistTaskForm): Promise<FormState> {

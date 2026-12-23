@@ -20,7 +20,9 @@ export function WelcomeTaskList({ tasks, preview = false }: { tasks: HireTaskVie
             <span className="break-words font-bold text-text">{t.title}</span>
             <span className="text-sm text-text-muted">
               {KIND_LABEL[t.kind]} ·{" "}
-              <span className={chipClass(t.state === "done" ? "success" : "accent")}>{t.state === "done" ? "Done" : `Due ${formatChurchDate(t.dueDate)}`}</span>
+              <span className={chipClass(t.state === "done" ? "success" : t.notReady ? "neutral" : "accent")}>
+                {t.state === "done" ? "Done" : t.notReady ? "Not ready yet" : `Due ${formatChurchDate(t.dueDate)}`}
+              </span>
             </span>
           </>
         );

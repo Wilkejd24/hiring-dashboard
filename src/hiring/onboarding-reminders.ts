@@ -29,6 +29,20 @@ export function reminderDue(today: string, startDate: string, sent: { seven: boo
   return null;
 }
 
+/**
+ * What a reminder is about: an Open task of the hire's, due by the start date, that they can do. A read-and-sign task
+ * with no live file and no instructions is left out (`nothingToRead`, here as SQL).
+ */
+const openTaskDueByStart = and(
+  eq(schema.onboardingTask.onboardingId, schema.onboarding.id),
+  eq(schema.onboardingTask.assigneeKind, "new_hire"),
+  eq(schema.onboardingTask.state, "open"),
+  lte(schema.onboardingTask.dueDate, sql`${schema.onboarding.startDate}`),
+  sql`(${schema.onboardingTask.hireTaskKind} is distinct from 'acknowledge'
+    or coalesce(${schema.onboardingTask.details}, '') ~ '[^[:space:]]'
+    or exists (select 1 from ${schema.companyFile} where ${schema.companyFile.id} = ${schema.onboardingTask.companyFileId} and ${schema.companyFile.removedAt} is null))`,
+);
+
 export type DueReminder = { onboardingId: string; applicationId: string; roleTitle: string; personName: string; startDate: string; kind: ReminderKind };
 
 /**
@@ -65,12 +79,7 @@ export async function dueRemindersTx(tx: Tx, today: string): Promise<DueReminder
             .select({ one: sql`1` })
             .from(schema.onboardingTask)
             .where(
-              and(
-                eq(schema.onboardingTask.onboardingId, schema.onboarding.id),
-                eq(schema.onboardingTask.assigneeKind, "new_hire"),
-                eq(schema.onboardingTask.state, "open"),
-                lte(schema.onboardingTask.dueDate, sql`${schema.onboarding.startDate}`),
-              ),
+              openTaskDueByStart,
             ),
         ),
       ),
@@ -108,12 +117,7 @@ export async function claimReminderTx(tx: Tx, onboardingId: string, kind: Remind
             .select({ one: sql`1` })
             .from(schema.onboardingTask)
             .where(
-              and(
-                eq(schema.onboardingTask.onboardingId, schema.onboarding.id),
-                eq(schema.onboardingTask.assigneeKind, "new_hire"),
-                eq(schema.onboardingTask.state, "open"),
-                lte(schema.onboardingTask.dueDate, sql`${schema.onboarding.startDate}`),
-              ),
+              openTaskDueByStart,
             ),
         ),
       ),

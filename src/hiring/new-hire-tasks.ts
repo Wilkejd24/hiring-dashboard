@@ -7,6 +7,7 @@ import type { Tx } from "@/src/platform/db";
 import { applicationIdSchema } from "./candidates";
 import { attachDocumentTx, type StoredFile } from "./documents";
 import { HiringInputError } from "./errors";
+import { nothingToRead, TASK_NOT_READY } from "./hire-page-model";
 import { appendHistoryTx } from "./history";
 import { openDetails, parseNewHireDetails, sealDetails, DETAILS_KEY_VERSION, type NewHireDetails } from "./new-hire-details-seal";
 import { ONBOARDING_NOT_ACTIVE, TASK_NOT_OPEN, type TaskState } from "./onboarding-model";
@@ -67,6 +68,14 @@ function requireKind(task: Locked["task"], kind: HireTaskKind) {
   if (task.hireTaskKind !== kind) throw new NotPermittedError("wrong_task_kind", WRONG_TASK_KIND);
 }
 
+/** A removed copy of the file counts as no file, as on the hire's page. */
+async function requireSomethingToRead(tx: Tx, task: Locked["task"]) {
+  const [file] = task.companyFileId
+    ? await tx.select({ id: schema.companyFile.id }).from(schema.companyFile).where(and(eq(schema.companyFile.id, task.companyFileId), isNull(schema.companyFile.removedAt)))
+    : [];
+  if (nothingToRead({ kind: task.hireTaskKind, hasFile: Boolean(file), details: task.details })) throw new NotPermittedError("task_not_ready", TASK_NOT_READY);
+}
+
 /** The new hire finished their own task: Done with a time and no `done_by` (AD-E8 data model), one history row. */
 async function completeTx(tx: Tx, locked: Locked, extra: Partial<typeof schema.onboardingTask.$inferInsert> = {}) {
   const now = new Date();
@@ -97,6 +106,7 @@ export async function acknowledgeTx(tx: Tx, applicationId: string, taskId: strin
   if (!locked) return null;
   requireKind(locked.task, "acknowledge");
   requireOpen(locked.task);
+  await requireSomethingToRead(tx, locked.task);
   if (confirmed !== true) throw new HiringInputError("invalid_input", "Check the highlighted fields.", { confirm: CONFIRM_REQUIRED });
   const now = new Date();
   await completeTx(tx, locked, { acknowledgedAt: now, doneAt: now });
@@ -176,6 +186,8 @@ export type HireTaskView = {
   doneAt: Date | null;
   /** The file to read, for a Read and acknowledge task. */
   file: { fileName: string } | null;
+  /** Open, but there is nothing to read yet (no file, no instructions): it can't be ticked. */
+  notReady: boolean;
   /** The uploaded file's name, once an Upload task is done. */
   uploadedFileName: string | null;
   /** Details only: the fields may still be corrected. */
@@ -218,6 +230,7 @@ export async function hireTasksTx(tx: Tx, applicationId: string, now: Date = new
       dueDate: r.task.dueDate,
       doneAt: r.task.doneAt,
       file: r.task.hireTaskKind === "acknowledge" && r.fileName ? { fileName: r.fileName } : null,
+      notReady: r.task.state === "open" && nothingToRead({ kind: r.task.hireTaskKind, hasFile: r.fileName !== null, details: r.task.details }),
       uploadedFileName: r.uploadedName,
       canCorrect: r.task.hireTaskKind === "details" && today <= detailsDeadline(r.startDate),
     }));

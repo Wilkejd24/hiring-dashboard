@@ -17,9 +17,17 @@ export function countdownLabel(today: string, startDate: string): string | null 
   return days === 0 ? "Today" : null;
 }
 
+/** What the hire is told about a task they can't do yet, on its page and when a tick is refused. */
+export const TASK_NOT_READY = "We're still getting this ready. Please check back in a few days.";
+
+/** A read-and-sign task with no file and no written instructions has nothing to read, so it can't be ticked. */
+export function nothingToRead(task: { kind: string | null; hasFile: boolean; details: string | null }): boolean {
+  return task.kind === "acknowledge" && !task.hasFile && !task.details?.trim();
+}
+
 /** The open task with the earliest due date. `tasks` come in due-date, then checklist, order. */
-export function nextTask<T extends { state: string }>(tasks: T[]): T | null {
-  return tasks.find((t) => t.state === "open") ?? null;
+export function nextTask<T extends { state: string; notReady?: boolean }>(tasks: T[]): T | null {
+  return tasks.find((t) => t.state === "open" && !t.notReady) ?? null;
 }
 
 const START_DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" });
