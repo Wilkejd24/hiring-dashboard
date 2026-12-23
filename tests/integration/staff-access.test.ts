@@ -115,6 +115,8 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/users/page.tsx": { redirect: "/settings/users" },
   "app/(staff)/users/[id]/page.tsx": { redirect: "/settings/users/" },
   "app/(preview)/roles/[roleId]/preview/page.tsx": "refused",
+  // Story 20.1, "See their page": `onboarding.manage` only.
+  "app/(preview)/applications/[applicationId]/their-page/page.tsx": "refused",
   "app/(apply)/jobs/page.tsx": "public",
   "app/(apply)/jobs/[roleId]/page.tsx": "public",
   "app/(apply)/jobs/[roleId]/apply/page.tsx": "public",
@@ -224,6 +226,8 @@ const ROUTES: Record<string, RouteDecision> = {
   "app/(apply)/jobs/[roleId]/opengraph-image/route.tsx": "public",
   "app/(apply)/jobs/feed.xml/route.ts": "public",
   "app/(apply)/jobs/opengraph-image/route.tsx": "public",
+  // Story 20.1: the new hire's own calendar file, by their private link's cookie.
+  "app/(apply)/my/first-day/ics/route.ts": "public",
   "app/(apply)/my/forget/route.ts": "public",
   "app/(apply)/my/interview/[interviewId]/ics/route.ts": "public",
   "app/(apply)/my/interview/[interviewId]/pick/route.ts": "public",
@@ -432,6 +436,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
   },
   [`${APP}/settings/interviews/actions.ts`]: { saveInterviewTemplateAction: () => [null, {}], deleteInterviewTemplateAction: () => [X()] },
   [`${APP}/settings/onboarding/actions.ts`]: {
+    saveGoodToKnowAction: () => [[{ question: "q", answer: "a" }], null],
     createTemplateAction: () => ["Made by staff", null],
     renameTemplateAction: () => [X(), "x", AT()],
     retireTemplateAction: () => [X(), AT()],

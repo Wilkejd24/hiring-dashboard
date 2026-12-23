@@ -10,6 +10,7 @@ import {
   removeOnboardingTask,
   renameOnboardingTemplate,
   restoreOnboardingTemplate,
+  saveGoodToKnow,
   retireOnboardingTemplate,
   updateOnboardingTask,
 } from "@/src/access/onboarding-templates";
@@ -71,4 +72,8 @@ export async function removeTaskAction(taskId: string) {
 
 export async function moveTaskAction(taskId: string, direction: "up" | "down") {
   return run((actor) => moveOnboardingTask(actor, taskId, direction));
+}
+
+export async function saveGoodToKnowAction(items: { question: string; answer: string }[], updatedAt: string | null) {
+  return run((actor) => saveGoodToKnow(actor, { items, updatedAt }));
 }

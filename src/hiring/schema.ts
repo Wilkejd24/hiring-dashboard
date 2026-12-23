@@ -697,6 +697,11 @@ export const onboarding = pgTable(
     bring: text("bring"),
     schedule: jsonb("schedule").$type<{ time: string; title: string }[]>().notNull().default(sql`'[]'::jsonb`),
     welcomeSentAt: utc("welcome_sent_at"),
+    /** Story 20.1: the personal note on the new hire's page, who it is from, and two people they will meet. */
+    note: text("note"),
+    noteFromUserId: uuid("note_from_user_id").references(() => user.id),
+    buddyUserId: uuid("buddy_user_id").references(() => user.id),
+    supervisorUserId: uuid("supervisor_user_id").references(() => user.id),
     /** Story 8.7 (AD-E8-6): each reminder to the new hire goes out at most once; the claim is this column. */
     reminder7SentAt: utc("reminder_7_sent_at"),
     reminder2SentAt: utc("reminder_2_sent_at"),
@@ -711,11 +716,29 @@ export const onboarding = pgTable(
     check("onboarding_status_known", sql`${t.status} in ('not_started', 'active', 'cancelled')`),
     check("onboarding_place_length", sql`${t.place} is null or char_length(${t.place}) <= 300`),
     check("onboarding_bring_length", sql`${t.bring} is null or char_length(${t.bring}) <= 1000`),
+    check("onboarding_note_length", sql`${t.note} is null or char_length(${t.note}) <= 600`),
     check("onboarding_schedule_array", sql`jsonb_typeof(${t.schedule}) = 'array' and jsonb_array_length(${t.schedule}) <= 10`),
     check(
       "onboarding_cancelled_together",
       sql`(${t.status} = 'cancelled') = (${t.cancelledAt} is not null and ${t.cancelledBy} is not null and ${t.cancelReason} is not null)`,
     ),
+  ],
+);
+
+/** Story 20.1: "Good to know" on the new hire's page, the same for every hire: one row holding up to six items. */
+export const onboardingGoodToKnow = pgTable(
+  "onboarding_good_to_know",
+  {
+    id: integer("id").primaryKey(),
+    items: jsonb("items").$type<{ question: string; answer: string }[]>().notNull(),
+    updatedBy: uuid("updated_by")
+      .notNull()
+      .references(() => user.id),
+    updatedAt: utc("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    check("onboarding_good_to_know_single", sql`${t.id} = 1`),
+    check("onboarding_good_to_know_items", sql`jsonb_typeof(${t.items}) = 'array' and jsonb_array_length(${t.items}) <= 6`),
   ],
 );
 

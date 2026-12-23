@@ -29,6 +29,7 @@ import {
   type Readiness,
   type TaskState,
 } from "./onboarding-model";
+import { NOTE_MAX } from "./hire-page-model";
 import { START_DATE_DAYS_BEFORE, addDays, daysBetween, startDateRange } from "./start-date";
 import * as schema from "./schema";
 import type { RoleStatus } from "./model";
@@ -526,6 +527,13 @@ export type WelcomeDetails = {
   contactName: string | null;
   bring: string | null;
   schedule: { time: string; title: string }[];
+  note: string | null;
+  noteFromUserId: string | null;
+  noteFromName: string | null;
+  buddyUserId: string | null;
+  buddyName: string | null;
+  supervisorUserId: string | null;
+  supervisorName: string | null;
   sentAt: Date | null;
 };
 
@@ -568,6 +576,10 @@ export async function getOnboardingViewTx(tx: Tx, applicationId: string, forMana
       bring: schema.onboarding.bring,
       schedule: schema.onboarding.schedule,
       welcomeSentAt: schema.onboarding.welcomeSentAt,
+      note: schema.onboarding.note,
+      noteFromUserId: schema.onboarding.noteFromUserId,
+      buddyUserId: schema.onboarding.buddyUserId,
+      supervisorUserId: schema.onboarding.supervisorUserId,
       email: person.email,
     })
     .from(schema.onboarding)
@@ -583,7 +595,7 @@ export async function getOnboardingViewTx(tx: Tx, applicationId: string, forMana
   const userIds = new Set<string>();
   for (const r of rows) for (const id of [r.assigneeUserId, r.doneBy, r.skippedBy]) if (id) userIds.add(id);
   if (ob.cancelledBy) userIds.add(ob.cancelledBy);
-  if (ob.contactUserId) userIds.add(ob.contactUserId);
+  for (const id of [ob.contactUserId, ob.noteFromUserId, ob.buddyUserId, ob.supervisorUserId]) if (id) userIds.add(id);
   const names = new Map(
     userIds.size ? (await tx.select({ id: user.id, name: user.name }).from(user).where(inArray(user.id, [...userIds]))).map((u) => [u.id, u.name] as const) : [],
   );
@@ -633,6 +645,13 @@ export async function getOnboardingViewTx(tx: Tx, applicationId: string, forMana
       contactName: ob.contactUserId ? (names.get(ob.contactUserId) ?? null) : null,
       bring: ob.bring,
       schedule: ob.schedule,
+      note: ob.note,
+      noteFromUserId: ob.noteFromUserId,
+      noteFromName: ob.noteFromUserId ? (names.get(ob.noteFromUserId) ?? null) : null,
+      buddyUserId: ob.buddyUserId,
+      buddyName: ob.buddyUserId ? (names.get(ob.buddyUserId) ?? null) : null,
+      supervisorUserId: ob.supervisorUserId,
+      supervisorName: ob.supervisorUserId ? (names.get(ob.supervisorUserId) ?? null) : null,
       sentAt: ob.welcomeSentAt,
     },
     hasEmail: Boolean(ob.email),
@@ -661,6 +680,8 @@ export const SCHEDULE_TITLE_MAX = 120;
 const TIME = z.string().trim().regex(/^([01]\d|2[0-3]):[0-5]\d$/, { error: "Enter a time like 9:00." });
 const emptyToNull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
 
+const staffPick = z.preprocess(emptyToNull, z.uuid({ error: "Choose a staff member." }).nullish()).transform((v) => v ?? null);
+
 /** E08-REQ-33: arrival time, place, contact person, what to bring and up to 10 schedule items. Every part is optional. */
 export const welcomeDetailsSchema = z.object({
   arrivalTime: z.preprocess(emptyToNull, TIME.nullish()).transform((v) => v ?? null),
@@ -670,7 +691,16 @@ export const welcomeDetailsSchema = z.object({
     .max(PLACE_MAX, { error: `Keep the place to ${PLACE_MAX} characters or fewer.` })
     .nullish()
     .transform((v) => v || null),
-  contactUserId: z.preprocess(emptyToNull, z.uuid({ error: "Choose a staff member." }).nullish()).transform((v) => v ?? null),
+  contactUserId: staffPick,
+  note: z
+    .string()
+    .trim()
+    .max(NOTE_MAX, { error: `Keep the note to ${NOTE_MAX} characters or fewer.` })
+    .nullish()
+    .transform((v) => v || null),
+  noteFromUserId: staffPick,
+  buddyUserId: staffPick,
+  supervisorUserId: staffPick,
   bring: z
     .string()
     .trim()
@@ -692,6 +722,8 @@ export const welcomeDetailsSchema = z.object({
     )
     .max(SCHEDULE_MAX, { error: `Add at most ${SCHEDULE_MAX} items.` })
     .default([]),
+}).superRefine((w, ctx) => {
+  if (w.note && !w.noteFromUserId) ctx.addIssue({ code: "custom", path: ["noteFromUserId"], message: "Choose who the note is from." });
 });
 export type WelcomeDetailsInput = z.output<typeof welcomeDetailsSchema>;
 
@@ -710,14 +742,16 @@ async function lockForWelcome(tx: Tx, applicationId: string): Promise<LockedOnbo
 export async function saveWelcomeDetailsTx(tx: Tx, applicationId: string, _actorUserId: string, input: WelcomeDetailsInput): Promise<WelcomeSaved | null> {
   const ob = await lockForWelcome(tx, applicationId);
   if (!ob) return null;
-  if (input.contactUserId) {
-    const [u] = await tx.select({ id: user.id }).from(user).where(and(eq(user.id, input.contactUserId), eq(user.active, true)));
-    if (!u) throw new HiringInputError("invalid_input", "Check the highlighted fields.", { contactUserId: ASSIGNEE_GONE });
+  const { contactUserId, noteFromUserId, buddyUserId, supervisorUserId } = input;
+  for (const [field, id] of Object.entries({ contactUserId, noteFromUserId, buddyUserId, supervisorUserId })) {
+    if (!id) continue;
+    const [u] = await tx.select({ id: user.id }).from(user).where(and(eq(user.id, id), eq(user.active, true)));
+    if (!u) throw new HiringInputError("invalid_input", "Check the highlighted fields.", { [field]: ASSIGNEE_GONE });
   }
   const schedule = [...input.schedule].sort((a, b) => a.time.localeCompare(b.time));
   await tx
     .update(schema.onboarding)
-    .set({ arrivalTime: input.arrivalTime, place: input.place, contactUserId: input.contactUserId, bring: input.bring, schedule, updatedAt: new Date() })
+    .set({ arrivalTime: input.arrivalTime, place: input.place, contactUserId, bring: input.bring, schedule, note: input.note, noteFromUserId, buddyUserId, supervisorUserId, updatedAt: new Date() })
     .where(eq(schema.onboarding.id, ob.id));
   return { applicationId, roleId: ob.roleId, onboardingId: ob.id };
 }

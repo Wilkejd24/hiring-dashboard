@@ -4,11 +4,12 @@ import { Chip } from "@/app/ui/chip";
 import { EmptyState } from "@/app/ui/empty-state";
 import { Inbox } from "@/app/ui/icons";
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { listOnboardingTemplates, type TemplateSummary } from "@/src/access/onboarding-templates";
+import { getGoodToKnow, listOnboardingTemplates, type TemplateSummary } from "@/src/access/onboarding-templates";
 import { requireStaffSession } from "@/src/identity/session";
 import { Refused } from "../../../refused";
 import { SavedMessage } from "../../../roles/ui";
 import { NewTemplateButton, RetireRestoreButton } from "../template-controls";
+import { GoodToKnowForm } from "../good-to-know/form";
 
 export const dynamic = "force-dynamic";
 
@@ -23,8 +24,10 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export default async function OnboardingTemplatesPage() {
   const actor = actorFromSession(await requireStaffSession());
   let templates: TemplateSummary[];
+  let goodToKnow: Awaited<ReturnType<typeof getGoodToKnow>>;
   try {
     templates = await listOnboardingTemplates(actor);
+    goodToKnow = await getGoodToKnow(actor);
   } catch (error) {
     if (isAccessRefused(error)) return <Refused />;
     throw error;
@@ -48,6 +51,7 @@ export default async function OnboardingTemplatesPage() {
       {retired.length > 0 ? (
         <TemplateList title="Retired" testId="retired-onboarding-templates" templates={retired} note="Not offered when starting onboarding. Restore one to offer it again." />
       ) : null}
+      <GoodToKnowForm key={goodToKnow.updatedAt ?? "new"} items={goodToKnow.items} updatedAt={goodToKnow.updatedAt} />
       <SavedMessage />
     </section>
   );

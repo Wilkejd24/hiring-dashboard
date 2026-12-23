@@ -261,7 +261,7 @@ describe("an applicant who is also in a limited role", () => {
 const OPEN_TYPES = [
   // "comparison" is refusal-only; getComparison applies the limit to each candidate itself.
   "access_log", "applicant_link", "automatic_email", "calendar_connection", "company_file", "comparison", "inbound_email", "intake_attempt", "interview_template", "message_release",
-  "message_template", "onboarding_reminders", "onboarding_template", "portal_link", "portal_notice", "purge_run", "records", "report", "scheduling_settings",
+  "message_template", "onboarding_good_to_know", "onboarding_reminders", "onboarding_template", "portal_link", "portal_notice", "purge_run", "records", "report", "scheduling_settings",
   "staff_calendar_connection", "system", "user", "website_kit",
 ];
 

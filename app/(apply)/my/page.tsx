@@ -5,7 +5,6 @@ import { formatDay } from "../../(staff)/format";
 import { ExpiredContent } from "./expired-content";
 import { getWelcomeTasks } from "@/src/access/new-hire-tasks";
 import { Welcome } from "./welcome";
-import { WelcomeTaskList } from "./welcome-tasks/task-list";
 import { ClearDrafts } from "./clear-drafts";
 import { QuestionnaireForm } from "./questionnaire-form";
 import { AssessmentsStepForm, VideoForm } from "./step-forms";
@@ -49,7 +48,7 @@ export default async function MyPage() {
     return (
       <>
         <ClearDrafts />
-        <Welcome welcome={view.welcome} taskList={tasks.state === "ok" && tasks.tasks.length > 0 ? <WelcomeTaskList tasks={tasks.tasks} /> : null} />
+        <Welcome welcome={view.welcome} tasks={tasks.state === "ok" ? tasks.tasks : []} />
       </>
     );
   }

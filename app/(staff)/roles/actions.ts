@@ -464,7 +464,17 @@ export async function skipOnboardingTaskAction(taskId: string, input: { reason: 
 export async function completeOnboardingTaskAction(taskId: string, input: { note?: string }): Promise<FormState> {
   return onboardingAction((who) => completeOnboardingTask(who, taskId, input));
 }
-export type WelcomeForm = { arrivalTime: string; place: string; contactUserId: string; bring: string; schedule: { time: string; title: string }[] };
+export type WelcomeForm = {
+  arrivalTime: string;
+  place: string;
+  contactUserId: string;
+  bring: string;
+  schedule: { time: string; title: string }[];
+  note: string;
+  noteFromUserId: string;
+  buddyUserId: string;
+  supervisorUserId: string;
+};
 export async function saveWelcomeDetailsAction(applicationId: string, input: WelcomeForm): Promise<FormState> {
   return onboardingAction((who) => saveWelcomeDetails(who, applicationId, input));
 }

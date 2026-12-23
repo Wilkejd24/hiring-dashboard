@@ -8,7 +8,6 @@ import { buildPublishIcs } from "@/src/comms/ics-publish";
 import * as hiringSchema from "@/src/hiring/schema";
 import {
   applicantViewTx,
-  welcomeViewTx,
   dropLinkTx,
   endOlderLinksTx,
   lockOpenedLinkTx,
@@ -21,7 +20,6 @@ import {
   type ApplicantView,
   type FoundLink,
   type LinkRefusal,
-  type WelcomeView,
 } from "@/src/hiring/applicant-links";
 import { applicantStepsTx, type ApplicantStep } from "@/src/hiring/steps";
 import { applyKeys, checkLinkAgainRateTx, countRefusalTx, linkAgainKeys, RECORDED_REFUSALS_PER_ADDRESS_PER_HOUR } from "@/src/hiring/intake";
@@ -42,6 +40,7 @@ import { queueSystemMessageTx, type QueuedSystemMessage } from "./messages";
  * The raw token is never stored, logged, audited or kept in a message.
  */
 
+import { firstDayIcs, welcomeViewTx, type WelcomeView } from "@/src/hiring/hire-page";
 export type { ApplicantStep, ApplicantView, LinkRefusal, WelcomeView };
 
 /** The cookie that carries the token on `/my` (AD-E4-2). */
@@ -505,6 +504,28 @@ export async function getInterviewIcs(token: string | null | undefined, intervie
   if (!result.ok) return { state: "refused" };
   if (!result.value) return { state: "not_found" };
   return { state: "ok", filename: "interview.ics", text: result.value.text };
+}
+
+export type FirstDayIcs = { state: "ok"; filename: string; text: string } | { state: "not_found" } | { state: "refused" };
+
+/**
+ * Story 20.1: "Add to my calendar". The first day of the cookie's own application, only while its welcome page is
+ * open. Recorded as `first_day.ics_downloaded` (once an hour per link).
+ */
+export async function getFirstDayIcs(token: string | null | undefined, context: Context): Promise<FirstDayIcs> {
+  if (!token) return { state: "refused" };
+  const now = context.now ?? new Date();
+  const result = await withApplicantAccess<{ text: string } | null>(
+    token,
+    { action: "first_day.ics_downloaded", oncePerHourPerLink: true },
+    async (tx, actor) => {
+      const view = await welcomeViewTx(tx, actor.applicationId);
+      return view ? { text: firstDayIcs(view, now) } : null;
+    },
+    context,
+  );
+  if (!result.ok) return { state: "refused" };
+  return result.value ? { state: "ok", filename: "first-day.ics", text: result.value.text } : { state: "not_found" };
 }
 
 /** Reasons a "link again" request is refused (`applicant_link.request_refused` details.reason). */
