@@ -499,7 +499,7 @@ export default async function CandidateProfilePage({
             currentTestId={app.outcome ? undefined : "profile-stage"}
           />
           {!app.outcome && stageSince ? (
-            <p className="mt-1 text-[13px] text-text-muted max-[759px]:hidden" data-testid="stage-since">
+            <p className="mt-1 text-[13px] font-semibold text-text-muted max-[759px]:hidden" data-testid="stage-since">
               {stageSince.moved ? `moved by ${stageSince.by}, ${timeAgo(stageSince.at, now)}` : `since ${formatDay(stageSince.at, now)}`}
             </p>
           ) : null}
