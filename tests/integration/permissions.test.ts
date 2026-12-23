@@ -53,6 +53,8 @@ const EXPECTED: Record<(typeof appRoles)[number], Permission[]> = {
     "onboarding.manage",
   ],
   interviewer: ["candidate.view", "note.write_own", "candidate.search"],
+  // Story 19.1: every staff member can sign in, and sees nothing of hiring.
+  staff: [],
 };
 
 describe("role permissions", () => {

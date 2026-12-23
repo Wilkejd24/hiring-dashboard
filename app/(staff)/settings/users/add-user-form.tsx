@@ -53,7 +53,7 @@ export function AddUserForm() {
         </p>
         <FieldError id="add-name-error" message={fields.name} />
       </div>
-      <RoleSelect id="add-role" defaultValue="interviewer" error={fields.appRole} />
+      <RoleSelect id="add-role" defaultValue="staff" error={fields.appRole} />
       {formError ? (
         <p role="alert" className="border-l-4 border-border-strong pl-2 text-sm font-semibold text-text">
           {formError}

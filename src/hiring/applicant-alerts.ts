@@ -1,5 +1,6 @@
-import { and, asc, eq, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, notInArray, or, sql } from "drizzle-orm";
 import { person, user, type AppRole } from "@/src/core/schema";
+import { CANDIDATE_VIEWERS } from "@/src/identity/permissions";
 import type { Tx } from "@/src/platform/db";
 import * as schema from "./schema";
 
@@ -36,12 +37,14 @@ export async function newApplicantTx(tx: Tx, applicationId: string): Promise<New
     .innerJoin(person, eq(person.id, schema.application.personId))
     .where(eq(schema.application.id, applicationId));
   if (!app) return null;
-  const [lead] = app.leadId ? await tx.select(recipient).from(user).where(and(eq(user.id, app.leadId), eq(user.active, true))) : [];
+  // Who may still be emailed about candidates, decided now (story 19.1): a lead who lost access counts as no lead.
+  const current = and(eq(user.active, true), inArray(user.appRole, CANDIDATE_VIEWERS));
+  const [lead] = app.leadId ? await tx.select(recipient).from(user).where(and(eq(user.id, app.leadId), current)) : [];
   const members = await tx
     .select(recipient)
     .from(schema.roleTeamMember)
     .innerJoin(user, eq(user.id, schema.roleTeamMember.userId))
-    .where(and(eq(schema.roleTeamMember.roleId, app.roleId), eq(schema.roleTeamMember.newApplicantAlerts, true), eq(user.active, true)));
+    .where(and(eq(schema.roleTeamMember.roleId, app.roleId), eq(schema.roleTeamMember.newApplicantAlerts, true), current));
   const byRole = (appRole: AppRole) => tx.select(recipient).from(user).where(and(eq(user.appRole, appRole), eq(user.active, true))).orderBy(asc(user.id));
   return {
     applicationId,

@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { person, user } from "@/src/core/schema";
+import { CANDIDATE_VIEWERS } from "@/src/identity/permissions";
 import type { Tx } from "@/src/platform/db";
 import * as schema from "./schema";
 
@@ -68,7 +69,7 @@ export type MentionEmailFacts = {
   roleTitle: string;
   candidateName: string;
   authorName: string;
-  /** Active, and mention emails on. */
+  /** Active, may view candidates, and mention emails on. */
   recipients: { userId: string; email: string }[];
 };
 
@@ -86,6 +87,6 @@ export async function mentionEmailFactsTx(tx: Tx, noteId: string, userIds: reado
   const recipients = await tx
     .select({ userId: user.id, email: user.email })
     .from(user)
-    .where(and(inArray(user.id, [...userIds]), eq(user.active, true), eq(user.mentionEmails, true)));
+    .where(and(inArray(user.id, [...userIds]), eq(user.active, true), inArray(user.appRole, CANDIDATE_VIEWERS), eq(user.mentionEmails, true)));
   return { ...found, recipients };
 }

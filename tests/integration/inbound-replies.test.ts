@@ -22,6 +22,7 @@ const { memoryFileStore, setFileStoreForTests } = await import("@/src/platform/f
 const { inboundEmail, message, messageReply, replyAddress } = await import("@/src/comms/schema");
 const { FORWARDS_PER_DAY } = await import("@/src/comms/inbound");
 const { getDb } = await import("@/src/platform/db");
+const { user } = await import("@/src/core/schema");
 const { actorFor, needsReasons, addCandidateOk, addUser, auditEvents, clearEmails, openRole, ownerDb, readEmails, resetDatabase } = await import("./helpers");
 
 const KEY = Buffer.from("inbound-test-signing-key-1234567");
@@ -115,6 +116,14 @@ describe("reply addresses", () => {
 });
 
 describe("a reply", () => {
+  it("story 19.1: no copy goes to a sender who has since lost candidate.view", async () => {
+    const { hm, sam } = await setup();
+    const address = await written(hm, sam);
+    await ownerDb().update(user).set({ appRole: "staff" }).where(eq(user.id, hm.userId));
+    expect((await receive(address)).answer.status).toBe(200);
+    expect((await readEmails()).map((m) => m.to)).not.toContain("justin@example.org");
+  });
+
   it("lands on the profile, emails the sender a copy, shows New reply until opened, and happens once", async () => {
     const { hm, sam } = await setup();
     const address = await written(hm, sam);

@@ -1,4 +1,4 @@
-import { appRoleLabel, appRoles, type AppRole } from "@/src/identity/permissions";
+import { APP_ROLE_SUMMARIES, appRoleLabel, appRoles, type AppRole } from "@/src/identity/permissions";
 import { input } from "@/app/ui/styles";
 import { Chip } from "@/app/ui/chip";
 
@@ -24,7 +24,7 @@ export function RoleSelect({ id, defaultValue, error }: { id: string; defaultVal
         name="appRole"
         defaultValue={defaultValue}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-describedby={error ? `${id}-error ${id}-help` : `${id}-help`}
         className={inputClass}
       >
         {appRoles.map((role) => (
@@ -34,6 +34,13 @@ export function RoleSelect({ id, defaultValue, error }: { id: string; defaultVal
         ))}
       </select>
       <FieldError id={`${id}-error`} message={error} />
+      <ul id={`${id}-help`} className="text-sm text-text-muted" data-testid="role-summaries">
+        {appRoles.map((role) => (
+          <li key={role}>
+            <span className="font-semibold">{appRoleLabel(role)}:</span> {APP_ROLE_SUMMARIES[role]}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

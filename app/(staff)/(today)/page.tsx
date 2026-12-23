@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getToday, type TodayData } from "@/src/access/today";
@@ -13,11 +12,13 @@ import { TodayView } from "../today/today-view";
 
 export const dynamic = "force-dynamic";
 
-/** Story 18.1: the staff home is Today, for everyone who may view candidates; each sees only their own. */
+/**
+ * Story 18.1: the staff home is Today, for everyone who may view candidates; each sees only their own. Story 19.1:
+ * anyone else gets the greeting and the date, and nothing is read for them.
+ */
 export default async function StaffHome() {
   const staff = await requireStaffSession();
-  // Decided before anything streams (a real 307); the page then streams in behind a skeleton.
-  if (!can(staff.appRole, "candidate.view")) redirect("/roles");
+  if (!can(staff.appRole, "candidate.view")) return <PlainHome name={staff.name} />;
   return (
     <Suspense fallback={<TodaySkeleton />}>
       <TodayScreen staff={staff} />
@@ -46,6 +47,19 @@ function summary(data: TodayData): string {
   ]
     .filter(Boolean)
     .join(", ");
+}
+
+function PlainHome({ name }: { name: string }) {
+  const now = new Date();
+  return (
+    <section className="flex flex-col gap-7" data-testid="home">
+      <header className="flex flex-col gap-1">
+        <h1 data-testid="today-greeting">{greeting(name, now)}</h1>
+        <p className="text-sm text-text-muted">{longDate.format(now)}</p>
+      </header>
+      <p className="text-base">Nothing needs you right now.</p>
+    </section>
+  );
 }
 
 async function TodayScreen({ staff }: { staff: StaffSession }) {
