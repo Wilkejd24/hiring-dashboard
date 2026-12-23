@@ -1,0 +1,66 @@
+import Link from "@/app/ui/link";
+import { actorFromSession, isAccessRefused } from "@/src/access";
+import { listMessageTemplates } from "@/src/access/messages";
+import { getNewHire, type NewHire } from "@/src/access/onboarding-staff";
+import { LIMITED_RULE } from "@/src/access/role-limit";
+import { can } from "@/src/identity/permissions";
+import { requireStaffSession } from "@/src/identity/session";
+import { Refused } from "../../refused";
+import { SavedMessage } from "../../roles/ui";
+import { OnboardingSubmissions } from "../../roles/[roleId]/applications/[applicationId]/onboarding-submissions";
+import { PersonView } from "./person-view";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * Story 20.2, one new hire: the head, the four phases, the tasks by phase and their side. Someone who may not see the
+ * hire gets the same answer as for a hire who does not exist.
+ */
+export default async function NewHirePage({ params }: { params: Promise<{ applicationId: string }> }) {
+  const { applicationId } = await params;
+  const staff = await requireStaffSession();
+  const actor = actorFromSession(staff);
+  let hire: NewHire | null;
+  try {
+    hire = await getNewHire(actor, applicationId);
+  } catch (error) {
+    if (!isAccessRefused(error)) throw error;
+    if (error.rule !== LIMITED_RULE) return <Refused />;
+    hire = null;
+  }
+  if (!hire) return <NoSuchHire />;
+  const writes = !hire.invitedOnly && !hire.archived;
+  const sends = writes && can(staff.appRole, "message.send") && Boolean(hire.email);
+  const templates = sends ? await listMessageTemplates(actor) : [];
+  const profile = `/roles/${hire.roleId}/applications/${hire.applicationId}`;
+  return (
+    <>
+      <PersonView
+        hire={hire}
+        userId={staff.userId}
+        canManage={writes && can(staff.appRole, "onboarding.manage")}
+        canTickOwn={writes}
+        canSend={sends}
+        templates={templates}
+        profileHref={profile}
+      >
+        {hire.invitedOnly ? null : <OnboardingSubmissions actor={actor} applicationId={hire.applicationId} documentsHref={`${profile}?tab=application`} />}
+      </PersonView>
+      <SavedMessage />
+    </>
+  );
+}
+
+function NoSuchHire() {
+  return (
+    <section className="flex flex-col gap-4" data-testid="not-available">
+      <h1>Not available</h1>
+      <p className="text-base">This new hire isn&apos;t available.</p>
+      <p>
+        <Link href="/onboarding" className="font-semibold text-accent underline underline-offset-4">
+          Back to New hires
+        </Link>
+      </p>
+    </section>
+  );
+}

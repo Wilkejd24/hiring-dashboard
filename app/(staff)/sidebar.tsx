@@ -3,16 +3,17 @@
 import Link from "@/app/ui/link";
 import { ChurchMark } from "@/app/ui/church-mark";
 import { usePathname } from "next/navigation";
-import { Bookmark, BriefcaseBusiness, ChartColumn, ExternalLink, House, Inbox, Settings, Users } from "@/app/ui/icons";
+import { Bookmark, BookOpen, BriefcaseBusiness, ChartColumn, ClipboardCheck, ExternalLink, House, Inbox, List, Settings, Users } from "@/app/ui/icons";
 import { isActive, sectionOf, type NavItem } from "./nav-items";
 
-const ICON = { home: House, hiring: Users, today: Inbox, roles: BriefcaseBusiness, reports: ChartColumn, "keep-in-mind": Bookmark, settings: Settings } as const;
+const ICON = { home: House, hiring: Users, today: Inbox, roles: BriefcaseBusiness, reports: ChartColumn, "keep-in-mind": Bookmark, onboarding: ClipboardCheck, "new-hires": Users, checklists: List, "good-to-know": BookOpen, settings: Settings } as const;
 
 /** Laptop sidebar (E10-REQ-0201). The user menu is rendered by the top bar and pinned to this column's foot. */
 export function Sidebar({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
   // Story 19.2: a module's pages show under it while one of them is open.
-  const inModule = sectionOf(pathname) === "hiring" && items.some((i) => i.pages);
+  const section = sectionOf(pathname);
+  const inHiring = section === "hiring" && items.some((i) => i.key === "hiring");
   return (
     <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-r border-border bg-surface min-[760px]:flex">
       <Link href="/" className="flex items-center gap-2.5 px-4 py-4 text-text no-underline hover:bg-surface-sunken hover:no-underline">
@@ -27,7 +28,7 @@ export function Sidebar({ items }: { items: NavItem[] }) {
           {items.map((item) => (
             <li key={item.key}>
               <Entry item={item} active={item.pages ? false : isActive(item, pathname)} />
-              {item.pages && inModule ? (
+              {item.pages && item.key === section ? (
                 <ul className="mt-0.5 flex flex-col gap-0.5 pl-4">
                   {item.pages.map((page) => (
                     <li key={page.key}>
@@ -40,7 +41,7 @@ export function Sidebar({ items }: { items: NavItem[] }) {
           ))}
         </ul>
       </nav>
-      {inModule ? (
+      {inHiring ? (
         <div className="mx-3 mt-3 border-t border-divider pt-3">
           <a
             href="/jobs"

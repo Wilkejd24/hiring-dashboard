@@ -325,7 +325,7 @@ export async function getToday(actor: Actor | null, now: Date = new Date()): Pro
       const extras: TodayData["extras"] = [];
       if (manages) {
         for (const o of onboardingAsks.filter(sees)) {
-          const open = href(o.roleId, o.applicationId, "?tab=overview");
+          const open = `/onboarding/${o.applicationId}`;
           const due = o.dueThisWeek === 0 ? "no tasks due this week" : o.dueThisWeek === 1 ? "1 task due this week" : `${o.dueThisWeek} tasks due this week`;
           const starts = `${o.started ? "started" : "starts"} ${formatDay(o.startDate)}`;
           if (o.mine > 0) inputs.push({ ...person(o.applicationId, o.roleId, o.name), kind: "task_due", since: null, sentence: `An onboarding task for ${o.name} is due`, detail: `${o.roleTitle} · ${starts} · ${due}`, actions: [{ act: "link", label: "Open onboarding", href: open }] });

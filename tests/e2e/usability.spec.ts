@@ -424,11 +424,11 @@ test("compact header: one row under 760px, menu and search buttons, Escape close
   expect((await header.boundingBox())!.height).toBeLessThanOrEqual(64);
   await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
   // E10-REQ-0203: navigation is the bottom tab bar on a phone.
-  // Story 19.2: inside Hiring its pages are the tabs; Home has Home, Hiring and Settings.
+  // Story 19.2: inside Hiring its pages are the tabs; Home has Home, the modules (story 20.2) and Settings.
   const sections = page.getByRole("navigation", { name: "Sections" });
   await expect(sections.getByRole("link")).toHaveText(["Home", "Today", "Roles", "Search", "Settings"]);
   await sections.getByRole("link", { name: "Home" }).click();
-  await expect(sections.getByRole("link")).toHaveText(["Home", "Hiring", "Settings"]);
+  await expect(sections.getByRole("link")).toHaveText(["Home", "Hiring", "Onboarding", "Settings"]);
   await expect(page.getByRole("button", { name: "Search candidates" })).toHaveCount(0);
   await sections.getByRole("link", { name: "Hiring" }).click();
   await expect(page).toHaveURL(/\/today$/);

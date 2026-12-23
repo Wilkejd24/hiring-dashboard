@@ -10,6 +10,7 @@ import {
   BriefcaseBusiness as LucideBriefcaseBusiness,
   Calendar as LucideCalendar,
   ChartColumn as LucideChartColumn,
+  ClipboardCheck as LucideClipboardCheck,
   Check as LucideCheck,
   ChevronDown as LucideChevronDown,
   ChevronLeft as LucideChevronLeft,
@@ -71,6 +72,7 @@ export const ArrowRight = make(LucideArrowRight, "ArrowRight");
 export const Bold = make(LucideBold, "Bold");
 export const Bookmark = make(LucideBookmark, "Bookmark");
 export const ChartColumn = make(LucideChartColumn, "ChartColumn");
+export const ClipboardCheck = make(LucideClipboardCheck, "ClipboardCheck");
 export const BriefcaseBusiness = make(LucideBriefcaseBusiness, "BriefcaseBusiness");
 export const Calendar = make(LucideCalendar, "Calendar");
 export const Check = make(LucideCheck, "Check");

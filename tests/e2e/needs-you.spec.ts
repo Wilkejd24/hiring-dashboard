@@ -74,7 +74,7 @@ test("a manager lands on Today with a new applicant to review; Later is not offe
 
   // Story 19.2: / is the portal home: the Hiring tile and what needs the person, with Today's own links.
   await admin.goto("/");
-  await expect(admin.getByTestId("home-tile")).toContainText(/\d+ open roles? · \d+ new applicants?/);
+  await expect(admin.getByTestId("home-tile").filter({ hasText: "Hiring" })).toContainText(/\d+ open roles? · \d+ new applicants?/);
   await expect(admin.getByTestId("home-needs-you").getByTestId("today-new").filter({ hasText: title })).toContainText(`1 new applicant for ${title}`);
 
   // Story 18.1: Today (/today): a greeting, the new applicant as one line for the role, and the role with its stages.
@@ -89,7 +89,7 @@ test("a manager lands on Today with a new applicant to review; Later is not offe
   await expect(role).toContainText("1 new this week");
 
   // Story 19.2: Home, then Hiring with Today first under it.
-  await expect(admin.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Home", "Hiring", "Today", "Roles", "Reports", "Keep in mind", "Settings"]);
+  await expect(admin.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Home", "Hiring", "Today", "Roles", "Reports", "Keep in mind", "Onboarding", "Settings"]);
 
   // Nothing on the page is a rating or a score.
   await expect(admin.getByTestId("today")).not.toContainText(/top candidate|strong|maybe/i);

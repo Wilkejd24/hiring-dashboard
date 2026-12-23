@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "@/app/ui/link";
 import { NOTE_MAX } from "@/src/hiring/hire-page-model";
 import type { OnboardingView } from "@/src/hiring/onboarding";
 import { formatDay } from "../../../../format";
@@ -150,7 +149,7 @@ function DetailsDialog({ open, onClose, applicationId, firstName, welcome, staff
   );
 }
 
-function SendDialog({ open, onClose, applicationId, firstName, again }: { open: boolean; onClose: () => void; applicationId: string; firstName: string; again: boolean }) {
+export function SendDialog({ open, onClose, applicationId, firstName, again }: { open: boolean; onClose: () => void; applicationId: string; firstName: string; again: boolean }) {
   const { error, pending, run } = useCall("Welcome sent", onClose);
   return (
     <Dialog open={open} onClose={() => (pending ? undefined : onClose())} title={again ? "Send the welcome again?" : "Send the welcome?"} testId="welcome-send-dialog">
@@ -177,16 +176,16 @@ function SendDialog({ open, onClose, applicationId, firstName, again }: { open: 
 
 /**
  * Story 8.5 (E08-REQ-33, 34): the welcome details (arrival, place, contact, what to bring, first-day schedule) and
- * Send welcome, inside the Onboarding section, for a user with `onboarding.manage`.
+ * Send again, on the person page (story 20.2), for a user with `onboarding.manage`. The first send and "See their
+ * page" are buttons in that page's head.
  */
-export function WelcomeEditor({ view, applicationId, firstName, readOnly }: { view: OnboardingView; applicationId: string; firstName: string; readOnly: boolean }) {
+export function WelcomeEditor({ view, applicationId, firstName }: { view: OnboardingView; applicationId: string; firstName: string }) {
   const [dialog, setDialog] = useState<"details" | "send" | null>(null);
   const w = view.welcome;
   const filled = Boolean(w.arrivalTime || w.place || w.contactName || w.bring || w.schedule.length > 0 || w.note || w.buddyName || w.supervisorName);
   return (
-    <div className="mt-4 border-t border-divider pt-4" data-testid="welcome-editor">
-      <h5 className="m-0 text-base font-semibold">Welcome page</h5>
-      <p className="mt-1 text-sm text-text-muted" data-testid="welcome-summary">
+    <div data-testid="welcome-editor">
+      <p className="m-0 text-sm text-text-muted" data-testid="welcome-summary">
         {filled
           ? [w.arrivalTime ? `Arrive ${clock(w.arrivalTime)}` : null, w.place, w.contactName ? `Ask for ${w.contactName}` : null, w.buddyName ? `Buddy ${w.buddyName}` : null, w.supervisorName ? `Supervisor ${w.supervisorName}` : null, w.note ? `Note from ${w.noteFromName ?? "someone"}` : null, w.schedule.length ? `${w.schedule.length} schedule ${w.schedule.length === 1 ? "item" : "items"}` : null]
               .filter(Boolean)
@@ -197,19 +196,16 @@ export function WelcomeEditor({ view, applicationId, firstName, readOnly }: { vi
         {w.sentAt ? `Sent ${formatDay(w.sentAt)}.` : "Not sent yet."}
         {!view.hasEmail ? " Add an email address to send it." : ""}
       </p>
-      <Link href={`/applications/${applicationId}/their-page`} className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-text underline underline-offset-4" data-testid="welcome-preview">
-        See their page
-      </Link>
-      {!readOnly ? (
-        <div className="mt-2 flex flex-wrap gap-2">
-          <button type="button" className={`${secondaryButton} min-h-11`} onClick={() => setDialog("details")} data-testid="welcome-edit">
-            Welcome details…
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" className={`${secondaryButton} min-h-11`} onClick={() => setDialog("details")} data-testid="welcome-edit">
+          Welcome details…
+        </button>
+        {w.sentAt ? (
+          <button type="button" className={`${secondaryButton} min-h-11`} disabled={!view.hasEmail} onClick={() => setDialog("send")} data-testid="welcome-send">
+            Send again…
           </button>
-          <button type="button" className={`${primaryButton} min-h-11`} disabled={!view.hasEmail} onClick={() => setDialog("send")} data-testid="welcome-send">
-            {w.sentAt ? "Send again…" : "Send welcome…"}
-          </button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
       {dialog === "details" ? <DetailsDialog open onClose={() => setDialog(null)} applicationId={applicationId} firstName={firstName} welcome={w} staff={view.contacts} /> : null}
       {dialog === "send" ? <SendDialog open onClose={() => setDialog(null)} applicationId={applicationId} firstName={firstName} again={w.sentAt !== null} /> : null}
     </div>

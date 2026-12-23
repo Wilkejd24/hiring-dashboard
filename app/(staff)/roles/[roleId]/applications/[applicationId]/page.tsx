@@ -37,7 +37,6 @@ import { CommitteeCard } from "./committee-card";
 import { DocumentsCard } from "./documents-card";
 import { AddEmailButton, DetailsEditButton } from "./details-edit-button";
 import { OnboardingSection } from "./onboarding-section";
-import { OnboardingSubmissions } from "./onboarding-submissions";
 import { ProfileActions } from "./profile-header";
 import type { OfferedMove } from "./move-menu";
 import { ActivityTimeline } from "./activity";
@@ -625,17 +624,7 @@ export default async function CandidateProfilePage({
               </Card>
             </div>
             <div className="flex flex-col gap-4 empty:hidden min-[1100px]:col-start-2 min-[1100px]:row-start-2 min-[1280px]:col-start-1">
-              {onboardingView ? (
-                <OnboardingSection
-                  view={onboardingView}
-                  applicationId={app.id}
-                  firstName={first}
-                  userId={staff.userId}
-                  canManage={can(appRole, "onboarding.manage")}
-                  readOnly={app.archived !== null}
-                />
-              ) : null}
-              {onboardingView && !app.invitedOnly ? <OnboardingSubmissions actor={actorFromSession(staff)} applicationId={app.id} /> : null}
+              {onboardingView ? <OnboardingSection view={onboardingView} applicationId={app.id} firstName={first} /> : null}
               <GatedSection show={showWriteup}>{writeupCard}</GatedSection>
               <GatedSection show={showCommittee}>{committeeCard}</GatedSection>
             </div>

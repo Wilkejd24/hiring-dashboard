@@ -61,7 +61,11 @@ export function HiredDialog({
   const offersClose = prep !== null && prep.roleStatus === "open";
   const ready = prep !== null && startDate !== "" && reason.trim() !== "";
 
+  // Story 20.2: the hire's onboarding is one press away, without taking the person off what they were doing.
+  const saved = () => announceSaved("Hire recorded", { href: `/onboarding/${candidate.applicationId}`, label: "Open onboarding" });
+
   function finish() {
+    if (closeOut) saved();
     onFlow?.(false);
     onClose();
     announceDecision(candidate.applicationId, "hired");
@@ -85,7 +89,7 @@ export function HiredDialog({
         setError({ message: result ? result.error.message : CONNECTION, fields: result?.ok === false ? (result.error.fields ?? {}) : {} });
         return;
       }
-      announceSaved("Hire recorded");
+      saved();
       // This application is no longer open, so the close-out would decline one fewer.
       if (offersClose && closeRole) setCloseOut({ prep: { ...prep, openCount: Math.max(0, prep.openCount - 1) } });
       else finish();
