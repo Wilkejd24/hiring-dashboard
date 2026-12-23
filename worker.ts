@@ -14,7 +14,7 @@ import { httpsRedirect } from "./src/http/https-redirect";
 import { missingIcon } from "./src/http/missing-icon";
 import { movedApplyPost } from "./src/http/moved-apply";
 import { oldAddressRedirect } from "./src/http/old-address-redirect";
-import { withPublicPages } from "./src/http/public-cache";
+import { warmPublicPages, withPublicPages } from "./src/http/public-cache";
 import { startTiming } from "./src/platform/db-timing";
 import { readReleaseSignal, type ReleaseSignal } from "./src/platform/release-signal";
 
@@ -152,7 +152,11 @@ const worker = {
     };
     // The tick reads the held-message signal from R2 first (no database); the daily cron does not need it.
     const release = fired?.cron === TICK_CRON ? await readReleaseSignal(env.DOCUMENTS) : "unknown";
-    ctx.waitUntil(Promise.all(jobsForCron(fired?.cron, fired?.scheduledTime, release).map(runJob)));
+    const due = jobsForCron(fired?.cron, fired?.scheduledTime, release);
+    const jobs = Promise.all(due.map(runJob));
+    // Perf: on the sweep ticks (database hours, so it is awake), after the jobs, so a line they just wrote is in.
+    const origin = fired?.cron === TICK_CRON && due.some((j) => j.name === "text_sweep") ? env.BETTER_AUTH_URL : undefined;
+    ctx.waitUntil(origin ? jobs.then(() => warmPublicPages(origin, env, ctx, (r) => openNext.fetch(r, env, ctx))) : jobs);
   },
 };
 

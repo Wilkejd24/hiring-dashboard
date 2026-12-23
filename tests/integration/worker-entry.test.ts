@@ -116,6 +116,20 @@ describe("story 2.5: the cron handler starts the text sweep through the app's ow
     expect(error).toHaveBeenCalledWith("message_release.failed", { error: "Error" });
   });
 
+  it("perf: a sweep tick visits the public pages after its jobs; other ticks do not", async () => {
+    const app = vi.spyOn(openNext, "fetch").mockImplementation(async () => new Response("ok"));
+    const env = { FILE_LINK_SECRET: secret, BETTER_AUTH_URL: "https://jobs.example.org" } as unknown as CloudflareEnv;
+    const fire = async (minute: number) => {
+      const waits: Promise<unknown>[] = [];
+      app.mockClear();
+      await worker.scheduled({ cron: TICK_CRON, scheduledTime: Date.UTC(2026, 11, 15, 18, minute) }, env, { waitUntil: (p) => void waits.push(p) });
+      await Promise.all(waits);
+      return app.mock.calls.map((c) => (c[0] as Request).url);
+    };
+    expect((await fire(30)).slice(-2)).toEqual(["https://jobs.example.org/jobs", "https://jobs.example.org/embed/jobs"]);
+    expect((await fire(31)).filter((u) => u.startsWith("https://jobs.example.org"))).toEqual([]);
+  });
+
   it("story 6.7, 9.4: every cron in wrangler.jsonc (production and preview) is one the Worker dispatches, and both are scheduled in each", () => {
     const config = readFileSync("wrangler.jsonc", "utf8");
     const lists = [...config.matchAll(/"crons":\s*\[([^\]]*)\]/g)].map((m) => [...m[1].matchAll(/"([^"]+)"/g)].map((c) => c[1]));
