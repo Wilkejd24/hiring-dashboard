@@ -179,11 +179,12 @@ test("E01-REQ-06: a page render does not slide the session; the keep-alive route
   }
 });
 
-test("E01-REQ-06 / retro A10: client-side navigation between staff pages calls the session refresh", async ({ page }) => {
+test("E01-REQ-06 / retro A10: client-side navigation between staff pages calls the session refresh once it is due", async ({ page }) => {
   test.setTimeout(120_000); // may wait out Better Auth's limit on link opens
   const before = (await emailsTo(E2E_ADMIN_EMAIL)).length;
   await requestLink(page, E2E_ADMIN_EMAIL);
   const link = await latestLinkFor(E2E_ADMIN_EMAIL, before);
+  await page.clock.install(); // so the hour before the session can slide again can be skipped
   // The landing page's own keep-alive call, awaited before counting so it is not counted.
   const landingRefresh = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/auth/get-session", {
     timeout: 110_000,
@@ -206,13 +207,17 @@ test("E01-REQ-06 / retro A10: client-side navigation between staff pages calls t
     if (request.resourceType() === "document") documents += 1;
   });
 
+  // Within the hour the auth route would change nothing, so it is not asked.
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings" }).click();
   await expect(page).toHaveURL(/\/settings\/templates$/);
-  await expect.poll(() => refreshes).toBe(1);
+  await page.waitForLoadState("networkidle");
+  expect(refreshes).toBe(0);
 
+  // Past the hour, the next navigation asks.
+  await page.clock.fastForward("01:01:00");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Roles" }).click();
   await expect(page).toHaveURL(/\/roles$/);
-  await expect.poll(() => refreshes).toBe(2);
+  await expect.poll(() => refreshes).toBe(1);
   // Both moves were client-side navigations, not full page loads.
   expect(documents).toBe(0);
 });

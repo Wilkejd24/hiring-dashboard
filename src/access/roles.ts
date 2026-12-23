@@ -39,7 +39,8 @@ import { stepCountsTx } from "@/src/hiring/steps";
 import { needsYouReasonsTx, type NeedsYouReason } from "./needs-you";
 import { scheduleRolePosts } from "./role-posts";
 import { AccessRefusedError, assertAccess, withAccess, type Actor, type Tx, type UserActor } from "./index";
-import { canSee, roleScopeTx } from "./role-limit";
+import { getDb } from "@/src/platform/db";
+import { canSee, isRecordAllowed, roleScopeTx } from "./role-limit";
 
 /**
  * Roles through the data access layer (E02-REQ-01..09, 41, 46, AD-4).
@@ -184,6 +185,21 @@ function roleViewed(roleId: string) {
  */
 export async function getRoleList(actor: Actor | null, roleId: string, now: Date = new Date()): Promise<RoleListPage | null> {
   return withAccess<RoleListPage | null>(actor, roleViewed(roleId), (tx, viewer) => roleListTx(tx, viewer, roleId, now));
+}
+
+/**
+ * `getRoleList` read beside the check that decides whether it is wanted (perf: the candidate profile, so Previous/Next
+ * does not wait for the profile's own reads). Not wanted: null, and no event of either kind. A viewer who may not see
+ * the role is refused (and recorded) only once it is wanted, as `getRoleList` would have been.
+ */
+export async function getRoleListBeside(actor: Actor | null, roleId: string, wanted: Promise<boolean>, now: Date = new Date()): Promise<RoleListPage | null> {
+  const request = roleViewed(roleId);
+  const allowed = actor?.kind === "user" && can(actor.appRole, request.permission) && (await isRecordAllowed(getDb(), actor, request));
+  if (!allowed) return (await wanted) ? getRoleList(actor, roleId, now) : null;
+  return withAccess<RoleListPage | null>(actor, request, async (tx, viewer) => {
+    const list = await roleListTx(tx, viewer, roleId, now);
+    return (await wanted) ? list : null;
+  });
 }
 
 /**

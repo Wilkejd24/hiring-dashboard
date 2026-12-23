@@ -77,7 +77,8 @@ test("a manager lands on Today with a new applicant to review; Later is not offe
   await expect(admin.getByTestId("today-greeting")).toBeVisible();
   const line = admin.getByTestId("today-new").filter({ hasText: title });
   await expect(line).toContainText(`1 new applicant for ${title}`);
-  await expect(line.getByTestId("today-review")).toHaveAttribute("href", `/roles/${roleId}/review`);
+  // The link names the first new applicant, so Review opens without a redirect.
+  await expect(line.getByTestId("today-review")).toHaveAttribute("href", new RegExp(`^/roles/${roleId}/review\\?a=[0-9a-f-]+&n=1$`));
   const role = admin.getByTestId("today-role").filter({ hasText: title });
   await expect(role).toContainText("1 active");
   await expect(role).toContainText("1 new this week");

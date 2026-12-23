@@ -12,15 +12,13 @@ import * as schema from "@/src/core/schema";
 import { getDb, type Db } from "@/src/platform/db";
 import { sendEmail } from "@/src/platform/email";
 import { signInLinkEmail } from "./email-templates";
+import { SESSION_TTL_SECONDS, SESSION_UPDATE_AGE_SECONDS } from "./session-times";
 import { ensureFirstAdmin } from "./first-admin";
 import { errorFields } from "@/src/core/log";
 
+export { SESSION_TTL_SECONDS, SESSION_UPDATE_AGE_SECONDS };
 /** Sign-in links last 15 minutes and work once (AD-2, E01-REQ-04). */
 export const SIGN_IN_LINK_TTL_SECONDS = 15 * 60;
-/** Sessions end after 7 idle days (E01-REQ-06)... */
-export const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
-/** ...and slide forward at most once an hour while in use. */
-export const SESSION_UPDATE_AGE_SECONDS = 60 * 60;
 
 /** The user with this (lowercased) address, active or not, or null. */
 async function findUserForLink(db: Db, email: string) {

@@ -35,7 +35,7 @@ export function TodayView({ data }: { data: TodayData }) {
                   </p>
                   <p className="m-0 text-sm text-text-muted">No rating or note yet</p>
                 </div>
-                <Link href={`/roles/${r.roleId}/review`} prefetch={false} className={`${button({ variant: i === 0 ? "primary" : "secondary" })} shrink-0`} data-testid="today-review">
+                <Link href={r.href} prefetch={false} className={`${button({ variant: i === 0 ? "primary" : "secondary" })} shrink-0`} data-testid="today-review">
                   Review<span className="sr-only"> new applicants for {r.title}</span>
                 </Link>
               </li>
