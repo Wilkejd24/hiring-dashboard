@@ -4,6 +4,7 @@ import * as z from "zod";
 import { recordAuditEvent } from "@/src/core/audit";
 import { errorFields } from "@/src/core/log";
 import { document, person, user } from "@/src/core/schema";
+import { can } from "@/src/identity/permissions";
 import { applicationIdSchema } from "@/src/hiring/candidates";
 import { HiringInputError } from "@/src/hiring/errors";
 import { appendHistoryTx } from "@/src/hiring/history";
@@ -231,6 +232,18 @@ export type AlreadyRecorded = { alreadyRecorded: true; messageId: string; status
 
 /** The staff member sending a message; Reply-To is their address (E05-REQ-08). */
 export type MessageSender = { userId: string };
+
+/**
+ * A stored Reply-To can be a staff member's own address. Story 19.1: asked again
+ * when the message goes, so a candidate is never invited to write to someone who
+ * has since lost `candidate.view`.
+ */
+async function replyToNowTx(tx: Tx, replyTo: string | null): Promise<string | null> {
+  if (!replyTo) return null;
+  const [owner] = await tx.select({ appRole: user.appRole }).from(user).where(eq(user.email, replyTo));
+  if (!owner || can(owner.appRole, "candidate.view")) return replyTo;
+  return process.env.EMAIL_REPLY_TO?.trim() || null;
+}
 
 /**
  * E05-REQ-04, 06, 07, 08, 09, INV-8, AD-25 step 1: records the message as
@@ -551,7 +564,7 @@ async function settleHeldTx(tx: Tx, rows: HeldRow[], now: Date): Promise<ClaimOu
       templateId: row.templateId,
       kind: row.kind,
       toEmail: row.toEmail,
-      replyTo: row.replyTo,
+      replyTo: await replyToNowTx(tx, row.replyTo),
       subject: row.subject,
       body: row.body,
       attempts: row.attempts,
@@ -786,7 +799,7 @@ export async function prepareRetryTx(
     templateId: found.templateId,
     kind: found.kind,
     toEmail: found.toEmail,
-    replyTo: found.replyTo,
+    replyTo: await replyToNowTx(tx, found.replyTo),
     subject: found.subject,
     body: found.body,
     attempts,
@@ -976,7 +989,9 @@ export async function queueSystemMessageTx(tx: Tx, actor: SystemSender, input: S
   const redacted = storedSubject !== input.subject || storedBody !== input.body;
   // A caller's own Reply-To (an interview's scheduler) stands; otherwise replies go to the profile when set up.
   const replyTo =
-    input.replyTo === undefined ? ((await replyAddressTx(tx, input.applicationId, null)) ?? (process.env.EMAIL_REPLY_TO?.trim() || null)) : input.replyTo;
+    input.replyTo === undefined
+      ? ((await replyAddressTx(tx, input.applicationId, null)) ?? (process.env.EMAIL_REPLY_TO?.trim() || null))
+      : await replyToNowTx(tx, input.replyTo);
   const now = new Date();
   const messageId = uuidv7();
   await tx.insert(schema.message).values({

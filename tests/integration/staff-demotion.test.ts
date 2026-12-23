@@ -1,7 +1,7 @@
 // Story 19.1: someone who loses `candidate.view` is not offered anywhere in
 // hiring, is refused on save, and is told nothing more, even where an old row
 // still names them. Every person here is made up.
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sendNewApplicantAlerts, setRoleAlerts } from "@/src/access/applicant-alerts";
 import { getApplication } from "@/src/access/candidates";
 import { getInterviewTemplates, saveInterviewTemplate } from "@/src/access/interview-templates";
@@ -16,13 +16,16 @@ import { getTodayContact } from "@/src/access/today";
 import { openDocumentLink, issueDocumentLink, uploadDocument } from "@/src/access/documents";
 import { updateUser } from "@/src/access/users";
 import { STARTER_TEMPLATE_ID, STARTER_TASKS } from "@/src/hiring/onboarding-template-model";
-import { onboardingTemplateTask } from "@/src/hiring/schema";
+import { sendMessage, sendMessageNow } from "@/src/access/messages";
+import { user } from "@/src/core/schema";
+import { calendarConnection, onboardingTemplateTask } from "@/src/hiring/schema";
 import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
 import { getDb } from "@/src/platform/db";
 import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
+import { v7 as uuidv7 } from "uuid";
 import { HIRE_START } from "./onboarding-helpers";
-import { actorFor, addCandidateOk, addUser, clearEmails, openRole, readEmails, resetDatabase } from "./helpers";
+import { actorFor, addCandidateOk, addUser, clearEmails, openRole, ownerDb, readEmails, resetDatabase } from "./helpers";
 
 let tasks: AfterResponseTask[] = [];
 async function flush() {
@@ -38,6 +41,7 @@ beforeEach(async () => {
 afterEach(() => {
   setAfterResponseForTests(null);
   setFileStoreForTests(null);
+  vi.unstubAllEnvs();
 });
 
 async function world() {
@@ -132,6 +136,27 @@ describe("after demotion", () => {
     await flush();
     await sendNewApplicantAlerts(w.sam);
     expect((await readEmails()).map((m) => m.to)).not.toContain(w.drew.email);
+  });
+
+  it("a held message no longer carries their address as Reply-To", async () => {
+    const w = await world();
+    vi.stubEnv("MESSAGE_HOLD_SECONDS", "300");
+    await getDb().update(user).set({ appRole: "hiring_manager" }).where(eq(user.id, w.drew.id));
+    const messageId = uuidv7();
+    expect(await sendMessage(actorFor({ ...w.drew, appRole: "hiring_manager" }), w.sam, { messageId, templateId: null, kind: "update", subject: "Hello", body: "Hi Sam" })).toMatchObject({ ok: true });
+    await getDb().update(user).set({ appRole: "staff" }).where(eq(user.id, w.drew.id));
+    expect(await sendMessageNow(w.hm, messageId)).toMatchObject({ ok: true });
+    await flush();
+    const mail = (await readEmails()).find((m) => m.to === "sam@example.org") as { replyTo?: string } | undefined;
+    expect(mail).toBeDefined();
+    expect(mail!.replyTo).not.toBe(w.drew.email);
+  });
+
+  it("the admin is told when the person demoted connected the hiring calendar", async () => {
+    const w = await world();
+    await getDb().insert(calendarConnection).values({ id: uuidv7(), provider: "google", googleEmail: "drew.cal@example.org", scopes: "s", refreshTokenSealed: new Uint8Array([1]), status: "connected", connectedBy: w.drew.id, connectedAt: new Date() });
+    expect(await updateUser(w.admin, w.drew.id, { name: w.drew.name, appRole: "staff" })).toMatchObject({ ok: true, data: { connectedHiringCalendar: true } });
+    await ownerDb().execute(sql`TRUNCATE TABLE "calendar_connection"`);
   });
 
   it("a staff file link they were given stops working", async () => {

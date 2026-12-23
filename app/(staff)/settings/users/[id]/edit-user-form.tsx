@@ -10,6 +10,8 @@ function formError(state: UserFormState): string | null {
   return state && !state.ok && !state.error.fields ? state.error.message : null;
 }
 
+const CALENDAR_NOTICE = " They connected the hiring calendar, and new interviews still go on it. Connect another account in Settings › Calendar.";
+
 /** Story 19.1: what happens to the interviews of someone who just lost hiring access. */
 function interviewNotice(count: number | undefined): string {
   if (!count) return "";
@@ -55,7 +57,7 @@ export function EditUserForm({ id, name, appRole }: { id: string; name: string; 
         {pending ? "Saving…" : "Save changes"}
       </button>
       <p role="status" aria-live="polite" className="text-base">
-        {state?.ok ? `Saved.${interviewNotice(state.data.upcomingInterviews)}` : ""}
+        {state?.ok ? `Saved.${interviewNotice(state.data.upcomingInterviews)}${state.data.connectedHiringCalendar ? CALENDAR_NOTICE : ""}` : ""}
       </p>
     </form>
   );

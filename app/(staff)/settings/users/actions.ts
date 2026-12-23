@@ -8,7 +8,7 @@ import { requireStaffSession } from "@/src/identity/session";
 import { activeFromForm } from "./form-values";
 
 /** Form state for the user forms: null before the first submit. */
-export type UserFormState = ActionResult<Pick<UpdatedUser, "id" | "name" | "email" | "appRole" | "active" | "upcomingInterviews">> | null;
+export type UserFormState = ActionResult<Pick<UpdatedUser, "id" | "name" | "email" | "appRole" | "active" | "upcomingInterviews" | "connectedHiringCalendar">> | null;
 
 const text = (formData: FormData, key: string) => {
   const value = formData.get(key);
@@ -17,8 +17,8 @@ const text = (formData: FormData, key: string) => {
 
 function summary(result: ActionResult<UpdatedUser>): UserFormState {
   if (!result.ok) return result;
-  const { id, name, email, appRole, active, upcomingInterviews } = result.data;
-  return { ok: true, data: { id, name, email, appRole, active, ...(upcomingInterviews ? { upcomingInterviews } : {}) } };
+  const { id, name, email, appRole, active, upcomingInterviews, connectedHiringCalendar } = result.data;
+  return { ok: true, data: { id, name, email, appRole, active, ...(upcomingInterviews ? { upcomingInterviews } : {}), ...(connectedHiringCalendar ? { connectedHiringCalendar } : {}) } };
 }
 
 function revalidate(id?: string) {
