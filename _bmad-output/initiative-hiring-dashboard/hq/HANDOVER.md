@@ -40,6 +40,7 @@ One real applicant's name was used in import examples, tests and planning notes.
 
 ## Standing rules
 - "I want this built with as little input form me as possible. Unless it effects UX, usability, or the purpsoe fo the application".
+- 2026-12-23: "you have full permission to execute any action you need to. You do not need to ask me to proceed. Only ask me on design decisions or functionality decisions or priotirity decisions". So merges and releases go ahead without asking. Things they ruled out earlier (rewriting git history, making the repository private, moving the receipt app in, purchases) stay out unless they choose them.
 - HQ merges PRs itself. Builders run on **Sonnet**, with tests limited to what they change: typecheck, lint, touched tests, touched e2e specs once in the foreground, never the full e2e suite, no polling loops, at most one edge-case review, screenshots only for UX work. Full vitest once for migrations or access-layer work. HQ may make small changes itself.
 - No paid services. The database sleeps after hours by choice: no keep-warm pings.
 - Candidates never see hiring steps or stages, never get copies of their replies. No email goes out unless a person presses Send, except the agreed automatic ones. No AI scoring of people. The AI post writer gets public job text only.

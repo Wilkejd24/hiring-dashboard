@@ -458,10 +458,9 @@ describe("the candidate requests a time; nothing is booked (E14-REQ-43)", () => 
     const token = await tokenFor2();
     const page = await getPickTimes(token, ctx);
     if (page.state !== "ok") throw new Error("no page");
-    const start = new Date(page.offers[0].days[0].starts[0]);
-    expect(await pickTime(token, id, new Date(start.getTime() - 9 * 3600_000), ctx)).toMatchObject({ status: 409, body: { error: { code: "taken" } } });
-    // The backup is a time the page offers too: "the same time next day" is a weekend when the first open day is a Friday.
-    const backup = new Date(page.offers[0].days[1].starts[0]);
+    // The backup is a time the page showed too: a day after the first one can be a weekend.
+    const [start, backup] = page.offers[0].days.flatMap((d) => d.starts).map((s) => new Date(s));
+    expect(await pickTwo(token, id, new Date(start.getTime() - 9 * 3600_000), ctx, backup)).toMatchObject({ status: 409, body: { error: { code: "taken" } } });
     expect((await pickTwo(token, id, start, ctx, backup)).status).toBe(200);
     expect(await firstOf()).toMatchObject({ status: "requested", offerMode: "open" });
   });
