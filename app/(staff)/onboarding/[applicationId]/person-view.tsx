@@ -255,9 +255,9 @@ export function PersonView({
         </div>
       </div>
 
-      {dialog?.kind === "start" ? <StartDialog open onClose={close} applicationId={hire.applicationId} templates={view.templates} firstName={first} /> : null}
-      {dialog?.kind === "add" ? <TaskDialog open onClose={close} applicationId={hire.applicationId} task={null} staff={view.staff} startDate={startDate} /> : null}
-      {dialog?.kind === "edit" ? <TaskDialog open onClose={close} applicationId={hire.applicationId} task={dialog.task} staff={view.staff} startDate={startDate} /> : null}
+      {dialog?.kind === "start" ? <StartDialog open onClose={close} applicationId={hire.applicationId} templates={view.templates} firstName={first} hireName={hire.name} /> : null}
+      {dialog?.kind === "add" ? <TaskDialog open onClose={close} applicationId={hire.applicationId} task={null} staff={view.staff} startDate={startDate} hireName={hire.name} /> : null}
+      {dialog?.kind === "edit" ? <TaskDialog open onClose={close} applicationId={hire.applicationId} task={dialog.task} staff={view.staff} startDate={startDate} hireName={hire.name} /> : null}
       {dialog?.kind === "skip" ? (
         <ReasonDialog
           open

@@ -29,6 +29,7 @@ import {
   secondaryButton,
   textButton,
 } from "../../../roles/ui";
+import { StaffNote } from "../../../onboarding/staff-note";
 import {
   addTaskAction,
   discardCompanyFileAction,
@@ -66,7 +67,7 @@ const EMPTY: TaskFormValues = {
   file: null,
 };
 
-type Users = { id: string; name: string }[];
+type Users = { id: string; name: string; isStaff: boolean }[];
 
 function useOpener() {
   const button = useRef<HTMLButtonElement>(null);
@@ -338,11 +339,13 @@ function TaskDialog({ users, templateId, taskId, values, templateUpdatedAt: open
               {users.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.name}
+                  {u.isStaff ? " · Staff" : ""}
                 </option>
               ))}
               {form.assigneeUserId && !users.some((u) => u.id === form.assigneeUserId) ? <option value={form.assigneeUserId}>A staff member who is no longer active</option> : null}
             </select>
             <FieldError id="task-assigneeUserId-error" message={errors.assigneeUserId} />
+            <StaffNote name={users.find((u) => u.id === form.assigneeUserId && u.isStaff)?.name} />
           </div>
         ) : null}
 

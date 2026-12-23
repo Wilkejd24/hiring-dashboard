@@ -48,7 +48,7 @@ test("Add user starts on Staff; a Staff person sees Home only, on a computer and
   await signIn(admin, E2E_ADMIN_EMAIL);
   await admin.goto("/settings/users");
   await expect(admin.getByLabel("App role")).toHaveValue("staff");
-  await expect(admin.getByTestId("role-summaries").first()).toContainText("Nothing about hiring");
+  await expect(admin.getByTestId("role-summaries").first()).toContainText("Nothing else about hiring");
   await admin.getByLabel("Email address").fill(STAFF_EMAIL);
   await admin.getByLabel("Name (optional)").fill("Stella Staff");
   await admin.getByRole("button", { name: "Add user" }).click();
