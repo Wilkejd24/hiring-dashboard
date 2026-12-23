@@ -177,17 +177,17 @@ test("import hires under way: match stages and outcomes, review ratings, dates a
   await expect(hm.getByTestId("review-row").filter({ hasText: "Declined" }).getByTestId("review-date").filter({ hasText: "Import day" }).first()).toBeVisible();
   await expect(hm.getByTestId("matched-file")).toHaveCount(61);
   await expect(hm.getByTestId("unmatched-file")).toHaveCount(3);
-  const victoriaPage = hm.getByLabel("Attach victoria-buechner-original-application.HTML to");
-  await expect(victoriaPage).toHaveValue("");
-  await expect(victoriaPage.locator("option").first()).toHaveText("Leave out");
-  await victoriaPage.selectOption({ label: "Victoria Perri-Buechner (row 3)" });
+  const marinaPage = hm.getByLabel("Attach marina-hartwell-original-application.HTML to");
+  await expect(marinaPage).toHaveValue("");
+  await expect(marinaPage.locator("option").first()).toHaveText("Leave out");
+  await marinaPage.selectOption({ label: "Marina Solis-Hartwell (row 3)" });
   expect(await typeViolations(hm)).toEqual([]);
 
   // Back keeps the choices.
   await hm.getByRole("button", { name: "Back" }).click();
   await expect(hm.getByLabel("Stage in this role for “Video intro sent”")).toHaveValue(/[0-9a-f-]{36}/);
   await hm.getByTestId("import-next").click();
-  await expect(hm.getByLabel("Attach victoria-buechner-original-application.HTML to")).not.toHaveValue("");
+  await expect(hm.getByLabel("Attach marina-hartwell-original-application.HTML to")).not.toHaveValue("");
 
   // Confirm → step 4.
   await hm.getByRole("button", { name: "Import 38 candidates" }).click();
@@ -202,12 +202,12 @@ test("import hires under way: match stages and outcomes, review ratings, dates a
   // E07-REQ-02: the list shows the source text, not the origin badge.
   await expect(hm.getByTestId("origin-badge")).toHaveCount(0);
 
-  // Victoria's profile holds her résumé and her Indeed page as text.
-  await hm.getByRole("link", { name: "Victoria Perri-Buechner" }).click();
+  // Marina's profile holds her résumé and her Indeed page as text.
+  await hm.getByRole("link", { name: "Marina Solis-Hartwell" }).click();
   await openTab(hm, "Application");
   await expect(hm.getByTestId("document-row")).toHaveCount(2);
-  await expect(hm.getByTestId("documents-card")).toContainText("Perri-Buechner, Victoria - Resume.pdf");
-  await expect(hm.getByTestId("documents-card")).toContainText("victoria-buechner-original-application (Indeed application).txt");
+  await expect(hm.getByTestId("documents-card")).toContainText("Solis-Hartwell, Marina - Resume.pdf");
+  await expect(hm.getByTestId("documents-card")).toContainText("marina-hartwell-original-application (Indeed application).txt");
   await expect(hm.getByTestId("rating-select")).toHaveValue("maybe");
 
   // An .odt is Download only and Not searchable.

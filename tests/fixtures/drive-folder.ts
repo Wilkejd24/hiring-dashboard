@@ -9,8 +9,8 @@ import { zipSync, type Zippable } from "fflate";
  * PDFs, 9 `.docx` (2 exported from Google Docs), 3 `.odt`, 1 `.txt`, 1 `.jpg`.
  * Both name styles appear ("First Last …" and "Last, First - …"). Three files
  * match no candidate: a short surname on an Indeed page
- * (`victoria-buechner-original-application.HTML` against "Victoria
- * Perri-Buechner"), a nickname (`samuel-rivera-…` against "Sam Rivera") and a
+ * (`marina-hartwell-original-application.HTML` against "Marina
+ * Solis-Hartwell"), a nickname (`samuel-rivera-…` against "Sam Rivera") and a
  * generic name (`Profile.pdf`). Five rows have no files.
  */
 
@@ -37,11 +37,11 @@ const STAGES = ["New", "Screened", "Questionnaire sent", "Questionnaire received
 const SORTS = ["Advance", "Maybe", "Pass", ""];
 const SOURCES = ["Indeed", "Church website", "Referral", ""];
 
-/** 38 rows: Sam Rivera, Victoria Perri-Buechner, then 36 generated people. */
+/** 38 rows: Sam Rivera, Marina Solis-Hartwell, then 36 generated people. */
 export function driveCandidates(): DriveCandidate[] {
   const rows: DriveCandidate[] = [
     { first: "Sam", last: "Rivera", email: "Sam.Rivera@Example.net", phone: "(616) 555-0101", source: "Referral", stage: "First interview", outcome: "", date: "", sort: "Advance" },
-    { first: "Victoria", last: "Perri-Buechner", email: "conversation-7f3a9c1e@indeedemail.com", phone: "", source: "Indeed", stage: "Questionnaire received", outcome: "", date: "", sort: "Maybe" },
+    { first: "Marina", last: "Solis-Hartwell", email: "conversation-7f3a9c1e@indeedemail.com", phone: "", source: "Indeed", stage: "Questionnaire received", outcome: "", date: "", sort: "Maybe" },
   ];
   for (let i = 0; i < 36; i += 1) {
     const first = FIRST[i % FIRST.length];
@@ -98,7 +98,7 @@ export type DriveFile = { path: string; bytes: Uint8Array };
 export function driveFiles(rows: DriveCandidate[] = driveCandidates()): DriveFile[] {
   const files: DriveFile[] = [];
   const add = (name: string, bytes: Uint8Array) => files.push({ path: `Applications/${name}`, bytes });
-  const [sam, victoria, ...others] = rows;
+  const [sam, marina, ...others] = rows;
   const name = (c: DriveCandidate) => `${c.first} ${c.last}`;
   const dashed = (c: DriveCandidate) => `${c.first}-${c.last}`.toLowerCase();
 
@@ -106,9 +106,9 @@ export function driveFiles(rows: DriveCandidate[] = driveCandidates()): DriveFil
   add("Sam Rivera resume.pdf", PDF(name(sam)));
   add("sam_rivera-cover.docx", ZIPPED(name(sam)));
   add("samuel-rivera-original-application.HTML", indeedPage("Samuel Rivera"));
-  // Victoria: "Last, First" résumé matches; the Indeed page drops a surname (unmatched).
-  add("Perri-Buechner, Victoria - Resume.pdf", PDF(name(victoria)));
-  add("victoria-buechner-original-application.HTML", indeedPage("Victoria Buechner"));
+  // Marina: "Last, First" résumé matches; the Indeed page drops a surname (unmatched).
+  add("Solis-Hartwell, Marina - Resume.pdf", PDF(name(marina)));
+  add("marina-hartwell-original-application.HTML", indeedPage("Marina Hartwell"));
   // A generic name matches no one.
   add("Profile.pdf", PDF("someone"));
 
@@ -128,7 +128,7 @@ export function driveFiles(rows: DriveCandidate[] = driveCandidates()): DriveFil
 }
 
 /** The names of the three files that match no candidate. */
-export const UNMATCHED_FILES = ["samuel-rivera-original-application.HTML", "victoria-buechner-original-application.HTML", "Profile.pdf"];
+export const UNMATCHED_FILES = ["samuel-rivera-original-application.HTML", "marina-hartwell-original-application.HTML", "Profile.pdf"];
 
 /** The ZIP as Drive builds it: a top-level `Applications/` folder entry, then the files. */
 export function driveZip(files: DriveFile[] = driveFiles()): Uint8Array {
