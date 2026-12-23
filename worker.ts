@@ -15,6 +15,8 @@ import { missingIcon } from "./src/http/missing-icon";
 import { movedApplyPost } from "./src/http/moved-apply";
 import { oldAddressRedirect } from "./src/http/old-address-redirect";
 import { withPublicPages } from "./src/http/public-cache";
+import { startTiming } from "./src/platform/db-timing";
+import { isProbeTick, runPipelineProbe } from "./src/platform/pipeline-probe";
 import { readReleaseSignal, type ReleaseSignal } from "./src/platform/release-signal";
 
 // Launch-check item 9: every log line in this isolate, Next.js's own included,
@@ -128,7 +130,10 @@ const worker = {
   async fetch(request: Request, env: CloudflareEnv, ctx: unknown): Promise<Response> {
     const early = httpsRedirect(request) ?? missingIcon(request) ?? oldAddressRedirect(request, env.BETTER_AUTH_URL) ?? movedApplyPost(request);
     // Public pages come from a stored copy when there is one, without loading the app (src/http/public-cache.ts).
-    return early ?? withPublicPages(request, env, ctx as WaitUntil, (r) => openNext.fetch(r, env, ctx));
+    if (early) return early;
+    const timing = startTiming(request, ctx as WaitUntil); // TEMPORARY: src/platform/db-timing.ts
+    const response = await withPublicPages(request, env, ctx as WaitUntil, (r) => openNext.fetch(r, env, ctx));
+    return timing ? timing.finish(response) : response;
   },
 
   // Cron triggers (production and preview): the daily purge cron POSTs /internal/purge; the one-minute tick
@@ -148,7 +153,11 @@ const worker = {
     };
     // The tick reads the held-message signal from R2 first (no database); the daily cron does not need it.
     const release = fired?.cron === TICK_CRON ? await readReleaseSignal(env.DOCUMENTS) : "unknown";
-    ctx.waitUntil(Promise.all(jobsForCron(fired?.cron, fired?.scheduledTime, release).map(runJob)));
+    const jobs = Promise.all(jobsForCron(fired?.cron, fired?.scheduledTime, release).map(runJob));
+    // TEMPORARY (src/platform/pipeline-probe.ts): after the jobs, a few times a day.
+    const database = (env as { HYPERDRIVE?: { connectionString: string } }).HYPERDRIVE?.connectionString;
+    const probed = fired?.cron === TICK_CRON && database && isProbeTick(fired.scheduledTime) ? jobs.then(() => runPipelineProbe(database)) : jobs;
+    ctx.waitUntil(probed);
   },
 };
 
