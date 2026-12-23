@@ -31,6 +31,7 @@ const EXPECTED: Record<(typeof appRoles)[number], Permission[]> = {
     "candidate.delete",
     "document.erase",
     "onboarding.manage",
+    "portal.manage",
   ],
   hiring_manager: [
     "role.manage",

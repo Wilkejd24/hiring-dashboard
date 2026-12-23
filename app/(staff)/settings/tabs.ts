@@ -12,6 +12,7 @@ export function settingsTabsFor(appRole: AppRole): SettingsTabItem[] {
     ...(can(appRole, "onboarding.manage") ? [{ href: "/settings/onboarding", label: "Onboarding" }] : []),
     ...(can(appRole, "role.manage") ? [{ href: "/settings/website", label: "Website" }] : []),
     ...(can(appRole, "record.manage") ? [{ href: "/settings/records", label: "Records and holds" }] : []),
+    ...(can(appRole, "portal.manage") ? [{ href: "/settings/home", label: "Home page" }] : []),
     ...(can(appRole, "user.manage") ? [{ href: "/settings/users", label: "Users" }] : []),
     ...(can(appRole, "access_log.read") ? [{ href: "/settings/access-log", label: "Access log" }] : []),
   ];

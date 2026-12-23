@@ -4,7 +4,7 @@ import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GET } from "@/app/(staff)/records/export/system/route";
 import { exportCandidate, exportSystem } from "@/src/access/exports";
-import { document, user } from "@/src/core/schema";
+import { document, portalLink, portalNotice, user } from "@/src/core/schema";
 import { application, applicationDocument, legalHold, shareLink, shareLinkViewer } from "@/src/hiring/schema";
 import { getDb } from "@/src/platform/db";
 import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
@@ -51,6 +51,8 @@ async function setup() {
   await db.insert(shareLinkViewer).values({ id: uuidv7(), shareLinkId: linkId, name: "Pastor Viewer" });
   const holdId = uuidv7();
   await db.insert(legalHold).values({ id: holdId, roleId: role2.id, reason: "Role dispute", placedBy: hm.userId });
+  await db.insert(portalLink).values({ id: uuidv7(), place: "guide", name: "Promotion guide", url: "https://example.org/guide", icon: "book", position: 0, createdBy: admin.userId, updatedBy: admin.userId });
+  await db.insert(portalNotice).values({ id: 1, title: "Office closed Monday", updatedBy: admin.userId });
   return { hm, admin, chad, role1, role2, alma, bruno, lone, docId, bytes, linkId, holdId };
 }
 
@@ -77,6 +79,10 @@ describe("whole-system export", () => {
     expect(organist.shareLinks).toMatchObject([{ id: linkId, label: "Committee", viewers: [{ name: "Pastor Viewer" }] }]);
     expect(organist.shareLinks[0]).not.toHaveProperty("tokenHash");
     expect(roles.find((r: { id: string }) => r.id === role2.id).legalHolds).toMatchObject([{ id: holdId, reason: "Role dispute" }]);
+
+    const portal = JSON.parse(strFromU8(zip["portal.json"]));
+    expect(portal.links).toMatchObject([{ name: "Promotion guide", url: "https://example.org/guide", createdByName: "Ada Admin" }]);
+    expect(portal.notice).toMatchObject({ title: "Office closed Monday" });
 
     const templates = JSON.parse(strFromU8(zip["templates.json"]));
     expect(templates.length).toBeGreaterThan(0);

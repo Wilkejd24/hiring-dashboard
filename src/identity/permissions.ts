@@ -33,6 +33,9 @@ export const permissions = [
   "document.erase",
   // Epic 8, story 8.3: keep the onboarding checklist templates (Settings → Onboarding). Not interviewers.
   "onboarding.manage",
+  // Story 19.3: keep the links and the pinned notice on the portal home (Settings → Home page). Admins only;
+  // everyone signed in reads them.
+  "portal.manage",
 ] as const;
 export type Permission = (typeof permissions)[number];
 
@@ -60,14 +63,15 @@ const HIRING_MANAGER: readonly Permission[] = [
 /**
  * The approved permission table (Notes, 2026-12-13):
  * admin = manage users + read the access log + export the whole system
- * (story 6.9, decision 2026-12-15) + delete an applicant permanently (story 6.11,
+ * (story 6.9, decision 2026-12-15) + keep the portal home's links and notice
+ * (story 19.3) + delete an applicant permanently (story 6.11,
  * hiring manager's decision of 2026-12-15) + every hiring manager permission;
  * hiring manager = all hiring work; interviewer = view candidates, search them
  * (story 2.5, E02-REQ-37, 43) + write own notes; staff (story 19.1) = nothing of
  * hiring at all, so everyone at the church can sign in.
  */
 export const ROLE_PERMISSIONS: Readonly<Record<AppRole, readonly Permission[]>> = {
-  admin: ["user.manage", "access_log.read", "record.export_all", "candidate.delete", "document.erase", ...HIRING_MANAGER],
+  admin: ["user.manage", "access_log.read", "record.export_all", "candidate.delete", "document.erase", "portal.manage", ...HIRING_MANAGER],
   hiring_manager: HIRING_MANAGER,
   interviewer: ["candidate.view", "note.write_own", "candidate.search"],
   staff: [],

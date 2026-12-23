@@ -58,7 +58,8 @@ test("staff pages without a session show the sign-in page", async ({ page }) => 
   for (const path of STAFF_PAGES) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/sign-in$/);
-    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sign in to the staff portal" })).toBeVisible();
+    await expect(page).toHaveTitle("Sign in to the staff portal");
   }
 });
 
