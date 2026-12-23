@@ -1,7 +1,6 @@
-import type { Metadata } from "next";
 import { signOutAction } from "@/src/identity/actions";
 import { can } from "@/src/identity/permissions";
-import { appRoleLabel, getStaffSession, isLaunchChecked, requireStaffSession } from "@/src/identity/session";
+import { appRoleLabel, isLaunchChecked, requireStaffSession } from "@/src/identity/session";
 import { settingsTabsFor } from "./settings/tabs";
 import { HeaderMenu } from "./header-menu";
 import { HeaderSearch } from "./header-search";
@@ -13,12 +12,6 @@ import { TabBar } from "./tab-bar";
 import { TopBar } from "./top-bar";
 
 export const dynamic = "force-dynamic";
-
-/** The tab's title for someone who takes no part in hiring; everyone else keeps the root one (story 19.1). */
-export async function generateMetadata(): Promise<Metadata> {
-  const staff = await getStaffSession();
-  return staff && !can(staff.appRole, "candidate.view") ? { title: "Christ Community Church" } : {};
-}
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
   const staff = await requireStaffSession();

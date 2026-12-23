@@ -5,9 +5,9 @@ const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 export function signInLinkEmail(to: string, url: string): EmailMessage {
-  const subject = "Your sign-in link for the hiring dashboard";
+  const subject = "Your sign-in link for the staff portal";
   const text = [
-    "Use this link to sign in to the Christ Community Church hiring dashboard:",
+    "Use this link to sign in to the Christ Community Church staff portal:",
     "",
     url,
     "",
@@ -17,7 +17,7 @@ export function signInLinkEmail(to: string, url: string): EmailMessage {
   const href = escapeHtml(url);
   const html = plainEmailHtml(
     [
-      plainParagraph("Use this link to sign in to the Christ Community Church hiring dashboard."),
+      plainParagraph("Use this link to sign in to the Christ Community Church staff portal."),
       plainParagraph(`<a href="${href}">Sign in</a>`),
       plainParagraph("The link works once and expires in 15 minutes. You can open it on any device."),
       plainParagraph("If you did not ask for it, you can ignore this email."),
