@@ -85,6 +85,24 @@ function churchDayIn(days: number): string {
 
 const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
+/**
+ * Selects the first offered day that still has two times or more. Late in the church's day, today (the first day
+ * offered) can have only one left, and the backup choice needs two.
+ */
+async function openDayWithTwoTimes(picker: import("@playwright/test").Locator) {
+  const days = picker.getByTestId("pick-day");
+  for (let i = 0; i < (await days.count()); i++) {
+    const day = days.nth(i);
+    // Retried until the page has taken the tap (it may not be interactive yet).
+    await expect(async () => {
+      await day.click();
+      await expect(day).toHaveAttribute("aria-pressed", "true", { timeout: 500 });
+    }).toPass();
+    if ((await picker.getByTestId("pick-time-chip").count()) >= 2) return;
+  }
+  throw new Error("No offered day has two times.");
+}
+
 /** Opens the personal link from the newest "Pick a time" email to `address` in a fresh context. */
 async function openCandidate(browser: import("@playwright/test").Browser, address: string, width: number) {
   const mail = (await emailsTo(address)).filter((m) => m.subject === "Pick a time for your interview").at(-1)!;
@@ -187,7 +205,7 @@ test("the hiring manager lets candidates pick: open times, hand-picked times, ta
   expect(await noHorizontalScroll(pia)).toBe(true);
   await expectNoSeriousA11yIssues(pia);
   // Block a time the page showed, then pick it: "That time was just taken", fresh times shown.
-  await dayButtons.first().click();
+  await openDayWithTwoTimes(picker);
   const chips = picker.getByTestId("pick-time-chip");
   const chipCount = await chips.count();
   expect(chipCount).toBeGreaterThan(0);
