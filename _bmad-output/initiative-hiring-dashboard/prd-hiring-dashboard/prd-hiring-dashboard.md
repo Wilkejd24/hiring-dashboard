@@ -109,6 +109,7 @@ sources:
 2. **Onboarding** as the first module to make great, from the approved mockups (`ux-portal-2026-12/`).
 3. **Receipts and mileage** moved in as a module.
 4. **Staff records and directory**, then **time off**. Later: documents and reminders, yearly check-ins, offboarding.
+5. **Communications requests**, "at some point" (hiring manager, 2026-12-23): our own request system in place of today's monday.com form. Not placed in the order yet.
 
 Payroll, taxes, benefits and time clocks stay with the current provider. Permanent staff files wait for the lawyer's answer (OQ-4).
 

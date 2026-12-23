@@ -35,11 +35,17 @@ One PR each, in this order; see `tickets/tickets.toml`.
 - Web addresses of church tools are entered in the app, not written in this public repository.
 - No paid services.
 
+## What staff use today (2026-12-23)
+
+The church website has a staff page. Story 3 replaces it, so Home starts with the same six things: Communications request (a monday.com form), staff passwords, expense accounts, promotion guide, communication policies, brand resources. Receipts joins them. The passwords document stays where it is, linked, with its own access.
+
+"I need something" opens the monday.com form until our own communications requests exist (a later epic).
+
 ## Not decided
 
 - An address such as staff.<church domain>. It needs one DNS record made by a person.
 - Who keeps the links and news. Admins, until someone is named.
-- How requests (communications, facilities, IT, purchases) arrive today. Story 3 waits for this only for its "I need something" button.
+- How facilities, IT and purchase requests arrive today.
 
 ## Done when
 
