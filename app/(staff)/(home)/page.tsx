@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { actorFromSession, isAccessRefused } from "@/src/access";
+import { readPortal } from "@/src/access/portal";
 import { getToday, type TodayData } from "@/src/access/today";
 import Link from "@/app/ui/link";
 import { Users } from "@/app/ui/icons";
@@ -10,6 +11,7 @@ import { modulesFor, type PortalModule } from "../modules";
 import { Refused } from "../refused";
 import { HomeListSkeleton } from "../skeletons";
 import { NeedsYou } from "../today/needs-you-list";
+import { ButtonTile, Notice, Resources } from "./portal";
 
 export const dynamic = "force-dynamic";
 
@@ -18,33 +20,44 @@ type Read = Promise<TodayData | null>;
 
 /**
  * Story 19.2: the staff portal home. The greeting and tiles show at once and "Needs you today" streams in. It is the
- * Today read, made once and shared by the tile and the list; someone with no module causes no read at all.
+ * Today read, made once and shared by the tile and the list; someone with no module causes no hiring read at all.
+ * Story 19.3: the notice and links, read once, for everyone signed in. A section with nothing in it is not drawn.
  */
 export default async function Home() {
   const staff = await requireStaffSession();
   const now = new Date();
   const modules = modulesFor(staff.appRole);
   const read = modules.some((m) => m.key === "hiring") ? readToday(staff, now) : null;
+  // Awaited by the tile and the list further down; marked handled here so a failed portal read below is the one reported.
+  read?.catch(() => {});
+  const { links, notice } = await readPortal(actorFromSession(staff), now);
+  const buttons = links.filter((l) => l.place === "button");
+  const tiles = modules.length + buttons.length;
   return (
     <section className="flex flex-col gap-7 min-[760px]:px-2" data-testid="home">
       <header className="flex flex-col gap-1">
         <h1 data-testid="today-greeting">{greeting(staff.name, now)}</h1>
         <p className="text-sm text-text-muted">{longDate.format(now)}</p>
       </header>
-      {modules.length > 0 ? (
-        <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 min-[760px]:grid-cols-[repeat(auto-fill,minmax(260px,1fr))] min-[760px]:gap-4" data-testid="home-modules">
+      {notice ? <Notice notice={notice} /> : null}
+      {tiles > 0 ? (
+        // One tile alone keeps its own width; two or more share the row.
+        <ul className={`m-0 grid list-none grid-cols-1 gap-3 p-0 min-[760px]:gap-4 ${tiles > 1 ? "min-[760px]:grid-cols-[repeat(auto-fit,minmax(260px,1fr))]" : "min-[760px]:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]"}`} data-testid="home-modules">
           {modules.map((m) => (
             <Tile key={m.key} module={m} line={<HiringLine staff={staff} read={read!} />} />
           ))}
+          {buttons.map((l) => (
+            <ButtonTile key={l.id} link={l} />
+          ))}
         </ul>
-      ) : (
-        <p className="m-0 text-base">Nothing needs you right now.</p>
-      )}
+      ) : null}
+      {modules.length === 0 && links.length === 0 && !notice ? <p className="m-0 text-base">Nothing needs you right now.</p> : null}
       {read ? (
         <Suspense fallback={<HomeListSkeleton />}>
           <List read={read} />
         </Suspense>
       ) : null}
+      <Resources links={links} />
     </section>
   );
 }

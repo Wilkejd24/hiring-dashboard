@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { UserActor } from "@/src/access";
 import { writeNote } from "@/src/access/notes";
 import { saveRoleTeam } from "@/src/access/role-team";
+import { savePortalLink, savePortalNotice } from "@/src/access/portal";
 import Home from "@/app/(staff)/(home)/page";
 import TodayPage from "@/app/(staff)/today/page";
 import { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase, signIn } from "./helpers";
@@ -93,6 +94,31 @@ describe("Home", () => {
     expect(home).toContain("Nothing needs you right now.");
     expect(home).not.toMatch(/hiring|candidate|interview|applicant/i);
     expect(await listed()).toEqual([]);
+  });
+
+  it("shows everyone the notice and links, each section only when it has something", async () => {
+    await savePortalLink(admin, null, { place: "guide", name: "Promotion guide", line: "What gets promoted", url: "https://example.org/guide", icon: "book" });
+    let home = await as("sam@example.org");
+    expect(home).toContain("Guides and files");
+    expect(home).toContain("Promotion guide");
+    expect(home).toContain('href="https://example.org/guide" target="_blank" rel="noopener noreferrer"');
+    expect(home).toContain("(opens in a new tab)");
+    expect(home).not.toContain("Everyday tools");
+    expect(home).not.toContain('data-testid="home-modules"');
+    expect(home).not.toContain("Nothing needs you right now.");
+
+    await savePortalNotice(admin, { title: "Office closed Monday", line: "Back Tuesday.", lastDay: "" });
+    await savePortalLink(admin, null, { place: "button", name: "Receipts", line: "Add a receipt", url: "https://example.org/receipts", icon: "receipt" });
+    await savePortalLink(admin, null, { place: "tool", name: "Calendar", line: "", url: "https://example.org/cal", icon: "calendar" });
+    home = await as("sam@example.org");
+    for (const text of ["Office closed Monday", "Back Tuesday.", "Receipts", "Everyday tools", "Calendar"]) expect(home).toContain(text);
+    expect(home).not.toMatch(/hiring|candidate|interview|applicant/i);
+    expect(await listed()).toEqual([]);
+
+    const manager = await as("hm@example.org");
+    expect(manager).toContain("1 open role");
+    expect(manager).toContain("Receipts");
+    expect(await listed()).toHaveLength(1);
   });
 
   it("leaves Today, unchanged, at /today", async () => {

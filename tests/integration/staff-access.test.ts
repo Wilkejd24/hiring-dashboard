@@ -102,6 +102,7 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/settings/page.tsx": "refused",
   "app/(staff)/settings/access-log/page.tsx": "refused",
   "app/(staff)/settings/calendar/page.tsx": "refused",
+  "app/(staff)/settings/home/page.tsx": "refused",
   "app/(staff)/settings/interviews/page.tsx": "refused",
   "app/(staff)/settings/onboarding/(list)/page.tsx": "refused",
   "app/(staff)/settings/onboarding/[id]/page.tsx": "refused",
@@ -422,6 +423,13 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     recordStepAction: () => [A(), "step", form({ kind: "intro_video", url: "https://example.org/v" })],
   },
   [`${APP}/settings/calendar/actions.ts`]: { saveSchedulingSettingsAction: () => [{}], disconnectCalendarAction: () => [] },
+  [`${APP}/settings/home/actions.ts`]: {
+    savePortalLinkAction: () => [null, { place: "tool", name: "Made by staff", line: "", url: "https://example.org", icon: "link" }],
+    deletePortalLinkAction: () => [X()],
+    movePortalLinkAction: () => [X(), "up"],
+    savePortalNoticeAction: () => [{ title: "Made by staff", line: "", lastDay: "" }],
+    removePortalNoticeAction: () => [],
+  },
   [`${APP}/settings/interviews/actions.ts`]: { saveInterviewTemplateAction: () => [null, {}], deleteInterviewTemplateAction: () => [X()] },
   [`${APP}/settings/onboarding/actions.ts`]: {
     createTemplateAction: () => ["Made by staff", null],

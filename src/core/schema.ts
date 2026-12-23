@@ -1,7 +1,8 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, customType, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, customType, date, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { appRoles, type AppRole } from "./app-roles";
 import { documentMediaTypes, MAX_DOCUMENT_BYTES, type DocumentMediaType } from "./document-types";
+import { portalPlaces, type PortalIcon, type PortalPlace } from "./portal-model";
 
 // One schema for the epic. Better Auth reads and writes these tables through the
 // Drizzle adapter; property names are the field names Better Auth expects.
@@ -227,4 +228,48 @@ export const documentText = pgTable(
     check("document_text_attempts_not_negative", sql`${t.attempts} >= 0`),
     check("document_text_ocr_pages_not_negative", sql`${t.ocrPages} >= 0`),
   ],
+);
+
+/** Story 19.3: a link on the portal home. Church setup, not applicant data; only `portal.manage` writes it. */
+export const portalLink = pgTable(
+  "portal_link",
+  {
+    id: uuid("id").primaryKey(),
+    place: text("place").$type<PortalPlace>().notNull(),
+    name: text("name").notNull(),
+    line: text("line"),
+    url: text("url").notNull(),
+    icon: text("icon").$type<PortalIcon>().notNull(),
+    /** Order within its place, lowest first. */
+    position: integer("position").notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => user.id),
+    updatedBy: uuid("updated_by")
+      .notNull()
+      .references(() => user.id),
+    createdAt: utc("created_at").notNull().defaultNow(),
+    updatedAt: utc("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    check("portal_link_place_allowed", sql`${t.place} in (${listOf(portalPlaces)})`),
+    check("portal_link_url_https", sql`${t.url} like 'https://%'`),
+  ],
+);
+
+/** Story 19.3: the one pinned notice. The id is always 1, so there is never a second. */
+export const portalNotice = pgTable(
+  "portal_notice",
+  {
+    id: integer("id").primaryKey(),
+    title: text("title").notNull(),
+    line: text("line"),
+    /** The last church day it shows; null shows until removed. */
+    lastDay: date("last_day", { mode: "string" }),
+    updatedBy: uuid("updated_by")
+      .notNull()
+      .references(() => user.id),
+    updatedAt: utc("updated_at").notNull().defaultNow(),
+  },
+  (t) => [check("portal_notice_single", sql`${t.id} = 1`)],
 );

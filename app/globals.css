@@ -18,6 +18,10 @@
   --ccc-wheat: #CCB587;
   /* Hover shade of Terracotta (Terracotta 82% + Charcoal 18%), DESIGN.md "Interactive states". */
   --ccc-terracotta-hover: #A5643E;
+  /* Behind a big button's icon on the portal home (story 19.3), beside sage and espresso. White reads on each. */
+  --tile-blue: #3F6F8F;
+  --tile-plum: #7C5A74;
+  --tile-slate: #5F6B75;
 
   /* App design system, DESIGN.md Part 2 "Tokens". */
   --bg: #F5F4F2;
@@ -96,6 +100,9 @@
   --color-porcelain: var(--ccc-porcelain);
   --color-clay: var(--ccc-clay);
   --color-sage: var(--ccc-sage);
+  --color-tile-blue: var(--tile-blue);
+  --color-tile-plum: var(--tile-plum);
+  --color-tile-slate: var(--tile-slate);
   --color-pistachio: var(--ccc-pistachio);
   --color-wheat: var(--ccc-wheat);
 

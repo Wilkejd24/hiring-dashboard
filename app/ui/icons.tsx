@@ -42,6 +42,17 @@ import {
   Star as LucideStar,
   TriangleAlert as LucideTriangleAlert,
   Users as LucideUsers,
+  BookOpen as LucideBookOpen,
+  ChevronUp as LucideChevronUp,
+  Church as LucideChurch,
+  Folder as LucideFolder,
+  KeyRound as LucideKeyRound,
+  Palette as LucidePalette,
+  PencilRuler as LucidePencilRuler,
+  Pin as LucidePin,
+  Receipt as LucideReceipt,
+  ShieldCheck as LucideShieldCheck,
+  Wallet as LucideWallet,
   type LucideProps,
 } from "lucide-react";
 
@@ -94,3 +105,14 @@ export const Hammer = make(LucideHammer, "Hammer");
 export const Heart = make(LucideHeart, "Heart");
 export const RefreshCw = make(LucideRefreshCw, "RefreshCw");
 export const Users = make(LucideUsers, "Users");
+export const BookOpen = make(LucideBookOpen, "BookOpen");
+export const ChevronUp = make(LucideChevronUp, "ChevronUp");
+export const Church = make(LucideChurch, "Church");
+export const Folder = make(LucideFolder, "Folder");
+export const KeyRound = make(LucideKeyRound, "KeyRound");
+export const Palette = make(LucidePalette, "Palette");
+export const PencilRuler = make(LucidePencilRuler, "PencilRuler");
+export const Pin = make(LucidePin, "Pin");
+export const Receipt = make(LucideReceipt, "Receipt");
+export const ShieldCheck = make(LucideShieldCheck, "ShieldCheck");
+export const Wallet = make(LucideWallet, "Wallet");

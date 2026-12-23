@@ -463,6 +463,13 @@
       "when": 1799900000000,
       "tag": "0073_staff_role",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1800000000000,
+      "tag": "0074_portal",
+      "breakpoints": true
     }
   ]
 }
