@@ -27,6 +27,7 @@ export const STAFF_ROUTES = [
   "/settings",
   "/settings/access-log",
   "/settings/calendar",
+  "/settings/home",
   "/settings/interviews",
   "/settings/onboarding",
   "/settings/onboarding/[id]",
