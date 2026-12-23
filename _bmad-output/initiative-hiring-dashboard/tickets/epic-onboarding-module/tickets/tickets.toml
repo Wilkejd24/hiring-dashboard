@@ -1,0 +1,41 @@
+# Epic 20: Onboarding module. Spec: ../epic-onboarding-module.md. One PR each.
+
+[[entry]]
+id = 1
+type = "story"
+title = "The new hire's page"
+description = "The welcome page in the drawn look: countdown, a personal note, one next task, first day with a calendar file, people they will meet, good to know."
+verify = "Open a made-up hire's page on a phone and compare it with hire.jpg. Finish the task shown: the next one takes its place. Add the first day to a calendar."
+after = []
+risk = "medium"
+size = "L"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Onboarding for staff"
+description = "An Onboarding module: every new hire in one list and a page per hire, with tasks grouped by phase and the hire's side beside them."
+verify = "Compare a made-up hire with staff.jpg. An interviewer outside a limited role does not see that hire."
+after = [1]
+risk = "medium"
+size = "L"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Tasks for any staff member"
+description = "A Staff person can own an onboarding task and sees that task, the hire's name and start date, and nothing else of hiring."
+verify = "Give a Staff person a task: it shows on their Home and they can finish it. They cannot open the hire's profile."
+after = [2]
+risk = "high"
+size = "M"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Check-ins"
+description = "Check-ins at 30, 60 and 90 days, and one quick question the hire answers on their page."
+verify = "A made-up hire 30 days in: the check-in shows for its owner. Answer the question as the hire: staff see the answer."
+after = [2]
+risk = "low"
+size = "M"
