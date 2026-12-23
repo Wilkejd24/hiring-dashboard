@@ -17,3 +17,7 @@
   summary: Kept setup copies (hd-staff-draft) are shared between tabs on a device, and focus is not moved after Discard. (A copy older than the role's latest save is no longer restored by itself.)
   evidence: Edge-case review of fix/save-resilience. Both are rare for one hiring manager.
   note: Left 2026-12-22: per-tab copies would lose work when a tab is closed.
+
+- source_plan: `https://github.com/Wilkejd24/hiring-dashboard/pull/263`
+  summary: Submitting `/sign-in` with JavaScript off gives a 500, whether the page was stored or rendered (`Referrer-Policy: no-referrer` sends `Origin: null`, which Next refuses for a server action).
+  evidence: Seen 2026-12-22 against a local Worker; older than the stored pages. BMad HQ: leave it.
