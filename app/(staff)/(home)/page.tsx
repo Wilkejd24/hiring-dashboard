@@ -73,7 +73,7 @@ async function readToday(staff: StaffSession, now: Date): Read {
 
 function Tile({ module, line }: { module: PortalModule; line: React.ReactNode }) {
   return (
-    <li className="relative flex gap-4 rounded-(--radius-lg) border border-border bg-surface p-4 shadow-card hover:bg-surface-subtle" data-testid="home-tile">
+    <li className="relative flex gap-4 max-[759px]:items-center rounded-(--radius-lg) border border-border bg-surface p-4 shadow-card hover:bg-surface-subtle" data-testid="home-tile">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-(--radius) bg-accent text-white">
         <Users size={20} />
       </span>

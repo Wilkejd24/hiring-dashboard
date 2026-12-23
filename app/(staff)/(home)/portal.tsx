@@ -46,7 +46,7 @@ const TONES: Record<PortalIcon, string> = {
 
 export function ButtonTile({ link }: { link: PortalLinkItem }) {
   return (
-    <li className="relative flex gap-4 rounded-(--radius-lg) border border-border bg-surface p-4 shadow-card hover:bg-surface-subtle" data-testid="home-button">
+    <li className="relative flex gap-4 max-[759px]:items-center rounded-(--radius-lg) border border-border bg-surface p-4 shadow-card hover:bg-surface-subtle" data-testid="home-button">
       <span className={`flex size-10 shrink-0 items-center justify-center rounded-(--radius) text-white ${TONES[link.icon] ?? "bg-tile-slate"}`}>
         <PortalGlyph icon={link.icon} size={20} />
       </span>
@@ -69,7 +69,7 @@ const panel = "overflow-hidden rounded-(--radius-lg) border border-border shadow
 function Guides({ links }: { links: PortalLinkItem[] }) {
   return (
     <section className="flex min-w-0 flex-col gap-2.5" aria-labelledby="home-guides-title" data-testid="home-guides">
-      <h2 id="home-guides-title" className="m-0 text-[15px]">
+      <h2 id="home-guides-title" className="m-0">
         {PORTAL_PLACE_LABELS.guide}
       </h2>
       <ul className={`m-0 list-none divide-y divide-divider bg-surface p-0 ${panel}`}>
@@ -98,7 +98,7 @@ function Guides({ links }: { links: PortalLinkItem[] }) {
 function Tools({ links }: { links: PortalLinkItem[] }) {
   return (
     <section className="flex min-w-0 flex-col gap-2.5" aria-labelledby="home-tools-title" data-testid="home-tools">
-      <h2 id="home-tools-title" className="m-0 text-[15px]">
+      <h2 id="home-tools-title" className="m-0">
         {PORTAL_PLACE_LABELS.tool}
       </h2>
       {/* The 1px gaps over the divider colour draw the lines between cells. */}
