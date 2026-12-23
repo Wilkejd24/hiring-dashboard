@@ -19,7 +19,7 @@ import { announceSaved, ErrorBox, primaryButton, secondaryButton, textButton } f
 import { ChangeStartDateDialog } from "../../roles/[roleId]/applications/[applicationId]/change-start-date-dialog";
 import { SendMessageDialog } from "../../roles/[roleId]/applications/[applicationId]/messages-card";
 import { MoreMenu, type MoreItem } from "../../roles/[roleId]/applications/[applicationId]/more-menu";
-import { pageWarning, SendDialog, WelcomeEditor } from "../../roles/[roleId]/applications/[applicationId]/welcome-editor";
+import { hasNothingToRead, pageWarning, SendDialog, WelcomeEditor } from "../../roles/[roleId]/applications/[applicationId]/welcome-editor";
 import { ReasonDialog, StartDialog, TaskDialog } from "../dialogs";
 
 type Open =
@@ -434,6 +434,13 @@ function TaskRow({
       <div className="min-w-0 flex-1 max-[759px]:pt-2">
         <p className={`m-0 break-words font-semibold ${t.state === "skipped" ? "text-text-muted line-through" : ""}`}>{t.title}</p>
         <p className="m-0 break-words text-sm text-text-muted">{line}</p>
+        {hasNothingToRead(t) ? (
+          <p className="m-0 mt-1">
+            <span className={chipClass("warning")} data-testid="onboarding-needs-file">
+              Needs a file
+            </span>
+          </p>
+        ) : null}
         {t.details ? <p className="m-0 mt-1 break-words text-sm whitespace-pre-wrap">{t.details}</p> : null}
       </div>
       <div className="flex shrink-0 items-center gap-2 max-[759px]:pt-1 max-[379px]:flex-col-reverse max-[379px]:items-end">
