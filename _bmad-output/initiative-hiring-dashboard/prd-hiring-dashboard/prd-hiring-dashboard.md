@@ -3,7 +3,7 @@ title: "Hiring dashboard"
 template: prd
 status: final
 created: "2026-12-13"
-updated: "2026-12-16 (E13, E14: website, job boards, interview scheduling)"
+updated: "2026-12-23 (staff portal: new scope, E19)"
 sources:
   - ../../research-applicant-tracking-system-features/research-applicant-tracking-system-features.md
   - ../../../docs/brand/DESIGN.md
@@ -38,7 +38,7 @@ sources:
 
 **The problem today.** The hiring manager emails documents and PDFs to the personnel committee for each candidate. A shared link would replace that. [ASSUMPTION: notes, questionnaires, videos, assessments and status live in separate files and inboxes, so no single place shows where a hire stands.]
 
-**What this is.** HR software for the church, starting with hiring. It is a standalone web application. On 2026-12-15 the hiring manager set its edge: **hiring plus onboarding**, and nothing beyond that for now (see the explicit list under [Scope and non-goals](#scope-and-non-goals)). This hiring initiative is the first; onboarding follows as Epic 8. Candidates apply and complete steps in it. The hiring manager runs each hire in it. Reviewers open candidates through a private link.
+**What this is.** HR software for the church, starting with hiring. It is a standalone web application. On 2026-12-23 the hiring manager widened it: the app grows into the church's **staff portal**, with modules, and people see only the modules they have access to. This replaces the 2026-12-15 edge of hiring plus onboarding only (see [Scope and non-goals](#scope-and-non-goals)). This hiring initiative is the first; onboarding follows as Epic 8. Candidates apply and complete steps in it. The hiring manager runs each hire in it. Reviewers open candidates through a private link.
 
 **Who sees applicant information.** Everyone in the hiring process can see applicant information: the hiring manager, Chad, the personnel committee and the consistory. The church trusts these teams. The risk is a forwarded link: outsiders would then see the church's decision making and the questions it has about people.
 
@@ -101,11 +101,22 @@ sources:
 - The intro video arrives as a link the applicant sends (for example YouTube, Vimeo, Loom or Google Drive). The applicant does not upload a video file.
 - An assessment is recorded as structured results, an uploaded result file, notes, or any mix of these.
 
+**Staff portal (hiring manager, 2026-12-23)**
+
+"I imagine the app becoming a full on dashboard where you can jump between modules depending on what you have access to." Approved build order:
+
+1. **Portal home (E19):** access levels, Google sign-in, quick links, resources, and a Receipts tile that links to the existing receipt app.
+2. **Onboarding** as the first module to make great, from the approved mockups (`ux-portal-2026-12/`).
+3. **Receipts and mileage** moved in as a module.
+4. **Staff records and directory**, then **time off**. Later: documents and reminders, yearly check-ins, offboarding.
+
+Payroll, taxes, benefits and time clocks stay with the current provider. Permanent staff files wait for the lawyer's answer (OQ-4).
+
 **Later**
 
 - More roles and finer permissions. These come in as the software grows into full HR management.
 - Per-role access: choosing which interviewers see which role.
-- Basic staff records (a person file kept after onboarding: job history, documents, notes). Out for now (hiring manager, 2026-12-15); revisit with OQ-8.
+- Basic staff records (a person file kept after onboarding: job history, documents, notes). Out on 2026-12-15; back in on 2026-12-23 as step 4 of the staff portal.
 
 **Planned next (hiring manager, 2026-12-16)**
 
@@ -243,6 +254,7 @@ flowchart LR
 | **CAP-12 — Hiring polish** | Not-yet-opened marker, who moved a candidate, optional note on a move, undo window and delivery detail on messages, suggested template after a stage change | E09 | OKR-1, OKR-2 |
 | **CAP-13 — Job distribution** | Website link and embed for The Church Co, apply-by date and pay on listings (Google's validThrough and baseSalary), copy-and-post kit for job boards with a posted-on checklist and take-down reminders, applicant source | E13 | — |
 | **CAP-14 — Interview scheduling** | Connect the hiring manager's Google Calendar; suggested open times from free/busy; events with Meet links and Google invites (.ics email fallback); candidate picks from offered times; reschedule and cancel; interviews in Needs you and on the applicant page | E14 | OKR-1 |
+| **CAP-15 — Staff portal home** | A staff access level with nothing of hiring, module tiles by access, one list of what needs you, quick links and resources, Google sign-in for existing accounts | E19 | — |
 
 ## Epic map
 
@@ -333,6 +345,13 @@ flowchart LR
 - Builds after E13. Moves OKR-1 (an interview email counts as contact).
 - Saved for this epic: "helpful tools for the interview process such as the ability to schedule interviews" (hiring manager, 2026-12-16).
 
+### E19: Portal home
+
+- Owns CAP-15. Epic: [epic-portal-home](../tickets/epic-portal-home/epic-portal-home.md).
+- A plain staff access level that sees nothing of hiring comes first; then a home with module tiles and one "Needs you today" list, links and resources with a Receipts tile, and Google sign-in.
+- Done when a staff member with no part in hiring signs in, finds the tools they need, and cannot reach a candidate, a role or any count of them.
+- Saved for this epic: "a full staff portal with helpful links ot everything our staff need even connections to communications requests and shared reousrces" (hiring manager, 2026-12-23).
+
 **First epic: E01, then E02 and E03.** The hiring manager confirmed this order. Sign-in is the base every later piece and initiative needs. E02 and E03 then remove the email attachments, which is the biggest pain today. The epic John is least sure of is E04, because questionnaires, videos and assessments vary the most.
 
 ## Deferred decisions and risks
@@ -346,7 +365,7 @@ Closed: OQ-1 — Link expiry (hiring manager, 2026-12-15: no time-based expiry; 
 | **OQ-4 — Retention and state law** | Employee count (federal thresholds), state rules, retention period. Placeholder in use: 1 year (hiring manager, 2026-12-15). Added 2026-12-15: what a hired person's record must keep, and for how long; until answered, Hired applications are exempt from the purge. Also: how long a new hire's emergency contact (a third party's name and phone, E08) may be kept | Church's employment lawyer | Before real purges matter (E06 ships with the placeholder) |
 | **OQ-6 — Hosting and stack** | Where the app runs, and how email and files are handled | Winston (architect) | Before E01 |
 | **OQ-7 — Hanging limit** | Whether 14 days is the right no-contact limit | Hiring manager | Before E05 |
-| **OQ-8 — HR program** | Partly answered 2026-12-15: scope is hiring plus onboarding, and onboarding is an epic (E08) in this initiative, not a new initiative. Still open: whether basic staff records ever come in | Hiring manager with John (PM) | Before any work past E09 |
+| **OQ-8 — HR program** | Answered 2026-12-23: the app grows into a staff portal with modules, and basic staff records come in (step 4 of the build order under Scope). Replaces the 2026-12-15 answer, hiring plus onboarding only | Hiring manager | Closed |
 
 **Risks to the whole**
 
@@ -354,5 +373,5 @@ Closed: OQ-1 — Link expiry (hiring manager, 2026-12-15: no time-based expiry; 
 |---|---|
 | A forwarded share link exposes the church's deliberations | The link stays by choice; links expire and can be revoked, pages are never indexed, and every access is recorded |
 | Sensitive data in a small self-built app | The architecture must cover storage encryption, backups and access logging |
-| Buying may cost less than building (about $1,000–$3,000 a year for a commercial tool) | The church builds for control and church-specific steps, and keeps the edge at hiring plus onboarding; it revisits if upkeep grows |
+| Buying may cost less than building (about $1,000–$3,000 a year for a commercial tool) | The church builds for control and church-specific steps, and leaves payroll, taxes, benefits and time clocks with the current provider; it revisits if upkeep grows |
 | One person maintains the app | Keep the stack simple and the hosting managed |
