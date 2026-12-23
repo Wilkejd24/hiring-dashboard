@@ -11,6 +11,8 @@ export const STAFF_ROUTES = [
   "/alerts",
   "/keep-in-mind",
   "/my-calendar",
+  "/onboarding",
+  "/onboarding/[applicationId]",
   "/records",
   "/reports",
   "/roles",
