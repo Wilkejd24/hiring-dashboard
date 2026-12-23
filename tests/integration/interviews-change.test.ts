@@ -7,6 +7,7 @@ import type { UserActor } from "@/src/access";
 import { bookInterview, cancelInterview, changeInterview, listInterviews } from "@/src/access/interviews";
 import { listContacts } from "@/src/access/messages";
 import { message } from "@/src/comms/schema";
+import { user } from "@/src/core/schema";
 import { application, calendarConnection, interview, interviewInterviewer } from "@/src/hiring/schema";
 import { setAfterResponseForTests, type AfterResponseTask } from "@/src/http/after-response";
 import { getDb } from "@/src/platform/db";
@@ -463,5 +464,37 @@ describe("cancel (E14-REQ-21)", () => {
       expect(file.content.match(/^ATTENDEE/gm)).toHaveLength(1);
     }
     expect(sent.find((s) => s.to === "sam@example.org")!.text).toContain("Our needs changed.");
+  });
+});
+
+describe("an interviewer who has since lost candidate.view (story 19.1)", () => {
+  const demote = (id: string) => getDb().update(user).set({ appRole: "staff" }).where(eq(user.id, id));
+
+  it("booked by .ics: a change and a cancel email the others, not them", async () => {
+    const w = await world({ connected: false });
+    const row = await booked(w, { interviewerIds: [w.pat.id, w.lee.id], mode: "email", placeKind: "video", place: "https://meet.example.org/x" });
+    await demote(w.pat.id);
+    const moved = await changeInterview(w.hm, row.id, changeForm(row, [w.pat.id, w.lee.id], { startsAt: startIn(4), notify: true }));
+    expect(moved.ok, JSON.stringify(moved)).toBe(true);
+    await flush();
+    expect((await cancelInterview(w.hm, row.id, "")).ok).toBe(true);
+    await flush();
+    const to = (await emails()).map((m) => m.to);
+    expect(to).toContain("lee@example.org");
+    expect(to).not.toContain("pat@example.org");
+    // They stay on it: only the email stops.
+    expect((await getDb().select().from(interviewInterviewer)).map((r) => r.userId)).toContain(w.pat.id);
+  });
+
+  it("on Google: they are taken off the event without an email before it is cancelled", async () => {
+    const w = await world();
+    const row = await booked(w, { interviewerIds: [w.pat.id, w.lee.id] });
+    await demote(w.pat.id);
+    expect((await cancelInterview(w.hm, row.id, "")).ok).toBe(true);
+    await flush();
+    const writes = (await readFakeState()).calls.filter((c) => c.method === "PATCH" || c.method === "DELETE");
+    expect(writes.map((c) => [c.method, c.query.sendUpdates])).toEqual([["PATCH", "none"], ["DELETE", "all"]]);
+    expect(JSON.stringify(writes[0])).not.toContain("pat@example.org");
+    expect(JSON.stringify(writes[0])).toContain("lee@example.org");
   });
 });

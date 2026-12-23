@@ -12,12 +12,12 @@ import * as schema from "./schema";
 
 export type InterviewAnswer = "confirmed" | "declined";
 
-/** The people who must confirm: the interviewers and the calendar's owner (who the booking is made for), less deactivated users. */
+/** The people who must confirm: the interviewers and the calendar's owner (who the booking is made for), less deactivated users and anyone without hiring access (who couldn't answer). */
 export async function requiredInterviewersTx(tx: Tx, offer: { interviewerIds: string[]; scheduledBy: string }, ownerId: string): Promise<StaffChoice[]> {
   const ids = [...new Set([...offer.interviewerIds, ownerId])];
   const active = new Set((await staffByIdsTx(tx, ids, { activeOnly: true })).map((s) => s.id));
   return (await staffByIdsTx(tx, ids))
-    .filter((s) => active.has(s.id) || s.id === ownerId || s.id === offer.scheduledBy)
+    .filter((s) => s.hiring && (active.has(s.id) || s.id === ownerId || s.id === offer.scheduledBy))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 

@@ -2,21 +2,25 @@
 
 import Link from "@/app/ui/link";
 import { usePathname } from "next/navigation";
-import { BriefcaseBusiness, Inbox, Search, Settings } from "@/app/ui/icons";
-import { isActive, type NavItem } from "./nav-items";
+import { BriefcaseBusiness, House, Inbox, Search, Settings, Users } from "@/app/ui/icons";
+import { isActive, sectionOf, type NavItem } from "./nav-items";
 
-const ICON = { "needs-you": Inbox, roles: BriefcaseBusiness, settings: Settings } as const;
+const ICON = { home: House, hiring: Users, today: Inbox, roles: BriefcaseBusiness, settings: Settings } as const;
 
-/** Phone bottom tab bar (E10-REQ-0203): Today, Roles, Search, Settings, each only when the user has it. */
-export function TabBar({ items: all }: { items: NavItem[] }) {
-  // Four tabs on a phone: Reports and Keep in mind are a short row on the Roles page instead.
-  const items = all.filter((i): i is NavItem & { key: keyof typeof ICON } => i.key in ICON);
+/**
+ * Phone bottom tab bar (E10-REQ-0203, story 19.2): Home, Hiring and Settings; inside Hiring, Home, Today, Roles,
+ * Search and Settings. Each only when the user has it.
+ */
+export function TabBar({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
-  const tabs = [
-    ...items.filter((i) => i.key !== "settings").map((i) => ({ key: i.key as string, href: i.href, label: i.label, Icon: ICON[i.key], active: isActive(i, pathname) })),
-    { key: "search", href: "/search", label: "Search", Icon: Search, active: pathname === "/search" || pathname.startsWith("/search/") },
-    ...items.filter((i) => i.key === "settings").map((i) => ({ key: i.key as string, href: i.href, label: i.label, Icon: ICON[i.key], active: isActive(i, pathname) })),
-  ];
+  const inside = sectionOf(pathname) === "hiring";
+  // Reports and Keep in mind are a short row on the Roles page instead.
+  const shown = items.flatMap((i) => (i.pages && inside ? i.pages : [i])).filter((i): i is NavItem & { key: keyof typeof ICON } => i.key in ICON);
+  const tabs = shown.map((i) => ({ key: i.key as string, href: i.href, label: i.label, Icon: ICON[i.key], active: isActive(i, pathname) }));
+  if (inside && items.some((i) => i.pages)) {
+    const settings = tabs.findIndex((t) => t.key === "settings");
+    tabs.splice(settings < 0 ? tabs.length : settings, 0, { key: "search", href: "/search", label: "Search", Icon: Search, active: pathname === "/search" || pathname.startsWith("/search/") });
+  }
   return (
     <nav
       aria-label="Sections"

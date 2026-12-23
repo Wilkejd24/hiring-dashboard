@@ -23,12 +23,12 @@ import type { CallbackInput } from "./calendar";
 
 /**
  * Epic 15, story 15.1 (E15-REQ-02, 04): a staff member's own calendar
- * connection (free/busy only), and which calendars can be read. Every staff
- * role may connect or disconnect their own; nobody can touch someone else's.
+ * connection (free/busy only), and which calendars can be read. Every role
+ * that may view candidates may connect or disconnect their own; nobody can touch someone else's.
  * Audit: ids, rules and field names only, never a token or an address.
  */
 
-// Every staff role holds `candidate.view`: this is "any signed-in staff member".
+// Calendars are read only to time interviews, so this is for those who may take part in hiring, not for Staff (story 19.1).
 const SELF = "candidate.view";
 
 export const OWN_CALENDAR_NOTICES = {

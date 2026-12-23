@@ -96,7 +96,8 @@ export function createAuth(db: Db, { rateLimit }: { rateLimit?: { enabled: boole
     rateLimit,
     user: {
       additionalFields: {
-        appRole: { type: "string", required: false, input: false, defaultValue: "interviewer" },
+        // No default: an insert that forgets the role must fail, not grant hiring access (story 19.1).
+        appRole: { type: "string", required: false, input: false },
         active: { type: "boolean", required: false, input: false, defaultValue: true },
       },
     },

@@ -77,7 +77,7 @@ export default async function ReviewPage({
               Go through them
             </Link>
           ) : null}
-          <Link href="/" className={button({ variant: "secondary" })}>
+          <Link href="/today" className={button({ variant: "secondary" })}>
             Back to Today
           </Link>
         </div>

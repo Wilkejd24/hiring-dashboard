@@ -1,3 +1,5 @@
+import { can } from "@/src/identity/permissions";
+import { getActorStateTx } from "@/src/identity/users";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import { checkDocumentFile, contentTypeFor, type DocumentMediaType } from "@/src/core/document-types";
@@ -358,6 +360,12 @@ export async function openDocumentLink(token: string, now: Date = new Date()): P
     const allowed = await reviewFileAllowed(checked.claims);
     if (allowed === "dead") return { ok: false, status: 410, message: REVIEW_FILE_DEAD };
     if (allowed !== "ok") return { ok: false, status: 404, message: DOCUMENT_NOT_FOUND };
+  }
+  // A staff link stops working as soon as its holder loses access (story 19.1). Checked before the document is looked up.
+  if (!isReviewClaims(checked.claims)) {
+    const userId = checked.claims.u;
+    const holder = await getDb().transaction((tx) => getActorStateTx(tx, userId));
+    if (!holder?.active || !can(holder.appRole, "candidate.view")) return { ok: false, status: 403, message: "This link isn't valid." };
   }
   const doc = await getDb().transaction((tx) => documentForLinkTx(tx, checked.claims.d));
   if (!doc || doc.removed) return { ok: false, status: 404, message: DOCUMENT_NOT_FOUND };

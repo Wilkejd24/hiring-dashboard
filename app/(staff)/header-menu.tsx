@@ -19,11 +19,14 @@ export function HeaderMenu({
   name,
   roleLabel,
   signOut,
+  hiring,
 }: {
   userId: string;
   name: string;
   roleLabel: string;
   signOut: () => void | Promise<void>;
+  /** False for someone who takes no part in hiring: no job listings, no email alerts (story 19.1). */
+  hiring: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -95,22 +98,26 @@ export function HeaderMenu({
             {roleLabel}
           </span>
         </p>
-        <a
-          href="/jobs"
-          target="_blank"
-          rel="noopener"
-          className="mb-2 flex min-h-11 items-center gap-2 rounded-(--radius) px-2 text-sm font-semibold text-text no-underline hover:bg-surface-subtle hover:no-underline min-[760px]:hidden"
-        >
-          <ExternalLink size={16} className="text-text-muted" />
-          View job listings<span className="sr-only"> (opens in a new tab)</span>
-        </a>
-        <div className="mb-3 border-t border-divider min-[760px]:hidden" />
-        <a
-          href="/alerts"
-          className="mb-2 flex min-h-11 items-center rounded-(--radius) px-2 text-sm font-semibold text-text no-underline hover:bg-surface-subtle hover:no-underline min-[760px]:min-h-9"
-        >
-          Email alerts
-        </a>
+        {hiring ? (
+          <>
+            <a
+              href="/jobs"
+              target="_blank"
+              rel="noopener"
+              className="mb-2 flex min-h-11 items-center gap-2 rounded-(--radius) px-2 text-sm font-semibold text-text no-underline hover:bg-surface-subtle hover:no-underline min-[760px]:hidden"
+            >
+              <ExternalLink size={16} className="text-text-muted" />
+              View job listings<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+            <div className="mb-3 border-t border-divider min-[760px]:hidden" />
+            <a
+              href="/alerts"
+              className="mb-2 flex min-h-11 items-center rounded-(--radius) px-2 text-sm font-semibold text-text no-underline hover:bg-surface-subtle hover:no-underline min-[760px]:min-h-9"
+            >
+              Email alerts
+            </a>
+          </>
+        ) : null}
         <form action={signOut}>
           <button type="submit" className={`${buttonClass({ variant: "secondary" })} w-full`}>
             Sign out

@@ -328,7 +328,7 @@ export async function bookInterview(actor: Actor | null, applicationId: string, 
               location: locationText({ placeKind: input.placeKind, place: input.place, meetUrl: null }),
               start: input.startsAt,
               end: endsAt,
-              attendees: [context.email, ...interviewers.filter((s) => s.id !== ownerId).map((s) => s.email)],
+              attendees: [context.email, ...interviewers.filter((s) => s.id !== ownerId && s.hiring).map((s) => s.email)],
               meet: input.placeKind === "meet",
             });
             meetUrl = created.meetUrl;
@@ -401,7 +401,7 @@ export async function bookInterview(actor: Actor | null, applicationId: string, 
           if (!queued) throw new HiringInputError("no_email", INTERVIEW_NO_EMAIL);
           const staffSends: StaffSend[] =
             via === "ics"
-              ? interviewers.map((s) => {
+              ? interviewers.filter((s) => s.hiring).map((s) => {
                   const mail = staffInterviewEmail({
                     ...withLink,
                     schedulerName: scheduler?.name ?? a.name,
@@ -450,6 +450,24 @@ export async function bookInterview(actor: Actor | null, applicationId: string, 
     if (error instanceof SystemMessageInputError) return fail("invalid_input", "The email to the candidate is too long. Shorten the note.", { note: "Shorten the note." });
     return hiringResult(error);
   }
+}
+
+/**
+ * Story 19.1: takes anyone who has lost hiring access off the Google event without telling anybody, before a change or
+ * a cancel that Google would otherwise email them about. The event itself is unchanged.
+ */
+async function dropSilently(eventId: string, facts: InterviewFacts, base: string | null, attendees: (string | null)[]): Promise<void> {
+  await patchEvent(eventId, {
+    summary: interviewSummary(facts),
+    description: eventDescription(facts, base),
+    location: locationText({ ...facts, meetUrl: null }),
+    start: facts.startsAt,
+    end: new Date(facts.startsAt.getTime() + facts.lengthMinutes * 60_000),
+    attendees: attendees.filter((e): e is string => Boolean(e)),
+    meet: "keep",
+    requestId: `${eventId}-drop`,
+    sendUpdates: "none",
+  });
 }
 
 /** E14-REQ-16: each staff interviewer's own `.ics`, through `sendEmail` directly (not rows in Messages). A failure is logged by interview id only. */
@@ -751,7 +769,7 @@ export async function changeInterview(actor: Actor | null, interviewId: string, 
           const profileUrl = baseUrl ? `${baseUrl}/roles/${context.roleId}/applications/${applicationId}` : null;
           const staffFacts = { ...facts, schedulerName: scheduler?.name ?? a.name, profileUrl };
           const remainingChanged = diff.fields.some((f) => f !== "interviewers");
-          for (const s of everyone) {
+          for (const s of everyone.filter((p) => p.hiring)) {
             if (diff.added.includes(s.id)) {
               const mail = staffInterviewEmail(staffFacts);
               staffSends.push({ email: s.email, subject: mail.subject, body: mail.body, invite: invite("REQUEST", s.email, s.name, input.startsAt, endsAt), method: "REQUEST" });
@@ -761,7 +779,7 @@ export async function changeInterview(actor: Actor | null, interviewId: string, 
             }
           }
           const gone = await staffByIdsTx(tx, diff.removed);
-          for (const s of gone) {
+          for (const s of gone.filter((p) => p.hiring)) {
             const mail = staffCancelledEmail({ schedulerName: scheduler?.name ?? a.name, candidateName: context.personName, roleTitle: context.roleTitle, startsAt: row.startsAt, removedOnly: true });
             staffSends.push({ email: s.email, subject: mail.subject, body: mail.body, invite: invite("CANCEL", s.email, s.name, row.startsAt, oldEnd), method: "CANCEL" });
           }
@@ -770,13 +788,18 @@ export async function changeInterview(actor: Actor | null, interviewId: string, 
         if (via === "google" && row.googleEventId) {
           const meet = input.placeKind === "meet" ? (row.placeKind === "meet" ? "keep" : "add") : row.placeKind === "meet" ? "remove" : "keep";
           try {
+            const before = await staffByIdsTx(tx, oldIds);
+            if (before.some((s) => !s.hiring && s.id !== ownerId)) {
+              const was = { ...facts, title: row.title, startsAt: row.startsAt, lengthMinutes: row.lengthMinutes, placeKind: row.placeKind, place: row.place, meetUrl: row.meetUrl, note: row.note };
+              await dropSilently(row.googleEventId, was, baseUrl, [context.email, ...before.filter((s) => s.id !== ownerId && s.hiring).map((s) => s.email)]);
+            }
             const patched = await patchEvent(row.googleEventId, {
               summary: interviewSummary(facts),
               description: eventDescription(facts, baseUrl),
               location: locationText({ placeKind: input.placeKind, place: input.place, meetUrl: null }),
               start: input.startsAt,
               end: endsAt,
-              attendees: [context.email, ...everyone.filter((s) => s.id !== ownerId).map((s) => s.email)].filter((e): e is string => Boolean(e)),
+              attendees: [context.email, ...everyone.filter((s) => s.id !== ownerId && s.hiring).map((s) => s.email)].filter((e): e is string => Boolean(e)),
               meet,
               requestId: `${row.googleEventId}-${row.sequence + 1}`,
               sendUpdates: loud ? "all" : "none",
@@ -911,7 +934,7 @@ export async function cancelInterview(actor: Actor | null, interviewId: string, 
         }
         const staffSends: StaffSend[] = [];
         if (via === "ics") {
-          for (const s of await staffByIdsTx(tx, oldIds)) {
+          for (const s of (await staffByIdsTx(tx, oldIds)).filter((p) => p.hiring)) {
             const mail = staffCancelledEmail({ schedulerName: scheduler?.name ?? a.name, candidateName: context.personName, roleTitle: context.roleTitle, startsAt: row.startsAt, removedOnly: false });
             staffSends.push({ email: s.email, subject: mail.subject, body: mail.body, invite: cancelFile(s.email, s.name), method: "CANCEL" });
           }
@@ -919,6 +942,11 @@ export async function cancelInterview(actor: Actor | null, interviewId: string, 
         let googleDeleted = false;
         if (via === "google" && !appOnly && row.googleEventId) {
           try {
+            const ownerId = row.calendarOwnerId ?? row.scheduledBy;
+            const on = await staffByIdsTx(tx, oldIds);
+            if (on.some((s) => !s.hiring && s.id !== ownerId)) {
+              await dropSilently(row.googleEventId, facts, baseUrl, [context.email, ...on.filter((s) => s.id !== ownerId && s.hiring).map((s) => s.email)]);
+            }
             await deleteEvent(row.googleEventId, "all");
             googleDeleted = true;
           } catch (error) {

@@ -367,7 +367,8 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
   // (e) REQ-03, REQ-04: the style sweep over the staff pages.
   const problems: string[] = [];
   for (const [name, url] of [
-    ["Roles home", "/"],
+    ["Home", "/"],
+    ["Today", "/today"],
     ["Role candidates", roleUrl],
     ["Role setup", setupUrl],
     ["Profile", profileUrl],
@@ -423,7 +424,14 @@ test("compact header: one row under 760px, menu and search buttons, Escape close
   expect((await header.boundingBox())!.height).toBeLessThanOrEqual(64);
   await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
   // E10-REQ-0203: navigation is the bottom tab bar on a phone.
-  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Roles" })).toBeVisible();
+  // Story 19.2: inside Hiring its pages are the tabs; Home has Home, Hiring and Settings.
+  const sections = page.getByRole("navigation", { name: "Sections" });
+  await expect(sections.getByRole("link")).toHaveText(["Home", "Today", "Roles", "Search", "Settings"]);
+  await sections.getByRole("link", { name: "Home" }).click();
+  await expect(sections.getByRole("link")).toHaveText(["Home", "Hiring", "Settings"]);
+  await expect(page.getByRole("button", { name: "Search candidates" })).toHaveCount(0);
+  await sections.getByRole("link", { name: "Hiring" }).click();
+  await expect(page).toHaveURL(/\/today$/);
 
   // E07-REQ-95/99: the menu holds name, app role and Sign out; Escape closes it, focus returns.
   const menu = page.getByRole("button", { name: "Menu" });

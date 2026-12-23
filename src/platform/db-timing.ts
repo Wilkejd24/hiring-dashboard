@@ -36,6 +36,7 @@ export const STAFF_ROUTES = [
   "/settings/users/[id]",
   "/settings/website",
   "/templates",
+  "/today",
   "/users",
   "/users/[id]",
 ] as const;

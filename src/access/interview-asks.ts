@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { can } from "@/src/identity/permissions";
 import { isRecordAllowed } from "./role-limit";
 import { user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
@@ -34,13 +35,13 @@ export type Ask = {
   inform: StaffChoice | null;
 };
 
-/** Epic 16 story 2: these emails name the candidate, so only those of `staff` who may see them are kept. */
+/** Epic 16 story 2 and 19.1: these emails name the candidate, so only those of `staff` who may see them now are kept. */
 export async function whoMaySeeTx(tx: Tx, applicationId: string, staff: StaffChoice[]): Promise<StaffChoice[]> {
   const allowed: StaffChoice[] = [];
   for (const person of staff) {
     const [row] = await tx.select({ appRole: user.appRole }).from(user).where(eq(user.id, person.id));
     const viewer = { userId: person.id, appRole: row.appRole };
-    if (await isRecordAllowed(tx, viewer, { permission: "candidate.view", action: "application.viewed", record: { type: "application", id: applicationId } })) allowed.push(person);
+    if (can(viewer.appRole, "candidate.view") && await isRecordAllowed(tx, viewer, { permission: "candidate.view", action: "application.viewed", record: { type: "application", id: applicationId } })) allowed.push(person);
   }
   return allowed;
 }

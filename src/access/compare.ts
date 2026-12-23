@@ -44,11 +44,13 @@ const FORM_GROUP = "On the application form";
  */
 export async function getComparison(actor: Actor | null, roleId: string, applicationIds: string[], now: Date = new Date()): Promise<Comparison | null> {
   const ids = [...new Set(applicationIds)];
-  if (!z.uuid().safeParse(roleId).success || !idsSchema.safeParse(ids).success) return null;
+  const askable = z.uuid().safeParse(roleId).success && idsSchema.safeParse(ids).success;
   return withAccess<Comparison | null>(
     actor,
     { permission: "candidate.view", action: "comparison.viewed", record: { type: "comparison" }, details: (c) => ({ roleId, count: c.candidates.length }) },
     async (tx, viewer) => {
+      // Checked after the permission, so someone without it is refused whatever the address says (story 19.1).
+      if (!askable) return null;
       const found = await comparedApplicationsTx(tx, roleId, ids);
       if (found.length !== ids.length) return null;
       const scope = await roleScopeTx(tx, viewer);

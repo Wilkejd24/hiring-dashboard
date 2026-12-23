@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { Avatar } from "@/app/ui/avatar";
 import { button } from "@/app/ui/styles";
 import Link from "@/app/ui/link";
@@ -19,7 +19,7 @@ export function WaitingList({ rows }: { rows: TodayRow[] }) {
   return (
     <ul className="m-0 list-none divide-y divide-divider rounded-(--radius-lg) border border-border bg-surface p-0 shadow-card">
       {rows.map((r) => (
-        <Row key={r.key} row={r} />
+        <WaitingRow key={r.key} row={r} />
       ))}
     </ul>
   );
@@ -31,7 +31,8 @@ function laterInput(row: TodayRow) {
   return { subject: subject as "application" | "role" | "job_board_post" | "user", id: first.subjectId, kinds: row.lines.map((l) => l.kind) };
 }
 
-function Row({ row }: { row: TodayRow }) {
+/** One person's (or thing's) row. Home draws it with its module's icon and name (`lead`, `from`; story 19.2). */
+export function WaitingRow({ row, lead, from }: { row: TodayRow; lead?: ReactNode; from?: string }) {
   const [hidden, setHidden] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
@@ -65,7 +66,7 @@ function Row({ row }: { row: TodayRow }) {
   return (
     <li className="px-5 py-3.5 max-[759px]:px-4" data-testid="today-row">
       <div className="flex gap-3 min-[760px]:items-center">
-        {row.person ? <Avatar name={row.person.name} id={row.person.applicationId} size={40} /> : null}
+        {lead ?? (row.person ? <Avatar name={row.person.name} id={row.person.applicationId} size={40} /> : null)}
         <div className="flex min-w-0 flex-1 flex-col gap-3 min-[760px]:flex-row min-[760px]:items-center min-[760px]:justify-between">
           <div className="flex min-w-0 flex-col gap-0.5" data-testid="today-line" data-kind={first!.kind}>
             <p className="m-0 break-words font-semibold">
@@ -77,7 +78,7 @@ function Row({ row }: { row: TodayRow }) {
                 first!.sentence
               )}
             </p>
-            {first!.detail ? <p className="m-0 break-words text-sm text-text-muted">{first!.detail}</p> : null}
+            {first!.detail || from ? <p className="m-0 break-words text-sm text-text-muted">{[from, first!.detail].filter(Boolean).join(" · ")}</p> : null}
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Actions row={row} actions={first!.actions} />
@@ -88,7 +89,7 @@ function Row({ row }: { row: TodayRow }) {
         </div>
       </div>
       {more.length > 0 ? (
-        <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0 pl-13 max-[759px]:pl-0">
+        <ul className={`m-0 mt-2 flex list-none flex-col gap-2 p-0 max-[759px]:pl-0 ${lead ? "pl-8" : "pl-13"}`}>
           {more.map((line, i) => (
             <li key={`${line.kind}:${i}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-testid="today-line" data-kind={line.kind}>
               <span className="min-w-0 break-words">

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actorFromSession } from "@/src/access";
+import { actorFromSession, assertAccess } from "@/src/access";
 import { draftMessage, sendMessage } from "@/src/access/messages";
 import { declineApplication, moveStage } from "@/src/access/moves";
 import { errorFields } from "@/src/core/log";
@@ -60,6 +60,6 @@ export async function bulkSendAction(
 }
 
 export async function bulkDoneAction(): Promise<void> {
-  await requireStaffSession();
+  await assertAccess(actorFromSession(await requireStaffSession()), { permission: "candidate.view", action: "application.bulk_done", record: { type: "application" } });
   revalidatePath("/", "layout");
 }

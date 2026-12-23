@@ -184,7 +184,7 @@ export function WelcomeEditor({ view, applicationId, firstName, readOnly }: { vi
           </button>
         </div>
       ) : null}
-      {dialog === "details" ? <DetailsDialog open onClose={() => setDialog(null)} applicationId={applicationId} welcome={w} staff={view.staff} /> : null}
+      {dialog === "details" ? <DetailsDialog open onClose={() => setDialog(null)} applicationId={applicationId} welcome={w} staff={view.contacts} /> : null}
       {dialog === "send" ? <SendDialog open onClose={() => setDialog(null)} applicationId={applicationId} firstName={firstName} again={w.sentAt !== null} /> : null}
     </div>
   );

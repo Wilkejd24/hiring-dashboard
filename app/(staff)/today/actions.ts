@@ -1,6 +1,6 @@
 "use server";
 
-import { actorFromSession } from "@/src/access";
+import { actorFromSession, isAccessRefused } from "@/src/access";
 import { listMessageTemplates, type TemplateOption } from "@/src/access/messages";
 import { getTodayContact, setLater, type LaterInput, type TodayContact } from "@/src/access/today";
 import { errorFields } from "@/src/core/log";
@@ -34,6 +34,7 @@ export async function todayDialogAction(applicationId: string): Promise<ActionRe
     const templates = can(staff.appRole, "message.send") ? await listMessageTemplates(who) : [];
     return ok({ ...contact, templates });
   } catch (error) {
+    if (isAccessRefused(error)) return fail("forbidden", "You do not have permission to do that.");
     console.error("today.dialog_failed", errorFields(error));
     return fail("save_failed", "Couldn't open that. Try again.");
   }

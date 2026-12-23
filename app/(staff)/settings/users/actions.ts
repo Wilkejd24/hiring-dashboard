@@ -3,22 +3,22 @@
 import { revalidatePath } from "next/cache";
 import { actorFromSession } from "@/src/access";
 import type { ActionResult } from "@/src/core/result";
-import { createUser, setUserActive, updateUser, type UserSummary } from "@/src/access/users";
+import { createUser, setUserActive, updateUser, type UpdatedUser } from "@/src/access/users";
 import { requireStaffSession } from "@/src/identity/session";
 import { activeFromForm } from "./form-values";
 
 /** Form state for the user forms: null before the first submit. */
-export type UserFormState = ActionResult<Pick<UserSummary, "id" | "name" | "email" | "appRole" | "active">> | null;
+export type UserFormState = ActionResult<Pick<UpdatedUser, "id" | "name" | "email" | "appRole" | "active" | "upcomingInterviews" | "connectedHiringCalendar">> | null;
 
 const text = (formData: FormData, key: string) => {
   const value = formData.get(key);
   return typeof value === "string" ? value : undefined;
 };
 
-function summary(result: ActionResult<UserSummary>): UserFormState {
+function summary(result: ActionResult<UpdatedUser>): UserFormState {
   if (!result.ok) return result;
-  const { id, name, email, appRole, active } = result.data;
-  return { ok: true, data: { id, name, email, appRole, active } };
+  const { id, name, email, appRole, active, upcomingInterviews, connectedHiringCalendar } = result.data;
+  return { ok: true, data: { id, name, email, appRole, active, ...(upcomingInterviews ? { upcomingInterviews } : {}), ...(connectedHiringCalendar ? { connectedHiringCalendar } : {}) } };
 }
 
 function revalidate(id?: string) {

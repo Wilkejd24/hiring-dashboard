@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, sql, notInArray } from "drizzle-orm";
 import * as z from "zod";
 import { v7 as uuidv7 } from "uuid";
 import { churchDate } from "@/src/core/church-date";
@@ -7,6 +7,7 @@ import { applicationIdSchema } from "./candidates";
 import { HiringInputError } from "./errors";
 import { appendHistoryTx } from "./history";
 import { person, user } from "@/src/core/schema";
+import { CANDIDATE_VIEWERS } from "@/src/identity/permissions";
 import { NotPermittedError } from "@/src/core/errors";
 import {
   ASSIGNEE_GONE,
@@ -345,12 +346,15 @@ export async function startOnboardingTx(tx: Tx, applicationId: string, actorUser
   const all = (await tx.select().from(schema.onboardingTemplateTask).where(eq(schema.onboardingTemplateTask.templateId, templateId))).sort(compareTemplateTasks);
   const kept = all.filter((t) => !t.onlyIfMinors || ob.worksWithMinors);
   const addCheck = ob.worksWithMinors && !kept.some(isStaffCheck);
+  // A named owner who has lost hiring access is not given the task: it goes to the hiring manager (story 19.1).
+  const named = kept.flatMap((t) => t.assigneeUserId ?? []);
+  const barred = new Set(named.length ? (await tx.select({ id: user.id }).from(user).where(and(inArray(user.id, named), notInArray(user.appRole, CANDIDATE_VIEWERS)))).map((u) => u.id) : []);
   const copies = kept.map((t) => ({
     copiedFrom: t.id as string | null,
     title: t.title,
     details: t.details,
-    assigneeKind: t.assigneeKind,
-    assigneeUserId: t.assigneeUserId,
+    assigneeKind: t.assigneeUserId && barred.has(t.assigneeUserId) ? ("hiring_manager" as const) : t.assigneeKind,
+    assigneeUserId: t.assigneeUserId && barred.has(t.assigneeUserId) ? null : t.assigneeUserId,
     hireTaskKind: t.hireTaskKind,
     companyFileId: t.companyFileId,
     dueDay: ob.worksWithMinors && isStaffCheck(t) ? Math.min(t.dueDay, 0) : t.dueDay,
@@ -378,7 +382,7 @@ export async function startOnboardingTx(tx: Tx, applicationId: string, actorUser
 
 async function assertAssignee(tx: Tx, input: ChecklistTaskInput) {
   if (input.assigneeKind !== "user" || !input.assigneeUserId) return;
-  const [u] = await tx.select({ id: user.id }).from(user).where(and(eq(user.id, input.assigneeUserId), eq(user.active, true)));
+  const [u] = await tx.select({ id: user.id }).from(user).where(and(eq(user.id, input.assigneeUserId), eq(user.active, true), inArray(user.appRole, CANDIDATE_VIEWERS)));
   if (!u) throw new HiringInputError("invalid_input", "Check the highlighted fields.", { assigneeUserId: ASSIGNEE_GONE });
 }
 
@@ -540,8 +544,10 @@ export type OnboardingView = {
   today: string;
   /** For the Start dialog (managers, before it is started): active templates, with how many tasks each would copy here. */
   templates: { id: string; name: string }[];
-  /** For the task dialog (managers): active staff. */
+  /** For the task dialog (managers): active people who may view candidates. */
   staff: { id: string; name: string }[];
+  /** For the first-day contact (managers): anyone active. */
+  contacts: { id: string; name: string }[];
 };
 
 /** E08-REQ-28, 29, 31: the Onboarding section. `forManager` adds what only the dialogs need. */
@@ -612,7 +618,12 @@ export async function getOnboardingViewTx(tx: Tx, applicationId: string, forMana
           .where(sql`${schema.onboardingTemplate.retiredAt} is null`)
           .orderBy(asc(schema.onboardingTemplate.name))
       : [];
-  const staff = forManager && ob.status !== "cancelled" ? await tx.select({ id: user.id, name: user.name }).from(user).where(eq(user.active, true)).orderBy(asc(user.name)) : [];
+  const everyone =
+    forManager && ob.status !== "cancelled"
+      ? await tx.select({ id: user.id, name: user.name, appRole: user.appRole }).from(user).where(eq(user.active, true)).orderBy(asc(user.name))
+      : [];
+  const contacts = everyone.map(({ id, name }) => ({ id, name }));
+  const staff = everyone.filter((u) => CANDIDATE_VIEWERS.includes(u.appRole)).map(({ id, name }) => ({ id, name }));
   return {
     onboardingId: ob.id,
     welcome: {
@@ -634,6 +645,7 @@ export async function getOnboardingViewTx(tx: Tx, applicationId: string, forMana
     today,
     templates,
     staff,
+    contacts,
   };
 }
 
