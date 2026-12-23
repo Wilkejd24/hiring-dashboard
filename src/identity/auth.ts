@@ -84,13 +84,15 @@ async function recordInactiveUserRefusal(db: Db, userId: string) {
   });
 }
 
-export function createAuth(db: Db) {
+/** `rateLimit` is for tests; left out, Better Auth limits in production only. */
+export function createAuth(db: Db, { rateLimit }: { rateLimit?: { enabled: boolean } } = {}) {
   return betterAuth({
     appName: "Hiring dashboard",
     baseURL: process.env.BETTER_AUTH_URL,
     secret: process.env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(db, { provider: "pg", schema }),
     emailAndPassword: { enabled: false },
+    rateLimit,
     user: {
       additionalFields: {
         appRole: { type: "string", required: false, input: false, defaultValue: "interviewer" },
@@ -103,6 +105,9 @@ export function createAuth(db: Db) {
     },
     advanced: {
       database: { generateId: () => uuidv7() },
+      // The limit is per address, and the only header to trust for it is the one Cloudflare sets (as in
+      // src/http/client-address.ts). A visitor can send any `x-forwarded-for`.
+      ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
@@ -136,7 +141,8 @@ export function createAuth(db: Db) {
         create: {
           // A user switched off after their link was sent gets no session.
           before: async (session) => {
-            if (await isActiveUser(db, session.userId)) return undefined;
+            // The app has no use for the address, so the session row does not keep it.
+            if (await isActiveUser(db, session.userId)) return { data: { ipAddress: null } };
             await recordInactiveUserRefusal(db, session.userId);
             return false;
           },
