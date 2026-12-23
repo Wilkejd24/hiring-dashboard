@@ -225,33 +225,50 @@ export async function getApplication(
         firstOpen: a.firstOpen,
       }),
     },
-    async (tx, viewer) => {
+    async (tx, viewer, read) => {
       const app = await getApplicationTx(tx, applicationId, roleId);
       if (!app) return null;
       // Only this staff view counts as opening; share-link and applicant pages never come through here (E09-REQ-04).
       const firstOpen = await markFirstOpenedTx(tx, app.id, viewer.userId);
       const scope = await roleScopeTx(tx, viewer);
+      const keeps = can(viewer.appRole, "candidate.manage") && !scope.hiddenRoleIds.has(app.role.id);
+      const [writeup, committeeFeedback, votes, notes, mentionable, unseen, history, steps, formAnswers, assessments, shareLinkLabels, records, archived, keptInMind] = await read(
+        (on) => getWriteupTx(on, app.id),
+        (on) => listFeedbackTx(on, app.id),
+        (on) => listVotesTx(on, app.id),
+        (on) => listNotesTx(on, app.id),
+        (on) => staffWhoSeeRoleTx(on, app.role.id),
+        (on) => unseenMentionsTx(on, viewer.userId),
+        (on) => listHistoryTx(on, app.id),
+        (on) => stepsOfApplicationTx(on, app.id),
+        (on) => formAnswersTx(on, app.id),
+        (on) => resultsOfApplicationTx(on, app.id),
+        (on) => activeLinkLabelsTx(on, app.id),
+        (on) => applicationRecordsTx(on, app, can(viewer.appRole, "record.manage")),
+        (on) => archiveStateTx(on, app.person.id),
+        (on) => (keeps ? keepInMindOfTx(on, app.person.id) : null),
+      );
       return {
         ...app,
         // Epic 16 story 2: another application in a hidden role is not mentioned.
         otherApplications: app.otherApplications.filter((o) => canSee(scope, o.roleId, o.id)),
         invitedOnly: scope.hiddenRoleIds.has(app.role.id),
         firstOpen,
-        writeup: await getWriteupTx(tx, app.id),
-        committeeFeedback: await listFeedbackTx(tx, app.id),
-        votes: await listVotesTx(tx, app.id),
-        notes: await listNotesTx(tx, app.id),
+        writeup,
+        committeeFeedback,
+        votes,
+        notes,
         // Epic 16 story 7: who "@" offers (never oneself), and whether a mention here is still unopened.
-        mentionable: (await staffWhoSeeRoleTx(tx, app.role.id)).filter((p) => p.userId !== viewer.userId),
-        unseenMention: (await unseenMentionsTx(tx, viewer.userId)).some((m) => m.applicationId === app.id),
-        history: await listHistoryTx(tx, app.id),
-        steps: await stepsOfApplicationTx(tx, app.id),
-        formAnswers: await formAnswersTx(tx, app.id),
-        assessments: await resultsOfApplicationTx(tx, app.id),
-        shareLinkLabels: await activeLinkLabelsTx(tx, app.id),
-        records: await applicationRecordsTx(tx, app, can(viewer.appRole, "record.manage")),
-        archived: await archiveStateTx(tx, app.person.id),
-        keptInMind: can(viewer.appRole, "candidate.manage") && !scope.hiddenRoleIds.has(app.role.id) ? await keepInMindOfTx(tx, app.person.id) : null,
+        mentionable: mentionable.filter((p) => p.userId !== viewer.userId),
+        unseenMention: unseen.some((m) => m.applicationId === app.id),
+        history,
+        steps,
+        formAnswers,
+        assessments,
+        shareLinkLabels,
+        records,
+        archived,
+        keptInMind,
       };
     },
   );

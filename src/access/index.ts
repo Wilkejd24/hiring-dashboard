@@ -5,7 +5,7 @@ import { linkStateTx, applicationOnLinkTx, touchViewerTx, type LinkState } from 
 import { can, type Permission } from "@/src/identity/permissions";
 import { getActorStateTx } from "@/src/identity/users";
 import type { StaffSession } from "@/src/identity/session";
-import { getDb, type Db, type Tx } from "@/src/platform/db";
+import { getDb, readsBeside, type Db, type ReadTogether, type Tx } from "@/src/platform/db";
 import { isRecordAllowed, LIMITED_MESSAGE, LIMITED_RULE, limitedRefusal } from "./role-limit";
 
 /**
@@ -191,6 +191,7 @@ async function assertActorStillAllowed(tx: Tx, userId: string, permission: Permi
  *   `assertActorStillAdmin` in src/identity/users.ts), as a NotPermittedError.
  *   Other changes are not covered: an actor demoted while their change waits
  *   on some other row lock (for example a candidate move) still commits.
+ * - `run` may also read independent things at once with `read` (platform/db `readsBeside`).
  * - Allowed: runs `run` in a transaction and writes the `allowed` event in the
  *   same transaction, so a change is never kept without its record.
  * - `run` returning null or undefined means nothing was found: no event.
@@ -202,7 +203,7 @@ async function assertActorStillAllowed(tx: Tx, userId: string, permission: Permi
 export async function withAccess<T>(
   actor: Actor | null,
   request: AccessRequest<NoInfer<T>>,
-  run: (tx: Tx, actor: UserActor) => Promise<T>,
+  run: (tx: Tx, actor: UserActor, read: ReadTogether) => Promise<T>,
   db: Db = getDb(),
 ): Promise<T> {
   const allowed = await assertAccess(actor, request, db);
@@ -210,7 +211,7 @@ export async function withAccess<T>(
   try {
     return await db.transaction(async (tx) => {
       await assertActorStillAllowed(tx, allowed.userId, request.permission);
-      const result = await run(tx, allowed);
+      const result = await run(tx, allowed, readsBeside(db, tx));
       if (result === null || result === undefined) return result;
       const { id } = request.record;
       const recordId = typeof id === "function" ? id(result) : (id ?? null);

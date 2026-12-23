@@ -10,6 +10,55 @@ export type Db = NodePgDatabase<typeof schema>;
 /** An open transaction on the database. Domain operations take one of these. */
 export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
+/** Reads that do not depend on each other; the answers come back in the order given. */
+export type ReadTogether = <const R extends readonly ((on: Tx) => unknown)[]>(...reads: R) => Promise<{ -readonly [K in keyof R]: Awaited<ReturnType<R[K]>> }>;
+
+/** The reads one after another on the transaction's own connection. */
+export function inTurn(tx: Tx): ReadTogether {
+  return async (...reads) => {
+    const answers: unknown[] = [];
+    for (const read of reads) answers.push(await read(tx));
+    return answers as never;
+  };
+}
+
+/**
+ * Perf: a way for a transaction to read at once. A transaction is one connection, so its queries wait for each other, a
+ * round trip each. A plain SELECT sees the same rows from any connection (READ COMMITTED takes a new snapshot per
+ * statement), so independent ones go to other connections of the pool. **Only SELECTs that need no lock and nothing
+ * this transaction has written**: writes, locks and the audit event stay on `tx`.
+ *
+ * A read takes another connection only when the pool can give one at once; otherwise it takes its turn on `tx`. So
+ * nothing here ever waits for the pool: a transaction holding a row lock others are queued on still finishes.
+ */
+export function readsBeside(db: Db, tx: Tx): ReadTogether {
+  const pool = (db as { $client?: unknown }).$client;
+  if (!(pool instanceof Pool)) return inTurn(tx);
+  let turns: Promise<unknown> = Promise.resolve(); // one query at a time on `tx`
+  const one = async (read: (on: Tx) => unknown): Promise<unknown> => {
+    // Checked and asked for with nothing in between, so the answer still holds.
+    if (pool.idleCount > pool.waitingCount || pool.totalCount < pool.options.max) {
+      const client = await pool.connect();
+      try {
+        // No `schema`: these are `select` reads, and describing the whole schema again costs CPU on every connection.
+        return await read(drizzle({ client }) as unknown as Tx);
+      } finally {
+        client.release();
+      }
+    }
+    const turn = turns.then(() => read(tx));
+    turns = turn.catch(() => {});
+    return turn;
+  };
+  return async (...reads) => {
+    // All are waited for, so none is still running when a failure is reported.
+    const done = await Promise.allSettled(reads.map(one));
+    const failed = done.find((d) => d.status === "rejected");
+    if (failed) throw failed.reason;
+    return done.map((d) => (d as PromiseFulfilledResult<unknown>).value) as never;
+  };
+}
+
 export function createDb(config: PoolConfig): { db: Db; pool: Pool } {
   const pool = new Pool(config);
   return { db: drizzle({ client: pool, schema }), pool };
