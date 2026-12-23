@@ -4,8 +4,8 @@ import { indeedPage } from "../fixtures/drive-folder";
 
 describe("htmlToText (AD-23, E02-REQ-67)", () => {
   it("keeps only the visible text of an Indeed page: no script, style, head, comments or markup", () => {
-    const text = htmlToText(indeedPage("Victoria Buechner"));
-    expect(text).toBe(["Victoria Buechner", "", "Applied for Worship Director & Music", "", "Led worship for 6 years", "Fluent in Spanish"].join("\n"));
+    const text = htmlToText(indeedPage("Marina Hartwell"));
+    expect(text).toBe(["Marina Hartwell", "", "Applied for Worship Director & Music", "", "Led worship for 6 years", "Fluent in Spanish"].join("\n"));
     expect(text).not.toMatch(/dataLayer|font-family|Indeed application|internal note|Enable JavaScript|</);
   });
 

@@ -134,7 +134,7 @@ describe("dates and sorts (E02-REQ-62, E02-REQ-65)", () => {
 
 describe("file name matching (AD-22, E02-REQ-63, 64, 69)", () => {
   it("normalizes NFKC, case, and runs of spaces, _ - . ,", () => {
-    expect(normalizeName("Perri-Buechner, Victoria - Resume")).toBe("perri buechner victoria resume");
+    expect(normalizeName("Solis-Hartwell, Marina - Resume")).toBe("solis hartwell marina resume");
     expect(normalizeName("ＳＡＭ__Rivera..cover")).toBe("sam rivera cover");
   });
 
@@ -144,19 +144,19 @@ describe("file name matching (AD-22, E02-REQ-63, 64, 69)", () => {
   });
 
   const sam = { rowIndex: 0, forms: nameForms("Sam Rivera") };
-  const victoria = { rowIndex: 1, forms: nameForms("Victoria Perri-Buechner") };
+  const marina = { rowIndex: 1, forms: nameForms("Marina Solis-Hartwell") };
 
-  it("either order: two files to Sam, one to Victoria", () => {
-    expect(matchFile("Sam Rivera resume.pdf", [sam, victoria])).toEqual([0]);
-    expect(matchFile("sam_rivera-cover.docx", [sam, victoria])).toEqual([0]);
-    expect(matchFile("Perri-Buechner, Victoria - Resume.pdf", [sam, victoria])).toEqual([1]);
+  it("either order: two files to Sam, one to Marina", () => {
+    expect(matchFile("Sam Rivera resume.pdf", [sam, marina])).toEqual([0]);
+    expect(matchFile("sam_rivera-cover.docx", [sam, marina])).toEqual([0]);
+    expect(matchFile("Solis-Hartwell, Marina - Resume.pdf", [sam, marina])).toEqual([1]);
   });
 
   it("a different surname, a nickname, a generic name or a longer surname match no one", () => {
-    expect(matchFile("victoria-buechner-original-application.HTML", [sam, victoria])).toEqual([]);
-    expect(matchFile("samuel-rivera-original-application.HTML", [sam, victoria])).toEqual([]);
-    expect(matchFile("Profile.pdf", [sam, victoria])).toEqual([]);
-    expect(matchFile("Sam Riverado.pdf", [sam, victoria])).toEqual([]);
+    expect(matchFile("marina-hartwell-original-application.HTML", [sam, marina])).toEqual([]);
+    expect(matchFile("samuel-rivera-original-application.HTML", [sam, marina])).toEqual([]);
+    expect(matchFile("Profile.pdf", [sam, marina])).toEqual([]);
+    expect(matchFile("Sam Riverado.pdf", [sam, marina])).toEqual([]);
   });
 
   it("a name that begins two candidates' names matches both", () => {
@@ -197,7 +197,7 @@ describe("ZIP entries and limits (AD-22, E02-REQ-66)", () => {
   });
 
   it("names the Indeed text file and shortens long base names to 255 characters", () => {
-    expect(indeedTextName("victoria-buechner-original-application.HTML")).toBe("victoria-buechner-original-application (Indeed application).txt");
+    expect(indeedTextName("marina-hartwell-original-application.HTML")).toBe("marina-hartwell-original-application (Indeed application).txt");
     const long = indeedTextName(`${"x".repeat(300)}.html`);
     expect(long).toHaveLength(255);
     expect(long.endsWith(" (Indeed application).txt")).toBe(true);

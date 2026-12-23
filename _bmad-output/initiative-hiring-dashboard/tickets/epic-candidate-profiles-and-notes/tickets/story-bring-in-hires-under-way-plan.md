@@ -52,8 +52,8 @@ context:
 | E02-REQ-36, E02-REQ-07 | Confirm | Role on setup version 2 | Applications marked Imported, on version 2, with stage and outcome | DB failure: nothing kept, step 3 shows "Nothing was imported. Try again." |
 | E02-REQ-62 | Ratings | Advance, Maybe, Pass, blank | Strong, Maybe, Not a fit, unrated | Other value: row skipped with cause |
 | E02-REQ-65, No decision date | Dates | Declined + 2025-05-01; Declined + blank | decided_at 2025-05-01; import time | Unreadable date: row skipped with cause |
-| E02-REQ-63 | Either order | Sam Rivera, Victoria Perri-Buechner; "Sam Rivera resume.pdf", "sam_rivera-cover.docx", "Perri-Buechner, Victoria - Resume.pdf" | First two → Sam, third → Victoria | — |
-| E02-REQ-64, Hand-match | Unmatched | "victoria-buechner-original-application.HTML" | Listed unmatched, menu starts on "Leave out", offers only this import's candidates; assigned → attached at confirm | Server refuses the whole confirm when an assignment names a non-unmatched file or a non-created row |
+| E02-REQ-63 | Either order | Sam Rivera, Marina Solis-Hartwell; "Sam Rivera resume.pdf", "sam_rivera-cover.docx", "Solis-Hartwell, Marina - Resume.pdf" | First two → Sam, third → Marina | — |
+| E02-REQ-64, Hand-match | Unmatched | "marina-hartwell-original-application.HTML" | Listed unmatched, menu starts on "Leave out", offers only this import's candidates; assigned → attached at confirm | Server refuses the whole confirm when an assignment names a non-unmatched file or a non-created row |
 | E02-REQ-69, Left-out files | Several | Ana Cruz, Ana Cruz Diaz; "Ana Cruz Diaz - Resume.pdf"; "Sam Riverado.pdf"; both left out | Both unmatched, the first listing both candidates first; nothing stored | — |
 | E02-REQ-66 | Refused | "intro.mp4", 30 MB PDF | Skipped with cause; not attached | — |
 | E02-REQ-67, Empty Indeed page | HTML | Page with script, style, markup; page with only markup | "… (Indeed application).txt", plain visible text; second skipped "no visible text" | — |
@@ -91,9 +91,9 @@ context:
 - [x] `app/imports/[roleId]/route.ts` -- POST multipart `step=preview|confirm`; same-origin, session, content-length cap (ZIP limit + 2 MB), one CSV, at most one ZIP.
 - [x] `app/(staff)/roles/[roleId]/import/page.tsx` + `import-wizard.tsx` -- the four steps (E02-UX-79..88), files table in step 3 (matched / unmatched with menu starting "Leave out", ambiguous candidates first / skipped with cause), "Download the import columns" CSV header, Cancel import, Back keeps choices; interviewer gets `<Refused />`.
 - [x] `app/(staff)/roles/[roleId]/page.tsx`, documents card -- Import button; `.odt` "Not searchable", Download only.
-- [x] `tests/fixtures/drive-folder.ts` -- synthetic 64-file flat folder and matching CSV built in code (no binaries committed): both name styles, Perri-Buechner/Buechner, .pdf .docx (incl. 2 "Google Docs" exports) .odt .txt .jpg and 33 `.HTML` pages.
+- [x] `tests/fixtures/drive-folder.ts` -- synthetic 64-file flat folder and matching CSV built in code (no binaries committed): both name styles, Solis-Hartwell/Hartwell, .pdf .docx (incl. 2 "Google Docs" exports) .odt .txt .jpg and 33 `.HTML` pages.
 - [x] `tests/integration/import-format.test.ts`, `html-text.test.ts`, `import.test.ts`, `document-types.test.ts` -- every matrix row as an integration test; failing adapter for "One file fails".
-- [x] `tests/e2e/import.spec.ts` -- stage + outcome matching, review with ratings, dates, files, hand assignment of the Victoria page, confirm, profile shows documents; column download; second import skips duplicates.
+- [x] `tests/e2e/import.spec.ts` -- stage + outcome matching, review with ratings, dates, files, hand assignment of the Marina page, confirm, profile shows documents; column download; second import skips duplicates.
 - [x] `README.md` -- Import section, `.odt`, new permission and events.
 
 **Acceptance Criteria:**
