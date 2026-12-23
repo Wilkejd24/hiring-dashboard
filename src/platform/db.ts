@@ -28,6 +28,8 @@ export function inTurn(tx: Tx): ReadTogether {
  * statement), so independent ones go to other connections of the pool. **Only SELECTs that need no lock and nothing
  * this transaction has written**: writes, locks and the audit event stay on `tx`.
  *
+ * Needs Hyperdrive query caching off (as it is): these reads run outside a transaction, and permissions are among them.
+ *
  * A read takes another connection only when the pool can give one at once; otherwise it takes its turn on `tx`. So
  * nothing here ever waits for the pool: a transaction holding a row lock others are queued on still finishes.
  */
@@ -38,8 +40,9 @@ export function readsBeside(db: Db, tx: Tx): ReadTogether {
   const one = async (read: (on: Tx) => unknown): Promise<unknown> => {
     // Checked and asked for with nothing in between, so the answer still holds.
     if (pool.idleCount > pool.waitingCount || pool.totalCount < pool.options.max) {
-      const client = await pool.connect();
-      try {
+      // A spare connection that will not open costs this read its head start, not the page.
+      const client = await pool.connect().catch(() => null);
+      if (client) try {
         // No `schema`: these are `select` reads, and describing the whole schema again costs CPU on every connection.
         return await read(drizzle({ client }) as unknown as Tx);
       } finally {
