@@ -67,7 +67,13 @@ export default async function RoleCandidatesPage({
 
   // Story 7.15 (E07-REQ-88): managers of share links can tick open candidates on an Open or On hold role.
   const canShare = can(staff.appRole, "share_link.manage") && acceptsCandidates(role.status);
-  const shareLinks = canShare ? await listShareLinks(actorFromSession(staff), role.id) : null;
+  const canMove = can(staff.appRole, "application.move") && role.status !== "draft";
+  const canSend = can(staff.appRole, "message.send") && role.status !== "draft";
+  // Both are asked only of someone allowed them, so neither can be refused; they are read at once.
+  const [shareLinks, templates] = await Promise.all([
+    canShare ? listShareLinks(actorFromSession(staff), role.id) : null,
+    canSend ? listMessageTemplates(actorFromSession(staff)) : null,
+  ]);
   const share = canShare
     ? {
         candidates: page.applications.filter((a) => a.outcome === null).map((a) => ({ id: a.id, name: a.name })),
@@ -75,8 +81,6 @@ export default async function RoleCandidatesPage({
       }
     : null;
   // Story 16.4: move and decline, and send, on several ticked candidates. Every call is checked again on the server.
-  const canMove = can(staff.appRole, "application.move") && role.status !== "draft";
-  const canSend = can(staff.appRole, "message.send") && role.status !== "draft";
   // Story 17.2: two to four ticked candidates can be compared.
   const compare = can(staff.appRole, "candidate.view") && page.applications.filter((a) => a.outcome === null).length >= 2;
   const bulk =
@@ -84,7 +88,7 @@ export default async function RoleCandidatesPage({
       ? {
           people: page.applications.filter((a) => a.outcome === null).map((a) => ({ id: a.id, name: a.name, hasEmail: a.hasEmail })),
           stages: canMove ? role.currentVersion.definition.stages : null,
-          templates: canSend ? await listMessageTemplates(actorFromSession(staff)) : null,
+          templates,
           share,
           compare,
         }

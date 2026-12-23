@@ -1,5 +1,7 @@
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
+import { MAX_FORM_QUESTIONS, MAX_STAGES, MAX_STAGE_NAME, MAX_STEPS, MAX_STEP_QUESTIONS, QUESTION_HELP_MAX, QUESTION_LABEL_MAX, STEP_INSTRUCTIONS_MAX, STEP_TITLE_MAX } from "./setup-text";
+
 export * from "./setup-text";
 
 /**
@@ -13,9 +15,6 @@ export * from "./setup-text";
  * application's `stage_id` can be shown by its newest name (E02-UX-19).
  */
 
-export const MAX_STAGES = 20;
-export const MAX_STAGE_NAME = 60;
-
 export const stageSchema = z.object({
   id: z.uuid({ error: "Each stage needs an id." }),
   name: z
@@ -27,14 +26,6 @@ export const stageSchema = z.object({
   suggestedTemplateId: z.uuid({ error: "Choose a template." }).nullish(),
 });
 
-/** AD-E4-6: limits on the role's own form questions and candidate steps. */
-export const MAX_FORM_QUESTIONS = 10;
-export const MAX_STEPS = 10;
-export const MAX_STEP_QUESTIONS = 40;
-export const QUESTION_LABEL_MAX = 200;
-export const QUESTION_HELP_MAX = 500;
-export const STEP_TITLE_MAX = 80;
-export const STEP_INSTRUCTIONS_MAX = 2000;
 const id = (what: string) => z.uuid({ error: `Each ${what} needs an id.` });
 const labelText = z
   .string({ error: "Give every question a label." })
@@ -197,27 +188,6 @@ export const DEFAULT_STAGE_NAMES = [
 /** E02-REQ-04: the stages a new role starts with, each with a fresh id. */
 export function defaultSetupDefinition(): SetupDefinition {
   return { formatVersion: 1, stages: DEFAULT_STAGE_NAMES.map((name) => ({ id: uuidv7(), name })) };
-}
-
-/** True when both definitions list the same stages, names and order. */
-export function sameStages(a: SetupDefinition, b: SetupDefinition): boolean {
-  return (
-    a.stages.length === b.stages.length &&
-    a.stages.every((s, i) => s.id === b.stages[i].id && s.name === b.stages[i].name && (s.suggestedTemplateId ?? null) === (b.stages[i].suggestedTemplateId ?? null))
-  );
-}
-
-/**
- * Moves the item at `from` to position `to` (the stage editor's ↑/↓ and drag).
- * Always returns a new array; an out-of-range or equal index returns a copy.
- */
-export function moveStage<T>(list: readonly T[], from: number, to: number): T[] {
-  const next = [...list];
-  const inRange = (i: number) => Number.isInteger(i) && i >= 0 && i < list.length;
-  if (from === to || !inRange(from) || !inRange(to)) return next;
-  const [item] = next.splice(from, 1);
-  next.splice(to, 0, item);
-  return next;
 }
 
 /** A stage as shown: its name, and whether the role no longer has it. */

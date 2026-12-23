@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition, type PointerEvent as ReactPointerEvent } from "react";
 import { flushSync } from "react-dom";
 import type { RoleStatus } from "@/src/hiring/model";
-import { stepKindLabel, type StepKind } from "@/src/hiring/setup-text";
+import type { CandidateStep, FormQuestion, StepQuestion } from "@/src/hiring/setup-definition";
 import {
   MAX_FORM_QUESTIONS,
   MAX_STEP_QUESTIONS,
@@ -13,10 +13,9 @@ import {
   QUESTION_LABEL_MAX,
   STEP_INSTRUCTIONS_MAX,
   STEP_TITLE_MAX,
-  type CandidateStep,
-  type FormQuestion,
-  type StepQuestion,
-} from "@/src/hiring/setup-definition";
+  stepKindLabel,
+  type StepKind,
+} from "@/src/hiring/setup-text";
 import { input } from "@/app/ui/styles";
 import { saveStepsAction } from "../../step-actions";
 import {
