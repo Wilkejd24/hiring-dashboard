@@ -168,3 +168,12 @@ description = "The first step from hiring app to staff portal: a staff access le
 covers = ["CAP-15"]
 okrs = []
 after = [{ epic = 18, needs = "the Today list the portal home shows" }]
+
+[[epic]]
+id = 20
+slug = "epic-onboarding-module"
+title = "Onboarding module"
+description = "Onboarding becomes its own module in the staff portal: a warm page for the new hire with one next step at a time, one place for staff to run every new hire by phase, tasks for any staff member, and check-ins through the first 90 days."
+covers = ["CAP-11"]
+okrs = ["OKR-4"]
+after = [{ epic = 19, needs = "the portal home, menu and Staff access level" }]
