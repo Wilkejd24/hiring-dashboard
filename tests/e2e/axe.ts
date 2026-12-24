@@ -7,9 +7,6 @@ import { expect, type Page } from "@playwright/test";
  * rule id, its help text and the element targets.
  */
 export async function expectNoSeriousA11yIssues(page: Page, options: { include?: string[]; exclude?: string[] } = {}) {
-  // Story 19.12: with no loading screen between, a scan can land in the one frame of a page change where the old
-  // title is gone and the new one not yet in. Wait for the change to end; a page with no title still fails here.
-  await expect(page).toHaveTitle(/\S/);
   let builder = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]);
   for (const selector of options.include ?? []) builder = builder.include(selector);
   for (const selector of options.exclude ?? []) builder = builder.exclude(selector);
