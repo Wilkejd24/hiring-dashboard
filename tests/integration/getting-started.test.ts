@@ -3,12 +3,14 @@ import { renderToReadableStream } from "react-dom/server.edge";
 import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Home from "@/app/(staff)/(home)/page";
+import { startOverAction } from "@/app/(staff)/getting-started/actions";
+import GettingStartedPage from "@/app/(staff)/getting-started/page";
 import ReceiptsPage from "@/app/(staff)/receipts/(mine)/page";
 import PracticePage from "@/app/(staff)/receipts/practice/[step]/page";
 import { cardFor, nextStep, offers, STEPS, stepsFor } from "@/app/(staff)/getting-started/steps";
 import { modulesFor } from "@/app/(staff)/modules";
 import type { UserActor } from "@/src/access";
-import { readProgress, saveProgress } from "@/src/access/getting-started";
+import { clearProgress, readProgress, saveProgress } from "@/src/access/getting-started";
 import { stepKeys } from "@/src/core/getting-started-model";
 import { actorFor, addUser, auditEvents, ownerDb, resetDatabase, signIn } from "./helpers";
 
@@ -18,6 +20,8 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined, set: () => undefined }),
 }));
 vi.mock("next/navigation", async (original) => ({ ...(await original<object>()), useRouter: () => ({ push() {}, refresh() {} }), usePathname: () => "/" }));
+
+vi.mock("next/cache", () => ({ revalidatePath: () => undefined, revalidateTag: () => undefined }));
 
 let sam: UserActor, riley: UserActor;
 
@@ -87,6 +91,43 @@ describe("progress", () => {
     expect(await readProgress(sam)).toEqual({ phone: "done" });
     expect(await saveProgress(sam, "salary")).toBe(false);
     await expect(ownerDb().execute(sql`UPDATE getting_started SET state = 'other'`)).rejects.toThrow();
+  });
+});
+
+describe("starting over (story 19.19)", () => {
+  const all = async (who: UserActor) => {
+    await saveProgress(who, "phone", "skipped");
+    for (const item of ["receipt", "trip", "hand-in", "all-set", "card", "offer:receipts"]) await saveProgress(who, item);
+  };
+
+  it("clears only one's own, twice is harmless, and records no event", async () => {
+    await all(sam);
+    await all(riley);
+    const rileys = await readProgress(riley);
+    await clearProgress(sam);
+    await clearProgress(sam);
+    expect(await readProgress(sam)).toEqual({});
+    expect(await readProgress(riley)).toEqual(rileys);
+    expect(await auditEvents()).toEqual([]);
+  });
+
+  it("clears for the person signed in, then opens Home with the card and the offer back", async () => {
+    await openReceipts("everyone");
+    await all(sam);
+    await all(riley);
+    request.cookie = await signIn("sam@example.org");
+    expect(await html(Home())).not.toContain('data-testid="getting-started"');
+    for (let press = 0; press < 2; press++) await expect(startOverAction()).rejects.toMatchObject({ digest: expect.stringMatching(/^NEXT_REDIRECT;[a-z]+;\/;/) });
+    expect(await html(Home())).toContain("4 short steps");
+    expect(await html(ReceiptsPage())).toContain("New to Receipts?");
+    expect(Object.keys(await readProgress(riley))).toHaveLength(7);
+  });
+
+  it("is offered once there is something to clear", async () => {
+    request.cookie = await signIn("sam@example.org");
+    expect(await html(GettingStartedPage())).not.toContain("Start over");
+    await saveProgress(sam, "card");
+    expect(await html(GettingStartedPage())).toContain("Start over");
   });
 });
 

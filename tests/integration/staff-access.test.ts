@@ -502,7 +502,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
   },
   // Story 21.3: one's own trips and places, which Staff may use; closed with the module (receipts-mileage.test.ts).
   [`${APP}/receipts/mileage/actions.ts`]: "open",
-  // Story 19.10: one's own progress through the walkthrough, which everyone may note (getting-started.test.ts).
+  // Story 19.10: one's own progress through the walkthrough, which everyone may note and clear (getting-started.test.ts).
   [`${APP}/getting-started/actions.ts`]: "open",
   [`${APP}/settings/calendar/actions.ts`]: { saveSchedulingSettingsAction: () => [{}], disconnectCalendarAction: () => [] },
   // Story 22.1: changing the plan needs communications access, open or closed.

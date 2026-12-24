@@ -3,12 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { actorFromSession } from "@/src/access";
-import { saveProgress } from "@/src/access/getting-started";
+import { clearProgress, saveProgress } from "@/src/access/getting-started";
 import { errorFields } from "@/src/core/log";
 import type { ProgressItem, ProgressState, StepKey } from "@/src/core/getting-started-model";
 import { requireStaffSession } from "@/src/identity/session";
 
-/** Story 19.10: the only thing "Getting started" ever writes is how far the signed-in person is. */
+/** Story 19.10: the only thing "Getting started" ever writes or clears is how far the signed-in person is. */
 async function save(item: ProgressItem, state: ProgressState = "done"): Promise<boolean> {
   const actor = actorFromSession(await requireStaffSession());
   try {
@@ -51,4 +51,11 @@ export async function receiptsOfferShowAction() {
 
 export async function receiptsOfferLaterAction() {
   await save("offer:receipts");
+}
+
+/** Story 19.19: everything as the first time. A failure shows the error page rather than a Home where nothing changed. */
+export async function startOverAction() {
+  await clearProgress(actorFromSession(await requireStaffSession()));
+  revalidatePath("/", "layout");
+  redirect("/");
 }

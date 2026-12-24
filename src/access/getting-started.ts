@@ -24,3 +24,8 @@ export async function saveProgress(actor: UserActor, item: unknown, state: Progr
   await (state === "done" ? insert.onConflictDoUpdate({ target: [gettingStarted.userId, gettingStarted.item], set: { state } }) : insert.onConflictDoNothing());
   return true;
 }
+
+/** Story 19.19: forgets it all, so the walkthrough is as on the first day. Only one's own, and only this. */
+export async function clearProgress(actor: UserActor): Promise<void> {
+  await getDb().delete(gettingStarted).where(eq(gettingStarted.userId, actor.userId));
+}
