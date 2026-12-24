@@ -68,3 +68,31 @@ What it settles:
 
 Drawn: the form again (1), "You approve" on the design steps (2), and answering a request with what the asker sees (5).
 Not settled by the policy: level 2 does not list social, so it is off unless the lead adds it.
+
+## How early to ask (proposed 2026-12-24, waiting for the hiring manager's yes)
+Hiring manager: "lets lower some of our deadlines to be more reasonable. We're a small team and a limited church as far as activities go." Only the design team's times are outside the church's control.
+Rule used: the design team's own published "submit before" time, plus one week for the church to answer and approve. Nothing from the design team: one week.
+
+| Need | Ask this early | Policy now | Design team's part |
+|---|---|---|---|
+| Tell people, no new design | 1 week | 6 | none |
+| Sign-up | 1 week | not written | none |
+| Design for one event | 2 weeks | 3 | 1 week |
+| Shirts (then the shop's time) | 2 weeks | 3 | 1 week |
+| Sermon series | 3 weeks | 3 | 2 weeks |
+| Short opening video | 3 weeks | 6 | 2 weeks |
+| Booklet | 5 weeks | 6 | 4 weeks |
+| Longer video | 5 weeks | 6 | 1 month |
+| Something big (Easter, Christmas, VBS, a campaign) | 6 weeks | 6 | 5 weeks |
+
+- One more week around Easter, back to school and Christmas. The design team counts business days without holidays.
+- Counted back from the day it is needed: when telling starts, not the event day.
+- Never blocks. A late date gets a kind note with a safer date.
+- Their general planning articles suggest longer (3 weeks for an event, 8 or more for Easter and Christmas). Those are advice, not their turnaround, so they are not the rule.
+- Assumes video goes to the design team. Video made by the church itself has no outside limit.
+
+For the build:
+- `NOTICE_WEEKS = 6` in `src/communications/model.ts` becomes a time per kind of request, changeable in Settings.
+- `backFrom` in `src/communications/design.ts` allows 6 workdays for every design and ignores holidays. A sermon series, a booklet and a big campaign need more, and holidays must be skipped.
+- From their advice on requests: list every piece at once, name a related earlier design, give the real date and what it depends on. The form covers the first and last; "related design" can be filled by the lead.
+- Later: keep approved designs so they can be used again.

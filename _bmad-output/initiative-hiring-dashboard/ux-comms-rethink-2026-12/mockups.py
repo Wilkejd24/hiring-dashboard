@@ -37,7 +37,7 @@ f1=shell(2,'<h1 style="font-size:25px;margin-bottom:18px">New request</h1><div s
  +part('megaphone','Tell people about it',inp('Why would someone want to come?','A warm meal and an easy way to meet the people you sit near on Sunday.',h=44)
    +grid(3,inp('What is the one thing they should do?','Sign up to bring a soup')+inp('What does it cost?','Free')+inp('Who can answer questions?','Sam Placeholder'))
    +inp('When should we start telling people?','January 29',i='calendar')
-   +note('We ask for 6 weeks before we start, and this is about 5. You can still send it.'))
+   +small('That gives us plenty of time.'))
  +part('palette','Design something',inp('What do you need made?','One look for the supper: a slide, an invitation card and a picture for social. Warm and homemade, not formal.',h=44)
    +ask('Where will it be used?',[('Slides',1),('Social',1),('Something printed',1),('A logo',0),('Not sure',0)])
    +inp('Pictures or examples','Add a file or a link',1,i='paperclip',o='If you have any')+small('We’ll aim to have it ready by January 25, before we start telling people.'))
@@ -46,7 +46,7 @@ f1=shell(2,'<h1 style="font-size:25px;margin-bottom:18px">New request</h1><div s
  +f'<div style="display:flex;gap:10px;align-items:center;font-weight:550"><span style="width:20px;height:20px;border-radius:5px;background:{C};color:#fff;display:grid;place-items:center">{ic("check",14)}</span>Someone else has read this over</div>'
  +f'<div>{btn("Add request")}</div></div>')
 p1=phone2('<h1 style="margin-bottom:14px">New request</h1><div style="display:grid;gap:15px">'+inp('What is it for?','New sign for the kids hallway')+ask('When is it?',[('On a date',0),('Not an event',1)])+tiles(2,['Design something'])
- +part('palette','Design something',inp('What do you need made?','A sign that points to the check-in desk.')+ask('Where will it be used?',[('Slides',0),('Social',0),('Something printed',1),('A logo',0),('Not sure',0)])+inp('What size?','Poster',o='If you know')+inp('Words it must include','Kids check-in')+inp('Pictures or examples','Add a file or a link',1,i='paperclip',o='If you have any')+inp('When do you need it?','January 22',i='calendar'))
+ +part('palette','Design something',inp('What do you need made?','A sign that points to the check-in desk.')+ask('Where will it be used?',[('Slides',0),('Social',0),('Something printed',1),('A logo',0),('Not sure',0)])+inp('What size?','Poster',o='If you know')+inp('Words it must include','Kids check-in')+inp('Pictures or examples','Add a file or a link',1,i='paperclip',o='If you have any')+inp('When do you need it?','January 4',i='calendar')+note('We ask for 2 weeks, and the holidays fall in between. January 11 is safer. You can still send it.'))
  +f'<div class=btn style="background:{C};justify-content:center;padding:12px">Send request</div></div>','JE')
 page('c1.html',1500,two(cap('1. One form, in plain words','Three things are picked here, so this is about as long as it gets. Only what you pick asks more questions.')+f1,cap('Staff, on a phone','The same form, for something small.')+p1))
 # 2 one page per request
@@ -78,7 +78,7 @@ page('c3.html',1240,cap('3. The calendar starts from what is really happening','
 # 4 requests
 r=lambda a,s,who,c:f'<div class=row><div><b>{a}</b><small>{s}</small></div><span style="display:flex;gap:12px;align-items:center;font-weight:500">{who}{c}</span></div>'
 hh=lambda t:f'<h2 style="font-size:15px;margin:20px 0 8px">{t}</h2>'
-c4=shell(2,f'<div class=hd><h1 style="font-size:25px">Requests</h1>{btn("New request","plus")}</div>{opts([("Everything",1),("My jobs",0),("I asked for",0)])}{hh("Needs an answer")}<div class=card>{r("New sign for the kids hallway","Jordan Example · design · needed January 22","",warn("Answer by Thursday")+btn("Answer"))}</div>{hh("Next to do")}<div class=card>'
+c4=shell(2,f'<div class=hd><h1 style="font-size:25px">Requests</h1>{btn("New request","plus")}</div>{opts([("Everything",1),("My jobs",0),("I asked for",0)])}{hh("Needs an answer")}<div class=card>{r("New sign for the kids hallway","Jordan Example · design · needed January 4","",warn("Answer by Thursday")+btn("Answer"))}</div>{hh("Next to do")}<div class=card>'
  +r('Winter retreat','Approve the design draft','Riley',late('3 days late'))+r('Winter retreat','Write the Friday email','Avery',warn('Wednesday'))+r('Baptism stories','Film the two interviews','Jordan',chip('January 8'))+r('Soup Supper','Send the design · 1 more job after this','Riley',chip('January 15'))
  +f'</div>{hh("With the design team")}<div class=card>{r("Volunteer training","Sent December 23","Riley",chip("Draft due Thursday"))}</div>{hh("Done this month")}<div class=card>{r("Christmas Eve invitation cards","Design approved","Riley",ok("Done"))}</div>')
 def st(t,s,l): return f'<div class=card style="padding:14px 15px;margin-bottom:12px"><b style="font-weight:650;font-size:15px">{t}</b><div style="{MUT};font-size:13px;margin-bottom:10px">{s}</div>'+''.join(f'<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #EEECE8;font-size:13px"><span style="font-weight:600">{a}</span>{c}</div>' for a,c in l)+'</div>'
@@ -98,3 +98,18 @@ p5=phone2(f'<div style="font-weight:600;color:{C};margin-bottom:6px">‹ My requ
  +''.join(f'<div class=card style="padding:14px 15px;margin-bottom:12px"><b style="font-weight:650;font-size:15px;display:block;margin-bottom:8px">{t}</b>'+''.join(f'<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #EEECE8;font-size:13px"><span style="font-weight:600">{a}</span><span style="{MUT}">{d}</span></div>' for a,d in l)+'</div>' for t,l in [('Where it goes',[('Friday email','From January 29'),('Slides','From January 31'),('Lobby slides','From January 31'),('Stage','January 31'),('Social','From January 31')]),('Being made',[('Design','By January 25'),('Sign-up link','By January 27')])])
  +f'<div style="display:grid;place-items:center;border:1px solid #D4D0CA;background:#fff;border-radius:8px;padding:11px;font-weight:600">The date changed, or it’s off</div>','SP')
 page('c5.html',1500,two(cap('5. Answering a request','Your levels fill in the usual places. You change what you like, then say yes.')+c5,cap('What Sam sees','Where it goes, and when.')+p5))
+
+# 6 how early to ask
+cols='display:grid;grid-template-columns:1.9fr 1.1fr 1fr 1.25fr;gap:14px;align-items:center;padding:12px 18px;'
+def rw(t,d,new,old,dz): return f'<div style="{cols}border-top:1px solid #EEECE8"><div><b style="font-weight:600">{t}</b><div style="{MUT};font-size:13px">{d}</div></div><span style="font-weight:700;font-size:16px;color:{C}">{new}</span><span style="{MUT}">{old}</span><span>{dz}</span></div>'
+c6='<div class=card>'+f'<div style="{cols}font-weight:650;font-size:13px"><span>What someone needs</span><span>Ask this early</span><span>Policy now</span><span>Of that, the designers need</span></div>'+''.join(rw(*x) for x in [
+('Tell people, no new design','Friday email, a slide, the stage','1 week','6 weeks','Nothing'),
+('A sign-up','The office makes it','1 week','Not written','Nothing'),
+('A design for one event','Slide, social picture, flyer, sign','2 weeks','3 weeks','1 week'),
+('Shirts','Then add the shirt shop’s time','2 weeks','3 weeks','1 week'),
+('A sermon series','The whole set','3 weeks','3 weeks','2 weeks'),
+('A short opening video','','3 weeks','6 weeks','2 weeks'),
+('A booklet','','5 weeks','6 weeks','4 weeks'),
+('A longer video','','5 weeks','6 weeks','1 month'),
+('Something big','Easter, Christmas, VBS, a campaign','6 weeks','6 weeks','5 weeks')])+'</div>'
+page('c6.html',1160,cap('6. How early to ask','Counted back from the day it is needed. Where a designer is involved, it is their time plus one week for us.')+c6+f'<div style="margin-top:14px">{note("Add a week around Easter, back to school and Christmas. The designers ask for it.")}</div>')
