@@ -158,3 +158,13 @@ verify = "Open a staff page and a job page: their tab icons differ. Add the port
 after = [10, 11]
 risk = "low"
 size = "S"
+
+[[entry]]
+id = 24
+type = "story"
+title = "A welcome email for a new person"
+description = "Adding someone emails them what the portal is and how to sign in; it can be sent again from their page."
+verify = "Add a person with the box ticked and unticked; send it again from their page; the email names only what they can open and holds no sign-in link."
+after = [13]
+risk = "medium"
+size = "S"
