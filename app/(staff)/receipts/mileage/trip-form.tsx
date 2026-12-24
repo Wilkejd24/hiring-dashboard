@@ -201,11 +201,11 @@ export function TripForm({ data, trip, practice, pdfHref }: { data: Mileage; tri
             <p>{trip.handedInDay ? `Handed in ${dayWords(trip.handedInDay)}. ` : "Handed in. "}You can still correct it. A PDF already made or emailed doesn’t change.</p>
             <div className="flex flex-wrap items-center gap-x-4">
               {pdfHref ? (
-                <Link href={pdfHref} className="inline-flex min-h-11 items-center text-accent">
-                  Get the PDF again
+                <Link href={pdfHref} className="inline-flex min-h-11 items-center underline">
+                  Undo or get the PDF
                 </Link>
               ) : null}
-              <button type="button" className="min-h-11 text-accent" disabled={pending} onClick={() => act(() => putBackTripAction(trip.id))}>
+              <button type="button" className="min-h-11 underline" disabled={pending} onClick={() => act(() => putBackTripAction(trip.id))}>
                 Put back to not handed in
               </button>
             </div>

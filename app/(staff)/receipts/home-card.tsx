@@ -73,7 +73,7 @@ export async function ReceiptsHome({ read, now, financeInUse }: { read: ReturnTy
   ];
   const beside = Boolean(handIn) && (count > 0 || check.length > 0 || latest.length > 0) && shown !== null;
   return (
-    <div className={`grid gap-4 ${beside ? "min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]" : ""}`}>
+    <div className={`grid gap-4 ${beside ? "min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]" : ""} ${check.length || latest.length ? "items-start" : ""}`}>
       {handIn ? (
         <div className="flex min-w-0 flex-col gap-3" data-testid="home-receipts">
           {count ? (

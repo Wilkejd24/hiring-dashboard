@@ -245,10 +245,10 @@ export function CheckReceipt({ view, userId, practice, financeInUse }: { view: R
             <div className={`${banner} flex flex-col items-start gap-1 bg-neutral-bg text-neutral-text`} data-testid="correcting">
               <p>{view.handedInDay ? `Handed in ${dayWords(view.handedInDay)}. ` : "Handed in. "}You can still correct it. A PDF already made or emailed doesn’t change.</p>
               <div className="flex flex-wrap items-center gap-x-4">
-                <Link href="/receipts/hand-in" className={`${link} inline-flex min-h-11 items-center`}>
-                  Get the PDF again
+                <Link href="/receipts/hand-in" className="inline-flex min-h-11 items-center underline">
+                  Undo or get the PDF
                 </Link>
-                <button type="button" className={`${textButton} min-h-11`} disabled={back.pending} onClick={() => back.save(() => putBackReceiptAction(view.id), "Put back", () => router.refresh())}>
+                <button type="button" className="min-h-11 underline" disabled={back.pending} onClick={() => back.save(() => putBackReceiptAction(view.id), "Put back", () => router.refresh())}>
                   Put back to not handed in
                 </button>
               </div>

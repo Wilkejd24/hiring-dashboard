@@ -29,7 +29,7 @@ import { FAKE_RECEIPT, setAiReceiptServiceForTests } from "@/src/platform/ai";
 import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
 import { NO_FILTERS, SAVED_FILTERS_MAX, matchesFilters } from "@/src/receipts/list-filters";
 import { receipt, receiptHandIn, receiptHandInItem, receiptPerson, receiptTrip } from "@/src/receipts/schema";
-import { actorFor, addUser, auditEvents, ownerDb, resetDatabase, signIn } from "./helpers";
+import { actorFor, addUser, auditEvents, ownerDb, resetDatabase, signIn, textOf } from "./helpers";
 
 const ORIGIN = new URL(process.env.BETTER_AUTH_URL ?? "http://localhost:3000").origin;
 const JPEG = Uint8Array.from(
@@ -210,7 +210,7 @@ describe("saved filters", () => {
     expect(await listSavedFilters(staff)).toHaveLength(1);
     await ownerDb().update(receiptPerson).set({ savedFilters: { not: "a list" } });
     expect(await listSavedFilters(staff)).toEqual([]);
-    expect(JSON.stringify((await auditEvents()).map((e) => e.details))).not.toContain("Office");
+    expect(textOf((await auditEvents()).map((e) => e.details))).not.toContain("Office");
     unwrap(await saveFilter(staff, office));
     expect(unwrap(await deleteFilter(staff, "Office")).saved).toEqual([]);
   });

@@ -260,8 +260,10 @@ export function ReceiptList({ rows, userId, financeInUse, practice = false, save
   );
   const saved = shown.filter((r) => !r.draft);
   const list = tab ? saved.filter((r) => tabOf(r, financeInUse) === tab) : saved;
-  // What still needs checking has no date, account or state to filter by: only the plain first tab and "Any" show it.
-  const drafts = (tab === "to_hand_in" && !narrowed) || (!tab && active === 1 && !q) ? rows.filter((r) => r.draft) : [];
+  // What still needs checking has no date, account or state to filter by: only the first tab and "Any status" show it,
+  // with nothing else narrowing the list ("Any status" itself counts as one filter).
+  const plain = !q && (tab === "to_hand_in" ? active === 0 : !tab && active === 1);
+  const drafts = plain ? rows.filter((r) => r.draft) : [];
   const toHandIn = rows.filter((r) => !r.draft && r.state === "to_hand_in").length;
   const current = sheet ? rows.find((r) => r.id === sheet.id) : undefined;
 
@@ -312,7 +314,7 @@ export function ReceiptList({ rows, userId, financeInUse, practice = false, save
       ) : null}
       {error ? <ErrorBox>{error}</ErrorBox> : null}
 
-      {practice ? null : <WaitingUploads userId={userId} show={(tab === "to_hand_in" || tab === "") && !narrowed} drafts={drafts.length ? drafts.map((r) => <Draft key={r.id} row={r} />) : null} />}
+      {practice ? null : <WaitingUploads userId={userId} show={plain} drafts={drafts.length ? drafts.map((r) => <Draft key={r.id} row={r} />) : null} />}
 
       {list.length ? (
         <Card className="overflow-hidden" bodyClassName="p-0">
