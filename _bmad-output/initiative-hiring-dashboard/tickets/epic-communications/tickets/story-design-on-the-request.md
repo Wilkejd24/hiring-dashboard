@@ -10,6 +10,6 @@ Drawing: `ux-comms-rethink-2026-12/comms-2-request.jpg`. Built: `built-design-*.
 - People who handle requests can add something to make to a request with its yes, or remove it.
 - An item on the plan links to its design. An item with no request gets one when design is asked for.
 
-Migration 0084 adds `communication_design_work` and copies every design to its request's job, making a request and a job where there was none. `communication_design` stays as it was and is no longer read; a later release can drop it.
+Migration 0082 adds `communication_design_work` and copies every design to its request's job, making a request and a job where there was none. `communication_design` stays as it was and is no longer read; a later release can drop it.
 
 Next: one Requests list in place of To do and My requests, then the calendar.
