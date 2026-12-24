@@ -135,7 +135,7 @@ export function AddReceipt({
             </>
           ) : (
             <>
-              <Choice icon={<Camera size={20} />} tone="bg-accent text-white" title="Take a photo of a receipt" sub="Opens the camera" onClick={() => camera.current?.click()} />
+              <Choice icon={<Camera size={20} />} tone="bg-accent text-on-accent" title="Take a photo of a receipt" sub="Opens the camera" onClick={() => camera.current?.click()} />
               {trip ? (
                 <Link href={trip} className={choice} onClick={close}>
                   <ChoiceBody icon={<Car size={20} />} tone="bg-text text-surface" title="Log a trip" sub="Miles you drove for ministry" />
