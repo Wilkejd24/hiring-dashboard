@@ -45,10 +45,14 @@ async function signIn(page: Page, email: string) {
 }
 
 const settled = (page: Page) => expect(page.getByTestId("saved-message")).toHaveCount(0, { timeout: 15_000 });
+/** Checked in light and in dark: the contrast differs. */
 const a11y = async (page: Page) => {
   await settled(page);
-  await page.evaluate(() => Promise.all(document.getAnimations().map((x) => x.finished.catch(() => null))));
-  await expectNoSeriousA11yIssues(page);
+  for (const colorScheme of ["dark", "light"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.evaluate(() => Promise.all(document.getAnimations().map((x) => x.finished.catch(() => null))));
+    await expectNoSeriousA11yIssues(page);
+  }
 };
 const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
@@ -62,7 +66,11 @@ async function shots(page: Page, name: string) {
     await page.evaluate(() => window.scrollTo(0, 0));
     const whole = await page.evaluate(() => document.documentElement.scrollHeight);
     await page.setViewportSize({ width, height: Math.max(height, whole) });
-    await page.screenshot({ path: `${SHOTS}/built-leaving-${name}-${suffix}.jpg`, type: "jpeg", quality: 80, animations: "disabled" });
+    for (const colorScheme of ["dark", "light"] as const) {
+      await page.emulateMedia({ colorScheme });
+      const mode = colorScheme === "dark" ? "-dark" : "";
+      await page.screenshot({ path: `${SHOTS}/built-leaving-${name}-${suffix}${mode}.jpg`, type: "jpeg", quality: 80, animations: "disabled" });
+    }
   }
   await page.setViewportSize({ width: 1280, height: 900 });
 }
