@@ -189,7 +189,6 @@ class Watch extends Component<{ path: string }> {
       Object.assign(n.style, { position: "absolute", margin: 0, left: `${at[i]!.left - area.left}px`, top: `${at[i]!.top - this.scrolled - top}px`, width: `${at[i]!.width}px` });
       held.append(n);
     });
-    this.scrolled = scrollY;
     // The top bar can move up with that scroll: no gap under it.
     requestAnimationFrame(() => {
       const up = top - (document.querySelector("header[data-frame]")?.getBoundingClientRect().bottom ?? top);
