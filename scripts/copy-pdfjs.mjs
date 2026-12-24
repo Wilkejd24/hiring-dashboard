@@ -4,3 +4,7 @@ import { copyFileSync, mkdirSync } from "node:fs";
 
 mkdirSync("public/pdfjs", { recursive: true });
 for (const file of ["pdf.min.mjs", "pdf.worker.min.mjs"]) copyFileSync(`node_modules/pdfjs-dist/legacy/build/${file}`, `public/pdfjs/${file}`);
+
+// sql.js opens the old receipt app's database in the browser, on the page that moves it (story 21.6). Served the same way.
+mkdirSync("public/sqljs", { recursive: true });
+for (const file of ["sql-wasm.js", "sql-wasm.wasm"]) copyFileSync(`node_modules/sql.js/dist/${file}`, `public/sqljs/${file}`);
