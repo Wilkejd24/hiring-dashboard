@@ -299,11 +299,11 @@ describe("moving", () => {
     expect(await storeMoveFile(admin, { fileId: "f", slot: "thumbnail", bytes: new Uint8Array(2_000_000) })).toMatchObject({ ok: false, error: { code: "too_large" } });
   });
 
-  it("is for admins and finance only, on every step", async () => {
+  it("is for admins only, on every step, and refusing finance is recorded", async () => {
     const backup = await open();
     const raw = request(backup, OLD.sam.id, sam.userId);
     const shared = JSON.stringify(backup.data.shared);
-    for (const who of [staff, sam, null]) {
+    for (const who of [finance, staff, sam, null]) {
       const results = await Promise.all([
         checkMoveShared(who, shared),
         checkMovePerson(who, raw),
@@ -320,7 +320,11 @@ describe("moving", () => {
     }
     expect((await snapshot()).receipts).toEqual([]);
     expect(files.keys()).toEqual([]);
-    expect((await getMovePage(finance)).people.length).toBeGreaterThan(0);
+    const recorded = (await auditEvents()).filter((e) => e.outcome === "refused" && e.actorUserId === finance.userId).map((e) => e.action);
+    expect(recorded).toHaveLength(10);
+    expect(recorded).toContain("receipt_move.viewed");
+    expect(recorded).toContain("receipt_move.person_moved");
+    expect((await getMovePage(admin)).people.length).toBeGreaterThan(0);
   });
 
   it("records ids and counts only", async () => {

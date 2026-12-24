@@ -246,7 +246,11 @@ export async function getApplication(
         (on) => activeLinkLabelsTx(on, app.id),
         (on) => applicationRecordsTx(on, app, can(viewer.appRole, "record.manage")),
         (on) => archiveStateTx(on, app.person.id),
-        (on) => (keeps ? keepInMindOfTx(on, app.person.id) : null),
+        async (on) => {
+          const kept = keeps ? await keepInMindOfTx(on, app.person.id) : null;
+          // The note is shared by all the person's applications, so it shows only to someone who sees them all.
+          return kept?.note && !(await seesAllApplications(on, viewer, app.person.id)) ? { note: null } : kept;
+        },
       );
       return {
         ...app,
