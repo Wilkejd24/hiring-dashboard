@@ -1,6 +1,6 @@
 # Walkthrough for staff: drawings, 2026-12-24
 
-Status: shown to the hiring manager, **not yet approved**. Nothing here is to be built before they agree, nor before Settings (#297) is in main.
+Status: agreed 2026-12-24 with practice on a made-up receipt ("Practice receipt"). Story 19.10, `../tickets/epic-portal-home/tickets/story-getting-started.md`. Built once Settings (#297) is in main.
 
 The screens are the live app with made-up data; the card, the practice bar and the step pages are drawn on top.
 
@@ -9,4 +9,4 @@ The screens are the live app with made-up data; the card, the practice bar and t
 3. `walkthrough-3-rest.jpg`: phone home screen and signing in, hand in, all steps, and where to find it again.
 4. `walkthrough-4-laptop-and-choice.jpg`: practice on a laptop, and the other way: no practice, guidance on the first real receipt.
 
-Open: practice or the first real receipt. To check on a real iPhone: whether an icon opened as a web app stays signed out after the emailed link opens in Safari, and the exact words of the Share menu. The "about 5 minutes" is a guess until timed. The Communications step waits for its new form.
+To check on a real iPhone: whether an icon opened as a web app stays signed out after the emailed link opens in Safari, and the exact words of the Share menu. The "about 5 minutes" is a guess until timed. The Communications step waits for its new form.

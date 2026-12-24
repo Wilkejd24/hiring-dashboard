@@ -89,3 +89,13 @@ verify = "Deactivate a person with receipts, a committee link and an interview: 
 after = [7]
 risk = "high"
 size = "M"
+
+[[entry]]
+id = 10
+type = "story"
+title = "Getting started: a walkthrough for staff"
+description = "A card on Home takes each person through the portal in short steps; they practice on the real screens with a made-up receipt and trip, and nothing is saved."
+verify = "As a new staff member on a phone and a laptop: do the steps, stop halfway and carry on later, hide the card and find it again under your name. No receipt, trip, hand-in or file exists afterwards. Someone without Receipts sees no receipt steps."
+after = [7]
+risk = "medium"
+size = "L"
