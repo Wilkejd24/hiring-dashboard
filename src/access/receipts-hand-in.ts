@@ -224,7 +224,7 @@ export type FinanceHandIn = HandInSummary & {
   mine: boolean;
   mayFinish: boolean;
   /** Each held receipt's file ids, in page order. */
-  files: Record<string, { id: string; kind: "image" | "pdf"; hasReadable: boolean }[]>;
+  files: Record<string, { id: string; kind: "image" | "pdf"; hasReadable: boolean; mediaType: string }[]>;
 };
 
 export async function getFinanceHandIn(actor: Actor | null, id: string): Promise<FinanceHandIn | null> {
@@ -235,7 +235,7 @@ export async function getFinanceHandIn(actor: Actor | null, id: string): Promise
     const receiptIds = found.content.receipts.map((r) => r.id);
     const rows = receiptIds.length ? await tx.select().from(receiptFile).where(inArray(receiptFile.receiptId, receiptIds)).orderBy(receiptFile.position, receiptFile.createdAt) : [];
     const files: FinanceHandIn["files"] = {};
-    for (const f of rows) (files[f.receiptId] ??= []).push({ id: f.id, kind: f.kind, hasReadable: f.readableKey !== null });
+    for (const f of rows) (files[f.receiptId] ??= []).push({ id: f.id, kind: f.kind, hasReadable: f.readableKey !== null, mediaType: f.mediaType });
     return { ...found, mine: found.ownerId === a.userId, mayFinish: (await mayFinishTx(tx, a))(found.ownerId), files };
   });
 }

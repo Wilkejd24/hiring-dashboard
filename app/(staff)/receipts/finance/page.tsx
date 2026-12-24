@@ -12,6 +12,7 @@ import { SavedMessage } from "../../roles/ui";
 import { instantWords } from "../hand-in/words";
 import { MarkButton, UndoButton } from "./buttons";
 import { financeActor } from "./load";
+import { OpenPdf } from "./viewer";
 
 export const dynamic = "force-dynamic";
 
@@ -35,9 +36,7 @@ function Row({ handIn, children }: { handIn: HandInSummary; children: React.Reac
       <Chip variant={back ? "accent" : "neutral"}>{back ? `Pay back ${formatCents(back)}` : "Church card only"}</Chip>
       <span className="text-base font-semibold tabular-nums">{formatCents(t.totalCents)}</span>
       <div className="flex flex-wrap items-center gap-2">
-        <a className={button({ variant: "secondary" })} aria-label={`Open PDF: ${handIn.ownerName}`} href={`/receipts/finance/export?kind=pdf&handIn=${handIn.id}`} target="_blank" rel="noopener">
-          Open PDF
-        </a>
+        <OpenPdf href={`/receipts/finance/export?kind=pdf&handIn=${handIn.id}`} title={`PDF: ${handIn.ownerName}`} label={`Open PDF: ${handIn.ownerName}`} />
         {children}
       </div>
     </li>

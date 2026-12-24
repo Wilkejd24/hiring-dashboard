@@ -54,7 +54,7 @@ export function UndoButton({ id, who }: { id: string; who: string }) {
   );
 }
 
-export function SendBack({ id, itemId, what }: { id: string; itemId: string; what: string }) {
+export function SendBack({ id, itemId, what, onSent }: { id: string; itemId: string; what: string; onSent?: () => void }) {
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
   const { error, pending, act } = useAct();
@@ -72,7 +72,10 @@ export function SendBack({ id, itemId, what }: { id: string; itemId: string; wha
           <p className="text-sm text-text-muted">Only this goes back to them, with your note. The rest stays with you.</p>
           {error ? <ErrorBox>{error}</ErrorBox> : null}
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" className={`${button({ variant: "primary" })} min-h-11`} disabled={pending || !note.trim()} onClick={() => act(() => sendBackAction(id, itemId, note), "Sent back", () => setOpen(false))}>
+            <button type="button" className={`${button({ variant: "primary" })} min-h-11`} disabled={pending || !note.trim()} onClick={() => act(() => sendBackAction(id, itemId, note), "Sent back", () => {
+              setOpen(false);
+              onSent?.();
+            })}>
               Send it back
             </button>
             <button type="button" className={`${button({ variant: "secondary" })} min-h-11`} disabled={pending} onClick={() => setOpen(false)}>

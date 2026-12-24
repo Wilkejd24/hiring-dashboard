@@ -86,7 +86,7 @@ async function person(pool: Pool, name: string, email: string, finance = false):
 
 /** A made-up picture of a receipt, drawn by the browser and kept where the server keeps files. */
 async function picture(page: Page, lines: string[]): Promise<Buffer> {
-  await page.setContent(`<body style="margin:0;width:360px;font:18px monospace;background:#fffdf8;padding:24px">${lines.map((l) => `<p>${l}</p>`).join("")}</body>`);
+  await page.setContent(`<meta name="viewport" content="width=408"><body style="margin:0;width:360px;font:18px monospace;background:#fffdf8;padding:24px">${lines.map((l) => `<p>${l}</p>`).join("")}</body>`);
   return page.screenshot({ type: "jpeg", quality: 70, clip: { x: 0, y: 0, width: 408, height: 560 } });
 }
 
@@ -107,6 +107,23 @@ async function receipt(pool: Pool, owner: string, account: string | null, vendor
   }
   return id;
 }
+
+/** A further file on a receipt, after its first picture. */
+async function addFile(pool: Pool, receiptId: string, position: number, kind: "image" | "pdf", mediaType: string, bytes: Buffer) {
+  const key = `receipts/${crypto.randomUUID()}`;
+  const file = path.join(E2E_FILE_STORE_DIR, key);
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, bytes);
+  await writeFile(`${file}.json`, JSON.stringify({ contentType: mediaType }));
+  await pool.query(`INSERT INTO receipt_file (id, receipt_id, kind, original_key, media_type, size_bytes, sha256, position) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, [uuidv7(), receiptId, kind, key, mediaType, bytes.length, crypto.randomUUID(), position]);
+}
+
+/** Story 21.7: pictures of the viewer, beside the story's other pictures. */
+const reviewShot = async (page: Page, name: string) => {
+  if (!SHOTS) return;
+  await page.evaluate(() => Promise.all(document.getAnimations().map((x) => x.finished.catch(() => null))));
+  await page.screenshot({ path: `${SHOTS}/built-finance-review-${name}.jpg`, type: "jpeg", quality: 80, animations: "disabled" });
+};
 
 async function trip(pool: Pool, owner: string, date: string, miles: number, to: string, purpose: string) {
   await pool.query(`INSERT INTO receipt_trip (id, owner_id, date, miles_hundredths, round_trip, purpose, from_label, to_label) VALUES ($1, $2, $3, $4, true, $5, 'Church', $6)`, [uuidv7(), owner, date, miles, purpose, to]);
@@ -133,8 +150,12 @@ test("hand in on a phone, finance sends a trip back and pays the rest", async ({
   const page = await context.newPage();
   const paper = await picture(page, ["PAPER LANE", "made up", "Paper 32.59", "Pens 6.29", "Tax 3.22", "TOTAL $42.10"]);
   await receipt(pool, staff, account["5120"]!, "Paper Lane", day(8), 4210, "church_card", paper);
+  await page.setContent(`<body style="font:20px monospace;padding:40px"><h1>CORNER HARDWARE</h1><p>made up invoice</p><p>Light bulbs ........ 18.50</p><p>Extension cord ..... 9.19</p><p>Tax ................ 2.30</p><p><b>TOTAL ............. $29.99</b></p></body>`);
+  const invoice = await page.pdf({ width: "5in", height: "7in", printBackground: true });
   await receipt(pool, staff, account["5410"]!, "Maple Diner", day(7), 4188, "own", await picture(page, ["MAPLE DINER", "made up", "Lunch 38.00", "Tax 3.88", "TOTAL $41.88"]));
-  await receipt(pool, staff, null, "Corner Hardware", day(6), 2999, "church_card");
+  const hardware = await receipt(pool, staff, null, "Corner Hardware", day(6), 2999, "church_card");
+  await addFile(pool, hardware, 0, "pdf", "application/pdf", invoice);
+  await addFile(pool, hardware, 1, "image", "image/heic", Buffer.from("made up, not a real picture"));
   await trip(pool, staff, day(4), 620, "Lakeside Camp", "Camp visit");
   await trip(pool, staff, day(5), 450, "Maple Diner", "Youth lunch");
 
@@ -235,7 +256,6 @@ test("hand in on a phone, finance sends a trip back and pays the rest", async ({
   await a11y(small);
   await small.getByTestId("finance-link").click();
   await expect(small).toHaveURL(/\/receipts\/finance$/);
-  await pocket.close();
   await books.goto("/receipts/finance");
   const row = books.getByTestId("finance-row");
   await expect(row).toHaveCount(1);
@@ -249,14 +269,174 @@ test("hand in on a phone, finance sends a trip back and pays the rest", async ({
   await expect(books.getByTestId("finance-totals")).toContainText("$128.95");
   await a11y(books);
   await shot(books, "finance-one-desktop");
-  // The PDF and the spreadsheet come down.
-  for (const [name, type] of [["Open PDF", "application/pdf"], ["Spreadsheet", "spreadsheetml"], ["CSV", "text/csv"]] as const) {
+  // Story 21.7: everything opens over the page. Nothing in Finance opens a new tab.
+  const handInUrl = books.url();
+  await expect(books.locator("a[target=_blank]")).toHaveCount(0);
+
+  // The spreadsheet and CSV stay downloads.
+  for (const [name, type] of [["Spreadsheet", "spreadsheetml"], ["CSV", "text/csv"]] as const) {
     const href = await books.getByRole("link", { name, exact: true }).getAttribute("href");
     const got = await books.request.get(href!);
     expect(got.status()).toBe(200);
     expect(got.headers()["content-type"]).toContain(type);
     expect((await got.body()).length).toBeGreaterThan(100);
   }
+
+  const asked: string[] = [];
+  books.on("request", (r) => {
+    if (r.resourceType() === "fetch" && r.url().includes("/receipts/finance/files/")) asked.push(new URL(r.url()).pathname);
+  });
+  const viewer = books.getByTestId("receipt-viewer");
+  const title = viewer.locator("header h2");
+  const rows = books.getByTestId("finance-receipt");
+  const names = await rows.locator("button > span > span:first-child").allTextContents();
+  expect([...names].sort()).toEqual(["Corner Hardware", "Maple Diner", "Paper Lane"]);
+  const at = (name: string) => `${name} · ${names.indexOf(name) + 1} of 3`;
+
+  // A short window, so that there is somewhere to be scrolled to.
+  await books.setViewportSize({ width: 1280, height: 420 });
+  await books.mouse.wheel(0, 250);
+  await expect.poll(() => books.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+  const pressed = rows.nth(1).locator("button").first();
+  await pressed.scrollIntoViewIfNeeded();
+  const scrolled = await books.evaluate(() => window.scrollY);
+
+  // Close, Escape and the back gesture each leave the page where it was, with focus on what was pressed.
+  for (const leave of [
+    () => viewer.getByRole("button", { name: "Close" }).click(),
+    () => books.keyboard.press("Escape"),
+    () => books.goBack(),
+  ]) {
+    // Pressed by the row's edge, not on its words.
+    await pressed.press("Enter");
+    await expect(title).toHaveText(`${names[1]} · 2 of 3`);
+    await leave();
+    await expect(viewer).toHaveCount(0);
+    await expect(books).toHaveURL(handInUrl);
+    await expect(pressed).toBeFocused();
+    expect(await books.evaluate(() => window.scrollY)).toBe(scrolled);
+  }
+  await books.setViewportSize({ width: 1280, height: 900 });
+
+  // Previous and Next, by button and arrow keys; the ends do not wrap.
+  await rows.nth(0).click({ position: { x: 4, y: 4 } });
+  await expect(title).toHaveText(`${names[0]} · 1 of 3`);
+  await books.keyboard.press("ArrowLeft");
+  await expect(title).toHaveText(`${names[0]} · 1 of 3`);
+  await expect(viewer.getByRole("button", { name: "Previous receipt" })).toHaveAttribute("aria-disabled", "true");
+  await viewer.getByRole("button", { name: "Next receipt" }).click();
+  await expect(title).toHaveText(`${names[1]} · 2 of 3`);
+  await books.keyboard.press("ArrowRight");
+  await books.keyboard.press("ArrowRight");
+  await expect(title).toHaveText(`${names[2]} · 3 of 3`);
+  await expect(viewer.getByRole("button", { name: "Next receipt" })).toHaveAttribute("aria-disabled", "true");
+  await books.keyboard.press("ArrowLeft");
+  await expect(title).toHaveText(`${names[1]} · 2 of 3`);
+  await books.keyboard.press("Escape");
+
+  // A photo beside what was entered, and zoomed.
+  asked.length = 0;
+  await books.getByRole("button", { name: "Paper Lane, picture 1" }).click();
+  await expect(title).toHaveText(at("Paper Lane"));
+  const photo = viewer.getByRole("img", { name: "Paper Lane, picture 1" });
+  await expect.poll(() => photo.evaluate((i: HTMLImageElement) => i.naturalWidth).catch(() => 0)).toBeGreaterThan(0);
+  const details = viewer.getByTestId("viewer-details");
+  for (const text of ["Paper Lane", "$42.10", "5120 Office supplies", "Church card"]) await expect(details).toContainText(text);
+  await a11y(books);
+  await reviewShot(books, "photo-laptop");
+  await viewer.getByRole("button", { name: "Zoom in: Paper Lane, picture 1" }).click();
+  const zoomed = books.getByRole("dialog", { name: "Receipt, zoomed" });
+  await expect(zoomed).toBeVisible();
+  // Escape closes the zoom only.
+  await books.keyboard.press("Escape");
+  await expect(zoomed).toBeHidden();
+  await expect(viewer).toBeVisible();
+  await viewer.getByRole("button", { name: "Close" }).click();
+  await expect(viewer).toHaveCount(0);
+
+  // A receipt with several files shows them all in order: the PDF drawn on the page, the HEIC offered to download.
+  await books.getByRole("button", { name: "Corner Hardware, PDF 1" }).click();
+  await expect(viewer.getByRole("img", { name: "PDF page 1" })).toBeVisible();
+  await expect(viewer.getByText("This file can’t be shown here.")).toBeVisible();
+  await expect(viewer.getByRole("link", { name: "Download it" })).toHaveAttribute("download", "");
+  const drawn = (await viewer.getByRole("img", { name: "PDF page 1" }).boundingBox())!;
+  expect((await viewer.getByRole("link", { name: "Download it" }).boundingBox())!.y).toBeGreaterThan(drawn.y);
+  await a11y(books);
+  await reviewShot(books, "pdf-laptop");
+  await books.keyboard.press("Escape");
+
+  // Only what is shown and the next receipt are asked for.
+  asked.length = 0;
+  await rows.nth(0).click({ position: { x: 4, y: 4 } });
+  await expect(title).toHaveText(`${names[0]} · 1 of 3`);
+  await books.waitForLoadState("networkidle");
+  // One file each that can be shown (the HEIC is never asked for), so two and not the third receipt's.
+  expect(asked.length).toBe(2);
+  await books.keyboard.press("Escape");
+
+  // Open PDF, on the hand-in: the same viewer, with Download beside it.
+  const openPdf = books.getByRole("button", { name: "Open PDF", exact: true });
+  await openPdf.click();
+  await expect(viewer.getByRole("img", { name: "PDF page 1" })).toBeVisible({ timeout: 30_000 });
+  const download = viewer.getByRole("link", { name: "Download", exact: true });
+  const got = await books.request.get((await download.getAttribute("href"))!);
+  expect(got.headers()["content-type"]).toContain("application/pdf");
+  const [saved] = await Promise.all([books.waitForEvent("download"), download.click()]);
+  expect(saved.suggestedFilename()).toMatch(/\.pdf$/);
+  await books.goBack();
+  await expect(viewer).toHaveCount(0);
+  await expect(books).toHaveURL(handInUrl);
+  await expect(openPdf).toBeFocused();
+  // And on the list.
+  await books.goto("/receipts/finance");
+  await books.getByRole("button", { name: "Open PDF: Morgan Handley" }).click();
+  await expect(viewer.getByRole("img", { name: "PDF page 1" })).toBeVisible({ timeout: 30_000 });
+  await books.keyboard.press("Escape");
+  await expect(books).toHaveURL(/\/receipts\/finance$/);
+
+  // On a phone the picture comes first and the details sit under it.
+  await small.goto(handInUrl);
+  await small.getByRole("button", { name: "Paper Lane, picture 1" }).click();
+  const onPhone = small.getByTestId("receipt-viewer");
+  const smallPhoto = onPhone.getByRole("img", { name: "Paper Lane, picture 1" });
+  await expect.poll(() => smallPhoto.evaluate((i: HTMLImageElement) => i.naturalWidth).catch(() => 0)).toBeGreaterThan(0);
+  expect((await onPhone.getByTestId("viewer-details").boundingBox())!.y).toBeGreaterThan((await smallPhoto.boundingBox())!.y);
+  expect(await noHorizontalScroll(small)).toBe(true);
+  await a11y(small);
+  await reviewShot(small, "photo-phone");
+  await onPhone.getByRole("button", { name: /^Send back/ }).click();
+  await small.getByTestId("send-back").getByLabel("What needs fixing?").fill("Which room were the pens for?");
+  await reviewShot(small, "send-back-phone");
+  await small.getByTestId("send-back").getByRole("button", { name: "Cancel" }).click();
+  await expect(onPhone).toBeVisible();
+  await small.goBack();
+  await expect(onPhone).toHaveCount(0);
+  await expect(small).toHaveURL(handInUrl);
+  await small.getByRole("button", { name: "Corner Hardware, PDF 1" }).click();
+  await expect(onPhone.getByRole("img", { name: "PDF page 1" })).toBeVisible();
+  await reviewShot(small, "pdf-phone");
+  // No new tab was opened (one would still be open).
+  expect(pocket.pages()).toEqual([small]);
+  await pocket.close();
+
+  // Send back from the viewer, which goes on to the next receipt.
+  await books.goto(handInUrl);
+  await rows.nth(0).click({ position: { x: 4, y: 4 } });
+  await viewer.getByRole("button", { name: `Send back: ${names[0]}` }).click();
+  const note = books.getByTestId("send-back");
+  await note.getByLabel("What needs fixing?").fill("Which event was this for?");
+  // The arrow keys belong to the note while writing it.
+  await books.keyboard.press("ArrowLeft");
+  await expect(title).toHaveText(`${names[0]} · 1 of 3`);
+  await reviewShot(books, "send-back-laptop");
+  await note.getByRole("button", { name: "Send it back" }).click();
+  await expect(title).toHaveText(`${names[1]} · 1 of 2`);
+  await viewer.getByRole("button", { name: "Close" }).click();
+  await expect(viewer).toHaveCount(0);
+  await expect(books).toHaveURL(handInUrl);
+  await expect(rows).toHaveCount(2);
+  await expect(books.locator("#receipts-heading")).toBeFocused();
+  expect(desk.pages()).toEqual([books]);
   await books.getByRole("button", { name: /^Send back: the trip on/ }).first().click();
   const dialog = books.getByTestId("send-back");
   await dialog.getByLabel("What needs fixing?").fill("Which camp was this?");
@@ -275,7 +455,7 @@ test("hand in on a phone, finance sends a trip back and pays the rest", async ({
   await page.goto("/receipts/mileage");
   await expect(page.getByTestId("trip-row").filter({ hasText: "Which camp was this?" })).toHaveCount(1);
   await expect(page.getByTestId("trip-row").filter({ hasText: "Paid back" })).toHaveCount(1);
-  await expect(bar).toContainText("1 to hand in");
+  await expect(bar).toContainText("2 to hand in");
   await shot(page, "sent-back-phone");
   await page.goto("/receipts");
   await page.getByRole("button", { name: "Paid back", exact: false }).first().click();
