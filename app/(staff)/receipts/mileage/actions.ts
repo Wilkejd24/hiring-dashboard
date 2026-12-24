@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { addTrip, addUsualTripToday, changeTrip, deleteTrip, removeUsualTrip, renameUsualTrip, repeatTrip, saveMyPlace } from "@/src/access/receipts-mileage";
+import { addTrip, addUsualTripToday, changeTrip, deleteTrip, putBackTrip, removeUsualTrip, renameUsualTrip, repeatTrip, saveMyPlace } from "@/src/access/receipts-mileage";
 import { errorFields } from "@/src/core/log";
 import { fail, type ActionResult } from "@/src/core/result";
 import { requireStaffSession } from "@/src/identity/session";
@@ -53,4 +53,8 @@ export async function removeUsualTripAction(id: string) {
 
 export async function saveMyPlaceAction(which: "home" | "area", place: TripEnd | null) {
   return run((actor) => saveMyPlace(actor, which, place));
+}
+
+export async function putBackTripAction(id: string) {
+  return run((actor) => putBackTrip(actor, id));
 }

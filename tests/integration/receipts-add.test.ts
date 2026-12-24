@@ -394,9 +394,11 @@ describe("reading", () => {
 });
 
 describe("checking and saving", () => {
-  it("needs where, date and total; the account may wait", async () => {
+  it("needs nothing filled in, as the old app; what is filled in must read", async () => {
     const one = await added();
-    expect(await saveReceipt(staff, one.receiptId, form({ vendor: " ", date: "soon", total: "" }))).toMatchObject({ ok: false, error: { fields: { vendor: expect.any(String), date: expect.any(String), total: expect.any(String) } } });
+    expect(await saveReceipt(staff, one.receiptId, form({ vendor: " ", date: "soon", total: "lots" }))).toMatchObject({ ok: false, error: { fields: { date: expect.any(String), total: expect.any(String) } } });
+    expect(await saveReceipt(staff, one.receiptId, form({ vendor: " ", date: "", total: "" }))).toMatchObject({ ok: true });
+    expect((await listReceiptRows(staff))![0]).toMatchObject({ draft: false, vendor: "", date: null, totalCents: null });
     expect(await saveReceipt(staff, one.receiptId, form())).toMatchObject({ ok: true });
     expect((await listReceiptRows(staff))![0]).toMatchObject({ draft: false, accounts: [], totalCents: 4210 });
   });

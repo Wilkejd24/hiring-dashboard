@@ -1,0 +1,1 @@
+ALTER TABLE "receipt_person" ADD COLUMN "saved_filters" jsonb;

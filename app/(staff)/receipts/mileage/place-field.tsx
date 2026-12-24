@@ -24,6 +24,8 @@ export function PlaceField({
   search,
   shortcuts = [],
   here,
+  found: spot = null,
+  mine = [],
   typed = false,
   onDraft,
   onName,
@@ -35,8 +37,12 @@ export function PlaceField({
   onChange: (place: TripEnd | null) => void;
   search: (q: string) => Promise<ActionResult<FoundPlace[]>>;
   shortcuts?: Shortcut[];
-  /** Asks the phone where it is, only when tapped. */
+  /** Asks the phone where it is, when tapped. */
   here?: () => Promise<TripEnd | { problem: string }>;
+  /** Where the person is, already looked up (story 21.12). */
+  found?: TripEnd | null;
+  /** The person's own places: those that match are listed before the search's, as in the old app. */
+  mine?: TripEnd[];
   typed?: boolean;
   onDraft?: (text: string) => void;
   /** What was typed to name a spot "Here" could not name. */
@@ -130,6 +136,7 @@ export function PlaceField({
     );
   }
 
+  const own = text ? mine.filter((p) => p.label.toLowerCase().includes(text.toLowerCase())).slice(0, 5) : [];
   const found = text.length >= 2 && answer?.q === text ? answer : null;
   const near = found?.places.filter((p) => !p.far) ?? [];
   const far = found?.places.filter((p) => p.far) ?? [];
@@ -170,8 +177,8 @@ export function PlaceField({
       {!text && (here || shortcuts.length > 0) ? (
         <div role="group" aria-label={`Shortcuts for ${label}`} className="flex flex-wrap gap-2">
           {here ? (
-            <button type="button" className={chip} onClick={locate} disabled={locating}>
-              {locating ? "Finding you…" : "Here"}
+            <button type="button" className={chip} onClick={spot ? () => pick(spot) : locate} disabled={locating}>
+              <span className="truncate">{locating ? "Finding you…" : spot ? `Here · ${shortPlace(spot.label)}` : "Here"}</span>
             </button>
           ) : null}
           {shortcuts.map((s) => (
@@ -182,6 +189,23 @@ export function PlaceField({
         </div>
       ) : null}
       {hereProblem ? <p role="alert" className="text-[13px] font-semibold text-warning-text">{hereProblem}</p> : null}
+      {own.length > 0 ? (
+        <div data-testid="my-places" className="overflow-hidden rounded-(--radius-lg) border border-border bg-surface shadow-card">
+          <p className="bg-surface-subtle px-4 py-1.5 text-[13px] font-semibold text-text-muted">Your places</p>
+          <ul>
+            {own.map((p) => (
+              <li key={p.label} className="border-t border-divider">
+                <button type="button" className={row} onClick={() => pick(p)}>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-base font-semibold">{shortPlace(p.label)}</span>
+                    {p.label !== shortPlace(p.label) ? <span className="block truncate text-[13px] text-text-muted">{p.label}</span> : null}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {text.length >= 2 ? (
         <div data-testid="place-results" className="overflow-hidden rounded-(--radius-lg) border border-border bg-surface shadow-card">
           {!found ? <p role="status" className="px-4 py-3 text-sm text-text-muted">Searching…</p> : null}

@@ -31,7 +31,7 @@ export function sheetRows(groups: SheetGroup[]): Cell[][] {
     for (const r of g.receipts) {
       const shares = r.accounts.length ? r.accounts : [{ number: "", name: "", amountCents: r.cents }];
       for (const a of shares) {
-        rows.push([g.person, "Receipt", r.date ?? "", r.vendor, a.number, a.name, r.paidBy === "own" ? "Own money" : "Church card", "", "", money((shares.length > 1 ? a.amountCents : r.cents) ?? 0), r.purpose, g.state, handed]);
+        rows.push([g.person, "Receipt", r.date ?? "", r.vendor, a.number, a.name, r.paidBy === "own" ? "Own money" : "Church card", "", "", (shares.length > 1 ? a.amountCents : r.cents) === null ? "" : money((shares.length > 1 ? a.amountCents : r.cents)!), r.purpose, g.state, handed]);
       }
     }
     for (const t of g.trips) {
