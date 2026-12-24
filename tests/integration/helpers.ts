@@ -144,11 +144,12 @@ export async function addUser(fields: { email: string; name?: string; appRole?: 
 }
 
 /** POSTs to the sign-in endpoint through the browser-facing route's allow-list. */
-export async function postLinkRequest(email: string) {
+/** `cookie`: what the asking browser already holds. */
+export async function postLinkRequest(email: string, cookie = "") {
   return handleAuthRequest(
     new Request(`${TEST_BASE_URL}/api/auth/sign-in/magic-link`, {
       method: "POST",
-      headers: { "content-type": "application/json", origin: TEST_BASE_URL },
+      headers: { "content-type": "application/json", origin: TEST_BASE_URL, ...(cookie ? { cookie } : {}) },
       body: JSON.stringify({ email, callbackURL: "/", errorCallbackURL: "/sign-in" }),
     }),
   );
