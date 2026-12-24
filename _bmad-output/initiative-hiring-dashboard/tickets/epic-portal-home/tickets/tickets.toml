@@ -133,9 +133,9 @@ size = "M"
 id = 14
 type = "story"
 title = "Gentle motion between pages"
-description = "Pages, dialogs and sheets ease in instead of jumping, without making anyone wait."
-verify = "Changing pages feels smooth on phone and laptop, no page opens later than before, and it is off with reduced motion."
-after = [8, 10]
+description = "Pages, dialogs, menus and saved messages in the staff portal ease in and out; the menu and top bar stay still."
+verify = "Press through the menu on a laptop and a phone, light and dark: the page eases in, the frame's color eases, nothing jumps, and a second press at once still counts. Ask the device for less motion: nothing moves. Public job pages are as they were."
+after = [6]
 risk = "medium"
 size = "M"
 

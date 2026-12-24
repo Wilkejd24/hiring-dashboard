@@ -78,7 +78,7 @@ test("post to job boards: kit, copy, marks, take-down reminder, access", async (
   await expect.poll(async () => (await pool.query(`SELECT 1 FROM "user" WHERE email = $1`, [E2E_ADMIN_EMAIL])).rowCount).toBe(1);
   for (const [email, name, role] of [[HM_EMAIL, "Bo Boards", "hiring_manager"], [INT_EMAIL, "Ivy Interviewer", "interviewer"]]) {
     await pool.query(
-      `INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, $2, $3, true, $4, true) ON CONFLICT (email) DO NOTHING`,
+      `INSERT INTO "user" (id, name, email, email_verified, app_role, active, onboarding_level) VALUES ($1, $2, $3, true, $4, true, CASE $4 WHEN 'staff' THEN 'off' WHEN 'interviewer' THEN 'view' ELSE 'manage' END) ON CONFLICT (email) DO NOTHING`,
       [uuidv7(), name, email, role],
     );
   }

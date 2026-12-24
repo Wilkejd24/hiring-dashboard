@@ -95,9 +95,8 @@ test("staff ask on a phone, the lead answers, the askers see it", async ({ brows
     [STAFF, "Quinn Ellis", "staff", false],
     [MAKER, "Rowan Pike", "staff", false],
   ] as const) {
-    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, communications_access) VALUES ($1, $2, $3, true, $4, true, $5) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, role, access]);
+    await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, communications_access, onboarding_level, communications_level) VALUES ($1, $2, $3, true, $4, true, $5, CASE $4 WHEN 'staff' THEN 'off' WHEN 'interviewer' THEN 'view' ELSE 'manage' END, CASE WHEN $5 THEN 'manage' ELSE 'view' END) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, role, access]);
   }
-  await pool.query("INSERT INTO communication_settings (id, open_to) VALUES (1, 'everyone')");
   const today = churchDate(new Date());
 
   const phone = await signedIn(browser, STAFF, true);

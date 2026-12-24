@@ -81,7 +81,7 @@ test("sign in from the emailed link, see name, role and banner, sign out, link r
   await expect(tab).toHaveURL(/\/(roles)?$/);
   expect(landing?.headers()["x-robots-tag"]).toBe("noindex, nofollow");
   await expect(tab.getByTestId("today-greeting")).toBeVisible();
-  await expect(tab.getByTestId("app-role")).toHaveText("Admin");
+  await expect(tab.getByTestId("header-menu")).toContainText("Portal admin");
 
   // Banner on every staff page (E01-REQ-15).
   for (const path of STAFF_PAGES) {

@@ -41,18 +41,24 @@ async function signIn(page: Page, email: string) {
 const chromeText = (page: Page) =>
   page.evaluate(() => [document.title, document.body.innerText, ...[...document.querySelectorAll("[aria-label]")].map((e) => e.getAttribute("aria-label"))].join("\n"));
 
-test("Add user starts on Staff; a Staff person sees Home only, on a computer and a phone", async ({ browser }) => {
+test("someone with every module off sees Home only, on a computer and a phone", async ({ browser }) => {
   test.setTimeout(180_000);
   const adminContext = await browser.newContext();
   const admin = await adminContext.newPage();
   await signIn(admin, E2E_ADMIN_EMAIL);
   await admin.goto("/settings/users");
-  await expect(admin.getByLabel("App role")).toHaveValue("staff");
-  await expect(admin.getByTestId("role-summaries").first()).toContainText("Nothing else about hiring");
-  await admin.getByLabel("Email address").fill(STAFF_EMAIL);
-  await admin.getByLabel("Name (optional)").fill("Stella Staff");
-  await admin.getByRole("button", { name: "Add person" }).click();
-  await expect(admin.getByTestId("user-row").filter({ hasText: STAFF_EMAIL })).toContainText("Staff");
+  await admin.getByRole("link", { name: "Add people" }).click();
+  await admin.getByLabel("Name", { exact: true }).first().fill("Stella Staff");
+  await admin.getByLabel("Email", { exact: true }).first().fill(STAFF_EMAIL);
+  const row = admin.getByTestId("new-person").first();
+  // New people start with their own receipts, and view and ask in Communications.
+  await expect(row.getByLabel("Hiring")).toHaveValue("staff");
+  await expect(row.getByLabel("Receipts")).toHaveValue("own");
+  await expect(row.getByLabel("Communications")).toHaveValue("view");
+  await row.getByLabel("Receipts").selectOption({ label: "Off" });
+  await row.getByLabel("Communications").selectOption({ label: "Off" });
+  await admin.getByRole("button", { name: "Add 1 person" }).click();
+  await expect(admin.getByText("Added Stella Staff.")).toBeVisible();
   await adminContext.close();
 
   for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {

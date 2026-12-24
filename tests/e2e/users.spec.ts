@@ -1,12 +1,14 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { E2E_ADMIN_EMAIL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { expectNoSeriousA11yIssues } from "./axe";
 
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
 const REFUSED = "You do not have permission to see this page.";
 const LAST_ADMIN = "There must always be at least one active admin.";
 const INTERVIEWER_EMAIL = "ivan.interviewer@example.org";
 const INTERVIEWER_NAME = "Ivan Interviewer";
+const HELPER_EMAIL = "wren.helper@example.org";
 
 type Captured = { to: string; text: string };
 
@@ -71,14 +73,32 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   await admin.getByRole("main").getByRole("link", { name: /^People/ }).click();
   await expect(admin).toHaveURL(/\/settings\/users$/);
   await expect(admin.getByRole("heading", { name: "People", level: 1 })).toBeVisible();
-  await admin.getByLabel("Email address").fill(INTERVIEWER_EMAIL);
-  await admin.getByLabel("Name (optional)").fill(INTERVIEWER_NAME);
-  await admin.getByLabel("App role").selectOption({ label: "Interviewer" });
-  await admin.getByRole("button", { name: "Add person" }).click();
-  await expect(admin.getByRole("status")).toHaveText(`Added ${INTERVIEWER_NAME}.`);
+  // Story 19.22: several at once, here from a pasted list, each with their own levels.
+  await admin.getByRole("link", { name: "Add people" }).click();
+  await admin.getByRole("button", { name: "Paste a list" }).click();
+  await admin.getByLabel("One person on each line").fill(`${INTERVIEWER_NAME}\t${INTERVIEWER_EMAIL}\nWren Helper, ${HELPER_EMAIL}`);
+  await admin.getByRole("button", { name: "Use 2 people" }).click();
+  const [ivanRow, wrenRow] = [admin.getByTestId("new-person").nth(0), admin.getByTestId("new-person").nth(1)];
+  await expect(wrenRow.getByLabel("Email")).toHaveValue(HELPER_EMAIL);
+  await ivanRow.getByLabel("Hiring").selectOption({ label: "Interviewer" });
+  await ivanRow.getByLabel("Onboarding").selectOption({ label: "View" });
+  await ivanRow.getByLabel("Receipts").selectOption({ label: "Off" });
+  await ivanRow.getByLabel("Communications").selectOption({ label: "Off" });
+  // One address already here: nobody is added, and the row says why.
+  await wrenRow.getByLabel("Email").fill(E2E_ADMIN_EMAIL);
+  await admin.getByRole("button", { name: "Add 2 people" }).click();
+  await expect(admin.getByRole("alert").filter({ hasText: "Nobody was added." })).toBeVisible();
+  await expect(wrenRow.getByRole("alert")).toBeVisible();
+  await expectNoSeriousA11yIssues(admin);
+  await wrenRow.getByLabel("Email").fill(HELPER_EMAIL);
+  await admin.getByRole("button", { name: "Add 2 people" }).click();
+  await expect(admin.getByText("Added 2 people.")).toBeVisible();
+  await admin.getByRole("link", { name: "See everyone" }).click();
   const row = admin.getByTestId("user-row").filter({ hasText: INTERVIEWER_EMAIL });
   await expect(row).toContainText("Interviewer");
-  await expect(row).toContainText("Active");
+  await admin.getByRole("searchbox", { name: "Find a person" }).fill("wren");
+  await expect(admin.getByTestId("user-row")).toHaveCount(1);
+  await expectNoSeriousA11yIssues(admin);
 
   // The access log shows user.created (the first admin's own creation is a second such row, retro A9).
   await admin.goto("/settings/access-log");
@@ -90,7 +110,7 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   const ivanContext = await browser.newContext();
   const ivan = await ivanContext.newPage();
   await signIn(ivan, INTERVIEWER_EMAIL);
-  await expect(ivan.getByTestId("app-role")).toHaveText("Interviewer");
+  await expect(ivan.getByTestId("app-role")).toHaveText(INTERVIEWER_EMAIL);
   // Story 19.2: Hiring's pages show under it once one of them is open.
   await nav(ivan).getByRole("link", { name: "Hiring" }).click();
   await expect(nav(ivan).getByRole("link", { name: "Roles" })).toBeVisible();
@@ -124,14 +144,38 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   const times = await rows.locator("time").evaluateAll((els) => els.map((e) => Date.parse(e.getAttribute("datetime")!)));
   expect([...times].sort((a, b) => b - a)).toEqual(times);
 
-  // Admin changes the interviewer's role, then deactivates them (E01-REQ-09).
+  // Story 19.22: the admin changes what they can use; it works at once for someone signed in. Then deactivates them (E01-REQ-09).
   await admin.goto("/settings/users");
   await admin.getByRole("link", { name: INTERVIEWER_NAME }).click();
   await expect(admin.getByRole("heading", { name: INTERVIEWER_NAME, level: 1 })).toBeVisible();
-  await admin.getByLabel("App role").selectOption({ label: "Hiring manager" });
+  const level = (module: string, name: string) => admin.getByTestId(`level-${module}`).getByRole("radio", { name, exact: true });
+  const save = async () => {
+    await admin.getByRole("button", { name: "Save changes" }).click();
+    await expect(admin.getByTestId("saved-message")).toBeVisible();
+    await expect(admin.getByTestId("saved-message")).toHaveCount(0, { timeout: 15_000 });
+  };
+  await expect(level("hiring", "Interviewer")).toBeChecked();
+  await level("hiring", "Hiring manager").check();
+  await save();
+  await admin.reload();
+  await expect(level("hiring", "Hiring manager")).toBeChecked();
+  await expectNoSeriousA11yIssues(admin);
+  // Off asks first, and Cancel leaves it as it was.
+  await level("hiring", "Off").check();
   await admin.getByRole("button", { name: "Save changes" }).click();
-  await expect(admin.getByRole("status")).toHaveText("Saved.");
-  await expect(admin.getByTestId("user-role")).toHaveText("Hiring manager");
+  const asks = admin.getByTestId("turn-off");
+  await expect(asks).toContainText("Turn off Hiring for Ivan?");
+  await expectNoSeriousA11yIssues(admin);
+  await asks.getByRole("button", { name: "Cancel" }).click();
+  await ivan.goto("/roles");
+  await expect(ivan.getByRole("heading", { name: "Roles", level: 1 })).toBeVisible();
+  await admin.getByRole("button", { name: "Save changes" }).click();
+  await asks.getByRole("button", { name: "Turn off Hiring" }).click();
+  await expect(admin.getByTestId("saved-message")).toBeVisible();
+  await ivan.goto("/roles");
+  await expect(ivan.getByText(REFUSED)).toBeVisible();
+  await expect(nav(ivan).getByRole("link", { name: "Hiring" })).toHaveCount(0);
+  await admin.getByText("Deactivate", { exact: true }).click();
   await admin.getByRole("button", { name: "Deactivate person" }).click();
   await expect(admin.getByRole("button", { name: "Reactivate person" })).toBeVisible();
 
@@ -140,6 +184,7 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   await expect(ivan).toHaveURL(/\/sign-in$/);
 
   // The user page's record link shows each change.
+  await admin.getByText("Name and history").click();
   await admin.getByRole("link", { name: "Changes to this person" }).click();
   await expect(admin).toHaveURL(/record=/);
   await expect(admin.getByTestId("access-log-row").first()).toBeVisible();
@@ -148,19 +193,22 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   for (const name of ["user.deactivated", "user.updated", "user.created"]) expect(actions).toContain(name);
   expect(at("user.deactivated")).toBeLessThan(at("user.updated"));
   expect(at("user.updated")).toBeLessThan(at("user.created"));
-  await expect(admin.getByTestId("access-log-row").filter({ hasText: "user.updated" })).toContainText("appRole: interviewer → hiring_manager");
+  await expect(admin.getByTestId("access-log-row").filter({ hasText: "interviewer → hiring_manager" })).toHaveCount(1);
 
   // The sole admin cannot remove their own admin role or deactivate themself (E01-REQ-10).
   await admin.goto("/settings/users");
-  await admin.getByRole("link", { name: "Admin", exact: true }).click();
+  await admin.getByTestId("user-row").filter({ hasText: E2E_ADMIN_EMAIL }).getByRole("link").click();
   await expect(admin.getByRole("heading", { name: "Admin", level: 1 })).toBeVisible();
-  await admin.getByLabel("App role").selectOption({ label: "Hiring manager" });
+  const portalAdmin = admin.getByRole("switch", { name: "Portal admin" });
+  await expect(portalAdmin).toBeChecked();
+  await portalAdmin.click();
   await admin.getByRole("button", { name: "Save changes" }).click();
   await expect(admin.getByRole("alert").filter({ hasText: LAST_ADMIN })).toBeVisible();
+  await admin.getByText("Deactivate", { exact: true }).click();
   await admin.getByRole("button", { name: "Deactivate my account" }).click();
   await expect(admin.getByRole("alert").filter({ hasText: LAST_ADMIN })).toHaveCount(2);
   await admin.reload();
-  await expect(admin.getByTestId("user-role")).toHaveText("Admin");
+  await expect(portalAdmin).toBeChecked();
   await expect(nav(admin).getByRole("link", { name: "Settings", exact: true })).toBeVisible();
 
   // E07-REQ-102: the old addresses land on their Settings tab, keeping the access-log filters.

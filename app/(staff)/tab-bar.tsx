@@ -6,6 +6,7 @@ import { BookOpen, BriefcaseBusiness, Calendar, Car, ChartPie, ClipboardCheck, H
 import { AddReceipt, quickAdd } from "./receipts/add-receipt";
 import { countLabel, countOf } from "./menu-count";
 import { CountBadge, useMenuCounts } from "./menu-counts";
+import { useGlide } from "./motion";
 import { isActive, isPractice, sectionOf, type NavItem, type NavKey } from "./nav-items";
 import { outerTabs } from "./outer-tabs";
 
@@ -43,6 +44,7 @@ export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) 
   const pathname = usePathname();
   const section = sectionOf(pathname);
   const counts = useMenuCounts();
+  const list = useGlide();
   const shown = barFor(items, section).filter((i): i is NavItem & { key: keyof typeof ICON } => i.key in ICON);
   const inReceipts = section === "receipts" && shown.some((i) => i.key === "receipts");
   // Story 19.8: inside Receipts its own tab counts only what has no tab of its own (My receipts, Finance).
@@ -65,7 +67,7 @@ export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) 
   return (
     <>
       <nav data-frame aria-label="Sections" className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] min-[760px]:hidden">
-        <ul className="flex h-16">
+        <ul ref={list} className="isolate flex h-16">
           {inReceipts ? <li aria-hidden="true" className="order-2 basis-1/5" /> : null}
           {tabs.map(({ key, href, label, Icon, active, count }, at) => (
             <li key={key} style={basis(at)} className={`min-w-0 flex-1 ${inReceipts && at >= left ? "order-3" : "order-1"}`}>
@@ -77,7 +79,7 @@ export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) 
                   active ? "font-bold text-text" : "text-text-muted"
                 }`}
               >
-                <span className={`relative flex h-7 w-11 items-center justify-center rounded-(--radius) ${active ? "bg-(--tab-pill-bg) text-(--tab-pill-text)" : ""}`}>
+                <span data-pill={active ? "tab" : undefined} className={`relative flex h-7 w-11 items-center justify-center rounded-(--radius) ${active ? "bg-(--tab-pill-bg) text-(--tab-pill-text)" : ""}`}>
                   <Icon size={20} />
                   <CountBadge count={count} className="absolute -top-1.5 left-6 bg-(--tab-pill-bg) text-(--tab-pill-text) ring-2 ring-surface" />
                 </span>
