@@ -127,7 +127,7 @@ describe("finance access", () => {
 describe("who the module is open to", () => {
   const page = async (email: string) => {
     request.cookie = await signIn(email);
-    const { default: ReceiptsPage } = await import("@/app/(staff)/receipts/page");
+    const { default: ReceiptsPage } = await import("@/app/(staff)/receipts/(mine)/page");
     return ReceiptsPage();
   };
   const PEOPLE = [

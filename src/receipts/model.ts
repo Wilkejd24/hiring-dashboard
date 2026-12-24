@@ -37,3 +37,27 @@ export const CHART_YEAR_MIN = 2000;
 export const CHART_YEAR_MAX = 2100;
 /** The most text one import may hold. */
 export const IMPORT_MAX_CHARS = 200_000;
+
+/** The limits of adding a receipt (story 21.2). The browser checks what it can; the server checks all of them. */
+export const RECEIPT_FILE_MAX_BYTES = 25 * 1024 * 1024;
+export const RECEIPT_READABLE_MAX_BYTES = 4 * 1024 * 1024;
+export const RECEIPT_THUMBNAIL_MAX_BYTES = 512 * 1024;
+export const RECEIPT_MAX_FILES = 8;
+/** A readable copy is at most this long on its longer side and this many pixels in all (about 2,450 image tokens). */
+export const RECEIPT_READABLE_LONG_EDGE = 2400;
+export const RECEIPT_READABLE_PIXELS = 1600 * 1200;
+export const RECEIPT_THUMBNAIL_LONG_EDGE = 400;
+/** PDF pages, and PDF bytes, that one reading takes. A longer or larger one is kept and filled in by hand. */
+export const RECEIPT_READ_PDF_PAGES = 10;
+export const RECEIPT_READ_PDF_BYTES = 10 * 1024 * 1024;
+/** Readings one person may start in 24 hours: far more than normal use. */
+export const RECEIPT_READS_PER_DAY = 100;
+
+export const RECEIPT_ACCEPT = "image/jpeg,image/png,image/heic,image/heif,.heic,.heif,application/pdf";
+export const RECEIPT_WRONG_TYPE = "Not a JPEG, PNG, HEIC or PDF file.";
+export const RECEIPT_TOO_LARGE = "Larger than the 25 MB limit.";
+
+export const VENDOR_MAX = 200;
+export const PURPOSE_MAX = 1000;
+export const PAYMENT_MAX = 60;
+export const SPLIT_MAX = 10;

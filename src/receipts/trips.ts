@@ -1,6 +1,8 @@
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
+import { churchDate } from "../core/church-date";
 import type { Db, Tx } from "../platform/db";
+import { notesFor } from "./hand-in";
 import { isDate, parseMilesX100, rateForDate, tripCents, effectiveMilesX100, type Rate } from "./mileage";
 import type { TripState } from "./model";
 import { isPoint } from "./places";
@@ -90,6 +92,10 @@ export type TripView = CleanTrip & {
   id: string;
   date: string;
   state: TripState;
+  /** The church day it was handed in, if it is. */
+  handedInDay: string | null;
+  /** The note finance sent it back with, if it was. */
+  sentBackNote: string | null;
   /** One way times two for a round trip, in hundredths. */
   totalMiles: number;
   /** Ten-thousandths of a dollar; null when no rate covers the date. */
@@ -109,6 +115,7 @@ export async function listTrips(db: Db | Tx, ownerId: string, rates: Rate[], id?
     .leftJoin(receiptHandInItem, and(eq(receiptHandInItem.tripId, receiptTrip.id), isNull(receiptHandInItem.releasedAt)))
     .where(and(eq(receiptTrip.ownerId, ownerId), id ? eq(receiptTrip.id, id) : undefined))
     .orderBy(desc(receiptTrip.date), desc(receiptTrip.createdAt), desc(receiptTrip.id));
+  const notes = await notesFor(db, ownerId);
   return rows.map(({ trip: r, held }) => {
     const totalMiles = effectiveMilesX100(r);
     const rate = r.state !== "to_hand_in" && held?.id ? held.rate : (rateForDate(rates, r.date)?.rate ?? null);
@@ -116,6 +123,8 @@ export async function listTrips(db: Db | Tx, ownerId: string, rates: Rate[], id?
       id: r.id,
       date: r.date,
       state: r.state,
+      handedInDay: r.handedInAt ? churchDate(r.handedInAt) : null,
+      sentBackNote: notes.get(r.id) ?? null,
       miles: r.miles,
       roundTrip: r.roundTrip,
       purpose: r.purpose,

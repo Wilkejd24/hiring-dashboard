@@ -192,14 +192,17 @@ describe("who may", () => {
   });
 
   it("writes no place, purpose, distance or point to the audit log", async () => {
-    const { id } = unwrap(await addTrip(staff, trip({ purpose: "Secretpurpose" }), "Secretname"));
-    unwrap(await changeTrip(staff, id, trip({ purpose: "Secretpurpose" })));
+    // Long enough that no timestamp or id in the log can match them by chance.
+    const church = { lat: 39.70123, lon: -89.70456 };
+    const secretTrip = trip({ purpose: "Secretpurpose", from: { label: "Church", ...church } });
+    const { id } = unwrap(await addTrip(staff, secretTrip, "Secretname"));
+    unwrap(await changeTrip(staff, id, secretTrip));
     unwrap(await saveMyPlace(staff, "home", house));
-    unwrap(await setChurchPlace(admin, { label: "1 Chapel Lane, Springfield, IL", lat: 39.7, lon: -89.7 }));
+    unwrap(await setChurchPlace(admin, { label: "1 Chapel Lane, Springfield, IL", ...church }));
     unwrap(await deleteTrip(staff, id));
     const written = JSON.stringify(await auditEvents());
     expect(written).toContain("receipt_trip.added");
-    for (const secret of ["Secret", "Birch", "Chapel", "Diner", "39.7", "1240"]) expect(written).not.toContain(secret);
+    for (const secret of ["Secret", "Birch", "Chapel", "Diner", "39.70123", "89.70456", "1240"]) expect(written).not.toContain(secret);
   });
 
   it("lets only whoever sets receipts up set the church's place, even while the module is closed", async () => {

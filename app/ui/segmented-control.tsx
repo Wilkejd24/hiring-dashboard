@@ -17,17 +17,20 @@ export function SegmentedControl({
   selected,
   onSelect,
   label,
+  block = false,
 }: {
   segments: Segment[];
   selected: string;
   onSelect?: (key: string) => void;
   label: string;
+  /** The full width on a phone, in equal parts. */
+  block?: boolean;
 }) {
   return (
-    <div role="group" aria-label={label} className={TRACK}>
+    <div role="group" aria-label={label} className={block ? `${TRACK} max-[759px]:flex max-[759px]:w-full` : TRACK}>
       {segments.map((s) => {
         const on = s.key === selected;
-        const cls = `${SEG} ${on ? ON : OFF}`;
+        const cls = `${SEG} ${on ? ON : OFF}${block ? " max-[759px]:flex-1" : ""}`;
         return s.href ? (
           <Link key={s.key} href={s.href} aria-current={on ? "page" : undefined} data-testid={s.testId} className={cls}>
             {s.label}

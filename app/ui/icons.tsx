@@ -10,6 +10,8 @@ import {
   BriefcaseBusiness as LucideBriefcaseBusiness,
   Car as LucideCar,
   Calendar as LucideCalendar,
+  Camera as LucideCamera,
+  Upload as LucideUpload,
   ChartColumn as LucideChartColumn,
   ChartPie as LucideChartPie,
   ClipboardCheck as LucideClipboardCheck,
@@ -131,6 +133,8 @@ export const Palette = make(LucidePalette, "Palette");
 export const PencilRuler = make(LucidePencilRuler, "PencilRuler");
 export const Pin = make(LucidePin, "Pin");
 export const Receipt = make(LucideReceipt, "Receipt");
+export const Camera = make(LucideCamera, "Camera");
+export const Upload = make(LucideUpload, "Upload");
 export const ShieldCheck = make(LucideShieldCheck, "ShieldCheck");
 export const Wallet = make(LucideWallet, "Wallet");
 export const Globe = make(LucideGlobe, "Globe");
