@@ -184,6 +184,10 @@ export const communicationRequest = pgTable(
     reply: text("reply").notNull().default(""),
     itemId: uuid("item_id").references(() => communicationItem.id, { onDelete: "set null" }),
     handledBy: uuid("handled_by").references(() => user.id),
+    /** Story 22.5: what they need and what they told us, `Answers` in request.ts. Empty on requests made before it. */
+    answers: jsonb("answers").notNull().default({}),
+    /** Story 22.6: whose turn it is out of turn. `asker`: we asked them something. `us`: something changed after a yes. */
+    waitingOn: text("waiting_on"),
     /** When the asker saw the answer (story 22.3, migration 0079). Null: they have not. */
     answerSeenAt: timestamp("answer_seen_at", { withTimezone: true }),
     ...stamps,
@@ -191,5 +195,48 @@ export const communicationRequest = pgTable(
   (t) => [
     index("communication_request_state_idx").on(t.state),
     check("communication_request_state_allowed", sql`${t.state} in ('new', 'accepted', 'declined')`),
+    check("communication_request_waiting_on_allowed", sql`${t.waitingOn} in ('asker', 'us')`),
+  ],
+);
+
+/** Story 22.6: a line between the asker and whoever answers. */
+export const communicationRequestNote = pgTable(
+  "communication_request_note",
+  {
+    id: uuid("id").primaryKey(),
+    requestId: uuid("request_id")
+      .notNull()
+      .references(() => communicationRequest.id, { onDelete: "cascade" }),
+    byId: uuid("by_id")
+      .notNull()
+      .references(() => user.id),
+    body: text("body").notNull(),
+    createdAt: stamps.createdAt,
+  },
+  (t) => [index("communication_request_note_request_idx").on(t.requestId)],
+);
+
+/** Story 22.6: one thing to make for a request, with one person. */
+export const communicationJob = pgTable(
+  "communication_job",
+  {
+    id: uuid("id").primaryKey(),
+    requestId: uuid("request_id")
+      .notNull()
+      .references(() => communicationRequest.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => user.id),
+    dueOn: date("due_on"),
+    doneOn: date("done_on"),
+    /** Where the finished thing is: the sign-up page, the file. */
+    link: text("link").notNull().default(""),
+    ...stamps,
+  },
+  (t) => [
+    unique("communication_job_one").on(t.requestId, t.kind),
+    index("communication_job_owner_idx").on(t.ownerId),
+    check("communication_job_kind_allowed", sql`${t.kind} in ('design', 'signup', 'video', 'other')`),
   ],
 );

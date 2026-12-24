@@ -19,8 +19,9 @@ export default async function ChangeRequestPage({ params }: { params: Promise<{ 
   return (
     <AskForm
       today={today}
+      people={[]}
       editing={{ id: request.id, stamp: request.stamp }}
-      start={{ what: request.what, audience: request.audience, when: request.date ? "date" : "unsure", date: request.date ?? "", note: request.note }}
+      start={{ what: request.what, audience: request.audience, when: request.answers.when, date: request.date ?? "", note: request.note, answers: request.answers, askedBy: "" }}
     />
   );
 }
