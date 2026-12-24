@@ -109,7 +109,7 @@ export function OfferTimesFields(p: OfferTimesProps) {
                             aria-pressed={p.slots.includes(iso)}
                             disabled={!p.slots.includes(iso) && p.slots.length >= OFFER_SLOTS_MAX}
                             onClick={() => toggle(iso)}
-                            className="min-h-11 rounded-(--radius) border border-border bg-surface px-3 text-sm hover:border-border-strong disabled:opacity-50 aria-[pressed=true]:border-brand aria-[pressed=true]:bg-accent-chip-bg min-[760px]:min-h-9"
+                            className="min-h-11 rounded-(--radius) border border-border bg-surface px-3 text-sm hover:border-border-strong disabled:opacity-50 aria-[pressed=true]:border-brand aria-[pressed=true]:bg-accent-soft min-[760px]:min-h-9"
                           >
                             {formatChurchClock(s)}
                           </button>

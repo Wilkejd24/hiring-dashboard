@@ -1,13 +1,17 @@
 # Story 21.4: Hand in and Finance
 
-A person hands in receipts and trips together; finance pays back, or sends one back. Look: `ux-receipts-2026-12/receipts-hand-in.jpg`, `finance.jpg`. The PDF and spreadsheet follow the old app (`src/lib/{hand-in,packet,mileage-report,tabular}.ts`).
+A person hands in receipts and trips together; finance pays back, or sends one back. Look: the old app (`story-old-app-look.md`; `ux-receipts-2026-12/old-app-*.jpg`, and `src/components/HandIn.tsx` there); Finance as `finance.jpg`, in the same style. The PDF and spreadsheet follow the old app (`src/lib/{hand-in,packet,mileage-report,tabular}.ts`).
 
 Hiring manager, 2026-12-24: "make sure that when you hand in milelage it gets marked as handed in". The old app never did this: its trips have no status. Here a trip has the same life as a receipt.
 
 ## Hand in
-- One screen: receipts and trips that are to hand in, ticked, with subtotals for own money, church card and mileage. Trips can be handed in with receipts or alone.
+Hiring manager, 2026-12-24: "How do you hand stuff in, the old app amde this easier." **Two taps when everything is ready.**
+- **The dark bar**, as in the old app, at the bottom of My receipts and of Mileage whenever something is to hand in: "5 to hand in · $152.46", what still needs something, and "Hand in". Counts receipts and trips together. On a desktop the same, at the bottom of the column.
+- **Portal Home**: the old app's dark "Ready to hand in" card, with the amount, how many, "Hand in now", and what is waiting to be paid back. Only when there is something, and only for someone the module is open to.
+- **The Hand in screen**, laid out as the old one: everything ready is already ticked, "Select all", receipts then trips, the account picked right in the row for a receipt without one (it then ticks itself), More options (closed), and one big button at the bottom: "Hand in · 5 items · $152.46", with church card, pay me back and mileage under it. Trips can be handed in with receipts or alone.
+- After it: "Handed in 5 items" with **Undo**, as in the old app. Undo is the same as taking back. "Get the PDF" is offered there and in More options; nobody needs it to hand in, since finance sees everything in the portal.
 - Not ready, and says why: a receipt that needs checking or has no account; a trip with no rate for its date.
-- **Pressing "Hand in to finance" marks every ticked receipt and every ticked trip as handed in, in one transaction: all or none.** Each shows "Handed in" and the date in My receipts, in Mileage and on its own page, at once.
+- **Pressing "Hand in" marks every ticked receipt and every ticked trip as handed in, in one transaction: all or none.** Each shows "Handed in" and the date in My receipts, in Mileage and on its own page, at once.
 - A trip keeps the rate of that moment (`rate_ten_thousandths` on the hand-in's row): a later change of rate does not change it.
 - Handed in means it cannot be changed, deleted or handed in again, on every path. Pressing twice, or on two phones, makes one hand-in.
 - Take back: the person may take the whole hand-in back until finance has acted on it. Everything in it is to hand in again.

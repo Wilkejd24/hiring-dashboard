@@ -235,7 +235,7 @@ export function DocumentsCard({
 
       {canManage ? (
         <div
-          className={`mt-2.5 rounded-lg border-2 border-dashed px-3 py-3.5 text-center text-sm text-text-muted ${dragging ? "border-terracotta bg-white" : "border-divider bg-porcelain"}`}
+          className={`mt-2.5 rounded-lg border-2 border-dashed px-3 py-3.5 text-center text-sm text-text-muted ${dragging ? "border-brand bg-white" : "border-divider bg-porcelain"}`}
           data-testid="drop-target"
         >
           Drop files here or{" "}

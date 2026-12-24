@@ -11,6 +11,7 @@ import { can } from "@/src/identity/permissions";
 import { requireStaffSession, type StaffSession } from "@/src/identity/session";
 import { communicationsOpenTo } from "../communications-open";
 import { greeting, longDate } from "../greeting";
+import { moduleAccent } from "../module-colors";
 import { modulesFor, type PortalModule } from "../modules";
 import { receiptsOpenTo } from "../receipts-open";
 import { Refused } from "../refused";
@@ -102,18 +103,14 @@ async function readNewHires(staff: StaffSession, now: Date): Promise<NewHires | 
   }
 }
 
-const TILE = {
-  hiring: { Icon: Users, tone: "bg-accent" },
-  onboarding: { Icon: ClipboardCheck, tone: "bg-sage" },
-  receipts: { Icon: Receipt, tone: "bg-tile-plum" },
-  communications: { Icon: Megaphone, tone: "bg-tile-blue" },
-} as const;
+const TILE_ICON = { hiring: Users, onboarding: ClipboardCheck, receipts: Receipt, communications: Megaphone } as const;
 
 function Tile({ module, line }: { module: PortalModule; line: React.ReactNode }) {
-  const { Icon, tone } = TILE[module.key];
+  const Icon = TILE_ICON[module.key];
   return (
     <li className="relative flex gap-4 max-[759px]:items-center rounded-(--radius-lg) border border-border bg-surface p-4 shadow-card hover:bg-surface-subtle" data-testid="home-tile">
-      <span className={`flex size-10 shrink-0 items-center justify-center rounded-(--radius) text-white ${tone}`}>
+      {/* Story 19.5: the module's own color, on Home too. */}
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-(--radius) text-white" style={{ backgroundColor: moduleAccent(module.key) }}>
         <Icon size={20} />
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">

@@ -39,3 +39,13 @@ verify = "Sign in with a church Google account that has a user: in. One without 
 after = [1]
 risk = "high"
 size = "M"
+
+[[entry]]
+id = 5
+type = "story"
+title = "A color for each module"
+description = "Buttons, links, tabs, menu and Home tile take the module's own palette color."
+verify = "Go from Home to each module on a phone and a laptop: the color, icon and name change; status chips, public pages and emails do not."
+after = [2]
+risk = "low"
+size = "M"

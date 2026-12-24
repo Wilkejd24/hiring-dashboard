@@ -32,7 +32,7 @@ function Highlighted({ text }: { text: string }) {
         const after = end < 0 ? "" : part.slice(end + 1).replace(//g, "");
         return (
           <span key={i}>
-            <mark className="rounded-sm bg-accent-chip-bg px-0.5 text-inherit">{marked}</mark>
+            <mark className="rounded-sm bg-accent-soft px-0.5 text-inherit">{marked}</mark>
             {after}
           </span>
         );
