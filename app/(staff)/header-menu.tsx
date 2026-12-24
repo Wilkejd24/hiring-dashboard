@@ -22,7 +22,7 @@ export function HeaderMenu({
   name,
   line,
   signOut,
-  hiring,
+  jobs,
   appearance,
 }: {
   userId: string;
@@ -30,8 +30,8 @@ export function HeaderMenu({
   /** Under the name: "Portal admin", or their address. */
   line: string;
   signOut: () => void | Promise<void>;
-  /** False for someone who takes no part in hiring: no job listings, no email alerts (story 19.1). */
-  hiring: boolean;
+  /** Where the job listings are; null for someone who takes no part in hiring: no listings, no email alerts (story 19.1). */
+  jobs: string | null;
   appearance: Appearance;
 }) {
   const [open, setOpen] = useState(false);
@@ -75,7 +75,7 @@ export function HeaderMenu({
   }, [open]);
 
   return (
-    <div ref={wrap} className="relative min-[760px]:fixed min-[760px]:bottom-0 min-[760px]:left-0 min-[760px]:z-30 min-[760px]:w-[232px] min-[760px]:border-t min-[760px]:border-(--frame-border) min-[760px]:bg-(--frame-bg) min-[760px]:p-3" data-testid="header-menu">
+    <div ref={wrap} className="relative min-[760px]:fixed min-[760px]:bottom-0 min-[760px]:left-[env(safe-area-inset-left)] min-[760px]:z-30 min-[760px]:w-[232px] min-[760px]:border-t min-[760px]:border-(--frame-border) min-[760px]:bg-(--frame-bg) min-[760px]:p-3 min-[760px]:pb-[max(0.75rem,env(safe-area-inset-bottom))]" data-testid="header-menu">
       <button
         ref={button}
         type="button"
@@ -104,10 +104,10 @@ export function HeaderMenu({
             {line}
           </span>
         </p>
-        {hiring ? (
+        {jobs ? (
           <>
             <a
-              href="/jobs"
+              href={jobs}
               target="_blank"
               rel="noopener"
               className="mb-2 flex min-h-11 items-center gap-2 rounded-(--radius) px-2 text-sm font-semibold text-text no-underline hover:bg-surface-subtle hover:no-underline min-[760px]:hidden"

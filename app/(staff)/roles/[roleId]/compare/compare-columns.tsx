@@ -43,7 +43,7 @@ export function CompareColumns({ candidates, sections }: { candidates: Column[];
 
   return (
     <div ref={root} className="flex flex-col gap-4">
-      <div ref={bar} className="sticky top-14 z-10 -mx-4 border-b border-border bg-bg px-4 py-2 min-[760px]:top-16 min-[760px]:mx-0 min-[760px]:px-0">
+      <div ref={bar} className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-4 border-b border-border bg-bg px-4 py-2 min-[760px]:top-16 min-[760px]:mx-0 min-[760px]:px-0">
         <div className={`${columns} max-[759px]:hidden`} style={grid}>
           {candidates.map((c) => (
             <h2 key={c.id} className="m-0 flex min-w-0 items-center gap-2 text-base" data-testid="compare-name">

@@ -1,3 +1,4 @@
+import { publicHref } from "@/src/core/addresses";
 import Link from "@/app/ui/link";
 import { listMyMentions, type MentionItem } from "@/src/access/mentions";
 import { listMyScorecardAsks, type ScorecardAsk } from "@/src/access/scorecards";
@@ -74,7 +75,7 @@ export default async function RolesHomePage({ searchParams }: { searchParams?: P
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1>Roles</h1>
         <div className="flex flex-wrap items-center gap-3">
-          <a href="/jobs" target="_blank" rel="noopener" className={`${button({ variant: "secondary" })} max-[759px]:border-transparent max-[759px]:bg-transparent max-[759px]:px-2`}>
+          <a href={publicHref("/jobs")} target="_blank" rel="noopener" className={`${button({ variant: "secondary" })} max-[759px]:border-transparent max-[759px]:bg-transparent max-[759px]:px-2`}>
             <ExternalLink size={16} />
             <span>
               <span className="max-[759px]:sr-only">View job listings</span>
