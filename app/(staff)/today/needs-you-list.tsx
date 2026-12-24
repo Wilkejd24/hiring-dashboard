@@ -83,7 +83,7 @@ function RateCheckRow() {
             <p className="m-0 break-words font-semibold">Is the mileage rate still the IRS rate?</p>
             <p className="m-0 text-sm text-text-muted">Receipts</p>
           </div>
-          <Link href="/settings/receipts?section=mileage" prefetch={false} className={`${button({ variant: "secondary" })} shrink-0`}>
+          <Link href="/settings/receipts/mileage" prefetch={false} className={`${button({ variant: "secondary" })} shrink-0`}>
             Check<span className="sr-only"> the mileage rate</span>
           </Link>
         </div>

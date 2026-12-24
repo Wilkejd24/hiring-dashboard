@@ -38,7 +38,7 @@ export default async function RecordsPageView() {
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <h1>Records and holds</h1>
+        <h2 className="m-0">Records and holds</h2>
         <p className="text-base">How long applicant records are kept, the legal holds that pause that, and what is due to be purged soon.</p>
       </div>
 

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccessRefusedError, type UserActor } from "@/src/access";
 import { addItem, addPlace, CHANGED, deleteItem, getItem, getPlan, getToDo, markReady, removePlace, updateItem } from "@/src/access/communications";
 import { getBrief, getDesignCard, refreshDesignBrief, saveBrief, setDesignPlaces, setDesignState } from "@/src/access/communications-design";
-import { getCommunicationsSetup, setCommunicationsOpenTo, setDesignUrl } from "@/src/access/communications-settings";
+import { getDesignSite, setCommunicationsOpenTo, setDesignUrl } from "@/src/access/communications-settings";
 import { setCommunicationsAccess } from "@/src/access/users";
 import type { ItemInput } from "@/src/communications/model";
 import { actorFor, addUser, auditEvents, ownerDb, resetDatabase } from "./helpers";
@@ -169,7 +169,7 @@ describe("design work", () => {
   });
 
   it("keeps only an https address for the design site, empty at first", async () => {
-    expect((await getCommunicationsSetup(lead)).designUrl).toBe("");
+    expect(await getDesignSite(lead)).toBe("");
     for (const bad of ["http://design.example.org", "javascript:alert(1)", "design.example.org"]) expect(await setDesignUrl(lead, bad)).toMatchObject({ ok: false, error: { fields: { designUrl: expect.any(String) } } });
     expect(await setDesignUrl(lead, "https://design.example.org/new")).toMatchObject({ ok: true });
     const { id } = await withDesign();

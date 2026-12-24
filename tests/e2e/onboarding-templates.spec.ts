@@ -71,14 +71,14 @@ test("the hiring manager edits the starter template, adds a minors-only task wit
   const hm = await (await browser.newContext()).newPage();
   await signIn(hm, HM_EMAIL);
 
-  // The tab, between Message templates and Records and holds.
+  // Its group on the Settings page, then the list of Onboarding's settings beside it.
   await hm.goto("/settings");
-  const tabs = hm.getByRole("navigation", { name: "Settings" });
-  await expect(tabs.getByRole("link")).toContainText(["Message templates", "Onboarding", "Records and holds"]);
-  await tabs.getByRole("link", { name: "Onboarding" }).click();
+  await hm.getByRole("main").getByRole("link", { name: /^Checklists/ }).click();
   await expect(hm).toHaveURL(/\/settings\/onboarding$/);
-  await expect(tabs.getByRole("link", { name: "Onboarding" })).toHaveAttribute("aria-current", "page");
-  await expect(hm.getByRole("heading", { name: "Onboarding", level: 1 })).toBeVisible();
+  const tabs = hm.getByRole("navigation", { name: "Onboarding settings" });
+  await expect(tabs.getByRole("link")).toHaveText(["Checklists", "Good to know"]);
+  await expect(tabs.getByRole("link", { name: "Checklists" })).toHaveAttribute("aria-current", "page");
+  await expect(hm.getByRole("heading", { name: "Checklists", level: 2 })).toBeVisible();
 
   // E08-REQ-20: the starter template, with its 10 tasks, two waiting for a file.
   const active = hm.getByTestId("active-onboarding-templates");

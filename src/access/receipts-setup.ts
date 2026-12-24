@@ -64,22 +64,44 @@ export async function getReceiptsOpenTo(): Promise<ReceiptsOpenTo> {
   return (await readReceiptSettings(getDb())).openTo;
 }
 
-export type ReceiptsSetup = ReceiptSettings & {
+/** Each settings page reads only what it shows (story 19.7). A refusal is recorded; the read itself is not. */
+export async function assertReceiptsSetup(actor: Actor | null): Promise<void> {
+  await assertAccess(actor, { permission: PERMISSION, action: "receipt_setup.viewed", record: { type: "receipt_setup" } });
+}
+
+export async function getReceiptsAccess(actor: Actor | null): Promise<ReceiptsOpenTo> {
+  await assertReceiptsSetup(actor);
+  return (await readReceiptSettings(getDb())).openTo;
+}
+
+export type ReceiptAccounts = {
   years: ChartYear[];
   /** The year shown: the one asked for, or the one today's receipts use. Null before there is any. */
   year: number | null;
   accounts: Account[];
-  rates: Rate[];
-  church: SavedPlace | null;
 };
 
-export async function getReceiptsSetup(actor: Actor | null, year?: number, now: Date = new Date()): Promise<ReceiptsSetup> {
-  await assertAccess(actor, { permission: PERMISSION, action: "receipt_setup.viewed", record: { type: "receipt_setup" } });
+export async function getReceiptAccounts(actor: Actor | null, year?: number, now: Date = new Date()): Promise<ReceiptAccounts> {
+  await assertReceiptsSetup(actor);
   const db = getDb();
-  const [settings, years, rates, church] = await Promise.all([readReceiptSettings(db), listChartYears(db), listRates(db), readChurchPlace(db)]);
+  const years = await listChartYears(db);
   const all = years.map((y) => y.year);
   const shown = year !== undefined && all.includes(year) ? year : pickChartYear(all, Number(churchDate(now).slice(0, 4)));
-  return { ...settings, years, year: shown, accounts: shown === null ? [] : await listAccounts(db, shown), rates, church };
+  return { years, year: shown, accounts: shown === null ? [] : await listAccounts(db, shown) };
+}
+
+export type MileageSetup = Pick<ReceiptSettings, "rateCheckedOn" | "rateCheckMonths"> & { rates: Rate[] };
+
+export async function getMileageSetup(actor: Actor | null): Promise<MileageSetup> {
+  await assertReceiptsSetup(actor);
+  const db = getDb();
+  const [{ rateCheckedOn, rateCheckMonths }, rates] = await Promise.all([readReceiptSettings(db), listRates(db)]);
+  return { rateCheckedOn, rateCheckMonths, rates };
+}
+
+export async function getChurchSetup(actor: Actor | null): Promise<SavedPlace | null> {
+  await assertReceiptsSetup(actor);
+  return readChurchPlace(getDb());
 }
 
 /** Whether to ask on Home if the mileage rate is still the IRS rate: only once the module is open to everyone. */

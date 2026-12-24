@@ -85,13 +85,13 @@ test("the lead briefs the design team and follows the work", async ({ browser })
   const desk = await signedIn(browser, LEAD, false);
   const phone = await signedIn(browser, LEAD, true);
 
-  await desk.goto("/settings/communications", { waitUntil: "networkidle" });
+  await desk.goto("/settings/communications/access", { waitUntil: "networkidle" });
   await desk.getByRole("radio", { name: /Everyone/ }).check();
-  await desk.getByRole("button", { name: "Save" }).first().click();
+  await desk.getByRole("button", { name: "Save" }).click();
   await expect(desk.getByTestId("saved-message")).toBeVisible();
-  await settled(desk);
+  await desk.goto("/settings/communications/design-site", { waitUntil: "networkidle" });
   await desk.getByLabel("Address of the design team’s form").fill("https://design.example.org/new");
-  await desk.getByRole("button", { name: "Save" }).nth(1).click();
+  await desk.getByRole("button", { name: "Save" }).click();
   await expect(desk.getByTestId("saved-message")).toBeVisible();
 
   const add = async (title: string, date: string, level: number, owner?: string) => {

@@ -39,7 +39,7 @@ export default async function NewHiresPage() {
             <Link href="/settings/onboarding" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
               Checklists
             </Link>
-            <Link href="/settings/onboarding#good-to-know" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
+            <Link href="/settings/onboarding/good-to-know" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
               Good to know
             </Link>
           </p>

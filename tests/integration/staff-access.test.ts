@@ -131,15 +131,23 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/roles/[roleId]/review/page.tsx": "refused",
   "app/(staff)/roles/[roleId]/setup/page.tsx": "refused",
   "app/(staff)/search/page.tsx": "refused",
-  "app/(staff)/settings/page.tsx": "refused",
+  "app/(staff)/settings/(index)/page.tsx": "refused",
   "app/(staff)/settings/access-log/page.tsx": "refused",
   "app/(staff)/settings/calendar/page.tsx": "refused",
   "app/(staff)/settings/communications/page.tsx": "refused",
+  "app/(staff)/settings/communications/access/page.tsx": "refused",
+  "app/(staff)/settings/communications/design-site/page.tsx": "refused",
+  "app/(staff)/settings/communications/places/page.tsx": "refused",
   "app/(staff)/settings/home/page.tsx": "refused",
   "app/(staff)/settings/interviews/page.tsx": "refused",
   "app/(staff)/settings/onboarding/(list)/page.tsx": "refused",
   "app/(staff)/settings/onboarding/[id]/page.tsx": "refused",
+  "app/(staff)/settings/onboarding/good-to-know/page.tsx": "refused",
   "app/(staff)/settings/receipts/page.tsx": "refused",
+  "app/(staff)/settings/receipts/access/page.tsx": "refused",
+  "app/(staff)/settings/receipts/accounts/page.tsx": "refused",
+  "app/(staff)/settings/receipts/church/page.tsx": "refused",
+  "app/(staff)/settings/receipts/mileage/page.tsx": "refused",
   "app/(staff)/settings/receipts/move/page.tsx": "refused",
   "app/(staff)/settings/records/page.tsx": "refused",
   "app/(staff)/settings/templates/page.tsx": "refused",
@@ -227,7 +235,7 @@ describe("pages, as Staff", () => {
     for (const decision of Object.values(PAGES)) {
       if (typeof decision !== "object") continue;
       const target = decision.redirect.replace(/\/$/, "/[id]");
-      const match = Object.entries(PAGES).find(([file]) => file.replace("app/(staff)", "").replace("/(list)", "").replace("/page.tsx", "") === target);
+      const match = Object.entries(PAGES).find(([file]) => file.replace("app/(staff)", "").replace("/(list)", "").replace("/(index)", "").replace("/page.tsx", "") === target);
       expect(match?.[1], target).toBe("refused");
     }
   });

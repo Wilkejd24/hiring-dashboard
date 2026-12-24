@@ -16,13 +16,13 @@ import {
   takeOff,
   updateItem,
 } from "@/src/access/communications";
-import { getCommunicationsSetup, moveCommunicationsPlace, savePlaceSettings, setCommunicationsOpenTo } from "@/src/access/communications-settings";
+import { getCommunicationPlaces, getCommunicationsAccess, moveCommunicationsPlace, savePlaceSettings, setCommunicationsOpenTo } from "@/src/access/communications-settings";
 import { setCommunicationsAccess } from "@/src/access/users";
 import type { ItemInput } from "@/src/communications/model";
 import { can, communicationsOpenFor } from "@/src/identity/permissions";
 import { staffSessionFrom } from "@/src/identity/session";
 import { modulesFor } from "@/app/(staff)/modules";
-import { settingsTabsFor } from "@/app/(staff)/settings/tabs";
+import { settingsFor } from "@/app/(staff)/settings/list";
 import { actorFor, addUser, auditEvents, ownerDb, resetDatabase, signIn } from "./helpers";
 
 const request = vi.hoisted(() => ({ cookie: "" }));
@@ -115,8 +115,8 @@ describe("who may", () => {
     for (const [openTo, shown] of [["nobody", false], ["everyone", true]] as const) {
       expect(modulesFor("staff", "nobody", openTo).some((m) => m.key === "communications")).toBe(shown);
     }
-    expect(settingsTabsFor({ appRole: "staff", communicationsAccess: true }).map((t) => t.label)).toEqual(["Communications"]);
-    expect(settingsTabsFor("hiring_manager").some((t) => t.label === "Communications")).toBe(false);
+    expect([...new Set(settingsFor({ appRole: "staff", communicationsAccess: true }).map((t) => t.group))]).toEqual(["communications"]);
+    expect(settingsFor("hiring_manager").some((t) => t.group === "communications")).toBe(false);
   });
 
   it("refuses every read and change while closed, settings apart", async () => {
@@ -132,7 +132,7 @@ describe("who may", () => {
     }
     for (const change of kit.changes) expect(await change()).toMatchObject(refused);
     expect(await snapshot()).toEqual(before);
-    expect((await getCommunicationsSetup(lead)).openTo).toBe("nobody");
+    expect(await getCommunicationsAccess(lead)).toBe("nobody");
   });
 
   it("refuses every change without manage access, and everything signed out, recording it", async () => {
@@ -143,7 +143,7 @@ describe("who may", () => {
       const kit = await everything(actor, id);
       for (const change of kit.changes) expect(await change()).toMatchObject(refused);
       await expect(kit.reads[2]()).rejects.toBeInstanceOf(AccessRefusedError);
-      await expect(getCommunicationsSetup(actor)).rejects.toBeInstanceOf(AccessRefusedError);
+      await expect(getCommunicationsAccess(actor)).rejects.toBeInstanceOf(AccessRefusedError);
       expect(await setCommunicationsOpenTo(actor, "nobody")).toMatchObject(refused);
       expect(await moveCommunicationsPlace(actor, id, "up")).toMatchObject(refused);
       expect(await savePlaceSettings(actor, id, { name: "x", weekday: 0, spots: "", inUse: true, weeks: [] })).toMatchObject(refused);
@@ -269,13 +269,13 @@ describe("the plan", () => {
   });
 
   it("changes the places and weeks in Settings, for what is added from then on", async () => {
-    const { places } = await getCommunicationsSetup(lead);
+    const places = await getCommunicationPlaces(lead);
     expect(places.map((p) => p.name)).toEqual(["Stage", "Friday email, featured", "Friday email, coming up", "Pre-service slides", "Lobby slides", "Social", "Website", "Church Center", "Print"]);
     const stage = places[0];
     expect(await savePlaceSettings(lead, stage.id, { name: "Stage", weekday: 0, spots: "0", inUse: true, weeks: ["3"] })).toMatchObject({ ok: false, error: { fields: { spots: expect.any(String) } } });
     expect(await savePlaceSettings(lead, stage.id, { name: "Platform", weekday: 0, spots: "2", inUse: true, weeks: ["1", "", "", "", ""] })).toMatchObject({ ok: true });
     expect(await moveCommunicationsPlace(lead, stage.id, "down")).toMatchObject({ ok: true });
-    const after = (await getCommunicationsSetup(lead)).places;
+    const after = await getCommunicationPlaces(lead);
     expect(after[1]).toMatchObject({ name: "Platform", spots: 2, weeks: { 1: 1 } });
     const id = await added();
     expect(await daysOf(id, "Platform")).toEqual(["2027-01-10"]);

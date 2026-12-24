@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { button, textarea } from "@/app/ui/styles";
 import type { ActionResult } from "@/src/core/result";
 import { NOTE_MAX } from "@/src/receipts/hand-in-model";
@@ -15,15 +15,15 @@ function useAct() {
   return {
     error,
     pending,
-    act(run: () => Promise<ActionResult<unknown>>, done: string, after?: () => void) {
+    /** `after` returns true when it takes the person elsewhere, so this page must not be asked for again. */
+    act<T>(run: () => Promise<ActionResult<T>>, done: string, after?: (data: T) => boolean | void) {
       setError("");
       startTransition(async () => {
         const result = await run().catch(() => null);
         if (!result) return setError("Couldn’t save. Check your connection and try again.");
         if (!result.ok) return setError(result.error.message);
         announceSaved(done);
-        after?.();
-        router.refresh();
+        if (!after?.(result.data)) router.refresh();
       });
     },
   };
@@ -54,7 +54,21 @@ export function UndoButton({ id, who }: { id: string; who: string }) {
   );
 }
 
-export function SendBack({ id, itemId, what }: { id: string; itemId: string; what: string }) {
+/** Said by the Finance list, after leaving a hand-in that has nothing left in it. */
+let toSay = "";
+
+export function CarriedMessage() {
+  // After SavedMessage in the page, so that it is listening by now.
+  useEffect(() => {
+    if (toSay) announceSaved(toSay);
+    toSay = "";
+  }, []);
+  return null;
+}
+
+/** `onEmptied` leaves the page in the viewer's own way; without it the Finance list simply takes this page's place. */
+export function SendBack({ id, itemId, what, onSent, onEmptied }: { id: string; itemId: string; what: string; onSent?: () => void; onEmptied?: (to: string) => void }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
   const { error, pending, act } = useAct();
@@ -72,7 +86,18 @@ export function SendBack({ id, itemId, what }: { id: string; itemId: string; wha
           <p className="text-sm text-text-muted">Only this goes back to them, with your note. The rest stays with you.</p>
           {error ? <ErrorBox>{error}</ErrorBox> : null}
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" className={`${button({ variant: "primary" })} min-h-11`} disabled={pending || !note.trim()} onClick={() => act(() => sendBackAction(id, itemId, note), "Sent back", () => setOpen(false))}>
+            <button type="button" className={`${button({ variant: "primary" })} min-h-11`} disabled={pending || !note.trim()} onClick={() => act(() => sendBackAction(id, itemId, note), "Sent back", ({ emptied }) => {
+              setOpen(false);
+              if (!emptied) return onSent?.();
+              toSay = "Sent back";
+              const list = "/receipts/finance";
+              if (onEmptied) onEmptied(list);
+              else {
+                router.replace(list);
+                router.refresh();
+              }
+              return true;
+            })}>
               Send it back
             </button>
             <button type="button" className={`${button({ variant: "secondary" })} min-h-11`} disabled={pending} onClick={() => setOpen(false)}>

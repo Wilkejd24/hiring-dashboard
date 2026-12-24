@@ -224,7 +224,7 @@ export type FinanceHandIn = HandInSummary & {
   mine: boolean;
   mayFinish: boolean;
   /** Each held receipt's file ids, in page order. */
-  files: Record<string, { id: string; kind: "image" | "pdf"; hasReadable: boolean }[]>;
+  files: Record<string, { id: string; kind: "image" | "pdf"; hasReadable: boolean; mediaType: string }[]>;
 };
 
 export async function getFinanceHandIn(actor: Actor | null, id: string): Promise<FinanceHandIn | null> {
@@ -235,7 +235,7 @@ export async function getFinanceHandIn(actor: Actor | null, id: string): Promise
     const receiptIds = found.content.receipts.map((r) => r.id);
     const rows = receiptIds.length ? await tx.select().from(receiptFile).where(inArray(receiptFile.receiptId, receiptIds)).orderBy(receiptFile.position, receiptFile.createdAt) : [];
     const files: FinanceHandIn["files"] = {};
-    for (const f of rows) (files[f.receiptId] ??= []).push({ id: f.id, kind: f.kind, hasReadable: f.readableKey !== null });
+    for (const f of rows) (files[f.receiptId] ??= []).push({ id: f.id, kind: f.kind, hasReadable: f.readableKey !== null, mediaType: f.mediaType });
     return { ...found, mine: found.ownerId === a.userId, mayFinish: (await mayFinishTx(tx, a))(found.ownerId), files };
   });
 }
@@ -273,13 +273,14 @@ export async function undoPaidBack(actor: Actor | null, id: string) {
 
 export async function sendBack(actor: Actor | null, id: string, itemId: string, note: unknown) {
   const text = typeof note === "string" ? note.trim() : "";
-  if (!text || text.length > NOTE_MAX) return fail<{ id: string }>("invalid", text ? `Use at most ${NOTE_MAX} characters.` : "Say what needs fixing.", { note: "Say what needs fixing." });
-  if (!isId(itemId)) return fail<{ id: string }>("not_found", HAND_IN_GONE);
-  return finance<{ id: string }>(actor, "receipt_hand_in.sent_back", id, async (tx, a, may) => {
+  if (!text || text.length > NOTE_MAX) return fail<{ id: string; emptied: boolean }>("invalid", text ? `Use at most ${NOTE_MAX} characters.` : "Say what needs fixing.", { note: "Say what needs fixing." });
+  if (!isId(itemId)) return fail<{ id: string; emptied: boolean }>("not_found", HAND_IN_GONE);
+  // `emptied`: nothing is left in the hand-in, so its page is gone.
+  return finance<{ id: string; emptied: boolean }>(actor, "receipt_hand_in.sent_back", id, async (tx, a, may) => {
     const result = await sendBackTx(tx, id, itemId, a.userId, text, may);
     if (result === "gone") return fail("not_found", HAND_IN_GONE);
     if (result === "finished") return fail("finished", "This has been marked paid back. Undo that first.");
-    return result === "own" ? fail("own", OWN_HAND_IN) : ok({ id });
+    return result === "own" ? fail("own", OWN_HAND_IN) : ok({ id, emptied: (await readHandIns(tx, { id })).length === 0 });
   });
 }
 

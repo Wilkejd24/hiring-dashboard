@@ -13,6 +13,7 @@ import { accountLine, instantWords, receiptTitle, tripTitle } from "../../hand-i
 import { dayWords } from "../../words";
 import { MarkButton, SendBack, UndoButton } from "../buttons";
 import { financeActor } from "../load";
+import { OpenPdf, OpenReceipt, ReceiptViewer, type ViewerReceipt } from "../viewer";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,18 @@ export default async function FinanceHandInPage({ params }: { params: Promise<{ 
   const paysBack = totals.ownCents + totals.mileageCents > 0;
   const open = handIn.state === "open";
   const exportUrl = (kind: string) => `/receipts/finance/export?kind=${kind}&handIn=${handIn.id}`;
+  const maySendBack = open && handIn.mayFinish;
+  const viewed: ViewerReceipt[] = receipts.map((r) => ({
+    itemId: r.itemId,
+    title: receiptTitle(r),
+    vendor: r.vendor,
+    date: dayWords(r.date),
+    amount: formatCents(r.cents),
+    accounts: r.accounts.map((a) => ({ name: `${a.number} ${a.name}`, amount: a.amountCents === null ? "" : formatCents(a.amountCents) })),
+    paidWith: r.paidBy === "own" ? "Own money" : "Church card",
+    purpose: r.purpose,
+    files: (handIn.files[r.id] ?? []).map((f) => ({ id: f.id, kind: f.kind, hasReadable: f.hasReadable, mediaType: f.mediaType })),
+  }));
   const amounts: [string, number][] = [
     ["Own money", totals.ownCents],
     ["Mileage", totals.mileageCents],
@@ -58,9 +71,7 @@ export default async function FinanceHandInPage({ params }: { params: Promise<{ 
         </dl>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {handIn.mayFinish ? open ? <MarkButton id={handIn.id} who={handIn.ownerName} paysBack={paysBack} /> : <UndoButton id={handIn.id} who={handIn.ownerName} /> : <p className="text-sm font-semibold">This is your own hand-in. Someone else in finance marks it.</p>}
-          <a className={button({ variant: "secondary" })} href={exportUrl("pdf")} target="_blank" rel="noopener">
-            Open PDF
-          </a>
+          <OpenPdf href={exportUrl("pdf")} title={`PDF: ${handIn.ownerName}`} />
           <a className={button({ variant: "secondary" })} href={exportUrl("xlsx")} download>
             Spreadsheet
           </a>
@@ -72,43 +83,48 @@ export default async function FinanceHandInPage({ params }: { params: Promise<{ 
 
       {receipts.length ? (
         <section aria-labelledby="receipts-heading" className="flex flex-col gap-2">
-          <h2 id="receipts-heading">Receipts</h2>
-          <Card className="overflow-hidden" bodyClassName="p-0">
-            <ul className="divide-y divide-divider">
-              {receipts.map((r) => (
-                <li key={r.itemId} className="flex flex-col gap-2 px-4 py-3" data-testid="finance-receipt">
-                  <div className="flex items-start gap-3">
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-base font-semibold">{receiptTitle(r)}</span>
-                      <span className="block text-[13px] text-text-muted">{[dayWords(r.date), accountLine(r.accounts), r.paidBy === "own" ? "own money" : "church card", r.purpose].filter(Boolean).join(" · ")}</span>
-                    </span>
-                    <span className="shrink-0 text-base font-semibold tabular-nums">{formatCents(r.cents)}</span>
-                  </div>
-                  <div className="flex flex-wrap items-end gap-2">
-                    {(handIn.files[r.id] ?? []).map((f, i) => {
-                      const href = `/receipts/finance/files/${f.id}${f.hasReadable ? "?v=readable" : ""}`;
-                      const label = `${receiptTitle(r)}, ${f.kind === "pdf" ? "PDF" : "picture"} ${i + 1}`;
-                      return (
-                        <a key={f.id} href={href} target="_blank" rel="noopener" aria-label={label} className="grid h-28 w-24 place-items-center overflow-hidden rounded-(--radius) border border-border bg-surface-sunken text-sm font-semibold text-text">
-                          {f.hasReadable ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={href} alt="" loading="lazy" className="size-full object-cover object-top" />
-                          ) : (
-                            <span className="flex flex-col items-center gap-1">
-                              <Receipt size={20} />
-                              {f.kind === "pdf" ? "PDF" : "File"}
-                            </span>
-                          )}
-                        </a>
-                      );
-                    })}
-                    {(handIn.files[r.id] ?? []).length === 0 ? <span className="text-sm text-text-muted">No picture attached.</span> : null}
-                    <span className="ml-auto">{open && handIn.mayFinish ? <SendBack id={handIn.id} itemId={r.itemId} what={receiptTitle(r)} /> : null}</span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </Card>
+          <h2 id="receipts-heading" tabIndex={-1}>
+            Receipts
+          </h2>
+          <ReceiptViewer handInId={handIn.id} receipts={viewed} maySendBack={maySendBack}>
+            <Card className="overflow-hidden" bodyClassName="p-0">
+              <ul className="divide-y divide-divider">
+                {receipts.map((r) => (
+                  <li key={r.itemId} className="relative flex flex-col gap-2 px-4 py-3 hover:bg-surface-subtle" data-testid="finance-receipt">
+                    {/* The button's ::after covers the row, so the whole row opens the receipt. */}
+                    <OpenReceipt itemId={r.itemId} className="flex w-full cursor-pointer items-start gap-3 text-left after:absolute after:inset-0">
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-base font-semibold">{receiptTitle(r)}</span>
+                        <span className="block text-[13px] text-text-muted">{[dayWords(r.date), accountLine(r.accounts), r.paidBy === "own" ? "own money" : "church card", r.purpose].filter(Boolean).join(" · ")}</span>
+                      </span>
+                      <span className="shrink-0 text-base font-semibold tabular-nums">{formatCents(r.cents)}</span>
+                    </OpenReceipt>
+                    <div className="flex flex-wrap items-end gap-2">
+                      {(handIn.files[r.id] ?? []).map((f, i) => {
+                        const href = `/receipts/finance/files/${f.id}${f.hasReadable ? "?v=readable" : ""}`;
+                        const label = `${receiptTitle(r)}, ${f.kind === "pdf" ? "PDF" : f.hasReadable ? "picture" : "file"} ${i + 1}`;
+                        return (
+                          <OpenReceipt key={f.id} itemId={r.itemId} label={label} className="relative z-10 grid h-28 w-24 cursor-pointer place-items-center overflow-hidden rounded-(--radius) border border-border bg-surface-sunken text-sm font-semibold text-text">
+                            {f.hasReadable ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={href} alt="" loading="lazy" className="size-full object-cover object-top" />
+                            ) : (
+                              <span className="flex flex-col items-center gap-1">
+                                <Receipt size={20} />
+                                {f.kind === "pdf" ? "PDF" : "File"}
+                              </span>
+                            )}
+                          </OpenReceipt>
+                        );
+                      })}
+                      {(handIn.files[r.id] ?? []).length === 0 ? <span className="text-sm text-text-muted">No picture attached.</span> : null}
+                      <span className="relative z-10 ml-auto">{maySendBack ? <SendBack id={handIn.id} itemId={r.itemId} what={receiptTitle(r)} /> : null}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          </ReceiptViewer>
         </section>
       ) : null}
 

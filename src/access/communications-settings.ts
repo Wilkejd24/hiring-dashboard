@@ -15,12 +15,24 @@ import { assertAccess, isAccessRefused, withAccess, type Actor } from "./index";
 
 const PERMISSION = "communications.manage" as const;
 
-export type CommunicationsSetup = { openTo: CommunicationsOpenTo; places: PlaceRule[]; designUrl: string };
-
-export async function getCommunicationsSetup(actor: Actor | null): Promise<CommunicationsSetup> {
+/** Each settings page reads only what it shows (story 19.7). A refusal is recorded; the read itself is not. */
+export async function assertCommunicationsSetup(actor: Actor | null): Promise<void> {
   await assertAccess(actor, { permission: PERMISSION, action: "communication_setup.viewed", record: { type: "communication_setup" } });
-  const db = getDb();
-  return { openTo: await readOpenTo(db), places: await listPlaces(db), designUrl: await readDesignUrl(db) };
+}
+
+export async function getCommunicationsAccess(actor: Actor | null): Promise<CommunicationsOpenTo> {
+  await assertCommunicationsSetup(actor);
+  return readOpenTo(getDb());
+}
+
+export async function getCommunicationPlaces(actor: Actor | null): Promise<PlaceRule[]> {
+  await assertCommunicationsSetup(actor);
+  return listPlaces(getDb());
+}
+
+export async function getDesignSite(actor: Actor | null): Promise<string> {
+  await assertCommunicationsSetup(actor);
+  return readDesignUrl(getDb());
 }
 
 class Invalid extends Error {

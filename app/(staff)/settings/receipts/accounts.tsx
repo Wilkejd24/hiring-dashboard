@@ -23,7 +23,7 @@ export function Accounts({ years, year, accounts, thisYear }: { years: ChartYear
   const retired = accounts.filter((a) => a.retired).length;
   const shown = accounts.filter((a) => (showRetired || !a.retired) && (!needle || `${a.number} ${a.name} ${a.group ?? ""}`.toLowerCase().includes(needle)));
   const close = () => setOpen(null);
-  const showYear = (y: number) => router.push(`/settings/receipts?section=accounts&year=${y}`);
+  const showYear = (y: number) => router.push(`/settings/receipts/accounts?year=${y}`);
 
   return (
     <>

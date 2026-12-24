@@ -8,16 +8,16 @@ import { setReceiptsOpenToAction } from "./actions";
 import { useSave } from "./use-save";
 
 const CHOICES: { key: ReceiptsOpenTo; label: string; line: string }[] = [
-  { key: "nobody", label: "Nobody", line: "Staff see nothing of it. Only these settings work." },
-  { key: "admins", label: "Admins", line: "Only admins see Receipts, to try it out." },
-  { key: "everyone", label: "Everyone", line: "Everyone who signs in sees Receipts, with their own receipts and trips." },
+  { key: "nobody", label: "Nobody", line: "It is hidden from everyone. Only these settings work." },
+  { key: "admins", label: "Admins", line: "Only admins see it, to try it out." },
+  { key: "everyone", label: "Everyone", line: "All staff see it, each with their own receipts and trips." },
 ];
 
 export function OpenTo({ openTo }: { openTo: ReceiptsOpenTo }) {
   const [chosen, setChosen] = useState(openTo);
   const { save, pending, error } = useSave();
   return (
-    <Card title="Open to">
+    <Card>
       <form
         className="flex max-w-[60ch] flex-col gap-3"
         onSubmit={(e) => {

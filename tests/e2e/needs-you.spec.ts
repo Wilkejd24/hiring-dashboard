@@ -89,7 +89,7 @@ test("a manager lands on Today with a new applicant to review; Later is not offe
   await expect(role).toContainText("1 new this week");
 
   // Story 19.2: Home, then Hiring with Today first under it.
-  await expect(admin.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Home", "Hiring", "Today", "Roles", "Reports", "Keep in mind", "Onboarding", "Settings"]);
+  await expect(admin.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Home", "Hiring", "Today", "Roles", "Reports", "Keep in mind", "Hiring settings", "Onboarding", "Settings"]);
 
   // Nothing on the page is a rating or a score.
   await expect(admin.getByTestId("today")).not.toContainText(/top candidate|strong|maybe/i);

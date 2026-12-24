@@ -9,11 +9,12 @@ import { requireStaffSession } from "@/src/identity/session";
 
 /** Finance's changes to a hand-in (story 21.4). */
 
-async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Promise<ActionResult<T>>, stays: (data: T) => boolean = () => true): Promise<ActionResult<T>> {
   const actor = actorFromSession(await requireStaffSession());
   try {
     const result = await call(actor);
-    if (result.ok) {
+    // Revalidating renders the page being looked at again. Not when that page is about to be gone: the browser leaves it.
+    if (result.ok && stays(result.data)) {
       revalidatePath("/receipts", "layout");
       revalidatePath("/");
     }
@@ -34,5 +35,5 @@ export async function undoPaidBackAction(id: string) {
 }
 
 export async function sendBackAction(id: string, itemId: string, note: string) {
-  return run((actor) => sendBack(actor, id, itemId, note));
+  return run((actor) => sendBack(actor, id, itemId, note), (data) => !data.emptied);
 }

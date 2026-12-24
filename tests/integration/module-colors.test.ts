@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { PORTAL_GROUND, RECEIPTS_GROUND, SECTION_COLORS, frameVars, moduleAccent, sectionCss, type Section } from "@/app/(staff)/module-colors";
+import { PORTAL_GROUND, RECEIPTS_GROUND, SECTION_COLORS, frameSection, frameVars, moduleAccent, sectionCss, type Section } from "@/app/(staff)/module-colors";
 import { MODULES } from "@/app/(staff)/modules";
 import { sectionOf } from "@/app/(staff)/nav-items";
 
@@ -86,11 +86,28 @@ describe("module colors", () => {
     expect(sectionCss("home")).toContain("--frame-bg:#FFFFFF;");
   });
 
+  it("a module that is not in the menu keeps the white frame, with its accent in the page (story 19.7)", () => {
+    const menu = ["home", "hiring", "settings"];
+    expect(frameSection("receipts", menu)).toBe("settings");
+    expect(frameSection("hiring", menu)).toBe("hiring");
+    const closed = sectionCss("receipts", frameSection("receipts", menu));
+    expect(closed).toContain("--frame-bg:#FFFFFF;");
+    expect(closed).toContain("--accent:#A65A31;");
+    expect(closed).not.toContain("--avatar-1-bg");
+  });
+
   it("a page takes its section's color, wherever it lives", () => {
     const accentOf = (path: string) => SECTION_COLORS[sectionOf(path)].accent;
     expect(accentOf("/roles/1/applications/2")).toBe(SECTION_COLORS.hiring.accent);
     expect(accentOf("/my-tasks")).toBe(SECTION_COLORS.home.accent);
-    expect(accentOf("/settings/onboarding")).toBe(SECTION_COLORS.settings.accent);
+    expect(accentOf("/settings")).toBe(SECTION_COLORS.settings.accent);
+    expect(accentOf("/settings/users/1")).toBe(SECTION_COLORS.settings.accent);
+    expect(accentOf("/settings/access-log")).toBe(SECTION_COLORS.settings.accent);
+    expect(accentOf("/settings/onboarding/1")).toBe(SECTION_COLORS.onboarding.accent);
+    expect(accentOf("/settings/calendar")).toBe(SECTION_COLORS.hiring.accent);
+    expect(accentOf("/settings/records")).toBe(SECTION_COLORS.hiring.accent);
+    expect(accentOf("/settings/receipts/move")).toBe(SECTION_COLORS.receipts.accent);
+    expect(accentOf("/settings/communications/places")).toBe(SECTION_COLORS.communications.accent);
     expect(accentOf("/onboarding/2")).toBe(SECTION_COLORS.onboarding.accent);
     expect(accentOf("/receipts/mileage")).toBe(SECTION_COLORS.receipts.accent);
     expect(sectionCss("hiring")).toContain("--accent:#3F6663;");

@@ -135,7 +135,7 @@ test("the frame is filled inside a module, Settings is at the top and the + is i
   await page.goto("/onboarding");
   await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link")).toHaveText(["Home", "New hires", "Checklists", "Good to know"]);
   await page.getByTestId("top-bar-settings").click();
-  await expect(page).toHaveURL(/\/settings\//);
+  await expect(page).toHaveURL(/\/settings$/);
 
   for (const table of ["receipt_settings", "communication_settings"]) await pool.query(`DELETE FROM ${table}`);
   await pool.end();
