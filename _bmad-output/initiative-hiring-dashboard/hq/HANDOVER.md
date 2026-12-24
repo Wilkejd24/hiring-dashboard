@@ -126,3 +126,5 @@ Staff address (19.13, #310), read by HQ. DNS and the Pages domain are done. Chec
 2026-12-24: the hiring manager confirmed sign-in on staff.ccconbell.com works, and says they opened Receipts to all staff. Walkthrough (19.10, #311) merged. Asked for a way to go through the walkthrough again: 19.19 "Start over", with the walkthrough thread, branch `claude/walkthrough-start-over`. Module walkthroughs are 19.15 Hiring, 19.16 Onboarding, 19.17 Finance, 19.18 Communications, waiting for their feedback on the first one.
 
 2026-12-24: the old receipt app's button is removed from Home on the live site (the hiring manager: "Remove the old button"). To put it back: Settings, Home page, add a button. The old app itself is untouched and still takes receipts; making it read-only is still to be decided.
+
+2026-12-24: walkthrough (19.10) is live, 0083 applied. Finance: "just me for the finance page"; already so on the live site, nothing to change. Only two active people have portal accounts, so everyone else must be added in Settings before any message to staff; the moved receipts and trips belong to those two only.
