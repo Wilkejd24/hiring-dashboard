@@ -3,14 +3,15 @@
 import Link from "@/app/ui/link";
 import { StaffIcon } from "@/app/ui/staff-icon";
 import { usePathname } from "next/navigation";
-import { Bookmark, BookOpen, BriefcaseBusiness, Calendar, Car, ChartColumn, ChartPie, ClipboardCheck, ExternalLink, House, Inbox, List, ListChecks, Megaphone, Receipt, Settings, Users, Wallet } from "@/app/ui/icons";
+import { Bookmark, BookOpen, BriefcaseBusiness, Calendar, Car, ChartColumn, ChartPie, ExternalLink, Inbox, List, ListChecks, LOGO, Receipt, Settings, Users, Wallet } from "@/app/ui/icons";
 import { countLabel, countOf } from "./menu-count";
 import { CountBadge, useMenuCounts } from "./menu-counts";
 import { frameSection, moduleAccent, SECTION_COLORS } from "./module-colors";
 import { useGlide } from "./motion";
 import { isActive, sectionOf, type NavItem } from "./nav-items";
 
-export const ICON = { home: House, hiring: Users, today: Inbox, roles: BriefcaseBusiness, reports: ChartColumn, "keep-in-mind": Bookmark, onboarding: ClipboardCheck, receipts: Receipt, "my-receipts": Receipt, mileage: Car, spending: ChartPie, finance: Wallet, communications: Megaphone, "this-week": ListChecks, "comms-calendar": Calendar, "my-requests": Inbox, "new-hires": Users, checklists: List, "good-to-know": BookOpen, "hiring-settings": Settings, "receipts-settings": Settings, "comms-settings": Settings, settings: Settings } as const;
+/** Home, Settings and the modules have a logo; a page inside a module has a line icon (story 19.23). */
+export const ICON = { ...LOGO, today: Inbox, roles: BriefcaseBusiness, reports: ChartColumn, "keep-in-mind": Bookmark, "my-receipts": Receipt, mileage: Car, spending: ChartPie, finance: Wallet, "this-week": ListChecks, "comms-calendar": Calendar, "my-requests": Inbox, "new-hires": Users, checklists: List, "good-to-know": BookOpen, "hiring-settings": Settings, "receipts-settings": Settings, "comms-settings": Settings } as const;
 
 /** Laptop sidebar (E10-REQ-0201). The user menu is rendered by the top bar and pinned to this column's foot. */
 export function Sidebar({ items }: { items: NavItem[] }) {
@@ -60,7 +61,9 @@ export function Sidebar({ items }: { items: NavItem[] }) {
             rel="noopener"
             className="flex items-center gap-2.5 rounded-(--radius) px-2.5 py-2 text-sm font-semibold text-(--frame-text) no-underline hover:bg-(--frame-hover) hover:no-underline focus-visible:outline-(--frame-focus)"
           >
-            <ExternalLink size={18} />
+            <span className="flex w-5 shrink-0 justify-center">
+              <ExternalLink size={18} />
+            </span>
             View job listings<span className="sr-only"> (opens in a new tab)</span>
           </a>
         </div>
@@ -83,8 +86,8 @@ function Entry({ item, active, filled, count }: { item: NavItem; active: boolean
       }`}
     >
       {/* Story 19.5: on the white menu a module's icon is in its own color. On a fill it takes the text's. */}
-      <span className="flex shrink-0" style={{ color: active || filled ? undefined : moduleAccent(item.key) }}>
-        <Icon size={18} />
+      <span className="flex w-5 shrink-0 justify-center" style={{ color: active || filled ? undefined : moduleAccent(item.key) }}>
+        <Icon size={item.key in LOGO ? 20 : 18} />
       </span>
       {item.label}
       {/* The entry's own two colors, swapped: as readable as its words on every fill, light or dark. */}

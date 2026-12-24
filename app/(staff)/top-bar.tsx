@@ -2,12 +2,11 @@
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { Settings } from "@/app/ui/icons";
+import { LOGO } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { StaffIcon } from "@/app/ui/staff-icon";
 import { SECTION_COLORS } from "./module-colors";
 import { isPractice, sectionOf, type NavItem } from "./nav-items";
-import { ICON } from "./sidebar";
 
 /**
  * The bar above a staff page: on a phone the module's icon and name on the module's color (stories 19.5, 19.6), or the
@@ -22,7 +21,7 @@ export function TopBar({ items, search, menu }: { items: NavItem[]; search: Reac
   const practice = isPractice(pathname);
   const shown = section === "home" || practice ? null : search;
   const current = SECTION_COLORS[section].frame ? items.find((i) => i.key === section) : undefined;
-  const Icon = current ? ICON[current.key] : null;
+  const Logo = LOGO[section];
   const hasSettings = items.some((i) => i.key === "settings");
   // Story 19.7: a module's settings pages belong to their module, and the gear is still marked on them.
   const onSettings = pathname === "/settings" || pathname.startsWith("/settings/");
@@ -39,10 +38,10 @@ export function TopBar({ items, search, menu }: { items: NavItem[]; search: Reac
         className="mr-auto flex h-14 min-w-0 items-center gap-2.5 text-(--frame-text) no-underline hover:no-underline focus-visible:-outline-offset-2 focus-visible:outline-(--frame-focus) min-[760px]:hidden"
         data-testid="top-bar-home"
       >
-        {current && Icon ? (
+        {current ? (
           <>
             <span className="flex shrink-0">
-              <Icon size={20} />
+              <Logo size={22} />
             </span>
             <span className="truncate text-[15px] font-semibold">{current.label}</span>
           </>
@@ -61,7 +60,7 @@ export function TopBar({ items, search, menu }: { items: NavItem[]; search: Reac
             onSettings ? "bg-(--pill-bg) text-(--pill-text) hover:bg-(--pill-hover)" : "text-(--frame-text) hover:bg-(--frame-hover)"
           }`}
         >
-          <Settings size={20} />
+          <LOGO.settings size={22} />
         </Link>
       ) : null}
       {menu}
