@@ -182,3 +182,5 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-24: 19.25 menu hover (#332) and 21.12 A (#335, migration 0088) are live. Next: 19.21 sign-in code (#324, head 009e89af, read and approved, tested together with 21.12), then 22.11 the Add window (#334, 0089, read and approved), then speed round 4, then the softer motion.
 
 2026-12-24: 19.21 sign-in code and full screen (#337) are live; not yet tried on a real phone. Its thread starts the agreed follow-up PR. 22.11 (#334, head be7e0215, 0089) is in HQ's full tests. #336 (faster page changes) is read; its thread merges main and sends a new head. After those: menu counts and Calendar reads as a separate PR, then the softer motion.
+
+2026-12-24: 22.11 the Add window (#338, migration 0089) is live. Next free migration: 0090. Next release: #336 faster page changes.
