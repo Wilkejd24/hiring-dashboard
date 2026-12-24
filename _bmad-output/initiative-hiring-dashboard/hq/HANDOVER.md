@@ -150,3 +150,12 @@ Emailing the PDF to the office is part of 21.11 (hiring manager: "yes we emailed
 Asked for 2026-12-24: "can we use our designer and design skills added before to rethink the module logos." Story 19.23, own thread, drawings first.
 
 2026-12-24: 22.10 and 19.14 (gentle motion, #318, f3508ad0) are live. The hiring manager on the motion: "the motion is too much, it's not soft enough", "it doesn't look liek the demo you showed me". Its thread is open again: compare the real portal, with its loading screens, to the demo, then soften and show before release. Lesson: demos of motion must use the real portal with real waiting times.
+
+2026-12-24: page motion undone on main (#320) until a softer version is approved from a recording of the real portal. Module logos (#319) approved by the hiring manager; waits for #316 and a merge of main.
+Quick add in Communications, hiring manager: "i need to be able to add things that need to be communciated without haveing to go through the full rewuqest process." With the Communications thread, before the deadlines page: an Add button for people who handle Communications, straight onto the plan. Staff still use the request form.
+
+2026-12-24: story 19.24, a welcome email for a new person ("it did not email them any information on how toaccess the portal"). Own thread. Send the one for the person already added only when the hiring manager presses it on their page.
+
+Asked 2026-12-24: "i'd love if every time you hover over a button on the menu it would change to that moduels color." Story 19.25, with the Module logos thread after #319: a page to try first, only the button under the pointer, a soft color fade.
+
+2026-12-24: motion off (#320) and speed part A (#316) are live. Module logos (#319) go out with steadier tests: `textOf` in `tests/integration/helpers.ts` leaves out random ids and times, which twice stopped a release by looking like a name or an amount. Next: welcome email (#321). Connections in Home's read are not capped, by choice.
