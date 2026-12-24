@@ -105,18 +105,26 @@ function dropElement(html: string, name: string): string {
   const close = new RegExp(`</${name}\\s*>`, "gi");
   let out = "";
   let at = 0;
+  // No element opens after the last ">", and a close not found once is not looked for again.
+  const last = html.lastIndexOf(">") + 1;
+  const tail = html.slice(last);
+  html = html.slice(0, last);
+  let unclosed = false;
+  let bodyless = false;
   for (;;) {
     open.lastIndex = at;
     const start = open.exec(html);
-    if (!start) return out + html.slice(at);
+    if (!start) return out + html.slice(at) + tail;
     out += html.slice(at, start.index);
     const from = start.index + start[0].length;
     close.lastIndex = from;
-    const end = close.exec(html);
+    const end = unclosed ? null : close.exec(html);
     if (!end) {
       // `<head>` may legally go unclosed: it ends where `<body` starts, or, with no body, nothing is dropped.
       if (name !== "head") return out;
-      const body = /<body(?=[\s>\/])/i.exec(html.slice(from));
+      unclosed = true;
+      const body: RegExpExecArray | null = bodyless ? null : /<body(?=[\s>\/])/i.exec(html.slice(from));
+      bodyless = !body;
       at = body ? from + body.index : from;
       continue;
     }
@@ -138,10 +146,13 @@ export function htmlToText(html: string | Uint8Array): string {
   for (const name of DROPPED) text = dropElement(text, name);
   // Line breaks in the source are spaces in HTML; block tags make the lines.
   text = text.replace(/[\r\n\t\f]+/g, " ");
-  text = text.replace(/<(\/?)([a-z][a-z0-9-]*)\b[^>]*>|<![^>]*>|<\?[^>]*>/gi, (_tag, slash: string | undefined, name: string | undefined) =>
+  // Text after the last ">" holds no whole tag.
+  const last = text.lastIndexOf(">") + 1;
+  const tail = text.slice(last);
+  text = text.slice(0, last).replace(/<(\/?)([a-z][a-z0-9-]*)\b[^>]*>|<![^>]*>|<\?[^>]*>/gi, (_tag, slash: string | undefined, name: string | undefined) =>
     name && (slash ? BLOCK_CLOSE : BLOCK).test(name) ? "\n" : name && CELL.test(name) ? " " : "",
   );
-  text = decodeEntities(text);
+  text = decodeEntities(text + tail);
   const lines = text.split("\n").map((line) => line.replace(/[  \t\f\v -   　]+/g, " ").trim());
   const kept: string[] = [];
   for (const line of lines) {

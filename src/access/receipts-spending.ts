@@ -1,5 +1,4 @@
 import { and, eq, gte, isNull, lte, sql } from "drizzle-orm";
-import * as z from "zod";
 import { churchDate } from "@/src/core/church-date";
 import { user } from "@/src/core/schema";
 import { can, receiptsOpenFor } from "@/src/identity/permissions";
@@ -19,6 +18,9 @@ import { withAccess, type Actor } from "./index";
  * one grouped query that returns sums: it never loads another person's receipts. Without finance access that query
  * returns a row only for a category the person has spent in themselves in the period (the database drops the others),
  * so someone else's category and one that does not exist answer alike. Events hold nothing of what was read.
+ *
+ * The page's one Mine or Everyone switch (story 21.8) is decided here: a view returns the lines it may show, each
+ * with the amount to show, and a total that is their sum. The page adds nothing of its own.
  */
 
 export type SpendingView = "mine" | "everyone";
@@ -28,12 +30,15 @@ export type SpendingCategory = {
   key: string;
   number: string | null;
   name: string;
+  /** The amount the view shows: the person's own under Mine, all staff's under Everyone. */
+  cents: number;
   mineCents: number;
+  /** How many of the person's own receipts are in it. */
   receipts: number;
 };
 
-/** A category only other people have spent in. Finance access only. */
-export type OtherCategory = { key: string; number: string; name: string; everyoneCents: number };
+/** The trips the view shows, and the person's own part of them. */
+export type SpendingMileage = MileageSummary & { yoursCents: number };
 
 /** `splitOfCents` is the receipt's total when this category holds only a part of it. */
 export type SpendingReceipt = { id: string; vendor: string; date: string; cents: number; splitOfCents: number | null };
@@ -57,21 +62,19 @@ export type MineDetail = {
   name: string;
   totalCents: number;
   receipts: SpendingReceipt[];
-  /** Whether there is an Everyone view to switch to. */
-  everyone: boolean;
 };
 
 export type MileageDetail = { view: "mine"; key: typeof MILEAGE; summary: MileageSummary } | { view: "everyone"; key: typeof MILEAGE; summary: MileageSummary; yoursCents: number; people: PersonTotal[] };
 
 export type Spending = {
   finance: boolean;
-  /** The person's own: receipts and mileage. */
+  view: SpendingView;
+  /** The sum of the lines: `categories` and `mileage`. */
   totalCents: number;
   categories: SpendingCategory[];
-  others: OtherCategory[];
-  /** The person's own trips; null when there is nothing to show. */
-  mileage: MileageSummary | null;
-  /** The category asked for. Null when none was, or when it is not there to see. */
+  /** Null when the view has no mileage line. */
+  mileage: SpendingMileage | null;
+  /** The line asked for. Null when none was, or when the view does not have it. */
   open: MineDetail | EveryoneDetail | MileageDetail | null;
 };
 
@@ -175,8 +178,67 @@ function byPerson(trips: TripPart[]): PersonTotal[] {
 }
 
 const NO_ACCOUNT_NAME = "No account yet";
-const ACCOUNT_KEY = z.string().regex(/^\d{1,20}(\.\d{1,20})?$/);
 const byNumber = (a: { number: string | null }, b: { number: string | null }) => Number(a.number ?? Infinity) - Number(b.number ?? Infinity);
+
+/**
+ * The one calculation behind the Spending page and Home's card: a period's figures for `userId`, in one view.
+ * `finance` widens what Everyone holds; it never changes the person's own figures.
+ *
+ * Mine: the person's own categories and mileage. Everyone without finance access: all staff's sum for each category
+ * the person has spent in, and nothing that stays one's own (mileage, receipts with no account). Everyone with finance
+ * access: every category and all trips. Receipts with no account are in nobody's Everyone.
+ */
+async function spendingTx(tx: Tx, userId: string, finance: boolean, input: { period: SpendingPeriod; category?: string | null; view?: SpendingView }, now: Date): Promise<Spending> {
+  const range = periodRange(input.period, churchDate(now));
+  const names = await accountNames(tx, range.year);
+  const nameOf = (number: string) => names.get(number) ?? "Account";
+  // Without finance access the database returns only categories the person has spent in.
+  const rows = await categoryRows(tx, range, userId, finance);
+  const key = input.category || null;
+  // An address that names no view opens on Mine, except a link to a category only others spent in (finance only:
+  // nobody else has its row), which has nothing under Mine.
+  const view: SpendingView = input.view ?? (rows.some((r) => r.number === key && r.receipts === 0) ? "everyone" : "mine");
+  const all = view === "everyone";
+
+  const categories: SpendingCategory[] = rows
+    .filter((r) => (all ? r.number !== null : r.receipts > 0))
+    .map((r) => ({
+      key: r.number ?? NO_ACCOUNT,
+      number: r.number,
+      name: r.number === null ? NO_ACCOUNT_NAME : nameOf(r.number),
+      cents: Number(all ? r.everyone : r.mine),
+      mineCents: Number(r.mine),
+      receipts: r.receipts,
+    }))
+    // Most first; "No account yet" last.
+    .sort((x, y) => Number(x.number === null) - Number(y.number === null) || y.cents - x.cents || byNumber(x, y));
+
+  // Other people's trips are loaded for finance access alone.
+  const trips = await tripParts(tx, range, finance && all ? null : userId);
+  const shown = !all || finance ? trips : [];
+  const myMileage = summarizeTrips(trips.filter((t) => t.ownerId === userId));
+  const mileage = shown.length > 0 ? { ...summarizeTrips(shown), yoursCents: myMileage.cents } : null;
+
+  let open: Spending["open"] = null;
+  if (key === MILEAGE) {
+    if (finance && mileage) {
+      open = all ? { view: "everyone", key, summary: summarizeTrips(shown), yoursCents: myMileage.cents, people: byPerson(shown) } : { view: "mine", key, summary: myMileage };
+    }
+  } else if (key !== null) {
+    // Only a line the view shows can be opened.
+    const line = categories.find((c) => c.key === key);
+    if (line) {
+      const { number, name } = line;
+      if (all) {
+        open = { view: "everyone", key, number, name, totalCents: line.cents, yoursCents: line.mineCents, ...(finance ? { people: await peopleTotals(tx, range, number!) } : {}) };
+      } else {
+        open = { view: "mine", key, number: number ?? NO_ACCOUNT, name, totalCents: line.cents, receipts: await myReceipts(tx, range, userId, number) };
+      }
+    }
+  }
+
+  return { finance, view, totalCents: categories.reduce((sum, c) => sum + c.cents, 0) + (mileage?.cents ?? 0), categories, mileage, open };
+}
 
 /**
  * What the Spending page shows for a period. `category` and `view` come from the address and are trusted for nothing:
@@ -190,53 +252,27 @@ export async function getSpending(actor: Actor | null, input: { period: Spending
       if (!receiptsOpenFor((await readReceiptSettings(tx)).openTo, a)) return null;
       // Read again here: finance access switched off since the request began no longer counts.
       const finance = can((await getActorStateTx(tx, a.userId)) ?? a.appRole, "receipts.finance");
-      const range = periodRange(input.period, churchDate(now));
-      const names = await accountNames(tx, range.year);
-      const nameOf = (number: string) => names.get(number) ?? "Account";
-      const rows = await categoryRows(tx, range, a.userId, finance);
+      return spendingTx(tx, a.userId, finance, input, now);
+    },
+  );
+}
 
-      const categories: SpendingCategory[] = rows
-        .filter((r) => r.receipts > 0)
-        .map((r) => ({ key: r.number ?? NO_ACCOUNT, number: r.number, name: r.number === null ? NO_ACCOUNT_NAME : nameOf(r.number), mineCents: Number(r.mine), receipts: r.receipts }))
-        // Most first; "No account yet" last.
-        .sort((x, y) => Number(x.number === null) - Number(y.number === null) || y.mineCents - x.mineCents || byNumber(x, y));
-      const others: OtherCategory[] = rows
-        .filter((r): r is CategoryRow & { number: string } => r.receipts === 0 && r.number !== null)
-        .map((r) => ({ key: r.number, number: r.number, name: nameOf(r.number), everyoneCents: Number(r.everyone) }))
-        .sort((x, y) => y.everyoneCents - x.everyoneCents || byNumber(x, y));
+export type HomeSpending = { month: Spending; year: Spending };
 
-      const allTrips = await tripParts(tx, range, finance ? null : a.userId);
-      const myTrips = allTrips.filter((t) => t.ownerId === a.userId);
-      const myMileage = summarizeTrips(myTrips);
-      const mileage = allTrips.length > 0 ? myMileage : null;
-
-      const key = input.category || null;
-      let open: Spending["open"] = null;
-      if (key === MILEAGE) {
-        if (finance && mileage) {
-          open =
-            input.view === "everyone"
-              ? { view: "everyone", key, summary: summarizeTrips(allTrips), yoursCents: myMileage.cents, people: byPerson(allTrips) }
-              : { view: "mine", key, summary: myMileage };
-        }
-      } else if (key !== null && (key === NO_ACCOUNT || ACCOUNT_KEY.safeParse(key).success)) {
-        const number = key === NO_ACCOUNT ? null : key;
-        const row = rows.find((r) => r.number === number);
-        if (row) {
-          const name = number === null ? NO_ACCOUNT_NAME : nameOf(number);
-          // A category only others spent in has nothing under Mine, so finance lands on Everyone.
-          const view = number !== null && (input.view ?? (row.receipts === 0 ? "everyone" : "mine")) === "everyone" ? "everyone" : "mine";
-          if (view === "everyone") {
-            open = { view, key, number, name, totalCents: Number(row.everyone), yoursCents: Number(row.mine), ...(finance ? { people: await peopleTotals(tx, range, number!) } : {}) };
-          } else if (number !== null) {
-            open = { view, key, number, name, totalCents: Number(row.mine), receipts: await myReceipts(tx, range, a.userId, number), everyone: true };
-          } else {
-            open = { view, key, number: NO_ACCOUNT, name, totalCents: Number(row.mine), receipts: await myReceipts(tx, range, a.userId, null), everyone: false };
-          }
-        }
-      }
-
-      return { finance, totalCents: categories.reduce((sum, c) => sum + c.mineCents, 0) + myMileage.cents, categories, others, mileage, open };
+/**
+ * Home's card (story 19.6): this month and this year, the person's own only, from the Spending page's own calculation.
+ * Read without finance access whoever asks, so nothing of anyone else's is loaded. Null when the module is closed.
+ */
+export async function getHomeSpending(actor: Actor | null, now: Date = new Date()): Promise<HomeSpending | null> {
+  return withAccess<HomeSpending | null>(
+    actor,
+    { permission: "receipts.use", action: "receipt_spending.viewed", record: { type: "receipt_spending" } },
+    async (tx, a) => {
+      if (!receiptsOpenFor((await readReceiptSettings(tx)).openTo, a)) return null;
+      return {
+        month: await spendingTx(tx, a.userId, false, { period: "this_month" }, now),
+        year: await spendingTx(tx, a.userId, false, { period: "this_year" }, now),
+      };
     },
   );
 }

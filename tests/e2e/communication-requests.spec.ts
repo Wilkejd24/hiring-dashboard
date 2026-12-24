@@ -66,7 +66,7 @@ const clear = async (pool: Pool) => {
 };
 
 /** The bar at 320 px with one more tab, “To do” (story 22.2): every label on one line and nothing off the side. */
-async function sixTabsFit(page: Page) {
+async function fiveTabsFit(page: Page) {
   await page.setViewportSize({ width: 320, height: 640 });
   const bar = page.getByRole("navigation", { name: "Sections" });
   await expect(bar.getByRole("link", { name: "Requests" })).toBeVisible();
@@ -80,7 +80,7 @@ async function sixTabsFit(page: Page) {
     const result = { tabs: ul.children.length, oneLine, inside: ul.scrollWidth <= ul.clientWidth };
     return result;
   });
-  expect(fits).toEqual({ tabs: 6, oneLine: true, inside: true });
+  expect(fits).toEqual({ tabs: 5, oneLine: true, inside: true });
   expect(await noHorizontalScroll(page)).toBe(true);
   await shot(page, "bar-320");
   await page.setViewportSize({ width: 390, height: 844 });
@@ -184,7 +184,7 @@ test("staff ask on a phone, the lead answers, the askers see it", async ({ brows
 
   const lead = await signedIn(browser, LEAD, true);
   await lead.goto("/communications", { waitUntil: "networkidle" });
-  await sixTabsFit(lead);
+  await fiveTabsFit(lead);
   await lead.goto("/", { waitUntil: "networkidle" });
   await expect(lead.getByTestId("home-communications").filter({ hasText: "3 requests waiting" })).toBeVisible();
   const open = async (what: string) => {

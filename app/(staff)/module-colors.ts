@@ -6,18 +6,24 @@ import type { sectionOf } from "./nav-items";
  * white text; `softText` sits on `soft`. A new module or section must name its color here, or typecheck and
  * `tests/integration/module-colors.test.ts` fail.
  */
-export type Palette = { accent: string; hover: string; soft: string; softText: string };
+export type Palette = { accent: string; hover: string; soft: string; softText: string; frame: Fill | null };
+
+/**
+ * Story 19.6: what fills the frame (the side menu, and the top bar on a phone) inside a module: the fill, its text and
+ * icons, and the fill under a pointer. Home and Settings have none: their frame stays white.
+ */
+export type Fill = { fill: string; onFill: string; fillHover: string };
 
 /** Communications is listed ahead of its module, so it has its color the day it arrives. */
 export type Section = ReturnType<typeof sectionOf> | PortalModule["key"] | "communications";
 
-const CHARCOAL: Palette = { accent: "#302F2E", hover: "#454443", soft: "#EFEDEA", softText: "#302F2E" };
+const CHARCOAL: Palette = { accent: "#302F2E", hover: "#454443", soft: "#EFEDEA", softText: "#302F2E", frame: null };
 
 export const SECTION_COLORS: Record<Section, Palette> = {
-  receipts: { accent: "#A65A31", hover: "#8F4D2A", soft: "#FBEEE5", softText: "#8F4D2A" },
-  hiring: { accent: "#3F6663", hover: "#34544F", soft: "#E4ECEB", softText: "#34544F" },
-  onboarding: { accent: "#80632A", hover: "#6B5222", soft: "#F6EFDD", softText: "#6B5222" },
-  communications: { accent: "#5F483D", hover: "#4B3830", soft: "#EFE7E2", softText: "#5F483D" },
+  receipts: { accent: "#A65A31", hover: "#8F4D2A", soft: "#FBEEE5", softText: "#8F4D2A", frame: { fill: "#A65A31", onFill: "#FFFFFF", fillHover: "#8F4D2A" } },
+  hiring: { accent: "#3F6663", hover: "#34544F", soft: "#E4ECEB", softText: "#34544F", frame: { fill: "#3F6663", onFill: "#FFFFFF", fillHover: "#34544F" } },
+  onboarding: { accent: "#80632A", hover: "#6B5222", soft: "#F6EFDD", softText: "#6B5222", frame: { fill: "#CCB587", onFill: "#302F2E", fillHover: "#D8C69F" } },
+  communications: { accent: "#5F483D", hover: "#4B3830", soft: "#EFE7E2", softText: "#5F483D", frame: { fill: "#5F483D", onFill: "#FFFFFF", fillHover: "#4B3830" } },
   home: CHARCOAL,
   settings: CHARCOAL,
 };
@@ -64,6 +70,46 @@ export const PORTAL_GROUND: typeof RECEIPTS_GROUND = {
   "shadow-card": "0 1px 2px rgba(36, 34, 31, 0.04), 0 1px 1px rgba(36, 34, 31, 0.02)",
 };
 
+/** `share` of one color over another, as a hex value. */
+const mix = (top: string, under: string, share: number) =>
+  `#${[1, 3, 5].map((i) => Math.round(parseInt(top.slice(i, i + 2), 16) * share + parseInt(under.slice(i, i + 2), 16) * (1 - share)).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
+
+/**
+ * The frame's own variables (`--frame-*`, and the pill that marks the open entry). Components in the frame use these;
+ * popups opened from it use the portal's ordinary ones, so they stay white.
+ */
+export function frameVars(section: Section): Record<string, string> {
+  const { accent, hover, frame } = SECTION_COLORS[section];
+  const { "surface-sunken": sunken, surface, border, text, "text-muted": muted } = PORTAL_GROUND;
+  return frame
+    ? {
+        "frame-bg": frame.fill,
+        "frame-text": frame.onFill,
+        "frame-muted": frame.onFill,
+        "frame-hover": frame.fillHover,
+        "frame-border": `color-mix(in srgb, ${frame.onFill} 22%, ${frame.fill})`,
+        "frame-focus": frame.onFill,
+        "pill-bg": "#FFFFFF",
+        "pill-hover": mix(accent, "#FFFFFF", 0.05),
+        "pill-text": accent,
+        "tab-pill-bg": frame.fill,
+        "tab-pill-text": frame.onFill,
+      }
+    : {
+        "frame-bg": surface,
+        "frame-text": text,
+        "frame-muted": muted,
+        "frame-hover": sunken,
+        "frame-border": border,
+        "frame-focus": accent,
+        "pill-bg": accent,
+        "pill-hover": hover,
+        "pill-text": "#FFFFFF",
+        "tab-pill-bg": accent,
+        "tab-pill-text": "#FFFFFF",
+      };
+}
+
 const vars = (set: Record<string, string>) => Object.entries(set).map(([name, value]) => `--${name}:${value}`).join(";");
 
 /**
@@ -73,5 +119,7 @@ const vars = (set: Record<string, string>) => Object.entries(set).map(([name, va
 export function sectionCss(section: Section): string {
   const c = SECTION_COLORS[section];
   const ground = section === "receipts" ? `html:root{${vars(RECEIPTS_GROUND)}}html:root [data-frame]{${vars(PORTAL_GROUND)}}` : "";
-  return `${ground}html:root{--accent:${c.accent};--accent-hover:${c.hover};--accent-soft:${c.soft};--accent-soft-text:${c.softText};--brand:${c.accent};--callout-bg:color-mix(in srgb, ${c.soft} 50%, white);--callout-border:color-mix(in srgb, ${c.accent} 22%, white)}`;
+  // On a fill the initials in the top bar sit on a white circle.
+  const initials = c.frame ? `html:root [data-frame]{${vars(Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`avatar-${n}-bg`, "#FFFFFF"])))}}` : "";
+  return `${ground}${initials}html:root{${vars(frameVars(section))};--accent:${c.accent};--accent-hover:${c.hover};--accent-soft:${c.soft};--accent-soft-text:${c.softText};--brand:${c.accent};--callout-bg:color-mix(in srgb, ${c.soft} 50%, white);--callout-border:color-mix(in srgb, ${c.accent} 22%, white)}`;
 }

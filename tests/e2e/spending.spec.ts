@@ -6,8 +6,8 @@ import { E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 import { expectNoSeriousA11yIssues } from "./axe";
 
 /**
- * Story 21.5: a made-up person looks at their spending on a phone and switches a category to Everyone; someone with
- * finance access sees it by person. Every person, account and amount is made up. Set SHOTS to a folder to keep the
+ * Stories 21.5 and 21.8: a made-up person looks at their spending on a phone and switches the page to Everyone; someone
+ * with finance access sees it by person. Every person, account and amount is made up. Set SHOTS to a folder to keep the
  * pictures.
  */
 
@@ -51,16 +51,26 @@ const a11y = async (page: Page) => {
   await expectNoSeriousA11yIssues(page);
 };
 const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-// The viewport, not the whole page, so the tab bar sits where it does on a phone.
+// A taller window of the same width, not the whole page, so the tab bar stays at the foot.
 const shot = async (page: Page, name: string) => {
   if (!SHOTS) return;
   await settled(page);
-  await page.screenshot({ path: `${SHOTS}/built-spending-${name}.jpg`, type: "jpeg", quality: 80, animations: "disabled" });
+  const size = page.viewportSize()!;
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  await page.setViewportSize({ width: size.width, height: Math.max(size.height, height) });
+  await page.screenshot({ path: `${SHOTS}/built-spending-switch-${name}.jpg`, type: "jpeg", quality: 80, animations: "disabled" });
+  await page.setViewportSize(size);
 };
+/** Whose spending is chosen, and that every amount shown adds up to the total under the lines. */
+const whose = (page: Page, name: "Mine" | "Everyone") => expect(page.getByRole("group", { name: "Whose spending" }).getByRole("link", { name })).toHaveAttribute("aria-current", "page");
+async function addsUp(page: Page, total: string) {
+  const cents = async (text: string) => Math.round(Number(text.replace(/[$,]/g, "")) * 100);
+  await expect(page.getByTestId("spending-sum")).toContainText(total);
+  const shown = await Promise.all((await page.getByTestId("spending-amount").allTextContents()).map(cents));
+  expect(shown.reduce((sum, c) => sum + c, 0)).toBe(await cents(total));
+}
 
 const TABLES = ["receipt_hand_in_item", "receipt_hand_in", "receipt_account_choice", "receipt", "receipt_account", "receipt_chart_year", "receipt_trip", "receipt_mileage_rate", "receipt_settings"];
-// The open line near the top, so the picture shows what it holds.
-const showOpen = (page: Page) => page.getByTestId("spending-detail").evaluate((el) => (el.closest("li")!.scrollIntoView(), window.scrollBy(0, -80)));
 const clear = async (pool: Pool) => {
   for (const table of TABLES) await pool.query(`DELETE FROM ${table}`);
 };
@@ -84,7 +94,7 @@ async function receipt(pool: Pool, owner: string, account: string, vendor: strin
   await pool.query(`INSERT INTO receipt_split (id, receipt_id, account_id, amount_cents) VALUES ($1, $2, $3, $4)`, [uuidv7(), id, account, cents]);
 }
 
-test("spending by account: mine, everyone, and finance by person", async ({ browser }) => {
+test("spending by account: one switch for mine and everyone, and finance by person", async ({ browser }) => {
   test.setTimeout(180_000);
   const pool = new Pool({ connectionString: E2E_DATABASE_URL });
   await clear(pool);
@@ -126,9 +136,27 @@ test("spending by account: mine, everyone, and finance by person", async ({ brow
   const tabs = page.getByRole("navigation", { name: "Sections" });
   await expect(tabs.getByRole("link", { name: "Spending" })).toHaveAttribute("aria-current", "page");
   await expect(tabs.getByRole("link", { name: "Receipts" })).not.toHaveAttribute("aria-current", "page");
+  await whose(page, "Mine");
+  await addsUp(page, "$461.54");
   await a11y(page);
   expect(await noHorizontalScroll(page)).toBe(true);
-  await shot(page, "list-phone");
+  await shot(page, "mine-phone");
+
+  // Story 19.6: Home's card agrees with this page, is the person's own, and opens it.
+  await page.goto("/");
+  const glance = page.getByTestId("home-spending");
+  await expect(glance.getByTestId("home-spending-month")).toHaveText("$461.54");
+  await expect(glance.getByTestId("home-spending-line")).toHaveCount(4);
+  await expect(glance).not.toContainText("Facilities");
+  const yearLine = (await glance.getByTestId("home-spending-year").textContent())!.replace(" this year", "");
+  await a11y(page);
+  expect(await noHorizontalScroll(page)).toBe(true);
+  // The whole card is the link, not only its words.
+  await glance.getByTestId("home-spending-month").click({ force: true });
+  await expect(page).toHaveURL(/\/receipts\/spending\?period=this_month$/);
+  await page.goto("/receipts/spending?period=this_year");
+  await expect(page.getByTestId("spending-total")).toHaveText(yearLine);
+  await page.goto("/receipts/spending?period=this_month");
 
   await page.getByTestId("spending-row").filter({ hasText: "Youth ministry" }).click();
   await expect(page.getByTestId("spending-receipt")).toHaveCount(2);
@@ -137,30 +165,52 @@ test("spending by account: mine, everyone, and finance by person", async ({ brow
   await expect(page.getByTestId("spending-receipt").first()).toHaveAttribute("href", /^\/receipts\/check\/[0-9a-f-]{36}$/);
   await a11y(page);
   expect(await noHorizontalScroll(page)).toBe(true);
-  await showOpen(page);
-  await shot(page, "mine-phone");
 
+  // One switch changes the whole page, and the open line with it.
   await page.getByRole("link", { name: "Everyone" }).click();
+  await expect(page).toHaveURL(/category=5210&view=everyone$/);
   await expect(page.getByTestId("spending-figure")).toHaveText("$1,386.45");
   await expect(page.getByTestId("spending-yours")).toContainText("$214.30");
-  await expect(page.getByTestId("spending-people")).toHaveCount(0);
-  expect(await page.content()).not.toMatch(/Harper|Lakeside/);
-  await a11y(page);
-  await showOpen(page);
-  await shot(page, "everyone-phone");
+  await expect(page.getByTestId("spending-receipt")).toHaveCount(0);
 
-  // Tapping the open line again closes it.
+  // Closing the line keeps the choice.
   await page.getByTestId("spending-row").filter({ hasText: "Youth ministry" }).click();
   await expect(page.getByTestId("spending-detail")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/receipts\/spending\?period=this_month&view=everyone$/);
+  await whose(page, "Everyone");
+  // Only the categories Quinn has spent in: no mileage, no one else's category, no names.
+  await expect(page.getByTestId("spending-row")).toHaveCount(3);
+  await expect(page.getByTestId("spending-total")).toHaveText("$1,644.44");
+  await addsUp(page, "$1,644.44");
+  await expect(page.getByTestId("spending-explained")).toHaveText("All staff, in the categories you’ve spent in.");
+  await expect(page.getByTestId("spending-row").filter({ hasText: "Youth ministry" })).toContainText("yours $214.30");
+  await expect(page.getByTestId("spending-people")).toHaveCount(0);
+  expect(await page.content()).not.toMatch(/Harper|Lakeside|Hilltop|Facilities/);
+  await a11y(page);
+  expect(await noHorizontalScroll(page)).toBe(true);
+  await shot(page, "everyone-phone");
+
+  // The narrowest phone: the switch fits, beside the period.
+  await page.setViewportSize({ width: 320, height: 700 });
+  expect(await noHorizontalScroll(page)).toBe(true);
+  const dates = (await page.getByText(/^\w{3} 1.+\d{4}$/).boundingBox())!;
+  const control = (await page.getByRole("group", { name: "Whose spending" }).boundingBox())!;
+  expect(control.x).toBeGreaterThan(dates.x + dates.width);
+  expect(Math.abs(control.y + control.height / 2 - (dates.y + dates.height / 2))).toBeLessThan(8);
+  await page.setViewportSize(phone.viewport);
 
   await page.getByRole("navigation", { name: "Time frame" }).getByRole("link", { name: "Last year" }).click();
-  await expect(page).toHaveURL(/\/receipts\/spending\?period=last_year$/);
+  await expect(page).toHaveURL(/\/receipts\/spending\?period=last_year&view=everyone$/);
+  await expect(page.getByText("No categories of yours in this time frame")).toBeVisible();
+  await page.getByRole("link", { name: "Mine" }).click();
   await expect(page.getByText("Nothing in this time frame")).toBeVisible();
 
-  // Someone else's category answers as one that does not exist.
-  for (const category of ["5600", "9999"]) {
+  // Edited by hand: someone else's category and mileage answer as a category that does not exist.
+  for (const category of ["5600", "9999", "mileage"]) {
     await page.goto(`/receipts/spending?period=this_month&category=${category}&view=everyone`);
-    await expect(page).toHaveURL(/\/receipts\/spending\?period=this_month$/);
+    await expect(page).toHaveURL(/\/receipts\/spending\?period=this_month&view=everyone$/);
+    await expect(page.getByTestId("spending-total")).toHaveText("$1,644.44");
+    expect(await page.content()).not.toMatch(/Harper|Facilities/);
   }
 
   const wide = await browser.newContext({ ...laptop, storageState: await context.storageState() });
@@ -168,29 +218,27 @@ test("spending by account: mine, everyone, and finance by person", async ({ brow
   await desk.goto("/receipts/spending?period=this_month");
   await expect(desk.getByTestId("spending-total")).toHaveText("$461.54");
   await a11y(desk);
-  await shot(desk, "list-desktop");
-  await desk.goto("/receipts/spending?period=this_month&category=5210");
-  await expect(desk.getByTestId("spending-receipt")).toHaveCount(2);
-  await expect(desk.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Spending" })).toHaveAttribute("aria-current", "page");
-  await a11y(desk);
   await shot(desk, "mine-desktop");
   await desk.getByRole("link", { name: "Everyone" }).click();
-  await expect(desk.getByTestId("spending-figure")).toHaveText("$1,386.45");
+  await expect(desk.getByTestId("spending-total")).toHaveText("$1,644.44");
+  await expect(desk.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Spending" })).toHaveAttribute("aria-current", "page");
   expect(await noHorizontalScroll(desk)).toBe(true);
   await a11y(desk);
-  await showOpen(desk);
   await shot(desk, "everyone-desktop");
 
   for (const [options, name] of [[phone, "phone"], [laptop, "desktop"]] as const) {
     const books = await browser.newContext(options);
     const view = await books.newPage();
     await signIn(view, FINANCE);
-    await view.goto("/receipts/spending?period=this_month&category=5210");
+    // Every category and all mileage, in one list.
+    await view.goto("/receipts/spending?period=this_month&view=everyone");
+    await expect(view.getByTestId("spending-row")).toHaveCount(5);
+    await addsUp(view, "$1,717.44");
+    await view.getByTestId("spending-row").filter({ hasText: "Youth ministry" }).click();
     await expect(view.getByTestId("spending-people")).toContainText("Harper Sums");
     await expect(view.getByTestId("spending-figure")).toHaveText("$1,386.45");
     await a11y(view);
     expect(await noHorizontalScroll(view)).toBe(true);
-    await showOpen(view);
     await shot(view, `finance-${name}`);
     await books.close();
   }

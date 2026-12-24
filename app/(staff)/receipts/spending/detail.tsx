@@ -2,28 +2,13 @@ import { ChevronRight } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import type { PersonTotal, Spending } from "@/src/access/receipts-spending";
 import { formatCents } from "@/src/receipts/money";
-import { MILEAGE, type SpendingPeriod } from "@/src/receipts/spending";
 import { miles, tripCount, unratedNote } from "../mileage/format";
-import { chip } from "./chip";
-import { spendingHref } from "./href";
 
 const shortDate = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
 
 type Open = NonNullable<Spending["open"]>;
 
 export const accountTitle = (number: string | null, name: string) => (number && /^\d/.test(number) ? `${number} ${name}` : name);
-
-function Switch({ period, category, view }: { period: SpendingPeriod; category: string; view: "mine" | "everyone" }) {
-  return (
-    <div role="group" aria-label="Whose spending" className="flex flex-wrap gap-2">
-      {(["mine", "everyone"] as const).map((v) => (
-        <Link key={v} href={spendingHref(period, category, v)} scroll={false} aria-current={v === view ? "page" : undefined} className={chip(v === view)}>
-          {v === "mine" ? "Mine" : "Everyone"}
-        </Link>
-      ))}
-    </div>
-  );
-}
 
 function Figure({ label, cents }: { label: string; cents: number }) {
   return (
@@ -69,13 +54,10 @@ function People({ people }: { people: PersonTotal[] }) {
 
 const Note = ({ children }: { children: React.ReactNode }) => <p className="border-t border-divider pt-3 text-sm text-text-muted">{children}</p>;
 
-/** The open line: Mine or Everyone (story 21.5). */
-export function Detail({ open, period, when }: { open: Open; period: SpendingPeriod; when: string }) {
-  const isMileage = open.key === MILEAGE;
-  const switchable = isMileage || ("everyone" in open ? open.everyone : true);
+/** The open line, in the page's view: Mine or Everyone (stories 21.5 and 21.8). */
+export function Detail({ open, when }: { open: Open; when: string }) {
   return (
     <div data-testid="spending-detail" id="spending-open" className="flex flex-col gap-4 border-t border-divider bg-surface-subtle px-4 py-4">
-      {switchable ? <Switch period={period} category={open.key} view={open.view} /> : null}
       {"summary" in open ? (
         open.view === "mine" ? (
           <>

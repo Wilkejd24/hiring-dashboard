@@ -44,6 +44,8 @@ export const permissions = [
   "receipts.finance",
   // The chart of accounts, mileage rates and who the module is open to (Settings → Receipts).
   "receipts.set_up",
+  // Moving from the old receipt app (Settings → Receipts → Move from the old app). Admins only: finance access does not bring it.
+  "receipts.move",
   // Story 22.1, communications. See the plan: every active person.
   "communications.view",
   // Change it, and its settings: admins, and anyone with communications access.
@@ -87,7 +89,7 @@ const HIRING_MANAGER: readonly Permission[] = [
  * and it needs no permission.
  */
 export const ROLE_PERMISSIONS: Readonly<Record<AppRole, readonly Permission[]>> = {
-  admin: ["user.manage", "access_log.read", "record.export_all", "candidate.delete", "document.erase", "portal.manage", "receipts.set_up", "communications.manage", ...HIRING_MANAGER],
+  admin: ["user.manage", "access_log.read", "record.export_all", "candidate.delete", "document.erase", "portal.manage", "receipts.set_up", "receipts.move", "communications.manage", ...HIRING_MANAGER],
   hiring_manager: HIRING_MANAGER,
   interviewer: ["candidate.view", "note.write_own", "candidate.search", "receipts.use", "communications.view"],
   staff: ["receipts.use", "communications.view"],
