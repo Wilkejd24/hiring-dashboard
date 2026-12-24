@@ -2,7 +2,7 @@
 
 The hiring manager, 2026-12-24: "since we're a small staff i'd rather set module access individually and then permissions based on the module."
 
-Status: drawings first. Nothing is built until the hiring manager has agreed to them.
+Status: agreed in its thread on 2026-12-24 ("Build it as drawn"); the drawings are on `claude/module-access`, `ux-module-access-2026-12/`. Being built.
 
 ## Today
 
@@ -26,11 +26,12 @@ One place: the person's page in Settings, People. Each module has one row: off, 
 - Off means off: no menu entry, Home tile, count, search result, page, file or action, checked on the server. What a person made is kept, and is there again when it is turned back on.
 - A task given to someone (an onboarding task, a design job) can still be seen and done without the module.
 
-## To settle
+## Settled
 
-- Whether an admin has every module by itself or has rows like everyone else.
-- What a new person starts with.
-- What happens to work in a person's hands when a module is turned off (open interviews, places on the plan, receipts not handed in).
+- Portal admins have every module by themselves.
+- A new person starts with their own receipts and mileage, and can view and ask in Communications.
+- Turning a module off deletes nothing. It first shows what is still in the person's hands.
+- Finance stays a quiet line under Receipts.
 
 ## Rules for the build
 
