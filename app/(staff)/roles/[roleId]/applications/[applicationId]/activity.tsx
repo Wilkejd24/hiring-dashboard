@@ -113,7 +113,7 @@ export function ActivityTimeline({
                 setAll(false);
               }}
               className={`min-h-9 shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold max-[759px]:min-h-11 ${
-                filter === f.id ? "border-brand bg-accent-chip-bg text-accent-chip-text" : "border-border-strong bg-surface text-text hover:bg-surface-subtle"
+                filter === f.id ? "border-brand bg-accent-soft text-accent-soft-text" : "border-border-strong bg-surface text-text hover:bg-surface-subtle"
               }`}
             >
               {f.label}

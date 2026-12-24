@@ -20,6 +20,8 @@ These replace the 2026-12-15 decision "hiring plus onboarding only" (PRD OQ-8; t
 ## Status, 2026-12-24
 Live: portal home with links and news (19.1 to 19.3), the new hire's page (20.1), Onboarding for staff (20.2), tasks for any staff member (20.3). Check-ins (20.4) merged 2026-12-24: onboarding is complete. A hire's private page closes 30 days after the start; the hiring manager was told. Waiting on Google settings: 19.4, Google sign-in.
 Current build order: onboarding, then receipts and mileage, then communications requests, then staff records and directory, then time off. This replaces the order in decision 4 above.
+Receipts: 21.1 and 21.3 live but open to nobody. #287 (21.2) is held: the hiring manager wants the old app's way of working blended with the portal's look (`story-old-app-look.md`); the same PR restyles mileage. 21.5 is live and is the approved reference for that look.
+Communications (E22): approved to build 2026-12-24, 22.1 started, This week's look approved ("Yes, keep going"). 22.2 and 22.3 are written and can run side by side once 22.1 is merged. Migration 0078 belongs to 22.1, 0079 is free. Waiting for the hiring manager, not blocking: the weeks per level.
 Known limit: a candidate or committee link already shared works until it expires or is revoked.
 Before merging, also run `tests/integration/e2e-names.test.ts`: browser specs may not share a role title or user name (it stopped the first 20.3 release). The full browser suite shares one database, so some specs fail there and pass alone; rerun a failure alone before calling it a fault.
 

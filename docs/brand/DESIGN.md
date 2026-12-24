@@ -154,7 +154,8 @@ clickable, visible focus) are restated here.
 ## Principles
 
 1. **Neutral base, brand as accent.** Warm grey page, white surfaces, Charcoal text.
-   Terracotta marks the one primary action, the active place and focus. Nothing else.
+   The module's color ("Module colors") marks the one primary action, the active place and
+   focus. Nothing else.
 2. **Whitespace and elevation, not borders.** Cards have a hairline and a faint shadow.
    No dark outlines on secondary buttons, chips or inputs.
 3. **One icon set.** Lucide line icons (`lucide-react`, ISC licence), 16–20px, 1.75 stroke.
@@ -208,11 +209,38 @@ All tokens are CSS custom properties in `app/globals.css`, exposed to Tailwind t
 | `--text` | `#24221F` | body and titles (15.9:1 on white) |
 | `--text-muted` | `#6B6762` | secondary text, labels, column headers (5.6:1 on white, 5.1:1 on `--bg`) |
 | `--text-faint` | `#A9A49D` | **icons and chevrons only, never text** |
-| `--brand` | `#BF6F42` (Terracotta) | logo mark, stepper fill, focus ring, active underline |
+| `--brand` | `#BF6F42` (Terracotta) | focus ring, active underline; in the staff app it is the module's accent |
 | `--accent` | `#A65A31` | primary button fill, links (5.1:1 with white) |
 | `--accent-hover` | `#8F4D2A` | primary hover |
 | `--accent-soft` | `#FBEEE5` | active nav item, selected tab pill |
 | `--accent-soft-text` | `#9A5128` | text on `--accent-soft` (5.2:1) |
+
+The `--accent*` and `--brand` values above are the defaults that public pages keep. In the
+staff app they follow the module.
+
+### Module colors
+
+Approved 2026-12-24 (story 19.5,
+[drawing](../../_bmad-output/initiative-hiring-dashboard/ux-portal-2026-12/module-colors.jpg)).
+The table lives in `app/(staff)/module-colors.ts`.
+
+| Module | Palette color | `--accent` | `--accent-hover` | `--accent-soft` | `--accent-soft-text` |
+|---|---|---|---|---|---|
+| Receipts and mileage | Terracotta | `#A65A31` | `#8F4D2A` | `#FBEEE5` | `#8F4D2A` |
+| Hiring | Seafoam, deepened | `#3F6663` | `#34544F` | `#E4ECEB` | `#34544F` |
+| Onboarding | Wheat, deepened | `#80632A` | `#6B5222` | `#F6EFDD` | `#6B5222` |
+| Communications | Espresso | `#5F483D` | `#4B3830` | `#EFE7E2` | `#5F483D` |
+| Home, Settings, account | Charcoal | `#302F2E` | `#454443` | `#EFEDEA` | `#302F2E` |
+
+- A page's section (`sectionOf` in `nav-items.ts`) sets the variables on the root element, so
+  dialogs, menus and toasts have them too. `--brand` is the accent.
+- It shows in primary buttons, links, the chosen tab, the active menu entry, the module's icon
+  in the menu and its tile on Home, and the module's icon and name in the phone's top bar.
+- The church mark stays Terracotta. Public pages and emails don't change. Status chips, avatars
+  and charts whose colors carry a meaning keep their own colors. Sage and Clay stay free: they
+  mean done and refused.
+- Never color alone: the module's name and icon are always there.
+- A new module names its color in the table (a test checks 4.5:1 and that none repeats).
 
 **Status** (chip background / text, all at least 4.9:1):
 
@@ -399,12 +427,14 @@ shortcuts. At the bottom: the user (avatar, name, app role) opening a menu with 
 
 64px, `--surface`, bottom hairline. Laptop: search field (420px, `Search` icon, `/`
 hint) on the left, the page's primary action on the right where the page has one.
-Phone: the church symbol, a search button and the user's avatar (menu); 56px.
+Phone: the church symbol (inside a module, its icon on a 32px square of its color and its
+name), a search button and the user's avatar (menu); 56px.
 
 ### Bottom tab bar (phone, below 760px)
 
 Fixed, 64px plus the safe area, `--surface`, top hairline. Four items: Needs you, Roles,
-Search, Settings (icon 20px over an 11px 600 label). Active item `--accent`. It replaces
+Search, Settings (icon 20px over an 11px 600 label). Active item `--accent`, its icon on an
+`--accent-soft` pill. It replaces
 the phone header menu's navigation. A page's own sticky action bar sits **above** it,
 and the page keeps bottom padding equal to both bars, so nothing is ever hidden.
 
@@ -413,13 +443,13 @@ and the page keeps bottom padding equal to both bars, so nothing is ever hidden.
 Text tabs, 600, `--text-muted`; active `--text` with a 2px `--brand` underline; counts
 as a small `neutral` pill. A list filter (Active / Needs you / Declined / All) is a
 segmented control: `--surface-sunken` track, `--radius`, the selected segment white with
-`--shadow-card`.
+`--shadow-card` and `--accent-soft-text`.
 
 ### Stepper (candidate stage)
 
-A horizontal row of the role's stages. Done: 20px `--brand` circle with a white `Check`
-and the label in `--text`. Current: a 20px ring (5px `--brand` border) with a 600 label.
-Later: a 1.5px `--border-strong` ring, muted label. Joined by 2px lines (`--brand` up to
+A horizontal row of the role's stages. Done: 20px `--accent` circle with a white `Check`
+and the label in `--text`. Current: a 20px ring (5px `--accent` border) with a 600 label.
+Later: a 1.5px `--border-strong` ring, muted label. Joined by 2px lines (`--accent` up to
 the current stage, `--divider` after). On phones only the current stage's label shows.
 It is read-only; Move stays the only way to change stage.
 
