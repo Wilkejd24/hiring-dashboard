@@ -105,3 +105,5 @@ Communications is open to admins only: someone given a job there who isn't an ad
 Branch `claude/bmad-hq-portal-ci` was pushed by mistake and can be deleted; its one commit is in main.
 
 Migrations: 0083 leaving step (19.9), 0084 Communications 22.7 (design steps move from the plan's item onto the request); next free 0085. They must merge in order, or be renumbered.
+
+Migration order changed 2026-12-24, because 22.7 is ready first: 0082 Communications 22.7 (#306, `when` 1800800000000), 0083 leaving step (1800900000000), 0084 walkthrough (1801000000000); next free 0085. #305 dark mode merges before them. After it, staff screens may have no fixed colors (`dark-colors.test.ts`).
