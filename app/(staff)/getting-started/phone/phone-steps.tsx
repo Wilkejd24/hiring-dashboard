@@ -27,7 +27,7 @@ export function PhoneSteps({ android, address }: { android: boolean; address: st
           { title: "On your phone, open the portal in Chrome", more: where, Icon: Globe },
           { title: "Tap the three dots", Icon: EllipsisVertical },
           { title: "Tap “Add to Home screen”", more: "Scroll down if you don’t see it.", Icon: SquarePlus },
-          { title: "Follow what it asks", Icon: Check },
+          { title: "Tap Install", more: "If it asks, choose Install, not a shortcut. Then it opens full screen, like any other app.", Icon: Check },
         ];
   return (
     <>
@@ -53,6 +53,9 @@ export function PhoneSteps({ android, address }: { android: boolean; address: st
           </li>
         ))}
       </ol>
+      <p className="text-base" data-testid="older-icon">
+        <strong>Already have an older icon?</strong> It still works, but it opens with the browser’s bar. For full screen, {phone === "iphone" ? "delete the bookmark from your Home Screen" : "remove it from your home screen"}, then follow these steps again.
+      </p>
     </>
   );
 }

@@ -123,7 +123,7 @@ async function signIn(tab: Page) {
   await tab.goto(`${E2E_BASE_URL}/sign-in`);
   if (tab === page) expect(await barColor()).toBe("rgb(247, 242, 235)");
   await tab.getByLabel("Church email address").fill(EMAIL);
-  await tab.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await tab.getByRole("button", { name: "Email me a code" }).click();
   await expect(tab.getByLabel("6-digit code")).toBeFocused();
   await tab.goto(`${E2E_BASE_URL}/`);
   await tab.getByLabel("6-digit code").fill((await codeFor(EMAIL))!);

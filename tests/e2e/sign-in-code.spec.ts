@@ -23,7 +23,7 @@ async function ask(page: Page, email = EMAIL, path = "/sign-in") {
   const before = (await emails(email)).length;
   await page.goto(path);
   await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("heading", { name: "We emailed you a code" })).toBeVisible();
   const sent = await emails(email);
   return sent.length > before ? sent.at(-1)! : null;

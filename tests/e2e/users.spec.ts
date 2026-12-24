@@ -26,7 +26,7 @@ async function emailsTo(address: string): Promise<Captured[]> {
 async function requestLink(page: Page, email: string) {
   await page.goto("/sign-in");
   await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("status")).toContainText(CONFIRMATION);
 }
 

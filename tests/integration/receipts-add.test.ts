@@ -25,7 +25,7 @@ import { RECEIPT_FILE_MAX_BYTES, RECEIPT_MAX_FILES } from "@/src/receipts/model"
 import { draftFromReading, totalsDifference } from "@/src/receipts/reading";
 import { receipt, receiptAccountChoice, receiptReading, receiptSplit } from "@/src/receipts/schema";
 import { suggestAccounts, type Choice } from "@/src/receipts/suggest";
-import { actorFor, addUser, auditEvents, ownerDb, resetDatabase, signIn } from "./helpers";
+import { actorFor, addUser, auditEvents, ownerDb, resetDatabase, signIn, textOf } from "./helpers";
 
 const ORIGIN = new URL(process.env.BETTER_AUTH_URL ?? "http://localhost:3000").origin;
 
@@ -206,7 +206,7 @@ describe("another person, finance without a hand-in, and a closed module", () =>
     await getReceiptView(staff, one.receiptId);
     await getReceiptFile(staff, one.fileId, "original");
     await deleteReceipt(staff, one.receiptId);
-    const log = JSON.stringify((await auditEvents()).filter((e) => e.action.startsWith("receipt")));
+    const log = textOf((await auditEvents()).filter((e) => e.action.startsWith("receipt")));
     expect(log).toContain("receipt.saved");
     for (const secret of ["Lantern", "42.1", "4210", "4242", "Made-up"]) expect(log).not.toContain(secret);
   });

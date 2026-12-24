@@ -60,7 +60,7 @@ export function SignInPanel({ next, refused, asked, icon }: { next: string; refu
               {refused}
             </p>
           ) : (
-            <p className="text-base">Enter your church email address and we will email you a code and a link to sign in.</p>
+            <p className="text-base">Enter your church email address and we will email you a code to sign in.</p>
           )}
           <form action={ask} className="flex flex-col gap-4" noValidate>
             <input type="hidden" name="next" value={next} />
@@ -74,7 +74,7 @@ export function SignInPanel({ next, refused, asked, icon }: { next: string; refu
               </p>
             ) : null}
             <button type="submit" disabled={asking} className={primary}>
-              {asking ? "Sending…" : "Email me a sign-in link"}
+              {asking ? "Sending…" : "Email me a code"}
             </button>
           </form>
         </>
