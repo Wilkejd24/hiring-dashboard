@@ -1,7 +1,7 @@
 import { Megaphone } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { button } from "@/app/ui/styles";
-import { actorFromSession, isAccessRefused } from "@/src/access";
+import { actorFromSession, inOneTransaction, isAccessRefused } from "@/src/access";
 import { listMyJobs } from "@/src/access/communication-answers";
 import { listMyDrafts } from "@/src/access/communications-design";
 import { listUnseenAnswers, listWaitingRequests } from "@/src/access/communication-requests";
@@ -41,7 +41,10 @@ export async function communicationRows(staff: StaffSession): Promise<React.Reac
   const actor = actorFromSession(staff);
   try {
     const manages = can(staff, "communications.manage");
-    const [waiting, work, unseen, making, checks] = await Promise.all([manages ? listWaitingRequests(actor) : null, manages ? getToDo(actor) : null, listUnseenAnswers(actor), listMyJobs(actor), listMyDrafts(actor)]);
+    const now = new Date();
+    const [waiting, work, unseen, making, checks] = await inOneTransaction((one) =>
+      Promise.all([manages ? listWaitingRequests(actor, now, one) : null, manages ? getToDo(actor, now, one) : null, listUnseenAnswers(actor, one), listMyJobs(actor, now, one), listMyDrafts(actor, one)]),
+    );
     const count = waiting?.requests.filter((r) => r.turn !== "asker").length ?? 0;
     const due = work ? ownDue(work) : [];
     return [

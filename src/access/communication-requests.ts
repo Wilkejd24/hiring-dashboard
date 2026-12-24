@@ -14,7 +14,7 @@ import { countRequestNews, listDraftsToCheck, listNewRequests, listPartsOf, list
 import { findEvent, linkEventTx } from "@/src/communications/planning-center";
 import { communicationRequest } from "@/src/communications/schema";
 import { assertOpenTx, Refusal } from "./communications";
-import { isAccessRefused, withAccess, withCountAccess, type Actor, type UserActor } from "./index";
+import { isAccessRefused, withAccess, withCountAccess, type Actor, type Through, type UserActor } from "./index";
 
 /**
  * Staff requests through the data access layer (story 22.3). Asking and reading one's own need `communications.view`;
@@ -67,7 +67,7 @@ const mine = (r: RequestRow): MyRequest => ({
   unseen: hasNews(r) && r.answerSeenAt === null,
 });
 
-export async function read<T>(actor: Actor | null, permission: Permission, action: string, count: (result: T) => number, run: (tx: Tx, actor: UserActor) => Promise<T>) {
+export async function read<T>(actor: Actor | null, permission: Permission, action: string, count: (result: T) => number, run: (tx: Tx, actor: UserActor) => Promise<T>, through?: Through) {
   return withAccess<{ value: T }>(
     actor,
     { permission, action, record: { type: "communication_request" }, details: (r) => ({ count: count(r.value) }) },
@@ -75,6 +75,7 @@ export async function read<T>(actor: Actor | null, permission: Permission, actio
       await assertOpenTx(tx, a);
       return { value: await run(tx, a) };
     },
+    through,
   ).then((r) => r.value);
 }
 
@@ -94,8 +95,8 @@ export async function listMyRequests(actor: Actor | null): Promise<MyRequestRow[
 }
 
 /** For Home: the person's own answers they have not seen. */
-export async function listUnseenAnswers(actor: Actor | null): Promise<MyRequest[]> {
-  return read<MyRequest[]>(actor, VIEW, "communication_request.answers_listed", (r) => r.length, async (tx, a) => (await listUnseenOf(tx, a.userId)).map(mine));
+export async function listUnseenAnswers(actor: Actor | null, through?: Through): Promise<MyRequest[]> {
+  return read<MyRequest[]>(actor, VIEW, "communication_request.answers_listed", (r) => r.length, async (tx, a) => (await listUnseenOf(tx, a.userId)).map(mine), through);
 }
 
 /** The menu's number on Requests: waiting for an answer (for whoever answers), one's own unseen answers and drafts to check, each request once. Late work is not in them: it always means someone is waiting for an answer, or has one. */
@@ -141,7 +142,7 @@ export type WaitingRequest = {
   short: boolean;
 };
 
-export async function listWaitingRequests(actor: Actor | null, now: Date = new Date()): Promise<{ today: string; requests: WaitingRequest[] }> {
+export async function listWaitingRequests(actor: Actor | null, now: Date = new Date(), through?: Through): Promise<{ today: string; requests: WaitingRequest[] }> {
   return read<{ today: string; requests: WaitingRequest[] }>(
     actor,
     MANAGE,
@@ -166,6 +167,7 @@ export async function listWaitingRequests(actor: Actor | null, now: Date = new D
       // Theirs to answer sinks under ours.
       return { today, requests: requests.sort((x, y) => Number(x.turn === "asker") - Number(y.turn === "asker")) };
     },
+    through,
   );
 }
 

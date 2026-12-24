@@ -48,7 +48,7 @@ import { designByPlace, openWork, type OpenWork, type PlaceJob } from "@/src/com
 import type { PlaceDesign } from "@/src/communications/design";
 import { communicationItem, communicationItemDate, communicationItemPlace } from "@/src/communications/schema";
 import { requestForItem, unseeForItemTx } from "@/src/communications/request-queries";
-import { isAccessRefused, withAccess, type Actor, type UserActor } from "./index";
+import { isAccessRefused, withAccess, type Actor, type UserActor, type Through } from "./index";
 
 /**
  * The communications plan through the data access layer (story 22.1). Reading needs `communications.view`, changing
@@ -432,10 +432,10 @@ export async function markReady(actor: Actor | null, places: { id: string; versi
 export type ToDo = OpenWork & { today: string; me: string };
 
 /** Story 22.2: what is not ready, for the people who change the plan. */
-export async function getToDo(actor: Actor | null, now: Date = new Date()): Promise<ToDo> {
+export async function getToDo(actor: Actor | null, now: Date = new Date(), through?: Through): Promise<ToDo> {
   return withAccess<ToDo>(actor, { permission: MANAGE, action: "communication_plan.to_do_viewed", record: { type: "communication_plan" }, details: (r) => ({ count: r.places.length }) }, async (tx, a) => {
     await assertOpenTx(tx, a);
     const today = churchDate(now);
     return { today, me: a.userId, ...(await openWork(tx, today)) };
-  });
+  }, through);
 }
