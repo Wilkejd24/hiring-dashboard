@@ -92,7 +92,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       ) : (
         <>
           <div className="overflow-x-auto rounded-(--radius-lg) border border-border bg-surface shadow-card max-[999px]:hidden" data-testid="calendar-grid">
-            <div role="table" aria-label="Calendar" className="grid" style={{ gridTemplateColumns: `104px repeat(${columns.length}, minmax(104px, 1fr))` }}>
+            <div role="table" aria-label="Calendar" className="grid" style={{ gridTemplateColumns: `116px repeat(${columns.length}, minmax(104px, 1fr))` }}>
               <div role="row" className="contents">
                 <div role="columnheader" className="border-b border-divider bg-surface-subtle p-2 text-xs font-semibold text-text-muted">
                   Week
@@ -169,7 +169,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                               <Link href={`/communications/${e.itemId}`} className="font-semibold text-text no-underline after:absolute after:inset-0 after:content-['']">
                                 {e.title}
                               </Link>
-                              <span className="block text-sm text-text-muted">{e.places.join(", ")}</span>
+                              <span className="block text-sm text-text-muted">{e.places.join(" · ")}</span>
                               <span className="block text-sm text-text-muted">
                                 {e.ready ? "Ready" : e.late ? "Late" : "Being worked on"} · {e.owner}
                               </span>

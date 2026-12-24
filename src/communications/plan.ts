@@ -134,7 +134,6 @@ export async function listItemPlaces(db: Db | Tx, itemId: string): Promise<ItemP
       state: communicationItemPlace.state,
       detail: communicationItemPlace.detail,
       version: communicationItemPlace.version,
-      position: communicationPlace.position,
     })
     .from(communicationItemPlace)
     .innerJoin(user, eq(user.id, communicationItemPlace.ownerId))
@@ -152,8 +151,13 @@ export async function listItemPlaces(db: Db | Tx, itemId: string): Promise<ItemP
       ),
     )
     .orderBy(asc(communicationItemDate.day));
-  return places.map(({ position: _, ...p }) => ({
-    ...p,
+  return places.map((p) => ({
+    id: p.id,
+    placeId: p.placeId,
+    ownerId: p.ownerId,
+    owner: p.owner,
+    detail: p.detail,
+    version: p.version,
     state: p.state as ItemPlaceState,
     days: days.filter((d) => d.itemPlaceId === p.id).map((d) => ({ id: d.id, day: d.day, byHand: d.byHand })),
   }));

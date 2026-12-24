@@ -143,7 +143,8 @@ export async function getItem(actor: Actor | null, id: string, now: Date = new D
     const people = await listActivePeople(tx);
     const itemPlaces = await listItemPlaces(tx, id);
     const owner = people.find((p) => p.id === row.ownerId)?.name ?? itemPlaces.find((p) => p.ownerId === row.ownerId)?.owner ?? "Someone who has left";
-    const { notes, createdBy: _c, datedOn, planningCenterEventId: _p, createdAt: _a, updatedAt: _u, ...item } = row;
+    const { id: itemId, title, audience, level, eventDate, eventTime, ongoingStart, ongoingWeeks, ownerId, version, notes, datedOn } = row;
+    const item = { id: itemId, title, audience, level, eventDate, eventTime, ongoingStart, ongoingWeeks, ownerId, version };
     return {
       today: churchDate(now),
       item: { ...item, owner, notes: canManage ? notes : null },
