@@ -40,6 +40,8 @@ const REAL = ["receipt", "receipt_file", "receipt_split", "receipt_account_choic
 const counts = async (pool: Pool) => Object.fromEntries(await Promise.all(REAL.map(async (t) => [t, (await pool.query(`SELECT count(*)::int AS n FROM ${t}`)).rows[0].n])));
 
 const check = async (page: Page, name: string) => {
+  // The title of the next page can arrive just after its content.
+  await expect(page).toHaveTitle(/\S/);
   await page.evaluate(() => Promise.all(document.getAnimations().map((x) => x.finished.catch(() => null))));
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/built-${name}.jpg`, type: "jpeg", quality: 80, animations: "disabled" });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${name} scrolls sideways`).toBe(true);

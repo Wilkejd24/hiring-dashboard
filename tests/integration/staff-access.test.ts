@@ -90,6 +90,9 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/keep-in-mind/page.tsx": "refused",
   // Story 20.3: the reader's own onboarding tasks. No permission; bound to "assigned to me".
   "app/(staff)/my-tasks/page.tsx": "own",
+  // Story 19.10: how far the reader is with the walkthrough, and nothing else.
+  "app/(staff)/getting-started/page.tsx": "own",
+  "app/(staff)/getting-started/phone/page.tsx": "own",
   "app/(staff)/my-calendar/page.tsx": "refused",
   // Story 20.2: the Onboarding module. `candidate.view`, so nothing of it for Staff (their own tasks are story 20.3).
   "app/(staff)/onboarding/(list)/page.tsx": "refused",
@@ -114,6 +117,7 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/receipts/mileage/new/page.tsx": "closed",
   "app/(staff)/receipts/mileage/[id]/page.tsx": "closed",
   "app/(staff)/receipts/mileage/places/page.tsx": "closed",
+  "app/(staff)/receipts/practice/[step]/page.tsx": "closed",
   "app/(staff)/receipts/spending/page.tsx": "closed",
   // Story 21.4: handing in, and finance's pages, which do not exist without finance access either.
   "app/(staff)/receipts/hand-in/page.tsx": "closed",
@@ -492,6 +496,8 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
   },
   // Story 21.3: one's own trips and places, which Staff may use; closed with the module (receipts-mileage.test.ts).
   [`${APP}/receipts/mileage/actions.ts`]: "open",
+  // Story 19.10: one's own progress through the walkthrough, which everyone may note (getting-started.test.ts).
+  [`${APP}/getting-started/actions.ts`]: "open",
   [`${APP}/settings/calendar/actions.ts`]: { saveSchedulingSettingsAction: () => [{}], disconnectCalendarAction: () => [] },
   // Story 22.1: changing the plan needs communications access, open or closed.
   [`${APP}/communications/actions.ts`]: {
