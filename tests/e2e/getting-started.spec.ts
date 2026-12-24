@@ -32,7 +32,12 @@ async function signIn(page: Page, email: string) {
   await page.getByRole("button", { name: "Email me a sign-in link" }).click();
   await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
   const link = (await emailsTo(email)).at(-1)!.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
-  await page.goto(link);
+  // Link opens are rate-limited across the run.
+  for (let attempt = 0; attempt < 15; attempt++) {
+    const response = await page.goto(link);
+    if (response?.status() !== 429) break;
+    await page.waitForTimeout(5_000);
+  }
   await expect(page).toHaveURL(/\/$/);
 }
 
@@ -98,7 +103,7 @@ function watchPractice(page: Page) {
 
 for (const [device, viewport, email] of [["phone", PHONE, EMAILS[0]!], ["laptop", LAPTOP, EMAILS[1]!]] as const) {
   test(`every step on a ${device}, and nothing of it is real`, async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(200_000);
     page.setDefaultTimeout(8_000);
     const phone = device === "phone";
     await page.setViewportSize(viewport);
@@ -208,6 +213,7 @@ for (const [device, viewport, email] of [["phone", PHONE, EMAILS[0]!], ["laptop"
 }
 
 test("hiding the card, stopping, and working by keyboard", async ({ page }) => {
+  test.setTimeout(120_000);
   await pool.query(`DELETE FROM getting_started WHERE user_id IN (SELECT id FROM "user" WHERE email = $1)`, [EMAILS[0]]);
   await page.setViewportSize(LAPTOP);
   await signIn(page, EMAILS[0]!);
