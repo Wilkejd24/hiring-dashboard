@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "@/app/ui/link";
-import { ChurchMark } from "@/app/ui/church-mark";
+import { StaffIcon } from "@/app/ui/staff-icon";
 import { usePathname } from "next/navigation";
 import { Bookmark, BookOpen, BriefcaseBusiness, Calendar, Car, ChartColumn, ChartPie, ClipboardCheck, ExternalLink, House, Inbox, List, ListChecks, Megaphone, Receipt, Settings, Users, Wallet } from "@/app/ui/icons";
 import { countLabel, countOf } from "./menu-count";
@@ -25,9 +25,7 @@ export function Sidebar({ items }: { items: NavItem[] }) {
   return (
     <aside data-frame className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-r border-(--frame-border) bg-(--frame-bg) min-[760px]:flex">
       <Link href="/" className="flex shrink-0 items-center gap-2.5 px-4 py-4 text-(--frame-text) no-underline hover:bg-(--frame-hover) hover:no-underline focus-visible:-outline-offset-2 focus-visible:outline-(--frame-focus)">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-(--radius) bg-(--mark-tile)">
-          <ChurchMark />
-        </span>
+        <StaffIcon />
         <span className="flex flex-col leading-tight">
           <span className="text-sm font-semibold">Christ Community</span>
           <span className="text-xs font-semibold text-(--frame-muted)">Staff portal</span>

@@ -16,6 +16,7 @@ import type { SheetGroup } from "@/src/receipts/spreadsheet";
 import { receipt, receiptAccountChoice, receiptFile, receiptHandIn, receiptHandInItem, receiptSplit } from "@/src/receipts/schema";
 import { readReceiptSettings } from "@/src/receipts/settings";
 import { withAccess, withCountAccess, type Actor, type UserActor } from "./index";
+import { financeInUseTx } from "./receipts-finance";
 
 /**
  * Handing in and Finance through the data access layer (story 21.4).
@@ -148,7 +149,8 @@ export async function takeBack(actor: Actor | null, id: string): Promise<ActionR
   const done = await run<ActionResult<{ id: string }>>(actor, "receipts.use", "receipt_hand_in.taken_back", id, async (tx, a) => {
     const result = await takeBackTx(tx, a.userId, id);
     if (result === "gone") return fail("not_found", HAND_IN_GONE);
-    return result === "acted" ? fail("acted", "Finance has already worked on this, so it can't be undone.") : ok({ id });
+    if (result !== "acted") return ok({ id });
+    return fail("acted", `${(await financeInUseTx(tx)) ? "Finance has already worked on this" : "This has already been worked on"}, so it can't be undone.`);
   });
   return done ?? fail("not_found", CLOSED);
 }
@@ -356,7 +358,7 @@ async function withFiles(tx: Tx, receipts: HandInReceipt[]): Promise<ExportRecei
   }));
 }
 
-const groupOf = async (tx: Tx, h: HandInSummary) => ({ person: h.ownerName, state: stateWords[h.state]!, handedInAt: h.handedInAt, receipts: await withFiles(tx, h.content.receipts), trips: h.content.trips });
+const groupOf = async (tx: Tx, h: HandInSummary, financeInUse = true) => ({ person: h.ownerName, state: stateWords[financeInUse ? h.state : "open"]!, handedInAt: h.handedInAt, receipts: await withFiles(tx, h.content.receipts), trips: h.content.trips });
 
 /** One's own: a hand-in, or what is ticked and ready. Changes nothing. */
 export async function getMyExport(actor: Actor | null, selection: OwnSelection): Promise<ExportData | null> {
@@ -369,7 +371,7 @@ export async function getMyExport(actor: Actor | null, selection: OwnSelection):
       if ("handInId" in selection) {
         if (!isId(selection.handInId)) return null;
         const [found] = await readHandIns(tx, { id: selection.handInId, ownerId: a.userId });
-        return found ? { groups: [await groupOf(tx, found)] } : null;
+        return found ? { groups: [await groupOf(tx, found, await financeInUseTx(tx))] } : null;
       }
       const all = await toHandIn(tx, a.userId);
       const wanted = "all" in selection ? null : new Set([...selection.receiptIds, ...selection.tripIds]);

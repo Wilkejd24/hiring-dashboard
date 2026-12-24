@@ -14,7 +14,9 @@ export const STEPS: readonly Step[] = [
   { key: "hand-in", module: "receipts", title: "Hand them in", line: "So you’re paid back", href: "/receipts/practice/hand-in" },
 ];
 
-export const stepsFor = (modules: readonly { key: PortalModule["key"] }[]): Step[] => STEPS.filter((s) => s.module === null || modules.some((m) => m.key === s.module));
+/** Story 21.10: while Finance is not in use, nothing says anyone is paid back. */
+export const stepsFor = (modules: readonly { key: PortalModule["key"] }[], financeInUse = true): Step[] =>
+  STEPS.filter((s) => s.module === null || modules.some((m) => m.key === s.module)).map((s) => (s.key === "hand-in" && !financeInUse ? { ...s, line: "So they’re all in one place" } : s));
 
 /** The next one to offer: the first after `after` that is neither done nor skipped, then the first of all. */
 export function nextStep(steps: Step[], progress: Progress, after?: StepKey): Step | null {

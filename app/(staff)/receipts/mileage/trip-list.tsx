@@ -8,6 +8,7 @@ import { button, input, select } from "@/app/ui/styles";
 import type { TripView } from "@/src/access/receipts-mileage";
 import type { ActionResult } from "@/src/core/result";
 import { summarizeTrips } from "@/src/receipts/mileage";
+import { shownState } from "@/src/receipts/model";
 import { formatCents } from "@/src/receipts/money";
 import { inRange, rangeWords, tripPeriodWords, tripPeriods, tripRange, type DayRange, type TripPeriod } from "@/src/receipts/periods";
 import { routeLine, tripStateWords } from "@/src/receipts/trip-model";
@@ -39,7 +40,7 @@ function DateTile({ date, today }: { date: string; today: string }) {
   );
 }
 
-export function TripList({ trips, today, children }: { trips: TripView[]; today: string; children?: React.ReactNode }) {
+export function TripList({ trips, today, financeInUse, children }: { trips: TripView[]; today: string; financeInUse: boolean; children?: React.ReactNode }) {
   const router = useRouter();
   const [period, setPeriod] = useState<TripPeriod>("this_month");
   const [custom, setCustom] = useState<DayRange>(() => tripRange("this_month", today, { from: "", to: "" }));
@@ -125,7 +126,8 @@ export function TripList({ trips, today, children }: { trips: TripView[]; today:
                 const open = t.state === "to_hand_in";
                 const meta = [where ? t.purpose : "", t.roundTrip ? "round trip" : ""].filter(Boolean).join(" · ");
                 // On its own line, so that a narrow phone never cuts it off.
-                const state = open ? "" : [tripStateWords[t.state], t.handedInDay ? (t.state === "handed_in" ? dayWords(t.handedInDay) : `handed in ${dayWords(t.handedInDay)}`) : ""].filter(Boolean).join(" · ");
+                const shownAs = shownState(t.state, financeInUse);
+                const state = open ? "" : [tripStateWords[shownAs], t.handedInDay ? (shownAs === "handed_in" ? dayWords(t.handedInDay) : `handed in ${dayWords(t.handedInDay)}`) : ""].filter(Boolean).join(" · ");
                 return (
                   <li key={t.id} data-testid="trip-row">
                     <SwipeRow

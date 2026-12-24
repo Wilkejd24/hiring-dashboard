@@ -38,11 +38,11 @@ function useAct() {
   };
 }
 
-export function HandInForButton({ userId, count, totalCents }: { userId: string; count: number; totalCents: number }) {
+export function HandInForButton({ userId, count, totalCents, financeInUse }: { userId: string; count: number; totalCents: number; financeInUse: boolean }) {
   const { error, pending, act } = useAct();
   return (
     <>
-      <button type="button" className={`${button()} self-start`} disabled={pending} onClick={() => act(() => handInForAction(userId, { count, totalCents }), "Handed in to Finance")}>
+      <button type="button" className={`${button()} self-start`} disabled={pending} onClick={() => act(() => handInForAction(userId, { count, totalCents }), financeInUse ? "Handed in to Finance" : "Handed in")}>
         {pending ? "Handing in…" : "Hand in for them"}
       </button>
       {error ? <ErrorBox>{error}</ErrorBox> : null}

@@ -17,7 +17,7 @@ import { stepsFor } from "../getting-started/steps";
 import { greeting, longDate } from "../greeting";
 import { modulesFor, type PortalModule } from "../modules";
 import { ReceiptsHome, ReceiptsHomeSkeleton } from "../receipts/home-card";
-import { receiptsOpenTo } from "../receipts-open";
+import { financeInUse, receiptsOpenTo } from "../receipts-open";
 import { Refused } from "../refused";
 import { HomeListSkeleton } from "../skeletons";
 import { NeedsYou } from "../today/needs-you-list";
@@ -43,6 +43,8 @@ export default async function Home() {
   const staff = await requireStaffSession();
   const now = new Date();
   const modules = modulesFor(staff, ...(await Promise.all([receiptsOpenTo(), communicationsOpenTo()])));
+  // Story 21.10: already read, with who Receipts is open to.
+  const finance = await financeInUse();
   const read = modules.some((m) => m.key === "hiring") ? readToday(staff, now) : null;
   // Awaited by the tile and the list further down; marked handled here so a failed portal read below is the one reported.
   read?.catch(() => {});
@@ -58,7 +60,7 @@ export default async function Home() {
   ]);
   // Rows that are not from the Today read, for someone with no part in hiring.
   const extra = rateDue || others.length > 0;
-  const steps = stepsFor(modules);
+  const steps = stepsFor(modules, finance);
   const buttons = links.filter((l) => l.place === "button");
   const tiles = modules.length + buttons.length;
   return (
@@ -96,7 +98,7 @@ export default async function Home() {
       {/* Story 19.6: under "Needs you today", above Guides. */}
       {modules.some((m) => m.key === "receipts") ? (
         <Suspense fallback={<ReceiptsHomeSkeleton />}>
-          <ReceiptsHome staff={staff} now={now} />
+          <ReceiptsHome staff={staff} now={now} financeInUse={finance} />
         </Suspense>
       ) : null}
       <Resources links={links} />

@@ -128,3 +128,13 @@ verify = "Finish the walkthrough, or hide its card, then press Start over on the
 after = [10]
 risk = "low"
 size = "S"
+
+[[entry]]
+id = 20
+type = "story"
+title = "Portal logo and app icon"
+description = "The staff portal has its own icon, a clipboard with the church's symbol, and the name CCC Staff on a phone. Public pages keep the church's symbol."
+verify = "Open a staff page and a job page: their tab icons differ. Add the portal to an iPhone and an Android phone: the clipboard and CCC Staff show, and the emailed link signs in as before. Look at the menu in light and dark, at Home and in Receipts."
+after = [10, 11]
+risk = "low"
+size = "S"

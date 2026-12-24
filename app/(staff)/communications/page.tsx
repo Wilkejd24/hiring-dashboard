@@ -10,7 +10,6 @@ import { placeChip } from "@/src/communications/due";
 import type { PlaceRule } from "@/src/communications/model";
 import { Refused } from "../refused";
 import { SavedMessage } from "../roles/ui";
-import { AddButton } from "./add-button";
 import { load, one } from "./load";
 import { OverControls } from "./over-controls";
 import { PlaceGlyph } from "./place-icon";
@@ -52,7 +51,7 @@ export default async function ThisWeekPage({ searchParams }: { searchParams: Pro
             earlierLabel="Previous week"
             laterLabel="Next week"
           />
-          {plan.canManage ? <AddButton /> : <AskButton />}
+          <AskButton />
         </div>
       </header>
 
@@ -61,8 +60,8 @@ export default async function ThisWeekPage({ searchParams }: { searchParams: Pro
           <EmptyState
             icon={<Megaphone size={24} />}
             title="Nothing is on the plan yet"
-            hint={plan.canManage ? "Add the first thing that needs to go out. Its places and dates fill in by themselves." : "Once something is added, you will see here what goes out and who has it."}
-            action={plan.canManage ? <AddButton label="Add the first thing" /> : null}
+            hint={plan.canManage ? "Everything starts as a request. Once you say yes to one, what goes out shows here." : "Once something is added, you will see here what goes out and who has it."}
+            action={null}
           />
         </Card>
       ) : (
