@@ -146,3 +146,5 @@ Emailing the PDF to the office is part of 21.11 (hiring manager: "yes we emailed
 2026-12-24: #315 (21.10) merged as 07ea2e5d. 21.11 is in its own thread, with migration 0086. Hiring manager: "since we're a small staff i'd rather set module access individually and then permissions based on the module." Story 19.22, own thread, drawings first, migration 0087 when built.
 
 2026-12-24: 21.10 is live. #317 (22.10) merged as 393835dc. 19.22's design is agreed and being built; when it ships, new people get Communications (view and ask) from the start, so Home's old request button goes at the same time.
+
+Asked for 2026-12-24: "can we use our designer and design skills added before to rethink the module logos." Story 19.23, own thread, drawings first.
