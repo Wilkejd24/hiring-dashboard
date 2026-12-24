@@ -18,7 +18,7 @@ For new hires and for present staff who are about to be invited. Starts when 19.
 
 ## Each module, the first time it is opened
 
-Hiring manager, 2026-12-24: "i think each module shoudl have a walkthrough the first time a staff member opens it." Drawn the same day (pictures 5 and 6), **look and order not yet agreed**.
+Hiring manager, 2026-12-24: "i think each module shoudl have a walkthrough the first time a staff member opens it." Drawn the same day (pictures 5 and 6), shown to them, no changes asked for.
 
 - The first time a person opens a module they can use, its first page has an offer at the top: "New to Receipts?", one line on what they will do, Show me, Not now. It is part of the page, not a pop-up. Either answer ends it for good; the walkthrough stays in the list under one's name.
 - Not offered to someone who already did that module's steps from Home: a step done in one place is done in both. The list is grouped by module.
@@ -29,7 +29,7 @@ Hiring manager, 2026-12-24: "i think each module shoudl have a walkthrough the f
   - Onboarding: open a new hire, tick off a task, send the welcome.
   - Finance, for those with finance access: open a hand-in, mark it paid back (after 21.7).
 - Practice in Hiring and Onboarding never reads or writes an applicant, a vote or a log entry about one, and sends no message.
-- Proposed order: Home, the practice bar, the offer and Receipts first; then the other modules, each in a PR of its own.
+- Order, agreed 2026-12-24 ("Home and Receipts first"): this story is Home, the phone step, the practice bar, the offer and Receipts. The other modules follow one by one, each in a story and PR of its own.
 
 ## Rules
 
