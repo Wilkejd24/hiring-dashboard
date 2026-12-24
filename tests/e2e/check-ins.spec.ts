@@ -9,8 +9,8 @@ import { openOnboarding } from "./open-onboarding";
 /** Story 20.4: the new hire says how they feel; the manager is told on Home, reads it and marks it read. Made-up people. */
 
 const CONFIRMATION = "If that address belongs to a staff account, a sign-in link is on its way.";
-const HM_EMAIL = "taylor.checkins.hm@example.org";
-const HIRE_EMAIL = "jordan.checkins.e2e@example.org";
+const HM_EMAIL = "harper.checkins.hm@example.org";
+const HIRE_EMAIL = "wren.checkins.e2e@example.org";
 
 async function emailsTo(address: string): Promise<{ to: string; text: string }[]> {
   try {
@@ -53,7 +53,7 @@ test("a new hire answers on their page and the manager reads it, on a computer a
   await expect(setup.getByRole("status")).toContainText(CONFIRMATION);
   await setup.close();
   await expect.poll(async () => (await pool.query(`SELECT 1 FROM "user" WHERE email = $1`, [E2E_ADMIN_EMAIL])).rowCount).toBe(1);
-  await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, 'Taylor Moss', $2, true, 'hiring_manager', true) ON CONFLICT (email) DO NOTHING`, [uuidv7(), HM_EMAIL]);
+  await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, 'Harper Quill', $2, true, 'hiring_manager', true) ON CONFLICT (email) DO NOTHING`, [uuidv7(), HM_EMAIL]);
   await pool.end();
 
   const desktop = { viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 };
@@ -62,7 +62,7 @@ test("a new hire answers on their page and the manager reads it, on a computer a
   await signIn(hm, HM_EMAIL);
   await hm.goto("/roles");
   await hm.getByRole("button", { name: "+ New role" }).click();
-  await hm.getByTestId("new-role-dialog").getByLabel("Title").fill("Office Manager");
+  await hm.getByTestId("new-role-dialog").getByLabel("Title").fill("Welcome Coordinator");
   await hm.getByTestId("new-role-dialog").getByRole("button", { name: "Create draft" }).click();
   await expect(hm).toHaveURL(/\/setup$/);
   const roleUrl = hm.url().replace(/\/setup$/, "");
@@ -73,10 +73,10 @@ test("a new hire answers on their page and the manager reads it, on a computer a
   await hm.goto(roleUrl);
   await hm.getByRole("button", { name: "+ Add candidate" }).click();
   const add = hm.getByTestId("add-candidate-dialog");
-  await add.getByLabel("Name").fill("Jordan Ellis");
+  await add.getByLabel("Name").fill("Wren Calloway");
   await add.getByLabel("Email address").fill(HIRE_EMAIL);
   await add.getByRole("button", { name: "Add candidate" }).click();
-  await expect(hm.getByRole("heading", { name: "Jordan Ellis", level: 1 })).toBeVisible();
+  await expect(hm.getByRole("heading", { name: "Wren Calloway", level: 1 })).toBeVisible();
   await recordHireDialog(hm, { closeRole: false, startDate: startDateIn(12) });
   await hm.getByTestId("decision-prompt").getByRole("button", { name: "Not now" }).click();
   const section = await openOnboarding(hm);
@@ -119,21 +119,21 @@ test("a new hire answers on their page and the manager reads it, on a computer a
   await hireDesktop.getByTestId("quick-word-change").click();
   await hireDesktop.getByTestId("quick-word").screenshot({ path: `${SHOTS}/built-check-ins-hire-card.jpg`, type: "jpeg", quality: 85 });
 
-  const line = "Jordan Ellis answered: How do you feel about starting?";
+  const line = "Wren Calloway answered: How do you feel about starting?";
   const hmPhone = await (await browser.newContext(phone)).newPage();
   await signIn(hmPhone, HM_EMAIL);
   await hmPhone.goto("/");
-  const phoneRow = hmPhone.getByTestId("today-row").filter({ hasText: "Jordan Ellis" });
+  const phoneRow = hmPhone.getByTestId("today-row").filter({ hasText: "Wren Calloway" });
   await expect(phoneRow).toContainText(line);
   await expect(hmPhone.getByTestId("home")).not.toContainText("wondering where to park");
   await hmPhone.getByTestId("home-needs-you").screenshot({ path: `${SHOTS}/built-check-ins-needs-you-phone.jpg`, type: "jpeg", quality: 85 });
 
   await hm.goto("/");
-  await expect(hm.getByTestId("today-row").filter({ hasText: "Jordan Ellis" })).toContainText(line);
+  await expect(hm.getByTestId("today-row").filter({ hasText: "Wren Calloway" })).toContainText(line);
   await hm.getByTestId("home-needs-you").screenshot({ path: `${SHOTS}/built-check-ins-needs-you.jpg`, type: "jpeg", quality: 85 });
   await hm.getByTestId("today-line").filter({ hasText: line }).getByRole("link", { name: "Read it" }).click();
   await expect(hm).toHaveURL(personUrl);
-  await expect(card).toContainText(`Jordan answered: ${words}`);
+  await expect(card).toContainText(`Wren answered: ${words}`);
   await card.screenshot({ path: `${SHOTS}/built-check-ins-staff-card.jpg`, type: "jpeg", quality: 85 });
 
   await hmPhone.goto(personUrl);
