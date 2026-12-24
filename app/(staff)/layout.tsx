@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { APPEARANCE_COOKIE, appearanceOf } from "@/src/core/appearance";
+import { publicHref } from "@/src/core/addresses";
 import { staffAppMetadata } from "@/app/ui/staff-icon";
 import { signOutAction } from "@/src/identity/actions";
 import { can } from "@/src/identity/permissions";
@@ -9,6 +10,7 @@ import { communicationsOpenTo } from "./communications-open";
 import { settingsFor, type SettingsGroupKey } from "./settings/list";
 import { receiptsOpenTo } from "./receipts-open";
 import { financePage, receiptPages } from "./receipts/menu";
+import { FileOpener } from "./file-opener";
 import { HeaderMenu } from "./header-menu";
 import { HeaderSearch } from "./header-search";
 import { MenuCountsReader } from "./menu-counts";
@@ -24,6 +26,9 @@ import { TopBar } from "./top-bar";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = staffAppMetadata;
+
+/** Story 19.21: the page reaches under the phone's status bar and home line, and leaves room for both itself. */
+export const viewport: Viewport = { viewportFit: "cover" };
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
   const staff = await requireStaffSession();
@@ -86,7 +91,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
 
   return (
     // --tabbar-h is the phone tab bar's height plus the home-indicator inset (E10-REQ-0203).
-    <div className={`min-h-dvh bg-bg ${tabbed ? "max-[759px]:[--tabbar-h:calc(64px_+_env(safe-area-inset-bottom))]" : "max-[759px]:[--tabbar-h:0px]"}`}>
+    <div className={`app-frame min-h-dvh bg-bg pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] ${tabbed ? "max-[759px]:[--tabbar-h:calc(64px_+_env(safe-area-inset-bottom))]" : "max-[759px]:[--tabbar-h:0px]"}`}>
       <SectionColors menu={items.map((i) => i.key)} appearance={appearance} />
       {isLaunchChecked() || !hiring ? null : (
         <div role="note" data-testid="test-data-banner" className="bg-warning-bg px-4 py-2 text-center text-sm font-semibold text-warning-text min-[760px]:px-6">
@@ -94,13 +99,13 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           <span className="hidden min-[760px]:inline">Test data only. Do not enter real applicant information until the launch check is done.</span>
         </div>
       )}
-      <div className="min-[760px]:flex">
-        <Sidebar items={items} />
-        <div className="min-w-0 flex-1">
+      <div className="app-frame-part min-[760px]:flex">
+        <Sidebar items={items} jobs={publicHref("/jobs")} />
+        <div className="app-frame-part min-w-0 flex-1">
           <TopBar
             items={items}
             search={hiring ? <HeaderSearch /> : null}
-            menu={<HeaderMenu userId={staff.userId} name={staff.name} roleLabel={appRoleLabel(staff.appRole)} signOut={signOutAction} hiring={hiring} appearance={appearance} />}
+            menu={<HeaderMenu userId={staff.userId} name={staff.name} roleLabel={appRoleLabel(staff.appRole)} signOut={signOutAction} jobs={hiring ? publicHref("/jobs") : null} appearance={appearance} />}
           />
           <SessionKeepAlive />
           <main className="mx-auto max-w-[1160px] has-[[data-practice]]:max-w-none px-4 py-6 max-[759px]:pb-[calc(var(--tabbar-h)+1.5rem)] min-[760px]:px-8 min-[760px]:py-8">{children}</main>
@@ -109,6 +114,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       {tabbed ? <TabBar items={items} userId={staff.userId} /> : null}
       {/* Story 19.8: one read of the numbers for both menus. */}
       <MenuCountsReader drawn={{}} />
+      <FileOpener />
     </div>
   );
 }

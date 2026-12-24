@@ -128,3 +128,13 @@ verify = "Open a staff page and a job page: their tab icons differ. Add the port
 after = [10, 11]
 risk = "low"
 size = "S"
+
+[[entry]]
+id = 21
+type = "story"
+title = "Sign in with a short code, and open full screen on phones"
+description = "The sign-in email has a 6-digit code as well as the link. From its icon on a phone the portal opens as its own app, without the browser's bar."
+verify = "Ask for a code on a phone and a laptop and type it: it signs in by itself, once, and the link in the same email then stops working. A wrong code, an old one and one typed in another browser are refused. Add the portal to an iPhone with Open as Web App left on, sign in there with the code, and get back from every page and file."
+after = [10, 20]
+risk = "high"
+size = "M"

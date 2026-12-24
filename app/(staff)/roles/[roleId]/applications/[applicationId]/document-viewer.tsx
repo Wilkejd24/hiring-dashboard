@@ -86,7 +86,7 @@ export function DocumentViewer({
       }}
       className="m-auto flex h-full max-h-full w-full max-w-full flex-col overflow-hidden bg-surface p-0 text-charcoal backdrop:bg-backdrop-viewer md:h-[88vh] md:w-[min(1000px,calc(100%-2rem))] md:rounded-[10px]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alabaster px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-alabaster px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
         <div className="min-w-0">
           <b className="break-all">{doc.fileName}</b>{" "}
           <span className="text-sm text-text-muted" data-testid="viewer-position">

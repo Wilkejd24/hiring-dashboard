@@ -480,6 +480,12 @@ Phone: the church symbol on white (inside a module, the bar is filled with its c
 shows its icon and name), a search button, Settings (a 44px gear, for those who have
 Settings) and the user's avatar (menu); 56px.
 
+**Opened from its icon (story 19.21).** On a phone the portal then has no browser bar. The top bar reaches under
+the status bar in its own color (`theme-color` follows it, light and dark) and comes before the test-data strip.
+Every page that isn't in the bottom bar has a Back button first in the top bar (`ChevronLeft`, 44px); in a browser it
+isn't shown. A file opens in a full-screen sheet with its name, Save or share, and Close, never in place of the page.
+A bar or sheet of its own leaves room with `env(safe-area-inset-top)` and `env(safe-area-inset-bottom)`.
+
 ### Bottom tab bar (phone, below 760px)
 
 Fixed, 64px plus the safe area, `--surface`, top hairline (icon 20px over an 11px 600 label).

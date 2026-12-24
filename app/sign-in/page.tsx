@@ -1,15 +1,20 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { publicHref } from "@/src/core/addresses";
 import { getStaffSession } from "@/src/identity/session";
-import { safeNext, SIGN_IN_LINK_REFUSED } from "@/src/identity/sign-in";
+import { askedAddress, safeNext, SIGN_IN_LINK_REFUSED } from "@/src/identity/sign-in";
+import { SIGN_IN_REQUEST_COOKIE } from "@/src/identity/sign-in-code";
 import Link from "@/app/ui/link";
 import { StaffIcon, staffAppMetadata } from "@/app/ui/staff-icon";
-import { SignInForm } from "./sign-in-form";
+import { SignInPanel } from "./sign-in-form";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { ...staffAppMetadata, title: "Sign in to the staff portal" };
+
+/** Story 19.21: always light, so the phone's bars take the page's own Porcelain. */
+export const viewport: Viewport = { viewportFit: "cover", themeColor: "#F7F2EB" };
 
 export default async function SignInPage({
   searchParams,
@@ -17,25 +22,19 @@ export default async function SignInPage({
   searchParams: Promise<{ error?: string | string[]; next?: string | string[] }>;
 }) {
   const { error, next } = await searchParams;
-  // A refused link must say so even to someone still signed in (E01-REQ-04).
-  if (!error && (await getStaffSession())) redirect(safeNext(next));
+  // A refused link must say so even to someone still signed in (E01-REQ-04). After a right code the form itself moves on
+  // (`next-action` is a server action's answer), so the address in `next` is opened once.
+  if (!error && !(await headers()).has("next-action") && (await getStaffSession())) redirect(safeNext(next));
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-12">
+    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 pt-[max(3rem,env(safe-area-inset-top))] pb-[max(3rem,env(safe-area-inset-bottom))]">
       <div className="flex flex-col gap-5 rounded-(--radius-lg) border border-border bg-surface p-8 shadow-card max-[759px]:p-6">
-        <div className="flex flex-col items-center gap-3 text-center">
-          <StaffIcon size={56} />
-          <p className="eyebrow">Christ Community Church</p>
-          <h1 className="text-2xl">Sign in to the staff portal</h1>
-        </div>
-        {error ? (
-          <p role="alert" className="rounded-(--radius) border border-danger-solid bg-danger-bg px-4 py-3 text-base text-danger-text">
-            {SIGN_IN_LINK_REFUSED}
-          </p>
-        ) : (
-          <p className="text-base">Enter your church email address and we will email you a link to sign in.</p>
-        )}
-        <SignInForm next={safeNext(next)} />
+        <SignInPanel
+          next={safeNext(next)}
+          refused={error ? SIGN_IN_LINK_REFUSED : null}
+          asked={error ? null : askedAddress((await cookies()).get(SIGN_IN_REQUEST_COOKIE)?.value)}
+          icon={<StaffIcon size={56} />}
+        />
         {/* Applicants who type the bare address land here. */}
         <p className="border-t border-divider pt-4 text-center text-sm text-text-muted">
           Looking for a job?{" "}

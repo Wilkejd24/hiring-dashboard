@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Check, Compass, EllipsisVertical, Globe, Share, SquarePlus, ToggleLeft } from "@/app/ui/icons";
+import { Check, Compass, EllipsisVertical, Globe, Share, SquarePlus, ToggleRight } from "@/app/ui/icons";
 import { SegmentedControl } from "@/app/ui/segmented-control";
 import { Mark } from "../looks";
 
@@ -21,7 +21,7 @@ export function PhoneSteps({ android, address }: { android: boolean; address: st
           { title: "On your phone, open the portal in Safari", more: where, Icon: Compass },
           { title: "Tap Share", more: "If you don’t see it, tap the three dots first.", Icon: Share },
           { title: "Tap “Add to Home Screen”", more: "Scroll down if you don’t see it.", Icon: SquarePlus },
-          { title: "Turn off “Open as Web App” if it’s there, then tap Add", more: "So the link we email you signs in the icon too.", Icon: ToggleLeft },
+          { title: "Leave “Open as Web App” on, then tap Add", more: "Then it opens full screen, like any other app.", Icon: ToggleRight },
         ]
       : [
           { title: "On your phone, open the portal in Chrome", more: where, Icon: Globe },

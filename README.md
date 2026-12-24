@@ -1,6 +1,6 @@
 # Hiring dashboard
 
-Christ Community Church's hiring dashboard. Next.js on Cloudflare Workers (OpenNext), Postgres on Neon through Cloudflare Hyperdrive, email through Resend. Staff sign in with a one-time link sent by email (Better Auth magic link).
+Christ Community Church's hiring dashboard. Next.js on Cloudflare Workers (OpenNext), Postgres on Neon through Cloudflare Hyperdrive, email through Resend. Staff sign in with a 6-digit code or a one-time link, both in one email (Better Auth magic link, plus the code in `src/identity/sign-in-code.ts`).
 
 Planning documents live in `_bmad-output/`; the architecture is in `_bmad-output/initiative-hiring-dashboard/arch-spine-hiring-dashboard/`. Brand tokens and fonts come from `docs/brand/DESIGN.md`.
 
@@ -69,7 +69,7 @@ Lint fails if code outside `src/platform/` imports `pg`, `resend` or the Drizzle
 - **Sign-ins are recorded:** each successful link sign-in, each link request for an unknown address (reason `unknown_or_inactive_email`, kept for older rows; new rows with it are unknown addresses only, and the typed address is masked, `j***@example.org`; older rows held the full address until migration `0010_mask_sign_in_addresses` masked them once, recording one `audit_event.redacted` system event with the count; see below), each link request by a deactivated user (on that user's record, with no actor, since nobody is signed in), each session refused because its user is no longer active, and each refused link (reused, expired). The first admin's creation records `user.created` with no actor. A failed audit write is logged and never changes the sign-in answer.
 - **Auth routes are allow-listed.** `app/api/auth/[...all]/route.ts` forwards only the Better Auth endpoints the app uses (`ALLOWED_AUTH_ROUTES` in `src/identity/auth-routes.ts`: link request, link open, get-session, sign-out) and answers 403 to every other, so self-service routes such as `/update-user` stay closed, including ones a Better Auth upgrade adds. When a feature needs another auth endpoint over HTTP, add it to that list with a test. Server actions call `auth.api.*` directly and are not affected.
 - **When someone leaves** (story 19.9): a deactivated person's page shows what is left (receipts and trips not handed in, committee links, upcoming interviews, the calendar). All of those reads are in `src/access/leaving.ts`; another person's receipts are reached there only while that person is deactivated.
-- **Deactivation** also deletes the user's unused sign-in links, so a deactivate-then-reactivate does not revive an old link.
+- **Deactivation** also deletes the user's unused sign-in links, and with them their codes, so a deactivate-then-reactivate does not revive an old one.
 - **Access log** (`/access-log`, admins only): the latest 200 events, newest first. Filter by who did it ("Done by", the actor) and/or by record id. A user's page links to both views of that user.
 - **Audit events are append-only.** The app has no function to edit or delete them, and a database row trigger (migration `0002_audit_append_only`) refuses every row `UPDATE` and `DELETE` on `audit_event`. The trigger does not stop `TRUNCATE` (row triggers do not fire for it) or the table owner disabling the trigger, so the app signs in as its own role, `hiring_app` (migration `0009_app_role`): it owns no table, has `SELECT, INSERT, UPDATE, DELETE` on every table in `public` except `audit_event`, where it has only `SELECT, INSERT`, and default privileges give later tables the same four rights (a later append-only table revokes `UPDATE, DELETE` in its own migration). The migration creates the role `NOLOGIN`, so no password is in the repo; a person turns on its sign-in and points Hyperdrive at it (`docs/runbooks/app-database-role.md`). Migrations still run as the owner. `npm test` runs the app as `hiring_app` (global setup gives it a test-only password on the local cluster) and resets with an owner connection (`ownerDb()` in `tests/integration/helpers.ts`); `tests/integration/audit-permanent.test.ts` checks the refusals and the grants of every table, so a new table without them fails.
 - **The one planned change to audit rows** is migration `0010_mask_sign_in_addresses` (launch check, hiring manager's decision of 2026-12-14): run by the owner in CI, it lifts the append-only trigger for its own transaction only, masks `details.email` of older `sign_in.refused` rows to the `j***@domain` form, records `audit_event.redacted` (`details.count`), and turns the trigger back on before it commits. `tests/integration/mask-migration.test.ts` checks the masking, the count, the rollback and that the trigger is on afterwards. Do not copy this pattern without a recorded decision.
@@ -300,6 +300,19 @@ Names only; values live in your local `.env.local` / `.dev.vars` (both git-ignor
 ## Sign-in link limit
 
 A link may be asked for 5 times in 15 minutes per email address and 20 times per network address, whether or not the address is a staff account (`src/identity/sign-in-limit.ts`, counted in `intake_attempt`). Over a limit the screen says the same as always, and no email or audit row follows. If the check itself fails, the sign-in goes through. `SIGN_IN_LIMIT=off` turns it off only where email is captured (the end-to-end run).
+
+## Sign-in code
+
+The sign-in email holds a 6-digit code and the link (story 19.21, `src/identity/sign-in-code.ts`). They are one request: using either ends both, and asking again ends the one before. Both last 15 minutes.
+
+- The link's own row in `verification` decides whether the request still stands; a code signs in only if it deletes that row. A second row for the address holds keyed hashes of the code and of the asking browser's cookie, and the wrong tries. The code itself is never stored or logged.
+- The code works only in the browser that asked (the `sign_in_request` cookie, http-only, 15 minutes). The link works on any device.
+- Five wrong tries end a code. Over a day, 20 wrong codes per email address and 60 refused ones per network address, counted in `intake_attempt`. If the check fails, no code signs in. The link keeps working.
+- An address that is not on staff gets the same page, words and cookie. A refused code is in the access log with its reason (`code_refused`); a sign-in says whether it was by `code` or `link`.
+
+## The portal on a phone
+
+From its icon the portal opens as its own app, with no browser bar (story 19.21). An iPhone gives that app its own cookies, which is why the code is needed there. Pages get their own Back button in the top bar, and a link to a file opens in a sheet with Close (`app/(staff)/file-opener.tsx`). **A new route that answers a file must be added to `FILE_ROUTE` in that file, or its link needs `download`**, or it would fill the app with no way back. `tests/e2e/full-screen.spec.ts` opens the pages in a real app window; add new staff pages to its list.
 
 ## Stored public pages
 
