@@ -2,7 +2,7 @@
 
 Hiring manager, 2026-12-24: "I'd liek for each module to have a different primary color form our pallette. That will be the main color used for things liek buttons, etc. It also helps you remember what module you're in"
 
-Status: approved 2026-12-24 ("Build these colors"), as drawn in `ux-portal-2026-12/module-colors.jpg`. In progress on `claude/module-colors`.
+Status: approved 2026-12-24 ("Build these colors"), as drawn in `ux-portal-2026-12/module-colors.jpg`. Live 2026-12-24 (#289).
 
 | Module | Palette color | accent | hover | soft | soft text |
 |---|---|---|---|---|---|

@@ -13,6 +13,8 @@ import { AddButton } from "./add-button";
 import { load, one } from "./load";
 import { OverControls } from "./over-controls";
 import { PlaceGlyph } from "./place-icon";
+import { AskButton } from "./requests/ask-button";
+import { RequestsWaiting } from "./requests-waiting";
 import { moveOptions, spotsLine, type PlanRow } from "./week";
 import { WeekNav } from "./week-nav";
 
@@ -49,9 +51,12 @@ export default async function ThisWeekPage({ searchParams }: { searchParams: Pro
             earlierLabel="Previous week"
             laterLabel="Next week"
           />
-          {plan.canManage ? <AddButton /> : null}
+          {plan.canManage ? <AddButton /> : <AskButton />}
         </div>
       </header>
+
+      {/* Story 22.3. To move with To do once both are merged. */}
+      {plan.canManage ? <RequestsWaiting /> : null}
 
       {plan.empty ? (
         <Card>

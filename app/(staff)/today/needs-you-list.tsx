@@ -21,14 +21,14 @@ export const moduleIcon = <Users size={20} className="mt-0.5 shrink-0 text-text-
  * new applicants per role, five rows at most, with Today's own buttons and dialogs. The dialogs stay mounted when the
  * list empties, so one stays up after its row has gone; with nothing to list, no section is shown.
  */
-export function NeedsYou({ today, waiting, newByRole, rateDue = false }: Pick<TodayData, "today" | "waiting" | "newByRole"> & { rateDue?: boolean }) {
+export function NeedsYou({ today, waiting, newByRole, rateDue = false, others = [] }: Pick<TodayData, "today" | "waiting" | "newByRole"> & { rateDue?: boolean; /** Other modules' rows, ready drawn. */ others?: React.ReactElement[] }) {
   const interviews = today.slice(0, ROWS);
   const rows = waiting.slice(0, ROWS - interviews.length);
   const fresh = newByRole.slice(0, ROWS - interviews.length - rows.length);
   const total = today.length + waiting.length + newByRole.length;
   return (
     <TodayDialogs>
-      {total > 0 || rateDue ? (
+      {total > 0 || rateDue || others.length > 0 ? (
         <section aria-labelledby="home-needs-you" className="flex flex-col gap-2.5" data-testid="home-needs-you">
           <h2 id="home-needs-you">Needs you today</h2>
           <ul className="m-0 list-none divide-y divide-divider rounded-(--radius-lg) border border-border bg-surface p-0 shadow-card">
@@ -57,6 +57,7 @@ export function NeedsYou({ today, waiting, newByRole, rateDue = false }: Pick<To
               </li>
             ))}
             {rateDue ? <RateCheckRow /> : null}
+            {others}
           </ul>
           {total > ROWS ? (
             <p className="m-0 text-sm">

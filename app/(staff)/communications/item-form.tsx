@@ -48,7 +48,7 @@ function Problem({ text }: { text?: string }) {
 }
 
 /** Add and Edit: one screen, phone first. */
-export function ItemForm({ today, places, people, start, editing }: { today: string; places: PlaceRule[]; people: { id: string; name: string }[]; start: ItemInput; editing?: EditingItem }) {
+export function ItemForm({ today, places, people, start, editing, from }: { today: string; places: PlaceRule[]; people: { id: string; name: string }[]; start: ItemInput; editing?: EditingItem; from?: { id: string; stamp: string; asker: string; date: string | null } }) {
   const router = useRouter();
   const [value, setValue] = useState(start);
   const [moveDays, setMoveDays] = useState(true);
@@ -70,7 +70,7 @@ export function ItemForm({ today, places, people, start, editing }: { today: str
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (editing) save(() => updateItemAction(editing.id, value, { version: editing.version, moveDays: redated && moveDays }), null, () => router.push(`/communications/${editing.id}`));
-    else save(() => addItemAction(value), null, (data) => router.push(`/communications/${data.id}?added=1`));
+    else save(() => addItemAction(value, from ? { id: from.id, stamp: from.stamp } : null), null, (data) => router.push(`/communications/${data.id}?added=1`));
   }
 
   const back = editing ? `/communications/${editing.id}` : "/communications";
@@ -84,9 +84,15 @@ export function ItemForm({ today, places, people, start, editing }: { today: str
         </Link>
       </div>
 
+      {from ? (
+        <p className="m-0 rounded-(--radius-lg) border border-callout-border bg-callout-bg px-4 py-3 text-sm" data-testid="from-request">
+          Asked for by <span className="font-semibold">{from.asker}</span>. {from.date ? "Check what is filled in and choose a level." : "They are not sure of the date yet: choose one, and a level."} They will see that it is on the plan.
+        </p>
+      ) : null}
+
       <label className={field}>
         What is it?
-        <input className={tall} value={value.title} maxLength={TITLE_MAX} autoFocus={!editing} onChange={(e) => set("title", e.target.value)} aria-invalid={fields.title ? true : undefined} />
+        <input className={tall} value={value.title} maxLength={TITLE_MAX} autoFocus={!editing && !from} onChange={(e) => set("title", e.target.value)} aria-invalid={fields.title ? true : undefined} />
         <Problem text={fields.title} />
       </label>
 
@@ -169,7 +175,7 @@ export function ItemForm({ today, places, people, start, editing }: { today: str
         <Problem text={fields.audience} />
       </label>
 
-      {editing ? (
+      {editing || from ? (
         <label className={field}>
           Notes (only people with communications access see these)
           <textarea className={textarea} rows={4} value={value.notes} maxLength={NOTES_MAX} onChange={(e) => set("notes", e.target.value)} />
