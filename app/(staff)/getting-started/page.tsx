@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { ChevronRight, Receipt, Smartphone } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
+import { startOverAction } from "./actions";
 import { loadGettingStarted } from "./load";
-import { Mark } from "./looks";
+import { Mark, plainButton } from "./looks";
 
 export const dynamic = "force-dynamic";
 
@@ -58,6 +59,17 @@ export default async function GettingStartedPage() {
           </section>
         );
       })}
+      {/* Story 19.19. */}
+      {Object.keys(progress).length ? (
+        <form action={startOverAction} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-1" data-testid="start-over">
+          <p id="start-over-line" className="min-w-0 flex-1 basis-60 text-sm text-text-muted">
+            Brings the walkthrough back to Home as if it were your first time. Nothing else changes.
+          </p>
+          <button type="submit" aria-describedby="start-over-line" className={plainButton}>
+            Start over
+          </button>
+        </form>
+      ) : null}
     </section>
   );
 }
