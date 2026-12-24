@@ -44,3 +44,6 @@ Raised in the discussion, not decided:
 - "Needed by" worked out from the event date; asked only when there is no event.
 - The approved file kept with the request. An event that moves or is cancelled.
 - What the asker is told when a request gets fewer places than hoped.
+
+Decided by the hiring manager, on telling someone who gets fewer places than hoped: "Show them where it goes". So a yes shows the asker the places and dates, not only "yes".
+Also raised, not decided: the asker sees the draft and is asked only whether the facts are right; approving can be handed to someone for a week away; one line from the lead beside the places; moving or cancelling an event in one step, with the lead told what has already gone out; whether Sign-up and Video belong on the form at all.
