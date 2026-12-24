@@ -36,6 +36,7 @@ import { assigneeKinds, hireTaskKinds, type AssigneeKind, type HireTaskKind } fr
 import type { SchedulingWorkingHours } from "./scheduling-settings";
 import type { SetupDefinition, StepKind } from "./setup-definition";
 import type { PostEdits, WrittenPosts } from "./role-posts-model";
+import type { QuickWordKey } from "./quick-word-model";
 
 // The Hiring module's tables (arch-epic, story 2.1). IDs are UUID v7 generated
 // in the app; times are stored in UTC. Everything here except `role` and
@@ -801,6 +802,29 @@ export const newHireDetails = pgTable("new_hire_details", {
   submittedAt: utc("submitted_at").notNull(),
   updatedAt: utc("updated_at").notNull(),
 });
+
+/**
+ * Story 20.4, "A quick word": the new hire's one saved answer to each of the two questions. Personal: never in logs,
+ * audit details, emails or search. `read_at` is when whoever runs the onboarding marked it read; a changed answer
+ * clears it. Applicant data: purged with the application (E06) and in the export.
+ */
+export const onboardingAnswer = pgTable(
+  "onboarding_answer",
+  {
+    onboardingId: uuid("onboarding_id")
+      .notNull()
+      .references(() => onboarding.id),
+    question: text("question").$type<QuickWordKey>().notNull(),
+    body: text("body").notNull(),
+    answeredAt: utc("answered_at").notNull(),
+    readAt: utc("read_at"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.onboardingId, t.question] }),
+    check("onboarding_answer_question_known", sql`${t.question} in ('before', 'since')`),
+    check("onboarding_answer_body_length", sql`char_length(${t.body}) between 1 and 500`),
+  ],
+);
 
 export const voteBody = pgEnum("vote_body", voteBodies);
 export const voteOutcome = pgEnum("vote_outcome", voteOutcomes);

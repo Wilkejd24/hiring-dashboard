@@ -5,6 +5,7 @@ import Link from "@/app/ui/link";
 import { churchDate } from "@/src/core/church-date";
 import { countdownLabel, formatClock, formatStartDay, nextTask } from "@/src/hiring/hire-page-model";
 import { formatChurchDate } from "../../(staff)/format";
+import { QuickWord } from "./quick-word-card";
 import { WelcomeTaskList } from "./welcome-tasks/task-list";
 
 const card = "rounded-(--radius-lg) border border-border bg-surface p-5 shadow-card";
@@ -139,6 +140,8 @@ export function Welcome({ welcome, tasks, preview = false, now = new Date() }: {
       ) : null}
 
       {tasks.length > 0 ? <NextForYou tasks={tasks} firstName={welcome.firstName} preview={preview} /> : null}
+
+      <QuickWord card={welcome.quickWord} preview={preview} />
 
       {firstDay ? (
         <section className={card} aria-labelledby="welcome-arrive-title" data-testid="welcome-arrive">

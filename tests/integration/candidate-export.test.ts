@@ -29,6 +29,7 @@ import {
   noteMention,
   newHireDetails,
   onboarding,
+  onboardingAnswer,
   onboardingTask,
   safeguardCheck,
   shareLink,
@@ -174,6 +175,9 @@ async function seedApplication(opts: {
   );
   await db.insert(newHireDetails).values({ onboardingId, sealed, submittedAt: new Date(), updatedAt: new Date() });
   add(tokens, "new_hire_details", `${tag} Maple Court`);
+  // Story 20.4: the hire's own answer.
+  await db.insert(onboardingAnswer).values({ onboardingId, question: "before", body: `${tag} quick word`, answeredAt: new Date() });
+  add(tokens, "onboarding_answer", `${tag} quick word`);
 
   const feedbackId = uuidv7();
   await db.insert(committeeFeedback).values({

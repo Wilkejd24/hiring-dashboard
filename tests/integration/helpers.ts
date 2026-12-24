@@ -42,6 +42,7 @@ export async function resetDatabase() {
         templateId: STARTER_TEMPLATE_ID,
         position: i + 1,
         title: t.title,
+        details: t.details,
         assigneeKind: t.assigneeKind,
         hireTaskKind: t.hireTaskKind,
         dueDay: t.dueDay,

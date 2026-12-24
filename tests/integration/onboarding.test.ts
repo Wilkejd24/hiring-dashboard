@@ -45,7 +45,7 @@ describe("start onboarding (story 8.4)", () => {
 
   it("E08-REQ-22, 23: copies the template's tasks, each due on the start date plus its due day, leaving out tasks that don't fit the role", async () => {
     const { hm, sam } = await setup();
-    expect(await startOnboarding(hm, sam, STARTER)).toMatchObject({ ok: true, data: { taskCount: 7, leftOut: 1 } });
+    expect(await startOnboarding(hm, sam, STARTER)).toMatchObject({ ok: true, data: { taskCount: 9, leftOut: 1 } });
     const tasks = await tasksOf(sam, hm);
     expect(tasks.map((t) => t.title)).not.toContain("Child-safety policy acknowledged");
     const welcome = tasks.find((t) => t.title === "Send the welcome")!;
@@ -59,7 +59,7 @@ describe("start onboarding (story 8.4)", () => {
 
   it("E08-REQ-23: a role that works with minors keeps the minors-only task", async () => {
     const { hm, sam } = await setup({ worksWithMinors: true });
-    expect(await startOnboarding(hm, sam, STARTER)).toMatchObject({ ok: true, data: { taskCount: 9, leftOut: 0 } });
+    expect(await startOnboarding(hm, sam, STARTER)).toMatchObject({ ok: true, data: { taskCount: 11, leftOut: 0 } });
     expect((await tasksOf(sam, hm)).map((t) => t.title)).toContain("Child-safety policy acknowledged");
   });
 
@@ -78,7 +78,7 @@ describe("start onboarding (story 8.4)", () => {
       .update(onboardingTemplateTask)
       .set({ title: "Run the background check", dueDay: 10 })
       .where(and(eq(onboardingTemplateTask.templateId, STARTER_TEMPLATE_ID), eq(onboardingTemplateTask.title, "First-day welcome")));
-    expect(await startOnboarding(hm, sam, STARTER)).toMatchObject({ ok: true, data: { taskCount: 8 } });
+    expect(await startOnboarding(hm, sam, STARTER)).toMatchObject({ ok: true, data: { taskCount: 10 } });
     const checks = (await tasksOf(sam, hm)).filter((t) => /background check/i.test(t.title));
     expect(checks.map((t) => [t.title, t.dueDate])).toEqual([["Run the background check", HIRE_START]]);
   });
@@ -89,7 +89,7 @@ describe("start onboarding (story 8.4)", () => {
       .update(onboardingTemplateTask)
       .set({ title: "Submit your background check form", dueDay: 10 })
       .where(and(eq(onboardingTemplateTask.templateId, STARTER_TEMPLATE_ID), eq(onboardingTemplateTask.title, "Emergency contact")));
-    expect(await startOnboarding(hm, sam, STARTER)).toMatchObject({ ok: true, data: { taskCount: 9 } });
+    expect(await startOnboarding(hm, sam, STARTER)).toMatchObject({ ok: true, data: { taskCount: 11 } });
     const checks = (await tasksOf(sam, hm)).filter((t) => /background check/i.test(t.title));
     expect(checks.map((t) => [t.title, t.assigneeKind, t.dueDate])).toEqual([
       ["Background check", "hiring_manager", HIRE_START],
@@ -106,7 +106,7 @@ describe("start onboarding (story 8.4)", () => {
   it("a template task once marked \"only if ministerial\" is copied like any other", async () => {
     const { hm, sam } = await setup();
     await getDb().update(onboardingTemplateTask).set({ onlyIfMinisterial: true }).where(eq(onboardingTemplateTask.templateId, STARTER_TEMPLATE_ID));
-    expect(await startOnboarding(hm, sam, STARTER)).toMatchObject({ ok: true, data: { taskCount: 7, leftOut: 1 } });
+    expect(await startOnboarding(hm, sam, STARTER)).toMatchObject({ ok: true, data: { taskCount: 9, leftOut: 1 } });
     expect((await tasksOf(sam, hm)).map((t) => t.title)).toContain("Send the welcome");
   });
 
@@ -138,7 +138,7 @@ describe("start onboarding (story 8.4)", () => {
     const { hm, sam } = await setup();
     await startOnboarding(hm, sam, STARTER);
     const event = (await auditEvents()).find((e) => e.action === "onboarding.started")!;
-    expect(event.details).toEqual({ applicationId: sam, templateId: STARTER_TEMPLATE_ID, taskCount: 7, leftOut: 1 });
+    expect(event.details).toEqual({ applicationId: sam, templateId: STARTER_TEMPLATE_ID, taskCount: 9, leftOut: 1 });
     expect(nonIdDetails(event.details as Record<string, unknown>, ENUMS)).toEqual([]);
     expect((await getApplication(hm, sam))!.history.map((h) => h.kind)).toContain("onboarding_started");
   });
@@ -201,7 +201,7 @@ describe("the checklist (story 8.4)", () => {
     const { hm, sam } = await setup();
     await startOnboarding(hm, sam, STARTER);
     let view = (await getOnboarding(hm, sam))!;
-    expect(view.readiness).toMatchObject({ total: 7, done: 0, ready: false });
+    expect(view.readiness).toMatchObject({ total: 9, done: 0, ready: false });
     const dueByStart = view.tasks.filter((t) => t.dueDate <= HIRE_START);
     expect(dueByStart.length).toBe(6);
     for (const [i, t] of dueByStart.entries()) {
@@ -211,7 +211,7 @@ describe("the checklist (story 8.4)", () => {
       expect(view.readiness.ready).toBe(i === dueByStart.length - 1);
     }
     // The 30-day check-in is still open and due after the start date: Ready stays; skipped tasks leave "N of M".
-    expect(view.readiness).toMatchObject({ total: 6, done: 5, ready: true });
+    expect(view.readiness).toMatchObject({ total: 8, done: 5, ready: true });
     expect(view.tasks.find((t) => t.title === "30-day check-in")!.state).toBe("open");
   });
 
@@ -258,7 +258,7 @@ describe("the checklist (story 8.4)", () => {
     expect(before).toMatchObject({ status: "not_started", templates: [], staff: [] });
     expect((await getOnboarding(hm, sam))!.templates.map((t) => t.id)).toContain(STARTER_TEMPLATE_ID);
     await startOnboarding(hm, sam, STARTER);
-    expect((await getOnboarding(ivy, sam))!.tasks.length).toBe(7);
+    expect((await getOnboarding(ivy, sam))!.tasks.length).toBe(9);
     expect(await addOnboardingTask(ivy, sam, { title: "x", details: "", assigneeKind: "hiring_manager", hireTaskKind: null, dueDate: HIRE_START })).toMatchObject({ ok: false, error: { code: "forbidden" } });
     expect(await cancelOnboarding(ivy, sam, { reason: "x" })).toMatchObject({ ok: false, error: { code: "forbidden" } });
   });
@@ -280,7 +280,7 @@ describe("the checklist (story 8.4)", () => {
     const { hm, sam } = await setup();
     const admin = actorFor(await addUser({ email: "admin@example.org", name: "Ada Admin", appRole: "admin" }));
     await startOnboarding(hm, sam, STARTER);
-    expect((await getDb().select().from(onboardingTask)).length).toBe(7);
+    expect((await getDb().select().from(onboardingTask)).length).toBe(9);
     expect(await deleteCandidate(admin, sam, { confirmName: "Sam Rivera" })).toMatchObject({ ok: true });
     expect((await getDb().select().from(onboardingTask)).length).toBe(0);
     expect((await getDb().select().from(onboarding)).length).toBe(0);
@@ -290,7 +290,7 @@ describe("the checklist (story 8.4)", () => {
     const { hm, sam } = await setup();
     await startOnboarding(hm, sam, STARTER);
     await getDb().delete(onboardingTemplateTask).where(eq(onboardingTemplateTask.templateId, STARTER_TEMPLATE_ID));
-    expect((await tasksOf(sam, hm)).length).toBe(7);
+    expect((await tasksOf(sam, hm)).length).toBe(9);
     const other = await addCandidateOk(hm, (await getDb().select().from(onboarding).limit(1)).length ? (await getApplication(hm, sam))!.role.id : "", { name: "Una Open", email: "una@example.org" });
     await recordHire(hm, other, { reason: "Vote", startDate: HIRE_START });
     expect(await startOnboarding(hm, other, STARTER)).toMatchObject({ ok: false, error: { fields: { templateId: expect.any(String) } } });

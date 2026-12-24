@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { readPortal } from "@/src/access/portal";
-import { listMyTasks } from "@/src/access/my-tasks";
+import { listMyTasks, type MyTasks } from "@/src/access/my-tasks";
 import { listNewHires, type NewHires } from "@/src/access/onboarding-staff";
 import { getToday, type TodayData } from "@/src/access/today";
 import Link from "@/app/ui/link";
@@ -26,7 +26,8 @@ type Read = Promise<TodayData | null>;
  * Today read, made once and shared by the tile and the list; someone with no module causes no hiring read at all.
  * Story 19.3: the notice and links, read once, for everyone signed in. A section with nothing in it is not drawn.
  * Story 20.2: the Onboarding tile's counts are the New hires list's own read.
- * Story 20.3: someone who cannot open Onboarding sees the tasks given to them; for everyone else they are in Today.
+ * Story 20.3: someone who does not manage hiring sees the tasks given to them; for a manager they are in Today.
+ * Story 20.4: that includes an interviewer, whose tasks join their own "Needs you today" under one heading.
  */
 export default async function Home() {
   const staff = await requireStaffSession();
@@ -39,7 +40,7 @@ export default async function Home() {
   hires?.catch(() => {});
   const [{ links, notice }, tasks] = await Promise.all([
     readPortal(actorFromSession(staff), now),
-    can(staff.appRole, "candidate.view") ? null : listMyTasks(actorFromSession(staff), now),
+    can(staff.appRole, "candidate.manage") ? null : listMyTasks(actorFromSession(staff), now),
   ]);
   const buttons = links.filter((l) => l.place === "button");
   const tiles = modules.length + buttons.length;
@@ -61,11 +62,12 @@ export default async function Home() {
           ))}
         </ul>
       ) : null}
-      {tasks ? <HomeTasks tasks={tasks} alone={modules.length === 0 && links.length === 0 && !notice} /> : null}
       {read ? (
         <Suspense fallback={<HomeListSkeleton />}>
-          <List read={read} />
+          <List read={read} tasks={tasks} />
         </Suspense>
+      ) : tasks ? (
+        <HomeTasks tasks={tasks} alone={modules.length === 0 && links.length === 0 && !notice} />
       ) : null}
       <Resources links={links} />
     </section>
@@ -150,7 +152,14 @@ async function OnboardingCounts({ read }: { read: Promise<NewHires | null> }) {
   return [people === 1 ? "1 new hire" : `${people} new hires`, data.late === 0 ? "nothing late" : data.late === 1 ? "1 task late" : `${data.late} tasks late`].join(" · ");
 }
 
-async function List({ read }: { read: Read }) {
+async function List({ read, tasks }: { read: Read; tasks: MyTasks | null }) {
   const data = await read;
-  return data ? <NeedsYou today={data.today} waiting={data.waiting} newByRole={data.newByRole} /> : <Refused />;
+  if (!data) return <Refused />;
+  const listed = data.today.length + data.waiting.length + data.newByRole.length > 0;
+  return (
+    <>
+      <NeedsYou today={data.today} waiting={data.waiting} newByRole={data.newByRole} />
+      {tasks ? <HomeTasks tasks={tasks} alone={false} beside headed={!listed} /> : null}
+    </>
+  );
 }

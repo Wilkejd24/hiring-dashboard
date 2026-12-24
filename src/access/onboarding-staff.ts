@@ -1,10 +1,14 @@
 import { z } from "zod";
 import { churchDate } from "@/src/core/church-date";
 import { getOnboardingViewTx, type OnboardingView } from "@/src/hiring/onboarding";
+import { markQuickWordReadTx, quickWordAnswersTx, type QuickWordAnswer } from "@/src/hiring/quick-word";
+import { quickWordKeys } from "@/src/hiring/quick-word-model";
+import { fail, ok, type ActionResult } from "@/src/core/result";
 import { newHireHeaderTx, newHireRowsTx, openedPageAtTx, type NewHireHeader, type NewHireRow } from "@/src/hiring/onboarding-staff";
 import { can } from "@/src/identity/permissions";
 import { withAccess, type Actor } from "./index";
 import { canSee, roleScopeTx } from "./role-limit";
+import { hiringResult } from "./roles";
 
 /**
  * Story 20.2: the Onboarding module through the data access layer. Both reads need `candidate.view` (hiring managers,
@@ -35,6 +39,8 @@ export type NewHire = NewHireHeader & {
   openedPageAt: Date | null;
   /** Here only by an invitation to interview in a limited role: reads it, changes nothing. */
   invitedOnly: boolean;
+  /** "A quick word" (story 20.4). Null for someone who is here only by an invitation. */
+  answers: QuickWordAnswer[] | null;
 };
 
 /**
@@ -53,7 +59,30 @@ export async function getNewHire(actor: Actor | null, applicationId: string, now
       const manage = !invitedOnly && !header.archived && can(a.appRole, "onboarding.manage");
       const view = await getOnboardingViewTx(tx, applicationId, manage, now);
       if (!view) return null;
-      return { ...header, view, openedPageAt: await openedPageAtTx(tx, applicationId), invitedOnly };
+      return { ...header, view, openedPageAt: await openedPageAtTx(tx, applicationId), invitedOnly, answers: invitedOnly ? null : await quickWordAnswersTx(tx, applicationId) };
     },
   );
+}
+
+const readSchema = z.object({ applicationId: z.uuid(), question: z.enum(quickWordKeys), answeredAt: z.iso.datetime() });
+const ANSWER_GONE = "That answer isn’t there any more. Reload the page.";
+
+/**
+ * "Mark as read" on the person page (story 20.4): clears the "Needs you" line for everyone who runs the onboarding.
+ * Event `onboarding.answer_read`, ids only.
+ */
+export async function markAnswerRead(actor: Actor | null, raw: unknown, now: Date = new Date()): Promise<ActionResult<{ done: true }>> {
+  const parsed = readSchema.safeParse(raw);
+  if (!parsed.success) return fail("invalid_input", ANSWER_GONE);
+  const { applicationId, question, answeredAt } = parsed.data;
+  try {
+    const done = await withAccess<{ onboardingId: string } | null>(
+      actor,
+      { permission: "onboarding.manage", action: "onboarding.answer_read", record: { type: "application", id: applicationId }, details: (r) => ({ applicationId, onboardingId: r.onboardingId }) },
+      (tx) => markQuickWordReadTx(tx, applicationId, question, new Date(answeredAt), now),
+    );
+    return done ? ok({ done: true }) : fail("not_found", ANSWER_GONE);
+  } catch (error) {
+    return hiringResult(error);
+  }
 }

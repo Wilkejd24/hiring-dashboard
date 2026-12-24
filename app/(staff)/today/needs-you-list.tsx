@@ -36,7 +36,7 @@ export function NeedsYou({ today, waiting, newByRole }: Pick<TodayData, "today" 
               <InterviewRow key={i.interviewId} i={i} />
             ))}
             {rows.map((r) => (
-              <WaitingRow key={r.key} row={r} lead={moduleIcon} from="Hiring" />
+              <WaitingRow key={r.key} row={r} lead={moduleIcon} from={r.lines[0]!.kind === "quick_word" ? "Onboarding" : "Hiring"} />
             ))}
             {fresh.map((r) => (
               <li key={r.roleId} className="px-5 py-3.5 max-[759px]:px-4" data-testid="today-new">

@@ -86,11 +86,11 @@ describe("onboarding templates", () => {
     expect((await access.listOnboardingTemplates(hm)).find((t) => t.id === id)?.name).toBe("Youth staff");
   });
 
-  it("E08-REQ-20: a fresh database has the starter template with its 8 tasks", async () => {
+  it("E08-REQ-20: a fresh database has the starter template with its 10 tasks", async () => {
     const { hm } = await setup();
     const list = await access.listOnboardingTemplates(hm);
     expect(list).toHaveLength(1);
-    expect(list[0]).toMatchObject({ id: model.STARTER_TEMPLATE_ID, name: "New staff member", taskCount: 8, needsFileCount: 2, retiredAt: null });
+    expect(list[0]).toMatchObject({ id: model.STARTER_TEMPLATE_ID, name: "New staff member", taskCount: 10, needsFileCount: 2, retiredAt: null });
     const detail = await access.getOnboardingTemplate(hm, model.STARTER_TEMPLATE_ID);
     expect(detail?.tasks.map((t) => [t.title, t.assigneeKind, t.hireTaskKind, t.dueDay, t.onlyIfMinors])).toEqual([
       ["Send the welcome", "hiring_manager", null, -14, false],
@@ -101,13 +101,16 @@ describe("onboarding templates", () => {
       ["Child-safety policy acknowledged", "new_hire", "acknowledge", -3, true],
       ["First-day welcome", "hiring_manager", null, 0, false],
       ["30-day check-in", "hiring_manager", null, 30, false],
+      ["60-day check-in", "hiring_manager", null, 60, false],
+      ["90-day check-in", "hiring_manager", null, 90, false],
     ]);
   });
 
   it("E08-REQ-20: the migration's seed is the starter in the model (a database that ran only the migrations)", async () => {
     const sqlText = readFileSync(path.resolve(__dirname, "../../db/migrations/0029_onboarding_templates.sql"), "utf8");
     expect(sqlText).toContain(`'${model.STARTER_TEMPLATE_ID}', '${model.STARTER_TEMPLATE_NAME}'`);
-    for (const [i, t] of model.STARTER_TASKS.entries()) {
+    // 0029 seeded the first eight; 0076 adds the later check-ins (tests/integration/check-ins.test.ts).
+    for (const [i, t] of model.STARTER_TASKS.slice(0, 8).entries()) {
       const kind = t.hireTaskKind ? `'${t.hireTaskKind}'` : "NULL";
       const title = t.title.replace(/'/g, "''");
       expect(sqlText).toContain(`('${t.id}', '${model.STARTER_TEMPLATE_ID}', ${i + 1}, '${title}', '${t.assigneeKind}', ${kind}, ${t.dueDay}, ${t.onlyIfMinors})`);
@@ -380,13 +383,13 @@ describe("onboarding templates", () => {
     const { hm } = await setup();
     const copy = await access.createOnboardingTemplate(hm, { name: "Starter copy", copyFromId: model.STARTER_TEMPLATE_ID });
     if (!copy.ok) throw new Error(JSON.stringify(copy));
-    expect(copy.data.taskCount).toBe(8);
+    expect(copy.data.taskCount).toBe(10);
     const copied = await access.getOnboardingTemplate(hm, copy.data.id);
     const original = await access.getOnboardingTemplate(hm, model.STARTER_TEMPLATE_ID);
     expect(copied?.tasks.map((t) => [t.title, t.dueDay, t.onlyIfMinors])).toEqual(original?.tasks.map((t) => [t.title, t.dueDay, t.onlyIfMinors]));
-    expect(new Set([...copied!.tasks, ...original!.tasks].map((t) => t.id)).size).toBe(16);
+    expect(new Set([...copied!.tasks, ...original!.tasks].map((t) => t.id)).size).toBe(20);
     await access.removeOnboardingTask(hm, copied!.tasks[0].id);
-    expect((await access.getOnboardingTemplate(hm, model.STARTER_TEMPLATE_ID))?.tasks).toHaveLength(8);
+    expect((await access.getOnboardingTemplate(hm, model.STARTER_TEMPLATE_ID))?.tasks).toHaveLength(10);
     expect(await access.createOnboardingTemplate(hm, { name: "Ghost", copyFromId: uuidv7() })).toMatchObject({ ok: false, error: { code: "not_found" } });
     const created = (await templateEvents()).find((e) => e.action === "onboarding.template.created" && (e.details as { copied?: boolean }).copied)!;
     expect(nonIdDetails(created.details as Record<string, unknown>, ENUMS)).toEqual([]);
