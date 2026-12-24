@@ -88,3 +88,5 @@ Asked for 2026-12-24: 19.9, the leaving step (starts when 19.7 is merged; to be 
 Asked for 2026-12-24: "we need to build a new walkthrough for the app for new staff" (19.10). It has its own thread, on `claude/staff-walkthrough`: drawings first, building after #297. 19.6 and the security fixes (#298) are merged; 21.8 (one Spending switch) builds on `claude/spending-switch`. Staff are invited only after the walkthrough, unless the hiring manager says otherwise.
 
 Dark mode (hiring manager, 2026-12-24: "also rehtink light/dark modes. The app looks great in light mode. Not so great in dark."): the app has none; the dark they see comes from outside it. 19.11, own thread, on `claude/dark-mode`: drawings first. Merge it after the screens now being changed.
+
+21.8 (one Spending switch) merged as #300.
