@@ -176,6 +176,14 @@ test("dialogs, sheets and the menu under the name leave as they came", async ({ 
   }
 });
 
+/** Waits until half a second passes without another file asked for. (The network never settles for some of these made-up ones.) */
+async function noMore(page: Page, asked: string[]) {
+  for (let before = -1; before !== asked.length; ) {
+    before = asked.length;
+    await page.waitForTimeout(500);
+  }
+}
+
 test("the picture of a dialog that leaves asks for no file again", async ({ browser }) => {
   const { context, page } = await open(browser, { width: 1280, height: 800 });
   const asked: string[] = [];
@@ -201,7 +209,7 @@ test("the picture of a dialog that leaves asks for no file again", async ({ brow
     }).observe(document.querySelector("[data-staff]")!, { childList: true });
   });
   await expect.poll(() => new Set(asked).size).toBe(5);
-  await page.waitForLoadState("networkidle");
+  await noMore(page, asked);
   asked.length = 0;
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toHaveCount(0);
@@ -228,7 +236,7 @@ test("the picture of a page that leaves asks for no file again", async ({ browse
     }
   });
   await expect.poll(() => new Set(asked).size).toBe(5);
-  await page.waitForLoadState("networkidle");
+  await noMore(page, asked);
   asked.length = 0;
   await pictures(page);
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings", exact: true }).click();
