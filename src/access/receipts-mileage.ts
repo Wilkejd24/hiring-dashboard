@@ -18,6 +18,7 @@ import {
   deleteTripTx,
   listTrips,
   listUsualTrips,
+  putBackTripTx,
   readChurchPlace,
   readMyPlaces,
   removeUsualTripTx,
@@ -31,6 +32,7 @@ import {
   type UsualTrip,
 } from "@/src/receipts/trips";
 import { assertAccess, isAccessRefused, withAccess, type Actor, type UserActor } from "./index";
+import { financeInUseTx } from "./receipts-finance";
 
 /**
  * Mileage through the data access layer (story 21.3). Everything here is one's own (`receipts.use`): the owner comes
@@ -91,13 +93,21 @@ class Refusal extends Error {
 const gone = (message: string) => new Refusal("not_found", message);
 const invalid = (fields: Record<string, string> | TripProblems) => new Refusal("invalid_input", "Check the highlighted fields.", fields as Record<string, string>);
 
+type Changed = string | { id: string; as?: string; handInId?: string | null };
+
 /** One recorded change. `run` throws Refusal to leave everything as it was. A closed module changes nothing. */
-async function change(actor: Actor | null, action: string, type: string, run: (tx: Tx, actor: UserActor) => Promise<string>): Promise<ActionResult<{ id: string }>> {
+async function change(actor: Actor | null, action: string, type: string, run: (tx: Tx, actor: UserActor) => Promise<Changed>): Promise<ActionResult<{ id: string }>> {
   try {
-    const done = await withAccess<{ id: string } | null>(actor, { permission: PERMISSION, action, record: { type, id: (r) => r.id } }, async (tx, a) =>
-      (await openTx(tx, a)) ? { id: await run(tx, a) } : null,
+    const done = await withAccess<Exclude<Changed, string> | null>(
+      actor,
+      { permission: PERMISSION, action, allowedAction: (r) => r.as ?? action, record: { type, id: (r) => r.id }, details: (r) => (r.handInId ? { handInId: r.handInId } : {}) },
+      async (tx, a) => {
+        if (!(await openTx(tx, a))) return null;
+        const made = await run(tx, a);
+        return typeof made === "string" ? { id: made } : made;
+      },
     );
-    return done ? ok(done) : fail("not_found", "Receipts isn't available.");
+    return done ? ok({ id: done.id }) : fail("not_found", "Receipts isn't available.");
   } catch (error) {
     if (isAccessRefused(error)) return fail("forbidden", error.message);
     if (error instanceof Refusal) return fail(error.code, error.message, error.fields);
@@ -130,20 +140,32 @@ export async function changeTrip(actor: Actor | null, id: string, input: TripInp
   return change(actor, "receipt_trip.changed", "receipt_trip", async (tx, a) => {
     if (!isId(id)) throw gone(TRIP_GONE);
     const trip = await cleaned(tx, a.userId, input);
-    const found = await changeTripTx(tx, a.userId, id, trip);
-    if (found === "missing") throw gone(TRIP_GONE);
-    if (found === "handed") throw new Refusal("handed_in", TRIP_HANDED_IN);
+    // Story 21.12: a handed-in trip may be corrected while Finance is not in use.
+    const done = await changeTripTx(tx, a.userId, id, trip, !(await financeInUseTx(tx)), await listRates(tx));
+    if (done.found === "missing") throw gone(TRIP_GONE);
+    if (done.found === "handed") throw new Refusal("handed_in", TRIP_HANDED_IN);
+    if (done.found === "no_rate") throw invalid({ date: "No mileage rate covers that date. Put the trip back first." });
     if (asUsual != null) await saveUsualTripTx(tx, a.userId, usualName(asUsual), trip);
-    return id;
+    return done.handedIn ? { id, as: "receipt_trip.corrected", handInId: done.handInId } : id;
   });
 }
 
 export async function deleteTrip(actor: Actor | null, id: string) {
   return change(actor, "receipt_trip.deleted", "receipt_trip", async (tx, a) => {
-    const found = isId(id) ? await deleteTripTx(tx, a.userId, id) : "missing";
-    if (found === "missing") throw gone(TRIP_GONE);
-    if (found === "handed") throw new Refusal("handed_in", TRIP_HANDED_IN);
-    return id;
+    const done = isId(id) ? await deleteTripTx(tx, a.userId, id, !(await financeInUseTx(tx))) : null;
+    if (!done || done.found === "missing") throw gone(TRIP_GONE);
+    if (done.found === "handed") throw new Refusal("handed_in", TRIP_HANDED_IN);
+    return { id, handInId: done.handInId };
+  });
+}
+
+/** Story 21.12: one handed-in trip back to "to hand in" by itself. */
+export async function putBackTrip(actor: Actor | null, id: string) {
+  return change(actor, "receipt_trip.put_back", "receipt_trip", async (tx, a) => {
+    const done = isId(id) ? await putBackTripTx(tx, a.userId, id, !(await financeInUseTx(tx))) : null;
+    if (!done || done.found === "missing") throw gone(TRIP_GONE);
+    if (done.found === "handed") throw new Refusal("handed_in", "Finance is in use, so it stays handed in.");
+    return { id, handInId: done.handInId };
   });
 }
 

@@ -148,7 +148,7 @@ export function TripList({ trips, today, financeInUse, report = null, below, chi
                     <SwipeRow
                       left={[{ label: "Repeat today", tone: "accent", onAct: () => act(() => repeatTripAction(t.id), "Trip added for today") }]}
                       right={
-                        open
+                        open || !financeInUse
                           ? [
                               { label: "Edit", tone: "soft", onAct: () => router.push(`/receipts/mileage/${t.id}`) },
                               { label: "Delete", tone: "danger", onAct: () => setDeleting(t) },
@@ -234,6 +234,7 @@ export function TripList({ trips, today, financeInUse, report = null, below, chi
             <p className="text-sm text-text-muted">
               {routeLine(deleting.from, deleting.to) || deleting.purpose || "Trip"} · {miles(deleting.totalMiles)}
             </p>
+            {deleting.state === "to_hand_in" ? null : <p className="text-sm text-text-muted">It also leaves what you handed in. A PDF already made or emailed doesn’t change.</p>}
             {error ? <ErrorBox>{error}</ErrorBox> : null}
             <div className="grid grid-cols-2 gap-2">
               <button type="button" className={big("danger")} disabled={pending} onClick={() => act(() => deleteTripAction(deleting.id), "Deleted", () => setDeleting(null))}>

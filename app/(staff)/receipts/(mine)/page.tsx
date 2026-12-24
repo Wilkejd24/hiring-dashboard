@@ -4,7 +4,7 @@ import { ChevronRight, Wallet } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { actorFromSession } from "@/src/access";
 import { readProgress } from "@/src/access/getting-started";
-import { listReceiptRows } from "@/src/access/receipts-add";
+import { listReceiptRows, listSavedFilters } from "@/src/access/receipts-add";
 import { countWaiting } from "@/src/access/receipts-hand-in";
 import { can, receiptsOpenFor } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
@@ -22,11 +22,12 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "My receipts" };
 
 /** The receipt module's first page (story 21.2), laid out as the old app's Expenses. Closed to this person, it is a page that does not exist. */
-export default async function ReceiptsPage() {
+export default async function ReceiptsPage({ searchParams }: { searchParams?: Promise<{ all?: string }> } = {}) {
   const staff = await requireStaffSession();
   if (!receiptsOpenFor(await receiptsOpenTo(), staff)) notFound();
   const actor = actorFromSession(staff);
-  const [rows, waiting, progress] = await Promise.all([listReceiptRows(actor), can(staff, "receipts.finance") ? countWaiting(actor) : null, readProgress(actor)]);
+  const [rows, waiting, progress, saved] = await Promise.all([listReceiptRows(actor), can(staff, "receipts.finance") ? countWaiting(actor) : null, readProgress(actor), listSavedFilters(actor)]);
+  const all = (await searchParams)?.all === "1";
   if (!rows) notFound();
   const mileage = receiptPages.find((p) => p.key === "mileage");
   return (
@@ -46,7 +47,7 @@ export default async function ReceiptsPage() {
           <ChevronRight size={16} className="shrink-0 text-text-muted" />
         </Link>
       )}
-      <ReceiptList rows={rows} userId={staff.userId} financeInUse={await financeInUse()} />
+      <ReceiptList key={all ? "all" : "mine"} rows={rows} userId={staff.userId} financeInUse={await financeInUse()} saved={saved} start={all ? "any" : undefined} />
       <HandInBar />
     </section>
   );

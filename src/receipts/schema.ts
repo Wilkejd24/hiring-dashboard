@@ -366,6 +366,8 @@ export const receiptPerson = pgTable(
     roleTitle: text("role_title").notNull().default(""),
     /** Story 21.11: where this person's reports are emailed. Null follows the church's, also when that changes later. */
     reportEmails: text("report_emails").array(),
+    /** Story 21.12: the person's named filters of My receipts. Read through `readSavedFilters`. */
+    savedFilters: jsonb("saved_filters"),
     updatedAt: updatedAt(),
   },
   (t) => [check("receipt_person_report_emails_count", sql`cardinality(${t.reportEmails}) between 1 and 5`)],

@@ -574,7 +574,11 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     saveReceiptAction: () => [X(), { vendor: "Made by staff", date: "2027-01-01", total: "1.00", tax: "", tip: "", paymentMethod: "", cardLast4: "", purpose: "", paidBy: "own", splits: [], suggestedAccountId: null }],
     deleteReceiptAction: () => [X()],
     setReceiptPaidByAction: () => [X(), "own"],
+    putBackReceiptAction: () => [X()],
+    readReceiptAgainAction: () => [X()],
   },
+  // Story 21.12: the person's own saved filters, which Staff may use; closed with the module (receipts-rest.test.ts).
+  [`${APP}/receipts/(mine)/filter-actions.ts`]: "open",
   [`${APP}/receipts/hand-in/actions.ts`]: {
     handInAction: () => [{ receiptIds: [X()], tripIds: [], totalCents: 1 }],
     takeBackAction: () => [X()],

@@ -9,7 +9,7 @@ import type { Tx } from "@/src/platform/db";
 import { getFileStore } from "@/src/platform/files";
 import { listAccounts, listChartYears, type Account } from "@/src/receipts/accounts";
 import { pickChartYear, yearOfDate } from "@/src/receipts/chart-year";
-import { countOpenHandIns, countSentBack, handInTx, markPaidTx, owedCents, readHandIns, sendBackTx, takeBackTx, toHandIn, undoPaidTx, notesFor, type HandInSummary, type HandInWho } from "@/src/receipts/hand-in";
+import { countOpenHandIns, countSentBack, handInTx, markPaidTx, owedCents, readHandIns, sendBackTx, takeBackTx, toHandIn, listedReceipts, undoPaidTx, notesFor, type HandInSummary, type HandInWho } from "@/src/receipts/hand-in";
 import { handInTotals, NOTE_MAX, type HandInReceipt, type HandInTrip } from "@/src/receipts/hand-in-model";
 import type { PacketFile } from "@/src/receipts/packet";
 import type { SheetGroup } from "@/src/receipts/spreadsheet";
@@ -65,12 +65,25 @@ export type HandInSummaryLine = {
   owed: number;
   /** Sent back by finance and not handed in since. */
   sentBack: { id: string; kind: "receipt" | "trip"; note: string }[];
+  /** Story 21.12, only when `glance` was asked for: what still needs checking, and the latest saved receipts. */
+  check: GlanceReceipt[];
+  latest: GlanceReceipt[];
 };
 
-/** For the dark bar and the Home card. Null when the module is closed to the person. */
-export async function getHandInSummary(actor: Actor | null): Promise<HandInSummaryLine | null> {
+export type GlanceReceipt = { id: string; vendor: string; date: string | null; cents: number | null };
+const GLANCE = 3;
+
+/** For the dark bar and, with `glance`, the Home card. Null when the module is closed to the person. */
+export async function getHandInSummary(actor: Actor | null, { glance = false } = {}): Promise<HandInSummaryLine | null> {
   return run(actor, "receipts.use", "receipt.hand_in_summary_viewed", null, async (tx, a) => {
-    const { receipts, trips } = await toHandIn(tx, a.userId);
+    const { receipts, trips, all } = await toHandIn(tx, a.userId, glance);
+    const few = (draft: boolean) =>
+      glance
+        ? all
+            .filter((r) => r.draft === draft)
+            .slice(0, GLANCE)
+            .map((r) => ({ id: r.id, vendor: r.vendor, date: r.date, cents: r.totalCents }))
+        : [];
     const saved = receipts.filter((r) => r.problem !== "check");
     const totals = handInTotals(saved, trips);
     return {
@@ -85,6 +98,8 @@ export async function getHandInSummary(actor: Actor | null): Promise<HandInSumma
         rate: trips.filter((t) => t.problem).length,
       },
       owed: await owedCents(tx, a.userId),
+      check: few(true),
+      latest: few(false),
       sentBack: [
         ...receipts.filter((r) => r.note).map((r) => ({ id: r.id, kind: "receipt" as const, note: r.note! })),
         ...trips.filter((t) => t.note).map((t) => ({ id: t.id, kind: "trip" as const, note: t.note! })),
@@ -112,7 +127,8 @@ export async function getHandInScreen(actor: Actor | null): Promise<HandInScreen
       const years = (await listChartYears(tx)).map((y) => y.year);
       const accounts: Account[] = [];
       for (const year of years) accounts.push(...(await listAccounts(tx, year)));
-      return { ...(await toHandIn(tx, a.userId)), waiting: await readHandIns(tx, { ownerId: a.userId, state: "open" }), years, accounts };
+      const { receipts, trips } = await toHandIn(tx, a.userId);
+      return { receipts, trips, waiting: await readHandIns(tx, { ownerId: a.userId, state: "open" }), years, accounts };
     },
     (r) => ({ count: r.receipts.length + r.trips.length }),
   );
@@ -348,7 +364,8 @@ export type ExportReceipt = HandInReceipt & { files: (PacketFile & { id: string 
 /** `asBefore`: Finance is not in use (story 21.11). */
 export type ExportData = { groups: (SheetGroup & { receipts: ExportReceipt[] })[]; asBefore?: boolean };
 
-export type OwnSelection = { handInId: string } | { all: true | "receipts" } | { receiptIds: string[]; tripIds: string[] };
+/** `listIds`: the receipts of a filtered list, handed in or not (story 21.12). */
+export type OwnSelection = { handInId: string } | { all: true | "receipts" } | { receiptIds: string[]; tripIds: string[] } | { listIds: string[] };
 
 const stateWords: Record<string, string> = { to_hand_in: "To hand in", open: "Handed in", finished: "Paid back or done" };
 
@@ -388,6 +405,15 @@ export async function getMyExport(actor: Actor | null, selection: OwnSelection):
         if (!isId(selection.handInId)) return null;
         const [found] = await readHandIns(tx, { id: selection.handInId, ownerId: a.userId });
         return found ? { groups: [await groupOf(tx, found, finance)], asBefore: !finance } : null;
+      }
+      if ("listIds" in selection) {
+        const found = await listedReceipts(tx, a.userId, selection.listIds.filter(isId));
+        const words = (state: string) => (state === "to_hand_in" ? stateWords.to_hand_in! : !finance || state === "handed_in" ? stateWords.open! : stateWords.finished!);
+        const groups = [];
+        for (const rows of Map.groupBy(found, (r) => `${words(r.state)}|${r.handedInAt?.toISOString() ?? ""}`).values()) {
+          groups.push({ person: a.name, state: words(rows[0]!.state), handedInAt: rows[0]!.handedInAt, receipts: await withFiles(tx, rows.map((r) => r.view)), trips: [] });
+        }
+        return groups.length ? { groups, asBefore: !finance } : null;
       }
       const all = await toHandIn(tx, a.userId);
       const wanted = "all" in selection ? null : new Set([...selection.receiptIds, ...selection.tripIds]);

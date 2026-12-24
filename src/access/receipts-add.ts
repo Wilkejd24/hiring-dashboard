@@ -13,8 +13,9 @@ import { getDb, type Tx } from "@/src/platform/db";
 import { getFileStore } from "@/src/platform/files";
 import { listAccounts, listChartYears, type Account } from "@/src/receipts/accounts";
 import { pickChartYear, yearOfDate } from "@/src/receipts/chart-year";
-import { notesFor } from "@/src/receipts/hand-in";
+import { closeIfEmptyTx, lockHandInOfTx, notesFor, putBackTx } from "@/src/receipts/hand-in";
 import { sniffReceiptFile, type ReceiptMediaType } from "@/src/receipts/file-kind";
+import { readSavedFilters, savedFilterSchema, SAVED_FILTER_NAME_MAX, SAVED_FILTERS_MAX, type SavedFilter } from "@/src/receipts/list-filters";
 import { isDate } from "@/src/receipts/mileage";
 import {
   PAYMENT_MAX,
@@ -34,13 +35,14 @@ import {
   type ReadingState,
   type ReceiptState,
 } from "@/src/receipts/model";
-import { formatCents, parseCents } from "@/src/receipts/money";
+import { centsToInput, formatCents, parseCents } from "@/src/receipts/money";
 import { cents, draftFromReading, type Confidence, type ReadingFlags } from "@/src/receipts/reading";
-import { receipt, receiptAccount, receiptAccountChoice, receiptFile, receiptHandInItem, receiptLineItem, receiptReading, receiptSplit } from "@/src/receipts/schema";
+import { receipt, receiptAccount, receiptAccountChoice, receiptFile, receiptHandInItem, receiptLineItem, receiptPerson, receiptReading, receiptSplit } from "@/src/receipts/schema";
 import { readReceiptSettings } from "@/src/receipts/settings";
 import type { Choice, Use } from "@/src/receipts/suggest";
 import { normalizeVendor } from "@/src/receipts/vendor";
 import { assertAccess, withAccess, type Actor, type UserActor } from "./index";
+import { financeInUseTx } from "./receipts-finance";
 
 /**
  * Adding, reading, checking, listing and deleting one's own receipts (story 21.2). Everything here is reached with
@@ -59,7 +61,10 @@ function own<T>(actor: Actor | null, action: string, id: string | null, run: (tx
       permission: "receipts.use",
       action,
       // A change the module's own rules turned down is not recorded as done.
-      allowedAction: (r) => ((r as { ok?: boolean }).ok === false ? `${action}_refused` : action),
+      allowedAction: (r) => {
+        const done = r as { ok?: boolean; as?: string };
+        return done.ok === false ? `${action}_refused` : (done.as ?? action);
+      },
       record: { type: "receipt", id },
       details: (r) => (details ? details(r as T) : {}),
     },
@@ -73,6 +78,28 @@ async function ownReceiptTx(tx: Tx, actor: UserActor, id: string, lock = false) 
   const [row] = await (lock ? query.for("update") : query);
   return row ?? null;
 }
+
+/**
+ * Story 21.12: one's own receipt, locked, and the hand-in holding it if one does. A handed-in receipt may be corrected,
+ * deleted or put back only while Finance is not in use; with Finance in use `locked` says it stays as it is.
+ */
+async function changeableTx(tx: Tx, actor: UserActor, id: string) {
+  if (!isId(id)) return null;
+  const handInId = await lockHandInOfTx(tx, actor.userId, "receipt", id);
+  const row = await ownReceiptTx(tx, actor, id, true);
+  if (!row) return null;
+  const handedIn = row.state !== "to_hand_in";
+  return { row, handInId, handedIn, locked: handedIn && (await financeInUseTx(tx)) };
+}
+
+/** A church card receipt that is finished is "done", one's own money "paid back". */
+const stateFor = (state: ReceiptState, paidBy: PaidBy): ReceiptState => (state === "paid_back" || state === "done" ? (paidBy === "own" ? "paid_back" : "done") : state);
+
+/** For the log: which hand-in the change reached into. */
+const handInDetails = (r: unknown) => {
+  const id = (r as { handInId?: string | null }).handInId;
+  return id ? { handInId: id } : {};
+};
 
 // --- Lists --------------------------------------------------------------------
 
@@ -88,6 +115,8 @@ export type ReceiptListRow = {
   paidBy: PaidBy;
   reading: ReadingState;
   purpose: string;
+  /** What it was paid with, as read or typed: the search looks here too. */
+  paymentMethod: string | null;
   /** The church day it was handed in, if it is. */
   handedInDay: string | null;
   /** The note finance sent it back with, if it was. */
@@ -124,6 +153,7 @@ export async function listReceiptRows(actor: Actor | null): Promise<ReceiptListR
       const notes = await notesFor(tx, a.userId);
       return rows.map((r) => ({
         purpose: r.purpose,
+        paymentMethod: r.paymentMethod,
         handedInDay: r.handedInAt ? churchDate(r.handedInAt) : null,
         sentBackNote: notes.get(r.id) ?? null,
         thumbFileId: thumbs.find((t) => t.receiptId === r.id)?.id ?? null,
@@ -162,6 +192,8 @@ export type ReceiptView = {
   sentBackNote: string | null;
   draft: boolean;
   reading: ReadingState;
+  /** Story 21.12: whether automatic reading is on, so a saved receipt can be read again. */
+  canRead: boolean;
   /** Changes whenever a reading or a save changed the row, so the page knows to take new values. */
   stamp: string;
   confidence: Partial<Record<string, Confidence>>;
@@ -260,6 +292,7 @@ export async function getReceiptView(actor: Actor | null, id: string): Promise<R
       sentBackNote: (await notesFor(tx, a.userId)).get(row.id) ?? null,
       draft: row.draft,
       reading: row.readingState,
+      canRead: getAiReceiptService() !== null,
       stamp: `${row.updatedAt.getTime()}`,
       confidence: (row.confidence ?? {}) as ReceiptView["confidence"],
       totalsDifferenceCents: flags?.totalsDifference ?? null,
@@ -412,52 +445,33 @@ export async function addReceiptFile(actor: Actor | null, input: AddReceiptFile)
 /** How long one reading may be in flight before another may start. */
 const IN_FLIGHT_MS = 90_000;
 
-export type ReadOutcome = { state: ReadingState | "busy" | "limit" };
+/** Notes that a reading of this receipt starts, unless one is in flight or the person has had a day's readings. */
+async function beginReadingTx(tx: Tx, ownerId: string, id: string): Promise<{ stop: "busy" | "limit" } | { job: ReadingJob }> {
+  const [running] = await tx
+    .select({ id: receiptReading.id })
+    .from(receiptReading)
+    .where(and(eq(receiptReading.receiptId, id), isNull(receiptReading.durationMs), gt(receiptReading.createdAt, new Date(Date.now() - IN_FLIGHT_MS))))
+    .limit(1);
+  if (running) return { stop: "busy" as const };
+  const [{ n }] = await tx
+    .select({ n: count() })
+    .from(receiptReading)
+    .innerJoin(receipt, eq(receipt.id, receiptReading.receiptId))
+    .where(and(eq(receipt.ownerId, ownerId), gt(receiptReading.createdAt, new Date(Date.now() - 86_400_000))));
+  if (n >= RECEIPT_READS_PER_DAY) return { stop: "limit" as const };
+  const files = await tx.select().from(receiptFile).where(eq(receiptFile.receiptId, id)).orderBy(asc(receiptFile.position), asc(receiptFile.createdAt));
+  const today = churchDate(new Date());
+  const year = pickChartYear((await listChartYears(tx)).map((y) => y.year), yearOfDate(today));
+  const chart = year === null ? [] : (await listAccounts(tx, year)).filter((c) => !c.retired);
+  const readingId = uuidv7();
+  await tx.insert(receiptReading).values({ id: readingId, receiptId: id, model: AI_DRAFT_MODEL });
+  return { job: { readingId, files, chart, today } };
+}
 
-/**
- * Reads a draft receipt that waits to be read (`pending`), or again after a failure. The result fills only a draft that
- * the person has not saved; the check page keeps what they typed. The model's answer is not kept and nothing is logged
- * but an error code.
- */
-export async function readReceipt(actor: Actor | null, id: string): Promise<ReadOutcome | null> {
-  const service = getAiReceiptService();
-  const start = await own(actor, "receipt.read", id, async (tx, a) => {
-    const row = await ownReceiptTx(tx, a, id, true);
-    if (!row) return null;
-    const none = (state: ReadOutcome["state"]) => ({ state, job: null });
-    if (!row.draft || row.state !== "to_hand_in" || (row.readingState !== "pending" && row.readingState !== "failed")) return none(row.readingState);
-    if (!service) {
-      await tx.update(receipt).set({ readingState: "skipped", updatedAt: new Date() }).where(eq(receipt.id, id));
-      return none("skipped");
-    }
-    const [running] = await tx
-      .select({ id: receiptReading.id })
-      .from(receiptReading)
-      .where(and(eq(receiptReading.receiptId, id), isNull(receiptReading.durationMs), gt(receiptReading.createdAt, new Date(Date.now() - IN_FLIGHT_MS))))
-      .limit(1);
-    if (running) return none("busy");
-    const [{ n }] = await tx
-      .select({ n: count() })
-      .from(receiptReading)
-      .innerJoin(receipt, eq(receipt.id, receiptReading.receiptId))
-      .where(and(eq(receipt.ownerId, a.userId), gt(receiptReading.createdAt, new Date(Date.now() - 86_400_000))));
-    if (n >= RECEIPT_READS_PER_DAY) {
-      await tx.update(receipt).set({ readingState: "failed", updatedAt: new Date() }).where(eq(receipt.id, id));
-      return none("limit");
-    }
-    const files = await tx.select().from(receiptFile).where(eq(receiptFile.receiptId, id)).orderBy(asc(receiptFile.position), asc(receiptFile.createdAt));
-    const today = churchDate(new Date());
-    const year = pickChartYear((await listChartYears(tx)).map((y) => y.year), yearOfDate(today));
-    const chart = year === null ? [] : (await listAccounts(tx, year)).filter((c) => !c.retired);
-    const readingId = uuidv7();
-    await tx.insert(receiptReading).values({ id: readingId, receiptId: id, model: AI_DRAFT_MODEL });
-    await tx.update(receipt).set({ readingState: "pending", updatedAt: new Date() }).where(eq(receipt.id, id));
-    return { state: "pending" as const, job: { readingId, files, chart, today } };
-  });
-  if (!start) return null;
-  if (!start.job || !service) return { state: start.state };
+type ReadingJob = { readingId: string; files: (typeof receiptFile.$inferSelect)[]; chart: Account[]; today: string };
 
-  const { readingId, files, chart, today } = start.job;
+/** Sends the files to be read. Nothing is kept here and nothing is logged but an error code. */
+async function readFiles(service: NonNullable<ReturnType<typeof getAiReceiptService>>, { files, chart, today }: ReadingJob) {
   const began = Date.now();
   let attempts = 0;
   let errorCode: string | null = null;
@@ -489,11 +503,45 @@ export async function readReceipt(actor: Actor | null, id: string): Promise<Read
     attempts = error instanceof AiReceiptError ? error.attempts : attempts;
     console.error("receipt.reading_failed", { error: errorCode });
   }
+  return { draft, attempts, errorCode, durationMs: Date.now() - began };
+}
+
+export type ReadOutcome = { state: ReadingState | "busy" | "limit" };
+
+/**
+ * Reads a draft receipt that waits to be read (`pending`), or again after a failure. The result fills only a draft that
+ * the person has not saved; the check page keeps what they typed. The model's answer is not kept and nothing is logged
+ * but an error code.
+ */
+export async function readReceipt(actor: Actor | null, id: string): Promise<ReadOutcome | null> {
+  const service = getAiReceiptService();
+  const start = await own(actor, "receipt.read", id, async (tx, a) => {
+    const row = await ownReceiptTx(tx, a, id, true);
+    if (!row) return null;
+    const none = (state: ReadOutcome["state"]) => ({ state, job: null });
+    if (!row.draft || row.state !== "to_hand_in" || (row.readingState !== "pending" && row.readingState !== "failed")) return none(row.readingState);
+    if (!service) {
+      await tx.update(receipt).set({ readingState: "skipped", updatedAt: new Date() }).where(eq(receipt.id, id));
+      return none("skipped");
+    }
+    const begun = await beginReadingTx(tx, a.userId, id);
+    if ("stop" in begun) {
+      if (begun.stop === "limit") await tx.update(receipt).set({ readingState: "failed", updatedAt: new Date() }).where(eq(receipt.id, id));
+      return none(begun.stop);
+    }
+    await tx.update(receipt).set({ readingState: "pending", updatedAt: new Date() }).where(eq(receipt.id, id));
+    return { state: "pending" as const, job: begun.job };
+  });
+  if (!start) return null;
+  if (!start.job || !service) return { state: start.state };
+
+  const { readingId, files } = start.job;
+  const { draft, attempts, errorCode, durationMs } = await readFiles(service, start.job);
 
   const end = await own(actor, "receipt.reading_finished", id, async (tx, a) => {
     const row = await ownReceiptTx(tx, a, id, true);
     if (!row) return null;
-    await tx.update(receiptReading).set({ durationMs: Date.now() - began, attempts, errorCode }).where(eq(receiptReading.id, readingId));
+    await tx.update(receiptReading).set({ durationMs, attempts, errorCode }).where(eq(receiptReading.id, readingId));
     if (!row.draft || row.state !== "to_hand_in") return { state: row.readingState };
     const now = await tx.select({ id: receiptFile.id }).from(receiptFile).where(eq(receiptFile.receiptId, id));
     // A page came in while this was being read: read them all again.
@@ -511,6 +559,53 @@ export async function readReceipt(actor: Actor | null, id: string): Promise<Read
     return { state: "ok" as const };
   });
   return end;
+}
+
+/** What a second reading found, as the form takes it. Only what could be read is here. */
+export type ReadAgain =
+  | { state: "ok"; fields: Partial<Record<"vendor" | "date" | "total" | "tax" | "tip" | "paymentMethod" | "cardLast4", string>> }
+  | { state: "busy" | "limit" | "failed" };
+
+/**
+ * Story 21.12: a saved receipt read again, after a page was added. What it finds is given to the form and saved only
+ * when the person presses Save; the lines read from the receipt, which only show, are replaced now.
+ */
+export async function readReceiptAgain(actor: Actor | null, id: string): Promise<ActionResult<ReadAgain>> {
+  const gone = () => fail<ReadAgain>("not_found", "This receipt was not found.");
+  const service = getAiReceiptService();
+  if (!service) return fail("off", "Automatic reading is off.");
+  const start = await own(actor, "receipt.read", id, async (tx, a) => {
+    const row = await ownReceiptTx(tx, a, id, true);
+    if (!row) return null;
+    if (row.draft || row.state !== "to_hand_in") return { refused: true as const };
+    return beginReadingTx(tx, a.userId, id);
+  });
+  if (!start) return gone();
+  if ("refused" in start) return fail("handed_in", "This receipt can't be read again.");
+  if ("stop" in start) return ok({ state: start.stop });
+
+  const { readingId } = start.job;
+  const { draft, attempts, errorCode, durationMs } = await readFiles(service, start.job);
+  const done = await own(actor, "receipt.reading_finished", id, async (tx, a) => {
+    const row = await ownReceiptTx(tx, a, id, true);
+    if (!row) return null;
+    await tx.update(receiptReading).set({ durationMs, attempts, errorCode }).where(eq(receiptReading.id, readingId));
+    if (!draft || row.draft || row.state !== "to_hand_in") return { state: "failed" as const };
+    await tx.delete(receiptLineItem).where(eq(receiptLineItem.receiptId, id));
+    if (draft.lines.length) await tx.insert(receiptLineItem).values(draft.lines.map((l, position) => ({ id: uuidv7(), receiptId: id, position, ...l })));
+    const f = draft.fields;
+    const read = {
+      vendor: f.vendor,
+      date: f.date ?? "",
+      total: centsToInput(f.totalCents),
+      tax: centsToInput(f.taxCents),
+      tip: centsToInput(f.tipCents),
+      paymentMethod: f.paymentMethod ?? "",
+      cardLast4: f.cardLast4 ?? "",
+    };
+    return { state: "ok" as const, fields: Object.fromEntries(Object.entries(read).filter(([, v]) => v !== "")) };
+  });
+  return done ? ok(done) : gone();
 }
 
 // --- Saving -------------------------------------------------------------------
@@ -551,15 +646,15 @@ export async function saveReceipt(actor: Actor | null, id: string, input: SaveRe
   if (!parsed.success || !isId(id)) return gone();
   const v = parsed.data;
 
+  // Story 21.12: as the old app, nothing has to be filled in. What is filled in has to make sense.
   const fields: Record<string, string> = {};
   const vendor = v.vendor.trim();
-  if (!vendor) fields.vendor = "Say where it was bought.";
-  else if (vendor.length > VENDOR_MAX) fields.vendor = `Use at most ${VENDOR_MAX} characters.`;
+  if (vendor.length > VENDOR_MAX) fields.vendor = `Use at most ${VENDOR_MAX} characters.`;
   const date = v.date.trim();
-  if (!isDate(date) || date < "2000-01-01" || date > "2100-12-31") fields.date = "Enter the date on the receipt.";
+  if (date && (!isDate(date) || date < "2000-01-01" || date > "2100-12-31")) fields.date = "Enter the date on the receipt, or leave it empty.";
   const amount = (text: string) => (text.trim() ? cents(text) : null);
   const total = amount(v.total);
-  if (total === null) fields.total = "Enter the total, like 42.10.";
+  if (v.total.trim() && total === null) fields.total = "Enter the total, like 42.10, or leave it empty.";
   const tax = amount(v.tax);
   if (v.tax.trim() && tax === null) fields.tax = "Enter an amount, or leave it empty.";
   const tip = amount(v.tip);
@@ -572,6 +667,7 @@ export async function saveReceipt(actor: Actor | null, id: string, input: SaveRe
 
   const parts = v.splits.filter((s) => s.accountId || (v.splits.length > 1 && s.amount.trim()));
   if (parts.length > SPLIT_MAX) fields.splits = `Use at most ${SPLIT_MAX} parts.`;
+  else if (v.splits.length > 1 && total === null) fields.total ??= "Enter the total to split it.";
   else if (v.splits.length > 1 && total !== null) {
     const amounts = v.splits.map((s) => (s.amount.trim() ? parseCents(s.amount) : null));
     if (v.splits.some((s) => !s.accountId) || amounts.some((a) => a === null)) fields.splits = "Choose an account and enter an amount for each part.";
@@ -584,10 +680,18 @@ export async function saveReceipt(actor: Actor | null, id: string, input: SaveRe
   const invalid = () => fail<{ id: string }>("invalid", "Check the fields marked below.", fields);
   if (Object.keys(fields).length) return invalid();
 
-  const result = await own<ActionResult<{ id: string }>>(actor, "receipt.saved", id, async (tx, a) => {
-    const row = await ownReceiptTx(tx, a, id, true);
-    if (!row) return null;
-    if (row.state !== "to_hand_in") return fail("handed_in", "This receipt has been handed in, so it cannot change.");
+  const result = await own<ActionResult<{ id: string }> & { as?: string; handInId?: string | null }>(actor, "receipt.saved", id, async (tx, a) => {
+    const found = await changeableTx(tx, a, id);
+    if (!found) return null;
+    const { row } = found;
+    if (found.locked) return fail("handed_in", "This receipt has been handed in, so it cannot change.");
+    if (found.handedIn) {
+      // The hand-in's total is made of these.
+      const missing: Record<string, string> = {};
+      if (!date) missing.date = "It is handed in, so it needs a date.";
+      if (total === null) missing.total = "It is handed in, so it needs a total.";
+      if (Object.keys(missing).length) return fail("invalid", "Check the fields marked below.", missing);
+    }
     const year = pickChartYear((await listChartYears(tx)).map((y) => y.year), yearOfDate(date));
     const chart = year === null ? [] : await listAccounts(tx, year);
     const had = await tx.select({ accountId: receiptSplit.accountId }).from(receiptSplit).where(eq(receiptSplit.receiptId, id));
@@ -599,7 +703,7 @@ export async function saveReceipt(actor: Actor | null, id: string, input: SaveRe
       vendor,
       vendorNormalized,
       name: vendor === row.vendor && row.name ? row.name : vendor,
-      date,
+      date: date || null,
       totalCents: total,
       taxCents: tax,
       tipCents: tip,
@@ -607,6 +711,7 @@ export async function saveReceipt(actor: Actor | null, id: string, input: SaveRe
       cardLast4: last4 || null,
       purpose,
       paidBy: v.paidBy,
+      state: stateFor(row.state, v.paidBy),
       draft: false,
       // A reading still waited for has nothing left to fill.
       readingState: row.readingState === "pending" ? ("skipped" as const) : row.readingState,
@@ -626,44 +731,61 @@ export async function saveReceipt(actor: Actor | null, id: string, input: SaveRe
         parts.map((p) => ({ id: uuidv7(), ownerId: a.userId, receiptId: id, vendorNormalized, suggestedAccountId: suggested, chosenAccountId: p.accountId })),
       );
     }
-    return ok({ id });
-  });
-  return result ?? gone();
+    return found.handedIn ? { ...ok({ id }), as: "receipt.corrected", handInId: found.handInId } : ok({ id });
+  }, handInDetails);
+  if (!result) return gone();
+  return result.ok ? ok(result.data) : result;
 }
 
 // --- Deleting -----------------------------------------------------------------
 
-/** Deletes one's own receipt that is not handed in, and its stored files through the storage deletion queue. */
+/** Deletes one's own receipt, and its stored files through the storage deletion queue. A handed-in one leaves its hand-in. */
 export async function deleteReceipt(actor: Actor | null, id: string): Promise<ActionResult<{ id: string }>> {
-  const done = await own<ActionResult<{ id: string }> & { keys?: string[] }>(actor, "receipt.deleted", id, async (tx, a) => {
-    const row = await ownReceiptTx(tx, a, id, true);
-    if (!row) return null;
-    if (row.state !== "to_hand_in") return fail("handed_in", "This receipt has been handed in, so it cannot be deleted.");
+  const done = await own<ActionResult<{ id: string }> & { keys?: string[]; handInId?: string | null }>(actor, "receipt.deleted", id, async (tx, a) => {
+    const found = await changeableTx(tx, a, id);
+    if (!found) return null;
+    if (found.locked) return fail("handed_in", "This receipt has been handed in, so it cannot be deleted.");
+    if (found.handedIn) await putBackTx(tx, a.userId, "receipt", id);
     const files = await tx.select().from(receiptFile).where(eq(receiptFile.receiptId, id));
     const keys = files.flatMap((f) => [f.originalKey, f.readableKey, f.thumbnailKey]).filter((k): k is string => k !== null);
     if (keys.length) await tx.insert(storageDeletion).values(keys.map((storageKey) => ({ storageKey }))).onConflictDoNothing();
     // A hand-in that let go of it (sent back or taken back) still names it.
     await tx.delete(receiptHandInItem).where(and(eq(receiptHandInItem.receiptId, id), sql`${receiptHandInItem.releasedAt} is not null`));
     await tx.delete(receipt).where(eq(receipt.id, id));
-    return { ...ok({ id }), keys };
-  });
+    if (found.handInId) await closeIfEmptyTx(tx, found.handInId);
+    return { ...ok({ id }), keys, handInId: found.handInId };
+  }, handInDetails);
   if (!done) return fail("not_found", "This receipt was not found.");
   if (!done.ok) return done;
   await removeStored(done.keys ?? []);
   return ok(done.data);
 }
 
-/** "Church card" or "My own money", changed from the list, on the same terms as saving: one's own, not handed in. */
+/** "Church card" or "My own money", changed from the list, on the same terms as saving. */
 export async function setReceiptPaidBy(actor: Actor | null, id: string, paidBy: PaidBy): Promise<ActionResult<{ id: string }>> {
   if (paidBy !== "own" && paidBy !== "church_card") return fail("invalid_input", "Choose how it was paid.");
-  const done = await own<ActionResult<{ id: string }>>(actor, "receipt.paid_by_changed", id, async (tx, a) => {
-    const row = await ownReceiptTx(tx, a, id, true);
-    if (!row) return null;
-    if (row.state !== "to_hand_in") return fail("handed_in", "This receipt has been handed in, so it cannot be changed.");
-    await tx.update(receipt).set({ paidBy, updatedAt: new Date() }).where(eq(receipt.id, id));
-    return ok({ id });
-  });
-  return done ?? fail("not_found", "This receipt was not found.");
+  const done = await own<ActionResult<{ id: string }> & { handInId?: string | null }>(actor, "receipt.paid_by_changed", id, async (tx, a) => {
+    const found = await changeableTx(tx, a, id);
+    if (!found) return null;
+    if (found.locked) return fail("handed_in", "This receipt has been handed in, so it cannot be changed.");
+    await tx.update(receipt).set({ paidBy, state: stateFor(found.row.state, paidBy), updatedAt: new Date() }).where(eq(receipt.id, id));
+    return { ...ok({ id }), handInId: found.handInId };
+  }, handInDetails);
+  if (!done) return fail("not_found", "This receipt was not found.");
+  return done.ok ? ok(done.data) : done;
+}
+
+/** Story 21.12: one handed-in receipt back to "to hand in" by itself. Pressed twice, it is put back once. */
+export async function putBackReceipt(actor: Actor | null, id: string): Promise<ActionResult<{ id: string }>> {
+  const done = await own<ActionResult<{ id: string }> & { handInId?: string | null }>(actor, "receipt.put_back", id, async (tx, a) => {
+    const found = await changeableTx(tx, a, id);
+    if (!found) return null;
+    if (found.locked) return fail("handed_in", "Finance is in use, so it stays handed in.");
+    if (found.handedIn) await putBackTx(tx, a.userId, "receipt", id);
+    return { ...ok({ id }), handInId: found.handInId };
+  }, handInDetails);
+  if (!done) return fail("not_found", "This receipt was not found.");
+  return done.ok ? ok(done.data) : done;
 }
 
 // --- Files --------------------------------------------------------------------
@@ -691,4 +813,44 @@ export async function getReceiptFile(actor: Actor | null, fileId: string, varian
   if (!key) return null;
   const stored = await getFileStore().get(key);
   return stored ? { stored, mediaType: variant === "original" ? found.mediaType : "image/jpeg" } : null;
+}
+
+// --- Saved filters (story 21.12) ----------------------------------------------
+
+async function savedFiltersTx(tx: Tx, userId: string, lock = false) {
+  const query = tx.select({ saved: receiptPerson.savedFilters }).from(receiptPerson).where(eq(receiptPerson.userId, userId));
+  const [row] = await (lock ? query.for("update") : query);
+  return readSavedFilters(row?.saved);
+}
+
+export async function listSavedFilters(actor: Actor | null): Promise<SavedFilter[]> {
+  return (await own(actor, "receipt_person.filters_viewed", null, (tx, a) => savedFiltersTx(tx, a.userId))) ?? [];
+}
+
+async function changeSavedFilters(actor: Actor | null, action: string, change: (saved: SavedFilter[]) => SavedFilter[] | string): Promise<ActionResult<{ saved: SavedFilter[] }>> {
+  const done = await own<ActionResult<{ saved: SavedFilter[] }>>(actor, action, null, async (tx, a) => {
+    // The row is made first, so that two presses wait for each other on it.
+    await tx.insert(receiptPerson).values({ userId: a.userId }).onConflictDoNothing();
+    const next = change(await savedFiltersTx(tx, a.userId, true));
+    if (typeof next === "string") return fail("invalid", next);
+    await tx.update(receiptPerson).set({ savedFilters: next, updatedAt: new Date() }).where(eq(receiptPerson.userId, a.userId));
+    return ok({ saved: next });
+  });
+  return done ?? fail("not_found", "Receipts isn't available.");
+}
+
+/** The same name again replaces it, as in the old app. */
+export async function saveFilter(actor: Actor | null, input: unknown) {
+  const parsed = savedFilterSchema.safeParse(input);
+  if (!parsed.success) return fail<{ saved: SavedFilter[] }>("invalid", `Give the filter a name of up to ${SAVED_FILTER_NAME_MAX} characters.`);
+  const filter = parsed.data;
+  return changeSavedFilters(actor, "receipt_person.filter_saved", (saved) => {
+    const at = saved.findIndex((s) => s.name === filter.name);
+    if (at >= 0) return saved.with(at, filter);
+    return saved.length >= SAVED_FILTERS_MAX ? `You can keep up to ${SAVED_FILTERS_MAX} filters. Delete one first.` : [...saved, filter];
+  });
+}
+
+export async function deleteFilter(actor: Actor | null, name: string) {
+  return changeSavedFilters(actor, "receipt_person.filter_deleted", (saved) => saved.filter((s) => s.name !== name));
 }

@@ -2,13 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { deleteReceipt, saveReceipt, setReceiptPaidBy, type SaveReceiptInput } from "@/src/access/receipts-add";
+import { deleteReceipt, putBackReceipt, readReceiptAgain, saveReceipt, setReceiptPaidBy, type SaveReceiptInput } from "@/src/access/receipts-add";
 import type { PaidBy } from "@/src/receipts/model";
 import { errorFields } from "@/src/core/log";
 import { fail, type ActionResult } from "@/src/core/result";
 import { requireStaffSession } from "@/src/identity/session";
 
-/** Saving and deleting one's own receipt (story 21.2). */
+/** Saving, deleting, putting back and reading again one's own receipt (stories 21.2 and 21.12). */
 
 async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
   const actor = actorFromSession(await requireStaffSession());
@@ -33,4 +33,12 @@ export async function deleteReceiptAction(id: string) {
 
 export async function setReceiptPaidByAction(id: string, paidBy: PaidBy) {
   return run((actor) => setReceiptPaidBy(actor, id, paidBy));
+}
+
+export async function putBackReceiptAction(id: string) {
+  return run((actor) => putBackReceipt(actor, id));
+}
+
+export async function readReceiptAgainAction(id: string) {
+  return run((actor) => readReceiptAgain(actor, id));
 }

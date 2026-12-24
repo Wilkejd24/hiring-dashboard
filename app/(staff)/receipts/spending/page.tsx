@@ -10,7 +10,8 @@ import { churchDate } from "@/src/core/church-date";
 import { receiptsOpenFor } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { formatCents } from "@/src/receipts/money";
-import { MILEAGE, NO_ACCOUNT, periodLabels, periodName, periodRange, spendingPeriods, toPeriod } from "@/src/receipts/spending";
+import { MILEAGE, NO_ACCOUNT, periodLabels, periodName, periodRange, spendingPeriods, toDay, toPeriod } from "@/src/receipts/spending";
+import { button, input } from "@/app/ui/styles";
 import { receiptsOpenTo } from "../../receipts-open";
 import { tripCount } from "../mileage/format";
 import { chip } from "./chip";
@@ -72,22 +73,34 @@ export default async function SpendingPage({ searchParams }: { searchParams: Pro
   const params = await searchParams;
   const period = toPeriod(one(params.period));
   const category = one(params.category);
+  const dates = { from: toDay(one(params.from)), to: toDay(one(params.to)) };
   // Anything but these two words is no choice at all.
   const asked = one(params.view) === "everyone" ? "everyone" : one(params.view) === "mine" ? "mine" : undefined;
   const now = new Date();
-  const data = (await getSpending(actorFromSession(staff), { period, category, view: asked }, now)) ?? notFound();
+  const data = (await getSpending(actorFromSession(staff), { period, dates, category, view: asked }, now)) ?? notFound();
   const { view } = data;
   const all = view === "everyone";
   // Someone else's category, one that does not exist, and one with nothing in this view all answer alike.
-  if (category && !data.open) redirect(spendingHref(period, null, view));
+  if (category && !data.open) redirect(spendingHref(period, null, view, dates));
 
   const today = churchDate(now);
   const when = periodName(period, today);
-  const range = periodRange(period, today);
+  const range = periodRange(period, today, dates);
+  const dayWordsOf = (day: string) => rangeDay.format(asDate(day));
+  const rangeWords =
+    period === "all"
+      ? "All time"
+      : period !== "custom" || (dates.from && dates.to)
+        ? rangeDay.formatRange(asDate(range.from), asDate(range.to))
+        : dates.from
+          ? `From ${dayWordsOf(dates.from)}`
+          : dates.to
+            ? `Up to ${dayWordsOf(dates.to)}`
+            : "All time";
   const open = data.open;
   const isOpen = (key: string) => open?.key === key;
   // A second tap on the open line closes it.
-  const toggle = (key: string) => spendingHref(period, isOpen(key) ? null : key, view);
+  const toggle = (key: string) => spendingHref(period, isOpen(key) ? null : key, view, dates);
 
   const wheel = shownLines(data, accountTitle);
   const slices = wheelSlices(wheel);
@@ -129,20 +142,35 @@ export default async function SpendingPage({ searchParams }: { searchParams: Pro
       <h1>Spending</h1>
       <nav aria-label="Time frame" className="flex flex-wrap gap-2">
         {spendingPeriods.map((p) => (
-          <Link key={p} href={spendingHref(p, null, view)} aria-current={p === period ? "page" : undefined} className={chip(p === period)}>
+          <Link key={p} href={spendingHref(p, null, view, dates)} aria-current={p === period ? "page" : undefined} className={chip(p === period)}>
             {periodLabels[p]}
           </Link>
         ))}
       </nav>
+      {period === "custom" ? (
+        <form action="/receipts/spending" className="flex flex-wrap items-end gap-3" data-testid="spending-dates">
+          <input type="hidden" name="period" value="custom" />
+          {all ? <input type="hidden" name="view" value="everyone" /> : null}
+          {(["from", "to"] as const).map((end) => (
+            <label key={end} className="flex min-w-0 flex-1 basis-32 flex-col gap-1.5 text-sm font-semibold">
+              {end === "from" ? "From" : "To"}
+              <input key={dates[end]} type="date" name={end} defaultValue={dates[end]} className={`${input} min-h-12`} />
+            </label>
+          ))}
+          <button type="submit" className={`${button({ variant: "secondary" })} min-h-12`}>
+            Show spending
+          </button>
+        </form>
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
-        <p className="text-sm text-text-muted">{rangeDay.formatRange(asDate(range.from), asDate(range.to))}</p>
+        <p className="text-sm text-text-muted">{rangeWords}</p>
         <SegmentedControl
           label="Whose spending"
           selected={view}
           segments={[
             // The open line stays open, if the other view has it.
-            { key: "mine", label: "Mine", href: spendingHref(period, open?.key, "mine") },
-            { key: "everyone", label: "Everyone", href: spendingHref(period, open?.key, "everyone") },
+            { key: "mine", label: "Mine", href: spendingHref(period, open?.key, "mine", dates) },
+            { key: "everyone", label: "Everyone", href: spendingHref(period, open?.key, "everyone", dates) },
           ]}
         />
       </div>

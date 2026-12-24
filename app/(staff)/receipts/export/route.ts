@@ -13,10 +13,21 @@ export async function GET(request: Request) {
   const query = new URL(request.url).searchParams;
   const handInId = query.get("handIn");
   const all = query.get("all");
-  const selection: OwnSelection = handInId ? { handInId } : all === "1" || all === "receipts" ? { all: all === "1" ? true : all } : { receiptIds: ids(query.get("receipts")), tripIds: ids(query.get("trips")) };
+  const list = query.get("list");
+  const selection: OwnSelection = handInId
+    ? { handInId }
+    : list !== null
+      ? { listIds: ids(list) }
+      : all === "1" || all === "receipts"
+        ? { all: all === "1" ? true : all }
+        : { receiptIds: ids(query.get("receipts")), tripIds: ids(query.get("trips")) };
   try {
     const data = await getMyExport(actorFromSession(session), selection);
-    return data ? await exportResponse(data, query) : notFound();
+    if (!data) return notFound();
+    // A list holds receipts in several states; its PDF prints them as one (story 21.12).
+    const [first] = data.groups;
+    const oneList = list !== null && first && query.get("kind") === "pdf";
+    return await exportResponse(oneList ? { ...data, groups: [{ ...first, receipts: data.groups.flatMap((g) => g.receipts) }] } : data, query);
   } catch (error) {
     if (isAccessRefused(error)) return notFound();
     throw error;

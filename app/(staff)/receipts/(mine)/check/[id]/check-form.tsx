@@ -21,7 +21,7 @@ import { requestReading } from "../../../queue";
 import { WaitingUploads } from "../../../waiting-uploads";
 import { dayWords } from "../../../words";
 import { AccountPicker } from "./account-picker";
-import { deleteReceiptAction, saveReceiptAction } from "./actions";
+import { deleteReceiptAction, putBackReceiptAction, readReceiptAgainAction, saveReceiptAction } from "./actions";
 import { Pictures } from "./pictures";
 
 type Field = "vendor" | "date" | "total" | "tax" | "tip" | "paymentMethod" | "cardLast4" | "purpose" | "paidBy";
@@ -107,12 +107,46 @@ export function CheckReceipt({ view, userId, practice, financeInUse }: { view: R
   const reading = useReading(view);
   const save = useSave();
   const remove = useSave();
+  const back = useSave();
+  const again = useSave();
+  const [readNote, setReadNote] = useState("");
 
   const read = fromView(view);
   const value = (field: Field) => edits[field] ?? read[field];
   const set = (field: Field, v: string) => setEdits((e) => ({ ...e, [field]: v }));
   const errors = save.error?.fields ?? {};
-  const locked = view.state !== "to_hand_in";
+  // Story 21.12: as in the old app, a handed-in receipt can still be corrected while Finance is not in use.
+  const handedIn = view.state !== "to_hand_in";
+  const locked = handedIn && financeInUse;
+  const correcting = handedIn && !financeInUse;
+
+  /** The saved receipt read again, all pages. What is found fills the form, and Save keeps it. */
+  function readAgain() {
+    setReadNote("");
+    let found: Partial<Record<Field, string>> | null = null;
+    let state = "";
+    again.save(
+      async () => {
+        const result = await readReceiptAgainAction(view.id);
+        if (result.ok) {
+          state = result.data.state;
+          if (result.data.state === "ok") found = result.data.fields;
+        }
+        return result;
+      },
+      "Done",
+      () => {
+        if (found) {
+          const fields: Partial<Record<Field, string>> = found;
+          setEdits((e) => ({ ...e, ...fields }));
+          setReadNote("Read again. Check the fields, then press Save.");
+          router.refresh();
+        } else {
+          setReadNote(state === "limit" ? "That is as many readings as there are for today." : state === "busy" ? "It is being read now. Try again in a moment." : "Couldn’t read it this time. Nothing changed.");
+        }
+      },
+    );
+  }
 
   /** Marked when the reading was unsure and the person has not touched the field. */
   const unsure = (field: Field, key: string, always = false) =>
@@ -193,7 +227,8 @@ export function CheckReceipt({ view, userId, practice, financeInUse }: { view: R
       <div className="grid items-start gap-4 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
         <div className="flex min-w-0 flex-col gap-3 min-[900px]:sticky min-[900px]:top-4">
           <Pictures files={view.files} srcOf={practice?.srcOf} />
-          {locked || practice ? null : <AddReceipt userId={userId} receiptId={view.id} className={`${secondaryButton} min-h-12 w-full justify-center border-dashed`} label={<><Plus size={16} />Add another photo or page</>} />}
+          {correcting ? <p className="text-[13px] text-text-muted">To add a photo or page, put it back first.</p> : null}
+          {handedIn || practice ? null : <AddReceipt userId={userId} receiptId={view.id} className={`${secondaryButton} min-h-12 w-full justify-center border-dashed`} label={<><Plus size={16} />Add another photo or page</>} />}
         </div>
         <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-4">
           {locked ? (
@@ -206,6 +241,20 @@ export function CheckReceipt({ view, userId, practice, financeInUse }: { view: R
               ) : null}
             </p>
           ) : null}
+          {correcting ? (
+            <div className={`${banner} flex flex-col items-start gap-1 bg-neutral-bg text-neutral-text`} data-testid="correcting">
+              <p>{view.handedInDay ? `Handed in ${dayWords(view.handedInDay)}. ` : "Handed in. "}You can still correct it. A PDF already made or emailed doesn’t change.</p>
+              <div className="flex flex-wrap items-center gap-x-4">
+                <Link href="/receipts/hand-in" className={`${link} inline-flex min-h-11 items-center`}>
+                  Get the PDF again
+                </Link>
+                <button type="button" className={`${textButton} min-h-11`} disabled={back.pending} onClick={() => back.save(() => putBackReceiptAction(view.id), "Put back", () => router.refresh())}>
+                  Put back to not handed in
+                </button>
+              </div>
+            </div>
+          ) : null}
+          {back.error ? <ErrorBox>{back.error.message}</ErrorBox> : null}
           {view.sentBackNote ? <p className={`${banner} bg-warning-bg text-warning-text`}>Sent back: {view.sentBackNote}</p> : null}
           {view.draft && view.reading === "pending" && !reading.stopped ? (
             <p role="status" className={`${banner} bg-neutral-bg text-neutral-text`}>
@@ -355,6 +404,19 @@ export function CheckReceipt({ view, userId, practice, financeInUse }: { view: R
                     ))}
                   </ul>
                 ) : null}
+                {view.canRead && !view.draft && !handedIn && !practice && view.files.length ? (
+                  <div className="flex flex-col items-center gap-1">
+                    <button type="button" className={`${secondaryButton} min-h-11`} disabled={again.pending} onClick={readAgain}>
+                      {again.pending ? "Reading…" : "Read again with all pages"}
+                    </button>
+                    {again.error ? <ErrorBox>{again.error.message}</ErrorBox> : null}
+                    {readNote ? (
+                      <p role="status" className="text-[13px] text-text-muted">
+                        {readNote}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
                 {locked || practice ? null : (
                   <button type="button" className={`${textButton} min-h-11 self-center`} onClick={() => setAsking(true)}>
                     {view.draft ? "Discard" : "Delete receipt"}
@@ -371,7 +433,10 @@ export function CheckReceipt({ view, userId, practice, financeInUse }: { view: R
         </form>
       </div>
       <Dialog open={asking} onClose={() => setAsking(false)} title="Delete this receipt?" testId="delete-receipt-dialog">
-        <p className="text-sm">The receipt and its files are removed. This can’t be undone.</p>
+        <p className="text-sm">
+          The receipt and its files are removed. This can’t be undone.
+          {correcting ? " It also leaves what you handed in; a PDF already made or emailed doesn’t change." : ""}
+        </p>
         {remove.error ? <ErrorBox>{remove.error.message}</ErrorBox> : null}
         <div className="mt-4 flex justify-end gap-2">
           <button type="button" className={secondaryButton} onClick={() => setAsking(false)}>
