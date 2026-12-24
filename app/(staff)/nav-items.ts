@@ -1,4 +1,4 @@
-export type NavKey = "home" | "hiring" | "today" | "roles" | "reports" | "keep-in-mind" | "onboarding" | "receipts" | "my-receipts" | "mileage" | "spending" | "finance" | "communications" | "this-week" | "comms-calendar" | "new-hires" | "checklists" | "good-to-know" | "settings";
+export type NavKey = "home" | "hiring" | "today" | "roles" | "reports" | "keep-in-mind" | "onboarding" | "receipts" | "my-receipts" | "mileage" | "spending" | "finance" | "communications" | "this-week" | "comms-calendar" | "my-requests" | "new-hires" | "checklists" | "good-to-know" | "settings";
 export type NavItem = { key: NavKey; href: string; label: string; pages?: NavItem[] };
 
 /** Whether the current path belongs to a nav item's section (E10-REQ-0204). */
@@ -18,7 +18,8 @@ export function isActive(item: NavItem, pathname: string): boolean {
   if (item.key === "hiring" || item.key === "onboarding" || item.key === "receipts" || item.key === "communications") return sectionOf(pathname) === item.key;
   // Story 22.1: an item's own page belongs to the Calendar, as its back link says.
   if (item.key === "this-week") return pathname === "/communications";
-  if (item.key === "comms-calendar") return within(pathname, "/communications") && pathname !== "/communications";
+  if (item.key === "comms-calendar") return within(pathname, "/communications") && pathname !== "/communications" && !within(pathname, "/communications/requests");
+  if (item.key === "my-requests") return within(pathname, "/communications/requests");
   // Story 21.3: the module's first page and Mileage under it.
   if (item.key === "mileage") return within(pathname, "/receipts/mileage");
   if (item.key === "spending") return within(pathname, "/receipts/spending");

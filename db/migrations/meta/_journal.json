@@ -498,6 +498,13 @@
       "when": 1800400000000,
       "tag": "0078_communications",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1800500000000,
+      "tag": "0079_communication_answer_seen",
+      "breakpoints": true
     }
   ]
 }

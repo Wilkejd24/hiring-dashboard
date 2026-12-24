@@ -1,0 +1,1 @@
+ALTER TABLE "communication_request" ADD COLUMN "answer_seen_at" timestamp with time zone;
