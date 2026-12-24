@@ -69,3 +69,13 @@ verify = "Open a hand-in with a picture, a two-file receipt and a PDF: go throug
 after = [4]
 risk = "low"
 size = "M"
+
+[[entry]]
+id = 8
+type = "story"
+title = "One Mine and Everyone switch for Spending"
+description = "One switch at the top changes the total, the wheel and every line at once."
+verify = "As ordinary staff, Everyone shows only categories they have spent in, with all staff's totals and no names; with finance access it shows all. The switch stays when the period changes. No line has its own switch."
+after = [5]
+risk = "medium"
+size = "S"
