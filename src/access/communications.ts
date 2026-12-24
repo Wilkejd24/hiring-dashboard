@@ -99,12 +99,14 @@ export type Plan = {
 };
 
 /** `count` weeks from the week of `from` (today's when left out), for This week (one) and Calendar (several). */
-export async function getPlan(actor: Actor | null, from?: string, count = 1, now: Date = new Date()): Promise<Plan> {
+/** `onAllowed` runs once the access check has passed, for whoever reads beside this (the calendar, story 19.12). */
+export async function getPlan(actor: Actor | null, from?: string, count = 1, now: Date = new Date(), onAllowed?: () => void): Promise<Plan> {
   return withAccess<Plan>(
     actor,
     { permission: VIEW, action: "communication_plan.viewed", record: { type: "communication_plan" }, details: (r) => ({ count: r.rows.length }) },
     async (tx, a) => {
       assertOpen(a);
+      onAllowed?.();
       const today = churchDate(now);
       const first = weekStart(isDay(from) ? from : today);
       const weeks = Array.from({ length: count }, (_, i) => addDays(first, 7 * i));

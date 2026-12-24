@@ -596,6 +596,9 @@ try {
   }
   report.pages["session check"] = { fresh: await measureRequest(`${BASE}/api/auth/get-session`, { cookie: seed.cookie }) };
   const menu = await measureRequest(`${BASE}/api/menu-counts`, { cookie: seed.cookie });
+  // What the menu asks for as Home or Today loads: the page hands over its own number.
+  const rest = await measureRequest(`${BASE}/api/menu-counts?have=today`, { cookie: seed.cookie });
+  if (rest.status === 200) report.pages["menu read, page has Today"] = { fresh: rest };
   if (menu.status === 200) report.pages["menu read"] = { fresh: menu };
   await browse(seed, report);
   for (const entry of Object.values(report.pages)) {
