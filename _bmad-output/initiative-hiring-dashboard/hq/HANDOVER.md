@@ -178,3 +178,5 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-24: 19.22 merged (#331, 0087). An admin had turned Finance on for one person in Settings; the hiring manager said "Turn Finance off", done with a log entry. Menu hover is 19.25 (#330, "Home only"), next to release. 22.11 (the Add window, agreed) is building with migration 0089; 0088 is held by 21.12 A and must reach main first. Softer motion: "Still right"; waits for the speed branch.
 
 2026-12-24: 19.22 is live, 0087 applied; everyone's levels match what they had (checked by counts). Home's old Communications request button removed with a log entry.
+
+2026-12-24: 19.25 menu hover (#332) and 21.12 A (#335, migration 0088) are live. Next: 19.21 sign-in code (#324, head 009e89af, read and approved, tested together with 21.12), then 22.11 the Add window (#334, 0089, read and approved), then speed round 4, then the softer motion.

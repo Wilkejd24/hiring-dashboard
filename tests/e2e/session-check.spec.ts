@@ -24,7 +24,7 @@ async function signIn(page: Page, email: string) {
   const before = (await emailsTo(email)).length;
   await page.goto("/sign-in");
   await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("status")).toContainText("a sign-in link is on its way");
   await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
   const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];

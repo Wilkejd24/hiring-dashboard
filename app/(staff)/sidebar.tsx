@@ -14,7 +14,7 @@ import { isActive, sectionOf, type NavItem } from "./nav-items";
 export const ICON = { ...LOGO, today: Inbox, roles: BriefcaseBusiness, reports: ChartColumn, "keep-in-mind": Bookmark, "my-receipts": Receipt, mileage: Car, spending: ChartPie, finance: Wallet, "this-week": ListChecks, "comms-calendar": Calendar, "my-requests": Inbox, "new-hires": Users, checklists: List, "good-to-know": BookOpen, "hiring-settings": Settings, "receipts-settings": Settings, "comms-settings": Settings } as const;
 
 /** Laptop sidebar (E10-REQ-0201). The user menu is rendered by the top bar and pinned to this column's foot. */
-export function Sidebar({ items }: { items: NavItem[] }) {
+export function Sidebar({ items, jobs }: { items: NavItem[]; jobs: string }) {
   const pathname = usePathname();
   const counts = useMenuCounts();
   // Story 19.2: a module's pages show under it while one of them is open.
@@ -55,7 +55,7 @@ export function Sidebar({ items }: { items: NavItem[] }) {
       {inHiring ? (
         <div className="mx-3 mt-3 border-t border-(--frame-border) pt-3 pb-0.5">
           <a
-            href="/jobs"
+            href={jobs}
             target="_blank"
             rel="noopener"
             className="flex items-center gap-2.5 rounded-(--radius) px-2.5 py-2 text-sm font-semibold text-(--frame-text) no-underline hover:bg-(--frame-hover) hover:no-underline focus-visible:outline-(--frame-focus)"

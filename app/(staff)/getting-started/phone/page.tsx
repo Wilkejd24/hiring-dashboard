@@ -32,7 +32,7 @@ export default async function PhonePage() {
       </div>
       <PhoneSteps android={/android/i.test(sent.get("user-agent") ?? "")} address={staffBaseUrl()} />
       <p className="text-base">
-        <strong>There is no password.</strong> After a week away, type your church email and tap the link we send you.
+        <strong>There is no password.</strong> After a week away, and the first time you open the icon, type your church email and then the 6-digit code we send you.
       </p>
       <form action={phoneDoneAction}>
         <button type="submit" className={`${darkButton} min-h-12 w-full`}>

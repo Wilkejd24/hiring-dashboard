@@ -23,7 +23,7 @@ async function signIn(page: Page, email: string) {
   const before = (await linksFor(email)).length;
   await page.goto("/sign-in");
   await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await expect.poll(async () => (await linksFor(email)).length).toBeGreaterThan(before);
   await page.goto((await linksFor(email)).at(-1)!);
   await expect(page).toHaveURL(/\/(roles)?$/);

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, like } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AccessRefusedError, actorFromSession, withAccess } from "@/src/access";
 import { session, user, verification } from "@/src/core/schema";
@@ -337,10 +337,12 @@ describe("users and app roles", () => {
     const links = (await readEmails()).map((m) => ({ to: m.to, link: linkFrom(m) }));
     const ivyLink = links.find((l) => l.to === "i@example.org")!.link;
     const adminLink = links.find((l) => l.to === ADMIN)!.link;
-    expect(await getDb().select().from(verification)).toHaveLength(2);
+    // Each request also has a row for its code (story 19.21), which is worth nothing without its link's row.
+    const pending = () => getDb().select().from(verification).where(like(verification.identifier, "magic-link:%"));
+    expect(await pending()).toHaveLength(2);
 
     await setUserActive(admin, row.id, false);
-    const left = await getDb().select().from(verification);
+    const left = await pending();
     expect(left).toHaveLength(1);
     expect(JSON.parse(left[0].value).email).toBe(ADMIN);
 

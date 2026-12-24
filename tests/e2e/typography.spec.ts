@@ -36,7 +36,7 @@ async function signIn(page: Page, email: string) {
   const before = (await emailsTo(email)).length;
   await page.goto("/sign-in");
   await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("status")).toContainText(CONFIRMATION);
   await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
   const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
@@ -144,7 +144,7 @@ test("every staff page and the sign-in page use readable sans type (story 2.6)",
   const setup = await browser.newPage();
   await setup.goto("/sign-in");
   await setup.getByLabel("Church email address").fill(E2E_ADMIN_EMAIL);
-  await setup.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await setup.getByRole("button", { name: "Email me a code" }).click();
   await expect(setup.getByRole("status")).toContainText(CONFIRMATION);
   await setup.close();
   await expect

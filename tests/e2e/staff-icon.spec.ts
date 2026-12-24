@@ -9,9 +9,10 @@ test("the sign-in page has the portal's icon and name, job pages the church's sy
   expect(staff).toEqual(["/staff-app/apple-touch-icon.png", "/staff-app/icon-32.png", "/staff-app/icon.svg", "/staff-app/manifest.webmanifest"]);
   for (const path of staff) expect((await request.get(path)).status(), path).toBe(200);
   await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute("content", "CCC Staff");
-  // An icon that opens as its own app would not be signed in by the emailed link on an iPhone.
-  await expect(page.locator('meta[name$="mobile-web-app-capable"]')).toHaveCount(0);
+  // Story 19.21: from its icon it opens as its own app. Both names: older iPhones know only Apple's.
+  for (const name of ["mobile-web-app-capable", "apple-mobile-web-app-capable"]) await expect(page.locator(`meta[name="${name}"]`)).toHaveAttribute("content", "yes");
 
   await page.goto("/jobs");
   expect(await links(page)).toEqual(["/apple-touch-icon.png", "/favicon.ico", "/icon.svg"]);
+  await expect(page.locator('meta[name$="mobile-web-app-capable"]')).toHaveCount(0);
 });

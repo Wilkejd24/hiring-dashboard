@@ -1,12 +1,32 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
-import { LOGO } from "@/app/ui/icons";
+import { ChevronLeft, LOGO } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { StaffIcon } from "@/app/ui/staff-icon";
 import { SECTION_COLORS } from "./module-colors";
 import { isPractice, sectionOf, type NavItem } from "./nav-items";
+import { barFor } from "./tab-bar";
+
+/**
+ * Story 19.21: opened from its icon the portal has no browser bar, so no Back. This is it, on every page that is not one
+ * of the bar's own; in a browser it is not shown. The first page after opening has nothing behind it: then it goes Home.
+ */
+function BackButton() {
+  const router = useRouter();
+  return (
+    <button
+      type="button"
+      aria-label="Back"
+      data-testid="app-back"
+      onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
+      className="-ml-3 hidden size-11 shrink-0 cursor-pointer items-center justify-center rounded-(--radius) text-(--frame-text) hover:bg-(--frame-hover) focus-visible:outline-(--frame-focus) max-[759px]:[@media(display-mode:standalone)]:flex"
+    >
+      <ChevronLeft size={24} />
+    </button>
+  );
+}
 
 /**
  * The bar above a staff page: on a phone the module's icon and name on the module's color (stories 19.5, 19.6), or the
@@ -21,6 +41,8 @@ export function TopBar({ items, search, menu }: { items: NavItem[]; search: Reac
   const practice = isPractice(pathname);
   const shown = section === "home" || practice ? null : search;
   const current = SECTION_COLORS[section].frame ? items.find((i) => i.key === section) : undefined;
+  // Search is a tab of Hiring's bar, though not one of its pages.
+  const inBar = pathname === "/search" || barFor(items, section).some((i) => i.href === pathname);
   const Logo = LOGO[section];
   const hasSettings = items.some((i) => i.key === "settings");
   // Story 19.7: a module's settings pages belong to their module, and the gear is still marked on them.
@@ -28,10 +50,11 @@ export function TopBar({ items, search, menu }: { items: NavItem[]; search: Reac
   return (
     <header
       data-frame
-      className={`sticky top-0 z-20 flex min-h-14 flex-wrap items-center gap-x-1 border-b border-(--frame-border) bg-(--frame-bg) px-4 min-[760px]:gap-x-3 min-[760px]:border-border min-[760px]:bg-surface min-[760px]:px-8 ${
+      className={`sticky top-0 z-20 flex min-h-14 flex-wrap pt-[env(safe-area-inset-top)] items-center gap-x-1 border-b border-(--frame-border) bg-(--frame-bg) px-4 min-[760px]:gap-x-3 min-[760px]:border-border min-[760px]:bg-surface min-[760px]:px-8 ${
         shown ? "min-[760px]:min-h-16" : "min-[760px]:min-h-0 min-[760px]:border-0"
       } ${practice ? "max-[759px]:hidden" : ""}`}
     >
+      {inBar || practice ? null : <BackButton />}
       <Link
         href="/"
         aria-label={current ? `${current.label}, staff portal home` : "Staff portal home"}
