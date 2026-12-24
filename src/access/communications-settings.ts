@@ -1,0 +1,93 @@
+import { eq } from "drizzle-orm";
+import * as z from "zod";
+import { fail, ok, type ActionResult } from "@/src/core/result";
+import { getDb, type Tx } from "@/src/platform/db";
+import { communicationsOpenTo, LEVELS, PLACE_NAME_MAX, WEEKS_MAX, type CommunicationsOpenTo, type PlaceRule } from "@/src/communications/model";
+import { listPlaces, readOpenTo, saveOpenToTx } from "@/src/communications/plan";
+import { communicationLevel, communicationPlace } from "@/src/communications/schema";
+import { assertAccess, isAccessRefused, withAccess, type Actor } from "./index";
+
+/**
+ * Settings → Communications (story 22.1): who it is open to, the places and the weeks per level. All need
+ * `communications.manage`, and none needs the module open, so it can be set up and opened. Events hold ids, enum values
+ * and numbers only.
+ */
+
+const PERMISSION = "communications.manage" as const;
+
+export type CommunicationsSetup = { openTo: CommunicationsOpenTo; places: PlaceRule[] };
+
+export async function getCommunicationsSetup(actor: Actor | null): Promise<CommunicationsSetup> {
+  await assertAccess(actor, { permission: PERMISSION, action: "communication_setup.viewed", record: { type: "communication_setup" } });
+  const db = getDb();
+  return { openTo: await readOpenTo(db), places: await listPlaces(db) };
+}
+
+class Invalid extends Error {
+  constructor(readonly fields: Record<string, string>) {
+    super("Check the highlighted fields.");
+  }
+}
+
+async function change(actor: Actor | null, action: string, details: Record<string, unknown>, run: (tx: Tx, userId: string) => Promise<void>): Promise<ActionResult<{ saved: true }>> {
+  try {
+    return ok(
+      await withAccess<{ saved: true }>(actor, { permission: PERMISSION, action, record: { type: "communication_setup" }, details }, async (tx, a) => {
+        await run(tx, a.userId);
+        return { saved: true };
+      }),
+    );
+  } catch (error) {
+    if (isAccessRefused(error)) return fail("forbidden", error.message);
+    if (error instanceof Invalid) return fail("invalid_input", error.message, error.fields);
+    throw error;
+  }
+}
+
+export async function setCommunicationsOpenTo(actor: Actor | null, openTo: unknown) {
+  const value = communicationsOpenTo.find((v) => v === openTo);
+  return change(actor, "communication_setup.opened_to", { openTo: value ?? null }, async (tx, userId) => {
+    if (!value) throw new Invalid({ openTo: "Choose who it is open to." });
+    await saveOpenToTx(tx, value, userId);
+  });
+}
+
+export type PlaceSettings = { name: string; weekday: number | null; spots: string; inUse: boolean; weeks: string[] };
+
+/** A place's name, day, spots, whether it is used, and its weeks for levels 1 to 5 (blank: not suggested). */
+export async function savePlaceSettings(actor: Actor | null, placeId: string, input: PlaceSettings) {
+  return change(actor, "communication_setup.place_saved", { placeId: z.uuid().safeParse(placeId).success ? placeId : null }, async (tx) => {
+    const problems: Record<string, string> = {};
+    const name = typeof input?.name === "string" ? input.name.trim() : "";
+    if (!name || name.length > PLACE_NAME_MAX) problems.name = `Give it a name of up to ${PLACE_NAME_MAX} characters.`;
+    const weekday = input?.weekday ?? null;
+    if (weekday !== null && !(Number.isInteger(weekday) && weekday >= 0 && weekday <= 6)) problems.weekday = "Choose a day.";
+    const spotsText = String(input?.spots ?? "").trim();
+    const spots = spotsText === "" ? null : Number(spotsText);
+    if (spots !== null && !(Number.isInteger(spots) && spots >= 1 && spots <= 99)) problems.spots = "Enter 1 to 99, or leave it blank for no limit.";
+    const weeks = LEVELS.map((level, i) => {
+      const value = String(input?.weeks?.[i] ?? "").trim();
+      return { level, weeks: value === "" || value === "0" ? null : Number(value) };
+    });
+    if (weeks.some((w) => w.weeks !== null && !(Number.isInteger(w.weeks) && w.weeks >= 1 && w.weeks <= WEEKS_MAX))) problems.weeks = `Enter 1 to ${WEEKS_MAX} weeks, or leave it blank.`;
+    const places = await listPlaces(tx);
+    if (!places.some((p) => p.id === placeId)) problems.name = "This place isn't there any more. Reload the page.";
+    if (Object.keys(problems).length > 0) throw new Invalid(problems);
+    await tx.update(communicationPlace).set({ name, weekday, spots, inUse: input.inUse === true }).where(eq(communicationPlace.id, placeId));
+    await tx.delete(communicationLevel).where(eq(communicationLevel.placeId, placeId));
+    const rows = weeks.flatMap((w) => (w.weeks === null ? [] : [{ placeId, level: w.level, weeks: w.weeks }]));
+    if (rows.length > 0) await tx.insert(communicationLevel).values(rows);
+  });
+}
+
+export async function moveCommunicationsPlace(actor: Actor | null, placeId: string, direction: "up" | "down") {
+  return change(actor, "communication_setup.place_moved", { placeId: z.uuid().safeParse(placeId).success ? placeId : null, direction: direction === "up" ? "up" : "down" }, async (tx) => {
+    const places = await listPlaces(tx);
+    const at = places.findIndex((p) => p.id === placeId);
+    const to = at + (direction === "up" ? -1 : 1);
+    if (at < 0 || to < 0 || to >= places.length) return;
+    const order = places.map((p) => p.id);
+    [order[at], order[to]] = [order[to], order[at]];
+    for (const [i, id] of order.entries()) await tx.update(communicationPlace).set({ position: i + 1 }).where(eq(communicationPlace.id, id));
+  });
+}

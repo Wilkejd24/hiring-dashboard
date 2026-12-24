@@ -31,6 +31,8 @@ export const user = pgTable("user", {
    * (src/identity/permissions.ts).
    */
   financeAccess: boolean("finance_access").notNull().default(false),
+  /** Story 22.1: may change the communications plan (admins may without it). */
+  communicationsAccess: boolean("communications_access").notNull().default(false),
   createdAt: utc("created_at").notNull().defaultNow(),
   updatedAt: utc("updated_at").notNull().defaultNow(),
 });

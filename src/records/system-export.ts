@@ -49,7 +49,7 @@ export async function systemSnapshotTx(tx: Tx): Promise<SystemSnapshot> {
   const [notice] = await tx.select().from(portalNotice);
   const [goodToKnow] = await tx.select().from(onboardingGoodToKnow);
   const users = await tx
-    .select({ id: user.id, name: user.name, email: user.email, appRole: user.appRole, active: user.active, financeAccess: user.financeAccess, createdAt: user.createdAt, updatedAt: user.updatedAt })
+    .select({ id: user.id, name: user.name, email: user.email, appRole: user.appRole, active: user.active, financeAccess: user.financeAccess, communicationsAccess: user.communicationsAccess, createdAt: user.createdAt, updatedAt: user.updatedAt })
     .from(user)
     .orderBy(asc(user.createdAt), asc(user.id));
   const people = await tx.select({ id: person.id }).from(person).orderBy(asc(person.createdAt), asc(person.id));

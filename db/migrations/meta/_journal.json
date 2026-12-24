@@ -491,6 +491,13 @@
       "when": 1800300000000,
       "tag": "0077_receipts_base",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1800400000000,
+      "tag": "0078_communications",
+      "breakpoints": true
     }
   ]
 }
