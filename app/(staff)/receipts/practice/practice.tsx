@@ -31,7 +31,7 @@ type Next = { title: string; href: string } | null;
 /** Where Stop, Cancel and Later go. */
 const HOME = "/";
 
-export function Practice({ step, today, next }: { step: PracticeStep; today: string; next: Next }) {
+export function Practice({ step, today, next, financeInUse }: { step: PracticeStep; today: string; next: Next; financeInUse: boolean }) {
   const [finished, setFinished] = useState(false);
   const [kept, setKept] = useState(true);
   const finish = () => {
@@ -39,10 +39,10 @@ export function Practice({ step, today, next }: { step: PracticeStep; today: str
     finishStepAction(step).then(setKept, () => setKept(false));
   };
   const Screen = SCREENS[step];
-  return <Screen today={today} onDone={finish} sheet={finished ? <Finished step={step} next={next} kept={kept} /> : null} />;
+  return <Screen today={today} financeInUse={financeInUse} onDone={finish} sheet={finished ? <Finished step={step} next={next} kept={kept} financeInUse={financeInUse} /> : null} />;
 }
 
-type ScreenProps = { today: string; onDone: () => void; sheet: ReactNode };
+type ScreenProps = { today: string; onDone: () => void; sheet: ReactNode; financeInUse: boolean };
 
 /** The + of the phone's bar; it can only be pressed when the step is about it. */
 function PracticePlus({ practice }: { practice?: AddPractice }) {
@@ -56,17 +56,17 @@ function PracticePlus({ practice }: { practice?: AddPractice }) {
   );
 }
 
-function List({ rows, add }: { rows: ReceiptListRow[]; add: AddPractice }) {
+function List({ rows, add, financeInUse }: { rows: ReceiptListRow[]; add: AddPractice; financeInUse: boolean }) {
   return (
     <section className="mx-auto flex w-full max-w-[680px] flex-col gap-4">
       <ListHeader userId="" practice={add} />
-      <ReceiptList rows={rows} userId="" practice />
+      <ReceiptList rows={rows} userId="" financeInUse={financeInUse} practice />
       <PracticePlus practice={add} />
     </section>
   );
 }
 
-function ReceiptScreen({ today, onDone, sheet }: ScreenProps) {
+function ReceiptScreen({ today, onDone, sheet, financeInUse }: ScreenProps) {
   const [at, setAt] = useState(1);
   const [row, setRow] = useState<ReceiptListRow | null>(null);
   const day = sampleDay(today);
@@ -91,6 +91,7 @@ function ReceiptScreen({ today, onDone, sheet }: ScreenProps) {
       {at === 2 ? (
         <>
           <CheckReceipt
+            financeInUse={financeInUse}
             view={sampleReceipt(day)}
             userId=""
             practice={{
@@ -108,7 +109,7 @@ function ReceiptScreen({ today, onDone, sheet }: ScreenProps) {
       ) : (
         // With the receipt in it the list is there to be seen; its actions would go to the server.
         <div inert={at === 3}>
-          <List rows={row ? [row] : []} add={add} />
+          <List rows={row ? [row] : []} add={add} financeInUse={financeInUse} />
         </div>
       )}
       {sheet}
@@ -116,7 +117,7 @@ function ReceiptScreen({ today, onDone, sheet }: ScreenProps) {
   );
 }
 
-function TripScreen({ today, onDone, sheet }: ScreenProps) {
+function TripScreen({ today, onDone, sheet, financeInUse }: ScreenProps) {
   const [at, setAt] = useState(1);
   const search = async (q: string) => ok(samplePlaces.filter((p) => p.name.toLowerCase().includes(q.toLowerCase())));
   return (
@@ -128,7 +129,7 @@ function TripScreen({ today, onDone, sheet }: ScreenProps) {
       instruction={at === 1 ? <ByScreen phone="Tap the +, then Log a trip." laptop="Press Log a trip." /> : "Where you drove and why. Then Save trip."}
     >
       {at === 1 ? (
-        <List rows={[]} add={{ hint: "Now “Log a trip”.", onTrip: () => setAt(2) }} />
+        <List rows={[]} add={{ hint: "Now “Log a trip”.", onTrip: () => setAt(2) }} financeInUse={financeInUse} />
       ) : (
         <TripForm data={sampleMileage(today)} practice={{ start: sampleTrip, back: HOME, search, route: async () => ok({ miles: Number(sampleTrip.miles) }), onSave: onDone }} />
       )}
@@ -137,7 +138,7 @@ function TripScreen({ today, onDone, sheet }: ScreenProps) {
   );
 }
 
-function HandInScreen({ today, onDone, sheet }: ScreenProps) {
+function HandInScreen({ today, onDone, sheet, financeInUse }: ScreenProps) {
   const [at, setAt] = useState(1);
   const data = sampleHandIn(sampleDay(today));
   return (
@@ -146,10 +147,11 @@ function HandInScreen({ today, onDone, sheet }: ScreenProps) {
       of={2}
       stop={HOME}
       ring={at === 1 ? ['[data-guide="hand-in"]'] : []}
-      instruction={at === 1 ? <ByScreen phone="Everything is ticked. Tap Hand in." laptop="Everything is ticked. Press Hand in." /> : "Handed in. Finance would see them now."}
+      instruction={at === 1 ? <ByScreen phone="Everything is ticked. Tap Hand in." laptop="Everything is ticked. Press Hand in." /> : financeInUse ? "Handed in. Finance would see them now." : "Handed in."}
     >
       <HandIn
         data={at === 1 ? data : { ...data, receipts: [], trips: [] }}
+        financeInUse={financeInUse}
         practice={{
           back: HOME,
           onDone: () => {
@@ -172,8 +174,8 @@ const ENDS: Record<PracticeStep, { title: string; words: string; real: string; h
   "hand-in": { title: "That’s handing in", words: "It was only practice: nothing was sent. With real ones, finance sees them right away and pays you back.", real: "Go to your receipts", href: "/receipts" },
 };
 
-function Finished({ step, next, kept }: { step: PracticeStep; next: Next; kept: boolean }) {
-  const end = ENDS[step];
+function Finished({ step, next, kept, financeInUse }: { step: PracticeStep; next: Next; kept: boolean; financeInUse: boolean }) {
+  const end = step === "hand-in" && !financeInUse ? { ...ENDS[step], words: "It was only practice: nothing was sent. With real ones, they’re all in one place." } : ENDS[step];
   const router = useRouter();
   const [closed, setClosed] = useState(false);
   return (

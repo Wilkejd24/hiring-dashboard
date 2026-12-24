@@ -26,7 +26,7 @@ const message = (error: unknown) =>
 
 const request = (backup: Backup, c: Chosen) => JSON.stringify({ userId: c.portal.id, shared: backup.data.shared, person: c.old });
 
-export function Move({ people, openToEveryone, counts }: { people: PortalChoice[]; openToEveryone: boolean; counts: TakeBackCounts }) {
+export function Move({ people, openToEveryone, counts, financeInUse }: { people: PortalChoice[]; openToEveryone: boolean; counts: TakeBackCounts; financeInUse: boolean }) {
   const router = useRouter();
   const [at, setAt] = useState(0);
   const [backup, setBackup] = useState<Backup | null>(null);
@@ -219,7 +219,7 @@ export function Move({ people, openToEveryone, counts }: { people: PortalChoice[
                   {p.check.years.map((y) => (
                     <div key={y.year} className="w-72 max-w-full">
                       <Totals caption={y.year} columns={[["In the backup", y]]} />
-                      <Becomes year={y} />
+                      <Becomes year={y} financeInUse={financeInUse} />
                     </div>
                   ))}
                 </div>
@@ -397,13 +397,15 @@ function Totals({ caption, columns }: { caption: string; columns: [string, YearT
   );
 }
 
-function Becomes({ year }: { year: CheckYear }) {
+/** Story 21.10: while Finance is not in use, what was finished counts as handed in. */
+function Becomes({ year, financeInUse }: { year: CheckYear; financeInUse: boolean }) {
   const receipts = [
     year.toHandIn && `${year.toHandIn} to hand in`,
     year.drafts && count(year.drafts, "draft"),
-    year.handedIn && `${year.handedIn} handed in`,
-    year.paidBack && `${year.paidBack} paid back`,
-    year.done && `${year.done} done`,
+    financeInUse && year.handedIn && `${year.handedIn} handed in`,
+    financeInUse && year.paidBack && `${year.paidBack} paid back`,
+    financeInUse && year.done && `${year.done} done`,
+    !financeInUse && year.handedIn + year.paidBack + year.done && `${year.handedIn + year.paidBack + year.done} handed in`,
   ].filter(Boolean);
   const trips = [year.tripsHandedIn && `${year.tripsHandedIn} handed in`, year.tripsToHandIn && `${year.tripsToHandIn} to hand in`].filter(Boolean);
   if (!receipts.length && !trips.length) return null;

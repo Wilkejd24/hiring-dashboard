@@ -12,6 +12,10 @@ export type ReceiptState = (typeof receiptStates)[number];
 export const tripStates = ["to_hand_in", "handed_in", "paid_back"] as const;
 export type TripState = (typeof tripStates)[number];
 
+/** Story 21.10: while Finance is not in use, what it finished shows as handed in. */
+export const shownState = <S extends (typeof receiptStates)[number]>(state: S, financeInUse: boolean) =>
+  !financeInUse && (state === "paid_back" || state === "done") ? ("handed_in" as const) : state;
+
 export const paidByValues = ["own", "church_card"] as const;
 export type PaidBy = (typeof paidByValues)[number];
 

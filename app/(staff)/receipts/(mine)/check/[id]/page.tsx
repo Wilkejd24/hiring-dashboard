@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { actorFromSession } from "@/src/access";
 import { getReceiptView } from "@/src/access/receipts-add";
 import { requireStaffSession } from "@/src/identity/session";
+import { financeInUse } from "../../../../receipts-open";
 import { CheckReceipt } from "./check-form";
 
 export const dynamic = "force-dynamic";
@@ -15,5 +16,5 @@ export default async function CheckReceiptPage({ params }: { params: Promise<{ i
   const { id } = await params;
   const view = await getReceiptView(actorFromSession(staff), id);
   if (!view) notFound();
-  return <CheckReceipt key={view.id} view={view} userId={staff.userId} />;
+  return <CheckReceipt key={view.id} view={view} userId={staff.userId} financeInUse={await financeInUse()} />;
 }

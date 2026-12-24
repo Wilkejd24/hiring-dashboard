@@ -79,3 +79,13 @@ verify = "As ordinary staff, Everyone shows only categories they have spent in, 
 after = [5]
 risk = "medium"
 size = "S"
+
+[[entry]]
+id = 10
+type = "story"
+title = "Receipts without Finance"
+description = "While nobody has finance access, no page mentions finance or being paid back; a receipt is handed in or not."
+verify = "With finance access off for everyone, no staff page says paid back or finance, and turning it on brings every word and state back."
+after = [9]
+risk = "low"
+size = "S"

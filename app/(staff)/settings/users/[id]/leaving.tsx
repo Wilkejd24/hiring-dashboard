@@ -13,6 +13,7 @@ import { formatDayTime } from "../../../format";
 import { SavedMessage } from "../../../roles/ui";
 import { tripTitle } from "../../../receipts/hand-in/words";
 import { dayWords } from "../../../receipts/words";
+import { financeInUse } from "../../../receipts-open";
 import { HandInForButton, LeftReceiptRow, TurnOffLink } from "./leaving-forms";
 
 /**
@@ -20,6 +21,7 @@ import { HandInForButton, LeftReceiptRow, TurnOffLink } from "./leaving-forms";
  * the page, so that deactivating never waits for it or fails with it. The reads are all in src/access/leaving.
  */
 export async function BeforeYoureDone({ staff, userId }: { staff: StaffSession; userId: string }) {
+  const finance = await financeInUse();
   let left: Left | null;
   let leaving: Leaving | null;
   try {
@@ -49,7 +51,7 @@ export async function BeforeYoureDone({ staff, userId }: { staff: StaffSession; 
   }
   return (
     <Section>
-      {receipts ? <NotHandedIn userId={userId} left={receipts} /> : null}
+      {receipts ? <NotHandedIn userId={userId} left={receipts} financeInUse={finance} /> : null}
       {links ? (
         <Card title="Committee links" data-testid="leaving-links" bodyClassName="p-0">
           <p className="px-5 py-3 text-sm text-text-muted max-[759px]:px-4">Others may be using these, so none is turned off by itself.</p>
@@ -115,7 +117,7 @@ const Hidden = ({ count, what }: { count: number; what: string }) => (
   </p>
 );
 
-export function NotHandedIn({ userId, left }: { userId: string; left: Left }) {
+export function NotHandedIn({ userId, left, financeInUse = true }: { userId: string; left: Left; financeInUse?: boolean }) {
   const { ready, needs, detail } = left;
   const waiting = needsWords(needs);
   return (
@@ -127,14 +129,14 @@ export function NotHandedIn({ userId, left }: { userId: string; left: Left }) {
         {ready.count ? (
           <>
             <p className="text-sm text-text-muted">
-              {ready.count === left.receipts + left.trips ? "All ready" : `${ready.count} ready (${formatCents(ready.totalCents)})`}. It goes to Finance in their name, marked as handed in by you.
+              {ready.count === left.receipts + left.trips ? "All ready" : `${ready.count} ready (${formatCents(ready.totalCents)})`}. {financeInUse ? "It goes to Finance" : "It’s handed in"} in their name, marked as handed in by you.
             </p>
-            <HandInForButton userId={userId} count={ready.count} totalCents={ready.totalCents} />
+            <HandInForButton userId={userId} count={ready.count} totalCents={ready.totalCents} financeInUse={financeInUse} />
           </>
         ) : null}
         {waiting ? (
           <p className="text-sm">
-            Can’t be handed in yet: {waiting}.{detail ? "" : " Someone with finance access can fill in what’s missing."}
+            Can’t be handed in yet: {waiting}.{detail || !financeInUse ? "" : " Someone with finance access can fill in what’s missing."}
           </p>
         ) : null}
       </div>

@@ -4,7 +4,7 @@ import { actorFromSession } from "@/src/access";
 import { getHandInScreen } from "@/src/access/receipts-hand-in";
 import { receiptsOpenFor } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
-import { receiptsOpenTo } from "../../receipts-open";
+import { financeInUse, receiptsOpenTo } from "../../receipts-open";
 import { HandIn } from "./hand-in";
 
 export const dynamic = "force-dynamic";
@@ -17,5 +17,5 @@ export default async function HandInPage() {
   if (!receiptsOpenFor(await receiptsOpenTo(), staff)) notFound();
   const data = await getHandInScreen(actorFromSession(staff));
   if (!data) notFound();
-  return <HandIn data={data} />;
+  return <HandIn data={data} financeInUse={await financeInUse()} />;
 }
