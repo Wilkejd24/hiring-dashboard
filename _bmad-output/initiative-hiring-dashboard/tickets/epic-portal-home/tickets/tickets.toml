@@ -69,3 +69,23 @@ verify = "Find and change a setting in each group from the page, the search and 
 after = [5]
 risk = "medium"
 size = "L"
+
+[[entry]]
+id = 8
+type = "story"
+title = "Notifications in the menu"
+description = "A number beside a menu entry shows how many things there wait for you."
+verify = "Send a communications request as one person: a 1 shows on Requests for the person who handles them and goes when it is answered; the asker then sees a 1 until they open the answer. A person without access sees no number."
+after = [6, 7]
+risk = "medium"
+size = "M"
+
+[[entry]]
+id = 9
+type = "story"
+title = "When someone leaves"
+description = "After deactivating someone, their page shows what is left: receipts to hand in, committee links, interviews."
+verify = "Deactivate a person with receipts, a committee link and an interview: they are signed out at once; hand in for them and see it in Finance; turn the link off; the list empties. An active person's receipts can't be reached this way."
+after = [7]
+risk = "high"
+size = "M"

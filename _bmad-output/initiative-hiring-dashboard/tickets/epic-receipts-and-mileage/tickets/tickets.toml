@@ -59,3 +59,23 @@ verify = "Every person's totals per year equal the old app's."
 after = [4, 5]
 risk = "high"
 size = "M"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Review receipts without leaving Finance"
+description = "A receipt in Finance opens over the page, with next, previous and send back."
+verify = "Open a hand-in with a picture, a two-file receipt and a PDF: go through all with Next, send one back, close, and be at the same place on the page. No new tab opens."
+after = [4]
+risk = "low"
+size = "M"
+
+[[entry]]
+id = 8
+type = "story"
+title = "One Mine and Everyone switch for Spending"
+description = "One switch at the top changes the total, the wheel and every line at once."
+verify = "As ordinary staff, Everyone shows only categories they have spent in, with all staff's totals and no names; with finance access it shows all. The switch stays when the period changes. No line has its own switch."
+after = [5]
+risk = "medium"
+size = "S"
