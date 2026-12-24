@@ -115,7 +115,7 @@ test("the old page dissolves into the new one once, a press on the way still cou
   // Home's own parts stream in after it and fade in where they belong, without moving.
   await menu.getByRole("link", { name: "Home" }).click();
   await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
-  await expect(page.getByTestId("home-modules")).toBeVisible();
+  await expect(page.locator("main h1")).toHaveText(/^Good /);
   await page.waitForLoadState("networkidle");
   await expect(marks(page)).toHaveCount(0);
   const home = (await seen(page)).filter((s) => s.name.startsWith("ui-"));
