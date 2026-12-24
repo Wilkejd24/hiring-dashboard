@@ -148,6 +148,11 @@ test("a phone adds a receipt, checks and saves it, also with no connection", asy
   await page.close();
   await context.setOffline(false);
   page = await context.newPage();
+  // Story 21.12: it goes from any page, here Home, not only from My receipts.
+  const mine = async () => (await pool.query(`SELECT count(*)::int AS n FROM receipt_file f JOIN receipt r ON r.id = f.receipt_id JOIN "user" u ON u.id = r.owner_id WHERE u.email = $1`, [EMAIL])).rows[0].n as number;
+  expect(await mine()).toBe(1);
+  await page.goto("/");
+  await expect.poll(mine, { timeout: 20_000 }).toBe(2);
   await page.goto("/receipts");
   await expect(page.getByText("needs review")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("heading", { name: "Waiting for you" })).toBeVisible();
