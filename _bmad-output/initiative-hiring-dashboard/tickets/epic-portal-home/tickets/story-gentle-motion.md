@@ -8,6 +8,6 @@ Hiring manager: "I'd love to add subtle animations, right now changing pages on 
 - Nobody waits: nothing runs longer than 200ms, the next page starts loading at the press, and a press while something moves counts.
 - Off for anyone whose device asks for less motion. Staff portal only.
 - No library and no migration. Times and easings have names in `globals.css`; DESIGN.md "Motion" says what each is for.
-- As before: the full-screen document and receipt viewers open and close at once, and so do the small menus made of `details`.
+- As before: the full-screen document and receipt viewers close at once, and the small menus made of `details` do not ease.
 
 Built in `app/(staff)/motion.tsx` and `app/globals.css`; checked by `tests/e2e/gentle-motion.spec.ts`.

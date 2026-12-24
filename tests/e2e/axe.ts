@@ -10,7 +10,8 @@ import { expect, type Page } from "@playwright/test";
 export async function expectNoSeriousA11yIssues(page: Page, options: { include?: string[]; exclude?: string[] } = {}) {
   await page.evaluate(async () => {
     const ending = document.getAnimations().filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime)));
-    await Promise.allSettled(ending.map((a) => a.finished));
+    // One inside a closed row never ends, so no longer than a second.
+    await Promise.race([Promise.allSettled(ending.map((a) => a.finished)), new Promise((resolve) => setTimeout(resolve, 1000))]);
   });
   let builder = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]);
   for (const selector of options.include ?? []) builder = builder.include(selector);
