@@ -1,0 +1,296 @@
+import { and, eq, inArray, isNull } from "drizzle-orm";
+import { v7 as uuidv7 } from "uuid";
+import * as z from "zod";
+import { user } from "@/src/core/schema";
+import { fail, ok, type ActionResult } from "@/src/core/result";
+import { receiptsOpenFor, type Permission } from "@/src/identity/permissions";
+import type { Tx } from "@/src/platform/db";
+import { listAccounts, listChartYears, type Account } from "@/src/receipts/accounts";
+import { pickChartYear, yearOfDate } from "@/src/receipts/chart-year";
+import { handInTx, markPaidTx, owedCents, readHandIns, sendBackTx, takeBackTx, toHandIn, undoPaidTx, notesFor, type HandInSummary } from "@/src/receipts/hand-in";
+import { handInTotals, NOTE_MAX, type HandInReceipt, type HandInTrip } from "@/src/receipts/hand-in-model";
+import { receipt, receiptAccountChoice, receiptFile, receiptHandIn, receiptHandInItem, receiptSplit } from "@/src/receipts/schema";
+import { readReceiptSettings } from "@/src/receipts/settings";
+import { withAccess, type Actor, type UserActor } from "./index";
+
+/**
+ * Handing in and Finance through the data access layer (story 21.4).
+ * - One's own (`receipts.use`): the owner is the signed-in person, never taken from the request.
+ * - Finance (`receipts.finance`): only what a hand-in holds now, never a draft and nothing sent or taken back.
+ *   Nobody finishes their own hand-in unless nobody else has finance access.
+ * A module closed to the person answers as if there were nothing. Events hold ids and counts only.
+ */
+
+export type { HandInSummary };
+
+const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
+const openTx = async (tx: Tx, actor: UserActor) => receiptsOpenFor((await readReceiptSettings(tx)).openTo, actor);
+
+function run<T>(actor: Actor | null, permission: Permission, action: string, id: string | null, work: (tx: Tx, actor: UserActor) => Promise<T | null>, details?: (result: NonNullable<T>) => Record<string, unknown>) {
+  return withAccess<T | null>(
+    actor,
+    {
+      permission,
+      action,
+      allowedAction: (r) => ((r as { ok?: boolean }).ok === false ? `${action}_refused` : action),
+      record: { type: "receipt_hand_in", id },
+      details: (r) => (details ? details(r as NonNullable<T>) : {}),
+    },
+    async (tx, a) => ((await openTx(tx, a)) ? work(tx, a) : null),
+  );
+}
+
+const CLOSED = "Receipts isn't available.";
+export const HAND_IN_GONE = "This hand-in isn't there any more. Reload the page.";
+
+// --- One's own ------------------------------------------------------------------
+
+export type HandInSummaryLine = {
+  /** Everything saved and not handed in, ready or not. Drafts are counted under `check`. */
+  count: number;
+  cents: number;
+  receipts: number;
+  needs: { check: number; account: number; rate: number };
+  /** Own money handed in and not yet paid back. */
+  owed: number;
+  /** Sent back by finance and not handed in since. */
+  sentBack: { id: string; kind: "receipt" | "trip"; note: string }[];
+};
+
+/** For the dark bar and the Home card. Null when the module is closed to the person. */
+export async function getHandInSummary(actor: Actor | null): Promise<HandInSummaryLine | null> {
+  return run(actor, "receipts.use", "receipt.hand_in_summary_viewed", null, async (tx, a) => {
+    const { receipts, trips } = await toHandIn(tx, a.userId);
+    const saved = receipts.filter((r) => r.problem !== "check");
+    const totals = handInTotals(saved, trips);
+    return {
+      count: totals.count,
+      cents: totals.totalCents,
+      receipts: saved.length,
+      needs: {
+        check: receipts.length - saved.length,
+        account: saved.filter((r) => r.problem === "account").length,
+        rate: trips.filter((t) => t.problem).length,
+      },
+      owed: await owedCents(tx, a.userId),
+      sentBack: [
+        ...receipts.filter((r) => r.note).map((r) => ({ id: r.id, kind: "receipt" as const, note: r.note! })),
+        ...trips.filter((t) => t.note).map((t) => ({ id: t.id, kind: "trip" as const, note: t.note! })),
+      ],
+    };
+  });
+}
+
+export type HandInScreen = {
+  receipts: HandInReceipt[];
+  trips: HandInTrip[];
+  /** Hand-ins waiting for finance, newest first. */
+  waiting: HandInSummary[];
+  years: number[];
+  accounts: Account[];
+};
+
+export async function getHandInScreen(actor: Actor | null): Promise<HandInScreen | null> {
+  return run(
+    actor,
+    "receipts.use",
+    "receipt.hand_in_viewed",
+    null,
+    async (tx, a) => {
+      const years = (await listChartYears(tx)).map((y) => y.year);
+      const accounts: Account[] = [];
+      for (const year of years) accounts.push(...(await listAccounts(tx, year)));
+      return { ...(await toHandIn(tx, a.userId)), waiting: await readHandIns(tx, { ownerId: a.userId, state: "open" }), years, accounts };
+    },
+    (r) => ({ count: r.receipts.length + r.trips.length }),
+  );
+}
+
+/** When each of one's own handed-in or finished receipts and trips was handed in, and why any was sent back. */
+export async function getMyNotes(actor: Actor | null): Promise<Record<string, string>> {
+  return (await run(actor, "receipts.use", "receipt.notes_viewed", null, async (tx, a) => Object.fromEntries(await notesFor(tx, a.userId)))) ?? {};
+}
+
+const idList = z.array(z.uuid()).max(500);
+const handInSchema = z.object({ receiptIds: idList, tripIds: idList, totalCents: z.number().int() });
+
+const REFUSED: Record<string, string> = {
+  gone: "Something ticked isn't there any more. Reload the page.",
+  handed: "Some of these were already handed in. Reload the page.",
+  not_ready: "Something ticked isn't ready yet. Reload the page.",
+  changed: "Something changed since this page loaded. Check the total and hand in again.",
+};
+
+export async function handIn(actor: Actor | null, input: unknown): Promise<ActionResult<{ handInId: string; count: number; totalCents: number }>> {
+  const parsed = handInSchema.safeParse(input);
+  if (!parsed.success || parsed.data.receiptIds.length + parsed.data.tripIds.length === 0) return fail("invalid", "Tick at least one thing to hand in.");
+  const done = await run<ActionResult<{ handInId: string; count: number; totalCents: number }>>(
+    actor,
+    "receipts.use",
+    "receipt_hand_in.made",
+    null,
+    async (tx, a) => {
+      const result = await handInTx(tx, a.userId, parsed.data);
+      return "refused" in result ? fail(result.refused, REFUSED[result.refused]!) : ok(result);
+    },
+    (r) => (r.ok ? { count: r.data.count, handInId: r.data.handInId } : { reason: r.error.code }),
+  );
+  return done ?? fail("not_found", CLOSED);
+}
+
+export async function takeBack(actor: Actor | null, id: string): Promise<ActionResult<{ id: string }>> {
+  if (!isId(id)) return fail("not_found", HAND_IN_GONE);
+  const done = await run<ActionResult<{ id: string }>>(actor, "receipts.use", "receipt_hand_in.taken_back", id, async (tx, a) => {
+    const result = await takeBackTx(tx, a.userId, id);
+    if (result === "gone") return fail("not_found", HAND_IN_GONE);
+    return result === "acted" ? fail("acted", "Finance has already worked on this, so it can't be taken back.") : ok({ id });
+  });
+  return done ?? fail("not_found", CLOSED);
+}
+
+/** Picks the account in the row on the Hand in screen: the whole total goes to it. */
+export async function setReceiptAccount(actor: Actor | null, id: string, accountId: string): Promise<ActionResult<{ id: string }>> {
+  const gone = () => fail<{ id: string }>("not_found", "This receipt was not found.");
+  if (!isId(id) || !isId(accountId)) return gone();
+  const done = await run<ActionResult<{ id: string }>>(actor, "receipts.use", "receipt.account_picked", null, async (tx, a) => {
+    const [row] = await tx.select().from(receipt).where(and(eq(receipt.id, id), eq(receipt.ownerId, a.userId))).for("update");
+    if (!row) return gone();
+    if (row.state !== "to_hand_in") return fail("handed_in", "This receipt has been handed in, so it cannot change.");
+    if (row.draft) return fail("not_ready", "Check this receipt first.");
+    const year = pickChartYear((await listChartYears(tx)).map((y) => y.year), yearOfDate(row.date));
+    const chart = year === null ? [] : await listAccounts(tx, year);
+    if (!chart.some((c) => c.id === accountId && !c.retired)) return fail("invalid", "Choose an account from the chart.");
+    await tx.delete(receiptSplit).where(eq(receiptSplit.receiptId, id));
+    await tx.insert(receiptSplit).values({ id: uuidv7(), receiptId: id, accountId, amountCents: row.totalCents, position: 0 });
+    await tx.delete(receiptAccountChoice).where(and(eq(receiptAccountChoice.receiptId, id), eq(receiptAccountChoice.ownerId, a.userId)));
+    if (row.vendorNormalized) await tx.insert(receiptAccountChoice).values({ id: uuidv7(), ownerId: a.userId, receiptId: id, vendorNormalized: row.vendorNormalized, chosenAccountId: accountId });
+    await tx.update(receipt).set({ updatedAt: new Date() }).where(eq(receipt.id, id));
+    return ok({ id });
+  });
+  return done ?? fail("not_found", CLOSED);
+}
+
+// --- Finance --------------------------------------------------------------------
+
+/** Whether this finance person may finish `ownerId`'s hand-in: not their own, unless there is nobody else to. */
+async function mayFinishTx(tx: Tx, actor: UserActor) {
+  const openTo = (await readReceiptSettings(tx)).openTo;
+  const others = await tx.select({ id: user.id, appRole: user.appRole }).from(user).where(and(eq(user.financeAccess, true), eq(user.active, true)));
+  const alone = !others.some((o) => o.id !== actor.userId && receiptsOpenFor(openTo, { appRole: o.appRole, financeAccess: true }));
+  return (ownerId: string) => ownerId !== actor.userId || alone;
+}
+
+export const OWN_HAND_IN = "This is your own hand-in. Someone else in finance has to do this.";
+
+export type FinanceList = {
+  waiting: (HandInSummary & { mine: boolean })[];
+  finished: HandInSummary[];
+  /** Whether one's own hand-in may be finished, for want of anyone else. */
+  alone: boolean;
+  people: { id: string; name: string }[];
+  years: string[];
+};
+
+export async function getFinance(actor: Actor | null, search: { person?: string; year?: string } = {}): Promise<FinanceList | null> {
+  return run(
+    actor,
+    "receipts.finance",
+    "receipt_hand_in.finance_listed",
+    null,
+    async (tx, a) => {
+      const all = await readHandIns(tx, {});
+      const may = await mayFinishTx(tx, a);
+      const finished = all.filter((h) => h.state === "finished");
+      return {
+        waiting: all.filter((h) => h.state === "open").reverse().map((h) => ({ ...h, mine: h.ownerId === a.userId })),
+        finished: finished.filter((h) => (!search.person || h.ownerId === search.person) && (!search.year || String(h.handedInAt.getUTCFullYear()) === search.year)),
+        alone: may(a.userId),
+        people: [...new Map(finished.map((h) => [h.ownerId, h.ownerName]))].map(([id, name]) => ({ id, name })).sort((x, y) => x.name.localeCompare(y.name)),
+        years: [...new Set(finished.map((h) => String(h.handedInAt.getUTCFullYear())))].sort().reverse(),
+      };
+    },
+    (r) => ({ count: r.waiting.length + r.finished.length }),
+  );
+}
+
+export type FinanceHandIn = HandInSummary & {
+  mine: boolean;
+  mayFinish: boolean;
+  /** Each held receipt's file ids, in page order. */
+  files: Record<string, { id: string; kind: "image" | "pdf"; hasReadable: boolean }[]>;
+};
+
+export async function getFinanceHandIn(actor: Actor | null, id: string): Promise<FinanceHandIn | null> {
+  return run(actor, "receipts.finance", "receipt_hand_in.finance_viewed", isId(id) ? id : null, async (tx, a) => {
+    if (!isId(id)) return null;
+    const [found] = await readHandIns(tx, { id });
+    if (!found) return null;
+    const receiptIds = found.content.receipts.map((r) => r.id);
+    const rows = receiptIds.length ? await tx.select().from(receiptFile).where(inArray(receiptFile.receiptId, receiptIds)).orderBy(receiptFile.position, receiptFile.createdAt) : [];
+    const files: FinanceHandIn["files"] = {};
+    for (const f of rows) (files[f.receiptId] ??= []).push({ id: f.id, kind: f.kind, hasReadable: f.readableKey !== null });
+    return { ...found, mine: found.ownerId === a.userId, mayFinish: (await mayFinishTx(tx, a))(found.ownerId), files };
+  });
+}
+
+async function finance<T>(actor: Actor | null, action: string, id: string, work: (tx: Tx, actor: UserActor, may: (ownerId: string) => boolean) => Promise<ActionResult<T>>, details?: (r: ActionResult<T>) => Record<string, unknown>): Promise<ActionResult<T>> {
+  if (!isId(id)) return fail("not_found", HAND_IN_GONE);
+  const done = await run<ActionResult<T>>(actor, "receipts.finance", action, id, async (tx, a) => work(tx, a, await mayFinishTx(tx, a)), details);
+  return done ?? fail("not_found", CLOSED);
+}
+
+const ownedBy = async (tx: Tx, id: string) => (await tx.select({ ownerId: receiptHandIn.ownerId }).from(receiptHandIn).where(eq(receiptHandIn.id, id)))[0]?.ownerId;
+
+export async function markPaidBack(actor: Actor | null, id: string) {
+  return finance<{ id: string; own: boolean }>(
+    actor,
+    "receipt_hand_in.paid_back",
+    id,
+    async (tx, a, may) => {
+      const result = await markPaidTx(tx, id, a.userId, may);
+      if (result === "gone") return fail("not_found", HAND_IN_GONE);
+      return result === "own" ? fail("own", OWN_HAND_IN) : ok({ id, own: (await ownedBy(tx, id)) === a.userId });
+    },
+    // Someone finishing their own, for want of anyone else, is recorded as that.
+    (r) => (r.ok ? { own: r.data.own } : { reason: r.error.code }),
+  );
+}
+
+export async function undoPaidBack(actor: Actor | null, id: string) {
+  return finance<{ id: string }>(actor, "receipt_hand_in.paid_back_undone", id, async (tx, _a, may) => {
+    const result = await undoPaidTx(tx, id, may);
+    if (result === "gone") return fail("not_found", HAND_IN_GONE);
+    return result === "own" ? fail("own", OWN_HAND_IN) : ok({ id });
+  });
+}
+
+export async function sendBack(actor: Actor | null, id: string, itemId: string, note: unknown) {
+  const text = typeof note === "string" ? note.trim() : "";
+  if (!text || text.length > NOTE_MAX) return fail<{ id: string }>("invalid", text ? `Use at most ${NOTE_MAX} characters.` : "Say what needs fixing.", { note: "Say what needs fixing." });
+  if (!isId(itemId)) return fail<{ id: string }>("not_found", HAND_IN_GONE);
+  return finance<{ id: string }>(actor, "receipt_hand_in.sent_back", id, async (tx, a, may) => {
+    const result = await sendBackTx(tx, id, itemId, a.userId, text, may);
+    if (result === "gone") return fail("not_found", HAND_IN_GONE);
+    if (result === "finished") return fail("finished", "This has been marked paid back. Undo that first.");
+    return result === "own" ? fail("own", OWN_HAND_IN) : ok({ id });
+  });
+}
+
+/** How many hand-ins wait for finance. Null without finance access. */
+export async function countWaiting(actor: Actor | null): Promise<number | null> {
+  return run(actor, "receipts.finance", "receipt_hand_in.waiting_counted", null, async (tx) => (await readHandIns(tx, { state: "open" })).length);
+}
+
+/** The keys of a handed-in receipt's file, for finance only. Held by a hand-in now, or nothing. */
+export async function findHandedInFile(actor: Actor | null, fileId: string) {
+  if (!isId(fileId)) return null;
+  return run(actor, "receipts.finance", "receipt_file.finance_viewed", null, async (tx) => {
+    const [row] = await tx
+      .select({ file: receiptFile })
+      .from(receiptFile)
+      .innerJoin(receiptHandInItem, eq(receiptHandInItem.receiptId, receiptFile.receiptId))
+      .innerJoin(receiptHandIn, eq(receiptHandIn.id, receiptHandInItem.handInId))
+      .where(and(eq(receiptFile.id, fileId), eq(receiptHandInItem.receiptId, receiptFile.receiptId), inArray(receiptHandIn.state, ["open", "finished"]), isNull(receiptHandInItem.releasedAt)));
+    return row?.file ?? null;
+  });
+}

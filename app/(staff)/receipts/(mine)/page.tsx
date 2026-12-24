@@ -9,6 +9,7 @@ import { receiptsOpenFor } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { receiptsOpenTo } from "../../receipts-open";
 import { AddReceipt } from "../add-receipt";
+import { HandInBar } from "../hand-in-bar";
 import { receiptPages } from "../menu";
 import { quickAddClass } from "../quick-add";
 import { ReceiptList } from "./receipt-list";
@@ -53,6 +54,7 @@ export default async function ReceiptsPage() {
         </div>
       </div>
       <ReceiptList rows={rows} userId={staff.userId} />
+      <HandInBar />
     </section>
   );
 }

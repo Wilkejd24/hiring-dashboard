@@ -5,6 +5,7 @@ import { button } from "@/app/ui/styles";
 import { requireStaffSession } from "@/src/identity/session";
 import { SavedMessage } from "../../roles/ui";
 import { AddReceipt } from "../add-receipt";
+import { HandInBar } from "../hand-in-bar";
 import { quickAddClass } from "../quick-add";
 import { loadMileage } from "./load";
 import { TripList } from "./trip-list";
@@ -50,6 +51,7 @@ export default async function MileagePage() {
         <MapPin size={16} />
         My places
       </Link>
+      <HandInBar />
       <SavedMessage />
     </section>
   );

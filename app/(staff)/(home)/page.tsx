@@ -11,6 +11,7 @@ import { can } from "@/src/identity/permissions";
 import { requireStaffSession, type StaffSession } from "@/src/identity/session";
 import { greeting, longDate } from "../greeting";
 import { modulesFor, type PortalModule } from "../modules";
+import { ReceiptsHomeCard } from "../receipts/home-card";
 import { receiptsOpenTo } from "../receipts-open";
 import { Refused } from "../refused";
 import { HomeListSkeleton } from "../skeletons";
@@ -55,6 +56,7 @@ export default async function Home() {
         <p className="text-sm text-text-muted">{longDate.format(now)}</p>
       </header>
       {notice ? <Notice notice={notice} /> : null}
+      {modules.some((m) => m.key === "receipts") ? <ReceiptsHomeCard staff={staff} /> : null}
       {tiles > 0 ? (
         // One tile alone keeps its own width; two or more share the row.
         <ul className={`m-0 grid list-none grid-cols-1 gap-3 p-0 min-[760px]:gap-4 ${tiles > 1 ? "min-[760px]:grid-cols-[repeat(auto-fit,minmax(260px,1fr))]" : "min-[760px]:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]"}`} data-testid="home-modules">
