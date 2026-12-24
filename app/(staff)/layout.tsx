@@ -52,10 +52,11 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     { key: "mileage", href: "/receipts/mileage", label: "Mileage" },
     { key: "spending", href: "/receipts/spending", label: "Spending" },
   ];
-  // Story 22.1: This week and Calendar sit under Communications.
+  // Story 22.1: This week and Calendar sit under Communications; My requests (story 22.3) is everyone's.
   const communicationPages: NavItem[] = [
     { key: "this-week", href: "/communications", label: "This week" },
     { key: "comms-calendar", href: "/communications/calendar", label: "Calendar" },
+    { key: "my-requests", href: "/communications/requests", label: "My requests" },
   ];
   const pagesOf = { hiring: hiringPages, onboarding: onboardingPages, receipts: receiptPages, communications: communicationPages };
   // Both "open to" rows are read at once.

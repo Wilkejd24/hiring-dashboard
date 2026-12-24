@@ -10,6 +10,7 @@ import { ClipboardCheck, Megaphone, Receipt, Users } from "@/app/ui/icons";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession, type StaffSession } from "@/src/identity/session";
 import { communicationsOpenTo } from "../communications-open";
+import { communicationRows } from "../communications/home-rows";
 import { greeting, longDate } from "../greeting";
 import { moduleAccent } from "../module-colors";
 import { modulesFor, type PortalModule } from "../modules";
@@ -32,6 +33,7 @@ type Read = Promise<TodayData | null>;
  * Story 20.2: the Onboarding tile's counts are the New hires list's own read.
  * Story 20.3: someone who does not manage hiring sees the tasks given to them; for a manager they are in Today.
  * Story 20.4: that includes an interviewer, whose tasks join their own "Needs you today" under one heading.
+ * Story 22.3: requests waiting and unseen answers are rows of the same list.
  */
 export default async function Home() {
   const staff = await requireStaffSession();
@@ -42,12 +44,15 @@ export default async function Home() {
   read?.catch(() => {});
   const hires = modules.some((m) => m.key === "onboarding") ? readNewHires(staff, now) : null;
   hires?.catch(() => {});
-  const [{ links, notice }, tasks, rateDue] = await Promise.all([
+  const [{ links, notice }, tasks, rateDue, others] = await Promise.all([
     readPortal(actorFromSession(staff), now),
     can(staff.appRole, "candidate.manage") ? null : listMyTasks(actorFromSession(staff), now),
     // Story 21.1: for those who set up receipts, once the module is open to everyone.
     isRateCheckDue(actorFromSession(staff), now),
+    modules.some((m) => m.key === "communications") ? communicationRows(staff) : [],
   ]);
+  // Rows that are not from the Today read, for someone with no part in hiring.
+  const extra = rateDue || others.length > 0;
   const buttons = links.filter((l) => l.place === "button");
   const tiles = modules.length + buttons.length;
   return (
@@ -70,15 +75,16 @@ export default async function Home() {
       ) : null}
       {read ? (
         <Suspense fallback={<HomeListSkeleton />}>
-          <List read={read} tasks={tasks} rateDue={rateDue} />
+          <List read={read} tasks={tasks} rateDue={rateDue} others={others} />
         </Suspense>
       ) : tasks ? (
         <>
-          {rateDue ? <NeedsYou today={[]} waiting={[]} newByRole={[]} rateDue /> : null}
-          <HomeTasks tasks={tasks} alone={modules.length === 0 && links.length === 0 && !notice && !rateDue} headed={!rateDue} />
+          {extra ? <NeedsYou today={[]} waiting={[]} newByRole={[]} rateDue={rateDue} others={others} /> : null}
+          {/* With rows above, that list already mounts the saved message. */}
+          <HomeTasks tasks={tasks} alone={modules.length === 0 && links.length === 0 && !notice && !extra} beside={others.length > 0} headed={!extra} />
         </>
-      ) : rateDue ? (
-        <NeedsYou today={[]} waiting={[]} newByRole={[]} rateDue />
+      ) : extra ? (
+        <NeedsYou today={[]} waiting={[]} newByRole={[]} rateDue={rateDue} others={others} />
       ) : null}
       <Resources links={links} />
     </section>
@@ -161,13 +167,13 @@ async function OnboardingCounts({ read }: { read: Promise<NewHires | null> }) {
   return [people === 1 ? "1 new hire" : `${people} new hires`, data.late === 0 ? "nothing late" : data.late === 1 ? "1 task late" : `${data.late} tasks late`].join(" · ");
 }
 
-async function List({ read, tasks, rateDue }: { read: Read; tasks: MyTasks | null; rateDue: boolean }) {
+async function List({ read, tasks, rateDue, others }: { read: Read; tasks: MyTasks | null; rateDue: boolean; others: React.ReactElement[] }) {
   const data = await read;
   if (!data) return <Refused />;
-  const listed = rateDue || data.today.length + data.waiting.length + data.newByRole.length > 0;
+  const listed = rateDue || others.length > 0 || data.today.length + data.waiting.length + data.newByRole.length > 0;
   return (
     <>
-      <NeedsYou today={data.today} waiting={data.waiting} newByRole={data.newByRole} rateDue={rateDue} />
+      <NeedsYou today={data.today} waiting={data.waiting} newByRole={data.newByRole} rateDue={rateDue} others={others} />
       {tasks ? <HomeTasks tasks={tasks} alone={false} beside headed={!listed} /> : null}
     </>
   );
