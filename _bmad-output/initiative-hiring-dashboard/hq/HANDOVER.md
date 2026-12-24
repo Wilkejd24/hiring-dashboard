@@ -107,3 +107,5 @@ Branch `claude/bmad-hq-portal-ci` was pushed by mistake and can be deleted; its 
 Migrations: 0083 leaving step (19.9), 0084 Communications 22.7 (design steps move from the plan's item onto the request); next free 0085. They must merge in order, or be renumbered.
 
 Migration order changed 2026-12-24, because 22.7 is ready first: 0082 Communications 22.7 (#306, `when` 1800800000000), 0083 leaving step (1800900000000), 0084 walkthrough (1801000000000); next free 0085. #305 dark mode merges before them. After it, staff screens may have no fixed colors (`dark-colors.test.ts`).
+
+Dark mode (#305) merged as ba8f1b22. Story 21.9 "Here always works" written 2026-12-24 from the hiring manager's report; branch `claude/here-always-works`, no migration.
