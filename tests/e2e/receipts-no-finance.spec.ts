@@ -10,7 +10,7 @@ import { expectNoSeriousA11yIssues } from "./axe";
  * phone and a laptop; finance access brings it back. Set SHOTS to a folder to keep the pictures.
  */
 
-const STAFF = "jordan.nofinance.e2e@example.org";
+const STAFF = "jordan.receipts.e2e@example.org";
 const FINANCE = "drew.nofinance.e2e@example.org";
 const SHOTS = process.env.SHOTS;
 const FORBIDDEN = /financ|paid back|you’re paid|waiting to be paid/i;
