@@ -384,12 +384,33 @@ imports the package), so the set stays small and consistent. 16px in buttons and
 
 ### Motion
 
+Every time and easing has a name in `globals.css`. Use the names, never a number of your own.
+
+| Name | Value | For |
+|---|---|---|
+| `--motion-quick` | 120ms | hover, words that change color |
+| `--motion-leave` | 140ms | everything that goes |
+| `--motion-enter` | 160ms | a page, a menu |
+| `--motion-move` | 200ms | dialogs, sheets, saved messages, rows that open, the frame's color, the mark in the menu |
+| `--motion-ease` | `cubic-bezier(0.2, 0.7, 0.2, 1)` | everything that moves: quick at first, then settles. Colors and fades use `ease-out` |
+
 | What | How |
 |---|---|
-| Hover on rows, nav items, buttons | background change, 120ms ease-out |
-| Menus | fade + 4px rise, 120ms |
-| Dialogs | fade + scale from 0.98, 160ms; backdrop fade 160ms |
-| Saved message | slide up 8px + fade, 160ms |
+| Hover on rows, nav items, buttons | background change |
+| A new page (staff portal) | the menu and top bar stay; the page's blocks fade in and rise 10px, 20ms apart, 200ms in all. Parts that load later just appear |
+| A loading screen | fades away over the page that takes its place. Give it the page's shape, so nothing shifts |
+| Another module | the frame's color eases to the new one, and the mark behind the open page glides there |
+| Menus | fade + 10px rise; fade out |
+| Dialogs | fade + scale from 0.95; a sheet on a phone comes up 90px. Both leave the same way |
+| Saved message | fade + 20px rise; fade out |
+| Rows that open (`details`) | ease to their height, where the browser can |
+
+- **Nobody waits for motion.** Nothing runs longer than 200ms, delays included. The next page
+  starts loading at the press, and a press while something moves still counts.
+- No bouncing, and no sliding of whole pages.
+- `app/(staff)/motion.tsx` marks what comes and goes. A page, `Dialog`, `.ui-menu` and
+  `.ui-toast` get this without any work. A block with something fixed to the window in it only fades.
+- Public job pages keep still: only their dialogs and hover changes ease, as before.
 
 All motion is off under `prefers-reduced-motion: reduce`.
 
