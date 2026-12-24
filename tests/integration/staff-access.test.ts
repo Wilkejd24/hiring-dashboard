@@ -95,7 +95,8 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/onboarding/(list)/page.tsx": "refused",
   "app/(staff)/onboarding/[applicationId]/page.tsx": "refused",
   "app/(staff)/records/page.tsx": { redirect: "/settings/records" },
-  "app/(staff)/receipts/page.tsx": "closed",
+  "app/(staff)/receipts/(mine)/page.tsx": "closed",
+  "app/(staff)/receipts/(mine)/check/[id]/page.tsx": "closed",
   "app/(staff)/reports/page.tsx": "refused",
   "app/(staff)/roles/page.tsx": "refused",
   "app/(staff)/roles/[roleId]/page.tsx": "refused",
@@ -226,6 +227,10 @@ const ROUTES: Record<string, RouteDecision> = {
   "app/(staff)/my-calendar/connect/route.ts": { method: "POST", status: 403 },
   "app/(staff)/records/export/candidates/[personId]/route.ts": { method: "GET", status: 403 },
   "app/(staff)/records/export/system/route.ts": { method: "GET", status: 403 },
+  // Story 21.2: the receipt module is closed here, so there is nothing (receipts-add.test.ts opens it).
+  "app/(staff)/receipts/files/[fileId]/route.ts": { method: "GET", status: 404 },
+  "app/(staff)/receipts/read/route.ts": { method: "POST", status: 404 },
+  "app/(staff)/receipts/upload/route.ts": { method: "POST", status: 404 },
   "app/(staff)/roles/[roleId]/boards/write/route.ts": { method: "POST", status: 200, body: { mode: "auto" } },
   "app/(staff)/settings/calendar/callback/route.ts": { method: "GET", status: 303, location: "/settings/calendar" },
   "app/(staff)/settings/calendar/connect/route.ts": { method: "POST", status: 403 },
@@ -465,6 +470,10 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     removeTaskAction: () => [X()],
     moveTaskAction: () => [X(), "up"],
   },
+  [`${APP}/receipts/(mine)/check/[id]/actions.ts`]: {
+    saveReceiptAction: () => [X(), { vendor: "Made by staff", date: "2027-01-01", total: "1.00", tax: "", tip: "", paymentMethod: "", cardLast4: "", purpose: "", paidBy: "own", splits: [], suggestedAccountId: null }],
+    deleteReceiptAction: () => [X()],
+  },
   [`${APP}/settings/receipts/actions.ts`]: {
     setReceiptsOpenToAction: () => ["everyone"],
     addAccountAction: () => [{ year: 2027, number: "1000", name: "x", group: "" }],
@@ -499,6 +508,9 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
   },
 };
 
+/** Actions of the receipt module: Staff may use receipts, so while it is closed they answer "not found", not "refused". */
+const CLOSED_MODULE = new Set([`${APP}/receipts/(mine)/check/[id]/actions.ts`]);
+
 describe("server actions, as Staff", () => {
   const found = [...files("app"), ...files("src")].filter((f) => /\.tsx?$/.test(f) && /^\s*["']use server["']/m.test(readFileSync(path.join(root, f), "utf8")));
 
@@ -525,7 +537,7 @@ describe("server actions, as Staff", () => {
         const added = (await staffEvents()).slice(events);
         const said = JSON.stringify(outcome ?? null);
         // The gate, not a form check, turned it down: it is in the access log as refused.
-        if (!added.some((e) => e.outcome === "refused")) problems.push(`${name}: no refusal recorded (${said})`);
+        if (!CLOSED_MODULE.has(file) && !added.some((e) => e.outcome === "refused")) problems.push(`${name}: no refusal recorded (${said})`);
         if (added.some((e) => e.outcome === "allowed")) problems.push(`${name}: recorded as allowed`);
         if (/"ok":true/.test(said) || said.startsWith('"threw')) problems.push(`${name}: ${said}`);
         if (SECRETS.some((secret) => said.includes(secret))) problems.push(`${name}: returned hiring data`);

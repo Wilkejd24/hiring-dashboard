@@ -3,6 +3,7 @@ import { can } from "@/src/identity/permissions";
 import { appRoleLabel, isLaunchChecked, requireStaffSession } from "@/src/identity/session";
 import { settingsTabsFor } from "./settings/tabs";
 import { receiptsOpenTo } from "./receipts-open";
+import { receiptPages } from "./receipts/menu";
 import { HeaderMenu } from "./header-menu";
 import { HeaderSearch } from "./header-search";
 import { modulesFor } from "./modules";
@@ -46,7 +47,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   ];
   const items: NavItem[] = [
     { key: "home", href: "/", label: "Home" },
-    ...modulesFor(staff, await receiptsOpenTo()).map((m) => ({ key: m.key, href: m.href, label: m.title, pages: m.key === "hiring" ? hiringPages : m.key === "onboarding" ? onboardingPages : undefined })),
+    ...modulesFor(staff, await receiptsOpenTo()).map((m) => ({ key: m.key, href: m.href, label: m.title, pages: m.key === "hiring" ? hiringPages : m.key === "onboarding" ? onboardingPages : m.key === "receipts" ? receiptPages : undefined })),
     ...(settingsTabs[0] ? [{ key: "settings" as const, href: settingsTabs[0].href, label: "Settings" }] : []),
   ];
   // Someone with Home only has nothing to switch between, so no tab bar (story 19.2).

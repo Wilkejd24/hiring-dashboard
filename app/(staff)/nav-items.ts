@@ -1,4 +1,4 @@
-export type NavKey = "home" | "hiring" | "today" | "roles" | "reports" | "keep-in-mind" | "onboarding" | "receipts" | "new-hires" | "checklists" | "good-to-know" | "settings";
+export type NavKey = "home" | "hiring" | "today" | "roles" | "reports" | "keep-in-mind" | "onboarding" | "receipts" | "my-receipts" | "mileage" | "spending" | "new-hires" | "checklists" | "good-to-know" | "settings";
 export type NavItem = { key: NavKey; href: string; label: string; pages?: NavItem[] };
 
 /** Whether the current path belongs to a nav item's section (E10-REQ-0204). */
@@ -16,6 +16,9 @@ export function isActive(item: NavItem, pathname: string): boolean {
   if (item.key === "home") return sectionOf(pathname) === "home";
   if (item.key === "hiring" || item.key === "onboarding" || item.key === "receipts") return sectionOf(pathname) === item.key;
   if (item.key === "new-hires") return within(pathname, "/onboarding");
+  // The receipt module's first page also covers checking one receipt (story 21.2).
+  if (item.key === "my-receipts") return sectionOf(pathname) === "receipts" && !within(pathname, "/receipts/mileage") && !within(pathname, "/receipts/spending");
+  if (item.key === "mileage" || item.key === "spending") return within(pathname, `/receipts/${item.key}`);
   // Checklists and Good to know are Settings pages: the Settings entry is the one marked there.
   if (item.key === "checklists" || item.key === "good-to-know") return false;
   if (item.key === "today") return within(pathname, "/today") || within(pathname, "/needs-you");

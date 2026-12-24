@@ -1,0 +1,200 @@
+import { readFile } from "node:fs/promises";
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { Pool } from "pg";
+import { v7 as uuidv7 } from "uuid";
+import { E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { expectNoSeriousA11yIssues } from "./axe";
+
+/**
+ * Story 21.2: a phone adds a made-up receipt, checks and saves it; then one with no connection, which uploads later.
+ * Every person, shop and amount is made up, the pictures are drawn here, and the reading is the fake one. Set SHOTS to
+ * a folder to keep the pictures.
+ */
+
+const EMAIL = "riley.shoebox.e2e@example.org";
+const SHOTS = process.env.SHOTS;
+
+async function emailsTo(address: string): Promise<{ to: string; text: string }[]> {
+  try {
+    return (await readFile(E2E_EMAIL_FILE, "utf8"))
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => JSON.parse(l) as { to: string; text: string })
+      .filter((m) => m.to === address);
+  } catch {
+    return [];
+  }
+}
+
+async function signIn(page: Page, email: string) {
+  const before = (await emailsTo(email)).length;
+  await page.goto("/sign-in");
+  await page.getByLabel("Church email address").fill(email);
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await expect(page.getByRole("status")).toContainText("a sign-in link is on its way");
+  await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
+  const link = (await emailsTo(email)).at(-1)!.text.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
+  for (let attempt = 0; attempt < 15; attempt++) {
+    const response = await page.goto(link);
+    if (response?.status() !== 429) break;
+    await page.waitForTimeout(5_000);
+  }
+  await expect(page).toHaveURL(/\/(roles)?$/);
+}
+
+const settled = (page: Page) => expect(page.getByTestId("saved-message")).toHaveCount(0, { timeout: 15_000 });
+const a11y = async (page: Page) => {
+  await expect(page).toHaveTitle(/\S/);
+  await settled(page);
+  // A dialog still fading in reads as low contrast.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))));
+  await expectNoSeriousA11yIssues(page);
+};
+const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+// The viewport, not the whole page, so that the fixed bars sit where they do on the screen.
+const shot = async (page: Page, name: string) => {
+  if (!SHOTS) return;
+  await settled(page);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: `${SHOTS}/built-add-${name}.jpg`, type: "jpeg", quality: 80, animations: "disabled" });
+};
+
+const receiptHtml = (lines: [string, string][], total: string) => `
+  <body style="margin:0;background:#fff;font:20px monospace;color:#222;padding:32px">
+    <h2 style="text-align:center;margin:0">PAPER LANTERN SUPPLY</h2>
+    <p style="text-align:center">12/08/2026 &middot; made up</p><hr>
+    ${lines.map(([what, amount]) => `<p style="display:flex;justify-content:space-between"><span>${what}</span><span>${amount}</span></p>`).join("")}
+    <hr><p style="display:flex;justify-content:space-between;font-weight:bold"><span>TOTAL</span><span>${total}</span></p>
+    <p>VISA ************4242</p>
+  </body>`;
+
+/** A receipt drawn by the browser, as a photo or as a PDF. */
+async function draw(browser: Browser, seed: number, as: "jpeg" | "pdf") {
+  const context = await browser.newContext({ viewport: { width: 520, height: 720 } });
+  const page = await context.newPage();
+  await page.setContent(receiptHtml([["Paper, 10 pack", "32.99"], [`Pens, box ${seed}`, "6.29"], ["Tax", "2.82"]], "$42.10"));
+  const buffer = as === "jpeg" ? await page.screenshot({ type: "jpeg", quality: 85 }) : await page.pdf({ width: "520px", height: "720px", printBackground: true });
+  await context.close();
+  return { name: `receipt-${seed}.${as === "jpeg" ? "jpg" : "pdf"}`, mimeType: as === "jpeg" ? "image/jpeg" : "application/pdf", buffer };
+}
+
+const TABLES = ["receipt_account_choice", "receipt", "receipt_account", "receipt_chart_year", "receipt_settings"];
+async function clear(pool: Pool) {
+  for (const table of TABLES) await pool.query(`DELETE FROM ${table}`);
+}
+
+// Also after a failure: the other receipt spec deletes the chart, which saved receipts would hold.
+test.afterAll(async () => {
+  const pool = new Pool({ connectionString: E2E_DATABASE_URL });
+  await clear(pool);
+  await pool.end();
+});
+
+test("a phone adds a receipt, checks and saves it, also with no connection", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const pool = new Pool({ connectionString: E2E_DATABASE_URL });
+  await clear(pool);
+  await pool.query(`INSERT INTO receipt_settings (id, open_to) VALUES (1, 'everyone')`);
+  await pool.query(`INSERT INTO receipt_chart_year (year) VALUES (2026)`);
+  for (const [number, name] of [["5120", "Children's supplies"], ["5420", "Office supplies"], ["5600", "Hospitality"]]) {
+    await pool.query(`INSERT INTO receipt_account (id, year, number, name) VALUES ($1, 2026, $2, $3)`, [uuidv7(), number, name]);
+  }
+  await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, 'Riley Shoebox', $2, true, 'staff', true) ON CONFLICT (email) DO NOTHING`, [uuidv7(), EMAIL]);
+
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SHOTS ? 2 : 1, isMobile: true, hasTouch: true });
+  let page = await context.newPage();
+  await signIn(page, EMAIL);
+  await page.goto("/receipts");
+  await expect(page.getByRole("heading", { name: "Receipts", level: 1 })).toBeVisible();
+  await a11y(page);
+
+  await page.getByRole("button", { name: "Receipt", exact: true }).click();
+  await expect(page.getByTestId("add-receipt-dialog")).toBeVisible();
+  await shot(page, "adding-phone");
+  await page.getByTestId("receipt-camera").setInputFiles(await draw(browser, 1, "jpeg"));
+
+  await expect(page).toHaveURL(/\/receipts\/check\//);
+  await expect(page.getByText("We read this receipt. Please check it.")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByLabel("Where")).toHaveValue("Paper Lantern Supply");
+  await expect(page.getByLabel("Total")).toHaveValue("42.10");
+  await expect(page.getByTestId("account-button")).toContainText("5420");
+  await expect(page.getByRole("img", { name: "Receipt page 1" })).toBeVisible();
+  expect(await noHorizontalScroll(page)).toBe(true);
+  await a11y(page);
+  await shot(page, "checking-phone");
+
+  await page.getByRole("button", { name: "Save receipt" }).click();
+  await expect(page).toHaveURL(/\/receipts$/);
+  await expect(page.getByTestId("saved-message")).toHaveText("Receipt saved");
+  await expect(page.getByTestId("receipt-row")).toContainText(["5420 Office supplies"]);
+  await expect(page.getByTestId("ready-total")).toHaveText("$42.10");
+
+  // No signal: the photo waits on the phone, even with the page closed, and goes up later.
+  const second = await draw(browser, 2, "jpeg");
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Receipt", exact: true }).click();
+  await page.getByTestId("receipt-camera").setInputFiles(second);
+  await expect(page.getByTestId("add-receipt-dialog")).toContainText("saved on this phone");
+  await page.getByRole("button", { name: "OK" }).click();
+  await expect(page.getByTestId("waiting-upload")).toContainText("Uploads when you’re back online");
+  await shot(page, "offline-phone");
+  await page.close();
+  await context.setOffline(false);
+  page = await context.newPage();
+  await page.goto("/receipts");
+  await expect(page.getByRole("heading", { name: "Needs checking" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("waiting-upload")).toHaveCount(0);
+  await expect(page.getByTestId("receipt-row")).toHaveCount(2);
+
+  // The same file again: said, with the earlier one to look at, and both can be kept.
+  await page.getByRole("button", { name: "Receipt", exact: true }).click();
+  await page.getByTestId("receipt-files").setInputFiles(second);
+  await expect(page).toHaveURL(/\/receipts\/check\//);
+  await expect(page.getByTestId("same-file")).toBeVisible();
+  await page.getByRole("button", { name: "Delete receipt" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page).toHaveURL(/\/receipts$/);
+  await expect(page.getByTestId("receipt-row")).toHaveCount(2);
+  await expect.poll(async () => (await page.getByTestId("receipt-row").allTextContents()).filter((t) => t.includes("Paper Lantern")).length).toBe(2);
+  expect(await noHorizontalScroll(page)).toBe(true);
+  await a11y(page);
+  await shot(page, "my-receipts-phone");
+
+  // A laptop: a PDF's pages are drawn in the browser.
+  const desktop = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: SHOTS ? 2 : 1 });
+  const laptop = await desktop.newPage();
+  await signIn(laptop, EMAIL);
+  await laptop.goto("/receipts");
+  await expect(laptop.getByRole("heading", { name: "My receipts", level: 1 })).toBeVisible();
+  await a11y(laptop);
+  await shot(laptop, "my-receipts-desktop");
+  await laptop.getByRole("button", { name: "Add a receipt" }).click();
+  await shot(laptop, "adding-desktop");
+  await laptop.getByTestId("receipt-files").setInputFiles(await draw(browser, 3, "pdf"));
+  await expect(laptop).toHaveURL(/\/receipts\/check\//);
+  await expect(laptop.getByRole("img", { name: "PDF page 1" })).toBeVisible({ timeout: 30_000 });
+  await expect(laptop.getByText("We read this receipt. Please check it.")).toBeVisible({ timeout: 20_000 });
+  await laptop.getByRole("button", { name: /^Account:/ }).click();
+  await expect(laptop.getByTestId("account-dialog")).toContainText("Suggested");
+  await a11y(laptop);
+  await laptop.getByLabel("Search accounts by number or name").fill("hosp");
+  await laptop.getByRole("button", { name: /5600 Hospitality/ }).click();
+  await laptop.getByRole("button", { name: "Split across accounts" }).click();
+  await laptop.getByLabel("Amount, part 1").fill("40");
+  await laptop.getByRole("button", { name: /^Account, part 2/ }).click();
+  await laptop.getByTestId("account-dialog").getByRole("button", { name: /5120/ }).first().click();
+  await laptop.getByLabel("Amount, part 2").fill("2");
+  await laptop.getByRole("button", { name: "Save receipt" }).click();
+  await expect(laptop.locator("#splits-error")).toContainText("The split adds up to $42.00 but the total is $42.10.");
+  await laptop.getByLabel("Amount, part 2").fill("2.10");
+  await expect(laptop.getByText("Split adds up to the total.")).toBeVisible();
+  await a11y(laptop);
+  await shot(laptop, "checking-desktop");
+  await laptop.getByRole("button", { name: "Save receipt" }).click();
+  await expect(laptop).toHaveURL(/\/receipts$/);
+  await expect(laptop.getByTestId("receipt-row").filter({ hasText: "Split: 5600, 5120" })).toBeVisible();
+
+  await pool.end();
+  await desktop.close();
+  await context.close();
+});
