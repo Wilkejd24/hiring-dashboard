@@ -44,7 +44,7 @@ import {
   type ItemRow,
   type PlanRow,
 } from "@/src/communications/plan";
-import { designStatus, listDesigns, listPlaceDays, openWork, type OpenWork } from "@/src/communications/work";
+import { designByPlace, openWork, type OpenWork } from "@/src/communications/work";
 import type { PlaceDesign } from "@/src/communications/design";
 import { communicationItem, communicationItemDate, communicationItemPlace } from "@/src/communications/schema";
 import { requestForItem, unseeForItemTx } from "@/src/communications/request-queries";
@@ -93,18 +93,6 @@ export type Plan = {
   empty: boolean;
 };
 
-/** Where the design of each place on these items is, by the place on the item. */
-async function designByPlace(tx: Tx, itemIds: string[], today: string): Promise<Map<string, PlaceDesign>> {
-  const designs = await listDesigns(tx, itemIds);
-  const days = await listPlaceDays(tx, [...designs.keys()]);
-  const found = new Map<string, PlaceDesign>();
-  for (const [itemId, design] of designs) {
-    const status = designStatus(design, days.get(itemId) ?? [], today);
-    for (const piece of status?.pieces ?? []) found.set(piece.id, { state: status!.state, late: status!.late });
-  }
-  return found;
-}
-
 /** `count` weeks from the week of `from` (today's when left out), for This week (one) and Calendar (several). */
 export async function getPlan(actor: Actor | null, from?: string, count = 1, now: Date = new Date()): Promise<Plan> {
   return withAccess<Plan>(
@@ -135,7 +123,7 @@ export async function getPlan(actor: Actor | null, from?: string, count = 1, now
           (taken[r.itemPlaceId] ??= []).push(r.day);
         }
       }
-      return { today, weeks, places, rows, late: (await openWork(tx, today)).lateItems, counts, taken, canManage, empty: found.length === 0 && !(await anyItem(tx)) };
+      return { today, weeks, places, rows, late: (await openWork(tx, today)).late, counts, taken, canManage, empty: found.length === 0 && !(await anyItem(tx)) };
     },
   );
 }
@@ -436,7 +424,7 @@ export type ToDo = OpenWork & { today: string; me: string };
 
 /** Story 22.2: what is not ready, for the people who change the plan. */
 export async function getToDo(actor: Actor | null, now: Date = new Date()): Promise<ToDo> {
-  return withAccess<ToDo>(actor, { permission: MANAGE, action: "communication_plan.to_do_viewed", record: { type: "communication_plan" }, details: (r) => ({ count: r.places.length + r.design.length }) }, async (tx, a) => {
+  return withAccess<ToDo>(actor, { permission: MANAGE, action: "communication_plan.to_do_viewed", record: { type: "communication_plan" }, details: (r) => ({ count: r.places.length }) }, async (tx, a) => {
     await assertOpenTx(tx, a);
     const today = churchDate(now);
     return { today, me: a.userId, ...(await openWork(tx, today)) };

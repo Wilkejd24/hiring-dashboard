@@ -1,16 +1,15 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Callout } from "@/app/ui/callout";
 import { Copy, ExternalLink } from "@/app/ui/icons";
 import { button, input, textarea } from "@/app/ui/styles";
 import type { Brief } from "@/src/access/communications-design";
 import { BRIEF_NAMES, BRIEF_TEXT_MAX, DESIGN_STATE_NAMES, FILE_TYPES, SIZES, type BriefValues } from "@/src/communications/design";
 import { monthDay } from "@/src/communications/days";
-import { announceSaved, ErrorBox } from "../../../roles/ui";
-import { refreshBriefAction, saveBriefAction } from "../../actions";
-import { useSave } from "../../use-save";
-import { TooLate } from "../design-card";
+import { announceSaved, ErrorBox } from "../../../../roles/ui";
+import { saveBriefAction } from "../../actions";
+import { useSave } from "../../../use-save";
 
 const tall = `${input} min-h-11 text-base`;
 const area = `${textarea} text-base`;
@@ -19,10 +18,11 @@ export function BriefForm({ brief }: { brief: Brief }) {
   const [values, setValues] = useState(brief.values);
   const [failed, setFailed] = useState(false);
   const { save, pending, error } = useSave();
-  const { card, itemId } = brief;
+  const { design } = brief;
+  const router = useRouter();
+  const back = `/communications/requests/${brief.requestId}`;
   const set = <K extends keyof BriefValues>(key: K, v: BriefValues[K]) => setValues((was) => ({ ...was, [key]: v }));
   const fields = error?.fields ?? {};
-  const unsaved = JSON.stringify(values) !== JSON.stringify(brief.values);
 
   const copy = async (text: string, name: string) => {
     try {
@@ -111,19 +111,10 @@ export function BriefForm({ brief }: { brief: Brief }) {
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        save(() => saveBriefAction(itemId, { version: card.version, values }), "Saved");
+        save(() => saveBriefAction(design.jobId, { version: design.version, values }), "Saved", () => router.push(back));
       }}
     >
       <div className="flex min-w-0 flex-col gap-3">
-        {brief.stale.length > 0 ? (
-          <Callout tone="warning" title="The item has changed">
-            <p className="m-0">New for: {brief.stale.map((k) => BRIEF_NAMES[k]).join(", ")}. What you typed stays.</p>
-            <button type="button" disabled={pending || unsaved} className={`${button({ variant: "secondary", size: "sm" })} mt-2`} onClick={() => save(() => refreshBriefAction(itemId, card.version), "Brought up to date")}>
-              Refresh what I haven’t changed
-            </button>
-            {unsaved ? <p className="m-0 mt-1 text-[13px]">Save first.</p> : null}
-          </Callout>
-        ) : null}
         <div className="divide-y divide-divider rounded-(--radius-lg) border border-border bg-surface shadow-card" data-testid="brief">
           {typed("title", 1)}
           {yesNo("finalized")}
@@ -137,30 +128,22 @@ export function BriefForm({ brief }: { brief: Brief }) {
           {typed("description", 4)}
           {ticks("fileTypes", FILE_TYPES)}
           {yesNo("stockPhotos")}
-          <p className="m-0 px-4 py-3 text-sm text-text-muted">Uploads: add any files on their site. Notes on the item are not copied in.</p>
+          <p className="m-0 px-4 py-3 text-sm text-text-muted">Uploads: add any files on their site. The person who asked doesn’t see this page.</p>
         </div>
       </div>
       <aside className="flex flex-col gap-3 rounded-(--radius-lg) border border-border bg-surface p-4 shadow-card min-[1100px]:sticky min-[1100px]:top-4">
-        <h2 className="m-0 text-base">{card.state === "to_send" ? `Send by ${monthDay(card.sendBy)}` : DESIGN_STATE_NAMES[card.state]}</h2>
-        <p className="m-0 text-sm text-text-muted">
-          They need 3 working days for a first draft and 2 more for changes. The first piece goes out {monthDay(card.firstOut)}.
-        </p>
-        {card.tooLate ? <TooLate card={card} /> : null}
+        <h2 className="m-0 text-base">{design.state === "to_send" ? `Send by ${monthDay(design.sendBy)}` : DESIGN_STATE_NAMES[design.state]}</h2>
+        {design.tooLate ? <p className="m-0 text-sm">It is too late for the usual dates. The ones here are the earliest that leave the design team enough time.</p> : null}
         {failed ? <ErrorBox>Couldn’t copy. Select the words and copy them by hand.</ErrorBox> : null}
         {error ? <ErrorBox>{error.message}</ErrorBox> : null}
-        {card.designUrl ? (
-          <a href={card.designUrl} target="_blank" rel="noopener" className={`${button({ variant: "secondary" })} min-h-11`}>
-            <ExternalLink size={16} />
-            Open the design site<span className="sr-only"> (opens in a new tab)</span>
-          </a>
-        ) : null}
-        <button type="submit" disabled={pending} className={`${button({ variant: card.state === "to_send" ? "secondary" : "primary" })} min-h-11`}>
+        <button type="submit" disabled={pending} className={`${button()} min-h-11`}>
           {pending ? "Saving…" : "Save"}
         </button>
-        {card.state === "to_send" ? (
-          <button type="button" disabled={pending} className={`${button()} min-h-11 text-base`} onClick={() => save(() => saveBriefAction(itemId, { version: card.version, values, state: "with_design" }), "Marked as sent")}>
-            I’ve sent it
-          </button>
+        {brief.designUrl ? (
+          <a href={brief.designUrl} target="_blank" rel="noopener" className={`${button({ variant: "secondary" })} min-h-11`}>
+            <ExternalLink size={16} />
+            Open their form<span className="sr-only"> (opens in a new tab)</span>
+          </a>
         ) : null}
       </aside>
     </form>

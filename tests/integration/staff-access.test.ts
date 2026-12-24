@@ -105,8 +105,8 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/communications/[id]/page.tsx": "refused",
   "app/(staff)/communications/[id]/edit/page.tsx": "refused",
   // Story 22.2: design work and To do, for those who change the plan.
-  "app/(staff)/communications/[id]/brief/page.tsx": "refused",
-  "app/(staff)/communications/to-do/page.tsx": "refused",
+  "app/(staff)/communications/requests/[id]/brief/page.tsx": "refused",
+  "app/(staff)/communications/to-do/page.tsx": { redirect: "/communications/requests" },
   "app/(staff)/communications/requests/page.tsx": "refused",
   "app/(staff)/communications/requests/new/page.tsx": "refused",
   "app/(staff)/communications/requests/[id]/edit/page.tsx": "refused",
@@ -502,7 +502,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
   },
   // Story 21.3: one's own trips and places, which Staff may use; closed with the module (receipts-mileage.test.ts).
   [`${APP}/receipts/mileage/actions.ts`]: "open",
-  // Story 19.10: one's own progress through the walkthrough, which everyone may note (getting-started.test.ts).
+  // Story 19.10: one's own progress through the walkthrough, which everyone may note and clear (getting-started.test.ts).
   [`${APP}/getting-started/actions.ts`]: "open",
   [`${APP}/settings/calendar/actions.ts`]: { saveSchedulingSettingsAction: () => [{}], disconnectCalendarAction: () => [] },
   // Story 22.1: changing the plan needs communications access, open or closed.
@@ -516,10 +516,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     moveDayAction: () => [X(), "2027-01-05", "2027-01-12"],
     takeOffAction: () => [X(), "2027-01-05"],
     markReadyAction: () => [X(), 1],
-    setDesignPlacesAction: () => [X(), [X()]],
-    setDesignStateAction: () => [X(), "x", "with_design"],
-    saveBriefAction: () => [X(), { version: "x", values: {} }],
-    refreshBriefAction: () => [X(), "x"],
+    addDesignToItemAction: () => [X()],
   },
   // Story 22.3: requests are everyone's once the module is open; here it is closed (communication-requests.test.ts).
   [`${APP}/communications/requests/actions.ts`]: {
@@ -533,6 +530,12 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     writeBackAction: () => [X(), "2027-01-05T00:00:00.000Z", "x"],
     settleChangeAction: () => [X(), "2027-01-05T00:00:00.000Z", ""],
     setJobDoneAction: () => [X(), { done: true, link: "" }],
+    saveBriefAction: () => [X(), { version: "x", values: {} }],
+    markSentAction: () => [X(), "x", true],
+    askForFactsAction: () => [X(), "x", "https://example.org"],
+    checkFactsAction: () => [X(), "x", { right: true, note: "" }],
+    addJobAction: () => [X(), "design"],
+    removeJobAction: () => [X()],
   },
   [`${APP}/settings/communications/actions.ts`]: {
     setCommunicationsOpenToAction: () => ["everyone"],

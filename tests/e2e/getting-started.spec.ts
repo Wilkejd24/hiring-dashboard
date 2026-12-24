@@ -227,6 +227,19 @@ for (const [device, viewport, email] of [["phone", PHONE, EMAILS[0]!], ["laptop"
       await expect(page.locator("main")).not.toContainText(/Maple Diner|Lakeside Camp/);
     }
     await expect(page.getByTestId("module-offer")).toHaveCount(0);
+
+    // Story 19.19: once more from the first step, the offer of Receipts too.
+    await page.goto("/getting-started");
+    await page.getByRole("button", { name: "Start over" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(card).toContainText("4 short steps");
+    await expect(card.getByRole("link", { name: "Start: Put the portal on your phone" })).toBeVisible();
+    await page.goto("/getting-started");
+    await expect(page.getByTestId("step-group")).toHaveCount(2);
+    await expect(page.getByTestId("start-over")).toHaveCount(0);
+    await page.goto("/receipts");
+    await expect(page.getByTestId("module-offer")).toBeVisible();
+    expect(await counts(pool)).toEqual(before);
   });
 }
 
@@ -251,4 +264,8 @@ test("hiding the card, stopping, and working by keyboard", async ({ page }) => {
   await expect(page.getByTestId("module-offer")).toHaveCount(0);
   await page.reload();
   await expect(page.getByTestId("module-offer")).toHaveCount(0);
+  // Hidden is not for good either.
+  await page.goto("/getting-started");
+  await page.getByRole("button", { name: "Start over" }).press("Enter");
+  await expect(page.getByTestId("getting-started")).toContainText("4 short steps");
 });
