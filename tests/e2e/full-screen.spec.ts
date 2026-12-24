@@ -23,7 +23,7 @@ const PAGES = [
   "/onboarding",
   "/communications", "/communications/calendar", "/communications/to-do", "/communications/requests", "/communications/requests/new",
   "/receipts", "/receipts/hand-in", "/receipts/mileage", "/receipts/mileage/places", "/receipts/spending", "/receipts/finance",
-  "/settings", "/settings/access-log", "/settings/calendar", "/settings/communications", "/settings/communications/design-site", "/settings/communications/places", "/settings/communications/planning-center",
+  "/settings", "/settings/access-log", "/settings/calendar", "/settings/communications", "/settings/communications/deadlines", "/settings/communications/design-site", "/settings/communications/places", "/settings/communications/planning-center",
   "/settings/home", "/settings/interviews", "/settings/onboarding", "/settings/onboarding/good-to-know", "/settings/receipts", "/settings/receipts/accounts", "/settings/receipts/church", "/settings/receipts/mileage", "/settings/receipts/move", "/settings/receipts/reports",
   "/settings/records", "/settings/templates", "/settings/users", "/settings/users/add", "/settings/website",
   ...["", "/boards", "/committee", "/compare", "/decisions", "/import", "/review", "/setup", `/applications/${ids.application}`].map((p) => `/roles/${ids.role}${p}`),

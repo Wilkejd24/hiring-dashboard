@@ -58,6 +58,7 @@ export const STAFF_ROUTES = [
   "/settings/access-log",
   "/settings/calendar",
   "/settings/communications",
+  "/settings/communications/deadlines",
   "/settings/communications/design-site",
   "/settings/communications/places",
   "/settings/communications/planning-center",

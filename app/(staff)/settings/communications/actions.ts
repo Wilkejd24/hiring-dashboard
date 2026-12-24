@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { connectPlanningCenter, disconnectPlanningCenter } from "@/src/access/communications-calendar";
-import { moveCommunicationsPlace, savePlaceSettings, setDesignUrl, type PlaceSettings } from "@/src/access/communications-settings";
+import { moveCommunicationsPlace, saveDeadlines, savePlaceSettings, setDesignUrl, type PlaceSettings } from "@/src/access/communications-settings";
+import type { Deadlines } from "@/src/communications/deadlines";
 import { errorFields } from "@/src/core/log";
 import { fail, type ActionResult } from "@/src/core/result";
 import { requireStaffSession } from "@/src/identity/session";
@@ -45,4 +46,8 @@ export async function disconnectPlanningCenterAction() {
 
 export async function setDesignUrlAction(url: string) {
   return run((actor) => setDesignUrl(actor, url));
+}
+
+export async function saveDeadlinesAction(input: Deadlines) {
+  return run((actor) => saveDeadlines(actor, input));
 }

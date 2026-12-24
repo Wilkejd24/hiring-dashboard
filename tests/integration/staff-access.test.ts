@@ -1,6 +1,7 @@
 // Story 19.1: the Staff role signs in and sees nothing of hiring. This file
 // reads app/ and src/ from disk, so a new page, route or server action fails
 // here until someone decides whether Staff may reach it.
+import { DEFAULT_DEADLINES } from "@/src/communications/deadlines";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { isValidElement, type ReactNode } from "react";
@@ -141,6 +142,7 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/settings/access-log/page.tsx": "refused",
   "app/(staff)/settings/calendar/page.tsx": "refused",
   "app/(staff)/settings/communications/page.tsx": "refused",
+  "app/(staff)/settings/communications/deadlines/page.tsx": "refused",
   "app/(staff)/settings/communications/design-site/page.tsx": "refused",
   "app/(staff)/settings/communications/places/page.tsx": "refused",
   "app/(staff)/settings/communications/planning-center/page.tsx": "refused",
@@ -548,6 +550,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     savePlaceAction: () => [X(), { name: "x", weekday: 0, spots: "1", inUse: true, weeks: ["1", "", "", "", ""] }],
     movePlaceAction: () => [X(), "up"],
     setDesignUrlAction: () => ["https://example.org"],
+    saveDeadlinesAction: () => [DEFAULT_DEADLINES],
   },
   [`${APP}/settings/home/actions.ts`]: {
     savePortalLinkAction: () => [null, { place: "tool", name: "Made by staff", line: "", url: "https://example.org", icon: "link" }],

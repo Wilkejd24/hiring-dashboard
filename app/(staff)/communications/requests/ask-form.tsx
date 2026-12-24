@@ -7,6 +7,7 @@ import Link from "@/app/ui/link";
 import { button, input, textarea } from "@/app/ui/styles";
 import { isDay, longDay, monthDay } from "@/src/communications/days";
 import { AUDIENCE_MAX, REQUEST_NOTE_MAX, WHAT_MAX, type RequestInput } from "@/src/communications/model";
+import type { Deadlines } from "@/src/communications/deadlines";
 import { LINE_MAX, LINES_MAX, NEED_LABELS, NEEDS, noticeFor, questionsFor, readyBy, tellFrom, type Answers, type Need, type Question, type RequestWhen } from "@/src/communications/request";
 import { ErrorBox } from "../../roles/ui";
 import { useSave } from "../use-save";
@@ -36,7 +37,7 @@ function Problem({ text }: { text?: string }) {
 }
 
 /** The one form everything starts from: only what is picked asks more. */
-export function AskForm({ today, people, start, editing, event }: { today: string; people: { id: string; name: string }[]; start: RequestInput; editing?: { id: string; stamp: string }; event?: { name: string; time: string; place: string } | null }) {
+export function AskForm({ today, deadlines, people, start, editing, event }: { today: string; deadlines: Deadlines; people: { id: string; name: string }[]; start: RequestInput; editing?: { id: string; stamp: string }; event?: { name: string; time: string; place: string } | null }) {
   const router = useRouter();
   const [value, setValue] = useState(start);
   const { save, pending, error, fixed } = useSave();
@@ -187,7 +188,7 @@ export function AskForm({ today, people, start, editing, event }: { today: strin
                 </div>
               ))}
             </div>
-            <HowEarly need={need} answers={answers} date={date} today={today} />
+            <HowEarly need={need} answers={answers} date={date} today={today} deadlines={deadlines} />
           </section>
         );
       })}
@@ -276,8 +277,8 @@ function Ask({ question: q, answers, today, problem, answer }: { question: Quest
 }
 
 /** Whether there is time enough, said kindly. It never stops anyone. */
-function HowEarly({ need, answers, date, today }: { need: Need; answers: Answers; date: string | null; today: string }) {
-  const notice = noticeFor(need, answers, date, today);
+function HowEarly({ need, answers, date, today, deadlines }: { need: Need; answers: Answers; date: string | null; today: string; deadlines: Deadlines }) {
+  const notice = noticeFor(need, answers, date, today, deadlines);
   if (!notice) return null;
   // Before a kind is picked there is no telling how long it takes.
   if ((need === "design" && !answers.text.size) || (need === "video" && !answers.text.videoKind)) return null;
@@ -289,8 +290,8 @@ function HowEarly({ need, answers, date, today }: { need: Need; answers: Answers
       </p>
     );
   }
-  const by = need === "tell" ? null : readyBy(need, answers, date, today);
-  const from = tellFrom(answers, date, today);
+  const by = need === "tell" ? null : readyBy(need, answers, date, today, deadlines);
+  const from = tellFrom(answers, date, today, deadlines);
   return (
     <p role="status" className="m-0 text-sm text-text-muted" data-testid="how-early">
       {need === "tell"
