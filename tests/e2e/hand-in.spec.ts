@@ -465,3 +465,67 @@ test("hand in on a phone, finance sends a trip back and pays the rest", async ({
   await pool.end();
   await context.close();
 });
+
+test("sending back the only thing in a hand-in goes to the Finance list", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const pool = new Pool({ connectionString: E2E_DATABASE_URL });
+  await clear(pool);
+  const staff = await person(pool, "Morgan Handley", STAFF);
+  await person(pool, "Taylor Ledger", FINANCE, true);
+  await pool.query(`INSERT INTO receipt_settings (id, open_to) VALUES (1, 'everyone')`);
+  await pool.query(`INSERT INTO receipt_mileage_rate (id, starts_on, rate_ten_thousandths) VALUES ($1, '2020-01-01', 7000)`, [uuidv7()]);
+  const year = Number(today.slice(0, 4));
+  await pool.query(`INSERT INTO receipt_chart_year (year) VALUES ($1)`, [year]);
+  const account = uuidv7();
+  await pool.query(`INSERT INTO receipt_account (id, year, number, name) VALUES ($1, $2, '5120', 'Office supplies')`, [account, year]);
+
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await signIn(page, STAFF);
+  const desk = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const books = await desk.newPage();
+  await signIn(books, FINANCE);
+
+  const viewer = books.getByTestId("receipt-viewer");
+  const cases = [
+    { seed: () => receipt(pool, staff, account, "Paper Lane", day(8), 4210), from: "viewer" },
+    { seed: () => receipt(pool, staff, account, "Maple Diner", day(7), 4188), from: "row" },
+    { seed: () => trip(pool, staff, day(4), 620, "Lakeside Camp", "Camp visit"), from: "row" },
+  ];
+  for (const one of cases) {
+    // What was sent back before is put out of the way, so that only one thing is handed in.
+    await pool.query(`DELETE FROM receipt_hand_in_item`);
+    await pool.query(`DELETE FROM receipt_hand_in`);
+    await pool.query(`DELETE FROM receipt_split`);
+    await pool.query(`DELETE FROM receipt`);
+    await pool.query(`DELETE FROM receipt_trip`);
+    await one.seed();
+    await page.goto("/receipts/hand-in");
+    await page.getByRole("button", { name: /^Hand in · / }).click();
+    await expect(page.getByTestId("handed-in")).toBeVisible();
+
+    await books.goto("/receipts/finance");
+    await books.getByTestId("finance-row").getByRole("link", { name: /Morgan Handley/ }).first().click();
+    await expect(books).toHaveURL(/\/receipts\/finance\/[0-9a-f-]{36}$/);
+    if (one.from === "viewer") await books.getByTestId("finance-receipt").click({ position: { x: 4, y: 4 } });
+    await (one.from === "viewer" ? viewer : books).getByRole("button", { name: /^Send back: / }).click();
+    await books.getByTestId("send-back").getByLabel("What needs fixing?").fill("Which event was this for?");
+    await books.getByTestId("send-back").getByRole("button", { name: "Send it back" }).click();
+
+    await expect(books).toHaveURL(/\/receipts\/finance$/);
+    await expect(books.getByTestId("saved-message")).toHaveText("Sent back");
+    await expect(books.getByText("Nothing waiting")).toBeVisible();
+    await expect(viewer).toHaveCount(0);
+    // Back does not return to the emptied hand-in, nor to a list that still shows it.
+    await books.goBack();
+    await expect(books).toHaveURL(/\/receipts\/finance$/);
+    await expect(books.getByRole("heading", { name: "Finance", level: 1 })).toBeVisible();
+    await expect(books.getByText("Nothing waiting")).toBeVisible();
+    await expect(books.getByTestId("finance-row")).toHaveCount(0);
+  }
+
+  await clear(pool);
+  await pool.end();
+  await context.close();
+  await desk.close();
+});

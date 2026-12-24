@@ -10,7 +10,7 @@ import { countWords, handInTotals } from "@/src/receipts/hand-in-model";
 import { formatCents } from "@/src/receipts/money";
 import { SavedMessage } from "../../roles/ui";
 import { instantWords } from "../hand-in/words";
-import { MarkButton, UndoButton } from "./buttons";
+import { CarriedMessage, MarkButton, UndoButton } from "./buttons";
 import { financeActor } from "./load";
 import { OpenPdf } from "./viewer";
 
@@ -139,6 +139,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
       )}
       {!done && list.length ? <p className="text-sm text-text-muted">Something wrong? Open it and send one receipt or trip back with a short note.</p> : null}
       <SavedMessage />
+      <CarriedMessage />
     </section>
   );
 }

@@ -39,14 +39,18 @@ function useViewer() {
   const opener = useRef<HTMLElement | null>(null);
   const closing = useRef(false);
   const changed = useRef(false);
+  const goTo = useRef("");
 
   useEffect(() => {
     if (!open) return;
     const onPop = () => {
       setOpen(false);
+      // The page under the viewer is gone: now that we are back on its own history step, put the next page there.
+      if (goTo.current) router.replace(goTo.current);
       // Going back shows the page as it was before opening: ask again if something was changed since.
-      if (changed.current) router.refresh();
+      if (changed.current || goTo.current) router.refresh();
       changed.current = false;
+      goTo.current = "";
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -74,6 +78,11 @@ function useViewer() {
     },
     markChanged() {
       changed.current = true;
+    },
+    /** Closes and replaces the page, so that Back never returns to it. */
+    leaveFor(to: string) {
+      goTo.current = to;
+      this.close();
     },
   };
 }
@@ -243,6 +252,7 @@ export function ReceiptViewer({ handInId, receipts, maySendBack, children }: { h
             if (next) setAt({ id: next.itemId, index });
             else viewer.close();
           }}
+          onEmptied={(to) => viewer.leaveFor(to)}
           onClose={viewer.close}
         />
       ) : null}
@@ -250,7 +260,7 @@ export function ReceiptViewer({ handInId, receipts, maySendBack, children }: { h
   );
 }
 
-function Receipts({ handInId, items, at, maySendBack, onMove, onSent, onClose }: { handInId: string; items: ViewerReceipt[]; at: { id: string; index: number }; maySendBack: boolean; onMove: (index: number) => void; onSent: (itemId: string) => void; onClose: () => void }) {
+function Receipts({ handInId, items, at, maySendBack, onMove, onSent, onEmptied, onClose }: { handInId: string; items: ViewerReceipt[]; at: { id: string; index: number }; maySendBack: boolean; onMove: (index: number) => void; onSent: (itemId: string) => void; onEmptied: (to: string) => void; onClose: () => void }) {
   const load = useFiles();
   const [zoomed, setZoomed] = useState<string | null>(null);
   const found = items.findIndex((r) => r.itemId === at.id);
@@ -318,7 +328,7 @@ function Receipts({ handInId, items, at, maySendBack, onMove, onSent, onClose }:
           </button>
           {maySendBack ? (
             <span className="ml-auto">
-              <SendBack key={item.itemId} id={handInId} itemId={item.itemId} what={item.title} onSent={() => onSent(item.itemId)} />
+              <SendBack key={item.itemId} id={handInId} itemId={item.itemId} what={item.title} onSent={() => onSent(item.itemId)} onEmptied={onEmptied} />
             </span>
           ) : null}
         </div>
