@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Card } from "@/app/ui/card";
 import Link from "@/app/ui/link";
+import { actorFromSession } from "@/src/access";
+import { getMileageHandIns } from "@/src/access/receipts-report";
+import { requireStaffSession } from "@/src/identity/session";
 import { shownState } from "@/src/receipts/model";
 import { formatCents } from "@/src/receipts/money";
 import { tripStateWords } from "@/src/receipts/trip-model";
@@ -28,6 +31,9 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
         <TripForm data={data} trip={trip} />
       </>
     );
+  const finance = await financeInUse();
+  // Without Finance, a report of trips alone is undone on Mileage (story 21.11).
+  const onMileage = !finance && (await getMileageHandIns(actorFromSession(await requireStaffSession()))).some((h) => h.content.trips.some((t) => t.id === id));
   const rows = [
     ["Date", `${dayName(trip.date)}, ${trip.date.slice(0, 4)}`],
     ["From", trip.from?.label ?? ""],
@@ -35,7 +41,7 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
     ["Miles", `${miles(trip.totalMiles)}${trip.roundTrip ? ", round trip" : ""}`],
     ["Amount", trip.cents === null ? "No rate" : formatCents(Math.round(trip.cents))],
     ["What for", trip.purpose],
-    ["State", tripStateWords[shownState(trip.state, await financeInUse())]],
+    ["State", tripStateWords[shownState(trip.state, finance)]],
     ["Handed in", trip.handedInDay ? dayWords(trip.handedInDay) : ""],
   ].filter(([, value]) => value);
   return (
@@ -58,7 +64,7 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
       </Card>
       <p className="text-sm text-text-muted">This trip has been handed in, so it can’t be changed.</p>
       {trip.state === "handed_in" ? (
-        <Link href="/receipts/hand-in" className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent">
+        <Link href={onMileage ? "/receipts/mileage" : "/receipts/hand-in"} className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent">
           Undo or get the PDF
         </Link>
       ) : null}

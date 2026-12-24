@@ -16,7 +16,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
 const LAPTOP = { viewport: { width: 1280, height: 860 } };
 const SIZES = [["phone", PHONE, "robin.asbefore.e2e@example.org"], ["laptop", LAPTOP, "quinn.asbefore.e2e@example.org"]] as const;
 
-type Mail = { to: string | string[]; cc?: string[]; subject: string; text: string; attachments?: { filename: string; content: string }[] };
+type Mail = { idempotencyKey?: string; to: string | string[]; cc?: string[]; subject: string; text: string; attachments?: { filename: string; content: string }[] };
 const mails = async () => (await readFile(E2E_EMAIL_FILE, "utf8").catch(() => "")).split("\n").filter(Boolean).map((l) => JSON.parse(l) as Mail);
 const reports = async (subject: RegExp) => (await mails()).filter((m) => subject.test(m.subject));
 
@@ -166,7 +166,7 @@ for (const [size, options, email] of SIZES) {
     await page.reload();
     await expect(page.getByTestId("waiting-hand-in")).toContainText("4 receipts");
     await page.getByTestId("waiting-hand-in").getByRole("button", { name: "Undo" }).click();
-    await expect(page.getByText("Undone: 4 back to not handed in.")).toBeVisible();
+    await expect(page.getByText("Undone: 4 back to not handed in. The email has already gone.")).toBeVisible();
 
     // "Mark them handed in" off: the PDF opens and nothing changes.
     await page.getByText("More options").click();
@@ -212,7 +212,11 @@ for (const [size, options, email] of SIZES) {
     await page.getByTestId("mileage-total").getByRole("button", { name: "Make report" }).click();
     await sheet.getByRole("button", { name: "Email it" }).click();
     await expect(page.getByTestId("handed-in")).toContainText(`Emailed 2 trips to ${OFFICE}. You were copied. They’re now handed in.`);
-    await page.getByTestId("handed-in").getByRole("button", { name: "Undo" }).click();
+    // A trip handed in leads to where it is undone.
+    const handedIn = (await pool.query(`SELECT id FROM receipt_trip WHERE owner_id = $1 LIMIT 1`, [owner])).rows[0].id as string;
+    await page.goto(`/receipts/mileage/${handedIn}`);
+    await page.getByRole("link", { name: "Undo or get the PDF" }).click();
+    await page.getByTestId("waiting-hand-in").getByRole("button", { name: "Undo" }).click();
     await expect(page.getByText("The email has already gone.")).toBeVisible();
     await page.context().close();
   });
@@ -258,6 +262,26 @@ test("a save that fails closes the tab, says so and marks nothing", async ({ bro
   if (!tab.isClosed()) await tab.waitForEvent("close");
   await expect(page.getByText("Couldn’t save. Check your connection and try again.")).toBeVisible();
   expect(await count("receipt", owner, "handed_in")).toBe(0);
+
+  // An email with no answer keeps its key, also when something else was pressed in between, so it can't be sent twice.
+  await pool.query(`UPDATE receipt_settings SET report_emails = $1`, [[OFFICE]]);
+  await page.reload();
+  const email = page.getByRole("button", { name: "Email it" });
+  const keys = () => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("receipts.email-press") ?? "{}") as Record<string, { key: string }>).map((h) => h.key));
+  await email.click();
+  await expect(page.getByText(/No answer came back/)).toBeVisible();
+  const [first] = await keys();
+  await page.getByRole("checkbox", { name: /Maple Diner/ }).uncheck();
+  await email.click();
+  await expect.poll(async () => (await keys()).length).toBe(2);
+  await expect(email).toBeEnabled();
+  await page.unroute("**/receipts/hand-in");
+  await page.reload();
+  await email.click();
+  await expect(page.getByTestId("handed-in")).toContainText("Emailed 3 receipts");
+  const [mail] = (await reports(/^Expense report from Quinn Sample: 3 expenses/)).slice(-1);
+  expect(mail!.idempotencyKey).toContain(first!);
+  expect(await keys()).not.toContain(first);
   await page.context().close();
 });
 

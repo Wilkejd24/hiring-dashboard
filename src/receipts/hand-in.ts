@@ -135,8 +135,8 @@ export type HandInOptions = {
   handedInBy?: string | null;
   /** Story 21.11: while Finance is not in use, a receipt with no account can be handed in. */
   noAccount?: boolean;
-  /** Story 21.11: the hand-in's id, made by the press, so that the same press finds it again. */
-  id?: string;
+  /** Story 21.11: it was emailed. The press made this id, so that the same press finds the hand-in again. */
+  emailed?: { id: string };
 };
 
 /**
@@ -168,8 +168,8 @@ export async function handInTx(tx: Tx, ownerId: string, input: HandInRequest, no
   const totals = handInTotals(receiptRows, tripRows);
   if (totals.totalCents !== input.totalCents) return { refused: "changed" };
 
-  const handInId = options.id ?? uuidv7();
-  await tx.insert(receiptHandIn).values({ id: handInId, ownerId, handedInAt: now, handedInBy: options.handedInBy ?? null });
+  const handInId = options.emailed?.id ?? uuidv7();
+  await tx.insert(receiptHandIn).values({ id: handInId, ownerId, handedInAt: now, handedInBy: options.handedInBy ?? null, emailedAt: options.emailed ? now : null });
   await tx.insert(receiptHandInItem).values([
     ...receiptRows.map((r) => ({ id: uuidv7(), handInId, ownerId, receiptId: r.id })),
     ...tripRows.map((t) => ({ id: uuidv7(), handInId, ownerId, tripId: t.id, rate: t.rate })),
@@ -246,6 +246,8 @@ export type HandInSummary = {
   finishedByName: string | null;
   /** Finance has sent something back or marked it paid back, so it can no longer be taken back. */
   acted: boolean;
+  /** Story 21.11: its PDF was emailed, which undoing does not take back. */
+  emailed: boolean;
   content: HandInContent;
 };
 
@@ -287,6 +289,7 @@ export async function readHandIns(db: Db | Tx, where: { id?: string; ownerId?: s
       finishedBy: handIn.finishedBy,
       finishedByName: nameOf(handIn.finishedBy),
       acted: handIn.state !== "open" || sentBack.some((s) => s.handInId === handIn.id && s.at !== null),
+      emailed: handIn.emailedAt !== null,
       content: await contentOf(db, mine),
     });
   }

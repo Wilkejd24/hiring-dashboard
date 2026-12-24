@@ -11,40 +11,47 @@ import { big } from "./parts";
 /** "Email it" (story 21.11), the same on Hand in and in Make report. */
 
 const HELD = "receipts.email-press";
-type Held = { what: string; key: string };
-
-function readHeld(): Held | null {
-  try {
-    return JSON.parse(sessionStorage.getItem(HELD) ?? "null") as Held | null;
-  } catch {
-    return null;
-  }
-}
+/** The service remembers a key for a day. */
+const HELD_MS = 20 * 60 * 60 * 1000;
+type Held = Record<string, { key: string; at: number }>;
 
 /**
  * One key for one press. While it is not known whether the email went (no answer, or the service did not answer), the
- * same press again keeps its key, also after a reload, so it can never send twice. Anything else ticked is another press.
+ * same press again keeps its key, so it can never send twice: also after a reload, in another tab, or after something
+ * else was sent in between. Anything else ticked is another press.
  */
 export function usePressKey() {
-  const held = useRef<Held | null>(null);
-  const hold = (next: Held | null) => {
-    held.current = next;
+  const here = useRef<Held>({});
+  const read = (): Held => {
+    let kept: Held = {};
     try {
-      if (next) sessionStorage.setItem(HELD, JSON.stringify(next));
-      else sessionStorage.removeItem(HELD);
+      kept = JSON.parse(localStorage.getItem(HELD) ?? "{}") as Held;
     } catch {
-      // No storage here: the key is kept until the page is left.
+      // No storage here: the keys are kept until the page is left.
+    }
+    return Object.fromEntries(Object.entries({ ...here.current, ...kept }).filter(([, h]) => Date.now() - h.at < HELD_MS));
+  };
+  const keep = (next: Held) => {
+    here.current = next;
+    try {
+      if (Object.keys(next).length) localStorage.setItem(HELD, JSON.stringify(next));
+      else localStorage.removeItem(HELD);
+    } catch {
+      // As above.
     }
   };
   return {
     keyFor(what: string) {
-      const last = held.current ?? readHeld();
-      const next = last?.what === what ? last : { what, key: crypto.randomUUID() };
-      hold(next);
-      return next.key;
+      const held = read();
+      const { key, at } = held[what] ?? { key: crypto.randomUUID(), at: Date.now() };
+      keep({ ...held, [what]: { key, at } });
+      return key;
     },
-    answered(result: ActionResult<Emailed>) {
-      if (result.ok ? result.data.unmarked !== "save" : ["used", "refused"].includes(result.error.code)) hold(null);
+    answered(what: string, result: ActionResult<Emailed>) {
+      if (result.ok ? result.data.unmarked === "save" : !["used", "refused"].includes(result.error.code)) return;
+      const held = read();
+      delete held[what];
+      keep(held);
     },
   };
 }
@@ -53,7 +60,7 @@ export const NO_ANSWER = "No answer came back, so it may have gone. If these are
 
 /** "Emailed 3 receipts to office@example.org. You were copied. They're now handed in." */
 export function emailedWords(r: Emailed, one: "receipt" | "trip"): string {
-  const start = `Emailed ${many(r.count, one)} to ${emailsWords(r.sentTo)}. You were copied.`;
+  const start = r.sentTo ? `Emailed ${many(r.count, one)} to ${emailsWords(r.sentTo)}. You were copied.` : `${many(r.count, one)} ${r.count === 1 ? "was" : "were"} emailed.`;
   if (r.unmarked === "changed") return `${start} Something changed while it was sending, so nothing was marked handed in.`;
   if (r.unmarked === "save") return `${start} They couldn’t be marked handed in. Press Email it again to finish: it won’t send twice.`;
   if (!r.marked) return start;

@@ -289,6 +289,8 @@ export const receiptHandIn = pgTable(
     finishedAt: utc("finished_at"),
     /** Story 19.9: who handed it in for the owner, after the owner left. Null when the owner did it. */
     handedInBy: uuid("handed_in_by").references(() => user.id),
+    /** Story 21.11: when its PDF was emailed to the office. Null when it was not. */
+    emailedAt: utc("emailed_at"),
   },
   (t) => [
     unique("receipt_hand_in_id_owner").on(t.id, t.ownerId),

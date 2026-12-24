@@ -27,6 +27,7 @@ export async function exportResponse(data: ExportData, query: URLSearchParams): 
     trips: group.trips,
     summary: query.get("summary") !== "0",
     order: query.get("sort") === "account" ? "account" : "date",
+    asBefore: data.asBefore,
   });
   return new Response(body, { headers: fileHeaders(name, "pdf") });
 }

@@ -28,14 +28,24 @@ export type PacketInput = {
   summary: boolean;
   order: "date" | "account";
   generatedAt?: Date;
-  /** Story 21.11, for a PDF that must be whole: past this many bytes of files (a PDF receipt counts one and a half times) it throws PacketTooBigError and leaves nothing out. */
+  /** Story 21.11, for a PDF that must be whole: past this many bytes of files (a PDF receipt counts one and a half times) it throws PacketTooBigError and leaves nothing out: a file that cannot be printed throws PacketFileError. */
   mostBytes?: number;
+  /** Story 21.11, while Finance is not in use: receipts have their own title, and nothing sends the reader to the portal, where the office can't look. */
+  asBefore?: boolean;
 };
 
 export class PacketTooBigError extends Error {
   constructor() {
     super("receipt.packet_too_big");
     this.name = "PacketTooBigError";
+  }
+}
+
+/** A receipt's file that has no page to print. `receipt` is its shop and day, for the person's own eyes: never logged. */
+export class PacketFileError extends Error {
+  constructor(readonly receipt: string) {
+    super("receipt.packet_file_missing");
+    this.name = "PacketFileError";
   }
 }
 
@@ -120,11 +130,12 @@ type Item = { kind: "photo"; photo: Photo } | { kind: "page"; page: PDFEmbeddedP
 
 export async function buildPacket(input: PacketInput): Promise<ReadableStream<Uint8Array>> {
   const doc = await PDFDocument.create();
-  const title = input.trips.length ? "Receipts and mileage" : "Receipts";
+  const receiptsOnly = input.asBefore === true && !input.trips.length;
+  const title = receiptsOnly ? "Receipts" : "Receipts and mileage";
   doc.setTitle(title);
   doc.setCreator("Staff portal");
   doc.setProducer("Staff portal");
-  sameDay(doc, input.generatedAt ?? new Date());
+  if (input.mostBytes !== undefined) sameDay(doc, input.generatedAt ?? new Date());
   const regular = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const safe = safeText(regular);
@@ -168,7 +179,7 @@ export async function buildPacket(input: PacketInput): Promise<ReadableStream<Ui
     const lines: [string, string][] = [
       ["Pay me back (receipts, own money)", formatCents(totals.ownCents)],
       ["Church card", formatCents(totals.cardCents)],
-      ...(trips.length ? [[`Mileage (${many(totals.trips, "trip")}, ${formatMiles(totals.milesX100)} miles)`, formatCents(totals.mileageCents)] as [string, string]] : []),
+      ...(!receiptsOnly ? [[`Mileage (${many(totals.trips, "trip")}, ${formatMiles(totals.milesX100)} miles)`, formatCents(totals.mileageCents)] as [string, string]] : []),
     ];
     for (const [label, value] of lines) {
       text(label, MARGIN + 6, 11);
@@ -235,6 +246,7 @@ export async function buildPacket(input: PacketInput): Promise<ReadableStream<Ui
     fileBytes += n;
     if (input.mostBytes !== undefined && fileBytes > input.mostBytes) throw new PacketTooBigError();
   };
+  const inPortal = input.asBefore ? "" : " Open it in the portal.";
   for (const r of receipts) {
     const items: Item[] = [];
     for (const f of r.files) {
@@ -244,7 +256,7 @@ export async function buildPacket(input: PacketInput): Promise<ReadableStream<Ui
           // Held until the packet is written, so it takes more memory than a photo of its size.
           holds(f.sizeBytes * 1.5);
           if (pdfBytes > PACKET_PDF_BYTES) {
-            items.push({ kind: "missing", note: "This PDF is too large to include here. Open it in the portal." });
+            items.push({ kind: "missing", note: `This PDF is too large to include here.${inPortal}` });
             continue;
           }
           const bytes = await f.load?.();
@@ -263,13 +275,14 @@ export async function buildPacket(input: PacketInput): Promise<ReadableStream<Ui
           const bytes = await f.load?.();
           const size = bytes ? jpegSize(bytes) : null;
           if (size) holds(bytes!.byteLength);
-          items.push(size ? { kind: "photo", photo: { load: f.load!, ...size } } : { kind: "missing", note: "This picture can't be shown here. Open it in the portal." });
+          items.push(size ? { kind: "photo", photo: { load: f.load!, ...size } } : { kind: "missing", note: `This picture can't be shown here.${inPortal}` });
         }
       } catch (error) {
         if (error instanceof PacketTooBigError) throw error;
-        items.push({ kind: "missing", note: "A receipt file could not be read. Open it in the portal." });
+        items.push({ kind: "missing", note: `A receipt file could not be read.${inPortal}` });
       }
     }
+    if (input.mostBytes !== undefined && items.some((i) => i.kind === "missing")) throw new PacketFileError([r.vendor || "Untitled", r.date ? day(r.date) : ""].filter(Boolean).join(", "));
     if (!items.length) items.push({ kind: "missing", note: "No picture attached." });
 
     items.forEach((item, i) => {

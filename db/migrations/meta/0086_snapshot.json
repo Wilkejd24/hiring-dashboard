@@ -1,5 +1,5 @@
 {
-  "id": "1fe3cbe3-45ac-4723-ac44-f8393272f944",
+  "id": "7bb66b8a-1a4a-4f58-9d1a-65178a6bcd76",
   "prevId": "4007bd49-e724-4181-b8d6-85b0ccba9445",
   "version": "7",
   "dialect": "postgresql",
@@ -9108,6 +9108,12 @@
         "handed_in_by": {
           "name": "handed_in_by",
           "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "emailed_at": {
+          "name": "emailed_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         }

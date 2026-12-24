@@ -20,7 +20,7 @@ import { big, exportUrl, HandInList, JustDone, MAX_EXPORT, ReceiptRow, Undone, t
  * what is in the PDF is marked handed in, with Undo. Trips have their own report on the Mileage page.
  */
 
-type Done = { words: string; id: string | null; count: number; emailed: boolean; pdf?: { href: string; title: string } };
+type Done = { words: string; more?: string; id: string | null; count: number; emailed: boolean; pdf?: { href: string; title: string } };
 
 const OFFLINE = "Couldn’t save. Check your connection and try again.";
 
@@ -40,8 +40,8 @@ export function CreatePdf({ data, sendsTo, practice }: { data: HandInScreen; sen
   const router = useRouter();
   const { receipts } = data;
   const mayTick = receipts.filter((r) => r.problem !== "check");
-  // Held as what was changed from the start: with an account ticked, without one not. One given an account ticks itself.
-  const [flipped, setFlipped] = useState<Set<string>>(new Set());
+  // What the person ticked or unticked themselves. The rest starts ticked when it has an account.
+  const [picks, setPicks] = useState<ReadonlyMap<string, boolean>>(new Map());
   const [done, setDone] = useState<Done | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -54,7 +54,7 @@ export function CreatePdf({ data, sendsTo, practice }: { data: HandInScreen; sen
   const pdf = useOpenPdf();
   const press = usePressKey();
 
-  const isTicked = (r: HandInReceipt) => r.problem !== "check" && (r.problem === null) !== flipped.has(r.id);
+  const isTicked = (r: HandInReceipt) => r.problem !== "check" && (picks.get(r.id) ?? r.problem === null);
   const chosen = receipts.filter(isTicked);
   const totals = handInTotals(chosen, []);
   const allTicked = chosen.length === mayTick.length;
@@ -62,7 +62,6 @@ export function CreatePdf({ data, sendsTo, practice }: { data: HandInScreen; sen
   // The one just made is shown at the top, with its own Undo.
   const earlier = data.waiting.filter((h) => h.id !== done?.id && h.content.receipts.length > 0);
 
-  const setTicked = (on: (r: HandInReceipt) => boolean) => setFlipped(new Set(mayTick.filter((r) => (r.problem === null) !== on(r)).map((r) => r.id)));
 
   /** One at a time: a second press while the first is on its way does nothing. */
   function act<T>(run: () => Promise<ActionResult<T>>, after: (data: T) => void, { failed, lost = OFFLINE }: { failed?: () => void; lost?: string } = {}) {
@@ -85,7 +84,7 @@ export function CreatePdf({ data, sendsTo, practice }: { data: HandInScreen; sen
 
   function finish(next: Done) {
     setDone(next);
-    setFlipped(new Set());
+    setPicks(new Map());
     window.scrollTo({ top: 0 });
     practice?.onDone();
   }
@@ -106,11 +105,12 @@ export function CreatePdf({ data, sendsTo, practice }: { data: HandInScreen; sen
     }
     const opening = pdf.start(from);
     act(
-      () => handInAction({ receiptIds: chosen.map((r) => r.id), tripIds: [], totalCents: totals.totalCents }),
+      () => handInAction({ receiptIds: chosen.map((r) => r.id), tripIds: [], totalCents: totals.totalCents, asBefore: true }),
       (r) => {
         // Made from the hand-in, so that it holds what was marked.
         const file = { href: exportUrl({ ...options, kind: "pdf", handIn: r.handInId }), title: many(r.count, "receipt") };
-        finish({ words: `Handed in ${many(r.count, "receipt")}.`, id: r.handInId, count: r.count, emailed: false, pdf: file });
+        const more = r.unprinted ? `${many(r.unprinted, "receipt")} ${r.unprinted === 1 ? "has a picture" : "have pictures"} the PDF can’t show. Send ${r.unprinted === 1 ? "it" : "them"} to the office yourself, or undo this and add ${r.unprinted === 1 ? "a new picture" : "new pictures"}.` : undefined;
+        finish({ words: `Handed in ${many(r.count, "receipt")}.`, more, id: r.handInId, count: r.count, emailed: false, pdf: file });
         opening.open(file.href, file.title);
       },
       { failed: opening.cancel },
@@ -121,12 +121,13 @@ export function CreatePdf({ data, sendsTo, practice }: { data: HandInScreen; sen
     if (practice) return finish({ words: emailedWords({ sentTo: sendsTo, count: chosen.length, marked: chosen.length, handInId: null, unmarked: null }, "receipt"), id: null, count: chosen.length, emailed: true });
     if (busy.current) return;
     const what = { receiptIds: chosen.map((r) => r.id), totalCents: totals.totalCents, summary: summaryPage, order, mark };
-    const key = press.keyFor(JSON.stringify(what));
+    const pressed = JSON.stringify(what);
+    const key = press.keyFor(pressed);
     setSending(true);
     act(
       async () => {
         const result = await emailReceiptsAction({ ...what, key });
-        press.answered(result);
+        press.answered(pressed, result);
         return result;
       },
       (r) => {
@@ -155,7 +156,7 @@ export function CreatePdf({ data, sendsTo, practice }: { data: HandInScreen; sen
         </Link>
       </div>
 
-      {done ? <JustDone words={done.words} pending={pending} pdf={done.pdf} undo={done.id ? () => takeBack(done.id!, done.count, done.emailed) : undefined} /> : null}
+      {done ? <JustDone words={done.words} more={done.more} pending={pending} pdf={done.pdf} undo={done.id ? () => takeBack(done.id!, done.count, done.emailed) : undefined} /> : null}
       {message ? <Undone>{message}</Undone> : null}
       {error ? <ErrorBox>{error}</ErrorBox> : null}
 
@@ -181,7 +182,7 @@ export function CreatePdf({ data, sendsTo, practice }: { data: HandInScreen; sen
           {words ? <p className="rounded-(--radius) bg-warning-bg px-3 py-2 text-sm font-semibold text-warning-text">{words}</p> : null}
           <div className="flex items-center justify-between gap-3">
             <h2>Choose what to hand in</h2>
-            <button type="button" className={`${button({ variant: "ghost" })} min-h-11`} onClick={() => setTicked(() => !allTicked)}>
+            <button type="button" className={`${button({ variant: "ghost" })} min-h-11`} onClick={() => setPicks(new Map(mayTick.map((r) => [r.id, !allTicked])))}>
               {allTicked ? "Untick all" : "Select all"}
             </button>
           </div>
@@ -194,8 +195,8 @@ export function CreatePdf({ data, sendsTo, practice }: { data: HandInScreen; sen
                   data={data}
                   mayTick={r.problem !== "check"}
                   ticked={isTicked(r)}
-                  onToggle={() => setTicked((x) => (x.id === r.id ? !isTicked(x) : isTicked(x)))}
-                  pick={(run) => act(run, () => setFlipped((f) => new Set([...f].filter((x) => x !== r.id))))}
+                  onToggle={() => setPicks(new Map(picks).set(r.id, !isTicked(r)))}
+                  pick={(run) => act(run, () => setPicks((p) => new Map([...p].filter(([id]) => id !== r.id))))}
                 >
                   {isTicked(r) ? <p className="mt-1.5 text-[13px] font-semibold text-warning-text">Ticked without an account: its page will say “No account”.</p> : null}
                 </ReceiptRow>
@@ -241,7 +242,7 @@ export function CreatePdf({ data, sendsTo, practice }: { data: HandInScreen; sen
         </>
       )}
 
-      <HandInList title="Handed in" handIns={earlier} pending={pending} onTakeBack={(h) => takeBack(h.id, h.content.receipts.length + h.content.trips.length, false)} />
+      <HandInList title="Handed in" most={5} handIns={earlier} pending={pending} onTakeBack={(h) => takeBack(h.id, h.content.receipts.length + h.content.trips.length, h.emailed)} />
 
       {mayTick.length ? (
         <>

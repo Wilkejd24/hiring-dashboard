@@ -89,10 +89,8 @@ export function ReceiptRow({ receipt: r, data, mayTick, ticked, onToggle, pick, 
 /** A hand-in's PDF: trips alone print as the mileage report, once Finance is not in use. */
 const pdfOf = (h: HandInSummary, report: boolean) => (report && !h.content.receipts.length ? `/receipts/mileage/report?kind=pdf&handIn=${h.id}` : exportUrl({ kind: "pdf", handIn: h.id }));
 
-const SHOWN = 5;
-
-/** Hand-ins made before, newest first, each with its PDF and Undo. */
-export function HandInList({ title, handIns, asReport = false, pending, onTakeBack }: { title: string; handIns: HandInSummary[]; asReport?: boolean; pending: boolean; onTakeBack: (handIn: HandInSummary) => void }) {
+/** Hand-ins made before, newest first, each with its PDF and Undo. Past `most` the rest are behind a press. */
+export function HandInList({ title, handIns, most = Infinity, asReport = false, pending, onTakeBack }: { title: string; handIns: HandInSummary[]; most?: number; asReport?: boolean; pending: boolean; onTakeBack: (handIn: HandInSummary) => void }) {
   const [all, setAll] = useState(false);
   if (!handIns.length) return null;
   return (
@@ -100,7 +98,7 @@ export function HandInList({ title, handIns, asReport = false, pending, onTakeBa
       <h2 id="waiting-heading">{title}</h2>
       <Card className="overflow-hidden" bodyClassName="p-0">
         <ul className="divide-y divide-divider">
-          {(all ? handIns : handIns.slice(0, SHOWN)).map((h) => {
+          {(all ? handIns : handIns.slice(0, most)).map((h) => {
             const t = handInTotals(h.content.receipts, h.content.trips);
             return (
               <li key={h.id} className="flex flex-col gap-2 px-4 py-3" data-testid="waiting-hand-in">
@@ -123,7 +121,7 @@ export function HandInList({ title, handIns, asReport = false, pending, onTakeBa
             );
           })}
         </ul>
-        {all || handIns.length <= SHOWN ? null : (
+        {all || handIns.length <= most ? null : (
           <button type="button" className={`${button({ variant: "ghost" })} min-h-11 w-full`} onClick={() => setAll(true)}>
             Show all {handIns.length}
           </button>

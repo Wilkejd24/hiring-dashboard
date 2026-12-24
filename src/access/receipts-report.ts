@@ -11,7 +11,7 @@ import { handInTotals, many } from "@/src/receipts/hand-in-model";
 import { isDate, summarizeTrips } from "@/src/receipts/mileage";
 import { mileagePdf, type MileageReport } from "@/src/receipts/mileage-report";
 import { formatCents } from "@/src/receipts/money";
-import { base64Within, buildPacket, PacketTooBigError } from "@/src/receipts/packet";
+import { base64Within, buildPacket, PacketFileError, PacketTooBigError } from "@/src/receipts/packet";
 import { datesLabel, inRange, periodLabel, type DayRange } from "@/src/receipts/periods";
 import { listRates } from "@/src/receipts/rates";
 import { parseReportEmails, sendsTo, type ReportEmails } from "@/src/receipts/report-emails";
@@ -21,7 +21,7 @@ import { readReportEmails, saveMyReportEmailsTx } from "@/src/receipts/settings"
 import { listTrips, type TripView } from "@/src/receipts/trips";
 import type { Actor, UserActor } from "./index";
 import { financeInUseTx } from "./receipts-finance";
-import { CLOSED, idList, REFUSED, run, withFiles } from "./receipts-hand-in";
+import { CLOSED, FINANCE_NOW, idList, REFUSED, run, withFiles } from "./receipts-hand-in";
 
 /**
  * Handing in as the old app did (story 21.11), while Finance is not in use: the mileage report, and emailing the
@@ -35,7 +35,6 @@ import { CLOSED, idList, REFUSED, run, withFiles } from "./receipts-hand-in";
 export type { ReportEmails };
 
 const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
-const FINANCE = "Finance is in use now. Reload the page.";
 
 /**
  * The largest PDF that is emailed: about 20 photos. A Worker has 128 MB for everything, the portal itself holds about
@@ -85,10 +84,10 @@ async function seenTrips(tx: Tx, ownerId: string, input: MileageReportRequest): 
 const totalOf = (trips: TripView[]) => summarizeTrips(trips.map((t) => ({ totalMilesX100: t.totalMiles, rate: t.rate }))).cents;
 
 /** Hands in those not handed in yet that have a rate. Null when there are none. */
-async function handInTrips(tx: Tx, ownerId: string, trips: TripView[], id?: string) {
+async function handInTrips(tx: Tx, ownerId: string, trips: TripView[], emailed?: { id: string }) {
   const open = trips.filter((t) => t.state === "to_hand_in" && t.rate !== null);
   if (!open.length) return { handInId: null, count: 0 };
-  return handInTx(tx, ownerId, { receiptIds: [], tripIds: open.map((t) => t.id), totalCents: totalOf(open) }, new Date(), { id });
+  return handInTx(tx, ownerId, { receiptIds: [], tripIds: open.map((t) => t.id), totalCents: totalOf(open) }, new Date(), { emailed });
 }
 
 export type Marked = { handInId: string | null; marked: number; trips: number };
@@ -103,7 +102,7 @@ export async function handInMileage(actor: Actor | null, input: unknown): Promis
     "receipt_hand_in.made",
     null,
     async (tx, a) => {
-      if (await financeInUseTx(tx)) return fail("finance", FINANCE);
+      if (await financeInUseTx(tx)) return fail("finance", FINANCE_NOW);
       const trips = await seenTrips(tx, a.userId, parsed.data);
       const result = trips && (await handInTrips(tx, a.userId, trips));
       if (!result || "refused" in result) return fail("changed", CHANGED);
@@ -156,7 +155,8 @@ export async function getMileageHandIns(actor: Actor | null): Promise<HandInSumm
 // --- Emailing ---------------------------------------------------------------------
 
 export type Emailed = {
-  sentTo: string[];
+  /** Null when an earlier try had sent it: where reports go may have changed since. */
+  sentTo: string[] | null;
   /** Receipts, or trips, in the PDF. */
   count: number;
   marked: number;
@@ -170,9 +170,11 @@ export const EMAIL_WORDS = {
   noAddress: "Add where reports go in “Send reports to” first.",
   limit: "That is a lot of emails. Try again in an hour, or create the PDF and send it yourself.",
   refused: "The email service refused it. Check the addresses in “Send reports to”.",
-  down: "Couldn’t reach the email service. Try again in a minute.",
+  // Also when it took too long, so it may have gone.
+  down: "The email service didn’t answer, so it may or may not have gone. Press Email it again in a minute, with the same things in it: it won’t send twice.",
   used: "An earlier try may already have gone. Look for your copy before you send it again.",
   unread: "Couldn’t make the PDF. Try again in a minute.",
+  noPage: (receipt: string) => `The picture or PDF of ${receipt} can’t be put in the email. Try again in a minute. If it happens again, add a new picture to that receipt, or untick it.`,
 };
 
 type Report = {
@@ -189,6 +191,8 @@ type Report = {
 
 /** `load` gives the report, or why not; `after` it was marked, to compare. `mark` hands it in; null leaves everything as it is. */
 type EmailWork = {
+  /** How many the press asked for. */
+  count: number;
   load: (tx: Tx, actor: UserActor, after: boolean) => Promise<Report | { refused: string }>;
   mark: ((tx: Tx, actor: UserActor) => Promise<{ handInId: string | null; count: number } | { refused: string }>) | null;
 };
@@ -202,15 +206,15 @@ async function emailReport(actor: Actor | null, key: string, work: EmailWork): P
     "receipt_report.email_started",
     null,
     async (tx, a) => {
-      if (await financeInUseTx(tx)) return fail("finance", FINANCE);
+      if (await financeInUseTx(tx)) return fail("finance", FINANCE_NOW);
       const to = sendsTo(await readReportEmails(tx, a.userId));
       // This press has done its work already: its answer was lost on the way.
       const [mine] = await tx.select({ ownerId: receiptHandIn.ownerId, state: receiptHandIn.state }).from(receiptHandIn).where(eq(receiptHandIn.id, key));
       if (mine) {
         const [handIn] = mine.ownerId === a.userId && mine.state !== "taken_back" ? await readHandIns(tx, { id: key, ownerId: a.userId }) : [];
         if (!handIn) return fail("used", EMAIL_WORDS.used);
-        const count = handIn.content.receipts.length + handIn.content.trips.length;
-        return ok({ done: { sentTo: to, count, marked: count, handInId: key, unmarked: null } });
+        const marked = handIn.content.receipts.length + handIn.content.trips.length;
+        return ok({ done: { sentTo: null, count: work.count, marked, handInId: key, unmarked: null } });
       }
       if (!to.length) return fail("no_address", EMAIL_WORDS.noAddress);
       const report = await work.load(tx, a, false);
@@ -234,6 +238,7 @@ async function emailReport(actor: Actor | null, key: string, work: EmailWork): P
     try {
       pdf = await report.pdf();
     } catch (error) {
+      if (error instanceof PacketFileError) return await failed("no_page", EMAIL_WORDS.noPage(error.receipt));
       if (!(error instanceof PacketTooBigError)) {
         console.error("receipt_report.pdf_failed", errorFields(error));
         return await failed("pdf", EMAIL_WORDS.unread);
@@ -312,6 +317,7 @@ export async function emailReceipts(actor: Actor | null, input: unknown): Promis
   const at = new Date();
 
   return emailReport(actor, key, {
+    count: ids.size,
     load: async (tx, a, after) => {
       const held = async () => (await readHandIns(tx, { ownerId: a.userId, state: "open" })).flatMap((h) => h.content.receipts).filter((r) => ids.has(r.id));
       const found = after ? await held() : (await toHandIn(tx, a.userId)).receipts.filter((r) => ids.has(r.id));
@@ -329,11 +335,11 @@ export async function emailReceipts(actor: Actor | null, input: unknown): Promis
         text: `${name} sent an expense report with ${many(n, "receipt")} totaling ${formatCents(total)} (${datesLabel(receipts.flatMap((r) => (r.date ? [r.date] : [])))}).\n\nThe receipts are in the attached PDF. Reply to this email to reach ${name}.`,
         filename: `receipts-${churchDate(at)}.pdf`,
         print: JSON.stringify(receipts.map((r) => [r.id, r.vendor, r.date, r.cents, r.paidBy, r.purpose, r.accounts, r.files]).sort()),
-        pdf: async () => base64Within(await buildPacket({ personName: a.name, receipts, trips: [], summary, order, generatedAt: at, mostBytes: EMAIL_PDF_BYTES }), EMAIL_PDF_BYTES),
+        pdf: async () => base64Within(await buildPacket({ personName: a.name, receipts, trips: [], summary, order, generatedAt: at, mostBytes: EMAIL_PDF_BYTES, asBefore: true }), EMAIL_PDF_BYTES),
       };
     },
     mark: mark
-      ? (tx, a) => handInTx(tx, a.userId, { receiptIds: [...ids], tripIds: [], totalCents }, new Date(), { id: key, noAccount: true })
+      ? (tx, a) => handInTx(tx, a.userId, { receiptIds: [...ids], tripIds: [], totalCents }, new Date(), { emailed: { id: key }, noAccount: true })
       : null,
   });
 }
@@ -347,6 +353,7 @@ export async function emailMileage(actor: Actor | null, input: unknown): Promise
   const { key, ...period } = parsed.data;
   const at = new Date();
   return emailReport(actor, key, {
+    count: new Set(period.tripIds).size,
     load: async (tx, a) => {
       const trips = await seenTrips(tx, a.userId, period);
       if (!trips) return { refused: CHANGED };
@@ -367,7 +374,7 @@ export async function emailMileage(actor: Actor | null, input: unknown): Promise
     },
     mark: async (tx, a) => {
       const trips = await seenTrips(tx, a.userId, period);
-      return trips ? handInTrips(tx, a.userId, trips, key) : { refused: "changed" };
+      return trips ? handInTrips(tx, a.userId, trips, { id: key }) : { refused: "changed" };
     },
   });
 }

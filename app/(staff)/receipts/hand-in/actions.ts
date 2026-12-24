@@ -6,6 +6,7 @@ import { handIn, setReceiptAccount, takeBack } from "@/src/access/receipts-hand-
 import { emailMileage, emailReceipts, handInMileage, setMyReportEmails, type EmailReceiptsRequest, type MileageReportRequest } from "@/src/access/receipts-report";
 import { errorFields } from "@/src/core/log";
 import { fail, type ActionResult } from "@/src/core/result";
+import { runAfterResponse } from "@/src/http/after-response";
 import { requireStaffSession } from "@/src/identity/session";
 
 /** Handing in, undoing it and picking an account on the Hand in screen (story 21.4), and emailing reports (story 21.11). */
@@ -26,7 +27,7 @@ async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Prom
   }
 }
 
-export async function handInAction(input: { receiptIds: string[]; tripIds: string[]; totalCents: number }) {
+export async function handInAction(input: { receiptIds: string[]; tripIds: string[]; totalCents: number; asBefore?: boolean }) {
   return run((actor) => handIn(actor, input));
 }
 
@@ -42,12 +43,18 @@ export async function handInMileageAction(input: MileageReportRequest) {
   return run((actor) => handInMileage(actor, input));
 }
 
+/** Sending and marking go on when the person closes the page meanwhile: an email that went must not stay unmarked. */
+function toTheEnd<T>(work: Promise<T>): Promise<T> {
+  runAfterResponse(() => work.catch(() => null));
+  return work;
+}
+
 export async function emailReceiptsAction(input: EmailReceiptsRequest) {
-  return run((actor) => emailReceipts(actor, input));
+  return run((actor) => toTheEnd(emailReceipts(actor, input)));
 }
 
 export async function emailMileageAction(input: MileageReportRequest & { key: string }) {
-  return run((actor) => emailMileage(actor, input));
+  return run((actor) => toTheEnd(emailMileage(actor, input)));
 }
 
 export async function setMyReportEmailsAction(emails: string) {

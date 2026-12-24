@@ -90,12 +90,13 @@ export function MakeReport({ setup, trips, range, words, open, onClose }: { setu
 
   function emailIt() {
     if (busy.current) return;
-    const key = press.keyFor(JSON.stringify(what));
+    const pressed = JSON.stringify(what);
+    const key = press.keyFor(pressed);
     setSending(true);
     act(
       async () => {
         const result = await emailMileageAction({ ...what, key });
-        press.answered(result);
+        press.answered(pressed, result);
         return result;
       },
       (r) => {
@@ -120,7 +121,7 @@ export function MakeReport({ setup, trips, range, words, open, onClose }: { setu
       {done ? <JustDone words={done.words} pending={pending} pdf={done.pdf} undo={done.id ? () => takeBack(done.id!, done.count, done.emailed) : undefined} /> : null}
       {message ? <Undone>{message}</Undone> : null}
       {error && !open ? <ErrorBox>{error}</ErrorBox> : null}
-      <HandInList title="Handed in" asReport handIns={setup.handIns.filter((h) => h.id !== done?.id)} pending={pending} onTakeBack={(h) => takeBack(h.id, h.content.trips.length, false)} />
+      <HandInList title="Handed in" most={5} asReport handIns={setup.handIns.filter((h) => h.id !== done?.id)} pending={pending} onTakeBack={(h) => takeBack(h.id, h.content.trips.length, h.emailed)} />
 
       <Dialog open={open} onClose={onClose} title="Make report" testId="make-report">
         <div className="flex flex-col gap-3">

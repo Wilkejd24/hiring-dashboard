@@ -174,6 +174,28 @@ describe("Create PDF", () => {
     expect(sent()).toHaveLength(0);
   });
 
+  it("a page left open when Finance comes into use hands in nothing, and Finance's PDF keeps its title", async () => {
+    const { ids } = await two();
+    const titleOf = async (handInId: string) => {
+      const cookie = await login("sam@example.org");
+      const res = await myExport(new Request(`http://localhost/receipts/export?kind=pdf&handIn=${handInId}`, { headers: { cookie } }));
+      return (await PDFDocument.load(new Uint8Array(await res.arrayBuffer()), { updateMetadata: false })).getTitle();
+    };
+    const done = unwrap(await handIn(sam, { receiptIds: [ids[0]!], tripIds: [], totalCents: 4210, asBefore: true }));
+    expect(await titleOf(done.handInId)).toBe("Receipts");
+    unwrap(await takeBack(sam, done.handInId));
+    unwrap(await setFinanceAccess(admin, finId, true));
+    expect(refusal(await handIn(sam, { receiptIds: [ids[0]!], tripIds: [], totalCents: 4210, asBefore: true }))).toMatch(/Finance is in use/);
+    expect(await states(ids)).toEqual(["to_hand_in", "to_hand_in"]);
+    expect(await titleOf(unwrap(await handIn(sam, { receiptIds: [ids[0]!], tripIds: [], totalCents: 4210 })).handInId)).toBe("Receipts and mileage");
+  });
+
+  it("says how many have a picture the PDF can't show", async () => {
+    const { ids } = await two();
+    await ownerDb().update(receiptFile).set({ mediaType: "image/heic", readableKey: null }).where(eq(receiptFile.receiptId, ids[0]!));
+    expect(unwrap(await handIn(sam, { receiptIds: ids, tripIds: [], totalCents: 6010, asBefore: true }))).toMatchObject({ count: 2, unprinted: 1 });
+  });
+
   it("counts the receipts' and the trips' money apart", async () => {
     await two();
     await tripOf(sam);
@@ -192,7 +214,8 @@ describe("Email it", () => {
     expect(sent()[0]!.attachments[0]).toMatchObject({ content_type: "application/pdf", filename: expect.stringMatching(/^receipts-\d{4}-\d\d-\d\d\.pdf$/) });
     expect(await pagesOf(attached())).toBe(3);
     expect(await states(ids)).toEqual(["handed_in", "handed_in"]);
-    // Undo works as for any other.
+    // Undo works as for any other, and knows that the email has gone.
+    expect((await getHandInScreen(sam))!.waiting).toMatchObject([{ id: press.key, emailed: true }]);
     unwrap(await takeBack(sam, done.handInId!));
     expect(await states(ids)).toEqual(["to_hand_in", "to_hand_in"]);
   });
@@ -319,6 +342,21 @@ describe("Email it", () => {
     expect(sent()).toHaveLength(0);
     expect(await states(ids)).toEqual(["to_hand_in", "to_hand_in"]);
     expect(await reasons()).toEqual(["too_big", "too_big"]);
+  });
+
+  it("a picture that can't be read, or can't be printed, is never sent as a page without it", async () => {
+    const { ids, press } = await two();
+    const [file] = await ownerDb().select().from(receiptFile).where(eq(receiptFile.receiptId, ids[0]!));
+    await files.delete(file!.readableKey!);
+    expect(refusal(await emailReceipts(sam, press))).toBe(EMAIL_WORDS.noPage("Paper Lantern Supply, 12/08/2026"));
+    await ownerDb().update(receiptFile).set({ mediaType: "image/heic", readableKey: null }).where(eq(receiptFile.id, file!.id));
+    expect(refusal(await emailReceipts(sam, press))).toMatch(/Paper Lantern Supply/);
+    expect(sent()).toHaveLength(0);
+    expect(await states(ids)).toEqual(["to_hand_in", "to_hand_in"]);
+    expect(await reasons()).toEqual(["no_page", "no_page"]);
+    // One that never had a file has a page that says so.
+    await ownerDb().delete(receiptFile).where(eq(receiptFile.id, file!.id));
+    expect(unwrap(await emailReceipts(sam, press))).toMatchObject({ marked: 2 });
   });
 
   it("someone else's receipts can't be sent, marked or printed", async () => {
@@ -462,6 +500,17 @@ describe("the mileage report", () => {
     expect(sent()[0]!.text).toContain("sent a mileage report for Dec 1, 2026 to Dec 31, 2026 (1 trip).");
     expect(await pagesOf(attached())).toBe(1);
     expect(await tripState(id)).toBe("handed_in");
+  });
+
+  it("the same press again still says how many it held, and names no address", async () => {
+    await mixed();
+    const press = { ...(await shown(sam, WIDE)), key: uuidv7() };
+    const first = unwrap(await emailMileage(sam, press));
+    expect(first).toMatchObject({ sentTo: [OFFICE], count: 4 });
+    expect(first.marked).toBeLessThan(4);
+    unwrap(await setChurchReportEmails(admin, "other@example.org"));
+    expect(unwrap(await emailMileage(sam, press))).toEqual({ ...first, sentTo: null });
+    expect(sent()).toHaveLength(1);
   });
 
   it("comes as a PDF, CSV or Excel file, for its owner alone, and a spreadsheet marks nothing", async () => {
