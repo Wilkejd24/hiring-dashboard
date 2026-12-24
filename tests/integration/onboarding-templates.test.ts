@@ -12,7 +12,7 @@ import path from "node:path";
 const { isAccessRefused } = await import("@/src/access");
 const access = await import("@/src/access/onboarding-templates");
 const { can, ROLE_PERMISSIONS } = await import("@/src/identity/permissions");
-const { settingsTabsFor } = await import("@/app/(staff)/settings/tabs");
+const { settingsFor } = await import("@/app/(staff)/settings/list");
 const model = await import("@/src/hiring/onboarding-template-model");
 const { companyFile, onboardingTemplate, onboardingTemplateTask } = await import("@/src/hiring/schema");
 const { getDb } = await import("@/src/platform/db");
@@ -51,9 +51,9 @@ describe("onboarding templates", () => {
     expect(ROLE_PERMISSIONS.hiring_manager).toContain("onboarding.manage");
     expect(ROLE_PERMISSIONS.admin).toContain("onboarding.manage");
     expect(can("interviewer", "onboarding.manage")).toBe(false);
-    expect(settingsTabsFor("hiring_manager").map((t) => t.label)).toContain("Onboarding");
-    expect(settingsTabsFor("admin").map((t) => t.label)).toContain("Onboarding");
-    expect(settingsTabsFor("interviewer").map((t) => t.label)).not.toContain("Onboarding");
+    expect(settingsFor("hiring_manager").map((t) => t.group)).toContain("onboarding");
+    expect(settingsFor("admin").map((t) => t.group)).toContain("onboarding");
+    expect(settingsFor("interviewer").map((t) => t.group)).not.toContain("onboarding");
   });
 
   it("E08-REQ-14, 54: an interviewer is refused every call and each refusal is recorded", async () => {

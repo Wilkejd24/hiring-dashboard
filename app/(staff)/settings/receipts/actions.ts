@@ -27,7 +27,7 @@ async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Prom
   try {
     const result = await call(actor);
     if (result.ok && changes !== "nothing") {
-      revalidatePath("/settings/receipts");
+      revalidatePath("/settings/receipts", "layout");
       // The menu and Home follow who the module is open to, and Home asks about the rate.
       revalidatePath("/", changes === "everywhere" ? "layout" : "page");
     }

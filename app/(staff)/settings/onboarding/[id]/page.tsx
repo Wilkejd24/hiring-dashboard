@@ -42,9 +42,9 @@ export default async function OnboardingTemplatePage({ params }: { params: Promi
         </Link>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-2">
-            <h1 className="break-words" data-testid="onboarding-template-title">
+            <h2 className="m-0 break-words" data-testid="onboarding-template-title">
               {template.name}
-            </h1>
+            </h2>
             {template.retiredAt ? (
               <p className="text-sm text-text-muted" data-testid="retired-note">
                 Retired. Not offered when starting onboarding. Restore it to offer it again.

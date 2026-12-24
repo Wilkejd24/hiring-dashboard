@@ -14,6 +14,14 @@ describe("htmlToText (AD-23, E02-REQ-67)", () => {
     expect(htmlToText(html)).toBe("abcde");
   });
 
+  it("reads a page with tags left open in bounded time", () => {
+    for (const piece of ["<a", "<!", "<?", "<script ", "<head>", "<head></head "]) {
+      const started = performance.now();
+      htmlToText(piece.repeat(Math.ceil(100_000 / piece.length)));
+      expect(performance.now() - started, piece).toBeLessThan(500);
+    }
+  });
+
   it("keeps text after the last tag", () => {
     expect(htmlToText("<p>Budget</p>under < 5 &amp; <b")).toBe("Budget\nunder < 5 & <b");
   });

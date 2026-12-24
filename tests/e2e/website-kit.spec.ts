@@ -175,17 +175,17 @@ test("website kit: embed page, framing headers, Settings > Website and copy", as
 
   // E13-REQ-12: the tab shows for the hiring manager only; the interviewer is refused.
   await hm.goto("/settings/templates");
-  const tabs = hm.getByRole("navigation", { name: /settings/i });
-  await expect(tabs.getByRole("link", { name: "Website" })).toBeVisible();
-  await tabs.getByRole("link", { name: "Website" }).click();
+  const tabs = hm.getByRole("navigation", { name: "Hiring settings" });
+  await expect(tabs.getByRole("link", { name: "Job listings page" })).toBeVisible();
+  await tabs.getByRole("link", { name: "Job listings page" }).click();
   await expect(hm).toHaveURL(/\/settings\/website$/);
-  await expect(hm.getByRole("heading", { name: "Website", level: 1 })).toBeVisible();
+  await expect(hm.getByRole("heading", { name: "Job listings page", level: 2 })).toBeVisible();
   const ivyContext = await browser.newContext();
   const ivy = await ivyContext.newPage();
   await signIn(ivy, IVY_EMAIL);
   await ivy.goto("/settings/website");
   await expect(ivy.getByTestId("refused")).toBeVisible();
-  await expect(ivy.getByRole("link", { name: "Website" })).toHaveCount(0);
+  await expect(ivy.getByRole("link", { name: "Job listings page" })).toHaveCount(0);
   await ivyContext.close();
 
   // Snippets use the configured origin, not the request host.

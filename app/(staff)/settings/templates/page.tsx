@@ -40,7 +40,7 @@ export default async function TemplatesPage() {
     <section className="flex flex-col gap-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <h1>Message templates</h1>
+          <h2 className="m-0">Message templates</h2>
           <p className="text-base">The starting text for messages to candidates. Changing a template never changes a message already sent.</p>
         </div>
         <NewTemplateButton />
@@ -59,7 +59,7 @@ export default async function TemplatesPage() {
         <TemplateList title="Retired" headingId={LIST_HEADING_IDS.retired} testId="retired-templates" templates={retired} note="Not offered when sending. Restore one to offer it again." />
       ) : null}
       <div className="flex flex-col gap-3" data-testid="automatic-emails">
-        <h2>Automatic emails</h2>
+        <h3 className="m-0">Automatic emails</h3>
         <p className="text-sm text-text-muted">
           The emails the dashboard sends to candidates on its own. Edit the wording; Reset to default puts the original text back. A change applies to the next email sent, never to one already sent. The Welcome and Welcome reminder emails are the templates above.
         </p>
@@ -91,9 +91,9 @@ function TemplateList({
 }) {
   return (
     <div className="flex flex-col gap-3" data-testid={testId}>
-      <h2 id={headingId} tabIndex={-1}>
+      <h3 id={headingId} tabIndex={-1} className="m-0">
         {title}
-      </h2>
+      </h3>
       {note ? <p className="text-sm text-text-muted">{note}</p> : null}
       {templates.length === 0 ? (
         <div className="rounded-(--radius-lg) border border-border bg-surface shadow-card">

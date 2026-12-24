@@ -86,8 +86,8 @@ test("an admin sets up receipts and gives finance access", async ({ browser }) =
   expect((await staff.goto("/receipts"))?.status()).toBe(404);
 
   // A year, then the list: preview first, nothing saved until asked.
-  await admin.goto("/settings/receipts");
-  await expect(admin.getByRole("heading", { name: "Receipts", level: 1 })).toBeVisible();
+  await admin.goto("/settings/receipts/accounts");
+  await expect(admin.getByRole("heading", { name: "Receipts settings", level: 1 })).toBeVisible();
   await admin.getByRole("button", { name: "Add a year" }).click();
   await admin.getByLabel("Year", { exact: true }).fill("2027");
   await admin.getByRole("button", { name: "Add year" }).click();
@@ -135,7 +135,7 @@ test("an admin sets up receipts and gives finance access", async ({ browser }) =
   await a11y(admin);
   await shot(admin, "mileage-desktop");
 
-  await admin.getByRole("link", { name: "Open to" }).click();
+  await admin.getByRole("link", { name: "Who can use it" }).click();
   await expect(admin.getByRole("radio", { name: /Nobody/ })).toBeChecked();
   await a11y(admin);
   await shot(admin, "open-to-desktop");
@@ -159,9 +159,9 @@ test("an admin sets up receipts and gives finance access", async ({ browser }) =
   await shot(phone, "finance-switch-phone");
   await phoneContext.close();
 
-  for (const [section, name] of [["accounts", "accounts-phone"], ["mileage", "mileage-phone"], ["open", "open-to-phone"]] as const) {
-    await staff.goto(`/settings/receipts?section=${section}`);
-    await expect(staff.getByRole("heading", { name: "Receipts", level: 1 })).toBeVisible();
+  for (const [section, name] of [["accounts", "accounts-phone"], ["mileage", "mileage-phone"], ["access", "open-to-phone"]] as const) {
+    await staff.goto(`/settings/receipts/${section}`);
+    await expect(staff.getByRole("heading", { name: "Receipts settings", level: 1 })).toBeVisible();
     await a11y(staff);
     expect(await noHorizontalScroll(staff)).toBe(true);
     await shot(staff, name);
@@ -179,7 +179,7 @@ test("an admin sets up receipts and gives finance access", async ({ browser }) =
   await admin.getByRole("switch", { name: "Finance access" }).click();
   await expect(admin.getByRole("switch", { name: "Finance access" })).not.toBeChecked();
   await staff.goto("/settings/receipts");
-  await expect(staff.getByRole("heading", { name: "Receipts", level: 1 })).toHaveCount(0);
+  await expect(staff.getByRole("heading", { name: "Not allowed" })).toBeVisible();
 
   await clear(pool);
   await pool.end();
