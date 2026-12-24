@@ -97,9 +97,10 @@ test("the old page dissolves into the new one once, a press on the way still cou
   const { context, page } = await open(browser, { width: 1280, height: 500 });
   const menu = page.getByRole("navigation", { name: "Main" });
 
-  // The first page is simply there.
+  // The first page is simply there; only what loads after it fades in.
   await page.goto("/", { waitUntil: "networkidle" });
-  expect((await seen(page)).filter((s) => s.name.startsWith("ui-"))).toEqual([]);
+  expect((await seen(page)).filter((s) => s.name.startsWith("ui-") && s.name !== "ui-fade")).toEqual([]);
+  expect(await pictures(page)).toEqual([]);
 
   await menu.getByRole("link", { name: /^Receipts/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("receipts");

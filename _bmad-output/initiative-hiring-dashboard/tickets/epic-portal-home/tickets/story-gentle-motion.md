@@ -5,7 +5,7 @@ Hiring manager: "I'd love to add subtle animations, right now changing pages on 
 Tried in the portal, "Livelier" was "too much, it's not soft enough" and didn't look like the try-it page: on full pages and with real waiting, the old page vanished at once, the loading screen faded in and the page rose over it. Shown a recording of the real portal, before beside softer, they agreed to the softer one:
 
 - Changing pages: the old page stays up until the new one is there, then dissolves into it in place. The menu and the bars dissolve to their new mark and color. This replaces 19.6's rule that the frame changes color at once.
-- A loading screen shows only when the wait passes 700ms, and has the page's shape and width. Parts that load later fade in.
+- There is no loading screen between pages (story 19.12): the pressed entry takes its mark at once. Parts of Home that load later fade in.
 - Dialogs, phone sheets, menus, saved messages and rows that open ease in by a few pixels, and leave as they came.
 - Nobody waits: nothing runs longer than 260ms, the next page starts loading at the press, and a press while something dissolves counts.
 - Off for anyone whose device asks for less motion. Staff portal only.

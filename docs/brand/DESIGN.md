@@ -419,8 +419,8 @@ Every time and easing has a name in `globals.css`. Use the names, never a number
 |---|---|
 | Hover on rows, nav items, buttons | background change |
 | A new page (staff portal) | the old page stays up until the new one is there, then dissolves into it. Nothing rises or slides |
-| A loading screen | shows only when the wait passes 700ms, and stands still for its first second. Give it the page's shape and width, so nothing shifts |
-| Parts that load later | fade in where they belong |
+| Waiting for a page | the pressed entry takes its mark at once; there is no loading screen between pages |
+| Parts that load later (Home) | fade in where they belong. What stands in for them is still for its first second |
 | Another page or module in the menu | the menu and the bars dissolve from the old mark and color to the new |
 | Menus | fade + 3px rise; fade out |
 | Dialogs | fade + scale from 0.985; a sheet on a phone comes up 14px. Both leave the same way |

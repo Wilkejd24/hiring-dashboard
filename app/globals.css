@@ -265,13 +265,13 @@
   /* A part of the page that loaded later. */
   [data-enter] { animation: ui-fade var(--motion-page) var(--motion-ease); }
   /* Pictures of what was there: over the page, never in the way. */
-  [data-staff] [data-leave] *, [data-staff] [data-leave="hold"] { animation: none; transition: none; }
+  [data-staff] [data-leave] * { animation: none; transition: none; }
   [data-staff] [data-leave][data-leave] { pointer-events: none; }
-  [data-staff] [data-leave=""][data-leave] { animation: ui-leave var(--motion-leave) var(--motion-ease) forwards; }
+  [data-staff] [data-leave][data-leave] { animation: ui-leave var(--motion-leave) var(--motion-ease) forwards; }
   /* A page or a bar can hold something fixed to the window, which a transform would move: opacity only. */
   @keyframes ui-dissolve { to { opacity: 0; } }
-  [data-staff] > [data-leave=""][data-leave]:is(.bg-bg, [data-frame]) { animation-name: ui-dissolve; animation-duration: var(--motion-page); }
-  /* A loading screen is still at first; it only breathes when the wait is long. */
+  [data-staff] > [data-leave][data-leave]:is(.bg-bg, [data-frame]) { animation-name: ui-dissolve; animation-duration: var(--motion-page); }
+  /* What stands in for a late part is still at first; it only breathes when the wait is long. */
   [data-staff] .animate-pulse { animation-delay: 1s; }
   @keyframes ui-dialog { from { opacity: 0; transform: scale(0.985); } }
   @keyframes ui-near { from { opacity: 0; transform: translateY(var(--near)); } }

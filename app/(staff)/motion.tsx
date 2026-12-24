@@ -13,8 +13,6 @@ import { Component, useLayoutEffect, useRef } from "react";
 const OVER = 300;
 /** Blocks that join a page this soon after it came are the rest of it (Home arrives from the top down). */
 const REST = 4000;
-/** A page that comes within this time takes over from the old one directly. After it, the loading screen shows. */
-const HOLD = 700;
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** What asks the server for a file, and a canvas, whose copy is blank. A picture already on the screen is drawn instead. */
@@ -47,9 +45,9 @@ function copyOf(el: HTMLElement) {
 function still(copy: HTMLElement) {
   copy.inert = true;
   copy.ariaHidden = "true";
-  copy.dataset.leave ??= "";
+  copy.dataset.leave = "";
   for (const el of [copy, ...copy.querySelectorAll<HTMLElement>("*")]) for (const name of ["id", "name", "data-testid", "role", "aria-live", "aria-label", "aria-busy"]) el.removeAttribute(name);
-  if (!copy.dataset.leave) setTimeout(() => copy.remove(), OVER);
+  setTimeout(() => copy.remove(), OVER);
   return copy;
 }
 
@@ -57,13 +55,6 @@ function still(copy: HTMLElement) {
 function pin(copy: HTMLElement, { left, top, width, height }: { left: number; top: number; width: number; height?: number }) {
   Object.assign(copy.style, { position: "fixed", margin: 0, left: `${left}px`, top: `${top}px`, width: `${width}px`, height: height === undefined ? "" : `${height}px` });
   document.querySelector("[data-staff]")?.append(still(copy));
-}
-
-/** Lets go of something that was held: it dissolves from here. */
-function release(held: HTMLElement) {
-  if (held.dataset.leave !== "hold") return;
-  held.dataset.leave = "";
-  setTimeout(() => held.remove(), OVER);
 }
 
 const PAGES = "main,[data-pages]";
@@ -95,8 +86,6 @@ class Watch extends Component<{ path: string }> {
   colors: ReturnType<typeof colorsOf> = [];
   spots = new Map<Element, ReturnType<typeof spot>>();
   scrolled = 0;
-  loading?: HTMLElement;
-  held?: HTMLElement;
   came = 0;
 
   getSnapshotBeforeUpdate(before: { path: string }) {
@@ -136,19 +125,11 @@ class Watch extends Component<{ path: string }> {
     this.moved = false;
     const added = records.flatMap((r) => elements(r.addedNodes)).filter((n) => n.isConnected);
     const gone = records.flatMap((r) => elements(r.removedNodes).map((n) => ({ n, in: r.target as HTMLElement, next: r.nextSibling }))).filter(({ n }) => !n.isConnected);
-    if (moved) this.frame();
-
-    const loaded = !moved && !!this.loading && gone.some(({ n }) => n === this.loading);
-    if (moved || loaded) {
+    if (moved) {
+      this.frame();
       this.came = performance.now();
       const old = gone.filter(({ n, in: pages }) => this.spots.has(n) && pages.isConnected && pages.matches(PAGES));
-      this.loading = added.flatMap((n) => [n, ...n.querySelectorAll<HTMLElement>('[aria-busy="true"]')]).find((n) => n.ariaBusy === "true" && n.parentElement?.matches(PAGES));
-      // Still the page from before on top: it goes straight to what is there now, and nobody saw what was between.
-      if (this.held?.dataset.leave !== "hold") this.held = old.length ? this.picture(old) : undefined;
-      const { held, loading } = this;
-      if (held && loading) setTimeout(() => (this.held === held ? release(held) : undefined), HOLD);
-      else if (held) release(held);
-      if (loading) this.spots.set(loading, spot(loading));
+      if (old.length) this.picture(old);
       return;
     }
     const fade = (part: HTMLElement) => {
@@ -197,7 +178,6 @@ class Watch extends Component<{ path: string }> {
     const top = Math.max(bar, pages === main ? main.getBoundingClientRect().top : Math.min(...at.map((a) => a.top)) - this.scrolled);
     const held = document.createElement("div");
     held.className = "bg-bg";
-    held.dataset.leave = "hold";
     paint(held, this.colors);
     old.forEach(({ n }, i) => {
       n.querySelectorAll("iframe,object,embed,video,audio").forEach((file) => {
@@ -221,7 +201,6 @@ class Watch extends Component<{ path: string }> {
     // Under one that is still going.
     const root = document.querySelector("[data-staff]")!;
     root.insertBefore(still(held), root.querySelector(":scope > [data-leave]:not([data-frame])"));
-    return held;
   }
 
   render() {
