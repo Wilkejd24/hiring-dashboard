@@ -172,3 +172,5 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-24: welcome email (#325) and Create PDF and Email it (#327, migration 0086) are live. #326 (smaller photos in the PDF, waiting photos sent from any page) released after them. Next: #324 sign-in code once it has merged main; then 21.12 A.
 
 2026-12-24: #328 (smaller photos) live. Gentle motion: its thread reports the hiring manager answered "Sure" to the softer version's recording. Order: speed round 4's stand-in change first, then motion fitted to it; shown again before release if it looks different. Tell that thread when the speed change is on main.
+
+2026-12-24: 19.22 (#329, migration 0087) read by HQ and approved; full tests running. On release: ask the hiring manager to change nobody's access while it goes live; afterwards compare levels with roles (counts), then remove Home's old Communications request button. Nobody can turn on Finance for themselves after it: another portal admin does.
