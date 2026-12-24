@@ -49,3 +49,23 @@ verify = "Go from Home to each module on a phone and a laptop: the color, icon a
 after = [2]
 risk = "low"
 size = "M"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Stronger module colors, Settings at the top, spending on Home"
+description = "The menu and the phone's top bar fill with the module's color; the Settings gear is at the top on phones; Home shows your own spending."
+verify = "Open each module on a phone and a laptop: the color is unmistakable and readable. The Receipts bar has + in the middle and no Settings. Home's spending equals the Spending page's."
+after = [5]
+risk = "low"
+size = "M"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Settings that are easy to find"
+description = "One Settings page grouped by module with what is set now and a search; module settings also open from the module's own menu."
+verify = "Find and change a setting in each group from the page, the search and the module's menu. Old addresses still open the right page. A person sees only what they may open."
+after = [5]
+risk = "medium"
+size = "L"
