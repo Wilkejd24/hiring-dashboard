@@ -3,10 +3,10 @@
 import Link from "@/app/ui/link";
 import { ChurchMark } from "@/app/ui/church-mark";
 import { usePathname } from "next/navigation";
-import { Bookmark, BookOpen, BriefcaseBusiness, Car, ChartColumn, ClipboardCheck, ExternalLink, House, Inbox, List, Receipt, Settings, Users } from "@/app/ui/icons";
+import { Bookmark, BookOpen, BriefcaseBusiness, Car, ChartColumn, ChartPie, ClipboardCheck, ExternalLink, House, Inbox, List, Receipt, Settings, Users } from "@/app/ui/icons";
 import { isActive, sectionOf, type NavItem } from "./nav-items";
 
-const ICON = { home: House, hiring: Users, today: Inbox, roles: BriefcaseBusiness, reports: ChartColumn, "keep-in-mind": Bookmark, onboarding: ClipboardCheck, receipts: Receipt, "my-receipts": Receipt, mileage: Car, "new-hires": Users, checklists: List, "good-to-know": BookOpen, settings: Settings } as const;
+const ICON = { home: House, hiring: Users, today: Inbox, roles: BriefcaseBusiness, reports: ChartColumn, "keep-in-mind": Bookmark, onboarding: ClipboardCheck, receipts: Receipt, "my-receipts": Receipt, mileage: Car, spending: ChartPie, "new-hires": Users, checklists: List, "good-to-know": BookOpen, settings: Settings } as const;
 
 /** Laptop sidebar (E10-REQ-0201). The user menu is rendered by the top bar and pinned to this column's foot. */
 export function Sidebar({ items }: { items: NavItem[] }) {

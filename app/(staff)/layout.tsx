@@ -48,6 +48,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const receiptPages: NavItem[] = [
     { key: "my-receipts", href: "/receipts", label: "My receipts" },
     { key: "mileage", href: "/receipts/mileage", label: "Mileage" },
+    { key: "spending", href: "/receipts/spending", label: "Spending" },
   ];
   const items: NavItem[] = [
     { key: "home", href: "/", label: "Home" },
