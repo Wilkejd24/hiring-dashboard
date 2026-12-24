@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "@/app/ui/link";
+import { usePageChange } from "@/app/ui/page-change";
 import { StaffIcon } from "@/app/ui/staff-icon";
 import { usePathname } from "next/navigation";
 import { Bookmark, BookOpen, BriefcaseBusiness, Calendar, Car, ChartColumn, ChartPie, ExternalLink, Inbox, List, ListChecks, LOGO, Receipt, Settings, Users, Wallet } from "@/app/ui/icons";
@@ -15,6 +16,8 @@ export const ICON = { ...LOGO, today: Inbox, roles: BriefcaseBusiness, reports: 
 /** Laptop sidebar (E10-REQ-0201). The user menu is rendered by the top bar and pinned to this column's foot. */
 export function Sidebar({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
+  // Story 19.12: the pressed entry takes its selected look at once, before its page is here.
+  const to = usePageChange().to?.split(/[?#]/)[0];
   const counts = useMenuCounts();
   // Story 19.2: a module's pages show under it while one of them is open.
   const section = sectionOf(pathname);
@@ -37,12 +40,12 @@ export function Sidebar({ items }: { items: NavItem[] }) {
           {items.map((item) => (
             <li key={item.key}>
               {/* Story 19.8: an open module's pages show their own numbers. */}
-              <Entry item={item} active={item.pages ? false : isActive(item, pathname)} filled={filled} count={item.pages && item.key === section ? 0 : countOf(item, counts)} />
+              <Entry item={item} active={to ? item.href === to : item.pages ? false : isActive(item, pathname)} filled={filled} count={item.pages && item.key === section ? 0 : countOf(item, counts)} />
               {item.pages && item.key === section ? (
                 <ul className="mt-0.5 flex flex-col gap-0.5 pl-4">
                   {item.pages.map((page) => (
                     <li key={page.key}>
-                      <Entry item={page} active={isActive(page, pathname)} filled={filled} count={countOf(page, counts)} />
+                      <Entry item={page} active={to ? page.href === to : isActive(page, pathname)} filled={filled} count={countOf(page, counts)} />
                     </li>
                   ))}
                 </ul>

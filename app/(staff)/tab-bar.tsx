@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "@/app/ui/link";
+import { usePageChange } from "@/app/ui/page-change";
 import { usePathname } from "next/navigation";
 import { BookOpen, BriefcaseBusiness, Calendar, Car, ChartPie, Inbox, List, ListChecks, LOGO, Plus, Search, Users } from "@/app/ui/icons";
 import { AddReceipt, quickAdd } from "./receipts/add-receipt";
@@ -41,6 +42,8 @@ function barFor(items: NavItem[], section: ReturnType<typeof sectionOf>): NavIte
  */
 export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) {
   const pathname = usePathname();
+  // Story 19.12: the pressed tab takes its selected look at once, before its page is here.
+  const to = usePageChange().to?.split(/[?#]/)[0];
   const section = sectionOf(pathname);
   const counts = useMenuCounts();
   const shown = barFor(items, section).filter((i): i is NavItem & { key: keyof typeof ICON } => i.key in ICON);
@@ -59,6 +62,9 @@ export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) 
   if (section === "hiring" && items.some((i) => i.key === "hiring")) {
     tabs.push({ count: 0, key: "search", href: "/search", label: "Search", Icon: Search, active: pathname === "/search" || pathname.startsWith("/search/") });
   }
+  // Only a press on one of these tabs moves the mark: a link inside the page leaves it where it is.
+  const pressed = tabs.find((t) => t.href === to);
+  if (pressed) for (const t of tabs) t.active = t === pressed;
   // The + has a fifth of the bar in the very middle; each side shares its two fifths, however many tabs it has.
   const left = inReceipts ? Math.ceil(tabs.length / 2) : 0;
   const basis = (at: number) => (inReceipts ? { flex: `0 0 ${40 / (at < left ? left : tabs.length - left)}%` } : undefined);

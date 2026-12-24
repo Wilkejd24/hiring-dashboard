@@ -440,8 +440,8 @@ async function browse(seed, result) {
  * the median of five browsers. Each goes round the pages twice.
  */
 async function menuClicks(seed, open, settle) {
-  const names = ["Communications", "Calendar", "Requests", "Receipts", "Check receipt", "Receipts", "Mileage", "Spending", "Home", "Today", "Settings", "Home"];
-  const pages = Object.fromEntries(pagesFor(seed).map((p) => [p.name, p.path]));
+  const names = ["Roles", "Role", "Candidate", "Home", "Communications", "Calendar", "Requests", "Receipts", "Check receipt", "Receipts", "Mileage", "Spending", "Home", "Today", "Settings", "Home"];
+  const pages = { Roles: "/roles", ...Object.fromEntries(pagesFor(seed).map((p) => [p.name, p.path])) };
   const steps = names.filter((n) => pages[n]).map((n) => ({ name: n, path: pages[n] }));
   const runs = [];
   for (let run = 0; run < 5; run++) {
@@ -457,8 +457,11 @@ async function menuClicks(seed, open, settle) {
           const busy = document.querySelector('main [aria-busy="true"]')?.getClientRects().length;
           if (busy) found.loadingOn ??= at;
           else if (found.loadingOn !== undefined) found.loadingOff ??= at;
-          if (location.pathname === path && !busy && document.querySelector("main h1")) {
-            found.shown = at;
+          const there = location.pathname === path && !busy && document.querySelector("main h1");
+          if (there) found.shown ??= at;
+          // Everything: no stand-in left anywhere in the page, and on Home the list under the tiles.
+          if (there && !document.querySelector("main .animate-pulse") && (path !== "/" || document.querySelector('[data-testid="home-needs-you"]'))) {
+            found.complete = at;
             const ends = performance.getEntriesByType("resource").filter((e) => e.name.includes("_rsc") && new URL(e.name).pathname === path && e.responseEnd > 0).map((e) => e.responseEnd - start);
             if (ends.length) found.answered = Math.round(Math.max(...ends));
             return;
@@ -482,7 +485,7 @@ async function menuClicks(seed, open, settle) {
         }
         await visit.page.evaluate((path) => window.__click(path), step.path);
         await link.click();
-        await visit.page.waitForFunction(() => window.__marks.shown !== undefined, null, { timeout: 10_000 }).catch(() => {});
+        await visit.page.waitForFunction(() => window.__marks.complete !== undefined, null, { timeout: 10_000 }).catch(() => {});
         marks.push({ key: `${round} ${i} ${step.name}`, ...(await visit.page.evaluate(() => window.__marks)) });
         await settle(visit.page);
       }
@@ -494,7 +497,7 @@ async function menuClicks(seed, open, settle) {
     runs[0].map(({ key }) => {
       const same = runs.map((r) => r.find((m) => m.key === key)).filter(Boolean);
       const of = (field) => (same.some((m) => m[field] === undefined) ? undefined : median(same.map((m) => m[field])));
-      return [key, { loadingOn: of("loadingOn"), loadingOff: of("loadingOff"), answered: of("answered"), shown: of("shown") }];
+      return [key, { loadingOn: of("loadingOn"), loadingOff: of("loadingOff"), answered: of("answered"), shown: of("shown"), complete: of("complete") }];
     }),
   );
 }

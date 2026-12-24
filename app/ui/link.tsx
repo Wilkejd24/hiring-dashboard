@@ -1,7 +1,8 @@
 "use client";
 
-import NextLink from "next/link";
-import { useState, type ComponentProps, type MouseEvent, type TouchEvent } from "react";
+import NextLink, { useLinkStatus } from "next/link";
+import { useEffect, useState, type ComponentProps, type MouseEvent, type TouchEvent } from "react";
+import { pageChangeEnded, pageChangeStarted, usePageChange } from "./page-change";
 
 /**
  * `next/link` that prefetches only on intent. Next's default prefetches every link as it scrolls into view, so one
@@ -9,7 +10,7 @@ import { useState, type ComponentProps, type MouseEvent, type TouchEvent } from 
  * pointer moves onto it or a finger touches it (Next's own "prefetch on hover" pattern). `prefetch={false}` keeps it
  * off for good (a link whose prefetch must not happen at all). Every link in `app/` comes from here (eslint.config.mjs).
  */
-export default function Link({ prefetch, onMouseEnter, onTouchStart, ...props }: ComponentProps<typeof NextLink>) {
+export default function Link({ prefetch, onMouseEnter, onTouchStart, children, ...props }: ComponentProps<typeof NextLink>) {
   const [intent, setIntent] = useState(false);
   return (
     <NextLink
@@ -23,6 +24,25 @@ export default function Link({ prefetch, onMouseEnter, onTouchStart, ...props }:
         onTouchStart?.(event);
         setIntent(true);
       }}
-    />
+    >
+      {children}
+      <Pending to={typeof props.href === "string" ? props.href : (props.href.pathname ?? "")} />
+    </NextLink>
   );
+}
+
+/**
+ * Story 19.12: tells page-change.ts while this link's page is on its way, and after a moment draws a small spinner in
+ * the link, so a slow or lost answer never looks like a press that did nothing.
+ */
+function Pending({ to }: { to: string }) {
+  const { pending } = useLinkStatus();
+  const [me] = useState(() => ({}));
+  useEffect(() => {
+    if (!pending) return;
+    pageChangeStarted(me, to);
+    return () => pageChangeEnded(me);
+  }, [pending, me, to]);
+  const { waiting } = usePageChange();
+  return pending && waiting ? <span aria-hidden="true" data-testid="link-working" className="ui-working" /> : null;
 }

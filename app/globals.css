@@ -249,6 +249,12 @@
   @media (max-width: 759.98px) {
     dialog[open].ui-dialog { animation: ui-sheet 160ms ease-out; }
   }
+  /* Story 19.12: a link whose page is taking a moment. With reduced motion the ring stands still and is still seen. */
+  @keyframes ui-turn { to { transform: rotate(360deg); } }
+  .ui-working { display: inline-block; flex: none; width: 0.8em; height: 0.8em; margin-inline-start: 0.4em; vertical-align: -0.05em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ui-turn 700ms linear infinite; }
+  /* In the phone bar the tab is a column: the ring sits beside the icon and moves nothing. */
+  nav[aria-label="Sections"] li { position: relative; }
+  nav[aria-label="Sections"] .ui-working { position: absolute; top: 0.7rem; inset-inline-start: calc(50% - 2rem); margin: 0; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   }
