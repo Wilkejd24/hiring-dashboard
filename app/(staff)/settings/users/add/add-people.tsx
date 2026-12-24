@@ -91,6 +91,8 @@ export function AddPeople() {
             <span key={m.key}>{m.title}</span>
           ))}
         </div>
+        <fieldset disabled={pending} className="m-0 min-w-0 border-0 p-0">
+        <legend className="sr-only">People to add</legend>
         <ul className="m-0 list-none divide-y divide-border p-0 min-[1100px]:divide-divider min-[1100px]:border-t min-[1100px]:border-divider">
           {rows.map((row, i) => {
             const empty = blank(row);
@@ -157,6 +159,7 @@ export function AddPeople() {
             );
           })}
         </ul>
+        </fieldset>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-divider bg-surface-subtle px-5 py-3.5 max-[759px]:px-4">
           {error ? (
             <div className="w-full">

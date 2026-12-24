@@ -78,10 +78,10 @@ export async function getRequest(actor: Actor | null, id: string, now: Date = ne
   return read<RequestView | null>(actor, OWN_JOB, "communication_request.viewed", (r) => (r ? 1 : 0), async (tx, a) => {
     const row = isId(id) ? await readRequest(tx, id) : null;
     if (!row) return null;
-    const jobs = await listJobsOf(tx, id);
     const open = can(a, VIEW);
+    // Without the module there is only their own job (story 19.22).
+    const jobs = (await listJobsOf(tx, id)).filter((j) => open || j.ownerId === a.userId);
     const canManage = handles(a);
-    // Without the module there is only the job (story 19.22).
     const mine = open && row.requestedBy === a.userId;
     if (!mine && !canManage && !jobs.some((j) => j.ownerId === a.userId)) return null;
     const today = churchDate(now);
@@ -106,8 +106,8 @@ export async function getRequest(actor: Actor | null, id: string, now: Date = ne
       status: statusOf(row),
       changed: row.waitingOn === "us",
       answerBy: answerBy(row),
-      answeredBy: row.handledBy ? await askerName(tx, row.handledBy) : "",
-      reply: row.reply,
+      answeredBy: open && row.handledBy ? await askerName(tx, row.handledBy) : "",
+      reply: open ? row.reply : "",
       unseen: mine && hasNews(row) && row.answerSeenAt === null,
       // What was said is between the asker and whoever answers.
       notes: mine || canManage ? (await listNotes(tx, id)).map((n) => ({ id: n.id, by: n.by, mine: n.byId === a.userId, body: n.body, day: churchDate(n.at) })) : [],

@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { session } from "@/src/core/schema";
+import { eq } from "drizzle-orm";
+import { setUserActive } from "@/src/access/users";
+import { session, user } from "@/src/core/schema";
+import { staffSessionFrom } from "@/src/identity/session";
 import { getAuth, SESSION_TTL_SECONDS } from "@/src/identity/auth";
 import { handleAuthRequest } from "@/src/identity/auth-routes";
 import { getDb } from "@/src/platform/db";
-import { addUser, clearEmails, getSessionWith, resetDatabase, sessionCookie, signIn } from "./helpers";
+import { actorFor, addUser, clearEmails, getSessionWith, resetDatabase, sessionCookie, signIn } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
 
 const EMAIL = "manager@example.org";
@@ -79,5 +82,23 @@ describe("sessions", () => {
 
     vi.setSystemTime(new Date(start.getTime() + 11 * DAY));
     expect((await getSessionWith(cookie)).body?.user.email).toBe(EMAIL);
+  });
+
+  // The browser asks the auth route at most hourly (story 19.12); no page's refusal waits for that.
+  it("someone deactivated is refused on their very next request, with no session check in between", async () => {
+    const admin = actorFor(await addUser({ email: "admin@example.org", name: "Ada Admin", appRole: "admin" }));
+    const cookie = await signIn(EMAIL);
+    const headers = new Headers({ cookie });
+    expect((await staffSessionFrom(headers))?.email).toBe(EMAIL);
+    const [member] = await getDb().select().from(user).where(eq(user.email, EMAIL));
+    expect(await setUserActive(admin, member.id, false)).toMatchObject({ ok: true });
+    expect(await staffSessionFrom(headers)).toBeNull();
+  });
+
+  it("and refused by the flag alone, while the session row is still there", async () => {
+    const cookie = await signIn(EMAIL);
+    await getDb().update(user).set({ active: false }).where(eq(user.email, EMAIL));
+    expect(await getDb().select().from(session)).toHaveLength(1);
+    expect(await staffSessionFrom(new Headers({ cookie }))).toBeNull();
   });
 });

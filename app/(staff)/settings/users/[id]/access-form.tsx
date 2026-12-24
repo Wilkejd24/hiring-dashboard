@@ -29,6 +29,12 @@ function savedWords(saved: SavedUser): string {
 /** Story 19.22: a level for each module, and the portal admin switch. Nothing is saved until Save changes. */
 export function AccessForm({ id, firstName, access: stored, isSelf }: { id: string; firstName: string; access: FullAccess; isSelf: boolean }) {
   const [access, setAccess] = useState(stored);
+  /** What the choices started from. New from the server, after a save or a change by someone else: start again from it. */
+  const [was, setWas] = useState(stored);
+  if (JSON.stringify(was) !== JSON.stringify(stored)) {
+    setWas(stored);
+    setAccess(stored);
+  }
   /** What Hiring goes back to when the admin switch is turned off again. */
   const [hiring, setHiring] = useState<HiringLevel>(isPortalAdmin(stored) ? "hiring_manager" : (stored.appRole as HiringLevel));
   const [error, setError] = useState<string | null>(null);
@@ -39,11 +45,9 @@ export function AccessForm({ id, firstName, access: stored, isSelf }: { id: stri
   const off = goingOff(stored, settledAccess(access));
 
   const save = async () => {
-    const result = await updateUserAction(id, { access }).catch(() => null);
+    const result = await updateUserAction(id, { access, was }).catch(() => null);
     setInHands(null);
     if (!result?.ok) return setError(result?.error.message ?? FAILED);
-    // As stored: Finance goes off with Receipts.
-    setAccess(settledAccess(access));
     const words = savedWords(result.data);
     announceSaved("Saved");
     setNote(words === "Saved." ? "" : words);
@@ -68,7 +72,8 @@ export function AccessForm({ id, firstName, access: stored, isSelf }: { id: stri
           submit();
         }}
       >
-        <div className="divide-y divide-divider">
+        <fieldset disabled={pending} className="m-0 min-w-0 divide-y divide-divider border-0 p-0">
+          <legend className="sr-only">What {firstName} can use</legend>
           {MODULE_LEVELS.map((m) => (
             <ModuleRow
               key={m.key}
@@ -84,7 +89,7 @@ export function AccessForm({ id, firstName, access: stored, isSelf }: { id: stri
               ) : null}
             </ModuleRow>
           ))}
-        </div>
+        </fieldset>
         <div className={`${ROW} border-t border-border bg-surface-subtle`}>
           <div className="flex items-start gap-3">
             <ShieldCheck size={20} className="mt-0.5 shrink-0" />
@@ -100,6 +105,7 @@ export function AccessForm({ id, firstName, access: stored, isSelf }: { id: stri
           <button
             type="button"
             role="switch"
+            disabled={pending}
             aria-checked={admin}
             aria-labelledby="portal-admin"
             aria-describedby="portal-admin-line"

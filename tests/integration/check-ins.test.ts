@@ -305,7 +305,7 @@ describe("who sees an answer", () => {
     const { token, id } = await hire(admin, roleId, "Sol Soon");
     await saveQuickWord(token, { question: "before", answer: "Words to export" }, context);
     const [{ personId }] = await getDb().select({ personId: application.personId }).from(application).where(eq(application.id, id));
-    const record = (await getDb().transaction((tx) => candidateRecordTx(tx, personId)))!.data;
+    const record = (await getDb().transaction((tx) => candidateRecordTx(tx, personId, { withOnboarding: true })))!.data;
     expect(JSON.stringify(record)).toContain("Words to export");
     await getDb().transaction((tx) => deleteApplicationDataTx(tx, id));
     expect(await answers()).toEqual([]);

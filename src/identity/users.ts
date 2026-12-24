@@ -61,6 +61,8 @@ export const createUserSchema = z.object({
 export const updateUserSchema = z.object({
   name: nameField.min(1, { error: "Enter a name." }).optional(),
   access: accessSchema.optional(),
+  /** The access the page showed. When someone else changed it since, nothing is saved. */
+  was: accessSchema.optional(),
 });
 
 export type CreateUserInput = z.infer<typeof createUserSchema>;
@@ -89,6 +91,8 @@ const LAST_ADMIN_MESSAGE =
   "There must always be at least one active admin. Make someone else an admin first.";
 
 export const OWN_ACCESS_MESSAGE = "You can’t give yourself more access. Ask another admin.";
+
+export const ACCESS_CHANGED_MESSAGE = "Someone else changed what they can use since you opened this page. Reload it to see how it is now.";
 
 /** The columns someone's access is kept in. */
 const stored = (access: FullAccess) => {
@@ -218,6 +222,9 @@ export async function updateUserTx(tx: Tx, actorUserId: string, id: string, inpu
   assertActorStillAdmin(admins, actorUserId);
   const before = await lockUser(tx, id);
   if (!before) return null;
+  if (input.was && (Object.entries(settledAccess(input.was)) as [keyof FullAccess, unknown][]).some(([key, value]) => settledAccess(before)[key] !== value)) {
+    throw new UserInputError("conflict", ACCESS_CHANGED_MESSAGE);
+  }
   const from: Record<string, unknown> = {};
   const to: Record<string, unknown> = {};
   const set = { ...(input.name === undefined ? {} : { name: input.name }), ...(input.access ? stored(input.access) : {}) };

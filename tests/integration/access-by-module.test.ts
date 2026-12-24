@@ -122,6 +122,20 @@ describe("changing it", () => {
     }
   });
 
+  it("never puts back what another admin changed since the page was opened", async () => {
+    const admin = actorFor(await addUser({ email: "ada.stale@example.org", appRole: "admin" }));
+    const sam = await addUser({ email: "sam.stale@example.org", appRole: "staff", receiptsLevel: "own" });
+    await ownerDb().update(user).set({ financeAccess: true }).where(eq(user.id, sam.id));
+    const shown = accessFor("staff", { receiptsLevel: "own", financeAccess: true });
+    expect(await updateUser(admin, sam.id, { access: { ...shown, financeAccess: false }, was: shown })).toMatchObject({ ok: true });
+    const events = (await auditEvents()).length;
+    // A second page, still showing finance on.
+    expect(await updateUser(admin, sam.id, { access: { ...shown, onboardingLevel: "view" }, was: shown })).toMatchObject({ ok: false, error: { code: "conflict" } });
+    const [row] = await getDb().select().from(user).where(eq(user.id, sam.id));
+    expect(row).toMatchObject({ financeAccess: false, onboardingLevel: "off" });
+    expect(await auditEvents()).toHaveLength(events);
+  });
+
   it("a new name alone leaves access as it is", async () => {
     const { ada, sam } = await people();
     await ownerDb().update(user).set({ financeAccess: true, communicationsAccess: true }).where(eq(user.id, sam.id));

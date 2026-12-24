@@ -112,7 +112,9 @@ describe("who may", () => {
     expect(await snapshot()).toEqual(before);
     // ...and still does the job, with no way from it into the plan.
     expect((await listMyJobs(maker, NOW)).jobs).toHaveLength(1);
-    expect(await getRequest(maker, id, NOW)).toMatchObject({ open: false, canManage: false, itemId: null, places: [] });
+    const seen = (await getRequest(maker, id, NOW))!;
+    expect(seen).toMatchObject({ open: false, canManage: false, itemId: null, places: [], notes: [], reply: "", answeredBy: "" });
+    expect(seen.jobs.map((j) => j.ownerId)).toEqual([maker.userId]);
     expect(await getBrief(maker, id, NOW)).not.toBeNull();
     for (const run of changes(maker).slice(0, 1)) expect(await run()).toMatchObject(OK);
     expect(await setJobDone(maker, d.jobId, { done: true, link: "" }, NOW)).toMatchObject(OK);

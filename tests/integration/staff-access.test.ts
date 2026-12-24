@@ -607,7 +607,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
   },
   [`${APP}/settings/users/actions.ts`]: {
     addPeopleAction: () => [[{ email: "made@example.org", access: accessFor("admin") }]],
-    updateUserAction: () => [staffId, { access: accessFor("admin") }],
+    updateUserAction: () => [staffId, { access: accessFor("admin"), was: accessFor("staff") }],
     inHandsAction: () => [staffId],
     setUserActiveAction: () => [null, form({ id: real.id, active: "false" })],
   },

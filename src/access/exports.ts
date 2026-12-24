@@ -55,7 +55,7 @@ export async function exportCandidate(actor: Actor | null, personId: string, now
         ...request,
         details: (r) => ({ scope: "candidate", personId: r.personId, applicationCount: r.applicationCount, documentCount: r.documentCount }),
       },
-      (tx) => candidateRecordTx(tx, personId),
+      (tx, a) => candidateRecordTx(tx, personId, { withOnboarding: can(a, "onboarding.manage") }),
     );
   } catch (error) {
     if (isAccessRefused(error)) return { ok: false, status: 403, message: EXPORT_REFUSED };
@@ -101,7 +101,7 @@ export async function exportSystem(actor: Actor | null, now: Date = new Date()):
     getDb().transaction(async (tx) => {
       const state = await getActorStateTx(tx, allowed.userId);
       if (!state?.active || !can(state, "record.export_all")) throw new ExportPermissionLostError();
-      return candidateRecordTx(tx, personId);
+      return candidateRecordTx(tx, personId, { withOnboarding: true });
     });
   const meta = { exportedAt: now, exportedBy: { id: allowed.userId, name: allowed.name } };
   return { ok: true, fileName: systemZipName(now), body: zipStream(systemZipEntries(snapshot, meta, readCandidate, storedFileOpener()), now) };

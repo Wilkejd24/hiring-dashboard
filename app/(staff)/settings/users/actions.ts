@@ -32,6 +32,8 @@ export async function addPeopleAction(people: unknown): Promise<ActionResult<{ n
 
 /** E01-REQ-09/10, story 19.22: changes someone's name, or what they can use. */
 export async function updateUserAction(id: string, input: unknown): Promise<ActionResult<SavedUser>> {
+  // A page always says what it showed, so it never puts back what another admin just changed.
+  if ((input as { access?: unknown } | null)?.access && !(input as { was?: unknown }).was) return fail("invalid_input", "Reload the page and try again.");
   const result = await updateUser(actorFromSession(await requireStaffSession()), id, input);
   // Their own menu and Settings follow what they can use.
   if (result.ok) revalidatePath("/", "layout");

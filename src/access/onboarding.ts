@@ -65,8 +65,8 @@ const CHANGE_ACTION = "onboarding.start_date_changed";
  * status and how many applications a close-out would decline. A read for a user who may move applications; it
  * records no event of its own (the profile's `application.viewed` covers the view).
  */
-export async function getHirePrep(actor: Actor | null, applicationId: string): Promise<ActionResult<HirePrep>> {
-  const refused = await permissionFirst<HirePrep>(actor, "application.move", "application.viewed", { type: "application", id: applicationId });
+export async function getHirePrep(actor: Actor | null, applicationId: string): Promise<ActionResult<HirePrep & { opensOnboarding: boolean }>> {
+  const refused = await permissionFirst<HirePrep & { opensOnboarding: boolean }>(actor, "application.move", "application.viewed", { type: "application", id: applicationId });
   if (refused) return refused;
   if (!applicationIdSchema.safeParse(applicationId).success) return fail("not_found", APPLICATION_NOT_FOUND);
   const prep = await getDb().transaction(async (tx) => {
@@ -75,7 +75,8 @@ export async function getHirePrep(actor: Actor | null, applicationId: string): P
     if (found?.priorHire && actor?.kind === "user" && !canSee(await roleScopeTx(tx, actor), found.priorHire.roleId)) return { ...found, priorHire: null };
     return found;
   });
-  return prep ? ok(prep) : fail("not_found", APPLICATION_NOT_FOUND);
+  // Story 19.22: whether the person can go on to the hire's onboarding.
+  return prep ? ok({ ...prep, opensOnboarding: actor?.kind === "user" && can(actor, "onboarding.view") }) : fail("not_found", APPLICATION_NOT_FOUND);
 }
 
 /**
