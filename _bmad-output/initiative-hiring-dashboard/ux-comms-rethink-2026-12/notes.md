@@ -34,3 +34,13 @@ Checked against the church's guide, one real request and the coming events (read
 - Decided: no Print kind and no printing job. A printed piece is a design whose use is "Something printed". Website and Church Center are no longer places to promote in; the live places of those names (seeded by 0078) go out of use in the build, through the app or a new migration, never by editing 0078.
 - Our reading, told to them, not confirmed: the Website kind is gone too, so a page fix goes under Other; Sign-up stays.
 - This replaces the lines on Print and Website above. Still open: whether everything starts from the one form, and the go-ahead to build.
+
+## Planning, 2026-12-24 (the hiring manager asked to think the process through before building)
+Decided by the hiring manager: "I approve every draft".
+Raised in the discussion, not decided:
+- Promotion should ask "Do you have a picture, or do you need one made?" and open the design questions; staff do not know which of the two they need.
+- The form never asks where, what time, cost, a link or who to contact.
+- Saving with only a name; the page shows what is missing and the asker fills it in.
+- "Needed by" worked out from the event date; asked only when there is no event.
+- The approved file kept with the request. An event that moves or is cancelled.
+- What the asker is told when a request gets fewer places than hoped.

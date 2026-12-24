@@ -1,2 +1,3 @@
 - (dynamic) Communications request form, first night: John thinks the form was never the problem and wants a one-line add; Sally defends the form but conceded Promotion and Design are the same need to most staff.
 - (callback by bmad-agent-analyst) Mary caught that the form for telling people about an event never asks where it is.
+- (outcome) The hiring manager approves every design draft. John won that one and was insufferable; Sally still got the asker a look at the draft on the table.
