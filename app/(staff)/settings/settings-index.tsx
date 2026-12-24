@@ -41,9 +41,11 @@ export function SettingsIndex({ settings }: { settings: Row[] }) {
           if (rows.length === 0) return null;
           const section = group.key === "portal" ? "settings" : group.key;
           const Icon = ICON[section];
+          // The module's fill, as its menu has it (Wheat with charcoal text for Onboarding); the portal's is charcoal.
+          const { accent, frame } = SECTION_COLORS[section];
           return (
             <section key={group.key} aria-labelledby={`settings-${group.key}`} className="mb-6 break-inside-avoid overflow-hidden rounded-(--radius-lg) border border-border bg-surface shadow-card" data-testid="settings-group">
-              <h2 id={`settings-${group.key}`} className="m-0 flex items-center gap-2.5 px-4 py-3 text-base text-white" style={{ backgroundColor: SECTION_COLORS[section].accent }}>
+              <h2 id={`settings-${group.key}`} className="m-0 flex items-center gap-2.5 px-4 py-3 text-base" style={{ backgroundColor: frame?.fill ?? accent, color: frame?.onFill ?? "#FFFFFF" }}>
                 <Icon size={18} />
                 {group.title}
               </h2>

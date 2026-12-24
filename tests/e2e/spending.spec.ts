@@ -130,6 +130,22 @@ test("spending by account: mine, everyone, and finance by person", async ({ brow
   expect(await noHorizontalScroll(page)).toBe(true);
   await shot(page, "list-phone");
 
+  // Story 19.6: Home's card agrees with this page, is the person's own, and opens it.
+  await page.goto("/");
+  const glance = page.getByTestId("home-spending");
+  await expect(glance.getByTestId("home-spending-month")).toHaveText("$461.54");
+  await expect(glance.getByTestId("home-spending-line")).toHaveCount(4);
+  await expect(glance).not.toContainText("Facilities");
+  const yearLine = (await glance.getByTestId("home-spending-year").textContent())!.replace(" this year", "");
+  await a11y(page);
+  expect(await noHorizontalScroll(page)).toBe(true);
+  // The whole card is the link, not only its words.
+  await glance.getByTestId("home-spending-month").click({ force: true });
+  await expect(page).toHaveURL(/\/receipts\/spending\?period=this_month$/);
+  await page.goto("/receipts/spending?period=this_year");
+  await expect(page.getByTestId("spending-total")).toHaveText(yearLine);
+  await page.goto("/receipts/spending?period=this_month");
+
   await page.getByTestId("spending-row").filter({ hasText: "Youth ministry" }).click();
   await expect(page.getByTestId("spending-receipt")).toHaveCount(2);
   await expect(page.getByTestId("spending-figure")).toHaveText("$214.30");

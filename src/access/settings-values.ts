@@ -37,20 +37,25 @@ export type SettingValue = { text: string; warn?: boolean };
 
 const notSet: SettingValue = { text: "Not set", warn: true };
 const openTo = { nobody: "Nobody", admins: "Admins", everyone: "Everyone" } as const;
-const many = (n: number, one: string, plural: string) => `${n} ${n === 1 ? one : plural}`;
+const none = "None yet";
+const many = (n: number, one: string, plural: string) => (n === 0 ? none : `${n} ${n === 1 ? one : plural}`);
+const active = (n: number) => (n === 0 ? none : `${n} active`);
 
 const counted = async (query: Promise<{ n: number }[]>) => (await query)[0]?.n ?? 0;
 
 const READS: Record<SettingValueKey, (now: Date) => Promise<SettingValue>> = {
   people: async () => ({ text: many(await counted(getDb().select({ n: count() }).from(core.user).where(eq(core.user.active, true))), "person", "people") }),
-  messageTemplates: async () => ({ text: `${await counted(getDb().select({ n: count() }).from(messageTemplate).where(isNull(messageTemplate.retiredAt)))} active` }),
-  interviewTemplates: async () => ({ text: String(await counted(getDb().select({ n: count() }).from(interviewTemplate))) }),
+  messageTemplates: async () => ({ text: active(await counted(getDb().select({ n: count() }).from(messageTemplate).where(isNull(messageTemplate.retiredAt)))) }),
+  interviewTemplates: async () => {
+    const n = await counted(getDb().select({ n: count() }).from(interviewTemplate));
+    return { text: n === 0 ? none : String(n) };
+  },
   calendar: async () => {
     const [row] = await getDb().select({ status: calendarConnection.status }).from(calendarConnection).limit(1);
     if (!row) return { text: "Not connected", warn: true };
     return row.status === "connected" ? { text: "Connected" } : { text: "Reconnect needed", warn: true };
   },
-  checklists: async () => ({ text: `${await counted(getDb().select({ n: count() }).from(onboardingTemplate).where(isNull(onboardingTemplate.retiredAt)))} active` }),
+  checklists: async () => ({ text: active(await counted(getDb().select({ n: count() }).from(onboardingTemplate).where(isNull(onboardingTemplate.retiredAt)))) }),
   receiptsAccess: async () => ({ text: openTo[(await readReceiptSettings(getDb())).openTo] }),
   accounts: async (now) => {
     const db = getDb();

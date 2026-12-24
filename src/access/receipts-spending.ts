@@ -179,6 +179,60 @@ const ACCOUNT_KEY = z.string().regex(/^\d{1,20}(\.\d{1,20})?$/);
 const byNumber = (a: { number: string | null }, b: { number: string | null }) => Number(a.number ?? Infinity) - Number(b.number ?? Infinity);
 
 /**
+ * The one calculation behind the Spending page and Home's card: a period's figures for `userId`. `finance` widens what
+ * is returned to other people's sums; it never changes the person's own figures.
+ */
+async function spendingTx(tx: Tx, userId: string, finance: boolean, input: { period: SpendingPeriod; category?: string | null; view?: SpendingView }, now: Date): Promise<Spending> {
+  const range = periodRange(input.period, churchDate(now));
+  const names = await accountNames(tx, range.year);
+  const nameOf = (number: string) => names.get(number) ?? "Account";
+  const rows = await categoryRows(tx, range, userId, finance);
+
+  const categories: SpendingCategory[] = rows
+    .filter((r) => r.receipts > 0)
+    .map((r) => ({ key: r.number ?? NO_ACCOUNT, number: r.number, name: r.number === null ? NO_ACCOUNT_NAME : nameOf(r.number), mineCents: Number(r.mine), receipts: r.receipts }))
+    // Most first; "No account yet" last.
+    .sort((x, y) => Number(x.number === null) - Number(y.number === null) || y.mineCents - x.mineCents || byNumber(x, y));
+  const others: OtherCategory[] = rows
+    .filter((r): r is CategoryRow & { number: string } => r.receipts === 0 && r.number !== null)
+    .map((r) => ({ key: r.number, number: r.number, name: nameOf(r.number), everyoneCents: Number(r.everyone) }))
+    .sort((x, y) => y.everyoneCents - x.everyoneCents || byNumber(x, y));
+
+  const allTrips = await tripParts(tx, range, finance ? null : userId);
+  const myTrips = allTrips.filter((t) => t.ownerId === userId);
+  const myMileage = summarizeTrips(myTrips);
+  const mileage = allTrips.length > 0 ? myMileage : null;
+
+  const key = input.category || null;
+  let open: Spending["open"] = null;
+  if (key === MILEAGE) {
+    if (finance && mileage) {
+      open =
+        input.view === "everyone"
+          ? { view: "everyone", key, summary: summarizeTrips(allTrips), yoursCents: myMileage.cents, people: byPerson(allTrips) }
+          : { view: "mine", key, summary: myMileage };
+    }
+  } else if (key !== null && (key === NO_ACCOUNT || ACCOUNT_KEY.safeParse(key).success)) {
+    const number = key === NO_ACCOUNT ? null : key;
+    const row = rows.find((r) => r.number === number);
+    if (row) {
+      const name = number === null ? NO_ACCOUNT_NAME : nameOf(number);
+      // A category only others spent in has nothing under Mine, so finance lands on Everyone.
+      const view = number !== null && (input.view ?? (row.receipts === 0 ? "everyone" : "mine")) === "everyone" ? "everyone" : "mine";
+      if (view === "everyone") {
+        open = { view, key, number, name, totalCents: Number(row.everyone), yoursCents: Number(row.mine), ...(finance ? { people: await peopleTotals(tx, range, number!) } : {}) };
+      } else if (number !== null) {
+        open = { view, key, number, name, totalCents: Number(row.mine), receipts: await myReceipts(tx, range, userId, number), everyone: true };
+      } else {
+        open = { view, key, number: NO_ACCOUNT, name, totalCents: Number(row.mine), receipts: await myReceipts(tx, range, userId, null), everyone: false };
+      }
+    }
+  }
+
+  return { finance, totalCents: categories.reduce((sum, c) => sum + c.mineCents, 0) + myMileage.cents, categories, others, mileage, open };
+}
+
+/**
  * What the Spending page shows for a period. `category` and `view` come from the address and are trusted for nothing:
  * a category the person may not see is simply not there. Null when the module is closed to the person.
  */
@@ -190,53 +244,27 @@ export async function getSpending(actor: Actor | null, input: { period: Spending
       if (!receiptsOpenFor((await readReceiptSettings(tx)).openTo, a)) return null;
       // Read again here: finance access switched off since the request began no longer counts.
       const finance = can((await getActorStateTx(tx, a.userId)) ?? a.appRole, "receipts.finance");
-      const range = periodRange(input.period, churchDate(now));
-      const names = await accountNames(tx, range.year);
-      const nameOf = (number: string) => names.get(number) ?? "Account";
-      const rows = await categoryRows(tx, range, a.userId, finance);
+      return spendingTx(tx, a.userId, finance, input, now);
+    },
+  );
+}
 
-      const categories: SpendingCategory[] = rows
-        .filter((r) => r.receipts > 0)
-        .map((r) => ({ key: r.number ?? NO_ACCOUNT, number: r.number, name: r.number === null ? NO_ACCOUNT_NAME : nameOf(r.number), mineCents: Number(r.mine), receipts: r.receipts }))
-        // Most first; "No account yet" last.
-        .sort((x, y) => Number(x.number === null) - Number(y.number === null) || y.mineCents - x.mineCents || byNumber(x, y));
-      const others: OtherCategory[] = rows
-        .filter((r): r is CategoryRow & { number: string } => r.receipts === 0 && r.number !== null)
-        .map((r) => ({ key: r.number, number: r.number, name: nameOf(r.number), everyoneCents: Number(r.everyone) }))
-        .sort((x, y) => y.everyoneCents - x.everyoneCents || byNumber(x, y));
+export type HomeSpending = { month: Spending; year: Spending };
 
-      const allTrips = await tripParts(tx, range, finance ? null : a.userId);
-      const myTrips = allTrips.filter((t) => t.ownerId === a.userId);
-      const myMileage = summarizeTrips(myTrips);
-      const mileage = allTrips.length > 0 ? myMileage : null;
-
-      const key = input.category || null;
-      let open: Spending["open"] = null;
-      if (key === MILEAGE) {
-        if (finance && mileage) {
-          open =
-            input.view === "everyone"
-              ? { view: "everyone", key, summary: summarizeTrips(allTrips), yoursCents: myMileage.cents, people: byPerson(allTrips) }
-              : { view: "mine", key, summary: myMileage };
-        }
-      } else if (key !== null && (key === NO_ACCOUNT || ACCOUNT_KEY.safeParse(key).success)) {
-        const number = key === NO_ACCOUNT ? null : key;
-        const row = rows.find((r) => r.number === number);
-        if (row) {
-          const name = number === null ? NO_ACCOUNT_NAME : nameOf(number);
-          // A category only others spent in has nothing under Mine, so finance lands on Everyone.
-          const view = number !== null && (input.view ?? (row.receipts === 0 ? "everyone" : "mine")) === "everyone" ? "everyone" : "mine";
-          if (view === "everyone") {
-            open = { view, key, number, name, totalCents: Number(row.everyone), yoursCents: Number(row.mine), ...(finance ? { people: await peopleTotals(tx, range, number!) } : {}) };
-          } else if (number !== null) {
-            open = { view, key, number, name, totalCents: Number(row.mine), receipts: await myReceipts(tx, range, a.userId, number), everyone: true };
-          } else {
-            open = { view, key, number: NO_ACCOUNT, name, totalCents: Number(row.mine), receipts: await myReceipts(tx, range, a.userId, null), everyone: false };
-          }
-        }
-      }
-
-      return { finance, totalCents: categories.reduce((sum, c) => sum + c.mineCents, 0) + myMileage.cents, categories, others, mileage, open };
+/**
+ * Home's card (story 19.6): this month and this year, the person's own only, from the Spending page's own calculation.
+ * Read without finance access whoever asks, so nothing of anyone else's is loaded. Null when the module is closed.
+ */
+export async function getHomeSpending(actor: Actor | null, now: Date = new Date()): Promise<HomeSpending | null> {
+  return withAccess<HomeSpending | null>(
+    actor,
+    { permission: "receipts.use", action: "receipt_spending.viewed", record: { type: "receipt_spending" } },
+    async (tx, a) => {
+      if (!receiptsOpenFor((await readReceiptSettings(tx)).openTo, a)) return null;
+      return {
+        month: await spendingTx(tx, a.userId, false, { period: "this_month" }, now),
+        year: await spendingTx(tx, a.userId, false, { period: "this_year" }, now),
+      };
     },
   );
 }

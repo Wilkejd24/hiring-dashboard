@@ -154,8 +154,8 @@ clickable, visible focus) are restated here.
 ## Principles
 
 1. **Neutral base, brand as accent.** Warm grey page, white surfaces, Charcoal text.
-   The module's color ("Module colors") marks the one primary action, the active place and
-   focus. Nothing else.
+   The module's color ("Module colors") fills the frame around a module's pages and marks the
+   one primary action, the active place and focus. Nothing else in the page.
 2. **Whitespace and elevation, not borders.** Cards have a hairline and a faint shadow.
    No dark outlines on secondary buttons, chips or inputs.
 3. **One icon set.** Lucide line icons (`lucide-react`, ISC licence), 16–20px, 1.75 stroke.
@@ -220,27 +220,37 @@ staff app they follow the module.
 
 ### Module colors
 
-Approved 2026-12-24 (story 19.5,
-[drawing](../../_bmad-output/initiative-hiring-dashboard/ux-portal-2026-12/module-colors.jpg)).
+Approved 2026-12-24 (stories 19.5 and 19.6,
+[drawing](../../_bmad-output/initiative-hiring-dashboard/ux-portal-2026-12/proposed-colors-a.jpg)).
 The table lives in `app/(staff)/module-colors.ts`.
 
-| Module | Palette color | `--accent` | `--accent-hover` | `--accent-soft` | `--accent-soft-text` |
-|---|---|---|---|---|---|
-| Receipts and mileage | Terracotta | `#A65A31` | `#8F4D2A` | `#FBEEE5` | `#8F4D2A` |
-| Hiring | Seafoam, deepened | `#3F6663` | `#34544F` | `#E4ECEB` | `#34544F` |
-| Onboarding | Wheat, deepened | `#80632A` | `#6B5222` | `#F6EFDD` | `#6B5222` |
-| Communications | Espresso | `#5F483D` | `#4B3830` | `#EFE7E2` | `#5F483D` |
-| Home, the Settings page, portal settings, account | Charcoal | `#302F2E` | `#454443` | `#EFEDEA` | `#302F2E` |
+| Module | Palette color | Frame fill / on it | `--accent` | `--accent-hover` | `--accent-soft` | `--accent-soft-text` |
+|---|---|---|---|---|---|---|
+| Receipts and mileage | Terracotta | `#A65A31` / white | `#A65A31` | `#8F4D2A` | `#FBEEE5` | `#8F4D2A` |
+| Hiring | Seafoam, deepened | `#3F6663` / white | `#3F6663` | `#34544F` | `#E4ECEB` | `#34544F` |
+| Onboarding | Wheat | `#CCB587` / `#302F2E` | `#80632A` | `#6B5222` | `#F6EFDD` | `#6B5222` |
+| Communications | Espresso | `#5F483D` / white | `#5F483D` | `#4B3830` | `#EFE7E2` | `#5F483D` |
+| Home, the Settings page, portal settings, account | Charcoal | none (white) | `#302F2E` | `#454443` | `#EFEDEA` | `#302F2E` |
 
 - A page's section (`sectionOf` in `nav-items.ts`) sets the variables on the root element, so
   dialogs, menus and toasts have them too. `--brand` is the accent.
-- It shows in primary buttons, links, the chosen tab, the active menu entry, the module's icon
-  in the menu and its tile on Home, and the module's icon and name in the phone's top bar.
-- The church mark stays Terracotta. Public pages and emails don't change. Status chips, avatars
-  and charts whose colors carry a meaning keep their own colors. Sage and Clay stay free: they
-  mean done and refused.
-- Never color alone: the module's name and icon are always there.
-- A new module names its color in the table (a test checks 4.5:1 and that none repeats).
+- **Inside a module the frame is filled**: the whole side menu down to the user menu on a
+  laptop, and the top bar on a phone (with the module's icon and name). Components in the
+  frame use `--frame-*`; popups opened from it use the ordinary variables and stay white.
+- The open page is a white pill with the accent as its text (laptop). In the phone's bottom
+  bar, which stays white, its icon sits on a pill in the fill.
+- A module's settings pages are inside the module, so its frame is filled there too, unless the module is not in the
+  person's menu (then the white frame). The phone's gear is marked on every settings page.
+- Home, the Settings page, portal settings and one's own tasks keep the white frame; the open entry is a filled
+  charcoal pill, and module icons keep their accent there.
+- It also shows in primary buttons, links, the chosen tab, and the module's tile on Home
+  (the fill, so Onboarding's is Wheat with a charcoal icon).
+- The church mark stays Terracotta, on a white rounded square. Public pages and emails don't
+  change. Status chips, avatars and charts whose colors carry a meaning keep their own
+  colors. Sage and Clay stay free: they mean done and refused.
+- Never color alone: the module's name and icon are always there, and the open entry is a shape.
+- A new module names its colors in the table (a test checks 4.5:1 for text, 3:1 for focus
+  and icons, and that none repeats).
 
 **Status** (chip background / text, all at least 4.9:1):
 
@@ -427,16 +437,20 @@ shortcuts. At the bottom: the user (avatar, name, app role) opening a menu with 
 
 64px, `--surface`, bottom hairline. Laptop: search field (420px, `Search` icon, `/`
 hint) on the left, the page's primary action on the right where the page has one.
-Phone: the church symbol (inside a module, its icon on a 32px square of its color and its
-name), a search button and the user's avatar (menu); 56px.
+Phone: the church symbol on white (inside a module, the bar is filled with its color and
+shows its icon and name), a search button, Settings (a 44px gear, for those who have
+Settings) and the user's avatar (menu); 56px.
 
 ### Bottom tab bar (phone, below 760px)
 
-Fixed, 64px plus the safe area, `--surface`, top hairline. Four items: Needs you, Roles,
-Search, Settings (icon 20px over an 11px 600 label). Active item `--accent`, its icon on an
-`--accent-soft` pill. It replaces
-the phone header menu's navigation. A page's own sticky action bar sits **above** it,
-and the page keeps bottom padding equal to both bars, so nothing is ever hidden.
+Fixed, 64px plus the safe area, `--surface`, top hairline (icon 20px over an 11px 600 label).
+The open entry's icon sits on a pill in the module's fill (charcoal outside a module), its
+label in `--text`. Outside a module: Home and the modules. Inside one: Home and its pages.
+Hiring: Home, Today, Roles, Search. Onboarding: Home, New hires, Checklists, Good to know
+(the outer bar for those who can't open the last two). Receipts: Home, Receipts, +,
+Spending, Mileage, the + exactly in the middle. Communications: Home, This week, Calendar,
+To do, Requests. Settings is not here: it is the gear in the top bar. A page's own sticky
+action bar sits **above** it, and the page keeps bottom padding equal to both bars.
 
 ### Tabs
 

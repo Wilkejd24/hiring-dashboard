@@ -107,6 +107,18 @@ test("the lead briefs the design team and follows the work", async ({ browser })
   await add("Winter retreat", addDays(sunday, 9), 4);
   const item = await add("Trivia Night", addDays(sunday, 40), 3);
 
+  // A place taken off while the design choices are open must not stop them being saved.
+  await desk.goto(await add("Neighborhood breakfast", addDays(sunday, 47), 1), { waitUntil: "networkidle" });
+  const open = desk.getByTestId("design-card");
+  await open.getByRole("button", { name: "This needs design" }).click();
+  await expect(open.getByRole("checkbox", { name: "Social" })).toBeChecked();
+  await desk.locator('[data-testid="item-place"][data-place="Social"]').getByRole("button", { name: /^Change/ }).click();
+  await desk.getByRole("button", { name: "Remove this place" }).click();
+  await expect(open.getByRole("checkbox", { name: "Social" })).toHaveCount(0);
+  await open.getByRole("button", { name: "Make the brief" }).click();
+  await expect(open.getByRole("link", { name: "See the brief" })).toBeVisible();
+  await pool.query(`DELETE FROM communication_item WHERE title = 'Neighborhood breakfast'`);
+
   // A postcard, then design work for the slides, the social post and the postcard.
   await desk.goto(item, { waitUntil: "networkidle" });
   await desk.getByRole("button", { name: "Add a place" }).click();
@@ -211,7 +223,7 @@ test("the lead briefs the design team and follows the work", async ({ browser })
   await phone.setViewportSize({ width: 320, height: 640 });
   await phone.goto("/communications/to-do");
   const bar = phone.getByRole("navigation", { name: "Sections" }).getByRole("link");
-  await expect(bar).toHaveText(["Home", "This week", "Calendar", "To do", "Requests", "Settings"]);
+  await expect(bar).toHaveText(["Home", "This week", "Calendar", "To do", "Requests"]);
   for (const link of await bar.all()) expect(await link.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   expect(await noHorizontalScroll(phone)).toBe(true);
   await shot(phone, "to-do-320");

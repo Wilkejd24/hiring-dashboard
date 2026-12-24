@@ -4,7 +4,7 @@ import Link from "@/app/ui/link";
 import { ChurchMark } from "@/app/ui/church-mark";
 import { usePathname } from "next/navigation";
 import { Bookmark, BookOpen, BriefcaseBusiness, Calendar, Car, ChartColumn, ChartPie, ClipboardCheck, ExternalLink, House, Inbox, List, ListChecks, ListTodo, Megaphone, Receipt, Settings, Users, Wallet } from "@/app/ui/icons";
-import { moduleAccent } from "./module-colors";
+import { frameSection, moduleAccent, SECTION_COLORS } from "./module-colors";
 import { isActive, sectionOf, type NavItem } from "./nav-items";
 
 export const ICON = { home: House, hiring: Users, today: Inbox, roles: BriefcaseBusiness, reports: ChartColumn, "keep-in-mind": Bookmark, onboarding: ClipboardCheck, receipts: Receipt, "my-receipts": Receipt, mileage: Car, spending: ChartPie, finance: Wallet, communications: Megaphone, "this-week": ListChecks, "comms-calendar": Calendar, "comms-todo": ListTodo, "my-requests": Inbox, "new-hires": Users, checklists: List, "good-to-know": BookOpen, "hiring-settings": Settings, "receipts-settings": Settings, "comms-settings": Settings, settings: Settings } as const;
@@ -15,25 +15,31 @@ export function Sidebar({ items }: { items: NavItem[] }) {
   // Story 19.2: a module's pages show under it while one of them is open.
   const section = sectionOf(pathname);
   const inHiring = section === "hiring" && items.some((i) => i.key === "hiring");
+  // Story 19.6: inside a module the whole menu is filled with its color.
+  const filled = SECTION_COLORS[frameSection(section, items.map((i) => i.key))].frame !== null;
   return (
-    <aside data-frame className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-r border-border bg-surface min-[760px]:flex">
-      <Link href="/" className="flex items-center gap-2.5 px-4 py-4 text-text no-underline hover:bg-surface-sunken hover:no-underline">
-        <ChurchMark />
+    <aside data-frame className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-r border-(--frame-border) bg-(--frame-bg) min-[760px]:flex">
+      <Link href="/" className="flex shrink-0 items-center gap-2.5 px-4 py-4 text-(--frame-text) no-underline hover:bg-(--frame-hover) hover:no-underline focus-visible:-outline-offset-2 focus-visible:outline-(--frame-focus)">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-(--radius) bg-white">
+          <ChurchMark />
+        </span>
         <span className="flex flex-col leading-tight">
           <span className="text-sm font-semibold">Christ Community</span>
-          <span className="text-xs font-semibold text-text-muted">Staff portal</span>
+          <span className="text-xs font-semibold text-(--frame-muted)">Staff portal</span>
         </span>
       </Link>
-      <nav aria-label="Main" className="px-3">
+      {/* Scrolls when a menu is longer than a short window, clear of the user menu at the foot. */}
+      <div className="min-h-0 flex-1 overflow-y-auto pb-[76px]">
+      <nav aria-label="Main" className="px-3 py-0.5">
         <ul className="flex flex-col gap-0.5">
           {items.map((item) => (
             <li key={item.key}>
-              <Entry item={item} active={item.pages ? false : isActive(item, pathname)} />
+              <Entry item={item} active={item.pages ? false : isActive(item, pathname)} filled={filled} />
               {item.pages && item.key === section ? (
                 <ul className="mt-0.5 flex flex-col gap-0.5 pl-4">
                   {item.pages.map((page) => (
                     <li key={page.key}>
-                      <Entry item={page} active={isActive(page, pathname)} />
+                      <Entry item={page} active={isActive(page, pathname)} filled={filled} />
                     </li>
                   ))}
                 </ul>
@@ -43,34 +49,35 @@ export function Sidebar({ items }: { items: NavItem[] }) {
         </ul>
       </nav>
       {inHiring ? (
-        <div className="mx-3 mt-3 border-t border-divider pt-3">
+        <div className="mx-3 mt-3 border-t border-(--frame-border) pt-3 pb-0.5">
           <a
             href="/jobs"
             target="_blank"
             rel="noopener"
-            className="flex items-center gap-2.5 rounded-(--radius) px-2.5 py-2 text-sm font-semibold text-text no-underline hover:bg-surface-sunken hover:no-underline"
+            className="flex items-center gap-2.5 rounded-(--radius) px-2.5 py-2 text-sm font-semibold text-(--frame-text) no-underline hover:bg-(--frame-hover) hover:no-underline focus-visible:outline-(--frame-focus)"
           >
-            <ExternalLink size={18} className="text-text-muted" />
+            <ExternalLink size={18} />
             View job listings<span className="sr-only"> (opens in a new tab)</span>
           </a>
         </div>
       ) : null}
+      </div>
     </aside>
   );
 }
 
-function Entry({ item, active }: { item: NavItem; active: boolean }) {
+function Entry({ item, active, filled }: { item: NavItem; active: boolean; filled: boolean }) {
   const Icon = ICON[item.key];
   return (
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      className={`flex items-center gap-2.5 rounded-(--radius) px-2.5 py-2 text-sm font-semibold no-underline hover:no-underline ${
-        active ? "bg-accent-soft text-accent-soft-text hover:bg-[color-mix(in_srgb,var(--accent-soft),var(--accent)_8%)]" : "text-text hover:bg-surface-sunken"
+      className={`flex items-center gap-2.5 rounded-(--radius) px-2.5 py-2 text-sm font-semibold no-underline hover:no-underline focus-visible:outline-(--frame-focus) ${
+        active ? "bg-(--pill-bg) text-(--pill-text) hover:bg-(--pill-hover)" : "text-(--frame-text) hover:bg-(--frame-hover)"
       }`}
     >
-      {/* Story 19.5: a module's icon is in its own color wherever it is looked at from. */}
-      <span className="flex shrink-0" style={{ color: moduleAccent(item.key) }}>
+      {/* Story 19.5: on the white menu a module's icon is in its own color. On a fill it takes the text's. */}
+      <span className="flex shrink-0" style={{ color: active || filled ? undefined : moduleAccent(item.key) }}>
         <Icon size={18} />
       </span>
       {item.label}
