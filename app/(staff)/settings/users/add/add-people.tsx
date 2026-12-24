@@ -26,6 +26,8 @@ export function AddPeople() {
   const [wrong, setWrong] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [added, setAdded] = useState("");
+  /** Story 19.24: ticked at the start, and again for the next people. */
+  const [welcome, setWelcome] = useState(true);
   const [pasting, setPasting] = useState(false);
   const [pending, start] = useTransition();
   const people = rows.filter((r) => !blank(r));
@@ -46,11 +48,20 @@ export function AddPeople() {
     start(async () => {
       setError(null);
       const sent = people;
-      const result = await addPeopleAction(sent.map(({ name, email, access }) => ({ name: name.trim() || undefined, email, access }))).catch(() => null);
+      const result = await addPeopleAction(sent.map(({ name, email, access }) => ({ name: name.trim() || undefined, email, access })), welcome).catch(() => null);
       if (result?.ok) {
         setWrong({});
         setRows([fresh()]);
-        setAdded(result.data.names.length === 1 ? `Added ${result.data.names[0]}.` : `Added ${result.data.names.length} people.`);
+        const { names, notEmailed } = result.data;
+        const emailed = !welcome
+          ? ""
+          : notEmailed.length === 0
+            ? names.length === 1
+              ? " The welcome email is on its way."
+              : " Their welcome emails are on their way."
+            : ` The welcome email could not be sent to ${notEmailed.join(", ")}. To try again, open their name in the list and press “Send it”.`;
+        setAdded(`${names.length === 1 ? `Added ${names[0]}.` : `Added ${names.length} people.`}${emailed}`);
+        setWelcome(true);
         return;
       }
       setWrong(
@@ -129,7 +140,7 @@ export function AddPeople() {
                   />
                 </div>
                 {empty ? (
-                  <p className="text-[13px] text-text-muted max-[1099px]:col-span-2 min-[1100px]:col-span-5">Type the next person here</p>
+                  <p className="text-[13px] font-medium text-text-muted max-[1099px]:col-span-2 min-[1100px]:col-span-5">Type the next person here</p>
                 ) : (
                   <>
                     {MODULE_LEVELS.map((m) => {
@@ -167,9 +178,12 @@ export function AddPeople() {
             </div>
           ) : null}
           <button type="submit" disabled={pending || people.length === 0} className={`${button()} max-[759px]:w-full`}>
-            {pending ? "Adding…" : people.length === 0 ? "Add people" : people.length === 1 ? "Add 1 person" : `Add ${people.length} people`}
+            {pending ? "Adding…" : people.length === 0 ? "Add people" : `${welcome ? "Add and email" : "Add"} ${people.length === 1 ? "1 person" : `${people.length} people`}`}
           </button>
-          <p className="text-[13px] text-text-muted">No email is sent. They sign in with their church email when you tell them.</p>
+          <label className="flex min-h-11 items-center gap-3 text-sm">
+            <input type="checkbox" checked={welcome} disabled={pending} onChange={(e) => setWelcome(e.target.checked)} className="size-5 shrink-0 accent-(--accent)" />
+            Email them how to sign in
+          </label>
         </div>
       </form>
       <p role="status" className="text-base">
@@ -214,7 +228,7 @@ function PasteList({ onUse, onCancel }: { onUse: (people: { name: string; email:
         One person on each line, with their name and email. Copying two columns from a sheet works too.
       </label>
       <textarea id="paste-list" rows={8} value={text} onChange={(e) => setText(e.target.value)} className={textarea} />
-      <p role="status" className="text-[13px] text-text-muted">
+      <p role="status" className="text-[13px] font-medium text-text-muted">
         {unread.length ? `${unread.length === 1 ? "1 line has" : `${unread.length} lines have`} no email address and will be left out: ${unread.slice(0, 3).join("; ")}${unread.length > 3 ? "…" : ""}` : ""}
       </p>
       <div className="flex flex-wrap justify-end gap-2.5">

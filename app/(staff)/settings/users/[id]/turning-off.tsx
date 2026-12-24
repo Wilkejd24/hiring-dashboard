@@ -59,7 +59,7 @@ export function StillInHand({ off, firstName, found }: { off: LeveledModule[]; f
             <li key={l.key} className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
               <span className="flex min-w-0 flex-col [overflow-wrap:anywhere]">
                 <span className="font-semibold">{l.title}</span>
-                <span className="text-[13px] text-text-muted">{l.line}</span>
+                <span className="text-[13px] font-medium text-text-muted">{l.line}</span>
               </span>
               {l.href ? (
                 // A new tab, so what was chosen here is not lost.
@@ -71,7 +71,7 @@ export function StillInHand({ off, firstName, found }: { off: LeveledModule[]; f
           ))}
         </ul>
       ) : null}
-      <p className="text-[13px] text-text-muted">
+      <p className="text-[13px] font-medium text-text-muted">
         {lines.length && hiring ? "These stay as they are until you pick someone else. " : ""}
         {hiring ? `${firstName}’s notes are kept, and everything` : "Nothing is deleted, and everything"} is back if you turn {titles(off)} on again.
       </p>

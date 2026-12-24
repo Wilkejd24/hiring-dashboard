@@ -6,6 +6,7 @@ import Link from "@/app/ui/link";
 import { link } from "@/app/ui/styles";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { getUser, type UserSummary } from "@/src/access/users";
+import { lastWelcomeSent } from "@/src/access/welcome";
 import { settledAccess } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { formatDateTime } from "../../../format";
@@ -14,6 +15,7 @@ import { StatusBadge } from "../fields";
 import { AccessForm } from "./access-form";
 import { ActiveForm, NameForm } from "./person-forms";
 import { BeforeYoureDone } from "./leaving";
+import { WelcomeRow } from "./welcome-row";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +35,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
   const firstName = u.name.split(/\s+/)[0]!;
   const isSelf = u.id === staff.userId;
   const access = settledAccess({ appRole: u.appRole, onboardingLevel: u.onboardingLevel, receiptsLevel: u.receiptsLevel, communicationsLevel: u.communicationsLevel, financeAccess: u.financeAccess });
+  const welcomed = u.active ? await lastWelcomeSent(actorFromSession(staff), u.id) : null;
 
   return (
     <section className="flex flex-col gap-5">
@@ -58,6 +61,8 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
 
       <h2>What {firstName} can use</h2>
       <AccessForm id={u.id} firstName={firstName} access={access} isSelf={isSelf} />
+
+      {u.active ? <WelcomeRow id={u.id} sent={welcomed ? formatDateTime(welcomed) : null} /> : null}
 
       <Fold title="Name and history" line="Change the name, or see changes to this person">
         <NameForm key={u.name} id={u.id} name={u.name} />
@@ -89,7 +94,7 @@ function Fold({ title, line, children }: { title: string; line: string; children
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-(--radius-lg) px-5 py-4 hover:bg-surface-subtle max-[759px]:px-4 [&::-webkit-details-marker]:hidden">
         <span className="flex flex-col">
           <span className="font-semibold">{title}</span>
-          <span className="text-[13px] text-text-muted">{line}</span>
+          <span className="text-[13px] font-medium text-text-muted">{line}</span>
         </span>
         <ChevronRight size={18} className="shrink-0 group-open:rotate-90" />
       </summary>

@@ -97,7 +97,7 @@ export function AccessForm({ id, firstName, access: stored, isSelf }: { id: stri
               <p id="portal-admin" className="text-[15px] font-semibold">
                 Portal admin
               </p>
-              <p id="portal-admin-line" className="text-[13px] text-text-muted">
+              <p id="portal-admin-line" className="text-[13px] font-medium text-text-muted">
                 {admin ? "Has every module above. Also people, Home, the access log, exports and deleting for good." : "Everything above, plus people, Home, the access log, exports and deleting for good."}
               </p>
             </div>
@@ -159,7 +159,7 @@ function ModuleRow({ module, access, onChange, children }: { module: LeveledModu
         </span>
         <div>
           <p className="text-[15px] font-semibold">{module.title}</p>
-          <p id={`${name}-line`} aria-live="polite" className="text-[13px] text-text-muted">
+          <p id={`${name}-line`} aria-live="polite" className="text-[13px] font-medium text-text-muted">
             {level.line}
           </p>
           {children}
@@ -187,7 +187,7 @@ function ModuleRow({ module, access, onChange, children }: { module: LeveledModu
 
 function FinanceLine({ on, canTurnOn, onChange }: { on: boolean; canTurnOn: boolean; onChange: (on: boolean) => void }) {
   return (
-    <p className="flex flex-wrap items-center gap-x-3 text-[13px] text-text-muted" data-testid="finance-line">
+    <p className="flex flex-wrap items-center gap-x-3 text-[13px] font-medium text-text-muted" data-testid="finance-line">
       {on ? "Finance: on. Sees every receipt handed in, and marks them paid back." : "Finance: off"}
       {on || canTurnOn ? (
         <button type="button" aria-label={on ? "Turn off Finance" : "Turn on Finance"} onClick={() => onChange(!on)} className={`${link} cursor-pointer border-0 bg-transparent p-0 max-[759px]:min-h-11`}>

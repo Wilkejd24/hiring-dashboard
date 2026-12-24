@@ -2,7 +2,7 @@
 
 import { button } from "@/app/ui/styles";
 import Link from "@/app/ui/link";
-import { Receipt, Users } from "@/app/ui/icons";
+import { LOGO } from "@/app/ui/icons";
 import type { TodayData } from "@/src/access/today";
 import { needsYouTotal } from "@/src/hiring/needs-you-total";
 import { formatChurchClock } from "@/src/hiring/slots";
@@ -15,7 +15,7 @@ const rowClass = "flex gap-3 min-[760px]:items-center";
 const bodyClass = "flex min-w-0 flex-1 flex-col gap-3 min-[760px]:flex-row min-[760px]:items-center min-[760px]:justify-between";
 
 /** The module a Home row came from, drawn where Today draws the person's initials. */
-export const moduleIcon = <Users size={20} className="mt-0.5 shrink-0 text-text-muted min-[760px]:mt-0" />;
+export const moduleIcon = <LOGO.hiring size={20} className="mt-0.5 shrink-0 text-text-muted min-[760px]:mt-0" />;
 
 /**
  * Story 19.2: "Needs you today" on Home, from the Today read: today's interviews, then what waits on the person, then
@@ -78,7 +78,7 @@ function RateCheckRow() {
   return (
     <li className="px-5 py-3.5 max-[759px]:px-4" data-testid="home-rate-check">
       <div className={rowClass}>
-        <Receipt size={20} className="mt-0.5 shrink-0 text-text-muted min-[760px]:mt-0" />
+        <LOGO.receipts size={20} className="mt-0.5 shrink-0 text-text-muted min-[760px]:mt-0" />
         <div className={bodyClass}>
           <div className="flex min-w-0 flex-col gap-0.5">
             <p className="m-0 break-words font-semibold">Is the mileage rate still the IRS rate?</p>

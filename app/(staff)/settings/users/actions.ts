@@ -9,6 +9,7 @@ import { fail, ok, type ActionResult } from "@/src/core/result";
 import { requireStaffSession } from "@/src/identity/session";
 import { formatDayTime } from "../../format";
 import { activeFromForm } from "./form-values";
+import { sendWelcomeTo } from "./welcome";
 
 export type SavedUser = { name: string; upcomingInterviews?: number; connectedHiringCalendar?: true };
 /** Form state for the deactivate form: null before the first submit. */
@@ -22,12 +23,21 @@ const text = (formData: FormData, key: string) => {
 const saved = (result: ActionResult<SavedUser>): ActionResult<SavedUser> =>
   result.ok ? ok({ name: result.data.name, upcomingInterviews: result.data.upcomingInterviews, connectedHiringCalendar: result.data.connectedHiringCalendar }) : result;
 
-/** E01-REQ-08, story 19.22: adds people, all or none. */
-export async function addPeopleAction(people: unknown): Promise<ActionResult<{ names: string[] }>> {
-  const result = await createUsers(actorFromSession(await requireStaffSession()), people);
+/** E01-REQ-08, story 19.22: adds people, all or none. `notEmailed` names those whose welcome email didn't go. */
+export async function addPeopleAction(people: unknown, welcome: boolean): Promise<ActionResult<{ names: string[]; notEmailed: string[] }>> {
+  const actor = actorFromSession(await requireStaffSession());
+  const result = await createUsers(actor, people);
   if (!result.ok) return result;
+  // Story 19.24: sent after they are saved, so an email that fails leaves them added. One at a time, as the email service asks.
+  const notEmailed: string[] = [];
+  if (welcome === true) {
+    for (const u of result.data) {
+      const sent = await sendWelcomeTo(actor, u.id);
+      if (sent !== "sent" && sent !== "held") notEmailed.push(u.name);
+    }
+  }
   revalidatePath("/settings", "layout");
-  return ok({ names: result.data.map((u) => u.name) });
+  return ok({ names: result.data.map((u) => u.name), notEmailed });
 }
 
 /** E01-REQ-09/10, story 19.22: changes someone's name, or what they can use. */

@@ -162,7 +162,8 @@ clickable, visible focus) are restated here.
    one primary action, the active place and focus. Nothing else in the page.
 2. **Whitespace and elevation, not borders.** Cards have a hairline and a faint shadow.
    No dark outlines on secondary buttons, chips or inputs.
-3. **One icon set.** Lucide line icons (`lucide-react`, ISC licence), 16–20px, 1.75 stroke.
+3. **One icon set.** Lucide line icons (`lucide-react`, ISC licence), 16–20px, 1.75 stroke. Home,
+   Settings and the modules have solid logos of our own ("Module logos").
    No text glyphs as icons (`▾ ⋯ ⌕ ☰ ⚠ ↕ ↓ › +`).
 4. **People have faces.** Every candidate and user shows an initials avatar.
 5. **The row is the link.** A list row opens its record; a chevron and hover say so.
@@ -271,6 +272,25 @@ Avatar tints rotate by a stable hash of the person's id through five pairs:
 `#F6E6DB/#8A4A27`, `#E2EAE9/#3F5755`, `#E6ECE2/#44593F`, `#EFE8D8/#6B5A33`, `#EDE5E1/#5F483D`.
 
 Chart series order is unchanged: Terracotta, Seafoam, Espresso, Wheat, Sage, Clay.
+
+### Module logos
+
+Approved 2026-12-24 (story 19.23,
+[drawing](../../_bmad-output/initiative-hiring-dashboard/ux-module-logos-2026-12/module-logos-3-symbol-style.png), option 1).
+Home, Settings and each module have a solid logo; the pages inside a module keep line icons. All of them are `LOGO` in
+`app/ui/icons.tsx`, the one source for the menu, Home, the phone's bars and the Settings page.
+
+To draw the next one:
+
+- **A thing people know**, not an abstract shape, and not one another module has. Don't use the church's symbol or its outline.
+- **Drawn like the symbol:** one solid shape on a 24 by 24 grid, about 1 unit clear at the edges. True circles, straight bars
+  with square ends, outer corners of radius 3 and, where the shape has corners, a square one at the top right.
+- **Details are cut out**, not drawn on top: gaps of about 2 units, never under 1.5, so they stay open at 20px.
+- **One path, `currentColor`**, no stroke, gradient or second tone. The color comes from the module's row in
+  `module-colors.ts` and `dark-colors.ts`, whose tests hold it to 3:1 on every ground.
+- **Sizes:** 20px in the menu and in rows, 22px in the phone's bars, 24px on Home's 40px tile. Look at it at 20px first.
+- **Always beside the name** (or in a button that has one), so it is `aria-hidden`.
+- Add its path to `LOGO_PATHS`; a module without one fails typecheck and `tests/integration/module-logos.test.ts`.
 
 ### Dark mode
 
@@ -462,7 +482,7 @@ when the name is next to it.
 ### Sidebar (laptop, 760px and wider)
 
 232px, `--surface`, right hairline, full height and sticky. Top: the church symbol (`ChurchMark`, 28px) with "Hiring" and "Christ Community Church" under it.
-Then nav items (icon 18px + label, 8px × 10px, `--radius`, 600): Needs you (with a
+Then nav items (logo 20px or line icon 18px, in a 20px column, + label, 8px × 10px, `--radius`, 600): Needs you (with a
 count pill in `--accent`), Roles, Settings. Active item: `--accent-soft` background,
 `--accent-soft-text`. Then "Open roles", up to five open roles with active counts as
 shortcuts. At the bottom: the user (avatar, name, and "Portal admin" or their address) opening a menu with Sign out.
@@ -482,7 +502,7 @@ Settings) and the user's avatar (menu); 56px.
 
 ### Bottom tab bar (phone, below 760px)
 
-Fixed, 64px plus the safe area, `--surface`, top hairline (icon 20px over an 11px 600 label).
+Fixed, 64px plus the safe area, `--surface`, top hairline (logo 22px or line icon 20px over an 11px 600 label).
 The open entry's icon sits on a pill in the module's fill (charcoal outside a module), its
 label in `--text`. Outside a module: Home and the modules. Inside one: Home and its pages.
 Hiring: Home, Today, Roles, Search. Onboarding: Home, New hires, Checklists, Good to know

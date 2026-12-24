@@ -13,7 +13,7 @@ import { can, type AppRole } from "@/src/identity/permissions";
 import { receiptsOpenTo } from "@/src/receipts/model";
 import { modulesFor } from "@/app/(staff)/modules";
 import { settingsFor } from "@/app/(staff)/settings/list";
-import { accessFor, actorFor, addUser, auditEvents, giveReceiptsTo, type OpenTo, ownerDb, resetDatabase, setFinance, signIn } from "./helpers";
+import { accessFor, actorFor, addUser, auditEvents, giveReceiptsTo, type OpenTo, ownerDb, resetDatabase, setFinance, signIn, textOf } from "./helpers";
 
 const request = vi.hoisted(() => ({ cookie: "" }));
 vi.mock("next/headers", () => ({
@@ -189,7 +189,7 @@ describe("a person's receipts are theirs", () => {
     await ownerDb().execute(sql`UPDATE receipt_hand_in SET state = 'taken_back'`);
     expect(await getHandedInReceipt(finance, ids.handedIn)).toBeNull();
     const events = (await auditEvents()).filter((e) => e.action.startsWith("receipt"));
-    expect(JSON.stringify(events.map((e) => e.details))).not.toMatch(/Sample|1234/);
+    expect(textOf(events.map((e) => e.details))).not.toMatch(/Sample|1234/);
   });
 
   it("is held by one hand-in at a time, and only by its owner's", async () => {
@@ -245,7 +245,7 @@ describe("the chart of accounts", () => {
     expect((await inYear(2027))["5050.1"].retired).toBe(false);
     expect(await renameAccount(admin, uuidv7(), { name: "x", group: "" })).toMatchObject({ ok: false, error: { code: "not_found" } });
     const events = (await auditEvents()).filter((e) => e.action.startsWith("receipt_"));
-    expect(JSON.stringify(events.map((e) => e.details))).not.toMatch(/Paid|Supplies|Office|People|5050/);
+    expect(textOf(events.map((e) => e.details))).not.toMatch(/Paid|Supplies|Office|People|5050/);
   });
 
   it("starts a year empty or from another year's accounts in use", async () => {
@@ -348,7 +348,7 @@ describe("mileage rates", () => {
     ]);
     await expect(ownerDb().execute(sql`INSERT INTO receipt_mileage_rate (id, starts_on, ends_on, rate_ten_thousandths) VALUES (${uuidv7()}, '2026-12-31', '2027-01-01', 5000)`)).rejects.toThrow();
     const events = (await auditEvents()).filter((e) => e.action.startsWith("receipt_rate"));
-    expect(JSON.stringify(events.map((e) => e.details))).not.toMatch(/7000|7250|0\.7/);
+    expect(textOf(events.map((e) => e.details))).not.toMatch(/7000|7250|0\.7/);
   });
 
   it("refuses a bad rate or date", async () => {

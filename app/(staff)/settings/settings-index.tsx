@@ -2,11 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ChevronRight, Search } from "@/app/ui/icons";
+import { ChevronRight, LOGO, Search } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { input } from "@/app/ui/styles";
 import type { SettingValue } from "@/src/access/settings-values";
-import { ICON } from "../sidebar";
 import { matchesSetting, SETTINGS_GROUPS, type Setting } from "./list";
 
 type Row = Pick<Setting, "group" | "href" | "name" | "line" | "words"> & { value?: SettingValue };
@@ -39,13 +38,13 @@ export function SettingsIndex({ settings }: { settings: Row[] }) {
           const rows = found.filter((s) => s.group === group.key);
           if (rows.length === 0) return null;
           const section = group.key === "portal" ? "settings" : group.key;
-          const Icon = ICON[section];
+          const Logo = LOGO[section];
           // The module's fill, as its menu has it (Wheat with charcoal text for Onboarding); the portal's is charcoal.
           const head = section === "settings" ? "set-head" : `mod-${section}`;
           return (
             <section key={group.key} aria-labelledby={`settings-${group.key}`} className="mb-6 break-inside-avoid overflow-hidden rounded-(--radius-lg) border border-border bg-surface shadow-card" data-testid="settings-group">
               <h2 id={`settings-${group.key}`} className="m-0 flex items-center gap-2.5 px-4 py-3 text-base" style={{ backgroundColor: `var(--${head}-fill)`, color: `var(--${head}-on)` }}>
-                <Icon size={18} />
+                <Logo size={20} />
                 {group.title}
               </h2>
               <ul className="m-0 list-none divide-y divide-divider p-0">

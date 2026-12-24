@@ -86,13 +86,22 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   await ivanRow.getByLabel("Communications").selectOption({ label: "Off" });
   // One address already here: nobody is added, and the row says why.
   await wrenRow.getByLabel("Email").fill(E2E_ADMIN_EMAIL);
-  await admin.getByRole("button", { name: "Add 2 people" }).click();
+  // Story 19.24: ticked at the start, and the button says what it will do.
+  const welcome = admin.getByRole("checkbox", { name: "Email them how to sign in" });
+  await expect(welcome).toBeChecked();
+  await welcome.uncheck();
+  await expect(admin.getByRole("button", { name: "Add 2 people" })).toBeVisible();
+  await welcome.check();
+  await admin.getByRole("button", { name: "Add and email 2 people" }).click();
   await expect(admin.getByRole("alert").filter({ hasText: "Nobody was added." })).toBeVisible();
   await expect(wrenRow.getByRole("alert")).toBeVisible();
   await expectNoSeriousA11yIssues(admin);
   await wrenRow.getByLabel("Email").fill(HELPER_EMAIL);
-  await admin.getByRole("button", { name: "Add 2 people" }).click();
-  await expect(admin.getByText("Added 2 people.")).toBeVisible();
+  await admin.getByRole("button", { name: "Add and email 2 people" }).click();
+  await expect(admin.getByText("Added 2 people. Their welcome emails are on their way.")).toBeVisible();
+  const [email] = (await emailsTo(INTERVIEWER_EMAIL)).filter((m) => m.text.includes("added you to our staff portal"));
+  expect(email!.text).toContain("- Hiring: ");
+  expect(email!.text).not.toContain("- Receipts: ");
   await admin.getByRole("link", { name: "See everyone" }).click();
   const row = admin.getByTestId("user-row").filter({ hasText: INTERVIEWER_EMAIL });
   await expect(row).toContainText("Interviewer");
@@ -154,6 +163,11 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
     await expect(admin.getByTestId("saved-message")).toBeVisible();
     await expect(admin.getByTestId("saved-message")).toHaveCount(0, { timeout: 15_000 });
   };
+  // Their page says when it went; a second press within a minute is held.
+  const welcomeRow = admin.getByTestId("welcome-row");
+  await expect(welcomeRow).toContainText("Sent ");
+  await welcomeRow.getByRole("button", { name: "Send again" }).click();
+  await expect(welcomeRow.getByRole("status")).toContainText(/less than a minute ago|on its way/);
   await expect(level("hiring", "Interviewer")).toBeChecked();
   await level("hiring", "Hiring manager").check();
   await save();
@@ -165,6 +179,8 @@ test("admin manages an interviewer; the interviewer is refused admin pages; the 
   await admin.getByRole("button", { name: "Save changes" }).click();
   const asks = admin.getByTestId("turn-off");
   await expect(asks).toContainText("Turn off Hiring for Ivan?");
+  // The dialog fades in; its colors are read once it has.
+  await admin.evaluate(() => Promise.all(document.getAnimations().map((x) => x.finished.catch(() => null))));
   await expectNoSeriousA11yIssues(admin);
   await asks.getByRole("button", { name: "Cancel" }).click();
   await ivan.goto("/roles");

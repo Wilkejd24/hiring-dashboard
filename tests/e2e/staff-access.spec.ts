@@ -57,8 +57,8 @@ test("someone with every module off sees Home only, on a computer and a phone", 
   await expect(row.getByLabel("Communications")).toHaveValue("view");
   await row.getByLabel("Receipts").selectOption({ label: "Off" });
   await row.getByLabel("Communications").selectOption({ label: "Off" });
-  await admin.getByRole("button", { name: "Add 1 person" }).click();
-  await expect(admin.getByText("Added Stella Staff.")).toBeVisible();
+  await admin.getByRole("button", { name: "Add and email 1 person" }).click();
+  await expect(admin.getByText("Added Stella Staff. The welcome email is on its way.")).toBeVisible();
   await adminContext.close();
 
   for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {

@@ -6,7 +6,7 @@ import { listNewHires, type NewHires } from "@/src/access/onboarding-staff";
 import { isRateCheckDue } from "@/src/access/receipts-setup";
 import { getToday, type TodayData } from "@/src/access/today";
 import Link from "@/app/ui/link";
-import { ClipboardCheck, Megaphone, Receipt, Users } from "@/app/ui/icons";
+import { LOGO } from "@/app/ui/icons";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession, type StaffSession } from "@/src/identity/session";
 import { readProgress } from "@/src/access/getting-started";
@@ -182,15 +182,13 @@ async function readNewHires(staff: StaffSession, now: Date): Promise<NewHires | 
   }
 }
 
-const TILE_ICON = { hiring: Users, onboarding: ClipboardCheck, receipts: Receipt, communications: Megaphone } as const;
-
 function Tile({ module, line }: { module: PortalModule; line: React.ReactNode }) {
-  const Icon = TILE_ICON[module.key];
+  const Logo = LOGO[module.key];
   return (
     <li className="relative flex gap-4 max-[759px]:items-center rounded-(--radius-lg) border border-border bg-surface p-4 shadow-card hover:bg-surface-subtle" data-testid="home-tile">
       {/* Stories 19.5 and 19.6: the module's own fill, on Home too. */}
       <span className="flex size-10 shrink-0 items-center justify-center rounded-(--radius)" style={{ backgroundColor: `var(--mod-${module.key}-fill)`, color: `var(--mod-${module.key}-on)` }} data-testid="home-tile-icon">
-        <Icon size={20} />
+        <Logo size={24} />
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
         {/* The link covers the whole tile; its name is the module's, and the line below is read after it. */}

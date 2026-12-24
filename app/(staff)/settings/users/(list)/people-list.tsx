@@ -69,7 +69,7 @@ function Rows({ people, label }: { people: ListedPerson[]; label: string }) {
                 <Avatar name={p.name} id={p.id} />
                 <span className="flex min-w-0 flex-col">
                   <span className="font-semibold [overflow-wrap:anywhere]">{p.name}</span>
-                  <span className="text-xs text-text-muted [overflow-wrap:anywhere]">{p.email}</span>
+                  <span className="text-[13px] font-medium text-text-muted [overflow-wrap:anywhere]">{p.email}</span>
                 </span>
               </span>
               <Levels access={p.access} />
@@ -86,7 +86,7 @@ function Levels({ access }: { access: FullAccess }) {
   const wrap = "max-[959px]:col-span-2 max-[959px]:mt-1.5 max-[959px]:pl-11";
   if (isPortalAdmin(access)) {
     return (
-      <span className={`${wrap} flex items-center gap-2 text-[13px] text-text-muted min-[960px]:col-span-4`}>
+      <span className={`${wrap} flex items-center gap-2 text-[13px] font-medium text-text-muted min-[960px]:col-span-4`}>
         <span className={`${chipClass()} bg-accent! text-on-accent!`}>Portal admin</span> Everything
       </span>
     );
@@ -94,9 +94,9 @@ function Levels({ access }: { access: FullAccess }) {
   const levels = MODULE_LEVELS.map((m) => ({ m, at: levelIndex(m, access) }));
   return (
     <span className={`${wrap} flex flex-wrap gap-x-3 gap-y-1.5 min-[960px]:contents`}>
-      {levels.every((l) => l.at === 0) ? <span className="text-[13px] text-text-muted min-[960px]:hidden">Nothing turned on</span> : null}
+      {levels.every((l) => l.at === 0) ? <span className="text-[13px] font-medium text-text-muted min-[960px]:hidden">Nothing turned on</span> : null}
       {levels.map(({ m, at }) => (
-        <span key={m.key} className={`items-center gap-1.5 text-[13px] min-[960px]:inline-flex ${at ? "inline-flex" : "hidden"}`}>
+        <span key={m.key} className={`items-center gap-1.5 text-[13px] font-semibold min-[960px]:inline-flex ${at ? "inline-flex" : "hidden"}`}>
           <span className="min-[960px]:hidden">
             <ModuleIcon module={m.key} size={15} />
           </span>
@@ -112,7 +112,7 @@ function Levels({ access }: { access: FullAccess }) {
               </span>
             </>
           ) : (
-            <span className="text-text-muted">Off</span>
+            <span className="font-medium text-text-muted">Off</span>
           )}
         </span>
       ))}
