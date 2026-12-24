@@ -11,7 +11,7 @@ def body(ph=0):
     a=grp('users','What we do ourselves','',rw2('Telling people about it','','1 week',ph)+rw2('A sign-up','','1 week',ph))
     b=grp('palette','What the design team makes','' if ph else 'Their time is included',rw2('One event or one piece','Design team: 1 week','2 weeks',ph)+series+rw2('Shirts','Design team: 1 week, then the shop','2 weeks',ph)+rw2('A booklet','Design team: 4 weeks','5 weeks',ph)+rw2('Something big, like Easter or VBS','Design team: 5 weeks','6 weeks',ph)+rw2('A short opening video','Design team: 2 weeks','3 weeks',ph)+rw2('A longer video','Design team: 1 month','5 weeks',ph))
     c=f'<div class=card style="padding:14px 18px;margin-bottom:14px"><b style="font-weight:650;font-size:14.5px">Add a week in busy seasons</b><div style="{MUT};font-size:12.5px;margin:2px 0 11px">For designs and videos only.</div><div style="display:{"grid" if ph else "flex"};gap:{"11px" if ph else "26px"}">{tk("Easter","the 2 weeks before")}{tk("Back to school","from August 10")}{tk("Christmas","from December 15")}</div></div>'
-    d=f'<div class=card style="overflow:hidden;margin-bottom:14px">{rw2("We answer a request within","Staff see this day when they send it","3 workdays",ph).replace("border-top:1px solid #EEECE8;","")}</div>'
+    d=f'<div class=card style="overflow:hidden;margin-bottom:14px">{rw2("We answer a request within","Working days. Staff see the day when they send it.","3 days",ph).replace("border-top:1px solid #EEECE8;","")}</div>'
     return a+b+c+d
 sv=lambda ph=0:f'<div style="display:flex;gap:9px">{btn("Save")}{sec("Cancel")}</div>'
 intro='How early staff need to ask, counted back from the day it’s needed. A late request can still be sent.'
