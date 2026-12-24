@@ -76,6 +76,15 @@ describe("dark colors", () => {
     atLeast(3, Object.entries(DARK_MODULES).map(([name, m]): Pair => [m.ink, DARK_HOME.fill, `${name} icon in the menu`]));
   });
 
+  it("an entry of the menu under the pointer reads, and its edge shows (story 19.25)", () => {
+    const rules = darkRules("home");
+    const plain = rules.match(/--nav-plain-fill:(#[0-9A-F]{6})/)![1]!;
+    expect(rules).toContain(`--nav-plain-on:${CREAM};`);
+    expect(rules).toContain(`--nav-edge:${CREAM};`);
+    atLeast(4.5, [[CREAM, plain, "Home and Settings"], ...Object.entries(DARK_MODULES).map(([name, m]): Pair => [m.onFill, m.fill, name])]);
+    atLeast(3, [[CREAM, DARK_HOME.fill, "edge"]]);
+  });
+
   it("tinted notices read: a palette color mixed into the card", () => {
     const mix = (color: string, share: number) =>
       "#" + [1, 3, 5].map((i) => Math.round(parseInt(color.slice(i, i + 2), 16) * share + parseInt(DARK_COMMON.tint.slice(i, i + 2), 16) * (1 - share)).toString(16).padStart(2, "0")).join("");
