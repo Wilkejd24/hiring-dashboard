@@ -132,3 +132,10 @@ Drawings: `add-1-window.jpg`, `add-2-calendar.jpg`.
 - Add takes the place of New request on This week and the Calendar for them. New request stays on Requests, and the window links to the form. Staff see no change.
 - Nothing is made in Requests: an item on the plan needs no request behind it. "This needs design" on the item already starts one when it is wanted.
 - To build it: an item must be able to have no level and no event day (both are required today), which needs a migration.
+
+## Deadlines in Settings (drawn, not agreed yet)
+`deadlines-1-settings.jpg`. One page, one Save, under Communications settings, for people with manage access.
+- A time for each kind of request, starting from the times agreed on 2026-12-24. The design team's own time is shown under each and cannot be changed there. A shorter time gets a warning and can still be saved.
+- The extra week in busy seasons can be turned off for each season.
+- How soon a request is answered: 3 working days unless changed.
+- For the build: the form, the "short notice" mark on Requests and the answer day all read these. A request already sent keeps the times it was sent under.
