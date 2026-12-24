@@ -1,6 +1,6 @@
 # Blend the old app into the portal (adds to 21.2 and 21.3, and holds for 21.4)
 
-Hiring manager, 2026-12-24: "Also i don't like the milelage and receips design. I liek the old app better." And right after: "or try to blend them better". **The old app decides how it works; the portal decides how it feels.** This replaces `ux-receipts-2026-12/` wherever they differ. Spending is already built this way: match it.
+Hiring manager, 2026-12-24: "Also i don't like the milelage and receips design. I liek the old app better." And right after: "or try to blend them better". **The old app decides how it works; the portal decides how it feels.** This replaces `ux-receipts-2026-12/` wherever they differ. Spending is built this way and **approved as the reference** (2026-12-24, "Yes, match this"): `ux-receipts-2026-12/built-spending-*.jpg`.
 
 - First run the old app from a copy, with made-up data, no real keys, and look at every receipts and mileage screen on a phone and a desktop. Save pictures as `ux-receipts-2026-12/old-app-*.jpg`. Never edit or push to the old repository.
 - From the old app: My receipts, adding, checking, Mileage, the trip sheet, usual trips and my places keep its order of things, layout, controls and sheets, where the buttons sit, lists and swipe actions, words, and empty and waiting states. A person who used it yesterday finds everything without looking.
