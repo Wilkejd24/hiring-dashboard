@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { ChevronRight, Receipt, Smartphone } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
-import { SECTION_COLORS } from "../module-colors";
 import { loadGettingStarted } from "./load";
 import { Mark } from "./looks";
 
@@ -11,8 +10,8 @@ export const metadata: Metadata = { title: "Getting started" };
 
 /** One group for the phone and one for each module that has steps. */
 const GROUPS = [
-  { module: null, title: "Your phone", Icon: Smartphone, fill: "var(--ccc-charcoal)" },
-  { module: "receipts", title: "Receipts", Icon: Receipt, fill: SECTION_COLORS.receipts.accent },
+  { module: null, title: "Your phone", Icon: Smartphone, fill: "var(--charcoal-ink)", on: "var(--surface)" },
+  { module: "receipts", title: "Receipts", Icon: Receipt, fill: "var(--mod-receipts-fill)", on: "var(--mod-receipts-on)" },
 ] as const;
 
 /** Story 19.10: every step, in any order and as often as one likes. Always in the menu under one's name. */
@@ -24,14 +23,14 @@ export default async function GettingStartedPage() {
         <h1>Getting started</h1>
         <p className="mt-1 text-base text-text-muted">Do them in any order, as often as you like. Practice is never saved or sent.</p>
       </div>
-      {GROUPS.map(({ module, title, Icon, fill }) => {
+      {GROUPS.map(({ module, title, Icon, fill, on }) => {
         const own = steps.filter((s) => s.module === module);
         if (!own.length) return null;
         const id = `steps-${module ?? "phone"}`;
         return (
           <section key={id} aria-labelledby={id} className="overflow-hidden rounded-(--radius-lg) border border-border bg-surface shadow-card" data-testid="step-group">
             <div className="flex items-center gap-3 border-b border-divider px-4 py-3">
-              <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-(--radius) text-white" style={{ backgroundColor: fill }}>
+              <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-(--radius)" style={{ backgroundColor: fill, color: on }}>
                 <Icon size={18} />
               </span>
               <h2 id={id} className="min-w-0 flex-1">

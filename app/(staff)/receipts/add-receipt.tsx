@@ -154,7 +154,7 @@ export function AddReceipt({
             </>
           ) : (
             <>
-              {practice ? <p className="rounded-(--radius) bg-charcoal px-3 py-2 text-sm font-semibold text-white">{practice.hint}</p> : null}
+              {practice ? <p className="rounded-(--radius) bg-inverse px-3 py-2 text-sm font-semibold text-on-inverse">{practice.hint}</p> : null}
               <Choice guide="photo" disabled={practice && !practice.onPhoto} icon={<Camera size={20} />} tone="bg-accent text-white" title="Take a photo of a receipt" sub="Opens the camera" onClick={() => (practice ? leave(practice.onPhoto) : camera.current?.click())} />
               {practice ? (
                 <Choice guide="trip" disabled={!practice.onTrip} icon={<Car size={20} />} tone="bg-text text-surface" title="Log a trip" sub="Miles you drove for ministry" onClick={() => leave(practice.onTrip)} />

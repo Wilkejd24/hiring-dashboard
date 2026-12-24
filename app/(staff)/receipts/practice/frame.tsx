@@ -42,22 +42,22 @@ export function PracticeFrame({ at, of, stop, ring, reveal = false, instruction,
 
   return (
     <div ref={frame} data-practice className="flex flex-col gap-6">
-      <style>{`${ring.map((r) => `[data-practice] ${r}`).join(",")}{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ccc-charcoal)}`}</style>
+      <style>{`${ring.map((r) => `[data-practice] ${r}`).join(",")}{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--charcoal-ink)}`}</style>
       <div
         ref={bar}
         role="region"
         aria-label="Practice"
         data-testid="practice-bar"
-        className="sticky top-0 z-20 -mx-4 -mt-6 grid grid-cols-[1fr_auto] items-center gap-x-4 bg-charcoal px-4 pb-3 pt-[max(0.25rem,env(safe-area-inset-top))] text-white min-[760px]:-mx-8 min-[760px]:-mt-8 min-[760px]:min-h-14 min-[760px]:grid-cols-[auto_1fr_auto_auto] min-[760px]:px-8 min-[760px]:py-1"
+        className="sticky top-0 z-20 -mx-4 -mt-6 grid grid-cols-[1fr_auto] items-center gap-x-4 bg-inverse px-4 pb-3 pt-[max(0.25rem,env(safe-area-inset-top))] text-on-inverse min-[760px]:-mx-8 min-[760px]:-mt-8 min-[760px]:min-h-14 min-[760px]:grid-cols-[auto_1fr_auto_auto] min-[760px]:px-8 min-[760px]:py-1"
       >
         <p className="flex items-center gap-2.5 text-[13px]">
-          <span className="rounded-full bg-white px-2.5 py-0.5 font-semibold text-charcoal">Practice</span>
+          <span className="rounded-full bg-on-inverse px-2.5 py-0.5 font-semibold text-inverse">Practice</span>
           Nothing here is saved
         </p>
-        <Link href={stop} className="-mr-2 inline-flex min-h-11 items-center rounded-(--radius) px-2 text-base font-semibold text-white hover:text-white focus-visible:outline-white min-[760px]:order-last">
+        <Link href={stop} className="-mr-2 inline-flex min-h-11 items-center rounded-(--radius) px-2 text-base font-semibold text-on-inverse hover:text-on-inverse focus-visible:outline-on-inverse min-[760px]:order-last">
           Stop<span className="sr-only"> practice</span>
         </Link>
-        <p ref={words} tabIndex={-1} data-testid="practice-instruction" className="text-base font-semibold outline-none max-[759px]:col-span-2 min-[760px]:border-l min-[760px]:border-white/30 min-[760px]:pl-4">
+        <p ref={words} tabIndex={-1} data-testid="practice-instruction" className="text-base font-semibold outline-none max-[759px]:col-span-2 min-[760px]:border-l min-[760px]:border-on-inverse/30 min-[760px]:pl-4">
           {instruction}
         </p>
         <p className="text-[13px] max-[759px]:col-span-2 max-[759px]:mt-0.5">
