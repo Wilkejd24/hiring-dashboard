@@ -46,7 +46,8 @@ Hiring manager, 2026-12-24: "i think each module shoudl have a walkthrough the f
 
 - Unit: which steps each permission and "open to" setting gives, with Home only, with finance access, and with nothing.
 - Database: one's own progress only; hiding; a step twice is one row.
-- Browser, phone and laptop: do every step; stop and carry on; hide and find again; axe on each screen. Count receipts, trips, hand-ins and files before and after: no change, and no request to their upload, read, lookup or save addresses.
+- Browser, phone and laptop: do every step; stop and carry on; hide and find again; axe on each screen. Count receipts, trips, hand-ins and files before and after: no change, and no request to their upload, read, lookup or save addresses. Spending and Finance show nothing of it (HQ, 2026-12-24).
+- Migration 0082 is reserved for the progress table (HQ, 2026-12-24). If another lands first, regenerate on top of it.
 
 ## To check on real phones before staff are invited
 
