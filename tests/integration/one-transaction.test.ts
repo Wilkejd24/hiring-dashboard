@@ -18,9 +18,6 @@ beforeEach(async () => {
   admin = actorFor(await addUser({ email: "admin@example.org", name: "Ada Admin", appRole: "admin" }));
   sam = actorFor(await addUser({ email: "sam@example.org", name: "Sam Staff", appRole: "staff" }));
 });
-  await setFinanceAccess(admin, money.id, true);
-  fin = actorFor({ ...money, financeAccess: true });
-});
 
 async function open() {
   await setCommunicationsOpenTo(admin, "everyone");
