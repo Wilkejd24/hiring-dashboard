@@ -188,3 +188,5 @@ Asked the hiring manager: is the old app's iPhone shortcut still used (skip it i
 2026-12-24, hiring manager: "Remove the four buttons" (the module tiles on Home; the menu has them). Story 19.26, own thread, branch `claude/home-without-buttons`. #339 (sign-in follow-up, 4c4c05e7) is approved and in HQ's full tests.
 
 2026-12-24: the hiring manager agreed the Communications deadlines settings page in its thread ("Build deadlines page"). Story 22.12, migration 0090 reserved for it. Next free: 0091.
+
+2026-12-24: #339 (#340) and the faster page changes #336 (#341) are live. module-colors failed once in HQ's run at its accessibility scan right after a page change, then passed 14 of 14; the speed thread looks for the cause. Check live page times with pt.py from 2026-12-25 on. 22.12 deadlines page (#342, 1192c415, 0090) is approved and in HQ's full tests. The softer motion thread fits its work onto page-change.ts.

@@ -14,11 +14,12 @@ export default async function ChangeRequestPage({ params }: { params: Promise<{ 
   const { id } = await params;
   const found = await load((actor) => getAskForm(actor, id));
   if (!found) return <Refused />;
-  const { today, request } = found.data;
+  const { today, deadlines, request } = found.data;
   if (!request) notFound();
   return (
     <AskForm
       today={today}
+      deadlines={deadlines}
       people={[]}
       editing={{ id: request.id, stamp: request.stamp }}
       start={{ what: request.what, audience: request.audience, when: request.answers.when, date: request.date ?? "", note: request.note, answers: request.answers, askedBy: "" }}
