@@ -8,13 +8,13 @@ import { E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 import { expectNoSeriousA11yIssues } from "./axe";
 
 /**
- * Story 22.2: the lead makes a design brief for an item with slides and a postcard, copies an answer, moves the work
- * through its states, and sees it in To do, This week and Home. Made-up people and events.
+ * Story 22.7: the lead works through a request's design: copies the brief, sends it, adds the draft; the asker checks the
+ * facts on a phone; the lead asks for changes and approves. Then design for something on the plan. Made-up people and events.
  * Set SHOTS to a folder to keep the pictures.
  */
 
 const LEAD = "priya.design.e2e@example.org";
-const HELPER = "noel.design.e2e@example.org";
+const ASKER = "noel.design.e2e@example.org";
 const SHOTS = process.env.SHOTS;
 
 async function emailsTo(address: string): Promise<{ to: string; text: string }[]> {
@@ -56,14 +56,6 @@ const a11y = async (page: Page) => {
   await expectNoSeriousA11yIssues(page);
 };
 const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-const shot = async (page: Page, name: string, show?: string) => {
-  if (!SHOTS) return;
-  await settled(page);
-  if (show) await page.getByTestId(show).first().evaluate((el) => el.scrollIntoView({ block: "center" }));
-  else await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path: `${SHOTS}/built-design-${name}.jpg`, type: "jpeg", quality: 80, animations: "disabled" });
-};
-
 const clear = async (pool: Pool) => {
   for (const table of ["communication_request", "communication_design", "communication_item", "communication_settings"]) await pool.query(`DELETE FROM ${table}`);
 };
@@ -74,169 +66,162 @@ test("the lead briefs the design team and follows the work", async ({ browser })
   await clear(pool);
   for (const [email, name, access] of [
     [LEAD, "Priya Nand", true],
-    [HELPER, "Noel Brandt", false],
+    [ASKER, "Noel Brandt", false],
   ] as const) {
     await pool.query(`INSERT INTO "user" (id, name, email, email_verified, app_role, active, communications_access) VALUES ($1, $2, $3, true, 'staff', true, $4) ON CONFLICT (email) DO NOTHING`, [uuidv7(), name, email, access]);
   }
-  // Print is out of use since migration 0081; what a place can do is the same for any.
-  await pool.query("UPDATE communication_place SET in_use = true WHERE name = 'Print'");
-  const sunday = dayInWeek(weekStart(churchDate(new Date())), 0);
+  const idOf = async (email: string) => (await pool.query<{ id: string }>(`SELECT id FROM "user" WHERE email = $1`, [email])).rows[0]!.id;
+  const [leadId, askerId] = [await idOf(LEAD), await idOf(ASKER)];
+  await pool.query(`INSERT INTO communication_settings (id, open_to, design_url, updated_by) VALUES (1, 'everyone', 'https://design.example.org/new', $1)`, [leadId]);
+  const today = churchDate(new Date());
+  const sunday = dayInWeek(weekStart(today), 0);
+
+  // Asked for and answered yes; communication-requests.spec.ts walks that part.
+  const requestId = uuidv7();
+  const answers = {
+    needs: ["design"], when: "date", time: "5:00 PM", place: "Fellowship hall", readOver: true,
+    text: { size: "event", made: "A slide and a picture for social.", seen: "Neighbors who are new here. Feel welcome, and come hungry.", words: "Trivia Night. 5:00 PM. Fellowship hall." },
+    lists: { used: ["Slides", "Social"], look: ["Bold", "Playful"] },
+  };
+  await pool.query(`INSERT INTO communication_request (id, requested_by, what, audience, on_date, state, handled_by, answers, answer_seen_at) VALUES ($1, $2, 'Trivia Night', 'Families', $3, 'accepted', $4, $5, now())`, [requestId, askerId, addDays(sunday, 54), leadId, answers]);
+  await pool.query(`INSERT INTO communication_job (id, request_id, kind, owner_id, due_on) VALUES ($1, $2, 'design', $3, $4)`, [uuidv7(), requestId, leadId, addDays(sunday, 47)]);
+  const request = `/communications/requests/${requestId}`;
 
   const desk = await signedIn(browser, LEAD, false);
-  const phone = await signedIn(browser, LEAD, true);
-
-  await desk.goto("/settings/communications/access", { waitUntil: "networkidle" });
-  await desk.getByRole("radio", { name: /Everyone/ }).check();
-  await desk.getByRole("button", { name: "Save" }).click();
-  await expect(desk.getByTestId("saved-message")).toBeVisible();
-  await desk.goto("/settings/communications/design-site", { waitUntil: "networkidle" });
-  await desk.getByLabel("Address of the design team’s form").fill("https://design.example.org/new");
-  await desk.getByRole("button", { name: "Save" }).click();
-  await expect(desk.getByTestId("saved-message")).toBeVisible();
-
-  const add = async (title: string, date: string, level: number, owner?: string) => {
-    await desk.goto("/communications/add", { waitUntil: "networkidle" });
-    await desk.getByLabel("What is it?").fill(title);
-    await desk.getByLabel("Date", { exact: true }).fill(date);
-    await desk.locator("input[name=level]").nth(level - 1).check();
-    if (owner) await desk.getByLabel("Who has it").selectOption({ label: owner });
-    await desk.getByRole("button", { name: "Add it" }).click();
-    await expect(desk).toHaveURL(/added=1/);
-    return desk.url().replace(/\?.*/, "");
-  };
-  // Something close, so there is work due now; and the one that gets designed, far enough off to be on time.
-  await add("Volunteer lunch", addDays(sunday, 8), 2, "Noel Brandt");
-  await add("Winter retreat", addDays(sunday, 9), 4);
-  const item = await add("Trivia Night", addDays(sunday, 40), 3);
-
-  // A place taken off while the design choices are open must not stop them being saved.
-  await desk.goto(await add("Neighborhood breakfast", addDays(sunday, 47), 1), { waitUntil: "networkidle" });
-  const open = desk.getByTestId("design-card");
-  await open.getByRole("button", { name: "This needs design" }).click();
-  await expect(open.getByRole("checkbox", { name: "Social" })).toBeChecked();
-  await desk.locator('[data-testid="item-place"][data-place="Social"]').getByRole("button", { name: /^Change/ }).click();
-  await desk.getByRole("button", { name: "Remove this place" }).click();
-  await expect(open.getByRole("checkbox", { name: "Social" })).toHaveCount(0);
-  await open.getByRole("button", { name: "Make the brief" }).click();
-  await expect(open.getByRole("link", { name: "See the brief" })).toBeVisible();
-  await pool.query(`DELETE FROM communication_item WHERE title = 'Neighborhood breakfast'`);
-
-  // A postcard, then design work for the slides, the social post and the postcard.
-  await desk.goto(item, { waitUntil: "networkidle" });
-  await desk.getByRole("button", { name: "Add a place" }).click();
-  await desk.getByRole("combobox", { name: /^Place/ }).selectOption({ label: "Print" });
-  await desk.getByLabel("Ready by").fill(addDays(sunday, 30));
-  await desk.getByRole("button", { name: "Add", exact: true }).last().click();
-  const print = desk.locator('[data-testid="item-place"][data-place="Print"]');
-  await expect(print).toBeVisible();
+  const phone = await signedIn(browser, ASKER, true);
   const card = desk.getByTestId("design-card");
-  await card.getByRole("button", { name: "This needs design" }).click();
-  await expect(card.getByRole("checkbox", { name: "Lobby slides" })).toBeChecked();
-  await expect(card.getByRole("checkbox", { name: "Print" })).toBeChecked();
-  await card.getByRole("button", { name: "Make the brief" }).click();
-  await expect(card.getByRole("link", { name: "See the brief" })).toBeVisible();
-  await expect(card.getByRole("link", { name: /Design site/ })).toHaveAttribute("rel", "noopener");
+  const whole = async (page: Page, name: string, width: number) => {
+    if (!SHOTS) return;
+    await settled(page);
+    const before = page.viewportSize()!;
+    await page.setViewportSize({ width, height: 900 });
+    const height = await page.evaluate(() => Math.max(...[...document.querySelectorAll("main, form, body")].map((e) => e.getBoundingClientRect().height)) + 160);
+    await page.setViewportSize({ width, height: Math.ceil(height) });
+    await page.screenshot({ path: `${SHOTS}/built-design-${name}.jpg`, type: "jpeg", quality: 80, animations: "disabled" });
+    await page.setViewportSize(before);
+  };
 
-  // The brief: what is filled, what only a person knows, and copying.
-  await card.getByRole("link", { name: "See the brief" }).click();
-  await expect(desk.getByRole("heading", { name: "Design brief", level: 1 })).toBeVisible();
-  await expect(desk.getByLabel("Title")).toHaveValue("Trivia Night");
-  await expect(desk.getByRole("checkbox", { name: "4x6 postcard" })).toBeChecked();
-  await expect(desk.getByRole("checkbox", { name: "1920x1080" })).toBeChecked();
-  await desk.getByLabel("What are you looking for?").fill("Bright and playful, easy to read from the back row.");
-  await desk.getByLabel("Designs you like").fill("Last year’s trivia slide");
-  await desk.getByRole("group", { name: "Is the text final?" }).getByRole("radio", { name: "Yes" }).check();
-  await desk.getByRole("group", { name: "Do you need stock photos?" }).getByRole("radio", { name: "No" }).check();
-  await desk.getByRole("button", { name: "Save" }).click();
-  await expect(desk.getByTestId("saved-message")).toBeVisible();
-  await settled(desk);
-  await desk.getByRole("button", { name: /^Copy\s*: Title$/ }).click();
+  // The brief, in the asker's words, one copy button each.
+  await desk.goto("/communications/to-do", { waitUntil: "networkidle" });
+  await expect(desk.getByTestId("job")).toContainText("Send by");
+  await a11y(desk);
+  await desk.getByTestId("job").getByRole("link", { name: "Trivia Night" }).click();
+  await expect(card.getByTestId("brief-rows")).toContainText("Trivia Night. 5:00 PM. Fellowship hall.");
+  await expect(card.getByTestId("brief-rows")).toContainText("1920x1080, 1080x1080 square");
+  await expect(card.getByTestId("brief-rows")).toContainText("Not answered yet: Is the text final?");
+  await expect(card.getByRole("link", { name: /Open their form/ })).toHaveAttribute("rel", "noopener");
+  await desk.waitForLoadState("networkidle");
+  await card.getByRole("button", { name: "Copy: Title" }).click();
   await expect(desk.getByTestId("saved-message")).toContainText("Copied");
   expect(await desk.evaluate(() => navigator.clipboard.readText())).toBe("Trivia Night");
   await a11y(desk);
-  await shot(desk, "brief-desktop");
-  await phone.goto(`${item}/brief`);
-  await expect(phone.getByRole("heading", { name: "Design brief", level: 1 })).toBeVisible();
-  expect(await noHorizontalScroll(phone)).toBe(true);
-  await shot(phone, "brief-phone");
+  await whole(desk, "to-send-desktop", 1280);
+  await whole(desk, "to-send-phone", 390);
+  await desk.setViewportSize({ width: 320, height: 640 });
+  expect(await noHorizontalScroll(desk)).toBe(true);
+  await desk.setViewportSize({ width: 1280, height: 800 });
 
-  // To do, before it is sent: the step is listed.
-  await desk.goto("/communications/to-do");
-  await expect(desk.getByTestId("to-do-row").filter({ hasText: "Send to the design team" })).toContainText("Trivia Night");
-  await desk.goto(`${item}/brief`, { waitUntil: "networkidle" });
-  await desk.getByRole("button", { name: "I’ve sent it" }).click();
-  await expect(desk.getByRole("heading", { name: "With design", level: 2 })).toBeVisible();
-
-  await desk.goto(item, { waitUntil: "networkidle" });
-  await expect(print).toContainText("With design");
+  await card.getByRole("link", { name: "Edit the brief" }).click();
+  await expect(desk.getByRole("heading", { name: "Design brief", level: 1 })).toBeVisible();
+  await expect(desk.getByLabel("Title")).toHaveValue("Trivia Night");
+  await desk.waitForLoadState("networkidle");
+  await desk.getByRole("group", { name: "Is the text final?" }).getByRole("radio", { name: "Yes" }).check();
+  await desk.getByRole("group", { name: "Do you need stock photos?" }).getByRole("radio", { name: "No" }).check();
   await a11y(desk);
-  await shot(desk, "item-desktop");
-  await phone.goto(item);
-  await expect(phone.getByTestId("design-card")).toContainText("A draft came back");
+  await desk.getByRole("button", { name: "Save" }).click();
+  await expect(desk).toHaveURL(new RegExp(`${request}$`));
+  await expect(card).not.toContainText("Is the text final? ·");
+
+  await card.getByRole("button", { name: "I sent it" }).click();
+  await expect(card.getByText(/^Draft due/)).toBeVisible();
+  const addDraft = async (link: string) => {
+    await card.getByRole("button", { name: "A draft came back" }).click();
+    await card.getByLabel("Link to the draft").fill(link);
+    await card.getByRole("button", { name: "Add the draft" }).click();
+  };
+  await addDraft("files.example.org");
+  await expect(card.getByRole("alert")).toContainText("starting with https://");
+  await card.getByLabel("Link to the draft").fill("https://files.example.org/draft-1");
+  await card.getByRole("button", { name: "Add the draft" }).click();
+  await expect(card.getByTestId("facts")).toContainText("Noel Brandt hasn’t checked the facts yet.");
+
+  // The asker, on a phone: from Home to one small question.
+  await phone.goto("/", { waitUntil: "networkidle" });
+  await phone.getByTestId("home-communications").filter({ hasText: "Check the draft: Trivia Night" }).getByRole("link").first().click();
+  const check = phone.getByTestId("check-draft");
+  await expect(check).toContainText("Are the facts right?");
+  await expect(phone.getByTestId("design-card")).toHaveCount(0);
+  await a11y(phone);
   expect(await noHorizontalScroll(phone)).toBe(true);
-  await shot(phone, "item-phone", "design-card");
+  await whole(phone, "check-phone", 390);
+  await phone.waitForLoadState("networkidle");
+  await check.getByRole("button", { name: "Something is wrong" }).click();
+  await check.getByRole("button", { name: "Tell communications" }).click();
+  await expect(check.getByRole("alert")).toContainText("Say what is wrong.");
+  await check.getByLabel("What is wrong?").fill("It starts at 6:00, not 5:00.");
+  await check.getByRole("button", { name: "Tell communications" }).click();
+  await expect(check).toContainText("You said something is wrong");
 
-  // This week, on the week the slides start.
-  const slides = `/communications?week=${weekStart(addDays(sunday, 28))}`;
-  const lobby = (page: Page) => page.locator('[data-testid="place-block"][data-place="Lobby slides"]');
-  for (const [page, size] of [
-    [desk, "desktop"],
-    [phone, "phone"],
-  ] as const) {
-    await page.goto(slides);
-    await expect(lobby(page)).toContainText("With design");
-    await a11y(page);
-    await shot(page, `this-week-${size}`, size === "phone" ? "plan-row" : undefined);
-  }
-
-  await desk.goto(item, { waitUntil: "networkidle" });
-  await card.getByRole("button", { name: "A draft came back" }).click();
-  await expect(print).toContainText("Draft back");
-  await desk.goto(slides);
-  await expect(lobby(desk)).toContainText("Draft back");
-  await desk.goto(item, { waitUntil: "networkidle" });
+  // The lead reads it, asks for changes, and approves the next one.
+  await desk.goto("/", { waitUntil: "networkidle" });
+  await expect(desk.getByTestId("home-communications").filter({ hasText: "Approve the design: Trivia Night" })).toContainText("something is wrong");
+  await desk.goto(request, { waitUntil: "networkidle" });
+  await expect(card.getByTestId("facts")).toContainText("It starts at 6:00, not 5:00.");
+  await a11y(desk);
+  await whole(desk, "approve-desktop", 1280);
+  await card.getByRole("button", { name: "It needs changes" }).click();
+  await addDraft("https://files.example.org/draft-2");
+  await expect(card.getByTestId("facts")).toContainText("hasn’t checked");
+  await phone.goto(request, { waitUntil: "networkidle" });
+  await check.getByRole("button", { name: "Yes, they’re right" }).click();
+  await expect(check).toContainText("You said the facts are right.");
+  await desk.reload({ waitUntil: "networkidle" });
+  await expect(card.getByTestId("facts")).toContainText("Noel Brandt says the facts are right.");
   await card.getByRole("button", { name: "Approve it" }).click();
-  await expect(print).toContainText("To do");
-  await expect(card).toContainText("Approved. Each place is back to do");
+  await expect(card.getByLabel(/Link to the finished files/)).toHaveValue("https://files.example.org/draft-2");
+  await card.getByRole("button", { name: "Approve it" }).click();
+  await expect(card).toContainText("The design is ready to use.");
+  await a11y(desk);
+  await phone.goto(request, { waitUntil: "networkidle" });
+  await expect(phone.getByTestId("being-made")).toContainText("Approved");
+  await expect(phone.getByTestId("being-made").getByRole("link", { name: /Open it/ })).toHaveAttribute("href", "https://files.example.org/draft-2");
+  await expect(check).toHaveCount(0);
 
-  // To do: mine first, and marking ready without leaving.
-  for (const [page, size] of [
-    [desk, "desktop"],
-    [phone, "phone"],
-  ] as const) {
-    await page.goto("/communications/to-do", { waitUntil: "networkidle" });
-    await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Yours", "Everyone else’s"]);
-    expect(await noHorizontalScroll(page)).toBe(true);
-    await a11y(page);
-    await shot(page, `to-do-${size}`);
-  }
-  const rows = desk.getByTestId("to-do-row");
-  const before = await rows.count();
-  await rows.getByRole("button", { name: /Mark ready/ }).first().click();
-  await expect(rows).toHaveCount(before - 1);
-  await expect(desk).toHaveURL(/to-do/);
+  // Something more to make, and taken off again.
+  await desk.getByRole("button", { name: "Add to this" }).click();
+  await desk.getByRole("group", { name: "What to add" }).getByRole("button", { name: "Video" }).click();
+  const video = desk.getByTestId("job").filter({ hasText: "Video" });
+  await video.getByRole("button", { name: /^Remove\s*: Video$/ }).click();
+  await video.getByRole("button", { name: "Yes, remove" }).click();
+  await expect(video).toHaveCount(0);
 
-  // Home: one's own work that is due or late. One of them is due today, whatever weekday the test runs on.
-  await pool.query(
-    `WITH one AS (SELECT p.id FROM communication_item_place p JOIN communication_item i ON i.id = p.item_id WHERE i.title = 'Winter retreat' AND p.state = 'to_do' LIMIT 1)
-     INSERT INTO communication_item_date (id, item_place_id, day, by_hand) SELECT $1, id, $2, true FROM one ON CONFLICT DO NOTHING`,
-    [uuidv7(), churchDate(new Date())],
-  );
-  await phone.goto("/");
-  await expect(phone.getByTestId("home-communications").filter({ hasText: "Winter retreat" }).first()).toBeVisible();
-  await shot(phone, "home-phone", "home-communications");
+  // Something already on the plan: its design starts a request, and its places say where the design is.
+  await desk.goto("/communications/add", { waitUntil: "networkidle" });
+  await desk.getByLabel("What is it?").fill("Winter retreat");
+  await desk.getByLabel("Date", { exact: true }).fill(addDays(sunday, 40));
+  await desk.locator("input[name=level]").nth(2).check();
+  await desk.getByRole("button", { name: "Add it" }).click();
+  await expect(desk).toHaveURL(/added=1/);
+  const item = desk.url().replace(/\?.*/, "");
+  await desk.waitForLoadState("networkidle");
+  await desk.getByTestId("item-design").getByRole("button", { name: "This needs design" }).click();
+  await expect(desk).toHaveURL(/communications\/requests\//);
+  await expect(desk.getByRole("heading", { level: 1, name: "Winter retreat" })).toBeVisible();
+  await desk.waitForLoadState("networkidle");
+  await card.getByRole("button", { name: "I sent it" }).click();
+  await expect(card.getByText(/^Draft due/)).toBeVisible();
+  await desk.goto(item, { waitUntil: "networkidle" });
+  await expect(desk.locator('[data-testid="item-place"][data-place="Lobby slides"]')).toContainText("With design");
+  await expect(desk.getByTestId("item-design").getByRole("link", { name: "Open the design" })).toBeVisible();
+  await a11y(desk);
 
   // Every entry of the bar fits on the narrowest phone.
-  await phone.setViewportSize({ width: 320, height: 640 });
-  await phone.goto("/communications/to-do");
-  const bar = phone.getByRole("navigation", { name: "Sections" }).getByRole("link");
-  await expect(bar).toHaveText(["Home", "This week", "Calendar", "To do", "Requests"]);
-  for (const link of await bar.all()) expect(await link.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  expect(await noHorizontalScroll(phone)).toBe(true);
-  await shot(phone, "to-do-320");
+  await desk.setViewportSize({ width: 320, height: 640 });
+  await desk.goto("/communications/to-do", { waitUntil: "networkidle" });
+  expect(await noHorizontalScroll(desk)).toBe(true);
+  await a11y(desk);
 
   // Leave the module closed for the specs that follow.
-  await pool.query("UPDATE communication_place SET in_use = false WHERE name = 'Print'");
   await clear(pool);
   await pool.end();
 });

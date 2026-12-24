@@ -4,12 +4,15 @@ import { revalidatePath } from "next/cache";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { changeRequest, declineRequest, markAnswersSeen, sendRequest, takeBackRequest } from "@/src/access/communication-requests";
 import { askTheAsker, sayYes, setJobDone, settleChange, writeBack, type YesInput } from "@/src/access/communication-answers";
+import { addJob, checkFacts, moveDesign, removeJob, saveBrief } from "@/src/access/communications-design";
+import type { BriefValues, DesignState } from "@/src/communications/design";
+import type { JobKind } from "@/src/communications/request";
 import type { RequestInput } from "@/src/communications/model";
 import { errorFields } from "@/src/core/log";
 import { fail, type ActionResult } from "@/src/core/result";
 import { requireStaffSession } from "@/src/identity/session";
 
-/** Server actions for requests (stories 22.3, 22.5 and 22.6). */
+/** Server actions for requests (stories 22.3 and 22.5 to 22.7). */
 
 async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
   const actor = actorFromSession(await requireStaffSession());
@@ -65,4 +68,24 @@ export async function settleChangeAction(id: string, stamp: string, body: string
 
 export async function setJobDoneAction(jobId: string, input: { done: boolean; link: string }) {
   return run((actor) => setJobDone(actor, jobId, input));
+}
+
+export async function saveBriefAction(jobId: string, input: { version: string; values: BriefValues }) {
+  return run((actor) => saveBrief(actor, jobId, input));
+}
+
+export async function moveDesignAction(jobId: string, version: string, to: DesignState, link: string) {
+  return run((actor) => moveDesign(actor, jobId, version, to, link));
+}
+
+export async function checkFactsAction(jobId: string, version: string, input: { right: boolean; note: string }) {
+  return run((actor) => checkFacts(actor, jobId, version, input));
+}
+
+export async function addJobAction(requestId: string, kind: JobKind) {
+  return run((actor) => addJob(actor, requestId, kind));
+}
+
+export async function removeJobAction(jobId: string) {
+  return run((actor) => removeJob(actor, jobId));
 }

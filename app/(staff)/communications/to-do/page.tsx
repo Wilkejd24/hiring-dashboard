@@ -28,7 +28,7 @@ export default async function ToDoPage() {
     <section className="mx-auto flex w-full max-w-[860px] flex-col gap-4">
       <header className="flex flex-col gap-1">
         <h1>To do</h1>
-        <p className="text-sm font-semibold text-text-muted">{work.lateItems === 0 ? "Nothing is late" : work.lateItems === 1 ? "1 thing is late" : `${work.lateItems} things are late`}</p>
+        <p className="text-sm font-semibold text-text-muted">{work.late === 0 ? "Nothing is late" : work.late === 1 ? "1 thing is late" : `${work.late} things are late`}</p>
       </header>
       {/* Story 22.3: requests waiting for an answer, above the work. */}
       <RequestsWaiting />
@@ -49,9 +49,5 @@ export default async function ToDoPage() {
   );
 }
 
-/** One list of places not ready and design steps to come, in the order of their days, late first. */
-function jobsOf(work: ToDo): Job[] {
-  const places: Job[] = work.places.map((p) => ({ kind: "place", ...p }));
-  const design: Job[] = work.design.map((d) => ({ kind: "design", ...d }));
-  return [...design, ...places].sort((a, b) => Number(b.due.kind === "late") - Number(a.due.kind === "late") || a.day.localeCompare(b.day));
-}
+/** Places not ready, in the order of their days, late first. */
+const jobsOf = (work: ToDo): Job[] => [...work.places].sort((a, b) => Number(b.due.kind === "late") - Number(a.due.kind === "late") || a.day.localeCompare(b.day));

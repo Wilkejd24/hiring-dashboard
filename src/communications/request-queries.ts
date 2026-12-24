@@ -2,7 +2,7 @@ import { and, asc, count, desc, eq, isNull, ne, or } from "drizzle-orm";
 import { user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
 import type { JobKind } from "./request";
-import { communicationJob, communicationRequest, communicationRequestNote } from "./schema";
+import { communicationDesignWork, communicationJob, communicationRequest, communicationRequestNote } from "./schema";
 
 /** The queries behind requests (story 22.3). Who may see what is decided in src/access/communication-requests.ts. */
 
@@ -35,12 +35,32 @@ export async function listNewRequests(tx: Tx) {
     .orderBy(asc(communicationRequest.createdAt), asc(communicationRequest.id));
 }
 
-/** How many requests have something new for one person: their own not seen yet and, for whoever answers, those whose turn is ours. Each counts once. */
+/** Design drafts one person asked for that wait for them to check the facts (story 22.7). */
+const draftsOf = (tx: Tx, userId: string) =>
+  tx
+    .select({ id: communicationRequest.id, what: communicationRequest.what })
+    .from(communicationDesignWork)
+    .innerJoin(communicationJob, eq(communicationJob.id, communicationDesignWork.jobId))
+    .innerJoin(communicationRequest, eq(communicationRequest.id, communicationJob.requestId))
+    .where(and(eq(communicationRequest.requestedBy, userId), eq(communicationDesignWork.state, "draft_back"), ne(communicationDesignWork.draftLink, ""), isNull(communicationDesignWork.facts)));
+
+export async function listDraftsToCheck(tx: Tx, userId: string) {
+  return draftsOf(tx, userId).orderBy(asc(communicationDesignWork.updatedAt), asc(communicationRequest.id));
+}
+
+/**
+ * How many requests have something for one person: their own answer not seen yet or draft to check and, for whoever
+ * answers, those whose turn is ours. Each counts once. Whoever answers approves drafts, so they are not asked to check one.
+ */
 export async function countRequestNews(tx: Tx, userId: string, answers: boolean): Promise<number> {
   // A new request with nothing asked back has no waiting_on yet: it waits for us.
   const ours = or(and(eq(communicationRequest.state, "new"), isNull(communicationRequest.waitingOn)), eq(communicationRequest.waitingOn, "us"));
-  const [row] = await tx.select({ n: count() }).from(communicationRequest).where(answers ? or(unseenBy(userId), ours) : unseenBy(userId));
-  return row?.n ?? 0;
+  if (answers) {
+    const [row] = await tx.select({ n: count() }).from(communicationRequest).where(or(unseenBy(userId), ours));
+    return row?.n ?? 0;
+  }
+  const ids = new Set([...(await listUnseenOf(tx, userId)), ...(await draftsOf(tx, userId))].map((r) => r.id));
+  return ids.size;
 }
 
 /** Locks the row, so two people acting on one request take turns. */
@@ -61,6 +81,7 @@ export async function requestForItem(tx: Tx, itemId: string) {
     .from(communicationRequest)
     .innerJoin(user, eq(user.id, communicationRequest.requestedBy))
     .where(eq(communicationRequest.itemId, itemId))
+    .orderBy(asc(communicationRequest.createdAt), asc(communicationRequest.id))
     .limit(1);
   return row ?? null;
 }

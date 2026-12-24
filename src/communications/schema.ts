@@ -144,7 +144,7 @@ export const communicationItemDate = pgTable(
   (t) => [unique("communication_item_date_one").on(t.itemPlaceId, t.day), index("communication_item_date_day_idx").on(t.day)],
 );
 
-/** Design work for an item and its brief (22.2). */
+/** Design work for an item and its brief (22.2). Not read since 22.7, which copied it to `communication_design_work`; it goes in a later release. */
 export const communicationDesign = pgTable(
   "communication_design",
   {
@@ -238,5 +238,31 @@ export const communicationJob = pgTable(
     unique("communication_job_one").on(t.requestId, t.kind),
     index("communication_job_owner_idx").on(t.ownerId),
     check("communication_job_kind_allowed", sql`${t.kind} in ('design', 'signup', 'video', 'other')`),
+  ],
+);
+
+/** Story 22.7: where a design job is, its brief, and the draft to approve. A design job without a row has not been touched yet. */
+export const communicationDesignWork = pgTable(
+  "communication_design_work",
+  {
+    jobId: uuid("job_id")
+      .primaryKey()
+      .references(() => communicationJob.id, { onDelete: "cascade" }),
+    state: text("state").notNull().default("to_send"),
+    sentOn: date("sent_on"),
+    firstDraftOn: date("first_draft_on"),
+    finalOn: date("final_on"),
+    /** `StoredBrief` in design.ts. */
+    brief: jsonb("brief").notNull().default({}),
+    /** Where the draft can be seen while it waits for a yes. */
+    draftLink: text("draft_link").notNull().default(""),
+    /** What the asker says of the facts on this draft. Null: nothing yet. */
+    facts: text("facts"),
+    factsNote: text("facts_note").notNull().default(""),
+    ...stamps,
+  },
+  (t) => [
+    check("communication_design_work_state_allowed", sql`${t.state} in ('to_send', 'with_design', 'draft_back', 'approved')`),
+    check("communication_design_work_facts_allowed", sql`${t.facts} in ('right', 'wrong')`),
   ],
 );

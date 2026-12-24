@@ -101,3 +101,6 @@ For the build:
 Hiring manager: "these are church staff, they aren't necessarily great at thinking about all of this natrually." So each question is small and has an example, and the design part asks what the design guides say a designer needs: every piece, the audience and what they should feel or do, words for the look, the exact words, and the reason for the day.
 - "Not sure yet" stays as a third choice beside "On a date" and "Not an event".
 - A link instead of a file for pictures, for now.
+
+## Drafts, 2026-12-24
+Should the person who asked see a draft before it is approved? Hiring manager: "Yes, to check the facts." So the asker is asked only about facts, not taste, and approval stays with communications.

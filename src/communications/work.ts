@@ -1,73 +1,55 @@
-import { asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { user } from "@/src/core/schema";
 import type { Db, Tx } from "@/src/platform/db";
-import { addWorkdays, backFrom, type BriefValues, type DesignState, type PlaceDesign } from "./design";
+import { designNow, waitsForDesign, type BriefFrom, type DesignNow, type DesignStep, type DesignStored, type PlaceDesign } from "./design";
 import { dueOf, nextAhead, type Due } from "./due";
-import type { ItemPlaceState, PlaceIcon } from "./model";
-import { communicationDesign, communicationItem, communicationItemDate, communicationItemPlace, communicationPlace } from "./schema";
+import type { PlaceIcon } from "./model";
+import { readAnswers } from "./request";
+import { communicationDesignWork, communicationItem, communicationItemDate, communicationItemPlace, communicationJob, communicationPlace, communicationRequest } from "./schema";
 
 /**
- * Story 22.2: design jobs, and everything on the plan that is not ready. No permission is checked here: callers reach
- * these through `src/access/communications*.ts`.
+ * Stories 22.2 and 22.7: design jobs, and everything on the plan that is not ready. No permission is checked here:
+ * callers reach these through `src/access/communication*.ts`.
  */
 
-export type StoredBrief = { placeIds: string[]; values: BriefValues; touched: string[] };
-export type DesignRow = Omit<typeof communicationDesign.$inferSelect, "brief" | "state"> & { state: DesignState; brief: StoredBrief };
+export type DesignRow = DesignStored & { updatedAt: Date };
+export type DesignJobNow = { jobId: string; requestId: string; itemId: string | null; doneOn: string | null; stored: DesignRow | null; from: BriefFrom; now: DesignNow };
 
-export async function listDesigns(db: Db | Tx, itemIds?: string[]): Promise<Map<string, DesignRow>> {
-  if (itemIds && itemIds.length === 0) return new Map();
+/** Design jobs with where each is today: of these requests, of these plan items, or every one still open. */
+export async function listDesignJobs(db: Db | Tx, of: { requestIds: string[] } | { itemIds: string[] } | "open", today: string): Promise<DesignJobNow[]> {
+  if (of !== "open" && ("requestIds" in of ? of.requestIds : of.itemIds).length === 0) return [];
+  const which = of === "open" ? isNull(communicationJob.doneOn) : "requestIds" in of ? inArray(communicationJob.requestId, of.requestIds) : and(isNotNull(communicationRequest.itemId), inArray(communicationRequest.itemId, of.itemIds));
   const rows = await db
-    .select()
-    .from(communicationDesign)
-    .where(itemIds ? inArray(communicationDesign.itemId, itemIds) : undefined)
-    .orderBy(asc(communicationDesign.createdAt), asc(communicationDesign.id));
-  return new Map((rows as DesignRow[]).map((r) => [r.itemId, r]));
+    .select({ job: communicationJob, request: communicationRequest, design: communicationDesignWork })
+    .from(communicationJob)
+    .innerJoin(communicationRequest, eq(communicationRequest.id, communicationJob.requestId))
+    .leftJoin(communicationDesignWork, eq(communicationDesignWork.jobId, communicationJob.id))
+    .where(and(eq(communicationJob.kind, "design"), which))
+    .orderBy(asc(communicationJob.createdAt), asc(communicationJob.id));
+  return rows.map(({ job, request, design }) => {
+    const stored = design as DesignRow | null;
+    const from = { what: request.what, audience: request.audience, onDate: request.onDate, answers: readAnswers(request.answers, request.onDate) };
+    return { jobId: job.id, requestId: request.id, itemId: request.itemId, doneOn: job.doneOn, stored, from, now: designNow(stored, job, from, today) };
+  });
 }
 
-/** A place on an item with all its days, as far as design and lateness need it. */
-export type PlaceDays = { id: string; placeId: string; state: ItemPlaceState; days: string[] };
+export const stepOf = (d: DesignJobNow): DesignStep => ({ state: d.now.state, late: d.now.late, day: d.now.stepDay, facts: d.stored?.facts ?? null });
 
-export type DesignStatus = PlaceDesign & {
-  /** The item's places that need design and are still on it. */
-  pieces: PlaceDays[];
-  /** The day the next step was due on: send, first draft, or final. Null once approved or nothing waits on it. */
-  stepDay: string | null;
-  firstEver: string;
-};
-
-/** Null when no place that needs design is on the item any more. */
-export function designStatus(design: Pick<DesignRow, "state" | "brief" | "firstDraftOn" | "finalOn">, places: PlaceDays[], today: string): DesignStatus | null {
-  const pieces = places.filter((p) => design.brief.placeIds.includes(p.placeId) && p.days.length > 0);
-  if (pieces.length === 0) return null;
-  const firstEver = pieces.flatMap((p) => p.days).sort()[0];
-  const usual = backFrom(firstEver);
-  let stepDay: string | null = null;
-  if (pieces.some((p) => p.state !== "ready")) {
-    if (design.state === "to_send") stepDay = design.brief.touched.includes("firstDraftOn") ? addWorkdays(design.brief.values.firstDraftOn, -3) : usual.sendBy;
-    else if (design.state === "with_design") stepDay = design.firstDraftOn ?? usual.firstDraftOn;
-    else if (design.state === "draft_back") stepDay = design.finalOn ?? usual.finalOn;
-  }
-  return { state: design.state, late: stepDay !== null && stepDay < today, pieces, stepDay, firstEver };
-}
-
-/** Every place on these items with all its days. */
-export async function listPlaceDays(db: Db | Tx, itemIds: string[]): Promise<Map<string, PlaceDays[]>> {
-  if (itemIds.length === 0) return new Map();
-  const rows = await db
-    .select({
-      id: communicationItemPlace.id,
-      itemId: communicationItemPlace.itemId,
-      placeId: communicationItemPlace.placeId,
-      state: communicationItemPlace.state,
-      days: sql<string[]>`array_agg(${communicationItemDate.day}::text order by ${communicationItemDate.day})`,
-    })
+/** Where the design of each place on these items is, by the place on the item. */
+export async function designByPlace(db: Db | Tx, itemIds: string[], today: string): Promise<Map<string, PlaceDesign>> {
+  const found = new Map<string, PlaceDesign>();
+  const designs = await listDesignJobs(db, { itemIds }, today);
+  if (designs.length === 0) return found;
+  const places = await db
+    .select({ id: communicationItemPlace.id, itemId: communicationItemPlace.itemId, placeId: communicationItemPlace.placeId, icon: communicationPlace.icon })
     .from(communicationItemPlace)
-    .innerJoin(communicationItemDate, eq(communicationItemDate.itemPlaceId, communicationItemPlace.id))
-    .where(inArray(communicationItemPlace.itemId, itemIds))
-    .groupBy(communicationItemPlace.id);
-  const byItem = new Map<string, PlaceDays[]>();
-  for (const r of rows) byItem.set(r.itemId, [...(byItem.get(r.itemId) ?? []), { id: r.id, placeId: r.placeId, state: r.state as ItemPlaceState, days: r.days }]);
-  return byItem;
+    .innerJoin(communicationPlace, eq(communicationPlace.id, communicationItemPlace.placeId))
+    .where(inArray(communicationItemPlace.itemId, designs.map((d) => d.itemId!)));
+  for (const p of places) {
+    const design = designs.find((d) => d.itemId === p.itemId && waitsForDesign({ placeId: p.placeId, icon: p.icon as PlaceIcon }, d.stored?.brief, d.from.answers));
+    if (design) found.set(p.id, { state: design.now.state, late: design.now.late });
+  }
+  return found;
 }
 
 export type PlaceJob = {
@@ -87,11 +69,10 @@ export type PlaceJob = {
   design: PlaceDesign | null;
 };
 
-export type DesignJob = { itemId: string; title: string; ownerId: string; owner: string; state: DesignState; day: string; due: Due };
+/** `late`: things with something late: a place, a design step or anything else being made. */
+export type OpenWork = { places: PlaceJob[]; late: number };
 
-export type OpenWork = { places: PlaceJob[]; design: DesignJob[]; lateItems: number };
-
-/** Every place not ready and every design step still to come, with when each is due. */
+/** Every place not ready, with when each is due. */
 export async function openWork(db: Db | Tx, today: string): Promise<OpenWork> {
   const open = await db
     .select({
@@ -104,8 +85,6 @@ export async function openWork(db: Db | Tx, today: string): Promise<OpenWork> {
       version: communicationItemPlace.version,
       ownerId: communicationItemPlace.ownerId,
       owner: user.name,
-      itemOwnerId: communicationItem.ownerId,
-      placeId: communicationItemPlace.placeId,
       days: sql<string[]>`array_agg(${communicationItemDate.day}::text order by ${communicationItemDate.day})`,
     })
     .from(communicationItemPlace)
@@ -117,24 +96,9 @@ export async function openWork(db: Db | Tx, today: string): Promise<OpenWork> {
     .groupBy(communicationItemPlace.id, communicationItem.id, communicationPlace.id, user.id)
     .orderBy(asc(communicationItem.createdAt), asc(communicationItem.id), asc(communicationPlace.position));
 
-  const designs = await listDesigns(db, [...new Set(open.map((r) => r.itemId))]);
-  const every = await listPlaceDays(db, [...designs.keys()]);
-  const statuses = new Map<string, DesignStatus>();
-  const design: DesignJob[] = [];
-  const names = new Map((await db.select({ id: user.id, name: user.name }).from(user)).map((u) => [u.id, u.name]));
-  for (const [itemId, row] of designs) {
-    const mine = open.filter((r) => r.itemId === itemId);
-    const status = designStatus(row, every.get(itemId) ?? [], today);
-    if (!status) continue;
-    statuses.set(itemId, status);
-    if (status.stepDay === null) continue;
-    const { title, itemOwnerId } = mine[0];
-    design.push({ itemId, title, ownerId: itemOwnerId, owner: names.get(itemOwnerId) ?? "", state: status.state, day: status.stepDay, due: dueOf(nextAhead([status.stepDay], today), today) });
-  }
-
+  const designs = await designByPlace(db, [...new Set(open.map((r) => r.itemId))], today);
   const places = open.map((r): PlaceJob => {
     const next = nextAhead(r.days, today);
-    const status = statuses.get(r.itemId);
     const { itemPlaceId, itemId, title, placeName, detail, version, ownerId, owner, days } = r;
     return {
       itemPlaceId,
@@ -149,9 +113,15 @@ export async function openWork(db: Db | Tx, today: string): Promise<OpenWork> {
       days,
       day: next ?? days[days.length - 1],
       due: dueOf(next, today),
-      design: status?.pieces.some((p) => p.id === itemPlaceId) ? { state: status.state, late: status.late } : null,
+      design: designs.get(itemPlaceId) ?? null,
     };
   });
-  const late = [...places, ...design].filter((j) => j.due.kind === "late").map((j) => j.itemId);
-  return { places, design, lateItems: new Set(late).size };
+  const jobs = await db
+    .select({ dueOn: communicationJob.dueOn, requestId: communicationJob.requestId, itemId: communicationRequest.itemId })
+    .from(communicationJob)
+    .innerJoin(communicationRequest, eq(communicationRequest.id, communicationJob.requestId))
+    .where(and(isNull(communicationJob.doneOn), sql`${communicationJob.dueOn} < ${today}`));
+  const steps = (await listDesignJobs(db, "open", today)).filter((d) => d.now.late);
+  const late = [...places.filter((p) => p.due.kind === "late").map((p) => p.itemId), ...[...jobs, ...steps].map((j) => j.itemId ?? j.requestId)];
+  return { places, late: new Set(late).size };
 }

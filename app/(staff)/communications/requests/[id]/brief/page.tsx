@@ -2,16 +2,16 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "@/app/ui/link";
 import { getBrief } from "@/src/access/communications-design";
-import { Refused } from "../../../refused";
-import { SavedMessage } from "../../../roles/ui";
-import { load } from "../../load";
+import { Refused } from "../../../../refused";
+import { SavedMessage } from "../../../../roles/ui";
+import { load } from "../../../load";
 import { BriefForm } from "./brief-form";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Design brief · Communications" };
 
-/** Story 22.2: the design team's own questions, in their order, ready to copy into their form. */
+/** Stories 22.2 and 22.7: the design team's own questions, in their order, ready to copy into their form. */
 export default async function BriefPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const found = await load((actor) => getBrief(actor, id));
@@ -20,15 +20,15 @@ export default async function BriefPage({ params }: { params: Promise<{ id: stri
   const brief = found.data;
   return (
     <section className="mx-auto flex w-full max-w-[1100px] flex-col gap-4">
-      <Link href={`/communications/${brief.itemId}`} className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent">
-        ‹ {brief.itemTitle}
+      <Link href={`/communications/requests/${brief.requestId}`} className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent">
+        ‹ {brief.what}
       </Link>
       <header className="flex flex-col gap-1">
         <h1>Design brief</h1>
         <p className="text-sm text-text-muted">Ready to copy into the design team’s form. Nothing is sent from here.</p>
       </header>
       {/* A new version starts the form again from what is stored. */}
-      <BriefForm key={brief.card.version} brief={brief} />
+      <BriefForm key={brief.design.version} brief={brief} />
       <SavedMessage />
     </section>
   );

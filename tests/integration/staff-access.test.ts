@@ -102,7 +102,7 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/communications/[id]/page.tsx": "refused",
   "app/(staff)/communications/[id]/edit/page.tsx": "refused",
   // Story 22.2: design work and To do, for those who change the plan.
-  "app/(staff)/communications/[id]/brief/page.tsx": "refused",
+  "app/(staff)/communications/requests/[id]/brief/page.tsx": "refused",
   "app/(staff)/communications/to-do/page.tsx": "refused",
   "app/(staff)/communications/requests/page.tsx": "refused",
   "app/(staff)/communications/requests/new/page.tsx": "refused",
@@ -504,10 +504,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     moveDayAction: () => [X(), "2027-01-05", "2027-01-12"],
     takeOffAction: () => [X(), "2027-01-05"],
     markReadyAction: () => [X(), 1],
-    setDesignPlacesAction: () => [X(), [X()]],
-    setDesignStateAction: () => [X(), "x", "with_design"],
-    saveBriefAction: () => [X(), { version: "x", values: {} }],
-    refreshBriefAction: () => [X(), "x"],
+    addDesignToItemAction: () => [X()],
   },
   // Story 22.3: requests are everyone's once the module is open; here it is closed (communication-requests.test.ts).
   [`${APP}/communications/requests/actions.ts`]: {
@@ -521,6 +518,11 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     writeBackAction: () => [X(), "2027-01-05T00:00:00.000Z", "x"],
     settleChangeAction: () => [X(), "2027-01-05T00:00:00.000Z", ""],
     setJobDoneAction: () => [X(), { done: true, link: "" }],
+    saveBriefAction: () => [X(), { version: "x", values: {} }],
+    moveDesignAction: () => [X(), "x", "with_design", ""],
+    checkFactsAction: () => [X(), "x", { right: true, note: "" }],
+    addJobAction: () => [X(), "design"],
+    removeJobAction: () => [X()],
   },
   [`${APP}/settings/communications/actions.ts`]: {
     setCommunicationsOpenToAction: () => ["everyone"],

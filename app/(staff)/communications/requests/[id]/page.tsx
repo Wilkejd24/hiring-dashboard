@@ -7,11 +7,13 @@ import { button, link } from "@/app/ui/styles";
 import { getRequest } from "@/src/access/communication-answers";
 import { WEEKDAY_NAMES, addDays, longDay, monthDay, shortDay, weekdayOf } from "@/src/communications/days";
 import { REQUEST_STATUS_WORDS } from "@/src/communications/model";
-import { JOB_NAMES } from "@/src/communications/request";
+import { JOB_KINDS, JOB_NAMES } from "@/src/communications/request";
 import { Refused } from "../../../refused";
 import { SavedMessage } from "../../../roles/ui";
 import { load } from "../../load";
 import { AnswerForm } from "../answer-form";
+import { AddJob } from "../add-job";
+import { CheckDraft, DesignCard } from "../design-card";
 import { JobItem } from "../job-row";
 import { STATUS_CHIP } from "../status";
 import { AnswerBack, Seen, Settle, SomethingChanged } from "../talk";
@@ -34,10 +36,12 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   const when = view.date ? [longDay(view.date), answers.time].filter(Boolean).join(", ") : answers.when === "none" ? "Not an event" : "Date not sure yet";
   const late = view.answerBy < today;
   const by = late ? `Answer was due ${shortDay(view.answerBy)}` : view.answerBy === today ? "Answer today" : view.answerBy <= addDays(today, 6) ? `Answer by ${WEEKDAY_NAMES[weekdayOf(view.answerBy)]}` : `Answer by ${shortDay(view.answerBy)}`;
+  const design = view.design;
+  const wide = design?.work != null;
   const answered = status === "planned" || status === "removed" || status === "declined";
 
   return (
-    <section className="mx-auto flex w-full max-w-[820px] flex-col gap-5">
+    <section className={`mx-auto flex w-full flex-col gap-5 ${wide ? "max-w-[1100px]" : "max-w-[820px]"}`}>
       {view.unseen ? <Seen id={view.id} stamp={view.stamp} /> : null}
       <Link href={canManage ? "/communications/to-do" : "/communications/requests"} className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent">
         ‹ {canManage ? "To do" : "Requests"}
@@ -51,6 +55,9 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
         {canManage && status === "sent" ? <Chip variant="warning">{by}</Chip> : answered ? null : <Chip variant={STATUS_CHIP[status]}>{canManage && status === "asked" && !mine ? `Waiting for ${view.asker}` : REQUEST_STATUS_WORDS[status]}</Chip>}
       </header>
 
+      {/* The design stands beside the rest on a wide screen, and after what is being made on a narrow one. */}
+      <div className={wide ? "grid items-start gap-5 min-[1100px]:grid-cols-[minmax(0,1fr)_400px] min-[1100px]:grid-rows-[auto_1fr]" : "contents"}>
+      <div className="flex min-w-0 flex-col gap-5">
       {status === "sent" && mine && !canManage ? (
         <p className="m-0 text-sm">
           You’ll have an answer by {longDay(view.answerBy)}, here and on your Home page.
@@ -72,6 +79,9 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
           {status === "removed" ? <p className="m-0 text-sm">It was on the plan and has since been removed.</p> : null}
         </div>
       ) : null}
+
+      {/* Whoever works on the design has it on the card instead. */}
+      {design?.draftLink && mine && !wide && design.askerChecks ? <CheckDraft key={design.version} design={design} /> : null}
 
       {view.places.length > 0 ? (
         <section aria-labelledby="goes" className={card} data-testid="where-it-goes">
@@ -99,11 +109,13 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
           </h2>
           <ul className="m-0 mt-2 list-none divide-y divide-divider border-t border-divider p-0">
             {view.jobs.map((j) => (
-              <JobItem key={j.id} job={j} name={JOB_NAMES[j.kind]} today={today} canChange={canManage || j.ownerId === view.me} showOwner />
+              <JobItem key={j.id} job={j} name={JOB_NAMES[j.kind]} today={today} canChange={canManage || j.ownerId === view.me} canRemove={canManage} showOwner />
             ))}
           </ul>
         </section>
       ) : null}
+
+      {canManage && status === "planned" ? <AddJob requestId={view.id} kinds={JOB_KINDS.filter((k) => !view.jobs.some((j) => j.kind === k))} /> : null}
 
       {view.changed && canManage ? <Callout tone="warning" title={`${view.asker} says something changed`}>The plan has not moved. Change it yourself, and check what has already gone out.</Callout> : null}
       {view.changed && mine && !canManage ? <Callout tone="info" title="Communications knows something changed">The dates above stay until they have looked at it.</Callout> : null}
@@ -129,8 +141,13 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
 
       {status === "planned" && mine && !view.changed ? <SomethingChanged id={view.id} stamp={view.stamp} /> : null}
 
+      </div>
+      {wide ? <div className="min-w-0 min-[1100px]:col-start-2 min-[1100px]:row-span-2 min-[1100px]:row-start-1"><DesignCard key={design!.version} design={design!} asker={view.asker} mine={mine} /></div> : null}
+      <div className="flex min-w-0 flex-col gap-5">
       <Told answers={answers} note={view.note} />
       {view.answering ? <AnswerForm key={view.stamp} view={view} /> : null}
+      </div>
+      </div>
       <SavedMessage />
     </section>
   );

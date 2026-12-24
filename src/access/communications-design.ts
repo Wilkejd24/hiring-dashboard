@@ -2,47 +2,51 @@ import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import * as z from "zod";
 import { churchDate } from "@/src/core/church-date";
-import type { ActionResult } from "@/src/core/result";
-import type { Permission } from "@/src/identity/permissions";
+import { user } from "@/src/core/schema";
+import { can, communicationsOpenFor, type Permission } from "@/src/identity/permissions";
 import type { Tx } from "@/src/platform/db";
 import { isDay } from "@/src/communications/days";
 import {
+  afterChanges,
   BRIEF_TEXT_MAX,
-  blankBrief,
-  designDates,
   DESIGN_STATES,
   FILE_TYPES,
-  fillBrief,
-  refreshable,
-  refreshBrief,
   SIZES,
   touchedBy,
-  addWorkdays,
   type BriefValues,
   type DesignState,
-  type FilledKey,
-  type FilledValues,
+  type DesignStep,
+  type Facts,
 } from "@/src/communications/design";
-import { nextAhead } from "@/src/communications/due";
-import { listItemPlaces, listPlaces, lockItemTx, readDesignUrl, readItem, type ItemPlace, type ItemRow } from "@/src/communications/plan";
-import { communicationDesign } from "@/src/communications/schema";
-import { designStatus, listDesigns, type DesignRow, type PlaceDays } from "@/src/communications/work";
-import { assertOpenTx, change, changed, gone, invalid } from "./communications";
-import { withAccess, type Actor } from "./index";
+import { REQUEST_NOTE_MAX } from "@/src/communications/model";
+import { readDesignUrl, readItem, readOpenTo } from "@/src/communications/plan";
+import { blankAnswers, JOB_KINDS, type JobKind } from "@/src/communications/request";
+import { findJob, listDraftsToCheck, lockRequestTx, requestForItem, type RequestRow } from "@/src/communications/request-queries";
+import { communicationDesignWork, communicationJob, communicationRequest } from "@/src/communications/schema";
+import { listDesignJobs, stepOf, type DesignJobNow } from "@/src/communications/work";
+import { change, read, REQUEST_GONE } from "./communication-requests";
+import { changed, invalid, ITEM_GONE, Refusal } from "./communications";
+import type { Actor, UserActor } from "./index";
 
 /**
- * Story 22.2: design work on an item and its brief. Reading and changing need `communications.manage` and the module
- * open. Nothing is sent anywhere. Events hold ids and state names only, never the brief's words.
+ * Story 22.7: the design job of a request. Whoever has the job, or handles requests, writes the brief and moves it
+ * along; only someone who handles requests approves. The asker sees the draft and says whether the facts are right,
+ * which decides nothing by itself. Nothing is sent anywhere. Events hold ids and counts only, never the brief's words.
  */
 
+const VIEW: Permission = "communications.view";
 const MANAGE: Permission = "communications.manage";
+const LINK_MAX = 500;
 const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
+const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+const gone = () => new Refusal("not_found", REQUEST_GONE);
 
-export type DesignCard = {
-  state: DesignState;
+export type DesignView = {
+  jobId: string;
+  requestId: string;
+  /** Goes back with every change; "" until someone has touched the design. */
   version: string;
-  placeIds: string[];
-  pieces: string[];
+  state: DesignState;
   sentOn: string | null;
   sendBy: string;
   firstDraftOn: string;
@@ -50,169 +54,108 @@ export type DesignCard = {
   /** Too late for the usual dates; these are the earliest honest ones. */
   tooLate: boolean;
   late: boolean;
-  /** The first day a piece goes out. */
-  firstOut: string;
-  designUrl: string;
+  /** The draft that waits for a yes; "" when there is none, or no link to it. */
+  draftLink: string;
+  facts: Facts | null;
+  factsNote: string;
+  /** The asker is asked about the facts: they can open the module, and do not approve drafts themselves. */
+  askerChecks: boolean;
+  /** For whoever works on it; null for the asker. */
+  work: { values: BriefValues; designUrl: string; canApprove: boolean } | null;
 };
 
-const placeDays = (places: ItemPlace[]): PlaceDays[] => places.map((p) => ({ id: p.id, placeId: p.placeId, state: p.state, days: p.days.map((d) => d.day) }));
+const versionOf = (d: DesignJobNow) => d.stored?.updatedAt.toISOString() ?? "";
 
-/** Everything worked out about one item's design from what is stored and what the item says now. */
-async function context(tx: Tx, item: ItemRow, design: DesignRow, today: string) {
-  const itemPlaces = await listItemPlaces(tx, item.id);
-  const status = designStatus(design, placeDays(itemPlaces), today);
-  if (!status) return null;
-  const rules = await listPlaces(tx);
-  const pieces = itemPlaces
-    .filter((p) => status.pieces.some((x) => x.id === p.id))
-    .map((p) => {
-      const rule = rules.find((r) => r.id === p.placeId)!;
-      return { icon: rule.icon, name: rule.name, detail: p.detail };
-    });
-  // Before it is sent the dates work back from today; once sent they are measured from the day it went.
-  const asOf = design.state === "to_send" ? today : (design.sentOn ?? today);
-  const all = status.pieces.flatMap((p) => p.days);
-  const firstOut = design.state === "to_send" ? (nextAhead(all, today) ?? today) : status.firstEver;
-  const honest = designDates(firstOut, asOf);
-  const fresh: FilledValues = fillBrief(item, pieces, honest);
-  const values = { ...design.brief.values };
-  // Until it is sent, dates the person has not typed are never past ones; when it is too late they simply are the
-  // earliest honest ones, which move with the day (nothing about the item changed, so nothing to offer).
-  if (design.state === "to_send") {
-    const untouched = (["firstDraftOn", "finalOn"] as const).filter((key) => !design.brief.touched.includes(key));
-    if (honest.tooLate || untouched.some((key) => values[key] < today)) for (const key of untouched) values[key] = honest[key];
-  }
-  const usualSendBy = addWorkdays(values.firstDraftOn, -3);
-  const sendBy = usualSendBy >= today ? usualSendBy : honest.sendBy;
-  return { itemPlaces, status, pieces, honest, fresh, values, sendBy, firstOut };
+async function asksAbout(tx: Tx, askerId: string) {
+  const [asker] = await tx.select().from(user).where(eq(user.id, askerId));
+  if (!asker?.active) return false;
+  const who = { appRole: asker.appRole, communicationsAccess: asker.communicationsAccess } as Parameters<typeof can>[0] & object;
+  return !can(who, MANAGE) && communicationsOpenFor(await readOpenTo(tx), who);
 }
 
-export async function readDesignCardTx(tx: Tx, item: ItemRow, today: string): Promise<DesignCard | null> {
-  const design = (await listDesigns(tx, [item.id])).get(item.id);
-  if (!design) return null;
-  const c = await context(tx, item, design, today);
-  if (!c) return null;
+/** The design of a request the caller has already been allowed to read, or null when it has none. */
+export async function readDesignTx(tx: Tx, a: UserActor, row: RequestRow, ownerId: string | undefined, today: string): Promise<DesignView | null> {
+  const [d] = await listDesignJobs(tx, { requestIds: [row.id] }, today);
+  if (!d) return null;
+  const { now, stored } = d;
+  const canApprove = can(a, MANAGE);
+  const drafted = now.state === "draft_back";
   return {
-    state: design.state,
-    version: design.updatedAt.toISOString(),
-    placeIds: design.brief.placeIds,
-    pieces: c.pieces.map((p) => p.name),
-    sentOn: design.sentOn,
-    sendBy: c.sendBy,
-    firstDraftOn: c.values.firstDraftOn,
-    finalOn: c.values.finalOn,
-    tooLate: design.state === "to_send" && c.honest.tooLate,
-    late: c.status.late,
-    firstOut: c.firstOut,
-    designUrl: await readDesignUrl(tx),
+    jobId: d.jobId,
+    requestId: row.id,
+    version: versionOf(d),
+    state: now.state,
+    sentOn: stored?.sentOn ?? null,
+    sendBy: now.sendBy,
+    firstDraftOn: now.firstDraftOn,
+    finalOn: now.finalOn,
+    tooLate: now.tooLate,
+    late: now.late,
+    draftLink: drafted ? stored!.draftLink : "",
+    facts: drafted ? stored!.facts : null,
+    factsNote: drafted ? stored!.factsNote : "",
+    askerChecks: await asksAbout(tx, row.requestedBy),
+    work: canApprove || ownerId === a.userId ? { values: now.values, designUrl: await readDesignUrl(tx), canApprove } : null,
   };
 }
 
-/** The design card of an item's page. Null when it has no design work. */
-export async function getDesignCard(actor: Actor | null, itemId: string, now: Date = new Date()): Promise<DesignCard | null> {
-  return withAccess<DesignCard | null>(actor, { permission: MANAGE, action: "communication_item.design_viewed", record: { type: "communication_item", id: itemId } }, async (tx, a) => {
-    await assertOpenTx(tx, a);
-    const item = isId(itemId) ? await readItem(tx, itemId) : null;
-    return item ? readDesignCardTx(tx, item, churchDate(now)) : null;
+export type Brief = { requestId: string; what: string; design: DesignView; values: BriefValues; designUrl: string };
+
+/** The brief to change, for whoever works on the design; to anyone else it isn't there. */
+export async function getBrief(actor: Actor | null, requestId: string, now: Date = new Date()): Promise<Brief | null> {
+  return read<Brief | null>(actor, VIEW, "communication_request.brief_viewed", (r) => (r ? 1 : 0), async (tx, a) => {
+    const [row] = isId(requestId) ? await tx.select().from(communicationRequest).where(eq(communicationRequest.id, requestId)) : [];
+    if (!row) return null;
+    const [job] = (await tx.select().from(communicationJob).where(eq(communicationJob.requestId, row.id))).filter((j) => j.kind === "design");
+    const design = job ? await readDesignTx(tx, a, row, job.ownerId, churchDate(now)) : null;
+    return design?.work ? { requestId: row.id, what: row.what, design, values: design.work.values, designUrl: design.work.designUrl } : null;
   });
 }
 
-export type Brief = {
-  itemId: string;
-  itemTitle: string;
-  card: DesignCard;
-  values: BriefValues;
-  /** Filled fields the item has since changed and the person has not. */
-  stale: FilledKey[];
-};
-
-/** One item's brief, or null when it has no design work. */
-export async function getBrief(actor: Actor | null, itemId: string, now: Date = new Date()): Promise<Brief | null> {
-  return withAccess<Brief | null>(actor, { permission: MANAGE, action: "communication_item.brief_viewed", record: { type: "communication_item", id: itemId } }, async (tx, a) => {
-    await assertOpenTx(tx, a);
-    const item = isId(itemId) ? await readItem(tx, itemId) : null;
-    if (!item) return null;
-    const today = churchDate(now);
-    const design = (await listDesigns(tx, [item.id])).get(item.id);
-    const c = design && (await context(tx, item, design, today));
-    const card = c ? await readDesignCardTx(tx, item, today) : null;
-    if (!design || !c || !card) return null;
-    return { itemId: item.id, itemTitle: item.title, card, values: c.values, stale: refreshable(c.values, design.brief.touched, c.fresh) };
-  });
+/** Locks the request, then checks that nobody else moved the design since the page was opened. */
+async function lockTx(tx: Tx, jobId: string, version: string, today: string) {
+  const job = isId(jobId) ? await findJob(tx, jobId) : null;
+  const row = job?.kind === "design" ? await lockRequestTx(tx, job.requestId) : null;
+  if (!job || !row) throw gone();
+  const [d] = await listDesignJobs(tx, { requestIds: [row.id] }, today);
+  if (!d) throw gone();
+  return { job, row, d, fresh: () => { if (versionOf(d) !== version) throw changed(); } };
 }
 
-async function lockDesignTx(tx: Tx, itemId: string, version: string, today: string) {
-  const item = isId(itemId) ? await lockItemTx(tx, itemId) : null;
-  if (!item) throw gone();
-  const design = (await listDesigns(tx, [item.id])).get(item.id);
-  if (!design || design.updatedAt.toISOString() !== version) throw changed();
-  const c = await context(tx, item, design, today);
-  if (!c) throw changed();
-  return { item, design, ...c };
+async function lockForWorkTx(tx: Tx, a: UserActor, jobId: string, version: string, today: string) {
+  const at = await lockTx(tx, jobId, version, today);
+  if (at.job.ownerId !== a.userId && !can(a, MANAGE)) throw gone();
+  at.fresh();
+  return at;
 }
 
-async function writeTx(tx: Tx, id: string, set: Partial<typeof communicationDesign.$inferInsert>) {
-  await tx.update(communicationDesign).set({ ...set, updatedAt: new Date() }).where(eq(communicationDesign.id, id));
+type Stored = Partial<typeof communicationDesignWork.$inferInsert>;
+
+/** `updated_at` is the version, so it always moves on. */
+async function writeTx(tx: Tx, d: DesignJobNow, set: Stored) {
+  const updatedAt = new Date(Math.max(Date.now(), (d.stored?.updatedAt.getTime() ?? 0) + 1));
+  await tx
+    .insert(communicationDesignWork)
+    .values({ jobId: d.jobId, ...set, updatedAt })
+    .onConflictDoUpdate({ target: communicationDesignWork.jobId, set: { ...set, updatedAt } });
 }
 
-/** Which of the item's places need design. None removes the design work and its brief. */
-export async function setDesignPlaces(actor: Actor | null, itemId: string, placeIds: string[], now: Date = new Date()): Promise<ActionResult<{ id: string }>> {
-  return change(actor, "communication_item.design_places_set", async (tx, a) => {
-    const item = isId(itemId) ? await lockItemTx(tx, itemId) : null;
-    if (!item) throw gone();
-    const itemPlaces = await listItemPlaces(tx, itemId);
-    const wanted = Array.isArray(placeIds) ? [...new Set(placeIds)] : [];
-    if (!wanted.every((id) => itemPlaces.some((p) => p.placeId === id))) throw invalid({ places: "Choose from where this is going." });
-    const existing = (await listDesigns(tx, [itemId])).get(itemId);
-    if (wanted.length === 0) {
-      if (existing) await tx.delete(communicationDesign).where(eq(communicationDesign.id, existing.id));
-      return itemId;
-    }
-    const today = churchDate(now);
-    const rules = await listPlaces(tx);
-    const chosen = itemPlaces.filter((p) => wanted.includes(p.placeId));
-    const pieces = chosen.map((p) => {
-      const rule = rules.find((r) => r.id === p.placeId)!;
-      return { icon: rule.icon, name: rule.name, detail: p.detail };
-    });
-    const asOf = existing && existing.state !== "to_send" ? (existing.sentOn ?? today) : today;
-    const first = nextAhead(
-      chosen.flatMap((p) => p.days.map((d) => d.day)),
-      asOf,
-    );
-    const fresh = fillBrief(item, pieces, designDates(first ?? asOf, asOf));
-    if (!existing) {
-      const values = blankBrief(fresh);
-      const stamp = new Date();
-      await tx.insert(communicationDesign).values({ id: uuidv7(), itemId, createdBy: a.userId, brief: { placeIds: wanted, values, touched: [] }, createdAt: stamp, updatedAt: stamp });
-    } else {
-      // The person changed the pieces themselves, so what they have not typed follows at once.
-      const values = refreshBrief(existing.brief.values, existing.brief.touched, fresh);
-      // All the earlier pieces were taken off the item: what is chosen now is new work, not yet sent.
-      const anew = !itemPlaces.some((p) => existing.brief.placeIds.includes(p.placeId));
-      await writeTx(tx, existing.id, { brief: { ...existing.brief, placeIds: wanted, values }, ...(anew ? { state: "to_send", sentOn: null, firstDraftOn: null, finalOn: null } : {}) });
-    }
-    return itemId;
-  });
-}
-
-const line = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max + 1) : "");
 const yesNo = (value: unknown) => (value === true || value === false ? value : null);
 const chosenFrom = <T extends string>(all: readonly T[], value: unknown) => all.filter((x) => Array.isArray(value) && value.includes(x));
 
 /** A date typed by a person may not be in the past; one already there may stay. */
 function cleanBrief(input: BriefValues, before: BriefValues, today: string): BriefValues {
   const values: BriefValues = {
-    title: line(input?.title, BRIEF_TEXT_MAX),
+    title: text(input?.title),
     finalized: yesNo(input?.finalized),
-    content: line(input?.content, BRIEF_TEXT_MAX),
-    firstDraftOn: line(input?.firstDraftOn, 10),
-    finalOn: line(input?.finalOn, 10),
+    content: text(input?.content),
+    firstDraftOn: text(input?.firstDraftOn),
+    finalOn: text(input?.finalOn),
     sizes: chosenFrom(SIZES, input?.sizes),
     bleeds: input?.bleeds === true,
-    audience: line(input?.audience, BRIEF_TEXT_MAX),
-    inspiration: line(input?.inspiration, BRIEF_TEXT_MAX),
-    description: line(input?.description, BRIEF_TEXT_MAX),
+    audience: text(input?.audience),
+    inspiration: text(input?.inspiration),
+    description: text(input?.description),
     fileTypes: chosenFrom(FILE_TYPES, input?.fileTypes),
     stockPhotos: yesNo(input?.stockPhotos),
   };
@@ -229,45 +172,126 @@ function cleanBrief(input: BriefValues, before: BriefValues, today: string): Bri
   return values;
 }
 
-const stateSet = (state: DesignState, sentOn: string | null, values: BriefValues, today: string) => ({
-  state,
-  sentOn: state === "to_send" ? null : (sentOn ?? today),
-  firstDraftOn: state === "to_send" ? null : values.firstDraftOn,
-  finalOn: state === "to_send" ? null : values.finalOn,
-});
-
-/** Saves the brief as typed; `state` moves the work along in the same step ("I've sent it"). */
-export async function saveBrief(actor: Actor | null, itemId: string, input: { version: string; values: BriefValues; state?: DesignState }, now: Date = new Date()) {
-  return change(actor, "communication_item.brief_saved", async (tx) => {
+/** Saves the brief as typed. */
+export async function saveBrief(actor: Actor | null, jobId: string, input: { version: string; values: BriefValues }, now: Date = new Date()) {
+  return change(actor, VIEW, "communication_request.brief_saved", async (tx, a) => {
     const today = churchDate(now);
-    const d = await lockDesignTx(tx, itemId, input?.version, today);
-    const values = cleanBrief(input.values, d.values, today);
-    const state = input.state ?? d.design.state;
-    if (!DESIGN_STATES.includes(state)) throw invalid({ state: "Choose where it is." });
-    await writeTx(tx, d.design.id, { brief: { ...d.design.brief, values, touched: touchedBy(d.values, values, d.design.brief.touched) }, ...stateSet(state, d.design.sentOn, values, today) });
-    return itemId;
+    const { row, d } = await lockForWorkTx(tx, a, jobId, input?.version, today);
+    const values = cleanBrief(input.values, d.now.values, today);
+    const sent = d.now.state !== "to_send";
+    await writeTx(tx, d, {
+      state: d.now.state,
+      brief: { ...d.stored?.brief, values, touched: touchedBy(d.now.values, values, d.stored?.brief.touched ?? []) },
+      ...(sent ? { firstDraftOn: values.firstDraftOn, finalOn: values.finalOn } : {}),
+    });
+    return row.id;
   });
 }
 
-/** Fills again what the person has not touched. */
-export async function refreshDesignBrief(actor: Actor | null, itemId: string, version: string, now: Date = new Date()) {
-  return change(actor, "communication_item.brief_refreshed", async (tx) => {
+const cleanLink = (value: unknown) => {
+  const link = text(value);
+  if (link && (link.length > LINK_MAX || !/^https?:\/\/[^\s]+\.[^\s]+$/i.test(link))) throw invalid({ link: "Paste the whole link, starting with https://" });
+  return link;
+};
+
+const NO_DRAFT = { draftLink: "", facts: null, factsNote: "" };
+
+/** Which steps lead where: on, or back to put a mistake right. */
+const MOVES: Record<DesignState, DesignState[]> = { to_send: ["with_design", "draft_back"], with_design: ["to_send", "draft_back"], draft_back: ["with_design", "approved"], approved: ["draft_back"] };
+
+/** Moves the design along. `link`: where the draft is, or, when approving, where the finished files are. */
+export async function moveDesign(actor: Actor | null, jobId: string, version: string, to: DesignState, link: string, now: Date = new Date()) {
+  return change(actor, VIEW, "communication_request.design_moved", async (tx, a) => {
     const today = churchDate(now);
-    const d = await lockDesignTx(tx, itemId, version, today);
-    const values = refreshBrief(d.values, d.design.brief.touched, d.fresh);
-    await writeTx(tx, d.design.id, { brief: { ...d.design.brief, values }, ...(d.design.state === "to_send" ? {} : { firstDraftOn: values.firstDraftOn, finalOn: values.finalOn }) });
-    return itemId;
+    const { row, d } = await lockForWorkTx(tx, a, jobId, version, today);
+    const at = d.now.state;
+    if (!DESIGN_STATES.includes(to) || !MOVES[at].includes(to)) throw changed();
+    // One person says yes: whoever handles requests.
+    if ((to === "approved" || at === "approved") && !can(a, MANAGE)) throw new Refusal("forbidden", "Only someone who answers requests can approve a design.");
+    const { values } = d.now;
+    if (to === "to_send") await writeTx(tx, d, { state: to, sentOn: null, firstDraftOn: null, finalOn: null });
+    if (to === "with_design" && at === "to_send")
+      // What was on screen when it went is what was sent.
+      await writeTx(tx, d, { state: to, sentOn: today, firstDraftOn: values.firstDraftOn, finalOn: values.finalOn, brief: { ...d.stored?.brief, values } });
+    // Changes are wanted: the next draft is a new one to look at.
+    if (to === "with_design" && at === "draft_back") await writeTx(tx, d, { state: to, ...afterChanges(d.now.finalOn, today, d.from.answers.text.size), ...NO_DRAFT });
+    if (to === "draft_back" && at !== "approved") await writeTx(tx, d, { state: to, firstDraftOn: values.firstDraftOn, finalOn: values.finalOn, ...NO_DRAFT, draftLink: cleanLink(link) });
+    if (at === "approved") await writeTx(tx, d, { state: to });
+    if (to === "approved" || at === "approved") {
+      const files = to === "approved" ? cleanLink(link) : "";
+      if (to === "approved") await writeTx(tx, d, { state: to });
+      await tx.update(communicationJob).set({ doneOn: to === "approved" ? today : null, link: files, updatedAt: new Date() }).where(eq(communicationJob.id, d.jobId));
+      if (files && row.requestedBy !== a.userId) await tx.update(communicationRequest).set({ answerSeenAt: null }).where(eq(communicationRequest.id, row.id));
+    }
+    return row.id;
   });
 }
 
-/** A person moves the work along, or back to put a mistake right. */
-export async function setDesignState(actor: Actor | null, itemId: string, version: string, state: DesignState, now: Date = new Date()) {
-  return change(actor, "communication_item.design_state_set", async (tx) => {
-    const today = churchDate(now);
-    const d = await lockDesignTx(tx, itemId, version, today);
-    if (!DESIGN_STATES.includes(state)) throw invalid({ state: "Choose where it is." });
-    // What was on screen when it went is what was sent.
-    await writeTx(tx, d.design.id, { brief: { ...d.design.brief, values: d.values }, ...stateSet(state, d.design.sentOn, d.values, today) });
-    return itemId;
+/** The asker says whether the facts on the draft are right. They may change their mind until it is decided. */
+export async function checkFacts(actor: Actor | null, jobId: string, version: string, input: { right: boolean; note: string }, now: Date = new Date()) {
+  return change(actor, VIEW, "communication_request.facts_checked", async (tx, a) => {
+    const { row, d, fresh } = await lockTx(tx, jobId, version, churchDate(now));
+    if (row.requestedBy !== a.userId) throw gone();
+    fresh();
+    if (d.now.state !== "draft_back" || !d.stored?.draftLink) throw changed();
+    const right = input?.right === true;
+    const note = right ? "" : text(input?.note);
+    if (!right && !note) throw invalid({ note: "Say what is wrong." });
+    if (note.length > REQUEST_NOTE_MAX) throw invalid({ note: `Keep this under ${REQUEST_NOTE_MAX} characters.` });
+    await writeTx(tx, d, { facts: right ? "right" : "wrong", factsNote: note });
+    return row.id;
+  });
+}
+
+/** For Home: drafts the person is asked to check. Whoever answers requests approves them instead. */
+export async function listMyDrafts(actor: Actor | null): Promise<{ id: string; what: string }[]> {
+  return read(actor, VIEW, "communication_request.drafts_listed", (r) => r.length, async (tx, a) => (can(a, MANAGE) ? [] : listDraftsToCheck(tx, a.userId)));
+}
+
+/** Something more to make for a request that has its yes, given to the person adding it. */
+export async function addJob(actor: Actor | null, requestId: string, kind: JobKind) {
+  return change(actor, MANAGE, "communication_request.job_added", async (tx, a) => {
+    const row = isId(requestId) ? await lockRequestTx(tx, requestId) : null;
+    if (!row) throw gone();
+    if (!JOB_KINDS.includes(kind) || row.state !== "accepted") throw changed();
+    const added = await tx.insert(communicationJob).values({ id: uuidv7(), requestId, kind, ownerId: a.userId }).onConflictDoNothing().returning({ id: communicationJob.id });
+    if (added.length === 0) throw changed();
+    return requestId;
+  });
+}
+
+/** Takes something to make off a request, with its brief. */
+export async function removeJob(actor: Actor | null, jobId: string) {
+  return change(actor, MANAGE, "communication_request.job_removed", async (tx) => {
+    const job = isId(jobId) ? await findJob(tx, jobId) : null;
+    if (!job || !(await lockRequestTx(tx, job.requestId))) throw gone();
+    await tx.delete(communicationJob).where(eq(communicationJob.id, jobId));
+    return job.requestId;
+  });
+}
+
+export type ItemDesign = { requestId: string; step: DesignStep } | null;
+
+/** The design of something on the plan: it lives on the item's request. */
+export async function getItemDesign(actor: Actor | null, itemId: string, now: Date = new Date()): Promise<ItemDesign> {
+  return read<ItemDesign>(actor, MANAGE, "communication_request.item_design_viewed", (r) => (r ? 1 : 0), async (tx) => {
+    const [d] = isId(itemId) ? await listDesignJobs(tx, { itemIds: [itemId] }, churchDate(now)) : [];
+    return d ? { requestId: d.requestId, step: stepOf(d) } : null;
+  });
+}
+
+/** Adds design to something on the plan. One nobody sent a request for gets a request, so there is one place for it. */
+export async function addDesignToItem(actor: Actor | null, itemId: string, now: Date = new Date()) {
+  return change(actor, MANAGE, "communication_request.design_added", async (tx, a) => {
+    const item = isId(itemId) ? await readItem(tx, itemId) : null;
+    if (!item) throw new Refusal("not_found", ITEM_GONE);
+    let requestId = (await requestForItem(tx, itemId))?.id;
+    if (!requestId) {
+      requestId = uuidv7();
+      const answers = { ...blankAnswers(), needs: ["tell", "design"], when: item.eventDate ? "date" : "none", time: item.eventTime ?? "" };
+      await tx.insert(communicationRequest).values({ id: requestId, requestedBy: a.userId, what: item.title, audience: item.audience, onDate: item.eventDate, state: "accepted", itemId, handledBy: a.userId, answers, answerSeenAt: now });
+    }
+    await tx.insert(communicationJob).values({ id: uuidv7(), requestId, kind: "design", ownerId: a.userId }).onConflictDoNothing();
+    return requestId;
   });
 }
