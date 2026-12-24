@@ -10,6 +10,16 @@ import TodayPage from "@/app/(staff)/today/page";
 import { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase, signIn } from "./helpers";
 
 const request = vi.hoisted(() => ({ cookie: "" }));
+/** A read a test holds back, to see what of Home arrives without it. */
+const held = vi.hoisted(() => ({ portal: null as Promise<void> | null, today: null as Promise<void> | null }));
+vi.mock("@/src/access/portal", async (original) => {
+  const real = await original<typeof import("@/src/access/portal")>();
+  return { ...real, readPortal: async (...args: Parameters<typeof real.readPortal>) => (await held.portal, real.readPortal(...args)) };
+});
+vi.mock("@/src/access/today", async (original) => {
+  const real = await original<typeof import("@/src/access/today")>();
+  return { ...real, getToday: async (...args: Parameters<typeof real.getToday>) => (await held.today, real.getToday(...args)) };
+});
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ cookie: request.cookie }),
   cookies: async () => ({ get: () => undefined, set: () => undefined }),
@@ -127,5 +137,38 @@ describe("Home", () => {
     expect(today).toContain('data-testid="today"');
     expect(today).toContain("When you have time");
     expect(today).toContain("Your roles");
+  });
+
+  it("sends the greeting before any read, and then fills the page from the top down", async () => {
+    await savePortalLink(admin, null, { place: "guide", name: "Promotion guide", line: "", url: "https://example.org/guide", icon: "book" });
+    request.cookie = await signIn("hm@example.org");
+    let portal!: () => void;
+    let today!: () => void;
+    held.portal = new Promise((resolve) => (portal = resolve));
+    held.today = new Promise((resolve) => (today = resolve));
+    try {
+      const stream = await renderToReadableStream(await Home());
+      const reader = stream.getReader();
+      const decoder = new TextDecoder();
+      let sent = "";
+      const until = async (marker: string) => {
+        while (!sent.includes(marker)) {
+          const { done, value } = await reader.read();
+          if (done) throw new Error(`never sent: ${marker}`);
+          sent += decoder.decode(value, { stream: true });
+        }
+      };
+      await until("today-greeting");
+      expect(sent).not.toContain('data-testid="home-modules"');
+      portal();
+      await until('data-testid="home-modules"');
+      // The links wait for what is above them, so they never move.
+      expect(sent).not.toContain("Promotion guide");
+      today();
+      await until("Promotion guide");
+      await reader.cancel();
+    } finally {
+      held.portal = held.today = null;
+    }
   });
 });

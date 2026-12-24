@@ -5,7 +5,6 @@ import { TriangleAlert } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { button, input } from "@/app/ui/styles";
 import { leavingOnPurpose } from "../kept-changes";
-import { DialogLeaves } from "../motion";
 
 /** Shared form and dialog pieces for the hiring pages (EXPERIENCE.md: Component patterns). */
 
@@ -96,7 +95,6 @@ export function Dialog({
     >
       {open ? (
         <>
-          <DialogLeaves />
           {icon}
           <h2 id={titleId} className="mb-2">
             {title}

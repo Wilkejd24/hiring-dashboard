@@ -13,14 +13,19 @@ export function ReceiptsHomeSkeleton() {
   return <div aria-hidden="true" data-testid="home-receipts-loading" className="h-[292px] animate-pulse rounded-(--radius-lg) border border-border bg-surface shadow-card" />;
 }
 
+/** What the card draws. Home starts this with its other reads, so the card is ready when its turn comes. */
+export function readReceiptsHome(staff: StaffSession, now: Date) {
+  const actor = actorFromSession(staff);
+  return Promise.all([getHandInSummary(actor), can(staff, "receipts.finance") ? countWaiting(actor) : null, getHomeSpending(actor, now)]);
+}
+
 /**
  * Receipts on the portal's Home (stories 21.4 and 19.6): "Ready to hand in" in the Receipts color beside the person's
  * own spending, then what is waiting to be paid back, what finance sent back, and for finance the hand-ins waiting.
  * Each is drawn only when there is something.
  */
-export async function ReceiptsHome({ staff, now, financeInUse }: { staff: StaffSession; now: Date; financeInUse: boolean }) {
-  const actor = actorFromSession(staff);
-  const [summary, waiting, spending] = await Promise.all([getHandInSummary(actor), can(staff, "receipts.finance") ? countWaiting(actor) : null, getHomeSpending(actor, now)]);
+export async function ReceiptsHome({ read, now, financeInUse }: { read: ReturnType<typeof readReceiptsHome>; now: Date; financeInUse: boolean }) {
+  const [summary, waiting, spending] = await read;
   // Nothing this year: no card.
   const shown = spending && (spending.year.categories.length > 0 || spending.year.totalCents !== 0) ? spending : null;
   const { count = 0, cents = 0, receipts = 0, needs, owed = 0, sentBack = [] } = summary ?? {};

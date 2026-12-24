@@ -31,7 +31,7 @@ Before merging, also run `tests/integration/e2e-names.test.ts`: browser specs ma
 - Links chosen by job; requests (communications, facilities, IT, purchases) behind one "I need something" button; resources; people; pinned news. Link to the tools in use; build our own only where nothing works well.
 - **Access first.** The lowest app role today, `interviewer`, can view and search candidates. A plain staff level must see nothing of hiring. App roles are a Postgres enum (`app_role`); permissions are decided only in `src/identity/permissions.ts`; the menu is built in `app/(staff)/layout.tsx`.
 - **Sign in with Google** for church Workspace accounts, beside the emailed link. It needs OAuth settings only a person can make. Accounts stay invite-only: a Google sign-in must match an existing active user.
-- A portal address such as staff.ccconbell.com would need one record at Hover. Not decided. DNS cannot move; nothing may be bought.
+- Decided 2026-12-24: the staff portal moves to staff.ccconbell.com (story 19.13); job pages stay on jobs.ccconbell.com. HQ has no access to Cloudflare Pages: the hiring manager adds the custom domain there, and the record at Hover. DNS cannot move; nothing may be bought.
 - Still to ask, without blocking the build: which tools staff use most, how communications requests arrive today, who will own the links and news.
 
 ## Onboarding: what was proposed
@@ -68,7 +68,7 @@ One real applicant's name was used in import examples, tests and planning notes.
 - Run `tests/integration/log-fields.test.ts` when a console line changes.
 
 ## Open
-- **Speed round 3 close-out**, on 24 December after staff have used the app: compare with 22 December (two figures per page, in ms: candidate 547/1062, role 529/1101, Today 563/984), then have the temporary `page_timing` log removed (`src/platform/db-timing.ts`, its calls in `worker.ts` and `db.ts`, its test).
+- **Speed round 3 close-out**: done with round 4 (story 19.12), which has the 24 December numbers and removes the `page_timing` log at its end.
 - Lawyer's answer on keeping hired records (OQ-4), needed before permanent staff files.
 - Check that the free database plan holds once all staff sign in.
 - Not approved, only proposed: go-live practice run, backup and restore check including files, interview guide, reference checks.
@@ -103,3 +103,50 @@ Merged 2026-12-24: #303 (release tests in three parts: one machine hit the 15-mi
 19.9: Finance also gets a card "Not handed in, from people who have left", since only admins can open Settings > People.
 Communications is open to admins only: someone given a job there who isn't an admin can't see it until it opens to everyone.
 Branch `claude/bmad-hq-portal-ci` was pushed by mistake and can be deleted; its one commit is in main.
+
+Migrations: 0083 leaving step (19.9), 0084 Communications 22.7 (design steps move from the plan's item onto the request); next free 0085. They must merge in order, or be renumbered.
+
+Migration order changed 2026-12-24, because 22.7 is ready first: 0082 Communications 22.7 (#306, `when` 1800800000000), 0083 leaving step (1800900000000), 0084 walkthrough (1801000000000); next free 0085. #305 dark mode merges before them. After it, staff screens may have no fixed colors (`dark-colors.test.ts`).
+
+Dark mode (#305) merged as ba8f1b22. Story 21.9 "Here always works" written 2026-12-24 from the hiring manager's report; branch `claude/here-always-works`, no migration.
+
+Order changed again 2026-12-24: 22.7 (#306) is on hold; the hiring manager asked in its thread whether approving drafts in the portal doubles their review with the design team. Now: 0082 leaving step, 0083 22.7, 0084 walkthrough (may go ahead of 22.7 if ready first).
+Final order: 0082 leaving step, 0083 walkthrough (built, waiting only for its number), 0084 22.7 (on hold).
+
+State 2026-12-24, 13:40 UTC. Dark mode is live. Gentle motion (19.14): the hiring manager chose "Livelier" in its thread; it replaces 19.6's rule that the frame changes color at once. It is built after 19.8 and 19.10. Menu numbers (19.8, #308) went back: lighter counts, read at most once a minute, and waiting requests counted on To do. Here (21.9, #307) waits for tests and the words "Current location". Speed round 4 (19.12) measures only until 19.8 and 19.10 are in. #306 (22.7) passed the full suite on a9d7bf45 and is on hold.
+
+22.7 (#306) is off hold, 2026-12-24: the hiring manager settled it in the Communications thread. Drafts are reviewed and approved only in the design team's own system; the portal shows To send, With the design team, Done, and an optional facts check. Head f80edd83, read by HQ; still to renumber to 0084 after 0082 and 0083, then a full run. Next there: one Requests list in place of To do and My requests; the menu's number then sits on Requests. Leaving step (#309, b8bc9f3d) read by HQ, in its full run.
+
+2026-12-24, 13:52 UTC: "Here" (21.9, #307) is live. The leaving step (19.9, #309) is merged as 5490f6fc with migration 0082, being released. Next: walkthrough (0083), then 22.7 (0084). staff.ccconbell.com resolves and serves the app; nothing uses it until `STAFF_URL` is set (19.13).
+
+Staff address (19.13, #310), read by HQ. DNS and the Pages domain are done. Checked live, 2026-12-24: the app sees the visitor's real host on staff.ccconbell.com. To switch, after #310 is live: (1) the hiring manager adds `https://staff.ccconbell.com/settings/calendar/callback` to the Google client, keeping the old one; (2) HQ sets `STAFF_URL=https://staff.ccconbell.com` and leaves `BETTER_AUTH_URL` alone; (3) the README checks; (4) staff are told, and sign in once more. To undo: remove `STAFF_URL`. No "On staff?" link on the careers page. The leaving step is live. The single Requests list (22.8) is in #306.
+
+2026-12-24, 14:21 UTC: `STAFF_URL` is set on the live Worker (a secret, like `BETTER_AUTH_URL`); staff.ccconbell.com is the staff address and both hosts were checked. Undo: delete that secret. Menu numbers (19.8, #308) merged. Speed round 4: PR A (Home streams, hourly session check) started; PR B (one transaction per module, menu read included) after the walkthrough is in.
+
+2026-12-24: the hiring manager confirmed sign-in on staff.ccconbell.com works, and says they opened Receipts to all staff. Walkthrough (19.10, #311) merged. Asked for a way to go through the walkthrough again: 19.19 "Start over", with the walkthrough thread, branch `claude/walkthrough-start-over`. Module walkthroughs are 19.15 Hiring, 19.16 Onboarding, 19.17 Finance, 19.18 Communications, waiting for their feedback on the first one.
+
+2026-12-24: the old receipt app's button is removed from Home on the live site (the hiring manager: "Remove the old button"). To put it back: Settings, Home page, add a button. The old app itself is untouched and still takes receipts; making it read-only is still to be decided.
+
+2026-12-24: walkthrough (19.10) is live, 0083 applied. Finance: "just me for the finance page"; already so on the live site, nothing to change. Only two active people have portal accounts, so everyone else must be added in Settings before any message to staff; the moved receipts and trips belong to those two only.
+
+Asked for 2026-12-24: "we'll need a new logo for the app. Especially since it's a saved webapp on phones." Story 19.20, own thread "Portal logo and app icon", branch `claude/portal-logo`: drawings first, then the build (staff portal only; the public pages keep the church's symbol). Best chosen before the rest of the staff are invited, since a saved icon does not always update by itself.
+Receipts: the hiring manager confirmed only two people used the old app, and both have everything in the portal.
+
+2026-12-24, hiring manager: "we aren't going to be suing the ifnance function right now so lets disable it." Finance access is off for everyone on the live site, so the page, its menu entry and its counts are gone. Nothing deleted; back on through Settings, People, the person, finance access. 19.17 (Finance walkthrough) is on hold. Open question put to them: staff screens still say finance sees hand-ins and pays people back; how is that done meanwhile?
+Portal logo (19.20): "the clipboard" chosen, name "CCC Staff"; the saved icon opens in the browser until sign-in works in its own window. Question put to them: a sign-in code in the email (own story, own security review).
+
+Receipts without Finance (21.10, branch `claude/receipts-no-finance`): also "for staff it should not show paid back since that is a finance function". Correction: the three imported hand-ins are finished, none waits. HQ's log entry for turning Finance off is named `user.finance_access_changed`; the app's own name for it is `user.finance_access_off`. Requests list (22.7, 22.8, #306) is live with 0084.
+
+2026-12-24, hiring manager, on what handing in does without Finance: "Regarding receptis: Again i'm going to point you back to the original app and how it functioned." Decided: as the old app did. Create PDF marks the receipts handed in, with Undo; mileage has its own report on the Mileage screen. Story 21.11. For receipts and mileage, the old app decides how things work as well as how they look: check it before asking. #313 (Communications calendar, 0085) merged as 80023769.
+
+Emailing the PDF to the office is part of 21.11 (hiring manager: "yes we emailed it all the time"). It sits beside Create PDF, and an admin sets the church's address once. Migration 0086 is taken by 21.11; next free 0087.
+
+2026-12-24, live: Communications calendar and Planning Center (22.9; the hiring manager connected it, 29 events came in) and the clipboard icon (19.20). Hiring manager: "I'd prefer the short code sign in so the app looks better on a phone." Story 19.21, own thread, own security read before release. Until then phones keep "Open as Web App" off. In review: #315 (21.10), #317 (22.10), #316 (19.12 part A), released in that order.
+
+2026-12-24: #315 (21.10) merged as 07ea2e5d. 21.11 is in its own thread, with migration 0086. Hiring manager: "since we're a small staff i'd rather set module access individually and then permissions based on the module." Story 19.22, own thread, drawings first, migration 0087 when built.
+
+2026-12-24: 21.10 is live. #317 (22.10) merged as 393835dc. 19.22's design is agreed and being built; when it ships, new people get Communications (view and ask) from the start, so Home's old request button goes at the same time.
+
+Asked for 2026-12-24: "can we use our designer and design skills added before to rethink the module logos." Story 19.23, own thread, drawings first.
+
+2026-12-24: 22.10 and 19.14 (gentle motion, #318, f3508ad0) are live. The hiring manager on the motion: "the motion is too much, it's not soft enough", "it doesn't look liek the demo you showed me". Its thread is open again: compare the real portal, with its loading screens, to the demo, then soften and show before release. Lesson: demos of motion must use the real portal with real waiting times.
