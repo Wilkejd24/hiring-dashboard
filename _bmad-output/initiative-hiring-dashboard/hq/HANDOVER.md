@@ -76,3 +76,5 @@ One real applicant's name was used in import examples, tests and planning notes.
 - With the hiring manager: post both jobs, add a second admin, upload policies, Safari checks.
 
 Threads (hiring manager, 2026-12-24: "This was really meant to be a management thread"): HQ plans, tracks, reviews, merges and brings decisions; it does not design or build. The Communications rethink (`ux-comms-rethink-2026-12/notes.md`) and the security review each have their own thread, where the hiring manager talks to them directly. Security findings that are not fixed yet never go into this public repository.
+
+Next after 19.6 and 19.7: 19.8, notifications in the menu (asked for 2026-12-24). Its Requests count must fit whatever the Communications thread designs.
