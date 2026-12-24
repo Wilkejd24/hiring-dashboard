@@ -65,14 +65,12 @@ const clear = async (pool: Pool) => {
 };
 
 /** The bar at 320 px with one more tab, “To do” (story 22.2): every label on one line and nothing off the side. */
-async function barFitsWithToDo(page: Page) {
+async function sixTabsFit(page: Page) {
   await page.setViewportSize({ width: 320, height: 640 });
   const bar = page.getByRole("navigation", { name: "Sections" });
   await expect(bar.getByRole("link", { name: "Requests" })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "To do" })).toBeVisible();
   const fits = await bar.locator("ul").evaluate((ul) => {
-    const more = ul.children[1]!.cloneNode(true) as HTMLElement;
-    more.querySelector("a")!.lastChild!.textContent = "To do";
-    ul.insertBefore(more, ul.children[1]!);
     const oneLine = [...ul.querySelectorAll("a")].every((a) => {
       const words = document.createRange();
       words.selectNodeContents(a.lastChild!);
@@ -84,7 +82,6 @@ async function barFitsWithToDo(page: Page) {
   expect(fits).toEqual({ tabs: 6, oneLine: true, inside: true });
   expect(await noHorizontalScroll(page)).toBe(true);
   await shot(page, "bar-320");
-  await bar.locator("li").nth(1).evaluate((li) => li.remove());
   await page.setViewportSize({ width: 390, height: 844 });
 }
 
@@ -143,7 +140,7 @@ test("staff ask on a phone, the lead answers, the askers see it", async ({ brows
   const leadDesk = await signedIn(browser, LEAD, false);
   // The fullest bar: a lead's, who also has Settings.
   await lead.goto("/communications", { waitUntil: "networkidle" });
-  await barFitsWithToDo(lead);
+  await sixTabsFit(lead);
 
   for (const [page, size] of [
     [lead, "phone"],
@@ -153,7 +150,7 @@ test("staff ask on a phone, the lead answers, the askers see it", async ({ brows
     await expect(page.getByTestId("home-communications")).toBeVisible();
     await expect(page.getByTestId("home-communications")).toContainText("4 requests waiting");
     await shot(page, `home-waiting-${size}`);
-    await page.goto("/communications", { waitUntil: "networkidle" });
+    await page.goto("/communications/to-do", { waitUntil: "networkidle" });
     await expect(page.getByTestId("waiting-request")).toHaveCount(4);
     expect(await noHorizontalScroll(page)).toBe(true);
     await a11y(page);
@@ -162,7 +159,7 @@ test("staff ask on a phone, the lead answers, the askers see it", async ({ brows
 
   // Put one on the plan: Add is filled in from it.
   const putOnPlan = async (what: string) => {
-    await lead.goto("/communications", { waitUntil: "networkidle" });
+    await lead.goto("/communications/to-do", { waitUntil: "networkidle" });
     await lead.getByRole("link", { name: new RegExp(`^Put it on the plan\\s*: ${what}$`) }).click();
     await expect(lead.getByTestId("from-request")).toContainText("Quinn Ellis");
     await expect(lead.getByLabel("What is it?")).toHaveValue(what);
@@ -198,7 +195,7 @@ test("staff ask on a phone, the lead answers, the askers see it", async ({ brows
   await expect(lead).toHaveURL(/\/communications$/);
 
   // Not this time, with a reason.
-  await lead.waitForLoadState("networkidle");
+  await lead.goto("/communications/to-do", { waitUntil: "networkidle" });
   const coffee = lead.getByTestId("waiting-request").filter({ hasText: "New coffee team" });
   await coffee.getByRole("button", { name: /^Not this time/ }).click();
   await expect(coffee).toContainText("Quinn Ellis will see this.");

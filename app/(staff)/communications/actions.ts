@@ -2,13 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { addItem, addPlace, changePlace, deleteItem, moveDay, removePlace, takeOff, updateItem, type PlaceChange } from "@/src/access/communications";
+import { addItem, addPlace, changePlace, deleteItem, markReady, moveDay, removePlace, takeOff, updateItem, type PlaceChange } from "@/src/access/communications";
+import { refreshDesignBrief, saveBrief, setDesignPlaces, setDesignState } from "@/src/access/communications-design";
+import type { BriefValues, DesignState } from "@/src/communications/design";
 import type { ItemInput } from "@/src/communications/model";
 import { errorFields } from "@/src/core/log";
 import { fail, type ActionResult } from "@/src/core/result";
 import { requireStaffSession } from "@/src/identity/session";
 
-/** Server actions for the communications pages (story 22.1). */
+/** Server actions for the communications pages (stories 22.1 and 22.2). */
 
 async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
   const actor = actorFromSession(await requireStaffSession());
@@ -57,4 +59,24 @@ export async function moveDayAction(dateId: string, from: string, to: string) {
 
 export async function takeOffAction(dateId: string, from: string) {
   return run((actor) => takeOff(actor, dateId, from));
+}
+
+export async function markReadyAction(itemPlaceId: string, version: number) {
+  return run((actor) => markReady(actor, itemPlaceId, version));
+}
+
+export async function setDesignPlacesAction(itemId: string, placeIds: string[]) {
+  return run((actor) => setDesignPlaces(actor, itemId, placeIds));
+}
+
+export async function setDesignStateAction(itemId: string, version: string, state: DesignState) {
+  return run((actor) => setDesignState(actor, itemId, version, state));
+}
+
+export async function saveBriefAction(itemId: string, input: { version: string; values: BriefValues; state?: DesignState }) {
+  return run((actor) => saveBrief(actor, itemId, input));
+}
+
+export async function refreshBriefAction(itemId: string, version: string) {
+  return run((actor) => refreshDesignBrief(actor, itemId, version));
 }

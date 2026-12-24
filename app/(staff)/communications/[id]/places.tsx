@@ -1,15 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Chip } from "@/app/ui/chip";
 import { Plus } from "@/app/ui/icons";
 import { button, input } from "@/app/ui/styles";
 import type { ItemView } from "@/src/access/communications";
 import { listDays, longDay, monthDay, WEEKDAY_NAMES, weekdayOf } from "@/src/communications/days";
+import { dueOf, nextAhead, placeChip } from "@/src/communications/due";
 import { DETAIL_MAX, type ItemPlaceState, type PlaceRule } from "@/src/communications/model";
 import { ErrorBox } from "../../roles/ui";
 import { addPlaceAction, changePlaceAction, removePlaceAction } from "../actions";
 import { PlaceGlyph } from "../place-icon";
+import { StateChip } from "../state-chip";
 import { useSave } from "../use-save";
 
 type ItemPlace = ItemView["itemPlaces"][number];
@@ -30,7 +31,6 @@ export function Places({ view }: { view: ItemView }) {
   const [adding, setAdding] = useState(false);
   const { save, pending, error } = useSave();
   const free = places.filter((p) => p.inUse && !itemPlaces.some((x) => x.placeId === p.id));
-  const late = (p: ItemPlace) => p.state !== "ready" && p.days.some((d) => d.day <= twoDaysOn(today));
 
   return (
     <div className="flex flex-col gap-2">
@@ -39,7 +39,8 @@ export function Places({ view }: { view: ItemView }) {
         {itemPlaces.length === 0 ? <li className="px-4 py-3 text-sm text-text-muted">Not going anywhere yet.{canManage ? " Add a place below." : ""}</li> : null}
         {itemPlaces.map((p) => {
           const place = places.find((x) => x.id === p.placeId)!;
-          const state = p.state === "ready" ? "Ready" : late(p) ? "Late" : "To do";
+          const days = p.days.map((d) => d.day);
+          const chip = placeChip(p.state, dueOf(nextAhead(days, today), today), today, view.designs[p.id]);
           const hand = p.days.filter((d) => d.byHand).map((d) => d.day);
           return (
             <li key={p.id} className="flex flex-col gap-3 px-4 py-3" data-testid="item-place" data-place={place.name}>
@@ -53,7 +54,7 @@ export function Places({ view }: { view: ItemView }) {
                   {canManage && hand.length > 0 && place.weekday !== null ? <p className="text-xs text-text-muted">Set by hand: {listDays(hand)}</p> : null}
                 </div>
                 <span className="text-sm text-text-muted">{p.owner}</span>
-                <Chip variant={state === "Ready" ? "success" : state === "Late" ? "warning" : "neutral"}>{state}</Chip>
+                <StateChip chip={chip} />
                 {canManage ? (
                   <span className="flex gap-2">
                     <button
@@ -91,8 +92,6 @@ export function Places({ view }: { view: ItemView }) {
     </div>
   );
 }
-
-const twoDaysOn = (today: string) => new Date(Date.parse(`${today}T00:00:00Z`) + 2 * 86_400_000).toISOString().slice(0, 10);
 
 function PlaceEditor({ itemPlace, place, people, done }: { itemPlace: ItemPlace; place: PlaceRule; people: { id: string; name: string }[]; done: () => void }) {
   const [ownerId, setOwner] = useState(itemPlace.ownerId);
