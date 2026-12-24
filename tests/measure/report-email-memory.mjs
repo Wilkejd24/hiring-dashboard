@@ -3,9 +3,11 @@
  *
  *   node tests/measure/report-email-memory.mjs [MB of PDF ...]
  *
- * Makes a photo of the size the app keeps (1200 x 1600, JPEG quality 85, with a camera's grain) and, in workerd, the
+ * Makes a photo of the size the app keeps (1200 x 1600, with a camera's grain), as the readable copy (JPEG quality 85,
+ * all a PDF had before story 21.12) and as the print copy (quality 60, what it prints now), and, in workerd, the
  * runtime Cloudflare runs, builds the real packet from many of it, turns it into base64 and sends it with the real
- * adapter to a server on this machine. Nothing leaves it. The same again with receipts that are PDFs, which the packet
+ * adapter to a server on this machine. Nothing leaves it. For each size it sends as many of each photo as make that many
+ * MB, then as many print copies as there were readable ones. The same again with receipts that are PDFs, which the packet
  * holds until it is written. The figure is how much the whole process grew at its highest, over the runtime at rest,
  * with garbage not collected yet: more than a Worker counts against its 128 MB. The portal itself holds about 70 MB
  * (its own server, after its pages were opened and garbage collected).
@@ -27,15 +29,17 @@ const dir = await mkdtemp(path.join(tmpdir(), "report-email-"));
 
 const grain = await sharp({ create: { width: 1200, height: 1600, channels: 3, background: "#d8d2c6", noise: { type: "gaussian", mean: 200, sigma: 14 } } }).blur(0.6).png().toBuffer();
 const words = Array.from({ length: 34 }, (_, i) => `<text x="180" y="${120 + i * 42}" font-size="30" font-family="monospace">${i} Paper lantern ${(i * 37) % 90}.${10 + i}</text>`).join("");
-const photo = await sharp(grain).composite([{ input: Buffer.from(`<svg width="1200" height="1600">${words}</svg>`) }]).jpeg({ quality: 85 }).toBuffer();
+const picture = sharp(grain).composite([{ input: Buffer.from(`<svg width="1200" height="1600">${words}</svg>`) }]);
+const photo = await picture.clone().jpeg({ quality: 85 }).toBuffer();
+const print = await picture.clone().jpeg({ quality: 60 }).toBuffer();
 const page = await PDFDocument.create();
 page.addPage([612, 792]).drawImage(await page.embedJpg(photo), { x: 0, y: 0, width: 594, height: 792 });
 const scan = await page.save();
-console.log(`One photo: ${Math.round(photo.length / 1024)} KB`);
+console.log(`One photo: readable ${Math.round(photo.length / 1024)} KB, print ${Math.round(print.length / 1024)} KB`);
 
 let took = null;
 const server = createServer((req, res) => {
-  if (req.method === "GET") return res.end(req.url === "/pdf" ? scan : photo);
+  if (req.method === "GET") return res.end({ "/pdf": scan, "/print": print }[req.url] ?? photo);
   const parts = [];
   req.on("data", (d) => parts.push(d));
   req.on("end", () => {
@@ -55,7 +59,7 @@ export default { async fetch(request) {
   const query = new URL(request.url).searchParams;
   const [count, kind] = [Number(query.get("count")), query.get("kind")];
   const receipts = Array.from({ length: count }, (_, i) => ({ id: String(i), vendor: "Paper Lantern Supply", date: "2026-12-08", cents: 4210, paidBy: "own", accounts: [], purpose: "", problem: "account", note: null,
-    files: [{ kind, sizeBytes: 0, load: async () => new Uint8Array(await (await fetch("${origin}/" + kind)).arrayBuffer()) }] }));
+    files: [{ kind: kind === "pdf" ? "pdf" : "image", sizeBytes: 0, load: async () => new Uint8Array(await (await fetch("${origin}/" + kind)).arrayBuffer()) }] }));
   const base64 = await base64Within(await buildPacket({ personName: "Sam Kościół", receipts, trips: [], summary: true, order: "date", generatedAt: new Date() }), ${1000 * MB});
   await sendToSeveral({ to: ["office@example.org"], cc: ["sam@example.org"], subject: "Expense report from Sam Kościół", text: "x", html: "<p>x</p>", idempotencyKey: "k", attachments: [{ filename: "r.pdf", contentType: "application/pdf", base64 }], timeoutMs: 30_000 });
   return new Response();
@@ -93,7 +97,9 @@ const status = async (pid, field) => Number((await readFile(`/proc/${pid}/status
 try {
   const sizes = process.argv.slice(2).map(Number);
   for (const mb of sizes.length ? sizes : [5, 10, 15]) {
-    for (const kind of ["image", "pdf"]) {
+    const fill = (bytes) => Math.round((mb * MB) / bytes.length);
+    // Before: the readable copies that fill it. After: the same receipts as print copies, then print copies that fill it.
+    for (const [kind, count, what] of [["image", fill(photo), "readable photos"], ["print", fill(photo), "print photos"], ["print", fill(print), "print photos"], ["pdf", fill(photo), "PDF receipts"]]) {
       const { child, port } = await start();
       const send = async (count) => {
         const res = await fetch(`http://127.0.0.1:${port}/?kind=${kind}&count=${count}`);
@@ -101,9 +107,8 @@ try {
       };
       await send(1);
       const before = await status(child.pid, "VmRSS");
-      const count = Math.round((mb * MB) / photo.length);
       await send(count);
-      console.log(`${count} ${kind === "pdf" ? "PDF receipts" : "photos"}, PDF ${(took.pdf / MB).toFixed(1)} MB: grew by ${((await status(child.pid, "VmHWM")) - before).toFixed(0)} MB. Arrived whole: ${took.whole && took.subject.endsWith("Kościół") && took.key === "k" && took.length !== undefined}`);
+      console.log(`${count} ${what}, PDF ${(took.pdf / MB).toFixed(1)} MB: grew by ${((await status(child.pid, "VmHWM")) - before).toFixed(0)} MB. Arrived whole: ${took.whole && took.subject.endsWith("Kościół") && took.key === "k" && took.length !== undefined}`);
       child.removeAllListeners("exit").kill();
     }
   }

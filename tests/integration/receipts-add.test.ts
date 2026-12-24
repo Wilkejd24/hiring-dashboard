@@ -122,6 +122,24 @@ describe("adding a file", () => {
     expect(new Uint8Array(await new Response(found!.stored.body).arrayBuffer())).toEqual(one.original);
   });
 
+  it("keeps a smaller print copy beside the readable one, and deletes it with the receipt", async () => {
+    const one = await added(staff, { readable: jpeg(2, 600), print: jpeg(4, 300) });
+    const printed = files.keys().filter((k) => k.startsWith("print/"));
+    expect(printed).toHaveLength(1);
+    expect(files.keys()).toContain(printed[0]!.replace("print/", "receipts/"));
+    expect(await addReceiptFile(staff, one)).toMatchObject({ ok: true });
+    expect(files.keys()).toHaveLength(4);
+    expect(await deleteReceipt(staff, one.receiptId)).toMatchObject({ ok: true });
+    expect(files.keys()).toEqual([]);
+  });
+
+  it("takes no print copy that is not a smaller JPEG of a photo", async () => {
+    await added(staff, { readable: jpeg(2, 300), print: jpeg(4, 300) });
+    await added(staff, { readable: jpeg(2, 300), print: new TextEncoder().encode("not a picture") });
+    await added(staff, { readable: null, print: jpeg(4, 10) });
+    expect(files.keys().filter((k) => k.startsWith("print/"))).toEqual([]);
+  });
+
   it("takes the same upload twice as one, and keeps no second copy", async () => {
     const one = await added();
     expect(await addReceiptFile(staff, one)).toMatchObject({ ok: true });
@@ -437,6 +455,7 @@ describe("deleting", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.spyOn(files, "delete").mockRejectedValue(new Error("storage is down"));
     expect(await deleteReceipt(staff, one.receiptId)).toMatchObject({ ok: true });
-    expect((await ownerDb().execute("SELECT 1 FROM storage_deletion")).rows).toHaveLength(3);
+    // The original, the readable copy, the thumbnail, and where a print copy would be.
+    expect((await ownerDb().execute("SELECT 1 FROM storage_deletion")).rows).toHaveLength(4);
   });
 });

@@ -11,6 +11,7 @@ import { listAccounts, listChartYears, type Account } from "@/src/receipts/accou
 import { pickChartYear, yearOfDate } from "@/src/receipts/chart-year";
 import { countOpenHandIns, countSentBack, handInTx, markPaidTx, owedCents, readHandIns, sendBackTx, takeBackTx, toHandIn, undoPaidTx, notesFor, type HandInSummary, type HandInWho } from "@/src/receipts/hand-in";
 import { handInTotals, NOTE_MAX, type HandInReceipt, type HandInTrip } from "@/src/receipts/hand-in-model";
+import { printKeyOf } from "@/src/receipts/model";
 import type { PacketFile } from "@/src/receipts/packet";
 import type { SheetGroup } from "@/src/receipts/spreadsheet";
 import { receipt, receiptAccountChoice, receiptFile, receiptHandIn, receiptHandInItem, receiptSplit } from "@/src/receipts/schema";
@@ -368,7 +369,15 @@ export async function withFiles<R extends { id: string }>(tx: Tx, receipts: R[])
       .map((f) => {
         // A photo is printed from its readable copy; a JPEG with none prints as it is.
         const key = f.kind === "pdf" ? f.originalKey : (f.readableKey ?? (f.mediaType === "image/jpeg" ? f.originalKey : null));
-        return { id: f.id, kind: f.kind, sizeBytes: f.sizeBytes, load: key ? () => bytesOf(key) : null };
+        // Its smaller print copy when it has one (story 21.12); older photos have none, and are asked for it once.
+        let print = f.kind !== "pdf" && f.readableKey ? printKeyOf(f.readableKey) : null;
+        const load = async () => {
+          const smaller = print ? await bytesOf(print) : null;
+          if (smaller) return smaller;
+          print = null;
+          return bytesOf(key!);
+        };
+        return { id: f.id, kind: f.kind, sizeBytes: f.sizeBytes, load: key ? load : null };
       }),
   }));
 }
