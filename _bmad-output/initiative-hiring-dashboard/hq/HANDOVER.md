@@ -90,3 +90,7 @@ Asked for 2026-12-24: "we need to build a new walkthrough for the app for new st
 Dark mode (hiring manager, 2026-12-24: "also rehtink light/dark modes. The app looks great in light mode. Not so great in dark."): the app has none; the dark they see comes from outside it. 19.11, own thread, on `claude/dark-mode`: drawings first. Merge it after the screens now being changed.
 
 21.8 (one Spending switch) merged as #300.
+
+Migrations: 0081 Communications thread, 0082 walkthrough (19.10); next free 0083.
+Walkthrough (19.10): the hiring manager chose practice on a made-up receipt, and asked for a short walkthrough in each module the first time it is opened. Look and order still to be agreed in that thread. It builds after #297 is in main.
+#298 (security fixes, Move for admins only) is live.
