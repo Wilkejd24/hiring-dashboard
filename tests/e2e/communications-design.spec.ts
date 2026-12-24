@@ -107,6 +107,18 @@ test("the lead briefs the design team and follows the work", async ({ browser })
   await add("Winter retreat", addDays(sunday, 9), 4);
   const item = await add("Trivia Night", addDays(sunday, 40), 3);
 
+  // A place taken off while the design choices are open must not stop them being saved.
+  await desk.goto(await add("Neighborhood breakfast", addDays(sunday, 47), 1), { waitUntil: "networkidle" });
+  const open = desk.getByTestId("design-card");
+  await open.getByRole("button", { name: "This needs design" }).click();
+  await expect(open.getByRole("checkbox", { name: "Social" })).toBeChecked();
+  await desk.locator('[data-testid="item-place"][data-place="Social"]').getByRole("button", { name: /^Change/ }).click();
+  await desk.getByRole("button", { name: "Remove this place" }).click();
+  await expect(open.getByRole("checkbox", { name: "Social" })).toHaveCount(0);
+  await open.getByRole("button", { name: "Make the brief" }).click();
+  await expect(open.getByRole("link", { name: "See the brief" })).toBeVisible();
+  await pool.query(`DELETE FROM communication_item WHERE title = 'Neighborhood breakfast'`);
+
   // A postcard, then design work for the slides, the social post and the postcard.
   await desk.goto(item, { waitUntil: "networkidle" });
   await desk.getByRole("button", { name: "Add a place" }).click();

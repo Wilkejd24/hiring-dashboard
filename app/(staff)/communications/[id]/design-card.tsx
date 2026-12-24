@@ -138,7 +138,9 @@ export function TooLate({ card }: { card: Card }) {
 }
 
 function Pieces({ itemId, rules, existing, done }: { itemId: string; rules: { id: string; name: string; on: boolean }[]; existing: boolean; done: () => void }) {
-  const [chosen, setChosen] = useState(rules.filter((r) => r.on).map((r) => r.id));
+  const [picked, setChosen] = useState(rules.filter((r) => r.on).map((r) => r.id));
+  // A place taken off the item while this is open is no longer shown, so it is not sent either.
+  const chosen = picked.filter((id) => rules.some((r) => r.id === id));
   const { save, pending, error } = useSave();
   const removing = existing && chosen.length === 0;
   return (
@@ -159,7 +161,7 @@ function Pieces({ itemId, rules, existing, done }: { itemId: string; rules: { id
         ))}
       </fieldset>
       {removing ? <p className="m-0 text-sm font-semibold text-danger-text">With none ticked, the design work and what you typed in its brief are removed.</p> : null}
-      {error ? <ErrorBox>{error.message}</ErrorBox> : null}
+      {error ? <ErrorBox>{error.fields.places ?? error.message}</ErrorBox> : null}
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={pending || (!existing && chosen.length === 0)} className={button({ variant: removing ? "danger" : "primary" })}>
           {removing ? "Remove design work" : existing ? "Save" : "Make the brief"}
