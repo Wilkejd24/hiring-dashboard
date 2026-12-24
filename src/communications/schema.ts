@@ -184,6 +184,8 @@ export const communicationRequest = pgTable(
     reply: text("reply").notNull().default(""),
     itemId: uuid("item_id").references(() => communicationItem.id, { onDelete: "set null" }),
     handledBy: uuid("handled_by").references(() => user.id),
+    /** When the asker saw the answer (story 22.3, migration 0079). Null: they have not. */
+    answerSeenAt: timestamp("answer_seen_at", { withTimezone: true }),
     ...stamps,
   },
   (t) => [
