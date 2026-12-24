@@ -134,7 +134,7 @@ test("spending by account: mine, everyone, and finance by person", async ({ brow
   await expect(page.getByTestId("spending-receipt")).toHaveCount(2);
   await expect(page.getByTestId("spending-figure")).toHaveText("$214.30");
   await expect(page.getByTestId("spending-total")).toHaveText("$214.30");
-  await expect(page.getByTestId("spending-receipt").first()).toHaveAttribute("href", /^\/receipts\/[0-9a-f-]{36}$/);
+  await expect(page.getByTestId("spending-receipt").first()).toHaveAttribute("href", /^\/receipts\/check\/[0-9a-f-]{36}$/);
   await a11y(page);
   expect(await noHorizontalScroll(page)).toBe(true);
   await showOpen(page);

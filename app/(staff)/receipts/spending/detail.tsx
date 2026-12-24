@@ -117,7 +117,7 @@ export function Detail({ open, period, when }: { open: Open; period: SpendingPer
             <ul className="border-t border-divider">
               {open.receipts.map((r) => (
                 <li key={r.id} className="border-b border-divider last:border-b-0">
-                  <Link href={`/receipts/${r.id}`} data-testid="spending-receipt" className="flex min-h-14 items-center gap-3 py-2 text-text no-underline hover:bg-surface-subtle hover:no-underline">
+                  <Link href={`/receipts/check/${r.id}`} data-testid="spending-receipt" className="flex min-h-14 items-center gap-3 py-2 text-text no-underline hover:bg-surface-subtle hover:no-underline">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{r.vendor || "Receipt"}</span>
                       <span className="block text-[13px] text-text-muted">
