@@ -16,6 +16,21 @@ For new hires and for present staff who are about to be invited. Starts when 19.
   5. Ask Communications for something (practice). **Left out until the new request form (22.5) is in main**; it then uses that form.
 - **Practice:** the real screens with a made-up receipt and trip. A dark bar says "Practice", "Nothing here is saved", the one thing to do now, how far along, and Stop. The control to use has a ring. At the end of a step: the next step, do it for real, or stop here.
 
+## Each module, the first time it is opened
+
+Hiring manager, 2026-12-24: "i think each module shoudl have a walkthrough the first time a staff member opens it." Drawn the same day (pictures 5 and 6), **look and order not yet agreed**.
+
+- The first time a person opens a module they can use, its first page has an offer at the top: "New to Receipts?", one line on what they will do, Show me, Not now. It is part of the page, not a pop-up. Either answer ends it for good; the walkthrough stays in the list under one's name.
+- Not offered to someone who already did that module's steps from Home: a step done in one place is done in both. The list is grouped by module.
+- What each teaches, on the real screens with made-up people:
+  - Receipts: add a receipt, log a trip, hand in.
+  - Communications: ask for something (with the new form, 22.5).
+  - Hiring: see who is waiting, rate an applicant, move them on. Someone who may only read and add notes gets steps for that instead.
+  - Onboarding: open a new hire, tick off a task, send the welcome.
+  - Finance, for those with finance access: open a hand-in, mark it paid back (after 21.7).
+- Practice in Hiring and Onboarding never reads or writes an applicant, a vote or a log entry about one, and sends no message.
+- Proposed order: Home, the practice bar, the offer and Receipts first; then the other modules, each in a PR of its own.
+
 ## Rules
 
 - **Practice never reaches real data.** It lives only in the browser: no receipt, trip, hand-in, file, reading by AI, place search or email. The camera does not open; the picture is one of ours. The only thing written is that the step was done.

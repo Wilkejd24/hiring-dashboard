@@ -8,5 +8,7 @@ The screens are the live app with made-up data; the card, the practice bar and t
 2. `walkthrough-2-practice.jpg`: practice with a made-up receipt and trip on the real screens. Nothing is saved.
 3. `walkthrough-3-rest.jpg`: phone home screen and signing in, hand in, all steps, and where to find it again.
 4. `walkthrough-4-laptop-and-choice.jpg`: practice on a laptop, and the other way: no practice, guidance on the first real receipt.
+5. `walkthrough-5-modules.jpg`: the offer the first time a module is opened, and the list by module. Asked for by the hiring manager; look not yet agreed.
+6. `walkthrough-6-each-module.jpg`: Hiring, Onboarding and Finance. Not yet agreed. On a laptop the words say Press, not Tap.
 
 To check on a real iPhone: whether an icon opened as a web app stays signed out after the emailed link opens in Safari, and the exact words of the Share menu. The "about 5 minutes" is a guess until timed. The Communications step waits for its new form.
