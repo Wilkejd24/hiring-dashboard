@@ -94,3 +94,7 @@ Dark mode (hiring manager, 2026-12-24: "also rehtink light/dark modes. The app l
 Migrations: 0081 Communications thread, 0082 walkthrough (19.10); next free 0083.
 Walkthrough (19.10): the hiring manager chose practice on a made-up receipt, and asked for a short walkthrough in each module the first time it is opened. Look and order still to be agreed in that thread. It builds after #297 is in main.
 #298 (security fixes, Move for admins only) is live.
+
+Merged 2026-12-24: #302 (two regression checks), #299 (21.7 Finance review), #297 (19.7 Settings), main b90bd5d2. 2,282 tests passed on the three together.
+19.9 (leaving step) starts now; it may use migration 0083. Dark mode's look is agreed ("Build this look") and is being built: staff screens only, choice kept in a cookie, no migration. Walkthrough order agreed: Home and Receipts first; each later module gets its own story.
+#301 (22.5, 22.6 Communications) waits for HQ's review. 19.8 (menu numbers) starts after it.
