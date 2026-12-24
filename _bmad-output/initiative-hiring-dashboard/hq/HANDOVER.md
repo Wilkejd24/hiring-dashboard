@@ -155,3 +155,5 @@ Asked for 2026-12-24: "can we use our designer and design skills added before to
 Quick add in Communications, hiring manager: "i need to be able to add things that need to be communciated without haveing to go through the full rewuqest process." With the Communications thread, before the deadlines page: an Add button for people who handle Communications, straight onto the plan. Staff still use the request form.
 
 2026-12-24: story 19.24, a welcome email for a new person ("it did not email them any information on how toaccess the portal"). Own thread. Send the one for the person already added only when the hiring manager presses it on their page.
+
+Asked 2026-12-24: "i'd love if every time you hover over a button on the menu it would change to that moduels color." Story 19.25, with the Module logos thread after #319: a page to try first, only the button under the pointer, a soft color fade.
