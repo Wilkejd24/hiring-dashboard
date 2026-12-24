@@ -149,6 +149,52 @@ test("the lead plans a week and sorts out a full stage; staff see it", async ({ 
   await expect(desk.getByRole("heading", { name: "Next week", level: 1 })).toBeVisible();
   await a11y(desk);
 
+  // Straight onto the plan (story 22.11): what it is and where it goes, and nothing else.
+  for (const [page, size, title] of [
+    [phone, "phone", "Nursery blankets"],
+    [desk, "desktop", "Parking lot closed"],
+  ] as const) {
+    await page.goto("/communications", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    const add = page.getByTestId("add-window");
+    await expect(add.getByLabel("What is it?")).toBeFocused();
+    await add.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(add.getByText("Choose where it goes.")).toBeVisible();
+    await add.getByLabel("What is it?").fill(title);
+    await add.getByLabel("Stage").check();
+    await add.getByLabel("Slides").check();
+    await expect(add.getByText("Choose where it goes.")).toHaveCount(0);
+    // The stage is taken this Sunday, so it starts on a later one.
+    await expect(add.getByLabel("Stage day")).not.toHaveValue(sunday);
+    await expect(add.getByLabel("Slides day")).toHaveValue(sunday);
+    expect(await noHorizontalScroll(page)).toBe(true);
+    await a11y(page);
+    await shot(page, `add-${size}`);
+    await add.getByRole("button", { name: /^Another day\s*: Slides/ }).click();
+    await expect(add.getByLabel("Slides day 2", { exact: true })).toHaveValue(addDays(sunday, 7));
+    await add.getByRole("button", { name: "Add details, if you want" }).click();
+    await add.getByLabel(/What should it say/).fill("Made-up words for this one.");
+    await a11y(page);
+    await add.getByRole("button", { name: "Add", exact: true }).scrollIntoViewIfNeeded();
+    await shot(page, `add-details-${size}`);
+    await add.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(add).toBeHidden();
+    await expect(page.locator('[data-testid="channel"][data-channel="Slides"]').getByTestId("plan-row").filter({ hasText: title })).toContainText("Pre-service and lobby");
+    await page.getByRole("link", { name: "See it" }).click();
+    await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+    await expect(page.getByTestId("item-notes")).toContainText("What it should say");
+    await expect(page.getByText(/^Level/)).toHaveCount(0);
+  }
+  await a11y(desk);
+  await desk.getByRole("link", { name: "Edit" }).click();
+  await expect(desk.getByRole("group", { name: "Level" })).toHaveCount(0);
+  await desk.waitForLoadState("networkidle");
+  await desk.getByLabel("What is it?").fill("Parking lot open");
+  await desk.getByRole("button", { name: "Save changes" }).click();
+  await expect(desk.getByRole("heading", { name: "Parking lot open", level: 1 })).toBeVisible();
+  expect((await pool.query("SELECT count(*)::int AS n FROM communication_request")).rows[0].n).toBe(0);
+  await pool.query("DELETE FROM communication_item WHERE level IS NULL");
+
   // The item page: mark a place ready.
   await desk.goto("/communications");
   await desk.getByRole("link", { name: "Family Game Night" }).first().click();
@@ -169,7 +215,7 @@ test("the lead plans a week and sorts out a full stage; staff see it", async ({ 
     const staff = await signedIn(browser, STAFF, size === "phone");
     await staff.goto("/communications");
     await expect(stage(staff).getByTestId("plan-row")).toHaveCount(1);
-    await expect(staff.getByRole("link", { name: "Add", exact: true })).toHaveCount(0);
+    await expect(staff.getByRole("button", { name: "Add", exact: true })).toHaveCount(0);
     await expect(staff.getByRole("button", { name: /Move one|Mark ready/ })).toHaveCount(0);
     await expect(stage(staff)).not.toContainText("Avery");
     await a11y(staff);

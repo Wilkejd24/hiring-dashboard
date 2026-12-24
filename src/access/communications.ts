@@ -17,6 +17,8 @@ import {
   TIME_MAX,
   TITLE_MAX,
   WEEKS_MAX,
+  type AddInput,
+  type EventChoice,
   type ItemInput,
   type ItemPlaceState,
   type Level,
@@ -45,6 +47,7 @@ import {
   type PlanRow,
 } from "@/src/communications/plan";
 import { designByPlace, openWork, type OpenWork, type PlaceJob } from "@/src/communications/work";
+import { findEvent, listEventChoices } from "@/src/communications/planning-center";
 import type { PlaceDesign } from "@/src/communications/design";
 import { communicationItem, communicationItemDate, communicationItemPlace } from "@/src/communications/schema";
 import { requestForItem, unseeForItemTx } from "@/src/communications/request-queries";
@@ -89,6 +92,8 @@ export type Plan = {
   counts: Record<string, number>;
   /** For the lead: the days each place on an item already has, from this week on. */
   taken: Record<string, string[]>;
+  /** For the lead: the events ahead something can be added for. */
+  eventChoices: EventChoice[];
   canManage: boolean;
   empty: boolean;
 };
@@ -124,7 +129,7 @@ export async function getPlan(actor: Actor | null, from?: string, count = 1, now
         }
       }
       const work = await openWork(tx, today);
-      return { today, weeks, places, rows, late: work.late, overdue: canManage ? work.places.filter((p) => p.due.kind === "late") : [], counts, taken, canManage, empty: found.length === 0 && !(await anyItem(tx)) };
+      return { today, weeks, places, rows, late: work.late, overdue: canManage ? work.places.filter((p) => p.due.kind === "late") : [], counts, taken, eventChoices: canManage ? await listEventChoices(tx, today) : [], canManage, empty: found.length === 0 && !(await anyItem(tx)) };
     },
   );
 }
@@ -132,6 +137,10 @@ export async function getPlan(actor: Actor | null, from?: string, count = 1, now
 export type ItemView = {
   today: string;
   item: Omit<ItemRow, "notes" | "createdBy" | "datedOn" | "planningCenterEventId" | "createdAt" | "updatedAt"> & { owner: string; notes: string | null };
+  /** The event it was added for. */
+  event: EventChoice | null;
+  /** For the lead, on something added straight to the plan: what it could be for. */
+  eventChoices: EventChoice[];
   places: PlaceRule[];
   itemPlaces: ItemPlace[];
   /** Where the design of each place on the item is, by the place's id on the item. */
@@ -162,6 +171,9 @@ export async function getItem(actor: Actor | null, id: string, now: Date = new D
     const { id: itemId, title, audience, level, eventDate, eventTime, ongoingStart, ongoingWeeks, ownerId, version, notes, datedOn } = row;
     const item = { id: itemId, title, audience, level, eventDate, eventTime, ongoingStart, ongoingWeeks, ownerId, version };
     const request = await requestForItem(tx, id);
+    const event = row.planningCenterEventId ? await findEvent(tx, row.planningCenterEventId) : null;
+    // Added straight to the plan: there is no level that filled its days in.
+    const direct = row.level === null;
     const mine = request?.requestedBy === a.userId;
     return {
       today: churchDate(now),
@@ -169,8 +181,10 @@ export async function getItem(actor: Actor | null, id: string, now: Date = new D
       item: { ...item, owner, notes: canManage ? notes : null },
       places,
       itemPlaces,
+      event: event ? { id: event.id, name: event.name, day: event.onDate } : null,
+      eventChoices: canManage && direct ? await listEventChoices(tx, churchDate(now)) : [],
       people: canManage ? people : [],
-      missed: canManage ? missedNotes(places, planDates(places, timingOf(row), row.level as Level, datedOn)) : [],
+      missed: canManage && !direct ? missedNotes(places, planDates(places, timingOf(row), row.level as Level, datedOn)) : [],
       canManage,
       askedBy: request && (canManage || mine) ? { name: request.asker, mine, requestId: request.id } : null,
     };
@@ -270,6 +284,49 @@ export async function cleanItem(tx: Tx, input: ItemInput, today: string, keep: s
   };
 }
 
+type Direct = { title: string; audience: string; notes: string; planningCenterEventId: string | null; eventDate: string | null };
+
+/** What is said about something added straight to the plan. `keep`: the event it already has, which may have left the calendar. */
+async function cleanDirect(tx: Tx, input: Pick<AddInput, "title" | "audience" | "notes" | "eventId">, keep: ItemRow | null): Promise<{ clean: Direct; problems: Record<string, string> }> {
+  const problems: Record<string, string> = {};
+  const title = text(input?.title), audience = text(input?.audience), notes = text(input?.notes), eventId = text(input?.eventId);
+  if (!title || title.length > TITLE_MAX) problems.title = `Say what it is, in up to ${TITLE_MAX} characters.`;
+  if (audience.length > AUDIENCE_MAX) problems.audience = `Keep this under ${AUDIENCE_MAX} characters.`;
+  if (notes.length > NOTES_MAX) problems.notes = `Keep this under ${NOTES_MAX} characters.`;
+  let eventDate: string | null = null;
+  if (eventId) {
+    const event = await findEvent(tx, eventId);
+    if (event?.listed) eventDate = event.onDate;
+    else if (keep && keep.planningCenterEventId === eventId) eventDate = keep.eventDate;
+    else problems.eventId = "That event isn’t on the calendar any more. Choose another, or none.";
+  }
+  return { clean: { title, audience, notes, planningCenterEventId: eventId || null, eventDate }, problems };
+}
+
+/** Story 22.11: puts something straight on the plan, on the days a person chose. No request, no level, nobody to ask. */
+export async function addToPlan(actor: Actor | null, input: AddInput, now: Date = new Date()) {
+  return change(actor, "communication_item.added_directly", async (tx, a) => {
+    const today = churchDate(now);
+    const { clean, problems } = await cleanDirect(tx, input, null);
+    const known = (await listPlaces(tx)).filter((p) => p.inUse);
+    const given = Array.isArray(input?.places) ? input.places : [];
+    const ids = given.map((p) => p?.placeId);
+    if (given.length === 0 || new Set(ids).size !== ids.length || !ids.every((id) => known.some((p) => p.id === id))) problems.places = "Choose where it goes.";
+    else {
+      for (const p of given) {
+        const days = Array.isArray(p.days) ? p.days : [];
+        if (days.length === 0 || days.length > WEEKS_MAX || !days.every((d) => isDay(d) && d >= today && d <= addDays(today, 3 * 365))) problems[p.placeId] = "Choose today or a later day.";
+        else if (new Set(days).size !== days.length) problems[p.placeId] = "The same day is there twice.";
+      }
+    }
+    if (Object.keys(problems).length > 0) throw invalid(problems);
+    const id = uuidv7();
+    await tx.insert(communicationItem).values({ id, ...clean, level: null, ownerId: a.userId, createdBy: a.userId, datedOn: today });
+    for (const p of given) await addItemPlaceTx(tx, id, p.placeId, a.userId, p.days.map((day) => ({ day, byHand: true })));
+    return id;
+  });
+}
+
 /** Puts an item on the plan, with the places and days its level and date give; with `rules`, only those places. */
 export async function putOnPlanTx(tx: Tx, actor: UserActor, clean: Clean, today: string, rules?: PlaceRule[]) {
   const id = uuidv7();
@@ -294,6 +351,14 @@ export async function updateItem(actor: Actor | null, id: string, input: ItemInp
     const item = isId(id) ? await lockItemTx(tx, id) : null;
     if (!item) throw gone();
     if (item.version !== options?.version) throw changed();
+    if (item.level === null) {
+      const { clean, problems } = await cleanDirect(tx, { ...input, eventId: input?.eventId ?? "" }, item);
+      const ownerId = text(input?.ownerId);
+      if (!isId(ownerId) || !(await isPlanPerson(tx, ownerId))) problems.ownerId = "Choose who has it.";
+      if (Object.keys(problems).length > 0) throw invalid(problems);
+      await tx.update(communicationItem).set({ ...clean, ownerId, version: item.version + 1, updatedAt: new Date() }).where(eq(communicationItem.id, id));
+      return id;
+    }
     const clean = await cleanItem(tx, input, today, item.eventDate ?? item.ongoingStart);
     const move = options.moveDays === true;
     await tx

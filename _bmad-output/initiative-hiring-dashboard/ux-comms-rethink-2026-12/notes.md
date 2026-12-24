@@ -124,7 +124,8 @@ Drawings: `week-1-by-channel.jpg`, `week-2-requests.jpg`.
 - Drawn: each channel once, down the page, with its day (on each line when it has several), what goes in it and exactly where. Late is marked on its line and counted at the top. An empty channel says "Nothing this week". Lobby and pre-service slides share a line, and one press marks both ready. Too many in a place is said in words.
 - Things to mark ready leave Requests, which keeps new requests and things to make.
 
-## Adding without a request, drawn 2026-12-24 (waiting for a yes)
+## Adding without a request, 2026-12-24
+Agreed: "Build the Add window". Built as story 22.11.
 Hiring manager, through HQ: "i need to be able to add things that need to be communciated without haveing to go through the full rewuqest process."
 Drawings: `add-1-window.jpg`, `add-2-calendar.jpg`.
 - Only for people who handle requests. What it is and where it goes; each place starts on its next day with room. Details stay folded away.

@@ -143,6 +143,21 @@ test("the calendar shows what is happening, what goes out for it, and what has n
   await expect(card).toContainText("1 event has no plan yet");
   await expect(card.getByTestId("left-out").getByRole("button", { name: /Put back\s*: Serve day/ })).toBeVisible();
 
+  // An empty spot starts the Add window with its place and day (story 22.11), and it can be for an event.
+  await grid.getByRole("button", { name: /^Add\s*: Social/ }).last().click();
+  const add = desk.getByTestId("add-window");
+  await expect(add.getByLabel("Social", { exact: true })).toBeChecked();
+  await expect(add.getByLabel("Social day")).toHaveValue(dayInWeek(addDays(weekStart(today), 35), 4));
+  await add.getByLabel("What is it?").fill("Bring a snack");
+  await add.getByRole("button", { name: "Add details, if you want" }).click();
+  await add.getByLabel(/Is it for an event/).selectOption({ index: 1 });
+  await a11y(desk);
+  await shot(desk, "add");
+  await add.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(grid.getByRole("link", { name: /Bring a snack/ })).toHaveCount(1);
+  await pool.query("DELETE FROM communication_item WHERE level IS NULL");
+  await desk.goto("/communications/calendar", { waitUntil: "networkidle" });
+
   // Planning one: the form is filled in.
   await card.getByRole("link", { name: /Plan it\s*: Parent night/ }).click();
   await expect(desk.getByRole("heading", { level: 1, name: "Parent night" })).toBeVisible();

@@ -521,6 +521,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     takeOffAction: () => [X(), "2027-01-05"],
     markReadyAction: () => [[{ id: X(), version: 1 }]],
     addDesignToItemAction: () => [X()],
+    addToPlanAction: () => [{ title: "x", places: [{ placeId: X(), days: ["2027-01-10"] }], notes: "", audience: "", eventId: "" }],
   },
   // Story 22.3: requests are everyone's once the module is open; here it is closed (communication-requests.test.ts).
   [`${APP}/communications/requests/actions.ts`]: {

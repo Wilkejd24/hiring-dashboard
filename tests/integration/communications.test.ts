@@ -5,6 +5,7 @@ import { AccessRefusedError, type UserActor } from "@/src/access";
 import {
   addItem,
   addPlace,
+  addToPlan,
   changePlace,
   CHANGED,
   deleteItem,
@@ -85,6 +86,7 @@ async function everything(actor: UserActor | null, id: string) {
     reads: [() => getPlan(actor, undefined, 1, NOW), () => getItem(actor, id, NOW), () => getAddForm(actor, NOW)],
     changes: [
       () => addItem(actor, input(), NOW),
+      () => addToPlan(actor, { title: "Nursery blankets", places: [{ placeId: itemPlace.placeId, days: ["2027-01-10"] }], notes: "", audience: "", eventId: "" }, NOW),
       () => updateItem(actor, id, input(), { version: v.item.version, moveDays: true }, NOW),
       () => deleteItem(actor, id, v.item.version),
       () => addPlace(actor, id, { placeId: v.places.find((p) => p.name === "Print")!.id, day: "2027-01-04" }),

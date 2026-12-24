@@ -14,7 +14,7 @@ export default async function EditItemPage({ params }: { params: Promise<{ id: s
   const found = await load((actor) => getItem(actor, id));
   if (!found) return <Refused />;
   if (!found.data) notFound();
-  const { item, itemPlaces, places, people, today, canManage } = found.data;
+  const { item, itemPlaces, places, people, today, canManage, event, eventChoices } = found.data;
   if (!canManage) return <Refused />;
   const input = {
     title: item.title,
@@ -27,10 +27,13 @@ export default async function EditItemPage({ params }: { params: Promise<{ id: s
     ownerId: item.ownerId,
     audience: item.audience,
     notes: item.notes ?? "",
+    eventId: event?.id ?? "",
   };
   const byHand = itemPlaces.flatMap((p) => {
     const days = p.days.filter((d) => d.byHand).map((d) => d.day);
     return days.length ? [{ place: places.find((x) => x.id === p.placeId)!.name, days }] : [];
   });
-  return <ItemForm today={today} places={places} people={people} start={input} editing={{ id: item.id, version: item.version, input, byHand }} />;
+  // The event it has stays a choice after its day.
+  const events = event && !eventChoices.some((e) => e.id === event.id) ? [event, ...eventChoices] : eventChoices;
+  return <ItemForm today={today} events={events} places={places} people={people} start={input} editing={{ id: item.id, version: item.version, input, byHand }} />;
 }
