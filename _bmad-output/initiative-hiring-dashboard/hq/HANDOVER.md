@@ -131,3 +131,6 @@ Staff address (19.13, #310), read by HQ. DNS and the Pages domain are done. Chec
 
 Asked for 2026-12-24: "we'll need a new logo for the app. Especially since it's a saved webapp on phones." Story 19.20, own thread "Portal logo and app icon", branch `claude/portal-logo`: drawings first, then the build (staff portal only; the public pages keep the church's symbol). Best chosen before the rest of the staff are invited, since a saved icon does not always update by itself.
 Receipts: the hiring manager confirmed only two people used the old app, and both have everything in the portal.
+
+2026-12-24, hiring manager: "we aren't going to be suing the ifnance function right now so lets disable it." Finance access is off for everyone on the live site, so the page, its menu entry and its counts are gone. Nothing deleted; back on through Settings, People, the person, finance access. 19.17 (Finance walkthrough) is on hold. Open question put to them: staff screens still say finance sees hand-ins and pays people back; how is that done meanwhile?
+Portal logo (19.20): "the clipboard" chosen, name "CCC Staff"; the saved icon opens in the browser until sign-in works in its own window. Question put to them: a sign-in code in the email (own story, own security review).
