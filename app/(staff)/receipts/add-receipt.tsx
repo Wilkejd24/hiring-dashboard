@@ -1,0 +1,182 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useRef, useState, type ReactNode } from "react";
+import { Camera, Car, Upload } from "@/app/ui/icons";
+import Link from "@/app/ui/link";
+import { RECEIPT_ACCEPT, RECEIPT_MAX_FILES } from "@/src/receipts/model";
+import { Dialog, ErrorBox, primaryButton, secondaryButton } from "../roles/ui";
+import { keep, refusalOf, requestReading, send, type Waiting } from "./queue";
+
+/**
+ * "Add receipt": the camera or files (story 21.2). Several files can be one receipt (its pages) or several receipts;
+ * the person says which. One receipt goes to its check page once it is up; without a connection the photo waits on
+ * the phone (`waiting-uploads.tsx`). With `receiptId`, the files are more pages of that receipt.
+ */
+export function AddReceipt({
+  userId,
+  receiptId,
+  label,
+  ariaLabel,
+  className,
+  trip,
+  style,
+  ids = "receipt",
+}: {
+  userId: string;
+  receiptId?: string;
+  label: ReactNode;
+  ariaLabel?: string;
+  className: string;
+  /** Where "Log a trip" goes; the choice is left out without it. */
+  trip?: string;
+  style?: React.CSSProperties;
+  /** Tells apart the test ids of the + in the phone bar from those of a page's own button. */
+  ids?: "receipt" | "quick";
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [several, setSeveral] = useState<File[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const [problems, setProblems] = useState<string[]>([]);
+  const camera = useRef<HTMLInputElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+
+  const close = () => {
+    setOpen(false);
+    setSeveral(null);
+    setNote(null);
+    setProblems([]);
+  };
+
+  async function upload(groups: File[][]) {
+    setSeveral(null);
+    setBusy(true);
+    setNote(null);
+    // All of them are on the phone before the first is sent.
+    const items: Waiting[] = [];
+    for (const files of groups) items.push(await keep(userId, files, receiptId, receiptId !== undefined));
+    const refused: string[] = [];
+    let waiting = false;
+    for (const item of items) {
+      const sent = await send(item);
+      if (sent.state === "waiting") waiting = true;
+      else if (sent.state === "refused") refused.push(sent.message);
+      else if (sent.read && items.length > 1) void requestReading(item.receiptId);
+    }
+    setBusy(false);
+    setProblems((p) => [...p, ...refused]);
+    if (waiting) {
+      setNote("No connection, so the photo is saved on this phone. It will upload by itself when you’re back online.");
+      return;
+    }
+    if (refused.length) return;
+    close();
+    if (items.length === 1 && !receiptId) router.push(`/receipts/check/${items[0]!.receiptId}`);
+    else router.refresh();
+  }
+
+  async function chosen(input: HTMLInputElement) {
+    const files = [...(input.files ?? [])];
+    input.value = "";
+    if (!files.length) return;
+    setProblems([]);
+    const good: File[] = [];
+    const bad: string[] = [];
+    for (const file of files) {
+      const refusal = await refusalOf(file);
+      if (refusal) bad.push(`${file.name}: ${refusal}`);
+      else good.push(file);
+    }
+    setProblems(bad);
+    if (!good.length) return;
+    if (good.length === 1) await upload([good]);
+    else if (receiptId) await upload([good.slice(0, RECEIPT_MAX_FILES)]);
+    else setSeveral(good);
+  }
+
+  return (
+    <>
+      <button type="button" className={className} aria-label={ariaLabel} style={style} onClick={() => setOpen(true)}>
+        {label}
+      </button>
+      <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" data-testid={`${ids}-camera`} onChange={(e) => void chosen(e.currentTarget)} />
+      <input ref={picker} type="file" accept={RECEIPT_ACCEPT} multiple className="hidden" data-testid={`${ids}-files`} onChange={(e) => void chosen(e.currentTarget)} />
+      <Dialog open={open} onClose={() => !busy && close()} title={receiptId ? "Add another photo or page" : "Add"} testId={ids === "quick" ? "quick-add-dialog" : "add-receipt-dialog"}>
+        <div className="flex flex-col gap-3">
+          {problems.length ? (
+            <ErrorBox>
+              {problems.map((p) => (
+                <p key={p}>{p}</p>
+              ))}
+            </ErrorBox>
+          ) : null}
+          {note ? (
+            <p role="status" className="rounded-(--radius) bg-warning-bg px-3 py-2 text-sm font-semibold text-warning-text">
+              {note}
+            </p>
+          ) : null}
+          {busy ? (
+            <p role="status" className="py-4 text-center text-sm font-semibold">
+              Uploading…
+            </p>
+          ) : several ? (
+            <>
+              <p className="text-sm">You chose {several.length} files. Are they one receipt, or one each?</p>
+              {several.length <= RECEIPT_MAX_FILES ? (
+                <button type="button" className={primaryButton} onClick={() => void upload([several])}>
+                  One receipt, {several.length} pages
+                </button>
+              ) : null}
+              <button type="button" className={secondaryButton} onClick={() => void upload(several.map((f) => [f]))}>
+                {several.length} receipts
+              </button>
+            </>
+          ) : (
+            <>
+              <Choice icon={<Camera size={20} />} tone="bg-accent text-white" title="Take a photo of a receipt" sub="Opens the camera" onClick={() => camera.current?.click()} />
+              {trip ? (
+                <Link href={trip} className={choice} onClick={close}>
+                  <ChoiceBody icon={<Car size={20} />} tone="bg-text text-surface" title="Log a trip" sub="Miles you drove for ministry" />
+                </Link>
+              ) : null}
+              <Choice icon={<Upload size={20} />} tone="bg-surface-sunken text-text" title="Choose a file or photo" sub="PDF, emailed receipt, or your library" onClick={() => picker.current?.click()} />
+              <p className="text-[13px] text-text-muted">JPEG, PNG, HEIC or PDF, up to 25 MB each.</p>
+            </>
+          )}
+          {busy ? null : (
+            <button type="button" className={secondaryButton} onClick={close}>
+              {note ? "OK" : "Cancel"}
+            </button>
+          )}
+        </div>
+      </Dialog>
+    </>
+  );
+}
+
+const choice =
+  "flex min-h-16 w-full items-center gap-4 rounded-(--radius-lg) border border-border bg-surface p-3 text-left text-base font-semibold text-text no-underline hover:bg-surface-subtle hover:no-underline";
+
+function ChoiceBody({ icon, tone, title, sub }: { icon: ReactNode; tone: string; title: string; sub: string }) {
+  return (
+    <>
+      <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-(--radius) ${tone}`}>
+        {icon}
+      </span>
+      <span>
+        {title}
+        <span className="block text-[13px] font-normal text-text-muted">{sub}</span>
+      </span>
+    </>
+  );
+}
+
+function Choice({ onClick, ...body }: { icon: ReactNode; tone: string; title: string; sub: string; onClick: () => void }) {
+  return (
+    <button type="button" className={choice} onClick={onClick}>
+      <ChoiceBody {...body} />
+    </button>
+  );
+}

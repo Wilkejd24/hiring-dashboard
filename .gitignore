@@ -20,3 +20,6 @@ next-env.d.ts
 .data/
 test-results/
 playwright-report/
+
+# pdf.js, copied from node_modules before dev and build (scripts/copy-pdfjs.mjs)
+public/pdfjs/

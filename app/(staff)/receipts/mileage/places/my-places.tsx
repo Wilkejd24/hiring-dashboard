@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { Card } from "@/app/ui/card";
+import { button } from "@/app/ui/styles";
 import type { FoundPlace, SavedPlace } from "@/src/access/receipts-mileage";
 import type { ActionResult } from "@/src/core/result";
 import type { TripEnd } from "@/src/receipts/trip-model";
@@ -19,6 +20,8 @@ function Mine({ which, title, hint, saved }: { which: "home" | "area"; title: st
   const found = useRef<FoundPlace[]>([]);
   const value = picked ?? saved;
   const [cleared, setCleared] = useState(false);
+  const [changing, setChanging] = useState(false);
+  const shown = cleared ? null : value;
 
   async function search(q: string): Promise<ActionResult<FoundPlace[]>> {
     const result = await lookupPlaces(q, null, which === "area");
@@ -43,37 +46,52 @@ function Mine({ which, title, hint, saved }: { which: "home" | "area"; title: st
       const result = await saveMyPlaceAction(which, place).catch(() => null);
       if (!result?.ok) return setError(result?.error.message ?? "Couldn't save. Check your connection and try again.");
       setPicked(place);
+      setChanging(false);
       setCleared(!place);
       announceSaved(place ? "Saved" : "Removed");
     });
   }
 
   return (
-    <Card title={title}>
-      <div className="flex flex-col gap-2">
-        <p className="text-sm text-text-muted">{hint}</p>
-        <PlaceField
-          label={title}
-          value={cleared ? null : value}
-          onChange={(place) => (place ? save(place) : setCleared(true))}
-          search={search}
-          here={which === "home" ? locate : undefined}
-        />
-        {saved || picked ? (
-          <button type="button" className="min-h-11 self-start text-sm font-semibold text-accent" onClick={() => save(null)}>
-            Remove {title.toLowerCase()}
-          </button>
-        ) : null}
-        {error ? <ErrorBox>{error}</ErrorBox> : null}
-      </div>
-    </Card>
+    <div className="flex flex-col gap-3">
+      <Card title={title}>
+        <div className="flex flex-col gap-2">
+          {shown && !changing ? (
+            <>
+              <p className="text-sm font-semibold text-text-muted">Saved · private</p>
+              <p className="text-base">{shown.label}</p>
+              <p className="text-sm text-text-muted">{hint}</p>
+              <button type="button" className={`${button({ variant: "primary" })} min-h-12 w-full`} aria-label={`Change ${title}`} onClick={() => setChanging(true)}>
+                Change
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="text-sm text-text-muted">{hint}</p>
+              <PlaceField label={title} value={null} onChange={(place) => place && save(place)} search={search} here={which === "home" ? locate : undefined} />
+              {changing ? (
+                <button type="button" className={`${button({ variant: "ghost" })} min-h-11 self-start`} onClick={() => setChanging(false)}>
+                  Keep the saved one
+                </button>
+              ) : null}
+            </>
+          )}
+          {error ? <ErrorBox>{error}</ErrorBox> : null}
+        </div>
+      </Card>
+      {shown ? (
+        <button type="button" className={`${button({ variant: "secondary" })} min-h-12 w-full`} onClick={() => save(null)}>
+          Remove {title.toLowerCase()}
+        </button>
+      ) : null}
+    </div>
   );
 }
 
 export function MyPlaces({ home, area }: { home: SavedPlace | null; area: SavedPlace | null }) {
   return (
     <>
-      <Mine which="home" title="Home" saved={home} hint="Only you see this. A trip from or to home says “Home”, never the street." />
+      <Mine which="home" title="Home address" saved={home} hint="Only you see this. A trip from or to home says “Home”, never the street." />
       <Mine which="area" title="Search near" saved={area} hint="A town or ZIP code. Places near it come first when you search." />
     </>
   );

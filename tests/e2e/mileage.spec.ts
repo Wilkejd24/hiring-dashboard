@@ -45,6 +45,8 @@ const settled = (page: Page) => expect(page.getByTestId("saved-message")).toHave
 const a11y = async (page: Page) => {
   await expect(page).toHaveTitle(/\S/);
   await settled(page);
+  // A button just pressed is still fading to its new colors; the check reads it once it has arrived.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))));
   await expectNoSeriousA11yIssues(page);
 };
 const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
@@ -96,14 +98,18 @@ test("a person logs a round trip and adds it again as a usual trip", async ({ br
   await expect(page.getByTestId("trip-row")).toHaveCount(1);
   await page.getByRole("button", { name: "Add Lunch run for today" }).click();
   await expect(page.getByTestId("trip-row")).toHaveCount(2);
-  await expect(page.getByTestId("month-total")).toHaveText("49.6 miles · $24.80");
-  await expect(page.getByTestId("trip-row").first()).toContainText("To hand in");
+  await expect(page.getByTestId("period-total")).toHaveText("$24.80");
+  await expect(page.getByTestId("mileage-total")).toContainText("49.6 miles · 2 trips");
 
   // Change one, then delete it, asked first.
   await page.getByTestId("trip-row").first().click();
+  await expect(page.getByRole("heading", { name: "Edit trip" })).toBeVisible();
+  await a11y(page);
+  await shot(page, "edit-phone");
   await page.getByLabel("Miles, one way").fill("10");
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByTestId("month-total")).toHaveText("44.8 miles · $22.40");
+  await expect(page.getByTestId("mileage-total")).toContainText("44.8 miles · 2 trips");
+  await expect(page.getByTestId("period-total")).toHaveText("$22.40");
   await page.getByTestId("trip-row").first().click();
   await page.getByRole("button", { name: "Delete trip" }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
@@ -116,10 +122,11 @@ test("a person logs a round trip and adds it again as a usual trip", async ({ br
 
   // My places: a home, then a trip from it that keeps only the word.
   await page.getByRole("link", { name: "My places" }).click();
-  await page.getByLabel("Home", { exact: true }).fill("library");
+  await page.getByLabel("Home address", { exact: true }).fill("library");
   await page.getByTestId("place-results").getByRole("button", { name: /Riverside Library/ }).click();
   await expect(page.getByRole("button", { name: "Remove home" })).toBeVisible();
   await a11y(page);
+  await shot(page, "places-phone");
 
   // A few more trips, for the pictures of the list.
   const owner = (await pool.query(`SELECT id FROM "user" WHERE email = $1`, [EMAIL])).rows[0].id;
@@ -130,6 +137,7 @@ test("a person logs a round trip and adds it again as a usual trip", async ({ br
   const wide = await desktop.newPage();
   for (const [view, name] of [[page, "phone"], [wide, "desktop"]] as const) {
     await view.goto("/receipts/mileage");
+    await view.getByLabel("Period").selectOption("all");
     await expect(view.getByTestId("trip-row")).toHaveCount(3);
     await a11y(view);
     expect(await noHorizontalScroll(view)).toBe(true);
@@ -140,8 +148,7 @@ test("a person logs a round trip and adds it again as a usual trip", async ({ br
     expect(await noHorizontalScroll(view)).toBe(true);
     await shot(view, `usual-${name}`);
     await view.getByTestId("usual-trips").getByRole("button", { name: "Done" }).click();
-    await view.getByTestId("year-total").first().evaluate((el) => el.closest("section")!.scrollIntoView());
-    await view.evaluate(() => window.scrollBy(0, -80));
+    await view.evaluate(() => window.scrollTo(0, 0));
     await shot(view, `list-${name}`);
   }
   await wide.goto("/receipts/mileage/new");
