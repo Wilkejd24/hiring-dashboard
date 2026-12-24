@@ -4,4 +4,5 @@ import type { NavItem } from "../nav-items";
 export const receiptPages: NavItem[] = [
   { key: "my-receipts", href: "/receipts", label: "My receipts" },
   { key: "mileage", href: "/receipts/mileage", label: "Mileage" },
+  { key: "spending", href: "/receipts/spending", label: "Spending" },
 ];

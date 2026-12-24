@@ -13,6 +13,7 @@ import {
   Camera as LucideCamera,
   Upload as LucideUpload,
   ChartColumn as LucideChartColumn,
+  ChartPie as LucideChartPie,
   ClipboardCheck as LucideClipboardCheck,
   Check as LucideCheck,
   ChevronDown as LucideChevronDown,
@@ -75,6 +76,7 @@ export const ArrowRight = make(LucideArrowRight, "ArrowRight");
 export const Bold = make(LucideBold, "Bold");
 export const Bookmark = make(LucideBookmark, "Bookmark");
 export const ChartColumn = make(LucideChartColumn, "ChartColumn");
+export const ChartPie = make(LucideChartPie, "ChartPie");
 export const ClipboardCheck = make(LucideClipboardCheck, "ClipboardCheck");
 export const BriefcaseBusiness = make(LucideBriefcaseBusiness, "BriefcaseBusiness");
 export const Car = make(LucideCar, "Car");
