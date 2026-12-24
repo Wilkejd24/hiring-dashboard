@@ -8,11 +8,10 @@ import {
   Bold as LucideBold,
   Bookmark as LucideBookmark,
   BriefcaseBusiness as LucideBriefcaseBusiness,
+  Car as LucideCar,
   Calendar as LucideCalendar,
   Camera as LucideCamera,
   Upload as LucideUpload,
-  Car as LucideCar,
-  ChartPie as LucideChartPie,
   ChartColumn as LucideChartColumn,
   ClipboardCheck as LucideClipboardCheck,
   Check as LucideCheck,
@@ -78,6 +77,7 @@ export const Bookmark = make(LucideBookmark, "Bookmark");
 export const ChartColumn = make(LucideChartColumn, "ChartColumn");
 export const ClipboardCheck = make(LucideClipboardCheck, "ClipboardCheck");
 export const BriefcaseBusiness = make(LucideBriefcaseBusiness, "BriefcaseBusiness");
+export const Car = make(LucideCar, "Car");
 export const Calendar = make(LucideCalendar, "Calendar");
 export const Check = make(LucideCheck, "Check");
 export const ChevronDown = make(LucideChevronDown, "ChevronDown");
@@ -122,7 +122,5 @@ export const Pin = make(LucidePin, "Pin");
 export const Receipt = make(LucideReceipt, "Receipt");
 export const Camera = make(LucideCamera, "Camera");
 export const Upload = make(LucideUpload, "Upload");
-export const Car = make(LucideCar, "Car");
-export const ChartPie = make(LucideChartPie, "ChartPie");
 export const ShieldCheck = make(LucideShieldCheck, "ShieldCheck");
 export const Wallet = make(LucideWallet, "Wallet");

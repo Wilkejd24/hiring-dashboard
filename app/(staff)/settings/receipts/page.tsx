@@ -8,6 +8,7 @@ import { rateForDate, rateReminder } from "@/src/receipts/mileage";
 import { Refused } from "../../refused";
 import { SavedMessage } from "../../roles/ui";
 import { Accounts } from "./accounts";
+import { ChurchPlace } from "./church-place";
 import { OpenTo } from "./open-to";
 import { Rates } from "./rates";
 
@@ -18,6 +19,7 @@ export const metadata: Metadata = { title: "Receipts · Settings" };
 const SECTIONS = [
   { key: "accounts", label: "Accounts" },
   { key: "mileage", label: "Mileage rate" },
+  { key: "church", label: "Church" },
   { key: "open", label: "Open to" },
 ] as const;
 
@@ -41,7 +43,7 @@ export default async function ReceiptSettingsPage({ searchParams }: { searchPara
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <h1>Receipts</h1>
-        <p className="max-w-[60ch] text-base">The chart of accounts, the mileage rate, and who can use receipts and mileage.</p>
+        <p className="max-w-[60ch] text-base">The chart of accounts, the mileage rate, the church’s address, and who can use receipts and mileage.</p>
       </div>
       <div>
         <SegmentedControl label="Receipt settings" selected={section} segments={SECTIONS.map((s) => ({ ...s, href: `/settings/receipts?section=${s.key}` }))} />
@@ -56,6 +58,7 @@ export default async function ReceiptSettingsPage({ searchParams }: { searchPara
           due={rateReminder(data.rateCheckedOn, data.rates.length > 0, today, data.rateCheckMonths).due}
         />
       ) : null}
+      {section === "church" ? <ChurchPlace church={data.church} /> : null}
       {section === "open" ? <OpenTo openTo={data.openTo} /> : null}
       <SavedMessage />
     </section>

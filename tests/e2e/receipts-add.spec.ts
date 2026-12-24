@@ -157,6 +157,8 @@ test("a phone adds a receipt, checks and saves it, also with no connection", asy
   await expect(page.getByTestId("receipt-row")).toHaveCount(2);
   await expect.poll(async () => (await page.getByTestId("receipt-row").allTextContents()).filter((t) => t.includes("Paper Lantern")).length).toBe(2);
   expect(await noHorizontalScroll(page)).toBe(true);
+  // Inside Receipts the tab bar holds the module's pages, as the menu lists them.
+  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Mileage" })).toBeVisible();
   await a11y(page);
   await shot(page, "my-receipts-phone");
 
