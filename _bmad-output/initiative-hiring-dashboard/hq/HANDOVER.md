@@ -124,3 +124,5 @@ Staff address (19.13, #310), read by HQ. DNS and the Pages domain are done. Chec
 2026-12-24, 14:21 UTC: `STAFF_URL` is set on the live Worker (a secret, like `BETTER_AUTH_URL`); staff.ccconbell.com is the staff address and both hosts were checked. Undo: delete that secret. Menu numbers (19.8, #308) merged. Speed round 4: PR A (Home streams, hourly session check) started; PR B (one transaction per module, menu read included) after the walkthrough is in.
 
 2026-12-24: the hiring manager confirmed sign-in on staff.ccconbell.com works, and says they opened Receipts to all staff. Walkthrough (19.10, #311) merged. Asked for a way to go through the walkthrough again: 19.19 "Start over", with the walkthrough thread, branch `claude/walkthrough-start-over`. Module walkthroughs are 19.15 Hiring, 19.16 Onboarding, 19.17 Finance, 19.18 Communications, waiting for their feedback on the first one.
+
+2026-12-24: the old receipt app's button is removed from Home on the live site (the hiring manager: "Remove the old button"). To put it back: Settings, Home page, add a button. The old app itself is untouched and still takes receipts; making it read-only is still to be decided.
