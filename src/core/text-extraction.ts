@@ -1,6 +1,7 @@
 import type { DocumentTextMethod } from "./schema";
 import type { DocumentMediaType } from "./document-types";
 import type { OcrService } from "@/src/platform/ocr";
+import { zipGrowthWithin } from "./zip-size";
 
 /**
  * Reads a document's text for search (E02-REQ-44, 45, AD-17). No database
@@ -28,6 +29,8 @@ export const MAX_OCR_PAGES = 20;
 export const OCR_PAGES_PER_CALL = 5;
 /** Vision's inline request limit is unconfirmed: a temporary PDF of scanned pages larger than this is not sent (`ocr_too_large`). */
 export const MAX_OCR_PDF_BYTES = 7.5 * 1024 * 1024;
+/** The most a Word file may grow by when unpacked, to be read. */
+export const MAX_DOCX_GROWTH_BYTES = 8_000_000;
 /** Stored text is capped at this many UTF-8 bytes. */
 export const MAX_BODY_BYTES = 1_000_000;
 
@@ -182,6 +185,8 @@ export async function extractText(bytes: Uint8Array, mediaType: DocumentMediaTyp
   if (mediaType === "text/plain") return done(new TextDecoder("utf-8").decode(bytes), "text", 0);
   if (mediaType === "application/pdf") return extractPdf(bytes, ocr);
   try {
+    // The unpacked size is checked first.
+    if (!zipGrowthWithin(bytes, MAX_DOCX_GROWTH_BYTES)) return notSearchable("parse_failed", false);
     return done(await readDocx(bytes), "text", 0);
   } catch {
     return notSearchable("parse_failed", true);
