@@ -424,7 +424,7 @@ Nothing else changes: the Turnstile widget (people apply only on the jobs addres
 
 - Sign-in links, the emails and links meant for staff, and the Google return address use `STAFF_URL`. Everything for applicants, committees, new hires and the public, the sitemap, the feed, the embed and calendar invite ids keep `BETTER_AUTH_URL`.
 - A staff page asked for on the jobs address is redirected to the same page on the staff address, and a public page the other way (302, `no-store`). A sign-in link sent before the switch still works. Document links, static files and `/internal/*` answer on both.
-- `/` on the jobs address opens the portal in a browser staff have used there, and `/jobs` for anyone else; `/jobs` then has a link to the staff portal at the bottom.
+- `/` on the jobs address opens the portal in a browser staff have used there, and `/jobs` for anyone else.
 - Everyone on staff signs in once more, because a cookie belongs to one host. A form left open on the jobs address can still be saved.
 - Saves and sign-ins are accepted only on these two hosts, and only from a page of the same host. On any other host, `workers.dev` and `pages.dev` included, they are refused with 403. `X-Forwarded-Host` is ignored.
 - A new public page (one with no sign-in) must be added to `PUBLIC` in `src/http/staff-host.ts`, or it is sent to the staff address; a test checks this.

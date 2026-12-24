@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { splitAddresses } from "@/src/core/addresses";
 import { listJobs } from "@/src/access/public";
 import { appOrigin } from "./og/origin";
 import { ChurchStory } from "./church-story";
@@ -48,20 +47,10 @@ export default async function JobsPage() {
     listingHook,
     cardPhoto,
   }));
-  // Once staff have their own address, the bare jobs address opens this page: their way on, if they came by an old bookmark.
-  const staff = splitAddresses()?.staff;
   return (
     <div data-careers>
       <JobBoard jobs={roles} />
       <ChurchStory />
-      {staff ? (
-        <p className="m-0 py-4 text-center text-sm text-text-muted">
-          On staff?{" "}
-          <a href={staff} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4" data-testid="staff-portal-link">
-            Go to the staff portal
-          </a>
-        </p>
-      ) : null}
     </div>
   );
 }

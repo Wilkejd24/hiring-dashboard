@@ -70,16 +70,19 @@ test("staff sign in on their own address; the job pages stay on the first one", 
   const context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
   const page = await context.newPage();
 
-  // A visitor who types the bare address gets the jobs, with a way on for staff.
+  // A visitor who types the bare address gets the jobs, and nothing there points at the staff address.
   await page.goto(`${JOBS}/`);
   await expect(page).toHaveURL(`${JOBS}/jobs`);
   await expect(page.getByRole("heading", { name: "Join our team" })).toBeVisible();
-  await page.getByTestId("staff-portal-link").click();
+  await expect(page.locator(`a[href^="${STAFF}"]`)).toHaveCount(0);
+
+  // An old bookmark of the sign-in page goes to the staff address, whose link to the jobs leads back.
+  await page.goto(`${JOBS}/sign-in`);
   await expect(page).toHaveURL(`${STAFF}/sign-in`);
   await page.getByRole("link", { name: "See open positions" }).click();
   await expect(page).toHaveURL(`${JOBS}/jobs`);
 
-  // An old bookmark of the sign-in page goes to the staff address, and so does the emailed link.
+  // The emailed link is on the staff address.
   await page.goto(`${JOBS}/sign-in`);
   await expect(page).toHaveURL(`${STAFF}/sign-in`);
   const before = (await linksTo(E2E_ADMIN_EMAIL)).length;
