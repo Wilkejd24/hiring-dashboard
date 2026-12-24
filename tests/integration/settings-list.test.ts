@@ -31,7 +31,8 @@ const LEVELS: [string, string[]][] = [
   ["staff@example.org", []],
   // Moving from the old app is for admins alone.
   ["finance@example.org", only("receipts").filter((href) => href !== "/settings/receipts/move")],
-  ["comms@example.org", only("communications")],
+  // The Planning Center key is for admins alone.
+  ["comms@example.org", only("communications").filter((href) => href !== "/settings/communications/planning-center")],
 ];
 
 beforeAll(async () => {
@@ -112,6 +113,7 @@ describe("the settings table", () => {
     expect(admin["/settings/receipts/access"]).toEqual({ text: "Nobody" });
     expect(admin["/settings/receipts/church"]).toEqual({ text: "Not set", warn: true });
     expect(admin["/settings/communications/design-site"]).toEqual({ text: "Not set", warn: true });
+    expect(admin["/settings/communications/planning-center"]).toEqual({ text: "Not connected" });
     for (const s of SETTINGS) expect(s.href in admin, s.href).toBe(s.value !== undefined);
     expect(Object.keys(await readSettingValues("hiring_manager", SETTINGS))).toEqual(settingsFor("hiring_manager").filter((s) => s.value).map((s) => s.href));
     expect(await readSettingValues("staff", SETTINGS)).toEqual({});

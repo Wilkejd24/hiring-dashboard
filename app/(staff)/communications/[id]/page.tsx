@@ -10,7 +10,7 @@ import { longDay, monthDay } from "@/src/communications/days";
 import { LEVEL_NAMES, type Level } from "@/src/communications/model";
 import { Refused } from "../../refused";
 import { SavedMessage } from "../../roles/ui";
-import { load, one } from "../load";
+import { load } from "../load";
 import { DesignLink } from "./design-link";
 import { Places } from "./places";
 
@@ -19,9 +19,8 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Communications" };
 
 /** Story 22.1: one item, where it is going, and who has each place. */
-export default async function ItemPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ added?: string | string[] }> }) {
+export default async function ItemPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const added = one((await searchParams).added) === "1";
   const found = await load((actor) => getItem(actor, id));
   if (!found) return <Refused />;
   if (!found.data) notFound();
@@ -63,11 +62,6 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
         </div>
       </header>
 
-      {added && canManage ? (
-        <Callout tone="success" title="Added" role="status">
-          This is where it’s going. Change anything that doesn’t fit.
-        </Callout>
-      ) : null}
       {missed.length > 0 ? (
         <Callout tone="warning" title="Not everything fitted">
           {missed.join(" ")}

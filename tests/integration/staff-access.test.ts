@@ -101,7 +101,6 @@ const PAGES: Record<string, PageDecision> = {
   // Story 22.1: communications. Refused while the module is closed, as it starts; communications.test.ts opens it.
   "app/(staff)/communications/page.tsx": "refused",
   "app/(staff)/communications/calendar/page.tsx": "refused",
-  "app/(staff)/communications/add/page.tsx": "refused",
   "app/(staff)/communications/[id]/page.tsx": "refused",
   "app/(staff)/communications/[id]/edit/page.tsx": "refused",
   // Story 22.2: design work and To do, for those who change the plan.
@@ -143,6 +142,7 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/settings/communications/access/page.tsx": "refused",
   "app/(staff)/settings/communications/design-site/page.tsx": "refused",
   "app/(staff)/settings/communications/places/page.tsx": "refused",
+  "app/(staff)/settings/communications/planning-center/page.tsx": "refused",
   "app/(staff)/settings/home/page.tsx": "refused",
   "app/(staff)/settings/interviews/page.tsx": "refused",
   "app/(staff)/settings/onboarding/(list)/page.tsx": "refused",
@@ -507,7 +507,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
   [`${APP}/settings/calendar/actions.ts`]: { saveSchedulingSettingsAction: () => [{}], disconnectCalendarAction: () => [] },
   // Story 22.1: changing the plan needs communications access, open or closed.
   [`${APP}/communications/actions.ts`]: {
-    addItemAction: () => [{ title: "x", audience: "", level: 1, kind: "event", date: "2027-02-05", weeks: "", time: "", notes: "", ownerId: staffId }],
+    skipEventAction: () => ["1", true],
     updateItemAction: () => [X(), { title: "x", audience: "", level: 1, kind: "event", date: "2027-02-05", weeks: "", time: "", notes: "", ownerId: staffId }, { version: 1, moveDays: false }],
     deleteItemAction: () => [X(), 1],
     addPlaceAction: () => [X(), { placeId: X(), day: "2027-01-05" }],
@@ -538,6 +538,8 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     removeJobAction: () => [X()],
   },
   [`${APP}/settings/communications/actions.ts`]: {
+    connectPlanningCenterAction: () => [{ id: "x", secret: "x" }],
+    disconnectPlanningCenterAction: () => [],
     setCommunicationsOpenToAction: () => ["everyone"],
     savePlaceAction: () => [X(), { name: "x", weekday: 0, spots: "1", inUse: true, weeks: ["1", "", "", "", ""] }],
     movePlaceAction: () => [X(), "up"],

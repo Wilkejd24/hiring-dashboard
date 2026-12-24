@@ -1,4 +1,5 @@
 import { count, eq, isNull } from "drizzle-orm";
+import { readConnection } from "@/src/communications/planning-center";
 import { listPlaces, readDesignUrl, readOpenTo } from "@/src/communications/plan";
 import { churchDate } from "@/src/core/church-date";
 import { errorFields } from "@/src/core/log";
@@ -31,7 +32,8 @@ export type SettingValueKey =
   | "churchAddress"
   | "communicationsAccess"
   | "places"
-  | "designSite";
+  | "designSite"
+  | "planningCenter";
 
 export type SettingValue = { text: string; warn?: boolean };
 
@@ -71,6 +73,10 @@ const READS: Record<SettingValueKey, (now: Date) => Promise<SettingValue>> = {
   churchAddress: async () => ((await readChurchPlace(getDb())) ? { text: "Set" } : notSet),
   communicationsAccess: async () => ({ text: openTo[await readOpenTo(getDb())] }),
   places: async () => ({ text: many((await listPlaces(getDb())).filter((p) => p.inUse).length, "place", "places") }),
+  planningCenter: async () => {
+    const found = await readConnection(getDb());
+    return !found ? { text: "Not connected" } : found.refused ? { text: "Needs connecting again", warn: true } : { text: "Connected" };
+  },
   designSite: async () => ((await readDesignUrl(getDb())) ? { text: "Set" } : notSet),
 };
 

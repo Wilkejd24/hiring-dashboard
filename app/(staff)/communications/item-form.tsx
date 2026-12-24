@@ -20,7 +20,7 @@ import {
   type Timing,
 } from "@/src/communications/model";
 import { ErrorBox } from "../roles/ui";
-import { addItemAction, deleteItemAction, updateItemAction } from "./actions";
+import { deleteItemAction, updateItemAction } from "./actions";
 import { useSave } from "./use-save";
 
 export type EditingItem = {
@@ -47,8 +47,8 @@ function Problem({ text }: { text?: string }) {
   ) : null;
 }
 
-/** Add and Edit: one screen, phone first. */
-export function ItemForm({ today, places, people, start, editing }: { today: string; places: PlaceRule[]; people: { id: string; name: string }[]; start: ItemInput; editing?: EditingItem }) {
+/** Changing something on the plan, phone first. New things start from the request form. */
+export function ItemForm({ today, places, people, start, editing }: { today: string; places: PlaceRule[]; people: { id: string; name: string }[]; start: ItemInput; editing: EditingItem }) {
   const router = useRouter();
   const [value, setValue] = useState(start);
   const [moveDays, setMoveDays] = useState(true);
@@ -63,30 +63,27 @@ export function ItemForm({ today, places, people, start, editing }: { today: str
   const weeks = Number(value.weeks);
   const level = LEVELS.find((l) => l === value.level);
   const timing: Timing | null = !isDay(day) ? null : value.when === "event" ? { kind: "event", date: day } : Number.isInteger(weeks) && weeks >= 1 && weeks <= WEEKS_MAX ? { kind: "ongoing", start: day, weeks } : null;
-  const redated = editing !== undefined && (["when", "eventDate", "startDate", "weeks", "level"] as const).some((k) => value[k] !== editing.input[k]);
+  const redated = (["when", "eventDate", "startDate", "weeks", "level"] as const).some((k) => value[k] !== editing.input[k]);
   // What no longer fits, told before saving.
-  const missed = timing && level && (!editing || (redated && moveDays)) ? missedNotes(places, planDates(places, timing, level as Level, today)) : [];
+  const missed = timing && level && redated && moveDays ? missedNotes(places, planDates(places, timing, level as Level, today)) : [];
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (editing) save(() => updateItemAction(editing.id, value, { version: editing.version, moveDays: redated && moveDays }), null, () => router.push(`/communications/${editing.id}`));
-    else save(() => addItemAction(value), null, (data) => router.push(`/communications/${data.id}?added=1`));
+    save(() => updateItemAction(editing.id, value, { version: editing.version, moveDays: redated && moveDays }), null, () => router.push(`/communications/${editing.id}`));
   }
-
-  const back = editing ? `/communications/${editing.id}` : "/communications";
 
   return (
     <form onSubmit={submit} noValidate className="mx-auto flex w-full max-w-[560px] flex-col gap-4">
       <div className="flex items-baseline justify-between gap-3">
-        <h1>{editing ? "Edit" : "Add to the plan"}</h1>
-        <Link href={back} className="inline-flex min-h-11 items-center text-base font-semibold text-accent">
+        <h1>Edit</h1>
+        <Link href={`/communications/${editing.id}`} className="inline-flex min-h-11 items-center text-base font-semibold text-accent">
           Cancel
         </Link>
       </div>
 
       <label className={field}>
         What is it?
-        <input className={tall} value={value.title} maxLength={TITLE_MAX} autoFocus={!editing} onChange={(e) => set("title", e.target.value)} aria-invalid={fields.title ? true : undefined} />
+        <input className={tall} value={value.title} maxLength={TITLE_MAX} onChange={(e) => set("title", e.target.value)} aria-invalid={fields.title ? true : undefined} />
         <Problem text={fields.title} />
       </label>
 
@@ -111,7 +108,7 @@ export function ItemForm({ today, places, people, start, editing }: { today: str
         <div className="grid grid-cols-[3fr_2fr] gap-2">
           <label className={field}>
             Date
-            <input type="date" className={tall} value={value.eventDate} min={editing ? undefined : today} onChange={(e) => set("eventDate", e.target.value)} aria-invalid={fields.eventDate ? true : undefined} />
+            <input type="date" className={tall} value={value.eventDate} onChange={(e) => set("eventDate", e.target.value)} aria-invalid={fields.eventDate ? true : undefined} />
             <Problem text={fields.eventDate} />
           </label>
           <label className={field}>
@@ -124,7 +121,7 @@ export function ItemForm({ today, places, people, start, editing }: { today: str
         <div className="grid grid-cols-[3fr_2fr] gap-2">
           <label className={field}>
             Start
-            <input type="date" className={tall} value={value.startDate} min={editing ? undefined : today} onChange={(e) => set("startDate", e.target.value)} aria-invalid={fields.startDate ? true : undefined} />
+            <input type="date" className={tall} value={value.startDate} onChange={(e) => set("startDate", e.target.value)} aria-invalid={fields.startDate ? true : undefined} />
             <Problem text={fields.startDate} />
           </label>
           <label className={field}>
@@ -169,13 +166,11 @@ export function ItemForm({ today, places, people, start, editing }: { today: str
         <Problem text={fields.audience} />
       </label>
 
-      {editing ? (
         <label className={field}>
           Notes (only people with communications access see these)
           <textarea className={textarea} rows={4} value={value.notes} maxLength={NOTES_MAX} onChange={(e) => set("notes", e.target.value)} />
           <Problem text={fields.notes} />
         </label>
-      ) : null}
 
       {redated ? (
         <fieldset className="m-0 flex flex-col gap-2 rounded-(--radius-lg) border border-border bg-surface p-4">
@@ -213,12 +208,10 @@ export function ItemForm({ today, places, people, start, editing }: { today: str
 
       {error ? <ErrorBox>{error.message}</ErrorBox> : null}
       <button type="submit" className={`${button()} min-h-12 w-full text-base`} disabled={pending || !live}>
-        {pending ? "Saving…" : editing ? "Save changes" : "Add it"}
+        {pending ? "Saving…" : "Save changes"}
       </button>
-      {editing ? null : <p className="text-center text-[13px] text-text-muted">The places and dates fill in from the level. You can change them next.</p>}
 
-      {editing ? (
-        confirming ? (
+      {confirming ? (
           <div role="group" aria-labelledby="delete-question" className="flex flex-col gap-2 rounded-(--radius-lg) border border-border bg-surface p-4">
             <p id="delete-question" className="text-base font-semibold">
               Delete this from the plan, with all its days?
@@ -236,8 +229,7 @@ export function ItemForm({ today, places, people, start, editing }: { today: str
           <button type="button" className={`${button({ variant: "ghost" })} self-start`} onClick={() => setConfirming(true)}>
             Delete
           </button>
-        )
-      ) : null}
+        )}
     </form>
   );
 }

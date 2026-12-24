@@ -54,6 +54,7 @@ export const SETTINGS: readonly Setting[] = [
   { group: "communications", href: "/settings/communications/access", name: "Who can use it", words: "open to access everyone admins nobody", permission: "communications.manage", value: "communicationsAccess" },
   { group: "communications", href: "/settings/communications/places", name: "Places", line: "Where things go out, and how many weeks each level gets", words: "channels bulletin social email announcements levels lead time", permission: "communications.manage", value: "places" },
   { group: "communications", href: "/settings/communications/design-site", name: "Design site", line: "Where the design team takes requests", words: "design request form website address link graphics", permission: "communications.manage", value: "designSite" },
+  { group: "communications", href: "/settings/communications/planning-center", name: "Planning Center", line: "Brings its events into the calendar", words: "events calendar connect connection key church center", permission: "communications.connect", value: "planningCenter" },
 ];
 
 export const settingsFor = (who: Who): Setting[] => SETTINGS.filter((s) => can(who, s.permission));
