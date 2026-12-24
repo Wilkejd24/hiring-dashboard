@@ -120,6 +120,8 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/receipts/spending/page.tsx": "closed",
   // Story 21.4: handing in, and finance's pages, which do not exist without finance access either.
   "app/(staff)/receipts/hand-in/page.tsx": "closed",
+  // Story 21.11: where one's own reports are emailed.
+  "app/(staff)/receipts/send-to/page.tsx": "closed",
   "app/(staff)/receipts/finance/page.tsx": "closed",
   "app/(staff)/receipts/finance/[id]/page.tsx": "closed",
   "app/(staff)/receipts/finance/left/[id]/page.tsx": "closed",
@@ -154,6 +156,7 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/settings/receipts/church/page.tsx": "refused",
   "app/(staff)/settings/receipts/mileage/page.tsx": "refused",
   "app/(staff)/settings/receipts/move/page.tsx": "refused",
+  "app/(staff)/settings/receipts/reports/page.tsx": "refused",
   "app/(staff)/settings/records/page.tsx": "refused",
   "app/(staff)/settings/templates/page.tsx": "refused",
   "app/(staff)/settings/users/(list)/page.tsx": "refused",
@@ -270,6 +273,8 @@ const ROUTES: Record<string, RouteDecision> = {
   "app/(staff)/receipts/upload/route.ts": { method: "POST", status: 404 },
   // Story 21.4: the PDF and spreadsheet, and handed-in files for finance (receipts-hand-in.test.ts opens them).
   "app/(staff)/receipts/export/route.ts": { method: "GET", status: 404 },
+  // Story 21.11: the mileage report (receipts-report.test.ts opens it).
+  "app/(staff)/receipts/mileage/report/route.ts": { method: "GET", status: 404 },
   "app/(staff)/receipts/finance/export/route.ts": { method: "GET", status: 404 },
   "app/(staff)/receipts/finance/files/[fileId]/route.ts": { method: "GET", status: 404 },
   "app/(staff)/roles/[roleId]/boards/write/route.ts": { method: "POST", status: 200, body: { mode: "auto" } },
@@ -574,6 +579,10 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     handInAction: () => [{ receiptIds: [X()], tripIds: [], totalCents: 1 }],
     takeBackAction: () => [X()],
     setReceiptAccountAction: () => [X(), X()],
+    handInMileageAction: () => [{ from: "", to: "", tripIds: [X()], totalCents: 1 }],
+    emailReceiptsAction: () => [{ key: X(), receiptIds: [X()], totalCents: 1, summary: true, order: "date", mark: true }],
+    emailMileageAction: () => [{ key: X(), from: "", to: "", tripIds: [X()], totalCents: 1 }],
+    setMyReportEmailsAction: () => ["office@example.org"],
   },
   [`${APP}/receipts/finance/actions.ts`]: {
     markPaidBackAction: () => [X()],
@@ -593,6 +602,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     setRateCheckMonthsAction: () => [3],
     searchChurchPlacesAction: () => ["chapel"],
     setChurchPlaceAction: () => [null],
+    setChurchReportEmailsAction: () => ["office@example.org"],
   },
   [`${APP}/settings/templates/actions.ts`]: {
     createTemplateAction: () => [{ name: "n", kind: "other", subject: "s", body: "b" }],

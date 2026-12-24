@@ -44,6 +44,8 @@ export const receiptSettings = pgTable(
     churchLabel: text("church_label"),
     churchLat: doublePrecision("church_lat"),
     churchLon: doublePrecision("church_lon"),
+    /** Story 21.11: where everyone's reports are emailed until they choose their own. Null when not set. */
+    reportEmails: text("report_emails").array(),
     /** The church day someone last confirmed the mileage rate against the IRS. */
     rateCheckedOn: day("rate_checked_on"),
     rateCheckMonths: integer("rate_check_months").notNull().default(1),
@@ -52,6 +54,7 @@ export const receiptSettings = pgTable(
   },
   (t) => [
     check("receipt_settings_single", sql`${t.id} = 1`),
+    check("receipt_settings_report_emails_count", sql`cardinality(${t.reportEmails}) between 1 and 5`),
     check("receipt_settings_open_to_allowed", sql`${t.openTo} in (${listOf(receiptsOpenTo)})`),
     check("receipt_settings_check_months_allowed", sql`${t.rateCheckMonths} in (${listOf(RATE_CHECK_MONTHS)})`),
   ],
@@ -346,16 +349,22 @@ export const receiptAccountChoice = pgTable(
 );
 
 /** What the module keeps about a person: home, the area to search near, and the role title for suggestions. */
-export const receiptPerson = pgTable("receipt_person", {
-  userId: uuid("user_id")
-    .primaryKey()
-    .references(() => user.id),
-  homeLabel: text("home_label"),
-  homeLat: doublePrecision("home_lat"),
-  homeLon: doublePrecision("home_lon"),
-  areaLabel: text("area_label"),
-  areaLat: doublePrecision("area_lat"),
-  areaLon: doublePrecision("area_lon"),
-  roleTitle: text("role_title").notNull().default(""),
-  updatedAt: updatedAt(),
-});
+export const receiptPerson = pgTable(
+  "receipt_person",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => user.id),
+    homeLabel: text("home_label"),
+    homeLat: doublePrecision("home_lat"),
+    homeLon: doublePrecision("home_lon"),
+    areaLabel: text("area_label"),
+    areaLat: doublePrecision("area_lat"),
+    areaLon: doublePrecision("area_lon"),
+    roleTitle: text("role_title").notNull().default(""),
+    /** Story 21.11: where this person's reports are emailed. Null follows the church's, also when that changes later. */
+    reportEmails: text("report_emails").array(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [check("receipt_person_report_emails_count", sql`cardinality(${t.reportEmails}) between 1 and 5`)],
+);

@@ -28,26 +28,35 @@ export type PacketInput = {
   summary: boolean;
   order: "date" | "account";
   generatedAt?: Date;
+  /** Story 21.11, for a PDF that must be whole: past this many bytes of files (a PDF receipt counts one and a half times) it throws PacketTooBigError and leaves nothing out. */
+  mostBytes?: number;
 };
+
+export class PacketTooBigError extends Error {
+  constructor() {
+    super("receipt.packet_too_big");
+    this.name = "PacketTooBigError";
+  }
+}
 
 /** PDF receipts are read into memory whole; past this many bytes in all, the rest are named but not included. */
 export const PACKET_PDF_BYTES = 30 * 1024 * 1024;
 
-const PAGE_W = 612;
-const PAGE_H = 792;
-const MARGIN = 36;
-const RIGHT = PAGE_W - MARGIN;
-const WIDTH = PAGE_W - 2 * MARGIN;
-const FOOT = MARGIN + 24;
-const INK = rgb(0.19, 0.18, 0.18);
-const MUTED = rgb(0.42, 0.4, 0.38);
-const RULE = rgb(0.86, 0.84, 0.81);
-const FILL = rgb(0.96, 0.95, 0.93);
+export const PAGE_W = 612;
+export const PAGE_H = 792;
+export const MARGIN = 36;
+export const RIGHT = PAGE_W - MARGIN;
+export const WIDTH = PAGE_W - 2 * MARGIN;
+export const FOOT = MARGIN + 24;
+export const INK = rgb(0.19, 0.18, 0.18);
+export const MUTED = rgb(0.42, 0.4, 0.38);
+export const RULE = rgb(0.86, 0.84, 0.81);
+export const FILL = rgb(0.96, 0.95, 0.93);
 
-const day = (iso: string | null) => (iso ? `${iso.slice(5, 7)}/${iso.slice(8, 10)}/${iso.slice(0, 4)}` : "-");
+export const day = (iso: string | null) => (iso ? `${iso.slice(5, 7)}/${iso.slice(8, 10)}/${iso.slice(0, 4)}` : "-");
 
 /** Replaces what the built-in font cannot draw. */
-function safeText(font: PDFFont) {
+export function safeText(font: PDFFont) {
   const map: Record<string, string> = { "→": "to", "‘": "'", "’": "'", "“": '"', "”": '"', "–": "-", "—": "-", "…": "...", "•": "-" };
   const known = new Map<string, boolean>();
   const supported = (ch: string) => {
@@ -69,7 +78,7 @@ function safeText(font: PDFFont) {
       .join("");
 }
 
-function fit(text: string, font: PDFFont, size: number, max: number): string {
+export function fit(text: string, font: PDFFont, size: number, max: number): string {
   if (font.widthOfTextAtSize(text, size) <= max) return text;
   let t = text;
   while (t.length > 1 && font.widthOfTextAtSize(`${t}...`, size) > max) t = t.slice(0, -1);
@@ -99,14 +108,23 @@ export function jpegSize(b: Uint8Array): { width: number; height: number; channe
   return null;
 }
 
+/** The file's own dates, to the day: the same things printed twice in a day are the same bytes, so an email tried again is the same email. */
+export function sameDay(doc: PDFDocument, at: Date) {
+  const date = new Date(`${churchDate(at)}T12:00:00Z`);
+  doc.setCreationDate(date);
+  doc.setModificationDate(date);
+}
+
 type Photo = { load: () => Promise<Uint8Array | null>; width: number; height: number; channels: number };
 type Item = { kind: "photo"; photo: Photo } | { kind: "page"; page: PDFEmbeddedPage } | { kind: "missing"; note: string };
 
 export async function buildPacket(input: PacketInput): Promise<ReadableStream<Uint8Array>> {
   const doc = await PDFDocument.create();
-  doc.setTitle("Receipts and mileage");
+  const title = input.trips.length ? "Receipts and mileage" : "Receipts";
+  doc.setTitle(title);
   doc.setCreator("Staff portal");
   doc.setProducer("Staff portal");
+  sameDay(doc, input.generatedAt ?? new Date());
   const regular = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const safe = safeText(regular);
@@ -143,14 +161,14 @@ export async function buildPacket(input: PacketInput): Promise<ReadableStream<Ui
 
   if (input.summary) {
     newPage("Summary");
-    text("Receipts and mileage", MARGIN, 22, bold);
+    text(title, MARGIN, 22, bold);
     y -= 18;
     text(`${input.personName}  |  prepared ${prepared}`, MARGIN, 11, regular, MUTED);
     y -= 28;
     const lines: [string, string][] = [
       ["Pay me back (receipts, own money)", formatCents(totals.ownCents)],
       ["Church card", formatCents(totals.cardCents)],
-      [`Mileage (${many(totals.trips, "trip")}, ${formatMiles(totals.milesX100)} miles)`, formatCents(totals.mileageCents)],
+      ...(trips.length ? [[`Mileage (${many(totals.trips, "trip")}, ${formatMiles(totals.milesX100)} miles)`, formatCents(totals.mileageCents)] as [string, string]] : []),
     ];
     for (const [label, value] of lines) {
       text(label, MARGIN + 6, 11);
@@ -212,12 +230,19 @@ export async function buildPacket(input: PacketInput): Promise<ReadableStream<Ui
   }
 
   let pdfBytes = 0;
+  let fileBytes = 0;
+  const holds = (n: number) => {
+    fileBytes += n;
+    if (input.mostBytes !== undefined && fileBytes > input.mostBytes) throw new PacketTooBigError();
+  };
   for (const r of receipts) {
     const items: Item[] = [];
     for (const f of r.files) {
       try {
         if (f.kind === "pdf") {
           pdfBytes += f.sizeBytes;
+          // Held until the packet is written, so it takes more memory than a photo of its size.
+          holds(f.sizeBytes * 1.5);
           if (pdfBytes > PACKET_PDF_BYTES) {
             items.push({ kind: "missing", note: "This PDF is too large to include here. Open it in the portal." });
             continue;
@@ -237,9 +262,11 @@ export async function buildPacket(input: PacketInput): Promise<ReadableStream<Ui
           // Read for its size and let go; it is read again when its page is written.
           const bytes = await f.load?.();
           const size = bytes ? jpegSize(bytes) : null;
+          if (size) holds(bytes!.byteLength);
           items.push(size ? { kind: "photo", photo: { load: f.load!, ...size } } : { kind: "missing", note: "This picture can't be shown here. Open it in the portal." });
         }
-      } catch {
+      } catch (error) {
+        if (error instanceof PacketTooBigError) throw error;
         items.push({ kind: "missing", note: "A receipt file could not be read. Open it in the portal." });
       }
     }
@@ -350,3 +377,37 @@ function streamOf(chunks: AsyncGenerator<Uint8Array>): ReadableStream<Uint8Array
     },
   });
 }
+
+/**
+ * The whole file as base64 for an email's attachment, in pieces that follow each other, or null when it is larger than
+ * `most` bytes. Each piece is turned into text as it comes and let go, so the file is held once.
+ */
+export async function base64Within(stream: ReadableStream<Uint8Array>, most: number): Promise<string[] | null> {
+  const reader = stream.getReader();
+  const pieces: string[] = [];
+  let total = 0;
+  let left = new Uint8Array(0);
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > most) {
+      await reader.cancel();
+      return null;
+    }
+    // Base64 is made of threes: what is over waits for the next piece.
+    const need = left.byteLength ? Math.min(3 - left.byteLength, value.byteLength) : 0;
+    const head = new Uint8Array(left.byteLength + need);
+    head.set(left);
+    head.set(value.subarray(0, need), left.byteLength);
+    if (head.byteLength === 3 || !head.byteLength) {
+      const whole = need + Math.floor((value.byteLength - need) / 3) * 3;
+      pieces.push(text64(head), text64(value.subarray(need, whole)));
+      left = value.slice(whole);
+    } else left = head;
+  }
+  pieces.push(text64(left));
+  return pieces;
+}
+
+const text64 = (b: Uint8Array) => Buffer.from(b.buffer, b.byteOffset, b.byteLength).toString("base64");

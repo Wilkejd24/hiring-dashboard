@@ -130,12 +130,21 @@ export async function owedCents(db: Db | Tx, ownerId: string): Promise<number> {
 export type HandInRequest = { receiptIds: string[]; tripIds: string[]; totalCents: number };
 export type HandInResult = { handInId: string; count: number; totalCents: number } | { refused: "gone" | "handed" | "not_ready" | "changed" };
 
+export type HandInOptions = {
+  /** Story 19.9: who handed it in for the owner. */
+  handedInBy?: string | null;
+  /** Story 21.11: while Finance is not in use, a receipt with no account can be handed in. */
+  noAccount?: boolean;
+  /** Story 21.11: the hand-in's id, made by the press, so that the same press finds it again. */
+  id?: string;
+};
+
 /**
  * Hands in exactly what was ticked, or nothing. The rows are locked in id order, so a second press, or a second
  * phone, waits and then finds them held: by one hand-in of just these, which is the answer it gets too.
  * `totalCents` is what the person saw; a receipt or rate changed since then hands in nothing.
  */
-export async function handInTx(tx: Tx, ownerId: string, input: HandInRequest, now: Date = new Date(), handedInBy: string | null = null): Promise<HandInResult> {
+export async function handInTx(tx: Tx, ownerId: string, input: HandInRequest, now: Date = new Date(), options: HandInOptions = {}): Promise<HandInResult> {
   const receiptIds = [...new Set(input.receiptIds)].sort();
   const tripIds = [...new Set(input.tripIds)].sort();
   const receipts = receiptIds.length
@@ -155,12 +164,12 @@ export async function handInTx(tx: Tx, ownerId: string, input: HandInRequest, no
   const rates = await listRates(tx);
   const receiptRows = await receiptViews(tx, receipts, new Map());
   const tripRows = trips.map((t) => tripView(t, rateForDate(rates, t.date)?.rate ?? null, new Map()));
-  if (receiptRows.some((r) => r.problem) || tripRows.some((t) => t.problem)) return { refused: "not_ready" };
+  if (receiptRows.some((r) => r.problem && !(options.noAccount && r.problem === "account")) || tripRows.some((t) => t.problem)) return { refused: "not_ready" };
   const totals = handInTotals(receiptRows, tripRows);
   if (totals.totalCents !== input.totalCents) return { refused: "changed" };
 
-  const handInId = uuidv7();
-  await tx.insert(receiptHandIn).values({ id: handInId, ownerId, handedInAt: now, handedInBy });
+  const handInId = options.id ?? uuidv7();
+  await tx.insert(receiptHandIn).values({ id: handInId, ownerId, handedInAt: now, handedInBy: options.handedInBy ?? null });
   await tx.insert(receiptHandInItem).values([
     ...receiptRows.map((r) => ({ id: uuidv7(), handInId, ownerId, receiptId: r.id })),
     ...tripRows.map((t) => ({ id: uuidv7(), handInId, ownerId, tripId: t.id, rate: t.rate })),

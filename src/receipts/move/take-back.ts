@@ -126,7 +126,7 @@ export async function takeBackTx(tx: Tx, by: string): Promise<TakeBackCounts & {
         ...(d.filled.includes("roleTitle") ? { roleTitle: "" } : {}),
       };
       await tx.update(receiptPerson).set(clear).where(eq(receiptPerson.userId, e.recordId));
-      await tx.delete(receiptPerson).where(and(eq(receiptPerson.userId, e.recordId), isNull(receiptPerson.homeLabel), isNull(receiptPerson.areaLabel), eq(receiptPerson.roleTitle, "")));
+      await tx.delete(receiptPerson).where(and(eq(receiptPerson.userId, e.recordId), isNull(receiptPerson.homeLabel), isNull(receiptPerson.areaLabel), isNull(receiptPerson.reportEmails), eq(receiptPerson.roleTitle, "")));
     }
   }
 

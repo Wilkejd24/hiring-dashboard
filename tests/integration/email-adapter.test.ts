@@ -2,15 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /** The Resend transport (AD-11), against a stubbed SDK: tests never reach Resend. */
 
-const resend = vi.hoisted(() => ({ send: vi.fn() }));
+const resend = vi.hoisted(() => ({ send: vi.fn(), post: vi.fn() }));
 
 vi.mock("resend", () => ({
   Resend: class {
     emails = { send: resend.send };
+    post = resend.post;
   },
 }));
 
-const { EmailRefusedError, sendEmail } = await import("@/src/platform/email");
+const { EmailKeyUsedError, EmailRefusedError, sendEmail, sendToSeveral } = await import("@/src/platform/email");
 
 const message = { to: "sam@example.org", subject: "Hi", text: "Hello", html: "<p>Hello</p>", replyTo: "justin@example.org", idempotencyKey: "key-1" };
 
@@ -21,6 +22,7 @@ describe("Resend transport", () => {
     delete process.env.EMAIL_TRANSPORT;
     process.env.RESEND_API_KEY = "re_test_dummy";
     resend.send.mockReset();
+    resend.post.mockReset();
   });
   afterEach(() => {
     for (const [key, value] of Object.entries(saved)) {
@@ -59,6 +61,37 @@ describe("Resend transport", () => {
     expect(payload).toMatchObject({ to: "sam@example.org", subject: "Hi", text: "Hello", html: "<p>Hello</p>", replyTo: "justin@example.org", from: "Hiring dashboard <test@example.org>" });
     expect(payload).not.toHaveProperty("idempotencyKey");
     expect(options).toEqual({ idempotencyKey: "key-1" });
+  });
+
+  it("21.11: sends to several with a copy, a file that is base64 already as it is, and stops waiting after the time given", async () => {
+    resend.post.mockResolvedValue({ data: { id: "re_9" }, error: null });
+    const large = { ...message, subject: "Kościół “report”", to: ["a@example.org", "b@example.org"], cc: ["sam@example.org"], timeoutMs: 5 };
+    expect(await sendToSeveral({ ...large, attachments: [{ filename: "r.pdf", contentType: "application/pdf", base64: ["JVBE", "Rg=="] }, { filename: "a.txt", contentType: "text/plain", content: "hi" }] })).toEqual({ id: "re_9" });
+    expect(resend.send).not.toHaveBeenCalled();
+    const [path, , options] = resend.post.mock.calls[0];
+    expect(path).toBe("/emails");
+    // The names Resend's API uses, which the SDK writes for other messages.
+    expect(JSON.parse(new TextDecoder().decode(options.body))).toEqual({
+      from: "Hiring dashboard <test@example.org>",
+      to: ["a@example.org", "b@example.org"],
+      cc: ["sam@example.org"],
+      reply_to: "justin@example.org",
+      subject: "Kościół “report”",
+      text: "Hello",
+      html: "<p>Hello</p>",
+      attachments: [{ filename: "r.pdf", content: "JVBERg==", content_type: "application/pdf" }, { filename: "a.txt", content: "aGk=", content_type: "text/plain" }],
+    });
+    expect(options.idempotencyKey).toBe("key-1");
+    await vi.waitFor(() => expect(options.signal.aborted).toBe(true));
+    resend.post.mockResolvedValue({ data: null, error: { name: "validation_error", message: "a@example.org", statusCode: 422 } });
+    await expect(sendToSeveral({ ...large, attachments: [{ filename: "r.pdf", contentType: "application/pdf", base64: ["JVBERg=="] }] })).rejects.toBeInstanceOf(EmailRefusedError);
+  });
+
+  it("21.11: a key used before for another message is EmailKeyUsedError", async () => {
+    resend.send.mockResolvedValue({ data: null, error: { name: "invalid_idempotent_request", statusCode: 409, message: "x" } });
+    await expect(sendEmail(message)).rejects.toBeInstanceOf(EmailKeyUsedError);
+    resend.send.mockResolvedValue({ data: null, error: { name: "concurrent_idempotent_requests", statusCode: 409, message: "x" } });
+    await expect(sendEmail(message)).rejects.not.toBeInstanceOf(EmailKeyUsedError);
   });
 
   it("a 4xx refusal is EmailRefusedError", async () => {

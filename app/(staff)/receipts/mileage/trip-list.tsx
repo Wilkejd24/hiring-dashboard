@@ -7,16 +7,19 @@ import Link from "@/app/ui/link";
 import { button, input, select } from "@/app/ui/styles";
 import type { TripView } from "@/src/access/receipts-mileage";
 import type { ActionResult } from "@/src/core/result";
+import { needsWords } from "@/src/receipts/hand-in-model";
 import { summarizeTrips } from "@/src/receipts/mileage";
 import { shownState } from "@/src/receipts/model";
 import { formatCents } from "@/src/receipts/money";
-import { inRange, rangeWords, tripPeriodWords, tripPeriods, tripRange, type DayRange, type TripPeriod } from "@/src/receipts/periods";
+import { inRange, periodHolding, rangeWords, tripPeriodWords, tripPeriods, tripRange, type DayRange, type TripPeriod } from "@/src/receipts/periods";
 import { routeLine, tripStateWords } from "@/src/receipts/trip-model";
 import { Dialog, ErrorBox, announceSaved } from "../../roles/ui";
 import { SwipeRow } from "../swipe-row";
 import { dayWords } from "../words";
+import { Bar } from "../bar";
 import { deleteTripAction, repeatTripAction } from "./actions";
 import { miles, tripCount, unratedNote } from "./format";
+import { MakeReport, type ReportSetup } from "./make-report";
 
 /**
  * The old app's Mileage screen (stories 21.3 and 21.2's look): the period and its total on a card, then its trips,
@@ -40,10 +43,15 @@ function DateTile({ date, today }: { date: string; today: string }) {
   );
 }
 
-export function TripList({ trips, today, financeInUse, children }: { trips: TripView[]; today: string; financeInUse: boolean; children?: React.ReactNode }) {
+export function TripList({ trips, today, financeInUse, report = null, children }: { trips: TripView[]; today: string; financeInUse: boolean; report?: ReportSetup | null; children?: React.ReactNode }) {
   const router = useRouter();
-  const [period, setPeriod] = useState<TripPeriod>("this_month");
-  const [custom, setCustom] = useState<DayRange>(() => tripRange("this_month", today, { from: "", to: "" }));
+  const toHandIn = trips.filter((t) => t.state === "to_hand_in");
+  const monthNow = { period: "this_month" as TripPeriod, custom: tripRange("this_month", today, { from: "", to: "" }) };
+  // Coming to make the report: on the period that holds what is to hand in.
+  const [start] = useState(() => (report?.open && toHandIn.length ? periodHolding(toHandIn.map((t) => t.date), today, monthNow) : monthNow));
+  const [period, setPeriod] = useState<TripPeriod>(start.period);
+  const [custom, setCustom] = useState<DayRange>(start.custom);
+  const [reporting, setReporting] = useState(report?.open === true && trips.length > 0);
   const [draft, setDraft] = useState<DayRange | null>(null);
   const [deleting, setDeleting] = useState<TripView | null>(null);
   const [error, setError] = useState("");
@@ -104,7 +112,14 @@ export function TripList({ trips, today, financeInUse, children }: { trips: Trip
           </button>
         ) : null}
         {sum.unrated > 0 ? <p className="mt-2 text-[13px] font-semibold text-warning-text">{unratedNote(sum.unrated)}</p> : null}
+        {report && shown.length > 0 ? (
+          <button type="button" className={`${big("secondary")} mt-3`} onClick={() => setReporting(true)}>
+            Make report
+          </button>
+        ) : null}
       </Card>
+
+      {report ? <MakeReport setup={report} trips={shown} range={range} words={words || rangeWords(range, today)} open={reporting && shown.length > 0} onClose={() => setReporting(false)} /> : null}
 
       {error && !deleting ? <ErrorBox>{error}</ErrorBox> : null}
       {children}
@@ -162,6 +177,23 @@ export function TripList({ trips, today, financeInUse, children }: { trips: Trip
           </Card>
         </section>
       )}
+
+      {report && toHandIn.length > 0 ? (
+        <Bar words={`${tripCount(toHandIn.length)} to hand in · ${formatCents(summarizeTrips(toHandIn.map((t) => ({ totalMilesX100: t.totalMiles, rate: t.rate }))).cents)}`} needs={needsWords({ check: 0, account: 0, rate: toHandIn.filter((t) => t.rate === null).length })}>
+          <button
+            type="button"
+            className={`${button({ variant: "primary" })} min-h-12 shrink-0 px-5 text-base`}
+            onClick={() => {
+              const next = periodHolding(toHandIn.map((t) => t.date), today, { period, custom });
+              setPeriod(next.period);
+              setCustom(next.custom);
+              setReporting(true);
+            }}
+          >
+            Make report
+          </button>
+        </Bar>
+      ) : null}
 
       <Dialog open={draft !== null} onClose={() => setDraft(null)} title="Custom dates" testId="custom-dates">
         {draft ? (

@@ -3,11 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { handIn, setReceiptAccount, takeBack } from "@/src/access/receipts-hand-in";
+import { emailMileage, emailReceipts, handInMileage, setMyReportEmails, type EmailReceiptsRequest, type MileageReportRequest } from "@/src/access/receipts-report";
 import { errorFields } from "@/src/core/log";
 import { fail, type ActionResult } from "@/src/core/result";
 import { requireStaffSession } from "@/src/identity/session";
 
-/** Handing in, undoing it and picking an account on the Hand in screen (story 21.4). */
+/** Handing in, undoing it and picking an account on the Hand in screen (story 21.4), and emailing reports (story 21.11). */
 
 async function run<T>(call: (actor: ReturnType<typeof actorFromSession>) => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
   const actor = actorFromSession(await requireStaffSession());
@@ -35,4 +36,20 @@ export async function takeBackAction(handInId: string) {
 
 export async function setReceiptAccountAction(receiptId: string, accountId: string) {
   return run((actor) => setReceiptAccount(actor, receiptId, accountId));
+}
+
+export async function handInMileageAction(input: MileageReportRequest) {
+  return run((actor) => handInMileage(actor, input));
+}
+
+export async function emailReceiptsAction(input: EmailReceiptsRequest) {
+  return run((actor) => emailReceipts(actor, input));
+}
+
+export async function emailMileageAction(input: MileageReportRequest & { key: string }) {
+  return run((actor) => emailMileage(actor, input));
+}
+
+export async function setMyReportEmailsAction(emails: string) {
+  return run((actor) => setMyReportEmails(actor, emails));
 }
