@@ -33,7 +33,7 @@ export function HiredDialog({
   /** True while the hire is saving or the close-out is open, so the parent keeps this mounted after the hire. */
   onFlow?: (active: boolean) => void;
 }) {
-  const [prep, setPrep] = useState<HirePrep | null>(null);
+  const [prep, setPrep] = useState<(HirePrep & { opensOnboarding: boolean }) | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [startDate, setStartDate] = useState("");
   const [reason, setReason] = useState(initialReason);
@@ -62,7 +62,7 @@ export function HiredDialog({
   const ready = prep !== null && startDate !== "" && reason.trim() !== "";
 
   // Story 20.2: the hire's onboarding is one press away, without taking the person off what they were doing.
-  const saved = () => announceSaved("Hire recorded", { href: `/onboarding/${candidate.applicationId}`, label: "Open onboarding" });
+  const saved = () => announceSaved("Hire recorded", !prep?.opensOnboarding ? undefined : { href: `/onboarding/${candidate.applicationId}`, label: "Open onboarding" });
 
   function finish() {
     if (closeOut) saved();

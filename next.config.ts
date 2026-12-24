@@ -49,6 +49,13 @@ const nextConfig: NextConfig = {
     // Add candidate sends an optional resume (up to 25 MB) with the form (E02-REQ-11).
     serverActions: { bodySizeLimit: "26mb" },
   },
+  // Story 19.22: "Who can use it" is gone; an old link opens the module's settings.
+  async redirects() {
+    return [
+      { source: "/settings/receipts/access", destination: "/settings/receipts/accounts", permanent: false },
+      { source: "/settings/communications/access", destination: "/settings/communications/places", permanent: false },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

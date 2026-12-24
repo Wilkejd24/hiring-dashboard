@@ -26,7 +26,7 @@ import { addDays } from "@/src/hiring/start-date";
 import { churchDate } from "@/src/core/church-date";
 import { getDb } from "@/src/platform/db";
 import { HIRE_START } from "./onboarding-helpers";
-import { actorFor, addCandidateOk, addUser, auditEvents, openRole, ownerDb, resetDatabase, signIn } from "./helpers";
+import { accessFor, actorFor, addCandidateOk, addUser, auditEvents, openRole, ownerDb, resetDatabase, signIn } from "./helpers";
 
 const request = vi.hoisted(() => ({ cookie: "" }));
 vi.mock("next/headers", () => ({
@@ -87,7 +87,7 @@ describe("giving a task", () => {
 
   it("keeps the tasks of someone whose level changes to Staff", async () => {
     const id = await add("Set up email", interviewer, HIRE_START);
-    expect(await updateUser(admin, interviewer.userId, { name: interviewer.name, appRole: "staff" })).toMatchObject({ ok: true });
+    expect(await updateUser(admin, interviewer.userId, { name: interviewer.name, access: accessFor("staff") })).toMatchObject({ ok: true });
     const now = actorFor({ id: interviewer.userId, name: interviewer.name, email: interviewer.email, appRole: "staff" });
     expect((await listMyTasks(now)).open.map((t) => t.id)).toEqual([id]);
     expect(await completeMyTask(now, id)).toMatchObject({ ok: true });

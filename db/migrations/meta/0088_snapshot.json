@@ -1,6 +1,6 @@
 {
-  "id": "95d91dce-9bd1-402f-b7a2-f4b5a4aee562",
-  "prevId": "7bb66b8a-1a4a-4f58-9d1a-65178a6bcd76",
+  "id": "d76c54fc-defb-4964-9dae-c4a4d4d3de90",
+  "prevId": "96a7239d-983e-4dc4-a7eb-1eb3f5ead12e",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1098,6 +1098,27 @@
           "notNull": true,
           "default": false
         },
+        "onboarding_level": {
+          "name": "onboarding_level",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'off'"
+        },
+        "receipts_level": {
+          "name": "receipts_level",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'off'"
+        },
+        "communications_level": {
+          "name": "communications_level",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'off'"
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -1126,7 +1147,20 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "user_onboarding_level_allowed": {
+          "name": "user_onboarding_level_allowed",
+          "value": "\"user\".\"onboarding_level\" in ('off', 'view', 'manage')"
+        },
+        "user_receipts_level_allowed": {
+          "name": "user_receipts_level_allowed",
+          "value": "\"user\".\"receipts_level\" in ('off', 'own', 'setup')"
+        },
+        "user_communications_level_allowed": {
+          "name": "user_communications_level_allowed",
+          "value": "\"user\".\"communications_level\" in ('off', 'view', 'manage')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.verification": {

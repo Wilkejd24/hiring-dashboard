@@ -97,7 +97,7 @@ export default async function RecordsPageView() {
           committee feedback, votes, messages, steps, assessments, checklist and legal holds in <code>record.json</code>, and every document under its own
           name. Each export is recorded in the access log.
         </p>
-        {can(staff.appRole, "record.export_all") ? (
+        {can(staff, "record.export_all") ? (
           <div className="mt-3 flex flex-wrap items-center gap-3" data-testid="export-system-help">
             <ExportSystemLink />
             <span className="text-sm text-text-muted">

@@ -1,7 +1,7 @@
 import { and, eq, gte, isNull, lte, sql } from "drizzle-orm";
 import { churchDate } from "@/src/core/church-date";
 import { user } from "@/src/core/schema";
-import { can, receiptsOpenFor } from "@/src/identity/permissions";
+import { can } from "@/src/identity/permissions";
 import { getActorStateTx } from "@/src/identity/users";
 import type { Tx } from "@/src/platform/db";
 import { listAccounts, listChartYears } from "@/src/receipts/accounts";
@@ -252,9 +252,9 @@ export async function getSpending(actor: Actor | null, input: SpendingInput, now
     actor,
     { permission: "receipts.use", action: "receipt_spending.viewed", record: { type: "receipt_spending" } },
     async (tx, a) => {
-      if (!receiptsOpenFor((await readReceiptSettings(tx)).openTo, a)) return null;
+      if (!can(a, "receipts.use")) return null;
       // Read again here: finance access switched off since the request began no longer counts.
-      const finance = can((await getActorStateTx(tx, a.userId)) ?? a.appRole, "receipts.finance");
+      const finance = can((await getActorStateTx(tx, a.userId)) ?? a, "receipts.finance");
       return spendingTx(tx, a.userId, finance, input, now);
     },
   );
@@ -271,7 +271,7 @@ export async function getHomeSpending(actor: Actor | null, now: Date = new Date(
     actor,
     { permission: "receipts.use", action: "receipt_spending.viewed", record: { type: "receipt_spending" } },
     async (tx, a) => {
-      if (!receiptsOpenFor((await readReceiptSettings(tx)).openTo, a)) return null;
+      if (!can(a, "receipts.use")) return null;
       return {
         month: await spendingTx(tx, a.userId, false, { period: "this_month" }, now),
         year: await spendingTx(tx, a.userId, false, { period: "this_year" }, now),

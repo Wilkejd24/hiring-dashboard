@@ -21,7 +21,7 @@ import {
   TRIP_HANDED_IN,
   USUAL_GONE,
 } from "@/src/access/receipts-mileage";
-import { saveMileageRate, searchChurchPlaces, setChurchPlace, setReceiptsOpenTo } from "@/src/access/receipts-setup";
+import { saveMileageRate, searchChurchPlaces, setChurchPlace } from "@/src/access/receipts-setup";
 import { getDb } from "@/src/platform/db";
 import { MAP_TIMEOUT_MS, mapGet, type MapGet } from "@/src/platform/places";
 import { isActive, type NavItem } from "@/app/(staff)/nav-items";
@@ -29,7 +29,7 @@ import { summarizeTrips } from "@/src/receipts/mileage";
 import { driveMiles, findPlaces, nameHere } from "@/src/receipts/places";
 import { SEARCH_PER_MINUTE, takePlaceRequest } from "@/src/receipts/search-limit";
 import { recentPlaces, type TripInput } from "@/src/receipts/trip-model";
-import { actorFor, addUser, auditEvents, ownerDb, resetDatabase } from "./helpers";
+import { actorFor, addUser, auditEvents, giveReceiptsTo, type OpenTo, ownerDb, resetDatabase } from "./helpers";
 
 let admin: UserActor, staff: UserActor, other: UserActor, finance: UserActor;
 
@@ -37,7 +37,7 @@ const unwrap = <T>(result: { ok: true; data: T } | { ok: false; error: { message
   if (!result.ok) throw new Error(result.error.message);
   return result.data;
 };
-const open = async (to: string) => expect(await setReceiptsOpenTo(admin, to)).toMatchObject({ ok: true });
+const open = (to: OpenTo) => giveReceiptsTo(to);
 
 beforeEach(async () => {
   await resetDatabase();
@@ -174,9 +174,9 @@ describe("who may", () => {
         expect(result).toMatchObject({ ok: false, error: { message: USUAL_GONE } });
       }
     }
-    for (const openTo of ["nobody", "admins"]) {
+    for (const openTo of ["nobody", "admins"] as const) {
       await open(openTo);
-      expect(await getMileage(staff)).toBeNull();
+      await expect(getMileage(staff)).rejects.toBeInstanceOf(AccessRefusedError);
       const closed = [
         await addTrip(staff, trip()),
         await changeTrip(staff, id, trip()),
@@ -190,7 +190,7 @@ describe("who may", () => {
         await namePlaceHere(staff, diner, none.get),
         await routeBetween(staff, diner, house, none.get),
       ];
-      for (const result of closed) expect(result).toMatchObject({ ok: false, error: { code: "not_found" } });
+      for (const result of closed) expect(result).toMatchObject({ ok: false, error: { code: "forbidden" } });
     }
     expect(none.asked).toEqual([]);
     await expect(getMileage(null)).rejects.toBeInstanceOf(AccessRefusedError);

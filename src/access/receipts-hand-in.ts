@@ -4,7 +4,8 @@ import * as z from "zod";
 import { churchDate } from "@/src/core/church-date";
 import { user } from "@/src/core/schema";
 import { fail, ok, type ActionResult } from "@/src/core/result";
-import { receiptsOpenFor, type Permission } from "@/src/identity/permissions";
+import { can, type Permission } from "@/src/identity/permissions";
+import { whoCan } from "@/src/identity/who-can";
 import type { Tx } from "@/src/platform/db";
 import { getFileStore } from "@/src/platform/files";
 import { listAccounts, listChartYears, type Account } from "@/src/receipts/accounts";
@@ -31,7 +32,7 @@ import { financeInUseTx } from "./receipts-finance";
 export type { HandInSummary };
 
 const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
-const openTx = async (tx: Tx, actor: UserActor) => receiptsOpenFor((await readReceiptSettings(tx)).openTo, actor);
+const openTx = async (tx: Tx, actor: UserActor) => can(actor, "receipts.use");
 
 /** One recorded read or change of receipts. A module closed to the person answers null. */
 export function run<T>(actor: Actor | null, permission: Permission, action: string, id: string | null, work: (tx: Tx, actor: UserActor) => Promise<T | null>, details?: (result: NonNullable<T>) => Record<string, unknown>) {
@@ -212,9 +213,8 @@ export async function setReceiptAccount(actor: Actor | null, id: string, account
 
 /** Whether this finance person may finish a hand-in: not their own, and not one they made for someone else, unless there is nobody else to. */
 async function mayFinishTx(tx: Tx, actor: UserActor) {
-  const openTo = (await readReceiptSettings(tx)).openTo;
-  const others = await tx.select({ id: user.id, appRole: user.appRole }).from(user).where(and(eq(user.financeAccess, true), eq(user.active, true)));
-  const alone = !others.some((o) => o.id !== actor.userId && receiptsOpenFor(openTo, { appRole: o.appRole, financeAccess: true }));
+  const others = await tx.select({ id: user.id }).from(user).where(and(whoCan("receipts.finance"), whoCan("receipts.use"), eq(user.active, true)));
+  const alone = !others.some((o) => o.id !== actor.userId);
   return (h: HandInWho) => (h.ownerId !== actor.userId && h.handedInBy !== actor.userId) || alone;
 }
 

@@ -57,12 +57,11 @@ test("the rest of what the old app did", async ({ browser }) => {
   await clear(pool);
   const staff = (
     await pool.query(
-      `INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, 'Robin Sample', $2, true, 'staff', true) ON CONFLICT (email) DO UPDATE SET active = true RETURNING id`,
+      `INSERT INTO "user" (id, name, email, email_verified, app_role, active, receipts_level) VALUES ($1, 'Robin Sample', $2, true, 'staff', true, 'own') ON CONFLICT (email) DO UPDATE SET active = true RETURNING id`,
       [uuidv7(), STAFF],
     )
   ).rows[0].id as string;
   await pool.query(`DELETE FROM receipt_person`);
-  await pool.query(`INSERT INTO receipt_settings (id, open_to) VALUES (1, 'everyone')`);
   await pool.query(`INSERT INTO receipt_mileage_rate (id, starts_on, rate_ten_thousandths) VALUES ($1, '2020-01-01', 7000)`, [uuidv7()]);
   const year = Number(today.slice(0, 4));
   await pool.query(`INSERT INTO receipt_chart_year (year) VALUES ($1)`, [year]);

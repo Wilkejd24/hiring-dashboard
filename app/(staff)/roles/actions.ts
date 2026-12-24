@@ -419,7 +419,7 @@ export async function moveAction(
 }
 
 /** E08-REQ-03, 04, 06: what the Hired dialog needs before it opens. */
-export async function hirePrepAction(applicationId: string): Promise<ActionResult<HirePrep>> {
+export async function hirePrepAction(applicationId: string): Promise<ActionResult<HirePrep & { opensOnboarding: boolean }>> {
   const who = await actor();
   return guarded(() => getHirePrep(who, applicationId));
 }

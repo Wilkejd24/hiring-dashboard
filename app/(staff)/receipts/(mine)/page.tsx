@@ -6,12 +6,12 @@ import { actorFromSession } from "@/src/access";
 import { readProgress } from "@/src/access/getting-started";
 import { listReceiptRows, listSavedFilters } from "@/src/access/receipts-add";
 import { countWaiting } from "@/src/access/receipts-hand-in";
-import { can, receiptsOpenFor } from "@/src/identity/permissions";
+import { can } from "@/src/identity/permissions";
 import { requireStaffSession } from "@/src/identity/session";
 import { many } from "@/src/receipts/hand-in-model";
 import { ReceiptsOffer } from "../../getting-started/offer";
 import { offers } from "../../getting-started/steps";
-import { financeInUse, receiptsOpenTo } from "../../receipts-open";
+import { financeInUse } from "../../receipts-open";
 import { HandInBar } from "../hand-in-bar";
 import { receiptPages } from "../menu";
 import { ListHeader } from "./list-header";
@@ -24,7 +24,7 @@ export const metadata: Metadata = { title: "My receipts" };
 /** The receipt module's first page (story 21.2), laid out as the old app's Expenses. Closed to this person, it is a page that does not exist. */
 export default async function ReceiptsPage({ searchParams }: { searchParams?: Promise<{ all?: string }> } = {}) {
   const staff = await requireStaffSession();
-  if (!receiptsOpenFor(await receiptsOpenTo(), staff)) notFound();
+  if (!can(staff, "receipts.use")) notFound();
   const actor = actorFromSession(staff);
   const [rows, waiting, progress, saved] = await Promise.all([listReceiptRows(actor), can(staff, "receipts.finance") ? countWaiting(actor) : null, readProgress(actor), listSavedFilters(actor)]);
   const all = (await searchParams)?.all === "1";

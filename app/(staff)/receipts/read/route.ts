@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     const outcome = await readReceipt(actorFromSession(session), String(body?.id ?? ""));
     return outcome ? json(ok(outcome), 200) : json(fail("not_found", "This receipt was not found."), 404);
   } catch (error) {
-    if (isAccessRefused(error)) return json(fail("forbidden", error.message), 403);
+    if (isAccessRefused(error)) return json(fail("not_found", "This receipt was not found."), 404);
     console.error("receipt.read_failed", errorFields(error));
     return json(fail("failed", "Reading failed."), 500);
   }

@@ -3,7 +3,8 @@ import * as z from "zod";
 import { normalizePhone, PHONE_ERROR } from "@/src/core/phone";
 import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { person, user } from "@/src/core/schema";
-import { CANDIDATE_VIEWERS, type AppRole } from "@/src/identity/permissions";
+import { can, type Access } from "@/src/identity/permissions";
+import { accessColumns, whoCan } from "@/src/identity/who-can";
 import type { Tx } from "@/src/platform/db";
 import { applicationIdSchema } from "./candidates";
 import * as schema from "./schema";
@@ -154,16 +155,16 @@ export async function interviewContextTx(tx: Tx, applicationId: string): Promise
 /** `hiring`: they may view candidates, so they may be asked and emailed about one (story 19.1). Checked again when sending. */
 export type StaffChoice = { id: string; name: string; email: string; hiring: boolean };
 
-const staffChoice = { id: user.id, name: user.name, email: user.email, appRole: user.appRole };
-const choices = (rows: { id: string; name: string; email: string; appRole: AppRole }[]): StaffChoice[] =>
-  rows.map(({ appRole, ...row }) => ({ ...row, hiring: CANDIDATE_VIEWERS.includes(appRole) }));
+const staffChoice = { id: user.id, name: user.name, email: user.email, ...accessColumns };
+const choices = (rows: ({ id: string; name: string; email: string } & Access)[]): StaffChoice[] =>
+  rows.map((row) => ({ id: row.id, name: row.name, email: row.email, hiring: can(row, "candidate.view") }));
 
 /** The active users who may view candidates, by name: who can be an interviewer (E14-REQ-11; story 19.1). */
 export async function activeStaffTx(tx: Tx): Promise<StaffChoice[]> {
   const rows = await tx
     .select(staffChoice)
     .from(user)
-    .where(and(eq(user.active, true), inArray(user.appRole, CANDIDATE_VIEWERS)))
+    .where(and(eq(user.active, true), whoCan("candidate.view")))
     .orderBy(asc(sql`lower(${user.name})`), asc(user.id));
   return choices(rows);
 }
@@ -174,7 +175,7 @@ export async function staffByIdsTx(tx: Tx, ids: string[], options: { activeOnly?
   const rows = await tx
     .select(staffChoice)
     .from(user)
-    .where(options.activeOnly ? and(inArray(user.id, ids), eq(user.active, true), inArray(user.appRole, CANDIDATE_VIEWERS)) : inArray(user.id, ids))
+    .where(options.activeOnly ? and(inArray(user.id, ids), eq(user.active, true), whoCan("candidate.view")) : inArray(user.id, ids))
     .orderBy(asc(user.id));
   return choices(rows);
 }

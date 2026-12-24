@@ -176,7 +176,7 @@ describe("staff record a questionnaire or intro video", () => {
     const { admin, hm, applicationId } = await setup();
     expect((await recordStepForCandidate(hm, applicationId, QUESTIONNAIRE.id, typed("Kept", { file: { name: "q.pdf", bytes: PDF } }))).ok).toBe(true);
     const [app] = await getDb().select().from(application).where(eq(application.id, applicationId));
-    const record = await getDb().transaction((tx) => candidateRecordTx(tx, app.personId));
+    const record = await getDb().transaction((tx) => candidateRecordTx(tx, app.personId, { withOnboarding: true }));
     const text = JSON.stringify(record!.data);
     expect(text).toContain("Kept");
     expect(text).toContain('"addedByName":"Hana Manager"');

@@ -6,33 +6,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { v7 as uuidv7 } from "uuid";
 import { AccessRefusedError, type UserActor } from "@/src/access";
 import { getHandedInReceipt, getHandedInTrip, getMyReceipt, getMyTrip, listHandedInReceipts, listHandedInTrips, listMyReceipts, listMyTrips } from "@/src/access/receipts";
-import {
-  addAccount,
-  addChartYear,
-  applyImport,
-  confirmMileageRate,
-  CONFIRM_RETIRE,
-  getChurchSetup,
-  getMileageSetup,
-  getReceiptAccounts,
-  getReceiptsAccess,
-  isRateCheckDue,
-  PREVIEW_STALE,
-  previewImport,
-  renameAccount,
-  saveMileageRate,
-  setAccountRetired,
-  setRateCheckMonths,
-  setReceiptsOpenTo,
-  type ImportMode,
-} from "@/src/access/receipts-setup";
-import { listUsers, setFinanceAccess } from "@/src/access/users";
+import { addAccount, addChartYear, applyImport, confirmMileageRate, CONFIRM_RETIRE, getChurchSetup, getMileageSetup, getReceiptAccounts, isRateCheckDue, PREVIEW_STALE, previewImport, renameAccount, saveMileageRate, setAccountRetired, setRateCheckMonths, type ImportMode } from "@/src/access/receipts-setup";
+import { listUsers, updateUser } from "@/src/access/users";
 import { staffSessionFrom } from "@/src/identity/session";
-import { can, receiptsOpenFor, type AppRole } from "@/src/identity/permissions";
+import { can, type AppRole } from "@/src/identity/permissions";
 import { receiptsOpenTo } from "@/src/receipts/model";
 import { modulesFor } from "@/app/(staff)/modules";
 import { settingsFor } from "@/app/(staff)/settings/list";
-import { actorFor, addUser, auditEvents, ownerDb, resetDatabase, signIn, textOf } from "./helpers";
+import { accessFor, actorFor, addUser, auditEvents, giveReceiptsTo, type OpenTo, ownerDb, resetDatabase, setFinance, signIn, textOf } from "./helpers";
 
 const request = vi.hoisted(() => ({ cookie: "" }));
 vi.mock("next/headers", () => ({
@@ -53,15 +34,14 @@ beforeEach(async () => {
 
 /** The actor as the next request would build it. */
 const fresh = async (actor: UserActor): Promise<UserActor> => {
-  const row = await ownerDb().execute(sql`SELECT finance_access FROM "user" WHERE id = ${actor.userId}`);
-  return { ...actor, financeAccess: row.rows[0].finance_access === true };
+  const row = await ownerDb().execute(sql`SELECT finance_access, receipts_level FROM "user" WHERE id = ${actor.userId}`);
+  return { ...actor, financeAccess: row.rows[0].finance_access === true, receiptsLevel: row.rows[0].receipts_level as UserActor["receiptsLevel"] };
 };
 const financeOn = async (actor: UserActor) => {
-  const result = await setFinanceAccess(admin, actor.userId, true);
-  if (!result.ok) throw new Error(result.error.message);
+  await setFinance(actor.userId, true);
   return fresh(actor);
 };
-const open = async (to: string) => expect(await setReceiptsOpenTo(admin, to)).toMatchObject({ ok: true });
+const open = (to: OpenTo) => giveReceiptsTo(to);
 const unwrap = <T>(result: { ok: true; data: T } | { ok: false; error: { message: string } }): T => {
   if (!result.ok) throw new Error(result.error.message);
   return result.data;
@@ -71,11 +51,11 @@ describe("finance access", () => {
   it("is off for everyone, and no role brings it", async () => {
     expect(unwrapUsers(await listUsers(admin))).toEqual([false, false, false, false, false]);
     for (const role of ["admin", "hiring_manager", "interviewer", "staff"] as AppRole[]) {
-      expect(can(role, "receipts.finance"), role).toBe(false);
+      expect(can(accessFor(role), "receipts.finance"), role).toBe(false);
       expect(can({ appRole: role, financeAccess: false }, "receipts.finance"), role).toBe(false);
       expect(can({ appRole: role, financeAccess: true }, "receipts.finance"), role).toBe(true);
       expect(can({ appRole: role, financeAccess: true }, "receipts.set_up"), role).toBe(true);
-      expect(can(role, "receipts.set_up"), role).toBe(role === "admin");
+      expect(can(accessFor(role), "receipts.set_up"), role).toBe(role === "admin");
       expect(can({ appRole: role, financeAccess: true }, "receipts.move"), role).toBe(role === "admin");
     }
     // The switch gives nothing else.
@@ -89,18 +69,19 @@ describe("finance access", () => {
 
   const unwrapUsers = (users: { financeAccess: boolean }[]) => users.map((u) => u.financeAccess);
 
-  it("is switched only by whoever manages users, an admin's own included, and each switch is recorded", async () => {
+  it("is given only by whoever manages users, never to oneself, and each change is recorded", async () => {
+    const withFinance = (role: AppRole, financeAccess: boolean) => ({ access: accessFor(role, { receiptsLevel: "own", financeAccess }) });
     for (const actor of [hm, interviewer, staff]) {
-      expect(await setFinanceAccess(actor, actor.userId, true)).toMatchObject({ ok: false, error: { code: "forbidden" } });
+      expect(await updateUser(actor, actor.userId, withFinance("staff", true))).toMatchObject({ ok: false, error: { code: "forbidden" } });
     }
-    expect(await setFinanceAccess(admin, admin.userId, "yes")).toMatchObject({ ok: false, error: { code: "invalid_input" } });
-    expect(unwrap(await setFinanceAccess(admin, admin.userId, true)).financeAccess).toBe(true);
-    expect(unwrap(await setFinanceAccess(admin, admin.userId, true)).financeAccess).toBe(true);
-    expect(unwrap(await setFinanceAccess(admin, admin.userId, false)).financeAccess).toBe(false);
-    const events = (await auditEvents()).filter((e) => e.action.startsWith("user.finance") && e.outcome === "allowed");
-    expect(events.map((e) => [e.action, e.recordId, e.details])).toEqual([
-      ["user.finance_access_on", admin.userId, { from: { financeAccess: false }, to: { financeAccess: true } }],
-      ["user.finance_access_off", admin.userId, { from: { financeAccess: true }, to: { financeAccess: false } }],
+    expect(await updateUser(admin, staff.userId, { access: { ...withFinance("staff", true).access, financeAccess: "yes" } })).toMatchObject({ ok: false, error: { code: "invalid_input" } });
+    await open("everyone");
+    expect(await updateUser(admin, admin.userId, withFinance("admin", true))).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    for (const on of [true, true, false]) expect(unwrap(await updateUser(admin, staff.userId, withFinance("staff", on))).financeAccess).toBe(on);
+    const events = (await auditEvents()).filter((e) => e.action === "user.updated" && e.outcome === "allowed");
+    expect(events.map((e) => [e.recordId, e.details])).toEqual([
+      [staff.userId, { from: { financeAccess: false }, to: { financeAccess: true } }],
+      [staff.userId, { from: { financeAccess: true }, to: { financeAccess: false } }],
     ]);
   });
 
@@ -112,11 +93,11 @@ describe("finance access", () => {
     const on = await financeOn(staff);
     expect((await session()).financeAccess).toBe(true);
     expect(await listHandedInReceipts(on)).toEqual([]);
-    expect(await setFinanceAccess(admin, staff.userId, false)).toMatchObject({ ok: true });
+    expect(await updateUser(admin, staff.userId, { access: accessFor("staff") })).toMatchObject({ ok: true });
     expect((await session()).financeAccess).toBe(false);
     // Even an actor built before the switch was flipped is refused: the row is read again.
     await expect(listHandedInReceipts(on)).rejects.toBeInstanceOf(AccessRefusedError);
-    await expect(getReceiptsAccess(await fresh(staff))).rejects.toBeInstanceOf(AccessRefusedError);
+    await expect(getReceiptAccounts(await fresh(staff))).rejects.toBeInstanceOf(AccessRefusedError);
   });
 
   it("brings its settings, and nothing of hiring", async () => {
@@ -124,11 +105,11 @@ describe("finance access", () => {
     expect([...new Set(settingsFor(on).map((t) => t.group))]).toEqual(["receipts"]);
     expect(settingsFor(await fresh(other))).toEqual([]);
     expect(settingsFor(hm).map((t) => t.group)).not.toContain("receipts");
-    expect(await getReceiptsAccess(on)).toBe("nobody");
+    expect(await getReceiptAccounts(on)).toBeTruthy();
   });
 });
 
-describe("who the module is open to", () => {
+describe("who has the module", () => {
   const page = async (email: string) => {
     request.cookie = await signIn(email);
     const { default: ReceiptsPage } = await import("@/app/(staff)/receipts/(mine)/page");
@@ -141,13 +122,12 @@ describe("who the module is open to", () => {
     ["sam@example.org", "staff"],
   ] as const;
 
-  it("starts at nobody; the page does not exist for those it is closed to", async () => {
+  it("the page does not exist for those without it", async () => {
     for (const openTo of receiptsOpenTo) {
       if (openTo !== "nobody") await open(openTo);
       for (const [email, role] of PEOPLE) {
         const shown = openTo === "everyone" || (openTo === "admins" && role === "admin");
-        expect(receiptsOpenFor(openTo, role), `${openTo} ${role}`).toBe(shown);
-        expect(modulesFor(role, openTo).some((m) => m.key === "receipts"), `${openTo} ${role}`).toBe(shown);
+        expect(modulesFor(accessFor(role)).some((m) => m.key === "receipts"), `${openTo} ${role}`).toBe(shown);
         if (shown) expect(isValidElement(await page(email))).toBe(true);
         else await expect(page(email), `${openTo} ${role}`).rejects.toMatchObject({ digest: expect.stringContaining("404") });
       }
@@ -157,21 +137,13 @@ describe("who the module is open to", () => {
   it("closed, shows no records either", async () => {
     const finance = await financeOn(hm);
     const ids = await seed(staff);
-    expect(await listMyReceipts(staff)).toEqual([]);
-    expect(await getMyReceipt(staff, ids.handedIn)).toBeNull();
+    await expect(listMyReceipts(staff)).rejects.toBeInstanceOf(AccessRefusedError);
+    await expect(getMyReceipt(staff, ids.handedIn)).rejects.toBeInstanceOf(AccessRefusedError);
     expect(await listHandedInReceipts(finance)).toEqual([]);
     await open("admins");
-    expect(await listMyReceipts(staff)).toEqual([]);
+    await expect(listMyReceipts(staff)).rejects.toBeInstanceOf(AccessRefusedError);
     await open("everyone");
     expect(await listMyReceipts(staff)).toHaveLength(2);
-  });
-
-  it("is changed only by those who set it up, and recorded", async () => {
-    expect(await setReceiptsOpenTo(hm, "everyone")).toMatchObject({ ok: false, error: { code: "forbidden" } });
-    expect(await setReceiptsOpenTo(admin, "somebody")).toMatchObject({ ok: false, error: { code: "invalid_input" } });
-    await open("admins");
-    const [event] = (await auditEvents()).filter((e) => e.action === "receipt_setup.opened" && e.outcome === "allowed");
-    expect(event.details).toEqual({ from: "nobody", to: "admins" });
   });
 });
 
@@ -252,7 +224,7 @@ async function importList(year: number, text: string, mode: ImportMode = "replac
   const seen = unwrap(await previewImport(admin, { year, mode, text }));
   return applyImport(admin, { year, mode, text, expected: seen.fingerprint, confirmRetire });
 }
-const setup = async (year?: number) => ({ ...(await getReceiptAccounts(admin, year)), ...(await getMileageSetup(admin)), openTo: await getReceiptsAccess(admin), church: await getChurchSetup(admin) });
+const setup = async (year?: number) => ({ ...(await getReceiptAccounts(admin, year)), ...(await getMileageSetup(admin)), church: await getChurchSetup(admin) });
 const inYear = async (year: number) => Object.fromEntries((await setup(year)).accounts.map((a) => [a.number, a]));
 const addYear = async (year: number, copyFrom: number | null = null) => unwrap(await addChartYear(admin, { year, copyFrom }));
 

@@ -34,8 +34,6 @@ import {
   CHART_YEAR_MIN,
   IMPORT_MAX_CHARS,
   RATE_CHECK_MONTHS,
-  receiptsOpenTo,
-  type ReceiptsOpenTo,
 } from "@/src/receipts/model";
 import { findPlaces, QUERY_MAX, type FoundPlace } from "@/src/receipts/places";
 import { listRates, saveRateTx } from "@/src/receipts/rates";
@@ -44,10 +42,11 @@ import { parseReportEmails } from "@/src/receipts/report-emails";
 import { readChurchReportEmails, readReceiptSettings, saveChurchReportEmailsTx, saveReceiptSettingsTx, type ReceiptSettings } from "@/src/receipts/settings";
 import { readChurchPlace, saveChurchPlaceTx, type SavedPlace } from "@/src/receipts/trips";
 import { assertAccess, isAccessRefused, withAccess, type Actor, type UserActor } from "./index";
+import { othersUseReceipts } from "./receipts-finance";
 
 /**
- * Setting up receipts and mileage (story 21.1): the chart of accounts, mileage rates and who the module is open to.
- * Everything but `getReceiptsOpenTo` needs `receipts.set_up`. Changes are recorded with ids, years, counts and enum
+ * Setting up receipts and mileage (story 21.1): the chart of accounts and mileage rates.
+ * Everything needs `receipts.set_up`. Changes are recorded with ids, years, counts and enum
  * values only: never an amount, a rate or a name.
  */
 
@@ -60,19 +59,9 @@ export const RATE_GONE = "This rate isn't there any more. Reload the page.";
 export const PREVIEW_STALE = "The chart changed since the preview. Preview it again.";
 export const CONFIRM_RETIRE = "This retires more than half of the year's accounts. Confirm that you mean to.";
 
-/** Who the module is open to. The menu and pages follow it, so it needs no permission and records nothing. */
-export async function getReceiptsOpenTo(): Promise<ReceiptsOpenTo> {
-  return (await readReceiptSettings(getDb())).openTo;
-}
-
 /** Each settings page reads only what it shows (story 19.7). A refusal is recorded; the read itself is not. */
 export async function assertReceiptsSetup(actor: Actor | null): Promise<void> {
   await assertAccess(actor, { permission: PERMISSION, action: "receipt_setup.viewed", record: { type: "receipt_setup" } });
-}
-
-export async function getReceiptsAccess(actor: Actor | null): Promise<ReceiptsOpenTo> {
-  await assertReceiptsSetup(actor);
-  return (await readReceiptSettings(getDb())).openTo;
 }
 
 export type ReceiptAccounts = {
@@ -105,12 +94,12 @@ export async function getChurchSetup(actor: Actor | null): Promise<SavedPlace | 
   return readChurchPlace(getDb());
 }
 
-/** Whether to ask on Home if the mileage rate is still the IRS rate: only once the module is open to everyone. */
+/** Whether to ask on Home if the mileage rate is still the IRS rate: only once someone besides the admins has receipts. */
 export async function isRateCheckDue(actor: UserActor, now: Date = new Date()): Promise<boolean> {
   if (!can(actor, PERMISSION)) return false;
   const db = getDb();
+  if (!(await othersUseReceipts(db))) return false;
   const settings = await readReceiptSettings(db);
-  if (settings.openTo !== "everyone") return false;
   return rateReminder(settings.rateCheckedOn, (await listRates(db)).length > 0, churchDate(now), settings.rateCheckMonths).due;
 }
 
@@ -164,23 +153,6 @@ const groupField = z
   .transform((s) => s || null);
 const numberField = z.string().trim().max(ACCOUNT_NUMBER_MAX, { error: "That number is too long." }).regex(ACCOUNT_NUMBER, { error: "Enter a number, like 5050 or 5050.1." });
 const idField = z.uuid();
-
-export async function setReceiptsOpenTo(actor: Actor | null, raw: unknown): Promise<ActionResult<{ openTo: ReceiptsOpenTo }>> {
-  return attempt(actor, "receipt_setup.opened", "receipt_setup", async () => {
-    const openTo = parse(z.enum(receiptsOpenTo, { error: "Choose who the module is open to." }), raw);
-    return change(
-      actor,
-      "receipt_setup.opened",
-      "receipt_setup",
-      async (tx, a) => {
-        const from = (await readReceiptSettings(tx)).openTo;
-        await saveReceiptSettingsTx(tx, { openTo }, a.userId);
-        return { openTo, from };
-      },
-      (r) => ({ details: { from: r.from, to: r.openTo } }),
-    );
-  });
-}
 
 const accountSchema = z.object({ year: yearField, number: numberField, name: nameField, group: groupField });
 

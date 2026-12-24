@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, getTableColumns, isNull, ne } from "drizzle-orm";
 import * as z from "zod";
-import { receiptsOpenFor, type Permission } from "@/src/identity/permissions";
+import { can, type Permission } from "@/src/identity/permissions";
 import type { Tx } from "@/src/platform/db";
 import { receipt, receiptHandIn, receiptHandInItem, receiptTrip } from "@/src/receipts/schema";
 import { readReceiptSettings } from "@/src/receipts/settings";
@@ -22,7 +22,7 @@ export type TripRow = typeof receiptTrip.$inferSelect;
 const isId = (id: string) => z.uuid().safeParse(id).success;
 
 async function open(tx: Tx, actor: UserActor) {
-  return receiptsOpenFor((await readReceiptSettings(tx)).openTo, actor);
+  return can(actor, "receipts.use");
 }
 
 function read<T>(actor: Actor | null, permission: Permission, action: string, type: string, id: string | null, run: (tx: Tx, actor: UserActor) => Promise<T | null>) {

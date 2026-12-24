@@ -26,7 +26,7 @@ const message = (error: unknown) =>
 
 const request = (backup: Backup, c: Chosen) => JSON.stringify({ userId: c.portal.id, shared: backup.data.shared, person: c.old });
 
-export function Move({ people, openToEveryone, counts, financeInUse }: { people: PortalChoice[]; openToEveryone: boolean; counts: TakeBackCounts; financeInUse: boolean }) {
+export function Move({ people, othersUse, counts, financeInUse }: { people: PortalChoice[]; othersUse: boolean; counts: TakeBackCounts; financeInUse: boolean }) {
   const router = useRouter();
   const [at, setAt] = useState(0);
   const [backup, setBackup] = useState<Backup | null>(null);
@@ -309,7 +309,7 @@ export function Move({ people, openToEveryone, counts, financeInUse }: { people:
 
       {at !== 3 || !busy ? (
         <TakeBack
-          openToEveryone={openToEveryone}
+          othersUse={othersUse}
           counts={counts}
           onDone={() => {
             setChecked(null);
@@ -433,7 +433,7 @@ function Problems({ list, title = "Worth knowing" }: { list: string[]; title?: s
   );
 }
 
-function TakeBack({ openToEveryone, counts, onDone }: { openToEveryone: boolean; counts: TakeBackCounts; onDone: () => void }) {
+function TakeBack({ othersUse, counts, onDone }: { othersUse: boolean; counts: TakeBackCounts; onDone: () => void }) {
   const [asking, setAsking] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -461,8 +461,8 @@ function TakeBack({ openToEveryone, counts, onDone }: { openToEveryone: boolean;
     <Card title="Take it back">
       <div className="flex max-w-[60ch] flex-col items-start gap-3">
         {result ? <p role="status">{result}</p> : null}
-        {openToEveryone ? (
-          <p>Receipts is open to everyone now, so the move can’t be taken back.</p>
+        {othersUse ? (
+          <p>People besides the admins have Receipts now, so the move can’t be taken back.</p>
         ) : removable || counts.setup ? (
           <>
             <p>

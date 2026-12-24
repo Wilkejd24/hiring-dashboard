@@ -4,7 +4,7 @@ import * as z from "zod";
 import { churchDate } from "@/src/core/church-date";
 import { NotPermittedError } from "@/src/core/errors";
 import { fail, ok, type ActionResult } from "@/src/core/result";
-import { can, communicationsOpenFor, type Permission } from "@/src/identity/permissions";
+import { can, type Permission } from "@/src/identity/permissions";
 import { getDb, type Tx } from "@/src/platform/db";
 import { mergeDates, missedNotes, planDates } from "@/src/communications/dates";
 import { addDays, isDay, weekStart } from "@/src/communications/days";
@@ -30,15 +30,15 @@ import {
   applyMergeTx,
   findDate,
   findItemPlace,
-  isActivePerson,
-  listActivePeople,
+  activeName,
+  isPlanPerson,
+  listPlanPeople,
   listItemPlaces,
   listPlaces,
   listPlanRows,
   lockItemTx,
   nextDays,
   readItem,
-  readOpenTo,
   touchPlaceTx,
   type ItemPlace,
   type ItemRow,
@@ -52,8 +52,7 @@ import { isAccessRefused, withAccess, type Actor, type UserActor } from "./index
 
 /**
  * The communications plan through the data access layer (story 22.1). Reading needs `communications.view`, changing
- * `communications.manage`, and both need the module open to the person (Settings → Communications). A closed module
- * refuses like a missing permission. Notes leave only for people with manage access. Events hold ids and counts only.
+ * `communications.manage` too. Notes leave only for people with manage access. Events hold ids and counts only.
  */
 
 export type { ItemPlace, PlanRow };
@@ -68,13 +67,12 @@ export const DAY_TAKEN = "It is already there that day.";
 
 const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
 
-/** Who the module is open to. The menu and pages follow it, so it needs no permission and records nothing. */
-export async function getCommunicationsOpenTo() {
-  return readOpenTo(getDb());
-}
+/** Whether they answer requests and change the plan: allowed to, with the module open to them. */
+export const handles = (actor: UserActor) => can(actor, VIEW) && can(actor, MANAGE);
 
-export async function assertOpenTx(tx: Tx, actor: UserActor) {
-  if (!communicationsOpenFor(await readOpenTo(tx), actor)) throw new NotPermittedError("module_closed", CLOSED);
+/** `communications.manage` alone does not open the module (see `ROLE_PERMISSIONS`). */
+export function assertOpen(actor: UserActor) {
+  if (!can(actor, VIEW)) throw new NotPermittedError("module_closed", CLOSED);
 }
 
 export type Plan = {
@@ -101,7 +99,7 @@ export async function getPlan(actor: Actor | null, from?: string, count = 1, now
     actor,
     { permission: VIEW, action: "communication_plan.viewed", record: { type: "communication_plan" }, details: (r) => ({ count: r.rows.length }) },
     async (tx, a) => {
-      await assertOpenTx(tx, a);
+      assertOpen(a);
       const today = churchDate(now);
       const first = weekStart(isDay(from) ? from : today);
       const weeks = Array.from({ length: count }, (_, i) => addDays(first, 7 * i));
@@ -152,15 +150,15 @@ const timingOf = (item: Pick<ItemRow, "eventDate" | "ongoingStart" | "ongoingWee
 /** One item, or null when there is none with this id. */
 export async function getItem(actor: Actor | null, id: string, now: Date = new Date()): Promise<ItemView | null> {
   return withAccess<ItemView | null>(actor, { permission: VIEW, action: "communication_item.viewed", record: { type: "communication_item", id } }, async (tx, a) => {
-    await assertOpenTx(tx, a);
+    assertOpen(a);
     if (!isId(id)) return null;
     const row = await readItem(tx, id);
     if (!row) return null;
     const canManage = can(a, MANAGE);
     const places = await listPlaces(tx);
-    const people = await listActivePeople(tx);
+    const people = await listPlanPeople(tx);
     const itemPlaces = await listItemPlaces(tx, id);
-    const owner = people.find((p) => p.id === row.ownerId)?.name ?? itemPlaces.find((p) => p.ownerId === row.ownerId)?.owner ?? "Someone who has left";
+    const owner = (await activeName(tx, row.ownerId)) ?? itemPlaces.find((p) => p.ownerId === row.ownerId)?.owner ?? "Someone who has left";
     const { id: itemId, title, audience, level, eventDate, eventTime, ongoingStart, ongoingWeeks, ownerId, version, notes, datedOn } = row;
     const item = { id: itemId, title, audience, level, eventDate, eventTime, ongoingStart, ongoingWeeks, ownerId, version };
     const request = await requestForItem(tx, id);
@@ -189,8 +187,8 @@ export type AddForm = {
 /** What the Add screen needs. */
 export async function getAddForm(actor: Actor | null, now: Date = new Date()): Promise<AddForm> {
   return withAccess<AddForm>(actor, { permission: MANAGE, action: "communication_item.add_opened", record: { type: "communication_item" } }, async (tx, a) => {
-    await assertOpenTx(tx, a);
-    return { today: churchDate(now), me: a.userId, people: await listActivePeople(tx), places: await listPlaces(tx) };
+    assertOpen(a);
+    return { today: churchDate(now), me: a.userId, people: await listPlanPeople(tx), places: await listPlaces(tx) };
   });
 }
 
@@ -212,7 +210,7 @@ export async function change(actor: Actor | null, action: string, run: (tx: Tx, 
   try {
     return ok(
       await withAccess<{ id: string }>(actor, { permission: MANAGE, action, record: { type: "communication_item", id: (r) => r.id } }, async (tx, a) => {
-        await assertOpenTx(tx, a);
+        assertOpen(a);
         return { id: await run(tx, a) };
       }),
     );
@@ -257,7 +255,7 @@ export async function cleanItem(tx: Tx, input: ItemInput, today: string, keep: s
   const notes = text(input?.notes);
   if (notes.length > NOTES_MAX) problems.notes = `Keep the notes under ${NOTES_MAX} characters.`;
   const ownerId = text(input?.ownerId);
-  if (!isId(ownerId) || !(await isActivePerson(tx, ownerId))) problems.ownerId = "Choose who has it.";
+  if (!isId(ownerId) || !(await isPlanPerson(tx, ownerId))) problems.ownerId = "Choose who has it.";
   if (Object.keys(problems).length > 0) throw invalid(problems);
   return {
     title,
@@ -358,7 +356,7 @@ export async function changePlace(actor: Actor | null, itemPlaceId: string, inpu
     if (detail.length > DETAIL_MAX) throw invalid({ detail: `Keep this under ${DETAIL_MAX} characters.` });
     if (!Array.isArray(input.days) || input.days.length === 0 || input.days.length > WEEKS_MAX || !input.days.every(isDay)) throw invalid({ days: "Keep at least one day, or remove the place." });
     const before = (await listItemPlaces(tx, place.itemId)).find((p) => p.id === itemPlaceId)!;
-    if (before.ownerId !== input.ownerId && !(isId(input.ownerId) && (await isActivePerson(tx, input.ownerId)))) throw invalid({ ownerId: "Choose who has it." });
+    if (before.ownerId !== input.ownerId && !(isId(input.ownerId) && (await isPlanPerson(tx, input.ownerId)))) throw invalid({ ownerId: "Choose who has it." });
     const wanted = new Set(input.days);
     for (const d of before.days) if (!wanted.has(d.day)) await tx.delete(communicationItemDate).where(eq(communicationItemDate.id, d.id));
     await addDaysTx(
@@ -434,7 +432,7 @@ export type ToDo = OpenWork & { today: string; me: string };
 /** Story 22.2: what is not ready, for the people who change the plan. */
 export async function getToDo(actor: Actor | null, now: Date = new Date()): Promise<ToDo> {
   return withAccess<ToDo>(actor, { permission: MANAGE, action: "communication_plan.to_do_viewed", record: { type: "communication_plan" }, details: (r) => ({ count: r.places.length }) }, async (tx, a) => {
-    await assertOpenTx(tx, a);
+    assertOpen(a);
     const today = churchDate(now);
     return { today, me: a.userId, ...(await openWork(tx, today)) };
   });

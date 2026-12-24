@@ -11,13 +11,13 @@ import path from "node:path";
 
 const { isAccessRefused } = await import("@/src/access");
 const access = await import("@/src/access/onboarding-templates");
-const { can, ROLE_PERMISSIONS } = await import("@/src/identity/permissions");
+const { can } = await import("@/src/identity/permissions");
 const { settingsFor } = await import("@/app/(staff)/settings/list");
 const model = await import("@/src/hiring/onboarding-template-model");
 const { companyFile, onboardingTemplate, onboardingTemplateTask } = await import("@/src/hiring/schema");
 const { getDb } = await import("@/src/platform/db");
 const { memoryFileStore, setFileStoreForTests } = await import("@/src/platform/files");
-const { actorFor, addUser, auditEvents, nonIdDetails, ownerDb, resetDatabase } = await import("./helpers");
+const { accessFor, actorFor, addUser, auditEvents, nonIdDetails, ownerDb, resetDatabase } = await import("./helpers");
 
 const ENUMS = new Set(["onboarding.manage", "renamed", "retired", "restored", "task_added", "task_updated", "task_removed", "task_moved", "application/pdf"]);
 const enc = (s: string) => new TextEncoder().encode(s);
@@ -48,12 +48,10 @@ describe("onboarding templates", () => {
   });
 
   it("E08-REQ-14: the hiring manager and admin hold onboarding.manage; an interviewer does not and sees no tab", async () => {
-    expect(ROLE_PERMISSIONS.hiring_manager).toContain("onboarding.manage");
-    expect(ROLE_PERMISSIONS.admin).toContain("onboarding.manage");
-    expect(can("interviewer", "onboarding.manage")).toBe(false);
-    expect(settingsFor("hiring_manager").map((t) => t.group)).toContain("onboarding");
-    expect(settingsFor("admin").map((t) => t.group)).toContain("onboarding");
-    expect(settingsFor("interviewer").map((t) => t.group)).not.toContain("onboarding");
+    for (const [role, manages] of [["hiring_manager", true], ["admin", true], ["interviewer", false]] as const) {
+      expect(can(accessFor(role), "onboarding.manage"), role).toBe(manages);
+      expect(settingsFor(accessFor(role)).some((t) => t.group === "onboarding"), role).toBe(manages);
+    }
   });
 
   it("E08-REQ-14, 54: an interviewer is refused every call and each refusal is recorded", async () => {

@@ -2,10 +2,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccessRefusedError, withAccess } from "@/src/access";
 import { NotPermittedError } from "@/src/core/errors";
 import { auditEvent } from "@/src/core/schema";
-import { appRoles, can, permissions, ROLE_PERMISSIONS, type Permission } from "@/src/identity/permissions";
+import { appRoles, can, permissions, ROLE_PERMISSIONS, type FullAccess, type Permission } from "@/src/identity/permissions";
 import { actorFor, addUser, auditEvents, resetDatabase } from "./helpers";
 
-/** The approved table (Notes, 2026-12-13), written out in full. */
+/**
+ * The approved table (Notes, 2026-12-13), written out in full: what each role had with Receipts and Communications open
+ * to everyone, which since story 19.22 is what these levels give.
+ */
+const ACCESS: Record<(typeof appRoles)[number], FullAccess> = {
+  admin: { appRole: "admin", onboardingLevel: "manage", receiptsLevel: "setup", communicationsLevel: "manage", financeAccess: false },
+  hiring_manager: { appRole: "hiring_manager", onboardingLevel: "manage", receiptsLevel: "own", communicationsLevel: "view", financeAccess: false },
+  interviewer: { appRole: "interviewer", onboardingLevel: "view", receiptsLevel: "own", communicationsLevel: "view", financeAccess: false },
+  staff: { appRole: "staff", onboardingLevel: "off", receiptsLevel: "own", communicationsLevel: "view", financeAccess: false },
+};
 const EXPECTED: Record<(typeof appRoles)[number], Permission[]> = {
   admin: [
     "user.manage",
@@ -30,6 +39,9 @@ const EXPECTED: Record<(typeof appRoles)[number], Permission[]> = {
     "candidate.archive",
     "candidate.delete",
     "document.erase",
+    "role.view_all",
+    "contact.correct_any",
+    "onboarding.view",
     "onboarding.manage",
     "portal.manage",
     "receipts.use",
@@ -38,6 +50,7 @@ const EXPECTED: Record<(typeof appRoles)[number], Permission[]> = {
     "communications.view",
     "communications.manage",
     "communications.connect",
+    "communications.own_job",
   ],
   hiring_manager: [
     "role.manage",
@@ -57,14 +70,16 @@ const EXPECTED: Record<(typeof appRoles)[number], Permission[]> = {
     "vote.record",
     "candidate_step.manage",
     "candidate.archive",
+    "onboarding.view",
     "onboarding.manage",
     "receipts.use",
     "communications.view",
+    "communications.own_job",
   ],
-  interviewer: ["candidate.view", "note.write_own", "candidate.search", "receipts.use", "communications.view"],
+  interviewer: ["candidate.view", "note.write_own", "candidate.search", "onboarding.view", "receipts.use", "communications.view", "communications.own_job"],
   // Story 19.1: every staff member can sign in, and sees nothing of hiring. Story 21.1: their own receipts.
   // Story 22.1: the communications plan, once it is open to them.
-  staff: ["receipts.use", "communications.view"],
+  staff: ["receipts.use", "communications.view", "communications.own_job"],
 };
 
 describe("role permissions", () => {
@@ -72,13 +87,13 @@ describe("role permissions", () => {
     for (const permission of permissions) {
       const allowed = EXPECTED[role].includes(permission);
       it(`${role} ${allowed ? "may" : "may not"} ${permission}`, () => {
-        expect(can(role, permission)).toBe(allowed);
+        expect(can(ACCESS[role], permission)).toBe(allowed);
       });
     }
   }
 
   it("admin has every hiring manager permission", () => {
-    for (const p of ROLE_PERMISSIONS.hiring_manager) expect(can("admin", p)).toBe(true);
+    for (const p of ROLE_PERMISSIONS.hiring_manager) expect(can(ACCESS.admin, p)).toBe(true);
   });
 
   it("nobody without a role has any permission", () => {

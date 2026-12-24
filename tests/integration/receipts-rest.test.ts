@@ -22,14 +22,13 @@ import {
 } from "@/src/access/receipts-add";
 import { getHandInSummary, handIn, markPaidBack } from "@/src/access/receipts-hand-in";
 import { addTrip, changeTrip, deleteTrip, getMileage, putBackTrip } from "@/src/access/receipts-mileage";
-import { addAccount, addChartYear, saveMileageRate, setReceiptsOpenTo } from "@/src/access/receipts-setup";
+import { addAccount, addChartYear, saveMileageRate } from "@/src/access/receipts-setup";
 import { getSpending } from "@/src/access/receipts-spending";
-import { setFinanceAccess } from "@/src/access/users";
 import { FAKE_RECEIPT, setAiReceiptServiceForTests } from "@/src/platform/ai";
 import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
 import { NO_FILTERS, SAVED_FILTERS_MAX, matchesFilters } from "@/src/receipts/list-filters";
 import { receipt, receiptHandIn, receiptHandInItem, receiptPerson, receiptTrip } from "@/src/receipts/schema";
-import { actorFor, addUser, auditEvents, ownerDb, resetDatabase, signIn, textOf } from "./helpers";
+import { actorFor, addUser, auditEvents, giveReceiptsTo, ownerDb, resetDatabase, setFinance, signIn, textOf } from "./helpers";
 
 const ORIGIN = new URL(process.env.BETTER_AUTH_URL ?? "http://localhost:3000").origin;
 const JPEG = Uint8Array.from(
@@ -51,7 +50,7 @@ beforeEach(async () => {
   admin = actorFor(await addUser({ email: "admin@example.org", name: "Ada Admin", appRole: "admin" }));
   staff = actorFor(await addUser({ email: "sam@example.org", name: "Sam Staff", appRole: "staff" }));
   other = actorFor(await addUser({ email: "lee@example.org", name: "Lee Other", appRole: "staff" }));
-  unwrap(await setReceiptsOpenTo(admin, "everyone"));
+  await giveReceiptsTo("everyone");
   unwrap(await addChartYear(admin, { year: 2026, copyFrom: null }));
   account = unwrap(await addAccount(admin, { year: 2026, number: "5120", name: "Office supplies", group: "" })).accountId;
   unwrap(await saveMileageRate(admin, null, { rate: "0.70", from: "2026-01-01", to: "" }));
@@ -64,7 +63,7 @@ afterEach(() => {
 /** Turns Finance on by giving one person the access. */
 async function financeOn() {
   const row = await addUser({ email: "fin@example.org", name: "Fin Money", appRole: "staff" });
-  await setFinanceAccess(admin, row.id, true);
+  await setFinance(row.id, true);
   return actorFor({ ...row, financeAccess: true });
 }
 
@@ -154,7 +153,7 @@ describe("correcting what was handed in, with Finance not in use", () => {
     const things = await handedIn();
     const finance = await financeOn();
     unwrap(await markPaidBack(finance, things.handInId));
-    await setFinanceAccess(admin, finance.userId, false);
+    await setFinance(finance.userId, false);
     unwrap(await setReceiptPaidBy(staff, things.own, "church_card"));
     expect(await rowOf(things.own)).toMatchObject({ state: "done", paidBy: "church_card" });
     unwrap(await putBackReceipt(staff, things.own));

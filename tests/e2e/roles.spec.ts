@@ -52,7 +52,7 @@ async function signIn(page: Page, email: string) {
  */
 async function addUser(pool: Pool, email: string, name: string, appRole: string) {
   await pool.query(
-    `INSERT INTO "user" (id, name, email, email_verified, app_role, active) VALUES ($1, $2, $3, true, $4, true)
+    `INSERT INTO "user" (id, name, email, email_verified, app_role, active, onboarding_level) VALUES ($1, $2, $3, true, $4, true, CASE $4::app_role WHEN 'staff' THEN 'off' WHEN 'interviewer' THEN 'view' ELSE 'manage' END)
      ON CONFLICT (email) DO NOTHING`,
     [uuidv7(), name, email, appRole],
   );
@@ -92,7 +92,7 @@ test("hiring manager opens a role, adds candidates and fills it; an interviewer 
   await signIn(hm, HM_EMAIL);
   await expect(hm.getByRole("heading", { name: "Roles", level: 1 })).toBeVisible();
   await expect(hm.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Roles" })).toBeVisible();
-  await expect(hm.getByTestId("app-role")).toHaveText("Hiring manager");
+  await expect(hm.getByTestId("app-role")).toHaveText(HM_EMAIL);
 
   // E02-REQ-01, 02, 04: a new Draft role with its flag opens on its Setup tab.
   await hm.getByRole("button", { name: "+ New role" }).click();
