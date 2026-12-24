@@ -2,18 +2,18 @@
 
 import Link from "@/app/ui/link";
 import { usePathname } from "next/navigation";
-import { BriefcaseBusiness, Calendar, Car, ChartPie, ClipboardCheck, House, Inbox, ListChecks, Megaphone, Plus, Receipt, Search, Settings, Users, Wallet } from "@/app/ui/icons";
+import { BriefcaseBusiness, Calendar, Car, ChartPie, ClipboardCheck, House, Inbox, ListChecks, ListTodo, Megaphone, Plus, Receipt, Search, Settings, Users, Wallet } from "@/app/ui/icons";
 import { AddReceipt } from "./receipts/add-receipt";
 import { isActive, sectionOf, type NavItem } from "./nav-items";
 
-const ICON = { home: House, hiring: Users, today: Inbox, roles: BriefcaseBusiness, onboarding: ClipboardCheck, receipts: Receipt, mileage: Car, spending: ChartPie, finance: Wallet, communications: Megaphone, "this-week": ListChecks, "comms-calendar": Calendar, "my-requests": Inbox, settings: Settings } as const;
+const ICON = { home: House, hiring: Users, today: Inbox, roles: BriefcaseBusiness, onboarding: ClipboardCheck, receipts: Receipt, mileage: Car, spending: ChartPie, finance: Wallet, communications: Megaphone, "this-week": ListChecks, "comms-calendar": Calendar, "comms-todo": ListTodo, "my-requests": Inbox, settings: Settings } as const;
 
 /**
  * Phone bottom tab bar (E10-REQ-0203, story 19.2): Home, each module and Settings; inside Hiring, Home, Today, Roles,
  * Search and Settings. Each only when the user has it. Onboarding has one page, so it keeps the outer bar; its
  * Checklists and Good to know links are on that page (story 20.2). Inside Receipts: Home, Receipts, +, Spending, Mileage,
  * Finance (for finance) and Settings (stories 21.3 to 21.5, and the old app's bar). Inside Communications: Home, This week,
- * Calendar, Requests (story 22.3) and Settings (story 22.1).
+ * Calendar, To do, Requests and Settings (stories 22.1 to 22.3).
  */
 export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) {
   const pathname = usePathname();

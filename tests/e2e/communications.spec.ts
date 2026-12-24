@@ -91,7 +91,8 @@ test("the lead plans a week and sorts out a full stage; staff see it", async ({ 
   await expect(phone.getByTestId("refused")).toBeVisible();
   await desk.goto("/settings/communications");
   await desk.getByRole("radio", { name: /Everyone/ }).check();
-  await desk.getByRole("button", { name: "Save" }).click();
+  // The first Save is "Open to"; the design site has its own.
+  await desk.getByRole("button", { name: "Save" }).first().click();
   await expect(desk.getByTestId("saved-message")).toBeVisible();
   await desk.getByRole("button", { name: named("Change", "Stage") }).click();
   await expect(desk.getByLabel("Spots a week")).toHaveValue("1");

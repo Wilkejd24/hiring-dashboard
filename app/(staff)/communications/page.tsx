@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Card } from "@/app/ui/card";
-import { Chip, chipClass } from "@/app/ui/chip";
+import { chipClass } from "@/app/ui/chip";
 import { EmptyState } from "@/app/ui/empty-state";
 import { Megaphone } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { getPlan } from "@/src/access/communications";
 import { addDays, dayInWeek, longDay, shortDay, weekStart } from "@/src/communications/days";
+import { placeChip } from "@/src/communications/due";
 import type { PlaceRule } from "@/src/communications/model";
 import { Refused } from "../refused";
 import { SavedMessage } from "../roles/ui";
@@ -13,8 +14,8 @@ import { AddButton } from "./add-button";
 import { load, one } from "./load";
 import { OverControls } from "./over-controls";
 import { PlaceGlyph } from "./place-icon";
+import { StateChip } from "./state-chip";
 import { AskButton } from "./requests/ask-button";
-import { RequestsWaiting } from "./requests-waiting";
 import { moveOptions, spotsLine, type PlanRow } from "./week";
 import { WeekNav } from "./week-nav";
 
@@ -54,9 +55,6 @@ export default async function ThisWeekPage({ searchParams }: { searchParams: Pro
           {plan.canManage ? <AddButton /> : <AskButton />}
         </div>
       </header>
-
-      {/* Story 22.3. To move with To do once both are merged. */}
-      {plan.canManage ? <RequestsWaiting /> : null}
 
       {plan.empty ? (
         <Card>
@@ -117,7 +115,7 @@ function Block({ place, monday, rows, plan }: { place: PlaceRule; monday: string
                     {place.weekday === null ? ` · ${shortDay(r.day)}` : ""}
                   </span>
                 </div>
-                <Chip variant={r.state === "ready" ? "success" : r.late ? "warning" : "neutral"}>{r.state === "ready" ? "Ready" : r.late ? "Late" : "To do"}</Chip>
+                <StateChip chip={placeChip(r.state, r.due, plan.today, r.design)} />
               </div>
               {plan.canManage && spots.over ? <OverControls dateId={r.dateId} day={r.day} title={r.title} options={moveOptions(plan, place, r, plan.taken[r.itemPlaceId] ?? [])} /> : null}
             </li>

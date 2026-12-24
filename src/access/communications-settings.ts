@@ -2,8 +2,8 @@ import { eq } from "drizzle-orm";
 import * as z from "zod";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { getDb, type Tx } from "@/src/platform/db";
-import { communicationsOpenTo, LEVELS, PLACE_NAME_MAX, WEEKS_MAX, type CommunicationsOpenTo, type PlaceRule } from "@/src/communications/model";
-import { listPlaces, readOpenTo, saveOpenToTx } from "@/src/communications/plan";
+import { communicationsOpenTo, DESIGN_URL_MAX, LEVELS, PLACE_NAME_MAX, WEEKS_MAX, type CommunicationsOpenTo, type PlaceRule } from "@/src/communications/model";
+import { listPlaces, readDesignUrl, readOpenTo, saveDesignUrlTx, saveOpenToTx } from "@/src/communications/plan";
 import { communicationLevel, communicationPlace } from "@/src/communications/schema";
 import { assertAccess, isAccessRefused, withAccess, type Actor } from "./index";
 
@@ -15,12 +15,12 @@ import { assertAccess, isAccessRefused, withAccess, type Actor } from "./index";
 
 const PERMISSION = "communications.manage" as const;
 
-export type CommunicationsSetup = { openTo: CommunicationsOpenTo; places: PlaceRule[] };
+export type CommunicationsSetup = { openTo: CommunicationsOpenTo; places: PlaceRule[]; designUrl: string };
 
 export async function getCommunicationsSetup(actor: Actor | null): Promise<CommunicationsSetup> {
   await assertAccess(actor, { permission: PERMISSION, action: "communication_setup.viewed", record: { type: "communication_setup" } });
   const db = getDb();
-  return { openTo: await readOpenTo(db), places: await listPlaces(db) };
+  return { openTo: await readOpenTo(db), places: await listPlaces(db), designUrl: await readDesignUrl(db) };
 }
 
 class Invalid extends Error {
@@ -49,6 +49,16 @@ export async function setCommunicationsOpenTo(actor: Actor | null, openTo: unkno
   return change(actor, "communication_setup.opened_to", { openTo: value ?? null }, async (tx, userId) => {
     if (!value) throw new Invalid({ openTo: "Choose who it is open to." });
     await saveOpenToTx(tx, value, userId);
+  });
+}
+
+/** An https address, or empty to hide the button. The address itself is not put in the log. */
+export async function setDesignUrl(actor: Actor | null, value: unknown) {
+  const url = typeof value === "string" ? value.trim() : "";
+  return change(actor, "communication_setup.design_site_set", { set: url !== "" }, async (tx, userId) => {
+    const valid = url === "" || (url.length <= DESIGN_URL_MAX && z.url({ protocol: /^https$/, hostname: z.regexes.domain }).safeParse(url).success);
+    if (!valid) throw new Invalid({ designUrl: "Enter the whole address, starting with https://, or leave it empty." });
+    await saveDesignUrlTx(tx, url, userId);
   });
 }
 

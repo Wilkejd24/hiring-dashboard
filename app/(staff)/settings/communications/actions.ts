@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { moveCommunicationsPlace, savePlaceSettings, setCommunicationsOpenTo, type PlaceSettings } from "@/src/access/communications-settings";
+import { moveCommunicationsPlace, savePlaceSettings, setCommunicationsOpenTo, setDesignUrl, type PlaceSettings } from "@/src/access/communications-settings";
 import { errorFields } from "@/src/core/log";
 import { fail, type ActionResult } from "@/src/core/result";
 import { requireStaffSession } from "@/src/identity/session";
@@ -36,4 +36,8 @@ export async function savePlaceAction(placeId: string, input: PlaceSettings) {
 
 export async function movePlaceAction(placeId: string, direction: "up" | "down") {
   return run((actor) => moveCommunicationsPlace(actor, placeId, direction));
+}
+
+export async function setDesignUrlAction(url: string) {
+  return run((actor) => setDesignUrl(actor, url));
 }

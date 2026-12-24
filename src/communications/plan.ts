@@ -17,6 +17,20 @@ export async function readOpenTo(db: Db | Tx): Promise<CommunicationsOpenTo> {
   return (row?.openTo ?? "nobody") as CommunicationsOpenTo;
 }
 
+/** The design team's own form, "" until someone sets it. */
+export async function readDesignUrl(db: Db | Tx): Promise<string> {
+  const [row] = await db.select({ url: communicationSettings.designUrl }).from(communicationSettings).where(eq(communicationSettings.id, 1));
+  return row?.url ?? "";
+}
+
+export async function saveDesignUrlTx(tx: Tx, designUrl: string, updatedBy: string) {
+  const set = { designUrl, updatedBy, updatedAt: new Date() };
+  await tx
+    .insert(communicationSettings)
+    .values({ id: 1, ...set })
+    .onConflictDoUpdate({ target: communicationSettings.id, set });
+}
+
 export async function saveOpenToTx(tx: Tx, openTo: CommunicationsOpenTo, updatedBy: string) {
   const set = { openTo, updatedBy, updatedAt: new Date() };
   await tx
@@ -94,6 +108,17 @@ export async function listPlanRows(db: Db | Tx, from: string, to: string | null)
     .where(and(gte(communicationItemDate.day, from), to ? lte(communicationItemDate.day, to) : undefined))
     .orderBy(asc(communicationItemDate.day), asc(communicationItem.createdAt), asc(communicationItem.id));
   return rows as PlanRow[];
+}
+
+/** The next day still ahead of each of these places on an item; a place whose days have all passed is not in the map. */
+export async function nextDays(db: Db | Tx, itemPlaceIds: string[], today: string): Promise<Map<string, string>> {
+  if (itemPlaceIds.length === 0) return new Map();
+  const rows = await db
+    .select({ id: communicationItemDate.itemPlaceId, day: sql<string>`min(${communicationItemDate.day})::text` })
+    .from(communicationItemDate)
+    .where(and(inArray(communicationItemDate.itemPlaceId, itemPlaceIds), gte(communicationItemDate.day, today)))
+    .groupBy(communicationItemDate.itemPlaceId);
+  return new Map(rows.map((r) => [r.id, r.day]));
 }
 
 export async function anyItem(db: Db | Tx): Promise<boolean> {
