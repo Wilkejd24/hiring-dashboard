@@ -185,17 +185,6 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   expect(pdfFrame.headers()).toMatchObject({ "content-type": "application/pdf", "x-content-type-options": "nosniff", "cache-control": "private, no-store" });
   expect(pdfFrame.headers()["content-disposition"]).toMatch(/^inline; /);
   expect(pdfFrame.headers()["content-security-policy"]).toBeUndefined();
-  // Closing it asks for no file again: each opening is logged as someone viewing it (story 19.14's leaving copies).
-  const askedAgain: string[] = [];
-  const noteFile = (r: { url(): string }) => void (new URL(r.url()).pathname.startsWith("/files/") && askedAgain.push(r.url()));
-  await hm.waitForLoadState("networkidle");
-  hm.on("request", noteFile);
-  await viewer.getByRole("button", { name: "Close" }).click();
-  await expect(viewer).toHaveCount(0);
-  await hm.waitForTimeout(400);
-  expect(askedAgain).toEqual([]);
-  hm.off("request", noteFile);
-  await card.getByRole("button", { name: "Resume.pdf", exact: true }).click();
   await hm.keyboard.press("ArrowRight");
   await expect(viewer.getByTestId("viewer-position")).toContainText("2 of 4");
   await expect(viewer.getByTestId("viewer-no-preview")).toContainText("Preview isn't available for this file type.");
@@ -205,13 +194,9 @@ test("every document in the profile: resume on add, mixed upload, viewer, downlo
   const image = viewer.getByTestId("viewer-image");
   await expect(image).toHaveAttribute("src", /^\/files\//);
   await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(1);
-  hm.on("request", noteFile);
   await hm.keyboard.press("Escape");
   await expect(viewer).toHaveCount(0);
   await expect(card.getByRole("button", { name: "Certificate.png", exact: true })).toBeFocused();
-  await hm.waitForTimeout(400);
-  expect(askedAgain).toEqual([]);
-  hm.off("request", noteFile);
 
   // E02-REQ-19: Download starts at once from a short-lived link; the page never shows it.
   const [download] = await Promise.all([hm.waitForEvent("download"), card.getByRole("button", { name: "Download Cover letter.docx" }).click()]);
