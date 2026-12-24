@@ -135,6 +135,13 @@ export function actorFor(row: { id: string; name: string; email: string; appRole
 }
 
 /** All audit events, oldest first. */
+/** A value as text, without its random ids and times: their digits and letters can spell what a test looks for. */
+export function textOf(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, "<id>")
+    .replace(/\d{4}-\d{2}-\d{2}T[\d:.]+Z/g, "<time>");
+}
+
 export async function auditEvents() {
   return getDb().select().from(auditEvent).orderBy(asc(auditEvent.occurredAt), asc(auditEvent.id));
 }
