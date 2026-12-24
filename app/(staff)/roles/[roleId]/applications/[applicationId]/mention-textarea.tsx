@@ -131,7 +131,7 @@ export function MentionTextarea({
               // Keeps focus (and a phone's keyboard) in the field.
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => pick(p)}
-              className={`flex min-h-9 cursor-pointer items-center rounded-(--radius) px-2 text-base break-words max-[759px]:min-h-11 ${i === active ? "bg-accent-chip-bg text-accent-chip-text" : "hover:bg-surface-subtle"}`}
+              className={`flex min-h-9 cursor-pointer items-center rounded-(--radius) px-2 text-base break-words max-[759px]:min-h-11 ${i === active ? "bg-accent-soft text-accent-soft-text" : "hover:bg-surface-subtle"}`}
             >
               {p.name}
             </li>

@@ -12,7 +12,7 @@ const CONFIRMATION = "If that address belongs to a staff account, a sign-in link
 const ROLE = "Worship Coordinator";
 const DEFAULTS = ["Applied", "Interview", "Committee review", "Committee interview", "Committee vote", "Consistory vote"];
 
-const ACCENT_HOVER = "rgb(143, 77, 42)"; // --accent-hover
+const ACCENT_HOVER = "rgb(52, 84, 79)"; // --accent-hover, Hiring's (story 19.5)
 const SURFACE_SUBTLE = "rgb(250, 249, 247)"; // --surface-subtle
 const ALABASTER = "rgb(235, 224, 201)";
 const CHARCOAL = "rgb(48, 47, 46)";
@@ -338,7 +338,7 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
   expect(text.hover["text-decoration-thickness"]).toBe("2px");
   expect(text.hover.color).toBe(text.rest.color);
 
-  // Primary ("Save stages"): fill and border #A5643E on hover.
+  // Primary ("Save stages"): fill and border in the module's hover color.
   const primary = await restAndHover(admin, admin.getByRole("button", { name: "Save stages" }));
   expect(primary.rest.cursor).toBe("pointer");
   expect(primary.hover["background-color"]).toBe(ACCENT_HOVER);
@@ -395,7 +395,7 @@ test("stages reorder by drag and keyboard; every control looks clickable (staff 
     });
     if (now && (now.tag === "A" || now.tag === "BUTTON") && !focused[now.tag]) focused[now.tag] = { outline: now.outline, offset: now.offset };
   }
-  const ring = { outline: "2px solid rgb(191, 111, 66)", offset: "2px" }; // --brand (DESIGN.md "Focus")
+  const ring = { outline: "2px solid rgb(63, 102, 99)", offset: "2px" }; // --brand, Hiring's (DESIGN.md "Focus")
   expect(focused).toEqual({ A: ring, BUTTON: ring });
 
   await adminContext.close();

@@ -5,7 +5,7 @@ import type { ReceiptsOpenTo } from "@/src/receipts/model";
  * Story 19.2: the portal's modules, one list, each with the permission it needs. Home draws a tile and the menu an
  * entry for each one the viewer may use. A module that is not built is not here.
  */
-const MODULES = [
+export const MODULES = [
   { key: "hiring", title: "Hiring", href: "/today", permission: "candidate.view" },
   // Story 20.2: whoever reads an onboarding may open it; what each sees there follows the limited-role rule.
   { key: "onboarding", title: "Onboarding", href: "/onboarding", permission: "candidate.view" },

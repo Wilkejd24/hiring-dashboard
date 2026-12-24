@@ -37,11 +37,13 @@ export function TabBar({ items }: { items: NavItem[] }) {
             <Link
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`flex h-full flex-col items-center justify-center gap-1 text-[11px] font-semibold no-underline hover:no-underline ${
+              className={`flex h-full flex-col items-center justify-center gap-0.5 text-[11px] font-semibold no-underline hover:no-underline ${
                 active ? "text-accent" : "text-text-muted"
               }`}
             >
-              <Icon size={20} />
+              <span className={`flex h-7 w-9 items-center justify-center rounded-(--radius) ${active ? "bg-accent-soft" : ""}`}>
+                <Icon size={20} />
+              </span>
               {label}
             </Link>
           </li>
