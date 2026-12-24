@@ -1,6 +1,6 @@
 # Story 22.3: Staff requests
 
-Read the epic. Tables exist (migration 0078). Match This week's look. The old form was not used because it was long, so this is short, and people may keep asking in person: then the lead just adds it.
+Read the epic. Tables exist (migration 0078). When the asker has seen the answer is not stored yet: migration 0079 (`when` 1800500000000) is this story's. Match This week's look. The old form was not used because it was long, so this is short, and people may keep asking in person: then the lead just adds it.
 
 ## Asking (everyone the module is open to)
 - "Ask for something": what is it, who is it for, when is it (a date, or "not sure yet"), and an optional note. One screen. Name comes from the sign-in.

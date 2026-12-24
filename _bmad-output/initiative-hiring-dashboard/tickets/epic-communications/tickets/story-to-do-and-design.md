@@ -2,6 +2,9 @@
 
 Read the epic. The hiring manager approved This week's look on 2026-12-24 ("Yes, keep going"): match it. Tables exist (migration 0078). Look: `item.jpg`, `design-brief.jpg` in `ux-comms-plan-2026-12/`.
 
+## First: when something is late
+22.1 calls a place "Late" from two days before its day. Late is only after its day has passed. Before that: "Due today", "Due Friday" (within 2 days, same amber), otherwise "To do". Same words and counts in This week, Calendar, an item's page and To do. On an item with several days, the next day that is still ahead decides. Also: the "Yours" chip takes the module's soft color, and Settings writes "3 weeks at level 1, 2 at level 2" instead of "weeks L1: 3, L2: 2".
+
 ## To do
 A page in the module for people with manage access: what is not ready, by day, mine first, then everyone's. A place's work, and design steps ("Send to the design team by December 30"). Mark ready without leaving the list. Home's "Needs you" shows the person's own that are due within 2 days or late, and links here.
 
