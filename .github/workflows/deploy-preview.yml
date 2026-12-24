@@ -22,10 +22,29 @@ permissions:
   contents: read
 
 jobs:
-  # Typecheck, lint and the integration suite against a throwaway Postgres (retro A5).
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+
+  # The integration suite against a throwaway Postgres (retro A5), in parts on machines of their own: one machine
+  # needs up to 15 minutes for all of it.
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      matrix:
+        part: [1, 2, 3]
     services:
       postgres:
         image: postgres:16
@@ -50,14 +69,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm test
+      - run: npm test -- --shard=${{ matrix.part }}/3
 
   # Checks the Neon migration history against the repo journal and applies
   # pending migrations (story 6.2, INV-10). The deploy waits for it.
   migrate:
-    needs: test
+    needs: [check, test]
     environment: preview
     runs-on: ubuntu-latest
     timeout-minutes: 10
