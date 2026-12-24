@@ -22,6 +22,19 @@ So the old app decides how this works, not only how it looks. Read its `src/comp
 - A trip with no rate prints as "no rate", is not counted, and is not marked.
 - The dark bar on Mileage counts trips and opens Make report; on My receipts it counts receipts and opens Hand in.
 
+## Email it to the office
+
+The hiring manager, 2026-12-24: "yes we emailed it all the time. Our office manager who inputs reciepts really appreciated that function since it meant we could send it right to her."
+
+- **Emailing is as easy as making the PDF.** On Hand in, the bar at the bottom has two buttons: **Email it** and **Create PDF**, with the count and total above them. In the old app Email sat under More options; people use it all the time, so it comes out. Make report on Mileage has Email beside PDF, Excel and CSV.
+- Under Email it: "Sends to office@example.org, with a copy to you." Pressing it sends the same PDF, marks what is in it handed in (unless "Mark them handed in" is off), and says "Emailed 3 receipts to … You were copied. They're now handed in." with Undo. Undo can't take an email back, so it says so: "The email has already gone."
+- **Marked only once the email service has accepted it.** If sending fails, nothing is marked and the person is told. A double press or a retry must not send twice: use one idempotency key per press.
+- The email is the old app's: who it is from by name in the subject and text, count and total, reply goes to the person, copy to the person, PDF attached.
+- **Where it goes:** each person has "Send reports to" in Receipts settings, up to five addresses, as before. **New: an admin sets the church's address once in Settings, Receipts, and everyone starts with it,** so nobody has to type it. A person can change their own. With none set, the button is replaced by a link to set it.
+- Sent only when a person presses the button. Never automatic. Signed-in staff, their own receipts and trips only. A limit per person per hour, like the other senders. Log who sent, how many items and to how many addresses, never the addresses or contents.
+- **Size:** the email service has a limit and a Worker has little memory, and the PDF has to be held whole to be attached. Work out a safe limit, measure it with real-sized photos, and past it say: "This is too big to email in one go. Untick some, or create the PDF and send it yourself." Nothing is marked.
+- Migration 0086: the person's addresses and the church's. Tests never send real email.
+
 ## Walkthrough
 
 The practice steps for handing in show the same button and words. Still nothing saved and no file.
@@ -32,6 +45,7 @@ Go through the old app's receipt and mileage screens one by one and list what th
 
 ## Tests
 
+- Email: accepted, refused, timed out, too big, pressed twice, no address, another person's receipts, the church's address changed later (people who never chose their own follow it).
 - What is ticked, what the PDF holds and what is marked are the same, also when something changed after the page loaded.
 - Undo, a failed save, a receipt with no account, "Mark them handed in" off.
 - A mileage report over a period with handed-in, new and unrated trips.

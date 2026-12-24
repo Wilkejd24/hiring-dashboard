@@ -102,4 +102,10 @@ size = "S"
 
 [[entry]]
 id = 11
-file = "story-hand-in-as-before.md"
+type = "story"
+title = "Hand in the way the old app did"
+description = "Create PDF or Email it, and the receipts are marked handed in, with Undo; mileage has its own report."
+verify = "Tick receipts, email them to a test address, see them under Handed in and undo it; the same with a mileage report."
+after = [10]
+risk = "medium"
+size = "L"
