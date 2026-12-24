@@ -14,6 +14,7 @@ import { HeaderMenu } from "./header-menu";
 import { HeaderSearch } from "./header-search";
 import { MenuCountsReader } from "./menu-counts";
 import { PageChangeStatus } from "./page-change-status";
+import { PageStartsAtTop } from "@/app/ui/page-top";
 import { modulesFor } from "./modules";
 import { SectionColors } from "./section-colors";
 import type { NavItem } from "./nav-items";
@@ -115,6 +116,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       {/* Story 19.8: one read of the numbers for both menus. */}
       <MenuCountsReader drawn={{}} />
       <PageChangeStatus />
+      <PageStartsAtTop />
       <FileOpener />
     </div>
   );
