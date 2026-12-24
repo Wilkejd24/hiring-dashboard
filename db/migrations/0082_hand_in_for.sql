@@ -1,0 +1,2 @@
+ALTER TABLE "receipt_hand_in" ADD COLUMN "handed_in_by" uuid;--> statement-breakpoint
+ALTER TABLE "receipt_hand_in" ADD CONSTRAINT "receipt_hand_in_handed_in_by_user_id_fk" FOREIGN KEY ("handed_in_by") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;

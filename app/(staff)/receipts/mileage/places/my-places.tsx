@@ -11,6 +11,7 @@ import { saveMyPlaceAction } from "../actions";
 import { currentPoint, lookupHere, lookupPlaces } from "../lookup";
 import { PlaceField } from "../place-field";
 
+const SEARCH_DOWN = "Place search isn’t answering. Try again in a minute.";
 const NEEDS_STREET = "Pick your street address. A town alone can go in “Search near”.";
 
 function Mine({ which, title, hint, saved }: { which: "home" | "area"; title: string; hint: string; saved: SavedPlace | null }) {
@@ -26,6 +27,8 @@ function Mine({ which, title, hint, saved }: { which: "home" | "area"; title: st
   async function search(q: string): Promise<ActionResult<FoundPlace[]>> {
     const result = await lookupPlaces(q, null, which === "area");
     if (result.ok) found.current = result.data;
+    // There are no miles to type here, so the trip form's advice doesn't fit.
+    else if (result.error.code === "down") return { ok: false, error: { ...result.error, message: SEARCH_DOWN } };
     return result;
   }
 
@@ -34,8 +37,10 @@ function Mine({ which, title, hint, saved }: { which: "home" | "area"; title: st
     if ("problem" in at) return at;
     const result = await lookupHere(at);
     if (!result.ok) return { problem: result.error.message };
+    if (result.data.down) return { problem: "The place service isn’t answering. Search for the address." };
+    if (!result.data.label) return { problem: "No address found here. Search for the address." };
     // "Church" and "Home" are saved places already, never an address to save.
-    if (!result.data.label || ["Church", "Home"].includes(result.data.label)) return { problem: "Couldn’t name this spot. Search for the address." };
+    if (["Church", "Home"].includes(result.data.label)) return { problem: "That is a saved place. Search for the address." };
     return { label: result.data.label, lat: result.data.lat, lon: result.data.lon };
   }
 

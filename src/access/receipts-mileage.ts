@@ -43,7 +43,7 @@ export type { MyPlaces, SavedPlace, TripView, UsualTrip, FoundPlace, Here, Route
 export const TRIP_GONE = "This trip isn't there any more. Reload the page.";
 export const TRIP_HANDED_IN = "This trip has been handed in, so it can't be changed.";
 export const USUAL_GONE = "This usual trip isn't there any more. Reload the page.";
-export const PLACE_DOWN = "Search isn’t working right now. Your saved places still work, or type the place and the miles.";
+export const PLACE_DOWN = "Place search isn’t answering. Type the place and the miles.";
 export const PLACE_BUSY = "That is a lot of searches. Wait a minute, or type the place and the miles.";
 
 const PERMISSION = "receipts.use" as const;
