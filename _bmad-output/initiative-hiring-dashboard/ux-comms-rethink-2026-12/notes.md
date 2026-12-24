@@ -47,3 +47,7 @@ Raised in the discussion, not decided:
 
 Decided by the hiring manager, on telling someone who gets fewer places than hoped: "Show them where it goes". So a yes shows the asker the places and dates, not only "yes".
 Also raised, not decided: the asker sees the draft and is asked only whether the facts are right; approving can be handed to someone for a week away; one line from the lead beside the places; moving or cancelling an event in one step, with the lead told what has already gone out; whether Sign-up and Video belong on the form at all.
+
+Hiring manager, on whether people ask for sign-ups and videos: "yes we had asked staff not to make PCO registrations but to ask us first so oru office manager could make it."
+- Decided: Sign-up stays, as a job for the office manager, who makes the registration. Staff do not make their own.
+- Raised, not decided: what a sign-up needs to ask (opens and closes, cost, how many spaces, what to ask people, who gets the list); promotion waits for the link; whether it goes straight to the office manager or through the lead first; video as its own choice or under "Something else".
