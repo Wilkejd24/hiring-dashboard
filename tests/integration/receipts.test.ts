@@ -188,7 +188,7 @@ async function seed(owner: UserActor) {
 }
 
 describe("a person's receipts are theirs", () => {
-  it("reaches them two ways only: one's own, and handed in for finance", async () => {
+  it("reaches a record two ways: one's own, and handed in for finance", async () => {
     await open("everyone");
     const ids = await seed(staff);
     expect((await listMyReceipts(staff)).map((r) => r.id).sort()).toEqual([ids.handedIn, ids.mine].sort());

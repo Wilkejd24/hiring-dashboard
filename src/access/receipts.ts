@@ -7,11 +7,13 @@ import { readReceiptSettings } from "@/src/receipts/settings";
 import { withAccess, type Actor, type UserActor } from "./index";
 
 /**
- * Receipts and trips through the data access layer (story 21.1). There are two ways in and no other:
+ * Receipts and trips through the data access layer (story 21.1). A record is reached in two ways:
  * - one's own (`receipts.use`): the owner is the signed-in person, taken from the actor and never from the request;
  * - handed in, for finance (`receipts.finance`): only what a hand-in holds now.
  * A hiring role gives nothing here. A module closed to the person answers as if there were nothing. Events hold ids
- * and counts only. Stories 21.2 to 21.5 add their reads and changes here, through the same two ways.
+ * and counts only. Stories 21.2 to 21.5 add their reads and changes here.
+ * Story 21.5 adds a third way that reaches no record: for an account a person has spent in, the total of all staff,
+ * without names (summed from the splits by account and receipt date).
  */
 
 export type ReceiptRow = typeof receipt.$inferSelect;
