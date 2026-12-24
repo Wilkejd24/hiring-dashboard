@@ -11,6 +11,7 @@ import { settingsFor, type SettingsGroupKey } from "./settings/list";
 import { receiptsOpenTo } from "./receipts-open";
 import { financePage, receiptPages } from "./receipts/menu";
 import { FileOpener } from "./file-opener";
+import { UploadSender } from "./receipts/upload-sender";
 import { HeaderMenu } from "./header-menu";
 import { HeaderSearch } from "./header-search";
 import { MenuCountsReader } from "./menu-counts";
@@ -112,6 +113,8 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         </div>
       </div>
       {tabbed ? <TabBar items={items} userId={staff.userId} /> : null}
+      {/* Story 21.12: photos that waited for a connection go out from any page. */}
+      {modules.some((m) => m.key === "receipts") ? <UploadSender userId={staff.userId} /> : null}
       {/* Story 19.8: one read of the numbers for both menus. */}
       <MenuCountsReader drawn={{}} />
       <FileOpener />

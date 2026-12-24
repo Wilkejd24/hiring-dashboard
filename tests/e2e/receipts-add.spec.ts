@@ -1,8 +1,9 @@
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { v7 as uuidv7 } from "uuid";
-import { E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
+import { E2E_DATABASE_URL, E2E_EMAIL_FILE, E2E_FILE_STORE_DIR } from "../../playwright.config";
+import { printKeyOf } from "../../src/receipts/model";
 import { expectNoSeriousA11yIssues } from "./axe";
 
 /**
@@ -147,11 +148,24 @@ test("a phone adds a receipt, checks and saves it, also with no connection", asy
   await page.close();
   await context.setOffline(false);
   page = await context.newPage();
+  // Story 21.12: it goes from any page, here Home, not only from My receipts.
+  const mine = async () => (await pool.query(`SELECT count(*)::int AS n FROM receipt_file f JOIN receipt r ON r.id = f.receipt_id JOIN "user" u ON u.id = r.owner_id WHERE u.email = $1`, [EMAIL])).rows[0].n as number;
+  expect(await mine()).toBe(1);
+  await page.goto("/");
+  await expect.poll(mine, { timeout: 20_000 }).toBe(2);
   await page.goto("/receipts");
   await expect(page.getByText("needs review")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("heading", { name: "Waiting for you" })).toBeVisible();
   await expect(page.getByTestId("waiting-upload")).toHaveCount(0);
   await expect(page.getByTestId("receipt-row")).toHaveCount(2);
+
+  // Story 21.12: the phone made each photo a smaller copy to print, also the one that had waited.
+  const photos = (await pool.query(`SELECT f.readable_key AS key FROM receipt_file f JOIN receipt r ON r.id = f.receipt_id JOIN "user" u ON u.id = r.owner_id WHERE u.email = $1`, [EMAIL])).rows as { key: string }[];
+  expect(photos).toHaveLength(2);
+  for (const { key } of photos) {
+    const size = async (k: string) => (await stat(`${E2E_FILE_STORE_DIR}/${k}`)).size;
+    expect(await size(printKeyOf(key))).toBeLessThan(await size(key));
+  }
 
   // The same file again: said, with the earlier one to look at, and both can be kept.
   await page.getByRole("button", { name: "Add a receipt or trip" }).click();

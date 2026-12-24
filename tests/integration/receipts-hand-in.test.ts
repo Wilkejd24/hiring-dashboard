@@ -19,6 +19,7 @@ import {
   getHandInScreen,
   getHandInSummary,
   getMyExport,
+  type ExportReceipt,
   handIn,
   markPaidBack,
   OWN_HAND_IN,
@@ -414,6 +415,19 @@ describe("the PDF and the spreadsheet", () => {
     expect((await PDFDocument.load(bytes)).getPageCount()).toBe(4);
     expect(await receiptRow(own.id)).toMatchObject({ state: "to_hand_in" });
     expect(await ownerDb().select().from(receiptHandIn)).toEqual([]);
+  });
+
+  it("prints a photo's smaller copy when it has one, and the readable copy when it has none", async () => {
+    const small = JPEG.slice(0, 40);
+    const id = uuidv7();
+    unwrap(await addReceiptFile(staff, { receiptId: id, fileId: uuidv7(), append: false, last: true, original: JPEG, readable: JPEG, print: small, thumbnail: JPEG }));
+    unwrap(await saveReceipt(staff, id, form()));
+    const older = await receiptOf(staff, { vendor: "Blue Kettle Cafe" });
+    const printed = (await getMyExport(staff, { all: true }))!.groups[0]!.receipts as ExportReceipt[];
+    const of = async (receiptId: string) => printed.find((r) => r.id === receiptId)!.files[0]!.load!();
+    expect(await of(id)).toEqual(small);
+    expect(await of(older.id)).toEqual(JPEG);
+    expect(await of(older.id)).toEqual(JPEG);
   });
 
   it("puts a PDF receipt's own pages in, and says when a picture can't be shown", async () => {

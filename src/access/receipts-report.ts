@@ -37,8 +37,9 @@ export type { ReportEmails };
 const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
 
 /**
- * The largest PDF that is emailed: about 20 photos. A Worker has 128 MB for everything, the portal itself holds about
- * 70 of them, and emailing 8 MB of photos takes about 45. Measured in tests/measure/report-email-memory.mjs. The email
+ * The largest PDF that is emailed: about 40 photos added since story 21.12, about 20 older ones. A Worker has 128 MB for
+ * everything, the portal itself holds about 70 of them, and emailing 8 MB of photos takes about 45. Smaller photos make
+ * that room hold more of them, not the file any larger. Measured in tests/measure/report-email-memory.mjs. The email
  * service itself would take 40 MB.
  */
 export const EMAIL_PDF_BYTES = 8 * 1024 * 1024;

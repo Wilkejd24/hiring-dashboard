@@ -168,3 +168,5 @@ Migrations: 0086 is 21.11 (#323), 0087 is 19.22, 0088 is 21.12 A (saved filters)
 
 2026-12-24, speed round 4: part B of Home dropped (121 to 105 statements, no visible gain); capping read connections stays a later option. Finding: every loading screen holds at least 300 ms, so quick pages wait and change twice. The thread removes the stand-ins where pages are quick and marks the pressed entry at once; the gentle motion thread builds on that. Next in line there: `/api/menu-counts` and Calendar.
 Asked the hiring manager: is the old app's iPhone shortcut still used (skip it is HQ's advice)?
+
+2026-12-24: welcome email (#325) and Create PDF and Email it (#327, migration 0086) are live. #326 (smaller photos in the PDF, waiting photos sent from any page) released after them. Next: #324 sign-in code once it has merged main; then 21.12 A.
