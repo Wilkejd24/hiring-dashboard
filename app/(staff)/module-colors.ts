@@ -34,6 +34,13 @@ export function moduleAccent(key: string): string | undefined {
   return `var(--mod-${key}-ink)`;
 }
 
+/** Story 19.25: what an entry of the white menu turns to under the pointer; none for a page inside a module. */
+export function moduleTint(key: string): { "--tint": string; "--tint-on": string } | undefined {
+  if (!Object.hasOwn(SECTION_COLORS, key)) return undefined;
+  const name = SECTION_COLORS[key as Section].frame ? `mod-${key}` : "nav-plain";
+  return { "--tint": `var(--${name}-fill)`, "--tint-on": `var(--${name}-on)` };
+}
+
 /**
  * Inside Receipts the old receipt app's warm ground, cards, chips, lists and shadows come along (hiring manager,
  * 2026-12-24), by giving the portal's own variables its colors. The frame around the pages (`data-frame`) keeps the

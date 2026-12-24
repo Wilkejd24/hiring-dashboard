@@ -141,6 +141,9 @@ export function darkRules(section: Section, frameOf: Section = section): string 
     "tab-pill-text": filled ? frame.onFill : ON_CREAM,
     // Terracotta reads on the dark cards, not on a module's color.
     "mark-ring": filled ? CREAM : "transparent",
+    "nav-plain-fill": "#4A423D",
+    "nav-plain-on": CREAM,
+    "nav-edge": CREAM,
     "set-head-fill": "#4A423D",
     "set-head-on": CREAM,
     knob: "#26201C",
