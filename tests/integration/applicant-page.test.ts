@@ -29,7 +29,7 @@ import { setHumanCheckForTests } from "@/src/platform/captcha";
 import { getDb } from "@/src/platform/db";
 import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
 import nextConfig from "@/next.config";
-import { actorFor, addCandidateOk, addUser, auditEvents, clearEmails, nonIdDetails, openRole, ownerDb, readEmails, resetDatabase } from "./helpers";
+import { actorFor, addCandidateOk, addUser, auditEvents, clearEmails, nonIdDetails, openRole, ownerDb, readEmails, resetDatabase, textOf } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
 
 const PDF = new TextEncoder().encode("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n");
@@ -392,8 +392,7 @@ describe("story 4.2: the applicant's own page", () => {
     const sam = await freshToken();
     const page = await getApplicantPage(sam, { ip: null });
     expect(page).toMatchObject({ state: "ok", view: { roleTitle: "Youth Pastor", documents: [{ name: RESUME_NAME }] } });
-    // The random id is left out: its letters can spell "bea".
-    expect(JSON.stringify(page, (key, value) => (key === "applicationId" ? undefined : value))).not.toMatch(/Organist|Bea|Hana|Applied|stage/i);
+    expect(textOf(page)).not.toMatch(/Organist|Bea|Hana|Applied|stage/i);
   });
 
   it("E04-REQ-21: /my and /my/* are private, no-store; every page stays noindex", async () => {
