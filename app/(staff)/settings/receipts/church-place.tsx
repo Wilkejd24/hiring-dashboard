@@ -13,7 +13,7 @@ export function ChurchPlace({ church }: { church: SavedPlace | null }) {
   const [changing, setChanging] = useState(false);
   const { save, error } = useSave();
   return (
-    <Card title="Church address">
+    <Card>
       <div className="flex max-w-[60ch] flex-col gap-3">
         <p className="text-sm text-text-muted">Everyone sees “Church” as a one-tap place when they log a trip.</p>
         <PlaceField

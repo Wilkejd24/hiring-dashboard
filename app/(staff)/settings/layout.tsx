@@ -1,19 +1,14 @@
 import { requireStaffSession } from "@/src/identity/session";
-import { SettingsTabs } from "./settings-tabs";
-import { settingsTabsFor } from "./tabs";
+import { settingsFor } from "./list";
+import { SettingsFrame } from "./settings-frame";
 
 export const dynamic = "force-dynamic";
 
-/** E07-REQ-101: one Settings page with a tab per admin area the user may open. */
+/** E07-REQ-101, story 19.7: what surrounds each settings page. */
 export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
   const staff = await requireStaffSession();
-  const tabs = settingsTabsFor(staff);
-  // No tab (an interviewer): show no strip; the page itself refuses and logs the refusal (INV-9).
-  if (tabs.length === 0) return <>{children}</>;
-  return (
-    <div className="flex flex-col gap-6">
-      <SettingsTabs tabs={tabs} />
-      {children}
-    </div>
-  );
+  const settings = settingsFor(staff);
+  // Nothing to open (an interviewer): no frame; the page itself refuses and logs the refusal (INV-9).
+  if (settings.length === 0) return <>{children}</>;
+  return <SettingsFrame settings={settings.map(({ group, href, name }) => ({ group, href, name }))}>{children}</SettingsFrame>;
 }

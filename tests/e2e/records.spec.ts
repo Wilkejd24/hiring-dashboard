@@ -145,7 +145,7 @@ test("hiring manager sees purge dates, places and releases holds, and reviews /r
 
     // E06-REQ-02, 15: /records from the nav.
     await hm.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings" }).click();
-    await hm.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Records and holds" }).click();
+    await hm.getByRole("main").getByRole("link", { name: /^Records and holds/ }).click();
     await expect(hm).toHaveURL(/\/settings\/records$/);
     await expect(hm.getByTestId("retention-period")).toHaveText("1 year — pending confirmation by the church's employment lawyer");
     await expect(hm.getByTestId("purge-starts-on")).toHaveText("Feb 1, 2027");

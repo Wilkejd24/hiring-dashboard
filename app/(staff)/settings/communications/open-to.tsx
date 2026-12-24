@@ -9,16 +9,16 @@ import { ErrorBox } from "../../roles/ui";
 import { setCommunicationsOpenToAction } from "./actions";
 
 const CHOICES: { key: CommunicationsOpenTo; label: string; line: string }[] = [
-  { key: "nobody", label: "Nobody", line: "Staff see nothing of it. Only these settings work." },
-  { key: "admins", label: "Admins", line: "Admins and people with communications access see it, to try it out." },
-  { key: "everyone", label: "Everyone", line: "Everyone who signs in sees the plan. Only admins and people with communications access can change it." },
+  { key: "nobody", label: "Nobody", line: "It is hidden from everyone. Only these settings work." },
+  { key: "admins", label: "Admins", line: "Only admins and people with communications access see it." },
+  { key: "everyone", label: "Everyone", line: "All staff see the plan. Only admins and people with communications access can change it." },
 ];
 
 export function OpenTo({ openTo }: { openTo: CommunicationsOpenTo }) {
   const [chosen, setChosen] = useState(openTo);
   const { save, pending, error } = useSave();
   return (
-    <Card title="Open to">
+    <Card>
       <form
         className="flex max-w-[60ch] flex-col gap-3"
         onSubmit={(e) => {

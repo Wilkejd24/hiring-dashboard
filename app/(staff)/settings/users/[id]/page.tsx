@@ -29,7 +29,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
       <div className="flex flex-col gap-2">
         <p className="eyebrow">
           <Link href="/settings/users" className="underline underline-offset-4">
-            Users
+            People
           </Link>
         </p>
         <h1>{u.name}</h1>
@@ -48,12 +48,12 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
         <ul className="flex flex-wrap gap-4 text-sm font-semibold">
           <li>
             <Link href={`/settings/access-log?record=${u.id}`} className="underline underline-offset-4">
-              Changes to this user
+              Changes to this person
             </Link>
           </li>
           <li>
             <Link href={`/settings/access-log?user=${u.id}`} className="underline underline-offset-4">
-              Actions by this user
+              Actions by this person
             </Link>
           </li>
         </ul>

@@ -2,7 +2,7 @@ import { signOutAction } from "@/src/identity/actions";
 import { can } from "@/src/identity/permissions";
 import { appRoleLabel, isLaunchChecked, requireStaffSession } from "@/src/identity/session";
 import { communicationsOpenTo } from "./communications-open";
-import { settingsTabsFor } from "./settings/tabs";
+import { settingsFor, type SettingsGroupKey } from "./settings/list";
 import { receiptsOpenTo } from "./receipts-open";
 import { financePage, receiptPages } from "./receipts/menu";
 import { HeaderMenu } from "./header-menu";
@@ -23,9 +23,13 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   // Story 19.1: what is shown follows the permissions, never the role's name.
   const hiring = can(staff.appRole, "candidate.view");
 
-  // Story 19.2: Home, then each module the viewer may use with its pages under it, then Settings. One Settings item
-  // for anyone with a tab; it opens the first tab (E07-REQ-100, 104).
-  const settingsTabs = settingsTabsFor(staff);
+  // Story 19.2: Home, then each module the viewer may use with its pages under it, then Settings, for anyone with a
+  // setting (E07-REQ-100, 104). Story 19.7: a module's menu ends with its own settings, for those who have one.
+  const settings = settingsFor(staff);
+  const settingsEntry = (group: SettingsGroupKey, key: "hiring-settings" | "receipts-settings" | "comms-settings", label: string): NavItem[] => {
+    const first = settings.find((s) => s.group === group);
+    return first ? [{ key, href: first.href, label }] : [];
+  };
   // Both pages need `candidate.manage`, as their reads do.
   const hiringPages: NavItem[] = [
     { key: "today", href: "/today", label: "Today" },
@@ -36,6 +40,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           { key: "keep-in-mind" as const, href: "/keep-in-mind", label: "Keep in mind" },
         ]
       : []),
+    ...settingsEntry("hiring", "hiring-settings", "Hiring settings"),
   ];
   // Story 20.2: Checklists and Good to know are the Settings pages that exist, for those who keep them.
   const onboardingPages: NavItem[] = [
@@ -43,7 +48,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     ...(can(staff.appRole, "onboarding.manage")
       ? [
           { key: "checklists" as const, href: "/settings/onboarding", label: "Checklists" },
-          { key: "good-to-know" as const, href: "/settings/onboarding#good-to-know", label: "Good to know" },
+          { key: "good-to-know" as const, href: "/settings/onboarding/good-to-know", label: "Good to know" },
         ]
       : []),
   ];
@@ -54,15 +59,20 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     // Story 22.2: for those who change the plan.
     ...(can(staff, "communications.manage") ? [{ key: "comms-todo" as const, href: "/communications/to-do", label: "To do" }] : []),
     { key: "my-requests", href: "/communications/requests", label: "My requests" },
+    ...settingsEntry("communications", "comms-settings", "Communications settings"),
   ];
   // Story 21.4: Finance is in the Receipts menu only for someone with finance access.
-  const pagesOf = { hiring: hiringPages, onboarding: onboardingPages, receipts: can(staff, "receipts.finance") ? [...receiptPages, financePage] : receiptPages, communications: communicationPages };
+  const receiptsPages = [...receiptPages, ...(can(staff, "receipts.finance") ? [financePage] : []), ...settingsEntry("receipts", "receipts-settings", "Receipts settings")];
+  const pagesOf = { hiring: hiringPages, onboarding: onboardingPages, receipts: receiptsPages, communications: communicationPages };
   // Both "open to" rows are read at once.
   const [receipts, communications] = await Promise.all([receiptsOpenTo(), communicationsOpenTo()]);
+  const modules = modulesFor(staff, receipts, communications);
+  // A module still closed has no menu entry, so its settings mark Settings.
+  const closed = [...new Set(settings.map((s) => s.group))].filter((g) => g !== "portal" && !modules.some((m) => m.key === g));
   const items: NavItem[] = [
     { key: "home", href: "/", label: "Home" },
-    ...modulesFor(staff, receipts, communications).map((m) => ({ key: m.key, href: m.href, label: m.title, pages: pagesOf[m.key] })),
-    ...(settingsTabs[0] ? [{ key: "settings" as const, href: settingsTabs[0].href, label: "Settings" }] : []),
+    ...modules.map((m) => ({ key: m.key, href: m.href, label: m.title, pages: pagesOf[m.key] })),
+    ...(settings.length ? [{ key: "settings" as const, href: "/settings", label: "Settings", also: closed }] : []),
   ];
   // Someone with Home only has nothing to switch between, so no tab bar (story 19.2).
   const tabbed = items.length > 1;

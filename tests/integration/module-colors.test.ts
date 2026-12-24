@@ -49,7 +49,14 @@ describe("module colors", () => {
     const accentOf = (path: string) => SECTION_COLORS[sectionOf(path)].accent;
     expect(accentOf("/roles/1/applications/2")).toBe(SECTION_COLORS.hiring.accent);
     expect(accentOf("/my-tasks")).toBe(SECTION_COLORS.home.accent);
-    expect(accentOf("/settings/onboarding")).toBe(SECTION_COLORS.settings.accent);
+    expect(accentOf("/settings")).toBe(SECTION_COLORS.settings.accent);
+    expect(accentOf("/settings/users/1")).toBe(SECTION_COLORS.settings.accent);
+    expect(accentOf("/settings/access-log")).toBe(SECTION_COLORS.settings.accent);
+    expect(accentOf("/settings/onboarding/1")).toBe(SECTION_COLORS.onboarding.accent);
+    expect(accentOf("/settings/calendar")).toBe(SECTION_COLORS.hiring.accent);
+    expect(accentOf("/settings/records")).toBe(SECTION_COLORS.hiring.accent);
+    expect(accentOf("/settings/receipts/move")).toBe(SECTION_COLORS.receipts.accent);
+    expect(accentOf("/settings/communications/places")).toBe(SECTION_COLORS.communications.accent);
     expect(accentOf("/onboarding/2")).toBe(SECTION_COLORS.onboarding.accent);
     expect(accentOf("/receipts/mileage")).toBe(SECTION_COLORS.receipts.accent);
     expect(sectionCss("hiring")).toContain("--accent:#3F6663;");

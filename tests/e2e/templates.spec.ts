@@ -101,9 +101,11 @@ test("the hiring manager adds, edits, retires and restores templates; Send messa
 
   // The header link, for message.send holders.
   await hm.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings" }).click();
+  await expect(hm).toHaveURL(/\/settings$/);
+  await hm.getByRole("main").getByRole("link", { name: /^Message templates/ }).click();
   await expect(hm).toHaveURL(/\/settings\/templates$/);
-  await expect(hm.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Message templates" })).toHaveAttribute("aria-current", "page");
-  await expect(hm.getByRole("heading", { name: "Message templates", level: 1 })).toBeVisible();
+  await expect(hm.getByRole("navigation", { name: "Hiring settings" }).getByRole("link", { name: "Message templates" })).toHaveAttribute("aria-current", "page");
+  await expect(hm.getByRole("heading", { name: "Message templates", level: 2 })).toBeVisible();
   const active = hm.getByTestId("active-templates");
   await expect(active.getByTestId("template-name")).toContainText(["Application update", "Next step", "Not moving forward", "Position filled", "Welcome aboard", "Welcome", "Welcome reminder"]);
 

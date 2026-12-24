@@ -13,7 +13,7 @@ export function DesignSite({ url }: { url: string }) {
   const [value, setValue] = useState(url);
   const { save, pending, error } = useSave();
   return (
-    <Card title="Design site">
+    <Card>
       <form
         className="flex max-w-[60ch] flex-col gap-3"
         noValidate

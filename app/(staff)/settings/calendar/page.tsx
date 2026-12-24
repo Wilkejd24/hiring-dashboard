@@ -41,7 +41,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   return (
     <section className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
-        <h1>Calendar</h1>
+        <h2 className="m-0">Calendar</h2>
         <p className="max-w-[60ch] text-base">Connect the church Google Calendar so interviews can be offered at times you are free, then set the hours and lengths they follow.</p>
       </div>
       {notice ? (

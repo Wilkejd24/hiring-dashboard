@@ -94,12 +94,11 @@ test("the hiring manager connects, sets hours, reconnects; only the connector or
   const hm = await (await browser.newContext()).newPage();
   await signIn(hm, HM_EMAIL);
   await hm.goto("/settings");
-  const tabs = hm.getByRole("navigation", { name: "Settings" });
-  await expect(tabs.getByRole("link")).toContainText(["Message templates", "Calendar", "Onboarding"]);
-  await tabs.getByRole("link", { name: "Calendar" }).click();
+  await expect(hm.getByRole("main").getByRole("link", { name: /^Calendar/ })).toContainText("Not connected");
+  await hm.getByRole("main").getByRole("link", { name: /^Calendar/ }).click();
   await expect(hm).toHaveURL(/\/settings\/calendar$/);
-  await expect(hm.getByRole("heading", { name: "Calendar", level: 1 })).toBeVisible();
-  await expect(tabs.getByRole("link", { name: "Calendar" })).toHaveAttribute("aria-current", "page");
+  await expect(hm.getByRole("heading", { name: "Calendar", level: 2 })).toBeVisible();
+  await expect(hm.getByRole("navigation", { name: "Hiring settings" }).getByRole("link", { name: "Calendar" })).toHaveAttribute("aria-current", "page");
 
   // Not connected; the form shows the defaults, as Central Time.
   const connection = hm.getByTestId("calendar-connection");
