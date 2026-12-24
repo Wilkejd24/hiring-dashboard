@@ -9,7 +9,10 @@ import { recordHire } from "@/src/access/moves";
 import { writeNote } from "@/src/access/notes";
 import { addOnboardingTask, startOnboarding } from "@/src/access/onboarding";
 import { countLateTasksForMenu } from "@/src/access/onboarding-staff";
-import { setLater } from "@/src/access/today";
+import { addReceiptFile, saveReceipt } from "@/src/access/receipts-add";
+import { getFinanceHandIn, handIn, sendBack } from "@/src/access/receipts-hand-in";
+import { addAccount, addChartYear } from "@/src/access/receipts-setup";
+import { memoryFileStore, setFileStoreForTests } from "@/src/platform/files";
 import { STARTER_TEMPLATE_ID } from "@/src/hiring/onboarding-template-model";
 import { onboarding, onboardingTask } from "@/src/hiring/schema";
 import { getDb } from "@/src/platform/db";
@@ -17,7 +20,7 @@ import { saveRoleTeam } from "@/src/access/role-team";
 import { savePortalLink, savePortalNotice } from "@/src/access/portal";
 import Home from "@/app/(staff)/(home)/page";
 import TodayPage from "@/app/(staff)/today/page";
-import { actorFor, addCandidateOk, addUser, auditEvents, giveReceiptsTo, openRole, resetDatabase, signIn } from "./helpers";
+import { actorFor, addCandidateOk, addUser, auditEvents, giveReceiptsTo, openRole, resetDatabase, setFinance, signIn } from "./helpers";
 import { HIRE_START } from "./onboarding-helpers";
 
 const request = vi.hoisted(() => ({ cookie: "" }));
@@ -239,35 +242,20 @@ describe("Home", () => {
     expect((await auditEvents()).map((e) => e.action)).not.toContain("onboarding.list_viewed");
   });
 
-  it("does not count again a late task the person's own rows already say", async () => {
+  it("says the menu's number, whoever the late tasks are for", async () => {
     const max = await person("max@example.org", "Max Manager", "manage");
     const owen = await person("owen@example.org", "Owen Owner", "off");
     await saveProgress(max, "card");
-    const id = await lateHire(admin, max, owen);
+    await lateHire(admin, max, owen);
 
-    // The admin has a row for this hire (their own task), so two others are late.
     const forAdmin = await as("admin@example.org");
     expect(forAdmin).toContain("An onboarding task for Nell Newhire is due");
-    expect(forAdmin).toContain("2 onboarding tasks are late");
-    // Without hiring, their own task is listed by itself.
+    expect(forAdmin).toContain("3 onboarding tasks are late");
     const forMax = await as("max@example.org");
     expect(forMax).toContain('data-testid="home-my-tasks"');
-    expect(forMax).toContain("2 onboarding tasks are late");
-    // The menu's number beside New hires is every late task, as its list is.
+    expect(forMax).toContain("3 onboarding tasks are late");
     expect(await countLateTasksForMenu(admin)).toBe(3);
-
-    // With their row put off until tomorrow, the late task is said here instead.
-    expect(await setLater(admin, { subject: "application", id, kinds: ["not_told", "task_due"] }, false)).toMatchObject({ ok: true });
-    const later = await as("admin@example.org");
-    expect(later).not.toContain("An onboarding task for Nell Newhire is due");
-    expect(later).toContain("3 onboarding tasks are late");
-  });
-
-  it("draws no late row when the person's own list says them all", async () => {
-    await lateHire(admin);
-    const home = await as("admin@example.org");
-    expect(home).toContain("An onboarding task for Nell Newhire is due");
-    expect(home).not.toContain('data-testid="home-late"');
+    expect(await countLateTasksForMenu(max)).toBe(3);
   });
 
   it("says once that nothing needs someone who has only their own receipts", async () => {
@@ -292,4 +280,37 @@ describe("Home", () => {
     expect(home).toContain("Needs checking");
     expect(home).not.toContain(NOTHING);
   });
+
+  it("says it above latest receipts and spending, but not beside a receipt that was sent back", async () => {
+    await giveReceiptsTo("everyone");
+    setFileStoreForTests(memoryFileStore());
+    try {
+      const fin = await addUser({ email: "fin@example.org", name: "Fin Money", appRole: "staff" });
+      await setFinance(fin.id, true);
+      const finance = actorFor({ ...fin, financeAccess: true });
+      unwrap(await addChartYear(admin, { year: 2026, copyFrom: null }));
+      const accountId = unwrap(await addAccount(admin, { year: 2026, number: "5120", name: "Office supplies", group: "" })).accountId;
+      const id = randomUUID();
+      unwrap(await addReceiptFile(sam, { receiptId: id, fileId: randomUUID(), append: false, last: true, original: JPEG, readable: JPEG, thumbnail: JPEG }));
+      unwrap(await saveReceipt(sam, id, { vendor: "Paper Lantern Supply", date: "2026-12-08", total: "42.10", tax: "", tip: "", paymentMethod: "", cardLast4: "", purpose: "", paidBy: "church_card", splits: [{ accountId, amount: "" }], suggestedAccountId: null }));
+
+      const saved = await as("sam@example.org");
+      expect(saved).toContain("Latest receipts");
+      expect(count(saved, NOTHING)).toBe(1);
+
+      const handed = unwrap(await handIn(sam, { receiptIds: [id], tripIds: [], totalCents: 4210 }));
+      const item = (await getFinanceHandIn(finance, handed.handInId))!.content.receipts[0]!.itemId;
+      unwrap(await sendBack(finance, handed.handInId, item, "Which supplies?"));
+      const back = await as("sam@example.org");
+      expect(back).toContain("A receipt was sent back");
+      expect(back).not.toContain(NOTHING);
+    } finally {
+      setFileStoreForTests(null);
+    }
+  });
 });
+
+/** A real, tiny JPEG (8 by 8, grey). */
+const JPEG = Uint8Array.from(
+  Buffer.from("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAAIAAgBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAB//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AN//Z", "base64"),
+);

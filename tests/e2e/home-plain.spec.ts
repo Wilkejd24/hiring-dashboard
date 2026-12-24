@@ -79,7 +79,7 @@ test("Home without the module buttons, for an admin, an interviewer and someone 
   };
   const admin = await person(ADMIN, "Avery Lane", "admin", ["manage", "setup", "manage"]);
   await person(INTERVIEWER, "Indra Moss", "interviewer", ["view", "own", "view"]);
-  await person(RECEIPTS, "Robin Hale", "staff", ["off", "own", "off"]);
+  const robin = await person(RECEIPTS, "Robin Hale", "staff", ["off", "own", "off"]);
 
   // Someone with only their own receipts and nothing in them: the one line, on a laptop and a phone.
   for (const [width, screen] of [[1280, "laptop"], [390, "phone"]] as const) {
@@ -92,6 +92,15 @@ test("Home without the module buttons, for an admin, an interviewer and someone 
     await expect(page.getByTestId("home-buttons")).toHaveCount(0);
     await expectNoSeriousA11yIssues(page);
     await shot(page, `nothing-${screen}`);
+
+    // With a saved receipt the card is below, and the line stays.
+    await pool.query("INSERT INTO receipt (id, owner_id, vendor, date, total_cents, draft) VALUES ($1, $2, 'Paper Lantern Supply', $3, 4210, false)", [uuidv7(), robin, churchDate(new Date())]);
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(page.getByTestId("home-receipts")).toContainText("Paper Lantern Supply");
+    await expect(page.getByTestId("home").getByText(NOTHING)).toHaveCount(1);
+    await expectNoSeriousA11yIssues(page);
+    await shot(page, `card-${screen}`);
+    await pool.query("DELETE FROM receipt WHERE owner_id = $1", [robin]);
     await page.context().close();
   }
 

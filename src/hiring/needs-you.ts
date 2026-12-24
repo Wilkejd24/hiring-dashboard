@@ -361,9 +361,6 @@ export type OnboardingNeedsYou = {
   mine: number;
 };
 
-/** A task that is this person's to do, as their "Needs you today" row counts it. */
-export const isMyTask = (t: { assigneeKind: string; assigneeUserId: string | null }, userId: string) => t.assigneeKind === "hiring_manager" || (t.assigneeKind === "user" && t.assigneeUserId === userId);
-
 /**
  * E08-REQ-47, 48: the active onboardings that are not Ready (an Open task due on or before the start date), soonest
  * start first, with how many Open tasks fall due within 7 days of `today` (church date) or are overdue. Archived
@@ -401,7 +398,7 @@ export async function onboardingNeedsYouTx(tx: Tx, userId: string, today: string
     const open = tasks.filter((t) => t.onboardingId === o.id);
     if (!open.some((t) => t.dueDate <= o.startDate)) continue; // Ready
     const week = open.filter((t) => t.dueDate <= weekEnd);
-    const mine = week.filter((t) => isMyTask(t, userId));
+    const mine = week.filter((t) => t.assigneeKind === "hiring_manager" || (t.assigneeKind === "user" && t.assigneeUserId === userId));
     rows.push({ applicationId: o.applicationId, roleId: o.roleId, roleTitle: o.roleTitle, name: o.name, startDate: o.startDate, started: o.startDate < today, dueThisWeek: week.length, mine: mine.length });
   }
   return rows;

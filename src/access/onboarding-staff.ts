@@ -4,8 +4,7 @@ import { getOnboardingViewTx, type OnboardingView } from "@/src/hiring/onboardin
 import { markQuickWordReadTx, quickWordAnswersTx, type QuickWordAnswer } from "@/src/hiring/quick-word";
 import { quickWordKeys } from "@/src/hiring/quick-word-model";
 import { fail, ok, type ActionResult } from "@/src/core/result";
-import { isMyTask } from "@/src/hiring/needs-you";
-import { lateTaskRowsTx, newHireHeaderTx, newHireRowsTx, openedPageAtTx, type NewHireHeader, type NewHireRow } from "@/src/hiring/onboarding-staff";
+import { newHireHeaderTx, newHireRowsTx, openedPageAtTx, type NewHireHeader, type NewHireRow } from "@/src/hiring/onboarding-staff";
 import { can } from "@/src/identity/permissions";
 import type { Tx } from "@/src/platform/db";
 import { withAccess, withCountAccess, type Actor, type UserActor } from "./index";
@@ -27,26 +26,11 @@ async function visibleHiresTx(tx: Tx, a: UserActor, now: Date) {
   return { rows, current, late: current.reduce((n, r) => n + r.late.length, 0) };
 }
 
-/** The menu's number beside New hires: the list's late tasks, for those who manage onboarding. */
+/** The menu's number beside New hires, and Home's late row (story 19.26): the list's late tasks, for those who manage onboarding. */
 export function countLateTasksForMenu(actor: Actor | null, now: Date = new Date()): Promise<number> {
   return withCountAccess(actor, { permission: "onboarding.view", action: "onboarding.menu_counted", record: { type: "onboarding" } }, async (tx, a) =>
     can(a, "onboarding.manage") ? (await visibleHiresTx(tx, a, now)).late : 0,
   );
-}
-
-/**
- * Home's late row (story 19.26): the same late tasks, less those the person's own rows of "Needs you today" already
- * hold: the tasks listed one by one, and their own tasks of a hire who has a row.
- */
-export function countLateTasksForHome(actor: Actor | null, listed: { taskIds: string[]; applicationIds: string[] }, now: Date = new Date()): Promise<number> {
-  return withCountAccess(actor, { permission: "onboarding.view", action: "onboarding.menu_counted", record: { type: "onboarding" } }, async (tx, a) => {
-    if (!can(a, "onboarding.manage")) return 0;
-    const { current } = await visibleHiresTx(tx, a, now);
-    const late = await lateTaskRowsTx(tx, current.map((r) => r.applicationId), churchDate(now));
-    const taskIds = new Set(listed.taskIds);
-    const rowFor = new Set(listed.applicationIds);
-    return late.filter((t) => !taskIds.has(t.id) && !(rowFor.has(t.applicationId) && isMyTask(t, a.userId))).length;
-  });
 }
 
 /** The New hires list. Event `onboarding.list_viewed`. */
