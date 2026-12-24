@@ -22,6 +22,8 @@ export const communicationSettings = pgTable(
     openTo: text("open_to").notNull().default("nobody"),
     /** Story 22.2: the design team's own form, empty until someone sets it. Never in the repository. */
     designUrl: text("design_url").notNull().default(""),
+    /** Story 22.12: how early to ask, `Deadlines` in deadlines.ts. Null until someone changes them: the first ones. */
+    deadlines: jsonb("deadlines"),
     updatedBy: uuid("updated_by").references(() => user.id),
     updatedAt: stamps.updatedAt,
   },
@@ -191,6 +193,8 @@ export const communicationRequest = pgTable(
     handledBy: uuid("handled_by").references(() => user.id),
     /** Story 22.5: what they need and what they told us, `Answers` in request.ts. Empty on requests made before it. */
     answers: jsonb("answers").notNull().default({}),
+    /** Story 22.12: the deadlines it was sent under. Null on requests from before them: the first ones. */
+    deadlines: jsonb("deadlines"),
     /** Story 22.6: whose turn it is out of turn. `asker`: we asked them something. `us`: something changed after a yes. */
     waitingOn: text("waiting_on"),
     /** When the asker saw the answer (story 22.3, migration 0079). Null: they have not. */

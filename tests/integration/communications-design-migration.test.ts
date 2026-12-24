@@ -98,7 +98,8 @@ describe("migration 0084", () => {
 
       expect(await old()).toEqual(was);
       const asked = await rows("SELECT * FROM communication_request ORDER BY id");
-      expect(asked.filter((r) => askedBefore.some((b) => b.id === r.id))).toEqual(askedBefore);
+      // The one thing since: a place for the deadlines it was sent under (0090), empty.
+      expect(asked.filter((r) => askedBefore.some((b) => b.id === r.id))).toEqual(askedBefore.map((r) => ({ ...r, deadlines: null })));
       const made = asked.filter((r) => !askedBefore.some((b) => b.id === r.id));
       expect(made.map((r) => [r.what, r.state, r.item_id, r.answers.when, r.answer_seen_at !== null])).toEqual([...states.map((s, i) => [s, "accepted", id(11 + i), i === 0 ? "none" : "date", true]), ["made here", "accepted", id(19), "date", true]]);
       expect(JSON.stringify(made)).not.toContain("Private");
