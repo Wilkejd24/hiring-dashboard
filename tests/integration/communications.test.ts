@@ -280,8 +280,5 @@ describe("the plan", () => {
     expect(after[1]).toMatchObject({ name: "Platform", spots: 2, weeks: { 1: 1 } });
     const id = await added();
     expect(await daysOf(id, "Platform")).toEqual(["2027-01-10"]);
-    // Put back what the other tests read: this table outlives a reset.
-    await savePlaceSettings(lead, stage.id, { name: "Stage", weekday: 0, spots: "1", inUse: true, weeks: ["3", "2", "", "", ""] });
-    await moveCommunicationsPlace(lead, stage.id, "up");
   });
 });
