@@ -4,6 +4,9 @@ import path from "node:path";
 import { v7 as uuidv7 } from "uuid";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccessRefusedError, type UserActor } from "@/src/access";
+import { sendRequest } from "@/src/access/communication-requests";
+import { blankAnswers } from "@/src/communications/request";
+import { setCommunicationsOpenTo } from "@/src/access/communications-settings";
 import { writeNote } from "@/src/access/notes";
 import { recordHire } from "@/src/access/moves";
 import { addOnboardingTask, startOnboarding } from "@/src/access/onboarding";
@@ -168,11 +171,27 @@ describe("who gets what", () => {
   });
 });
 
+describe("Requests", () => {
+  it("counts whose turn it is, writes no line, and adds nothing while closed", async () => {
+    unwrap(await setCommunicationsOpenTo(admin, "everyone"));
+    unwrap(await sendRequest(sam, { answers: { ...blankAnswers(), needs: ["tell"], time: "5:00 PM", place: "Parking lot", text: { why: "Free candy", action: "Bring a friend" } }, what: "Fall party", audience: "Families", when: "date", date: HIRE_START, note: "", askedBy: "" }));
+    request.cookie = await signIn("admin@example.org");
+    let found: unknown;
+    expect(await logged(async () => (found = await (await GET()).json()))).toEqual([]);
+    expect(found).toMatchObject({ "my-requests": 1 });
+
+    unwrap(await setCommunicationsOpenTo(admin, "admins"));
+    request.cookie = await signIn("sam@example.org");
+    expect(await logged(async () => (found = await (await GET()).json()))).toEqual([]);
+    expect(found).toEqual({});
+  });
+});
+
 describe("what an entry shows", () => {
-  const module = { key: "receipts", href: "/receipts", label: "Receipts", pages: [{ key: "my-receipts", href: "/receipts", label: "My receipts" }, { key: "mileage", href: "/receipts/mileage", label: "Mileage" }] } as const;
+  const receiptsEntry = { key: "receipts", href: "/receipts", label: "Receipts", pages: [{ key: "my-receipts", href: "/receipts", label: "My receipts" }, { key: "mileage", href: "/receipts/mileage", label: "Mileage" }] } as const;
 
   it("sums a module's pages, less those that show their own", () => {
-    const item = { ...module, pages: [...module.pages] };
+    const item = { ...receiptsEntry, pages: [...receiptsEntry.pages] };
     expect(countOf(item, { "my-receipts": 2, mileage: 1 })).toBe(3);
     expect(countOf(item, { "my-receipts": 2, mileage: 1 }, new Set(["mileage"]))).toBe(2);
     expect(countOf(item.pages[1]!, { mileage: 1 })).toBe(1);

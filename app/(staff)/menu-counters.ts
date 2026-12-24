@@ -1,4 +1,5 @@
 import { actorFromSession, isAccessRefused, type UserActor } from "@/src/access";
+import { countRequestsForMenu } from "@/src/access/communication-requests";
 import { getCommunicationsOpenTo } from "@/src/access/communications";
 import { countLateTasksForMenu } from "@/src/access/onboarding-staff";
 import { countSentBackForMenu, countWaitingForMenu } from "@/src/access/receipts-hand-in";
@@ -29,6 +30,7 @@ export const MENU_COUNTERS: Partial<Record<NavKey, Counter>> = {
   "my-receipts": { module: "receipts", needs: "receipts.use", count: (a) => countSentBackForMenu(a, "receipt") },
   mileage: { module: "receipts", needs: "receipts.use", count: (a) => countSentBackForMenu(a, "trip") },
   finance: { module: "receipts", needs: "receipts.finance", count: countWaitingForMenu },
+  "my-requests": { module: "communications", needs: "communications.view", count: countRequestsForMenu },
 };
 
 /** Every number for one person's menu. A count that fails is left out; the rest still come. */

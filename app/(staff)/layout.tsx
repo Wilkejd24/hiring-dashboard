@@ -7,7 +7,7 @@ import { receiptsOpenTo } from "./receipts-open";
 import { financePage, receiptPages } from "./receipts/menu";
 import { HeaderMenu } from "./header-menu";
 import { HeaderSearch } from "./header-search";
-import { MenuCountsProvider } from "./menu-counts";
+import { MenuCountsReader } from "./menu-counts";
 import { modulesFor } from "./modules";
 import { SectionColors } from "./section-colors";
 import type { NavItem } from "./nav-items";
@@ -89,22 +89,21 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           <span className="hidden min-[760px]:inline">Test data only. Do not enter real applicant information until the launch check is done.</span>
         </div>
       )}
-      {/* Story 19.8: both menus share the one read of their numbers. */}
-      <MenuCountsProvider drawn={{}}>
-        <div className="min-[760px]:flex">
-          <Sidebar items={items} />
-          <div className="min-w-0 flex-1">
-            <TopBar
-              items={items}
-              search={hiring ? <HeaderSearch /> : null}
-              menu={<HeaderMenu userId={staff.userId} name={staff.name} roleLabel={appRoleLabel(staff.appRole)} signOut={signOutAction} hiring={hiring} />}
-            />
-            <SessionKeepAlive />
-            <main className="mx-auto max-w-[1160px] px-4 py-6 max-[759px]:pb-[calc(var(--tabbar-h)+1.5rem)] min-[760px]:px-8 min-[760px]:py-8">{children}</main>
-          </div>
+      <div className="min-[760px]:flex">
+        <Sidebar items={items} />
+        <div className="min-w-0 flex-1">
+          <TopBar
+            items={items}
+            search={hiring ? <HeaderSearch /> : null}
+            menu={<HeaderMenu userId={staff.userId} name={staff.name} roleLabel={appRoleLabel(staff.appRole)} signOut={signOutAction} hiring={hiring} />}
+          />
+          <SessionKeepAlive />
+          <main className="mx-auto max-w-[1160px] px-4 py-6 max-[759px]:pb-[calc(var(--tabbar-h)+1.5rem)] min-[760px]:px-8 min-[760px]:py-8">{children}</main>
         </div>
-        {tabbed ? <TabBar items={items} userId={staff.userId} /> : null}
-      </MenuCountsProvider>
+      </div>
+      {tabbed ? <TabBar items={items} userId={staff.userId} /> : null}
+      {/* Story 19.8: one read of the numbers for both menus. */}
+      <MenuCountsReader drawn={{}} />
     </div>
   );
 }

@@ -433,6 +433,11 @@ count pill in `--accent`), Roles, Settings. Active item: `--accent-soft` backgro
 `--accent-soft-text`. Then "Open roles", up to five open roles with active counts as
 shortcuts. At the bottom: the user (avatar, name, app role) opening a menu with Sign out.
 
+**Numbers (story 19.8).** What waits for the person, at the right end of an entry, or on the icon in the
+bottom bar: a 20px round badge, 11px bold, "99+" over 99, nothing at zero. In the sidebar it takes the
+entry's own two colors swapped, so it is as readable as the words on every fill. It is read out as
+"Requests, 2 waiting", and arriving moves nothing.
+
 ### Top bar
 
 64px, `--surface`, bottom hairline. Laptop: search field (420px, `Search` icon, `/`
