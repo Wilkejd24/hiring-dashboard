@@ -109,3 +109,13 @@ verify = "With the setting off nothing changes. With it on, staff pages, sign-in
 after = []
 risk = "high"
 size = "M"
+
+[[entry]]
+id = 14
+type = "story"
+title = "Gentle motion between pages"
+description = "Pages, dialogs and sheets ease in instead of jumping, without making anyone wait."
+verify = "Changing pages feels smooth on phone and laptop, no page opens later than before, and it is off with reduced motion."
+after = [8, 10]
+risk = "medium"
+size = "M"
