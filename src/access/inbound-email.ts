@@ -20,6 +20,7 @@ import {
 import { cleanLine, isAutomatic, replyText, type ReceivedEvent } from "@/src/comms/inbound-parse";
 import type { ReplyFile } from "@/src/comms/model";
 import { forwardEmail, LOOP_HEADER, replyCopyEmail } from "@/src/comms/reply-email";
+import { staffBaseUrl } from "@/src/core/addresses";
 import { acceptsByName, checkDocumentFile, cleanFileName, contentTypeFor, MAX_DOCUMENT_BYTES, type DocumentMediaType } from "@/src/core/document-types";
 import { errorFields } from "@/src/core/log";
 import { document } from "@/src/core/schema";
@@ -338,7 +339,7 @@ async function sendCopy(providerEmailId: string, now: Date): Promise<boolean> {
       room -= d.sizeBytes;
       attachments.push({ filename: d.fileName, content: new Uint8Array(await new Response(file.body).arrayBuffer()), contentType: d.mediaType });
     }
-    const base = process.env.BETTER_AUTH_URL?.trim().replace(/\/+$/, "");
+    const base = staffBaseUrl();
     const copy = (files: EmailAttachment[]) => ({
       ...replyCopyEmail({
         to,

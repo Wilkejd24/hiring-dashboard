@@ -30,6 +30,7 @@ export const STAFF_ROUTES = [
   "/receipts/check/[id]",
   "/receipts/finance",
   "/receipts/finance/[id]",
+  "/receipts/finance/left/[id]",
   "/receipts/hand-in",
   "/receipts/mileage",
   // Before "[id]": the first pattern that fits is the one used.

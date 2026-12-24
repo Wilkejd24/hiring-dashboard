@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Card } from "@/app/ui/card";
+import { Chip } from "@/app/ui/chip";
 import { Receipt } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { button } from "@/app/ui/styles";
@@ -51,13 +52,17 @@ export default async function FinanceHandInPage({ params }: { params: Promise<{ 
   return (
     <section className="mx-auto flex w-full max-w-[900px] flex-col gap-4">
       <div className="flex items-baseline justify-between gap-3">
-        <h1>{handIn.ownerName}</h1>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <h1 className="min-w-0 [overflow-wrap:anywhere]">{handIn.ownerName}</h1>
+          {handIn.ownerActive ? null : <Chip>No longer on staff</Chip>}
+        </div>
         <Link href={open ? "/receipts/finance" : "/receipts/finance?view=done"} className="inline-flex min-h-11 items-center text-base font-semibold text-accent">
           Back
         </Link>
       </div>
       <p className="text-sm text-text-muted">
         {countWords(totals)} · handed in {instantWords(handIn.handedInAt)}
+        {handIn.handedInByName ? ` by ${handIn.handedInByName} for them` : ""}
         {handIn.finishedAt ? ` · ${paysBack ? "paid back" : "done"} ${instantWords(handIn.finishedAt)} by ${handIn.finishedBy === handIn.ownerId ? "themselves" : handIn.finishedByName}` : ""}
       </p>
       <Card data-testid="finance-totals">
@@ -70,7 +75,7 @@ export default async function FinanceHandInPage({ params }: { params: Promise<{ 
           ))}
         </dl>
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          {handIn.mayFinish ? open ? <MarkButton id={handIn.id} who={handIn.ownerName} paysBack={paysBack} /> : <UndoButton id={handIn.id} who={handIn.ownerName} /> : <p className="text-sm font-semibold">This is your own hand-in. Someone else in finance marks it.</p>}
+          {handIn.mayFinish ? open ? <MarkButton id={handIn.id} who={handIn.ownerName} paysBack={paysBack} /> : <UndoButton id={handIn.id} who={handIn.ownerName} /> : <p className="text-sm font-semibold">{handIn.mine ? "This is your own hand-in." : "You handed this in for them."} Someone else in finance marks it.</p>}
           <OpenPdf href={exportUrl("pdf")} title={`PDF: ${handIn.ownerName}`} />
           <a className={button({ variant: "secondary" })} href={exportUrl("xlsx")} download>
             Spreadsheet

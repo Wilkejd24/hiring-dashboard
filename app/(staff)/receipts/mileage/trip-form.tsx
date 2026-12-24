@@ -103,11 +103,14 @@ export function TripForm({ data, trip }: { data: Mileage; trip?: TripView }) {
     if ("problem" in at) return at;
     here.current = at;
     const result = await lookupHere(at);
-    if (!result.ok) return { problem: result.error.message };
-    const found = result.data;
-    if (!found.label) return { problem: "Couldn’t name this spot. Search for the place instead." };
-    return { label: found.label, lat: found.lat, lon: found.lon };
+    if (result.ok && result.data.label) return { label: result.data.label, lat: result.data.lat, lon: result.data.lon };
+    // The spot is kept whenever only the naming failed: the miles need no name.
+    if (!result.ok && !["down", "busy"].includes(result.error.code)) return { problem: result.error.message };
+    return { label: "", lat: at.lat, lon: at.lon, here: true };
   }
+
+  /** A name typed for a spot changes no distance. */
+  const nameEnd = (set: typeof setFrom) => (label: string) => set((end) => end && { ...end, label });
 
   const shortcuts = (other: TripEnd | null): Shortcut[] => {
     const out: Shortcut[] = [];
@@ -160,11 +163,11 @@ export function TripForm({ data, trip }: { data: Mileage; trip?: TripView }) {
           <div className="relative rounded-(--radius-lg) border border-border bg-surface shadow-card">
             <div className="relative py-3 pl-11 pr-16">
               {dot("bg-text-muted")}
-              <PlaceField label="From" value={from} onChange={(p) => setEnd("from", p)} search={search} shortcuts={shortcuts(to)} here={locate} typed onDraft={(t) => (drafts.current.from = t)} />
+              <PlaceField label="From" value={from} onChange={(p) => setEnd("from", p)} onName={nameEnd(setFrom)} error={fields.from} search={search} shortcuts={shortcuts(to)} here={locate} typed onDraft={(t) => (drafts.current.from = t)} />
             </div>
             <div className="relative border-t border-divider py-3 pl-11 pr-16">
               {dot("bg-accent")}
-              <PlaceField label="To" value={to} onChange={(p) => setEnd("to", p)} search={search} shortcuts={shortcuts(from)} here={locate} typed onDraft={(t) => (drafts.current.to = t)} />
+              <PlaceField label="To" value={to} onChange={(p) => setEnd("to", p)} onName={nameEnd(setTo)} error={fields.to} search={search} shortcuts={shortcuts(from)} here={locate} typed onDraft={(t) => (drafts.current.to = t)} />
             </div>
             <button
               type="button"

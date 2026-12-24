@@ -1,10 +1,14 @@
 import { actorFromSession, isAccessRefused } from "@/src/access";
+import { findLeftFile } from "@/src/access/leaving";
 import { findHandedInFile } from "@/src/access/receipts-hand-in";
 import { staffSessionFrom } from "@/src/identity/session";
 import { getFileStore } from "@/src/platform/files";
 import { notFound, PRIVATE } from "../../../export-response";
 
-/** A handed-in receipt's file, for finance only and only while a hand-in holds it (story 21.4). */
+/**
+ * A receipt's file, for finance only: while a hand-in holds it (story 21.4), or while it is not handed in and its owner
+ * is deactivated (story 19.9).
+ */
 
 const EXTENSION: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/heic": "heic", "application/pdf": "pdf" };
 
@@ -14,7 +18,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ file
   const { fileId } = await params;
   const asked = new URL(request.url).searchParams.get("v");
   try {
-    const file = await findHandedInFile(actorFromSession(session), fileId);
+    const actor = actorFromSession(session);
+    const file = (await findHandedInFile(actor, fileId)) ?? (await findLeftFile(actor, fileId));
     if (!file) return notFound();
     const key = asked === "readable" ? file.readableKey : asked === "thumbnail" ? file.thumbnailKey : file.originalKey;
     const stored = key ? await getFileStore().get(key) : null;
