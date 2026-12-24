@@ -10,7 +10,7 @@ import { Refused } from "../../refused";
 import { SavedMessage } from "../../roles/ui";
 import { load, one } from "../load";
 import { AskButton } from "../requests/ask-button";
-import type { PlanRow } from "../week";
+import { firstName, type PlanRow } from "../week";
 import { WeekNav } from "../week-nav";
 import { EventsCard } from "./events-card";
 
@@ -33,15 +33,14 @@ const BOX: Record<Tone, string> = {
 };
 const WORDS: Record<Tone, string> = { ready: "text-success-text", late: "text-danger-text", due: "text-warning-text", design: "text-accent-soft-text", plain: "text-text-muted" };
 const RANK: Tone[] = ["late", "due", "design", "plain", "ready"];
-const first = (name: string) => name.trim().split(/\s+/)[0]!;
 
 /** Where one place stands, in as few words as it takes. */
 function standing(r: PlanRow, today: string): { tone: Tone; words: string } {
   const chip = placeChip(r.state, r.due, today, r.design);
   if (chip.tone === "success") return { tone: "ready", words: "Ready" };
-  if (r.due.kind === "late") return { tone: "late", words: `${dayWords(r.day, today).words} · ${first(r.owner)}` };
+  if (r.due.kind === "late") return { tone: "late", words: `${dayWords(r.day, today).words} · ${firstName(r.owner)}` };
   if (chip.tone === "design") return { tone: "design", words: "Waiting for the design" };
-  return chip.tone === "warning" ? { tone: "due", words: `${chip.words} · ${first(r.owner)}` } : { tone: "plain", words: first(r.owner) };
+  return chip.tone === "warning" ? { tone: "due", words: `${chip.words} · ${firstName(r.owner)}` } : { tone: "plain", words: firstName(r.owner) };
 }
 
 /** One line an item, however many of these places it is in: the most pressing of them speaks for it. */
@@ -86,9 +85,6 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             earlier={`/communications/calendar?from=${addDays(start, -7 * STEP)}`}
             later={`/communications/calendar?from=${addDays(start, 7 * STEP)}`}
             home={start === thisWeek ? null : "/communications/calendar"}
-            earlierLabel="Earlier weeks"
-            laterLabel="Later weeks"
-            words
           />
           <AskButton />
         </div>

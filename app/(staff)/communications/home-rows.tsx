@@ -57,9 +57,9 @@ export async function communicationRows(staff: StaffSession): Promise<React.Reac
       )),
       ...(making.jobs.length > JOBS ? [<Row key="more-jobs" title={`${making.jobs.length - JOBS} more to make`} line="Communications" href={manages ? "/communications/requests?show=jobs" : "/communications/requests"} action="Open" of="everything you have to make" />] : []),
       ...due.slice(0, DUE).map((j) => (
-        <Row key={j.key} title={j.title} line={`${j.what} · ${dueWords(j.due, work!.today)} · Communications`} href="/communications/requests?show=jobs" action="Open" of={`your work on ${j.title}`} />
+        <Row key={j.key} title={j.title} line={`${j.what} · ${dueWords(j.due, work!.today)} · Communications`} href="/communications" action="Open" of={`your work on ${j.title}`} />
       )),
-      ...(due.length > DUE ? [<Row key="more-due" title={`${due.length - DUE} more to do`} line="Communications" href="/communications/requests?show=jobs" action="Open" of="the rest of your work" />] : []),
+      ...(due.length > DUE ? [<Row key="more-due" title={`${due.length - DUE} more to get ready`} line="Communications" href="/communications" action="Open" of="the rest of your work" />] : []),
       ...unseen.slice(0, ANSWERS).map((r) => (
         <Row key={r.id} title={`${REQUEST_STATUS_WORDS[r.status]}: ${r.what}`} line="Your request · Communications" href={`/communications/requests/${r.id}`} action="See" of={`the answer about ${r.what}`} />
       )),

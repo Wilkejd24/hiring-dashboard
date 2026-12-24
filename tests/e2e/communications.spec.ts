@@ -118,16 +118,18 @@ test("the lead plans a week and sorts out a full stage; staff see it", async ({ 
      WHERE p.item_id = i.id AND p.place_id = c.id AND i.title = 'Alpha course' AND c.name IN ('Stage', 'Pre-service slides', 'Lobby slides', 'Website')`,
   );
 
-  // This week: the stage has one too many.
-  const stage = (page: Page) => page.locator('[data-testid="place-block"][data-place="Stage"]');
+  // This week, by channel: soonest first, and the stage has one too many.
+  const stage = (page: Page) => page.locator('[data-testid="channel"][data-channel="Stage"]');
   for (const [page, size] of [
     [phone, "phone"],
     [desk, "desktop"],
   ] as const) {
     await page.goto("/communications");
-    await expect(stage(page).getByTestId("spots")).toHaveText("2 of 1: one too many");
+    await expect(stage(page).getByTestId("over")).toContainText("There is room for one, and two are planned.");
+    await expect(page.locator('[data-testid="channel"][data-channel="Slides"]').getByTestId("plan-row").filter({ hasText: "Alpha course" })).toContainText("Pre-service and lobby");
     await expect(stage(page).getByTestId("plan-row")).toHaveCount(2);
-    await expect(stage(page)).toContainText("Jamie Park");
+    // The name is beside the button, or under the title on a phone.
+    await expect(stage(page).getByText(/Jamie$/).filter({ visible: true })).toHaveCount(1);
     expect(await noHorizontalScroll(page)).toBe(true);
     await a11y(page);
     await shot(page, `this-week-${size}`);
@@ -135,10 +137,24 @@ test("the lead plans a week and sorts out a full stage; staff see it", async ({ 
 
   // Take Serve Day off the full stage. Its own two Sundays are both its days, so there is nowhere to move it.
   await phone.goto("/communications", { waitUntil: "networkidle" });
+  await stage(phone).getByRole("button", { name: "Move one" }).click();
+  await a11y(phone);
+  await shot(phone, "this-week-move-phone");
   await stage(phone).getByRole("button", { name: named("Take off", "Serve Day") }).click();
   await stage(phone).getByRole("button", { name: "Yes, take off" }).click();
-  await expect(stage(phone).getByTestId("spots")).toHaveText("1 of 1");
-  await expect(stage(phone).getByRole("button", { name: /Move to another week/ })).toHaveCount(0);
+  await expect(stage(phone).getByTestId("over")).toHaveCount(0);
+  await expect(stage(phone).getByTestId("plan-row")).toHaveCount(1);
+
+  // One press gets a thing ready in both kinds of slides.
+  const slide = desk.locator('[data-testid="channel"][data-channel="Slides"]').getByTestId("plan-row").filter({ hasText: "Serve Day" });
+  await desk.goto("/communications", { waitUntil: "networkidle" });
+  await expect(slide).toContainText("Pre-service and lobby");
+  await slide.getByRole("button", { name: /^Mark ready/ }).click();
+  await expect(slide.getByText("Ready", { exact: true })).toBeVisible();
+  await expect(slide).toHaveCount(1);
+  await desk.getByRole("link", { name: "Next week" }).click();
+  await expect(desk.getByRole("heading", { name: "Next week", level: 1 })).toBeVisible();
+  await a11y(desk);
 
   // The item page: mark a place ready.
   await desk.goto("/communications");
@@ -161,7 +177,8 @@ test("the lead plans a week and sorts out a full stage; staff see it", async ({ 
     await staff.goto("/communications");
     await expect(stage(staff).getByTestId("plan-row")).toHaveCount(1);
     await expect(staff.getByRole("link", { name: "Add", exact: true })).toHaveCount(0);
-    await expect(staff.getByRole("button", { name: /Move to another week|Take off/ })).toHaveCount(0);
+    await expect(staff.getByRole("button", { name: /Move one|Mark ready/ })).toHaveCount(0);
+    await expect(stage(staff)).not.toContainText("Avery");
     await a11y(staff);
     await shot(staff, `staff-this-week-${size}`);
     await staff.goto(item);
