@@ -20,7 +20,7 @@ import { clientAddress } from "@/src/http/client-address";
 import { signInEmail } from "./email-templates";
 import { SESSION_TTL_SECONDS, SESSION_UPDATE_AGE_SECONDS } from "./session-times";
 import { ensureFirstAdmin } from "./first-admin";
-import { SIGN_IN_REQUEST_COOKIE, startCode, takeCode, type CodeRefusal } from "./sign-in-code";
+import { endSignInRequests, SIGN_IN_REQUEST_COOKIE, startCode, takeCode, type CodeRefusal } from "./sign-in-code";
 import { maySendSignInLink } from "./sign-in-limit";
 import { errorFields } from "@/src/core/log";
 
@@ -59,17 +59,17 @@ function refusedLinkError(returned: unknown, responseHeaders: Headers | undefine
 /** Better Auth's redirect error when `session.create.before` refused (already recorded). */
 const SESSION_REFUSED_ERROR = "failed_to_create_session";
 
-async function isActiveUser(db: Db, userId: string) {
+async function findActiveUser(db: Db, userId: string) {
   const [found] = await db
-    .select({ active: schema.user.active })
+    .select({ active: schema.user.active, email: schema.user.email })
     .from(schema.user)
     .where(eq(schema.user.id, userId))
     .limit(1);
-  return found?.active === true;
+  return found?.active === true ? found : null;
 }
 
 /**
- * Like `isActiveUser`, but waits for a deactivation still holding the row's
+ * Like `findActiveUser`, but waits for a deactivation still holding the row's
  * lock and then reads its committed result (retro A8).
  */
 async function isActiveUserAfterPendingChanges(db: Db, userId: string) {
@@ -227,8 +227,13 @@ export function createAuth(db: Db, { rateLimit }: { rateLimit?: { enabled: boole
         create: {
           // A user switched off after their link was sent gets no session.
           before: async (session) => {
-            // The app has no use for the address, so the session row does not keep it.
-            if (await isActiveUser(db, session.userId)) return { data: { ipAddress: null } };
+            const found = await findActiveUser(db, session.userId);
+            if (found) {
+              // Signing in, by code or link, ends the person's other requests too. If that fails there is no session.
+              await db.transaction((tx) => endSignInRequests(tx, found.email));
+              // The app has no use for the address, so the session row does not keep it.
+              return { data: { ipAddress: null } };
+            }
             await recordInactiveUserRefusal(db, session.userId);
             return false;
           },
@@ -268,6 +273,7 @@ export function createAuth(db: Db, { rateLimit }: { rateLimit?: { enabled: boole
           // Story 19.21. Before the address is looked up, so the rows and the cookie are the same for every address.
           const started = await startCode(db, {
             email,
+            cookie: ctx.getCookie(SIGN_IN_REQUEST_COOKIE) ?? null,
             link: await linkIdentifier(token),
             secret: ctx.context.secret,
             expiresAt: new Date(Date.now() + SIGN_IN_LINK_TTL_SECONDS * 1000),
