@@ -86,8 +86,8 @@ export async function listUnseenAnswers(actor: Actor | null): Promise<MyRequest[
   return read<MyRequest[]>(actor, VIEW, "communication_request.answers_listed", (r) => r.length, async (tx, a) => (await listUnseenOf(tx, a.userId)).map(mine));
 }
 
-/** The number beside Requests in the menu. Late work is not in it: it always means someone is waiting for an answer, or has one. */
-export async function countRequestsForMenu(actor: Actor | null): Promise<number> {
+/** The menu's request numbers: `toAnswer` beside To do, `own` beside My requests. Late work is not in them: it always means someone is waiting for an answer, or has one. */
+export async function countRequestsForMenu(actor: Actor | null): Promise<{ toAnswer: number; own: number }> {
   return withCountAccess(actor, { permission: VIEW, action: "communication_request.menu_counted", record: { type: "communication_request" } }, async (tx, a) => {
     await assertOpenTx(tx, a);
     return countRequestNews(tx, a.userId, can(a, MANAGE));

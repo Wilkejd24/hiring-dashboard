@@ -134,18 +134,26 @@ test("the menu shows what waits, on a laptop and a phone", async ({ browser }) =
   await phone.getByRole("button", { name: "Add request" }).click();
   await expect(phone).not.toHaveURL(/requests\/new/);
 
+  // And an answer to another of theirs that they have not read.
+  await pool.query(
+    "INSERT INTO communication_request (id, requested_by, what, audience, details, answers, state, reply, handled_by) SELECT $1, requested_by, 'Spring Clean-up', audience, '', answers, 'declined', 'The building is booked that week.', requested_by FROM communication_request LIMIT 1",
+    [uuidv7()],
+  );
+
   // Home, laptop: each closed module shows its sum, read out in words.
   const main = desk.getByRole("navigation", { name: "Main" });
   await desk.goto("/", { waitUntil: "networkidle" });
   await expect(main.getByRole("link", { name: "Receipts, 3 waiting" })).toBeVisible();
   await expect(main.getByRole("link", { name: "Onboarding, 2 waiting" })).toBeVisible();
-  await expect(main.getByRole("link", { name: "Communications, 1 waiting" })).toBeVisible();
+  await expect(main.getByRole("link", { name: "Communications, 2 waiting" })).toBeVisible();
   await expect(main.getByRole("link", { name: /^Hiring, \d+ waiting$/ })).toBeVisible();
   await expectNoSeriousA11yIssues(desk);
   await shot(desk, "home-laptop");
 
   // Inside a module the pages show their own, and the module's entry shows none.
-  await desk.goto("/communications/requests", { waitUntil: "networkidle" });
+  // A request waiting for an answer is on To do; an answer not read yet is on My requests.
+  await desk.goto("/communications/to-do", { waitUntil: "networkidle" });
+  await expect(main.getByRole("link", { name: "To do, 1 waiting" })).toBeVisible();
   await expect(main.getByRole("link", { name: "My requests, 1 waiting" })).toBeVisible();
   await expect(main.getByRole("link", { name: "Communications", exact: true })).toBeVisible();
   await expectNoSeriousA11yIssues(desk);
@@ -168,7 +176,7 @@ test("the menu shows what waits, on a laptop and a phone", async ({ browser }) =
 
   // Dark mode (story 19.11) follows the device; the numbers are as readable there.
   await desk.emulateMedia({ colorScheme: "dark" });
-  for (const path of ["/", "/today", "/onboarding", "/receipts", "/communications/requests"]) {
+  for (const path of ["/", "/today", "/onboarding", "/receipts", "/communications/to-do"]) {
     await desk.goto(path, { waitUntil: "networkidle" });
     await expect(main.getByTestId("menu-count").first()).toBeVisible();
     // Each number is its entry's two colors swapped, so it is exactly as readable as the words.
@@ -189,9 +197,10 @@ test("the menu shows what waits, on a laptop and a phone", async ({ browser }) =
   const bar = phone.getByRole("navigation", { name: "Sections" });
   await phone.goto("/", { waitUntil: "networkidle" });
   await expect(bar.getByRole("link", { name: "Receipts, 3 waiting" })).toBeVisible();
-  await expect(bar.getByRole("link", { name: "Comms, 1 waiting" })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "Comms, 2 waiting" })).toBeVisible();
   await shot(phone, "home-phone");
-  await phone.goto("/communications/requests", { waitUntil: "networkidle" });
+  await phone.goto("/communications/to-do", { waitUntil: "networkidle" });
+  await expect(bar.getByRole("link", { name: "To do, 1 waiting" })).toBeVisible();
   await expect(bar.getByRole("link", { name: "Requests, 1 waiting" })).toBeVisible();
   await shot(phone, "communications-phone");
   await phone.goto("/receipts", { waitUntil: "networkidle" });
@@ -204,7 +213,30 @@ test("the menu shows what waits, on a laptop and a phone", async ({ browser }) =
   expect(await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await phone.setViewportSize({ width: 390, height: 844 });
 
-  // Moving between pages asks again; arriving shifts nothing.
+  // Seen is seen: reading the answer takes its number away.
+  await phone.goto("/communications/requests", { waitUntil: "networkidle" });
+  await expect(bar.getByRole("link", { name: "Requests", exact: true })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "To do, 1 waiting" })).toBeVisible();
+
+  // Moving between pages within a minute asks nothing and keeps the numbers; after a minute it asks once.
+  let reads = 0;
+  desk.on("request", (r) => void (r.url().endsWith("/api/menu-counts") && reads++));
+  await desk.goto("/", { waitUntil: "networkidle" });
+  await expect(main.getByTestId("menu-count").first()).toBeVisible();
+  await expect.poll(() => reads).toBe(1);
+  await main.getByRole("link", { name: /^Receipts/ }).click();
+  await expect(desk).toHaveURL(/\/receipts$/);
+  await desk.waitForLoadState("networkidle");
+  await expect(main.getByRole("link", { name: "Mileage, 1 waiting" })).toBeVisible();
+  expect(reads).toBe(1);
+  await desk.evaluate(() => {
+    const real = Date.now;
+    Date.now = () => real() + 61_000;
+  });
+  await main.getByRole("link", { name: /^Mileage/ }).click();
+  await expect.poll(() => reads).toBe(2);
+  
+  // Arriving shifts nothing.
   await pool.query("DELETE FROM communication_request");
   await desk.goto("/", { waitUntil: "networkidle" });
   await expect(main.getByRole("link", { name: "Communications", exact: true })).toBeVisible();
@@ -225,7 +257,7 @@ test("the menu shows what waits, on a laptop and a phone", async ({ browser }) =
   // A read that fails leaves no numbers.
   await desk.unroute("**/api/menu-counts");
   await desk.route("**/api/menu-counts", (route) => route.fulfill({ status: 500, body: "no" }));
-  await desk.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await desk.reload({ waitUntil: "networkidle" });
   await expect(main.getByTestId("menu-count")).toHaveCount(0);
   await expect(main.getByRole("link", { name: "Receipts", exact: true })).toBeVisible();
 

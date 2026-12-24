@@ -384,26 +384,27 @@ describe("asking back and changes", () => {
 });
 
 describe("the number in the menu", () => {
-  const both = async () => [await countRequestsForMenu(lead), await countRequestsForMenu(sam), await countRequestsForMenu(riley)];
+  /** Each person's two numbers: waiting for their answer (To do), and their own news (My requests). */
+  const both = async () => Promise.all([lead, sam, riley].map(async (who) => Object.values(await countRequestsForMenu(who))));
   it("counts whose turn it is, for whoever answers and for the asker, and nobody else", async () => {
-    expect(await both()).toEqual([0, 0, 0]);
+    expect(await both()).toEqual([[0, 0], [0, 0], [0, 0]]);
     const id = await sent();
-    expect(await both()).toEqual([1, 0, 0]);
+    expect(await both()).toEqual([[1, 0], [0, 0], [0, 0]]);
     expect(await askTheAsker(lead, id, (await own(id)).stamp, "What time?")).toMatchObject({ ok: true });
-    expect(await both()).toEqual([0, 1, 0]);
+    expect(await both()).toEqual([[0, 0], [0, 1], [0, 0]]);
     expect(await writeBack(sam, id, (await own(id)).stamp, "At five")).toMatchObject({ ok: true });
-    expect(await both()).toEqual([1, 0, 0]);
+    expect(await both()).toEqual([[1, 0], [0, 0], [0, 0]]);
     await put(id);
-    expect(await both()).toEqual([0, 1, 0]);
+    expect(await both()).toEqual([[0, 0], [0, 1], [0, 0]]);
     await markAnswersSeen(sam, await listUnseenAnswers(sam));
-    expect(await both()).toEqual([0, 0, 0]);
+    expect(await both()).toEqual([[0, 0], [0, 0], [0, 0]]);
   });
 
   it("agrees with the lists it stands for, and is refused while closed", async () => {
     await sent();
     await sent(lead, { what: "Lead's own" });
     const waiting = (await listWaitingRequests(lead, NOW)).requests.filter((r) => r.turn !== "asker");
-    expect(await countRequestsForMenu(lead)).toBe(waiting.length);
+    expect(await countRequestsForMenu(lead)).toEqual({ toAnswer: waiting.length, own: 0 });
     await open("admins");
     await expect(countRequestsForMenu(sam)).rejects.toBeInstanceOf(AccessRefusedError);
   });

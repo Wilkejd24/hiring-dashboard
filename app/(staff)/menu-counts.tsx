@@ -1,8 +1,9 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useReducer, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { countText, type MenuCounts } from "./menu-count";
+import { menuReading } from "./menu-reading";
 
 /**
  * A small store of its own, not a context around the page: only the two menus read it, so numbers arriving never
@@ -22,40 +23,49 @@ function publish(found: MenuCounts) {
 }
 export const useMenuCounts = () => useSyncExternalStore(subscribe, () => latest, () => NONE);
 
-const CHANGED = "menu-counts-changed";
+const reading = menuReading(async () => {
+  publish(
+    await fetch("/api/menu-counts", { credentials: "same-origin", cache: "no-store" })
+      .then(async (response) => (response.ok ? ((await response.json()) as MenuCounts) : NONE))
+      .catch(() => NONE),
+  );
+});
+
 /** For an action that does not redraw the page: ask for the numbers again. */
-export const menuCountsChanged = () => window.dispatchEvent(new Event(CHANGED));
+export const menuCountsChanged = () => void reading.now();
 
 /**
- * Story 19.8: asks for the menu's numbers in one request after the page has painted, and again on moving between
- * pages, after an action and when the tab is looked at again. Never on a timer: nothing may keep the database awake.
- * `drawn` is a new object each time the server draws the layout, which is what an action's refresh does. If the read
- * fails, there are no numbers. Draws nothing.
+ * Story 19.8: asks for all the menu's numbers in one request once the first page is up and the browser is idle, again
+ * after an action, and otherwise only when they are more than a minute old, on moving between pages or looking at the
+ * tab again. Never on a timer: nothing may keep the database awake. `drawn` is a new object each time the server draws
+ * the layout, which is what an action's refresh does. If the read fails, there are no numbers. Draws nothing.
  */
 export function MenuCountsReader({ drawn }: { drawn: object }) {
   const pathname = usePathname();
-  const [asked, askAgain] = useReducer((n: number) => n + 1, 0);
+  const seen = useRef(drawn);
   useEffect(() => {
+    const first = () => void reading.first();
+    // Safari has no requestIdleCallback.
+    const idle = "requestIdleCallback" in window ? window.requestIdleCallback(first, { timeout: 3000 }) : null;
+    const soon = idle === null ? setTimeout(first, 300) : null;
     const looked = () => {
-      if (document.visibilityState === "visible") askAgain();
+      if (document.visibilityState === "visible") void reading.ifOld();
     };
     document.addEventListener("visibilitychange", looked);
-    window.addEventListener(CHANGED, askAgain);
     return () => {
+      if (idle !== null) window.cancelIdleCallback(idle);
+      if (soon !== null) clearTimeout(soon);
       document.removeEventListener("visibilitychange", looked);
-      window.removeEventListener(CHANGED, askAgain);
     };
   }, []);
   useEffect(() => {
-    const stale = new AbortController();
-    void fetch("/api/menu-counts", { credentials: "same-origin", cache: "no-store", signal: stale.signal })
-      .then(async (response) => (response.ok ? ((await response.json()) as MenuCounts) : NONE))
-      .catch(() => NONE)
-      .then((found) => {
-        if (!stale.signal.aborted) publish(found);
-      });
-    return () => stale.abort();
-  }, [pathname, drawn, asked]);
+    if (seen.current === drawn) return;
+    seen.current = drawn;
+    void reading.now();
+  }, [drawn]);
+  useEffect(() => {
+    void reading.ifOld();
+  }, [pathname]);
   return null;
 }
 

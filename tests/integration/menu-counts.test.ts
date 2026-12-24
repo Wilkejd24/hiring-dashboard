@@ -22,6 +22,7 @@ import { onboarding } from "@/src/hiring/schema";
 import { getDb } from "@/src/platform/db";
 import { GET } from "@/app/api/menu-counts/route";
 import { countLabel, countOf, countText } from "@/app/(staff)/menu-count";
+import { menuReading, STALE_AFTER_MS } from "@/app/(staff)/menu-reading";
 import { actorFor, addCandidateOk, addUser, auditEvents, openRole, resetDatabase, signIn } from "./helpers";
 import { HIRE_START } from "./onboarding-helpers";
 
@@ -178,12 +179,63 @@ describe("Requests", () => {
     request.cookie = await signIn("admin@example.org");
     let found: unknown;
     expect(await logged(async () => (found = await (await GET()).json()))).toEqual([]);
-    expect(found).toMatchObject({ "my-requests": 1 });
+    // Whoever answers finds it on To do; the asker has nothing to read yet.
+    expect(found).toMatchObject({ "comms-todo": 1 });
+    expect(found).not.toHaveProperty("my-requests");
 
     unwrap(await setCommunicationsOpenTo(admin, "admins"));
     request.cookie = await signIn("sam@example.org");
     expect(await logged(async () => (found = await (await GET()).json()))).toEqual([]);
     expect(found).toEqual({});
+  });
+});
+
+describe("when the menu reads", () => {
+  /** A read that ends when told to. */
+  function held() {
+    let time = 1_000_000;
+    const ends: (() => void)[] = [];
+    let reads = 0;
+    const reading = menuReading(
+      () => new Promise<void>((done) => (reads++, ends.push(done))),
+      () => time,
+    );
+    const end = async () => {
+      ends.shift()!();
+      await new Promise((done) => setTimeout(done));
+    };
+    return { reading, end, reads: () => reads, wait: (ms: number) => (time += ms) };
+  }
+
+  it("is one at a time, and once more for whatever was asked meanwhile", async () => {
+    const h = held();
+    void h.reading.first();
+    void h.reading.now();
+    void h.reading.now();
+    void h.reading.first();
+    expect(h.reads()).toBe(1);
+    await h.end();
+    expect(h.reads()).toBe(2);
+    await h.end();
+    expect(h.reads()).toBe(2);
+  });
+
+  it("on moving or looking again, only past a minute; after an action, at once", async () => {
+    const h = held();
+    // Nothing has been read: the first read is left to the idle moment.
+    void h.reading.ifOld();
+    expect(h.reads()).toBe(0);
+    void h.reading.first();
+    await h.end();
+    h.wait(STALE_AFTER_MS);
+    void h.reading.ifOld();
+    expect(h.reads()).toBe(1);
+    void h.reading.now();
+    expect(h.reads()).toBe(2);
+    await h.end();
+    h.wait(STALE_AFTER_MS + 1);
+    void h.reading.ifOld();
+    expect(h.reads()).toBe(3);
   });
 });
 
