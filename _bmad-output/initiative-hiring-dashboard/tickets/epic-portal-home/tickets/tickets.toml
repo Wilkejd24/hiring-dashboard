@@ -110,6 +110,16 @@ after = [6]
 risk = "low"
 
 [[entry]]
+id = 14
+type = "story"
+title = "Gentle motion between pages"
+description = "Pages, dialogs, menus and saved messages in the staff portal ease in and out; the menu and top bar stay still."
+verify = "Press through the menu on a laptop and a phone, light and dark: the page eases in, the frame's color eases, nothing jumps, and a second press at once still counts. Ask the device for less motion: nothing moves. Public job pages are as they were."
+after = [6]
+risk = "medium"
+size = "M"
+
+[[entry]]
 id = 19
 type = "story"
 title = "Start the walkthrough over"
