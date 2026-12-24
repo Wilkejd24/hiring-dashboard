@@ -403,13 +403,36 @@ imports the package), so the set stays small and consistent. 16px in buttons and
 
 ### Motion
 
+Soft: one press is one quiet change. What was there dissolves into what comes, in place.
+Every time and easing has a name in `globals.css`. Use the names, never a number of your own.
+
+| Name | Value | For |
+|---|---|---|
+| `--motion-quick` | 120ms | hover, words that change color |
+| `--motion-leave` | 180ms | menus, and everything that goes |
+| `--motion-move` | 220ms | dialogs, sheets, saved messages, rows that open |
+| `--motion-page` | 260ms | a page, the menu and the bars |
+| `--motion-ease` | `cubic-bezier(0.4, 0, 0.2, 1)` | all of them: slow to start and slow to stop |
+
 | What | How |
 |---|---|
-| Hover on rows, nav items, buttons | background change, 120ms ease-out |
-| Entries of the white menu | the module's color, 120ms fade, nothing moves (story 19.25) |
-| Menus | fade + 4px rise, 120ms |
-| Dialogs | fade + scale from 0.98, 160ms; backdrop fade 160ms |
-| Saved message | slide up 8px + fade, 160ms |
+| Hover on rows, nav items, buttons | background change |
+| Entries of the white menu | the module's color fades in, nothing moves (story 19.25) |
+| A new page (staff portal) | the old page stays up until the new one is there, then dissolves into it. Nothing rises or slides |
+| Waiting for a page | the pressed entry takes its mark at once; there is no loading screen between pages |
+| Parts that load later (Home) | fade in where they belong. What stands in for them is still for its first second |
+| Another page or module in the menu | the menu and the bars dissolve from the old mark and color to the new |
+| Menus | fade + 3px rise; fade out |
+| Dialogs | fade + scale from 0.985; a sheet on a phone comes up 14px. Both leave the same way |
+| Saved message | fade + 6px rise; fade out |
+| Rows that open (`details`) | ease to their height, where the browser can |
+
+- **Nobody waits for motion.** Nothing runs longer than 260ms. The next page starts loading at
+  the press. What dissolves is a picture: the new page under it can be pressed from its first moment.
+- No bouncing, no sliding, nothing that arrives in steps.
+- `app/(staff)/motion.tsx` marks what comes and goes. A page, `Dialog`, `.ui-menu` and
+  `.ui-toast` get this without any work. A picture never asks the server for a file again.
+- Public job pages keep still: only their dialogs and hover changes ease, as before.
 
 All motion is off under `prefers-reduced-motion: reduce`.
 
