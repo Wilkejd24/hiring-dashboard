@@ -6,9 +6,10 @@ import { listNewHires, type NewHires } from "@/src/access/onboarding-staff";
 import { isRateCheckDue } from "@/src/access/receipts-setup";
 import { getToday, type TodayData } from "@/src/access/today";
 import Link from "@/app/ui/link";
-import { ClipboardCheck, Receipt, Users } from "@/app/ui/icons";
+import { ClipboardCheck, Megaphone, Receipt, Users } from "@/app/ui/icons";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession, type StaffSession } from "@/src/identity/session";
+import { communicationsOpenTo } from "../communications-open";
 import { greeting, longDate } from "../greeting";
 import { moduleAccent } from "../module-colors";
 import { modulesFor, type PortalModule } from "../modules";
@@ -36,7 +37,7 @@ type Read = Promise<TodayData | null>;
 export default async function Home() {
   const staff = await requireStaffSession();
   const now = new Date();
-  const modules = modulesFor(staff, await receiptsOpenTo());
+  const modules = modulesFor(staff, ...(await Promise.all([receiptsOpenTo(), communicationsOpenTo()])));
   const read = modules.some((m) => m.key === "hiring") ? readToday(staff, now) : null;
   // Awaited by the tile and the list further down; marked handled here so a failed portal read below is the one reported.
   read?.catch(() => {});
@@ -62,7 +63,7 @@ export default async function Home() {
         // One tile alone keeps its own width; two or more share the row.
         <ul className={`m-0 grid list-none grid-cols-1 gap-3 p-0 min-[760px]:gap-4 ${tiles > 1 ? "min-[760px]:grid-cols-[repeat(auto-fit,minmax(260px,1fr))]" : "min-[760px]:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]"}`} data-testid="home-modules">
           {modules.map((m) => (
-            <Tile key={m.key} module={m} line={m.key === "hiring" ? <HiringLine staff={staff} read={read!} /> : m.key === "onboarding" ? <OnboardingLine read={hires!} /> : "Receipts and mileage"} />
+            <Tile key={m.key} module={m} line={m.key === "hiring" ? <HiringLine staff={staff} read={read!} /> : m.key === "onboarding" ? <OnboardingLine read={hires!} /> : m.key === "receipts" ? "Receipts and mileage" : "What’s going out this week"} />
           ))}
           {buttons.map((l) => (
             <ButtonTile key={l.id} link={l} />
@@ -104,7 +105,7 @@ async function readNewHires(staff: StaffSession, now: Date): Promise<NewHires | 
   }
 }
 
-const TILE_ICON = { hiring: Users, onboarding: ClipboardCheck, receipts: Receipt } as const;
+const TILE_ICON = { hiring: Users, onboarding: ClipboardCheck, receipts: Receipt, communications: Megaphone } as const;
 
 function Tile({ module, line }: { module: PortalModule; line: React.ReactNode }) {
   const Icon = TILE_ICON[module.key];

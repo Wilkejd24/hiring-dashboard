@@ -12,6 +12,7 @@ import {
   getUserTx,
   isUniqueViolation,
   listUsersTx,
+  setCommunicationsAccessTx,
   setFinanceAccessTx,
   setUserActiveTx,
   updateUserSchema,
@@ -212,6 +213,39 @@ export async function setFinanceAccess(actor: Actor | null, id: string, input: u
       { permission: "user.manage", action, record: { type: "user", id }, details: (r) => ({ from: { financeAccess: r.from }, to: { financeAccess: input } }) },
       async (tx, allowed) => {
         const change = await setFinanceAccessTx(tx, allowed.userId, id, input);
+        if (!change) return null;
+        if (!change.changed) {
+          unchanged = change.user;
+          return null;
+        }
+        return { user: change.user, from: change.from };
+      },
+    );
+    if (result) return ok(result.user);
+    return unchanged ? ok(unchanged) : fail("not_found", NOT_FOUND);
+  } catch (error) {
+    return toResult(error);
+  }
+}
+
+/**
+ * Story 22.1: communications access, the switch that lets a person change the communications plan. Like finance access:
+ * needs `user.manage`. Events `user.communications_access_on` / `user.communications_access_off`.
+ */
+export async function setCommunicationsAccess(actor: Actor | null, id: string, input: unknown): Promise<ActionResult<UserSummary>> {
+  const action = input === true ? "user.communications_access_on" : "user.communications_access_off";
+  const permitted = await permissionFirst<UserSummary>(actor, action, id);
+  if (permitted) return permitted;
+  if (typeof input !== "boolean") return fail("invalid_input", "Choose on or off.");
+  if (!userIdSchema.safeParse(id).success) return fail("not_found", NOT_FOUND);
+
+  try {
+    let unchanged: UserSummary | null = null;
+    const result = await withAccess<UserChange<boolean> | null>(
+      actor,
+      { permission: "user.manage", action, record: { type: "user", id }, details: (r) => ({ from: { communicationsAccess: r.from }, to: { communicationsAccess: input } }) },
+      async (tx, allowed) => {
+        const change = await setCommunicationsAccessTx(tx, allowed.userId, id, input);
         if (!change) return null;
         if (!change.changed) {
           unchanged = change.user;

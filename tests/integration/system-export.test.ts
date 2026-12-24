@@ -88,7 +88,7 @@ describe("whole-system export", () => {
     expect(templates.length).toBeGreaterThan(0);
     const users = JSON.parse(strFromU8(zip["users.json"]));
     expect(users.map((u: { email: string }) => u.email).sort()).toEqual(["admin@example.org", "chad@example.org", "hm@example.org"]);
-    for (const u of users) expect(Object.keys(u).sort()).toEqual(["active", "appRole", "createdAt", "email", "financeAccess", "id", "name", "updatedAt"]);
+    for (const u of users) expect(Object.keys(u).sort()).toEqual(["active", "appRole", "communicationsAccess", "createdAt", "email", "financeAccess", "id", "name", "updatedAt"]);
     const all = names.map((n) => (n.endsWith(".json") || n.endsWith(".txt") ? strFromU8(zip[n]) : "")).join("\n");
     expect(all).not.toMatch(/tokenHash|"token"|session/i);
 

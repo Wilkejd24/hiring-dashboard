@@ -58,6 +58,11 @@ import {
   Receipt as LucideReceipt,
   ShieldCheck as LucideShieldCheck,
   Wallet as LucideWallet,
+  Globe as LucideGlobe,
+  ListChecks as LucideListChecks,
+  Mic as LucideMic,
+  Monitor as LucideMonitor,
+  Printer as LucidePrinter,
   type LucideProps,
 } from "lucide-react";
 
@@ -126,3 +131,8 @@ export const Camera = make(LucideCamera, "Camera");
 export const Upload = make(LucideUpload, "Upload");
 export const ShieldCheck = make(LucideShieldCheck, "ShieldCheck");
 export const Wallet = make(LucideWallet, "Wallet");
+export const Globe = make(LucideGlobe, "Globe");
+export const ListChecks = make(LucideListChecks, "ListChecks");
+export const Mic = make(LucideMic, "Mic");
+export const Monitor = make(LucideMonitor, "Monitor");
+export const Printer = make(LucidePrinter, "Printer");

@@ -130,8 +130,8 @@ export async function signIn(email: string) {
 }
 
 /** The actor a staff page would build for this user row. */
-export function actorFor(row: { id: string; name: string; email: string; appRole: AppRole; financeAccess?: boolean }): UserActor {
-  return actorFromSession({ userId: row.id, name: row.name, email: row.email, appRole: row.appRole, financeAccess: row.financeAccess ?? false });
+export function actorFor(row: { id: string; name: string; email: string; appRole: AppRole; financeAccess?: boolean; communicationsAccess?: boolean }): UserActor {
+  return actorFromSession({ userId: row.id, name: row.name, email: row.email, appRole: row.appRole, financeAccess: row.financeAccess ?? false, communicationsAccess: row.communicationsAccess ?? false });
 }
 
 /** All audit events, oldest first. */
