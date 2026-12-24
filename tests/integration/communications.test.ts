@@ -38,6 +38,8 @@ let admin: UserActor, lead: UserActor, hm: UserActor, staff: UserActor;
 
 beforeEach(async () => {
   await resetDatabase();
+  // Off since migration 0081; these rules hold for any place in use.
+  await ownerDb().execute(sql`UPDATE communication_place SET in_use = true`);
   admin = actorFor(await addUser({ email: "admin@example.org", name: "Ada Admin", appRole: "admin" }));
   hm = actorFor(await addUser({ email: "hm@example.org", name: "Taylor Moss" }));
   staff = actorFor(await addUser({ email: "sam@example.org", name: "Sam Staff", appRole: "staff" }));

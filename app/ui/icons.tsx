@@ -66,6 +66,7 @@ import {
   Mic as LucideMic,
   Monitor as LucideMonitor,
   Printer as LucidePrinter,
+  Video as LucideVideo,
   type LucideProps,
 } from "lucide-react";
 
@@ -142,3 +143,4 @@ export const ListChecks = make(LucideListChecks, "ListChecks");
 export const Mic = make(LucideMic, "Mic");
 export const Monitor = make(LucideMonitor, "Monitor");
 export const Printer = make(LucidePrinter, "Printer");
+export const Video = make(LucideVideo, "Video");

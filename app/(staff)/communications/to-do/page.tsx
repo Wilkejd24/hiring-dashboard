@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { Card } from "@/app/ui/card";
 import { EmptyState } from "@/app/ui/empty-state";
 import { Check } from "@/app/ui/icons";
+import { listAllJobs } from "@/src/access/communication-answers";
 import { getToDo, type ToDo } from "@/src/access/communications";
 import { Refused } from "../../refused";
 import { SavedMessage } from "../../roles/ui";
 import { load } from "../load";
 import { RequestsWaiting } from "../requests-waiting";
+import { Jobs } from "../requests/jobs";
 import { JobList, type Job } from "./job-list";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +20,7 @@ export default async function ToDoPage() {
   const found = await load((actor) => getToDo(actor));
   if (!found) return <Refused />;
   const work = found.data;
+  const making = await load((actor) => listAllJobs(actor));
   const jobs = jobsOf(work);
   const mine = jobs.filter((j) => j.ownerId === work.me);
   const others = jobs.filter((j) => j.ownerId !== work.me);
@@ -29,9 +32,11 @@ export default async function ToDoPage() {
       </header>
       {/* Story 22.3: requests waiting for an answer, above the work. */}
       <RequestsWaiting />
+      {/* Story 22.6: what is being made for the ones answered yes. */}
+      {making ? <Jobs title="Being made" work={making.data} showOwner /> : null}
       {jobs.length === 0 ? (
         <Card>
-          <EmptyState icon={<Check size={24} />} title="Everything is ready" hint="Anything on the plan that is not ready yet shows here." />
+          <EmptyState icon={<Check size={24} />} title={making?.data.jobs.length ? "Nothing else on the plan to do" : "Everything is ready"} hint="Anything on the plan that is not ready yet shows here." />
         </Card>
       ) : (
         <>
