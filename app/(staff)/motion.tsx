@@ -87,6 +87,8 @@ export function DialogLeaves() {
   const mark = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const dialog = mark.current!.closest("dialog")!;
+    // Opened again before the last one was gone: that one stops here.
+    document.querySelectorAll("[data-staff] > [data-leave]").forEach((copy) => copy.remove());
     return () => {
       if (!dialog.open || calm()) return;
       const box = dialog.getBoundingClientRect();
