@@ -1,6 +1,14 @@
 // Story 22.5: how early to ask, and by when something is made. Pure.
 import { describe, expect, it } from "vitest";
-import { blankAnswers, easter, noticeFor, readAnswers, readyBy, tellFrom, weeksFor, type Answers } from "@/src/communications/request";
+import { cleanDeadlines, DEFAULT_DEADLINES, readDeadlines, tooShort, type Deadlines } from "@/src/communications/deadlines";
+import * as asked from "@/src/communications/request";
+import { blankAnswers, easter, readAnswers, type Answers, type JobKind, type Need } from "@/src/communications/request";
+
+// By the first deadlines unless a test says otherwise.
+const weeksFor = (need: Need, a: Answers, d: Deadlines = DEFAULT_DEADLINES) => asked.weeksFor(need, a, d);
+const noticeFor = (need: Need, a: Answers, on: string | null, today: string, d: Deadlines = DEFAULT_DEADLINES) => asked.noticeFor(need, a, on, today, d);
+const tellFrom = (a: Answers, on: string | null, today: string, d: Deadlines = DEFAULT_DEADLINES) => asked.tellFrom(a, on, today, d);
+const readyBy = (kind: JobKind, a: Answers, on: string | null, today: string, d: Deadlines = DEFAULT_DEADLINES) => asked.readyBy(kind, a, on, today, d);
 
 const answers = (over: Partial<Answers>): Answers => ({ ...blankAnswers(), ...over });
 const TODAY = "2026-10-01";
@@ -48,6 +56,35 @@ describe("how early to ask", () => {
     expect(readyBy("signup", both, "2026-11-20", TODAY)).toBe("2026-10-16");
     expect(readyBy("design", both, "2026-11-20", "2026-10-19")).toBe("2026-10-19");
     expect(readyBy("design", answers({ needs: ["design"], when: "none", text: { designBy: "2026-10-20" } }), null, TODAY)).toBe("2026-10-20");
+  });
+});
+
+describe("deadlines from Settings", () => {
+  const set = (weeks: Partial<Deadlines["weeks"]>, seasons: Partial<Deadlines["seasons"]> = {}): Deadlines => ({ ...DEFAULT_DEADLINES, weeks: { ...DEFAULT_DEADLINES.weeks, ...weeks }, seasons: { ...DEFAULT_DEADLINES.seasons, ...seasons } });
+
+  it("uses the church's own weeks for each kind", () => {
+    const mine = set({ tell: 2, signup: 3, event: 4, long: 9 });
+    expect([weeksFor("tell", answers({}), mine), weeksFor("signup", answers({}), mine), weeksFor("design", answers({}), mine), weeksFor("video", answers({ text: { videoKind: "long" } }), mine)]).toEqual([2, 3, 4, 9]);
+    // Telling starts no sooner than it takes, so leaving the day open is never late by itself.
+    expect(tellFrom(answers({}), "2026-10-20", TODAY, mine)).toBe("2026-10-15");
+    expect(noticeFor("tell", answers({ needs: ["tell"] }), "2026-10-20", TODAY, mine)).toMatchObject({ weeks: 2, late: false });
+  });
+
+  it("leaves out a busy season that is turned off, and only that one", () => {
+    const sign = answers({ needs: ["design"], when: "none", text: { size: "event", designBy: "2027-01-04" } });
+    expect(noticeFor("design", sign, null, "2026-12-24", set({}, { christmas: false }))).toMatchObject({ season: null, safe: "2027-01-07" });
+    expect(noticeFor("design", sign, null, "2026-12-24", set({}, { easter: false }))).toMatchObject({ season: "the holidays" });
+  });
+
+  it("warns below the design team's own time", () => {
+    expect([tooShort("series", 1), tooShort("series", 2), tooShort("long", 4), tooShort("long", 5), tooShort("tell", 1)]).toEqual([true, false, true, false, false]);
+  });
+
+  it("takes whole numbers in range and nothing half filled in", () => {
+    expect(cleanDeadlines(DEFAULT_DEADLINES)).toEqual(DEFAULT_DEADLINES);
+    const odd: unknown[] = [null, {}, set({ tell: 0 }), set({ big: 13 }), set({ event: 1.5 }), { ...DEFAULT_DEADLINES, answerDays: 11 }, { ...DEFAULT_DEADLINES, answerDays: "3" }, { ...DEFAULT_DEADLINES, seasons: { easter: true } }];
+    for (const bad of odd) expect(cleanDeadlines(bad)).toBeNull();
+    expect(readDeadlines(null)).toEqual(DEFAULT_DEADLINES);
   });
 });
 

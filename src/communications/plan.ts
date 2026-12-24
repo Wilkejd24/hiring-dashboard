@@ -1,3 +1,4 @@
+import { readDeadlines, type Deadlines } from "./deadlines";
 import { and, asc, countDistinct, eq, gte, inArray, lte, or, sql, type SQL } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { user } from "@/src/core/schema";
@@ -18,8 +19,13 @@ export async function readDesignUrl(db: Db | Tx): Promise<string> {
   return row?.url ?? "";
 }
 
-export async function saveDesignUrlTx(tx: Tx, designUrl: string, updatedBy: string) {
-  const set = { designUrl, updatedBy, updatedAt: new Date() };
+export async function readChurchDeadlines(db: Db | Tx): Promise<Deadlines> {
+  const [row] = await db.select({ deadlines: communicationSettings.deadlines }).from(communicationSettings).where(eq(communicationSettings.id, 1));
+  return readDeadlines(row?.deadlines);
+}
+
+export async function saveSettingTx(tx: Tx, change: { designUrl: string } | { deadlines: Deadlines }, updatedBy: string) {
+  const set = { ...change, updatedBy, updatedAt: new Date() };
   await tx
     .insert(communicationSettings)
     .values({ id: 1, ...set })

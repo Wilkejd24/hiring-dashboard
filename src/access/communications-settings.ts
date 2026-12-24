@@ -3,7 +3,8 @@ import * as z from "zod";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { getDb, type Tx } from "@/src/platform/db";
 import { DESIGN_URL_MAX, LEVELS, PLACE_NAME_MAX, WEEKS_MAX, type PlaceRule } from "@/src/communications/model";
-import { listPlaces, readDesignUrl, saveDesignUrlTx } from "@/src/communications/plan";
+import { cleanDeadlines, type Deadlines } from "@/src/communications/deadlines";
+import { listPlaces, readChurchDeadlines, readDesignUrl, saveSettingTx } from "@/src/communications/plan";
 import { communicationLevel, communicationPlace } from "@/src/communications/schema";
 import { assertAccess, isAccessRefused, withAccess, type Actor } from "./index";
 
@@ -57,7 +58,21 @@ export async function setDesignUrl(actor: Actor | null, value: unknown) {
   return change(actor, "communication_setup.design_site_set", { set: url !== "" }, async (tx, userId) => {
     const valid = url === "" || (url.length <= DESIGN_URL_MAX && z.url({ protocol: /^https$/, hostname: z.regexes.domain }).safeParse(url).success);
     if (!valid) throw new Invalid({ designUrl: "Enter the whole address, starting with https://, or leave it empty." });
-    await saveDesignUrlTx(tx, url, userId);
+    await saveSettingTx(tx, { designUrl: url }, userId);
+  });
+}
+
+export async function getDeadlines(actor: Actor | null): Promise<Deadlines> {
+  await assertCommunicationsSetup(actor);
+  return readChurchDeadlines(getDb());
+}
+
+/** How early staff ask (story 22.12). Requests already sent keep the ones they were sent under. */
+export async function saveDeadlines(actor: Actor | null, input: unknown) {
+  return change(actor, "communication_setup.deadlines_saved", {}, async (tx, userId) => {
+    const deadlines = cleanDeadlines(input);
+    if (!deadlines) throw new Invalid({ deadlines: "Choose a time for each one." });
+    await saveSettingTx(tx, { deadlines }, userId);
   });
 }
 

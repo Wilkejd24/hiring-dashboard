@@ -100,6 +100,42 @@ test("the lead plans a week and sorts out a full stage; staff see it", async ({ 
   expect(await noHorizontalScroll(phone)).toBe(true);
   await shot(phone, "settings-phone");
 
+  // How early to ask: a time too short is told, kept all the same, and what the form then says.
+  for (const [page, size] of [
+    [phone, "phone"],
+    [desk, "desktop"],
+  ] as const) {
+    await page.goto("/settings/communications/deadlines", { waitUntil: "networkidle" });
+    await expect(page.getByLabel("One event or one piece")).toHaveValue("2");
+    // The name has the room, not the box beside it.
+    expect((await page.getByLabel("One event or one piece").boundingBox())!.width).toBeLessThan(140);
+    if (size === "phone") await page.getByLabel("A sermon series").selectOption("1 week");
+    await expect(page.getByText("Shorter than the design team needs.")).toHaveCount(size === "phone" ? 1 : 0);
+    expect(await noHorizontalScroll(page)).toBe(true);
+    await a11y(page);
+    if (SHOTS) {
+      // The whole page in one tall window, so the menu stays at its foot.
+      const was = page.viewportSize()!;
+      await page.setViewportSize({ width: was.width, height: size === "phone" ? 1640 : 1260 });
+      await page.screenshot({ path: `${SHOTS}/built-deadlines-${size}.jpg`, type: "jpeg", quality: 85, animations: "disabled" });
+      await page.setViewportSize(was);
+    }
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByLabel("A sermon series")).toHaveValue("3");
+  }
+  await desk.getByLabel("One event or one piece").selectOption("4 weeks");
+  for (const season of ["Easter", "Back to school", "Christmas"]) await desk.getByRole("checkbox", { name: season }).uncheck();
+  await desk.getByRole("button", { name: "Save" }).click();
+  await expect(desk.getByTestId("saved-message")).toBeVisible();
+  await desk.reload();
+  await expect(desk.getByLabel("One event or one piece")).toHaveValue("4");
+  await expect(desk.getByRole("checkbox", { name: "Easter" })).not.toBeChecked();
+  await desk.goto("/communications/requests/new", { waitUntil: "networkidle" });
+  await desk.getByLabel(/^Date/).fill(addDays(churchDate(new Date()), 20));
+  await desk.getByRole("checkbox", { name: "Design something", exact: true }).check();
+  await desk.getByRole("radio", { name: "One event or one piece" }).check();
+  await expect(desk.getByTestId("how-early")).toContainText("We ask for 4 weeks.");
+
   await phone.goto("/communications");
   await expect(phone.getByText("Nothing is on the plan yet")).toBeVisible();
 
