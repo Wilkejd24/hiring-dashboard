@@ -19,9 +19,11 @@ import { readSavedFilters, savedFilterSchema, SAVED_FILTER_NAME_MAX, SAVED_FILTE
 import { isDate } from "@/src/receipts/mileage";
 import {
   PAYMENT_MAX,
+  printKeyOf,
   PURPOSE_MAX,
   RECEIPT_FILE_MAX_BYTES,
   RECEIPT_MAX_FILES,
+  RECEIPT_PRINT_MAX_BYTES,
   RECEIPT_READABLE_MAX_BYTES,
   RECEIPT_READ_PDF_BYTES,
   RECEIPT_READ_PDF_PAGES,
@@ -326,6 +328,8 @@ export type AddReceiptFile = {
   last: boolean;
   original: Uint8Array;
   readable: Uint8Array | null;
+  /** The readable copy saved smaller, for the PDF (story 21.12). */
+  print?: Uint8Array | null;
   thumbnail: Uint8Array | null;
 };
 
@@ -367,6 +371,9 @@ export async function addReceiptFile(actor: Actor | null, input: AddReceiptFile)
   const copy = (bytes: Uint8Array | null, max: number) => (!isPdf && bytes && bytes.byteLength <= max && sniffReceiptFile(bytes) === "image/jpeg" ? bytes : null);
   const readable = copy(input.readable, RECEIPT_READABLE_MAX_BYTES);
   const thumbnail = copy(input.thumbnail, RECEIPT_THUMBNAIL_MAX_BYTES);
+  // Kept only beside a readable copy, and only when it saves something.
+  const smaller = copy(input.print ?? null, RECEIPT_PRINT_MAX_BYTES);
+  const print = readable && smaller && smaller.byteLength < readable.byteLength ? smaller : null;
   const sha256 = Buffer.from(await crypto.subtle.digest("SHA-256", new Uint8Array(original))).toString("hex");
   const pages = isPdf ? await pdfPages(original) : null;
 
@@ -387,6 +394,7 @@ export async function addReceiptFile(actor: Actor | null, input: AddReceiptFile)
   const originalKey = stored[0]!.key;
   const readableKey = keep(readable);
   const thumbnailKey = keep(thumbnail);
+  if (print) stored.push({ key: printKeyOf(readableKey!), bytes: print, contentType: "image/jpeg" });
   let used = false;
   try {
     for (const s of stored) await getFileStore().put(s.key, s.bytes, { contentType: s.contentType, size: s.bytes.byteLength });
@@ -747,7 +755,8 @@ export async function deleteReceipt(actor: Actor | null, id: string): Promise<Ac
     if (found.locked) return fail("handed_in", "This receipt has been handed in, so it cannot be deleted.");
     if (found.handedIn) await putBackTx(tx, a.userId, "receipt", id);
     const files = await tx.select().from(receiptFile).where(eq(receiptFile.receiptId, id));
-    const keys = files.flatMap((f) => [f.originalKey, f.readableKey, f.thumbnailKey]).filter((k): k is string => k !== null);
+    // The print copy has no column of its own: deleting one that was never stored does nothing.
+    const keys = files.flatMap((f) => [f.originalKey, f.readableKey, f.readableKey && printKeyOf(f.readableKey), f.thumbnailKey]).filter((k): k is string => k !== null);
     if (keys.length) await tx.insert(storageDeletion).values(keys.map((storageKey) => ({ storageKey }))).onConflictDoNothing();
     // A hand-in that let go of it (sent back or taken back) still names it.
     await tx.delete(receiptHandInItem).where(and(eq(receiptHandInItem.receiptId, id), sql`${receiptHandInItem.releasedAt} is not null`));

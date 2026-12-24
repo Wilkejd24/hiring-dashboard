@@ -7,8 +7,8 @@ import { button } from "@/app/ui/styles";
 import { QUEUE_CHANGED, remove, requestReading, send, waitingFor, type Waiting } from "./queue";
 
 /**
- * The signed-in person's photos still on this phone, and the sending of them: when the page opens and when the
- * connection comes back (story 21.2). Another person's waiting photos are neither shown nor sent.
+ * The signed-in person's photos still on this phone (story 21.2), with Retry and Remove. `upload-sender.tsx` sends them
+ * by itself from any page. Another person's waiting photos are neither shown nor sent.
  */
 export function WaitingUploads({ userId, drafts = null, show = true }: { userId: string; drafts?: ReactNode; show?: boolean }) {
   const router = useRouter();
@@ -26,22 +26,16 @@ export function WaitingUploads({ userId, drafts = null, show = true }: { userId:
 
   useEffect(() => {
     const list = () => void waitingFor(userId).then(setItems);
-    const flush = async () => {
-      for (const item of await waitingFor(userId)) if (!item.error) await sendOne(item);
-    };
     list();
-    void flush();
     window.addEventListener(QUEUE_CHANGED, list);
-    window.addEventListener("online", flush);
     window.addEventListener("offline", list);
     return () => {
       window.removeEventListener(QUEUE_CHANGED, list);
-      window.removeEventListener("online", flush);
       window.removeEventListener("offline", list);
     };
-  }, [userId, sendOne]);
+  }, [userId]);
 
-  // The sending above goes on whatever tab is open; the list shows with what else is waiting for the person.
+  // The list shows with what else is waiting for the person.
   if (!show || (!items.length && !drafts)) return null;
   return (
     <section aria-labelledby="waiting-heading" className="flex flex-col gap-2">
