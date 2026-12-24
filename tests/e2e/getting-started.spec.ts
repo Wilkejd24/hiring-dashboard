@@ -132,6 +132,8 @@ for (const [device, viewport, email] of [["phone", PHONE, EMAILS[0]!], ["laptop"
     // The phone step, marked by the person.
     await card.getByRole("link", { name: "Start: Put the portal on your phone" }).click();
     await expect(page.getByTestId("phone-steps")).toContainText("Tap Share");
+    await expect(page.getByTestId("phone-icon")).toContainText("CCC Staff");
+    await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/staff-app/manifest.webmanifest");
     await expect(page.getByTestId("phone-steps").getByRole("link")).toHaveAttribute("href", /^http:\/\/localhost:\d+\/$/);
     await check(page, `${device}-put-on-phone`);
     await page.getByRole("button", { name: "Android" }).click();

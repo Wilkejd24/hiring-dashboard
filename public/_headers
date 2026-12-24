@@ -18,6 +18,10 @@
 /apple-touch-icon.png
   Cache-Control: public, max-age=86400
 
+# The staff portal's own icons and manifest (story 19.20).
+/staff-app/*
+  Cache-Control: public, max-age=86400
+
 # Built scripts, styles and fonts carry a content hash (or the build's id) in their address, so a browser keeps
 # them and never asks again. Only public static files get long caching: pages and files are served by the Worker.
 /_next/static/*

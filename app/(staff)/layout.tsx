@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { APPEARANCE_COOKIE, appearanceOf } from "@/src/core/appearance";
+import { staffAppMetadata } from "@/app/ui/staff-icon";
 import { signOutAction } from "@/src/identity/actions";
 import { can } from "@/src/identity/permissions";
 import { appRoleLabel, isLaunchChecked, requireStaffSession } from "@/src/identity/session";
@@ -20,6 +22,8 @@ import { TabBar } from "./tab-bar";
 import { TopBar } from "./top-bar";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = staffAppMetadata;
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
   const staff = await requireStaffSession();
