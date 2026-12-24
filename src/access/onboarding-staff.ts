@@ -4,7 +4,8 @@ import { getOnboardingViewTx, type OnboardingView } from "@/src/hiring/onboardin
 import { markQuickWordReadTx, quickWordAnswersTx, type QuickWordAnswer } from "@/src/hiring/quick-word";
 import { quickWordKeys } from "@/src/hiring/quick-word-model";
 import { fail, ok, type ActionResult } from "@/src/core/result";
-import { newHireHeaderTx, newHireRowsTx, openedPageAtTx, type NewHireHeader, type NewHireRow } from "@/src/hiring/onboarding-staff";
+import { isMyTask } from "@/src/hiring/needs-you";
+import { lateTaskRowsTx, newHireHeaderTx, newHireRowsTx, openedPageAtTx, type NewHireHeader, type NewHireRow } from "@/src/hiring/onboarding-staff";
 import { can } from "@/src/identity/permissions";
 import type { Tx } from "@/src/platform/db";
 import { withAccess, withCountAccess, type Actor, type UserActor } from "./index";
@@ -33,7 +34,22 @@ export function countLateTasksForMenu(actor: Actor | null, now: Date = new Date(
   );
 }
 
-/** The New hires list, and the Home tile's counts: one read, so the two always agree. Event `onboarding.list_viewed`. */
+/**
+ * Home's late row (story 19.26): the same late tasks, less those the person's own rows of "Needs you today" already
+ * hold: the tasks listed one by one, and their own tasks of a hire who has a row.
+ */
+export function countLateTasksForHome(actor: Actor | null, listed: { taskIds: string[]; applicationIds: string[] }, now: Date = new Date()): Promise<number> {
+  return withCountAccess(actor, { permission: "onboarding.view", action: "onboarding.menu_counted", record: { type: "onboarding" } }, async (tx, a) => {
+    if (!can(a, "onboarding.manage")) return 0;
+    const { current } = await visibleHiresTx(tx, a, now);
+    const late = await lateTaskRowsTx(tx, current.map((r) => r.applicationId), churchDate(now));
+    const taskIds = new Set(listed.taskIds);
+    const rowFor = new Set(listed.applicationIds);
+    return late.filter((t) => !taskIds.has(t.id) && !(rowFor.has(t.applicationId) && isMyTask(t, a.userId))).length;
+  });
+}
+
+/** The New hires list. Event `onboarding.list_viewed`. */
 export function listNewHires(actor: Actor | null, now: Date = new Date()): Promise<NewHires> {
   return withAccess<NewHires>(actor, { permission: "onboarding.view", action: "onboarding.list_viewed", record: { type: "onboarding" } }, async (tx, a) => {
     const { rows, current, late } = await visibleHiresTx(tx, a, now);

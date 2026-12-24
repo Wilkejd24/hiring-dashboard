@@ -371,7 +371,7 @@ async function browse(seed, result) {
       const visit = await open();
       await visit.page.setViewportSize(viewport);
       await visit.page.addInitScript(() => {
-        const marks = { greeting: '[data-testid="today-greeting"]', tiles: '[data-testid="home-modules"]', needsYou: '[data-testid="home-needs-you"]', receipts: '[data-testid="home-spending"]', links: '[data-testid="home-guides"]' };
+        const marks = { greeting: '[data-testid="today-greeting"]', buttons: '[data-testid="home-buttons"]', needsYou: '[data-testid="home-needs-you"]', receipts: '[data-testid="home-spending"]', links: '[data-testid="home-guides"]' };
         const seen = (window.__seen = {});
         window.__shift = 0;
         new PerformanceObserver((list) => {

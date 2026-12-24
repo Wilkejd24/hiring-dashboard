@@ -56,7 +56,7 @@ test("the color follows the module on a phone, and public pages keep theirs", as
   const sections = page.getByRole("navigation", { name: "Sections" });
   await sections.getByRole("link", { name: "Hiring" }).click();
   await expect(bar).toHaveText("Hiring");
-  // Story 19.23: the module's own logo, the same one as on Home's tile.
+  // Story 19.23: the module's own logo, the same one as in the menu.
   await expect(bar.locator('[data-logo="hiring"]')).toBeVisible();
   await expect.poll(() => accent(page)).toBe(HIRING);
   await sections.getByRole("link", { name: "Home" }).click();

@@ -94,7 +94,12 @@ test("an admin keeps the links and notice, and Staff see them on Home", async ({
     const page = await context.newPage();
     await signIn(page, STAFF_EMAIL);
     await expect(page.getByTestId("home-notice")).toContainText("Office closed Monday");
-    await expect(page.getByTestId("home")).not.toContainText("Nothing needs you right now.");
+    // Story 19.26: nothing needs them, so Home says it, under the notice and above the links; not while "Getting started" shows.
+    if (await page.getByTestId("getting-started").isVisible()) {
+      await expect(page.getByTestId("home")).not.toContainText("Nothing needs you right now.");
+      await page.getByRole("button", { name: "Hide Getting started" }).click();
+    }
+    await expect(page.getByTestId("home").getByText("Nothing needs you right now.")).toHaveCount(1);
     await expect(page.getByTestId("home-guides").getByRole("link")).toHaveText(["Brand resources (opens in a new tab)", "Promotion guide (opens in a new tab)"]);
     await expect(page.getByTestId("home-tools")).toHaveCount(0);
     const receipts = page.getByRole("link", { name: "Receipts (opens in a new tab)" });

@@ -3,6 +3,7 @@
 import { eq, sql } from "drizzle-orm";
 import { renderToReadableStream } from "react-dom/server.edge";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { saveProgress } from "@/src/access/getting-started";
 import { isAccessRefused, type UserActor } from "@/src/access";
 import { recordHire } from "@/src/access/moves";
 import { completeMyTask, listMyTasks, MY_TASK_GONE } from "@/src/access/my-tasks";
@@ -108,6 +109,7 @@ describe("what the owner is told", () => {
   });
 
   it("records nothing for someone with no task", async () => {
+    await saveProgress(sam, "card");
     expect(await listMyTasks(sam)).toEqual({ open: [], done: [], today });
     expect(await events(sam)).toEqual([]);
     const home = await html(sam, Home);
@@ -142,6 +144,7 @@ describe("what the owner is told", () => {
   });
 
   it("Home says nothing needs them when everything is later, with the way to the list", async () => {
+    await saveProgress(sam, "card");
     await add("Later thing", sam, addDays(today, 20));
     const home = await html(sam, Home);
     expect(home).toContain("Nothing needs you right now.");
