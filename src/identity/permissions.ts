@@ -1,4 +1,5 @@
 import { appRoles, type AppRole } from "@/src/core/app-roles";
+import type { CommunicationsOpenTo } from "@/src/communications/model";
 import type { ReceiptsOpenTo } from "@/src/receipts/model";
 
 export { appRoles, type AppRole };
@@ -43,6 +44,10 @@ export const permissions = [
   "receipts.finance",
   // The chart of accounts, mileage rates and who the module is open to (Settings → Receipts).
   "receipts.set_up",
+  // Story 22.1, communications. See the plan: every active person.
+  "communications.view",
+  // Change it, and its settings: admins, and anyone with communications access.
+  "communications.manage",
 ] as const;
 export type Permission = (typeof permissions)[number];
 
@@ -66,6 +71,7 @@ const HIRING_MANAGER: readonly Permission[] = [
   "candidate.archive",
   "onboarding.manage",
   "receipts.use",
+  "communications.view",
 ];
 
 /**
@@ -81,20 +87,23 @@ const HIRING_MANAGER: readonly Permission[] = [
  * and it needs no permission.
  */
 export const ROLE_PERMISSIONS: Readonly<Record<AppRole, readonly Permission[]>> = {
-  admin: ["user.manage", "access_log.read", "record.export_all", "candidate.delete", "document.erase", "portal.manage", "receipts.set_up", ...HIRING_MANAGER],
+  admin: ["user.manage", "access_log.read", "record.export_all", "candidate.delete", "document.erase", "portal.manage", "receipts.set_up", "communications.manage", ...HIRING_MANAGER],
   hiring_manager: HIRING_MANAGER,
-  interviewer: ["candidate.view", "note.write_own", "candidate.search", "receipts.use"],
-  staff: ["receipts.use"],
+  interviewer: ["candidate.view", "note.write_own", "candidate.search", "receipts.use", "communications.view"],
+  staff: ["receipts.use", "communications.view"],
 };
 
 /** What a person's finance access adds to their role (story 21.1). */
 export const FINANCE_PERMISSIONS: readonly Permission[] = ["receipts.finance", "receipts.set_up"];
 
+/** What a person's communications access adds to their role (story 22.1). */
+export const COMMUNICATIONS_PERMISSIONS: readonly Permission[] = ["communications.manage"];
+
 /**
- * Who is asked about: a role, or a person, whose finance access counts too. A bare role never has finance access,
- * so a check that passes only the role can only say no to what the switch gives.
+ * Who is asked about: a role, or a person, whose finance and communications access count too. A bare role has neither,
+ * so a check that passes only the role can only say no to what a switch gives.
  */
-export type Who = AppRole | { appRole: AppRole; financeAccess?: boolean };
+export type Who = AppRole | { appRole: AppRole; financeAccess?: boolean; communicationsAccess?: boolean };
 
 export function can(who: Who | null | undefined, permission: Permission): boolean {
   if (!who) return false;
@@ -102,7 +111,8 @@ export function can(who: Who | null | undefined, permission: Permission): boolea
   const rolePermissions = ROLE_PERMISSIONS[role];
   if (!rolePermissions) return false;
   if (rolePermissions.includes(permission)) return true;
-  return typeof who !== "string" && who.financeAccess === true && FINANCE_PERMISSIONS.includes(permission);
+  if (typeof who === "string") return false;
+  return (who.financeAccess === true && FINANCE_PERMISSIONS.includes(permission)) || (who.communicationsAccess === true && COMMUNICATIONS_PERMISSIONS.includes(permission));
 }
 
 /** Whether the receipt module's tile, menu entry and pages exist for this person (Settings → Receipts, "Open to"). */
@@ -110,6 +120,16 @@ export function receiptsOpenFor(openTo: ReceiptsOpenTo, who: Who): boolean {
   if (!can(who, "receipts.use")) return false;
   if (openTo === "everyone") return true;
   return openTo === "admins" && (typeof who === "string" ? who : who.appRole) === "admin";
+}
+
+/**
+ * Whether Communications exists for this person (Settings → Communications, "Open to"). Whoever may change it gets in
+ * as soon as it is open to at least admins.
+ */
+export function communicationsOpenFor(openTo: CommunicationsOpenTo, who: Who): boolean {
+  if (!can(who, "communications.view")) return false;
+  if (openTo === "everyone") return true;
+  return openTo === "admins" && can(who, "communications.manage");
 }
 
 /**

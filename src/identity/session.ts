@@ -12,6 +12,8 @@ export type StaffSession = {
   appRole: AppRole;
   /** Story 21.1: read from the user row on every request, so switching it off works at once. */
   financeAccess: boolean;
+  /** Story 22.1: likewise. */
+  communicationsAccess: boolean;
 };
 
 export { appRoleLabel };
@@ -36,6 +38,7 @@ export async function staffSessionFrom(requestHeaders: Headers): Promise<StaffSe
     email: result.user.email,
     appRole: result.user.appRole as AppRole,
     financeAccess: result.user.financeAccess === true,
+    communicationsAccess: result.user.communicationsAccess === true,
   };
 }
 

@@ -23,6 +23,8 @@ export type UserActor = {
   appRole: AppRole;
   /** Left out means off (story 21.1). */
   financeAccess?: boolean;
+  /** Left out means off (story 22.1). */
+  communicationsAccess?: boolean;
 };
 
 /**
@@ -82,6 +84,7 @@ export function actorFromSession(session: StaffSession): UserActor {
     email: session.email,
     appRole: session.appRole,
     financeAccess: session.financeAccess,
+    communicationsAccess: session.communicationsAccess,
   };
 }
 

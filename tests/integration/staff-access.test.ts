@@ -95,6 +95,12 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/onboarding/(list)/page.tsx": "refused",
   "app/(staff)/onboarding/[applicationId]/page.tsx": "refused",
   "app/(staff)/records/page.tsx": { redirect: "/settings/records" },
+  // Story 22.1: communications. Refused while the module is closed, as it starts; communications.test.ts opens it.
+  "app/(staff)/communications/page.tsx": "refused",
+  "app/(staff)/communications/calendar/page.tsx": "refused",
+  "app/(staff)/communications/add/page.tsx": "refused",
+  "app/(staff)/communications/[id]/page.tsx": "refused",
+  "app/(staff)/communications/[id]/edit/page.tsx": "refused",
   "app/(staff)/receipts/page.tsx": "closed",
   "app/(staff)/receipts/mileage/page.tsx": "closed",
   "app/(staff)/receipts/mileage/new/page.tsx": "closed",
@@ -116,6 +122,7 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/settings/page.tsx": "refused",
   "app/(staff)/settings/access-log/page.tsx": "refused",
   "app/(staff)/settings/calendar/page.tsx": "refused",
+  "app/(staff)/settings/communications/page.tsx": "refused",
   "app/(staff)/settings/home/page.tsx": "refused",
   "app/(staff)/settings/interviews/page.tsx": "refused",
   "app/(staff)/settings/onboarding/(list)/page.tsx": "refused",
@@ -165,8 +172,8 @@ async function renderPage(file: string, ids: Ids) {
 }
 
 describe("staff role", () => {
-  it("holds only the use of their own receipts", () => {
-    expect(ROLE_PERMISSIONS.staff).toEqual(["receipts.use"]);
+  it("holds only the use of their own receipts and seeing the communications plan", () => {
+    expect(ROLE_PERMISSIONS.staff).toEqual(["receipts.use", "communications.view"]);
   });
 });
 
@@ -454,6 +461,22 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
   // Story 21.3: one's own trips and places, which Staff may use; closed with the module (receipts-mileage.test.ts).
   [`${APP}/receipts/mileage/actions.ts`]: "open",
   [`${APP}/settings/calendar/actions.ts`]: { saveSchedulingSettingsAction: () => [{}], disconnectCalendarAction: () => [] },
+  // Story 22.1: changing the plan needs communications access, open or closed.
+  [`${APP}/communications/actions.ts`]: {
+    addItemAction: () => [{ title: "x", audience: "", level: 1, kind: "event", date: "2027-02-05", weeks: "", time: "", notes: "", ownerId: staffId }],
+    updateItemAction: () => [X(), { title: "x", audience: "", level: 1, kind: "event", date: "2027-02-05", weeks: "", time: "", notes: "", ownerId: staffId }, { version: 1, moveDays: false }],
+    deleteItemAction: () => [X(), 1],
+    addPlaceAction: () => [X(), { placeId: X(), day: "2027-01-05" }],
+    changePlaceAction: () => [X(), { state: "ready" }],
+    removePlaceAction: () => [X()],
+    moveDayAction: () => [X(), "2027-01-05", "2027-01-12"],
+    takeOffAction: () => [X(), "2027-01-05"],
+  },
+  [`${APP}/settings/communications/actions.ts`]: {
+    setCommunicationsOpenToAction: () => ["everyone"],
+    savePlaceAction: () => [X(), { name: "x", weekday: 0, spots: "1", inUse: true, weeks: ["1", "", "", "", ""] }],
+    movePlaceAction: () => [X(), "up"],
+  },
   [`${APP}/settings/home/actions.ts`]: {
     savePortalLinkAction: () => [null, { place: "tool", name: "Made by staff", line: "", url: "https://example.org", icon: "link" }],
     deletePortalLinkAction: () => [X()],
@@ -503,6 +526,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     updateUserAction: () => [null, form({ id: staffId, appRole: "admin" })],
     setUserActiveAction: () => [null, form({ id: real.id, active: "false" })],
     setFinanceAccessAction: () => [null, form({ id: staffId, on: "true" })],
+    setCommunicationsAccessAction: () => [null, form({ id: staffId, on: "true" })],
   },
   [`${APP}/today/actions.ts`]: {
     laterAction: () => [{ subject: "application", id: A(), kinds: ["answer_needed"] }, false],
