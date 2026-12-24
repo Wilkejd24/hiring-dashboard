@@ -112,8 +112,9 @@ async function sendNow(item: Waiting): Promise<Sent> {
     body.set("append", item.append ? "1" : "0");
     body.set("last", index === item.files.length - 1 ? "1" : "0");
     body.set("original", file.blob, "original");
-    const { readable, thumbnail } = await copiesOf(file.blob);
+    const { readable, print, thumbnail } = await copiesOf(file.blob);
     if (readable) body.set("readable", readable, "readable.jpg");
+    if (print) body.set("print", print, "print.jpg");
     if (thumbnail) body.set("thumbnail", thumbnail, "thumbnail.jpg");
     let response: Response;
     let answer: { ok?: boolean; data?: { read?: boolean }; error?: { message?: string } } | null;

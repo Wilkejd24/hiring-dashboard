@@ -5,15 +5,15 @@ import { fail, type ActionResult } from "@/src/core/result";
 import { isSameOrigin } from "@/src/http/same-origin";
 import { can } from "@/src/identity/permissions";
 import { staffSessionFrom } from "@/src/identity/session";
-import { RECEIPT_FILE_MAX_BYTES, RECEIPT_READABLE_MAX_BYTES, RECEIPT_THUMBNAIL_MAX_BYTES, RECEIPT_TOO_LARGE } from "@/src/receipts/model";
+import { RECEIPT_FILE_MAX_BYTES, RECEIPT_PRINT_MAX_BYTES, RECEIPT_READABLE_MAX_BYTES, RECEIPT_THUMBNAIL_MAX_BYTES, RECEIPT_TOO_LARGE } from "@/src/receipts/model";
 
 /**
- * One file of a receipt: the untouched original, with the browser's readable copy and thumbnail when it made them
+ * One file of a receipt: the untouched original, with the browser's readable copy, print copy and thumbnail when it made them
  * (story 21.2). A route, not a server action, so an upload that waited on the phone can be sent again. Access is
  * checked before the body is read, and `owner` is who took the photo: a waiting photo never goes to anyone else.
  */
 
-const MAX_BODY = RECEIPT_FILE_MAX_BYTES + RECEIPT_READABLE_MAX_BYTES + RECEIPT_THUMBNAIL_MAX_BYTES + 64 * 1024;
+const MAX_BODY = RECEIPT_FILE_MAX_BYTES + RECEIPT_READABLE_MAX_BYTES + RECEIPT_PRINT_MAX_BYTES + RECEIPT_THUMBNAIL_MAX_BYTES + 64 * 1024;
 
 const json = (result: ActionResult<unknown>, status: number) => Response.json(result, { status, headers: { "Cache-Control": "no-store" } });
 const notFound = () => json(fail("not_found", "This receipt was not found."), 404);
@@ -46,6 +46,7 @@ export async function POST(request: Request) {
       last: form.get("last") === "1",
       original,
       readable: await bytes(form.get("readable")),
+      print: await bytes(form.get("print")),
       thumbnail: await bytes(form.get("thumbnail")),
     });
     if (result.ok) return json(result, 200);

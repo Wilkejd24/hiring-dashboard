@@ -17,7 +17,7 @@ export type SheetGroup = {
 };
 
 /** A number cell, written with this many decimals. */
-type Cell = string | { n: number; dp: number };
+export type Cell = string | { n: number; dp: number };
 
 const money = (cents: number): Cell => ({ n: cents / 100, dp: 2 });
 
@@ -61,10 +61,10 @@ const csvCell = (c: Cell) => {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
-export function toCsv(groups: SheetGroup[]): string {
-  // The mark at the start makes Excel read it as UTF-8.
-  return `\uFEFF${[COLUMNS, ...sheetRows(groups)].map((r) => r.map(csvCell).join(",")).join("\r\n")}\r\n`;
-}
+// The mark at the start makes Excel read it as UTF-8.
+export const csvOf = (rows: Cell[][]) => `\uFEFF${rows.map((r) => r.map(csvCell).join(",")).join("\r\n")}\r\n`;
+
+export const toCsv = (groups: SheetGroup[]) => csvOf([COLUMNS, ...sheetRows(groups)]);
 
 const xml = (s: string) =>
   s
@@ -76,8 +76,7 @@ const xml = (s: string) =>
     .replace(/"/g, "&quot;");
 
 /** The smallest workbook that opens: one sheet, text written in the cell (never a formula), two number formats. */
-export function toXlsx(groups: SheetGroup[]): Uint8Array {
-  const rows = [COLUMNS as Cell[], ...sheetRows(groups)];
+export function workbook(name: string, columnWidths: number[], rows: Cell[][]): Uint8Array {
   const sheet = rows
     .map((row, i) => {
       const cells = row.map((c) => {
@@ -90,14 +89,16 @@ export function toXlsx(groups: SheetGroup[]): Uint8Array {
   const main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
   const rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
   const type = "application/vnd.openxmlformats-officedocument.spreadsheetml";
-  const widths = [20, 9, 12, 32, 10, 28, 12, 9, 13, 12, 30, 12, 12].map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("");
+  const widths = columnWidths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("");
   const files: Record<string, string> = {
     "[Content_Types].xml": `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${type}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${type}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${type}.styles+xml"/></Types>`,
     "_rels/.rels": `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-    "xl/workbook.xml": `<workbook xmlns="${main}" xmlns:r="${rel}"><sheets><sheet name="Receipts and mileage" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    "xl/workbook.xml": `<workbook xmlns="${main}" xmlns:r="${rel}"><sheets><sheet name="${name}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
     "xl/_rels/workbook.xml.rels": `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`,
     "xl/styles.xml": `<styleSheet xmlns="${main}"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.00"/><numFmt numFmtId="165" formatCode="0.0000"/></numFmts><fonts count="2"><font/><font><b/></font></fonts><fills count="1"><fill/></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="4"><xf/><xf numFmtId="164" applyNumberFormat="1"/><xf numFmtId="165" applyNumberFormat="1"/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>`,
     "xl/worksheets/sheet1.xml": `<worksheet xmlns="${main}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" state="frozen"/></sheetView></sheetViews><cols>${widths}</cols><sheetData>${sheet}</sheetData></worksheet>`,
   };
   return zipSync(Object.fromEntries(Object.entries(files).map(([name, body]) => [name, strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>${body}`)])));
 }
+
+export const toXlsx = (groups: SheetGroup[]) => workbook("Receipts and mileage", [20, 9, 12, 32, 10, 28, 12, 9, 13, 12, 30, 12, 12], [COLUMNS, ...sheetRows(groups)]);

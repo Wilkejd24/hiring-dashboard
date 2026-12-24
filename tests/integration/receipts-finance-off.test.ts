@@ -94,7 +94,7 @@ async function pages() {
     receipts: await html(ReceiptsPage()),
     check: await html(CheckPage({ params: Promise.resolve({ id: ids.paid }) })),
     handIn: await html(HandInPage()),
-    mileage: await html(MileagePage()),
+    mileage: await html(MileagePage({ searchParams: Promise.resolve({ report: "1" }) })),
     trip: await html(TripPage({ params: Promise.resolve({ id: ids.trip }) })),
     spending: await html(SpendingPage({ searchParams: Promise.resolve({}) })),
     gettingStarted: await html(GettingStartedPage()),

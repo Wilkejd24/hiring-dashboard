@@ -9,12 +9,16 @@ export const PRIVATE = { "Cache-Control": "private, no-store", "X-Content-Type-O
 
 export const notFound = () => new Response("Not found", { status: 404, headers: PRIVATE });
 
+const TYPES = { csv: "text/csv; charset=utf-8", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", pdf: "application/pdf" };
+
+/** A spreadsheet is saved; a PDF opens. */
+export const fileHeaders = (name: string, ext: keyof typeof TYPES) => ({ ...PRIVATE, "Content-Type": TYPES[ext], "Content-Disposition": `${ext === "pdf" ? "inline" : "attachment"}; filename="${name}.${ext}"` });
+
 export async function exportResponse(data: ExportData, query: URLSearchParams): Promise<Response> {
   const kind = query.get("kind");
   const name = `receipts-${churchDate(new Date())}`;
-  const headers = (type: string, disposition: string, ext: string) => ({ ...PRIVATE, "Content-Type": type, "Content-Disposition": `${disposition}; filename="${name}.${ext}"` });
-  if (kind === "csv") return new Response(toCsv(data.groups), { headers: headers("text/csv; charset=utf-8", "attachment", "csv") });
-  if (kind === "xlsx") return new Response(new Uint8Array(toXlsx(data.groups)), { headers: headers("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "attachment", "xlsx") });
+  if (kind === "csv") return new Response(toCsv(data.groups), { headers: fileHeaders(name, "csv") });
+  if (kind === "xlsx") return new Response(new Uint8Array(toXlsx(data.groups)), { headers: fileHeaders(name, "xlsx") });
   const [group] = data.groups;
   if (kind !== "pdf" || !group) return notFound();
   const body = await buildPacket({
@@ -23,6 +27,7 @@ export async function exportResponse(data: ExportData, query: URLSearchParams): 
     trips: group.trips,
     summary: query.get("summary") !== "0",
     order: query.get("sort") === "account" ? "account" : "date",
+    asBefore: data.asBefore,
   });
-  return new Response(body, { headers: headers("application/pdf", "inline", "pdf") });
+  return new Response(body, { headers: fileHeaders(name, "pdf") });
 }

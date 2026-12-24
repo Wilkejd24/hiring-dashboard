@@ -1,6 +1,6 @@
 {
   "id": "96a7239d-983e-4dc4-a7eb-1eb3f5ead12e",
-  "prevId": "4007bd49-e724-4181-b8d6-85b0ccba9445",
+  "prevId": "7bb66b8a-1a4a-4f58-9d1a-65178a6bcd76",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -9144,6 +9144,12 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
+        },
+        "emailed_at": {
+          "name": "emailed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -9653,6 +9659,12 @@
           "notNull": true,
           "default": "''"
         },
+        "report_emails": {
+          "name": "report_emails",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp with time zone",
@@ -9680,7 +9692,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "receipt_person_report_emails_count": {
+          "name": "receipt_person_report_emails_count",
+          "value": "cardinality(\"receipt_person\".\"report_emails\") between 1 and 5"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.receipt_reading": {
@@ -9805,6 +9822,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "report_emails": {
+          "name": "report_emails",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
         "rate_checked_on": {
           "name": "rate_checked_on",
           "type": "date",
@@ -9855,6 +9878,10 @@
         "receipt_settings_single": {
           "name": "receipt_settings_single",
           "value": "\"receipt_settings\".\"id\" = 1"
+        },
+        "receipt_settings_report_emails_count": {
+          "name": "receipt_settings_report_emails_count",
+          "value": "cardinality(\"receipt_settings\".\"report_emails\") between 1 and 5"
         },
         "receipt_settings_open_to_allowed": {
           "name": "receipt_settings_open_to_allowed",

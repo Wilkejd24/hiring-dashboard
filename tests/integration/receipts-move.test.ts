@@ -2,9 +2,10 @@
 // person, shop, place, amount and file is made up.
 import { asc, eq } from "drizzle-orm";
 import initSqlJs from "sql.js";
+import { v7 as uuidv7 } from "uuid";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { UserActor } from "@/src/access";
-import { deleteReceipt } from "@/src/access/receipts-add";
+import { addReceiptFile, deleteReceipt } from "@/src/access/receipts-add";
 import { handIn } from "@/src/access/receipts-hand-in";
 import {
   checkMovePerson,
@@ -377,6 +378,26 @@ describe("taking it back", () => {
     for (const f of kept) expect(files.keys()).toContain(f.originalKey);
     // The accounts its splits use stay.
     expect((await getDb().select().from(receiptAccount)).map((a) => a.number).sort()).toEqual(["5120", "5600"]);
+  });
+
+  it("leaves a photo added since the move, and its print copy, with the receipt it keeps", async () => {
+    const backup = await open();
+    await move(backup, [[OLD.sam.id, sam]]);
+    await giveReceiptsTo("everyone");
+    const moved = (await receiptsByOld()).get("r-new")!;
+    const small = jpeg(8).slice(0, jpeg(8).length - 1);
+    unwrap(await addReceiptFile(sam, { receiptId: moved.id, fileId: uuidv7(), append: true, last: true, original: jpeg(7), readable: jpeg(8), print: small, thumbnail: jpeg(9) }));
+    await giveReceiptsTo("admins");
+
+    expect(unwrap(await takeBackMove(admin))).toMatchObject({ kept: 1 });
+    const printed = files.keys().filter((k) => k.startsWith("print/"));
+    expect(printed).toHaveLength(1);
+    expect(files.keys()).toContain(printed[0]!.replace("print/", "receipts/"));
+
+    // And deleting the receipt takes the print copy with it.
+    await giveReceiptsTo("everyone");
+    unwrap(await deleteReceipt(sam, moved.id));
+    expect(files.keys()).toEqual([]);
   });
 
   it("is refused once receipts is open to everyone", async () => {

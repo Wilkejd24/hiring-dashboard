@@ -185,7 +185,7 @@ export async function handInFor(actor: Actor | null, userId: string, input: unkn
       if (!(await departedTx(tx, userId))) return fail("active", BACK);
       const { receipts, trips, totals } = await readyOf(tx, userId);
       if (totals.count !== parsed.data.count || totals.totalCents !== parsed.data.totalCents) return fail("changed", CHANGED);
-      const result = await handInTx(tx, userId, { receiptIds: receipts.map((r) => r.id), tripIds: trips.map((t) => t.id), totalCents: totals.totalCents }, new Date(), a.userId);
+      const result = await handInTx(tx, userId, { receiptIds: receipts.map((r) => r.id), tripIds: trips.map((t) => t.id), totalCents: totals.totalCents }, new Date(), { handedInBy: a.userId });
       return "refused" in result ? fail(result.refused, CHANGED) : ok(result);
     },
   );
