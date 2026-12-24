@@ -48,9 +48,11 @@ describe("adding a person", () => {
     expect(email.text).toContain("Hi Sam,");
     expect(email.text).toContain("Ada Admin added you to our staff portal.");
     expect(email.text).toContain("Type this email address: sam@example.org");
-    expect(email.text).toContain("The portal emails you a way to sign in.");
+    expect(email.text).toContain("The portal emails you a 6-digit code. Type it on that same page.");
     expect(email.text).toContain("Open the staff portal: http://localhost:3000/sign-in");
     expect(email.html).toContain('href="http://localhost:3000/sign-in"');
+    // The words about a code, never one.
+    expect(email.text).not.toMatch(/\b\d{6}\b/);
     expect(email.text + email.html).not.toMatch(/token|magic-link|api\/auth|[?&]code=/i);
     const [event] = await welcomeEvents();
     expect(event).toMatchObject({ actorUserId: admin.userId, recordId: person.id, outcome: "allowed", details: { email: "sam@example.org", name: "Sam Rivers" } });

@@ -4,23 +4,27 @@ import type { EmailMessage } from "@/src/platform/email";
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-export function signInLinkEmail(to: string, url: string): EmailMessage {
-  const subject = "Your sign-in link for the staff portal";
-  const text = [
-    "Use this link to sign in to the Christ Community Church staff portal:",
-    "",
-    url,
-    "",
-    "The link works once and expires in 15 minutes. You can open it on any device.",
-    "If you did not ask for it, you can ignore this email.",
-  ].join("\n");
-  const href = escapeHtml(url);
+/**
+ * Story 19.21: the code first, then the link. The code is in the subject too, so a phone's notification shows it, and it
+ * is written without a space, so copying it or the phone's own offer to fill it in works.
+ */
+export function signInEmail(to: string, code: string, url: string): EmailMessage {
+  const subject = `${code} is your staff portal code`;
+  const intro = "Your code to sign in to the Christ Community Church staff portal:";
+  const where = "Type it on the page where you asked for it.";
+  const orLink = "Or use this link, on any device:";
+  const terms = "The code and the link are one sign-in: it works once and lasts 15 minutes.";
+  const never = "Nobody from the church will ever ask you for this code.";
+  const ignore = "If you did not ask for it, you can ignore this email.";
+  const text = [intro, "", code, "", where, "", orLink, url, "", terms, never, ignore].join("\n");
   const html = plainEmailHtml(
     [
-      plainParagraph("Use this link to sign in to the Christ Community Church staff portal."),
-      plainParagraph(`<a href="${href}">Sign in</a>`),
-      plainParagraph("The link works once and expires in 15 minutes. You can open it on any device."),
-      plainParagraph("If you did not ask for it, you can ignore this email."),
+      plainParagraph(intro),
+      `<p style="margin:0 0 16px;font-size:32px;line-height:1.2;font-weight:700;">${escapeHtml(code)}</p>`,
+      plainParagraph(where),
+      plainParagraph(`Or use this link, on any device: <a href="${escapeHtml(url)}">Sign in</a>`),
+      plainParagraph(`${terms} ${never}`),
+      plainParagraph(ignore),
     ].join("\n  "),
   );
   return { to, subject, text, html };
@@ -43,7 +47,7 @@ export function welcomeEmail({ to, firstName, addedBy, portalUrl, areas }: Welco
   const greeting = `Hi ${firstName},`;
   const intro = `${addedBy} added you to our staff portal. It's one place for the things we use at work.`;
   const open = "Here is what you can open today:";
-  const steps = [`Open ${portalUrl}`, `Type this email address: ${to}`, "The portal emails you a way to sign in. Open that email and sign in. There is no password to remember."];
+  const steps = [`Open ${portalUrl}`, `Type this email address: ${to}`, "The portal emails you a 6-digit code. Type it on that same page. There is no password to remember."];
   const after = "After you sign in, “Getting started” on Home shows you around, and how to put the portal on your phone.";
   const ignore = "If you weren't expecting this, you can ignore it.";
   const signIn = `${portalUrl}/sign-in`;

@@ -282,3 +282,24 @@
   /* While a stage is dragged, every element shows the grabbing hand. */
   html.stage-dragging, html.stage-dragging * { cursor: grabbing !important; }
 }
+
+/* Story 19.21: opened from its icon on a phone, the module's bar comes first and reaches under the status bar; the
+   test-data strip goes under it. Practice has its own bar and its own words for "nothing is saved". */
+@media (display-mode: standalone) and (max-width: 759px) {
+  .app-frame {
+    display: flex;
+    flex-direction: column;
+  }
+  .app-frame-part {
+    display: contents;
+  }
+  .app-frame header[data-frame] {
+    order: -1;
+  }
+  .app-frame main {
+    width: 100%;
+  }
+  .app-frame:has([data-practice]) > [role="note"] {
+    display: none;
+  }
+}

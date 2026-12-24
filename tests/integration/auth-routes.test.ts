@@ -55,6 +55,7 @@ describe("E01-REQ-11 / retro A4: the auth route forwards only allow-listed endpo
       get("/list-sessions", cookie),
       post("/revoke-sessions", cookie, {}),
       post("/sign-in/email", cookie, { email: EMAIL, password: "x" }),
+      post("/sign-in/code", cookie, { code: "123456" }), // the sign-in form's server action only (story 19.21)
       post("/no-such-endpoint", cookie, {}),
       get("/no-such-endpoint", cookie),
       // Allowed paths with the wrong method.

@@ -73,7 +73,7 @@ import {
   Share as LucideShare,
   Smartphone as LucideSmartphone,
   SquarePlus as LucideSquarePlus,
-  ToggleLeft as LucideToggleLeft,
+  ToggleRight as LucideToggleRight,
   X as LucideX,
 } from "lucide-react";
 
@@ -154,7 +154,7 @@ export const EllipsisVertical = make(LucideEllipsisVertical, "EllipsisVertical")
 export const Share = make(LucideShare, "Share");
 export const Smartphone = make(LucideSmartphone, "Smartphone");
 export const SquarePlus = make(LucideSquarePlus, "SquarePlus");
-export const ToggleLeft = make(LucideToggleLeft, "ToggleLeft");
+export const ToggleRight = make(LucideToggleRight, "ToggleRight");
 export const Video = make(LucideVideo, "Video");
 export const X = make(LucideX, "X");
 

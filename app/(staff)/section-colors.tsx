@@ -3,9 +3,9 @@
 import { usePathname } from "next/navigation";
 import type { Appearance } from "@/src/core/appearance";
 import { useAppearance } from "./appearance";
-import { darkCss, darkModule } from "./dark-colors";
-import { frameSection, sectionCss } from "./module-colors";
-import { sectionOf } from "./nav-items";
+import { DARK_COMMON, darkCss, darkModule } from "./dark-colors";
+import { frameSection, PORTAL_GROUND, SECTION_COLORS, sectionCss } from "./module-colors";
+import { isPractice, sectionOf } from "./nav-items";
 
 /**
  * Story 19.5: the colors of the section being looked at. It is in the server's first HTML, so nothing flashes, and it
@@ -13,14 +13,24 @@ import { sectionOf } from "./nav-items";
  * in the cookie, and the browser is told which of the two the page supports.
  */
 export function SectionColors({ menu, appearance: fromServer }: { menu: string[]; appearance: Appearance }) {
-  const section = sectionOf(usePathname());
+  const pathname = usePathname();
+  const section = sectionOf(pathname);
+  const practice = isPractice(pathname);
   const frame = frameSection(section, menu);
   const appearance = useAppearance(fromServer);
   return (
     <>
       <meta name="color-scheme" content={appearance === "device" ? "light dark" : appearance} />
-      {/* The browser's own bar takes the frame's color in dark; in light it stays as it was. */}
-      {appearance === "light" ? null : <meta name="theme-color" content={darkModule(frame).fill} media={appearance === "device" ? "(prefers-color-scheme: dark)" : undefined} />}
+      {/* The browser's own bar takes the frame's color in dark; in light it stays as it was. Opened from its icon (story
+          19.21) there is only the phone's status bar, and that follows the bar under it in light too. */}
+      {appearance === "light" ? null : <meta name="theme-color" content={practice ? DARK_COMMON["inverse-bg"] : darkModule(frame).fill} media={appearance === "device" ? "(prefers-color-scheme: dark)" : undefined} />}
+      {appearance === "dark" ? null : (
+        <meta
+          name="theme-color"
+          content={practice ? PORTAL_GROUND.text : (SECTION_COLORS[frame].frame?.fill ?? PORTAL_GROUND.surface)}
+          media={`(display-mode: standalone)${appearance === "device" ? " and (prefers-color-scheme: light)" : ""}`}
+        />
+      )}
       <style data-testid="section-colors">{sectionCss(section, frame) + darkCss(appearance, section, frame)}</style>
     </>
   );

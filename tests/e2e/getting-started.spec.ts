@@ -29,7 +29,7 @@ async function signIn(page: Page, email: string) {
   const before = (await emailsTo(email)).length;
   await page.goto("/sign-in");
   await page.getByLabel("Church email address").fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await expect.poll(async () => (await emailsTo(email)).length).toBeGreaterThan(before);
   const link = (await emailsTo(email)).at(-1)!.match(/https?:\/\/\S+\/api\/auth\/magic-link\/verify\?\S+/)![0];
   // Link opens are rate-limited across the run.
@@ -127,12 +127,16 @@ for (const [device, viewport, email] of [["phone", PHONE, EMAILS[0]!], ["laptop"
     // The phone step, marked by the person.
     await card.getByRole("link", { name: "Start: Put the portal on your phone" }).click();
     await expect(page.getByTestId("phone-steps")).toContainText("Tap Share");
+    await expect(page.getByTestId("phone-steps")).toContainText("Leave “Open as Web App” on");
+    await expect(page.getByTestId("older-icon")).toContainText("delete the bookmark");
     await expect(page.getByTestId("phone-icon")).toContainText("CCC Staff");
     await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/staff-app/manifest.webmanifest");
     await expect(page.getByTestId("phone-steps").getByRole("link")).toHaveAttribute("href", /^http:\/\/localhost:\d+\/$/);
     await check(page, `${device}-put-on-phone`);
     await page.getByRole("button", { name: "Android" }).click();
     await expect(page.getByTestId("phone-steps")).toContainText("Tap the three dots");
+    await expect(page.getByTestId("phone-steps")).toContainText("Tap Install");
+    await expect(page.getByTestId("older-icon")).toContainText("remove it from your home screen");
     await page.getByRole("button", { name: "It’s on my phone" }).click();
     await expect(card).toContainText("1 of 4 done");
 
