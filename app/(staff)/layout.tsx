@@ -2,6 +2,7 @@ import { signOutAction } from "@/src/identity/actions";
 import { can } from "@/src/identity/permissions";
 import { appRoleLabel, isLaunchChecked, requireStaffSession } from "@/src/identity/session";
 import { settingsTabsFor } from "./settings/tabs";
+import { receiptsOpenTo } from "./receipts-open";
 import { HeaderMenu } from "./header-menu";
 import { HeaderSearch } from "./header-search";
 import { modulesFor } from "./modules";
@@ -21,7 +22,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
 
   // Story 19.2: Home, then each module the viewer may use with its pages under it, then Settings. One Settings item
   // for anyone with a tab; it opens the first tab (E07-REQ-100, 104).
-  const settingsTabs = settingsTabsFor(staff.appRole);
+  const settingsTabs = settingsTabsFor(staff);
   // Both pages need `candidate.manage`, as their reads do.
   const hiringPages: NavItem[] = [
     { key: "today", href: "/today", label: "Today" },
@@ -45,7 +46,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   ];
   const items: NavItem[] = [
     { key: "home", href: "/", label: "Home" },
-    ...modulesFor(staff.appRole).map((m) => ({ key: m.key, href: m.href, label: m.title, pages: m.key === "hiring" ? hiringPages : onboardingPages })),
+    ...modulesFor(staff, await receiptsOpenTo()).map((m) => ({ key: m.key, href: m.href, label: m.title, pages: m.key === "hiring" ? hiringPages : m.key === "onboarding" ? onboardingPages : undefined })),
     ...(settingsTabs[0] ? [{ key: "settings" as const, href: settingsTabs[0].href, label: "Settings" }] : []),
   ];
   // Someone with Home only has nothing to switch between, so no tab bar (story 19.2).

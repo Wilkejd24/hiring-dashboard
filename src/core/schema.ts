@@ -26,6 +26,11 @@ export const user = pgTable("user", {
   applicantAlerts: boolean("applicant_alerts").notNull().default(true),
   /** Epic 16 story 7: off when this person turned mention emails off. */
   mentionEmails: boolean("mention_emails").notNull().default(true),
+  /**
+   * Story 21.1: finance access, a switch on the person apart from their app role. No role brings it
+   * (src/identity/permissions.ts).
+   */
+  financeAccess: boolean("finance_access").notNull().default(false),
   createdAt: utc("created_at").notNull().defaultNow(),
   updatedAt: utc("updated_at").notNull().defaultNow(),
 });

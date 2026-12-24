@@ -2,7 +2,7 @@
 
 import { button } from "@/app/ui/styles";
 import Link from "@/app/ui/link";
-import { Users } from "@/app/ui/icons";
+import { Receipt, Users } from "@/app/ui/icons";
 import type { TodayData } from "@/src/access/today";
 import { formatChurchClock } from "@/src/hiring/slots";
 import { TodayDialogs } from "./dialogs";
@@ -21,14 +21,14 @@ export const moduleIcon = <Users size={20} className="mt-0.5 shrink-0 text-text-
  * new applicants per role, five rows at most, with Today's own buttons and dialogs. The dialogs stay mounted when the
  * list empties, so one stays up after its row has gone; with nothing to list, no section is shown.
  */
-export function NeedsYou({ today, waiting, newByRole }: Pick<TodayData, "today" | "waiting" | "newByRole">) {
+export function NeedsYou({ today, waiting, newByRole, rateDue = false }: Pick<TodayData, "today" | "waiting" | "newByRole"> & { rateDue?: boolean }) {
   const interviews = today.slice(0, ROWS);
   const rows = waiting.slice(0, ROWS - interviews.length);
   const fresh = newByRole.slice(0, ROWS - interviews.length - rows.length);
   const total = today.length + waiting.length + newByRole.length;
   return (
     <TodayDialogs>
-      {total > 0 ? (
+      {total > 0 || rateDue ? (
         <section aria-labelledby="home-needs-you" className="flex flex-col gap-2.5" data-testid="home-needs-you">
           <h2 id="home-needs-you">Needs you today</h2>
           <ul className="m-0 list-none divide-y divide-divider rounded-(--radius-lg) border border-border bg-surface p-0 shadow-card">
@@ -56,6 +56,7 @@ export function NeedsYou({ today, waiting, newByRole }: Pick<TodayData, "today" 
                 </div>
               </li>
             ))}
+            {rateDue ? <RateCheckRow /> : null}
           </ul>
           {total > ROWS ? (
             <p className="m-0 text-sm">
@@ -67,6 +68,26 @@ export function NeedsYou({ today, waiting, newByRole }: Pick<TodayData, "today" 
         </section>
       ) : null}
     </TodayDialogs>
+  );
+}
+
+/** Story 21.1: the mileage rate is due a check against the IRS. */
+function RateCheckRow() {
+  return (
+    <li className="px-5 py-3.5 max-[759px]:px-4" data-testid="home-rate-check">
+      <div className={rowClass}>
+        <Receipt size={20} className="mt-0.5 shrink-0 text-text-muted min-[760px]:mt-0" />
+        <div className={bodyClass}>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <p className="m-0 break-words font-semibold">Is the mileage rate still the IRS rate?</p>
+            <p className="m-0 text-sm text-text-muted">Receipts</p>
+          </div>
+          <Link href="/settings/receipts?section=mileage" prefetch={false} className={`${button({ variant: "secondary" })} shrink-0`}>
+            Check<span className="sr-only"> the mileage rate</span>
+          </Link>
+        </div>
+      </div>
+    </li>
   );
 }
 
