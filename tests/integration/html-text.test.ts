@@ -14,6 +14,10 @@ describe("htmlToText (AD-23, E02-REQ-67)", () => {
     expect(htmlToText(html)).toBe("abcde");
   });
 
+  it("keeps text after the last tag", () => {
+    expect(htmlToText("<p>Budget</p>under < 5 &amp; <b")).toBe("Budget\nunder < 5 & <b");
+  });
+
   it("an unclosed script drops everything after it; comments go, even unclosed", () => {
     expect(htmlToText("<p>Shown</p><script>var a = '<p>hidden</p>'")).toBe("Shown");
     expect(htmlToText("<p>One</p><!-- gone --><p>Two</p><!-- unclosed")).toBe("One\n\nTwo");

@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Move from the old app · Settings" };
 
-/** Story 21.6: moving from the old receipt app. `receipts.set_up` only. */
+/** Story 21.6: moving from the old receipt app. `receipts.move` (admins) only. */
 export default async function MovePageRoute() {
   const actor = actorFromSession(await requireStaffSession());
   let data: MovePage;

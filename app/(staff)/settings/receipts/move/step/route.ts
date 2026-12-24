@@ -29,7 +29,7 @@ export async function POST(request: Request) {
   if (!isSameOrigin(request)) return json(fail("forbidden", "That did not come from this app."), 403);
   const session = await staffSessionFrom(request.headers);
   if (!session) return json(fail("signed_out", "You were signed out. Sign in again, then start the move again; it carries on."), 401);
-  if (!can(session, "receipts.set_up")) return json(fail("forbidden", "You do not have permission to do that."), 403);
+  if (!can(session, "receipts.move")) return json(fail("forbidden", "You do not have permission to do that."), 403);
   const name = new URL(request.url).searchParams.get("step") ?? "";
   const step = Object.hasOwn(STEPS, name) ? STEPS[name] : undefined;
   if (!step) return json(fail("not_found", "There is no such step."), 404);
