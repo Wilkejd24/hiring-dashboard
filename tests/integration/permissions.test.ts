@@ -32,6 +32,8 @@ const EXPECTED: Record<(typeof appRoles)[number], Permission[]> = {
     "document.erase",
     "onboarding.manage",
     "portal.manage",
+    "receipts.use",
+    "receipts.set_up",
   ],
   hiring_manager: [
     "role.manage",
@@ -52,10 +54,11 @@ const EXPECTED: Record<(typeof appRoles)[number], Permission[]> = {
     "candidate_step.manage",
     "candidate.archive",
     "onboarding.manage",
+    "receipts.use",
   ],
-  interviewer: ["candidate.view", "note.write_own", "candidate.search"],
-  // Story 19.1: every staff member can sign in, and sees nothing of hiring.
-  staff: [],
+  interviewer: ["candidate.view", "note.write_own", "candidate.search", "receipts.use"],
+  // Story 19.1: every staff member can sign in, and sees nothing of hiring. Story 21.1: their own receipts.
+  staff: ["receipts.use"],
 };
 
 describe("role permissions", () => {

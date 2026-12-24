@@ -3,13 +3,15 @@ import { actorFromSession, isAccessRefused } from "@/src/access";
 import { readPortal } from "@/src/access/portal";
 import { listMyTasks, type MyTasks } from "@/src/access/my-tasks";
 import { listNewHires, type NewHires } from "@/src/access/onboarding-staff";
+import { isRateCheckDue } from "@/src/access/receipts-setup";
 import { getToday, type TodayData } from "@/src/access/today";
 import Link from "@/app/ui/link";
-import { ClipboardCheck, Users } from "@/app/ui/icons";
+import { ClipboardCheck, Receipt, Users } from "@/app/ui/icons";
 import { can } from "@/src/identity/permissions";
 import { requireStaffSession, type StaffSession } from "@/src/identity/session";
 import { greeting, longDate } from "../greeting";
 import { modulesFor, type PortalModule } from "../modules";
+import { receiptsOpenTo } from "../receipts-open";
 import { Refused } from "../refused";
 import { HomeListSkeleton } from "../skeletons";
 import { NeedsYou } from "../today/needs-you-list";
@@ -32,15 +34,17 @@ type Read = Promise<TodayData | null>;
 export default async function Home() {
   const staff = await requireStaffSession();
   const now = new Date();
-  const modules = modulesFor(staff.appRole);
+  const modules = modulesFor(staff, await receiptsOpenTo());
   const read = modules.some((m) => m.key === "hiring") ? readToday(staff, now) : null;
   // Awaited by the tile and the list further down; marked handled here so a failed portal read below is the one reported.
   read?.catch(() => {});
   const hires = modules.some((m) => m.key === "onboarding") ? readNewHires(staff, now) : null;
   hires?.catch(() => {});
-  const [{ links, notice }, tasks] = await Promise.all([
+  const [{ links, notice }, tasks, rateDue] = await Promise.all([
     readPortal(actorFromSession(staff), now),
     can(staff.appRole, "candidate.manage") ? null : listMyTasks(actorFromSession(staff), now),
+    // Story 21.1: for those who set up receipts, once the module is open to everyone.
+    isRateCheckDue(actorFromSession(staff), now),
   ]);
   const buttons = links.filter((l) => l.place === "button");
   const tiles = modules.length + buttons.length;
@@ -55,7 +59,7 @@ export default async function Home() {
         // One tile alone keeps its own width; two or more share the row.
         <ul className={`m-0 grid list-none grid-cols-1 gap-3 p-0 min-[760px]:gap-4 ${tiles > 1 ? "min-[760px]:grid-cols-[repeat(auto-fit,minmax(260px,1fr))]" : "min-[760px]:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]"}`} data-testid="home-modules">
           {modules.map((m) => (
-            <Tile key={m.key} module={m} line={m.key === "hiring" ? <HiringLine staff={staff} read={read!} /> : <OnboardingLine read={hires!} />} />
+            <Tile key={m.key} module={m} line={m.key === "hiring" ? <HiringLine staff={staff} read={read!} /> : m.key === "onboarding" ? <OnboardingLine read={hires!} /> : "Receipts and mileage"} />
           ))}
           {buttons.map((l) => (
             <ButtonTile key={l.id} link={l} />
@@ -64,10 +68,15 @@ export default async function Home() {
       ) : null}
       {read ? (
         <Suspense fallback={<HomeListSkeleton />}>
-          <List read={read} tasks={tasks} />
+          <List read={read} tasks={tasks} rateDue={rateDue} />
         </Suspense>
       ) : tasks ? (
-        <HomeTasks tasks={tasks} alone={modules.length === 0 && links.length === 0 && !notice} />
+        <>
+          {rateDue ? <NeedsYou today={[]} waiting={[]} newByRole={[]} rateDue /> : null}
+          <HomeTasks tasks={tasks} alone={modules.length === 0 && links.length === 0 && !notice && !rateDue} headed={!rateDue} />
+        </>
+      ) : rateDue ? (
+        <NeedsYou today={[]} waiting={[]} newByRole={[]} rateDue />
       ) : null}
       <Resources links={links} />
     </section>
@@ -95,6 +104,7 @@ async function readNewHires(staff: StaffSession, now: Date): Promise<NewHires | 
 const TILE = {
   hiring: { Icon: Users, tone: "bg-accent" },
   onboarding: { Icon: ClipboardCheck, tone: "bg-sage" },
+  receipts: { Icon: Receipt, tone: "bg-tile-plum" },
 } as const;
 
 function Tile({ module, line }: { module: PortalModule; line: React.ReactNode }) {
@@ -152,13 +162,13 @@ async function OnboardingCounts({ read }: { read: Promise<NewHires | null> }) {
   return [people === 1 ? "1 new hire" : `${people} new hires`, data.late === 0 ? "nothing late" : data.late === 1 ? "1 task late" : `${data.late} tasks late`].join(" · ");
 }
 
-async function List({ read, tasks }: { read: Read; tasks: MyTasks | null }) {
+async function List({ read, tasks, rateDue }: { read: Read; tasks: MyTasks | null; rateDue: boolean }) {
   const data = await read;
   if (!data) return <Refused />;
-  const listed = data.today.length + data.waiting.length + data.newByRole.length > 0;
+  const listed = rateDue || data.today.length + data.waiting.length + data.newByRole.length > 0;
   return (
     <>
-      <NeedsYou today={data.today} waiting={data.waiting} newByRole={data.newByRole} />
+      <NeedsYou today={data.today} waiting={data.waiting} newByRole={data.newByRole} rateDue={rateDue} />
       {tasks ? <HomeTasks tasks={tasks} alone={false} beside headed={!listed} /> : null}
     </>
   );

@@ -1,0 +1,61 @@
+# Epic 21: Receipts and mileage. Spec: ../epic-receipts-and-mileage.md. One PR each.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Base and chart of accounts"
+description = "Tables, finance access, who the module is open to, the chart of accounts by year with import, and mileage rates."
+verify = "As an admin: import a made-up chart, rename an account by importing again, add a rate. As staff: nothing new is visible."
+after = []
+risk = "high"
+size = "L"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Add and check a receipt"
+description = "Photo or file, reading, checking, and My receipts."
+verify = "On a phone, photograph a made-up receipt, check it and save it. Another person cannot open it."
+after = [1]
+risk = "high"
+size = "L"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Mileage"
+description = "Log a trip with address search and driving miles, usual trips, and the list of trips."
+verify = "Log a round trip between two made-up places: the miles double and the amount uses the rate of that date."
+after = [1]
+risk = "medium"
+size = "M"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Hand in and Finance"
+description = "Hand in receipts and trips together, the PDF and spreadsheet, and the Finance page."
+verify = "Hand in three receipts and a trip; finance opens the PDF, sends one receipt back with a note and marks the rest paid back; the person sees both."
+after = [2, 3]
+risk = "high"
+size = "L"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Spending"
+description = "Spending by account, for oneself and for everyone with finance access."
+verify = "The totals equal the receipts behind them. Staff see only their own."
+after = [2]
+risk = "medium"
+size = "S"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Moving the data"
+description = "Import from the old app's backup, first as a trial, then the switch."
+verify = "Every person's totals per year equal the old app's."
+after = [4, 5]
+risk = "high"
+size = "M"

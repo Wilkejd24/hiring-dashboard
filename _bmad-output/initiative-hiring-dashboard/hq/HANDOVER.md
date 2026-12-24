@@ -17,6 +17,12 @@ These replace the 2026-12-15 decision "hiring plus onboarding only" (PRD OQ-8; t
    3. **Receipts and mileage** moved in as a module.
    4. Staff records and directory, then time off. Later: documents and reminders, yearly check-ins, offboarding.
 
+## Status, 2026-12-24
+Live: portal home with links and news (19.1 to 19.3), the new hire's page (20.1), Onboarding for staff (20.2), tasks for any staff member (20.3). Check-ins (20.4) merged 2026-12-24: onboarding is complete. A hire's private page closes 30 days after the start; the hiring manager was told. Waiting on Google settings: 19.4, Google sign-in.
+Current build order: onboarding, then receipts and mileage, then communications requests, then staff records and directory, then time off. This replaces the order in decision 4 above.
+Known limit: a candidate or committee link already shared works until it expires or is revoked.
+Before merging, also run `tests/integration/e2e-names.test.ts`: browser specs may not share a role title or user name (it stopped the first 20.3 release). The full browser suite shares one database, so some specs fail there and pass alone; rerun a failure alone before calling it a fault.
+
 ## Portal home: what was proposed
 - Home with module tiles, plus one "Needs you today" list across modules (`ux-portal-2026-12/home.jpg`). Do not show modules that are not built.
 - Links chosen by job; requests (communications, facilities, IT, purchases) behind one "I need something" button; resources; people; pinned news. Link to the tools in use; build our own only where nothing works well.
@@ -40,13 +46,14 @@ One real applicant's name was used in import examples, tests and planning notes.
 
 ## Standing rules
 - "I want this built with as little input form me as possible. Unless it effects UX, usability, or the purpsoe fo the application".
+- 2026-12-24: "start on receipts and mileage next". Moving the receipt app in is now chosen; purchases still are not. Plan: `tickets/epic-receipts-and-mileage/`, mockups `ux-receipts-2026-12/`, approved the same day: "Build it like that, with the Finance page". Still to ask: who in finance gets access.
 - 2026-12-23: "you have full permission to execute any action you need to. You do not need to ask me to proceed. Only ask me on design decisions or functionality decisions or priotirity decisions". So merges and releases go ahead without asking. Things they ruled out earlier (rewriting git history, making the repository private, moving the receipt app in, purchases) stay out unless they choose them.
 - HQ merges PRs itself. Builders run on **Sonnet**, with tests limited to what they change: typecheck, lint, touched tests, touched e2e specs once in the foreground, never the full e2e suite, no polling loops, at most one edge-case review, screenshots only for UX work. Full vitest once for migrations or access-layer work. HQ may make small changes itself.
 - No paid services. The database sleeps after hours by choice: no keep-warm pings.
 - Candidates never see hiring steps or stages, never get copies of their replies. No email goes out unless a person presses Send, except the agreed automatic ones. No AI scoring of people. The AI post writer gets public job text only.
 - No SSN, bank, tax or health data.
 - Real people's data now lives in production. Take care with migrations.
-- Migrations reach production only through CI. HQ gives each builder its number. Last applied: 0075. Next: 0076, `when` 1800200000000. Never edit a merged migration.
+- Migrations reach production only through CI. HQ gives each builder its number. Last merged: 0076. Next: 0077, `when` 1800300000000. Never edit a merged migration.
 - Builders never touch Cloudflare, Neon, Google, Resend, Hover or GitHub settings, and send questions to HQ, never to the hiring manager.
 - Secrets are never pasted in chat or printed; the hiring manager puts them into Cloudflare.
 - The hiring manager likes to see mockups before a new look is built, and short, plain messages.

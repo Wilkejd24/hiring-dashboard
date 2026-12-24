@@ -52,7 +52,7 @@ function Answer({ applicationId, firstName, answer: a, canMarkRead }: { applicat
       </p>
       <p className="m-0 text-sm text-text-muted">{formatDay(a.answeredAt)}</p>
       {canMarkRead && !a.readAt ? (
-        <button type="button" className={`${textButton} mt-1 min-h-11`} disabled={saving} onClick={markRead} data-testid="quick-word-read">
+        <button type="button" className={`${textButton} -ml-3 mt-1 min-h-11`} disabled={saving} onClick={markRead} data-testid="quick-word-read">
           Mark as read
         </button>
       ) : null}

@@ -30,6 +30,7 @@ const pagesThroughAccess = {
     { regex: "(^|/)src/core/schema(\\.ts)?$", message: PAGES_MESSAGE },
     { regex: "(^|/)src/hiring/schema(\\.ts)?$", message: PAGES_MESSAGE },
     { regex: "(^|/)src/comms/schema(\\.ts)?$", message: PAGES_MESSAGE },
+    { regex: "(^|/)src/receipts/(schema|accounts|rates|settings)(\\.ts)?$", message: PAGES_MESSAGE },
     { regex: "(^|/)src/core/audit(\\.ts)?$", message: "Audit events are written by src/access/ (AD-4)." },
   ],
 };
@@ -64,7 +65,7 @@ const config = [
     rules: { "no-restricted-imports": ["error", platformOnly] },
   },
   {
-    files: ["src/core/**", "src/identity/**", "src/hiring/**", "src/comms/**", "src/records/**"],
+    files: ["src/core/**", "src/identity/**", "src/hiring/**", "src/comms/**", "src/records/**", "src/receipts/**"],
     rules: { "no-restricted-imports": ["error", { ...platformOnly, patterns: [...platformOnly.patterns, ...notAccess] }] },
   },
   {

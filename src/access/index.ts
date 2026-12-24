@@ -21,6 +21,8 @@ export type UserActor = {
   name: string;
   email: string;
   appRole: AppRole;
+  /** Left out means off (story 21.1). */
+  financeAccess?: boolean;
 };
 
 /**
@@ -79,6 +81,7 @@ export function actorFromSession(session: StaffSession): UserActor {
     name: session.name,
     email: session.email,
     appRole: session.appRole,
+    financeAccess: session.financeAccess,
   };
 }
 
@@ -160,7 +163,7 @@ export async function assertAccess(
   request: Pick<AccessRequest<unknown>, "permission" | "action"> & { record: { type: string; id?: unknown } },
   db: Db = getDb(),
 ): Promise<UserActor> {
-  if (actor?.kind === "user" && can(actor.appRole, request.permission)) {
+  if (actor?.kind === "user" && can(actor, request.permission)) {
     if (await isRecordAllowed(db, actor, request)) return actor;
     await recordRefusal(db, actor, request, LIMITED_RULE);
     throw new AccessRefusedError(request.permission, request.action, LIMITED_RULE, LIMITED_MESSAGE);
@@ -175,7 +178,7 @@ const STALE_ACTOR = Symbol("stale actor");
 /** Reads the actor's row in the transaction; throws STALE_ACTOR if it no longer allows `permission`. */
 async function assertActorStillAllowed(tx: Tx, userId: string, permission: Permission): Promise<void> {
   const state = await getActorStateTx(tx, userId);
-  if (!state?.active || !can(state.appRole, permission)) throw STALE_ACTOR;
+  if (!state?.active || !can(state, permission)) throw STALE_ACTOR;
 }
 
 /**

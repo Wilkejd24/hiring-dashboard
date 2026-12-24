@@ -7,7 +7,7 @@ import { getUser, type UserSummary } from "@/src/access/users";
 import { formatDateTime } from "../../../format";
 import { Refused } from "../../../refused";
 import { StatusBadge } from "../fields";
-import { ActiveForm, EditUserForm } from "./edit-user-form";
+import { ActiveForm, EditUserForm, FinanceSwitch } from "./edit-user-form";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +62,11 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
       <div className="flex flex-col gap-4">
         <h2>Change name or app role</h2>
         <EditUserForm id={u.id} name={u.name} appRole={u.appRole} />
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <h2>Receipts</h2>
+        <FinanceSwitch id={u.id} on={u.financeAccess} />
       </div>
 
       <div className="flex flex-col gap-4">

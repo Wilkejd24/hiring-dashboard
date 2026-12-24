@@ -28,7 +28,7 @@ export function ownerDb(): Db {
 
 export async function resetDatabase() {
   await ownerDb().execute(
-    sql`TRUNCATE TABLE "portal_link", "portal_notice", "inbound_email", "storage_deletion", "purge_run", "legal_hold", "safeguard_check", "share_link_viewer", "share_link_application", "share_link", "assessment_result", "step_submission", "candidate_step", "application_form_answer", "applicant_link", "intake_attempt", "logged_contact", "message", "message_template", "onboarding_template_task", "onboarding_template", "company_file", "document_text", "application_document", "document", "candidate_writeup", "committee_feedback", "application_vote", "note", "application_history", "application", "role_setup_version", "role", "person", "audit_event", "session", "account", "verification", "user" CASCADE`,
+    sql`TRUNCATE TABLE "receipt_settings", "receipt_chart_year", "receipt_account", "receipt", "receipt_split", "receipt_line_item", "receipt_file", "receipt_reading", "receipt_trip", "receipt_usual_trip", "receipt_mileage_rate", "receipt_hand_in", "receipt_hand_in_item", "receipt_account_choice", "receipt_person", "portal_link", "portal_notice", "inbound_email", "storage_deletion", "purge_run", "legal_hold", "safeguard_check", "share_link_viewer", "share_link_application", "share_link", "assessment_result", "step_submission", "candidate_step", "application_form_answer", "applicant_link", "intake_attempt", "logged_contact", "message", "message_template", "onboarding_template_task", "onboarding_template", "company_file", "document_text", "application_document", "document", "candidate_writeup", "committee_feedback", "application_vote", "note", "application_history", "application", "role_setup_version", "role", "person", "audit_event", "session", "account", "verification", "user" CASCADE`,
   );
   // The starter templates come from migration 0012_messages; put them back as a fresh database has them.
   await ownerDb().insert(messageTemplate).values(STARTER_TEMPLATES.map((t) => ({ ...t })));
@@ -130,8 +130,8 @@ export async function signIn(email: string) {
 }
 
 /** The actor a staff page would build for this user row. */
-export function actorFor(row: { id: string; name: string; email: string; appRole: AppRole }): UserActor {
-  return actorFromSession({ userId: row.id, name: row.name, email: row.email, appRole: row.appRole });
+export function actorFor(row: { id: string; name: string; email: string; appRole: AppRole; financeAccess?: boolean }): UserActor {
+  return actorFromSession({ userId: row.id, name: row.name, email: row.email, appRole: row.appRole, financeAccess: row.financeAccess ?? false });
 }
 
 /** All audit events, oldest first. */

@@ -21,6 +21,7 @@ export type UserSummary = {
   email: string;
   appRole: AppRole;
   active: boolean;
+  financeAccess: boolean;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -31,6 +32,7 @@ const columns = {
   email: schema.user.email,
   appRole: schema.user.appRole,
   active: schema.user.active,
+  financeAccess: schema.user.financeAccess,
   createdAt: schema.user.createdAt,
   updatedAt: schema.user.updatedAt,
 };
@@ -137,10 +139,10 @@ async function lockUser(tx: Tx, id: string) {
  * `FOR UPDATE` later in the same transaction, and a share lock here first
  * would let two admins deadlock. Null when the user row is gone.
  */
-export async function getActorStateTx(tx: Tx, userId: string): Promise<{ appRole: AppRole; active: boolean } | null> {
+export async function getActorStateTx(tx: Tx, userId: string): Promise<{ appRole: AppRole; active: boolean; financeAccess: boolean } | null> {
   if (!userIdSchema.safeParse(userId).success) return null;
   const [found] = await tx
-    .select({ appRole: schema.user.appRole, active: schema.user.active })
+    .select({ appRole: schema.user.appRole, active: schema.user.active, financeAccess: schema.user.financeAccess })
     .from(schema.user)
     .where(eq(schema.user.id, userId));
   return found ?? null;
@@ -256,4 +258,22 @@ export async function setUserActiveTx(tx: Tx, actorUserId: string, id: string, a
     await deletePendingSignInLinks(tx, row.email);
   }
   return { changed: true, user: row, from: before.active };
+}
+
+/**
+ * Story 21.1: switches a person's finance access on or off. Null when the user is unknown; setting what they already
+ * have changes nothing (`changed: false`). Only an active admin gets this far, as for every other user change.
+ */
+export async function setFinanceAccessTx(tx: Tx, actorUserId: string, id: string, on: boolean): Promise<SetActiveResult | null> {
+  if (!userIdSchema.safeParse(id).success) return null;
+  assertActorStillAdmin(await lockActiveAdmins(tx), actorUserId);
+  const before = await lockUser(tx, id);
+  if (!before) return null;
+  if (before.financeAccess === on) return { changed: false, user: before };
+  const [row] = await tx
+    .update(schema.user)
+    .set({ financeAccess: on, updatedAt: new Date() })
+    .where(eq(schema.user.id, id))
+    .returning(columns);
+  return { changed: true, user: row, from: before.financeAccess };
 }

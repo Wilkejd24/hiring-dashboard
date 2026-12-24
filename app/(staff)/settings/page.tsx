@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 /** /settings opens the first tab the user may use. */
 export default async function SettingsHome() {
   const staff = await requireStaffSession();
-  const first = settingsTabsFor(staff.appRole)[0];
+  const first = settingsTabsFor(staff)[0];
   if (!first) return <Refused />;
   redirect(first.href);
 }

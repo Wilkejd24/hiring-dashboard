@@ -1,4 +1,5 @@
 import { appRoles, type AppRole } from "@/src/core/app-roles";
+import type { ReceiptsOpenTo } from "@/src/receipts/model";
 
 export { appRoles, type AppRole };
 
@@ -36,6 +37,12 @@ export const permissions = [
   // Story 19.3: keep the links and the pinned notice on the portal home (Settings → Home page). Admins only;
   // everyone signed in reads them.
   "portal.manage",
+  // Story 21.1, receipts and mileage. One's own receipts and trips: every active person.
+  "receipts.use",
+  // Everything handed in, and marking it paid back. Only finance access brings it: no role does, admin included.
+  "receipts.finance",
+  // The chart of accounts, mileage rates and who the module is open to (Settings → Receipts).
+  "receipts.set_up",
 ] as const;
 export type Permission = (typeof permissions)[number];
 
@@ -58,6 +65,7 @@ const HIRING_MANAGER: readonly Permission[] = [
   "candidate_step.manage",
   "candidate.archive",
   "onboarding.manage",
+  "receipts.use",
 ];
 
 /**
@@ -73,15 +81,35 @@ const HIRING_MANAGER: readonly Permission[] = [
  * and it needs no permission.
  */
 export const ROLE_PERMISSIONS: Readonly<Record<AppRole, readonly Permission[]>> = {
-  admin: ["user.manage", "access_log.read", "record.export_all", "candidate.delete", "document.erase", "portal.manage", ...HIRING_MANAGER],
+  admin: ["user.manage", "access_log.read", "record.export_all", "candidate.delete", "document.erase", "portal.manage", "receipts.set_up", ...HIRING_MANAGER],
   hiring_manager: HIRING_MANAGER,
-  interviewer: ["candidate.view", "note.write_own", "candidate.search"],
-  staff: [],
+  interviewer: ["candidate.view", "note.write_own", "candidate.search", "receipts.use"],
+  staff: ["receipts.use"],
 };
 
-export function can(role: AppRole | null | undefined, permission: Permission): boolean {
-  if (!role) return false;
-  return ROLE_PERMISSIONS[role]?.includes(permission) ?? false;
+/** What a person's finance access adds to their role (story 21.1). */
+export const FINANCE_PERMISSIONS: readonly Permission[] = ["receipts.finance", "receipts.set_up"];
+
+/**
+ * Who is asked about: a role, or a person, whose finance access counts too. A bare role never has finance access,
+ * so a check that passes only the role can only say no to what the switch gives.
+ */
+export type Who = AppRole | { appRole: AppRole; financeAccess?: boolean };
+
+export function can(who: Who | null | undefined, permission: Permission): boolean {
+  if (!who) return false;
+  const role = typeof who === "string" ? who : who.appRole;
+  const rolePermissions = ROLE_PERMISSIONS[role];
+  if (!rolePermissions) return false;
+  if (rolePermissions.includes(permission)) return true;
+  return typeof who !== "string" && who.financeAccess === true && FINANCE_PERMISSIONS.includes(permission);
+}
+
+/** Whether the receipt module's tile, menu entry and pages exist for this person (Settings → Receipts, "Open to"). */
+export function receiptsOpenFor(openTo: ReceiptsOpenTo, who: Who): boolean {
+  if (!can(who, "receipts.use")) return false;
+  if (openTo === "everyone") return true;
+  return openTo === "admins" && (typeof who === "string" ? who : who.appRole) === "admin";
 }
 
 /**
