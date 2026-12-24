@@ -6,7 +6,8 @@ import { quickWordKeys } from "@/src/hiring/quick-word-model";
 import { fail, ok, type ActionResult } from "@/src/core/result";
 import { newHireHeaderTx, newHireRowsTx, openedPageAtTx, type NewHireHeader, type NewHireRow } from "@/src/hiring/onboarding-staff";
 import { can } from "@/src/identity/permissions";
-import { withAccess, type Actor } from "./index";
+import type { Tx } from "@/src/platform/db";
+import { withAccess, withCountAccess, type Actor, type UserActor } from "./index";
 import { canSee, roleScopeTx } from "./role-limit";
 import { hiringResult } from "./roles";
 
@@ -18,17 +19,30 @@ import { hiringResult } from "./roles";
 
 export type NewHires = { current: NewHireRow[]; finished: NewHireRow[]; late: number; today: string };
 
+/** The hires this person may see, and how many tasks are late among those still onboarding. */
+async function visibleHiresTx(tx: Tx, a: UserActor, now: Date) {
+  const scope = await roleScopeTx(tx, a);
+  const rows = (await newHireRowsTx(tx, now)).filter((r) => canSee(scope, r.roleId, r.applicationId));
+  const current = rows.filter((r) => !r.finished);
+  return { rows, current, late: current.reduce((n, r) => n + r.late.length, 0) };
+}
+
+/** The menu's number beside New hires: the list's late tasks, for those who manage onboarding. */
+export function countLateTasksForMenu(actor: Actor | null, now: Date = new Date()): Promise<number> {
+  return withCountAccess(actor, { permission: "candidate.view", action: "onboarding.menu_counted", record: { type: "onboarding" } }, async (tx, a) =>
+    can(a.appRole, "onboarding.manage") ? (await visibleHiresTx(tx, a, now)).late : 0,
+  );
+}
+
 /** The New hires list, and the Home tile's counts: one read, so the two always agree. Event `onboarding.list_viewed`. */
 export function listNewHires(actor: Actor | null, now: Date = new Date()): Promise<NewHires> {
   return withAccess<NewHires>(actor, { permission: "candidate.view", action: "onboarding.list_viewed", record: { type: "onboarding" } }, async (tx, a) => {
-    const scope = await roleScopeTx(tx, a);
-    const rows = (await newHireRowsTx(tx, now)).filter((r) => canSee(scope, r.roleId, r.applicationId));
-    const current = rows.filter((r) => !r.finished);
+    const { rows, current, late } = await visibleHiresTx(tx, a, now);
     return {
       current,
       // The most recent start first: the ones someone is likeliest to look for.
       finished: rows.filter((r) => r.finished).reverse(),
-      late: current.reduce((n, r) => n + r.late.length, 0),
+      late,
       today: churchDate(now),
     };
   });

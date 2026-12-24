@@ -212,13 +212,38 @@ export async function withAccess<T>(
   run: (tx: Tx, actor: UserActor, read: ReadTogether) => Promise<T>,
   db: Db = getDb(),
 ): Promise<T> {
+  return gate(actor, request, run, true, db);
+}
+
+/**
+ * For the menu's numbers (story 19.8) and nothing else: the same gate as `withAccess`, but an allowed count writes no
+ * event. The menu asks on every page view, and a line per module each time would bury the reads that matter. It can
+ * only give back a number, so no record, name or id can be read this way; the page a number leads to records its read
+ * as ever. Refusals are recorded as ever. Only src/access/ may call it (tests/integration/menu-counts.test.ts).
+ */
+export async function withCountAccess(
+  actor: Actor | null,
+  request: { permission: Permission; action: string; record: { type: string } },
+  run: (tx: Tx, actor: UserActor, read: ReadTogether) => Promise<number>,
+  db: Db = getDb(),
+): Promise<number> {
+  return gate(actor, request, run, false, db);
+}
+
+async function gate<T>(
+  actor: Actor | null,
+  request: AccessRequest<T>,
+  run: (tx: Tx, actor: UserActor, read: ReadTogether) => Promise<T>,
+  record: boolean,
+  db: Db,
+): Promise<T> {
   const allowed = await assertAccess(actor, request, db);
 
   try {
     return await db.transaction(async (tx) => {
       await assertActorStillAllowed(tx, allowed.userId, request.permission);
       const result = await run(tx, allowed, readsBeside(db, tx));
-      if (result === null || result === undefined) return result;
+      if (!record || result === null || result === undefined) return result;
       const { id } = request.record;
       const recordId = typeof id === "function" ? id(result) : (id ?? null);
       // An id known only now (a new or looked-up record) is checked here, so a refusal rolls the change back.

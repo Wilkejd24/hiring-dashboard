@@ -80,17 +80,28 @@ const tripView = (t: TripRow, rate: number | null, notes: Map<string, string>): 
   note: notes.get(t.id) ?? null,
 });
 
+const notHandedIn = (table: typeof receipt | typeof receiptTrip, ownerId: string) => and(eq(table.ownerId, ownerId), eq(table.state, "to_hand_in"));
+
+/** How many of the owner's receipts, or trips, were sent back and are not handed in again: those `toHandIn` gives a note. */
+export async function countSentBack(db: Db | Tx, ownerId: string, kind: "receipt" | "trip"): Promise<number> {
+  const table = kind === "receipt" ? receipt : receiptTrip;
+  const notes = await notesFor(db, ownerId);
+  if (notes.size === 0) return 0;
+  const rows = await db.select({ id: table.id }).from(table).where(notHandedIn(table, ownerId));
+  return rows.filter((r) => notes.has(r.id)).length;
+}
+
 /** Everything the owner has not handed in, ready or not. */
 export async function toHandIn(db: Db | Tx, ownerId: string): Promise<{ receipts: HandInReceipt[]; trips: HandInTrip[] }> {
   const rows = await db
     .select()
     .from(receipt)
-    .where(and(eq(receipt.ownerId, ownerId), eq(receipt.state, "to_hand_in")))
+    .where(notHandedIn(receipt, ownerId))
     .orderBy(desc(receipt.date), desc(receipt.createdAt));
   const trips = await db
     .select()
     .from(receiptTrip)
-    .where(and(eq(receiptTrip.ownerId, ownerId), eq(receiptTrip.state, "to_hand_in")))
+    .where(notHandedIn(receiptTrip, ownerId))
     .orderBy(desc(receiptTrip.date), desc(receiptTrip.createdAt));
   const notes = await notesFor(db, ownerId);
   const rates = await listRates(db);
@@ -184,6 +195,13 @@ async function heldItems(db: Db | Tx, handInIds: string[]) {
     .leftJoin(receipt, eq(receipt.id, receiptHandInItem.receiptId))
     .leftJoin(receiptTrip, eq(receiptTrip.id, receiptHandInItem.tripId))
     .where(and(inArray(receiptHandInItem.handInId, handInIds), isNull(receiptHandInItem.releasedAt)));
+}
+
+/** How many hand-ins `readHandIns` lists as open: those still holding something. */
+export async function countOpenHandIns(db: Db | Tx): Promise<number> {
+  const open = await db.select({ id: receiptHandIn.id }).from(receiptHandIn).where(eq(receiptHandIn.state, "open"));
+  const held = await heldItems(db, open.map((h) => h.id));
+  return new Set(held.map((h) => h.item.handInId)).size;
 }
 
 type Held = Awaited<ReturnType<typeof heldItems>>;
