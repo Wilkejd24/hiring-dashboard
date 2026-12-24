@@ -13,4 +13,4 @@ The screens are the live app with made-up data; the card, the practice bar and t
 
 To check on a real iPhone: whether an icon opened as a web app stays signed out after the emailed link opens in Safari, and the exact words of the Share menu. The "about 5 minutes" is a guess until timed. The Communications step waits for its new form.
 
-Built 2026-12-24 (Home, the phone step, Receipts): `built-phone.jpg` and `built-laptop.jpg` are the real screens with made-up data.
+Built 2026-12-24 (Home, the phone step, Receipts): `built-phone.jpg`, `built-laptop.jpg` and `built-dark.jpg` are the real screens with made-up data.
