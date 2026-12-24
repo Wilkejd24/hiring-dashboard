@@ -407,6 +407,7 @@ imports the package), so the set stays small and consistent. 16px in buttons and
 | What | How |
 |---|---|
 | Hover on rows, nav items, buttons | background change, 120ms ease-out |
+| Entries of the white menu | the module's color, 120ms fade, nothing moves (story 19.25) |
 | Menus | fade + 4px rise, 120ms |
 | Dialogs | fade + scale from 0.98, 160ms; backdrop fade 160ms |
 | Saved message | slide up 8px + fade, 160ms |
@@ -486,6 +487,12 @@ Then nav items (logo 20px or line icon 18px, in a 20px column, + label, 8px × 1
 count pill in `--accent`), Roles, Settings. Active item: `--accent-soft` background,
 `--accent-soft-text`. Then "Open roles", up to five open roles with active counts as
 shortcuts. At the bottom: the user (avatar, name, and "Portal admin" or their address) opening a menu with Sign out.
+
+**Under the pointer (story 19.25).** On the white menu (Home and Settings) the entry under the pointer, or with
+keyboard focus, fills with its module's color and its words, logo and number take that color's text. Home and
+Settings use a softer charcoal than the open entry's (`--nav-plain-fill`). Dark mode adds a 1px cream edge
+(`--nav-edge`). The open entry keeps its own look. Inside a module every entry only changes shade
+(`--frame-hover`), as before. `moduleTint` in `module-colors.ts` gives a new module this from its color.
 
 **Numbers (story 19.8).** What waits for the person, at the right end of an entry, or on the icon in the
 bottom bar: a 20px round badge, 11px bold, "99+" over 99, nothing at zero. In the sidebar it takes the

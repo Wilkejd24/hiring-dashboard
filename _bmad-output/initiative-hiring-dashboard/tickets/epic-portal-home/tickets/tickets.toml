@@ -198,3 +198,13 @@ verify = "Add a person with the box ticked and unticked; send it again from thei
 after = [13]
 risk = "medium"
 size = "S"
+
+[[entry]]
+id = 25
+type = "story"
+title = "A module's color on hover in the menu"
+description = "On the white menu, the button under the mouse or with the keyboard on it fades to its module's color. Inside a module the menu stays as it was."
+verify = "On a laptop, light and dark: on Home, move the mouse down the menu, then Tab through it; each button takes its module's color and stays readable. Inside a module a button only changes shade."
+after = [6, 23]
+risk = "low"
+size = "S"
