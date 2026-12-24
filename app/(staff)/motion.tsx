@@ -97,6 +97,8 @@ export function DialogLeaves() {
       copy.querySelectorAll<HTMLTextAreaElement | HTMLSelectElement>("textarea,select").forEach((el, i) => (el.value = typed[i]!.value));
       const behind = document.createElement("div");
       behind.className = "bg-backdrop";
+      // Over the top bar and the tab bar too, as the dialog was.
+      behind.style.zIndex = copy.style.zIndex = "60";
       pin(behind, { left: 0, top: 0, width: innerWidth, height: innerHeight });
       pin(copy, box);
       copy.scrollTop = dialog.scrollTop;
