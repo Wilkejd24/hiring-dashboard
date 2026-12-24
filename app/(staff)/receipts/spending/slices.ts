@@ -1,7 +1,16 @@
+import { MILEAGE } from "@/src/receipts/spending";
 import { MAX_SLICES, type SliceColor } from "./colors";
 
 export type WheelLine = { key: string; label: string; cents: number };
 export type Slice = WheelLine & { share: number; color: SliceColor };
+
+/** The person's own lines as the wheel counts them: each account line, and mileage. */
+export function ownLines(data: { categories: { key: string; number: string | null; name: string; mineCents: number }[]; mileage: { cents: number } | null }, title: (number: string | null, name: string) => string): WheelLine[] {
+  return [
+    ...data.categories.map((c) => ({ key: c.key, label: title(c.number, c.name), cents: c.mineCents })),
+    ...(data.mileage ? [{ key: MILEAGE, label: "Mileage", cents: data.mileage.cents }] : []),
+  ];
+}
 
 /**
  * The wheel's slices, as the old app made them: only amounts above zero (a wheel can't show refunds), the biggest

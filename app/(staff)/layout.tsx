@@ -12,6 +12,7 @@ import { SectionColors } from "./section-colors";
 import type { NavItem } from "./nav-items";
 import { SessionKeepAlive } from "./session-keep-alive";
 import { Sidebar } from "./sidebar";
+import { outerTabs } from "./outer-tabs";
 import { TabBar } from "./tab-bar";
 import { TopBar } from "./top-bar";
 
@@ -64,8 +65,8 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     ...modulesFor(staff, receipts, communications).map((m) => ({ key: m.key, href: m.href, label: m.title, pages: pagesOf[m.key] })),
     ...(settingsTabs[0] ? [{ key: "settings" as const, href: settingsTabs[0].href, label: "Settings" }] : []),
   ];
-  // Someone with Home only has nothing to switch between, so no tab bar (story 19.2).
-  const tabbed = items.length > 1;
+  // Someone with Home only has nothing to switch between, so no tab bar (story 19.2); Settings is in the top bar.
+  const tabbed = outerTabs(items).length > 1;
 
   return (
     // --tabbar-h is the phone tab bar's height plus the home-indicator inset (E10-REQ-0203).

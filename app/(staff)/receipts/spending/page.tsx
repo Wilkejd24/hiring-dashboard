@@ -16,7 +16,7 @@ import { chip } from "./chip";
 import { swatch } from "./colors";
 import { accountTitle, Detail } from "./detail";
 import { spendingHref } from "./href";
-import { percent, wheelSlices } from "./slices";
+import { ownLines, percent, wheelSlices } from "./slices";
 import { Wheel } from "./wheel";
 
 export const dynamic = "force-dynamic";
@@ -79,10 +79,7 @@ export default async function SpendingPage({ searchParams }: { searchParams: Pro
   // A second tap on the open line closes it.
   const toggle = (key: string) => spendingHref(period, isOpen(key) ? null : key);
 
-  const mine = [
-    ...data.categories.map((c) => ({ key: c.key, label: accountTitle(c.number, c.name), cents: c.mineCents })),
-    ...(data.mileage ? [{ key: MILEAGE, label: "Mileage", cents: data.mileage.cents }] : []),
-  ];
+  const mine = ownLines(data, accountTitle);
   const slices = wheelSlices(mine);
   const positive = slices.reduce((sum, s) => sum + s.cents, 0);
   const colorOf = (key: string) => swatch(slices.find((s) => s.key === key)?.color ?? "other");

@@ -69,7 +69,7 @@ export function HeaderMenu({
   }, [open]);
 
   return (
-    <div ref={wrap} className="relative min-[760px]:fixed min-[760px]:bottom-0 min-[760px]:left-0 min-[760px]:z-30 min-[760px]:w-[232px] min-[760px]:border-t min-[760px]:border-border min-[760px]:bg-surface min-[760px]:p-3" data-testid="header-menu">
+    <div ref={wrap} className="relative min-[760px]:fixed min-[760px]:bottom-0 min-[760px]:left-0 min-[760px]:z-30 min-[760px]:w-[232px] min-[760px]:border-t min-[760px]:border-(--frame-border) min-[760px]:bg-(--frame-bg) min-[760px]:p-3" data-testid="header-menu">
       <button
         ref={button}
         type="button"
@@ -77,15 +77,15 @@ export function HeaderMenu({
         aria-controls="header-menu-panel"
         data-testid="header-menu-button"
         onClick={() => setOpen((v) => !v)}
-        className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface-sunken min-[760px]:h-auto min-[760px]:w-full min-[760px]:justify-start min-[760px]:gap-2.5 min-[760px]:rounded-(--radius) min-[760px]:p-1.5 min-[760px]:text-left"
+        className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-(--frame-hover) focus-visible:outline-(--frame-focus) min-[760px]:h-auto min-[760px]:w-full min-[760px]:justify-start min-[760px]:gap-2.5 min-[760px]:rounded-(--radius) min-[760px]:p-1.5 min-[760px]:text-left"
       >
         <span className="sr-only">Menu</span>
         <Avatar name={name} id={userId} size={28} />
         <span aria-hidden="true" className="hidden min-w-0 flex-1 flex-col leading-tight min-[760px]:flex">
-          <span className="truncate text-sm font-semibold text-text">{name}</span>
-          <span className="truncate text-xs font-semibold text-text-muted">{roleLabel}</span>
+          <span className="truncate text-sm font-semibold text-(--frame-text)">{name}</span>
+          <span className="truncate text-xs font-semibold text-(--frame-muted)">{roleLabel}</span>
         </span>
-        <ChevronDown size={16} className="hidden text-text-faint min-[760px]:block" />
+        <ChevronDown size={16} className="hidden text-(--frame-muted) min-[760px]:block" />
       </button>
       <div
         id="header-menu-panel"
