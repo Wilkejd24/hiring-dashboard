@@ -16,7 +16,11 @@ import { currentPoint, lookupHere, lookupPlaces, lookupRoute } from "./lookup";
 import { PlaceField, type Shortcut } from "./place-field";
 
 const big = (variant: "primary" | "secondary" | "danger") => `${button({ variant })} min-h-12 w-full text-base`;
-const way = (on: boolean) => `min-h-12 flex-1 text-base font-semibold ${on ? "bg-accent-soft text-accent-soft-text" : "bg-surface text-text-muted"}`;
+const pill = (on: boolean) =>
+  `inline-flex min-h-11 items-center rounded-(--radius) border px-4 text-base ${on ? "border-text bg-text font-semibold text-surface" : "border-border-strong bg-surface text-text hover:bg-surface-subtle"}`;
+const dot = (tone: string) => <span aria-hidden="true" className={`absolute left-4 top-5 size-3 rounded-full ${tone}`} />;
+const dayBefore = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+const fieldError = "text-[13px] font-semibold text-danger-text";
 const ROUTE_DOWN = "Couldn’t get the distance. Type the miles.";
 
 /** A new trip, or one that is still to hand in. Miles are one way; a round trip doubles them. */
@@ -33,6 +37,9 @@ export function TripForm({ data, trip }: { data: Mileage; trip?: TripView }) {
   const [route, setRoute] = useState<"idle" | "busy" | "done" | "problem">("idle");
   const [routeNote, setRouteNote] = useState("");
   const [confirming, setConfirming] = useState(false);
+  const yesterday = dayBefore(data.today);
+  const [picking, setPicking] = useState(!!trip && trip.date !== data.today && trip.date !== dayBefore(data.today));
+  const milesBox = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<{ message: string; fields: Record<string, string> } | null>(null);
   const [pending, startTransition] = useTransition();
   const drafts = useRef({ from: "", to: "" });
@@ -138,125 +145,171 @@ export function TripForm({ data, trip }: { data: Mileage; trip?: TripView }) {
   const fields = error?.fields ?? {};
 
   return (
-    <form onSubmit={save} className="mx-auto flex w-full max-w-[560px] flex-col gap-4" noValidate>
-      <div className="flex items-baseline justify-between gap-3">
-        <h1>{trip ? "Change trip" : "Log a trip"}</h1>
-        <Link href="/receipts/mileage" className="inline-flex min-h-11 items-center text-base font-semibold text-accent">
+    <form onSubmit={save} noValidate className="mx-auto flex w-full max-w-[560px] flex-col max-[759px]:fixed max-[759px]:inset-0 max-[759px]:z-40 max-[759px]:max-w-none max-[759px]:bg-bg">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center max-[759px]:px-4 max-[759px]:pt-[max(0.5rem,env(safe-area-inset-top))]">
+        <Link href="/receipts/mileage" className="inline-flex min-h-11 items-center justify-self-start text-base font-semibold text-accent">
           Cancel
         </Link>
+        <h1>{trip ? "Edit trip" : "Log a trip"}</h1>
+        <span />
       </div>
 
-      <label className="flex flex-col gap-1.5 text-sm font-semibold">
-        Date
-        <input type="date" className={`${input} min-h-12 text-base`} value={date} max={data.today > date ? data.today : date} onChange={(e) => setDate(e.target.value)} aria-invalid={fields.date ? true : undefined} />
-        {fields.date ? <span role="alert" className="text-[13px] text-danger-text">{fields.date}</span> : null}
-      </label>
+      <div className="flex min-h-0 flex-col gap-4 pt-3 max-[759px]:flex-1 max-[759px]:overflow-y-auto max-[759px]:px-4 max-[759px]:pb-4">
+        <div className="flex flex-col gap-1.5">
+          <p className="text-sm font-semibold">Route</p>
+          <div className="relative rounded-(--radius-lg) border border-border bg-surface shadow-card">
+            <div className="relative py-3 pl-11 pr-16">
+              {dot("bg-text-muted")}
+              <PlaceField label="From" value={from} onChange={(p) => setEnd("from", p)} search={search} shortcuts={shortcuts(to)} here={locate} typed onDraft={(t) => (drafts.current.from = t)} />
+            </div>
+            <div className="relative border-t border-divider py-3 pl-11 pr-16">
+              {dot("bg-accent")}
+              <PlaceField label="To" value={to} onChange={(p) => setEnd("to", p)} search={search} shortcuts={shortcuts(from)} here={locate} typed onDraft={(t) => (drafts.current.to = t)} />
+            </div>
+            <button
+              type="button"
+              aria-label="Swap From and To"
+              disabled={!from && !to}
+              onClick={swap}
+              className="absolute right-3 top-9 grid size-11 place-items-center rounded-full border border-border bg-surface-sunken text-lg disabled:opacity-50"
+            >
+              ⇅
+            </button>
+          </div>
+          <div role="status" className="empty:hidden">
+            {route === "busy" ? <p className="text-sm text-text-muted">Finding the distance…</p> : null}
+            {route === "done" && oneWay !== null ? (
+              <p className="flex items-center justify-between gap-3 rounded-(--radius) bg-success-bg py-1 pl-3 pr-1 text-sm font-semibold text-success-text">
+                <span>{milesText(oneWay).replace(/ miles?$/, "")} mi by road, one way</span>
+                <button type="button" className={`${button({ variant: "secondary" })} min-h-11`} onClick={() => milesBox.current?.focus()}>
+                  Change miles
+                </button>
+              </p>
+            ) : null}
+            {routeNote ? <p className="rounded-(--radius) bg-warning-bg px-3 py-2 text-sm font-semibold text-warning-text">{routeNote}</p> : null}
+          </div>
+        </div>
 
-      <PlaceField label="From" value={from} onChange={(p) => setEnd("from", p)} search={search} shortcuts={shortcuts(to)} here={locate} typed onDraft={(t) => (drafts.current.from = t)} />
-      <PlaceField label="To" value={to} onChange={(p) => setEnd("to", p)} search={search} shortcuts={shortcuts(from)} here={locate} typed onDraft={(t) => (drafts.current.to = t)} />
-      {from && to ? (
-        <button type="button" className="min-h-11 self-start text-sm font-semibold text-accent" onClick={swap}>
-          Swap From and To
-        </button>
-      ) : null}
-
-      <label className="flex flex-col gap-1.5 text-sm font-semibold">
-        Miles, one way
-        <input
-          inputMode="decimal"
-          className={`${input} min-h-12 text-lg`}
-          value={miles}
-          placeholder="12.4"
-          aria-invalid={fields.miles ? true : undefined}
-          onChange={(e) => {
-            milesTyped.current = true;
-            setMiles(e.target.value);
-          }}
-        />
-        {fields.miles ? <span role="alert" className="text-[13px] text-danger-text">{fields.miles}</span> : null}
-      </label>
-      <p role="status" className="-mt-2 text-[13px] text-text-muted empty:hidden">
-        {route === "busy" ? "Finding the distance…" : route === "done" ? "Driving miles filled in. Change them if you drove another way." : routeNote}
-      </p>
-
-      <div role="group" aria-label="One way or round trip" className="flex overflow-hidden rounded-(--radius) border border-border-strong">
-        <button type="button" aria-pressed={!roundTrip} className={way(!roundTrip)} onClick={() => setRoundTrip(false)}>
-          One way
-        </button>
-        <button type="button" aria-pressed={roundTrip} className={way(roundTrip)} onClick={() => setRoundTrip(true)}>
-          Round trip
-        </button>
-      </div>
-
-      <div data-testid="trip-amount" className="rounded-(--radius-lg) border border-border bg-surface px-4 py-3 shadow-card">
-        {total === null || oneWay === null ? (
-          <p className="text-sm text-text-muted">The amount shows once there are miles.</p>
-        ) : (
-          <>
-            <p className="text-sm font-semibold text-text-muted">{roundTrip ? `${milesText(oneWay)} each way, ${milesText(total).replace(/ miles?$/, "")} in all` : milesText(total)}</p>
-            {cents === null ? (
-              <p className="text-base font-semibold">No mileage rate for this date yet. You can still save the trip.</p>
-            ) : (
-              <>
-                <p className="text-3xl font-bold tabular-nums">{formatCents(Math.round(cents))}</p>
-                <p className="text-[13px] text-text-muted">at ${formatRate(rate!.rate)} a mile</p>
-              </>
-            )}
-          </>
-        )}
-      </div>
-
-      <label className="flex flex-col gap-1.5 text-sm font-semibold">
-        What was it for?
-        <input className={`${input} min-h-12 text-base`} maxLength={PURPOSE_MAX} placeholder="Hospital visit, youth lunch…" value={purpose} onChange={(e) => setPurpose(e.target.value)} />
-        {fields.purpose ? <span role="alert" className="text-[13px] text-danger-text">{fields.purpose}</span> : null}
-      </label>
-
-      <div className="flex flex-col gap-2">
-        <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
-          <input type="checkbox" className="size-5 accent-accent" checked={asUsual} onChange={(e) => setAsUsual(e.target.checked)} />
-          Save as a usual trip
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
+          Miles, one way
+          <input
+            ref={milesBox}
+            inputMode="decimal"
+            className={`${input} min-h-12 text-2xl`}
+            value={miles}
+            placeholder="12.4"
+            aria-invalid={fields.miles ? true : undefined}
+            onChange={(e) => {
+              milesTyped.current = true;
+              setMiles(e.target.value);
+            }}
+          />
+          {fields.miles ? <span role="alert" className={fieldError}>{fields.miles}</span> : null}
         </label>
-        {asUsual ? (
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            Name for this usual trip
-            <input className={`${input} min-h-12 text-base`} maxLength={USUAL_NAME_MAX} value={usualName} onChange={(e) => setUsualName(e.target.value)} aria-invalid={fields.usualName ? true : undefined} />
-            {fields.usualName ? <span role="alert" className="text-[13px] text-danger-text">{fields.usualName}</span> : null}
+
+        <div role="group" aria-label="One way or round trip" className="flex flex-wrap gap-2">
+          <button type="button" aria-pressed={!roundTrip} className={pill(!roundTrip)} onClick={() => setRoundTrip(false)}>
+            One way
+          </button>
+          <button type="button" aria-pressed={roundTrip} className={pill(roundTrip)} onClick={() => setRoundTrip(true)}>
+            Round trip{roundTrip && total !== null ? ` · ${milesText(total).replace(/ miles?$/, "")} mi` : ""}
+          </button>
+        </div>
+        <p data-testid="trip-amount" className="-mt-2 text-[13px] text-text-muted empty:hidden">
+          {total === null || oneWay === null
+            ? ""
+            : `${roundTrip ? `${milesText(oneWay)} each way, ${milesText(total).replace(/ miles?$/, "")} in all` : milesText(total)} · ${
+                cents === null ? "No mileage rate for this date yet. You can still save the trip." : `${formatCents(Math.round(cents))} at $${formatRate(rate!.rate)} a mile`
+              }`}
+        </p>
+
+        <div className="flex flex-col gap-1.5">
+          <p id="trip-date" className="text-sm font-semibold">
+            Date
+          </p>
+          <div role="group" aria-labelledby="trip-date" className="flex flex-wrap gap-2">
+            {(
+              [
+                ["Today", data.today],
+                ["Yesterday", yesterday],
+              ] as const
+            ).map(([name, day]) => (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={!picking && date === day}
+                className={pill(!picking && date === day)}
+                onClick={() => {
+                  setPicking(false);
+                  setDate(day);
+                }}
+              >
+                {name}
+              </button>
+            ))}
+            <button type="button" aria-pressed={picking} className={pill(picking)} onClick={() => setPicking(true)}>
+              Pick a date
+            </button>
+          </div>
+          {picking ? (
+            <input aria-label="Date of the trip" type="date" className={`${input} min-h-12 text-base`} value={date} max={data.today > date ? data.today : date} onChange={(e) => setDate(e.target.value)} aria-invalid={fields.date ? true : undefined} />
+          ) : null}
+          {fields.date ? <span role="alert" className={fieldError}>{fields.date}</span> : null}
+        </div>
+
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
+          What was it for?
+          <input className={`${input} min-h-12 text-base`} maxLength={PURPOSE_MAX} placeholder="Hospital visit, youth lunch…" value={purpose} onChange={(e) => setPurpose(e.target.value)} />
+          {fields.purpose ? <span role="alert" className={fieldError}>{fields.purpose}</span> : null}
+        </label>
+
+        <div className="flex flex-col gap-2">
+          <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+            <input type="checkbox" className="size-5 accent-accent" checked={asUsual} onChange={(e) => setAsUsual(e.target.checked)} />
+            Save as a usual trip
           </label>
-        ) : null}
+          {asUsual ? (
+            <label className="flex flex-col gap-1.5 text-sm font-semibold">
+              Name for this usual trip
+              <input className={`${input} min-h-12 text-base`} maxLength={USUAL_NAME_MAX} value={usualName} onChange={(e) => setUsualName(e.target.value)} aria-invalid={fields.usualName ? true : undefined} />
+              {fields.usualName ? <span role="alert" className={fieldError}>{fields.usualName}</span> : null}
+            </label>
+          ) : null}
+        </div>
       </div>
 
-      {error ? <ErrorBox>{error.message}</ErrorBox> : null}
-      <button type="submit" className={big("primary")} disabled={pending}>
-        {pending ? "Saving…" : trip ? "Save changes" : "Save trip"}
-      </button>
-
-      {trip ? (
-        confirming ? (
-          <div role="group" aria-labelledby="delete-question" className="flex flex-col gap-2 rounded-(--radius-lg) border border-border bg-surface p-4">
-            <p id="delete-question" className="text-base font-semibold">
-              Delete this trip?
-            </p>
+      <div className="flex flex-col gap-2 pt-4 max-[759px]:border-t max-[759px]:border-border max-[759px]:px-4 max-[759px]:pb-[max(1rem,env(safe-area-inset-bottom))] max-[759px]:pt-3">
+        {error ? <ErrorBox>{error.message}</ErrorBox> : null}
+        <button type="submit" className={big("primary")} disabled={pending}>
+          {pending ? "Saving…" : `${trip ? "Save changes" : "Save trip"}${cents === null ? "" : ` · ${formatCents(Math.round(cents))}`}`}
+        </button>
+        {trip ? (
+          confirming ? (
+            <div role="group" aria-labelledby="delete-question" className="flex flex-col gap-2 rounded-(--radius-lg) border border-border bg-surface p-3">
+              <p id="delete-question" className="text-base font-semibold">
+                Delete this trip?
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" className={big("danger")} disabled={pending} onClick={() => act(() => deleteTripAction(trip.id))}>
+                  Delete
+                </button>
+                <button type="button" className={big("secondary")} disabled={pending} onClick={() => setConfirming(false)}>
+                  Keep
+                </button>
+              </div>
+            </div>
+          ) : (
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" className={big("danger")} disabled={pending} onClick={() => act(() => deleteTripAction(trip.id))}>
-                Delete
+              <button type="button" className={big("secondary")} disabled={pending} onClick={() => act(() => repeatTripAction(trip.id))}>
+                ↻ Repeat today
               </button>
-              <button type="button" className={big("secondary")} disabled={pending} onClick={() => setConfirming(false)}>
-                Keep
+              <button type="button" className={big("secondary")} disabled={pending} onClick={() => setConfirming(true)}>
+                Delete trip
               </button>
             </div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-2">
-            <button type="button" className={big("secondary")} disabled={pending} onClick={() => act(() => repeatTripAction(trip.id))}>
-              Repeat today
-            </button>
-            <button type="button" className={big("secondary")} disabled={pending} onClick={() => setConfirming(true)}>
-              Delete trip
-            </button>
-          </div>
-        )
-      ) : null}
+          )
+        ) : null}
+      </div>
     </form>
   );
 }
