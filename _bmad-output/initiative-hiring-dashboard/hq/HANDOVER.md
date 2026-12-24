@@ -170,3 +170,5 @@ Migrations: 0086 is 21.11 (#323), 0087 is 19.22, 0088 is 21.12 A (saved filters)
 Asked the hiring manager: is the old app's iPhone shortcut still used (skip it is HQ's advice)?
 
 2026-12-24: welcome email (#325) and Create PDF and Email it (#327, migration 0086) are live. #326 (smaller photos in the PDF, waiting photos sent from any page) released after them. Next: #324 sign-in code once it has merged main; then 21.12 A.
+
+2026-12-24: #328 (smaller photos) live. Gentle motion: its thread reports the hiring manager answered "Sure" to the softer version's recording. Order: speed round 4's stand-in change first, then motion fitted to it; shown again before release if it looks different. Tell that thread when the speed change is on main.
