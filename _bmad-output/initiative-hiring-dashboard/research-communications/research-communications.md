@@ -22,7 +22,8 @@
 Planning Center plus one shared calendar could cover part of this at no cost. It would not hold handoffs, drafts or the state of design work, and would be one more place to look. If the plan page is not opened weekly after a month, this was the wrong thing to build.
 
 ## Answered on 2026-12-24
-- Design work is submitted by hand on the design team's own website. Its public pages show a project with a title (required), a due date and content, and say first drafts typically take 2 to 3 business days. The signed-in form was not seen, so the brief's fields must be checked against it.
+- Design work is submitted by hand on the design team's own website. Its public pages show a project with a title (required), a due date and content, and say first drafts typically take 2 to 3 business days. The form, from the hiring manager's picture on 2026-12-24, in order (* = required): title*; finalized yes/no*; content; first draft date*, at least 3 business days away; final due date, 2 more business days for changes; sizes* (1920x1080, 1280x720, 1080x1920 story, 1080x1080 square, 1920x692 web banner, 820x360 Facebook cover, letter and tabloid both ways, 4x6 and 6x4 postcard, "in the content area", 4K, lower third, background slide, bumper video, 1080x1350 Instagram post); print bleeds yes/no*; target audience*; inspiration links*; description*; file types* (.jpg, .png, .pdf, Adobe, MP4); stock photos yes/no*; uploads.
+- What the portal can fill: title, content, both dates, sizes, bleeds and file types (from the places chosen), audience. A person writes the description and inspiration and answers the photo question. The answers are copied over by hand; nothing is sent automatically.
 - The lead and the office manager do nearly all of it today; more people later.
 - All staff should see the calendar.
 
