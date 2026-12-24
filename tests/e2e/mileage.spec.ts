@@ -161,6 +161,35 @@ test("a person logs a round trip and adds it again as a usual trip", async ({ br
   await a11y(wide);
   await shot(wide, "log-desktop");
 
+  // Story 21.9: a spot no service can name is kept, gives miles, and is saved under what the person types.
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 40.0512, longitude: -89.6 });
+  await page.goto("/receipts/mileage/new");
+  await page.getByRole("group", { name: "Shortcuts for From" }).getByRole("button", { name: "Church" }).click();
+  await page.getByRole("group", { name: "Shortcuts for To" }).getByRole("button", { name: "Here" }).click();
+  const to = page.getByRole("group", { name: "To", exact: true });
+  await expect(to).toContainText("Current location");
+  // One line on a phone.
+  expect((await to.getByText("Current location").boundingBox())!.height).toBeLessThan(30);
+  await expect(page.getByLabel("Miles, one way")).toHaveValue("12.4");
+  await a11y(page);
+  if (SHOTS) {
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.screenshot({ path: `${SHOTS}/built-here-${scheme}-phone.jpg`, type: "jpeg", quality: 80, animations: "disabled" });
+    }
+    await page.emulateMedia({ colorScheme: null });
+  }
+  await page.getByRole("button", { name: /^Save trip/ }).click();
+  await expect(to.getByRole("alert")).toHaveText("Give this place a name.");
+  await expect(to.getByLabel("What is this place?")).toBeFocused();
+  await to.getByLabel("What is this place?").fill("Food pantry");
+  await expect(page.getByLabel("Miles, one way")).toHaveValue("12.4");
+  await page.getByRole("button", { name: /^Save trip/ }).click();
+  await expect(page.getByTestId("mileage-total")).toBeVisible();
+  const spot = (await pool.query(`SELECT to_lat, to_lon FROM receipt_trip WHERE to_label = 'Food pantry'`)).rows;
+  expect(spot.map((r) => [Number(r.to_lat), Number(r.to_lon)])).toEqual([[40.0512, -89.6]]);
+
   await clear(pool);
   await pool.end();
   await desktop.close();
