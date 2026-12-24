@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "@/app/ui/link";
+import { STAFF_APP_NAME, StaffIcon } from "@/app/ui/staff-icon";
 import { staffBaseUrl } from "@/src/core/addresses";
 import { requireStaffSession } from "@/src/identity/session";
 import { phoneDoneAction, phoneSkippedAction } from "../actions";
@@ -22,6 +23,12 @@ export default async function PhonePage() {
           Getting started
         </Link>
         <h1>Put the portal on your phone</h1>
+      </div>
+      <div className="flex items-center gap-3.5" data-testid="phone-icon">
+        <StaffIcon size={60} />
+        <p className="text-base">
+          This is the icon you’ll get. It’s called <strong>{STAFF_APP_NAME}</strong>.
+        </p>
       </div>
       <PhoneSteps android={/android/i.test(sent.get("user-agent") ?? "")} address={staffBaseUrl()} />
       <p className="text-base">

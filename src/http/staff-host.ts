@@ -11,7 +11,7 @@ import { APPEARANCE_COOKIE } from "@/src/core/appearance";
 /** First path segments that belong to the jobs address: the pages under (apply), (embed), (review) and /r. */
 const PUBLIC = new Set(["jobs", "embed", "my", "r", "review", "sitemap.xml"]);
 /** Answered on both: document links, webhooks and jobs, and static files. */
-const EITHER = new Set(["files", "internal", "_next", ".well-known", "careers", "pdfjs", "sqljs", "robots.txt", "favicon.ico", "icon.svg", "church-logo.png", "apple-touch-icon.png"]);
+const EITHER = new Set(["files", "internal", "_next", ".well-known", "careers", "staff-app", "pdfjs", "sqljs", "robots.txt", "favicon.ico", "icon.svg", "church-logo.png", "apple-touch-icon.png"]);
 
 /** Whose page a path is. Anything not listed is staff's, so a new staff page needs nothing here. */
 export function sideOf(pathname: string): "home" | "public" | "either" | "staff" {
