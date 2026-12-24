@@ -44,7 +44,7 @@ import {
   type ItemRow,
   type PlanRow,
 } from "@/src/communications/plan";
-import { designStatus, listDesigns, listPlaceDays, openWork, type OpenWork } from "@/src/communications/work";
+import { designByPlace, openWork, type OpenWork, type PlaceJob } from "@/src/communications/work";
 import type { PlaceDesign } from "@/src/communications/design";
 import { communicationItem, communicationItemDate, communicationItemPlace } from "@/src/communications/schema";
 import { requestForItem, unseeForItemTx } from "@/src/communications/request-queries";
@@ -85,6 +85,8 @@ export type Plan = {
   rows: (PlanRow & { due: Due; design: PlaceDesign | null; mine: boolean })[];
   /** Things with something late, anywhere on the plan: a place or a design step. */
   late: number;
+  /** For the lead: places not ready though all their days have passed, however long ago. */
+  overdue: PlaceJob[];
   /** For the lead: how many days each place already has, by week, from this week on. */
   counts: Record<string, number>;
   /** For the lead: the days each place on an item already has, from this week on. */
@@ -92,18 +94,6 @@ export type Plan = {
   canManage: boolean;
   empty: boolean;
 };
-
-/** Where the design of each place on these items is, by the place on the item. */
-async function designByPlace(tx: Tx, itemIds: string[], today: string): Promise<Map<string, PlaceDesign>> {
-  const designs = await listDesigns(tx, itemIds);
-  const days = await listPlaceDays(tx, [...designs.keys()]);
-  const found = new Map<string, PlaceDesign>();
-  for (const [itemId, design] of designs) {
-    const status = designStatus(design, days.get(itemId) ?? [], today);
-    for (const piece of status?.pieces ?? []) found.set(piece.id, { state: status!.state, late: status!.late });
-  }
-  return found;
-}
 
 /** `count` weeks from the week of `from` (today's when left out), for This week (one) and Calendar (several). */
 export async function getPlan(actor: Actor | null, from?: string, count = 1, now: Date = new Date()): Promise<Plan> {
@@ -135,7 +125,8 @@ export async function getPlan(actor: Actor | null, from?: string, count = 1, now
           (taken[r.itemPlaceId] ??= []).push(r.day);
         }
       }
-      return { today, weeks, places, rows, late: (await openWork(tx, today)).lateItems, counts, taken, canManage, empty: found.length === 0 && !(await anyItem(tx)) };
+      const work = await openWork(tx, today);
+      return { today, weeks, places, rows, late: work.late, overdue: canManage ? work.places.filter((p) => p.due.kind === "late") : [], counts, taken, canManage, empty: found.length === 0 && !(await anyItem(tx)) };
     },
   );
 }
@@ -422,13 +413,19 @@ export async function takeOff(actor: Actor | null, dateId: string, from: string)
   });
 }
 
-/** Ready, without leaving a list: who has it, its line and its days stay. */
-export async function markReady(actor: Actor | null, itemPlaceId: string, version: number) {
+/** Ready, without leaving a list: one thing in one or more places at once, or none of them. Who has it, its line and its days stay. */
+export async function markReady(actor: Actor | null, places: { id: string; version: number }[]) {
   return change(actor, "communication_item.place_ready", async (tx) => {
-    const place = await lockPlaceTx(tx, itemPlaceId);
-    if (place.version !== version) throw changed();
-    await touchPlaceTx(tx, itemPlaceId, { state: "ready" });
-    return place.itemId;
+    if (!Array.isArray(places) || places.length === 0 || places.length > 20) throw gone();
+    const items = new Set<string>();
+    for (const { id, version } of places) {
+      const place = await lockPlaceTx(tx, id);
+      items.add(place.itemId);
+      if (items.size > 1) throw gone();
+      if (place.version !== version) throw changed();
+      await touchPlaceTx(tx, id, { state: "ready" });
+    }
+    return [...items][0]!;
   });
 }
 
@@ -436,7 +433,7 @@ export type ToDo = OpenWork & { today: string; me: string };
 
 /** Story 22.2: what is not ready, for the people who change the plan. */
 export async function getToDo(actor: Actor | null, now: Date = new Date()): Promise<ToDo> {
-  return withAccess<ToDo>(actor, { permission: MANAGE, action: "communication_plan.to_do_viewed", record: { type: "communication_plan" }, details: (r) => ({ count: r.places.length + r.design.length }) }, async (tx, a) => {
+  return withAccess<ToDo>(actor, { permission: MANAGE, action: "communication_plan.to_do_viewed", record: { type: "communication_plan" }, details: (r) => ({ count: r.places.length }) }, async (tx, a) => {
     await assertOpenTx(tx, a);
     const today = churchDate(now);
     return { today, me: a.userId, ...(await openWork(tx, today)) };

@@ -6,7 +6,6 @@ import { ChevronRight, Search } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { input } from "@/app/ui/styles";
 import type { SettingValue } from "@/src/access/settings-values";
-import { SECTION_COLORS } from "../module-colors";
 import { ICON } from "../sidebar";
 import { matchesSetting, SETTINGS_GROUPS, type Setting } from "./list";
 
@@ -42,10 +41,10 @@ export function SettingsIndex({ settings }: { settings: Row[] }) {
           const section = group.key === "portal" ? "settings" : group.key;
           const Icon = ICON[section];
           // The module's fill, as its menu has it (Wheat with charcoal text for Onboarding); the portal's is charcoal.
-          const { accent, frame } = SECTION_COLORS[section];
+          const head = section === "settings" ? "set-head" : `mod-${section}`;
           return (
             <section key={group.key} aria-labelledby={`settings-${group.key}`} className="mb-6 break-inside-avoid overflow-hidden rounded-(--radius-lg) border border-border bg-surface shadow-card" data-testid="settings-group">
-              <h2 id={`settings-${group.key}`} className="m-0 flex items-center gap-2.5 px-4 py-3 text-base" style={{ backgroundColor: frame?.fill ?? accent, color: frame?.onFill ?? "#FFFFFF" }}>
+              <h2 id={`settings-${group.key}`} className="m-0 flex items-center gap-2.5 px-4 py-3 text-base" style={{ backgroundColor: `var(--${head}-fill)`, color: `var(--${head}-on)` }}>
                 <Icon size={18} />
                 {group.title}
               </h2>

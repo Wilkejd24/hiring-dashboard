@@ -14,11 +14,14 @@ import { announceSaved, Dialog, secondaryButton } from "../ui";
 export function PostingActions({
   roleId,
   title,
+  publicOrigin = "",
   canPostToBoards = false,
   asMenuItems = false,
 }: {
   roleId: string;
   title: string;
+  /** The jobs address, when staff have their own (story 19.13): the link that is copied, shared and opened. */
+  publicOrigin?: string;
   canPostToBoards?: boolean;
   /** Below 760px the same actions are items of the role's ⋯ menu. */
   asMenuItems?: boolean;
@@ -39,7 +42,7 @@ export function PostingActions({
   }, [fallback]);
 
   async function copy() {
-    const url = `${window.location.origin}/jobs/${roleId}`;
+    const url = `${publicOrigin || window.location.origin}/jobs/${roleId}`;
     try {
       await navigator.clipboard.writeText(url);
     } catch {
@@ -78,13 +81,13 @@ export function PostingActions({
             Post to job boards
           </Link>
         ) : null}
-        <a href={`/jobs/${roleId}`} target="_blank" rel="noopener" role="menuitem" className={menuItem}>
+        <a href={`${publicOrigin}/jobs/${roleId}`} target="_blank" rel="noopener" role="menuitem" className={menuItem}>
           View posting<span className="sr-only"> (opens in a new tab)</span>
         </a>
         <button type="button" role="menuitem" className={menuItem} onClick={copy}>
           {copied ? "Copied" : "Copy link"}
         </button>
-        <ShareMenu roleId={roleId} title={title} asMenuItem />
+        <ShareMenu roleId={roleId} title={title} publicOrigin={publicOrigin} asMenuItem />
         {fallbackDialog}
       </>
     );
@@ -99,7 +102,7 @@ export function PostingActions({
           Post to job boards
         </Link>
       ) : null}
-      <a href={`/jobs/${roleId}`} target="_blank" rel="noopener" className={secondaryButton} data-testid="view-posting">
+      <a href={`${publicOrigin}/jobs/${roleId}`} target="_blank" rel="noopener" className={secondaryButton} data-testid="view-posting">
         <ExternalLink size={16} />
         <span>
           View posting<span className="sr-only"> (opens in a new tab)</span>
@@ -109,7 +112,7 @@ export function PostingActions({
         {copied ? <Check size={16} /> : <LinkIcon size={16} />}
         {copied ? "Copied" : "Copy link"}
       </button>
-      <ShareMenu roleId={roleId} title={title} />
+      <ShareMenu roleId={roleId} title={title} publicOrigin={publicOrigin} />
       {fallbackDialog}
     </>
   );
@@ -127,7 +130,7 @@ function canShareNatively(): boolean {
  * it opens the phone's own share sheet; elsewhere a menu offers LinkedIn,
  * Facebook, X and Email. Plain URLs only: no tracking parameters, no scripts.
  */
-function ShareMenu({ roleId, title, asMenuItem = false }: { roleId: string; title: string; asMenuItem?: boolean }) {
+function ShareMenu({ roleId, title, publicOrigin, asMenuItem = false }: { roleId: string; title: string; publicOrigin: string; asMenuItem?: boolean }) {
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState("");
   const wrapper = useRef<HTMLDivElement>(null);
@@ -155,7 +158,7 @@ function ShareMenu({ roleId, title, asMenuItem = false }: { roleId: string; titl
   }, [open, asMenuItem]);
 
   async function onClick() {
-    const link = `${window.location.origin}/jobs/${roleId}`;
+    const link = `${publicOrigin || window.location.origin}/jobs/${roleId}`;
     if (canShareNatively()) {
       try {
         await navigator.share({ title: `${title} · ${SITE}`, url: link });
@@ -218,7 +221,7 @@ function ShareMenu({ roleId, title, asMenuItem = false }: { roleId: string; titl
         onKeyDown={(e) => {
           if (e.key === "ArrowDown" && !open && !canShareNatively()) {
             e.preventDefault();
-            setUrl(`${window.location.origin}/jobs/${roleId}`);
+            setUrl(`${publicOrigin || window.location.origin}/jobs/${roleId}`);
             setOpen(true);
           }
         }}

@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/app/ui/avatar";
+import Link from "@/app/ui/link";
 import { button as buttonClass } from "@/app/ui/styles";
+import type { Appearance } from "@/src/core/appearance";
+import { AppearanceChoice } from "./appearance";
 import { ChevronDown, ExternalLink } from "@/app/ui/icons";
 
 const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled])";
@@ -20,6 +23,7 @@ export function HeaderMenu({
   roleLabel,
   signOut,
   hiring,
+  appearance,
 }: {
   userId: string;
   name: string;
@@ -27,6 +31,7 @@ export function HeaderMenu({
   signOut: () => void | Promise<void>;
   /** False for someone who takes no part in hiring: no job listings, no email alerts (story 19.1). */
   hiring: boolean;
+  appearance: Appearance;
 }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -90,7 +95,7 @@ export function HeaderMenu({
       <div
         id="header-menu-panel"
         hidden={!open}
-        className="absolute right-0 top-full z-30 mt-2 w-[min(18rem,calc(100vw-2rem))] rounded-(--radius-lg) border border-border bg-surface p-3 shadow-pop min-[760px]:inset-x-3 min-[760px]:bottom-full min-[760px]:top-auto min-[760px]:mb-2 min-[760px]:mt-0 min-[760px]:w-auto"
+        className="ui-panel absolute right-0 top-full z-30 mt-2 w-[min(18rem,calc(100vw-2rem))] rounded-(--radius-lg) border border-border bg-surface p-3 shadow-pop min-[760px]:inset-x-3 min-[760px]:bottom-full min-[760px]:top-auto min-[760px]:mb-2 min-[760px]:mt-0 min-[760px]:w-auto"
       >
         <p className="mb-3 px-2 text-sm text-text">
           {name} ·{" "}
@@ -118,6 +123,14 @@ export function HeaderMenu({
             </a>
           </>
         ) : null}
+        <Link
+          href="/getting-started"
+          onClick={() => setOpen(false)}
+          className="mb-2 flex min-h-11 items-center rounded-(--radius) px-2 text-sm font-semibold text-text no-underline hover:bg-surface-subtle hover:no-underline min-[760px]:min-h-9"
+        >
+          Getting started
+        </Link>
+        <AppearanceChoice fromServer={appearance} />
         <form action={signOut}>
           <button type="submit" className={`${buttonClass({ variant: "secondary" })} w-full`}>
             Sign out

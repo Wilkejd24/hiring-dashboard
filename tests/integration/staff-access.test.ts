@@ -12,10 +12,10 @@ import { ROLE_PERMISSIONS } from "@/src/identity/permissions";
 import { actorFor, addCandidateOk, addUser, auditEvents, openRole, ownerDb, resetDatabase, signIn } from "./helpers";
 import { TEST_BASE_URL } from "./test-env";
 
-const request = vi.hoisted(() => ({ cookie: "" }));
+const request = vi.hoisted(() => ({ cookie: "", kept: [] as unknown[][] }));
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ cookie: request.cookie }),
-  cookies: async () => ({ get: () => undefined, set: () => undefined }),
+  cookies: async () => ({ get: () => undefined, set: (...cookie: unknown[]) => void request.kept.push(cookie) }),
 }));
 // The church fonts are build-time only; the preview page imports them.
 vi.mock("next/font/local", () => ({ default: () => ({ className: "", variable: "", style: {} }) }));
@@ -90,6 +90,9 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/keep-in-mind/page.tsx": "refused",
   // Story 20.3: the reader's own onboarding tasks. No permission; bound to "assigned to me".
   "app/(staff)/my-tasks/page.tsx": "own",
+  // Story 19.10: how far the reader is with the walkthrough, and nothing else.
+  "app/(staff)/getting-started/page.tsx": "own",
+  "app/(staff)/getting-started/phone/page.tsx": "own",
   "app/(staff)/my-calendar/page.tsx": "refused",
   // Story 20.2: the Onboarding module. `candidate.view`, so nothing of it for Staff (their own tasks are story 20.3).
   "app/(staff)/onboarding/(list)/page.tsx": "refused",
@@ -98,12 +101,11 @@ const PAGES: Record<string, PageDecision> = {
   // Story 22.1: communications. Refused while the module is closed, as it starts; communications.test.ts opens it.
   "app/(staff)/communications/page.tsx": "refused",
   "app/(staff)/communications/calendar/page.tsx": "refused",
-  "app/(staff)/communications/add/page.tsx": "refused",
   "app/(staff)/communications/[id]/page.tsx": "refused",
   "app/(staff)/communications/[id]/edit/page.tsx": "refused",
   // Story 22.2: design work and To do, for those who change the plan.
-  "app/(staff)/communications/[id]/brief/page.tsx": "refused",
-  "app/(staff)/communications/to-do/page.tsx": "refused",
+  "app/(staff)/communications/requests/[id]/brief/page.tsx": "refused",
+  "app/(staff)/communications/to-do/page.tsx": { redirect: "/communications/requests" },
   "app/(staff)/communications/requests/page.tsx": "refused",
   "app/(staff)/communications/requests/new/page.tsx": "refused",
   "app/(staff)/communications/requests/[id]/edit/page.tsx": "refused",
@@ -114,11 +116,13 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/receipts/mileage/new/page.tsx": "closed",
   "app/(staff)/receipts/mileage/[id]/page.tsx": "closed",
   "app/(staff)/receipts/mileage/places/page.tsx": "closed",
+  "app/(staff)/receipts/practice/[step]/page.tsx": "closed",
   "app/(staff)/receipts/spending/page.tsx": "closed",
   // Story 21.4: handing in, and finance's pages, which do not exist without finance access either.
   "app/(staff)/receipts/hand-in/page.tsx": "closed",
   "app/(staff)/receipts/finance/page.tsx": "closed",
   "app/(staff)/receipts/finance/[id]/page.tsx": "closed",
+  "app/(staff)/receipts/finance/left/[id]/page.tsx": "closed",
   "app/(staff)/reports/page.tsx": "refused",
   "app/(staff)/roles/page.tsx": "refused",
   "app/(staff)/roles/[roleId]/page.tsx": "refused",
@@ -138,6 +142,7 @@ const PAGES: Record<string, PageDecision> = {
   "app/(staff)/settings/communications/access/page.tsx": "refused",
   "app/(staff)/settings/communications/design-site/page.tsx": "refused",
   "app/(staff)/settings/communications/places/page.tsx": "refused",
+  "app/(staff)/settings/communications/planning-center/page.tsx": "refused",
   "app/(staff)/settings/home/page.tsx": "refused",
   "app/(staff)/settings/interviews/page.tsx": "refused",
   "app/(staff)/settings/onboarding/(list)/page.tsx": "refused",
@@ -248,7 +253,7 @@ describe("pages, as Staff", () => {
  * `open`: sign-in, sign-out and keep-alive. `public` and `worker`: never read a staff session.
  */
 type RouteDecision =
-  | { method: "GET" | "POST"; status: number; location?: string; body?: unknown }
+  | { method: "GET" | "POST"; status: number; location?: string; body?: unknown; numbers?: true }
   | "open"
   | "public"
   | "worker";
@@ -300,6 +305,8 @@ const ROUTES: Record<string, RouteDecision> = {
   "app/(staff)/receipts/mileage/lookup/route.ts": { method: "POST", status: 404, body: { kind: "search", q: "Zebedee" } },
   "app/r/open/route.ts": "public",
   "app/internal/email-events/route.ts": "worker",
+  // Story 19.8: everyone signed in gets their own menu numbers, and nothing but numbers (menu-counts.test.ts).
+  "app/api/menu-counts/route.ts": { method: "GET", status: 200, numbers: true },
   "app/internal/interview-sync/route.ts": "worker",
   "app/internal/message-release/route.ts": "worker",
   "app/internal/onboarding-reminders/route.ts": "worker",
@@ -352,7 +359,8 @@ describe("routes, as Staff", () => {
       // The same words either way: a refusal must not say whether the record exists.
       expect(answers[0].text).toBe(answers[1].text);
       // The boards writer answers in its own shape, with a 200.
-      if (decision.status === 200) expect(JSON.parse(answers[0].text)).toMatchObject({ ok: false, error: { code: "forbidden" } });
+      if (decision.numbers) expect(Object.values(JSON.parse(answers[0].text)).every((n) => typeof n === "number")).toBe(true);
+      else if (decision.status === 200) expect(JSON.parse(answers[0].text)).toMatchObject({ ok: false, error: { code: "forbidden" } });
       expect(await snapshot()).toEqual(before);
     });
   }
@@ -378,6 +386,8 @@ const PROFILE = `${APP}/roles/[roleId]/applications/[applicationId]`;
 const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
   "app/(review)/review/[linkId]/actions.ts": "public",
   "src/identity/actions.ts": "open",
+  // Story 19.11: light or dark, for anyone signed in, in a cookie on their own browser. Checked below.
+  [`${APP}/appearance-action.ts`]: "open",
   [`${APP}/alerts/actions.ts`]: { saveAlertsAction: () => [null, form({ enabled: "on", mentions: "on" })] },
   [`${APP}/keep-in-mind/actions.ts`]: {
     otherRoleOptionsAction: () => [A()],
@@ -492,10 +502,12 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
   },
   // Story 21.3: one's own trips and places, which Staff may use; closed with the module (receipts-mileage.test.ts).
   [`${APP}/receipts/mileage/actions.ts`]: "open",
+  // Story 19.10: one's own progress through the walkthrough, which everyone may note and clear (getting-started.test.ts).
+  [`${APP}/getting-started/actions.ts`]: "open",
   [`${APP}/settings/calendar/actions.ts`]: { saveSchedulingSettingsAction: () => [{}], disconnectCalendarAction: () => [] },
   // Story 22.1: changing the plan needs communications access, open or closed.
   [`${APP}/communications/actions.ts`]: {
-    addItemAction: () => [{ title: "x", audience: "", level: 1, kind: "event", date: "2027-02-05", weeks: "", time: "", notes: "", ownerId: staffId }],
+    skipEventAction: () => ["1", true],
     updateItemAction: () => [X(), { title: "x", audience: "", level: 1, kind: "event", date: "2027-02-05", weeks: "", time: "", notes: "", ownerId: staffId }, { version: 1, moveDays: false }],
     deleteItemAction: () => [X(), 1],
     addPlaceAction: () => [X(), { placeId: X(), day: "2027-01-05" }],
@@ -503,11 +515,8 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     removePlaceAction: () => [X()],
     moveDayAction: () => [X(), "2027-01-05", "2027-01-12"],
     takeOffAction: () => [X(), "2027-01-05"],
-    markReadyAction: () => [X(), 1],
-    setDesignPlacesAction: () => [X(), [X()]],
-    setDesignStateAction: () => [X(), "x", "with_design"],
-    saveBriefAction: () => [X(), { version: "x", values: {} }],
-    refreshBriefAction: () => [X(), "x"],
+    markReadyAction: () => [[{ id: X(), version: 1 }]],
+    addDesignToItemAction: () => [X()],
   },
   // Story 22.3: requests are everyone's once the module is open; here it is closed (communication-requests.test.ts).
   [`${APP}/communications/requests/actions.ts`]: {
@@ -521,8 +530,16 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     writeBackAction: () => [X(), "2027-01-05T00:00:00.000Z", "x"],
     settleChangeAction: () => [X(), "2027-01-05T00:00:00.000Z", ""],
     setJobDoneAction: () => [X(), { done: true, link: "" }],
+    saveBriefAction: () => [X(), { version: "x", values: {} }],
+    markSentAction: () => [X(), "x", true],
+    askForFactsAction: () => [X(), "x", "https://example.org"],
+    checkFactsAction: () => [X(), "x", { right: true, note: "" }],
+    addJobAction: () => [X(), "design"],
+    removeJobAction: () => [X()],
   },
   [`${APP}/settings/communications/actions.ts`]: {
+    connectPlanningCenterAction: () => [{ id: "x", secret: "x" }],
+    disconnectPlanningCenterAction: () => [],
     setCommunicationsOpenToAction: () => ["everyone"],
     savePlaceAction: () => [X(), { name: "x", weekday: 0, spots: "1", inUse: true, weeks: ["1", "", "", "", ""] }],
     movePlaceAction: () => [X(), "up"],
@@ -587,6 +604,10 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
     saveAutomaticEmailAction: () => ["application_received", { subject: "s", body: "b" }],
     resetAutomaticEmailAction: () => ["application_received"],
   },
+  [`${APP}/settings/users/[id]/leaving-actions.ts`]: {
+    handInForAction: () => [staffId, { count: 1, totalCents: 1 }],
+    fillLeftReceiptAction: () => [staffId, X(), { accountId: "" }],
+  },
   [`${APP}/settings/users/actions.ts`]: {
     addUserAction: () => [null, form({ email: "made@example.org", appRole: "admin" })],
     updateUserAction: () => [null, form({ id: staffId, appRole: "admin" })],
@@ -608,6 +629,24 @@ describe("server actions, as Staff", () => {
 
   it("every server action file has a decision", () => {
     expect(found.sort()).toEqual(Object.keys(ACTIONS).sort());
+  });
+
+  it("light or dark: signed out is sent to sign in; Staff keep a known choice in their own browser only", async () => {
+    const { setAppearanceAction } = await import("@/app/(staff)/appearance-action");
+    const cookie = request.cookie;
+    request.kept.length = 0;
+    try {
+      request.cookie = "";
+      await expect(setAppearanceAction("dark")).rejects.toMatchObject({ digest: expect.stringContaining("/sign-in") });
+      expect(request.kept).toEqual([]);
+    } finally {
+      request.cookie = cookie;
+    }
+    const before = await snapshot();
+    await setAppearanceAction("dark");
+    await setAppearanceAction("anything else");
+    expect(request.kept.map(([name, value]) => [name, value])).toEqual([["appearance", "dark"], ["appearance", "device"]]);
+    expect(await snapshot()).toEqual(before);
   });
 
   for (const [file, decision] of Object.entries(ACTIONS)) {

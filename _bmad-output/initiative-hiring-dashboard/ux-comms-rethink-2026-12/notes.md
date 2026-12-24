@@ -101,3 +101,25 @@ For the build:
 Hiring manager: "these are church staff, they aren't necessarily great at thinking about all of this natrually." So each question is small and has an example, and the design part asks what the design guides say a designer needs: every piece, the audience and what they should feel or do, words for the look, the exact words, and the reason for the day.
 - "Not sure yet" stays as a third choice beside "On a date" and "Not an event".
 - A link instead of a file for pictures, for now.
+
+## Drafts, 2026-12-24
+Should the person who asked see a draft before it is approved? Hiring manager: "Yes, to check the facts." So the asker is asked only about facts, not taste, and approval stays with communications.
+
+Later the same day the hiring manager asked: "aren't you doubling the work where i have to review things in two places now?" Yes: the design team's own system already has comments, revisions and approval. Decided: "Take approval out". This replaces "I approve every draft" as a step in the portal. The facts check stays, as a button to use when wanted.
+
+Requests list (story 22.8): one list in place of To do and My requests. No approval row, because drafts are reviewed with the design team. The number in the menu belongs on Requests once the menu numbers are in.
+
+## Calendar, 2026-12-24
+Hiring manager: "Build the calendar", as drawn (`calendar-1-weeks.jpg`, `calendar-2-plan-it.jpg`). Built as story 22.9. An event someone said needs no plan leaves the yellow list but still shows as happening.
+
+Next, from the hiring manager: "We'll want ot reveiw the this week tab. It's confusing." Draw it before building.
+
+## This week, 2026-12-24
+Hiring manager: "Build both". Built as story 22.10.
+Drawings: `week-1-by-channel.jpg`, `week-2-requests.jpg`.
+- Hiring manager, on a first drawing sorted by day: "I'd like things organized by communciation channel. makes it easier to see exactly what is going where."
+- What seems to confuse today: seven boxes in columns, with email and slides each split over several; and Requests has the same "Mark ready" list.
+- Then: "sort by channel and by date so the first upcomign item shows up first".
+- Order: channels with something late first, then by the next day still ahead; the same inside a channel. A channel that has gone out and is ready moves to the bottom, above the empty ones. Staff see only what is still to come.
+- Drawn: each channel once, down the page, with its day (on each line when it has several), what goes in it and exactly where. Late is marked on its line and counted at the top. An empty channel says "Nothing this week". Lobby and pre-service slides share a line, and one press marks both ready. Too many in a place is said in words.
+- Things to mark ready leave Requests, which keeps new requests and things to make.

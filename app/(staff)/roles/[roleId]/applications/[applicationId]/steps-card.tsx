@@ -14,9 +14,9 @@ import Link from "@/app/ui/link";
 
 const STATE_LABELS = { not_sent: "Not sent", sent: "To do", completed: "Completed" } as const;
 const STATE_STYLES = {
-  not_sent: "border border-divider bg-white text-text-muted",
-  sent: "bg-[color-mix(in_srgb,var(--ccc-wheat)_40%,white)] text-charcoal",
-  completed: "bg-[color-mix(in_srgb,var(--ccc-sage)_25%,white)] text-charcoal",
+  not_sent: "border border-divider bg-surface text-text-muted",
+  sent: "bg-[color-mix(in_srgb,var(--ccc-wheat)_40%,var(--tint))] text-charcoal",
+  completed: "bg-[color-mix(in_srgb,var(--ccc-sage)_25%,var(--tint))] text-charcoal",
 } as const;
 
 /** Answers as plain text, each under the question text copied at submission (E04-REQ-36). */

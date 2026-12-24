@@ -208,7 +208,7 @@ test("hand in on a phone, finance sends a trip back and pays the rest", async ({
   expect(await noHorizontalScroll(page)).toBe(true);
   await clearOfAddButton(page, page.getByTestId("hand-in-split"));
   await shot(page, "screen-phone");
-  await page.getByRole("button", { name: "Choose an account for Corner Hardware: choose" }).click();
+  await page.getByRole("button", { name: "Account for Corner Hardware: Choose an account" }).click();
   await page.getByTestId("account-dialog").getByRole("button", { name: /5210 Youth ministry/ }).click();
   await expect(big).toHaveText("Hand in · 5 items · $128.95");
   await expect(page.getByTestId("hand-in-split")).toHaveText("Church card $72.09 · Pay me back $41.88 · Mileage $14.98");
@@ -351,8 +351,16 @@ test("hand in on a phone, finance sends a trip back and pays the rest", async ({
   await books.keyboard.press("Escape");
   await expect(zoomed).toBeHidden();
   await expect(viewer).toBeVisible();
+  // Closing asks for no file again.
+  await books.waitForLoadState("networkidle");
+  const askedAgain: string[] = [];
+  const noteFile = (r: { url(): string }) => void (new URL(r.url()).pathname.startsWith("/receipts/files/") && askedAgain.push(r.url()));
+  books.on("request", noteFile);
   await viewer.getByRole("button", { name: "Close" }).click();
   await expect(viewer).toHaveCount(0);
+  await books.waitForTimeout(400);
+  expect(askedAgain).toEqual([]);
+  books.off("request", noteFile);
 
   // A receipt with several files shows them all in order: the PDF drawn on the page, the HEIC offered to download.
   await books.getByRole("button", { name: "Corner Hardware, PDF 1" }).click();

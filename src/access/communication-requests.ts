@@ -9,11 +9,12 @@ import { addDays, isDay } from "@/src/communications/days";
 import { ANSWER_WORKDAYS, AUDIENCE_MAX, REASON_MAX, REQUEST_NOTE_MAX, WHAT_MAX, type RequestInput, type RequestStatus } from "@/src/communications/model";
 import { addWorkdays } from "@/src/communications/design";
 import { isActivePerson, listActivePeople } from "@/src/communications/plan";
-import { cleanAnswers, noticeFor, readAnswers, statusOf, type Answers } from "@/src/communications/request";
-import { countRequestNews, listNewRequests, listRequestsOf, listUnseenOf, lockRequestTx, type RequestRow } from "@/src/communications/request-queries";
+import { cleanAnswers, noticeFor, readAnswers, statusOf, type Answers, type JobKind } from "@/src/communications/request";
+import { countRequestNews, listDraftsToCheck, listNewRequests, listPartsOf, listRequestsOf, listUnseenOf, lockRequestTx, type RequestRow } from "@/src/communications/request-queries";
+import { findEvent, linkEventTx } from "@/src/communications/planning-center";
 import { communicationRequest } from "@/src/communications/schema";
 import { assertOpenTx, Refusal } from "./communications";
-import { isAccessRefused, withAccess, type Actor, type UserActor } from "./index";
+import { isAccessRefused, withAccess, withCountAccess, type Actor, type UserActor } from "./index";
 
 /**
  * Staff requests through the data access layer (story 22.3). Asking and reading one's own need `communications.view`;
@@ -77,8 +78,19 @@ export async function read<T>(actor: Actor | null, permission: Permission, actio
   ).then((r) => r.value);
 }
 
-export async function listMyRequests(actor: Actor | null): Promise<MyRequest[]> {
-  return read<MyRequest[]>(actor, VIEW, "communication_request.own_listed", (r) => r.length, async (tx, a) => (await listRequestsOf(tx, a.userId)).map(mine));
+/** One's own request in the list: what is being made, when it starts going out, and whether a draft waits for a look. */
+export type MyRequestRow = MyRequest & { jobs: { id: string; kind: JobKind; dueOn: string | null; doneOn: string | null }[]; firstOut: string | null; draft: boolean };
+
+export async function listMyRequests(actor: Actor | null): Promise<MyRequestRow[]> {
+  return read<MyRequestRow[]>(actor, VIEW, "communication_request.own_listed", (r) => r.length, async (tx, a) => {
+    const rows = await listRequestsOf(tx, a.userId);
+    const parts = await listPartsOf(tx, rows);
+    const drafts = can(a, MANAGE) ? [] : (await listDraftsToCheck(tx, a.userId)).map((d) => d.id);
+    return rows.map((r) => {
+      const { jobs, firstOut } = parts.get(r.id)!;
+      return { ...mine(r), jobs: jobs.map(({ id, kind, dueOn, doneOn }) => ({ id, kind, dueOn, doneOn })), firstOut, draft: drafts.includes(r.id) };
+    });
+  });
 }
 
 /** For Home: the person's own answers they have not seen. */
@@ -86,14 +98,19 @@ export async function listUnseenAnswers(actor: Actor | null): Promise<MyRequest[
   return read<MyRequest[]>(actor, VIEW, "communication_request.answers_listed", (r) => r.length, async (tx, a) => (await listUnseenOf(tx, a.userId)).map(mine));
 }
 
-/** The number beside Requests in the menu. Late work is not in it: it always means someone is waiting for an answer, or has one. */
+/** The menu's number on Requests: waiting for an answer (for whoever answers), one's own unseen answers and drafts to check, each request once. Late work is not in them: it always means someone is waiting for an answer, or has one. */
 export async function countRequestsForMenu(actor: Actor | null): Promise<number> {
-  return read(actor, VIEW, "communication_request.menu_counted", (n) => n, (tx, a) => countRequestNews(tx, a.userId, can(a, MANAGE)));
+  return withCountAccess(actor, { permission: VIEW, action: "communication_request.menu_counted", record: { type: "communication_request" } }, async (tx, a) => {
+    await assertOpenTx(tx, a);
+    return countRequestNews(tx, a.userId, can(a, MANAGE));
+  });
 }
 
-/** What the Ask screen needs; `request` is the person's own unanswered one being changed. */
-export async function getAskForm(actor: Actor | null, id: string | null = null, now: Date = new Date()) {
-  return read<{ today: string; request: MyRequest | null; me: string; people: { id: string; name: string }[] }>(
+export type AskEvent = { id: string; name: string; date: string; time: string; place: string };
+
+/** What the Ask screen needs, with the Planning Center event it starts from; `request` is the person's own unanswered one being changed. */
+export async function getAskForm(actor: Actor | null, id: string | null = null, now: Date = new Date(), eventId: string | null = null) {
+  return read<{ today: string; request: MyRequest | null; event: AskEvent | null; me: string; people: { id: string; name: string }[] }>(
     actor,
     VIEW,
     "communication_request.form_opened",
@@ -101,8 +118,12 @@ export async function getAskForm(actor: Actor | null, id: string | null = null, 
     async (tx, a) => {
       const own = id === null ? [] : await listRequestsOf(tx, a.userId);
       const found = own.find((r) => r.id === id && r.state === "new");
+      const today = churchDate(now);
+      const e = eventId === null ? null : await findEvent(tx, eventId);
+      // What is not published there is for whoever handles requests alone.
+      const event = e && e.onDate >= today && (e.listed || can(a, MANAGE)) ? { id: e.id, name: e.name, date: e.onDate, time: e.time, place: e.place } : null;
       // Whoever handles requests may write one down for someone else.
-      return { today: churchDate(now), request: found ? mine(found) : null, me: a.userId, people: can(a, MANAGE) ? await listActivePeople(tx) : [] };
+      return { today, event, request: found ? mine(found) : null, me: a.userId, people: can(a, MANAGE) ? await listActivePeople(tx) : [] };
     },
   );
 }
@@ -195,6 +216,7 @@ export async function sendRequest(actor: Actor | null, input: RequestInput, now:
     const askedBy = text(input?.askedBy) || a.userId;
     if (askedBy !== a.userId && !(can(a, MANAGE) && isId(askedBy) && (await isActivePerson(tx, askedBy)))) throw new Refusal("invalid_input", "Check the highlighted fields.", { askedBy: "Choose who asked." });
     await tx.insert(communicationRequest).values({ id, requestedBy: askedBy, ...clean(input, churchDate(now), null), createdAt: at, updatedAt: at });
+    if (typeof input?.eventId === "string" && input.eventId) await linkEventTx(tx, input.eventId, id);
     return id;
   });
 }

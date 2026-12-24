@@ -84,8 +84,57 @@
   --text-body: 0.875rem;
   --text-small: 0.8125rem;
 
+  /* Story 19.14: every time and easing for motion (DESIGN.md "Motion"). Nothing runs longer than 200ms. */
+  --motion-quick: 120ms;
+  --motion-enter: 160ms;
+  --motion-move: 200ms;
+  --motion-leave: 140ms;
+  --motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
   /* Height of the phone bottom tab bar; story 2 sets it below 760px. */
   --tabbar-h: 0px;
+
+  /* Story 19.11: names for what light and dark mode set differently. These are light mode's values, the same colors as
+     before; `app/(staff)/dark-colors.ts` holds the dark ones. */
+  --accent-ink: var(--accent);
+  --on-accent: #FFFFFF;
+  --danger-edge: var(--danger-solid);
+  --paper: #FFFFFF;
+  --tint: #FFFFFF;
+  --mark-ring: #FFFFFF;
+  --inverse-bg: var(--text);
+  --inverse-text: #FFFFFF;
+  --inverse-surface: var(--surface);
+  --inverse-muted: var(--accent-soft);
+  --charcoal-ink: var(--ccc-charcoal);
+  --charcoal-fill: var(--ccc-charcoal);
+  --espresso-ink: var(--ccc-espresso);
+  --sage-ink: var(--ccc-sage);
+  --sage-edge: var(--ccc-sage);
+  --sage-deep: #3F5A42;
+  --wheat-deep: #A88F5C;
+  --clay-ink: #7D4033;
+  --clay-edge: var(--ccc-clay);
+  --wheat-ink: #6E5D3A;
+  --wheat-edge: var(--ccc-wheat);
+  --porcelain-fill: var(--ccc-porcelain);
+  --alabaster-fill: var(--ccc-alabaster);
+  --alabaster-edge: var(--ccc-alabaster);
+  --backdrop-pages: rgba(36, 34, 31, 0.6);
+  --backdrop-viewer: rgba(48, 47, 46, 0.55);
+  --set-head-fill: #302F2E;
+  --set-head-on: #FFFFFF;
+  --knob: #FFFFFF;
+  --mod-receipts-link: #8F4D2A;
+  --chart-1: #945733;
+  --chart-2: #93A9A6;
+  --chart-3: #5F483D;
+  --chart-4: #CDB587;
+  --chart-5: #607962;
+  --chart-6: #DEB7A0;
+  --chart-7: #302F2E;
+  --chart-8: #CBCC96;
+  --chart-other: #C1C1C0;
 }
 
 /* Tailwind utilities (bg-porcelain, text-charcoal, ...) map to the tokens. */
@@ -139,6 +188,31 @@
   --color-callout-bg: var(--callout-bg);
   --color-callout-border: var(--callout-border);
 
+  /* Story 19.11: a color used as text, edge or ground may differ in dark mode, so each use has its own variable. */
+  --text-color-accent: var(--accent-ink);
+  --text-color-charcoal: var(--charcoal-ink);
+  --background-color-charcoal: var(--charcoal-fill);
+  --border-color-charcoal: var(--charcoal-ink);
+  --text-color-espresso: var(--espresso-ink);
+  --border-color-espresso: var(--espresso-ink);
+  --text-color-sage: var(--sage-ink);
+  --border-color-sage: var(--sage-edge);
+  --border-color-clay: var(--clay-edge);
+  --border-color-wheat: var(--wheat-edge);
+  --background-color-porcelain: var(--porcelain-fill);
+  --background-color-alabaster: var(--alabaster-fill);
+  --border-color-alabaster: var(--alabaster-edge);
+  --color-on-accent: var(--on-accent);
+  --color-paper: var(--paper);
+  --color-inverse: var(--inverse-bg);
+  --color-on-inverse: var(--inverse-text);
+  --color-inverse-muted: var(--inverse-muted);
+  --color-clay-ink: var(--clay-ink);
+  --color-wheat-ink: var(--wheat-ink);
+  --color-backdrop: var(--backdrop);
+  --color-backdrop-pages: var(--backdrop-pages);
+  --color-backdrop-viewer: var(--backdrop-viewer);
+
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius);
   --radius-lg: var(--radius-lg);
@@ -148,6 +222,8 @@
 }
 
 @layer base {
+  /* Light, and no recoloring by the browser. Staff pages say otherwise when dark is chosen (story 19.11). */
+  :root { color-scheme: light; color-scheme: only light; }
   body { font-family: var(--font-sans); font-size: var(--text-body); line-height: 1.5; color: var(--text); background: var(--bg-public); }
   h1 { font-family: var(--font-sans); font-weight: 700; font-size: var(--text-title); line-height: 1.2; letter-spacing: -0.01em; }
   h2 { font-family: var(--font-sans); font-weight: 650; font-size: var(--text-heading); line-height: 1.35; }
@@ -163,11 +239,9 @@
     input, select, textarea { font-size: 1rem; }
   }
   :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-  /* Story 19.6: the frame changes color with the module at once, never through a blend of two. */
-  [data-frame] :is(a, button) { transition: none; }
 
-  /* DESIGN.md "Motion": hover transitions 120ms, all motion off for reduced motion. */
-  a, button, summary, [role="button"], [role="menuitem"], input, select, textarea { transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out; }
+  /* DESIGN.md "Motion": hover changes, all motion off for reduced motion. */
+  a, button, summary, [role="button"], [role="menuitem"], input, select, textarea { transition: background-color var(--motion-quick) ease-out, border-color var(--motion-quick) ease-out, color var(--motion-quick) ease-out; }
   @keyframes ui-rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   @keyframes ui-pop { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
   @keyframes ui-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -180,8 +254,49 @@
   @media (max-width: 759.98px) {
     dialog[open].ui-dialog { animation: ui-sheet 160ms ease-out; }
   }
+
+  /* Story 19.14: staff pages only (`data-staff`); `app/(staff)/motion.tsx` sets the marks. */
+  /* The page's blocks, one just after the other. */
+  @keyframes ui-enter { from { opacity: 0; transform: translateY(10px); } }
+  @keyframes ui-leave { to { opacity: 0; transform: var(--leave, none); } }
+  [data-enter] { animation: ui-enter var(--motion-enter) var(--motion-ease) backwards; }
+  [data-enter="1"] { animation-delay: 20ms; }
+  [data-enter="2"] { animation-delay: 40ms; }
+  [data-enter="fade"] { animation-name: ui-fade; }
+  [data-staff] [data-leave][data-leave] { animation: ui-leave var(--motion-leave) ease-out forwards; pointer-events: none; }
+  /* The frame's color eases with the module; words and marks in it a little ahead. */
+  [data-frame], [data-frame] [class*="(--frame-"] { transition: background-color var(--motion-move) ease-out, border-color var(--motion-move) ease-out, color var(--motion-quick) ease-out; }
+  [data-frame] :is(a, button)[class] { transition: color var(--motion-quick) ease-out; }
+  /* The mark behind the open page. While it glides, the entry's own ground is off. */
+  @keyframes ui-glide { from { translate: var(--from); } }
+  [data-glide] { position: absolute; inset: 0; z-index: -1; border-radius: var(--radius); background: var(--pill-bg); animation: ui-glide var(--motion-move) var(--motion-ease); }
+  [data-pill="tab"] > [data-glide] { background: var(--tab-pill-bg); }
+  @keyframes ui-dialog { from { opacity: 0; transform: scale(0.95); } }
+  @keyframes ui-sheet-up { from { opacity: 0; transform: translateY(90px); } }
+  @keyframes ui-toast-up { from { opacity: 0; transform: translateY(20px); } }
+  [data-staff] dialog[open] { animation: ui-dialog var(--motion-move) var(--motion-ease); }
+  [data-staff] dialog[open]::backdrop { animation: ui-fade var(--motion-move) ease-out; }
+  [data-staff] .ui-menu { animation: ui-enter var(--motion-enter) var(--motion-ease); }
+  [data-staff] .ui-toast { animation: ui-toast-up var(--motion-move) var(--motion-ease); }
+  [data-staff] .ui-dialog { --leave: scale(0.95); }
+  @media (max-width: 759.98px) {
+    [data-staff] dialog[open].ui-dialog { animation-name: ui-sheet-up; }
+    [data-staff] .ui-dialog { --leave: translateY(90px); }
+  }
+  /* The menu under the name stays on the page, so the browser eases it both ways. */
+  .ui-panel { transition: opacity var(--motion-enter) var(--motion-ease), translate var(--motion-enter) var(--motion-ease), display var(--motion-leave) allow-discrete; }
+  .ui-panel[hidden] { opacity: 0; translate: 0 10px; pointer-events: none; transition-duration: var(--motion-leave); }
+  @starting-style { .ui-panel:not([hidden]) { opacity: 0; translate: 0 10px; } }
+  /* Rows that open. A browser that can't ease to a height opens them as before; menus (`relative`) are not rows. */
+  @supports (interpolate-size: allow-keywords) and selector(::details-content) {
+    [data-staff] details:not(.relative) { interpolate-size: allow-keywords; }
+    [data-staff] details:not(.relative)::details-content { height: 0; overflow: clip; transition: height var(--motion-move) var(--motion-ease), content-visibility var(--motion-move) allow-discrete, overflow 0s allow-discrete; }
+    [data-staff] details[open]:not(.relative)::details-content { height: auto; overflow: visible; transition-delay: 0s, 0s, var(--motion-move); }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    *::backdrop { animation: none !important; }
+    *::details-content { transition: none !important; }
   }
 
   /* DESIGN.md "Interactive states": one rule set for every control. Real selectors

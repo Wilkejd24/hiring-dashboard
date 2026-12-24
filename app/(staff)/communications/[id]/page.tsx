@@ -5,13 +5,13 @@ import { Chip } from "@/app/ui/chip";
 import Link from "@/app/ui/link";
 import { button, link } from "@/app/ui/styles";
 import { getItem } from "@/src/access/communications";
-import { getDesignCard } from "@/src/access/communications-design";
+import { getItemDesign } from "@/src/access/communications-design";
 import { longDay, monthDay } from "@/src/communications/days";
 import { LEVEL_NAMES, type Level } from "@/src/communications/model";
 import { Refused } from "../../refused";
 import { SavedMessage } from "../../roles/ui";
-import { load, one } from "../load";
-import { DesignCard } from "./design-card";
+import { load } from "../load";
+import { DesignLink } from "./design-link";
 import { Places } from "./places";
 
 export const dynamic = "force-dynamic";
@@ -19,14 +19,13 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Communications" };
 
 /** Story 22.1: one item, where it is going, and who has each place. */
-export default async function ItemPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ added?: string | string[] }> }) {
+export default async function ItemPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const added = one((await searchParams).added) === "1";
   const found = await load((actor) => getItem(actor, id));
   if (!found) return <Refused />;
   if (!found.data) notFound();
   const view = found.data;
-  const design = view.canManage ? await load((actor) => getDesignCard(actor, id)) : null;
+  const design = view.canManage ? await load((actor) => getItemDesign(actor, id)) : null;
   const { item, canManage, missed } = view;
   const when = item.eventDate ? [longDay(item.eventDate), item.eventTime].filter(Boolean).join(", ") : `Ongoing from ${monthDay(item.ongoingStart!)}, ${item.ongoingWeeks === 1 ? "1 week" : `${item.ongoingWeeks} weeks`}`;
 
@@ -63,11 +62,6 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
         </div>
       </header>
 
-      {added && canManage ? (
-        <Callout tone="success" title="Added" role="status">
-          This is where it’s going. Change anything that doesn’t fit.
-        </Callout>
-      ) : null}
       {missed.length > 0 ? (
         <Callout tone="warning" title="Not everything fitted">
           {missed.join(" ")}
@@ -81,7 +75,7 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
           <Places view={view} />
           {canManage ? <p className="text-sm text-text-muted">Level {item.level} suggested these places and dates. Change anything that doesn’t fit.</p> : null}
         </div>
-        {canManage && design ? <DesignCard key={design.data?.version ?? "none"} view={view} card={design.data} /> : null}
+        {canManage && design ? <DesignLink itemId={item.id} design={design.data} /> : null}
       </div>
 
       {canManage && item.notes ? (

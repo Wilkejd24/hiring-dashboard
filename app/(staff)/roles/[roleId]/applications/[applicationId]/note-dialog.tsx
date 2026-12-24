@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { writeNoteAction, type FormState } from "../../../actions";
+import { DialogLeaves } from "../../../../motion";
 import { announceSaved, ErrorBox, FieldError, primaryButton, textButton } from "../../../ui";
 import { mentionedIds, type Mentionable } from "@/src/hiring/mention-text";
 import { MentionTextarea } from "./mention-textarea";
@@ -34,10 +35,11 @@ export function NoteDialog({ open, onClose, applicationId, people }: { open: boo
         if (state.current.dirty && !window.confirm("Discard your unsaved note?")) return;
         onClose();
       }}
-      className="ui-dialog m-auto w-[min(520px,calc(100%-2rem))] rounded-(--radius-lg) bg-surface p-6 text-text shadow-pop backdrop:bg-[rgb(36_34_31/0.45)] max-[759px]:mx-0 max-[759px]:mb-0 max-[759px]:mt-auto max-[759px]:w-full max-[759px]:max-w-full max-[759px]:rounded-b-none max-[759px]:pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+      className="ui-dialog m-auto w-[min(520px,calc(100%-2rem))] rounded-(--radius-lg) bg-surface p-6 text-text shadow-pop backdrop:bg-backdrop max-[759px]:mx-0 max-[759px]:mb-0 max-[759px]:mt-auto max-[759px]:w-full max-[759px]:max-w-full max-[759px]:rounded-b-none max-[759px]:pb-[max(1.5rem,env(safe-area-inset-bottom))]"
     >
       {open ? (
         <>
+          <DialogLeaves />
           <h2 id={titleId} className="mb-2">
             Add a note
           </h2>

@@ -126,7 +126,11 @@ need to be added to `logos/`.**
 - **Symbol:** a rounded drop shape with one square corner (top right) and a cross cut out of it.
   In the app: `ChurchMark` (`app/ui/church-mark.tsx`), Terracotta on the surface, no tile behind it. Keep at least 0.5" (100px) of
   clear space. It may bleed off the outer edges of a page. Use it for the favicon and
-  app icon.
+  app icon of the public pages.
+- **Staff portal icon** (story 19.20): the symbol, unchanged, on a clipboard over Terracotta. Files in
+  `public/staff-app/`, in the app `StaffIcon` (`app/ui/staff-icon.tsx`). Staff pages and sign-in only, never
+  on public pages, applicants' pages or emails. On a phone its name is **CCC Staff**. It has its own colors in light and
+  dark, and a thin ring (`--mark-ring`) on a module's color.
 - **Inverse:** two-toned (Terracotta symbol, white type) or single-color white, for
   dark surfaces.
 
@@ -245,7 +249,7 @@ The table lives in `app/(staff)/module-colors.ts`.
   charcoal pill, and module icons keep their accent there.
 - It also shows in primary buttons, links, the chosen tab, and the module's tile on Home
   (the fill, so Onboarding's is Wheat with a charcoal icon).
-- The church mark stays Terracotta, on a white rounded square. Public pages and emails don't
+- The portal's icon keeps its colors, with a thin light ring. Public pages and emails don't
   change. Status chips, avatars and charts whose colors carry a meaning keep their own
   colors. Sage and Clay stay free: they mean done and refused.
 - Never color alone: the module's name and icon are always there, and the open entry is a shape.
@@ -267,6 +271,36 @@ Avatar tints rotate by a stable hash of the person's id through five pairs:
 `#F6E6DB/#8A4A27`, `#E2EAE9/#3F5755`, `#E6ECE2/#44593F`, `#EFE8D8/#6B5A33`, `#EDE5E1/#5F483D`.
 
 Chart series order is unchanged: Terracotta, Seafoam, Espresso, Wheat, Sage, Clay.
+
+### Dark mode
+
+Approved 2026-12-24 (story 19.11,
+[drawings](../../_bmad-output/initiative-hiring-dashboard/ux-dark-mode-2026-12/)). Staff pages only.
+Light mode is the values above, unchanged. The dark values live in one place,
+`app/(staff)/dark-colors.ts`, and a test checks every pair: 4.5:1 for text, 3:1 for edges, icons
+and focus.
+
+- **The choice** is in the user menu, "Light or dark": Same as my device (the default), Light, Dark.
+  It is kept in the cookie `appearance` on that browser. The server writes the colors into the first
+  HTML, so nothing flashes.
+- **Always light:** public job pages, sign-in, applicant, new hire and committee pages, the listing
+  preview, printed pages, PDFs and emails.
+- **Grounds** are warm charcoal, never black: page `#1C1917`, card `#282321`, line `#3D3632`; Receipts
+  keeps a warmer set. Text is cream `#F2EBE2`. Cards stand out by being lighter than the page, not by shadow.
+- **Modules** split into three jobs: a mid tone for buttons, a light tint for links, icons and the
+  focus ring, and a deep fill for the frame. Onboarding's Wheat becomes a dark gold. The open page is a cream pill.
+- **Chips** turn over: a deep ground with light text. The Spending wheel's dark slots are lifted.
+- **Photos and PDF pages keep their own colors.**
+
+Writing a screen so that it works in both:
+
+- Use the variables (`bg-surface`, `text-text-muted`, `border-border-strong`, a chip). Never a hex value,
+  `white` or `black`: `tests/integration/dark-colors.test.ts` fails on one.
+- Text on `bg-accent` is `text-on-accent`, not `text-white`: on Home the dark button is cream.
+- `text-accent` and `bg-accent` are different colors in dark mode, so don't use one to match the other.
+- A dark bar over the page is `bg-inverse text-on-inverse`. A tint is `color-mix(in_srgb, <color> 12%, var(--tint))`.
+- The palette names (`text-espresso`, `border-sage`, `bg-alabaster`…) adapt by themselves.
+- A new variable needs its light value in `globals.css` and its dark one in `dark-colors.ts`.
 
 ### Spacing
 
@@ -350,12 +384,33 @@ imports the package), so the set stays small and consistent. 16px in buttons and
 
 ### Motion
 
+Every time and easing has a name in `globals.css`. Use the names, never a number of your own.
+
+| Name | Value | For |
+|---|---|---|
+| `--motion-quick` | 120ms | hover, words that change color |
+| `--motion-leave` | 140ms | everything that goes |
+| `--motion-enter` | 160ms | a page, a menu |
+| `--motion-move` | 200ms | dialogs, sheets, saved messages, rows that open, the frame's color, the mark in the menu |
+| `--motion-ease` | `cubic-bezier(0.2, 0.7, 0.2, 1)` | everything that moves: quick at first, then settles. Colors and fades use `ease-out` |
+
 | What | How |
 |---|---|
-| Hover on rows, nav items, buttons | background change, 120ms ease-out |
-| Menus | fade + 4px rise, 120ms |
-| Dialogs | fade + scale from 0.98, 160ms; backdrop fade 160ms |
-| Saved message | slide up 8px + fade, 160ms |
+| Hover on rows, nav items, buttons | background change |
+| A new page (staff portal) | the menu and top bar stay; the page's blocks fade in and rise 10px, 20ms apart, 200ms in all. Parts that load later just appear |
+| A loading screen | fades away over the page that takes its place. Give it the page's shape, so nothing shifts |
+| Another module | the frame's color eases to the new one, and the mark behind the open page glides there |
+| Menus | fade + 10px rise; fade out |
+| Dialogs | fade + scale from 0.95; a sheet on a phone comes up 90px. Both leave the same way |
+| Saved message | fade + 20px rise; fade out |
+| Rows that open (`details`) | ease to their height, where the browser can |
+
+- **Nobody waits for motion.** Nothing runs longer than 200ms, delays included. The next page
+  starts loading at the press, and a press while something moves still counts.
+- No bouncing, and no sliding of whole pages.
+- `app/(staff)/motion.tsx` marks what comes and goes. A page, `Dialog`, `.ui-menu` and
+  `.ui-toast` get this without any work. A block with something fixed to the window in it only fades.
+- Public job pages keep still: only their dialogs and hover changes ease, as before.
 
 All motion is off under `prefers-reduced-motion: reduce`.
 
@@ -432,6 +487,11 @@ Then nav items (icon 18px + label, 8px × 10px, `--radius`, 600): Needs you (wit
 count pill in `--accent`), Roles, Settings. Active item: `--accent-soft` background,
 `--accent-soft-text`. Then "Open roles", up to five open roles with active counts as
 shortcuts. At the bottom: the user (avatar, name, app role) opening a menu with Sign out.
+
+**Numbers (story 19.8).** What waits for the person, at the right end of an entry, or on the icon in the
+bottom bar: a 20px round badge, 11px bold, "99+" over 99, nothing at zero. In the sidebar it takes the
+entry's own two colors swapped, so it is as readable as the words on every fill. It is read out as
+"Requests, 2 waiting", and arriving moves nothing.
 
 ### Top bar
 

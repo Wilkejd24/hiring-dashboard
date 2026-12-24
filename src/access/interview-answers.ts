@@ -6,9 +6,10 @@ import { confirmRequestedInterview, REQUEST_GONE, REQUEST_PASSED } from "./inter
 import { calendarStateTx, firstWord } from "./interviews";
 import { hiringResult, permissionFirst } from "./roles";
 import { automaticTemplateTx } from "@/src/comms/automatic-templates";
-import { appBaseUrl, pickAgainEmail } from "@/src/comms/interview-emails";
+import { pickAgainEmail } from "@/src/comms/interview-emails";
 import { messageEmail } from "@/src/comms/email-body";
 import type { QueuedSystemMessage } from "@/src/comms/messages";
+import { staffBaseUrl } from "@/src/core/addresses";
 import { NotPermittedError } from "@/src/core/errors";
 import { errorFields } from "@/src/core/log";
 import { fail, ok, type ActionResult } from "@/src/core/result";
@@ -221,7 +222,7 @@ async function recordAnswerTx(tx: Tx, a: UserActor, interviewId: string, answer:
 /** No time is left to pick (no connected calendar) or the candidate couldn't be emailed: the scheduler offers other times. */
 async function sendNoTimesLeft(interviewId: string, t: NonNullable<Recorded["tellScheduler"]>): Promise<void> {
   try {
-    const base = appBaseUrl();
+    const base = staffBaseUrl();
     const body = [
       `Neither of ${t.candidateName}'s times for ${t.roleTitle} works, and they haven't been asked to pick again.`,
       "",

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ClipboardCheck, Ellipsis, Megaphone, Palette, Video } from "@/app/ui/icons";
+import { Calendar, ClipboardCheck, Ellipsis, Megaphone, Palette, Video } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { button, input, textarea } from "@/app/ui/styles";
 import { isDay, longDay, monthDay } from "@/src/communications/days";
@@ -36,7 +36,7 @@ function Problem({ text }: { text?: string }) {
 }
 
 /** The one form everything starts from: only what is picked asks more. */
-export function AskForm({ today, people, start, editing }: { today: string; people: { id: string; name: string }[]; start: RequestInput; editing?: { id: string; stamp: string } }) {
+export function AskForm({ today, people, start, editing, event }: { today: string; people: { id: string; name: string }[]; start: RequestInput; editing?: { id: string; stamp: string }; event?: { name: string; time: string; place: string } | null }) {
   const router = useRouter();
   const [value, setValue] = useState(start);
   const { save, pending, error, fixed } = useSave();
@@ -73,11 +73,17 @@ export function AskForm({ today, people, start, editing }: { today: string; peop
   return (
     <form ref={form} onSubmit={submit} noValidate className="mx-auto flex w-full max-w-[820px] flex-col gap-5">
       <div className="flex items-baseline justify-between gap-3">
-        <h1>{editing ? "Change your request" : "New request"}</h1>
-        <Link href={editing ? `/communications/requests/${editing.id}` : "/communications/requests"} className="inline-flex min-h-11 items-center text-base font-semibold text-accent">
+        <h1>{editing ? "Change your request" : event ? event.name : "New request"}</h1>
+        <Link href={editing ? `/communications/requests/${editing.id}` : event ? "/communications/calendar" : "/communications/requests"} className="inline-flex min-h-11 items-center text-base font-semibold text-accent">
           Cancel
         </Link>
       </div>
+      {event ? (
+        <p className="m-0 flex items-center gap-2.5 rounded-(--radius) bg-accent-soft px-4 py-3 text-sm font-semibold text-accent-soft-text" data-testid="from-event">
+          <Calendar size={18} className="shrink-0" />
+          {event.time && event.place ? "The name, date, time and place are" : event.time ? "The name, date and time are" : event.place ? "The name, date and place are" : "The name and date are"} filled in from Planning Center.
+        </p>
+      ) : null}
 
       <div className={`grid gap-5 ${handles ? "min-[760px]:grid-cols-2" : ""}`}>
         <label className={field}>

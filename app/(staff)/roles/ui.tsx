@@ -5,6 +5,7 @@ import { TriangleAlert } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { button, input } from "@/app/ui/styles";
 import { leavingOnPurpose } from "../kept-changes";
+import { DialogLeaves } from "../motion";
 
 /** Shared form and dialog pieces for the hiring pages (EXPERIENCE.md: Component patterns). */
 
@@ -61,6 +62,7 @@ export function Dialog({
   children,
   testId,
   wide = false,
+  icon,
 }: {
   open: boolean;
   onClose: () => void;
@@ -69,6 +71,8 @@ export function Dialog({
   testId?: string;
   /** A wider dialog for an editor with a side panel (the template editor). */
   wide?: boolean;
+  /** Above the title. */
+  icon?: React.ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -88,10 +92,12 @@ export function Dialog({
         e.preventDefault();
         onClose();
       }}
-      className={`ui-dialog m-auto ${wide ? "w-[min(860px,calc(100%-2rem))]" : "w-[min(520px,calc(100%-2rem))]"} rounded-(--radius-lg) bg-surface p-6 text-text shadow-pop backdrop:bg-[rgb(36_34_31/0.45)] max-[759px]:mx-0 max-[759px]:mb-0 max-[759px]:mt-auto max-[759px]:w-full max-[759px]:max-w-full max-[759px]:rounded-b-none`}
+      className={`ui-dialog m-auto ${wide ? "w-[min(860px,calc(100%-2rem))]" : "w-[min(520px,calc(100%-2rem))]"} rounded-(--radius-lg) bg-surface p-6 text-text shadow-pop backdrop:bg-backdrop max-[759px]:mx-0 max-[759px]:mb-0 max-[759px]:mt-auto max-[759px]:w-full max-[759px]:max-w-full max-[759px]:rounded-b-none`}
     >
       {open ? (
         <>
+          <DialogLeaves />
+          {icon}
           <h2 id={titleId} className="mb-2">
             {title}
           </h2>
@@ -132,10 +138,10 @@ export function SavedMessage() {
   return (
     <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4" style={{ bottom: "calc(1.5rem + var(--tabbar-h))" }}>
       {message ? (
-        <p key={message.key} className="ui-toast flex flex-wrap items-center justify-center gap-x-3 rounded-(--radius) bg-text px-4 py-2.5 text-sm font-semibold text-white shadow-pop" data-testid="saved-message">
+        <p key={message.key} className="ui-toast flex flex-wrap items-center justify-center gap-x-3 rounded-(--radius) bg-inverse px-4 py-2.5 text-sm font-semibold text-on-inverse shadow-pop" data-testid="saved-message">
           {message.text}
           {message.action ? (
-            <Link href={message.action.href} className="pointer-events-auto inline-flex items-center text-white underline underline-offset-4 max-[759px]:min-h-11">
+            <Link href={message.action.href} className="pointer-events-auto inline-flex items-center text-on-inverse underline underline-offset-4 max-[759px]:min-h-11">
               {message.action.label}
             </Link>
           ) : null}

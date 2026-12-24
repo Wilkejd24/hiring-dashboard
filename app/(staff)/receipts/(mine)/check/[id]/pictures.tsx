@@ -9,7 +9,8 @@ import { PdfPages, Zoom, Zoomable } from "../../../pages-view";
 
 const fileUrl = (id: string, variant?: "readable") => `/receipts/files/${id}${variant ? `?v=${variant}` : ""}`;
 
-export function Pictures({ files }: { files: ReceiptViewFile[] }) {
+/** `srcOf` gives a picture from somewhere else than the server (practice, story 19.10). */
+export function Pictures({ files, srcOf }: { files: ReceiptViewFile[]; srcOf?: (id: string) => string }) {
   const [zoomed, setZoomed] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-2">
@@ -34,7 +35,7 @@ export function Pictures({ files }: { files: ReceiptViewFile[] }) {
               </p>
             );
           }
-          return <Zoomable key={f.id} src={fileUrl(f.id, f.hasReadable ? "readable" : undefined)} alt={`Receipt page ${i + 1}`} onZoom={setZoomed} />;
+          return <Zoomable key={f.id} src={srcOf?.(f.id) ?? fileUrl(f.id, f.hasReadable ? "readable" : undefined)} alt={`Receipt page ${i + 1}`} onZoom={setZoomed} />;
         })}
         {!files.length ? <p className="p-4 text-center text-sm text-text-muted">No picture.</p> : null}
       </div>
