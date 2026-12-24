@@ -4,9 +4,12 @@ C='#5F483D'; S='#EFE7E2'; MUT='color:#6B6762'
 M['c']=M['c'][:6]+([('This week','list-checks'),('Calendar','calendar'),('Requests','inbox')],)+M['c'][7:]
 def shell(at,b):
     m=list(M['c']); m[7]=at; M['c']=tuple(m)
-    return f'<div class=win>{side("c",True)}<div class=main><div class=pg style="padding:26px 30px">{b}</div></div></div>'
-def phone2(b,av):
+    on=at==2; num=f'<span style="margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:99px;display:grid;place-items:center;font-size:11.5px;font-weight:700;background:{C if on else "#fff"};color:{"#fff" if on else C}">1</span>'
+    menu=side("c",True).replace('Requests</div></div>','Requests'+num+'</div></div>')
+    return f'<div class=win>{menu}<div class=main><div class=pg style="padding:26px 30px">{b}</div></div></div>'
+def phone2(b,av,num=0):
     nav=''.join(f'<div style="{"color:#302F2E" if on else ""}"><i style="{"background:"+C+";color:#fff" if on else ""}">{ic(i,20)}</i>{t}</div>' for t,i,on in [('Home','house',0),('This week','list-checks',0),('Calendar','calendar',0),('Requests','inbox',1)])
+    if num: nav=nav.replace('color:#fff">'+ic('inbox',20)+'</i>',f'color:#fff;position:relative">{ic("inbox",20)}<span style="position:absolute;right:-7px;top:-7px;min-width:19px;height:19px;border-radius:99px;background:#fff;color:{C};border:2px solid {C};display:grid;place-items:center;font:700 10.5px I">{num}</span></i>')
     return f'<div class=ph style="height:auto;width:340px"><div class=pt style="background:{C};color:#fff">{ic("megaphone",20)}Communications<span class=av>{av}</span></div><div class=pg style="padding:18px 16px 24px">{b}</div><div class=nav>{nav}</div></div>'
 def two(a,b,w=1500): return f'<div style="display:flex;gap:30px;align-items:flex-start"><div style="flex:1;min-width:0">{a}</div><div style="width:340px;flex:none">{b}</div></div>'
 cap=lambda t,l:f'<p class=cap>{t}</p><p class=lead>{l}</p>'
@@ -72,5 +75,5 @@ c4=shell(2,f'<div class=hd><h1 style="font-size:25px">Requests</h1>{btn("New req
  +r('Winter retreat','Approve the design draft','Riley',late('3 days late'))+r('Winter retreat','Write the Friday email','Avery',warn('Wednesday'))+r('Staff page photos','Change them on the website','Jordan',chip('January 8'))+r('Soup Supper','Send the design · 2 more jobs after this','Riley',chip('January 15'))
  +f'</div>{hh("With the design team")}<div class=card>{r("Volunteer training","Sent December 23","Riley",chip("Draft due Thursday"))}</div>{hh("Done this month")}<div class=card>{r("Christmas Eve invitation cards","Printed","Jordan",ok("Done"))}</div>')
 def st(t,s,l): return f'<div class=card style="padding:14px 15px;margin-bottom:12px"><b style="font-weight:650;font-size:15px">{t}</b><div style="{MUT};font-size:13px;margin-bottom:10px">{s}</div>'+''.join(f'<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #EEECE8;font-size:13px"><span style="font-weight:600">{a}</span>{c}</div>' for a,c in l)+'</div>'
-p4=phone2(f'<h1 style="margin-bottom:12px">My requests</h1>{st("Soup Supper","Sunday, February 21",[("Design",mine("By January 25")),("Promotion",mine("From January 29")),("Print",mine("By February 5")),("Sign-up",ok("Done"))])}{st("Choir flyer","Needed January 13",[("Print",warn("Waiting for an answer"))])}<div class=btn style="background:{C};width:100%;justify-content:center;padding:12px">{ic("plus",16)}New request</div>','SP')
-page('c4.html',1500,two(cap('4. One list of everything asked for','It opens on what needs doing next, soonest first. It replaces “To do” and “My requests”.')+c4,cap('What Sam sees','Only Sam’s own, in plain words.')+p4))
+p4=phone2(f'<h1 style="margin-bottom:12px">My requests</h1>{st("Soup Supper","Sunday, February 21",[("Design",mine("By January 25")),("Promotion",mine("From January 29")),("Print",mine("By February 5")),("Sign-up",ok("Done"))])}{st("Choir flyer","Needed January 13",[("Print",ok("New answer: yes"))])}<div class=btn style="background:{C};width:100%;justify-content:center;padding:12px">{ic("plus",16)}New request</div>','SP',1)
+page('c4.html',1500,two(cap('4. One list of everything asked for','It opens on what needs doing next, soonest first. The number in the menu is requests without an answer.')+c4,cap('What Sam sees','Only Sam’s own. The number means a new answer.')+p4))

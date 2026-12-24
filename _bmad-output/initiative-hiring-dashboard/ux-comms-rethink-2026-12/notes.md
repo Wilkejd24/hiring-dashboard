@@ -27,3 +27,4 @@ Checked against the church's guide, one real request and the coming events (read
 - Request page: shows the moment design is sent, each answer in the design team's order with its own copy button.
 - Calendar: an event listed as having no plan no longer shows as promoted. Weekly groups, room use and time off are left out, since repeats are most of what Planning Center holds. Needs the key of story 22.4.
 - Requests: ordered by what is due next, with late work and work waiting on the design team shown; what a staff member sees is drawn too.
+- The number on Requests in the menu (built in 19.8, not here). Proposed, not yet confirmed by the hiring manager. For people with communications access: requests without an answer, the same number for each of them until one answers. For the person who asked: answers they have not opened. Someone who is both sees the sum. Late or coming jobs are not counted; they stand at the top of the list.
