@@ -48,17 +48,17 @@ const BASE = "inline-block whitespace-nowrap rounded-full border px-2 py-0.5 tex
 
 const STATUS_CLASS: Record<MessageStatus, string> = {
   sent: "border-sage bg-sage text-white",
-  sending: "border-wheat bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,white)] text-[#6e5d3a]",
-  failed: "border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_18%,white)] text-[#7d4033]",
-  scheduled: "border-wheat bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,white)] text-[#6e5d3a]",
+  sending: "border-wheat bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,var(--tint))] text-wheat-ink",
+  failed: "border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_18%,var(--tint))] text-clay-ink",
+  scheduled: "border-wheat bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,var(--tint))] text-wheat-ink",
   cancelled: "border-divider bg-porcelain text-text-muted",
 };
 
 /** Story 9.5 (E09-REQ-20): what the email service reported after a Sent message. A bounce is the one that needs a person. */
 const DELIVERY_CLASS: Record<NonNullable<MessageItem["delivery"]>, string> = {
-  delivered: "border-sage text-[#3f5a42]",
-  bounced: "border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_18%,white)] text-[#7d4033]",
-  complained: "border-wheat bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,white)] text-[#6e5d3a]",
+  delivered: "border-sage text-(--sage-deep)",
+  bounced: "border-clay bg-[color-mix(in_srgb,var(--ccc-clay)_18%,var(--tint))] text-clay-ink",
+  complained: "border-wheat bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,var(--tint))] text-wheat-ink",
 };
 
 export const DECISION_EVENT = "hiring:decision-recorded";

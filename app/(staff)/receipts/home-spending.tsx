@@ -32,7 +32,7 @@ export function SpendingCard({ spending: { month, year }, now }: { spending: Hom
           Your spending in {periodName("this_month", churchDate(now))}
         </h2>
         {/* The link covers the whole card. */}
-        <Link href={spendingHref("this_month")} className="flex shrink-0 items-center gap-0.5 text-sm font-semibold no-underline after:absolute after:inset-0 after:rounded-(--radius-lg) after:content-[''] hover:underline" style={{ color: "#8F4D2A" }}>
+        <Link href={spendingHref("this_month")} className="flex shrink-0 items-center gap-0.5 text-sm font-semibold no-underline after:absolute after:inset-0 after:rounded-(--radius-lg) after:content-[''] hover:underline" style={{ color: "var(--mod-receipts-link)" }}>
           See all<span className="sr-only"> of your spending</span>
           <ChevronRight size={16} />
         </Link>

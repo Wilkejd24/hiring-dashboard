@@ -138,7 +138,7 @@ export function HiredDialog({
           </p>
           {prep.priorHire ? (
             <div
-              className="mt-3 rounded-md border border-l-4 border-wheat border-l-[#a88f5c] bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,white)] px-3 py-2.5 text-sm"
+              className="mt-3 rounded-md border border-l-4 border-wheat border-l-(--wheat-deep) bg-[color-mix(in_srgb,var(--ccc-wheat)_30%,var(--tint))] px-3 py-2.5 text-sm"
               data-testid="hired-prior"
             >
               <span aria-hidden="true">⚠ </span>

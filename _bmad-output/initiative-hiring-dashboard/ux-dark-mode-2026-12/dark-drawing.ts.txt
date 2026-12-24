@@ -1,0 +1,35 @@
+// @ts-nocheck -- throwaway drawing code
+import { P } from "./dark-palette.mjs";
+const v = (o) => Object.entries(o).map(([k, x]) => `--${k}:${x}`).join(";");
+const CREAM = "#F3E9DC", INK = "#26201C";
+export function darkCss(section: any) {
+  const m = P.mod[section];
+  const rc = section === "receipts";
+  const base = Object.fromEntries(Object.entries(P).filter(([, x]) => typeof x === "string"));
+  const g = rc ? { ...base, ...P.receipts } : base;
+  const set = {
+    ...g, "field-border": rc ? "#8C7C70" : P.field,
+    "neutral-bg": P.chips.neutral[0], "neutral-text": P.chips.neutral[1],
+    "danger-solid": P.dangerSolid, "danger-solid-hover": P.dangerHover,
+    "shadow-card": "0 1px 2px rgba(0,0,0,.28)", "shadow-pop": "0 10px 30px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.35)", backdrop: "rgba(10,7,5,.66)",
+    "ccc-espresso": "#D8C6BA",
+    "inverse-bg": "#4A3C34", "inverse-text": CREAM, "inverse-muted": "#E8C4AC",
+    accent: m ? m[0] : CREAM, "accent-hover": m ? m[1] : "#DCCFBE", "on-accent": m ? "#FFFFFF" : INK,
+    "accent-ink": m ? m[2] : CREAM, brand: m ? m[2] : CREAM, "accent-soft": m ? m[3] : "#3B332E", "accent-soft-text": m ? m[4] : CREAM,
+    "callout-bg": m ? `color-mix(in srgb, ${m[3]} 60%, ${g.surface})` : "#332B27", "callout-border": m ? `color-mix(in srgb, ${m[2]} 35%, ${g.surface})` : "#5A4E46",
+    "frame-bg": m ? m[5] : P.surface, "frame-hover": m ? m[6] : "#362F2B", "frame-text": m ? m[7] : P.text, "frame-muted": m ? m[7] : P["text-muted"], "frame-focus": m ? m[7] : CREAM,
+    "frame-border": m ? `color-mix(in srgb, ${m[7]} 16%, ${m[5]})` : P.border,
+    "pill-bg": CREAM, "pill-hover": "#E6DAC9", "pill-text": m ? m[8] : INK, "tab-pill-bg": m ? m[5] : CREAM, "tab-pill-text": m ? m[7] : INK,
+    "set-head": "#4A423D", "mark-tile": m ? CREAM : "transparent", other: undefined,
+  };
+  for (const [k, [b, f]] of Object.entries(P.chips)) if (k !== "neutral") Object.assign(set, k === "accent" ? { "accent-chip-bg": b, "accent-chip-text": f } : { [`${k}-bg`]: b, [`${k}-text`]: f });
+  P.avatars.forEach(([b, f], i) => Object.assign(set, { [`avatar-${i + 1}-bg`]: b, [`avatar-${i + 1}-text`]: f }));
+  P.chart.forEach((c, i) => (set[`chart-${i}`] = c));
+  set["chart-other"] = P.other;
+  for (const [k, x] of Object.entries(P.mod)) Object.assign(set, { [`mod-${k}-fill`]: x[5], [`mod-${k}-on`]: x[7], [`mod-${k}-ink`]: x[2], [`mod-${k}-solid`]: x[5] });
+  delete set.other; delete set.dangerSolid; delete set.dangerHover; delete set.field;
+  const frame = { bg: P.bg, surface: P.surface, "surface-subtle": P["surface-subtle"], "surface-sunken": P["surface-sunken"], border: P.border, text: P.text, "text-muted": P["text-muted"],
+    ...(m ? Object.fromEntries([1, 2, 3, 4, 5].flatMap((n) => [[`avatar-${n}-bg`, CREAM], [`avatar-${n}-text`, m[8]]])) : {}) };
+  const css = `html:root:root{color-scheme:dark;${v(set)}}html:root:root [aria-invalid=true]{border-color:#E5806C!important}html:root:root header .order-last.border{border-color:#857A71}html:root:root [data-frame]{${v(frame)}}html:root:root select.ui-select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23BBB0A5' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}`;
+  return `@media screen and (prefers-color-scheme:dark){${css}}`;
+}

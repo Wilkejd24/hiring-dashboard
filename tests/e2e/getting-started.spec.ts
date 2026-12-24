@@ -39,13 +39,18 @@ async function signIn(page: Page, email: string) {
 const REAL = ["receipt", "receipt_file", "receipt_split", "receipt_account_choice", "receipt_trip", "receipt_usual_trip", "receipt_hand_in", "receipt_hand_in_item"];
 const counts = async (pool: Pool) => Object.fromEntries(await Promise.all(REAL.map(async (t) => [t, (await pool.query(`SELECT count(*)::int AS n FROM ${t}`)).rows[0].n])));
 
+/** In light and in dark (story 19.11), as the device asks for. */
 const check = async (page: Page, name: string) => {
   // The title of the next page can arrive just after its content.
   await expect(page).toHaveTitle(/\S/);
-  await page.evaluate(() => Promise.all(document.getAnimations().map((x) => x.finished.catch(() => null))));
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/built-${name}.jpg`, type: "jpeg", quality: 80, animations: "disabled" });
+  for (const colorScheme of ["dark", "light"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.evaluate(() => Promise.all(document.getAnimations().map((x) => x.finished.catch(() => null))));
+    const dark = colorScheme === "dark" ? "-dark" : "";
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/built-${name}${dark}.jpg`, type: "jpeg", quality: 80, animations: "disabled" });
+    await expectNoSeriousA11yIssues(page);
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${name} scrolls sideways`).toBe(true);
-  await expectNoSeriousA11yIssues(page);
 };
 
 const ringed = (page: Page, guide: string) =>
@@ -93,7 +98,7 @@ function watchPractice(page: Page) {
 
 for (const [device, viewport, email] of [["phone", PHONE, EMAILS[0]!], ["laptop", LAPTOP, EMAILS[1]!]] as const) {
   test(`every step on a ${device}, and nothing of it is real`, async ({ page }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(120_000);
     page.setDefaultTimeout(8_000);
     const phone = device === "phone";
     await page.setViewportSize(viewport);

@@ -16,7 +16,7 @@ import { keep, refusalOf, requestReading, send, type Waiting } from "./queue";
 
 /** The + in the middle of the phone's bar. */
 export const quickAdd =
-  "fixed bottom-[calc(18px+env(safe-area-inset-bottom))] left-1/2 z-31 grid size-15 -translate-x-1/2 place-items-center rounded-full border-4 border-surface bg-accent text-white shadow-pop hover:bg-accent-hover disabled:cursor-not-allowed min-[760px]:hidden";
+  "fixed bottom-[calc(18px+env(safe-area-inset-bottom))] left-1/2 z-31 grid size-15 -translate-x-1/2 place-items-center rounded-full border-4 border-surface bg-accent text-on-accent shadow-pop hover:bg-accent-hover disabled:cursor-not-allowed min-[760px]:hidden";
 
 /** Story 19.10: nothing is opened, taken or sent. A choice that is not given can't be pressed. */
 export type AddPractice = { hint: string; onPhoto?: () => void; onTrip?: () => void };
@@ -155,7 +155,7 @@ export function AddReceipt({
           ) : (
             <>
               {practice ? <p className="rounded-(--radius) bg-inverse px-3 py-2 text-sm font-semibold text-on-inverse">{practice.hint}</p> : null}
-              <Choice guide="photo" disabled={practice && !practice.onPhoto} icon={<Camera size={20} />} tone="bg-accent text-white" title="Take a photo of a receipt" sub="Opens the camera" onClick={() => (practice ? leave(practice.onPhoto) : camera.current?.click())} />
+              <Choice guide="photo" disabled={practice && !practice.onPhoto} icon={<Camera size={20} />} tone="bg-accent text-on-accent" title="Take a photo of a receipt" sub="Opens the camera" onClick={() => (practice ? leave(practice.onPhoto) : camera.current?.click())} />
               {practice ? (
                 <Choice guide="trip" disabled={!practice.onTrip} icon={<Car size={20} />} tone="bg-text text-surface" title="Log a trip" sub="Miles you drove for ministry" onClick={() => leave(practice.onTrip)} />
               ) : trip ? (
