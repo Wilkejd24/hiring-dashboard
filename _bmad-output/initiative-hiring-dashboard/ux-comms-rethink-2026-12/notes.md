@@ -113,3 +113,9 @@ Requests list (story 22.8): one list in place of To do and My requests. No appro
 Hiring manager: "Build the calendar", as drawn (`calendar-1-weeks.jpg`, `calendar-2-plan-it.jpg`). Built as story 22.9. An event someone said needs no plan leaves the yellow list but still shows as happening.
 
 Next, from the hiring manager: "We'll want ot reveiw the this week tab. It's confusing." Draw it before building.
+
+## This week, drawn 2026-12-24 (waiting for a yes)
+Drawings: `week-1-by-day.jpg`, `week-2-requests.jpg`.
+- Why it confuses: seven boxes sorted by place, not by day; one event shows up in several of them; and Requests has the same "Mark ready" list.
+- Drawn: late first, then each day that week with what goes out. Lobby and pre-service slides share a line, and one press marks both ready. Too many in a place is said in words.
+- Things to mark ready leave Requests, which keeps new requests and things to make.
