@@ -11,6 +11,8 @@ import { Component, useLayoutEffect, useRef } from "react";
 
 /** A little over the longest time in `globals.css`: marks and copies are gone by then. */
 const OVER = 300;
+/** Blocks that join a page this soon after it came are the rest of it (Home arrives from the top down). */
+const REST = 4000;
 /** A page that comes within this time takes over from the old one directly. After it, the loading screen shows. */
 const HOLD = 700;
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -95,6 +97,7 @@ class Watch extends Component<{ path: string }> {
   scrolled = 0;
   loading?: HTMLElement;
   held?: HTMLElement;
+  came = 0;
 
   getSnapshotBeforeUpdate(before: { path: string }) {
     if (before.path === this.props.path || calm()) return null;
@@ -137,6 +140,7 @@ class Watch extends Component<{ path: string }> {
 
     const loaded = !moved && !!this.loading && gone.some(({ n }) => n === this.loading);
     if (moved || loaded) {
+      this.came = performance.now();
       const old = gone.filter(({ n, in: pages }) => this.spots.has(n) && pages.isConnected && pages.matches(PAGES));
       this.loading = added.flatMap((n) => [n, ...n.querySelectorAll<HTMLElement>('[aria-busy="true"]')]).find((n) => n.ariaBusy === "true" && n.parentElement?.matches(PAGES));
       // Still the page from before on top: it goes straight to what is there now, and nobody saw what was between.
@@ -147,14 +151,16 @@ class Watch extends Component<{ path: string }> {
       if (loading) this.spots.set(loading, spot(loading));
       return;
     }
+    const fade = (part: HTMLElement) => {
+      part.dataset.enter = "";
+      setTimeout(() => delete part.dataset.enter, OVER);
+    };
+    if (performance.now() - this.came < REST) added.filter((n) => n.parentElement?.parentElement?.matches(PAGES)).forEach(fade);
     for (const { n, in: from, next } of gone) {
       // A part that was still loading has no words. What takes its place fades in there.
       if (from.isConnected && from.closest("main") && !n.textContent!.trim()) {
         const parts = added.filter((el) => el.parentElement === from);
-        for (const part of parts.length ? parts : [from]) {
-          part.dataset.enter = "";
-          setTimeout(() => delete part.dataset.enter, OVER);
-        }
+        (parts.length ? parts : [from]).forEach(fade);
       }
       const kind = [".ui-menu", ".ui-toast"].find((k) => n.matches(k));
       // Another one in its place shows itself.
