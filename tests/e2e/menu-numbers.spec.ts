@@ -12,6 +12,7 @@ import { expectNoSeriousA11yIssues } from "./axe";
 const ADMIN = "morgan.numbers.e2e@example.org";
 const STAFF = "casey.numbers.e2e@example.org";
 const SHOTS = process.env.SHOTS;
+const SHOTS_DARK = process.env.SHOTS_DARK;
 
 async function emailsTo(address: string): Promise<{ to: string; text: string }[]> {
   try {
@@ -164,6 +165,25 @@ test("the menu shows what waits, on a laptop and a phone", async ({ browser }) =
   await desk.goto("/today", { waitUntil: "networkidle" });
   await expect(main.getByRole("link", { name: /^Today, \d+ waiting$/ })).toBeVisible();
   await expectNoSeriousA11yIssues(desk);
+
+  // Dark mode (story 19.11) follows the device; the numbers are as readable there.
+  await desk.emulateMedia({ colorScheme: "dark" });
+  for (const path of ["/", "/today", "/onboarding", "/receipts", "/communications/requests"]) {
+    await desk.goto(path, { waitUntil: "networkidle" });
+    await expect(main.getByTestId("menu-count").first()).toBeVisible();
+    // Each number is its entry's two colors swapped, so it is exactly as readable as the words.
+    const swapped = await main.getByTestId("menu-count").evaluateAll((badges) =>
+      badges.every((badge) => {
+        const link = badge.closest("a")!;
+        const behind = [link, link.closest("aside")!].map((e) => getComputedStyle(e).backgroundColor).find((c) => c !== "rgba(0, 0, 0, 0)");
+        return getComputedStyle(badge).backgroundColor === getComputedStyle(link).color && getComputedStyle(badge).color === behind;
+      }),
+    );
+    expect(swapped).toBe(true);
+    await expectNoSeriousA11yIssues(desk);
+    if (SHOTS_DARK) await desk.screenshot({ path: `${SHOTS_DARK}/dark${path.replaceAll("/", "-")}.jpg`, type: "jpeg", quality: 70 });
+  }
+  await desk.emulateMedia({ colorScheme: "light" });
 
   // Phone: on the icons in the bottom bar.
   const bar = phone.getByRole("navigation", { name: "Sections" });
