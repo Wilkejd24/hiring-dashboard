@@ -56,11 +56,12 @@ async function prepareDatabase() {
   await server.query(`DROP DATABASE IF EXISTS ${DATABASE} WITH (FORCE)`);
   await server.query(`CREATE DATABASE ${DATABASE}`);
   await server.end();
-  // The seed files are copied into an older tree, which has no modules, so it gets no modules.ts.
+  // The seed files are copied into another checkout. A tree from before the modules gets no modules.ts.
   const seedDir = path.join(tree, "scripts", "perf");
   if (seedDir !== here) {
     mkdirSync(seedDir, { recursive: true });
-    for (const file of ["vitest.config.ts", "hiring.seed.ts", "entry.mjs"]) cpSync(path.join(here, file), path.join(seedDir, file));
+    const modules = existsSync(path.join(tree, "src", "access", "receipts-setup.ts")) ? ["modules.ts"] : [];
+    for (const file of ["vitest.config.ts", "hiring.seed.ts", "entry.mjs", ...modules]) cpSync(path.join(here, file), path.join(seedDir, file));
   }
   const seedFile = path.join(outDir, `seed-${args.label}.json`);
   execFileSync("npx", ["vitest", "run", "--config", "scripts/perf/vitest.config.ts"], {
@@ -517,6 +518,7 @@ try {
   for (const page of pagesFor(seed)) {
     const fresh = await measureRequest(BASE + page.path, { cookie: seed.cookie });
     if (fresh.status === 200) report.pages[page.name] = { fresh };
+    else console.log(`NOT MEASURED ${page.name} ${page.path}: ${fresh.status}`);
   }
   report.pages["session check"] = { fresh: await measureRequest(`${BASE}/api/auth/get-session`, { cookie: seed.cookie }) };
   await browse(seed, report);
