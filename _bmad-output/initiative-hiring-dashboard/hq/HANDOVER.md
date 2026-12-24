@@ -148,3 +148,5 @@ Emailing the PDF to the office is part of 21.11 (hiring manager: "yes we emailed
 2026-12-24: 21.10 is live. #317 (22.10) merged as 393835dc. 19.22's design is agreed and being built; when it ships, new people get Communications (view and ask) from the start, so Home's old request button goes at the same time.
 
 Asked for 2026-12-24: "can we use our designer and design skills added before to rethink the module logos." Story 19.23, own thread, drawings first.
+
+2026-12-24: 22.10 and 19.14 (gentle motion, #318, f3508ad0) are live. The hiring manager on the motion: "the motion is too much, it's not soft enough", "it doesn't look liek the demo you showed me". Its thread is open again: compare the real portal, with its loading screens, to the demo, then soften and show before release. Lesson: demos of motion must use the real portal with real waiting times.
