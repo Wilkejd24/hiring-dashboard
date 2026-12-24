@@ -9,6 +9,7 @@ import { receiptsOpenTo } from "./receipts-open";
 import { financePage, receiptPages } from "./receipts/menu";
 import { HeaderMenu } from "./header-menu";
 import { HeaderSearch } from "./header-search";
+import { MenuCountsReader } from "./menu-counts";
 import { modulesFor } from "./modules";
 import { SectionColors } from "./section-colors";
 import type { NavItem } from "./nav-items";
@@ -98,10 +99,12 @@ export default async function StaffLayout({ children }: { children: React.ReactN
             menu={<HeaderMenu userId={staff.userId} name={staff.name} roleLabel={appRoleLabel(staff.appRole)} signOut={signOutAction} hiring={hiring} appearance={appearance} />}
           />
           <SessionKeepAlive />
-          <main className="mx-auto max-w-[1160px] px-4 py-6 max-[759px]:pb-[calc(var(--tabbar-h)+1.5rem)] min-[760px]:px-8 min-[760px]:py-8">{children}</main>
+          <main className="mx-auto max-w-[1160px] has-[[data-practice]]:max-w-none px-4 py-6 max-[759px]:pb-[calc(var(--tabbar-h)+1.5rem)] min-[760px]:px-8 min-[760px]:py-8">{children}</main>
         </div>
       </div>
       {tabbed ? <TabBar items={items} userId={staff.userId} /> : null}
+      {/* Story 19.8: one read of the numbers for both menus. */}
+      <MenuCountsReader drawn={{}} />
     </div>
   );
 }

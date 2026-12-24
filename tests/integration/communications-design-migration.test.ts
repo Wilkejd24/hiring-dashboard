@@ -1,4 +1,4 @@
-// Story 22.7: migration 0082 copies design work from the plan's items to their requests, in every state. Every person and event is made up.
+// Story 22.7: migration 0084 copies design work from the plan's items to their requests, in every state. Every person and event is made up.
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -35,9 +35,9 @@ const id = (n: number) => `0193e0a0-0000-7000-8000-${String(n).padStart(12, "0")
 const SLIDES = "01940000-0000-7000-8000-000000007805";
 const brief = (title: string, touched: string[] = []) => ({ placeIds: [SLIDES], touched, values: { title, finalized: true, content: "Words", firstDraftOn: "2027-01-20", finalOn: "2027-01-22", sizes: [], bleeds: false, audience: "", inspiration: "", description: "Bright", fileTypes: [], stockPhotos: null } });
 
-describe("migration 0082", () => {
+describe("migration 0084", () => {
   it("adds and copies, and drops nothing", () => {
-    const text = readFileSync("db/migrations/0082_communication_design_work.sql", "utf8");
+    const text = readFileSync("db/migrations/0084_communication_design_work.sql", "utf8");
     const statements = text.split("--> statement-breakpoint").map((s) => s.replace(/^\s*--.*$/gm, "").trim());
     for (const s of statements) expect(s).toMatch(/^(CREATE TABLE|ALTER TABLE "communication_design_work" ADD|INSERT INTO "communication_(request|job|design_work)"|UPDATE "communication_job" j SET "done_on")/);
   });
@@ -46,8 +46,8 @@ describe("migration 0082", () => {
     cpSync("db/migrations", before, { recursive: true });
     const journal = path.join(before, "meta", "_journal.json");
     const parsed = JSON.parse(readFileSync(journal, "utf8")) as { entries: { idx: number; when: number }[] };
-    expect(parsed.entries.find((e) => e.idx === 82)?.when).toBe(1800800000000);
-    writeFileSync(journal, JSON.stringify({ ...parsed, entries: parsed.entries.filter((e) => e.idx < 82) }));
+    expect(parsed.entries.find((e) => e.idx === 84)?.when).toBe(1801000000000);
+    writeFileSync(journal, JSON.stringify({ ...parsed, entries: parsed.entries.filter((e) => e.idx < 84) }));
     await withPool(TEST_DATABASE_URL, async (p) => {
       await p.query(`DROP DATABASE IF EXISTS ${SCRATCH} WITH (FORCE)`);
       await p.query(`CREATE DATABASE ${SCRATCH}`);

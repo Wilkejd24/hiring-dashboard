@@ -446,6 +446,16 @@ export async function listApplicationsByRoleTx(
   return new Map([...found].map(([roleId, rows]) => [roleId, rows.map((r) => r.item)]));
 }
 
+/** Story 19.8: what the Needs you rules ask of each current application of these roles, and no names. */
+export async function listApplicationStatesTx(tx: Tx, roleIds: readonly string[]) {
+  if (roleIds.length === 0) return [];
+  return tx
+    .select({ id: schema.application.id, roleId: schema.application.roleId, outcome: schema.application.outcome, rating: schema.application.rating })
+    .from(schema.application)
+    .innerJoin(person, eq(person.id, schema.application.personId))
+    .where(and(inArray(schema.application.roleId, [...roleIds]), isNull(person.archivedAt)));
+}
+
 /** One role's current applications and, when asked for, its archived ones, read together (two queries in all). */
 export async function listApplicationsWithArchivedTx(
   tx: Tx,

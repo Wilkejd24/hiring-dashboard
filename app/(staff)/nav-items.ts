@@ -4,6 +4,9 @@ export type NavKey = "home" | "hiring" | "today" | "roles" | "reports" | "keep-i
 /** `also`: sections this entry is marked for besides its own, where their module is not in the menu. */
 export type NavItem = { key: NavKey; href: string; label: string; pages?: NavItem[]; also?: string[] };
 
+/** Story 19.10: practice has its own bar in place of the top bar, and its own +. */
+export const isPractice = (pathname: string) => pathname.startsWith("/receipts/practice/");
+
 /** Whether the current path belongs to a nav item's section (E10-REQ-0204). */
 const within = (p: string, base: string) => p === base || p.startsWith(`${base}/`);
 
@@ -12,7 +15,7 @@ const within = (p: string, base: string) => p === base || p.startsWith(`${base}/
  * which is Hiring. Story 19.7: a module's settings pages belong to their module; the rest of `/settings` is Settings.
  */
 export function sectionOf(pathname: string): "home" | "settings" | "onboarding" | "receipts" | "communications" | "hiring" {
-  if (pathname === "/" || within(pathname, "/my-tasks")) return "home";
+  if (pathname === "/" || within(pathname, "/my-tasks") || within(pathname, "/getting-started")) return "home";
   if (within(pathname, "/settings")) {
     const group = settingsGroupOf(pathname);
     return group && group !== "portal" ? group : "settings";

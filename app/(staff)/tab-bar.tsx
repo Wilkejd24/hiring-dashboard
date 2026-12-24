@@ -3,8 +3,10 @@
 import Link from "@/app/ui/link";
 import { usePathname } from "next/navigation";
 import { BookOpen, BriefcaseBusiness, Calendar, Car, ChartPie, ClipboardCheck, House, Inbox, List, ListChecks, Megaphone, Plus, Receipt, Search, Users } from "@/app/ui/icons";
-import { AddReceipt } from "./receipts/add-receipt";
-import { isActive, sectionOf, type NavItem, type NavKey } from "./nav-items";
+import { AddReceipt, quickAdd } from "./receipts/add-receipt";
+import { countLabel, countOf } from "./menu-count";
+import { CountBadge, useMenuCounts } from "./menu-counts";
+import { isActive, isPractice, sectionOf, type NavItem, type NavKey } from "./nav-items";
 import { outerTabs } from "./outer-tabs";
 
 const ICON = { home: House, hiring: Users, today: Inbox, roles: BriefcaseBusiness, onboarding: ClipboardCheck, "new-hires": Users, checklists: List, "good-to-know": BookOpen, receipts: Receipt, mileage: Car, spending: ChartPie, communications: Megaphone, "this-week": ListChecks, "comms-calendar": Calendar, "my-requests": Inbox } as const;
@@ -40,9 +42,13 @@ function barFor(items: NavItem[], section: ReturnType<typeof sectionOf>): NavIte
 export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) {
   const pathname = usePathname();
   const section = sectionOf(pathname);
+  const counts = useMenuCounts();
   const shown = barFor(items, section).filter((i): i is NavItem & { key: keyof typeof ICON } => i.key in ICON);
   const inReceipts = section === "receipts" && shown.some((i) => i.key === "receipts");
+  // Story 19.8: inside Receipts its own tab counts only what has no tab of its own (My receipts, Finance).
+  const apart = new Set(shown.map((i) => i.key as NavKey));
   const tabs = shown.map((i) => ({
+    count: countOf(i, counts, i.key === section ? apart : undefined),
     key: i.key as string,
     href: i.href,
     label: SHORT[i.key] ?? i.label,
@@ -51,7 +57,7 @@ export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) 
     active: isActive(i, pathname) && !(inReceipts && i.key === "receipts" && /^\/receipts\/(mileage|spending)/.test(pathname)),
   }));
   if (section === "hiring" && items.some((i) => i.key === "hiring")) {
-    tabs.push({ key: "search", href: "/search", label: "Search", Icon: Search, active: pathname === "/search" || pathname.startsWith("/search/") });
+    tabs.push({ count: 0, key: "search", href: "/search", label: "Search", Icon: Search, active: pathname === "/search" || pathname.startsWith("/search/") });
   }
   // The + has a fifth of the bar in the very middle; each side shares its two fifths, however many tabs it has.
   const left = inReceipts ? Math.ceil(tabs.length / 2) : 0;
@@ -61,17 +67,19 @@ export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) 
       <nav data-frame aria-label="Sections" className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] min-[760px]:hidden">
         <ul className="flex h-16">
           {inReceipts ? <li aria-hidden="true" className="order-2 basis-1/5" /> : null}
-          {tabs.map(({ key, href, label, Icon, active }, at) => (
+          {tabs.map(({ key, href, label, Icon, active, count }, at) => (
             <li key={key} style={basis(at)} className={`min-w-0 flex-1 ${inReceipts && at >= left ? "order-3" : "order-1"}`}>
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
+                aria-label={countLabel(label, count)}
                 className={`flex h-full flex-col items-center justify-center gap-0.5 text-[11px] font-semibold whitespace-nowrap max-[359px]:text-[10px] no-underline hover:no-underline ${
                   active ? "font-bold text-text" : "text-text-muted"
                 }`}
               >
-                <span className={`flex h-7 w-11 items-center justify-center rounded-(--radius) ${active ? "bg-(--tab-pill-bg) text-(--tab-pill-text)" : ""}`}>
+                <span className={`relative flex h-7 w-11 items-center justify-center rounded-(--radius) ${active ? "bg-(--tab-pill-bg) text-(--tab-pill-text)" : ""}`}>
                   <Icon size={20} />
+                  <CountBadge count={count} className="absolute -top-1.5 left-6 bg-(--tab-pill-bg) text-(--tab-pill-text) ring-2 ring-surface" />
                 </span>
                 {label}
               </Link>
@@ -79,7 +87,8 @@ export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) 
           ))}
         </ul>
       </nav>
-      {inReceipts ? (
+      {/* Story 19.10: practice draws its own +, so this one can never add a real receipt there. */}
+      {inReceipts && !isPractice(pathname) ? (
         // Outside the bar's element, so its sheet has the module's colors; it sits over the bar's empty middle.
         <AddReceipt
           key="add"
@@ -87,7 +96,7 @@ export function TabBar({ items, userId }: { items: NavItem[]; userId: string }) 
           ids="quick"
           trip={tabs.some((t) => t.key === "mileage") ? "/receipts/mileage/new" : undefined}
           ariaLabel="Add a receipt or trip"
-          className="fixed bottom-[calc(18px+env(safe-area-inset-bottom))] left-1/2 z-30 grid size-15 -translate-x-1/2 place-items-center rounded-full border-4 border-surface bg-accent text-on-accent shadow-pop hover:bg-accent-hover min-[760px]:hidden"
+          className={quickAdd}
           label={<Plus size={26} />}
         />
       ) : null}

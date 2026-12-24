@@ -4,6 +4,7 @@ import { button } from "@/app/ui/styles";
 import Link from "@/app/ui/link";
 import { Receipt, Users } from "@/app/ui/icons";
 import type { TodayData } from "@/src/access/today";
+import { needsYouTotal } from "@/src/hiring/needs-you-total";
 import { formatChurchClock } from "@/src/hiring/slots";
 import { TodayDialogs } from "./dialogs";
 import { InterviewButtons, InterviewWhere, useInterviewFiles } from "./interviews";
@@ -25,7 +26,7 @@ export function NeedsYou({ today, waiting, newByRole, rateDue = false, others = 
   const interviews = today.slice(0, ROWS);
   const rows = waiting.slice(0, ROWS - interviews.length);
   const fresh = newByRole.slice(0, ROWS - interviews.length - rows.length);
-  const total = today.length + waiting.length + newByRole.length;
+  const total = needsYouTotal({ today, waiting, newByRole });
   return (
     <TodayDialogs>
       {total > 0 || rateDue || others.length > 0 ? (

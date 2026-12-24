@@ -7,7 +7,7 @@ import { Check, Megaphone } from "@/app/ui/icons";
 import { SegmentedControl } from "@/app/ui/segmented-control";
 import type { UserActor } from "@/src/access";
 import { listAllJobs, listDoneThisMonth, listMyJobs, type OpenJob } from "@/src/access/communication-answers";
-import { listMyRequests, listWaitingRequests, type MyRequestRow } from "@/src/access/communication-requests";
+import { listMyRequests, listUnseenAnswers, listWaitingRequests, type MyRequestRow } from "@/src/access/communication-requests";
 import { getToDo } from "@/src/access/communications";
 import { monthDay } from "@/src/communications/days";
 import { isAway, nextToDo } from "@/src/communications/next";
@@ -36,9 +36,9 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
   const handles = can(await requireStaffSession(), "communications.manage");
   const view: View = handles ? (VIEWS.find((v) => v === one(query.show)) ?? "everything") : "asked";
   // An answer opens where one's own requests are.
-  const found = await load(async (actor) => (view === "asked" ? { own: await listMyRequests(actor), making: handles ? null : await listMyJobs(actor) } : { work: await workOf(actor) }));
+  const found = await load(async (actor) => (view === "asked" ? { own: await listMyRequests(actor), making: handles ? null : await listMyJobs(actor) } : { work: await workOf(actor), news: (await listUnseenAnswers(actor)).length }));
   if (!found) return <Refused />;
-  const { own, making, work } = { own: null, making: null, work: null, ...found.data };
+  const { own, making, work, news } = { own: null, making: null, work: null, news: 0, ...found.data };
 
   return (
     <section className={`mx-auto flex w-full flex-col gap-5 ${handles ? "max-w-[860px]" : "max-w-[640px]"}`}>
@@ -62,7 +62,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
             segments={[
               { key: "everything", label: "Everything", href: "/communications/requests" },
               { key: "jobs", label: "My jobs", href: "/communications/requests?show=jobs" },
-              { key: "asked", label: "I asked for", href: "/communications/requests?show=asked" },
+              { key: "asked", label: news > 0 ? <Asks news={news} /> : "I asked for", href: "/communications/requests?show=asked" },
             ]}
           />
         </div>
@@ -153,5 +153,18 @@ function Asked({ requests }: { requests: MyRequestRow[] }) {
     <Card>
       <EmptyState icon={<Megaphone size={24} />} title="You haven’t asked for anything yet" hint="One form for telling people, a design, a sign-up or a video. It asks only about what you need." action={<AskButton />} />
     </Card>
+  );
+}
+
+/** Part of the number in the menu: an answer to one's own request is read under this button. */
+function Asks({ news }: { news: number }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      I asked for
+      <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-xs text-on-accent">
+        {news}
+        <span className="sr-only"> new</span>
+      </span>
+    </span>
   );
 }

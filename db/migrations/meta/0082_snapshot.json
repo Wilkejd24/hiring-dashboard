@@ -1,5 +1,5 @@
 {
-  "id": "644f703e-ecc2-44f3-a7e5-555b41c5c318",
+  "id": "438b77ef-af39-4f80-b661-4098751a6eef",
   "prevId": "c1aa120c-da06-45b4-8aab-d67ce582cba6",
   "version": "7",
   "dialect": "postgresql",
@@ -9039,6 +9039,12 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "handed_in_by": {
+          "name": "handed_in_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -9093,6 +9099,19 @@
           "tableTo": "user",
           "columnsFrom": [
             "finished_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "receipt_hand_in_handed_in_by_user_id_fk": {
+          "name": "receipt_hand_in_handed_in_by_user_id_fk",
+          "tableFrom": "receipt_hand_in",
+          "tableTo": "user",
+          "columnsFrom": [
+            "handed_in_by"
           ],
           "columnsTo": [
             "id"
@@ -10321,103 +10340,6 @@
         "communication_design_state_allowed": {
           "name": "communication_design_state_allowed",
           "value": "\"communication_design\".\"state\" in ('to_send', 'with_design', 'draft_back', 'approved')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.communication_design_work": {
-      "name": "communication_design_work",
-      "schema": "",
-      "columns": {
-        "job_id": {
-          "name": "job_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "sent_on": {
-          "name": "sent_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "first_draft_on": {
-          "name": "first_draft_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "final_on": {
-          "name": "final_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "brief": {
-          "name": "brief",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        },
-        "draft_link": {
-          "name": "draft_link",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "facts": {
-          "name": "facts",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "facts_note": {
-          "name": "facts_note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "communication_design_work_job_id_communication_job_id_fk": {
-          "name": "communication_design_work_job_id_communication_job_id_fk",
-          "tableFrom": "communication_design_work",
-          "tableTo": "communication_job",
-          "columnsFrom": [
-            "job_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "communication_design_work_facts_allowed": {
-          "name": "communication_design_work_facts_allowed",
-          "value": "\"communication_design_work\".\"facts\" in ('right', 'wrong')"
         }
       },
       "isRLSEnabled": false

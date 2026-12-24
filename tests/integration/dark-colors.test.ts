@@ -147,6 +147,7 @@ describe("staff screens", () => {
     "app/(staff)/dark-colors.ts",
     // A picture's own paper, and the code to paste into the church's website.
     "app/(staff)/receipts/process.ts",
+    "app/(staff)/receipts/practice/sample.ts",
     "app/(staff)/settings/website/kit.ts",
   ];
   const FIXED = /#[0-9a-f]{3,8}\b(?=["'`\]\s;,)])|\b(?:rgba?|hsla?|oklch)\(|,\s*(?:white|black)\)|\b(?:bg|text|border|outline|ring|fill|stroke|from|to)-(?:white|black)\b/gi;

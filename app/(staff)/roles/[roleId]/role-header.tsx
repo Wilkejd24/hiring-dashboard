@@ -1,5 +1,6 @@
 import Link from "@/app/ui/link";
 import type { DecisionReadout, RoleDetail } from "@/src/access/roles";
+import { publicHref } from "@/src/core/addresses";
 import { churchDate } from "@/src/core/church-date";
 import { applyByPassed, isListed, roleStatusLabel } from "@/src/hiring/model";
 import { ChevronRight } from "@/app/ui/icons";
@@ -104,7 +105,7 @@ export function RoleHeader({
           ) : null}
           {isListed(role, today) ? (
             <div className="contents max-[759px]:hidden">
-              <PostingActions roleId={role.id} title={role.title} canPostToBoards={manages} />
+              <PostingActions roleId={role.id} title={role.title} publicOrigin={publicHref("")} canPostToBoards={manages} />
             </div>
           ) : null}
           <RoleStatusMenu
@@ -115,7 +116,7 @@ export function RoleHeader({
             canChangeStatus={manages}
             links={links}
             stages={stageList}
-            phoneItems={isListed(role, today) ? <PostingActions roleId={role.id} title={role.title} canPostToBoards={manages} asMenuItems /> : null}
+            phoneItems={isListed(role, today) ? <PostingActions roleId={role.id} title={role.title} publicOrigin={publicHref("")} canPostToBoards={manages} asMenuItems /> : null}
           />
         </div>
       </div>

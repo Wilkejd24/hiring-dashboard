@@ -385,19 +385,28 @@ describe("asking back and changes", () => {
 });
 
 describe("the number in the menu", () => {
-  const both = async () => [await countRequestsForMenu(lead), await countRequestsForMenu(sam), await countRequestsForMenu(riley)];
+  /** Each person's number: waiting for their answer, and their own news. */
+  const numbers = async () => Promise.all([lead, sam, riley].map((who) => countRequestsForMenu(who)));
   it("counts whose turn it is, for whoever answers and for the asker, and nobody else", async () => {
-    expect(await both()).toEqual([0, 0, 0]);
+    expect(await numbers()).toEqual([0, 0, 0]);
     const id = await sent();
-    expect(await both()).toEqual([1, 0, 0]);
+    expect(await numbers()).toEqual([1, 0, 0]);
     expect(await askTheAsker(lead, id, (await own(id)).stamp, "What time?")).toMatchObject({ ok: true });
-    expect(await both()).toEqual([0, 1, 0]);
+    expect(await numbers()).toEqual([0, 1, 0]);
     expect(await writeBack(sam, id, (await own(id)).stamp, "At five")).toMatchObject({ ok: true });
-    expect(await both()).toEqual([1, 0, 0]);
+    expect(await numbers()).toEqual([1, 0, 0]);
     await put(id);
-    expect(await both()).toEqual([0, 1, 0]);
+    expect(await numbers()).toEqual([0, 1, 0]);
     await markAnswersSeen(sam, await listUnseenAnswers(sam));
-    expect(await both()).toEqual([0, 0, 0]);
+    expect(await numbers()).toEqual([0, 0, 0]);
+  });
+
+  it("counts a request once, where it is both one's own news and ours to answer", async () => {
+    const mine = await sent(lead, { what: "Lead's own" });
+    expect(await askTheAsker(lead, mine, (await own(mine, lead)).stamp, "What time?")).toMatchObject({ ok: true });
+    expect(await countRequestsForMenu(lead)).toBe((await listUnseenAnswers(lead)).length);
+    await sent();
+    expect(await countRequestsForMenu(lead)).toBe((await listUnseenAnswers(lead)).length + 1);
   });
 
   it("agrees with the lists it stands for, and is refused while closed", async () => {

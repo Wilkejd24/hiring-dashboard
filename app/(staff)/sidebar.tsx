@@ -4,6 +4,8 @@ import Link from "@/app/ui/link";
 import { ChurchMark } from "@/app/ui/church-mark";
 import { usePathname } from "next/navigation";
 import { Bookmark, BookOpen, BriefcaseBusiness, Calendar, Car, ChartColumn, ChartPie, ClipboardCheck, ExternalLink, House, Inbox, List, ListChecks, Megaphone, Receipt, Settings, Users, Wallet } from "@/app/ui/icons";
+import { countLabel, countOf } from "./menu-count";
+import { CountBadge, useMenuCounts } from "./menu-counts";
 import { frameSection, moduleAccent, SECTION_COLORS } from "./module-colors";
 import { isActive, sectionOf, type NavItem } from "./nav-items";
 
@@ -12,6 +14,7 @@ export const ICON = { home: House, hiring: Users, today: Inbox, roles: Briefcase
 /** Laptop sidebar (E10-REQ-0201). The user menu is rendered by the top bar and pinned to this column's foot. */
 export function Sidebar({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
+  const counts = useMenuCounts();
   // Story 19.2: a module's pages show under it while one of them is open.
   const section = sectionOf(pathname);
   const inHiring = section === "hiring" && items.some((i) => i.key === "hiring");
@@ -34,12 +37,13 @@ export function Sidebar({ items }: { items: NavItem[] }) {
         <ul className="flex flex-col gap-0.5">
           {items.map((item) => (
             <li key={item.key}>
-              <Entry item={item} active={item.pages ? false : isActive(item, pathname)} filled={filled} />
+              {/* Story 19.8: an open module's pages show their own numbers. */}
+              <Entry item={item} active={item.pages ? false : isActive(item, pathname)} filled={filled} count={item.pages && item.key === section ? 0 : countOf(item, counts)} />
               {item.pages && item.key === section ? (
                 <ul className="mt-0.5 flex flex-col gap-0.5 pl-4">
                   {item.pages.map((page) => (
                     <li key={page.key}>
-                      <Entry item={page} active={isActive(page, pathname)} filled={filled} />
+                      <Entry item={page} active={isActive(page, pathname)} filled={filled} count={countOf(page, counts)} />
                     </li>
                   ))}
                 </ul>
@@ -66,12 +70,13 @@ export function Sidebar({ items }: { items: NavItem[] }) {
   );
 }
 
-function Entry({ item, active, filled }: { item: NavItem; active: boolean; filled: boolean }) {
+function Entry({ item, active, filled, count }: { item: NavItem; active: boolean; filled: boolean; count: number }) {
   const Icon = ICON[item.key];
   return (
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
+      aria-label={countLabel(item.label, count)}
       className={`flex items-center gap-2.5 rounded-(--radius) px-2.5 py-2 text-sm font-semibold no-underline hover:no-underline focus-visible:outline-(--frame-focus) ${
         active ? "bg-(--pill-bg) text-(--pill-text) hover:bg-(--pill-hover)" : "text-(--frame-text) hover:bg-(--frame-hover)"
       }`}
@@ -81,6 +86,8 @@ function Entry({ item, active, filled }: { item: NavItem; active: boolean; fille
         <Icon size={18} />
       </span>
       {item.label}
+      {/* The entry's own two colors, swapped: as readable as its words on every fill, light or dark. */}
+      <CountBadge count={count} className={`ml-auto shrink-0 ${active ? "bg-(--pill-text) text-(--pill-bg)" : "bg-(--frame-text) text-(--frame-bg)"}`} />
     </Link>
   );
 }
