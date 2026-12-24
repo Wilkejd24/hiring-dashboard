@@ -243,6 +243,7 @@ const ROUTES: Record<string, RouteDecision> = {
   "app/(apply)/my/steps/[stepId]/route.ts": "public",
   "app/(apply)/my/welcome-tasks/[taskId]/file/route.ts": "public",
   "app/(apply)/my/welcome-tasks/[taskId]/submit/route.ts": "public",
+  "app/(apply)/my/quick-word/route.ts": "public",
   "app/(review)/review/[linkId]/session/route.ts": "public",
   "app/r/open/route.ts": "public",
   "app/internal/email-events/route.ts": "worker",
@@ -334,6 +335,7 @@ const ACTIONS: Record<string, Record<string, Call> | "public" | "open"> = {
   [`${APP}/my-calendar/actions.ts`]: { disconnectOwnCalendarAction: () => [] },
   // Story 20.3: Staff may call this, for their own tasks only. A task not given to them is refused and recorded.
   [`${APP}/my-tasks/actions.ts`]: { completeMyTaskAction: () => [X()] },
+  [`${APP}/onboarding/[applicationId]/actions.ts`]: { markAnswerReadAction: () => [{ applicationId: A(), question: "before", answeredAt: AT() }] },
   [`${APP}/needs-you/alert-actions.ts`]: { dismissInterviewAlertAction: () => [X()] },
   [`${APP}/records/actions.ts`]: {
     placeLegalHoldAction: () => [{ scope: "person", targetId: real.personId, reason: "x" }],

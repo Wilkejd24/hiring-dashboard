@@ -21,6 +21,7 @@ import { SendMessageDialog } from "../../roles/[roleId]/applications/[applicatio
 import { MoreMenu, type MoreItem } from "../../roles/[roleId]/applications/[applicationId]/more-menu";
 import { hasNothingToRead, pageWarning, SendDialog, WelcomeEditor } from "../../roles/[roleId]/applications/[applicationId]/welcome-editor";
 import { ReasonDialog, StartDialog, TaskDialog } from "../dialogs";
+import { QuickWordAnswers } from "./quick-word-answers";
 
 type Open =
   | { kind: "start" | "add" | "cancel" | "welcome" | "note" | "date" }
@@ -246,6 +247,7 @@ export function PersonView({
               </li>
             </ul>
           </section>
+          {hire.answers ? <QuickWordAnswers applicationId={hire.applicationId} firstName={first} answers={hire.answers} canMarkRead={canManage} /> : null}
           {canManage && status !== "cancelled" ? (
             <Card title="Welcome page" data-testid="new-hire-welcome">
               <WelcomeEditor view={view} applicationId={hire.applicationId} firstName={first} />

@@ -71,7 +71,8 @@ export function WaitingRow({ row, lead, from }: { row: TodayRow; lead?: ReactNod
           <div className="flex min-w-0 flex-col gap-0.5" data-testid="today-line" data-kind={first!.kind}>
             <p className="m-0 break-words font-semibold">
               {row.person ? (
-                <Link href={`/roles/${row.person.roleId}/applications/${row.person.applicationId}`} prefetch={false} className="text-text no-underline hover:underline">
+                // A new hire's answer opens their onboarding page, where it is read; every other line opens the profile.
+                <Link href={first!.kind === "quick_word" ? `/onboarding/${row.person.applicationId}` : `/roles/${row.person.roleId}/applications/${row.person.applicationId}`} prefetch={false} className="text-text no-underline hover:underline">
                   {first!.sentence}
                 </Link>
               ) : (
