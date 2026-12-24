@@ -45,8 +45,8 @@ const settled = (page: Page) => expect(page.getByTestId("saved-message")).toHave
 const a11y = async (page: Page) => {
   await expect(page).toHaveTitle(/\S/);
   await settled(page);
-  // A chosen button changes colour over a moment; half-way through, its contrast is neither one's.
-  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
+  // A button just pressed is still fading to its new colors; the check reads it once it has arrived.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))));
   await expectNoSeriousA11yIssues(page);
 };
 const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
