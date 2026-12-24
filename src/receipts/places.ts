@@ -26,6 +26,11 @@ export const SAVED_NEAR_MILES = 0.1;
 /** "Here" uses a business's name only when the business is this close. */
 const BUSINESS_NEAR_MILES = 30 / 1609.344;
 const METERS_PER_MILE = 1609.344;
+/** How long "Here" waits for each service, and search for Photon: each try, and both tries together. */
+export const HERE_PHOTON_MS = 2000;
+export const HERE_NOMINATIM_MS = 3000;
+export const SEARCH_TRY_MS = 2500;
+export const SEARCH_ALL_MS = 5000;
 export const QUERY_MAX = 200;
 
 const roundTo = (v: number, places: number) => Math.round(v * 10 ** places) / 10 ** places;
@@ -105,13 +110,16 @@ const precisionOf = (p: Props): "address" | "area" =>
 /**
  * Places by name or address, biased toward `near` and nearest first, marked `far` past 45 miles. Only the search text
  * and a point rounded to about a kilometre are sent. With `areasOnly`, towns and ZIP codes in the service's own order.
+ * A failing service is asked once more; throws when that fails too, within 5 seconds in all.
  */
 export async function findPlaces(get: MapGet, query: string, near: Point | null, areasOnly = false): Promise<FoundPlace[]> {
   const q = query.trim().replace(/\s+/g, " ").slice(0, QUERY_MAX);
   if (q.length < 2) return [];
   const centre = near ? { lat: roundTo(near.lat, 2), lon: roundTo(near.lon, 2) } : null;
   const bias = centre ? `&lat=${centre.lat}&lon=${centre.lon}` : "";
-  const answer = await get("photon", `/api?q=${encodeURIComponent(q)}${bias}&limit=15&lang=en${areasOnly ? "&osm_tag=place" : ""}`);
+  const path = `/api?q=${encodeURIComponent(q)}${bias}&limit=15&lang=en${areasOnly ? "&osm_tag=place" : ""}`;
+  const started = Date.now();
+  const answer = await get("photon", path, SEARCH_TRY_MS).catch(() => get("photon", path, Math.min(SEARCH_TRY_MS, SEARCH_ALL_MS - (Date.now() - started))));
   const found = hits(answer).flatMap((h) => {
     const label = labelOf(h.props);
     if (!label) return [];
@@ -123,12 +131,57 @@ export async function findPlaces(get: MapGet, query: string, near: Point | null,
 }
 
 export type SavedPoint = Point & { name: "Church" | "Home" };
-/** What to call where someone is. `label` is "" when the service knows nothing there. */
-export type Here = Point & { label: string; name: string };
+/** What to call where someone is. `label` is "" when no name was found; `down` when no service answered at all. */
+export type Here = Point & { label: string; name: string; down: boolean };
+
+/** The places in a Photon answer, or null when it is not an answer. */
+const photonNear = (answer: unknown): Hit[] | null => (Array.isArray((answer as { features?: unknown } | null)?.features) ? hits(answer) : null);
+
+/** Nominatim's one place, read as untrusted and put in Photon's shape. Null when it is not an answer. */
+function nominatimNear(answer: unknown): Hit[] | null {
+  const body = answer as { lat?: unknown; lon?: unknown; name?: unknown; category?: unknown; address?: unknown; error?: unknown } | null;
+  // "Unable to geocode": it answered, and knows nothing there.
+  if (typeof body?.error === "string") return [];
+  if (!body || typeof body.address !== "object" || body.address === null) return null;
+  const a = body.address as Record<string, unknown>;
+  return hits({
+    features: [
+      {
+        geometry: { coordinates: [body.lon, body.lat].map((v) => (typeof v === "string" && v.trim() ? Number(v) : v)) },
+        properties: {
+          name: body.name,
+          osm_key: body.category,
+          housenumber: a.house_number,
+          street: a.road ?? a.pedestrian,
+          city: a.city ?? a.town ?? a.village ?? a.hamlet,
+          state: a.state,
+          countrycode: a.country_code,
+        },
+      },
+    ],
+  });
+}
 
 /**
- * Within 0.1 mile of a saved place, that place. Otherwise the street address, or a business's name only when it is
- * within 30 m. A failing service leaves the label empty; the saved places still answer.
+ * A business within 30 m, else house number and street, else street, else a road's own name with its town. Never only
+ * a town.
+ */
+function nameAmong(point: Point, found: Hit[]): { label: string; name: string } | null {
+  const byDistance = [...found].sort((a, b) => haversineMiles(point, a) - haversineMiles(point, b));
+  const business = byDistance.find((h) => h.props.name && !["highway", "place", "boundary"].includes(h.props.osm_key ?? "") && haversineMiles(point, h) <= BUSINESS_NEAR_MILES);
+  if (business) return { label: labelOf(business.props), name: partsOf(business.props).name };
+  const onStreet = byDistance.find((h) => h.props.housenumber && h.props.street) ?? byDistance.find((h) => h.props.street);
+  // A highway typed "house" is a bus stop or the like, not a road.
+  const road = byDistance.find((h) => h.props.osm_key === "highway" && h.props.name && h.props.type !== "house");
+  const addr = onStreet?.props ?? (road && { ...road.props, street: road.props.name });
+  if (!addr) return null;
+  const street = streetOf(addr);
+  return { label: labelOf({ ...addr, name: undefined, housenumber: undefined, street }), name: street };
+}
+
+/**
+ * Within 0.1 mile of a saved place, that place, and no service is asked. Otherwise Photon, then Nominatim. With no name
+ * from either the label is empty, and the caller still has the spot.
  */
 export async function nameHere(get: MapGet, point: Point, saved: SavedPoint[]): Promise<Here> {
   const at = { lat: roundTo(point.lat, 5), lon: roundTo(point.lon, 5) };
@@ -136,21 +189,22 @@ export async function nameHere(get: MapGet, point: Point, saved: SavedPoint[]): 
     .map((s) => ({ s, d: haversineMiles(point, s) }))
     .filter((x) => x.d <= SAVED_NEAR_MILES)
     .sort((a, b) => a.d - b.d)[0];
-  if (close) return { ...at, label: close.s.name, name: close.s.name };
+  if (close) return { ...at, label: close.s.name, name: close.s.name, down: false };
 
-  let found: Hit[] = [];
-  try {
-    found = hits(await get("photon", `/reverse?lat=${roundTo(point.lat, 4)}&lon=${roundTo(point.lon, 4)}&limit=10&lang=en`));
-  } catch {
-    found = [];
+  const [lat, lon] = [roundTo(point.lat, 4), roundTo(point.lon, 4)];
+  const services = [
+    () => get("photon", `/reverse?lat=${lat}&lon=${lon}&limit=10&lang=en`, HERE_PHOTON_MS).then(photonNear),
+    () => get("nominatim", `/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`, HERE_NOMINATIM_MS).then(nominatimNear),
+  ];
+  let answered = false;
+  for (const ask of services) {
+    const found = await ask().catch(() => null);
+    if (!found) continue;
+    answered = true;
+    const named = nameAmong(point, found);
+    if (named) return { ...at, ...named, down: false };
   }
-  const byDistance = [...found].sort((a, b) => haversineMiles(point, a) - haversineMiles(point, b));
-  const business = byDistance.find((h) => h.props.name && !["highway", "place", "boundary"].includes(h.props.osm_key ?? "") && haversineMiles(point, h) <= BUSINESS_NEAR_MILES);
-  if (business) return { ...at, label: labelOf(business.props), name: partsOf(business.props).name };
-  const addr = byDistance.find((h) => h.props.housenumber && h.props.street) ?? byDistance.find((h) => h.props.street);
-  if (!addr) return { ...at, label: "", name: "" };
-  const street = streetOf(addr.props);
-  return { ...at, label: labelOf({ ...addr.props, name: undefined, housenumber: undefined, street }), name: street };
+  return { ...at, label: "", name: "", down: !answered };
 }
 
 export type RouteAnswer = { miles: number } | { problem: "no_route" | "down" };
