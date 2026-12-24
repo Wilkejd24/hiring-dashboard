@@ -8,8 +8,8 @@ import { E2E_DATABASE_URL, E2E_EMAIL_FILE } from "../../playwright.config";
 import { expectNoSeriousA11yIssues } from "./axe";
 
 /**
- * Story 22.7: the lead works through a request's design: copies the brief, sends it, adds the draft; the asker checks the
- * facts on a phone; the lead asks for changes and approves. Then design for something on the plan. Made-up people and events.
+ * Story 22.7: the lead works through a request's design: copies the brief and sends it, asks the asker to check
+ * the facts on a draft, reads what they say on a phone, and marks it done. Drafts are approved with the design team, not here. Then design for something on the plan. Made-up people and events.
  * Set SHOTS to a folder to keep the pictures.
  */
 
@@ -146,16 +146,19 @@ test("the lead briefs the design team and follows the work", async ({ browser })
   await expect(card).not.toContainText("Is the text final? ·");
 
   await card.getByRole("button", { name: "I sent it" }).click();
-  await expect(card.getByText(/^Draft due/)).toBeVisible();
-  const addDraft = async (link: string) => {
-    await card.getByRole("button", { name: "A draft came back" }).click();
+  await expect(card.getByText(/^Due /)).toBeVisible();
+  await expect(card).toContainText("approve them with the design team");
+  await a11y(desk);
+  await whole(desk, "sent-desktop", 1280);
+  const askFacts = async (link: string) => {
+    await card.getByRole("button", { name: /^Ask Noel Brandt/ }).click();
     await card.getByLabel("Link to the draft").fill(link);
-    await card.getByRole("button", { name: "Add the draft" }).click();
+    await card.getByRole("button", { name: "Ask Noel Brandt", exact: true }).click();
   };
-  await addDraft("files.example.org");
+  await askFacts("files.example.org");
   await expect(card.getByRole("alert")).toContainText("starting with https://");
   await card.getByLabel("Link to the draft").fill("https://files.example.org/draft-1");
-  await card.getByRole("button", { name: "Add the draft" }).click();
+  await card.getByRole("button", { name: "Ask Noel Brandt", exact: true }).click();
   await expect(card.getByTestId("facts")).toContainText("Noel Brandt hasn’t checked the facts yet.");
 
   // The asker, on a phone: from Home to one small question.
@@ -175,29 +178,28 @@ test("the lead briefs the design team and follows the work", async ({ browser })
   await check.getByRole("button", { name: "Tell communications" }).click();
   await expect(check).toContainText("You said something is wrong");
 
-  // The lead reads it, asks for changes, and approves the next one.
+  // The lead reads it, asks about a newer draft, and marks it done.
   await desk.goto("/", { waitUntil: "networkidle" });
-  await expect(desk.getByTestId("home-communications").filter({ hasText: "Approve the design: Trivia Night" })).toContainText("something is wrong");
+  await expect(desk.getByTestId("home-communications").filter({ hasText: "Design: Trivia Night" })).toContainText("something is wrong");
   await desk.goto(request, { waitUntil: "networkidle" });
   await expect(card.getByTestId("facts")).toContainText("It starts at 6:00, not 5:00.");
   await a11y(desk);
-  await whole(desk, "approve-desktop", 1280);
-  await card.getByRole("button", { name: "It needs changes" }).click();
-  await addDraft("https://files.example.org/draft-2");
+  await whole(desk, "facts-desktop", 1280);
+  await askFacts("https://files.example.org/draft-2");
   await expect(card.getByTestId("facts")).toContainText("hasn’t checked");
   await phone.goto(request, { waitUntil: "networkidle" });
   await check.getByRole("button", { name: "Yes, they’re right" }).click();
   await expect(check).toContainText("You said the facts are right.");
   await desk.reload({ waitUntil: "networkidle" });
   await expect(card.getByTestId("facts")).toContainText("Noel Brandt says the facts are right.");
-  await card.getByRole("button", { name: "Approve it" }).click();
-  await expect(card.getByLabel(/Link to the finished files/)).toHaveValue("https://files.example.org/draft-2");
-  await card.getByRole("button", { name: "Approve it" }).click();
-  await expect(card).toContainText("The design is ready to use.");
+  await card.getByRole("button", { name: "It’s done" }).click();
+  await card.getByLabel(/Link to the finished files/).fill("https://files.example.org/final");
+  await card.getByRole("button", { name: "Mark it done" }).click();
+  await expect(card.getByRole("button", { name: "Not done yet" })).toBeVisible();
   await a11y(desk);
   await phone.goto(request, { waitUntil: "networkidle" });
-  await expect(phone.getByTestId("being-made")).toContainText("Approved");
-  await expect(phone.getByTestId("being-made").getByRole("link", { name: /Open it/ })).toHaveAttribute("href", "https://files.example.org/draft-2");
+  await expect(phone.getByTestId("being-made")).toContainText("Done");
+  await expect(phone.getByTestId("being-made").getByRole("link", { name: /Open it/ })).toHaveAttribute("href", "https://files.example.org/final");
   await expect(check).toHaveCount(0);
 
   // Something more to make, and taken off again.
@@ -222,7 +224,7 @@ test("the lead briefs the design team and follows the work", async ({ browser })
   await expect(desk.getByRole("heading", { level: 1, name: "Winter retreat" })).toBeVisible();
   await desk.waitForLoadState("networkidle");
   await card.getByRole("button", { name: "I sent it" }).click();
-  await expect(card.getByText(/^Draft due/)).toBeVisible();
+  await expect(card.getByText(/^Due /)).toBeVisible();
   await desk.goto(item, { waitUntil: "networkidle" });
   await expect(desk.locator('[data-testid="item-place"][data-place="Lobby slides"]')).toContainText("With design");
   await expect(desk.getByTestId("item-design").getByRole("link", { name: "Open the design" })).toBeVisible();

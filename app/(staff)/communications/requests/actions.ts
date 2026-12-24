@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { actorFromSession, isAccessRefused } from "@/src/access";
 import { changeRequest, declineRequest, markAnswersSeen, sendRequest, takeBackRequest } from "@/src/access/communication-requests";
 import { askTheAsker, sayYes, setJobDone, settleChange, writeBack, type YesInput } from "@/src/access/communication-answers";
-import { addJob, checkFacts, moveDesign, removeJob, saveBrief } from "@/src/access/communications-design";
-import type { BriefValues, DesignState } from "@/src/communications/design";
+import { addJob, askForFacts, checkFacts, markSent, removeJob, saveBrief } from "@/src/access/communications-design";
+import type { BriefValues } from "@/src/communications/design";
 import type { JobKind } from "@/src/communications/request";
 import type { RequestInput } from "@/src/communications/model";
 import { errorFields } from "@/src/core/log";
@@ -74,8 +74,12 @@ export async function saveBriefAction(jobId: string, input: { version: string; v
   return run((actor) => saveBrief(actor, jobId, input));
 }
 
-export async function moveDesignAction(jobId: string, version: string, to: DesignState, link: string) {
-  return run((actor) => moveDesign(actor, jobId, version, to, link));
+export async function markSentAction(jobId: string, version: string, sent: boolean) {
+  return run((actor) => markSent(actor, jobId, version, sent));
+}
+
+export async function askForFactsAction(jobId: string, version: string, link: string) {
+  return run((actor) => askForFacts(actor, jobId, version, link));
 }
 
 export async function checkFactsAction(jobId: string, version: string, input: { right: boolean; note: string }) {

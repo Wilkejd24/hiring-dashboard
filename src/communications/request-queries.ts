@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, isNull, ne, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { user } from "@/src/core/schema";
 import type { Tx } from "@/src/platform/db";
 import type { JobKind } from "./request";
@@ -42,7 +42,7 @@ const draftsOf = (tx: Tx, userId: string) =>
     .from(communicationDesignWork)
     .innerJoin(communicationJob, eq(communicationJob.id, communicationDesignWork.jobId))
     .innerJoin(communicationRequest, eq(communicationRequest.id, communicationJob.requestId))
-    .where(and(eq(communicationRequest.requestedBy, userId), eq(communicationDesignWork.state, "draft_back"), ne(communicationDesignWork.draftLink, ""), isNull(communicationDesignWork.facts)));
+    .where(and(eq(communicationRequest.requestedBy, userId), isNull(communicationJob.doneOn), isNotNull(communicationDesignWork.sentOn), ne(communicationDesignWork.draftLink, ""), isNull(communicationDesignWork.facts)));
 
 export async function listDraftsToCheck(tx: Tx, userId: string) {
   return draftsOf(tx, userId).orderBy(asc(communicationDesignWork.updatedAt), asc(communicationRequest.id));
@@ -50,7 +50,7 @@ export async function listDraftsToCheck(tx: Tx, userId: string) {
 
 /**
  * How many requests have something for one person: their own answer not seen yet or draft to check and, for whoever
- * answers, those whose turn is ours. Each counts once. Whoever answers approves drafts, so they are not asked to check one.
+ * answers, those whose turn is ours. Each counts once. Whoever answers sees drafts with the design team, so they are not asked to check one.
  */
 export async function countRequestNews(tx: Tx, userId: string, answers: boolean): Promise<number> {
   // A new request with nothing asked back has no waiting_on yet: it waits for us.

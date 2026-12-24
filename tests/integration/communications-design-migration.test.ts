@@ -83,6 +83,9 @@ describe("migration 0082", () => {
       await request(38, 17);
       await design(27, 17, "with_design", "job done", "2027-01-10");
       await pool.query(`INSERT INTO communication_job (id, request_id, kind, owner_id, due_on, done_on) VALUES ($1, $2, 'design', '${ME}', '2027-01-15', NULL), ($3, $4, 'design', '${ME}', NULL, '2027-01-12')`, [id(47), id(37), id(48), id(38)]);
+      // Back without a day it was sent, as one made by the church itself was.
+      await item(19, "made here");
+      await design(30, 19, "draft_back", "made here", null);
       // No design at all.
       await item(18, "none");
       await request(39, null);
@@ -97,27 +100,28 @@ describe("migration 0082", () => {
       const asked = await rows("SELECT * FROM communication_request ORDER BY id");
       expect(asked.filter((r) => askedBefore.some((b) => b.id === r.id))).toEqual(askedBefore);
       const made = asked.filter((r) => !askedBefore.some((b) => b.id === r.id));
-      expect(made.map((r) => [r.what, r.state, r.item_id, r.answers.when, r.answer_seen_at !== null])).toEqual(states.map((s, i) => [s, "accepted", id(11 + i), i === 0 ? "none" : "date", true]));
+      expect(made.map((r) => [r.what, r.state, r.item_id, r.answers.when, r.answer_seen_at !== null])).toEqual([...states.map((s, i) => [s, "accepted", id(11 + i), i === 0 ? "none" : "date", true]), ["made here", "accepted", id(19), "date", true]]);
       expect(JSON.stringify(made)).not.toContain("Private");
 
-      const now = await rows(`SELECT i.title, r.id AS request, j.id AS job, j.due_on::text AS due, j.done_on::text AS done, w.state, w.sent_on::text AS sent, w.brief FROM communication_design_work w JOIN communication_job j ON j.id = w.job_id JOIN communication_request r ON r.id = j.request_id JOIN communication_item i ON i.id = r.item_id ORDER BY i.id`);
-      const short = now.map((r) => [r.title, r.state, r.due, r.done, r.sent]);
+      const now = await rows(`SELECT i.title, r.id AS request, j.id AS job, j.due_on::text AS due, j.done_on::text AS done, w.sent_on::text AS sent, w.brief FROM communication_design_work w JOIN communication_job j ON j.id = w.job_id JOIN communication_request r ON r.id = j.request_id JOIN communication_item i ON i.id = r.item_id ORDER BY i.id`);
+      const short = now.map((r) => [r.title, r.due, r.done, r.sent]);
       expect(short).toEqual([
         // Nobody chose a day, so the day before it first goes out.
-        ["to_send", "to_send", "2027-01-23", null, null],
-        ["with_design", "with_design", "2027-01-22", null, "2027-01-10"],
-        ["draft_back", "draft_back", "2027-01-22", null, "2027-01-10"],
+        ["to_send", "2027-01-23", null, null],
+        ["with_design", "2027-01-22", null, "2027-01-10"],
+        ["draft_back", "2027-01-22", null, "2027-01-10"],
         // 3:00 in the morning on the 11th in UTC is still the 10th at church.
-        ["approved", "approved", "2027-01-22", "2027-01-10", "2027-01-10"],
-        ["asked", "to_send", "2027-01-22", null, null],
-        ["has a job", "approved", "2027-01-15", "2027-01-10", "2027-01-10"],
-        ["job done", "approved", null, "2027-01-12", "2027-01-10"],
+        ["approved", "2027-01-22", "2027-01-10", "2027-01-10"],
+        ["asked", "2027-01-22", null, null],
+        ["has a job", "2027-01-15", "2027-01-10", "2027-01-10"],
+        ["job done", null, "2027-01-12", "2027-01-10"],
+        ["made here", "2027-01-23", null, "2027-01-10"],
       ]);
       // The brief as it was, the newest one, on the first request.
-      expect(now.map((r) => r.brief)).toEqual([...states.map((s) => brief(s)), brief("asked", ["finalOn"]), brief("has a job"), brief("job done")]);
+      expect(now.map((r) => r.brief)).toEqual([...states.map((s) => brief(s)), brief("asked", ["finalOn"]), brief("has a job"), brief("job done"), brief("made here")]);
       expect(now[4].request).toBe(id(35));
       expect(now[5].job).toBe(id(47));
-      expect((await rows("SELECT count(*)::int AS n FROM communication_job"))[0].n).toBe(7);
+      expect((await rows("SELECT count(*)::int AS n FROM communication_job"))[0].n).toBe(8);
     });
   });
 });

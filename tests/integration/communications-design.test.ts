@@ -1,14 +1,13 @@
-// Stories 22.2 and 22.7: the design job of a request, its brief, the draft and the yes, through the data access layer. Every person and event is made up.
+// Stories 22.2 and 22.7: the design job of a request, its brief, sending it, the facts check and done, through the data access layer. Every person and event is made up.
 import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccessRefusedError, type UserActor } from "@/src/access";
 import { getRequest, listAllJobs, listMyJobs, sayYes, setJobDone } from "@/src/access/communication-answers";
 import { countRequestsForMenu, listMyRequests, listUnseenAnswers, markAnswersSeen, sendRequest } from "@/src/access/communication-requests";
 import { addItem, CHANGED, deleteItem, getAddForm, getItem, getPlan, getToDo, markReady } from "@/src/access/communications";
-import { addDesignToItem, addJob, checkFacts, getBrief, getItemDesign, listMyDrafts, moveDesign, removeJob, saveBrief } from "@/src/access/communications-design";
+import { addDesignToItem, addJob, askForFacts, checkFacts, getBrief, getItemDesign, listMyDrafts, markSent, removeJob, saveBrief } from "@/src/access/communications-design";
 import { getDesignSite, setCommunicationsOpenTo, setDesignUrl } from "@/src/access/communications-settings";
 import { setCommunicationsAccess } from "@/src/access/users";
-import type { DesignState } from "@/src/communications/design";
 import type { ItemInput } from "@/src/communications/model";
 import { blankAnswers } from "@/src/communications/request";
 import { actorFor, addUser, auditEvents, ownerDb, resetDatabase } from "./helpers";
@@ -23,7 +22,7 @@ const NOW = new Date("2026-12-24T18:00:00Z");
 const day = (d: string) => new Date(`${d}T18:00:00Z`);
 const DRAFT = "https://files.example.org/draft-1";
 
-/** `sam` asks, `maker` has the design job, `lead` answers and approves, `other` has nothing to do with it. */
+/** `sam` asks, `maker` has the design job, `lead` answers, `other` has nothing to do with it. */
 let admin: UserActor, lead: UserActor, sam: UserActor, maker: UserActor, other: UserActor;
 
 beforeEach(async () => {
@@ -54,10 +53,15 @@ async function asked(from: UserActor = sam) {
 }
 const view = async (id: string, who = lead, now = NOW) => (await getRequest(who, id, now))!;
 const design = async (id: string, who = lead, now = NOW) => (await view(id, who, now)).design!;
-const move = async (id: string, who: UserActor, to: DesignState, link = "", now = NOW) => {
-  const d = await design(id, lead, now);
-  return moveDesign(who, d.jobId, d.version, to, link, now);
+const send = async (id: string, who: UserActor, sent = true) => {
+  const d = await design(id);
+  return markSent(who, d.jobId, d.version, sent, NOW);
 };
+const askFacts = async (id: string, who: UserActor, link = DRAFT) => {
+  const d = await design(id);
+  return askForFacts(who, d.jobId, d.version, link, NOW);
+};
+const finish = async (id: string, who: UserActor, done = true, link = "") => setJobDone(who, (await design(id)).jobId, { done, link }, NOW);
 const check = async (id: string, right: boolean, note = "", who = sam) => {
   const d = await design(id);
   return checkFacts(who, d.jobId, d.version, { right, note }, NOW);
@@ -70,8 +74,7 @@ const refused = (code: string) => ({ ok: false, error: { code } });
 describe("who may", () => {
   it("shows the brief to whoever works on it, the draft to the asker, and nothing to anyone else", async () => {
     const id = await asked();
-    expect((await design(id)).work).toMatchObject({ canApprove: true });
-    expect((await design(id, maker)).work).toMatchObject({ canApprove: false });
+    for (const who of [lead, maker]) expect((await design(id, who)).work).toMatchObject({ designUrl: "" });
     expect((await design(id, sam)).work).toBeNull();
     expect(await getRequest(other, id, NOW)).toBeNull();
     expect(await getBrief(maker, id, NOW)).toMatchObject({ what: "Soup Supper" });
@@ -80,23 +83,25 @@ describe("who may", () => {
 
   it("refuses every change to someone with no part in it, and to everyone while closed", async () => {
     const id = await asked();
-    expect(await move(id, maker, "draft_back", DRAFT)).toMatchObject(OK);
+    expect(await send(id, maker)).toMatchObject(OK);
+    expect(await askFacts(id, maker)).toMatchObject(OK);
     const d = await design(id);
     const item = (await view(id)).itemId!;
     const values = d.work!.values;
     const before = await snapshot();
     const changes = (a: UserActor | null) => [
       () => saveBrief(a, d.jobId, { version: d.version, values }, NOW),
-      () => moveDesign(a, d.jobId, d.version, "with_design", "", NOW),
-      () => moveDesign(a, d.jobId, d.version, "approved", "", NOW),
+      () => markSent(a, d.jobId, d.version, false, NOW),
+      () => askForFacts(a, d.jobId, d.version, DRAFT, NOW),
+      () => setJobDone(a, d.jobId, { done: true, link: "" }, NOW),
       () => addJob(a, id, "video"),
       () => removeJob(a, d.jobId),
       () => addDesignToItem(a, item, NOW),
     ];
     for (const who of [sam, other, null]) for (const run of changes(who)) expect(await run()).toMatchObject({ ok: false });
     for (const who of [lead, maker, other, null]) expect(await checkFacts(who, d.jobId, d.version, { right: true, note: "" }, NOW)).toMatchObject({ ok: false });
-    // The one with the job works on it, but does not approve, add or remove.
-    for (const run of changes(maker).slice(2)) expect(await run()).toMatchObject(refused("forbidden"));
+    // The one with the job works on it, but does not add or remove.
+    for (const run of changes(maker).slice(4)) expect(await run()).toMatchObject(refused("forbidden"));
     await expect(getItemDesign(maker, item, NOW)).rejects.toBeInstanceOf(AccessRefusedError);
     expect(await setCommunicationsOpenTo(admin, "nobody")).toMatchObject(OK);
     for (const who of [admin, lead, maker, sam]) {
@@ -110,14 +115,15 @@ describe("who may", () => {
     const id = await asked();
     const d = await design(id);
     expect(await saveBrief(maker, d.jobId, { version: d.version, values: { ...d.work!.values, description: "Secret look" } }, NOW)).toMatchObject(OK);
-    expect(await move(id, maker, "draft_back", DRAFT)).toMatchObject(OK);
+    expect(await send(id, maker)).toMatchObject(OK);
+    expect(await askFacts(id, maker)).toMatchObject(OK);
     expect(await check(id, false, "Secret time")).toMatchObject(OK);
     expect(JSON.stringify((await auditEvents()).filter((e) => e.action.startsWith("communication")))).not.toMatch(/Soup|Secret|files\.example/);
   });
 });
 
 describe("the steps", () => {
-  it("go from the brief to the yes, on the request, the plan and every list", async () => {
+  it("go from the brief to done, on the request, the plan and every list", async () => {
     const id = await asked();
     const item = (await view(id)).itemId!;
     expect(await design(id)).toMatchObject({ state: "to_send", version: "", sendBy: "2027-01-22", firstDraftOn: "2027-01-27", finalOn: "2027-01-29", late: false, tooLate: false, askerChecks: true });
@@ -125,36 +131,37 @@ describe("the steps", () => {
     // Asked for on slides only, so social does not wait for it.
     expect(await chips()).toEqual(["to_send"]);
 
-    expect(await move(id, maker, "with_design")).toMatchObject(OK);
+    expect(await send(id, maker)).toMatchObject(OK);
     expect(await design(id)).toMatchObject({ state: "with_design", sentOn: "2026-12-24" });
-    expect((await listMyJobs(maker, NOW)).jobs).toMatchObject([{ step: { state: "with_design", day: "2027-01-27", late: false } }]);
-    expect(await move(id, maker, "draft_back", "files.example.org")).toMatchObject({ ok: false, error: { fields: { link: expect.any(String) } } });
-    expect(await move(id, maker, "draft_back", DRAFT)).toMatchObject(OK);
-    expect(await chips()).toEqual(["draft_back"]);
-    expect(await move(id, maker, "approved")).toMatchObject(refused("forbidden"));
-    expect(await move(id, lead, "approved", "https://files.example.org/final")).toMatchObject(OK);
-    expect(await chips()).toEqual(["approved"]);
+    expect((await listMyJobs(maker, NOW)).jobs).toMatchObject([{ step: { state: "with_design", day: "2027-01-29", late: false } }]);
+    expect(await chips()).toEqual(["with_design"]);
+    // Whoever has it says it is done; nobody approves it here.
+    expect(await finish(id, maker, true, "files.example.org")).toMatchObject({ ok: false, error: { fields: { link: expect.any(String) } } });
+    expect(await finish(id, maker, true, "https://files.example.org/final")).toMatchObject(OK);
+    expect(await chips()).toEqual(["done"]);
     expect((await view(id, sam)).jobs).toMatchObject([{ doneOn: "2026-12-24", link: "https://files.example.org/final" }]);
     expect((await listAllJobs(lead, NOW)).jobs).toEqual([]);
     const week = (await getPlan(sam, "2027-02-01", 4, NOW)).rows.filter((r) => r.design);
     expect(week.length).toBeGreaterThan(0);
-    expect(week[0]).toMatchObject({ design: { state: "approved" }, state: "to_do" });
+    expect(week[0]).toMatchObject({ design: { state: "done" }, state: "to_do" });
 
-    // Put right: not approved after all, with the same draft.
-    expect(await move(id, maker, "draft_back")).toMatchObject(refused("forbidden"));
-    expect(await move(id, lead, "draft_back")).toMatchObject(OK);
-    expect(await design(id)).toMatchObject({ state: "draft_back", draftLink: DRAFT });
+    // Put right: not done after all, then not even sent.
+    expect(await finish(id, maker, false)).toMatchObject(OK);
+    expect(await design(id)).toMatchObject({ state: "with_design", sentOn: "2026-12-24" });
     expect((await view(id)).jobs[0]).toMatchObject({ doneOn: null, link: "" });
+    expect(await send(id, maker, false)).toMatchObject(OK);
+    expect(await design(id)).toMatchObject({ state: "to_send", sentOn: null });
   });
 
-  it("cannot skip the draft, be done twice, or be marked done like other jobs", async () => {
+  it("are done without being sent when we made it ourselves, and sent only once", async () => {
     const id = await asked();
     const d = await design(id);
-    expect(await moveDesign(lead, d.jobId, d.version, "approved", "", NOW)).toMatchObject(refused("conflict"));
-    expect(await setJobDone(maker, d.jobId, { done: true, link: "" }, NOW)).toMatchObject(refused("conflict"));
-    const both = await Promise.all([moveDesign(lead, d.jobId, d.version, "with_design", "", NOW), moveDesign(maker, d.jobId, d.version, "with_design", "", NOW)]);
+    const both = await Promise.all([markSent(lead, d.jobId, d.version, true, NOW), markSent(maker, d.jobId, d.version, true, NOW)]);
     expect(both.filter((r) => r.ok)).toHaveLength(1);
     expect(both.find((r) => !r.ok)).toMatchObject({ error: { code: "conflict", message: CHANGED } });
+    const own = await asked();
+    expect(await finish(own, lead)).toMatchObject(OK);
+    expect(await design(own)).toMatchObject({ state: "done", sentOn: null });
   });
 
   it("are late once their day has passed, and never offer a day gone by", async () => {
@@ -174,22 +181,23 @@ describe("the steps", () => {
     expect(await saveBrief(maker, d.jobId, { version: d.version, values }, NOW)).toMatchObject(OK);
     expect(await saveBrief(lead, d.jobId, { version: d.version, values }, NOW)).toMatchObject({ ok: false, error: { code: "conflict", message: CHANGED } });
     expect((await getBrief(lead, id, NOW))!.values).toEqual(values);
-    expect(await move(id, maker, "with_design")).toMatchObject(OK);
+    expect(await send(id, maker)).toMatchObject(OK);
     expect((await design(id)).work!.values).toEqual(values);
   });
 });
 
 describe("the asker and the draft", () => {
-  it("is asked once there is something to see, and whoever approves reads what they said", async () => {
+  it("is asked only when someone wants it, and whoever works on it reads what they said", async () => {
     const id = await asked();
     await markAnswersSeen(sam, await listUnseenAnswers(sam));
-    expect(await countRequestsForMenu(sam)).toBe(0);
-    // A draft without a link cannot be checked.
-    expect(await move(id, maker, "draft_back")).toMatchObject(OK);
+    expect(await askFacts(id, maker)).toMatchObject(refused("conflict"));
+    expect(await send(id, maker)).toMatchObject(OK);
+    // Sent, and nobody has asked them anything.
     expect(await listMyDrafts(sam)).toEqual([]);
+    expect(await countRequestsForMenu(sam)).toBe(0);
     expect(await check(id, true)).toMatchObject(refused("conflict"));
-    expect(await move(id, maker, "with_design")).toMatchObject(OK);
-    expect(await move(id, maker, "draft_back", DRAFT)).toMatchObject(OK);
+    for (const bad of ["", "files.example.org"]) expect(await askFacts(id, maker, bad)).toMatchObject({ ok: false, error: { fields: { link: expect.any(String) } } });
+    expect(await askFacts(id, maker)).toMatchObject(OK);
     expect(await listMyDrafts(sam)).toEqual([{ id, what: "Soup Supper" }]);
     expect(await countRequestsForMenu(sam)).toBe(1);
     expect(await design(id, sam)).toMatchObject({ draftLink: DRAFT, facts: null, work: null });
@@ -197,26 +205,26 @@ describe("the asker and the draft", () => {
     expect(await check(id, false, " ")).toMatchObject({ ok: false, error: { fields: { note: expect.any(String) } } });
     expect(await check(id, false, "It starts at 6:00.")).toMatchObject(OK);
     expect(await countRequestsForMenu(sam)).toBe(0);
-    expect(await design(id)).toMatchObject({ state: "draft_back", facts: "wrong", factsNote: "It starts at 6:00." });
-    expect((await listAllJobs(lead, NOW)).jobs[0]!.step).toMatchObject({ facts: "wrong" });
-    // Changes: the next draft is a new one, asked about again.
-    expect(await move(id, lead, "with_design")).toMatchObject(OK);
-    expect(await design(id, sam)).toMatchObject({ draftLink: "", facts: null, factsNote: "" });
-    expect(await move(id, maker, "draft_back", DRAFT)).toMatchObject(OK);
+    expect(await design(id)).toMatchObject({ state: "with_design", facts: "wrong", factsNote: "It starts at 6:00." });
+    expect((await listMyJobs(maker, NOW)).jobs[0]!.step).toMatchObject({ facts: "wrong" });
+    // A newer draft is a new question.
+    expect(await askFacts(id, lead, `${DRAFT}-b`)).toMatchObject(OK);
+    expect(await design(id, sam)).toMatchObject({ draftLink: `${DRAFT}-b`, facts: null, factsNote: "" });
     expect(await check(id, true)).toMatchObject(OK);
-    expect(await design(id)).toMatchObject({ state: "draft_back", facts: "right" });
+    expect(await design(id)).toMatchObject({ facts: "right" });
   });
 
-  it("does not hold up the yes, and is not asked of someone who approves anyway", async () => {
+  it("does not hold anything up, and someone who handles requests is not asked", async () => {
     const id = await asked();
-    expect(await move(id, maker, "draft_back", DRAFT)).toMatchObject(OK);
-    expect(await move(id, lead, "approved")).toMatchObject(OK);
+    expect(await send(id, maker)).toMatchObject(OK);
+    expect(await askFacts(id, maker)).toMatchObject(OK);
+    expect(await finish(id, maker)).toMatchObject(OK);
     expect(await listMyDrafts(sam)).toEqual([]);
+    expect(await check(id, true)).toMatchObject(refused("conflict"));
     const own = await asked(lead);
-    expect(await move(own, maker, "draft_back", DRAFT)).toMatchObject(OK);
+    expect(await send(own, maker)).toMatchObject(OK);
     expect(await design(own)).toMatchObject({ askerChecks: false });
-    expect(await listMyDrafts(lead)).toEqual([]);
-    expect(await countRequestsForMenu(lead)).toBe(0);
+    expect(await askFacts(own, maker)).toMatchObject(refused("conflict"));
   });
 });
 
@@ -244,7 +252,7 @@ describe("adding and removing", () => {
     const id = await asked();
     expect(await addJob(lead, id, "design")).toMatchObject(refused("conflict"));
     expect(await addJob(lead, id, "video")).toMatchObject(OK);
-    expect(await move(id, maker, "with_design")).toMatchObject(OK);
+    expect(await send(id, maker)).toMatchObject(OK);
     expect(await removeJob(lead, (await design(id)).jobId)).toMatchObject(OK);
     const v = await view(id);
     expect(v.jobs.map((j) => j.kind)).toEqual(["video"]);

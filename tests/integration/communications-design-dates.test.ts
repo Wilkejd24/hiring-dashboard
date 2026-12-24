@@ -1,6 +1,6 @@
 // Stories 22.2 and 22.7: the design team's working days, and a brief from what the asker wrote. Every event is made up.
 import { describe, expect, it } from "vitest";
-import { addWorkdays, afterChanges, designDates, designNow, fillBrief, touchedBy, waitsForDesign, type DesignStored } from "@/src/communications/design";
+import { addWorkdays, designDates, designNow, fillBrief, touchedBy, waitsForDesign, type DesignStored } from "@/src/communications/design";
 import { blankAnswers, type Answers } from "@/src/communications/request";
 
 const answers = (over: Partial<Answers> = {}): Answers => ({ ...blankAnswers(), needs: ["design"], time: "5:00 PM", place: "Fellowship hall", ...over });
@@ -27,7 +27,6 @@ describe("working days", () => {
   it("are the earliest honest ones when it is too late, and when no day is set", () => {
     expect(designDates("2026-12-28", "2026-12-24")).toMatchObject({ tooLate: true, sendBy: "2026-12-24", firstDraftOn: "2026-12-30", finalOn: "2027-01-04" });
     expect(designDates(null, "2026-12-25")).toMatchObject({ tooLate: false, usualSendBy: null, sendBy: "2026-12-28" });
-    expect(afterChanges("2027-02-05", "2027-02-04")).toEqual({ firstDraftOn: "2027-02-08", finalOn: "2027-02-08" });
   });
 });
 
@@ -47,10 +46,14 @@ describe("the brief", () => {
     const job = { dueOn: "2027-02-05", doneOn: null };
     const values = { ...fillBrief(from(), dates), finalOn: "2027-02-10" };
     expect(touchedBy(fillBrief(from(), dates), values, [])).toEqual(["finalOn"]);
-    const stored: DesignStored = { state: "to_send", sentOn: null, firstDraftOn: null, finalOn: null, brief: { values, touched: ["finalOn"] }, draftLink: "", facts: null, factsNote: "" };
+    const stored: DesignStored = { sentOn: null, firstDraftOn: null, finalOn: null, brief: { values, touched: ["finalOn"] }, draftLink: "", facts: null, factsNote: "" };
     expect(designNow(stored, job, from(), "2027-02-02")).toMatchObject({ firstDraftOn: "2027-02-05", finalOn: "2027-02-10", tooLate: true, late: true });
     expect(designNow(null, job, from(), "2027-01-04")).toMatchObject({ state: "to_send", sendBy: "2027-01-29", stepDay: "2027-01-29", late: false });
-    expect(designNow(null, { ...job, doneOn: "2027-01-04" }, from(), "2027-03-01")).toMatchObject({ state: "approved", late: false, stepDay: null });
+    expect(designNow(null, { ...job, doneOn: "2027-01-04" }, from(), "2027-03-01")).toMatchObject({ state: "done", late: false, stepDay: null });
+    // Sent: nothing is asked of anyone here until the final is due.
+    const sent = { ...stored, sentOn: "2027-01-29", firstDraftOn: "2027-02-03", finalOn: "2027-02-05" };
+    expect(designNow(sent, job, from(), "2027-02-05")).toMatchObject({ state: "with_design", stepDay: "2027-02-05", late: false });
+    expect(designNow(sent, job, from(), "2027-02-06")).toMatchObject({ late: true });
     expect(designNow(null, { dueOn: null, doneOn: null }, from(), "2027-01-04")).toMatchObject({ stepDay: null, late: false });
   });
 

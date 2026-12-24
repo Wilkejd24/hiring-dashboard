@@ -104,3 +104,5 @@ Hiring manager: "these are church staff, they aren't necessarily great at thinki
 
 ## Drafts, 2026-12-24
 Should the person who asked see a draft before it is approved? Hiring manager: "Yes, to check the facts." So the asker is asked only about facts, not taste, and approval stays with communications.
+
+Later the same day the hiring manager asked: "aren't you doubling the work where i have to review things in two places now?" Yes: the design team's own system already has comments, revisions and approval. Decided: "Take approval out". This replaces "I approve every draft" as a step in the portal. The facts check stays, as a button to use when wanted.

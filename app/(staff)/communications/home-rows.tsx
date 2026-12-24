@@ -2,7 +2,7 @@ import { Megaphone } from "@/app/ui/icons";
 import Link from "@/app/ui/link";
 import { button } from "@/app/ui/styles";
 import { actorFromSession, isAccessRefused } from "@/src/access";
-import { listAllJobs, listMyJobs } from "@/src/access/communication-answers";
+import { listMyJobs } from "@/src/access/communication-answers";
 import { listMyDrafts } from "@/src/access/communications-design";
 import { listUnseenAnswers, listWaitingRequests } from "@/src/access/communication-requests";
 import { getToDo, type ToDo } from "@/src/access/communications";
@@ -28,7 +28,9 @@ function ownDue(work: ToDo) {
 function stepWords(step: DesignStep) {
   const day = step.day ? monthDay(step.day) : "";
   if (step.state === "to_send") return day ? (step.late ? `Send it now, was ${day}` : `Send it by ${day}`) : "Send it to the design team";
-  return step.late ? `Draft late, was ${day}` : `With the design team, draft due ${day}`;
+  if (step.facts === "wrong") return "The person who asked says something is wrong on the draft";
+  const due = step.late ? `Late from the design team, was ${day}` : `With the design team, due ${day}`;
+  return step.facts === "right" ? `The facts are right · ${due}` : due;
 }
 
 /**
@@ -39,20 +41,13 @@ export async function communicationRows(staff: StaffSession): Promise<React.Reac
   const actor = actorFromSession(staff);
   try {
     const manages = can(staff, "communications.manage");
-    const [waiting, work, unseen, own, all, checks] = await Promise.all([manages ? listWaitingRequests(actor) : null, manages ? getToDo(actor) : null, listUnseenAnswers(actor), listMyJobs(actor), manages ? listAllJobs(actor) : null, listMyDrafts(actor)]);
-    // A draft waits for a yes from whoever handles requests, whoever has the job (story 22.7).
-    const toApprove = all?.jobs.filter((j) => j.step?.state === "draft_back") ?? [];
-    const making = { today: own.today, jobs: own.jobs.filter((j) => !toApprove.some((d) => d.id === j.id)) };
+    const [waiting, work, unseen, making, checks] = await Promise.all([manages ? listWaitingRequests(actor) : null, manages ? getToDo(actor) : null, listUnseenAnswers(actor), listMyJobs(actor), listMyDrafts(actor)]);
     const count = waiting?.requests.filter((r) => r.turn !== "asker").length ?? 0;
     const due = work ? ownDue(work) : [];
     return [
       ...(count > 0
         ? [<Row key="waiting" title={count === 1 ? "1 request waiting" : `${count} requests waiting`} line="Communications" href="/communications/to-do" action="Review" of="requests waiting" />]
         : []),
-      ...toApprove.slice(0, JOBS).map((j) => (
-        <Row key={`approve-${j.id}`} title={`Approve the design: ${j.what}`} line={j.step?.facts === "wrong" ? "The person who asked says something is wrong · Communications" : "The draft is back · Communications"} href={`/communications/requests/${j.requestId}`} action="Look" of={`the draft for ${j.what}`} />
-      )),
-      ...(toApprove.length > JOBS ? [<Row key="more-approve" title={`${toApprove.length - JOBS} more to approve`} line="Communications" href="/communications/to-do" action="Open" of="the other drafts" />] : []),
       ...checks.slice(0, ANSWERS).map((r) => (
         <Row key={`check-${r.id}`} title={`Check the draft: ${r.what}`} line="Are the facts right? · Communications" href={`/communications/requests/${r.id}`} action="Check" of={`the draft for ${r.what}`} />
       )),

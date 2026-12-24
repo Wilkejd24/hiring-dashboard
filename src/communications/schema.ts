@@ -241,20 +241,19 @@ export const communicationJob = pgTable(
   ],
 );
 
-/** Story 22.7: where a design job is, its brief, and the draft to approve. A design job without a row has not been touched yet. */
+/** Story 22.7: a design job's brief and when it was sent. Without a row it has not been touched yet. The job's `done_on` says it is done; drafts are looked at and approved with the design team, not here. */
 export const communicationDesignWork = pgTable(
   "communication_design_work",
   {
     jobId: uuid("job_id")
       .primaryKey()
       .references(() => communicationJob.id, { onDelete: "cascade" }),
-    state: text("state").notNull().default("to_send"),
     sentOn: date("sent_on"),
     firstDraftOn: date("first_draft_on"),
     finalOn: date("final_on"),
     /** `StoredBrief` in design.ts. */
     brief: jsonb("brief").notNull().default({}),
-    /** Where the draft can be seen while it waits for a yes. */
+    /** Where the asker can see the draft, once they are asked to check its facts. */
     draftLink: text("draft_link").notNull().default(""),
     /** What the asker says of the facts on this draft. Null: nothing yet. */
     facts: text("facts"),
@@ -262,7 +261,6 @@ export const communicationDesignWork = pgTable(
     ...stamps,
   },
   (t) => [
-    check("communication_design_work_state_allowed", sql`${t.state} in ('to_send', 'with_design', 'draft_back', 'approved')`),
     check("communication_design_work_facts_allowed", sql`${t.facts} in ('right', 'wrong')`),
   ],
 );

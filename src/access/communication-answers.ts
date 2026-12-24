@@ -231,8 +231,6 @@ export async function setJobDone(actor: Actor | null, jobId: string, input: { do
     const found = isId(jobId) ? await findJob(tx, jobId) : null;
     const row = found ? await lockRequestTx(tx, found.requestId) : null;
     if (!found || !row || (found.ownerId !== a.userId && !can(a, MANAGE))) throw new Refusal("not_found", "This isn't there any more.");
-    // A design is done when it is approved (story 22.7).
-    if (found.kind === "design") throw new Refusal("conflict", "A design is done once its draft is approved.");
     const link = input?.done ? text(input.link) : "";
     if (link && (link.length > LINK_MAX || !/^https?:\/\/[^\s]+\.[^\s]+$/i.test(link))) throw invalid({ link: "Paste the whole link, starting with https://" });
     if (input?.done && !link && found.kind === "signup") throw invalid({ link: "Paste the link people sign up with." });

@@ -7,9 +7,7 @@ import { can, communicationsOpenFor, type Permission } from "@/src/identity/perm
 import type { Tx } from "@/src/platform/db";
 import { isDay } from "@/src/communications/days";
 import {
-  afterChanges,
   BRIEF_TEXT_MAX,
-  DESIGN_STATES,
   FILE_TYPES,
   SIZES,
   touchedBy,
@@ -29,9 +27,9 @@ import { changed, invalid, ITEM_GONE, Refusal } from "./communications";
 import type { Actor, UserActor } from "./index";
 
 /**
- * Story 22.7: the design job of a request. Whoever has the job, or handles requests, writes the brief and moves it
- * along; only someone who handles requests approves. The asker sees the draft and says whether the facts are right,
- * which decides nothing by itself. Nothing is sent anywhere. Events hold ids and counts only, never the brief's words.
+ * Story 22.7: the design job of a request. Whoever has the job, or handles requests, writes the brief and says
+ * when it was sent; it is done like any other job. Drafts are looked at, changed and approved with the design team, never
+ * here. If they like, they ask the asker whether the facts on a draft are right. Nothing is sent anywhere. Events hold ids and counts only, never the brief's words.
  */
 
 const VIEW: Permission = "communications.view";
@@ -54,14 +52,14 @@ export type DesignView = {
   /** Too late for the usual dates; these are the earliest honest ones. */
   tooLate: boolean;
   late: boolean;
-  /** The draft that waits for a yes; "" when there is none, or no link to it. */
+  /** The draft the asker is asked to check; "" when they are not asked. */
   draftLink: string;
   facts: Facts | null;
   factsNote: string;
-  /** The asker is asked about the facts: they can open the module, and do not approve drafts themselves. */
+  /** The asker can be asked about the facts: they can open the module, and do not handle requests themselves. */
   askerChecks: boolean;
   /** For whoever works on it; null for the asker. */
-  work: { values: BriefValues; designUrl: string; canApprove: boolean } | null;
+  work: { values: BriefValues; designUrl: string } | null;
 };
 
 const versionOf = (d: DesignJobNow) => d.stored?.updatedAt.toISOString() ?? "";
@@ -78,8 +76,7 @@ export async function readDesignTx(tx: Tx, a: UserActor, row: RequestRow, ownerI
   const [d] = await listDesignJobs(tx, { requestIds: [row.id] }, today);
   if (!d) return null;
   const { now, stored } = d;
-  const canApprove = can(a, MANAGE);
-  const drafted = now.state === "draft_back";
+  const asked = now.state === "with_design" ? stored : null;
   return {
     jobId: d.jobId,
     requestId: row.id,
@@ -91,11 +88,11 @@ export async function readDesignTx(tx: Tx, a: UserActor, row: RequestRow, ownerI
     finalOn: now.finalOn,
     tooLate: now.tooLate,
     late: now.late,
-    draftLink: drafted ? stored!.draftLink : "",
-    facts: drafted ? stored!.facts : null,
-    factsNote: drafted ? stored!.factsNote : "",
+    draftLink: asked?.draftLink ?? "",
+    facts: asked?.facts ?? null,
+    factsNote: asked?.factsNote ?? "",
     askerChecks: await asksAbout(tx, row.requestedBy),
-    work: canApprove || ownerId === a.userId ? { values: now.values, designUrl: await readDesignUrl(tx), canApprove } : null,
+    work: can(a, MANAGE) || ownerId === a.userId ? { values: now.values, designUrl: await readDesignUrl(tx) } : null,
   };
 }
 
@@ -180,7 +177,6 @@ export async function saveBrief(actor: Actor | null, jobId: string, input: { ver
     const values = cleanBrief(input.values, d.now.values, today);
     const sent = d.now.state !== "to_send";
     await writeTx(tx, d, {
-      state: d.now.state,
       brief: { ...d.stored?.brief, values, touched: touchedBy(d.now.values, values, d.stored?.brief.touched ?? []) },
       ...(sent ? { firstDraftOn: values.firstDraftOn, finalOn: values.finalOn } : {}),
     });
@@ -188,52 +184,39 @@ export async function saveBrief(actor: Actor | null, jobId: string, input: { ver
   });
 }
 
-const cleanLink = (value: unknown) => {
-  const link = text(value);
-  if (link && (link.length > LINK_MAX || !/^https?:\/\/[^\s]+\.[^\s]+$/i.test(link))) throw invalid({ link: "Paste the whole link, starting with https://" });
-  return link;
-};
-
-const NO_DRAFT = { draftLink: "", facts: null, factsNote: "" };
-
-/** Which steps lead where: on, or back to put a mistake right. */
-const MOVES: Record<DesignState, DesignState[]> = { to_send: ["with_design", "draft_back"], with_design: ["to_send", "draft_back"], draft_back: ["with_design", "approved"], approved: ["draft_back"] };
-
-/** Moves the design along. `link`: where the draft is, or, when approving, where the finished files are. */
-export async function moveDesign(actor: Actor | null, jobId: string, version: string, to: DesignState, link: string, now: Date = new Date()) {
-  return change(actor, VIEW, "communication_request.design_moved", async (tx, a) => {
+/** Says the brief went to the design team, or that it did not after all. */
+export async function markSent(actor: Actor | null, jobId: string, version: string, sent: boolean, now: Date = new Date()) {
+  return change(actor, VIEW, "communication_request.design_sent", async (tx, a) => {
     const today = churchDate(now);
     const { row, d } = await lockForWorkTx(tx, a, jobId, version, today);
-    const at = d.now.state;
-    if (!DESIGN_STATES.includes(to) || !MOVES[at].includes(to)) throw changed();
-    // One person says yes: whoever handles requests.
-    if ((to === "approved" || at === "approved") && !can(a, MANAGE)) throw new Refusal("forbidden", "Only someone who answers requests can approve a design.");
+    if (d.now.state !== (sent ? "to_send" : "with_design")) throw changed();
     const { values } = d.now;
-    if (to === "to_send") await writeTx(tx, d, { state: to, sentOn: null, firstDraftOn: null, finalOn: null });
-    if (to === "with_design" && at === "to_send")
-      // What was on screen when it went is what was sent.
-      await writeTx(tx, d, { state: to, sentOn: today, firstDraftOn: values.firstDraftOn, finalOn: values.finalOn, brief: { ...d.stored?.brief, values } });
-    // Changes are wanted: the next draft is a new one to look at.
-    if (to === "with_design" && at === "draft_back") await writeTx(tx, d, { state: to, ...afterChanges(d.now.finalOn, today, d.from.answers.text.size), ...NO_DRAFT });
-    if (to === "draft_back" && at !== "approved") await writeTx(tx, d, { state: to, firstDraftOn: values.firstDraftOn, finalOn: values.finalOn, ...NO_DRAFT, draftLink: cleanLink(link) });
-    if (at === "approved") await writeTx(tx, d, { state: to });
-    if (to === "approved" || at === "approved") {
-      const files = to === "approved" ? cleanLink(link) : "";
-      if (to === "approved") await writeTx(tx, d, { state: to });
-      await tx.update(communicationJob).set({ doneOn: to === "approved" ? today : null, link: files, updatedAt: new Date() }).where(eq(communicationJob.id, d.jobId));
-      if (files && row.requestedBy !== a.userId) await tx.update(communicationRequest).set({ answerSeenAt: null }).where(eq(communicationRequest.id, row.id));
-    }
+    // What was on screen when it went is what was sent.
+    if (sent) await writeTx(tx, d, { sentOn: today, firstDraftOn: values.firstDraftOn, finalOn: values.finalOn, brief: { ...d.stored?.brief, values } });
+    else await writeTx(tx, d, { sentOn: null, firstDraftOn: null, finalOn: null, draftLink: "", facts: null, factsNote: "" });
     return row.id;
   });
 }
 
-/** The asker says whether the facts on the draft are right. They may change their mind until it is decided. */
+/** Asks the asker whether the facts on a draft are right. Asking again, about a newer draft, starts afresh. */
+export async function askForFacts(actor: Actor | null, jobId: string, version: string, link: string, now: Date = new Date()) {
+  return change(actor, VIEW, "communication_request.facts_asked", async (tx, a) => {
+    const { row, d } = await lockForWorkTx(tx, a, jobId, version, churchDate(now));
+    if (d.now.state !== "with_design" || !(await asksAbout(tx, row.requestedBy))) throw changed();
+    const draftLink = text(link);
+    if (draftLink.length > LINK_MAX || !/^https?:\/\/[^\s]+\.[^\s]+$/i.test(draftLink)) throw invalid({ link: "Paste the whole link, starting with https://" });
+    await writeTx(tx, d, { draftLink, facts: null, factsNote: "" });
+    return row.id;
+  });
+}
+
+/** The asker says whether the facts on the draft are right. They may change their mind until it is done. */
 export async function checkFacts(actor: Actor | null, jobId: string, version: string, input: { right: boolean; note: string }, now: Date = new Date()) {
   return change(actor, VIEW, "communication_request.facts_checked", async (tx, a) => {
     const { row, d, fresh } = await lockTx(tx, jobId, version, churchDate(now));
     if (row.requestedBy !== a.userId) throw gone();
     fresh();
-    if (d.now.state !== "draft_back" || !d.stored?.draftLink) throw changed();
+    if (d.now.state !== "with_design" || !d.stored?.draftLink) throw changed();
     const right = input?.right === true;
     const note = right ? "" : text(input?.note);
     if (!right && !note) throw invalid({ note: "Say what is wrong." });
@@ -243,7 +226,7 @@ export async function checkFacts(actor: Actor | null, jobId: string, version: st
   });
 }
 
-/** For Home: drafts the person is asked to check. Whoever answers requests approves them instead. */
+/** For Home: drafts the person is asked to check. Whoever answers requests sees them with the design team. */
 export async function listMyDrafts(actor: Actor | null): Promise<{ id: string; what: string }[]> {
   return read(actor, VIEW, "communication_request.drafts_listed", (r) => r.length, async (tx, a) => (can(a, MANAGE) ? [] : listDraftsToCheck(tx, a.userId)));
 }

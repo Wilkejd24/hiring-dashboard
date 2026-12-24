@@ -7,9 +7,9 @@ import type { Answers } from "./request";
  * questions are the design team's own, in their order. Nothing here names them or their website.
  */
 
-export const DESIGN_STATES = ["to_send", "with_design", "draft_back", "approved"] as const;
+export const DESIGN_STATES = ["to_send", "with_design", "done"] as const;
 export type DesignState = (typeof DESIGN_STATES)[number];
-export const DESIGN_STATE_NAMES: Record<DesignState, string> = { to_send: "To send", with_design: "With design", draft_back: "Draft back", approved: "Approved" };
+export const DESIGN_STATE_NAMES: Record<DesignState, string> = { to_send: "To send", with_design: "With the design team", done: "Done" };
 
 export const SIZES = [
   "1920x1080",
@@ -115,12 +115,6 @@ export function designDates(finalOn: string | null, today: string, size?: string
   return { sendBy, firstDraftOn, finalOn: addWorkdays(firstDraftOn, changes, isTeamDay), tooLate: finalOn !== null, usualSendBy };
 }
 
-/** When the next draft and the final are due once changes are asked for. */
-export function afterChanges(finalOn: string, today: string, size?: string): { firstDraftOn: string; finalOn: string } {
-  const firstDraftOn = addWorkdays(today, teamDays(size).changes, isTeamDay);
-  return { firstDraftOn, finalOn: finalOn < firstDraftOn ? firstDraftOn : finalOn };
-}
-
 /** What a request says, as far as a brief needs it. */
 export type BriefFrom = { what: string; audience: string; onDate: string | null; answers: Answers };
 
@@ -168,14 +162,14 @@ export const touchedBy = (before: BriefValues, after: BriefValues, touched: read
 ];
 
 export type Facts = "right" | "wrong";
-export type DesignStored = { state: DesignState; sentOn: string | null; firstDraftOn: string | null; finalOn: string | null; brief: StoredBrief; draftLink: string; facts: Facts | null; factsNote: string };
+export type DesignStored = { sentOn: string | null; firstDraftOn: string | null; finalOn: string | null; brief: StoredBrief; draftLink: string; facts: Facts | null; factsNote: string };
 
 export type DesignNow = DesignDates & {
   state: DesignState;
   values: BriefValues;
   /** Too late for the usual dates; these are the earliest honest ones. */
   tooLate: boolean;
-  /** The day the next step is due: send, draft or approve. Null once approved, or when nothing says. */
+  /** The day to send it, then the day the final is due. Null once done, or when nothing says. */
   stepDay: string | null;
   late: boolean;
 };
@@ -184,7 +178,7 @@ export type DesignNow = DesignDates & {
 export function designNow(stored: DesignStored | null, job: { dueOn: string | null; doneOn: string | null }, from: BriefFrom, today: string): DesignNow {
   const size = from.answers.text.size;
   const honest = designDates(job.dueOn, today, size);
-  const state: DesignState = stored?.state ?? (job.doneOn ? "approved" : "to_send");
+  const state: DesignState = job.doneOn ? "done" : stored?.sentOn ? "with_design" : "to_send";
   const values: BriefValues = { ...(stored?.brief.values ?? fillBrief(from, honest)) };
   const touched = stored?.brief.touched ?? [];
   let sendBy = honest.sendBy, stepDay: string | null = null;
@@ -196,8 +190,7 @@ export function designNow(stored: DesignStored | null, job: { dueOn: string | nu
   } else {
     values.firstDraftOn = stored?.firstDraftOn ?? values.firstDraftOn;
     values.finalOn = stored?.finalOn ?? values.finalOn;
-    if (state === "with_design") stepDay = values.firstDraftOn;
-    else if (state === "draft_back") stepDay = values.finalOn;
+    if (state === "with_design") stepDay = values.finalOn;
   }
   return { state, values, sendBy, firstDraftOn: values.firstDraftOn, finalOn: values.finalOn, tooLate: state === "to_send" && stepDay !== null && stepDay < today, stepDay, late: stepDay !== null && stepDay < today };
 }

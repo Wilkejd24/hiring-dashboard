@@ -32,8 +32,8 @@ export function JobItem({ job, name, title, today, canChange, canRemove = false,
           <span className={title ? "text-sm text-text-muted" : "font-semibold"}>{name}</span>
           {showOwner ? <span className="text-sm text-text-muted"> · {job.owner}</span> : null}
         </div>
-        {job.step && !job.doneOn ? <DesignChip step={job.step} /> : job.doneOn ? <Chip variant="success">{job.step ? "Approved" : "Done"}</Chip> : job.dueOn ? <Chip variant={late ? "warning" : "neutral"}>{late ? `Late, was ${monthDay(job.dueOn)}` : `By ${monthDay(job.dueOn)}`}</Chip> : <Chip>No day set</Chip>}
-        {/* A design is done by approving its draft, on its own card (story 22.7). */}
+        {job.step && !job.doneOn ? <DesignChip step={job.step} /> : job.doneOn ? <Chip variant="success">Done</Chip> : job.dueOn ? <Chip variant={late ? "warning" : "neutral"}>{late ? `Late, was ${monthDay(job.dueOn)}` : `By ${monthDay(job.dueOn)}`}</Chip> : <Chip>No day set</Chip>}
+        {/* A design has its own card, with its own “It’s done” (story 22.7). */}
         {canChange && !finishing && job.step === null ? (
           job.doneOn ? (
             <button type="button" disabled={pending} className={button({ variant: "ghost", size: "sm" })} onClick={() => save(() => setJobDoneAction(job.id, { done: false, link: "" }), "Saved")}>

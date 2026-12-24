@@ -10335,13 +10335,6 @@
           "primaryKey": true,
           "notNull": true
         },
-        "state": {
-          "name": "state",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'to_send'"
-        },
         "sent_on": {
           "name": "sent_on",
           "type": "date",
@@ -10422,10 +10415,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "communication_design_work_state_allowed": {
-          "name": "communication_design_work_state_allowed",
-          "value": "\"communication_design_work\".\"state\" in ('to_send', 'with_design', 'draft_back', 'approved')"
-        },
         "communication_design_work_facts_allowed": {
           "name": "communication_design_work_facts_allowed",
           "value": "\"communication_design_work\".\"facts\" in ('right', 'wrong')"

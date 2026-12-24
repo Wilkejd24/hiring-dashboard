@@ -1,6 +1,5 @@
 CREATE TABLE "communication_design_work" (
 	"job_id" uuid PRIMARY KEY NOT NULL,
-	"state" text DEFAULT 'to_send' NOT NULL,
 	"sent_on" date,
 	"first_draft_on" date,
 	"final_on" date,
@@ -10,7 +9,6 @@ CREATE TABLE "communication_design_work" (
 	"facts_note" text DEFAULT '' NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "communication_design_work_state_allowed" CHECK ("communication_design_work"."state" in ('to_send', 'with_design', 'draft_back', 'approved')),
 	CONSTRAINT "communication_design_work_facts_allowed" CHECK ("communication_design_work"."facts" in ('right', 'wrong'))
 );
 --> statement-breakpoint
@@ -35,11 +33,14 @@ JOIN "communication_item" i ON i."id" = d."item_id"
 JOIN LATERAL (SELECT q."id" FROM "communication_request" q WHERE q."item_id" = i."id" ORDER BY q."created_at", q."id" LIMIT 1) r ON true
 ORDER BY d."item_id", d."created_at" DESC, d."id" DESC
 ON CONFLICT ("request_id", "kind") DO NOTHING;--> statement-breakpoint
-INSERT INTO "communication_design_work" ("job_id", "state", "sent_on", "first_draft_on", "final_on", "brief", "created_at", "updated_at")
-SELECT DISTINCT ON (d."item_id") j."id", CASE WHEN j."done_on" IS NOT NULL THEN 'approved' ELSE d."state" END, d."sent_on", d."first_draft_on", d."final_on", d."brief", d."created_at", d."updated_at"
+-- Anything past "to send" was sent. A draft that was back is still with the design team until someone says it is done.
+INSERT INTO "communication_design_work" ("job_id", "sent_on", "first_draft_on", "final_on", "brief", "created_at", "updated_at")
+SELECT DISTINCT ON (d."item_id") j."id", CASE WHEN d."state" <> 'to_send' THEN coalesce(d."sent_on", (d."updated_at" AT TIME ZONE 'America/Chicago')::date) END, d."first_draft_on", d."final_on", d."brief", d."created_at", d."updated_at"
 FROM "communication_design" d
 JOIN LATERAL (SELECT q."id" FROM "communication_request" q WHERE q."item_id" = d."item_id" ORDER BY q."created_at", q."id" LIMIT 1) r ON true
 JOIN "communication_job" j ON j."request_id" = r."id" AND j."kind" = 'design'
 ORDER BY d."item_id", d."created_at" DESC, d."id" DESC;--> statement-breakpoint
-UPDATE "communication_job" j SET "done_on" = (w."updated_at" AT TIME ZONE 'America/Chicago')::date
-FROM "communication_design_work" w WHERE w."job_id" = j."id" AND w."state" = 'approved' AND j."done_on" IS NULL;
+UPDATE "communication_job" j SET "done_on" = (d."updated_at" AT TIME ZONE 'America/Chicago')::date
+FROM (SELECT DISTINCT ON ("item_id") "item_id", "state", "updated_at" FROM "communication_design" ORDER BY "item_id", "created_at" DESC, "id" DESC) d
+JOIN LATERAL (SELECT q."id" FROM "communication_request" q WHERE q."item_id" = d."item_id" ORDER BY q."created_at", q."id" LIMIT 1) r ON true
+WHERE j."request_id" = r."id" AND j."kind" = 'design' AND d."state" = 'approved' AND j."done_on" IS NULL;
