@@ -106,7 +106,12 @@ describe("reading Planning Center", () => {
       expect(String(url)).not.toContain("made-up");
       expect(init?.method ?? "GET").toBe("GET");
       expect((init?.headers as Record<string, string>).Authorization).toBe(`Basic ${btoa("made-up-id:made-up-secret")}`);
-      expect(init?.redirect).toBe("error");
+      // Workers refuses "error", so a redirect is told apart by its answer.
+      expect(init?.redirect).toBe("manual");
+      fetched.mockClear();
+      fetched.mockResolvedValue(new Response(null, { status: 302, headers: { location: "https://elsewhere.example.org/" } }));
+      await expect(readCalendar(KEY, NOW, later(30))).rejects.toMatchObject({ kind: "unavailable" });
+      expect(fetched).toHaveBeenCalledTimes(1);
       fetched.mockResolvedValue(new Response("x".repeat(5_000_001)));
       await expect(readCalendar(KEY, NOW, later(30))).rejects.toMatchObject({ kind: "unavailable" });
       fetched.mockRejectedValue(new Error("made-up-secret"));

@@ -46,8 +46,9 @@ const base64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().e
 
 const real: PlanningCenterGet = async (path, key) => {
   let response: Response;
+  // Workers knows only "follow" and "manual". A redirect is then an answer that is not ok, and is not followed.
   try {
-    response = await fetch(`${BASE}${path}`, { headers: { Authorization: `Basic ${base64(`${key.id}:${key.secret}`)}`, "User-Agent": "staff-portal/1.0" }, redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) });
+    response = await fetch(`${BASE}${path}`, { headers: { Authorization: `Basic ${base64(`${key.id}:${key.secret}`)}`, "User-Agent": "staff-portal/1.0" }, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS) });
   } catch {
     throw new PlanningCenterError("unavailable");
   }
