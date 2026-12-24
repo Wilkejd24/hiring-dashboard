@@ -21,8 +21,13 @@
 ## Strongest case against building
 Planning Center plus one shared calendar could cover part of this at no cost. It would not hold handoffs, drafts or the state of design work, and would be one more place to look. If the plan page is not opened weekly after a month, this was the wrong thing to build.
 
+## Answered on 2026-12-24
+- Design work is submitted by hand on the design team's own website. Its public pages show a project with a title (required), a due date and content, and say first drafts typically take 2 to 3 business days. The signed-in form was not seen, so the brief's fields must be checked against it.
+- The lead and the office manager do nearly all of it today; more people later.
+- All staff should see the calendar.
+
 ## Not known yet
-How design work reaches the design team and how long it takes; who does the rest (slides, email, social, website); who should see the plan; whether Planning Center can be read from the portal with a free key (expected, not checked).
+Which places and how much notice each level gets; whether Planning Center can be read from the portal with a free key (expected, not checked).
 
 # Draft plan (John), for approval before anything is drawn
 1. **The plan.** Weeks down, places across: what goes out, where, who has it, what is late. This is the first screen.

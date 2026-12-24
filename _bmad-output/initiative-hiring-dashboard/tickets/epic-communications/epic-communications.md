@@ -4,7 +4,7 @@
 
 Hiring manager, 2026-12-24: "I want to keep as much within the app as possilbe so lets start building a communications request from within the app and a communications management module. Not sure what that looks liek or how it works."
 
-**Status.** Being rethought. The first drawings (`ux-comms-2026-12/`) and the form-first flow below are set aside: they copied a form nobody uses. Read `research-communications/research-communications.md` first; its draft plan waits for approval, then new drawings.
+**Status.** Being rethought. The first drawings (`ux-comms-2026-12/`) and the form-first flow below are set aside: they copied a form nobody uses. Read `research-communications/research-communications.md` first; the hiring manager took up its draft plan on 2026-12-24 (shared calendar at the center, all staff see it). New drawings: `ux-comms-plan-2026-12/`, waiting for approval.
 
 ## How a request goes
 Sent → to decide → approved (who does it, due day) → in progress → scheduled (promotion with days ahead) → done. Or: not approved, always with a reason. At any point either side writes a message in the request, with files; "Looks good" approves a draft.
